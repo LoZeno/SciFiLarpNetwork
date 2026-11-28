@@ -12,13 +12,14 @@ namespace SciFiLarpNetwork.Backend.Api.CardTemplates;
 internal sealed class CardTemplateResources(IApplicationText text, string pathBase, bool canWrite)
 {
     public const string CharacterKind = "character";
+    public const string ItemKind = "item";
     private const string JsonType = "application/json";
 
     public string CollectionPath => $"{pathBase}/api/v1/card-templates";
 
-    public string CharacterPath => $"{CollectionPath}/{CharacterKind}";
-
-    public SirenEntity<CardTemplateCollectionProperties> Collection(CardTemplateSummary character) =>
+    /// <param name="templates">Each card kind with its template state, in the order the screen lists them.</param>
+    public SirenEntity<CardTemplateCollectionProperties> Collection(
+        IReadOnlyList<(string Kind, CardTemplateSummary Summary)> templates) =>
         new()
         {
             Class = ["card-template-collection"],
@@ -27,58 +28,63 @@ internal sealed class CardTemplateResources(IApplicationText text, string pathBa
                 text.GetLocalizedText("api.cardTemplatesDescription")),
             Entities =
             [
-                new SirenSubEntity
+                .. templates.Select(template => new SirenSubEntity
                 {
                     Rel = ["item"],
                     Class = ["card-template"],
-                    Href = CharacterPath,
-                    Properties = SirenJson.ToElement(Properties(character))
-                }
+                    Href = KindPath(template.Kind),
+                    Properties = SirenJson.ToElement(Properties(template.Kind, template.Summary))
+                })
             ],
             Links = [new SirenLink { Rel = ["self"], Href = CollectionPath }]
         };
 
-    public SirenEntity<CardTemplateProperties> Character(CardTemplateSummary character) =>
-        new()
+    public SirenEntity<CardTemplateProperties> Template(string kind, CardTemplateSummary summary)
+    {
+        var path = KindPath(kind);
+        return new SirenEntity<CardTemplateProperties>
         {
             Class = ["card-template"],
-            Properties = Properties(character),
+            Properties = Properties(kind, summary),
             Links =
             [
-                new SirenLink { Rel = ["self"], Href = CharacterPath },
+                new SirenLink { Rel = ["self"], Href = path },
                 new SirenLink { Rel = ["collection"], Href = CollectionPath },
                 new SirenLink
                 {
                     Rel = [SirenRelations.TemplateSource],
-                    Href = $"{CharacterPath}/source",
+                    Href = $"{path}/source",
                     Type = CardTemplatesController.TemplateMediaType,
                     Title = text.GetLocalizedText("api.downloadCardTemplate")
                 }
             ],
-            Actions = canWrite ? Actions(character) : null
+            Actions = canWrite ? Actions(path, summary) : null
         };
+    }
 
-    private CardTemplateProperties Properties(CardTemplateSummary summary) =>
-        new(CharacterKind, text.GetLocalizedText("cardTemplates.character"), summary.IsDefault, summary.UploadedBy,
+    private string KindPath(string kind) => $"{CollectionPath}/{kind}";
+
+    private CardTemplateProperties Properties(string kind, CardTemplateSummary summary) =>
+        new(kind, text.GetLocalizedText($"cardTemplates.{kind}"), summary.IsDefault, summary.UploadedBy,
             summary.UploadedAtUtc, summary.Version);
 
-    private SirenAction[] Actions(CardTemplateSummary character)
+    private SirenAction[] Actions(string path, CardTemplateSummary summary)
     {
         var actions = new List<SirenAction>
         {
             new()
             {
                 Name = "upload-card-template",
-                Href = CharacterPath,
+                Href = path,
                 Method = "PUT",
                 Type = JsonType,
                 Title = text.GetLocalizedText("api.uploadCardTemplate"),
-                Fields = [VersionField(character.Version), ContentField()]
+                Fields = [VersionField(summary.Version), ContentField()]
             },
             new()
             {
                 Name = "preview-card-template",
-                Href = $"{CharacterPath}/preview",
+                Href = $"{path}/preview",
                 Method = "POST",
                 Type = JsonType,
                 Title = text.GetLocalizedText("api.previewCardTemplate"),
@@ -86,16 +92,16 @@ internal sealed class CardTemplateResources(IApplicationText text, string pathBa
             }
         };
 
-        if (!character.IsDefault)
+        if (!summary.IsDefault)
         {
             actions.Add(new SirenAction
             {
                 Name = "reset-card-template",
-                Href = $"{CharacterPath}/reset",
+                Href = $"{path}/reset",
                 Method = "POST",
                 Type = JsonType,
                 Title = text.GetLocalizedText("api.resetCardTemplate"),
-                Fields = [VersionField(character.Version)]
+                Fields = [VersionField(summary.Version)]
             });
         }
 

@@ -38,7 +38,7 @@ public sealed class MainWindowCardTemplateTests
             {
                 IsOpen = viewModel.IsCardTemplatesOpen,
                 IsSummaryVisible = viewModel.IsResourceSummaryVisible,
-                State = viewModel.CardTemplates?.CharacterTemplateState
+                State = viewModel.CardTemplates?.Templates[0].State
             });
     }
 

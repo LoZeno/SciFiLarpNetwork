@@ -23,6 +23,8 @@ internal sealed class FakeCardTemplateDialogs : ICardTemplateDialogService
 
     public byte[]? LastPreviewedPdf { get; private set; }
 
+    public string? LastPreviewedFileName { get; private set; }
+
     public Task<bool> ConfirmAsync(ConfirmationRequest request)
     {
         LastConfirmation = request;
@@ -41,6 +43,7 @@ internal sealed class FakeCardTemplateDialogs : ICardTemplateDialogService
     public Task<bool> PreviewPdfAsync(byte[] pdf, string fileName)
     {
         LastPreviewedPdf = pdf;
+        LastPreviewedFileName = fileName;
         return Task.FromResult(PreviewResult);
     }
 }

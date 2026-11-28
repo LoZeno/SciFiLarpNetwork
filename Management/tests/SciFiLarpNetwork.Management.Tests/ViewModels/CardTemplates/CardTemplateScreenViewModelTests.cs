@@ -13,77 +13,108 @@ public sealed class CardTemplateScreenViewModelTests
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
     private static readonly byte[] PickedFile = "#let data = json(\"cards.json\")"u8.ToArray();
 
+    public static TheoryData<string> Kinds => ["character", "item"];
+
     [Fact]
-    public async Task DefaultTemplateIsShownAsDefault()
+    public async Task ScreenListsCharacterCardsThenItemCards()
     {
         var screen = await OpenAsync(new FakeCardTemplateApi(), new FakeCardTemplateDialogs());
 
-        Assert.Equal("Default", screen.CharacterTemplateState);
+        Assert.Equal(["Character cards", "Item cards"], screen.Templates.Select(row => row.Title));
     }
 
-    [Fact]
-    public async Task UploadedTemplateShowsWhoAndWhen()
+    [Theory]
+    [MemberData(nameof(Kinds))]
+    public async Task DefaultTemplateIsShownAsDefault(string kind)
+    {
+        var screen = await OpenAsync(new FakeCardTemplateApi(), new FakeCardTemplateDialogs());
+
+        Assert.Equal("Default", Row(screen, kind).State);
+    }
+
+    [Theory]
+    [MemberData(nameof(Kinds))]
+    public async Task UploadedTemplateShowsWhoAndWhen(string kind)
     {
         var uploadedAt = new DateTimeOffset(2026, 11, 20, 10, 30, 0, TimeSpan.Zero);
-        var api = new FakeCardTemplateApi { IsDefault = false, UploadedBy = "local-admin", UploadedAtUtc = uploadedAt, Version = 1 };
+        var api = new FakeCardTemplateApi();
+        MarkUploaded(api, kind, uploadedAt);
 
         var screen = await OpenAsync(api, new FakeCardTemplateDialogs());
 
         Assert.Equal(
             $"Uploaded by local-admin, {uploadedAt.ToLocalTime().ToString("g", CultureInfo.GetCultureInfo("en"))}",
-            screen.CharacterTemplateState);
+            Row(screen, kind).State);
     }
 
-    [Fact]
-    public async Task ItalianScreenShowsTheItalianState()
+    [Theory]
+    [MemberData(nameof(Kinds))]
+    public async Task ItalianScreenShowsTheItalianState(string kind)
     {
         var screen = await OpenAsync(new FakeCardTemplateApi(), new FakeCardTemplateDialogs(), "it");
 
-        Assert.Equal("Predefinito", screen.CharacterTemplateState);
+        Assert.Equal("Predefinito", Row(screen, kind).State);
     }
 
-    [Fact]
-    public async Task ReaderCanDownload()
+    [Theory]
+    [MemberData(nameof(Kinds))]
+    public async Task ReaderCanDownload(string kind)
     {
         var screen = await OpenAsync(new FakeCardTemplateApi { CanWrite = false }, new FakeCardTemplateDialogs());
 
-        Assert.True(screen.DownloadCommand.CanExecute(null));
+        Assert.True(Row(screen, kind).DownloadCommand.CanExecute(null));
     }
 
-    [Fact]
-    public async Task ReaderCannotChangeThePreviewOrTheTemplate()
+    [Theory]
+    [MemberData(nameof(Kinds))]
+    public async Task ReaderCannotChangeThePreviewOrTheTemplate(string kind)
     {
         var screen = await OpenAsync(new FakeCardTemplateApi { CanWrite = false }, new FakeCardTemplateDialogs());
+        var row = Row(screen, kind);
 
         Assert.Equal(
             new { CanWrite = false, Preview = false, Upload = false, Reset = false },
             new
             {
                 screen.CanWrite,
-                Preview = screen.PreviewFileCommand.CanExecute(null),
-                Upload = screen.UploadCommand.CanExecute(null),
-                Reset = screen.ResetCommand.CanExecute(null)
+                Preview = row.PreviewFileCommand.CanExecute(null),
+                Upload = row.UploadCommand.CanExecute(null),
+                Reset = row.ResetCommand.CanExecute(null)
             });
     }
 
-    [Fact]
-    public async Task ResetIsOffWhileTheDefaultTemplateIsUsed()
+    [Theory]
+    [MemberData(nameof(Kinds))]
+    public async Task ResetIsOffWhileTheDefaultTemplateIsUsed(string kind)
     {
         var screen = await OpenAsync(new FakeCardTemplateApi(), new FakeCardTemplateDialogs());
 
-        Assert.False(screen.ResetCommand.CanExecute(null));
+        Assert.False(Row(screen, kind).ResetCommand.CanExecute(null));
     }
 
     [Fact]
-    public async Task DownloadSavesTheCurrentTemplate()
+    public async Task ResetIsOnOnlyForTheRowWithAnUploadedTemplate()
+    {
+        var api = new FakeCardTemplateApi();
+        MarkUploaded(api, "item");
+
+        var screen = await OpenAsync(api, new FakeCardTemplateDialogs());
+
+        Assert.Equal([false, true], screen.Templates.Select(row => row.ResetCommand.CanExecute(null)));
+    }
+
+    [Theory]
+    [InlineData("character", "character-cards.typ")]
+    [InlineData("item", "item-cards.typ")]
+    public async Task DownloadSavesTheKindsCurrentTemplate(string kind, string fileName)
     {
         var api = new FakeCardTemplateApi();
         var dialogs = new FakeCardTemplateDialogs();
         var screen = await OpenAsync(api, dialogs);
 
-        await screen.DownloadCommand.ExecuteAsync();
+        await Row(screen, kind).DownloadCommand.ExecuteAsync();
 
-        Assert.Equal(new { Content = (byte[]?)api.Source, Name = (string?)"character-cards.typ" },
+        Assert.Equal(new { Content = (byte[]?)api.Template(kind).Source, Name = (string?)fileName },
             new { Content = dialogs.LastSavedTemplate, Name = dialogs.LastSavedFileName });
     }
 
@@ -92,31 +123,35 @@ public sealed class CardTemplateScreenViewModelTests
     {
         var screen = await OpenAsync(new FakeCardTemplateApi(), new FakeCardTemplateDialogs { SaveResult = false });
 
-        await screen.DownloadCommand.ExecuteAsync();
+        await Row(screen, "item").DownloadCommand.ExecuteAsync();
 
         Assert.Null(screen.StatusMessage);
     }
 
-    [Fact]
-    public async Task PreviewSendsThePickedFile()
+    [Theory]
+    [MemberData(nameof(Kinds))]
+    public async Task PreviewSendsThePickedFileToTheKindsTemplate(string kind)
     {
         var api = new FakeCardTemplateApi();
         var screen = await OpenAsync(api, new FakeCardTemplateDialogs { PickedTemplate = PickedFile });
 
-        await screen.PreviewFileCommand.ExecuteAsync();
+        await Row(screen, kind).PreviewFileCommand.ExecuteAsync();
 
-        Assert.Equal(new Submission("preview-card-template", Body(new { content = PickedFile })), api.Submissions[^1]);
+        Assert.Equal((kind, new Submission("preview-card-template", Body(new { content = PickedFile }))), api.Requests[^1]);
     }
 
-    [Fact]
-    public async Task PreviewOpensThePdf()
+    [Theory]
+    [InlineData("character", "character-cards-preview.pdf")]
+    [InlineData("item", "item-cards-preview.pdf")]
+    public async Task PreviewOpensThePdf(string kind, string fileName)
     {
         var dialogs = new FakeCardTemplateDialogs { PickedTemplate = PickedFile };
         var screen = await OpenAsync(new FakeCardTemplateApi(), dialogs);
 
-        await screen.PreviewFileCommand.ExecuteAsync();
+        await Row(screen, kind).PreviewFileCommand.ExecuteAsync();
 
-        Assert.Same(FakeCardTemplateApi.PreviewPdf, dialogs.LastPreviewedPdf);
+        Assert.Equal(new { Pdf = (byte[]?)FakeCardTemplateApi.PreviewPdf, Name = (string?)fileName },
+            new { Pdf = dialogs.LastPreviewedPdf, Name = dialogs.LastPreviewedFileName });
     }
 
     [Fact]
@@ -125,41 +160,56 @@ public sealed class CardTemplateScreenViewModelTests
         var screen = await OpenAsync(new FakeCardTemplateApi(),
             new FakeCardTemplateDialogs { PickedTemplate = PickedFile, PreviewResult = false });
 
-        await screen.PreviewFileCommand.ExecuteAsync();
+        await Row(screen, "item").PreviewFileCommand.ExecuteAsync();
 
         Assert.Equal("No program could open the PDF.", screen.StatusMessage);
     }
 
-    [Fact]
-    public async Task CancelledPickSendsNothing()
+    [Theory]
+    [MemberData(nameof(Kinds))]
+    public async Task CancelledPickSendsNothing(string kind)
     {
         var api = new FakeCardTemplateApi();
         var screen = await OpenAsync(api, new FakeCardTemplateDialogs());
 
-        await screen.UploadCommand.ExecuteAsync();
+        await Row(screen, kind).UploadCommand.ExecuteAsync();
 
-        Assert.Empty(api.Submissions);
+        Assert.Empty(api.Requests);
     }
 
-    [Fact]
-    public async Task UploadSendsTheVersionAndTheFile()
+    [Theory]
+    [MemberData(nameof(Kinds))]
+    public async Task UploadSendsTheKindsVersionAndTheFile(string kind)
     {
-        var api = new FakeCardTemplateApi { Version = 3, IsDefault = false };
+        var api = new FakeCardTemplateApi();
+        api.Template(kind).Version = 3;
+        api.Template(kind).IsDefault = false;
         var screen = await OpenAsync(api, new FakeCardTemplateDialogs { PickedTemplate = PickedFile });
 
-        await screen.UploadCommand.ExecuteAsync();
+        await Row(screen, kind).UploadCommand.ExecuteAsync();
 
-        Assert.Equal(new Submission("upload-card-template", Body(new { version = 3L, content = PickedFile })), api.Submissions[^1]);
+        Assert.Equal((kind, new Submission("upload-card-template", Body(new { version = 3L, content = PickedFile }))), api.Requests[^1]);
     }
 
-    [Fact]
-    public async Task UploadShowsTheNewState()
+    [Theory]
+    [MemberData(nameof(Kinds))]
+    public async Task UploadShowsTheNewState(string kind)
     {
         var screen = await OpenAsync(new FakeCardTemplateApi(), new FakeCardTemplateDialogs { PickedTemplate = PickedFile });
 
-        await screen.UploadCommand.ExecuteAsync();
+        await Row(screen, kind).UploadCommand.ExecuteAsync();
 
-        Assert.StartsWith("Uploaded by local-admin", screen.CharacterTemplateState, StringComparison.Ordinal);
+        Assert.StartsWith("Uploaded by local-admin", Row(screen, kind).State, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task ItemUploadLeavesTheCharacterRowAsDefault()
+    {
+        var screen = await OpenAsync(new FakeCardTemplateApi(), new FakeCardTemplateDialogs { PickedTemplate = PickedFile });
+
+        await Row(screen, "item").UploadCommand.ExecuteAsync();
+
+        Assert.Equal("Default", Row(screen, "character").State);
     }
 
     [Fact]
@@ -167,13 +217,14 @@ public sealed class CardTemplateScreenViewModelTests
     {
         var screen = await OpenAsync(new FakeCardTemplateApi(), new FakeCardTemplateDialogs { PickedTemplate = PickedFile });
 
-        await screen.UploadCommand.ExecuteAsync();
+        await Row(screen, "item").UploadCommand.ExecuteAsync();
 
         Assert.Equal("Template saved.", screen.StatusMessage);
     }
 
-    [Fact]
-    public async Task FileOverTheLimitIsNotSent()
+    [Theory]
+    [MemberData(nameof(Kinds))]
+    public async Task FileOverTheLimitIsNotSent(string kind)
     {
         var api = new FakeCardTemplateApi();
         var screen = await OpenAsync(api, new FakeCardTemplateDialogs
@@ -181,9 +232,9 @@ public sealed class CardTemplateScreenViewModelTests
             PickedTemplate = new byte[CardTemplateScreenViewModel.MaximumTemplateByteCount + 1]
         });
 
-        await screen.UploadCommand.ExecuteAsync();
+        await Row(screen, kind).UploadCommand.ExecuteAsync();
 
-        Assert.Empty(api.Submissions);
+        Assert.Empty(api.Requests);
     }
 
     [Fact]
@@ -194,22 +245,25 @@ public sealed class CardTemplateScreenViewModelTests
             PickedTemplate = new byte[CardTemplateScreenViewModel.MaximumTemplateByteCount + 1]
         });
 
-        await screen.UploadCommand.ExecuteAsync();
+        await Row(screen, "item").UploadCommand.ExecuteAsync();
 
         Assert.Equal("The template must be 256 KB or smaller.", screen.StatusMessage);
     }
 
     [Theory]
-    [InlineData("upload")]
-    [InlineData("preview")]
-    public async Task EmptyFileIsNotSent(string command)
+    [InlineData("character", "upload")]
+    [InlineData("character", "preview")]
+    [InlineData("item", "upload")]
+    [InlineData("item", "preview")]
+    public async Task EmptyFileIsNotSent(string kind, string command)
     {
         var api = new FakeCardTemplateApi();
         var screen = await OpenAsync(api, new FakeCardTemplateDialogs { PickedTemplate = [] });
+        var row = Row(screen, kind);
 
-        await (command == "upload" ? screen.UploadCommand : screen.PreviewFileCommand).ExecuteAsync();
+        await (command == "upload" ? row.UploadCommand : row.PreviewFileCommand).ExecuteAsync();
 
-        Assert.Empty(api.Submissions);
+        Assert.Empty(api.Requests);
     }
 
     [Theory]
@@ -219,9 +273,9 @@ public sealed class CardTemplateScreenViewModelTests
     {
         var screen = await OpenAsync(new FakeCardTemplateApi(), new FakeCardTemplateDialogs { PickedTemplate = [] }, locale);
 
-        await screen.UploadCommand.ExecuteAsync();
+        await Row(screen, "item").UploadCommand.ExecuteAsync();
 
-        Assert.Equal(message, screen.TemplateError);
+        Assert.Equal(message, Row(screen, "item").TemplateError);
     }
 
     [Fact]
@@ -229,7 +283,7 @@ public sealed class CardTemplateScreenViewModelTests
     {
         var screen = await OpenAsync(new FakeCardTemplateApi(), new FakeCardTemplateDialogs { PickedTemplate = [] });
 
-        await screen.UploadCommand.ExecuteAsync();
+        await Row(screen, "item").UploadCommand.ExecuteAsync();
 
         Assert.StartsWith("Typst could not print the sample cards", screen.StatusMessage, StringComparison.Ordinal);
     }
@@ -243,33 +297,47 @@ public sealed class CardTemplateScreenViewModelTests
             PickedTemplate = new byte[CardTemplateScreenViewModel.MaximumTemplateByteCount]
         });
 
-        await screen.UploadCommand.ExecuteAsync();
+        await Row(screen, "item").UploadCommand.ExecuteAsync();
 
-        Assert.Single(api.Submissions);
+        Assert.Single(api.Requests);
     }
 
-    [Fact]
-    public async Task RejectedUploadShowsTheTypstError()
+    [Theory]
+    [MemberData(nameof(Kinds))]
+    public async Task RejectedUploadShowsTheTypstError(string kind)
     {
         var api = new FakeCardTemplateApi();
         api.Failures["upload-card-template"] = InvalidTemplate("error: package not found");
         var screen = await OpenAsync(api, new FakeCardTemplateDialogs { PickedTemplate = PickedFile });
 
-        await screen.UploadCommand.ExecuteAsync();
+        await Row(screen, kind).UploadCommand.ExecuteAsync();
 
-        Assert.Equal("error: package not found", screen.TemplateError);
+        Assert.Equal("error: package not found", Row(screen, kind).TemplateError);
     }
 
     [Fact]
-    public async Task RejectedPreviewShowsTheTypstError()
+    public async Task TypstErrorIsShownOnlyUnderTheRejectedRow()
+    {
+        var api = new FakeCardTemplateApi();
+        api.Failures["upload-card-template"] = InvalidTemplate("error: package not found");
+        var screen = await OpenAsync(api, new FakeCardTemplateDialogs { PickedTemplate = PickedFile });
+
+        await Row(screen, "item").UploadCommand.ExecuteAsync();
+
+        Assert.Equal([false, true], screen.Templates.Select(row => row.HasTemplateError));
+    }
+
+    [Theory]
+    [MemberData(nameof(Kinds))]
+    public async Task RejectedPreviewShowsTheTypstError(string kind)
     {
         var api = new FakeCardTemplateApi();
         api.Failures["preview-card-template"] = InvalidTemplate("error: file not found");
         var screen = await OpenAsync(api, new FakeCardTemplateDialogs { PickedTemplate = PickedFile });
 
-        await screen.PreviewFileCommand.ExecuteAsync();
+        await Row(screen, kind).PreviewFileCommand.ExecuteAsync();
 
-        Assert.Equal("error: file not found", screen.TemplateError);
+        Assert.Equal("error: file not found", Row(screen, kind).TemplateError);
     }
 
     [Fact]
@@ -279,7 +347,7 @@ public sealed class CardTemplateScreenViewModelTests
         api.Failures["upload-card-template"] = InvalidTemplate("error: package not found");
         var screen = await OpenAsync(api, new FakeCardTemplateDialogs { PickedTemplate = PickedFile }, "it");
 
-        await screen.UploadCommand.ExecuteAsync();
+        await Row(screen, "item").UploadCommand.ExecuteAsync();
 
         Assert.StartsWith("Typst non è riuscito", screen.StatusMessage, StringComparison.Ordinal);
     }
@@ -290,11 +358,24 @@ public sealed class CardTemplateScreenViewModelTests
         var api = new FakeCardTemplateApi();
         api.Failures["upload-card-template"] = InvalidTemplate("error: package not found");
         var screen = await OpenAsync(api, new FakeCardTemplateDialogs { PickedTemplate = PickedFile });
-        await screen.UploadCommand.ExecuteAsync();
+        await Row(screen, "item").UploadCommand.ExecuteAsync();
 
-        await screen.UploadCommand.ExecuteAsync();
+        await Row(screen, "item").UploadCommand.ExecuteAsync();
 
-        Assert.False(screen.HasTemplateError);
+        Assert.False(Row(screen, "item").HasTemplateError);
+    }
+
+    [Fact]
+    public async Task AttemptOnAnotherRowClearsTheTypstError()
+    {
+        var api = new FakeCardTemplateApi();
+        api.Failures["upload-card-template"] = InvalidTemplate("error: package not found");
+        var screen = await OpenAsync(api, new FakeCardTemplateDialogs { PickedTemplate = PickedFile });
+        await Row(screen, "item").UploadCommand.ExecuteAsync();
+
+        await Row(screen, "character").UploadCommand.ExecuteAsync();
+
+        Assert.False(Row(screen, "item").HasTemplateError);
     }
 
     [Theory]
@@ -307,85 +388,107 @@ public sealed class CardTemplateScreenViewModelTests
         api.Failures["upload-card-template"] = new ManagementApiException(code, status);
         var screen = await OpenAsync(api, new FakeCardTemplateDialogs { PickedTemplate = PickedFile });
 
-        await screen.UploadCommand.ExecuteAsync();
+        await Row(screen, "item").UploadCommand.ExecuteAsync();
 
         Assert.Equal(message, screen.StatusMessage);
     }
 
-    [Fact]
-    public async Task StaleUploadLoadsTheLatestTemplate()
+    [Theory]
+    [MemberData(nameof(Kinds))]
+    public async Task StaleUploadLoadsTheLatestTemplate(string kind)
     {
         var api = new FakeCardTemplateApi();
         api.Failures["upload-card-template"] = new ManagementApiException("errors.staleVersion", HttpStatusCode.Conflict);
         var screen = await OpenAsync(api, new FakeCardTemplateDialogs { PickedTemplate = PickedFile });
 
-        await screen.UploadCommand.ExecuteAsync();
+        await Row(screen, kind).UploadCommand.ExecuteAsync();
 
-        Assert.Equal(2, api.TemplateLoads);
+        Assert.Equal(2, api.Template(kind).Loads);
     }
 
-    [Fact]
-    public async Task ResetAsksWithTheAgreedWording()
+    [Theory]
+    [InlineData("character", "en", "Use the default character-card template again? The uploaded template is removed.")]
+    [InlineData("character", "it",
+        "Usare di nuovo il modello predefinito dei cartellini dei personaggi? Il modello caricato viene rimosso.")]
+    [InlineData("item", "en", "Use the default item-card template again? The uploaded template is removed.")]
+    [InlineData("item", "it", "Usare di nuovo il modello predefinito dei cartellini degli oggetti? Il modello caricato viene rimosso.")]
+    public async Task ResetAsksWithTheAgreedWording(string kind, string locale, string message)
     {
         var dialogs = new FakeCardTemplateDialogs();
-        var screen = await OpenAsync(Uploaded(), dialogs);
+        var screen = await OpenAsync(Uploaded(kind), dialogs, locale);
 
-        await screen.ResetCommand.ExecuteAsync();
+        await Row(screen, kind).ResetCommand.ExecuteAsync();
 
-        Assert.Equal(
-            "Use the default character-card template again? The uploaded template is removed.",
-            dialogs.LastConfirmation?.Message);
+        Assert.Equal(message, dialogs.LastConfirmation?.Message);
     }
 
-    [Fact]
-    public async Task ResetAsksInItalian()
+    [Theory]
+    [MemberData(nameof(Kinds))]
+    public async Task CancelledResetSendsNothing(string kind)
     {
-        var dialogs = new FakeCardTemplateDialogs();
-        var screen = await OpenAsync(Uploaded(), dialogs, "it");
-
-        await screen.ResetCommand.ExecuteAsync();
-
-        Assert.Equal(
-            "Usare di nuovo il modello predefinito dei cartellini dei personaggi? Il modello caricato viene rimosso.",
-            dialogs.LastConfirmation?.Message);
-    }
-
-    [Fact]
-    public async Task CancelledResetSendsNothing()
-    {
-        var api = Uploaded();
+        var api = Uploaded(kind);
         var screen = await OpenAsync(api, new FakeCardTemplateDialogs { ConfirmResult = false });
 
-        await screen.ResetCommand.ExecuteAsync();
+        await Row(screen, kind).ResetCommand.ExecuteAsync();
 
-        Assert.Empty(api.Submissions);
+        Assert.Empty(api.Requests);
     }
 
-    [Fact]
-    public async Task ConfirmedResetSendsTheVersion()
+    [Theory]
+    [MemberData(nameof(Kinds))]
+    public async Task ConfirmedResetSendsTheVersionToTheKindsTemplate(string kind)
     {
-        var api = Uploaded();
+        var api = Uploaded(kind);
         var screen = await OpenAsync(api, new FakeCardTemplateDialogs());
 
-        await screen.ResetCommand.ExecuteAsync();
+        await Row(screen, kind).ResetCommand.ExecuteAsync();
 
-        Assert.Equal(new Submission("reset-card-template", Body(new { version = 1L })), api.Submissions[^1]);
+        Assert.Equal((kind, new Submission("reset-card-template", Body(new { version = 1L }))), api.Requests[^1]);
     }
 
-    [Fact]
-    public async Task ResetShowsTheDefaultAgain()
+    [Theory]
+    [MemberData(nameof(Kinds))]
+    public async Task ResetShowsTheDefaultAgain(string kind)
     {
-        var screen = await OpenAsync(Uploaded(), new FakeCardTemplateDialogs());
+        var screen = await OpenAsync(Uploaded(kind), new FakeCardTemplateDialogs());
 
-        await screen.ResetCommand.ExecuteAsync();
+        await Row(screen, kind).ResetCommand.ExecuteAsync();
 
         Assert.Equal(
             new { State = "Default", Status = (string?)"The default template is used again." },
-            new { State = screen.CharacterTemplateState, Status = screen.StatusMessage });
+            new { State = Row(screen, kind).State, Status = screen.StatusMessage });
     }
 
-    private static FakeCardTemplateApi Uploaded() =>
-        new() { IsDefault = false, UploadedBy = "local-admin", UploadedAtUtc = DateTimeOffset.UnixEpoch, Version = 1 };
+    [Fact]
+    public async Task ItemResetKeepsTheUploadedCharacterTemplate()
+    {
+        var api = Uploaded("item");
+        MarkUploaded(api, "character");
+        var screen = await OpenAsync(api, new FakeCardTemplateDialogs());
+
+        await Row(screen, "item").ResetCommand.ExecuteAsync();
+
+        Assert.StartsWith("Uploaded by local-admin", Row(screen, "character").State, StringComparison.Ordinal);
+    }
+
+    private static CardTemplateRowViewModel Row(CardTemplateScreenViewModel screen, string kind) =>
+        screen.Templates.Single(row => row.Kind == kind);
+
+    private static FakeCardTemplateApi Uploaded(string kind)
+    {
+        var api = new FakeCardTemplateApi();
+        MarkUploaded(api, kind);
+        return api;
+    }
+
+    private static void MarkUploaded(FakeCardTemplateApi api, string kind, DateTimeOffset? uploadedAt = null)
+    {
+        var template = api.Template(kind);
+        template.IsDefault = false;
+        template.UploadedBy = "local-admin";
+        template.UploadedAtUtc = uploadedAt ?? DateTimeOffset.UnixEpoch;
+        template.Version = 1;
+    }
 
     private static ManagementApiException InvalidTemplate(string typstError) =>
         new("errors.invalidCardTemplate", HttpStatusCode.BadRequest,
