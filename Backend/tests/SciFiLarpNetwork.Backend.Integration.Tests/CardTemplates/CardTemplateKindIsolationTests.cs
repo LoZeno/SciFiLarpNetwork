@@ -32,7 +32,7 @@ public sealed class CardTemplateKindIsolationTests(AdministratorAuthenticationFa
     {
         await ItemTemplates.UploadAsync(0, ItemTemplate, ItemSample, Token);
 
-        Assert.Equal(new CardTemplateSummary(true, null, null, 0), await CharacterTemplates.GetTemplateAsync(Token));
+        Assert.Equal(new KindsUseDefault(Character: true, Item: false), await KindsUseDefaultAsync());
     }
 
     [Fact]
@@ -40,7 +40,7 @@ public sealed class CardTemplateKindIsolationTests(AdministratorAuthenticationFa
     {
         await CharacterTemplates.UploadAsync(0, CharacterTemplate, CharacterSample, Token);
 
-        Assert.Equal(new CardTemplateSummary(true, null, null, 0), await ItemTemplates.GetTemplateAsync(Token));
+        Assert.Equal(new KindsUseDefault(Character: false, Item: true), await KindsUseDefaultAsync());
     }
 
     [Fact]
@@ -62,7 +62,7 @@ public sealed class CardTemplateKindIsolationTests(AdministratorAuthenticationFa
 
         await ItemTemplates.ResetAsync(1, Token);
 
-        Assert.Equal(CharacterTemplate, await CharacterTemplates.GetSourceAsync(Token));
+        Assert.Equal(new KindsUseDefault(Character: false, Item: true), await KindsUseDefaultAsync());
     }
 
     [Fact]
@@ -73,6 +73,15 @@ public sealed class CardTemplateKindIsolationTests(AdministratorAuthenticationFa
 
         await CharacterTemplates.ResetAsync(1, Token);
 
-        Assert.Equal(ItemTemplate, await ItemTemplates.GetSourceAsync(Token));
+        Assert.Equal(new KindsUseDefault(Character: true, Item: false), await KindsUseDefaultAsync());
     }
+
+    /// <summary>
+    /// Both kinds' state at once, so a change that silently did nothing cannot pass: the changed kind must show the
+    /// change and the other kind must not.
+    /// </summary>
+    private async Task<KindsUseDefault> KindsUseDefaultAsync() =>
+        new((await CharacterTemplates.GetTemplateAsync(Token)).IsDefault, (await ItemTemplates.GetTemplateAsync(Token)).IsDefault);
+
+    private sealed record KindsUseDefault(bool Character, bool Item);
 }

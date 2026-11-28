@@ -12,6 +12,8 @@ Item cards ([MANAGER-06](../specifications/legacy-features/manager-tabs/MANAGER-
 
 The item-card template follows every rule of the [character-card uploaded templates](character-cards.md#uploaded-templates), at `/api/v1/card-templates/item`, on its own stream: uploading or resetting it never changes the character-card template. An upload is checked by printing four made-up sample cards (`SampleItemCards`): one with every field set, one with very long text, one with no optional field, and one archived item. Download the template in use as `item-cards.typ` to start a new one.
 
+A template that passes the sample check can still fail on real cards. Printing then gives `errors.cardRenderingFailed`, with Typst's error in the server log. A print has already created its copies by then: fix or reset the template, then send the same print identifier again to print those copies without making more.
+
 ## The `cards.json` data
 
 | Member | Type | Meaning |

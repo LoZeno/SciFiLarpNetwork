@@ -16,6 +16,19 @@ public sealed class CardTemplatesApiTests(AdministratorAuthenticationFactory fac
     private const string ItemsPath = "/local/api/v1/items";
     private const string ItemCardsPath = "/local/api/v1/item-cards";
 
+    /// <summary>
+    /// Passes the upload check, which prints only the sample item cards, and stops Typst on any other card, as a
+    /// template that breaks on real data would.
+    /// </summary>
+    private static readonly byte[] SampleOnlyTemplate = Encoding.UTF8.GetBytes(
+        """
+        #let data = json("cards.json")
+        #let samples = ("3f2a9c4e7b1d4e8a9c6b2d5e8f1a3c7b", "8d4b2f6a1c3e4d7f9a0b5c8e2f6d1a4b",
+          "c5e1a7d3b9f24c6e8a0d2b4f6e8c1a3d", "e7b3d9f1a5c24e6b8d0f2a4c6e8b1d3f")
+        #for card in data.cards { if card.qrCode not in samples { panic("not a sample card") } }
+        Sample cards only
+        """);
+
     public static TheoryData<string> Kinds => ["character", "item"];
 
     public async ValueTask InitializeAsync() => await factory.ResetAsync();
@@ -255,7 +268,7 @@ public sealed class CardTemplatesApiTests(AdministratorAuthenticationFactory fac
     {
         using var client = factory.CreateClient();
         var token = await AdministratorTokenAsync(client);
-        (await UploadAsync(client, token, kind, 0, MarkerTemplate(kind))).Dispose();
+        (await UploadAsync(client, token, kind, 0, MarkerTemplate(kind))).EnsureSuccessStatusCode().Dispose();
 
         using var response = await DownloadAsync(client, token, kind);
 
@@ -267,7 +280,7 @@ public sealed class CardTemplatesApiTests(AdministratorAuthenticationFactory fac
     {
         using var client = factory.CreateClient();
         var token = await AdministratorTokenAsync(client);
-        (await UploadAsync(client, token, "character", 0, MarkerTemplate("character"))).Dispose();
+        (await UploadAsync(client, token, "character", 0, MarkerTemplate("character"))).EnsureSuccessStatusCode().Dispose();
 
         using var response = await PrintCharacterAsync(client, token);
 
@@ -279,8 +292,8 @@ public sealed class CardTemplatesApiTests(AdministratorAuthenticationFactory fac
     {
         using var client = factory.CreateClient();
         var token = await AdministratorTokenAsync(client);
-        (await UploadAsync(client, token, "character", 0, MarkerTemplate("character"))).Dispose();
-        (await ResetAsync(client, token, "character", 1)).Dispose();
+        (await UploadAsync(client, token, "character", 0, MarkerTemplate("character"))).EnsureSuccessStatusCode().Dispose();
+        (await ResetAsync(client, token, "character", 1)).EnsureSuccessStatusCode().Dispose();
 
         using var response = await PrintCharacterAsync(client, token);
 
@@ -292,7 +305,7 @@ public sealed class CardTemplatesApiTests(AdministratorAuthenticationFactory fac
     {
         using var client = factory.CreateClient();
         var token = await AdministratorTokenAsync(client);
-        (await UploadAsync(client, token, "item", 0, MarkerTemplate("item"))).Dispose();
+        (await UploadAsync(client, token, "item", 0, MarkerTemplate("item"))).EnsureSuccessStatusCode().Dispose();
         var itemId = await CreateItemAsync(client, token);
 
         using var response = await SendPdfRequestAsync(client, token, ItemCardsPath + "/print",
@@ -306,7 +319,7 @@ public sealed class CardTemplatesApiTests(AdministratorAuthenticationFactory fac
     {
         using var client = factory.CreateClient();
         var token = await AdministratorTokenAsync(client);
-        (await UploadAsync(client, token, "item", 0, MarkerTemplate("item"))).Dispose();
+        (await UploadAsync(client, token, "item", 0, MarkerTemplate("item"))).EnsureSuccessStatusCode().Dispose();
         var itemId = await CreateItemAsync(client, token);
 
         using var response = await SendPdfRequestAsync(client, token, ItemCardsPath + "/preview",
@@ -320,12 +333,10 @@ public sealed class CardTemplatesApiTests(AdministratorAuthenticationFactory fac
     {
         using var client = factory.CreateClient();
         var token = await AdministratorTokenAsync(client);
-        (await UploadAsync(client, token, "item", 0, MarkerTemplate("item"))).Dispose();
-        (await ResetAsync(client, token, "item", 1)).Dispose();
-        var itemId = await CreateItemAsync(client, token);
+        (await UploadAsync(client, token, "item", 0, MarkerTemplate("item"))).EnsureSuccessStatusCode().Dispose();
+        (await ResetAsync(client, token, "item", 1)).EnsureSuccessStatusCode().Dispose();
 
-        using var response = await SendPdfRequestAsync(client, token, ItemCardsPath + "/preview",
-            new { itemIds = new[] { itemId }, copiesPerItem = 1 });
+        using var response = await PrintItemAsync(client, token);
 
         Assert.DoesNotContain("UploadedMarker", await PdfWordsAsync(response));
     }
@@ -335,7 +346,7 @@ public sealed class CardTemplatesApiTests(AdministratorAuthenticationFactory fac
     {
         using var client = factory.CreateClient();
         var token = await AdministratorTokenAsync(client);
-        (await UploadAsync(client, token, "item", 0, MarkerTemplate("item"))).Dispose();
+        (await UploadAsync(client, token, "item", 0, MarkerTemplate("item"))).EnsureSuccessStatusCode().Dispose();
 
         using var response = await PrintCharacterAsync(client, token);
 
@@ -347,13 +358,24 @@ public sealed class CardTemplatesApiTests(AdministratorAuthenticationFactory fac
     {
         using var client = factory.CreateClient();
         var token = await AdministratorTokenAsync(client);
-        (await UploadAsync(client, token, "character", 0, MarkerTemplate("character"))).Dispose();
-        var itemId = await CreateItemAsync(client, token);
+        (await UploadAsync(client, token, "character", 0, MarkerTemplate("character"))).EnsureSuccessStatusCode().Dispose();
 
-        using var response = await SendPdfRequestAsync(client, token, ItemCardsPath + "/preview",
-            new { itemIds = new[] { itemId }, copiesPerItem = 1 });
+        using var response = await PrintItemAsync(client, token);
 
         Assert.DoesNotContain("UploadedMarker", await PdfWordsAsync(response));
+    }
+
+    [Fact]
+    public async Task ItemTemplateThatFailsOnRealCardsGivesTheRenderingError()
+    {
+        using var client = factory.CreateClient();
+        var token = await AdministratorTokenAsync(client);
+        (await UploadAsync(client, token, "item", 0, SampleOnlyTemplate)).EnsureSuccessStatusCode().Dispose();
+
+        using var response = await PrintItemAsync(client, token);
+
+        Assert.Equal(new ErrorSnapshot(HttpStatusCode.InternalServerError, "errors.cardRenderingFailed", false),
+            await ErrorAsync(response, _ => false));
     }
 
     [Theory]
@@ -475,7 +497,7 @@ public sealed class CardTemplatesApiTests(AdministratorAuthenticationFactory fac
     {
         using var client = factory.CreateClient();
         var token = await AdministratorTokenAsync(client);
-        (await UploadAsync(client, token, kind, 0, MarkerTemplate(kind))).Dispose();
+        (await UploadAsync(client, token, kind, 0, MarkerTemplate(kind))).EnsureSuccessStatusCode().Dispose();
 
         using var response = await ResetAsync(client, token, kind, 0);
 
@@ -543,6 +565,10 @@ public sealed class CardTemplatesApiTests(AdministratorAuthenticationFactory fac
     private static async Task<HttpResponseMessage> PrintCharacterAsync(HttpClient client, string token) =>
         await SendPdfRequestAsync(client, token, "/local/api/v1/character-cards",
             new { characterIds = new[] { await CreateCharacterAsync(client, token) } });
+
+    private static async Task<HttpResponseMessage> PrintItemAsync(HttpClient client, string token) =>
+        await SendPdfRequestAsync(client, token, ItemCardsPath + "/print",
+            new { printId = Guid.NewGuid(), itemIds = new[] { await CreateItemAsync(client, token) }, copiesPerItem = 1 });
 
     private static async Task<Guid> CreateCharacterAsync(HttpClient client, string token)
     {
