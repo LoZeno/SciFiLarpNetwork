@@ -1,0 +1,24 @@
+namespace SciFiLarpNetwork.Backend.Infrastructure.CardTemplates;
+
+/// <param name="Name">The card kind recorded in the template events, for example <c>character</c>.</param>
+/// <param name="StreamId">The well-known id of the kind's template stream.</param>
+/// <param name="DefaultResourceName">The embedded resource holding the kind's default template.</param>
+internal sealed record CardTemplateKind(string Name, Guid StreamId, string DefaultResourceName)
+{
+    public static readonly CardTemplateKind Character = new("character",
+        CardTemplateDocuments.CardTemplateDocument.CharacterStreamId,
+        "SciFiLarpNetwork.Backend.Infrastructure.CharacterCards.character-cards.typ");
+
+    public static readonly CardTemplateKind Item = new("item",
+        CardTemplateDocuments.CardTemplateDocument.ItemStreamId,
+        "SciFiLarpNetwork.Backend.Infrastructure.Items.ItemCards.item-cards.typ");
+
+    public async Task<byte[]> LoadDefaultAsync(CancellationToken cancellationToken)
+    {
+        await using var resource = typeof(CardTemplateKind).Assembly.GetManifestResourceStream(DefaultResourceName)
+            ?? throw new InvalidOperationException($"The embedded resource '{DefaultResourceName}' is missing.");
+        using var content = new MemoryStream();
+        await resource.CopyToAsync(content, cancellationToken);
+        return content.ToArray();
+    }
+}

@@ -82,7 +82,9 @@ public static class DependencyInjection
         services.AddSingleton<ICharacterStatService, CharacterStatService>();
         services.AddSingleton<ICharacterSkillService, CharacterSkillService>();
         services.AddSingleton<ICharacterCardService, CharacterCardService>();
+        services.AddSingleton<CardTemplateStore>();
         services.AddSingleton<ICharacterCardTemplateService, CharacterCardTemplateService>();
+        services.AddSingleton<IItemCardTemplateService, ItemCardTemplateService>();
         services.AddSingleton<ILarpEventService, LarpEventService>();
         services.AddSingleton<ILarpEventDayService, LarpEventDayService>();
         services.AddSingleton<ILarpEventParticipantService, LarpEventParticipantService>();

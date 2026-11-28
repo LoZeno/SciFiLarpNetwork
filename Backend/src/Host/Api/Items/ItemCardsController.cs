@@ -1,6 +1,7 @@
 using System.Globalization;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using SciFiLarpNetwork.Backend.Application.CardTemplates;
 using SciFiLarpNetwork.Backend.Application.CharacterCards;
 using SciFiLarpNetwork.Backend.Application.Items;
 using SciFiLarpNetwork.Backend.Localization.Text;
@@ -13,7 +14,11 @@ namespace SciFiLarpNetwork.Backend.Api.Items;
 /// </summary>
 [ApiController]
 [Route("api/v1/item-cards")]
-public sealed class ItemCardsController(IItemPrintService printService, IItemCardRenderer renderer, IApplicationText text)
+public sealed class ItemCardsController(
+    IItemPrintService printService,
+    IItemCardRenderer renderer,
+    IItemCardTemplateService templates,
+    IApplicationText text)
     : ControllerBase
 {
     public const string PdfMediaType = "application/pdf";
@@ -57,7 +62,8 @@ public sealed class ItemCardsController(IItemPrintService printService, IItemCar
             cards.Cards);
         try
         {
-            return File(await renderer.RenderAsync(document, cancellationToken), PdfMediaType, FileName);
+            var template = await templates.GetSourceAsync(cancellationToken);
+            return File(await renderer.RenderAsync(document, template, cancellationToken), PdfMediaType, FileName);
         }
         catch (CardRenderingException)
         {

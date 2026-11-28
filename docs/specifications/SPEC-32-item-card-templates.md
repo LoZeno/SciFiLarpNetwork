@@ -23,6 +23,19 @@ Split from MANAGER-06 by the user on 2026-11-25.
 - Errors, localization, authorization, auditing and concurrency follow SPEC-29.
 
 
+## Decisions
+
+Approved with the user on 2026-11-28:
+
+- The row is titled **Item cards** (Italian: **Cartellini degli oggetti**).
+- Reset asks: "Use the default item-card template again? The uploaded template is removed." (Italian: "Usare di nuovo il modello predefinito dei cartellini degli oggetti? Il modello caricato viene rimosso.")
+- Each row of the Card templates screen has its own title, state, and four buttons. The screen has one status line. Typst's error box is shown under the row whose file was rejected.
+- The API kind is `item`, at `/api/v1/card-templates/item`, with the same actions and rights as `character`.
+- The download is `item-cards.typ`; the preview is `item-cards-preview.pdf`.
+- The sample cards are four made-up items: a *Field medkit* (Medical) with a description, an effect, 3 charges, and an expiry date; one with a very long type, name, description and effect, 999 charges, and an expiry date; a *Plasma cutter* (Tool) with no optional field; and an archived *Old blaster* (Weapon) with a description only.
+- An uploaded template that fails on real data at print time gives `errors.cardRenderingFailed`, as for character cards.
+
+
 ## Verification
 
 - xUnit and integration tests cover the item-card kind as SPEC-29 does for character cards, and show that changing one kind leaves the other unchanged.

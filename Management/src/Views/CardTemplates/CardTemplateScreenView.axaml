@@ -12,37 +12,55 @@
         IsVisible="{Binding HasStatusMessage}"
         Text="{Binding StatusMessage}"
         TextWrapping="Wrap" />
-    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
-      <TextBlock Grid.Column="0" FontWeight="SemiBold" Text="{Binding CharacterTemplateTitle}" />
-      <TextBlock Grid.Column="1" Text="{Binding CharacterTemplateState}" TextWrapping="Wrap" />
-    </Grid>
-    <WrapPanel>
-      <Button Margin="0,0,8,8" Command="{Binding DownloadCommand}" Content="{Binding DownloadLabel}" />
-      <Button
-          Margin="0,0,8,8"
-          Command="{Binding PreviewFileCommand}"
-          Content="{Binding PreviewFileLabel}"
-          IsVisible="{Binding CanWrite}" />
-      <Button
-          Margin="0,0,8,8"
-          Command="{Binding UploadCommand}"
-          Content="{Binding UploadLabel}"
-          IsVisible="{Binding CanWrite}" />
-      <Button
-          Margin="0,0,8,8"
-          Command="{Binding ResetCommand}"
-          Content="{Binding ResetLabel}"
-          IsVisible="{Binding CanWrite}" />
-    </WrapPanel>
-    <StackPanel IsVisible="{Binding HasTemplateError}" Spacing="4">
-      <TextBlock FontWeight="SemiBold" Text="{Binding TemplateErrorLabel}" />
-      <TextBox
-          AutomationProperties.Name="{Binding TemplateErrorLabel}"
-          FontFamily="monospace"
-          IsReadOnly="True"
-          MaxHeight="300"
-          Text="{Binding TemplateError}"
-          TextWrapping="Wrap" />
-    </StackPanel>
+    <ItemsControl ItemsSource="{Binding Templates}">
+      <ItemsControl.ItemsPanel>
+        <ItemsPanelTemplate>
+          <StackPanel Spacing="16" />
+        </ItemsPanelTemplate>
+      </ItemsControl.ItemsPanel>
+      <ItemsControl.ItemTemplate>
+        <DataTemplate x:DataType="vm:CardTemplateRowViewModel">
+          <StackPanel Spacing="8">
+            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+              <TextBlock Grid.Column="0" FontWeight="SemiBold" Text="{Binding Title}" />
+              <TextBlock Grid.Column="1" Text="{Binding State}" TextWrapping="Wrap" />
+            </Grid>
+            <WrapPanel>
+              <Button
+                  Margin="0,0,8,8"
+                  Command="{Binding DownloadCommand}"
+                  Content="{Binding $parent[ItemsControl].((vm:CardTemplateScreenViewModel)DataContext).DownloadLabel}" />
+              <Button
+                  Margin="0,0,8,8"
+                  Command="{Binding PreviewFileCommand}"
+                  Content="{Binding $parent[ItemsControl].((vm:CardTemplateScreenViewModel)DataContext).PreviewFileLabel}"
+                  IsVisible="{Binding $parent[ItemsControl].((vm:CardTemplateScreenViewModel)DataContext).CanWrite}" />
+              <Button
+                  Margin="0,0,8,8"
+                  Command="{Binding UploadCommand}"
+                  Content="{Binding $parent[ItemsControl].((vm:CardTemplateScreenViewModel)DataContext).UploadLabel}"
+                  IsVisible="{Binding $parent[ItemsControl].((vm:CardTemplateScreenViewModel)DataContext).CanWrite}" />
+              <Button
+                  Margin="0,0,8,8"
+                  Command="{Binding ResetCommand}"
+                  Content="{Binding $parent[ItemsControl].((vm:CardTemplateScreenViewModel)DataContext).ResetLabel}"
+                  IsVisible="{Binding $parent[ItemsControl].((vm:CardTemplateScreenViewModel)DataContext).CanWrite}" />
+            </WrapPanel>
+            <StackPanel IsVisible="{Binding HasTemplateError}" Spacing="4">
+              <TextBlock
+                  FontWeight="SemiBold"
+                  Text="{Binding $parent[ItemsControl].((vm:CardTemplateScreenViewModel)DataContext).TemplateErrorLabel}" />
+              <TextBox
+                  AutomationProperties.Name="{Binding $parent[ItemsControl].((vm:CardTemplateScreenViewModel)DataContext).TemplateErrorLabel}"
+                  FontFamily="monospace"
+                  IsReadOnly="True"
+                  MaxHeight="300"
+                  Text="{Binding TemplateError}"
+                  TextWrapping="Wrap" />
+            </StackPanel>
+          </StackPanel>
+        </DataTemplate>
+      </ItemsControl.ItemTemplate>
+    </ItemsControl>
   </StackPanel>
 </UserControl>

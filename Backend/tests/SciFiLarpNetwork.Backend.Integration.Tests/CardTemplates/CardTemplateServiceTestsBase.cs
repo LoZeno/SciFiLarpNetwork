@@ -1,25 +1,37 @@
 using System.Text;
-using Microsoft.Extensions.DependencyInjection;
 using SciFiLarpNetwork.Backend.Application.CardTemplates;
-using SciFiLarpNetwork.Backend.Application.CharacterCards;
 using SciFiLarpNetwork.Backend.Domain.Events.CardTemplateEvents;
-using SciFiLarpNetwork.Backend.Infrastructure.CardTemplates.CardTemplateDocuments;
 using SciFiLarpNetwork.Backend.Tests.Integration.Api;
 
 namespace SciFiLarpNetwork.Backend.Tests.Integration.CardTemplates;
 
-[Collection("Backend database integration")]
-public sealed class CardTemplateServiceTests(AdministratorAuthenticationFactory factory) : IAsyncLifetime
+/// <summary>The SPEC-29 template rules, run once for each card kind.</summary>
+public abstract class CardTemplateServiceTestsBase<TDocument>(AdministratorAuthenticationFactory factory) : IAsyncLifetime
 {
-    private static readonly CharacterCardDocument Sample = new("en", new Dictionary<string, string>(), SampleCharacterCards.Cards);
     private static readonly byte[] ValidTemplate = Encoding.UTF8.GetBytes("#let data = json(\"cards.json\")\nCustom template");
     private static readonly byte[] OtherValidTemplate = Encoding.UTF8.GetBytes("#let data = json(\"cards.json\")\nOther template");
 
-    private ICharacterCardTemplateService Templates => factory.Services.GetRequiredService<ICharacterCardTemplateService>();
+    protected AdministratorAuthenticationFactory Factory => factory;
+
+    protected abstract ICardTemplateService<TDocument> Templates { get; }
+
+    protected abstract TDocument Sample { get; }
+
+    protected abstract Guid StreamId { get; }
+
+    /// <summary>The card kind recorded in the template events.</summary>
+    protected abstract string CardKind { get; }
+
+    /// <summary>The first line of the kind's bundled default template.</summary>
+    protected abstract string DefaultTemplateStart { get; }
 
     public async ValueTask InitializeAsync() => await factory.ResetAsync();
 
-    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
+    public ValueTask DisposeAsync()
+    {
+        GC.SuppressFinalize(this);
+        return ValueTask.CompletedTask;
+    }
 
     [Fact]
     public async Task DefaultTemplateIsUsedBeforeAnyUpload()
@@ -34,7 +46,7 @@ public sealed class CardTemplateServiceTests(AdministratorAuthenticationFactory 
     {
         var source = Encoding.UTF8.GetString(await Templates.GetSourceAsync(TestContext.Current.CancellationToken));
 
-        Assert.StartsWith("// Default character card template.", source, StringComparison.Ordinal);
+        Assert.StartsWith(DefaultTemplateStart, source, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -68,7 +80,7 @@ public sealed class CardTemplateServiceTests(AdministratorAuthenticationFactory 
         await UploadAsync(0, ValidTemplate);
         await Templates.ResetAsync(1, TestContext.Current.CancellationToken);
 
-        Assert.StartsWith("// Default character card template.",
+        Assert.StartsWith(DefaultTemplateStart,
             Encoding.UTF8.GetString(await Templates.GetSourceAsync(TestContext.Current.CancellationToken)), StringComparison.Ordinal);
     }
 
@@ -96,7 +108,7 @@ public sealed class CardTemplateServiceTests(AdministratorAuthenticationFactory 
         await UploadAsync(0, ValidTemplate);
         await Templates.ResetAsync(1, TestContext.Current.CancellationToken);
 
-        var events = await factory.LoadStreamEventsAsync(CardTemplateDocument.CharacterStreamId);
+        var events = await factory.LoadStreamEventsAsync(StreamId);
 
         Assert.Equal([typeof(CardTemplateUploaded), typeof(CardTemplateReset)], events.Select(e => e.EventType));
     }
@@ -106,15 +118,25 @@ public sealed class CardTemplateServiceTests(AdministratorAuthenticationFactory 
     {
         await UploadAsync(0, ValidTemplate);
 
-        var events = await factory.LoadStreamEventsAsync(CardTemplateDocument.CharacterStreamId);
+        var events = await factory.LoadStreamEventsAsync(StreamId);
 
         Assert.Equal(ValidTemplate.Length, ((CardTemplateUploaded)events.Single().Data).ByteCount);
     }
 
     [Fact]
+    public async Task UploadEventNamesTheCardKind()
+    {
+        await UploadAsync(0, ValidTemplate);
+
+        var events = await factory.LoadStreamEventsAsync(StreamId);
+
+        Assert.Equal(CardKind, ((CardTemplateUploaded)events.Single().Data).CardKind);
+    }
+
+    [Fact]
     public async Task TemplateAtTheSizeLimitIsAccepted()
     {
-        var result = await UploadAsync(0, Padded(ICharacterCardTemplateService.MaximumByteCount));
+        var result = await UploadAsync(0, Padded(CardTemplateRules.MaximumByteCount));
 
         Assert.Equal(CardTemplateOutcome.Succeeded, result.Outcome);
     }
@@ -122,7 +144,7 @@ public sealed class CardTemplateServiceTests(AdministratorAuthenticationFactory 
     [Fact]
     public async Task TemplateOverTheSizeLimitIsRejected()
     {
-        var result = await UploadAsync(0, Padded(ICharacterCardTemplateService.MaximumByteCount + 1));
+        var result = await UploadAsync(0, Padded(CardTemplateRules.MaximumByteCount + 1));
 
         Assert.Equal(CardTemplateOutcome.TemplateTooLarge, result.Outcome);
     }
@@ -130,7 +152,7 @@ public sealed class CardTemplateServiceTests(AdministratorAuthenticationFactory 
     [Fact]
     public async Task PreviewOverTheSizeLimitIsRejected()
     {
-        var preview = await Templates.PreviewAsync(Padded(ICharacterCardTemplateService.MaximumByteCount + 1), Sample,
+        var preview = await Templates.PreviewAsync(Padded(CardTemplateRules.MaximumByteCount + 1), Sample,
             TestContext.Current.CancellationToken);
 
         Assert.Equal(CardTemplateOutcome.TemplateTooLarge, preview.Outcome);
@@ -161,7 +183,7 @@ public sealed class CardTemplateServiceTests(AdministratorAuthenticationFactory 
     {
         await UploadAsync(0, Encoding.UTF8.GetBytes("#let broken ="));
 
-        Assert.Empty(await factory.LoadStreamEventsAsync(CardTemplateDocument.CharacterStreamId));
+        Assert.Empty(await factory.LoadStreamEventsAsync(StreamId));
     }
 
     [Fact]
@@ -187,7 +209,7 @@ public sealed class CardTemplateServiceTests(AdministratorAuthenticationFactory 
     {
         await UploadAsync(0, []);
 
-        Assert.Empty(await factory.LoadStreamEventsAsync(CardTemplateDocument.CharacterStreamId));
+        Assert.Empty(await factory.LoadStreamEventsAsync(StreamId));
     }
 
     [Fact]

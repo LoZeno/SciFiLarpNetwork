@@ -12,6 +12,9 @@ public sealed record CardTemplateDocument(
     /// <summary>The well-known id of the character-card template stream.</summary>
     public static readonly Guid CharacterStreamId = new("3d0f6a52-8c1e-4b7d-9a35-c2e4f1b08d67");
 
+    /// <summary>The well-known id of the item-card template stream.</summary>
+    public static readonly Guid ItemStreamId = new("b7e41c95-2f6d-4a83-8e1b-5d09c3a7f264");
+
     /// <summary>The stream version, set by Marten for aggregate projection documents.</summary>
     public long Version { get; set; }
 }
