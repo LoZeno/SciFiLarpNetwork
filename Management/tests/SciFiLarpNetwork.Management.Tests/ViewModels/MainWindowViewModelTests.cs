@@ -3,6 +3,7 @@ using SciFiLarpNetwork.Management.Tests.ViewModels.CardTemplates;
 using SciFiLarpNetwork.Management.Tests.ViewModels.LarpEvents;
 using System.Net;
 using System.Text.Json;
+using NSubstitute;
 using SciFiLarpNetwork.Management.Tests.ViewModels.Messages;
 using SciFiLarpNetwork.Management.Tests.ViewModels.Players;
 using SciFiLarpNetwork.Common.Siren;
@@ -20,28 +21,25 @@ public sealed class MainWindowViewModelTests
     [Fact]
     public async Task ConnectAsyncLoadsNavigationAndDisplaysAdvertisedActions()
     {
-        var apiClient = new StubApiClient
-        {
-            Discovery = new ApiDiscovery(
-                Resource(
-                    """{"title":"Administration","description":"Choose a management area."}""",
-                    [new SirenAction
-                    {
-                        Name = "inspect",
-                        Href = "/api/v1",
-                        Method = "GET",
-                        Title = "Inspect"
-                    }]),
-                [
-                    new SirenLink
-                    {
-                        Rel = [SirenRelations.Navigation],
-                        Href = "/api/v1/messages",
-                        Title = "Messages"
-                    }
-                ])
-        };
-        var settingsStore = new StubSettingsStore();
+        var apiClient = ApiDiscovering(Task.FromResult(new ApiDiscovery(
+            Resource(
+                """{"title":"Administration","description":"Choose a management area."}""",
+                [new SirenAction
+                {
+                    Name = "inspect",
+                    Href = "/api/v1",
+                    Method = "GET",
+                    Title = "Inspect"
+                }]),
+            [
+                new SirenLink
+                {
+                    Rel = [SirenRelations.Navigation],
+                    Href = "/api/v1/messages",
+                    Title = "Messages"
+                }
+            ])));
+        var settingsStore = CreateSettingsStore();
         var viewModel = CreateViewModel(apiClient, settingsStore);
 
         await viewModel.ConnectCommand.ExecuteAsync();
@@ -63,18 +61,16 @@ public sealed class MainWindowViewModelTests
                 Summary = viewModel.ResourceSummary,
                 Actions = string.Join(',', viewModel.AvailableActions),
                 Navigation = viewModel.NavigationItems.SingleOrDefault(),
-                Settings = settingsStore.SavedSettings
+                Settings = LastSaved(settingsStore)
             });
     }
 
     [Fact]
     public async Task SelectingANavigationItemOpensItsSirenLink()
     {
-        var apiClient = new StubApiClient
-        {
-            Resource = Resource("""{"title":"News","description":"Current bulletins"}""")
-        };
-        var viewModel = CreateViewModel(apiClient, new StubSettingsStore());
+        var apiClient = CreateApi();
+        ReturnResource(apiClient, Resource("""{"title":"News","description":"Current bulletins"}"""));
+        var viewModel = CreateViewModel(apiClient, CreateSettingsStore());
         viewModel.NavigationItems.Add(new NavigationItem("News", "/api/v1/news"));
 
         viewModel.SelectedNavigationItem = viewModel.NavigationItems[0];
@@ -83,7 +79,7 @@ public sealed class MainWindowViewModelTests
             new { Href = "/api/v1/news", Title = "News", Summary = "Current bulletins" },
             new
             {
-                Href = apiClient.LastResourceHref ?? string.Empty,
+                Href = LastArgument<string>(apiClient, nameof(IManagementApiClient.GetResourceAsync), 1) ?? string.Empty,
                 Title = viewModel.ResourceTitle,
                 Summary = viewModel.ResourceSummary
             });
@@ -92,15 +88,10 @@ public sealed class MainWindowViewModelTests
     [Fact]
     public async Task ConnectAsyncLocalizesMachineReadableAuthorizationErrors()
     {
-        var apiClient = new StubApiClient
-        {
-            DiscoveryException = new ManagementApiException(
-                "errors.forbidden",
-                HttpStatusCode.Forbidden)
-        };
+        var apiClient = ApiFailingDiscovery(new ManagementApiException("errors.forbidden", HttpStatusCode.Forbidden));
         var viewModel = CreateViewModel(
             apiClient,
-            new StubSettingsStore(),
+            CreateSettingsStore(),
             new ManagementSettings(Locale: "it"));
 
         await viewModel.ConnectCommand.ExecuteAsync();
@@ -111,13 +102,8 @@ public sealed class MainWindowViewModelTests
     [Fact]
     public async Task ConnectAsyncMapsHttpFallbackErrorsToLocalizedStatus()
     {
-        var apiClient = new StubApiClient
-        {
-            DiscoveryException = new ManagementApiException(
-                "http.404",
-                HttpStatusCode.NotFound)
-        };
-        var viewModel = CreateViewModel(apiClient, new StubSettingsStore());
+        var apiClient = ApiFailingDiscovery(new ManagementApiException("http.404", HttpStatusCode.NotFound));
+        var viewModel = CreateViewModel(apiClient, CreateSettingsStore());
 
         await viewModel.ConnectCommand.ExecuteAsync();
 
@@ -127,11 +113,8 @@ public sealed class MainWindowViewModelTests
     [Fact]
     public async Task ConnectAsyncShowsConnectionErrorWhenBackendIsUnavailable()
     {
-        var apiClient = new StubApiClient
-        {
-            DiscoveryException = new HttpRequestException()
-        };
-        var viewModel = CreateViewModel(apiClient, new StubSettingsStore());
+        var apiClient = ApiFailingDiscovery(new HttpRequestException());
+        var viewModel = CreateViewModel(apiClient, CreateSettingsStore());
 
         await viewModel.ConnectCommand.ExecuteAsync();
 
@@ -141,11 +124,8 @@ public sealed class MainWindowViewModelTests
     [Fact]
     public async Task ConnectAsyncReportsInvalidApiUrl()
     {
-        var urlClient = new StubApiClient
-        {
-            DiscoveryException = new UriFormatException()
-        };
-        var urlViewModel = CreateViewModel(urlClient, new StubSettingsStore());
+        var urlClient = ApiFailingDiscovery(new UriFormatException());
+        var urlViewModel = CreateViewModel(urlClient, CreateSettingsStore());
         await urlViewModel.ConnectCommand.ExecuteAsync();
 
         Assert.Equal("Enter a valid value.", urlViewModel.StatusMessage);
@@ -154,8 +134,8 @@ public sealed class MainWindowViewModelTests
     [Fact]
     public async Task ConnectAsyncReportsSettingsWriteFailure()
     {
-        var settingsStore = new StubSettingsStore { SaveException = new IOException() };
-        var settingsViewModel = CreateViewModel(new StubApiClient(), settingsStore);
+        var settingsStore = SettingsStoreFailingWith(new IOException());
+        var settingsViewModel = CreateViewModel(CreateApi(), settingsStore);
         await settingsViewModel.ConnectCommand.ExecuteAsync();
 
         Assert.Equal("Management settings could not be saved.", settingsViewModel.StatusMessage);
@@ -164,8 +144,8 @@ public sealed class MainWindowViewModelTests
     [Fact]
     public void LocaleChangePersistsPreferenceAndUpdatesLocalizedLabels()
     {
-        var settingsStore = new StubSettingsStore();
-        var viewModel = CreateViewModel(new StubApiClient(), settingsStore);
+        var settingsStore = CreateSettingsStore();
+        var viewModel = CreateViewModel(CreateApi(), settingsStore);
 
         viewModel.ApiBaseUrl = "http://localhost:5001/api";
         viewModel.Locale = "it";
@@ -193,7 +173,7 @@ public sealed class MainWindowViewModelTests
                 viewModel.LanguageLabel,
                 viewModel.NavigationHeading,
                 viewModel.ActionsHeading,
-                Settings = settingsStore.SavedSettings
+                Settings = LastSaved(settingsStore)
             });
     }
 
@@ -203,8 +183,8 @@ public sealed class MainWindowViewModelTests
     public void LocaleIndexUpdatesTheSelectedLocale(string initialLocale, int localeIndex, string expectedLocale)
     {
         var viewModel = CreateViewModel(
-            new StubApiClient(),
-            new StubSettingsStore(),
+            CreateApi(),
+            CreateSettingsStore(),
             new ManagementSettings(Locale: initialLocale));
 
         viewModel.LocaleIndex = localeIndex;
@@ -231,11 +211,8 @@ public sealed class MainWindowViewModelTests
     [InlineData("http.999", "The request could not be completed.")]
     public async Task ConnectAsyncLocalizesApiErrorCodes(string errorCode, string expectedMessage)
     {
-        var apiClient = new StubApiClient
-        {
-            DiscoveryException = new ManagementApiException(errorCode, HttpStatusCode.BadRequest)
-        };
-        var viewModel = CreateViewModel(apiClient, new StubSettingsStore());
+        var apiClient = ApiFailingDiscovery(new ManagementApiException(errorCode, HttpStatusCode.BadRequest));
+        var viewModel = CreateViewModel(apiClient, CreateSettingsStore());
 
         await viewModel.ConnectCommand.ExecuteAsync();
 
@@ -245,8 +222,8 @@ public sealed class MainWindowViewModelTests
     [Fact]
     public void LocaleChangeReportsSettingsWriteFailure()
     {
-        var settingsStore = new StubSettingsStore { SaveException = new IOException() };
-        var viewModel = CreateViewModel(new StubApiClient(), settingsStore);
+        var settingsStore = SettingsStoreFailingWith(new IOException());
+        var viewModel = CreateViewModel(CreateApi(), settingsStore);
 
         viewModel.Locale = "it";
 
@@ -256,7 +233,7 @@ public sealed class MainWindowViewModelTests
     [Fact]
     public void ResourceWithoutDisplayPropertiesUsesSafeFallbackText()
     {
-        var viewModel = CreateViewModel(new StubApiClient(), new StubSettingsStore());
+        var viewModel = CreateViewModel(CreateApi(), CreateSettingsStore());
 
         Assert.Equal(
             new
@@ -280,8 +257,8 @@ public sealed class MainWindowViewModelTests
     {
         var completion = new TaskCompletionSource<ApiDiscovery>(
             TaskCreationOptions.RunContinuationsAsynchronously);
-        var apiClient = new StubApiClient { DiscoveryTask = completion.Task };
-        var viewModel = CreateViewModel(apiClient, new StubSettingsStore());
+        var apiClient = ApiDiscovering(completion.Task);
+        var viewModel = CreateViewModel(apiClient, CreateSettingsStore());
 
         var runningConnection = viewModel.ConnectCommand.ExecuteAsync();
 
@@ -299,7 +276,7 @@ public sealed class MainWindowViewModelTests
     [Fact]
     public async Task ConnectCommandCanRunAgainAfterConnectionCompletes()
     {
-        var viewModel = CreateViewModel(new StubApiClient(), new StubSettingsStore());
+        var viewModel = CreateViewModel(CreateApi(), CreateSettingsStore());
 
         await viewModel.ConnectCommand.ExecuteAsync();
 
@@ -309,8 +286,8 @@ public sealed class MainWindowViewModelTests
     [Fact]
     public async Task SignInCommandClearsPasswordAndDoesNotPersistSessionCredentials()
     {
-        var apiClient = new StubApiClient();
-        var settingsStore = new StubSettingsStore();
+        var apiClient = CreateApi();
+        var settingsStore = CreateSettingsStore();
         var viewModel = CreateViewModel(apiClient, settingsStore);
         viewModel.UserName = "operator";
         viewModel.Password = "a-long-local-password";
@@ -329,15 +306,15 @@ public sealed class MainWindowViewModelTests
             {
                 viewModel.IsAuthenticated,
                 viewModel.Password,
-                SubmittedPassword = apiClient.LastSignInPassword ?? string.Empty,
-                SavedSettings = settingsStore.SavedSettings
+                SubmittedPassword = LastArgument<string>(apiClient, nameof(IManagementApiClient.SignInAsync), 2) ?? string.Empty,
+                SavedSettings = LastSaved(settingsStore)
             });
     }
 
     [Fact]
     public async Task SignInNamesTheSignedInAdministrator()
     {
-        var viewModel = CreateViewModel(new StubApiClient(), new StubSettingsStore());
+        var viewModel = CreateViewModel(CreateApi(), CreateSettingsStore());
         viewModel.UserName = "operator";
 
         await viewModel.SignInCommand.ExecuteAsync();
@@ -348,7 +325,7 @@ public sealed class MainWindowViewModelTests
     [Fact]
     public void ConnectButtonReadsConnectBeforeConnecting()
     {
-        var viewModel = CreateViewModel(new StubApiClient(), new StubSettingsStore());
+        var viewModel = CreateViewModel(CreateApi(), CreateSettingsStore());
 
         Assert.Equal("Connect", viewModel.ConnectLabel);
     }
@@ -356,7 +333,7 @@ public sealed class MainWindowViewModelTests
     [Fact]
     public async Task ConnectButtonReadsReconnectAfterConnecting()
     {
-        var viewModel = CreateViewModel(new StubApiClient(), new StubSettingsStore());
+        var viewModel = CreateViewModel(CreateApi(), CreateSettingsStore());
 
         await viewModel.ConnectCommand.ExecuteAsync();
 
@@ -366,8 +343,8 @@ public sealed class MainWindowViewModelTests
     [Fact]
     public async Task ConnectButtonReadsConnectAgainAfterAFailedConnect()
     {
-        var apiClient = new StubApiClient();
-        var viewModel = CreateViewModel(apiClient, new StubSettingsStore());
+        var apiClient = CreateApi();
+        var viewModel = CreateViewModel(apiClient, CreateSettingsStore());
         await viewModel.ConnectCommand.ExecuteAsync();
         viewModel.ApiBaseUrl = "not a url";
 
@@ -379,7 +356,7 @@ public sealed class MainWindowViewModelTests
     [Fact]
     public async Task ConnectButtonReadsConnectAgainAfterSigningOut()
     {
-        var viewModel = CreateViewModel(new StubApiClient(), new StubSettingsStore());
+        var viewModel = CreateViewModel(CreateApi(), CreateSettingsStore());
         await viewModel.SignInCommand.ExecuteAsync();
         await viewModel.ConnectCommand.ExecuteAsync();
 
@@ -391,7 +368,7 @@ public sealed class MainWindowViewModelTests
     [Fact]
     public async Task ReconnectFollowsTheLocale()
     {
-        var viewModel = CreateViewModel(new StubApiClient(), new StubSettingsStore());
+        var viewModel = CreateViewModel(CreateApi(), CreateSettingsStore());
         await viewModel.ConnectCommand.ExecuteAsync();
 
         viewModel.Locale = "it";
@@ -402,7 +379,7 @@ public sealed class MainWindowViewModelTests
     [Fact]
     public async Task SignedInAdministratorFollowsTheLocale()
     {
-        var viewModel = CreateViewModel(new StubApiClient(), new StubSettingsStore());
+        var viewModel = CreateViewModel(CreateApi(), CreateSettingsStore());
         viewModel.UserName = "operator";
         await viewModel.SignInCommand.ExecuteAsync();
 
@@ -414,19 +391,19 @@ public sealed class MainWindowViewModelTests
     [Fact]
     public async Task CredentialBearingApiAddressIsNotSaved()
     {
-        var settingsStore = new StubSettingsStore();
-        var viewModel = CreateViewModel(new StubApiClient(), settingsStore);
+        var settingsStore = CreateSettingsStore();
+        var viewModel = CreateViewModel(CreateApi(), settingsStore);
         viewModel.ApiBaseUrl = "http://user:secret@localhost:5000/api";
 
         await viewModel.ConnectCommand.ExecuteAsync();
 
-        Assert.Null(settingsStore.SavedSettings);
+        Assert.Null(LastSaved(settingsStore));
     }
 
     [Fact]
     public void CredentialBearingApiAddressShowsLocalizedValidationErrorOnLocaleChange()
     {
-        var viewModel = CreateViewModel(new StubApiClient(), new StubSettingsStore());
+        var viewModel = CreateViewModel(CreateApi(), CreateSettingsStore());
         viewModel.ApiBaseUrl = "http://user:secret@localhost:5000/api";
 
         viewModel.Locale = "it";
@@ -437,11 +414,8 @@ public sealed class MainWindowViewModelTests
     [Fact]
     public async Task ExpiredSessionClearsAuthenticatedUiState()
     {
-        var apiClient = new StubApiClient
-        {
-            ResourceException = new ManagementApiException("errors.unauthorized", HttpStatusCode.Unauthorized)
-        };
-        var viewModel = CreateViewModel(apiClient, new StubSettingsStore());
+        var apiClient = ApiFailingResource(new ManagementApiException("errors.unauthorized", HttpStatusCode.Unauthorized));
+        var viewModel = CreateViewModel(apiClient, CreateSettingsStore());
         await viewModel.SignInCommand.ExecuteAsync();
         viewModel.NavigationItems.Add(new NavigationItem("Messages", "/api/v1/messages"));
 
@@ -460,7 +434,7 @@ public sealed class MainWindowViewModelTests
     [Fact]
     public async Task SignOutClearsSessionAndProtectedNavigation()
     {
-        var viewModel = CreateViewModel(new StubApiClient(), new StubSettingsStore());
+        var viewModel = CreateViewModel(CreateApi(), CreateSettingsStore());
         await viewModel.SignInCommand.ExecuteAsync();
         viewModel.NavigationItems.Add(new NavigationItem("Accounts", "/api/v1/admin/accounts"));
         viewModel.SelectedNavigationItem = viewModel.NavigationItems[0];
@@ -485,12 +459,12 @@ public sealed class MainWindowViewModelTests
     [Fact]
     public async Task OpenResourceCommandDoesNothingWithoutSelection()
     {
-        var apiClient = new StubApiClient();
-        var viewModel = CreateViewModel(apiClient, new StubSettingsStore());
+        var apiClient = CreateApi();
+        var viewModel = CreateViewModel(apiClient, CreateSettingsStore());
 
         await viewModel.OpenResourceCommand.ExecuteAsync();
 
-        Assert.Null(apiClient.LastResourceHref);
+        Assert.Null(LastArgument<string>(apiClient, nameof(IManagementApiClient.GetResourceAsync), 1));
     }
 
     public static TheoryData<Exception, string> SignInFailures => new()
@@ -505,7 +479,7 @@ public sealed class MainWindowViewModelTests
     [MemberData(nameof(SignInFailures))]
     public async Task SignInFailureIsReportedAsLocalizedStatus(Exception failure, string expectedMessage)
     {
-        var viewModel = CreateViewModel(new StubApiClient { SignInException = failure }, new StubSettingsStore());
+        var viewModel = CreateViewModel(ApiFailingSignIn(failure), CreateSettingsStore());
 
         await viewModel.SignInCommand.ExecuteAsync();
 
@@ -522,7 +496,7 @@ public sealed class MainWindowViewModelTests
     [MemberData(nameof(SignOutFailures))]
     public async Task SignOutFailureIsReportedAsLocalizedStatus(Exception failure, string expectedMessage)
     {
-        var viewModel = CreateViewModel(new StubApiClient { SignOutException = failure }, new StubSettingsStore());
+        var viewModel = CreateViewModel(ApiFailingSignOut(failure), CreateSettingsStore());
         await viewModel.SignInCommand.ExecuteAsync();
 
         await viewModel.SignOutCommand.ExecuteAsync();
@@ -533,7 +507,7 @@ public sealed class MainWindowViewModelTests
     [Fact]
     public async Task SignOutFailureStillClearsLocalSession()
     {
-        var viewModel = CreateViewModel(new StubApiClient { SignOutException = new HttpRequestException() }, new StubSettingsStore());
+        var viewModel = CreateViewModel(ApiFailingSignOut(new HttpRequestException()), CreateSettingsStore());
         await viewModel.SignInCommand.ExecuteAsync();
 
         await viewModel.SignOutCommand.ExecuteAsync();
@@ -554,7 +528,7 @@ public sealed class MainWindowViewModelTests
     [MemberData(nameof(OpenResourceFailures))]
     public async Task OpenResourceFailureIsReportedAsLocalizedStatus(Exception failure, string expectedMessage)
     {
-        var viewModel = CreateViewModel(new StubApiClient { ResourceException = failure }, new StubSettingsStore());
+        var viewModel = CreateViewModel(ApiFailingResource(failure), CreateSettingsStore());
         viewModel.NavigationItems.Add(new NavigationItem("Messages", "/api/v1/messages"));
 
         viewModel.SelectedNavigationItem = viewModel.NavigationItems[0];
@@ -565,11 +539,8 @@ public sealed class MainWindowViewModelTests
     [Fact]
     public async Task ForbiddenResourceKeepsTheSessionSignedIn()
     {
-        var apiClient = new StubApiClient
-        {
-            ResourceException = new ManagementApiException("errors.forbidden", HttpStatusCode.Forbidden)
-        };
-        var viewModel = CreateViewModel(apiClient, new StubSettingsStore());
+        var apiClient = ApiFailingResource(new ManagementApiException("errors.forbidden", HttpStatusCode.Forbidden));
+        var viewModel = CreateViewModel(apiClient, CreateSettingsStore());
         await viewModel.SignInCommand.ExecuteAsync();
         viewModel.NavigationItems.Add(new NavigationItem("Accounts", "/api/v1/admin/accounts"));
 
@@ -581,7 +552,7 @@ public sealed class MainWindowViewModelTests
     [Fact]
     public async Task ConnectAsyncReportsMalformedDiscoveryResponse()
     {
-        var viewModel = CreateViewModel(new StubApiClient { DiscoveryException = new JsonException() }, new StubSettingsStore());
+        var viewModel = CreateViewModel(ApiFailingDiscovery(new JsonException()), CreateSettingsStore());
 
         await viewModel.ConnectCommand.ExecuteAsync();
 
@@ -591,8 +562,8 @@ public sealed class MainWindowViewModelTests
     [Fact]
     public async Task ConnectAsyncReportsDeniedSettingsAccess()
     {
-        var settingsStore = new StubSettingsStore { SaveException = new UnauthorizedAccessException() };
-        var viewModel = CreateViewModel(new StubApiClient(), settingsStore);
+        var settingsStore = SettingsStoreFailingWith(new UnauthorizedAccessException());
+        var viewModel = CreateViewModel(CreateApi(), settingsStore);
 
         await viewModel.ConnectCommand.ExecuteAsync();
 
@@ -602,8 +573,8 @@ public sealed class MainWindowViewModelTests
     [Fact]
     public void LocaleChangeReportsDeniedSettingsAccess()
     {
-        var settingsStore = new StubSettingsStore { SaveException = new UnauthorizedAccessException() };
-        var viewModel = CreateViewModel(new StubApiClient(), settingsStore);
+        var settingsStore = SettingsStoreFailingWith(new UnauthorizedAccessException());
+        var viewModel = CreateViewModel(CreateApi(), settingsStore);
 
         viewModel.Locale = "it";
 
@@ -613,7 +584,7 @@ public sealed class MainWindowViewModelTests
     [Fact]
     public void UnexpectedCommandFailureIsReportedAsGenericError()
     {
-        var viewModel = CreateViewModel(new StubApiClient { SignInException = new NotSupportedException() }, new StubSettingsStore());
+        var viewModel = CreateViewModel(ApiFailingSignIn(new NotSupportedException()), CreateSettingsStore());
 
         ((System.Windows.Input.ICommand)viewModel.SignInCommand).Execute(null);
 
@@ -634,7 +605,7 @@ public sealed class MainWindowViewModelTests
     public void AssigningTheCurrentValueRaisesNoPropertyChange(string propertyName, Action<MainWindowViewModel> assign)
     {
         _ = propertyName;
-        var viewModel = CreateViewModel(new StubApiClient(), new StubSettingsStore());
+        var viewModel = CreateViewModel(CreateApi(), CreateSettingsStore());
         var raised = new List<string?>();
         viewModel.PropertyChanged += (_, args) => raised.Add(args.PropertyName);
 
@@ -644,8 +615,8 @@ public sealed class MainWindowViewModelTests
     }
 
     private static MainWindowViewModel CreateViewModel(
-        StubApiClient apiClient,
-        StubSettingsStore settingsStore,
+        IManagementApiClient apiClient,
+        IManagementSettingsStore settingsStore,
         ManagementSettings? settings = null) =>
         new(apiClient, settingsStore, new JsonLocalizer(), new FakeCatalogDialogs(), new FakeNetworkDialogs(), new FakePlayerDialogs(),
             new FakeCardTemplateDialogs(), new FakeLarpEventDialogs(), new FakeMessageDialogs(), new FakeNewsDialogs(), new SciFiLarpNetwork.Management.Tests.ViewModels.Items.FakeItemDialogs(), settings ?? new ManagementSettings());
@@ -659,122 +630,75 @@ public sealed class MainWindowViewModelTests
             Actions = actions
         };
 
-    private sealed class StubSettingsStore : IManagementSettingsStore
+    private static IManagementApiClient CreateApi()
     {
-        public ManagementSettings? SavedSettings { get; private set; }
-
-        public Exception? SaveException { get; init; }
-
-        public ManagementSettings Load() => new();
-
-        public void Save(ManagementSettings settings)
-        {
-            if (SaveException is not null)
-            {
-                throw SaveException;
-            }
-
-            SavedSettings = settings;
-        }
+        var api = Substitute.For<IManagementApiClient>();
+        api.SignInAsync(default!, default!, default!, default!)
+            .ReturnsForAnyArgs(call => new ManagementSession(call.ArgAt<string>(1), "administrator", DateTimeOffset.UtcNow.AddHours(8)));
+        api.RenewSessionAsync(default!, default!)
+            .ReturnsForAnyArgs(_ => new ManagementSession("operator", "administrator", DateTimeOffset.UtcNow.AddHours(8)));
+        api.DiscoverAsync(default!, default!).ReturnsForAnyArgs(new ApiDiscovery(Resource("{}"), []));
+        ReturnResource(api, Resource("{}"));
+        return api;
     }
 
-    private sealed class StubApiClient : IManagementApiClient
+    private static void ReturnResource(IManagementApiClient api, SirenEntity resource)
     {
-        public ApiDiscovery Discovery { get; init; } =
-            new(Resource("{}"), []);
-
-        public Exception? DiscoveryException { get; init; }
-
-        public Exception? ResourceException { get; init; }
-
-        public Exception? SignInException { get; init; }
-
-        public Exception? SignOutException { get; init; }
-
-        public Task<ApiDiscovery>? DiscoveryTask { get; init; }
-
-        public SirenEntity Resource { get; init; } = Resource("{}");
-
-        public string? LastResourceHref { get; private set; }
-
-        public string? LastSignInPassword { get; private set; }
-
-        public Task<ManagementSession> SignInAsync(
-            string apiBaseUrl,
-            string userName,
-            string password,
-            string locale,
-            CancellationToken cancellationToken = default)
-        {
-            LastSignInPassword = password;
-            return SignInException is not null
-                ? Task.FromException<ManagementSession>(SignInException)
-                : Task.FromResult(new ManagementSession(userName, "administrator", DateTimeOffset.UtcNow.AddHours(8)));
-        }
-
-        public Task SignOutAsync(
-            string apiBaseUrl,
-            string locale,
-            CancellationToken cancellationToken = default) =>
-            SignOutException is null ? Task.CompletedTask : Task.FromException(SignOutException);
-
-        public Task<ManagementSession> RenewSessionAsync(
-            string apiBaseUrl,
-            string locale,
-            CancellationToken cancellationToken = default) =>
-            Task.FromResult(new ManagementSession("operator", "administrator", DateTimeOffset.UtcNow.AddHours(8)));
-
-        public Task<ApiDiscovery> DiscoverAsync(
-            string apiBaseUrl,
-            string locale,
-            CancellationToken cancellationToken = default)
-        {
-            if (DiscoveryException is not null)
-            {
-                return Task.FromException<ApiDiscovery>(DiscoveryException);
-            }
-
-            return DiscoveryTask ?? Task.FromResult(Discovery);
-        }
-
-        public Task<SirenEntity> GetResourceAsync(
-            string apiBaseUrl,
-            string href,
-            string locale,
-            CancellationToken cancellationToken = default)
-        {
-            LastResourceHref = href;
-            return ResourceException is null
-                ? Task.FromResult(Resource)
-                : Task.FromException<SirenEntity>(ResourceException);
-        }
-
-        public Task<SirenEntity> SubmitActionAsync(
-            string apiBaseUrl,
-            SirenAction action,
-            JsonElement? body,
-            string locale,
-            CancellationToken cancellationToken = default) =>
-            Task.FromResult(Resource);
-
-        public Task<byte[]> DownloadActionAsync(
-            string apiBaseUrl,
-            SirenAction action,
-            JsonElement body,
-            string mediaType,
-            string locale,
-            CancellationToken cancellationToken = default) =>
-            Task.FromException<byte[]>(new NotSupportedException("This fake prints no files."));
-
-        public Task<byte[]> GetFileAsync(string apiBaseUrl, string href, string mediaType, string locale,
-            CancellationToken cancellationToken = default) =>
-            Task.FromException<byte[]>(new NotSupportedException("This fake serves no files."));
-
-        public Task<byte[]> GetImageAsync(
-            string apiBaseUrl,
-            string href,
-            string locale,
-            CancellationToken cancellationToken = default) =>
-            Task.FromResult<byte[]>([]);
+        api.GetResourceAsync(default!, default!, default!).ReturnsForAnyArgs(resource);
+        api.SubmitActionAsync(default!, default!, default, default!).ReturnsForAnyArgs(resource);
     }
+
+    private static IManagementApiClient ApiFailingSignIn(Exception failure)
+    {
+        var api = CreateApi();
+        api.SignInAsync(default!, default!, default!, default!).ReturnsForAnyArgs(Task.FromException<ManagementSession>(failure));
+        return api;
+    }
+
+    private static IManagementApiClient ApiFailingSignOut(Exception failure)
+    {
+        var api = CreateApi();
+        api.SignOutAsync(default!, default!).ReturnsForAnyArgs(Task.FromException(failure));
+        return api;
+    }
+
+    private static IManagementApiClient ApiFailingDiscovery(Exception failure) =>
+        ApiDiscovering(Task.FromException<ApiDiscovery>(failure));
+
+    private static IManagementApiClient ApiDiscovering(Task<ApiDiscovery> discovery)
+    {
+        var api = CreateApi();
+        api.DiscoverAsync(default!, default!).ReturnsForAnyArgs(discovery);
+        return api;
+    }
+
+    private static IManagementApiClient ApiFailingResource(Exception failure)
+    {
+        var api = CreateApi();
+        api.GetResourceAsync(default!, default!, default!).ReturnsForAnyArgs(Task.FromException<SirenEntity>(failure));
+        return api;
+    }
+
+    private static IManagementSettingsStore CreateSettingsStore()
+    {
+        var store = Substitute.For<IManagementSettingsStore>();
+        store.Load().Returns(_ => new ManagementSettings());
+        return store;
+    }
+
+    private static IManagementSettingsStore SettingsStoreFailingWith(Exception failure)
+    {
+        var store = CreateSettingsStore();
+        store.WhenForAnyArgs(substitute => substitute.Save(default!)).Do(_ => throw failure);
+        return store;
+    }
+
+    private static ManagementSettings? LastSaved(IManagementSettingsStore store) =>
+        LastArgument<ManagementSettings>(store, nameof(IManagementSettingsStore.Save), 0);
+
+    private static T? LastArgument<T>(object substitute, string methodName, int position) =>
+        substitute.ReceivedCalls()
+            .Where(call => call.GetMethodInfo().Name == methodName)
+            .Select(call => (T?)call.GetArguments()[position])
+            .LastOrDefault();
 }

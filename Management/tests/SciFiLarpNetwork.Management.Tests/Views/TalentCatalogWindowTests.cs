@@ -124,13 +124,4 @@ public sealed class TalentCatalogWindowTests
 
     private static TalentCatalogViewModel CreateCatalog(ICatalogDialogService dialogs) =>
         new(new FakeCatalogApi(), new JsonLocalizer(), dialogs, "http://localhost:5000/api", "en", FakeCatalogApi.TalentsHref);
-
-    private sealed class NullSettingsStore : IManagementSettingsStore
-    {
-        public ManagementSettings Load() => new();
-
-        public void Save(ManagementSettings settings)
-        {
-        }
-    }
 }

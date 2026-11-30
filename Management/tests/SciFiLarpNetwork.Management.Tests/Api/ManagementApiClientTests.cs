@@ -307,7 +307,7 @@ public sealed class ManagementApiClientTests : IDisposable
     private ManagementApiClient CreateClient(
         Func<HttpRequestMessage, HttpResponseMessage> responseFactory)
     {
-        _httpClient = new HttpClient(new StubHandler(responseFactory));
+        _httpClient = new HttpClient(new StubHttpHandler(responseFactory));
         return new ManagementApiClient(_httpClient);
     }
 
@@ -324,13 +324,4 @@ public sealed class ManagementApiClientTests : IDisposable
         {
             Content = new StringContent(body, Encoding.UTF8, "application/vnd.siren+json")
         };
-
-    private sealed class StubHandler(Func<HttpRequestMessage, HttpResponseMessage> responseFactory)
-        : HttpMessageHandler
-    {
-        protected override Task<HttpResponseMessage> SendAsync(
-            HttpRequestMessage request,
-            CancellationToken cancellationToken) =>
-            Task.FromResult(responseFactory(request));
-    }
 }

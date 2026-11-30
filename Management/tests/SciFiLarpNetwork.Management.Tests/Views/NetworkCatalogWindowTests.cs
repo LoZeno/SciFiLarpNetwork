@@ -183,13 +183,4 @@ public sealed class NetworkCatalogWindowTests
 
     private static NetworkCatalogViewModel CreateCatalog(INetworkDialogService dialogs) =>
         new(new FakeNetworkApi(), new JsonLocalizer(), dialogs, "http://localhost:5000/api", "en", FakeNetworkApi.NetworksHref);
-
-    private sealed class NullSettingsStore : IManagementSettingsStore
-    {
-        public ManagementSettings Load() => new();
-
-        public void Save(ManagementSettings settings)
-        {
-        }
-    }
 }

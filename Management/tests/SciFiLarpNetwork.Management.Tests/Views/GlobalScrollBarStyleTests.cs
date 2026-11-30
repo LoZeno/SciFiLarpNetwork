@@ -159,13 +159,4 @@ public sealed class GlobalScrollBarStyleTests
         window.UpdateLayout();
         return (window, scroller);
     }
-
-    private sealed class NullSettingsStore : IManagementSettingsStore
-    {
-        public ManagementSettings Load() => new();
-
-        public void Save(ManagementSettings settings)
-        {
-        }
-    }
 }

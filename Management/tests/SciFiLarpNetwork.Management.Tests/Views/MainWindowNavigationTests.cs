@@ -193,13 +193,4 @@ public sealed class MainWindowNavigationTests
             .Single(list => list.Name == "NavigationList");
         return (window, navigation);
     }
-
-    private sealed class NullSettingsStore : IManagementSettingsStore
-    {
-        public ManagementSettings Load() => new();
-
-        public void Save(ManagementSettings settings)
-        {
-        }
-    }
 }

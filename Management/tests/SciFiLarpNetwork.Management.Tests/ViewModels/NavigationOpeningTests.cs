@@ -4,7 +4,7 @@ using SciFiLarpNetwork.Management.Tests.ViewModels.LarpEvents;
 using System.Text.Json;
 using SciFiLarpNetwork.Management.Tests.ViewModels.Messages;
 using SciFiLarpNetwork.Management.Tests.ViewModels.Players;
-using SciFiLarpNetwork.Common.Siren;
+using NSubstitute;
 using SciFiLarpNetwork.Management.Api;
 using SciFiLarpNetwork.Management.Localization;
 using SciFiLarpNetwork.Management.Settings;
@@ -22,8 +22,8 @@ public sealed class NavigationOpeningTests
     [Fact]
     public void SelectingAnotherEntryWhileOneIsOpeningShowsTheNewerEntry()
     {
-        var api = new ScriptedApiClient();
-        var heldNews = api.Hold(News.Href);
+        var api = CreateApi();
+        var heldNews = Hold(api, News.Href);
         var viewModel = CreateViewModel(api);
         viewModel.SelectedNavigationItem = viewModel.NavigationItems[0];
         viewModel.SelectedNavigationItem = viewModel.NavigationItems[1];
@@ -36,8 +36,8 @@ public sealed class NavigationOpeningTests
     [Fact]
     public void AFailedOpenClearsTheSelection()
     {
-        var api = new ScriptedApiClient();
-        api.FailNext(News.Href, new HttpRequestException());
+        var api = CreateApi();
+        FailNext(api, News.Href, new HttpRequestException());
         var viewModel = CreateViewModel(api);
 
         viewModel.SelectedNavigationItem = viewModel.NavigationItems[0];
@@ -48,8 +48,8 @@ public sealed class NavigationOpeningTests
     [Fact]
     public void SelectingAFailedEntryAgainRetriesIt()
     {
-        var api = new ScriptedApiClient();
-        api.FailNext(News.Href, new HttpRequestException());
+        var api = CreateApi();
+        FailNext(api, News.Href, new HttpRequestException());
         var viewModel = CreateViewModel(api);
         viewModel.SelectedNavigationItem = viewModel.NavigationItems[0];
 
@@ -61,8 +61,8 @@ public sealed class NavigationOpeningTests
     [Fact]
     public void AnOlderOpenThatFailsLateDoesNotReportItsError()
     {
-        var api = new ScriptedApiClient();
-        var heldNews = api.Hold(News.Href);
+        var api = CreateApi();
+        var heldNews = Hold(api, News.Href);
         var viewModel = CreateViewModel(api);
         viewModel.SelectedNavigationItem = viewModel.NavigationItems[0];
         viewModel.SelectedNavigationItem = viewModel.NavigationItems[1];
@@ -75,9 +75,9 @@ public sealed class NavigationOpeningTests
     [Fact]
     public async Task OpeningAnEntryKeepsSignOutAvailable()
     {
-        var api = new ScriptedApiClient();
+        var api = CreateApi();
         var viewModel = await CreateConnectedViewModelAsync(api);
-        api.Hold(News.Href);
+        Hold(api, News.Href);
 
         viewModel.SelectedNavigationItem = viewModel.NavigationItems[0];
 
@@ -87,9 +87,9 @@ public sealed class NavigationOpeningTests
     [Fact]
     public async Task OpeningAnEntryKeepsConnectAvailable()
     {
-        var api = new ScriptedApiClient();
+        var api = CreateApi();
         var viewModel = await CreateConnectedViewModelAsync(api);
-        api.Hold(News.Href);
+        Hold(api, News.Href);
 
         viewModel.SelectedNavigationItem = viewModel.NavigationItems[0];
 
@@ -99,9 +99,9 @@ public sealed class NavigationOpeningTests
     [Fact]
     public async Task OpeningAnEntryNeverShowsAnotherStatus()
     {
-        var api = new ScriptedApiClient();
+        var api = CreateApi();
         var viewModel = await CreateConnectedViewModelAsync(api);
-        var heldNews = api.Hold(News.Href);
+        var heldNews = Hold(api, News.Href);
         var shown = new List<string>();
         viewModel.PropertyChanged += (_, e) =>
         {
@@ -120,9 +120,9 @@ public sealed class NavigationOpeningTests
     [Fact]
     public async Task AnOpenStillLoadingWhenSigningOutShowsNothing()
     {
-        var api = new ScriptedApiClient();
+        var api = CreateApi();
         var viewModel = await CreateConnectedViewModelAsync(api);
-        var heldNews = api.Hold(News.Href);
+        var heldNews = Hold(api, News.Href);
         viewModel.SelectedNavigationItem = viewModel.NavigationItems[0];
         await viewModel.SignOutCommand.ExecuteAsync();
 
@@ -131,7 +131,7 @@ public sealed class NavigationOpeningTests
         Assert.Equal("Network workspace", viewModel.ResourceTitle);
     }
 
-    private static async Task<MainWindowViewModel> CreateConnectedViewModelAsync(ScriptedApiClient api)
+    private static async Task<MainWindowViewModel> CreateConnectedViewModelAsync(IManagementApiClient api)
     {
         var viewModel = CreateViewModel(api);
         await viewModel.SignInCommand.ExecuteAsync();
@@ -141,7 +141,7 @@ public sealed class NavigationOpeningTests
         return viewModel;
     }
 
-    private static MainWindowViewModel CreateViewModel(ScriptedApiClient api)
+    private static MainWindowViewModel CreateViewModel(IManagementApiClient api)
     {
         var viewModel = new MainWindowViewModel(
             api,
@@ -162,91 +162,33 @@ public sealed class NavigationOpeningTests
     private static SirenEntity Titled(string title) =>
         new() { Class = ["resource"], Properties = JsonSerializer.SerializeToElement(new { title }) };
 
-    private sealed class ScriptedApiClient : IManagementApiClient
+    private static IManagementApiClient CreateApi()
     {
-        private readonly Dictionary<string, TaskCompletionSource<SirenEntity>> _held = [];
-        private readonly Dictionary<string, Exception> _failures = [];
-
-        public TaskCompletionSource<SirenEntity> Hold(string href)
-        {
-            var completion = new TaskCompletionSource<SirenEntity>();
-            _held[href] = completion;
-            return completion;
-        }
-
-        public void FailNext(string href, Exception failure) => _failures[href] = failure;
-
-        public Task<SirenEntity> GetResourceAsync(
-            string apiBaseUrl,
-            string href,
-            string locale,
-            CancellationToken cancellationToken = default)
-        {
-            if (_held.Remove(href, out var held))
-            {
-                return held.Task;
-            }
-
-            return _failures.Remove(href, out var failure)
-                ? Task.FromException<SirenEntity>(failure)
-                : Task.FromResult(Titled(href == News.Href ? "News" : "Messages"));
-        }
-
-        public Task<ManagementSession> SignInAsync(
-            string apiBaseUrl,
-            string userName,
-            string password,
-            string locale,
-            CancellationToken cancellationToken = default) =>
-            Task.FromResult(new ManagementSession(userName, "administrator", DateTimeOffset.UtcNow.AddHours(1)));
-
-        public Task SignOutAsync(string apiBaseUrl, string locale, CancellationToken cancellationToken = default) =>
-            Task.CompletedTask;
-
-        public Task<ManagementSession> RenewSessionAsync(
-            string apiBaseUrl,
-            string locale,
-            CancellationToken cancellationToken = default) =>
-            Task.FromResult(new ManagementSession("operator", "administrator", DateTimeOffset.UtcNow.AddHours(1)));
-
-        public Task<ApiDiscovery> DiscoverAsync(string apiBaseUrl, string locale, CancellationToken cancellationToken = default) =>
-            Task.FromResult(new ApiDiscovery(Titled("Administration"), []));
-
-        public Task<SirenEntity> SubmitActionAsync(
-            string apiBaseUrl,
-            SirenAction action,
-            JsonElement? body,
-            string locale,
-            CancellationToken cancellationToken = default) =>
-            Task.FromResult(Titled("Done"));
-
-        public Task<byte[]> DownloadActionAsync(
-            string apiBaseUrl,
-            SirenAction action,
-            JsonElement body,
-            string mediaType,
-            string locale,
-            CancellationToken cancellationToken = default) =>
-            Task.FromException<byte[]>(new NotSupportedException("This fake prints no files."));
-
-        public Task<byte[]> GetFileAsync(string apiBaseUrl, string href, string mediaType, string locale,
-            CancellationToken cancellationToken = default) =>
-            Task.FromException<byte[]>(new NotSupportedException("This fake serves no files."));
-
-        public Task<byte[]> GetImageAsync(
-            string apiBaseUrl,
-            string href,
-            string locale,
-            CancellationToken cancellationToken = default) =>
-            Task.FromResult<byte[]>([]);
+        var api = Substitute.For<IManagementApiClient>();
+        api.GetResourceAsync(default!, default!, default!)
+            .ReturnsForAnyArgs(call => PageAt(call.ArgAt<string>(1)));
+        api.SignInAsync(default!, default!, default!, default!)
+            .ReturnsForAnyArgs(call => new ManagementSession(call.ArgAt<string>(1), "administrator", DateTimeOffset.UtcNow.AddHours(1)));
+        api.RenewSessionAsync(default!, default!)
+            .ReturnsForAnyArgs(_ => new ManagementSession("operator", "administrator", DateTimeOffset.UtcNow.AddHours(1)));
+        api.DiscoverAsync(default!, default!).ReturnsForAnyArgs(new ApiDiscovery(Titled("Administration"), []));
+        api.SubmitActionAsync(default!, default!, default, default!).ReturnsForAnyArgs(Titled("Done"));
+        return api;
     }
 
-    private sealed class NullSettingsStore : IManagementSettingsStore
+    private static TaskCompletionSource<SirenEntity> Hold(IManagementApiClient api, string href)
     {
-        public ManagementSettings Load() => new();
-
-        public void Save(ManagementSettings settings)
-        {
-        }
+        var held = new TaskCompletionSource<SirenEntity>();
+        ReturnOnceFor(api, href, held.Task);
+        return held;
     }
+
+    private static void FailNext(IManagementApiClient api, string href, Exception failure) =>
+        ReturnOnceFor(api, href, Task.FromException<SirenEntity>(failure));
+
+    private static void ReturnOnceFor(IManagementApiClient api, string href, Task<SirenEntity> first) =>
+        api.GetResourceAsync(Arg.Any<string>(), href, Arg.Any<string>(), Arg.Any<CancellationToken>())
+            .Returns(first, Task.FromResult(PageAt(href)));
+
+    private static SirenEntity PageAt(string href) => Titled(href == News.Href ? "News" : "Messages");
 }

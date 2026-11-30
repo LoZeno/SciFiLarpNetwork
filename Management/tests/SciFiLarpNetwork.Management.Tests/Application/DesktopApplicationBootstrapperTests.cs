@@ -1,11 +1,10 @@
 using SciFiLarpNetwork.Management.Views.News;
 using SciFiLarpNetwork.Management.Views.CardTemplates;
 using SciFiLarpNetwork.Management.Views.LarpEvents;
-using System.Text.Json;
 using Avalonia.Controls.ApplicationLifetimes;
 using SciFiLarpNetwork.Management.Views.Messages;
 using SciFiLarpNetwork.Management.Views.Players;
-using SciFiLarpNetwork.Common.Siren;
+using NSubstitute;
 using SciFiLarpNetwork.Management.Api;
 using SciFiLarpNetwork.Management.Application;
 using SciFiLarpNetwork.Management.Localization;
@@ -23,8 +22,8 @@ public sealed class DesktopApplicationBootstrapperTests
     public Task ConfigureWithDesktopLifetimeCreatesAndAssignsMainWindow() => AvaloniaUi.Run(() =>
     {
         var viewModel = new MainWindowViewModel(
-            new TestApiClient(),
-            new TestSettingsStore(),
+            Substitute.For<IManagementApiClient>(),
+            new NullSettingsStore(),
             new JsonLocalizer(),
             new WindowCatalogDialogService(() => throw new InvalidOperationException("No dialog is expected.")),
             new WindowNetworkDialogService(() => throw new InvalidOperationException("No dialog is expected.")),
@@ -56,77 +55,4 @@ public sealed class DesktopApplicationBootstrapperTests
         bootstrapper.Configure(null);
         Assert.False(factoryCalled);
     });
-
-    private sealed class TestApiClient : IManagementApiClient
-    {
-        public Task<ManagementSession> SignInAsync(
-            string apiBaseUrl,
-            string userName,
-            string password,
-            string locale,
-            CancellationToken cancellationToken = default) =>
-            Task.FromException<ManagementSession>(new NotImplementedException());
-
-        public Task SignOutAsync(
-            string apiBaseUrl,
-            string locale,
-            CancellationToken cancellationToken = default) =>
-            Task.FromException(new NotImplementedException());
-
-        public Task<ManagementSession> RenewSessionAsync(
-            string apiBaseUrl,
-            string locale,
-            CancellationToken cancellationToken = default) =>
-            Task.FromException<ManagementSession>(new NotImplementedException());
-
-        public Task<ApiDiscovery> DiscoverAsync(
-            string apiBaseUrl,
-            string locale,
-            CancellationToken cancellationToken = default) =>
-            Task.FromException<ApiDiscovery>(new NotImplementedException());
-
-        public Task<SirenEntity> GetResourceAsync(
-            string apiBaseUrl,
-            string href,
-            string locale,
-            CancellationToken cancellationToken = default) =>
-            Task.FromException<SirenEntity<JsonElement>>(new NotImplementedException());
-
-        public Task<byte[]> DownloadActionAsync(
-            string apiBaseUrl,
-            SirenAction action,
-            JsonElement body,
-            string mediaType,
-            string locale,
-            CancellationToken cancellationToken = default) =>
-            Task.FromException<byte[]>(new NotSupportedException("This fake prints no files."));
-
-        public Task<byte[]> GetFileAsync(string apiBaseUrl, string href, string mediaType, string locale,
-            CancellationToken cancellationToken = default) =>
-            Task.FromException<byte[]>(new NotSupportedException("This fake serves no files."));
-
-        public Task<byte[]> GetImageAsync(
-            string apiBaseUrl,
-            string href,
-            string locale,
-            CancellationToken cancellationToken = default) =>
-            Task.FromException<byte[]>(new NotImplementedException());
-
-        public Task<SirenEntity> SubmitActionAsync(
-            string apiBaseUrl,
-            SirenAction action,
-            JsonElement? body,
-            string locale,
-            CancellationToken cancellationToken = default) =>
-            Task.FromException<SirenEntity<JsonElement>>(new NotImplementedException());
-    }
-
-    private sealed class TestSettingsStore : IManagementSettingsStore
-    {
-        public ManagementSettings Load() => new();
-
-        public void Save(ManagementSettings settings)
-        {
-        }
-    }
 }

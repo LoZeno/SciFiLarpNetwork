@@ -498,13 +498,4 @@ public sealed class MainWindowAnimationTests
         window.UpdateLayout();
         return (window, viewModel);
     }
-
-    private sealed class NullSettingsStore : IManagementSettingsStore
-    {
-        public ManagementSettings Load() => new();
-
-        public void Save(ManagementSettings settings)
-        {
-        }
-    }
 }
