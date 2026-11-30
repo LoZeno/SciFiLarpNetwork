@@ -14,7 +14,7 @@ public sealed class ItemErrorsTests
     [InlineData(ItemOutcome.DuplicateRecipe, 409, "errors.duplicateRecipe")]
     [InlineData(ItemOutcome.PrintIdInUse, 409, "errors.printIdInUse")]
     [InlineData(ItemOutcome.InvalidName, 400, "errors.invalidName")]
-    [InlineData(ItemOutcome.InvalidDescription, 400, "errors.invalidDescription")]
+    [InlineData(ItemOutcome.InvalidDescription, 400, "errors.invalidLongDescription")]
     [InlineData(ItemOutcome.InvalidEffect, 400, "errors.invalidEffect")]
     [InlineData(ItemOutcome.InvalidCost, 400, "errors.invalidItemCost")]
     [InlineData(ItemOutcome.InvalidCharges, 400, "errors.invalidCharges")]

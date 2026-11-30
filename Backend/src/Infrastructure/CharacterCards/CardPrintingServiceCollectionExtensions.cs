@@ -2,7 +2,9 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using SciFiLarpNetwork.Backend.Application.CharacterCards;
 using SciFiLarpNetwork.Backend.Application.Items;
+using SciFiLarpNetwork.Backend.Application.Substances;
 using SciFiLarpNetwork.Backend.Infrastructure.Items.ItemCards;
+using SciFiLarpNetwork.Backend.Infrastructure.Substances.SubstanceCards;
 
 namespace SciFiLarpNetwork.Backend.Infrastructure.CharacterCards;
 
@@ -17,6 +19,7 @@ public static class CardPrintingServiceCollectionExtensions
             services.AddSingleton<TypstRenderer>();
             services.AddSingleton<ICharacterCardRenderer, TypstCharacterCardRenderer>();
             services.AddSingleton<IItemCardRenderer, TypstItemCardRenderer>();
+            services.AddSingleton<ISubstanceCardRenderer, TypstSubstanceCardRenderer>();
             return services;
         }
     }

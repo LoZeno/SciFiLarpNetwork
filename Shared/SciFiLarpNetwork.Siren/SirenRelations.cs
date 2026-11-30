@@ -37,6 +37,11 @@ public static class SirenRelations
     public const string ItemCopies = "urn:scifilarnetwork:rels:item-copies";
     public const string ItemImage = "urn:scifilarnetwork:rels:item-image";
     public const string Component = "urn:scifilarnetwork:rels:component";
+    public const string Substances = "urn:scifilarnetwork:rels:substances";
+    public const string SubstanceTypes = "urn:scifilarnetwork:rels:substance-types";
+    public const string SubstanceCopies = "urn:scifilarnetwork:rels:substance-copies";
+    public const string SubstanceImage = "urn:scifilarnetwork:rels:substance-image";
+    public const string Ingredient = "urn:scifilarnetwork:rels:ingredient";
     public const string First = "first";
     public const string Previous = "prev";
     public const string Next = "next";

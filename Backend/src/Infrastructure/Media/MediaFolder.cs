@@ -6,4 +6,5 @@ internal enum MediaFolder
     News,
     NetworkImages,
     ItemImages,
+    SubstanceImages,
 }

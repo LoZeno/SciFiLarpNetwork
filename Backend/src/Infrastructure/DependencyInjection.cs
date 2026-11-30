@@ -18,6 +18,7 @@ using SciFiLarpNetwork.Backend.Application.Networks;
 using SciFiLarpNetwork.Backend.Application.News;
 using SciFiLarpNetwork.Backend.Application.Players;
 using SciFiLarpNetwork.Backend.Application.Skills;
+using SciFiLarpNetwork.Backend.Application.Substances;
 using SciFiLarpNetwork.Backend.Domain.Events.AdministratorEvents;
 using SciFiLarpNetwork.Backend.Domain.Events.CardFlagEvents;
 using SciFiLarpNetwork.Backend.Domain.Events.CardTemplateEvents;
@@ -34,6 +35,9 @@ using SciFiLarpNetwork.Backend.Domain.Events.PlayerEvents;
 using SciFiLarpNetwork.Backend.Domain.Events.RarityEvents;
 using SciFiLarpNetwork.Backend.Domain.Events.RunningNumberEvents;
 using SciFiLarpNetwork.Backend.Domain.Events.SkillEvents;
+using SciFiLarpNetwork.Backend.Domain.Events.SubstanceCopyEvents;
+using SciFiLarpNetwork.Backend.Domain.Events.SubstanceEvents;
+using SciFiLarpNetwork.Backend.Domain.Events.SubstanceTypeEvents;
 using SciFiLarpNetwork.Backend.Domain.Events.TalentEvents;
 using SciFiLarpNetwork.Backend.Infrastructure.Administration;
 using SciFiLarpNetwork.Backend.Infrastructure.Administration.AdministratorDocuments;
@@ -53,6 +57,8 @@ using SciFiLarpNetwork.Backend.Infrastructure.Players;
 using SciFiLarpNetwork.Backend.Infrastructure.Players.PlayerDocuments;
 using SciFiLarpNetwork.Backend.Infrastructure.Skills;
 using SciFiLarpNetwork.Backend.Infrastructure.Skills.SkillDocuments;
+using SciFiLarpNetwork.Backend.Infrastructure.Substances;
+using SciFiLarpNetwork.Backend.Infrastructure.Substances.SubstanceDocuments;
 using Weasel.Core;
 
 namespace SciFiLarpNetwork.Backend.Infrastructure;
@@ -100,6 +106,11 @@ public static class DependencyInjection
         services.AddSingleton<IItemImageService, ItemImageService>();
         services.AddSingleton<IItemCopyService, ItemCopyService>();
         services.AddSingleton<IItemPrintService, ItemPrintService>();
+        services.AddSingleton<ISubstanceTypeService, SubstanceTypeService>();
+        services.AddSingleton<ISubstanceService, SubstanceService>();
+        services.AddSingleton<ISubstanceImageService, SubstanceImageService>();
+        services.AddSingleton<ISubstanceCopyService, SubstanceCopyService>();
+        services.AddSingleton<ISubstancePrintService, SubstancePrintService>();
         services.AddHostedService<EventStoreSchemaInitializer>();
         services.AddMarten(options =>
         {
@@ -317,6 +328,35 @@ public static class DependencyInjection
             options.Schema.For<ItemDocument>()
                 .UniqueIndex(UniqueIndexType.Computed, item => item.NormalizedName)
                 .UniqueIndex(UniqueIndexType.Computed, item => item.RecipeKey);
+
+            options.Events.AddEventType<SubstanceTypeCreated>();
+            options.Events.AddEventType<SubstanceTypeRenamed>();
+            options.Events.AddEventType<SubstanceTypeArchived>();
+            options.Events.AddEventType<SubstanceTypeUnarchived>();
+            options.Events.AddEventType<SubstanceCreated>();
+            options.Events.AddEventType<SubstanceDetailsChanged>();
+            options.Events.AddEventType<SubstanceRecipeChanged>();
+            options.Events.AddEventType<SubstanceImageSet>();
+            options.Events.AddEventType<SubstanceImageRemoved>();
+            options.Events.AddEventType<SubstanceArchived>();
+            options.Events.AddEventType<SubstanceUnarchived>();
+            options.Events.AddEventType<SubstancePrintCreated>();
+            options.Events.AddEventType<SubstanceCopyPrinted>();
+            options.Events.AddEventType<SubstanceCopyDeactivated>();
+            options.Events.AddEventType<SubstanceCopyReactivated>();
+
+            // Substance commands query these write models (unique names and recipes, archived types and ingredients, a
+            // repeated print), and lists show a change right after it is saved.
+            options.Projections.Add<SubstanceTypeProjection>(ProjectionLifecycle.Inline);
+            options.Projections.Add<SubstanceProjection>(ProjectionLifecycle.Inline);
+            options.Projections.Add<SubstanceCopyProjection>(ProjectionLifecycle.Inline);
+            options.Projections.Add<SubstancePrintProjection>(ProjectionLifecycle.Inline);
+
+            options.Schema.For<SubstanceTypeDocument>()
+                .UniqueIndex(UniqueIndexType.Computed, type => type.NormalizedName);
+            options.Schema.For<SubstanceDocument>()
+                .UniqueIndex(UniqueIndexType.Computed, substance => substance.NormalizedName)
+                .UniqueIndex(UniqueIndexType.Computed, substance => substance.RecipeKey);
         })
         .AddSubscriptionWithServices<MessageSentSubscription>(ServiceLifetime.Singleton)
         .AddAsyncDaemon(DaemonMode.Solo);

@@ -114,6 +114,22 @@ Effects, durations and costs are written as text in the effect field and the eff
 - Readers and administrators can list and view everything and preview cards. Only administrators can create, edit, clone, archive, change recipes, print, reprint, and deactivate or turn on copies.
 - Every change is an authorized, validated, auditable event-sourced command. Substance edits use optimistic concurrency: an edit made from an older version is refused with clear conflict feedback.
 
+## Decisions
+
+Approved with the user on 2026-11-30:
+
+- Substances have their own backend types, parallel to items; only small helpers (name and text rules, image checks, Typst) are shared.
+- The API paths are `/api/v1/substance-types`, `/api/v1/substances`, `/api/v1/substance-copies`, `/api/v1/substance-images` and `/api/v1/substance-cards/{print,reprint,reprint-print,preview}`. The server picks the card from the role.
+- Printing uses the embedded default templates `ingredient-cards.typ` and `substance-cards.typ`; uploading templates is [SPEC-33](../../SPEC-33-substance-card-templates.md).
+- Recipes are unique across all substances, whatever their role.
+- Mixed selections are refused by print, reprint and preview.
+- The Management application has a **Substances** screen (Italian: **Sostanze**) after Items, laid out like the Items screen. A **Substance types** button opens the type list, whose rows read “Name (Role)”; a new type asks for a name and a role, and a rename changes only the name. Rarities stay managed on the Items screen.
+- A new substance has no type, use mode or efficacy filled in; each must be chosen before saving.
+- The recipe is shown only for medicine, toxin and drug types. In a new or cloned substance, choosing an ingredient type clears the recipe. An edit offers only types of the same role.
+- The details show the role, the use mode and the efficacy.
+- The card data labels are `documentTitle`, `ingredient`, `useMode`, `type`, `description` and `expires` for ingredient cards, and `documentTitle`, `substance`, `useMode`, `type`, `description`, `effect`, `efficacy` and `expires` for substance cards. The use mode is sent as localized text. The files are `ingredient-cards.pdf` and `substance-cards.pdf`.
+- Error texts that name items get substance codes of their own; neutral codes are reused. Item and substance descriptions use `errors.invalidLongDescription` (4,000 characters).
+
 ## Acceptance criteria
 
 - Administrators can filter by substance type, search by text, browse pages, and inspect the recipe of one substance.

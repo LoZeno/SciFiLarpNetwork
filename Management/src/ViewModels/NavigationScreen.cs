@@ -11,5 +11,6 @@ public enum NavigationScreen
     Events,
     Messages,
     News,
-    Items
+    Items,
+    Substances
 }
