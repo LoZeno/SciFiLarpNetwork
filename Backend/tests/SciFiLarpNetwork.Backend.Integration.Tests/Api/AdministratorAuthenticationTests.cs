@@ -18,6 +18,7 @@ using Microsoft.Extensions.Options;
 using SciFiLarpNetwork.Backend.Application.Administration;
 using SciFiLarpNetwork.Backend.Domain.Events.AdministratorEvents;
 using SciFiLarpNetwork.Backend.Infrastructure.Administration.AdministratorDocuments;
+using SciFiLarpNetwork.Backend.Tests.Integration.TestDoubles;
 
 namespace SciFiLarpNetwork.Backend.Tests.Integration.Api;
 
@@ -912,70 +913,6 @@ public sealed class AdministratorAuthenticationFactory : WebApplicationFactory<P
         }
 
         return await client.SendAsync(request);
-    }
-}
-
-public sealed class AdjustableTimeProvider : TimeProvider
-{
-    private TimeSpan _offset;
-
-    /// <summary>
-    /// When set, every read of the clock waits until all participants have read it, so commands that read the
-    /// clock between loading and saving are forced to overlap.
-    /// </summary>
-    public Barrier? ReadBarrier { get; set; }
-
-    /// <summary>
-    /// Like <see cref="ReadBarrier"/>, but only for the first read: once every participant has read the clock it is
-    /// cleared, so a command that runs again after losing the race is not held.
-    /// </summary>
-    public Barrier? FirstReadBarrier { get; set; }
-
-    public override DateTimeOffset GetUtcNow()
-    {
-        WaitFor(ReadBarrier);
-        if (FirstReadBarrier is { } first)
-        {
-            WaitFor(first);
-            FirstReadBarrier = null;
-        }
-
-        return base.GetUtcNow() + _offset;
-    }
-
-    private static void WaitFor(Barrier? barrier)
-    {
-        if (barrier is not null && !barrier.SignalAndWait(TimeSpan.FromSeconds(10)))
-        {
-            throw new TimeoutException("Not every participant read the clock.");
-        }
-    }
-
-    public void Advance(TimeSpan amount) => _offset += amount;
-
-    public void Reset()
-    {
-        _offset = TimeSpan.Zero;
-        ReadBarrier = null;
-        FirstReadBarrier = null;
-    }
-}
-
-public sealed class CapturingLoggerProvider : ILoggerProvider
-{
-    public ConcurrentBag<string> Messages { get; } = [];
-
-    public ILogger CreateLogger(string categoryName) => new CapturingLogger(Messages);
-
-    public void Dispose() => GC.SuppressFinalize(this);
-
-    private sealed class CapturingLogger(ConcurrentBag<string> messages) : ILogger
-    {
-        public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
-        public bool IsEnabled(LogLevel logLevel) => true;
-
-        public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception,
-            Func<TState, Exception?, string> formatter) => messages.Add(formatter(state, exception));
     }
 }
 
