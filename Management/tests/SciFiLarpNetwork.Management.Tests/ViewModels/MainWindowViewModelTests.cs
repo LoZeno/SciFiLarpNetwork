@@ -40,6 +40,7 @@ public sealed class MainWindowViewModelTests
                 }
             ])));
         var settingsStore = CreateSettingsStore();
+        var saveAttempts = RecordSaveAttempts(settingsStore);
         var viewModel = CreateViewModel(apiClient, settingsStore);
 
         await viewModel.ConnectCommand.ExecuteAsync();
@@ -61,7 +62,7 @@ public sealed class MainWindowViewModelTests
                 Summary = viewModel.ResourceSummary,
                 Actions = string.Join(',', viewModel.AvailableActions),
                 Navigation = viewModel.NavigationItems.SingleOrDefault(),
-                Settings = LastSaved(settingsStore)
+                Settings = saveAttempts.LastOrDefault()
             });
     }
 
@@ -70,6 +71,7 @@ public sealed class MainWindowViewModelTests
     {
         var apiClient = CreateApi();
         ReturnResource(apiClient, Resource("""{"title":"News","description":"Current bulletins"}"""));
+        var openedHrefs = RecordOpenedHrefs(apiClient);
         var viewModel = CreateViewModel(apiClient, CreateSettingsStore());
         viewModel.NavigationItems.Add(new NavigationItem("News", "/api/v1/news"));
 
@@ -79,7 +81,7 @@ public sealed class MainWindowViewModelTests
             new { Href = "/api/v1/news", Title = "News", Summary = "Current bulletins" },
             new
             {
-                Href = LastArgument<string>(apiClient, nameof(IManagementApiClient.GetResourceAsync), 1) ?? string.Empty,
+                Href = openedHrefs.LastOrDefault() ?? string.Empty,
                 Title = viewModel.ResourceTitle,
                 Summary = viewModel.ResourceSummary
             });
@@ -145,6 +147,7 @@ public sealed class MainWindowViewModelTests
     public void LocaleChangePersistsPreferenceAndUpdatesLocalizedLabels()
     {
         var settingsStore = CreateSettingsStore();
+        var saveAttempts = RecordSaveAttempts(settingsStore);
         var viewModel = CreateViewModel(CreateApi(), settingsStore);
 
         viewModel.ApiBaseUrl = "http://localhost:5001/api";
@@ -173,7 +176,7 @@ public sealed class MainWindowViewModelTests
                 viewModel.LanguageLabel,
                 viewModel.NavigationHeading,
                 viewModel.ActionsHeading,
-                Settings = LastSaved(settingsStore)
+                Settings = saveAttempts.LastOrDefault()
             });
     }
 
@@ -287,7 +290,9 @@ public sealed class MainWindowViewModelTests
     public async Task SignInCommandClearsPasswordAndDoesNotPersistSessionCredentials()
     {
         var apiClient = CreateApi();
+        var submittedPasswords = RecordSubmittedPasswords(apiClient);
         var settingsStore = CreateSettingsStore();
+        var saveAttempts = RecordSaveAttempts(settingsStore);
         var viewModel = CreateViewModel(apiClient, settingsStore);
         viewModel.UserName = "operator";
         viewModel.Password = "a-long-local-password";
@@ -306,8 +311,8 @@ public sealed class MainWindowViewModelTests
             {
                 viewModel.IsAuthenticated,
                 viewModel.Password,
-                SubmittedPassword = LastArgument<string>(apiClient, nameof(IManagementApiClient.SignInAsync), 2) ?? string.Empty,
-                SavedSettings = LastSaved(settingsStore)
+                SubmittedPassword = submittedPasswords.LastOrDefault() ?? string.Empty,
+                SavedSettings = saveAttempts.LastOrDefault()
             });
     }
 
@@ -397,7 +402,7 @@ public sealed class MainWindowViewModelTests
 
         await viewModel.ConnectCommand.ExecuteAsync();
 
-        Assert.Null(LastSaved(settingsStore));
+        settingsStore.DidNotReceiveWithAnyArgs().Save(default!);
     }
 
     [Fact]
@@ -464,7 +469,7 @@ public sealed class MainWindowViewModelTests
 
         await viewModel.OpenResourceCommand.ExecuteAsync();
 
-        Assert.Null(LastArgument<string>(apiClient, nameof(IManagementApiClient.GetResourceAsync), 1));
+        _ = apiClient.DidNotReceiveWithAnyArgs().GetResourceAsync(default!, default!, default!, TestContext.Current.CancellationToken);
     }
 
     public static TheoryData<Exception, string> SignInFailures => new()
@@ -632,7 +637,7 @@ public sealed class MainWindowViewModelTests
 
     private static IManagementApiClient CreateApi()
     {
-        var api = Substitute.For<IManagementApiClient>();
+        var api = ManagementApiSubstitute.Create();
         api.SignInAsync(default!, default!, default!, default!)
             .ReturnsForAnyArgs(call => new ManagementSession(call.ArgAt<string>(1), "administrator", DateTimeOffset.UtcNow.AddHours(8)));
         api.RenewSessionAsync(default!, default!)
@@ -693,12 +698,24 @@ public sealed class MainWindowViewModelTests
         return store;
     }
 
-    private static ManagementSettings? LastSaved(IManagementSettingsStore store) =>
-        LastArgument<ManagementSettings>(store, nameof(IManagementSettingsStore.Save), 0);
+    private static List<ManagementSettings> RecordSaveAttempts(IManagementSettingsStore store)
+    {
+        var attempts = new List<ManagementSettings>();
+        store.Save(Arg.Do<ManagementSettings>(attempts.Add));
+        return attempts;
+    }
 
-    private static T? LastArgument<T>(object substitute, string methodName, int position) =>
-        substitute.ReceivedCalls()
-            .Where(call => call.GetMethodInfo().Name == methodName)
-            .Select(call => (T?)call.GetArguments()[position])
-            .LastOrDefault();
+    private static List<string> RecordOpenedHrefs(IManagementApiClient api)
+    {
+        var hrefs = new List<string>();
+        api.GetResourceAsync(Arg.Any<string>(), Arg.Do<string>(hrefs.Add), Arg.Any<string>(), Arg.Any<CancellationToken>());
+        return hrefs;
+    }
+
+    private static List<string> RecordSubmittedPasswords(IManagementApiClient api)
+    {
+        var passwords = new List<string>();
+        api.SignInAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Do<string>(passwords.Add), Arg.Any<string>(), Arg.Any<CancellationToken>());
+        return passwords;
+    }
 }

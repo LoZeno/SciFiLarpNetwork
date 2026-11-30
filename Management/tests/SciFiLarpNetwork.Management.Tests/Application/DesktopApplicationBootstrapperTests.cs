@@ -21,26 +21,24 @@ public sealed class DesktopApplicationBootstrapperTests
     [Fact]
     public Task ConfigureWithDesktopLifetimeCreatesAndAssignsMainWindow() => AvaloniaUi.Run(() =>
     {
-        var viewModel = new MainWindowViewModel(
-            Substitute.For<IManagementApiClient>(),
-            new NullSettingsStore(),
-            new JsonLocalizer(),
-            new WindowCatalogDialogService(() => throw new InvalidOperationException("No dialog is expected.")),
-            new WindowNetworkDialogService(() => throw new InvalidOperationException("No dialog is expected.")),
-            new WindowPlayerDialogService(() => throw new InvalidOperationException("No dialog is expected.")),
-            new WindowCardTemplateDialogService(() => throw new InvalidOperationException("No dialog is expected.")),
-            new WindowLarpEventDialogService(() => throw new InvalidOperationException("No dialog is expected.")),
-            new WindowMessageDialogService(() => throw new InvalidOperationException("No dialog is expected.")),
-            new WindowNewsDialogService(() => throw new InvalidOperationException("No dialog is expected.")),
-            new SciFiLarpNetwork.Management.Views.Items.WindowItemDialogService(() => throw new InvalidOperationException("No dialog is expected.")),
-            new ManagementSettings());
-        var window = new MainWindow(viewModel);
+        var window = CreateMainWindow(Substitute.For<IManagementApiClient>());
         var lifetime = new ClassicDesktopStyleApplicationLifetime();
         var bootstrapper = new DesktopApplicationBootstrapper(() => window);
 
         bootstrapper.Configure(lifetime);
 
         Assert.Same(window, lifetime.MainWindow);
+    });
+
+    [Fact]
+    public Task ConfigureWithDesktopLifetimeMakesNoApiCalls() => AvaloniaUi.Run(() =>
+    {
+        var apiClient = Substitute.For<IManagementApiClient>();
+        var bootstrapper = new DesktopApplicationBootstrapper(() => CreateMainWindow(apiClient));
+
+        bootstrapper.Configure(new ClassicDesktopStyleApplicationLifetime());
+
+        Assert.Empty(apiClient.ReceivedCalls());
     });
 
     [Fact]
@@ -55,4 +53,22 @@ public sealed class DesktopApplicationBootstrapperTests
         bootstrapper.Configure(null);
         Assert.False(factoryCalled);
     });
+
+    private static MainWindow CreateMainWindow(IManagementApiClient apiClient)
+    {
+        var viewModel = new MainWindowViewModel(
+            apiClient,
+            new NullSettingsStore(),
+            new JsonLocalizer(),
+            new WindowCatalogDialogService(() => throw new InvalidOperationException("No dialog is expected.")),
+            new WindowNetworkDialogService(() => throw new InvalidOperationException("No dialog is expected.")),
+            new WindowPlayerDialogService(() => throw new InvalidOperationException("No dialog is expected.")),
+            new WindowCardTemplateDialogService(() => throw new InvalidOperationException("No dialog is expected.")),
+            new WindowLarpEventDialogService(() => throw new InvalidOperationException("No dialog is expected.")),
+            new WindowMessageDialogService(() => throw new InvalidOperationException("No dialog is expected.")),
+            new WindowNewsDialogService(() => throw new InvalidOperationException("No dialog is expected.")),
+            new SciFiLarpNetwork.Management.Views.Items.WindowItemDialogService(() => throw new InvalidOperationException("No dialog is expected.")),
+            new ManagementSettings());
+        return new MainWindow(viewModel);
+    }
 }

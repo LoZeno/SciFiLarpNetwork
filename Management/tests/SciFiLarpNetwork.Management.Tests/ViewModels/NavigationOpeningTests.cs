@@ -164,7 +164,7 @@ public sealed class NavigationOpeningTests
 
     private static IManagementApiClient CreateApi()
     {
-        var api = Substitute.For<IManagementApiClient>();
+        var api = ManagementApiSubstitute.Create();
         api.GetResourceAsync(default!, default!, default!)
             .ReturnsForAnyArgs(call => PageAt(call.ArgAt<string>(1)));
         api.SignInAsync(default!, default!, default!, default!)
