@@ -88,13 +88,7 @@ public sealed class ManagementApiClientImageTests : IDisposable
 
     private ManagementApiClient CreateClient(Func<HttpRequestMessage, HttpResponseMessage> responseFactory)
     {
-        _httpClient = new HttpClient(new StubHandler(responseFactory));
+        _httpClient = new HttpClient(new StubHttpHandler(responseFactory));
         return new ManagementApiClient(_httpClient);
-    }
-
-    private sealed class StubHandler(Func<HttpRequestMessage, HttpResponseMessage> responseFactory) : HttpMessageHandler
-    {
-        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken) =>
-            Task.FromResult(responseFactory(request));
     }
 }

@@ -27,6 +27,11 @@
     <PackageReference Include="coverlet.MTP" Version="10.1.1">
       <PrivateAssets>all</PrivateAssets>
     </PackageReference>
+    <PackageReference Include="NSubstitute" Version="6.2.0" />
+    <PackageReference Include="NSubstitute.Analyzers.CSharp" Version="1.0.17">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers</IncludeAssets>
+    </PackageReference>
     <PackageReference Include="xunit.v3" Version="4.0.3" />
   </ItemGroup>
 
@@ -37,6 +42,7 @@
   <ItemGroup>
     <Using Include="Xunit" />
     <Using Include="SciFiLarpNetwork.Management.Tests.Application" />
+    <Using Include="SciFiLarpNetwork.Management.Tests.TestDoubles" />
   </ItemGroup>
 
 </Project>

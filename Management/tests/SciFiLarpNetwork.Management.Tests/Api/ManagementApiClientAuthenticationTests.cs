@@ -19,8 +19,8 @@ public sealed class ManagementApiClientAuthenticationTests
     [Fact]
     public async Task SignInReturnsTheAdvertisedSessionRecord()
     {
-        var handler = CreateStandardHandler("session-token");
-        using var client = new HttpClient(handler);
+        var server = CreateStandardHandler("session-token");
+        using var client = new HttpClient(server.Handler);
         var apiClient = new ManagementApiClient(client);
 
         var session = await apiClient.SignInAsync(ApiBaseUrl, "operator", "local-password", "en", TestContext.Current.CancellationToken);
@@ -33,8 +33,8 @@ public sealed class ManagementApiClientAuthenticationTests
     [Fact]
     public async Task SignInPostsCredentialsToTheAdvertisedLoginAction()
     {
-        var handler = CreateStandardHandler("session-token");
-        using var client = new HttpClient(handler);
+        var server = CreateStandardHandler("session-token");
+        using var client = new HttpClient(server.Handler);
         var apiClient = new ManagementApiClient(client);
         await apiClient.SignInAsync(ApiBaseUrl, "operator", "not-persisted-password", "en", TestContext.Current.CancellationToken);
 
@@ -44,14 +44,14 @@ public sealed class ManagementApiClientAuthenticationTests
                 new Uri("http://localhost:5000/api/v2/auth/login"),
                 null,
                 """{"userName":"operator","password":"not-persisted-password"}"""),
-            handler.Requests[2]);
+            server.Requests[2]);
     }
 
     [Fact]
     public async Task ProtectedRequestAttachesTheSessionToken()
     {
-        var handler = CreateStandardHandler("session-token");
-        var (client, apiClient) = await CreateSignedInClient(handler);
+        var server = CreateStandardHandler("session-token");
+        var (client, apiClient) = await CreateSignedInClient(server);
         using (client)
         {
             await apiClient.GetResourceAsync(ApiBaseUrl, "/api/v1/admin/accounts", "en", TestContext.Current.CancellationToken);
@@ -62,15 +62,15 @@ public sealed class ManagementApiClientAuthenticationTests
                     new Uri("http://localhost:5000/api/v1/admin/accounts"),
                     "Bearer session-token",
                     null),
-                handler.Requests[3]);
+                server.Requests[3]);
         }
     }
 
     [Fact]
     public async Task RenewSessionSendsTheCurrentSessionToken()
     {
-        var handler = CreateRenewalHandler();
-        var (client, apiClient) = await CreateSignedInClient(handler);
+        var server = CreateRenewalHandler();
+        var (client, apiClient) = await CreateSignedInClient(server);
         using (client)
         {
             await apiClient.RenewSessionAsync(ApiBaseUrl, "en", TestContext.Current.CancellationToken);
@@ -81,15 +81,15 @@ public sealed class ManagementApiClientAuthenticationTests
                     new Uri("http://localhost:5000/api/v2/auth/refresh"),
                     "Bearer initial-token",
                     null),
-                handler.Requests[3]);
+                server.Requests[3]);
         }
     }
 
     [Fact]
     public async Task ProtectedRequestAfterRenewalUsesTheRotatedToken()
     {
-        var handler = CreateRenewalHandler();
-        var (client, apiClient) = await CreateSignedInClient(handler);
+        var server = CreateRenewalHandler();
+        var (client, apiClient) = await CreateSignedInClient(server);
         using (client)
         {
             await apiClient.RenewSessionAsync(ApiBaseUrl, "en", TestContext.Current.CancellationToken);
@@ -101,15 +101,15 @@ public sealed class ManagementApiClientAuthenticationTests
                     new Uri("http://localhost:5000/api/v1/admin/accounts"),
                     "Bearer renewed-token",
                     null),
-                handler.Requests[4]);
+                server.Requests[4]);
         }
     }
 
     [Fact]
     public async Task SignOutSendsTheCurrentSessionToken()
     {
-        var handler = CreateRenewalHandler();
-        var (client, apiClient) = await CreateSignedInClient(handler);
+        var server = CreateRenewalHandler();
+        var (client, apiClient) = await CreateSignedInClient(server);
         using (client)
         {
             await apiClient.SignOutAsync(ApiBaseUrl, "en", TestContext.Current.CancellationToken);
@@ -120,15 +120,15 @@ public sealed class ManagementApiClientAuthenticationTests
                     new Uri("http://localhost:5000/api/v2/auth/logout"),
                     "Bearer initial-token",
                     null),
-                handler.Requests[3]);
+                server.Requests[3]);
         }
     }
 
     [Fact]
     public async Task SignOutAfterRenewalSendsTheRotatedSessionToken()
     {
-        var handler = CreateRenewalHandler();
-        var (client, apiClient) = await CreateSignedInClient(handler);
+        var server = CreateRenewalHandler();
+        var (client, apiClient) = await CreateSignedInClient(server);
         using (client)
         {
             await apiClient.RenewSessionAsync(ApiBaseUrl, "en", TestContext.Current.CancellationToken);
@@ -141,15 +141,15 @@ public sealed class ManagementApiClientAuthenticationTests
                     new Uri("http://localhost:5000/api/v2/auth/logout"),
                     "Bearer renewed-token",
                     null),
-                handler.Requests[4]);
+                server.Requests[4]);
         }
     }
 
     [Fact]
     public async Task ProtectedRequestAfterSignOutHasNoSessionToken()
     {
-        var handler = CreateRenewalHandler();
-        var (client, apiClient) = await CreateSignedInClient(handler);
+        var server = CreateRenewalHandler();
+        var (client, apiClient) = await CreateSignedInClient(server);
         using (client)
         {
             await apiClient.SignOutAsync(ApiBaseUrl, "en", TestContext.Current.CancellationToken);
@@ -161,15 +161,15 @@ public sealed class ManagementApiClientAuthenticationTests
                     new Uri("http://localhost:5000/api/v1/admin/accounts"),
                     null,
                     null),
-                handler.Requests[4]);
+                server.Requests[4]);
         }
     }
 
     [Fact]
     public async Task UnauthorizedProtectedRequestThrowsManagementApiException()
     {
-        var handler = CreateUnauthorizedHandler();
-        var (client, apiClient) = await CreateSignedInClient(handler);
+        var server = CreateUnauthorizedHandler();
+        var (client, apiClient) = await CreateSignedInClient(server);
         using (client)
         {
             var exception = await Record.ExceptionAsync(() =>
@@ -183,15 +183,15 @@ public sealed class ManagementApiClientAuthenticationTests
                         new Uri("http://localhost:5000/api/v1/admin/accounts"),
                         "Bearer expired-token",
                         null)),
-                new RequestFailureSnapshot(exception?.GetType(), handler.Requests[3]));
+                new RequestFailureSnapshot(exception?.GetType(), server.Requests[3]));
         }
     }
 
     [Fact]
     public async Task ProtectedRequestAfterUnauthorizedResponseHasNoSessionToken()
     {
-        var handler = CreateUnauthorizedHandler();
-        var (client, apiClient) = await CreateSignedInClient(handler);
+        var server = CreateUnauthorizedHandler();
+        var (client, apiClient) = await CreateSignedInClient(server);
         using (client)
         {
             try
@@ -210,15 +210,15 @@ public sealed class ManagementApiClientAuthenticationTests
                     new Uri("http://localhost:5000/api/v1/admin/accounts"),
                     null,
                     null),
-                handler.Requests[4]);
+                server.Requests[4]);
         }
     }
 
     [Fact]
     public async Task SignInRejectsRemoteCleartext()
     {
-        var handler = CreateStandardHandler("token");
-        using var client = new HttpClient(handler);
+        var server = CreateStandardHandler("token");
+        using var client = new HttpClient(server.Handler);
         var apiClient = new ManagementApiClient(client);
 
         await Assert.ThrowsAsync<InvalidOperationException>(() =>
@@ -228,8 +228,8 @@ public sealed class ManagementApiClientAuthenticationTests
     [Fact]
     public async Task SignInDoesNotSendCredentialsOverRemoteCleartext()
     {
-        var handler = CreateStandardHandler("token");
-        using var client = new HttpClient(handler);
+        var server = CreateStandardHandler("token");
+        using var client = new HttpClient(server.Handler);
         var apiClient = new ManagementApiClient(client);
         try
         {
@@ -239,14 +239,14 @@ public sealed class ManagementApiClientAuthenticationTests
         {
         }
 
-        Assert.Empty(handler.Requests);
+        Assert.Empty(server.Requests);
     }
 
     [Fact]
     public async Task SessionTokenIsNotSentToAnotherApiOrigin()
     {
-        var handler = CreateStandardHandler("original-token");
-        var (client, apiClient) = await CreateSignedInClient(handler);
+        var server = CreateStandardHandler("original-token");
+        var (client, apiClient) = await CreateSignedInClient(server);
         using (client)
         {
             await apiClient.GetResourceAsync("https://other.example/api", "/api/v1/admin/accounts", "en", TestContext.Current.CancellationToken);
@@ -257,15 +257,15 @@ public sealed class ManagementApiClientAuthenticationTests
                     new Uri("https://other.example/api/v1/admin/accounts"),
                     null,
                     null),
-                handler.Requests[3]);
+                server.Requests[3]);
         }
     }
 
     [Fact]
     public async Task RenewalRejectsAnotherApiOrigin()
     {
-        var handler = CreateStandardHandler("original-token");
-        var (client, apiClient) = await CreateSignedInClient(handler);
+        var server = CreateStandardHandler("original-token");
+        var (client, apiClient) = await CreateSignedInClient(server);
         using (client)
         {
             await Assert.ThrowsAsync<InvalidOperationException>(() =>
@@ -276,8 +276,8 @@ public sealed class ManagementApiClientAuthenticationTests
     [Fact]
     public async Task SignOutUsesTheOriginalApiOriginWhenAnotherOriginIsRequested()
     {
-        var handler = CreateRenewalHandler("original-token");
-        var (client, apiClient) = await CreateSignedInClient(handler);
+        var server = CreateRenewalHandler("original-token");
+        var (client, apiClient) = await CreateSignedInClient(server);
         using (client)
         {
             await apiClient.SignOutAsync("https://other.example/api", "en", TestContext.Current.CancellationToken);
@@ -288,7 +288,7 @@ public sealed class ManagementApiClientAuthenticationTests
                     new Uri("http://localhost:5000/api/v2/auth/logout"),
                     "Bearer original-token",
                     null),
-                handler.Requests[3]);
+                server.Requests[3]);
         }
     }
 
@@ -297,10 +297,10 @@ public sealed class ManagementApiClientAuthenticationTests
     {
         const string unsafeVersion =
             """{"class":["api","version"],"actions":[{"name":"administrator-sign-in","href":"https://other.example/login","method":"POST","type":"application/json"}]}""";
-        var handler = new RecordingHandler(
+        var server = new RecordingServer(
             (_, _) => Task.FromResult(CreateSirenResponse(SessionResource, "token")),
             unsafeVersion);
-        using var client = new HttpClient(handler);
+        using var client = new HttpClient(server.Handler);
         var apiClient = new ManagementApiClient(client);
 
         await Assert.ThrowsAsync<InvalidOperationException>(() =>
@@ -312,10 +312,10 @@ public sealed class ManagementApiClientAuthenticationTests
     {
         const string unsafeVersion =
             """{"class":["api","version"],"actions":[{"name":"administrator-sign-in","href":"https://other.example/login","method":"POST","type":"application/json"}]}""";
-        var handler = new RecordingHandler(
+        var server = new RecordingServer(
             (_, _) => Task.FromResult(CreateSirenResponse(SessionResource, "token")),
             unsafeVersion);
-        using var client = new HttpClient(handler);
+        using var client = new HttpClient(server.Handler);
         var apiClient = new ManagementApiClient(client);
         try
         {
@@ -327,16 +327,16 @@ public sealed class ManagementApiClientAuthenticationTests
 
         Assert.Equal(
             "GET,GET",
-            string.Join(',', handler.Requests.Select(request => request.Method.Method)));
+            string.Join(',', server.Requests.Select(request => request.Method.Method)));
     }
 
-    private static RecordingHandler CreateStandardHandler(string token) =>
+    private static RecordingServer CreateStandardHandler(string token) =>
         new((request, _) => Task.FromResult(
             request.Method == HttpMethod.Post
                 ? CreateSirenResponse(SessionResource, token)
                 : CreateSirenResponse(Resource)));
 
-    private static RecordingHandler CreateRenewalHandler(string initialToken = "initial-token") =>
+    private static RecordingServer CreateRenewalHandler(string initialToken = "initial-token") =>
         new((request, _) => Task.FromResult(
             request.Method switch
             {
@@ -348,10 +348,10 @@ public sealed class ManagementApiClientAuthenticationTests
                 _ => CreateSirenResponse(Resource)
             }));
 
-    private static RecordingHandler CreateUnauthorizedHandler()
+    private static RecordingServer CreateUnauthorizedHandler()
     {
         var resourceRequests = 0;
-        return new RecordingHandler((request, _) =>
+        return new RecordingServer((request, _) =>
         {
             if (request.Method == HttpMethod.Post)
             {
@@ -370,9 +370,9 @@ public sealed class ManagementApiClientAuthenticationTests
     }
 
     private static async Task<(HttpClient Client, ManagementApiClient ApiClient)> CreateSignedInClient(
-        RecordingHandler handler)
+        RecordingServer server)
     {
-        var client = new HttpClient(handler);
+        var client = new HttpClient(server.Handler);
         var apiClient = new ManagementApiClient(client);
         await apiClient.SignInAsync(ApiBaseUrl, "operator", "local-password", "en", TestContext.Current.CancellationToken);
         return (client, apiClient);
@@ -395,13 +395,15 @@ public sealed class ManagementApiClientAuthenticationTests
         return response;
     }
 
-    private sealed class RecordingHandler(
+    private sealed class RecordingServer(
         Func<HttpRequestMessage, CancellationToken, Task<HttpResponseMessage>> responder,
-        string versionResource = VersionResource) : HttpMessageHandler
+        string versionResource = VersionResource)
     {
         public List<RecordedRequest> Requests { get; } = [];
 
-        protected override async Task<HttpResponseMessage> SendAsync(
+        public StubHttpHandler Handler => field ??= new StubHttpHandler(RespondAsync);
+
+        private async Task<HttpResponseMessage> RespondAsync(
             HttpRequestMessage request,
             CancellationToken cancellationToken)
         {

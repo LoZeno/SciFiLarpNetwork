@@ -121,13 +121,4 @@ public sealed class PlayerRosterWindowTests
         Assert.Equal(roster.Characters, roster.SelectedCharacters);
         window.Close();
     });
-
-    private sealed class NullSettingsStore : IManagementSettingsStore
-    {
-        public ManagementSettings Load() => new();
-
-        public void Save(ManagementSettings settings)
-        {
-        }
-    }
 }

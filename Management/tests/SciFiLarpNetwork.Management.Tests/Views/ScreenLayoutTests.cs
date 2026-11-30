@@ -301,13 +301,4 @@ public sealed class ScreenLayoutTests
         ContentControl content => content.Content?.ToString(),
         _ => control.Name
     };
-
-    private sealed class NullSettingsStore : IManagementSettingsStore
-    {
-        public ManagementSettings Load() => new();
-
-        public void Save(ManagementSettings settings)
-        {
-        }
-    }
 }
