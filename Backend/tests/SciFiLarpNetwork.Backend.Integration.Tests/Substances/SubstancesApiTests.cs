@@ -220,6 +220,22 @@ public sealed class SubstancesApiTests(AdministratorAuthenticationFactory factor
     }
 
     [Fact]
+    public async Task RoleFilterIsKeptInThePageLinks()
+    {
+        using var client = factory.CreateClient();
+        var token = await AdministratorTokenAsync(client);
+        await SubstanceIdAsync(client, token, "Antidote", "medicine");
+        await SubstanceIdAsync(client, token, "Salt", "ingredient");
+
+        using var response = await AdministratorAuthenticationFactory.SendAuthorizedAsync(client, HttpMethod.Get,
+            $"{SubstancesPath}?role=ingredient", token);
+        var page = await JsonAsync(response);
+
+        Assert.Equal(("Salt", $"{SubstancesPath}?role=ingredient"),
+            (string.Join(',', EntityNames(page)), Hrefs(page, "links").First()));
+    }
+
+    [Fact]
     public async Task ReaderCannotPrint()
     {
         using var client = factory.CreateClient();

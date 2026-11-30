@@ -37,6 +37,11 @@ internal sealed class SubstanceService(AttributedSessionFactory sessions, TimePr
             substances = substances.Where(substance => substance.SubstanceTypeId == substanceTypeId);
         }
 
+        if (query.Role is { } role)
+        {
+            substances = substances.Where(substance => substance.Role == role);
+        }
+
         if (ItemSearch.Normalize(query.Search) is { } search)
         {
             substances = substances.Where(substance => substance.SearchText.Contains(search));

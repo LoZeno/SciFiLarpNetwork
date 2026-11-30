@@ -257,6 +257,23 @@ public sealed class SubstanceScreenViewModelTests
     }
 
     [Fact]
+    public async Task IngredientSearchIsNotCutShortByAPageOfOtherSubstances()
+    {
+        var api = new FakeSubstanceApi();
+        api.AddSubstance("Antidote A");
+        api.AddSubstance("Antidote B");
+        api.AddSubstance("Antidote C");
+        api.AddIngredient("Saltpetre");
+        var dialogs = new FakeSubstanceDialogs();
+        var screen = await LoadedScreenAsync(api, dialogs);
+        screen.SelectedSubstance = screen.Substances[0];
+
+        await screen.AddIngredientCommand.ExecuteAsync();
+
+        Assert.Equal(["Saltpetre"], dialogs.LastIngredientEditor!.Choices.Select(choice => choice.Name));
+    }
+
+    [Fact]
     public async Task ChoosingAnIngredientTypeClearsTheRecipeOfANewSubstance()
     {
         var api = new FakeSubstanceApi();

@@ -280,6 +280,7 @@ internal sealed class FakeSubstanceApi : IManagementApiClient
             .Where(substance => query.ContainsKey("includeArchived") || !substance.IsArchived)
             .Where(substance => !query.TryGetValue("substanceTypeId", out var typeId) || substance.SubstanceTypeId == Guid.Parse(typeId))
             .Where(substance => !query.TryGetValue("search", out var search) || substance.Name.Contains(search, StringComparison.OrdinalIgnoreCase))
+            .Where(substance => !query.TryGetValue("role", out var role) || RoleOf(substance) == role)
             .OrderBy(substance => substance.Name, StringComparer.OrdinalIgnoreCase)
             .ToArray();
         const int pageSize = 2;
@@ -310,7 +311,7 @@ internal sealed class FakeSubstanceApi : IManagementApiClient
                 Fields =
                 [
                     new SirenField { Name = "search" }, new SirenField { Name = "substanceTypeId" },
-                    new SirenField { Name = "includeArchived" }
+                    new SirenField { Name = "includeArchived" }, new SirenField { Name = "role" }
                 ]
             },
             Action("preview-substance-cards", $"{CardsHref}/preview", "POST")

@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Mvc;
 using SciFiLarpNetwork.Backend.Api.Networks;
 using SciFiLarpNetwork.Backend.Application.Administration;
 using SciFiLarpNetwork.Backend.Application.Substances;
+using SciFiLarpNetwork.Backend.Domain.Substances;
 using SciFiLarpNetwork.Backend.Localization.Text;
 using SciFiLarpNetwork.Common.Siren;
 
@@ -24,10 +25,11 @@ public sealed class SubstancesController(
         [FromQuery] string? search,
         [FromQuery] Guid? substanceTypeId,
         [FromQuery] bool includeArchived,
+        [FromQuery] SubstanceRole? role,
         [FromQuery, Range(1, int.MaxValue)] int page = 1,
         CancellationToken cancellationToken = default)
     {
-        var query = new SubstanceQuery(search, substanceTypeId, includeArchived, page);
+        var query = new SubstanceQuery(search, substanceTypeId, includeArchived, page, role);
         return Ok(Resources.SubstanceCollection(await substanceService.GetSubstancesAsync(query, cancellationToken), query));
     }
 

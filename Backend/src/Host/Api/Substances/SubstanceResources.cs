@@ -149,7 +149,8 @@ internal sealed class SubstanceResources(IApplicationText text, string pathBase,
                     [
                         Field("search", "search", "substances.search", TrimmedSearch(query)),
                         Field("substanceTypeId", "text", "substances.type", query.SubstanceTypeId),
-                        Field("includeArchived", "checkbox", "substances.includeArchived", query.IncludeArchived)
+                        Field("includeArchived", "checkbox", "substances.includeArchived", query.IncludeArchived),
+                        Field("role", "text", "substances.role", query.Role)
                     ]
                 },
                 CardAction("preview-substance-cards", "preview", "api.previewSubstanceCards",
@@ -390,6 +391,11 @@ internal sealed class SubstanceResources(IApplicationText text, string pathBase,
         if (query.IncludeArchived)
         {
             parameters.Add("includeArchived=true");
+        }
+
+        if (query.Role is { } role)
+        {
+            parameters.Add($"role={SirenJson.ToElement(role).GetString()}");
         }
 
         if (query.PageNumber > 1)

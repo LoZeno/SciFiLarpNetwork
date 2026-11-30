@@ -564,6 +564,18 @@ public sealed class SubstanceServiceTests(AdministratorAuthenticationFactory fac
     }
 
     [Fact]
+    public async Task FilterByRoleListsOnlyThatRole()
+    {
+        await data.SubstanceAsync("Antidote");
+        await data.SubstanceAsync("Poison", SubstanceRole.Toxin);
+        await data.IngredientAsync("Salt");
+
+        var page = await Substances.GetSubstancesAsync(new SubstanceQuery(null, null, false, 1, SubstanceRole.Ingredient), Token);
+
+        Assert.Equal(["Salt"], page.Substances.Select(substance => substance.Name));
+    }
+
+    [Fact]
     public async Task ArchivedSubstancesAreHiddenByDefault()
     {
         await data.SubstanceAsync("Antidote");

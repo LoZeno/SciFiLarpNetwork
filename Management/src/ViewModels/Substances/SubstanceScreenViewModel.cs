@@ -778,17 +778,21 @@ public sealed class SubstanceScreenViewModel : ScreenViewModel
 
     /// <summary>
     /// The substances found by the text that can go into a recipe: ingredients that are not archived, other than
-    /// <paramref name="substanceId"/>.
+    /// <paramref name="substanceId"/>. The server filters by role, so the page holds only ingredients.
     /// </summary>
     private async Task<IReadOnlyList<SubstanceChoice>> SearchIngredientsAsync(string text, Guid? substanceId)
     {
         var search = (_collection ?? throw MissingAction()).FindAction("search-substances") ?? throw MissingAction();
-        var found = await GetAsync(search.ToQueryHref(new Dictionary<string, string?> { ["search"] = text }));
+        var found = await GetAsync(search.ToQueryHref(new Dictionary<string, string?>
+        {
+            ["search"] = text,
+            ["role"] = SubstanceProperties.IngredientRole
+        }));
         return
         [
             .. (found.Entities ?? [])
                 .Select(entity => SirenProperties.Read<SubstanceProperties>(entity.Properties))
-                .Where(substance => !substance.HasRecipe && substance.SubstanceId != substanceId)
+                .Where(substance => substance.SubstanceId != substanceId)
                 .Select(substance => new SubstanceChoice(substance.SubstanceId, substance.Name, substance.Role))
         ];
     }
