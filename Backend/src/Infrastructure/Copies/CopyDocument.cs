@@ -1,10 +1,13 @@
-namespace SciFiLarpNetwork.Backend.Infrastructure.Substances.SubstanceDocuments;
+using SciFiLarpNetwork.Backend.Domain.Copies;
+
+namespace SciFiLarpNetwork.Backend.Infrastructure.Copies;
 
 /// <param name="PrintedBy">The recorded actor of the print: an administrator account identifier.</param>
 /// <param name="ChangedBy">The recorded actor of the last deactivation or reactivation.</param>
-public sealed record SubstanceCopyDocument(
+public sealed record CopyDocument(
     Guid Id,
-    Guid SubstanceId,
+    CopySubjectKind Kind,
+    Guid SubjectId,
     Guid PrintId,
     DateTimeOffset PrintedAtUtc,
     string? PrintedBy,

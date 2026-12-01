@@ -1,7 +1,7 @@
-using JasperFx;
 using JasperFx.Events;
 using Marten;
 using SciFiLarpNetwork.Backend.Application.Items;
+using SciFiLarpNetwork.Backend.Infrastructure.Catalogs;
 
 namespace SciFiLarpNetwork.Backend.Infrastructure.Items;
 
@@ -20,17 +20,34 @@ internal static class ItemStreams
             CancellationToken cancellationToken)
             where TDocument : class
         {
-            try
-            {
-                var stream = await session.Events.FetchForWriting<TDocument>(id, expectedVersion, cancellationToken);
-                return stream.Aggregate is null ? (ItemOutcome.NotFound, null) : (ItemOutcome.Succeeded, stream);
-            }
-            catch (ConcurrencyException)
-            {
-                return await session.LoadAsync<TDocument>(id, cancellationToken) is null
-                    ? (ItemOutcome.NotFound, null)
-                    : (ItemOutcome.StaleVersion, null);
-            }
+            var (fetch, stream) = await session.FetchForEditAsync<TDocument>(id, expectedVersion, cancellationToken);
+            return (fetch.ToItemOutcome(), stream);
         }
     }
+
+    public static ItemOutcome ToItemOutcome(this EditFetch fetch) =>
+        fetch switch
+        {
+            EditFetch.Found => ItemOutcome.Succeeded,
+            EditFetch.NotFound => ItemOutcome.NotFound,
+            EditFetch.StaleVersion => ItemOutcome.StaleVersion,
+            _ => throw new ArgumentOutOfRangeException(nameof(fetch), fetch, null)
+        };
+
+    public static ItemOutcome ToItemOutcome(this CommitLoss loss) =>
+        loss switch
+        {
+            CommitLoss.ConcurrentChange => ItemOutcome.ConcurrentChange,
+            CommitLoss.StaleVersion => ItemOutcome.StaleVersion,
+            _ => throw new ArgumentOutOfRangeException(nameof(loss), loss, null)
+        };
+
+    public static ItemOutcome ToItemOutcome(this ImageRefusal refusal) =>
+        refusal switch
+        {
+            ImageRefusal.TooLarge => ItemOutcome.ImageTooLarge,
+            ImageRefusal.Invalid => ItemOutcome.InvalidImage,
+            ImageRefusal.DimensionsTooLarge => ItemOutcome.ImageDimensionsTooLarge,
+            _ => throw new ArgumentOutOfRangeException(nameof(refusal), refusal, null)
+        };
 }

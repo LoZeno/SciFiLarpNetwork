@@ -1,7 +1,7 @@
-using JasperFx;
 using JasperFx.Events;
 using Marten;
 using SciFiLarpNetwork.Backend.Application.Substances;
+using SciFiLarpNetwork.Backend.Infrastructure.Catalogs;
 
 namespace SciFiLarpNetwork.Backend.Infrastructure.Substances;
 
@@ -20,17 +20,34 @@ internal static class SubstanceStreams
             CancellationToken cancellationToken)
             where TDocument : class
         {
-            try
-            {
-                var stream = await session.Events.FetchForWriting<TDocument>(id, expectedVersion, cancellationToken);
-                return stream.Aggregate is null ? (SubstanceOutcome.NotFound, null) : (SubstanceOutcome.Succeeded, stream);
-            }
-            catch (ConcurrencyException)
-            {
-                return await session.LoadAsync<TDocument>(id, cancellationToken) is null
-                    ? (SubstanceOutcome.NotFound, null)
-                    : (SubstanceOutcome.StaleVersion, null);
-            }
+            var (fetch, stream) = await session.FetchForEditAsync<TDocument>(id, expectedVersion, cancellationToken);
+            return (fetch.ToSubstanceOutcome(), stream);
         }
     }
+
+    public static SubstanceOutcome ToSubstanceOutcome(this EditFetch fetch) =>
+        fetch switch
+        {
+            EditFetch.Found => SubstanceOutcome.Succeeded,
+            EditFetch.NotFound => SubstanceOutcome.NotFound,
+            EditFetch.StaleVersion => SubstanceOutcome.StaleVersion,
+            _ => throw new ArgumentOutOfRangeException(nameof(fetch), fetch, null)
+        };
+
+    public static SubstanceOutcome ToSubstanceOutcome(this CommitLoss loss) =>
+        loss switch
+        {
+            CommitLoss.ConcurrentChange => SubstanceOutcome.ConcurrentChange,
+            CommitLoss.StaleVersion => SubstanceOutcome.StaleVersion,
+            _ => throw new ArgumentOutOfRangeException(nameof(loss), loss, null)
+        };
+
+    public static SubstanceOutcome ToSubstanceOutcome(this ImageRefusal refusal) =>
+        refusal switch
+        {
+            ImageRefusal.TooLarge => SubstanceOutcome.ImageTooLarge,
+            ImageRefusal.Invalid => SubstanceOutcome.InvalidImage,
+            ImageRefusal.DimensionsTooLarge => SubstanceOutcome.ImageDimensionsTooLarge,
+            _ => throw new ArgumentOutOfRangeException(nameof(refusal), refusal, null)
+        };
 }
