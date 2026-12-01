@@ -732,5 +732,26 @@ public sealed class MainWindowViewModel : ObservableViewModel
         OnPropertyChanged(nameof(ResourceTitle));
         OnPropertyChanged(nameof(ResourceSummary));
         OnPropertyChanged(nameof(StatusMessage));
+        if (IsConnected)
+        {
+            _ = RefreshNavigationTitlesAsync();
+        }
+    }
+
+    private async Task RefreshNavigationTitlesAsync()
+    {
+        try
+        {
+            var discovery = await _apiClient.DiscoverAsync(ApiBaseUrl, Locale);
+            var newTitles = discovery.NavigationLinks.Select(l => l.Title).ToList();
+            for (var i = 0; i < NavigationItems.Count && i < newTitles.Count; i++)
+            {
+                NavigationItems[i] = NavigationItems[i] with { Title = newTitles[i] ?? NavigationItems[i].Title };
+            }
+        }
+        catch (Exception exception) when (exception is ManagementApiException or HttpRequestException
+                                              or UriFormatException or JsonException)
+        {
+        }
     }
 }

@@ -96,6 +96,8 @@
 
   <Style Selector="ListBox">
     <Setter Property="Background" Value="Transparent" />
+    <Setter Property="BorderBrush" Value="{DynamicResource HudLineDimBrush}" />
+    <Setter Property="BorderThickness" Value="1" />
   </Style>
   <Style Selector="ListBoxItem">
     <Setter Property="Padding" Value="10,6" />

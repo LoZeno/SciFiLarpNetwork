@@ -88,9 +88,11 @@
           <TextBlock Text="{Binding DetailSaved}" TextWrapping="Wrap" />
         </StackPanel>
         <!-- A story holds up to 10,000 characters and 10 pictures and videos, so its preview scrolls by itself. -->
-        <ScrollViewer Margin="0,8,0,0" HorizontalScrollBarVisibility="Disabled" IsVisible="{Binding HasDetails}">
-          <news:NewsPreviewView AutomationProperties.Name="{Binding DetailTitle}" ItemsSource="{Binding DetailPreview}" />
-        </ScrollViewer>
+        <Border Margin="0,8,0,0" BorderBrush="{DynamicResource HudLineDimBrush}" BorderThickness="1" IsVisible="{Binding HasDetails}">
+          <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+            <news:NewsPreviewView AutomationProperties.Name="{Binding DetailTitle}" ItemsSource="{Binding DetailPreview}" />
+          </ScrollViewer>
+        </Border>
       </DockPanel>
     </Grid>
   </DockPanel>
