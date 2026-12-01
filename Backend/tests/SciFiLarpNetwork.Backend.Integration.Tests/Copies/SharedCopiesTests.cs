@@ -46,6 +46,50 @@ public sealed class SharedCopiesTests(AdministratorAuthenticationFactory factory
     }
 
     [Fact]
+    public async Task SubstancePrintRepeatedAsAnItemPrintIsRefused()
+    {
+        var antidote = await substances.SubstanceAsync("Antidote");
+        var printId = Guid.NewGuid();
+        await substances.Prints.PrintAsync(printId, [antidote.SubstanceId], 1, Token);
+
+        var result = await items.Prints.PrintAsync(printId, [antidote.SubstanceId], 1, Token);
+
+        Assert.Equal(ItemOutcome.PrintIdInUse, result.Outcome);
+    }
+
+    [Fact]
+    public async Task ItemPrintRepeatedAsASubstancePrintIsRefused()
+    {
+        var medkit = await items.ItemAsync("Medkit");
+        var printId = Guid.NewGuid();
+        await items.Prints.PrintAsync(printId, [medkit.ItemId], 1, Token);
+
+        var result = await substances.Prints.PrintAsync(printId, [medkit.ItemId], 1, Token);
+
+        Assert.Equal(SubstanceOutcome.PrintIdInUse, result.Outcome);
+    }
+
+    [Fact]
+    public async Task SubstanceIsAnUnknownItemToPrint()
+    {
+        var antidote = await substances.SubstanceAsync("Antidote");
+
+        var result = await items.Prints.PrintAsync(Guid.NewGuid(), [antidote.SubstanceId], 1, Token);
+
+        Assert.Equal((ItemOutcome.UnknownItems, antidote.SubstanceId), (result.Outcome, result.UnknownIds.Single()));
+    }
+
+    [Fact]
+    public async Task ItemIsAnUnknownSubstanceToPreview()
+    {
+        var medkit = await items.ItemAsync("Medkit");
+
+        var result = await substances.Prints.PreviewAsync([medkit.ItemId], 1, Token);
+
+        Assert.Equal((SubstanceOutcome.UnknownSubstances, medkit.ItemId), (result.Outcome, result.UnknownIds.Single()));
+    }
+
+    [Fact]
     public async Task SubstancePrintIsNotFoundAmongItemPrints()
     {
         var antidote = await substances.SubstanceAsync("Antidote");

@@ -21,23 +21,33 @@ internal static class SubstanceStreams
             where TDocument : class
         {
             var (fetch, stream) = await session.FetchForEditAsync<TDocument>(id, expectedVersion, cancellationToken);
-            return (fetch switch
-            {
-                EditFetch.Found => SubstanceOutcome.Succeeded,
-                EditFetch.NotFound => SubstanceOutcome.NotFound,
-                _ => SubstanceOutcome.StaleVersion
-            }, stream);
+            return (fetch.ToSubstanceOutcome(), stream);
         }
     }
 
+    public static SubstanceOutcome ToSubstanceOutcome(this EditFetch fetch) =>
+        fetch switch
+        {
+            EditFetch.Found => SubstanceOutcome.Succeeded,
+            EditFetch.NotFound => SubstanceOutcome.NotFound,
+            EditFetch.StaleVersion => SubstanceOutcome.StaleVersion,
+            _ => throw new ArgumentOutOfRangeException(nameof(fetch), fetch, null)
+        };
+
     public static SubstanceOutcome ToSubstanceOutcome(this CommitLoss loss) =>
-        loss == CommitLoss.StaleVersion ? SubstanceOutcome.StaleVersion : SubstanceOutcome.ConcurrentChange;
+        loss switch
+        {
+            CommitLoss.ConcurrentChange => SubstanceOutcome.ConcurrentChange,
+            CommitLoss.StaleVersion => SubstanceOutcome.StaleVersion,
+            _ => throw new ArgumentOutOfRangeException(nameof(loss), loss, null)
+        };
 
     public static SubstanceOutcome ToSubstanceOutcome(this ImageRefusal refusal) =>
         refusal switch
         {
             ImageRefusal.TooLarge => SubstanceOutcome.ImageTooLarge,
             ImageRefusal.Invalid => SubstanceOutcome.InvalidImage,
-            _ => SubstanceOutcome.ImageDimensionsTooLarge
+            ImageRefusal.DimensionsTooLarge => SubstanceOutcome.ImageDimensionsTooLarge,
+            _ => throw new ArgumentOutOfRangeException(nameof(refusal), refusal, null)
         };
 }

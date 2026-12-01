@@ -31,7 +31,7 @@ internal sealed class CopyStore<TSubject, TSummary>(
         }
 
         var copies = await query.Query<CopyDocument>()
-            .Where(copy => copy.SubjectId == subjectId)
+            .Where(copy => copy.Kind == kind && copy.SubjectId == subjectId)
             .ToListAsync(cancellationToken);
         var administrators = await AdministratorNames.LoadAsync(
             query, copies.SelectMany(copy => new[] { copy.PrintedBy, copy.ChangedBy }), cancellationToken);

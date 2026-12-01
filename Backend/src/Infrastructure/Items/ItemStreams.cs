@@ -21,23 +21,33 @@ internal static class ItemStreams
             where TDocument : class
         {
             var (fetch, stream) = await session.FetchForEditAsync<TDocument>(id, expectedVersion, cancellationToken);
-            return (fetch switch
-            {
-                EditFetch.Found => ItemOutcome.Succeeded,
-                EditFetch.NotFound => ItemOutcome.NotFound,
-                _ => ItemOutcome.StaleVersion
-            }, stream);
+            return (fetch.ToItemOutcome(), stream);
         }
     }
 
+    public static ItemOutcome ToItemOutcome(this EditFetch fetch) =>
+        fetch switch
+        {
+            EditFetch.Found => ItemOutcome.Succeeded,
+            EditFetch.NotFound => ItemOutcome.NotFound,
+            EditFetch.StaleVersion => ItemOutcome.StaleVersion,
+            _ => throw new ArgumentOutOfRangeException(nameof(fetch), fetch, null)
+        };
+
     public static ItemOutcome ToItemOutcome(this CommitLoss loss) =>
-        loss == CommitLoss.StaleVersion ? ItemOutcome.StaleVersion : ItemOutcome.ConcurrentChange;
+        loss switch
+        {
+            CommitLoss.ConcurrentChange => ItemOutcome.ConcurrentChange,
+            CommitLoss.StaleVersion => ItemOutcome.StaleVersion,
+            _ => throw new ArgumentOutOfRangeException(nameof(loss), loss, null)
+        };
 
     public static ItemOutcome ToItemOutcome(this ImageRefusal refusal) =>
         refusal switch
         {
             ImageRefusal.TooLarge => ItemOutcome.ImageTooLarge,
             ImageRefusal.Invalid => ItemOutcome.InvalidImage,
-            _ => ItemOutcome.ImageDimensionsTooLarge
+            ImageRefusal.DimensionsTooLarge => ItemOutcome.ImageDimensionsTooLarge,
+            _ => throw new ArgumentOutOfRangeException(nameof(refusal), refusal, null)
         };
 }

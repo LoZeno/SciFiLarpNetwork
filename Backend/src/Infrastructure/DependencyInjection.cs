@@ -298,6 +298,9 @@ public static class DependencyInjection
             options.Projections.Add<CopyProjection>(ProjectionLifecycle.Inline);
             options.Projections.Add<PrintProjection>(ProjectionLifecycle.Inline);
 
+            // Every catalog's copies share one table, and copy lists select a subject's copies.
+            options.Schema.For<CopyDocument>().Index(copy => copy.SubjectId);
+
             options.Events.AddEventType<ItemTypeCreated>();
             options.Events.AddEventType<ItemTypeRenamed>();
             options.Events.AddEventType<ItemTypeArchived>();

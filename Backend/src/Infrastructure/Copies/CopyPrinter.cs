@@ -163,7 +163,7 @@ internal sealed class CopyPrinter<TSubject, TRefusal>(
     private async Task<PrintOutcome<TSubject, TRefusal>> RepeatedAsync(IQuerySession session, PrintDocument print,
         IReadOnlyList<Guid> subjectIds, int copiesPerSubject, CancellationToken cancellationToken)
     {
-        if (!print.SubjectIds.SequenceEqual(subjectIds) || print.CopiesPerSubject != copiesPerSubject)
+        if (print.Kind != rules.Kind || !print.SubjectIds.SequenceEqual(subjectIds) || print.CopiesPerSubject != copiesPerSubject)
         {
             return PrintOutcome<TSubject, TRefusal>.Failed(CopyOutcome.PrintIdInUse);
         }
