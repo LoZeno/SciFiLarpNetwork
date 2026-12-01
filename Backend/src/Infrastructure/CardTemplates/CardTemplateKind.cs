@@ -1,3 +1,5 @@
+using SciFiLarpNetwork.Backend.Application.CardTemplates;
+
 namespace SciFiLarpNetwork.Backend.Infrastructure.CardTemplates;
 
 /// <param name="Name">The card kind recorded in the template events, for example <c>character</c>.</param>
@@ -5,13 +7,21 @@ namespace SciFiLarpNetwork.Backend.Infrastructure.CardTemplates;
 /// <param name="DefaultResourceName">The embedded resource holding the kind's default template.</param>
 internal sealed record CardTemplateKind(string Name, Guid StreamId, string DefaultResourceName)
 {
-    public static readonly CardTemplateKind Character = new("character",
+    public static readonly CardTemplateKind Character = new(CardTemplateKeys.Character,
         CardTemplateDocuments.CardTemplateDocument.CharacterStreamId,
         "SciFiLarpNetwork.Backend.Infrastructure.CharacterCards.character-cards.typ");
 
-    public static readonly CardTemplateKind Item = new("item",
+    public static readonly CardTemplateKind Item = new(CardTemplateKeys.Item,
         CardTemplateDocuments.CardTemplateDocument.ItemStreamId,
         "SciFiLarpNetwork.Backend.Infrastructure.Items.ItemCards.item-cards.typ");
+
+    public static readonly CardTemplateKind Ingredient = new(CardTemplateKeys.Ingredient,
+        CardTemplateDocuments.CardTemplateDocument.IngredientStreamId,
+        "SciFiLarpNetwork.Backend.Infrastructure.Substances.SubstanceCards.ingredient-cards.typ");
+
+    public static readonly CardTemplateKind Substance = new(CardTemplateKeys.Substance,
+        CardTemplateDocuments.CardTemplateDocument.SubstanceStreamId,
+        "SciFiLarpNetwork.Backend.Infrastructure.Substances.SubstanceCards.substance-cards.typ");
 
     public async Task<byte[]> LoadDefaultAsync(CancellationToken cancellationToken)
     {

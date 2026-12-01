@@ -11,7 +11,7 @@ public sealed class ItemCardTemplateServiceTests(AdministratorAuthenticationFact
     : CardTemplateServiceTestsBase<ItemCardDocument>(factory)
 {
     protected override ICardTemplateService<ItemCardDocument> Templates =>
-        Factory.Services.GetRequiredService<IItemCardTemplateService>();
+        Factory.Services.GetRequiredKeyedService<ICardTemplateService<ItemCardDocument>>(CardTemplateKeys.Item);
 
     protected override ItemCardDocument Sample { get; } =
         new("en", new Dictionary<string, string>(), SampleItemCards.Cards);

@@ -27,7 +27,16 @@ Split from MANAGER-07 by the user on 2026-11-30.
 
 ## Decisions
 
-To be agreed with the user before implementation: the row titles in Italian, the reset questions, the API kinds and paths, the download and preview file names, and the exact sample cards.
+Approved with the user on 2026-12-01:
+
+- The rows are titled **Ingredient cards** (Italian: **Cartellini degli ingredienti**) and **Substance cards** (Italian: **Cartellini delle sostanze**), listed after **Character cards** and **Item cards**.
+- Reset asks: "Use the default ingredient-card template again? The uploaded template is removed." (Italian: "Usare di nuovo il modello predefinito dei cartellini degli ingredienti? Il modello caricato viene rimosso."), and the same with "substance-card" (Italian: "delle sostanze").
+- The API kinds are `ingredient` at `/api/v1/card-templates/ingredient` and `substance` at `/api/v1/card-templates/substance`, with the same actions and rights as `character`.
+- The downloads are `ingredient-cards.typ` and `substance-cards.typ`; the previews are `ingredient-cards-preview.pdf` and `substance-cards-preview.pdf`.
+- The ingredient sample cards are four made-up ingredients: a *Glowmoss extract* (Botanical, Contact) with a description and an expiry date; one with a very long type, name and description (Inhalation) and an expiry date; *Iron filings* (Mineral, Inert) with no optional field; and an archived *Old spore dust* (Fungal, Ingestion) with a description only.
+- The substance sample cards are four made-up substances: a *Stim-heal serum* (Medicine, Injection) with a description, an effect, efficacy 40 and an expiry date; one with a very long type, name, description and effect, efficacy 999 and an expiry date; a *Grey tonic* (Drug, Ingestion) with efficacy 0 and no optional field; and an archived *Old nerve agent* (Toxin, Inhalation) with a description only.
+- The substance renderer takes the template source, like the item renderer. Each kind has its own stream. One shared template service is registered once per kind as a keyed service (`CardTemplateKeys`); printing picks the service from the card kind. Agreed with the user on 2026-12-01, replacing one service class per kind.
+- The Management application already lists every kind the API returns; only the reset texts are added.
 
 
 ## Verification

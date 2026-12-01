@@ -1,12 +1,15 @@
 using System.Globalization;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.DependencyInjection;
 using SciFiLarpNetwork.Backend.Api.CharacterCards;
 using SciFiLarpNetwork.Backend.Api.Items;
+using SciFiLarpNetwork.Backend.Api.Substances;
 using SciFiLarpNetwork.Backend.Application.Administration;
 using SciFiLarpNetwork.Backend.Application.CardTemplates;
 using SciFiLarpNetwork.Backend.Application.CharacterCards;
 using SciFiLarpNetwork.Backend.Application.Items;
+using SciFiLarpNetwork.Backend.Application.Substances;
 using SciFiLarpNetwork.Backend.Localization.Text;
 using SciFiLarpNetwork.Common.Siren;
 
@@ -20,14 +23,18 @@ namespace SciFiLarpNetwork.Backend.Api.CardTemplates;
 [Route("api/v1/card-templates")]
 [Produces(SirenMediaTypes.Json)]
 public sealed class CardTemplatesController(
-    ICharacterCardTemplateService characterTemplates,
-    IItemCardTemplateService itemTemplates,
+    [FromKeyedServices(CardTemplateKeys.Character)] ICardTemplateService<CharacterCardDocument> characterTemplates,
+    [FromKeyedServices(CardTemplateKeys.Item)] ICardTemplateService<ItemCardDocument> itemTemplates,
+    [FromKeyedServices(CardTemplateKeys.Ingredient)] ICardTemplateService<SubstanceCardDocument> ingredientTemplates,
+    [FromKeyedServices(CardTemplateKeys.Substance)] ICardTemplateService<SubstanceCardDocument> substanceTemplates,
     IApplicationText text) : ControllerBase
 {
     public const string TemplateMediaType = "text/plain";
     private const string PdfMediaType = "application/pdf";
     private const string CharacterPath = CardTemplateResources.CharacterKind;
     private const string ItemPath = CardTemplateResources.ItemKind;
+    private const string IngredientPath = CardTemplateResources.IngredientKind;
+    private const string SubstancePath = CardTemplateResources.SubstanceKind;
 
     [Authorize(Policy = AdministratorAuthorizationPolicies.Read)]
     [HttpGet]
@@ -36,7 +43,9 @@ public sealed class CardTemplatesController(
         Ok(Resources.Collection(
         [
             (CardTemplateResources.CharacterKind, await characterTemplates.GetTemplateAsync(cancellationToken)),
-            (CardTemplateResources.ItemKind, await itemTemplates.GetTemplateAsync(cancellationToken))
+            (CardTemplateResources.ItemKind, await itemTemplates.GetTemplateAsync(cancellationToken)),
+            (CardTemplateResources.IngredientKind, await ingredientTemplates.GetTemplateAsync(cancellationToken)),
+            (CardTemplateResources.SubstanceKind, await substanceTemplates.GetTemplateAsync(cancellationToken))
         ]));
 
     [Authorize(Policy = AdministratorAuthorizationPolicies.Read)]
@@ -111,6 +120,82 @@ public sealed class CardTemplatesController(
         CancellationToken cancellationToken) =>
         ResetAsync(CardTemplateResources.ItemKind, itemTemplates, request, cancellationToken);
 
+    [Authorize(Policy = AdministratorAuthorizationPolicies.Read)]
+    [HttpGet(IngredientPath)]
+    public Task<ActionResult<SirenEntity<CardTemplateProperties>>> GetIngredientCardTemplate(
+        CancellationToken cancellationToken) =>
+        GetAsync(CardTemplateResources.IngredientKind, ingredientTemplates, cancellationToken);
+
+    [Authorize(Policy = AdministratorAuthorizationPolicies.Read)]
+    [HttpGet(IngredientPath + "/source")]
+    [Produces(TemplateMediaType)]
+    public Task<IActionResult> DownloadIngredientCardTemplate(CancellationToken cancellationToken) =>
+        DownloadAsync(CardTemplateResources.IngredientKind, ingredientTemplates, cancellationToken);
+
+    [Authorize(Policy = AdministratorAuthorizationPolicies.Write)]
+    [HttpPut(IngredientPath)]
+    [RequestSizeLimit(CardTemplateLimits.MaximumRequestBytes)]
+    public Task<ActionResult<SirenEntity<CardTemplateProperties>>> UploadIngredientCardTemplate(
+        [FromBody] CardTemplateUploadRequest request,
+        CancellationToken cancellationToken) =>
+        UploadAsync(CardTemplateResources.IngredientKind, ingredientTemplates,
+            SubstanceSample(SubstanceCardKind.Ingredient, SampleIngredientCards.Cards), request, cancellationToken);
+
+    [Authorize(Policy = AdministratorAuthorizationPolicies.Write)]
+    [HttpPost(IngredientPath + "/preview")]
+    [RequestSizeLimit(CardTemplateLimits.MaximumRequestBytes)]
+    [Produces(PdfMediaType)]
+    public Task<IActionResult> PreviewIngredientCardTemplate(
+        [FromBody] CardTemplatePreviewRequest request,
+        CancellationToken cancellationToken) =>
+        PreviewAsync(CardTemplateResources.IngredientKind, ingredientTemplates,
+            SubstanceSample(SubstanceCardKind.Ingredient, SampleIngredientCards.Cards), request, cancellationToken);
+
+    [Authorize(Policy = AdministratorAuthorizationPolicies.Write)]
+    [HttpPost(IngredientPath + "/reset")]
+    public Task<ActionResult<SirenEntity<CardTemplateProperties>>> ResetIngredientCardTemplate(
+        [FromBody] CardTemplateVersionRequest request,
+        CancellationToken cancellationToken) =>
+        ResetAsync(CardTemplateResources.IngredientKind, ingredientTemplates, request, cancellationToken);
+
+    [Authorize(Policy = AdministratorAuthorizationPolicies.Read)]
+    [HttpGet(SubstancePath)]
+    public Task<ActionResult<SirenEntity<CardTemplateProperties>>> GetSubstanceCardTemplate(
+        CancellationToken cancellationToken) =>
+        GetAsync(CardTemplateResources.SubstanceKind, substanceTemplates, cancellationToken);
+
+    [Authorize(Policy = AdministratorAuthorizationPolicies.Read)]
+    [HttpGet(SubstancePath + "/source")]
+    [Produces(TemplateMediaType)]
+    public Task<IActionResult> DownloadSubstanceCardTemplate(CancellationToken cancellationToken) =>
+        DownloadAsync(CardTemplateResources.SubstanceKind, substanceTemplates, cancellationToken);
+
+    [Authorize(Policy = AdministratorAuthorizationPolicies.Write)]
+    [HttpPut(SubstancePath)]
+    [RequestSizeLimit(CardTemplateLimits.MaximumRequestBytes)]
+    public Task<ActionResult<SirenEntity<CardTemplateProperties>>> UploadSubstanceCardTemplate(
+        [FromBody] CardTemplateUploadRequest request,
+        CancellationToken cancellationToken) =>
+        UploadAsync(CardTemplateResources.SubstanceKind, substanceTemplates,
+            SubstanceSample(SubstanceCardKind.Substance, SampleSubstanceCards.Cards), request, cancellationToken);
+
+    [Authorize(Policy = AdministratorAuthorizationPolicies.Write)]
+    [HttpPost(SubstancePath + "/preview")]
+    [RequestSizeLimit(CardTemplateLimits.MaximumRequestBytes)]
+    [Produces(PdfMediaType)]
+    public Task<IActionResult> PreviewSubstanceCardTemplate(
+        [FromBody] CardTemplatePreviewRequest request,
+        CancellationToken cancellationToken) =>
+        PreviewAsync(CardTemplateResources.SubstanceKind, substanceTemplates,
+            SubstanceSample(SubstanceCardKind.Substance, SampleSubstanceCards.Cards), request, cancellationToken);
+
+    [Authorize(Policy = AdministratorAuthorizationPolicies.Write)]
+    [HttpPost(SubstancePath + "/reset")]
+    public Task<ActionResult<SirenEntity<CardTemplateProperties>>> ResetSubstanceCardTemplate(
+        [FromBody] CardTemplateVersionRequest request,
+        CancellationToken cancellationToken) =>
+        ResetAsync(CardTemplateResources.SubstanceKind, substanceTemplates, request, cancellationToken);
+
     private static string TemplateFileName(string kind) => $"{kind}-cards.typ";
 
     private static string PreviewFileName(string kind) => $"{kind}-cards-preview.pdf";
@@ -175,6 +260,10 @@ public sealed class CardTemplatesController(
 
     private ItemCardDocument ItemSample() =>
         new(CultureInfo.CurrentUICulture.TwoLetterISOLanguageName, ItemCardLabels.Localize(text), SampleItemCards.Cards);
+
+    private SubstanceCardDocument SubstanceSample(SubstanceCardKind kind, IReadOnlyList<SubstanceCard> cards) =>
+        new(kind, CultureInfo.CurrentUICulture.TwoLetterISOLanguageName, SubstanceCardLabels.Localize(kind, text),
+            SubstanceCardLabels.UseModes(text), cards);
 
     private CardTemplateResources Resources =>
         new(text, Request.PathBase, User.IsInRole(AdministratorRoles.Administrator));

@@ -3,6 +3,7 @@ using System.Net.Http.Headers;
 using System.Text;
 using System.Text.Json;
 using Microsoft.AspNetCore.Hosting;
+using SciFiLarpNetwork.Backend.Application.CardTemplates;
 using SciFiLarpNetwork.Backend.Tests.Integration.Api;
 using UglyToad.PdfPig;
 
@@ -15,21 +16,29 @@ public sealed class CardTemplatesApiTests(AdministratorAuthenticationFactory fac
     private const string PlayersPath = "/local/api/v1/players";
     private const string ItemsPath = "/local/api/v1/items";
     private const string ItemCardsPath = "/local/api/v1/item-cards";
+    private const string SubstancesPath = "/local/api/v1/substances";
+    private const string SubstanceCardsPath = "/local/api/v1/substance-cards";
 
     /// <summary>
-    /// Passes the upload check, which prints only the sample item cards, and stops Typst on any other card, as a
-    /// template that breaks on real data would.
+    /// Passes the upload check, which prints only the sample cards, and stops Typst on any other card, as a template
+    /// that breaks on real data would.
     /// </summary>
     private static readonly byte[] SampleOnlyTemplate = Encoding.UTF8.GetBytes(
-        """
+        $$"""
         #let data = json("cards.json")
-        #let samples = ("3f2a9c4e7b1d4e8a9c6b2d5e8f1a3c7b", "8d4b2f6a1c3e4d7f9a0b5c8e2f6d1a4b",
-          "c5e1a7d3b9f24c6e8a0d2b4f6e8c1a3d", "e7b3d9f1a5c24e6b8d0f2a4c6e8b1d3f")
+        #let samples = ({{string.Join(", ", SampleQrCodes.Select(code => $"\"{code}\""))}})
         #for card in data.cards { if card.qrCode not in samples { panic("not a sample card") } }
         Sample cards only
         """);
 
-    public static TheoryData<string> Kinds => ["character", "item"];
+    public static TheoryData<string> Kinds => ["character", "item", "ingredient", "substance"];
+
+    public static TheoryData<string, string> SubstanceKinds => new() { { "ingredient", "ingredient" }, { "substance", "toxin" } };
+
+    private static IEnumerable<string> SampleQrCodes =>
+        SampleItemCards.Cards.Select(card => card.QrCode)
+            .Concat(SampleIngredientCards.Cards.Select(card => card.QrCode))
+            .Concat(SampleSubstanceCards.Cards.Select(card => card.QrCode));
 
     public async ValueTask InitializeAsync() => await factory.ResetAsync();
 
@@ -48,21 +57,22 @@ public sealed class CardTemplatesApiTests(AdministratorAuthenticationFactory fac
     }
 
     [Fact]
-    public async Task CollectionListsTheCharacterAndItemCardTemplates()
+    public async Task CollectionListsEveryCardKindsTemplate()
     {
         using var client = factory.CreateClient();
         var token = await ReaderTokenAsync(client);
 
         using var response = await AdministratorAuthenticationFactory.SendAuthorizedAsync(client, HttpMethod.Get, TemplatesPath, token);
 
-        Assert.Equal([TemplatePath("character"), TemplatePath("item")],
+        Assert.Equal([TemplatePath("character"), TemplatePath("item"), TemplatePath("ingredient"), TemplatePath("substance")],
             (await JsonAsync(response)).GetProperty("entities").EnumerateArray().Select(entity => entity.GetProperty("href").GetString()));
     }
 
     [Theory]
-    [InlineData("en", "Character cards", "Item cards")]
-    [InlineData("it", "Cartellini dei personaggi", "Cartellini degli oggetti")]
-    public async Task CollectionNamesEachKindInTheRequestLanguage(string language, string character, string item)
+    [InlineData("en", new[] { "Character cards", "Item cards", "Ingredient cards", "Substance cards" })]
+    [InlineData("it", new[] { "Cartellini dei personaggi", "Cartellini degli oggetti", "Cartellini degli ingredienti",
+        "Cartellini delle sostanze" })]
+    public async Task CollectionNamesEachKindInTheRequestLanguage(string language, string[] titles)
     {
         using var client = factory.CreateClient();
         var token = await ReaderTokenAsync(client);
@@ -70,7 +80,7 @@ public sealed class CardTemplatesApiTests(AdministratorAuthenticationFactory fac
 
         using var response = await AdministratorAuthenticationFactory.SendAuthorizedAsync(client, HttpMethod.Get, TemplatesPath, token);
 
-        Assert.Equal([character, item],
+        Assert.Equal(titles,
             (await JsonAsync(response)).GetProperty("entities").EnumerateArray()
             .Select(entity => entity.GetProperty("properties").GetProperty("title").GetString()));
     }
@@ -124,6 +134,8 @@ public sealed class CardTemplatesApiTests(AdministratorAuthenticationFactory fac
     [Theory]
     [InlineData("character", "character-cards.typ")]
     [InlineData("item", "item-cards.typ")]
+    [InlineData("ingredient", "ingredient-cards.typ")]
+    [InlineData("substance", "substance-cards.typ")]
     public async Task DownloadIsNamedAfterTheKind(string kind, string fileName)
     {
         using var client = factory.CreateClient();
@@ -137,6 +149,8 @@ public sealed class CardTemplatesApiTests(AdministratorAuthenticationFactory fac
     [Theory]
     [InlineData("character", "// Default character card template.")]
     [InlineData("item", "// Default item card template.")]
+    [InlineData("ingredient", "// Default ingredient card template.")]
+    [InlineData("substance", "// Default substance card template")]
     public async Task DefaultDownloadIsTheKindsBundledTemplate(string kind, string start)
     {
         using var client = factory.CreateClient();
@@ -191,6 +205,12 @@ public sealed class CardTemplatesApiTests(AdministratorAuthenticationFactory fac
     [InlineData("item", "PUT", "")]
     [InlineData("item", "POST", "/preview")]
     [InlineData("item", "POST", "/reset")]
+    [InlineData("ingredient", "PUT", "")]
+    [InlineData("ingredient", "POST", "/preview")]
+    [InlineData("ingredient", "POST", "/reset")]
+    [InlineData("substance", "PUT", "")]
+    [InlineData("substance", "POST", "/preview")]
+    [InlineData("substance", "POST", "/reset")]
     public async Task ReaderCannotChangeOrPreviewTheTemplate(string kind, string method, string suffix)
     {
         using var client = factory.CreateClient();
@@ -379,8 +399,96 @@ public sealed class CardTemplatesApiTests(AdministratorAuthenticationFactory fac
     }
 
     [Theory]
+    [MemberData(nameof(SubstanceKinds))]
+    public async Task UploadedTemplatePrintsTheKindsCards(string kind, string role)
+    {
+        using var client = factory.CreateClient();
+        var token = await AdministratorTokenAsync(client);
+        (await UploadAsync(client, token, kind, 0, MarkerTemplate(kind))).EnsureSuccessStatusCode().Dispose();
+
+        using var response = await PrintSubstanceAsync(client, token, role);
+
+        Assert.Equal(["UploadedMarker", "Sample"], await PdfWordsAsync(response));
+    }
+
+    [Theory]
+    [MemberData(nameof(SubstanceKinds))]
+    public async Task UploadedTemplatePreviewsTheKindsCards(string kind, string role)
+    {
+        using var client = factory.CreateClient();
+        var token = await AdministratorTokenAsync(client);
+        (await UploadAsync(client, token, kind, 0, MarkerTemplate(kind))).EnsureSuccessStatusCode().Dispose();
+        var substanceId = await CreateSubstanceAsync(client, token, role);
+
+        using var response = await SendPdfRequestAsync(client, token, SubstanceCardsPath + "/preview",
+            new { substanceIds = new[] { substanceId }, copiesPerSubstance = 1 });
+
+        Assert.Equal(["UploadedMarker", "Sample"], await PdfWordsAsync(response));
+    }
+
+    [Theory]
+    [MemberData(nameof(SubstanceKinds))]
+    public async Task ResetTemplatePrintsTheKindsCardsWithTheDefaultTemplateAgain(string kind, string role)
+    {
+        using var client = factory.CreateClient();
+        var token = await AdministratorTokenAsync(client);
+        (await UploadAsync(client, token, kind, 0, MarkerTemplate(kind))).EnsureSuccessStatusCode().Dispose();
+        (await ResetAsync(client, token, kind, 1)).EnsureSuccessStatusCode().Dispose();
+
+        using var response = await PrintSubstanceAsync(client, token, role);
+
+        Assert.DoesNotContain("UploadedMarker", await PdfWordsAsync(response));
+    }
+
+    [Theory]
+    [InlineData("ingredient", "toxin")]
+    [InlineData("substance", "ingredient")]
+    [InlineData("item", "toxin")]
+    [InlineData("item", "ingredient")]
+    public async Task UploadLeavesOtherKindsCardsOnTheDefaultTemplate(string kind, string role)
+    {
+        using var client = factory.CreateClient();
+        var token = await AdministratorTokenAsync(client);
+        (await UploadAsync(client, token, kind, 0, MarkerTemplate(kind))).EnsureSuccessStatusCode().Dispose();
+
+        using var response = await PrintSubstanceAsync(client, token, role);
+
+        Assert.DoesNotContain("UploadedMarker", await PdfWordsAsync(response));
+    }
+
+    [Theory]
+    [InlineData("ingredient")]
+    [InlineData("substance")]
+    public async Task UploadLeavesItemCardsOnTheDefaultTemplate(string kind)
+    {
+        using var client = factory.CreateClient();
+        var token = await AdministratorTokenAsync(client);
+        (await UploadAsync(client, token, kind, 0, MarkerTemplate(kind))).EnsureSuccessStatusCode().Dispose();
+
+        using var response = await PrintItemAsync(client, token);
+
+        Assert.DoesNotContain("UploadedMarker", await PdfWordsAsync(response));
+    }
+
+    [Theory]
+    [MemberData(nameof(SubstanceKinds))]
+    public async Task TemplateThatFailsOnRealCardsOfTheKindGivesTheRenderingError(string kind, string role)
+    {
+        using var client = factory.CreateClient();
+        var token = await AdministratorTokenAsync(client);
+        (await UploadAsync(client, token, kind, 0, SampleOnlyTemplate)).EnsureSuccessStatusCode().Dispose();
+
+        using var response = await PrintSubstanceAsync(client, token, role);
+
+        Assert.Equal(new ErrorSnapshot(HttpStatusCode.InternalServerError, "errors.cardRenderingFailed", false),
+            await ErrorAsync(response, _ => false));
+    }
+
+    [Theory]
     [InlineData("character", new[] { "UploadedMarker", "Nova", "Ardent" })]
     [InlineData("item", new[] { "UploadedMarker", "Field", "medkit" })]
+    [InlineData("ingredient", new[] { "UploadedMarker", "Glowmoss", "extract" })]
+    [InlineData("substance", new[] { "UploadedMarker", "Stim-heal", "serum" })]
     public async Task PreviewPrintsTheSampleCardsWithTheFile(string kind, string[] firstWords)
     {
         using var client = factory.CreateClient();
@@ -396,14 +504,40 @@ public sealed class CardTemplatesApiTests(AdministratorAuthenticationFactory fac
     {
         using var client = factory.CreateClient();
         var token = await AdministratorTokenAsync(client);
-        var template = Encoding.UTF8.GetBytes(
-            "#let data = json(\"cards.json\")\n#for card in data.cards [#card.qrCode #pagebreak(weak: true)]");
 
-        using var response = await SendPdfRequestAsync(client, token, TemplatePath("item") + "/preview", new { content = template });
+        using var response = await SendPdfRequestAsync(client, token, TemplatePath("item") + "/preview", new { content = QrCodeTemplate });
 
         Assert.Equal(
             ["3f2a9c4e7b1d4e8a9c6b2d5e8f1a3c7b", "8d4b2f6a1c3e4d7f9a0b5c8e2f6d1a4b", "c5e1a7d3b9f24c6e8a0d2b4f6e8c1a3d",
                 "e7b3d9f1a5c24e6b8d0f2a4c6e8b1d3f"],
+            await PdfWordsAsync(response));
+    }
+
+    [Fact]
+    public async Task IngredientPreviewPrintsEveryIngredientSampleCard()
+    {
+        using var client = factory.CreateClient();
+        var token = await AdministratorTokenAsync(client);
+
+        using var response = await SendPdfRequestAsync(client, token, TemplatePath("ingredient") + "/preview", new { content = QrCodeTemplate });
+
+        Assert.Equal(
+            ["4a7c1e9b3d5f4a2c8e6b0d9f1a3c5e7b", "9e3b7d1f5a2c4e6b8d0a2c4e6f8b1d3a", "b2d4f6a8c0e24b6d8f0a2c4e6b8d0f2a",
+                "d6f8b0d2a4c64e8a0c2e4b6d8f0a2c4e"],
+            await PdfWordsAsync(response));
+    }
+
+    [Fact]
+    public async Task SubstancePreviewPrintsEverySubstanceSampleCard()
+    {
+        using var client = factory.CreateClient();
+        var token = await AdministratorTokenAsync(client);
+
+        using var response = await SendPdfRequestAsync(client, token, TemplatePath("substance") + "/preview", new { content = QrCodeTemplate });
+
+        Assert.Equal(
+            ["1c3e5a7b9d2f4c6e8a0b2d4f6a8c1e3b", "5f7a9c1e3b5d4f6a8c0e2b4d6f8a0c2e", "7b9d1f3a5c7e4b9d1f3a5c7e9b1d3f5a",
+                "c0e2a4b6d8f04c2e4a6b8d0f2a4c6e8b"],
             await PdfWordsAsync(response));
     }
 
@@ -454,6 +588,10 @@ public sealed class CardTemplatesApiTests(AdministratorAuthenticationFactory fac
     [InlineData("character", "it", "Il file è vuoto.")]
     [InlineData("item", "en", "The file is empty.")]
     [InlineData("item", "it", "Il file è vuoto.")]
+    [InlineData("ingredient", "en", "The file is empty.")]
+    [InlineData("ingredient", "it", "Il file è vuoto.")]
+    [InlineData("substance", "en", "The file is empty.")]
+    [InlineData("substance", "it", "Il file è vuoto.")]
     public async Task UploadOfAnEmptyFileIsRejected(string kind, string language, string message)
     {
         using var client = factory.CreateClient();
@@ -517,11 +655,15 @@ public sealed class CardTemplatesApiTests(AdministratorAuthenticationFactory fac
         Assert.Equal(new ErrorSnapshot(HttpStatusCode.BadRequest, "errors.validation", false), await ErrorAsync(response, _ => false));
     }
 
+    /// <summary>Prints each card's QR code on its own page.</summary>
+    private static byte[] QrCodeTemplate => Encoding.UTF8.GetBytes(
+        "#let data = json(\"cards.json\")\n#for card in data.cards [#card.qrCode #pagebreak(weak: true)]");
+
     private static string TemplatePath(string kind) => $"{TemplatesPath}/{kind}";
 
     /// <summary>A template that prints a marker and each card's name, so a test can tell which template printed.</summary>
     private static byte[] MarkerTemplate(string kind) => Encoding.UTF8.GetBytes(
-        $"#let data = json(\"cards.json\")\n#for card in data.cards [UploadedMarker #card.{(kind == "item" ? "name" : "characterName")} #pagebreak(weak: true)]");
+        $"#let data = json(\"cards.json\")\n#for card in data.cards [UploadedMarker #card.{(kind == "character" ? "characterName" : "name")} #pagebreak(weak: true)]");
 
     private async Task<string> AdministratorTokenAsync(HttpClient client)
     {
@@ -569,6 +711,21 @@ public sealed class CardTemplatesApiTests(AdministratorAuthenticationFactory fac
     private static async Task<HttpResponseMessage> PrintItemAsync(HttpClient client, string token) =>
         await SendPdfRequestAsync(client, token, ItemCardsPath + "/print",
             new { printId = Guid.NewGuid(), itemIds = new[] { await CreateItemAsync(client, token) }, copiesPerItem = 1 });
+
+    private static async Task<HttpResponseMessage> PrintSubstanceAsync(HttpClient client, string token, string role) =>
+        await SendPdfRequestAsync(client, token, SubstanceCardsPath + "/print",
+            new { printId = Guid.NewGuid(), substanceIds = new[] { await CreateSubstanceAsync(client, token, role) }, copiesPerSubstance = 1 });
+
+    private static async Task<Guid> CreateSubstanceAsync(HttpClient client, string token, string role)
+    {
+        using var type = await AdministratorAuthenticationFactory.SendAuthorizedJsonAsync(client, HttpMethod.Post,
+            "/local/api/v1/substance-types", token, new { name = "Compound", role });
+        var typeId = (await JsonAsync(type)).GetProperty("properties").GetProperty("substanceTypeId").GetGuid();
+        var rarityId = await CreateCatalogEntryAsync(client, token, "/local/api/v1/rarities", "rarityId");
+        using var substance = await AdministratorAuthenticationFactory.SendAuthorizedJsonAsync(client, HttpMethod.Post, SubstancesPath, token,
+            new { name = "Sample", substanceTypeId = typeId, rarityId, cost = 5, useMode = "contact", efficacy = 3 });
+        return (await JsonAsync(substance)).GetProperty("properties").GetProperty("substanceId").GetGuid();
+    }
 
     private static async Task<Guid> CreateCharacterAsync(HttpClient client, string token)
     {

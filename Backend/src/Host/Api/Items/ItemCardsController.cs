@@ -1,6 +1,7 @@
 using System.Globalization;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.DependencyInjection;
 using SciFiLarpNetwork.Backend.Application.CardTemplates;
 using SciFiLarpNetwork.Backend.Application.CharacterCards;
 using SciFiLarpNetwork.Backend.Application.Items;
@@ -17,7 +18,7 @@ namespace SciFiLarpNetwork.Backend.Api.Items;
 public sealed class ItemCardsController(
     IItemPrintService printService,
     IItemCardRenderer renderer,
-    IItemCardTemplateService templates,
+    [FromKeyedServices(CardTemplateKeys.Item)] ICardTemplateService<ItemCardDocument> templates,
     IApplicationText text)
     : ControllerBase
 {
