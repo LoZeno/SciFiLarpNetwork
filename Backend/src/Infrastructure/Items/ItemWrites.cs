@@ -1,6 +1,7 @@
 using JasperFx;
 using Marten;
 using SciFiLarpNetwork.Backend.Application.Items;
+using SciFiLarpNetwork.Backend.Infrastructure.Catalogs;
 using SciFiLarpNetwork.Backend.Infrastructure.Items.ItemDocuments;
 using SciFiLarpNetwork.Backend.Infrastructure.Persistence.EventStore;
 using ExistingStreamIdCollisionException = Marten.Exceptions.ExistingStreamIdCollisionException;
@@ -83,16 +84,7 @@ internal static class ItemWrites
         };
 
     private static async Task<ItemOutcome> LostRaceOutcomeAsync(
-        AttributedSessionFactory sessions, Guid itemId, long? editedVersion, CancellationToken cancellationToken)
-    {
-        if (editedVersion is not { } version)
-        {
-            return ItemOutcome.ConcurrentChange;
-        }
-
-        await using var query = sessions.QuerySession();
-        return await query.LoadAsync<ItemDocument>(itemId, cancellationToken) is { } current && current.Version == version
-            ? ItemOutcome.ConcurrentChange
-            : ItemOutcome.StaleVersion;
-    }
+        AttributedSessionFactory sessions, Guid itemId, long? editedVersion, CancellationToken cancellationToken) =>
+        (await CatalogWrites.LostRaceAsync<ItemDocument>(sessions, itemId, editedVersion, item => item.Version, cancellationToken))
+        .ToItemOutcome();
 }

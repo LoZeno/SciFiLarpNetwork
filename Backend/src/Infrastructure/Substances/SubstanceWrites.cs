@@ -1,6 +1,7 @@
 using JasperFx;
 using Marten;
 using SciFiLarpNetwork.Backend.Application.Substances;
+using SciFiLarpNetwork.Backend.Infrastructure.Catalogs;
 using SciFiLarpNetwork.Backend.Infrastructure.Persistence.EventStore;
 using SciFiLarpNetwork.Backend.Infrastructure.Substances.SubstanceDocuments;
 
@@ -74,16 +75,8 @@ internal static class SubstanceWrites
     }
 
     private static async Task<SubstanceOutcome> LostRaceOutcomeAsync(
-        AttributedSessionFactory sessions, Guid substanceId, long? editedVersion, CancellationToken cancellationToken)
-    {
-        if (editedVersion is not { } version)
-        {
-            return SubstanceOutcome.ConcurrentChange;
-        }
-
-        await using var query = sessions.QuerySession();
-        return await query.LoadAsync<SubstanceDocument>(substanceId, cancellationToken) is { } current && current.Version == version
-            ? SubstanceOutcome.ConcurrentChange
-            : SubstanceOutcome.StaleVersion;
-    }
+        AttributedSessionFactory sessions, Guid substanceId, long? editedVersion, CancellationToken cancellationToken) =>
+        (await CatalogWrites.LostRaceAsync<SubstanceDocument>(sessions, substanceId, editedVersion,
+            substance => substance.Version, cancellationToken))
+        .ToSubstanceOutcome();
 }

@@ -1,7 +1,7 @@
-using JasperFx;
 using JasperFx.Events;
 using Marten;
 using SciFiLarpNetwork.Backend.Application.Substances;
+using SciFiLarpNetwork.Backend.Infrastructure.Catalogs;
 
 namespace SciFiLarpNetwork.Backend.Infrastructure.Substances;
 
@@ -20,17 +20,24 @@ internal static class SubstanceStreams
             CancellationToken cancellationToken)
             where TDocument : class
         {
-            try
+            var (fetch, stream) = await session.FetchForEditAsync<TDocument>(id, expectedVersion, cancellationToken);
+            return (fetch switch
             {
-                var stream = await session.Events.FetchForWriting<TDocument>(id, expectedVersion, cancellationToken);
-                return stream.Aggregate is null ? (SubstanceOutcome.NotFound, null) : (SubstanceOutcome.Succeeded, stream);
-            }
-            catch (ConcurrencyException)
-            {
-                return await session.LoadAsync<TDocument>(id, cancellationToken) is null
-                    ? (SubstanceOutcome.NotFound, null)
-                    : (SubstanceOutcome.StaleVersion, null);
-            }
+                EditFetch.Found => SubstanceOutcome.Succeeded,
+                EditFetch.NotFound => SubstanceOutcome.NotFound,
+                _ => SubstanceOutcome.StaleVersion
+            }, stream);
         }
     }
+
+    public static SubstanceOutcome ToSubstanceOutcome(this CommitLoss loss) =>
+        loss == CommitLoss.StaleVersion ? SubstanceOutcome.StaleVersion : SubstanceOutcome.ConcurrentChange;
+
+    public static SubstanceOutcome ToSubstanceOutcome(this ImageRefusal refusal) =>
+        refusal switch
+        {
+            ImageRefusal.TooLarge => SubstanceOutcome.ImageTooLarge,
+            ImageRefusal.Invalid => SubstanceOutcome.InvalidImage,
+            _ => SubstanceOutcome.ImageDimensionsTooLarge
+        };
 }

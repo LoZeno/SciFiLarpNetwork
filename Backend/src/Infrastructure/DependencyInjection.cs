@@ -11,6 +11,7 @@ using SciFiLarpNetwork.Backend.Application.Administration;
 using SciFiLarpNetwork.Backend.Application.CardTemplates;
 using SciFiLarpNetwork.Backend.Application.CharacterCards;
 using SciFiLarpNetwork.Backend.Application.EventSourcing;
+using SciFiLarpNetwork.Backend.Application.Copies;
 using SciFiLarpNetwork.Backend.Application.Items;
 using SciFiLarpNetwork.Backend.Application.LarpEvents;
 using SciFiLarpNetwork.Backend.Application.Messages;
@@ -24,7 +25,7 @@ using SciFiLarpNetwork.Backend.Domain.Events.CardFlagEvents;
 using SciFiLarpNetwork.Backend.Domain.Events.CardTemplateEvents;
 using SciFiLarpNetwork.Backend.Domain.Events.CharacterEvents;
 using SciFiLarpNetwork.Backend.Domain.Events.CharacterStatEvents;
-using SciFiLarpNetwork.Backend.Domain.Events.ItemCopyEvents;
+using SciFiLarpNetwork.Backend.Domain.Events.CopyEvents;
 using SciFiLarpNetwork.Backend.Domain.Events.ItemEvents;
 using SciFiLarpNetwork.Backend.Domain.Events.ItemTypeEvents;
 using SciFiLarpNetwork.Backend.Domain.Events.LarpEventEvents;
@@ -35,7 +36,6 @@ using SciFiLarpNetwork.Backend.Domain.Events.PlayerEvents;
 using SciFiLarpNetwork.Backend.Domain.Events.RarityEvents;
 using SciFiLarpNetwork.Backend.Domain.Events.RunningNumberEvents;
 using SciFiLarpNetwork.Backend.Domain.Events.SkillEvents;
-using SciFiLarpNetwork.Backend.Domain.Events.SubstanceCopyEvents;
 using SciFiLarpNetwork.Backend.Domain.Events.SubstanceEvents;
 using SciFiLarpNetwork.Backend.Domain.Events.SubstanceTypeEvents;
 using SciFiLarpNetwork.Backend.Domain.Events.TalentEvents;
@@ -43,6 +43,7 @@ using SciFiLarpNetwork.Backend.Infrastructure.Administration;
 using SciFiLarpNetwork.Backend.Infrastructure.Administration.AdministratorDocuments;
 using SciFiLarpNetwork.Backend.Infrastructure.CardTemplates;
 using SciFiLarpNetwork.Backend.Infrastructure.CharacterCards;
+using SciFiLarpNetwork.Backend.Infrastructure.Copies;
 using SciFiLarpNetwork.Backend.Infrastructure.Items;
 using SciFiLarpNetwork.Backend.Infrastructure.Items.ItemDocuments;
 using SciFiLarpNetwork.Backend.Infrastructure.LarpEvents;
@@ -111,6 +112,7 @@ public static class DependencyInjection
         services.AddSingleton<ISubstanceImageService, SubstanceImageService>();
         services.AddSingleton<ISubstanceCopyService, SubstanceCopyService>();
         services.AddSingleton<ISubstancePrintService, SubstancePrintService>();
+        services.AddSingleton<ICopyLookup, CopyLookup>();
         services.AddHostedService<EventStoreSchemaInitializer>();
         services.AddMarten(options =>
         {
@@ -286,6 +288,16 @@ public static class DependencyInjection
             options.Projections.Add<NewsStoryProjection>(ProjectionLifecycle.Inline);
             options.Projections.Add<NewsMediaProjection>(ProjectionLifecycle.Inline);
 
+            options.Events.AddEventType<PrintCreated>();
+            options.Events.AddEventType<CopyPrinted>();
+            options.Events.AddEventType<CopyDeactivated>();
+            options.Events.AddEventType<CopyReactivated>();
+
+            // Printing reads a repeated print and copy changes read the copy, and copy lists show a print right after
+            // it is saved.
+            options.Projections.Add<CopyProjection>(ProjectionLifecycle.Inline);
+            options.Projections.Add<PrintProjection>(ProjectionLifecycle.Inline);
+
             options.Events.AddEventType<ItemTypeCreated>();
             options.Events.AddEventType<ItemTypeRenamed>();
             options.Events.AddEventType<ItemTypeArchived>();
@@ -303,19 +315,13 @@ public static class DependencyInjection
             options.Events.AddEventType<ItemArchived>();
             options.Events.AddEventType<ItemUnarchived>();
             options.Events.AddEventType<ItemCompositionChanged>();
-            options.Events.AddEventType<ItemPrintCreated>();
-            options.Events.AddEventType<ItemCopyPrinted>();
-            options.Events.AddEventType<ItemCopyDeactivated>();
-            options.Events.AddEventType<ItemCopyReactivated>();
 
             // Item commands query these write models (unique names and recipes, archived types, rarities and
-            // components, the rarity order, a repeated print), and lists show a change right after it is saved.
+            // components, the rarity order), and lists show a change right after it is saved.
             options.Projections.Add<ItemTypeProjection>(ProjectionLifecycle.Inline);
             options.Projections.Add<RarityProjection>(ProjectionLifecycle.Inline);
             options.Projections.Add<RarityOrderProjection>(ProjectionLifecycle.Inline);
             options.Projections.Add<ItemProjection>(ProjectionLifecycle.Inline);
-            options.Projections.Add<ItemCopyProjection>(ProjectionLifecycle.Inline);
-            options.Projections.Add<ItemPrintProjection>(ProjectionLifecycle.Inline);
 
             // Only a FetchForWriting concurrency lock: the snapshot can lag behind the events.
             options.Projections.Add<ItemCompositionProjection>(ProjectionLifecycle.Async);
@@ -340,17 +346,11 @@ public static class DependencyInjection
             options.Events.AddEventType<SubstanceImageRemoved>();
             options.Events.AddEventType<SubstanceArchived>();
             options.Events.AddEventType<SubstanceUnarchived>();
-            options.Events.AddEventType<SubstancePrintCreated>();
-            options.Events.AddEventType<SubstanceCopyPrinted>();
-            options.Events.AddEventType<SubstanceCopyDeactivated>();
-            options.Events.AddEventType<SubstanceCopyReactivated>();
 
-            // Substance commands query these write models (unique names and recipes, archived types and ingredients, a
-            // repeated print), and lists show a change right after it is saved.
+            // Substance commands query these write models (unique names and recipes, archived types and ingredients), and
+            // lists show a change right after it is saved.
             options.Projections.Add<SubstanceTypeProjection>(ProjectionLifecycle.Inline);
             options.Projections.Add<SubstanceProjection>(ProjectionLifecycle.Inline);
-            options.Projections.Add<SubstanceCopyProjection>(ProjectionLifecycle.Inline);
-            options.Projections.Add<SubstancePrintProjection>(ProjectionLifecycle.Inline);
 
             options.Schema.For<SubstanceTypeDocument>()
                 .UniqueIndex(UniqueIndexType.Computed, type => type.NormalizedName);

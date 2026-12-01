@@ -1,7 +1,7 @@
-using JasperFx;
 using JasperFx.Events;
 using Marten;
 using SciFiLarpNetwork.Backend.Application.Items;
+using SciFiLarpNetwork.Backend.Infrastructure.Catalogs;
 
 namespace SciFiLarpNetwork.Backend.Infrastructure.Items;
 
@@ -20,17 +20,24 @@ internal static class ItemStreams
             CancellationToken cancellationToken)
             where TDocument : class
         {
-            try
+            var (fetch, stream) = await session.FetchForEditAsync<TDocument>(id, expectedVersion, cancellationToken);
+            return (fetch switch
             {
-                var stream = await session.Events.FetchForWriting<TDocument>(id, expectedVersion, cancellationToken);
-                return stream.Aggregate is null ? (ItemOutcome.NotFound, null) : (ItemOutcome.Succeeded, stream);
-            }
-            catch (ConcurrencyException)
-            {
-                return await session.LoadAsync<TDocument>(id, cancellationToken) is null
-                    ? (ItemOutcome.NotFound, null)
-                    : (ItemOutcome.StaleVersion, null);
-            }
+                EditFetch.Found => ItemOutcome.Succeeded,
+                EditFetch.NotFound => ItemOutcome.NotFound,
+                _ => ItemOutcome.StaleVersion
+            }, stream);
         }
     }
+
+    public static ItemOutcome ToItemOutcome(this CommitLoss loss) =>
+        loss == CommitLoss.StaleVersion ? ItemOutcome.StaleVersion : ItemOutcome.ConcurrentChange;
+
+    public static ItemOutcome ToItemOutcome(this ImageRefusal refusal) =>
+        refusal switch
+        {
+            ImageRefusal.TooLarge => ItemOutcome.ImageTooLarge,
+            ImageRefusal.Invalid => ItemOutcome.InvalidImage,
+            _ => ItemOutcome.ImageDimensionsTooLarge
+        };
 }

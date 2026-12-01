@@ -1,6 +1,6 @@
 using Marten;
 using Microsoft.Extensions.DependencyInjection;
-using SciFiLarpNetwork.Backend.Domain.Events.SubstanceCopyEvents;
+using SciFiLarpNetwork.Backend.Domain.Events.CopyEvents;
 using SciFiLarpNetwork.Backend.Domain.Events.SubstanceEvents;
 using SciFiLarpNetwork.Backend.Domain.Events.SubstanceTypeEvents;
 using SciFiLarpNetwork.Backend.Domain.Substances;
@@ -103,7 +103,7 @@ public sealed class SubstanceEventTests(AdministratorAuthenticationFactory facto
         await data.Copies.DeactivateCopyAsync(copy.CopyId, Token);
         await data.Copies.ReactivateCopyAsync(copy.CopyId, Token);
 
-        Assert.Equal([typeof(SubstanceCopyPrinted), typeof(SubstanceCopyDeactivated), typeof(SubstanceCopyReactivated)],
+        Assert.Equal([typeof(CopyPrinted), typeof(CopyDeactivated), typeof(CopyReactivated)],
             await EventTypesAsync(copy.CopyId));
     }
 
@@ -115,7 +115,7 @@ public sealed class SubstanceEventTests(AdministratorAuthenticationFactory facto
         await data.Prints.PrintAsync(printId, [substance.SubstanceId], 2, Token);
         await data.Prints.PrintAsync(printId, [substance.SubstanceId], 2, Token);
 
-        Assert.Equal([typeof(SubstancePrintCreated)], await EventTypesAsync(printId));
+        Assert.Equal([typeof(PrintCreated)], await EventTypesAsync(printId));
     }
 
     [Fact]

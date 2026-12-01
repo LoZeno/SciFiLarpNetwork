@@ -29,7 +29,14 @@ This is a refactoring: what administrators see and do does not change.
 
 ## Decisions
 
-To be agreed with the user before implementation: the shared event and document names, whether the copy and print API paths stay per catalog or become shared, which helpers are shared beyond copies and printing, and whether the QR lookup gets an API now or with its first consumer.
+Approved with the user on 2026-12-01:
+
+- The events are `CopyPrinted`, `CopyDeactivated`, `CopyReactivated` and `PrintCreated`. Each records the subject kind (`Item` or `Substance`) and the subject identifiers. They replace the four item and the four substance copy and print events.
+- The documents are `CopyDocument` and `PrintDocument`, in `Infrastructure/Copies`, with `CopyCodes` (formerly `ItemCopyCodes`).
+- The API paths stay per catalog. A copy or print of another kind is not found on a catalog's paths.
+- The QR lookup is built and tested inside the backend now, with no API; the first feature that scans copies adds one.
+- The image upload, the fetch of a stream for an edit, and the lost-race decision are shared as well.
+- The type services and the Management application are not shared: substance types have roles, item types do not.
 
 
 ## Verification

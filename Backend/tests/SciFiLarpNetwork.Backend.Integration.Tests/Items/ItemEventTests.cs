@@ -1,7 +1,7 @@
 using Marten;
 using Microsoft.Extensions.DependencyInjection;
 using SciFiLarpNetwork.Backend.Application.Items;
-using SciFiLarpNetwork.Backend.Domain.Events.ItemCopyEvents;
+using SciFiLarpNetwork.Backend.Domain.Events.CopyEvents;
 using SciFiLarpNetwork.Backend.Domain.Events.ItemEvents;
 using SciFiLarpNetwork.Backend.Domain.Events.ItemTypeEvents;
 using SciFiLarpNetwork.Backend.Domain.Events.RarityEvents;
@@ -80,7 +80,7 @@ public sealed class ItemEventTests(AdministratorAuthenticationFactory factory) :
         await data.Copies.DeactivateCopyAsync(copy.CopyId, Token);
         await data.Copies.ReactivateCopyAsync(copy.CopyId, Token);
 
-        Assert.Equal([typeof(ItemCopyPrinted), typeof(ItemCopyDeactivated), typeof(ItemCopyReactivated)],
+        Assert.Equal([typeof(CopyPrinted), typeof(CopyDeactivated), typeof(CopyReactivated)],
             await EventTypesAsync(copy.CopyId));
     }
 
@@ -91,7 +91,7 @@ public sealed class ItemEventTests(AdministratorAuthenticationFactory factory) :
         var printId = Guid.NewGuid();
         await data.Prints.PrintAsync(printId, [item.ItemId], 2, Token);
 
-        Assert.Equal([typeof(ItemPrintCreated)], await EventTypesAsync(printId));
+        Assert.Equal([typeof(PrintCreated)], await EventTypesAsync(printId));
     }
 
     [Fact]
@@ -102,7 +102,7 @@ public sealed class ItemEventTests(AdministratorAuthenticationFactory factory) :
         await data.Prints.PrintAsync(printId, [item.ItemId], 2, Token);
         await data.Prints.PrintAsync(printId, [item.ItemId], 2, Token);
 
-        Assert.Equal([typeof(ItemPrintCreated)], await EventTypesAsync(printId));
+        Assert.Equal([typeof(PrintCreated)], await EventTypesAsync(printId));
     }
 
     [Fact]
