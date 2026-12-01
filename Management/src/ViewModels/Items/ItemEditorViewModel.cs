@@ -218,8 +218,8 @@ public sealed class ItemEditorViewModel : CatalogEditorViewModel
         CostText = item.Cost.ToString(CultureInfo.CurrentCulture);
         ChargesText = item.Charges?.ToString(CultureInfo.CurrentCulture) ?? string.Empty;
         ExpiresOn = item.ExpiresOn is { } date ? date.ToDateTime(TimeOnly.MinValue) : null;
-        SelectedType = Types.FirstOrDefault(type => type.Id == item.ItemTypeId) ?? SelectedType;
-        SelectedRarity = Rarities.FirstOrDefault(rarity => rarity.Id == item.RarityId) ?? SelectedRarity;
+        SelectedType = Types.FirstOrDefault(type => type.Id == item.ItemTypeId);
+        SelectedRarity = Rarities.FirstOrDefault(rarity => rarity.Id == item.RarityId);
     }
 
     internal void ShowSavedImage(byte[]? image)
@@ -264,22 +264,23 @@ public sealed class ItemEditorViewModel : CatalogEditorViewModel
     internal IReadOnlyList<ItemComponentProperties> ComponentsToSave() =>
         [.. Components.Select(component => new ItemComponentProperties(component.ItemId, component.Name, component.Quantity, false))];
 
-    /// <summary>Checks the typed numbers; shows the error and returns <see langword="false"/> when one is not valid.</summary>
-    internal bool ValidateNumbers()
+    /// <summary>Checks the choices and typed numbers; shows the error and returns <see langword="false"/> when one is not valid.</summary>
+    internal bool ValidateInput()
     {
-        if (!int.TryParse(CostText.Trim(), NumberStyles.Integer, CultureInfo.CurrentCulture, out _))
+        string? error =
+            SelectedType is null ? "errors.unknownItemType"
+            : SelectedRarity is null ? "errors.unknownRarity"
+            : !int.TryParse(CostText.Trim(), NumberStyles.Integer, CultureInfo.CurrentCulture, out _) ? "errors.invalidItemCost"
+            : ChargesText.Trim().Length > 0 && !int.TryParse(ChargesText.Trim(), NumberStyles.Integer, CultureInfo.CurrentCulture, out _)
+                ? "errors.invalidCharges"
+            : null;
+        if (error is null)
         {
-            ErrorMessage = Localizer.TranslateApiError("errors.invalidItemCost", Locale);
-            return false;
+            return true;
         }
 
-        if (ChargesText.Trim().Length > 0 && !int.TryParse(ChargesText.Trim(), NumberStyles.Integer, CultureInfo.CurrentCulture, out _))
-        {
-            ErrorMessage = Localizer.TranslateApiError("errors.invalidCharges", Locale);
-            return false;
-        }
-
-        return true;
+        ErrorMessage = Localizer.TranslateApiError(error, Locale);
+        return false;
     }
 
     /// <summary>The details to save; <paramref name="version"/> is set for an edit.</summary>
@@ -307,7 +308,7 @@ public sealed class ItemEditorViewModel : CatalogEditorViewModel
             _imageChange == ItemImageChange.Upload ? new { version, content = PreviewImage } : (object)new { version },
             JsonOptions);
 
-    private protected override Task<bool> SubmitAsync() => ValidateNumbers() ? _submit(this) : Task.FromResult(false);
+    private protected override Task<bool> SubmitAsync() => ValidateInput() ? _submit(this) : Task.FromResult(false);
 
     private static string? Blank(string text) => string.IsNullOrWhiteSpace(text) ? null : text;
 

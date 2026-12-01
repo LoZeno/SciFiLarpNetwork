@@ -640,7 +640,8 @@ public sealed class SubstanceScreenViewModel : ScreenViewModel
 
     /// <summary>
     /// Opens the dialog filled with the substance's fields and recipe; saving creates a new substance with the recipe as
-    /// changed in the dialog and, unless the picture is changed, the same picture.
+    /// changed in the dialog and, unless the picture is changed, the same picture. A type or rarity archived since is
+    /// left unselected, because the server refuses to create a substance with it.
     /// </summary>
     private async Task CloneSubstanceAsync()
     {
@@ -648,8 +649,7 @@ public sealed class SubstanceScreenViewModel : ScreenViewModel
         var sourceResource = await GetAsync(SelectedSubstance?.Href ?? throw MissingAction());
         var source = SirenProperties.Read<SubstanceProperties>(sourceResource.Properties);
         SirenEntity? saved = null;
-        var editor = NewEditor("substances.cloneSubstance", isClone: true, TypeChoices(source.SubstanceTypeId, role: null),
-            source.RarityId,
+        var editor = NewEditor("substances.cloneSubstance", isClone: true, TypeChoices(null, role: null), null,
             editor => SubmitEditorAsync(editor,
                 () => CreateAsync(action, editor, source.SubstanceId, () => saved, value => saved = value), null));
         editor.Apply(source);
@@ -691,6 +691,7 @@ public sealed class SubstanceScreenViewModel : ScreenViewModel
             RarityChoices(rarityId),
             UseModeChoices(),
             isClone,
+            new SubstanceRecipeLimits(limits.MaximumQuantity, limits.MaximumIngredients),
             limits.MaximumImageByteCount,
             _dialogs.PickImageAsync,
             submit);

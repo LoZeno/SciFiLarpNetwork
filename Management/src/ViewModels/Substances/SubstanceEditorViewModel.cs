@@ -24,6 +24,7 @@ public sealed class SubstanceEditorViewModel : CatalogEditorViewModel
     private readonly Func<SubstanceEditorViewModel, Task<bool>> _submit;
     private readonly Func<Task<byte[]?>> _pickImage;
     private readonly int _maximumImageByteCount;
+    private readonly SubstanceRecipeLimits _recipeLimits;
     private string _effect = string.Empty;
     private string _costText = "0";
     private string _efficacyText = string.Empty;
@@ -46,6 +47,7 @@ public sealed class SubstanceEditorViewModel : CatalogEditorViewModel
         IReadOnlyList<SubstanceChoice> rarities,
         IReadOnlyList<SubstanceOption> useModes,
         bool isClone,
+        SubstanceRecipeLimits recipeLimits,
         int maximumImageByteCount,
         Func<Task<byte[]?>> pickImage,
         Func<SubstanceEditorViewModel, Task<bool>> submit)
@@ -55,6 +57,7 @@ public sealed class SubstanceEditorViewModel : CatalogEditorViewModel
         Rarities = rarities;
         UseModes = useModes;
         IsClone = isClone;
+        _recipeLimits = recipeLimits;
         _maximumImageByteCount = maximumImageByteCount;
         _pickImage = pickImage;
         _submit = submit;
@@ -253,8 +256,8 @@ public sealed class SubstanceEditorViewModel : CatalogEditorViewModel
         CostText = substance.Cost.ToString(CultureInfo.CurrentCulture);
         EfficacyText = substance.Efficacy.ToString(CultureInfo.CurrentCulture);
         ExpiresOn = substance.ExpiresOn is { } date ? date.ToDateTime(TimeOnly.MinValue) : null;
-        SelectedType = Types.FirstOrDefault(type => type.Id == substance.SubstanceTypeId) ?? SelectedType;
-        SelectedRarity = Rarities.FirstOrDefault(rarity => rarity.Id == substance.RarityId) ?? SelectedRarity;
+        SelectedType = Types.FirstOrDefault(type => type.Id == substance.SubstanceTypeId);
+        SelectedRarity = Rarities.FirstOrDefault(rarity => rarity.Id == substance.RarityId);
         SelectedUseMode = UseModes.FirstOrDefault(useMode => useMode.Value == substance.UseMode) ?? SelectedUseMode;
     }
 
@@ -303,6 +306,7 @@ public sealed class SubstanceEditorViewModel : CatalogEditorViewModel
     {
         string? error =
             SelectedType is null ? "errors.unknownSubstanceType"
+            : SelectedRarity is null ? "errors.unknownRarity"
             : SelectedUseMode is null ? "errors.invalidUseMode"
             : !int.TryParse(CostText.Trim(), NumberStyles.Integer, CultureInfo.CurrentCulture, out _) ? "errors.invalidSubstanceCost"
             : !int.TryParse(EfficacyText.Trim(), NumberStyles.Integer, CultureInfo.CurrentCulture, out _) ? "errors.invalidEfficacy"
@@ -379,9 +383,13 @@ public sealed class SubstanceEditorViewModel : CatalogEditorViewModel
         var editor = new SubstanceIngredientEditorViewModel(Localizer, Locale, "substances.addIngredient", null, 1, _searchIngredients,
             editor =>
             {
-                if (Ingredients.Any(ingredient => ingredient.SubstanceId == editor.SelectedIngredient!.Id))
+                var error =
+                    Ingredients.Any(ingredient => ingredient.SubstanceId == editor.SelectedIngredient!.Id) ? "errors.ingredientAlreadyAdded"
+                    : Ingredients.Count >= _recipeLimits.MaximumIngredients ? "errors.tooManyIngredients"
+                    : QuantityError(editor);
+                if (error is not null)
                 {
-                    editor.ErrorMessage = Localizer.TranslateApiError("errors.ingredientAlreadyAdded", Locale);
+                    editor.ErrorMessage = Localizer.TranslateApiError(error, Locale);
                     return Task.FromResult(false);
                 }
 
@@ -399,6 +407,12 @@ public sealed class SubstanceEditorViewModel : CatalogEditorViewModel
             ingredient.Quantity, null,
             editor =>
             {
+                if (QuantityError(editor) is { } error)
+                {
+                    editor.ErrorMessage = Localizer.TranslateApiError(error, Locale);
+                    return Task.FromResult(false);
+                }
+
                 Ingredients[Ingredients.IndexOf(ingredient)] =
                     ToIngredientItem(ingredient.SubstanceId, ingredient.Name, editor.Quantity, ingredient.IsArchived);
                 return Task.FromResult(true);
@@ -406,6 +420,10 @@ public sealed class SubstanceEditorViewModel : CatalogEditorViewModel
         await _showIngredientEditor!(editor);
     }
 
+    private string? QuantityError(SubstanceIngredientEditorViewModel editor) =>
+        editor.Quantity < 1 || editor.Quantity > _recipeLimits.MaximumQuantity ? "errors.invalidQuantity" : null;
+
+    /// <summary>Removes without asking, unlike a saved recipe, because nothing is saved until the substance is.</summary>
     private void RemoveIngredient() => Ingredients.Remove(SelectedIngredient!);
 
     /// <summary>An archived ingredient is marked, because the server refuses to create a substance with it.</summary>

@@ -190,6 +190,7 @@ public sealed class SubstanceScreenViewModelTests
     {
         var api = new FakeSubstanceApi();
         api.AddType("Serum", "medicine");
+        api.AddRarity("Common");
         var dialogs = new FakeSubstanceDialogs
         {
             OnSubstanceEditor = async editor =>
@@ -379,6 +380,147 @@ public sealed class SubstanceScreenViewModelTests
         var body = JsonDocument.Parse(api.Submissions.Single(submission => submission.ActionName == "create-substance").Body!).RootElement;
         Assert.Equal((source.Id, 5),
             (body.GetProperty("clonedFromSubstanceId").GetGuid(), body.GetProperty("ingredients")[0].GetProperty("quantity").GetInt32()));
+    }
+
+    [Fact]
+    public async Task CloneLeavesATypeArchivedSinceUnselected()
+    {
+        var api = new FakeSubstanceApi();
+        api.AddType("Serum", "medicine");
+        api.AddSubstance("Antidote", api.AddType("Old serum", "medicine", isArchived: true));
+        var dialogs = new FakeSubstanceDialogs();
+        var screen = await LoadedScreenAsync(api, dialogs);
+        Select(screen, screen.Substances.Single());
+
+        await screen.CloneCommand.ExecuteAsync();
+
+        Assert.Null(dialogs.LastEditor!.SelectedType);
+    }
+
+    [Fact]
+    public async Task CloneLeavesARarityArchivedSinceUnselected()
+    {
+        var api = new FakeSubstanceApi();
+        api.AddRarity("Legendary", isArchived: true);
+        api.AddRarity("Common");
+        api.AddSubstance("Antidote");
+        var dialogs = new FakeSubstanceDialogs();
+        var screen = await LoadedScreenAsync(api, dialogs);
+        Select(screen, screen.Substances.Single());
+
+        await screen.CloneCommand.ExecuteAsync();
+
+        Assert.Null(dialogs.LastEditor!.SelectedRarity);
+    }
+
+    [Fact]
+    public async Task CloneWithoutARarityAsksForOneBeforeSaving()
+    {
+        var api = new FakeSubstanceApi();
+        api.AddRarity("Legendary", isArchived: true);
+        api.AddRarity("Common");
+        api.AddSubstance("Antidote");
+        var dialogs = new FakeSubstanceDialogs
+        {
+            OnSubstanceEditor = async editor =>
+            {
+                editor.Name = "Antidote copy";
+                await editor.SaveCommand.ExecuteAsync();
+            }
+        };
+        var screen = await LoadedScreenAsync(api, dialogs);
+        Select(screen, screen.Substances.Single());
+
+        await screen.CloneCommand.ExecuteAsync();
+
+        Assert.Equal(("Choose a rarity that exists.", 0), (dialogs.LastEditor!.ErrorMessage, api.Submissions.Count));
+    }
+
+    [Theory]
+    [InlineData("0")]
+    [InlineData("100")]
+    public async Task DraftRecipeRefusesAQuantityOutOfRange(string quantity)
+    {
+        var api = new FakeSubstanceApi();
+        api.AddIngredient("Salt");
+        api.AddType("Serum", "medicine");
+        var dialogs = new FakeSubstanceDialogs
+        {
+            OnSubstanceEditor = async editor =>
+            {
+                editor.SelectedType = editor.Types.Single(type => type.Name == "Serum (Medicine)");
+                await editor.AddIngredientCommand.ExecuteAsync();
+            },
+            OnIngredientEditor = async ingredient =>
+            {
+                ingredient.QuantityText = quantity;
+                await ingredient.SaveCommand.ExecuteAsync();
+            }
+        };
+        var screen = await LoadedScreenAsync(api, dialogs);
+
+        await screen.NewCommand.ExecuteAsync();
+
+        Assert.Equal(("Enter a quantity from 1 to 99.", 0),
+            (dialogs.LastIngredientEditor!.ErrorMessage, dialogs.LastEditor!.Ingredients.Count));
+    }
+
+    [Fact]
+    public async Task DraftRecipeRefusesAChangedQuantityOutOfRange()
+    {
+        var api = new FakeSubstanceApi();
+        var salt = api.AddIngredient("Salt");
+        api.AddSubstance("Antidote").Ingredients.Add((salt.Id, 2));
+        var dialogs = new FakeSubstanceDialogs
+        {
+            OnSubstanceEditor = async editor =>
+            {
+                editor.SelectedIngredient = editor.Ingredients[0];
+                await editor.ChangeQuantityCommand.ExecuteAsync();
+            },
+            OnIngredientEditor = async ingredient =>
+            {
+                ingredient.QuantityText = "100";
+                await ingredient.SaveCommand.ExecuteAsync();
+            }
+        };
+        var screen = await LoadedScreenAsync(api, dialogs);
+        screen.SelectedSubstance = screen.Substances.Single(substance => substance.Name == "Antidote");
+
+        await screen.CloneCommand.ExecuteAsync();
+
+        Assert.Equal(("Enter a quantity from 1 to 99.", "2 × Salt"),
+            (dialogs.LastIngredientEditor!.ErrorMessage, dialogs.LastEditor!.Ingredients.Single().DisplayName));
+    }
+
+    [Fact]
+    public async Task DraftRecipeRefusesA21stIngredient()
+    {
+        var api = new FakeSubstanceApi();
+        var source = api.AddSubstance("Antidote");
+        foreach (var number in Enumerable.Range(1, 20))
+        {
+            source.Ingredients.Add((api.AddIngredient($"Herb {number:00}").Id, 1));
+        }
+
+        api.AddIngredient("Saltpetre");
+        var dialogs = new FakeSubstanceDialogs
+        {
+            OnSubstanceEditor = editor => editor.AddIngredientCommand.ExecuteAsync(),
+            OnIngredientEditor = async ingredient =>
+            {
+                ingredient.SearchText = "Saltpetre";
+                await ingredient.SearchCommand.ExecuteAsync();
+                await ingredient.SaveCommand.ExecuteAsync();
+            }
+        };
+        var screen = await LoadedScreenAsync(api, dialogs);
+        screen.SelectedSubstance = screen.Substances.Single(substance => substance.Name == "Antidote");
+
+        await screen.CloneCommand.ExecuteAsync();
+
+        Assert.Equal(("A recipe can have at most 20 different ingredients.", 20),
+            (dialogs.LastIngredientEditor!.ErrorMessage, dialogs.LastEditor!.Ingredients.Count));
     }
 
     [Fact]

@@ -288,6 +288,58 @@ public sealed class ItemScreenViewModelTests
     }
 
     [Fact]
+    public async Task CloneLeavesATypeArchivedSinceUnselected()
+    {
+        var api = new FakeItemApi();
+        api.AddType("Tool");
+        api.AddItem("Blaster", api.AddType("Old weapon", isArchived: true));
+        var dialogs = new FakeItemDialogs();
+        var screen = await LoadedScreenAsync(api, dialogs);
+        screen.SelectedItem = screen.Items.Single();
+
+        await screen.CloneCommand.ExecuteAsync();
+
+        Assert.Null(dialogs.LastEditor!.SelectedType);
+    }
+
+    [Fact]
+    public async Task CloneLeavesARarityArchivedSinceUnselected()
+    {
+        var api = new FakeItemApi();
+        api.AddRarity("Common");
+        api.AddItem("Blaster", rarity: api.AddRarity("Legendary", isArchived: true));
+        var dialogs = new FakeItemDialogs();
+        var screen = await LoadedScreenAsync(api, dialogs);
+        screen.SelectedItem = screen.Items.Single();
+
+        await screen.CloneCommand.ExecuteAsync();
+
+        Assert.Null(dialogs.LastEditor!.SelectedRarity);
+    }
+
+    [Fact]
+    public async Task CloneWithoutARarityAsksForOneBeforeSaving()
+    {
+        var api = new FakeItemApi();
+        api.AddRarity("Common");
+        api.AddItem("Blaster", rarity: api.AddRarity("Legendary", isArchived: true));
+        var dialogs = new FakeItemDialogs
+        {
+            OnItemEditor = async editor =>
+            {
+                editor.Name = "Rifle";
+                await editor.SaveCommand.ExecuteAsync();
+            }
+        };
+        var screen = await LoadedScreenAsync(api, dialogs);
+        screen.SelectedItem = screen.Items.Single();
+
+        await screen.CloneCommand.ExecuteAsync();
+
+        Assert.Equal(("Choose a rarity that exists.", 0), (dialogs.LastEditor!.ErrorMessage, api.Submissions.Count));
+    }
+
+    [Fact]
     public async Task CloneDialogMarksAnArchivedComponent()
     {
         var api = new FakeItemApi();
