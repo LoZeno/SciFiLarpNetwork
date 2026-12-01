@@ -12,7 +12,7 @@ Carry out the storage decisions recorded in [SPEC-30](SPEC-30-uploaded-file-stor
 | Network background images ([MANAGER-11](legacy-features/manager-tabs/MANAGER-11-networks.md)) | `NetworkImageDocument` in the database | `Media:RootPath/NetworkImages/{imageId}` |
 | Card templates ([SPEC-29](SPEC-29-card-templates.md)) | `CardTemplateContentDocument` in the database | Unchanged |
 
-Out of scope: the shared, cross-feature media library. It is built with [MANAGER-08](legacy-features/manager-tabs/MANAGER-08-datapads-files.md), the first feature that needs to reuse pictures from another feature (see SPEC-30).
+Out of scope: the shared, cross-feature media library. It is built by [SPEC-35](SPEC-35-shared-media-library.md), before [MANAGER-08](legacy-features/manager-tabs/MANAGER-08-datapads-files.md), the first feature that needs to reuse pictures from another feature (see SPEC-30).
 
 ## Requirements
 

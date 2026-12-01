@@ -58,13 +58,14 @@ Made by the user on 2026-11-25. The first draft recommended keeping network imag
    |---|---|---|
    | News media | `News/` | [SPEC-31](SPEC-31-media-folder-layout.md) (moves from the folder root) |
    | Network background images | `NetworkImages/` | [SPEC-31](SPEC-31-media-folder-layout.md) (moves from the database) |
-   | Datapad media | Its own subfolder | [MANAGER-08](legacy-features/manager-tabs/MANAGER-08-datapads-files.md) |
+   | Datapad media | `Datapads/` | [MANAGER-08](legacy-features/manager-tabs/MANAGER-08-datapads-files.md) |
+   | Message media | `Messages/` | [SPEC-38](SPEC-38-message-content-markdown.md) |
    | Personal file media | Its own subfolder | [WEBFORM-08](legacy-features/webforms/WEBFORM-08-personal-files.md) |
 
    Every later picture or video upload follows the same rule.
 2. **Card templates stay in the database.** They are Typst source, not pictures; only the Management app and the card renderer read them, and the backend never serves them to the web client.
 3. **Files are named by identifier and never renamed or overwritten.** Each upload gets a new identifier. Replaced network images are kept, so history keeps its references; the upload time is in the event, not the file name. News media keeps its rule: a file is deleted only when it is removed and nothing uses it.
-4. **Media is shared across features.** Content points at media by identifier (`media:<id>`), never by folder, so a news story can use a picture uploaded for a datapad, and the reverse. The subfolder records where an item was uploaded; it does not limit where it is used. This needs one backend media library for all features, a Management app media dialog that lists every item with a filter by origin, and removal refused while any feature's current content uses the item. It is built with MANAGER-08, the first feature that needs it. Network images stay outside the shared library, because they are a network setting, not content.
+4. **Media is shared across features.** Content points at media by identifier (`media:<id>`), never by folder, so a news story can use a picture uploaded for a datapad, and the reverse. The subfolder records where an item was uploaded; it does not limit where it is used. This needs one backend media library for all features, a Management app media dialog that lists every item with a filter by origin, and removal refused while any feature's current content uses the item. It is built by [SPEC-35](SPEC-35-shared-media-library.md), split from MANAGER-08, the first feature that needs it, on 2026-12-01. Network images stay outside the shared library, because they are a network setting, not content.
 5. **Backup rule, added now** to [SPEC-09](SPEC-09-event-store-and-projections.md) and [SPEC-18](SPEC-18-self-hosted-deployment.md): back up and restore the database and `Media:RootPath` together, and the restore test checks that every media item recorded in the database has its file.
 6. **No data move.** No installation has been deployed, so SPEC-31 resets development data instead of migrating it.
 
