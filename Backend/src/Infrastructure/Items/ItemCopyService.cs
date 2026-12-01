@@ -7,12 +7,29 @@ using SciFiLarpNetwork.Backend.Infrastructure.Persistence.EventStore;
 
 namespace SciFiLarpNetwork.Backend.Infrastructure.Items;
 
-internal sealed class ItemCopyService(AttributedSessionFactory sessions, TimeProvider timeProvider)
-    : CopyServiceBase<ItemDocument, ItemCopySummary, ItemResult<ItemCopySummary>>(sessions, timeProvider), IItemCopyService
+/// <summary>Item copies, kept by the shared <see cref="CopyStore{TSubject,TSummary}"/>.</summary>
+internal sealed class ItemCopyService(AttributedSessionFactory sessions, TimeProvider timeProvider) : IItemCopyService
 {
-    protected override CopySubjectKind Kind => CopySubjectKind.Item;
+    private readonly CopyStore<ItemDocument, ItemCopySummary> copies = new(sessions, timeProvider, CopySubjectKind.Item, ToSummary);
 
-    protected override ItemCopySummary ToSummary(CopyDocument copy, AdministratorNames administrators) =>
+    public Task<IReadOnlyList<ItemCopySummary>?> GetCopiesAsync(Guid itemId, CancellationToken cancellationToken = default) =>
+        copies.GetCopiesAsync(itemId, cancellationToken);
+
+    public Task<ItemCopySummary?> GetCopyAsync(Guid copyId, CancellationToken cancellationToken = default) =>
+        copies.GetCopyAsync(copyId, cancellationToken);
+
+    public async Task<ItemResult<ItemCopySummary>> DeactivateCopyAsync(Guid copyId, CancellationToken cancellationToken = default) =>
+        ToResult(await copies.SetActiveAsync(copyId, active: false, cancellationToken));
+
+    public async Task<ItemResult<ItemCopySummary>> ReactivateCopyAsync(Guid copyId, CancellationToken cancellationToken = default) =>
+        ToResult(await copies.SetActiveAsync(copyId, active: true, cancellationToken));
+
+    private static ItemResult<ItemCopySummary> ToResult(CopyChange<ItemCopySummary> change) =>
+        change.Copy is { } copy
+            ? ItemResult<ItemCopySummary>.Success(copy)
+            : ItemResult<ItemCopySummary>.Failure(change.Failure!.Value.ToItemOutcome());
+
+    private static ItemCopySummary ToSummary(CopyDocument copy, AdministratorNames administrators) =>
         new(
             copy.Id,
             CopyCodes.Format(copy.Id),
@@ -23,9 +40,4 @@ internal sealed class ItemCopyService(AttributedSessionFactory sessions, TimePro
             copy.IsActive,
             copy.ChangedAtUtc,
             administrators.Describe(copy.ChangedBy));
-
-    protected override ItemResult<ItemCopySummary> Success(ItemCopySummary summary) => ItemResult<ItemCopySummary>.Success(summary);
-
-    protected override ItemResult<ItemCopySummary> Failure(CopyOutcome outcome) =>
-        ItemResult<ItemCopySummary>.Failure(outcome.ToItemOutcome());
 }

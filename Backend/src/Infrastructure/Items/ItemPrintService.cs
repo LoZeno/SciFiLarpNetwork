@@ -7,44 +7,60 @@ using SciFiLarpNetwork.Backend.Infrastructure.Persistence.EventStore;
 
 namespace SciFiLarpNetwork.Backend.Infrastructure.Items;
 
-/// <summary>Prints item cards through the shared print steps; an archived item cannot be printed.</summary>
-internal sealed class ItemPrintService(AttributedSessionFactory sessions, TimeProvider timeProvider)
-    : PrintServiceBase<ItemDocument, ItemResult<ItemCardSet>>(sessions, timeProvider), IItemPrintService
+/// <summary>Item cards, printed by the shared <see cref="CopyPrinter{TSubject,TRefusal}"/>; an archived item cannot be printed.</summary>
+internal sealed class ItemPrintService(AttributedSessionFactory sessions, TimeProvider timeProvider) : IItemPrintService
 {
-    protected override CopySubjectKind Kind => CopySubjectKind.Item;
+    private static readonly PrintRules<ItemDocument, ItemOutcome> Rules = new(
+        CopySubjectKind.Item,
+        IItemPrintService.MaxCards,
+        IItemPrintService.MaxCopiesPerItem,
+        IItemPrintService.SampleQrCode,
+        item => item.Id,
+        RefuseNew: items => items.Any(item => item.IsArchived) ? ItemOutcome.ItemArchived : null,
+        RefuseExisting: _ => null);
 
-    protected override int MaxCards => IItemPrintService.MaxCards;
+    private readonly CopyPrinter<ItemDocument, ItemOutcome> printer = new(sessions, timeProvider, Rules);
 
-    protected override int MaxCopiesPerSubject => IItemPrintService.MaxCopiesPerItem;
+    /// <remarks>Once the print is saved, a cancelled card build must not look like a failed print.</remarks>
+    public async Task<ItemResult<ItemCardSet>> PrintAsync(Guid printId, IReadOnlyList<Guid> itemIds, int copiesPerItem,
+        CancellationToken cancellationToken = default) =>
+        await ToResultAsync(await printer.PrintAsync(printId, itemIds, copiesPerItem, cancellationToken), CancellationToken.None);
 
-    protected override string SampleQrCode => IItemPrintService.SampleQrCode;
+    public async Task<ItemResult<ItemCardSet>> ReprintAsync(IReadOnlyList<Guid> copyIds, CancellationToken cancellationToken = default) =>
+        await ToResultAsync(await printer.ReprintAsync(copyIds, cancellationToken), cancellationToken);
 
-    protected override Guid IdOf(ItemDocument subject) => subject.Id;
+    public async Task<ItemResult<ItemCardSet>> ReprintPrintAsync(Guid printId, CancellationToken cancellationToken = default) =>
+        await ToResultAsync(await printer.ReprintPrintAsync(printId, cancellationToken), cancellationToken);
 
-    protected override ItemResult<ItemCardSet>? Refuse(IReadOnlyCollection<ItemDocument> subjects) =>
-        subjects.Any(item => item.IsArchived) ? ItemResult<ItemCardSet>.Failure(ItemOutcome.ItemArchived) : null;
+    public async Task<ItemResult<ItemCardSet>> PreviewAsync(IReadOnlyList<Guid> itemIds, int copiesPerItem,
+        CancellationToken cancellationToken = default) =>
+        await ToResultAsync(await printer.PreviewAsync(itemIds, copiesPerItem, cancellationToken), cancellationToken);
 
-    protected override async Task<ItemResult<ItemCardSet>> CardsAsync(IQuerySession session,
-        IReadOnlyDictionary<Guid, ItemDocument> subjects, IReadOnlyList<(Guid SubjectId, string QrCode)> cards,
+    private async Task<ItemResult<ItemCardSet>> ToResultAsync(PrintOutcome<ItemDocument, ItemOutcome> outcome,
         CancellationToken cancellationToken)
     {
-        var types = await TypeNamesAsync(session, subjects.Values, cancellationToken);
-        return ItemResult<ItemCardSet>.Success(
-            new ItemCardSet([.. cards.Select(card => ToCard(subjects[card.SubjectId], types, card.QrCode))]));
+        if (outcome.Cards is not { } cards)
+        {
+            return outcome.Refusal is { } refusal
+                ? ItemResult<ItemCardSet>.Failure(refusal)
+                : ItemResult<ItemCardSet>.Unknown(outcome.Failure!.Value.ToItemOutcome(), outcome.UnknownIds);
+        }
+
+        var types = await TypeNamesAsync(cards.Select(card => card.Subject), cancellationToken);
+        return ItemResult<ItemCardSet>.Success(new ItemCardSet([.. cards.Select(card => ToCard(card.Subject, types, card.QrCode))]));
     }
 
-    protected override ItemResult<ItemCardSet> Failure(CopyOutcome outcome) => ItemResult<ItemCardSet>.Failure(outcome.ToItemOutcome());
-
-    protected override ItemResult<ItemCardSet> Unknown(CopyOutcome outcome, IReadOnlyList<Guid> unknownIds) =>
-        ItemResult<ItemCardSet>.Unknown(outcome.ToItemOutcome(), unknownIds);
-
-    private static async Task<IReadOnlyDictionary<Guid, string>> TypeNamesAsync(IQuerySession session,
-        IEnumerable<ItemDocument> items, CancellationToken cancellationToken)
+    private async Task<IReadOnlyDictionary<Guid, string>> TypeNamesAsync(IEnumerable<ItemDocument> items,
+        CancellationToken cancellationToken)
     {
         Guid[] typeIds = [.. items.Select(item => item.ItemTypeId).Distinct()];
-        return typeIds.Length == 0
-            ? new Dictionary<Guid, string>()
-            : (await session.LoadManyAsync<ItemTypeDocument>(cancellationToken, typeIds)).ToDictionary(type => type.Id, type => type.Name);
+        if (typeIds.Length == 0)
+        {
+            return new Dictionary<Guid, string>();
+        }
+
+        await using var query = sessions.QuerySession();
+        return (await query.LoadManyAsync<ItemTypeDocument>(cancellationToken, typeIds)).ToDictionary(type => type.Id, type => type.Name);
     }
 
     private static ItemCard ToCard(ItemDocument item, IReadOnlyDictionary<Guid, string> types, string qrCode) =>

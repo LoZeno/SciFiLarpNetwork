@@ -7,13 +7,33 @@ using SciFiLarpNetwork.Backend.Infrastructure.Substances.SubstanceDocuments;
 
 namespace SciFiLarpNetwork.Backend.Infrastructure.Substances;
 
-internal sealed class SubstanceCopyService(AttributedSessionFactory sessions, TimeProvider timeProvider)
-    : CopyServiceBase<SubstanceDocument, SubstanceCopySummary, SubstanceResult<SubstanceCopySummary>>(sessions, timeProvider),
-        ISubstanceCopyService
+/// <summary>Substance copies, kept by the shared <see cref="CopyStore{TSubject,TSummary}"/>.</summary>
+internal sealed class SubstanceCopyService(AttributedSessionFactory sessions, TimeProvider timeProvider) : ISubstanceCopyService
 {
-    protected override CopySubjectKind Kind => CopySubjectKind.Substance;
+    private readonly CopyStore<SubstanceDocument, SubstanceCopySummary> copies =
+        new(sessions, timeProvider, CopySubjectKind.Substance, ToSummary);
 
-    protected override SubstanceCopySummary ToSummary(CopyDocument copy, AdministratorNames administrators) =>
+    public Task<IReadOnlyList<SubstanceCopySummary>?> GetCopiesAsync(Guid substanceId,
+        CancellationToken cancellationToken = default) =>
+        copies.GetCopiesAsync(substanceId, cancellationToken);
+
+    public Task<SubstanceCopySummary?> GetCopyAsync(Guid copyId, CancellationToken cancellationToken = default) =>
+        copies.GetCopyAsync(copyId, cancellationToken);
+
+    public async Task<SubstanceResult<SubstanceCopySummary>> DeactivateCopyAsync(Guid copyId,
+        CancellationToken cancellationToken = default) =>
+        ToResult(await copies.SetActiveAsync(copyId, active: false, cancellationToken));
+
+    public async Task<SubstanceResult<SubstanceCopySummary>> ReactivateCopyAsync(Guid copyId,
+        CancellationToken cancellationToken = default) =>
+        ToResult(await copies.SetActiveAsync(copyId, active: true, cancellationToken));
+
+    private static SubstanceResult<SubstanceCopySummary> ToResult(CopyChange<SubstanceCopySummary> change) =>
+        change.Copy is { } copy
+            ? SubstanceResult<SubstanceCopySummary>.Success(copy)
+            : SubstanceResult<SubstanceCopySummary>.Failure(change.Failure!.Value.ToSubstanceOutcome());
+
+    private static SubstanceCopySummary ToSummary(CopyDocument copy, AdministratorNames administrators) =>
         new(
             copy.Id,
             CopyCodes.Format(copy.Id),
@@ -24,10 +44,4 @@ internal sealed class SubstanceCopyService(AttributedSessionFactory sessions, Ti
             copy.IsActive,
             copy.ChangedAtUtc,
             administrators.Describe(copy.ChangedBy));
-
-    protected override SubstanceResult<SubstanceCopySummary> Success(SubstanceCopySummary summary) =>
-        SubstanceResult<SubstanceCopySummary>.Success(summary);
-
-    protected override SubstanceResult<SubstanceCopySummary> Failure(CopyOutcome outcome) =>
-        SubstanceResult<SubstanceCopySummary>.Failure(outcome.ToSubstanceOutcome());
 }
