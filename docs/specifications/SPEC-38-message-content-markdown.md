@@ -1,0 +1,34 @@
+# SPEC-38: Message bodies in content Markdown
+
+
+## Purpose and scope
+
+Message bodies in [MANAGER-04](legacy-features/manager-tabs/MANAGER-04-messages.md) are plain text. News stories ([MANAGER-05](legacy-features/manager-tabs/MANAGER-05-news.md)) and datapad files ([MANAGER-08](legacy-features/manager-tabs/MANAGER-08-datapads-files.md)) use the shared content Markdown of [SPEC-35](SPEC-35-shared-media-library.md), with pictures and videos from the shared media library, and are edited with the news editor. This specification moves message bodies to the same format and editor.
+
+Requested by the user on 2026-12-01. The user also confirmed that media placed in a message can never be removed from the library, because messages never change.
+
+
+## Product model
+
+- A message body is content Markdown, with the MANAGER-05 body rules: CommonMark stored exactly as typed, required, up to 10,000 characters, not only whitespace, without U+0000; raw HTML and links shown as text; pictures and videos placed with `![text](media:<media id>)`, at most 10, each naming a media item that is not removed.
+- Media uploaded from the message dialog records the origin **Messages** (Italian: **Messaggi**) and is kept in the `Messages/` subfolder of the media folder.
+- A sent message never changes and is never deleted (MANAGER-04). So a media item placed in any message stays in use for good, and can never be removed from the library.
+- Every other MANAGER-04 rule is unchanged: senders, recipients, titles, replies, repeated submission, lists, live updates, rights, and the record of every opening.
+
+
+## Acceptance criteria
+
+- The message and reply dialogs use the news editor: the toolbar (bold, italic, headings, lists, insert picture or video), the media library dialog, and the preview as players will see it.
+- The backend validates message bodies with the shared content Markdown rules and refuses bodies that break them, with the same error codes as news bodies.
+- The message details show the body as players will see it, with pictures and the video icon, as the news details do.
+- Media library removal is refused while any message uses the item.
+- The player mailbox ([WEBFORM-33](legacy-features/webforms/WEBFORM-33-messages.md)) and the breached-mailbox views ([WEBFORM-12](legacy-features/webforms/WEBFORM-12-hacked-inbox.md), [WEBFORM-15](legacy-features/webforms/WEBFORM-15-hacked-outbox.md)) render bodies with the same rules; those rows deliver the player screens.
+- Local and test databases are reset if the message events change. [SPEC-12](SPEC-12-greenfield-replacement.md) makes no data compatibility commitment.
+
+
+## Verification
+
+- xUnit tests cover the body rules for messages through the shared content Markdown part, and the media-in-use check for messages.
+- Integration tests cover sending a message with media, a reply with media, a refused body, and a refused media removal; the existing message tests still pass.
+- Management-client tests cover the message and reply dialogs with the toolbar, media insertion and preview, the details with pictures and videos, and English and Italian labels.
+- Tests prove each new test fails when the behaviour is switched off.

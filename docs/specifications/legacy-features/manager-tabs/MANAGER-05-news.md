@@ -39,7 +39,7 @@ Approved 2026-11-24. Networks are defined by [MANAGER-11](MANAGER-11-networks.md
 
 ### Media library
 
-- Pictures and videos are uploaded once to a shared library and can be used in many stories.
+- Pictures and videos are uploaded once to a shared library and can be used in many stories. [SPEC-35](../../SPEC-35-shared-media-library.md) makes this library shared by every feature, at `/api/v1/media`; media uploaded from the News screen records the origin News.
 - A media item has a generated identifier, a name, a media type, a size in bytes, the upload time, and the uploading administrator. Names are required, 1–128 characters after trimming, and are not unique.
 - Pictures are PNG, JPEG, WebP, or GIF (animated GIFs allowed), up to 5 MB and 4096 × 4096 pixels. Videos are WebM or MP4, up to 100 MB. SVG is refused, because it can run scripts.
 - The server finds the type, and for pictures the pixel size, from the file's first bytes, never from its name or a declared type.
