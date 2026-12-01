@@ -7,13 +7,15 @@ Substance cards ([MANAGER-07](../specifications/legacy-features/manager-tabs/MAN
 | Ingredient | Ingredient card | `Substances/SubstanceCards/ingredient-cards.typ` | `ingredient-cards.pdf` |
 | Medicine, toxin, drug | Substance card | `Substances/SubstanceCards/substance-cards.typ` | `substance-cards.pdf` |
 
-One print, reprint or preview holds one card kind; a selection of both is refused with `errors.mixedCardKinds`. A substance's role never changes, so the copies of one print always reprint on the same kind. Uploading your own templates is [SPEC-33](../specifications/SPEC-33-substance-card-templates.md); until then the embedded default templates are used.
+Cards print with the template of their kind in use: the one an administrator uploaded ([SPEC-33](../specifications/SPEC-33-substance-card-templates.md)), or else the default template embedded in the backend.
+
+One print, reprint or preview holds one card kind; a selection of both is refused with `errors.mixedCardKinds`. A substance's role never changes, so the copies of one print always reprint on the same kind.
 
 ## How a PDF is made
 
 1. The substance collection advertises `print-substance-cards`, `reprint-substance-cards` and `reprint-substance-print` to administrators, and `preview-substance-cards` to readers and administrators (see the [Siren API profile](siren-api-profile.md)).
 2. `ISubstancePrintService` collects the cards and their kind: a print creates the copies first, a reprint reads existing copies, and a preview uses the sample QR code `00000000000000000000000000000000`.
-3. The renderer writes `cards.json` and runs Typst with the default template of the kind. The QR image is drawn by the backend (QRCoder) as SVG.
+3. The renderer writes `cards.json` and runs Typst with the template of the kind in use. The QR image is drawn by the backend (QRCoder) as SVG.
 
 ## The `cards.json` data
 
@@ -48,3 +50,14 @@ An A4 page holds four cards; each row is one card, 105 × 74.25 mm per side, as 
 
 - **Ingredient card.** Front: “INGREDIENT”, the name, the QR code and the use mode. Back: the type, the description and the expiry date when set.
 - **Substance card.** Front: “SUBSTANCE”, the QR code and the use mode, without the name, so players must identify the substance. Back: the name, the type, the description, the effect, the efficacy and the expiry date when set.
+
+## Uploaded templates
+
+Each kind's template follows every rule of the [character-card uploaded templates](character-cards.md#uploaded-templates), on its own stream: uploading or resetting one never changes the template of another card kind.
+
+| Kind | API path | Sample cards | Download | Preview |
+|---|---|---|---|---|
+| Ingredient card | `/api/v1/card-templates/ingredient` | `SampleIngredientCards` | `ingredient-cards.typ` | `ingredient-cards-preview.pdf` |
+| Substance card | `/api/v1/card-templates/substance` | `SampleSubstanceCards` | `substance-cards.typ` | `substance-cards-preview.pdf` |
+
+An upload is checked by printing four made-up sample cards of its kind: one with every field set, one with very long text (the substance one also has efficacy 999), one with no optional field, and one archived substance. A template that passes this check but fails on real cards at print time answers `errors.cardRenderingFailed`.

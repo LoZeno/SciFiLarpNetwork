@@ -1,6 +1,8 @@
 using System.Globalization;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.DependencyInjection;
+using SciFiLarpNetwork.Backend.Application.CardTemplates;
 using SciFiLarpNetwork.Backend.Application.CharacterCards;
 using SciFiLarpNetwork.Backend.Application.Substances;
 using SciFiLarpNetwork.Backend.Localization.Text;
@@ -17,6 +19,8 @@ namespace SciFiLarpNetwork.Backend.Api.Substances;
 public sealed class SubstanceCardsController(
     ISubstancePrintService printService,
     ISubstanceCardRenderer renderer,
+    [FromKeyedServices(CardTemplateKeys.Ingredient)] ICardTemplateService<SubstanceCardDocument> ingredientTemplates,
+    [FromKeyedServices(CardTemplateKeys.Substance)] ICardTemplateService<SubstanceCardDocument> substanceTemplates,
     IApplicationText text)
     : ControllerBase
 {
@@ -67,7 +71,8 @@ public sealed class SubstanceCardsController(
             cards.Cards);
         try
         {
-            return File(await renderer.RenderAsync(document, cancellationToken), PdfMediaType,
+            var template = await TemplatesOf(cards.Kind).GetSourceAsync(cancellationToken);
+            return File(await renderer.RenderAsync(document, template, cancellationToken), PdfMediaType,
                 cards.Kind == SubstanceCardKind.Ingredient ? IngredientFileName : SubstanceFileName);
         }
         catch (CardRenderingException)
@@ -75,4 +80,7 @@ public sealed class SubstanceCardsController(
             throw SubstanceErrors.RenderingFailed();
         }
     }
+
+    private ICardTemplateService<SubstanceCardDocument> TemplatesOf(SubstanceCardKind kind) =>
+        kind == SubstanceCardKind.Ingredient ? ingredientTemplates : substanceTemplates;
 }

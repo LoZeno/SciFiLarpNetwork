@@ -11,8 +11,10 @@ namespace SciFiLarpNetwork.Backend.Api.CardTemplates;
 /// </summary>
 internal sealed class CardTemplateResources(IApplicationText text, string pathBase, bool canWrite)
 {
-    public const string CharacterKind = "character";
-    public const string ItemKind = "item";
+    public const string CharacterKind = CardTemplateKeys.Character;
+    public const string ItemKind = CardTemplateKeys.Item;
+    public const string IngredientKind = CardTemplateKeys.Ingredient;
+    public const string SubstanceKind = CardTemplateKeys.Substance;
     private const string JsonType = "application/json";
 
     public string CollectionPath => $"{pathBase}/api/v1/card-templates";

@@ -3,6 +3,8 @@ using Microsoft.Extensions.DependencyInjection;
 using SciFiLarpNetwork.Backend.Application.CardTemplates;
 using SciFiLarpNetwork.Backend.Application.CharacterCards;
 using SciFiLarpNetwork.Backend.Application.Items;
+using SciFiLarpNetwork.Backend.Application.Substances;
+using SciFiLarpNetwork.Backend.Domain.Substances;
 using SciFiLarpNetwork.Backend.Tests.Integration.Api;
 
 namespace SciFiLarpNetwork.Backend.Tests.Integration.CardTemplates;
@@ -11,77 +13,118 @@ namespace SciFiLarpNetwork.Backend.Tests.Integration.CardTemplates;
 [Collection("Backend database integration")]
 public sealed class CardTemplateKindIsolationTests(AdministratorAuthenticationFactory factory) : IAsyncLifetime
 {
-    private static readonly byte[] CharacterTemplate = Encoding.UTF8.GetBytes("#let data = json(\"cards.json\")\nCharacter template");
-    private static readonly byte[] ItemTemplate = Encoding.UTF8.GetBytes("#let data = json(\"cards.json\")\nItem template");
+    private const string Character = CardTemplateKeys.Character;
+    private const string Item = CardTemplateKeys.Item;
+    private const string Ingredient = CardTemplateKeys.Ingredient;
+    private const string Substance = CardTemplateKeys.Substance;
+
+    private static readonly string[] AllKinds = [Character, Item, Ingredient, Substance];
+
     private static readonly CharacterCardDocument CharacterSample =
         new("en", new Dictionary<string, string>(), SampleCharacterCards.Cards);
+
     private static readonly ItemCardDocument ItemSample = new("en", new Dictionary<string, string>(), SampleItemCards.Cards);
 
+    private static readonly SubstanceCardDocument IngredientSample = new(SubstanceCardKind.Ingredient, "en",
+        new Dictionary<string, string>(), new Dictionary<SubstanceUseMode, string>(), SampleIngredientCards.Cards);
+
+    private static readonly SubstanceCardDocument SubstanceSample = new(SubstanceCardKind.Substance, "en",
+        new Dictionary<string, string>(), new Dictionary<SubstanceUseMode, string>(), SampleSubstanceCards.Cards);
+
+    public static TheoryData<string> Kinds => [.. AllKinds];
+
     private static CancellationToken Token => TestContext.Current.CancellationToken;
-
-    private ICharacterCardTemplateService CharacterTemplates => factory.Services.GetRequiredService<ICharacterCardTemplateService>();
-
-    private IItemCardTemplateService ItemTemplates => factory.Services.GetRequiredService<IItemCardTemplateService>();
 
     public async ValueTask InitializeAsync() => await factory.ResetAsync();
 
     public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 
-    [Fact]
-    public async Task ItemUploadLeavesTheCharacterTemplateAsTheDefault()
+    [Theory]
+    [MemberData(nameof(Kinds))]
+    public async Task UploadChangesOnlyItsOwnKind(string kind)
     {
-        await ItemTemplates.UploadAsync(0, ItemTemplate, ItemSample, Token);
+        await UploadAsync(kind);
 
-        Assert.Equal(new KindsUseDefault(Character: true, Item: false), await KindsUseDefaultAsync());
+        Assert.Equal(AllKinds.ToDictionary(other => other, other => other != kind), await KindsUseDefaultAsync());
     }
 
-    [Fact]
-    public async Task CharacterUploadLeavesTheItemTemplateAsTheDefault()
+    [Theory]
+    [MemberData(nameof(Kinds))]
+    public async Task ResetKeepsTheOtherKindsUploads(string kind)
     {
-        await CharacterTemplates.UploadAsync(0, CharacterTemplate, CharacterSample, Token);
+        foreach (var each in AllKinds)
+        {
+            await UploadAsync(each);
+        }
 
-        Assert.Equal(new KindsUseDefault(Character: false, Item: true), await KindsUseDefaultAsync());
+        await Templates(kind).ResetAsync(1, Token);
+
+        Assert.Equal(AllKinds.ToDictionary(other => other, other => other == kind), await KindsUseDefaultAsync());
     }
 
     [Fact]
     public async Task EachKindKeepsItsOwnUpload()
     {
-        await CharacterTemplates.UploadAsync(0, CharacterTemplate, CharacterSample, Token);
-        await ItemTemplates.UploadAsync(0, ItemTemplate, ItemSample, Token);
+        foreach (var kind in AllKinds)
+        {
+            await UploadAsync(kind);
+        }
 
-        Assert.Equal(
-            [CharacterTemplate, ItemTemplate],
-            [await CharacterTemplates.GetSourceAsync(Token), await ItemTemplates.GetSourceAsync(Token)]);
+        List<byte[]> sources = [];
+        foreach (var kind in AllKinds)
+        {
+            sources.Add(await Templates(kind).GetSourceAsync(Token));
+        }
+
+        Assert.Equal(AllKinds.Select(TemplateOf), sources);
     }
 
-    [Fact]
-    public async Task ItemResetKeepsTheUploadedCharacterTemplate()
-    {
-        await CharacterTemplates.UploadAsync(0, CharacterTemplate, CharacterSample, Token);
-        await ItemTemplates.UploadAsync(0, ItemTemplate, ItemSample, Token);
+    private static byte[] TemplateOf(string kind) =>
+        Encoding.UTF8.GetBytes($"#let data = json(\"cards.json\")\n{kind} template");
 
-        await ItemTemplates.ResetAsync(1, Token);
+    private Task<CardTemplateResult> UploadAsync(string kind) =>
+        kind switch
+        {
+            Character => Service<CharacterCardDocument>(kind).UploadAsync(0, TemplateOf(kind), CharacterSample, Token),
+            Item => Service<ItemCardDocument>(kind).UploadAsync(0, TemplateOf(kind), ItemSample, Token),
+            Ingredient => Service<SubstanceCardDocument>(kind).UploadAsync(0, TemplateOf(kind), IngredientSample, Token),
+            _ => Service<SubstanceCardDocument>(kind).UploadAsync(0, TemplateOf(kind), SubstanceSample, Token)
+        };
 
-        Assert.Equal(new KindsUseDefault(Character: false, Item: true), await KindsUseDefaultAsync());
-    }
+    /// <summary>The kind's template service, seen through the members that do not depend on the card data.</summary>
+    private KindTemplates Templates(string kind) =>
+        kind switch
+        {
+            Character => KindTemplates.Of(Service<CharacterCardDocument>(kind)),
+            Item => KindTemplates.Of(Service<ItemCardDocument>(kind)),
+            _ => KindTemplates.Of(Service<SubstanceCardDocument>(kind))
+        };
 
-    [Fact]
-    public async Task CharacterResetKeepsTheUploadedItemTemplate()
-    {
-        await CharacterTemplates.UploadAsync(0, CharacterTemplate, CharacterSample, Token);
-        await ItemTemplates.UploadAsync(0, ItemTemplate, ItemSample, Token);
-
-        await CharacterTemplates.ResetAsync(1, Token);
-
-        Assert.Equal(new KindsUseDefault(Character: true, Item: false), await KindsUseDefaultAsync());
-    }
+    private ICardTemplateService<TDocument> Service<TDocument>(string kind) =>
+        factory.Services.GetRequiredKeyedService<ICardTemplateService<TDocument>>(kind);
 
     /// <summary>
-    /// Both kinds' state at once, so a change that silently did nothing cannot pass: the changed kind must show the
-    /// change and the other kind must not.
+    /// Every kind's state at once, so a change that silently did nothing cannot pass: the changed kind must show the
+    /// change and the other kinds must not.
     /// </summary>
-    private async Task<KindsUseDefault> KindsUseDefaultAsync() =>
-        new((await CharacterTemplates.GetTemplateAsync(Token)).IsDefault, (await ItemTemplates.GetTemplateAsync(Token)).IsDefault);
+    private async Task<Dictionary<string, bool>> KindsUseDefaultAsync()
+    {
+        var states = new Dictionary<string, bool>();
+        foreach (var kind in AllKinds)
+        {
+            states[kind] = (await Templates(kind).GetTemplateAsync(Token)).IsDefault;
+        }
 
-    private sealed record KindsUseDefault(bool Character, bool Item);
+        return states;
+    }
+
+    private sealed record KindTemplates(
+        Func<CancellationToken, Task<CardTemplateSummary>> GetTemplateAsync,
+        Func<CancellationToken, Task<byte[]>> GetSourceAsync,
+        Func<long, CancellationToken, Task<CardTemplateResult>> ResetAsync)
+    {
+        public static KindTemplates Of<TDocument>(ICardTemplateService<TDocument> templates) =>
+            new(token => templates.GetTemplateAsync(token), token => templates.GetSourceAsync(token),
+                (version, token) => templates.ResetAsync(version, token));
+    }
 }

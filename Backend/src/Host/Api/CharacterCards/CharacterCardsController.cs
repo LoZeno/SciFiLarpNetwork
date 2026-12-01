@@ -1,6 +1,7 @@
 using System.Globalization;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.DependencyInjection;
 using SciFiLarpNetwork.Backend.Application.CardTemplates;
 using SciFiLarpNetwork.Backend.Application.CharacterCards;
 using SciFiLarpNetwork.Backend.Localization.Text;
@@ -13,7 +14,7 @@ namespace SciFiLarpNetwork.Backend.Api.CharacterCards;
 public sealed class CharacterCardsController(
     ICharacterCardService cardService,
     ICharacterCardRenderer renderer,
-    ICharacterCardTemplateService templates,
+    [FromKeyedServices(CardTemplateKeys.Character)] ICardTemplateService<CharacterCardDocument> templates,
     IApplicationText text) : ControllerBase
 {
     public const string PdfMediaType = "application/pdf";

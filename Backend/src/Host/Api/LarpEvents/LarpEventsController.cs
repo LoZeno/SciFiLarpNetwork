@@ -2,6 +2,7 @@ using System.ComponentModel.DataAnnotations;
 using System.Globalization;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.DependencyInjection;
 using SciFiLarpNetwork.Backend.Api.CharacterCards;
 using SciFiLarpNetwork.Backend.Application.Administration;
 using SciFiLarpNetwork.Backend.Application.CardTemplates;
@@ -21,7 +22,7 @@ public sealed class LarpEventsController(
     ILarpEventParticipantService participants,
     ILarpEventCardService eventCards,
     ICharacterCardRenderer renderer,
-    ICharacterCardTemplateService templates,
+    [FromKeyedServices(CardTemplateKeys.Character)] ICardTemplateService<CharacterCardDocument> templates,
     IApplicationText text) : ControllerBase
 {
     [Authorize(Policy = AdministratorAuthorizationPolicies.Read)]

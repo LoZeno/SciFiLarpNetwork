@@ -13,14 +13,14 @@ public sealed class CardTemplateScreenViewModelTests
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
     private static readonly byte[] PickedFile = "#let data = json(\"cards.json\")"u8.ToArray();
 
-    public static TheoryData<string> Kinds => ["character", "item"];
+    public static TheoryData<string> Kinds => ["character", "item", "ingredient", "substance"];
 
     [Fact]
-    public async Task ScreenListsCharacterCardsThenItemCards()
+    public async Task ScreenListsEveryCardKindInTheApiOrder()
     {
         var screen = await OpenAsync(new FakeCardTemplateApi(), new FakeCardTemplateDialogs());
 
-        Assert.Equal(["Character cards", "Item cards"], screen.Templates.Select(row => row.Title));
+        Assert.Equal(["Character cards", "Item cards", "Ingredient cards", "Substance cards"], screen.Templates.Select(row => row.Title));
     }
 
     [Theory]
@@ -100,12 +100,14 @@ public sealed class CardTemplateScreenViewModelTests
 
         var screen = await OpenAsync(api, new FakeCardTemplateDialogs());
 
-        Assert.Equal([false, true], screen.Templates.Select(row => row.ResetCommand.CanExecute(null)));
+        Assert.Equal([false, true, false, false], screen.Templates.Select(row => row.ResetCommand.CanExecute(null)));
     }
 
     [Theory]
     [InlineData("character", "character-cards.typ")]
     [InlineData("item", "item-cards.typ")]
+    [InlineData("ingredient", "ingredient-cards.typ")]
+    [InlineData("substance", "substance-cards.typ")]
     public async Task DownloadSavesTheKindsCurrentTemplate(string kind, string fileName)
     {
         var api = new FakeCardTemplateApi();
@@ -143,6 +145,8 @@ public sealed class CardTemplateScreenViewModelTests
     [Theory]
     [InlineData("character", "character-cards-preview.pdf")]
     [InlineData("item", "item-cards-preview.pdf")]
+    [InlineData("ingredient", "ingredient-cards-preview.pdf")]
+    [InlineData("substance", "substance-cards-preview.pdf")]
     public async Task PreviewOpensThePdf(string kind, string fileName)
     {
         var dialogs = new FakeCardTemplateDialogs { PickedTemplate = PickedFile };
@@ -255,6 +259,10 @@ public sealed class CardTemplateScreenViewModelTests
     [InlineData("character", "preview")]
     [InlineData("item", "upload")]
     [InlineData("item", "preview")]
+    [InlineData("ingredient", "upload")]
+    [InlineData("ingredient", "preview")]
+    [InlineData("substance", "upload")]
+    [InlineData("substance", "preview")]
     public async Task EmptyFileIsNotSent(string kind, string command)
     {
         var api = new FakeCardTemplateApi();
@@ -324,7 +332,7 @@ public sealed class CardTemplateScreenViewModelTests
 
         await Row(screen, "item").UploadCommand.ExecuteAsync();
 
-        Assert.Equal([false, true], screen.Templates.Select(row => row.HasTemplateError));
+        Assert.Equal([false, true, false, false], screen.Templates.Select(row => row.HasTemplateError));
     }
 
     [Theory]
@@ -412,6 +420,12 @@ public sealed class CardTemplateScreenViewModelTests
         "Usare di nuovo il modello predefinito dei cartellini dei personaggi? Il modello caricato viene rimosso.")]
     [InlineData("item", "en", "Use the default item-card template again? The uploaded template is removed.")]
     [InlineData("item", "it", "Usare di nuovo il modello predefinito dei cartellini degli oggetti? Il modello caricato viene rimosso.")]
+    [InlineData("ingredient", "en", "Use the default ingredient-card template again? The uploaded template is removed.")]
+    [InlineData("ingredient", "it",
+        "Usare di nuovo il modello predefinito dei cartellini degli ingredienti? Il modello caricato viene rimosso.")]
+    [InlineData("substance", "en", "Use the default substance-card template again? The uploaded template is removed.")]
+    [InlineData("substance", "it",
+        "Usare di nuovo il modello predefinito dei cartellini delle sostanze? Il modello caricato viene rimosso.")]
     public async Task ResetAsksWithTheAgreedWording(string kind, string locale, string message)
     {
         var dialogs = new FakeCardTemplateDialogs();

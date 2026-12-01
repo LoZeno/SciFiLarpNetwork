@@ -90,8 +90,13 @@ public static class DependencyInjection
         services.AddSingleton<ICharacterSkillService, CharacterSkillService>();
         services.AddSingleton<ICharacterCardService, CharacterCardService>();
         services.AddSingleton<CardTemplateStore>();
-        services.AddSingleton<ICharacterCardTemplateService, CharacterCardTemplateService>();
-        services.AddSingleton<IItemCardTemplateService, ItemCardTemplateService>();
+        AddCardTemplates<CharacterCardDocument, ICharacterCardRenderer>(services, CardTemplateKind.Character,
+            renderer => renderer.RenderAsync);
+        AddCardTemplates<ItemCardDocument, IItemCardRenderer>(services, CardTemplateKind.Item, renderer => renderer.RenderAsync);
+        AddCardTemplates<SubstanceCardDocument, ISubstanceCardRenderer>(services, CardTemplateKind.Ingredient,
+            renderer => renderer.RenderAsync);
+        AddCardTemplates<SubstanceCardDocument, ISubstanceCardRenderer>(services, CardTemplateKind.Substance,
+            renderer => renderer.RenderAsync);
         services.AddSingleton<ILarpEventService, LarpEventService>();
         services.AddSingleton<ILarpEventDayService, LarpEventDayService>();
         services.AddSingleton<ILarpEventParticipantService, LarpEventParticipantService>();
@@ -370,6 +375,17 @@ public static class DependencyInjection
 
         return services;
     }
+
+    /// <summary>Registers the template service of one card kind under the kind's <see cref="CardTemplateKeys"/> key.</summary>
+    /// <param name="render">Picks the method that prints the kind's cards with a template source.</param>
+    private static void AddCardTemplates<TDocument, TRenderer>(
+        IServiceCollection services,
+        CardTemplateKind kind,
+        Func<TRenderer, Func<TDocument, byte[], CancellationToken, Task<byte[]>>> render)
+        where TRenderer : notnull =>
+        services.AddKeyedSingleton<ICardTemplateService<TDocument>>(kind.Name, (provider, _) =>
+            new CardTemplateService<TDocument>(provider.GetRequiredService<CardTemplateStore>(), kind,
+                render(provider.GetRequiredService<TRenderer>())));
 
     /// <summary>
     /// The folder of uploaded media: <c>Media:RootPath</c>, relative to the backend's own files unless absolute;
