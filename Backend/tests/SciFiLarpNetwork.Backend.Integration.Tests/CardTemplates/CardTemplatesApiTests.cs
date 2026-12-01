@@ -150,7 +150,7 @@ public sealed class CardTemplatesApiTests(AdministratorAuthenticationFactory fac
     [InlineData("character", "// Default character card template.")]
     [InlineData("item", "// Default item card template.")]
     [InlineData("ingredient", "// Default ingredient card template.")]
-    [InlineData("substance", "// Default substance card template")]
+    [InlineData("substance", "// Default substance card template,")]
     public async Task DefaultDownloadIsTheKindsBundledTemplate(string kind, string start)
     {
         using var client = factory.CreateClient();

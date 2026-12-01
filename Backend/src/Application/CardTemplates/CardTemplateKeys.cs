@@ -12,7 +12,10 @@ public static class CardTemplateKeys
     /// <summary>The item-card template, an <c>ICardTemplateService&lt;ItemCardDocument&gt;</c>.</summary>
     public const string Item = "item";
 
-    /// <summary>The ingredient-card template, an <c>ICardTemplateService&lt;SubstanceCardDocument&gt;</c>.</summary>
+    /// <summary>
+    /// The ingredient-card template, an <c>ICardTemplateService&lt;SubstanceCardDocument&gt;</c>: ingredient and substance
+    /// cards share <c>SubstanceCardDocument</c>, and its <c>Kind</c> picks the card shape.
+    /// </summary>
     public const string Ingredient = "ingredient";
 
     /// <summary>The substance-card template, an <c>ICardTemplateService&lt;SubstanceCardDocument&gt;</c>.</summary>

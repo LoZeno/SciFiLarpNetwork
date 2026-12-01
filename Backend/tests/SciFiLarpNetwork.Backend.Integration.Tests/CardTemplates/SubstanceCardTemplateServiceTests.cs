@@ -21,5 +21,5 @@ public sealed class SubstanceCardTemplateServiceTests(AdministratorAuthenticatio
 
     protected override string CardKind => "substance";
 
-    protected override string DefaultTemplateStart => "// Default substance card template";
+    protected override string DefaultTemplateStart => "// Default substance card template,";
 }
