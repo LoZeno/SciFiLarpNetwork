@@ -603,7 +603,8 @@ public sealed class ItemScreenViewModel : ScreenViewModel
 
     /// <summary>
     /// Opens the dialog filled with the item's fields and components; saving creates a new item with the components as
-    /// changed in the dialog and, unless the picture is changed, the same picture.
+    /// changed in the dialog and, unless the picture is changed, the same picture. A type or rarity archived since is
+    /// left unselected, because the server refuses to create an item with it.
     /// </summary>
     private async Task CloneItemAsync()
     {
@@ -611,7 +612,7 @@ public sealed class ItemScreenViewModel : ScreenViewModel
         var sourceResource = await GetAsync(SelectedItem?.Href ?? throw MissingAction());
         var source = SirenProperties.Read<ItemProperties>(sourceResource.Properties);
         SirenEntity? saved = null;
-        var editor = NewEditor("items.cloneItem", isClone: true, source, editor => SubmitEditorAsync(
+        var editor = NewEditor("items.cloneItem", isClone: true, null, editor => SubmitEditorAsync(
             editor,
             async () =>
             {

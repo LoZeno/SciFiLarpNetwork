@@ -152,7 +152,31 @@ public static class ApiErrorMessages
         "errors.invalidPrintId",
         "errors.printIdInUse",
         "errors.noCopiesSelected",
-        "errors.unknownCopies"
+        "errors.unknownCopies",
+        "errors.invalidLongDescription",
+        "errors.invalidSubstanceRole",
+        "errors.invalidSubstanceCost",
+        "errors.invalidUseMode",
+        "errors.invalidEfficacy",
+        "errors.unknownSubstanceType",
+        "errors.substanceTypeArchived",
+        "errors.differentRole",
+        "errors.ingredientHasNoRecipe",
+        "errors.tooManyIngredients",
+        "errors.ingredientAlreadyAdded",
+        "errors.notInRecipe",
+        "errors.unknownIngredient",
+        "errors.notAnIngredient",
+        "errors.ingredientArchived",
+        "errors.duplicateSubstanceRecipe",
+        "errors.unknownSubstanceCloneSource",
+        "errors.noSubstancesSelected",
+        "errors.invalidSubstanceCopyCount",
+        "errors.tooManySubstanceCards",
+        "errors.unknownSubstances",
+        "errors.substanceArchived",
+        "errors.mixedCardKinds",
+        "errors.substancePrintIdInUse"
     ];
 
     extension(IManagementLocalizer localizer)

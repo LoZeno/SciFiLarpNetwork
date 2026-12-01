@@ -8,6 +8,8 @@ namespace SciFiLarpNetwork.Backend.Api.Items;
 /// <summary>Maps item command outcomes to stable Siren error codes. Each code is also its localization key.</summary>
 public static class ItemErrors
 {
+    /// <summary>A description of up to 4,000 characters, shared by items and substances.</summary>
+    public const string InvalidLongDescription = "errors.invalidLongDescription";
     public const string InvalidEffect = "errors.invalidEffect";
     public const string InvalidItemCost = "errors.invalidItemCost";
     public const string InvalidCharges = "errors.invalidCharges";
@@ -51,7 +53,7 @@ public static class ItemErrors
             ItemOutcome.DuplicateRecipe => Create(StatusCodes.Status409Conflict, DuplicateRecipe),
             ItemOutcome.PrintIdInUse => Create(StatusCodes.Status409Conflict, PrintIdInUse),
             ItemOutcome.InvalidName => BadRequest(CatalogErrors.InvalidName),
-            ItemOutcome.InvalidDescription => BadRequest(CatalogErrors.InvalidDescription),
+            ItemOutcome.InvalidDescription => BadRequest(InvalidLongDescription),
             ItemOutcome.InvalidEffect => BadRequest(InvalidEffect),
             ItemOutcome.InvalidCost => BadRequest(InvalidItemCost),
             ItemOutcome.InvalidCharges => BadRequest(InvalidCharges),

@@ -63,7 +63,7 @@ An item is a definition, like a class: it says what a kind of object is. The phy
 
 ### Clone
 
-- **Clone** opens the item dialog filled with the chosen item's fields, image and components, and a note that this is a clone. Saving creates a new item; the name must be changed, because names are unique, and the components must be changed, because recipes are unique.
+- **Clone** opens the item dialog filled with the chosen item's fields, image and components, and a note that this is a clone. Saving creates a new item; the name must be changed, because names are unique, and the components must be changed, because recipes are unique. A type or rarity archived since is left unselected, because a new item cannot use it.
 - Copies are never cloned.
 
 ### Copies and QR codes

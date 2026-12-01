@@ -93,6 +93,7 @@ internal sealed class MediaFileStore(string rootPath)
         MediaFolder.News => "News",
         MediaFolder.NetworkImages => "NetworkImages",
         MediaFolder.ItemImages => "ItemImages",
+        MediaFolder.SubstanceImages => "SubstanceImages",
         _ => throw new ArgumentOutOfRangeException(nameof(folder), folder, null),
     };
 }

@@ -14,6 +14,7 @@ using SciFiLarpNetwork.Management.Tests.ViewModels.Messages;
 using SciFiLarpNetwork.Management.Tests.ViewModels.Networks;
 using SciFiLarpNetwork.Management.Tests.ViewModels.Players;
 using SciFiLarpNetwork.Management.Tests.ViewModels.Skills;
+using SciFiLarpNetwork.Management.Tests.ViewModels.Substances;
 using SciFiLarpNetwork.Management.ViewModels;
 using SciFiLarpNetwork.Management.Views;
 
@@ -109,7 +110,7 @@ public sealed class ScreenLayoutTests
     {
         var viewModel = new MainWindowViewModel(api, new NullSettingsStore(), new JsonLocalizer(),
             new FakeCatalogDialogs(), new FakeNetworkDialogs(), new FakePlayerDialogs(), new FakeCardTemplateDialogs(),
-            new FakeLarpEventDialogs(), new FakeMessageDialogs(), new FakeNewsDialogs(), new FakeItemDialogs(),
+            new FakeLarpEventDialogs(), new FakeMessageDialogs(), new FakeNewsDialogs(), new FakeItemDialogs(), new SciFiLarpNetwork.Management.Tests.ViewModels.Substances.FakeSubstanceDialogs(),
             new ManagementSettings(Locale: locale));
         var window = new MainWindow(viewModel) { Width = width, Height = height };
         window.Show();
@@ -131,6 +132,7 @@ public sealed class ScreenLayoutTests
         NavigationScreen.Messages => MessagesApi(),
         NavigationScreen.News => NewsApi(),
         NavigationScreen.Items => ItemsApi(),
+        NavigationScreen.Substances => SubstancesApi(),
         _ => throw new ArgumentOutOfRangeException(nameof(screen), screen, "Add a fake API for this screen.")
     };
 
@@ -203,6 +205,26 @@ public sealed class ScreenLayoutTests
         foreach (var _ in Enumerable.Range(0, 12))
         {
             api.AddCopy(blaster);
+        }
+
+        return api;
+    }
+
+    private static FakeSubstanceApi SubstancesApi()
+    {
+        var api = new FakeSubstanceApi();
+        var salt = api.AddIngredient("Salt");
+        var antidote = api.AddSubstance($"Antidote {new string('a', 50)}", api.AddType($"Serum {new string('s', 50)}", "medicine"));
+        antidote.Description = string.Join(" ", Enumerable.Range(0, 80).Select(word => $"word{word}"));
+        antidote.Effect = "Cures one poison.";
+        antidote.Cost = 999_999;
+        antidote.Efficacy = 999;
+        antidote.UseMode = "inhalation";
+        antidote.ExpiresOn = new DateOnly(2027, 5, 1);
+        antidote.Ingredients.Add((salt.Id, 2));
+        foreach (var _ in Enumerable.Range(0, 12))
+        {
+            api.AddCopy(antidote);
         }
 
         return api;
