@@ -740,18 +740,34 @@ public sealed class MainWindowViewModel : ObservableViewModel
 
     private async Task RefreshNavigationTitlesAsync()
     {
+        var generation = _openGeneration;
         try
         {
             var discovery = await _apiClient.DiscoverAsync(ApiBaseUrl, Locale);
+            if (generation != _openGeneration)
+            {
+                return;
+            }
+
             var newTitles = discovery.NavigationLinks.Select(l => l.Title).ToList();
+            // The nav structure is locale-invariant except for titles, so a count mismatch is not expected.
             for (var i = 0; i < NavigationItems.Count && i < newTitles.Count; i++)
             {
                 NavigationItems[i] = NavigationItems[i] with { Title = newTitles[i] ?? NavigationItems[i].Title };
             }
         }
-        catch (Exception exception) when (exception is ManagementApiException or HttpRequestException
-                                              or UriFormatException or JsonException)
+        catch (ManagementApiException exception)
         {
+            _apiErrorCode = exception.ErrorCode;
+            OnPropertyChanged(nameof(StatusMessage));
+        }
+        catch (HttpRequestException)
+        {
+            SetStatus("app.connectionError");
+        }
+        catch (Exception exception) when (exception is UriFormatException or JsonException)
+        {
+            SetStatus("common.error");
         }
     }
 }

@@ -200,9 +200,42 @@ public sealed class MainWindowViewModelTests
         await viewModel.ConnectCommand.ExecuteAsync();
 
         viewModel.Locale = "it";
+        // Task.Delay(0) is sufficient here because DiscoverAsync is stubbed to return synchronously.
         await Task.Delay(0, TestContext.Current.CancellationToken);
 
         Assert.Equal("Messaggi", viewModel.NavigationItems.Single().Title);
+    }
+
+    public static TheoryData<Exception, string> NavigationRefreshFailures => new()
+    {
+        { new ManagementApiException("errors.forbidden", HttpStatusCode.Forbidden), "Non hai l'autorizzazione per eseguire questa operazione." },
+        { new HttpRequestException(), "Il servizio di rete non è disponibile" },
+        { new UriFormatException(), "Si è verificato un problema." },
+        { new JsonException(), "Si è verificato un problema." }
+    };
+
+    [Theory]
+    [MemberData(nameof(NavigationRefreshFailures))]
+    public async Task LocaleChangeWhileConnectedReportsStatusOnRefreshFailure(Exception failure, string expectedMessage)
+    {
+        var enDiscovery = new ApiDiscovery(Resource("{}"),
+        [
+            new SirenLink { Rel = [SirenRelations.Navigation], Href = "/api/v1/messages", Title = "Messages" }
+        ]);
+        var apiClient = CreateApi();
+#pragma warning disable xUnit1051
+        apiClient.DiscoverAsync(default!, default!).ReturnsForAnyArgs(call =>
+            call.ArgAt<string>(1) == "en"
+                ? Task.FromResult(enDiscovery)
+                : Task.FromException<ApiDiscovery>(failure));
+#pragma warning restore xUnit1051
+        var viewModel = CreateViewModel(apiClient, CreateSettingsStore());
+        await viewModel.ConnectCommand.ExecuteAsync();
+
+        viewModel.Locale = "it";
+        await Task.Delay(0, TestContext.Current.CancellationToken);
+
+        Assert.Equal(expectedMessage, viewModel.StatusMessage);
     }
 
     [Theory]
