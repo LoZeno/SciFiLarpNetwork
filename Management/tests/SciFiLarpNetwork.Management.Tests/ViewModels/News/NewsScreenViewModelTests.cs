@@ -194,7 +194,7 @@ public sealed class NewsScreenViewModelTests
         var screen = await NewsScreens.OpenAsync(new FakeNewsApi(), locale: "it");
 
         Assert.Equal(
-            new { Heading = "Notizie", All = "Tutte le notizie", New = "Nuova", Library = "Libreria dei media" },
+            new { Heading = "Notizie", All = "Tutte le notizie", New = "Nuova", Library = "Libreria multimediale" },
             new { Heading = screen.NewsHeading, All = screen.AllLabel, New = screen.NewLabel, Library = screen.MediaLibraryLabel });
     }
 

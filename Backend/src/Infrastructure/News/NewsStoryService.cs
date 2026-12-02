@@ -5,22 +5,28 @@ using ExistingStreamIdCollisionException = Marten.Exceptions.ExistingStreamIdCol
 using Marten.Pagination;
 using SciFiLarpNetwork.Backend.Application.News;
 using SciFiLarpNetwork.Backend.Domain.Events.NewsEvents;
+using SciFiLarpNetwork.Backend.Domain.Media;
 using SciFiLarpNetwork.Backend.Domain.News;
 using SciFiLarpNetwork.Backend.Infrastructure.Administration;
+using SciFiLarpNetwork.Backend.Infrastructure.Media;
+using SciFiLarpNetwork.Backend.Infrastructure.Media.MediaDocuments;
 using SciFiLarpNetwork.Backend.Infrastructure.Networks.NetworkDocuments;
 using SciFiLarpNetwork.Backend.Infrastructure.News.NewsDocuments;
 using SciFiLarpNetwork.Backend.Infrastructure.Persistence.EventStore;
 using SciFiLarpNetwork.Backend.Infrastructure.Players.PlayerDocuments;
-using SciFiLarpNetwork.Common.NewsMarkdown;
+using SciFiLarpNetwork.Common.ContentMarkdown;
 
 namespace SciFiLarpNetwork.Backend.Infrastructure.News;
 
 /// <summary>
 /// A story is its own stream, started with the identifier the client chose, so a repeated submission collides with
-/// the story already created. A save that starts using media appends to that media's stream, so it conflicts with a
-/// removal decided on the media's older version (see <see cref="NewsMediaService.RemoveMediaAsync"/>).
+/// the story already created. A save that starts using media tells the media through <see cref="MediaReferences"/>.
 /// </summary>
-internal sealed class NewsStoryService(AttributedSessionFactory sessions, TimeProvider timeProvider) : INewsStoryService
+internal sealed class NewsStoryService(
+    AttributedSessionFactory sessions,
+    MediaReferences mediaReferences,
+    TimeProvider timeProvider)
+    : INewsStoryService
 {
     public async Task<NewsStoryPage> GetStoriesAsync(NewsStoryQuery query, CancellationToken cancellationToken = default)
     {
@@ -173,19 +179,19 @@ internal sealed class NewsStoryService(AttributedSessionFactory sessions, TimePr
     /// once.
     /// </summary>
     /// <returns>The first problem, or <see langword="null"/>, and the body's pictures and videos.</returns>
-    private static (NewsOutcome? Problem, IReadOnlyList<NewsMediaEmbed> Embeds) Check(NewsStoryContent content)
+    private static (NewsOutcome? Problem, IReadOnlyList<ContentMediaEmbed> Embeds) Check(NewsStoryContent content)
     {
         if (NewsStoryContentValidator.Validate(content) is { } invalid)
         {
             return (invalid, []);
         }
 
-        var scan = NewsBodyMedia.Scan(content.Body!);
+        var scan = ContentBodyMedia.Scan(content.Body!);
         NewsOutcome? problem = scan.Problem switch
         {
-            NewsBodyMediaProblem.ExternalImage => NewsOutcome.ExternalImage,
-            NewsBodyMediaProblem.MissingText => NewsOutcome.MissingMediaText,
-            NewsBodyMediaProblem.InvalidReference => NewsOutcome.InvalidMediaReference,
+            ContentBodyMediaProblem.ExternalImage => NewsOutcome.ExternalImage,
+            ContentBodyMediaProblem.MissingText => NewsOutcome.MissingMediaText,
+            ContentBodyMediaProblem.InvalidReference => NewsOutcome.InvalidMediaReference,
             _ => scan.Embeds.Count > NewsTexts.MaximumMediaPerStory ? NewsOutcome.TooManyMedia : null
         };
         return (problem, scan.Embeds);
@@ -199,7 +205,7 @@ internal sealed class NewsStoryService(AttributedSessionFactory sessions, TimePr
         IDocumentSession session,
         Guid storyId,
         NewsStoryContent content,
-        IReadOnlyList<NewsMediaEmbed> embeds,
+        IReadOnlyList<ContentMediaEmbed> embeds,
         NewsStoryDocument? current,
         CancellationToken cancellationToken)
     {
@@ -237,43 +243,23 @@ internal sealed class NewsStoryService(AttributedSessionFactory sessions, TimePr
         };
 
     /// <summary>
-    /// Checks that every placed media item is in the library and that only videos carry options. Media the story did
-    /// not use before is fetched for writing and told it is now used, so a concurrent removal of it conflicts.
+    /// Checks that every placed media item is in the library and that only videos carry options, and tells media the
+    /// story did not use before that it is now used.
     /// </summary>
     private async Task<NewsOutcome?> ReferenceMediaAsync(
         IDocumentSession session,
         Guid storyId,
-        IReadOnlyList<NewsMediaEmbed> embeds,
+        IReadOnlyList<ContentMediaEmbed> embeds,
         IReadOnlyCollection<Guid> alreadyUsed,
         CancellationToken cancellationToken)
     {
-        var media = new Dictionary<Guid, NewsMediaDocument>();
-        foreach (var mediaId in embeds.Select(embed => embed.MediaId).Distinct())
+        if (await mediaReferences.ReferenceAsync(session, MediaOrigin.News, storyId,
+                embeds.Select(embed => embed.MediaId), alreadyUsed, cancellationToken) is not { } media)
         {
-            NewsMediaDocument? item;
-            if (alreadyUsed.Contains(mediaId))
-            {
-                item = await session.LoadAsync<NewsMediaDocument>(mediaId, cancellationToken);
-            }
-            else
-            {
-                var stream = await session.Events.FetchForWriting<NewsMediaDocument>(mediaId, cancellationToken);
-                item = stream.Aggregate;
-                if (item is { IsRemoved: false })
-                {
-                    stream.AppendOne(new NewsMediaReferenced(mediaId, storyId, timeProvider.GetUtcNow()));
-                }
-            }
-
-            if (item is not { IsRemoved: false })
-            {
-                return NewsOutcome.UnknownMedia;
-            }
-
-            media[mediaId] = item;
+            return NewsOutcome.UnknownMedia;
         }
 
-        return embeds.Any(embed => embed.Options != NewsVideoOptions.None && media[embed.MediaId].Kind == NewsMediaKind.Picture)
+        return embeds.Any(embed => embed.Options != ContentVideoOptions.None && media[embed.MediaId].Kind == MediaKind.Picture)
             ? NewsOutcome.OptionsOnPicture
             : null;
     }
@@ -310,7 +296,7 @@ internal sealed class NewsStoryService(AttributedSessionFactory sessions, TimePr
         var authors = await AuthorsAsync(session, [story.AuthorId], cancellationToken);
         var media = story.MediaIds.Length == 0
             ? []
-            : (await session.LoadManyAsync<NewsMediaDocument>(cancellationToken, story.MediaIds)).ToDictionary(item => item.Id);
+            : (await session.LoadManyAsync<MediaDocument>(cancellationToken, story.MediaIds)).ToDictionary(item => item.Id);
         var administrators = await AdministratorNames.LoadAsync(
             session, [story.SavedBy, .. media.Values.Select(item => item.UploadedBy)], cancellationToken);
         return new NewsStoryDetails(
@@ -364,7 +350,7 @@ internal sealed class NewsStoryService(AttributedSessionFactory sessions, TimePr
         int HackingDifficulty,
         Guid[] MediaIds)
     {
-        public static StoredValues From(NewsStoryContent content, IReadOnlyList<NewsMediaEmbed> embeds) =>
+        public static StoredValues From(NewsStoryContent content, IReadOnlyList<ContentMediaEmbed> embeds) =>
             new(content.NetworkId,
                 content.AuthorId,
                 content.Title!.Trim(),

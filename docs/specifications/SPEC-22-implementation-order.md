@@ -80,7 +80,7 @@ Implement foundational catalogs before records that reference them, then impleme
 |  35 |  [x]   | [MANAGER-07 Substances and ingredients](legacy-features/manager-tabs/MANAGER-07-substances-ingredients.md) | Establish substance/ingredient catalog, recipes/components, QR identity, and print data. |
 |  36 |  [x]   | [SPEC-34 Shared copies and printing](SPEC-34-shared-copies-and-printing.md) | Replace the parallel item and substance copy and print code with one shared part before datapads print. |
 |  37 |  [x]   | [SPEC-33 Ingredient and substance card templates](SPEC-33-substance-card-templates.md)          | Let administrators upload, check, preview, and reset their own Typst ingredient-card and substance-card templates. |
-|  38 |  [ ]   | [SPEC-35 Shared media library](SPEC-35-shared-media-library.md) | Turn the news media library into one library for every feature, with an origin filter, before datapad files use it. |
+|  38 |  [x]   | [SPEC-35 Shared media library](SPEC-35-shared-media-library.md) | Turn the news media library into one library for every feature, with an origin filter, before datapad files use it. |
 |  39 |  [ ]   | [MANAGER-08 Datapads and files](legacy-features/manager-tabs/MANAGER-08-datapads-files.md)                 | Establish datapads, access codes, Markdown files with shared media, and printed datapad copies. |
 |  40 |  [ ]   | [SPEC-36 Datapad card templates](SPEC-36-datapad-card-templates.md) | Let administrators upload, check, preview, and reset their own Typst datapad-card template. |
 |  41 |  [ ]   | [SPEC-38 Message content Markdown](SPEC-38-message-content-markdown.md) | Move message bodies to content Markdown with shared media and the news editor. |

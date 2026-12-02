@@ -1,3 +1,4 @@
+using SciFiLarpNetwork.Backend.Api.Media;
 using SciFiLarpNetwork.Backend.Application.News;
 using SciFiLarpNetwork.Backend.Domain.News;
 using SciFiLarpNetwork.Backend.Localization.Text;
@@ -6,22 +7,18 @@ using SciFiLarpNetwork.Common.Siren;
 namespace SciFiLarpNetwork.Backend.Api.News;
 
 /// <summary>
-/// Builds the Siren representations of news stories and the media library. Write actions are advertised only when
+/// Builds the Siren representations of news stories. Write actions are advertised only when
 /// <paramref name="canWrite"/> is set; the server still authorizes and validates every request.
 /// </summary>
 internal sealed class NewsResources(IApplicationText text, string pathBase, bool canWrite)
 {
+    private readonly MediaResources _media = new(text, pathBase, canWrite);
+
     private const string JsonType = "application/json";
 
     public string NewsPath => $"{pathBase}/api/v1/news";
 
     public string StoryPath(Guid storyId) => $"{NewsPath}/{storyId:D}";
-
-    public string MediaPath => $"{pathBase}/api/v1/news-media";
-
-    public string MediaItemPath(Guid mediaId) => $"{MediaPath}/{mediaId:D}";
-
-    public string MediaContentPath(Guid mediaId) => $"{MediaItemPath(mediaId)}/content";
 
     private string NetworksPath => $"{pathBase}/api/v1/networks";
 
@@ -87,13 +84,13 @@ internal sealed class NewsResources(IApplicationText text, string pathBase, bool
         {
             Class = ["news-story"],
             Properties = story,
-            Entities = story.Media.Select(MediaEntity).ToArray(),
+            Entities = story.Media.Select(_media.MediaEntity).ToArray(),
             Links =
             [
                 new SirenLink { Rel = ["self"], Href = StoryPath(story.StoryId) },
                 new SirenLink { Rel = ["collection"], Href = $"{NewsPath}?networkId={story.Network.NetworkId:D}" },
                 new SirenLink { Rel = [SirenRelations.Network], Href = $"{NetworksPath}/{story.Network.NetworkId:D}" },
-                new SirenLink { Rel = [SirenRelations.NewsMedia], Href = MediaPath }
+                new SirenLink { Rel = [SirenRelations.Media], Href = _media.MediaPath }
             ],
             Actions = canWrite
                 ?
@@ -121,81 +118,6 @@ internal sealed class NewsResources(IApplicationText text, string pathBase, bool
                 : null
         };
 
-    public SirenEntity<NewsMediaCollectionProperties> MediaCollection(IReadOnlyList<NewsMediaSummary> media) =>
-        new()
-        {
-            Class = ["news-media-collection"],
-            Properties = new NewsMediaCollectionProperties(
-                text.GetLocalizedText("api.newsMedia"),
-                text.GetLocalizedText("api.newsMediaDescription"),
-                NewsMediaFormats.MaximumPictureByteCount,
-                NewsMediaFormats.MaximumVideoByteCount,
-                NewsMediaFormats.MaximumPixelDimension,
-                NewsTexts.MaximumMediaNameLength,
-                NewsLimits.PictureMediaTypes,
-                NewsLimits.VideoMediaTypes),
-            Entities = media.Select(MediaEntity).ToArray(),
-            Links =
-            [
-                new SirenLink { Rel = ["self"], Href = MediaPath },
-                new SirenLink { Rel = [SirenRelations.News], Href = NewsPath }
-            ],
-            Actions = canWrite
-                ?
-                [
-                    new SirenAction
-                    {
-                        Name = "upload-news-media",
-                        Href = MediaPath,
-                        Method = "POST",
-                        Type = "multipart/form-data",
-                        Title = text.GetLocalizedText("api.uploadNewsMedia"),
-                        Fields =
-                        [
-                            Field("name", "text", "news.mediaName", (string?)null),
-                            Field("file", "file", "news.mediaFile", (string?)null)
-                        ]
-                    }
-                ]
-                : null
-        };
-
-    public SirenEntity<NewsMediaSummary> MediaItem(NewsMediaSummary media) =>
-        new()
-        {
-            Class = ["news-media"],
-            Properties = media,
-            Links =
-            [
-                new SirenLink { Rel = ["self"], Href = MediaItemPath(media.MediaId) },
-                new SirenLink { Rel = ["collection"], Href = MediaPath },
-                ContentLink(media)
-            ],
-            Actions = canWrite ? [RemoveAction(media)] : null
-        };
-
-    private SirenSubEntity MediaEntity(NewsMediaSummary media) =>
-        new()
-        {
-            Rel = ["item"],
-            Class = ["news-media"],
-            Properties = SirenJson.ToElement(media),
-            Links = [new SirenLink { Rel = ["self"], Href = MediaItemPath(media.MediaId) }, ContentLink(media)],
-            Actions = canWrite ? [RemoveAction(media)] : null
-        };
-
-    private SirenLink ContentLink(NewsMediaSummary media) =>
-        new() { Rel = [SirenRelations.MediaContent], Href = MediaContentPath(media.MediaId), Type = media.MediaType };
-
-    private SirenAction RemoveAction(NewsMediaSummary media) =>
-        new()
-        {
-            Name = "remove-news-media",
-            Href = MediaItemPath(media.MediaId),
-            Method = "DELETE",
-            Title = text.GetLocalizedText("api.removeNewsMedia")
-        };
-
     private SirenField[] ContentFields(NewsStoryDetails? story) =>
     [
         Field("networkId", "hidden", "news.network", story?.Network.NetworkId),
@@ -217,7 +139,7 @@ internal sealed class NewsResources(IApplicationText text, string pathBase, bool
             new() { Rel = [SirenRelations.Last], Href = PageHref(query with { PageNumber = page.PageCount }) },
             new() { Rel = [SirenRelations.Networks], Href = NetworksPath },
             new() { Rel = [SirenRelations.Characters], Href = CharactersPath },
-            new() { Rel = [SirenRelations.NewsMedia], Href = MediaPath }
+            new() { Rel = [SirenRelations.Media], Href = _media.MediaPath }
         };
         if (page.PageNumber > 1)
         {

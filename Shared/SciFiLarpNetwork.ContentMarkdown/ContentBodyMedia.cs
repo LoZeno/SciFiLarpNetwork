@@ -1,0 +1,136 @@
+using System.Text;
+using Markdig.Syntax;
+using Markdig.Syntax.Inlines;
+
+namespace SciFiLarpNetwork.Common.ContentMarkdown;
+
+/// <summary>Finds and writes the pictures and videos of a content body.</summary>
+public static class ContentBodyMedia
+{
+    public const string Scheme = "media:";
+
+    private static readonly Dictionary<string, ContentVideoOptions> OptionNames = new(StringComparer.Ordinal)
+    {
+        ["autoplay"] = ContentVideoOptions.Autoplay,
+        ["loop"] = ContentVideoOptions.Loop,
+        ["controls"] = ContentVideoOptions.Controls
+    };
+
+    /// <summary>Every image of the body in document order, or the first problem found.</summary>
+    public static ContentBodyMediaScan Scan(string body)
+    {
+        var embeds = new List<ContentMediaEmbed>();
+        foreach (var image in Images(ContentMarkdown.Parse(body)))
+        {
+            if (Read(image) is not { } embed)
+            {
+                return ContentBodyMediaScan.Failed(Problem(image));
+            }
+
+            if (string.IsNullOrWhiteSpace(embed.Text))
+            {
+                return ContentBodyMediaScan.Failed(ContentBodyMediaProblem.MissingText);
+            }
+
+            embeds.Add(embed);
+        }
+
+        return new ContentBodyMediaScan(embeds, null);
+    }
+
+    /// <summary>The images of a parsed body, in document order.</summary>
+    public static IEnumerable<LinkInline> Images(MarkdownDocument document) =>
+        document.Descendants<LinkInline>().Where(link => link.IsImage);
+
+    /// <summary>The library media an image names, or <see langword="null"/> when it names anything else.</summary>
+    public static ContentMediaEmbed? Read(LinkInline image)
+    {
+        if (image.Url is not { } url || !url.StartsWith(Scheme, StringComparison.Ordinal))
+        {
+            return null;
+        }
+
+        var address = url[Scheme.Length..];
+        var query = address.IndexOf('?', StringComparison.Ordinal);
+        var id = query < 0 ? address : address[..query];
+        if (!Guid.TryParseExact(id, "D", out var mediaId) || mediaId == Guid.Empty)
+        {
+            return null;
+        }
+
+        var options = query < 0 ? ContentVideoOptions.None : ReadOptions(address[(query + 1)..]);
+        return options is { } valid ? new ContentMediaEmbed(mediaId, Text(image).Trim(), valid) : null;
+    }
+
+    /// <summary>The Markdown that places a library picture or video, for editors to insert.</summary>
+    public static string Write(ContentMediaEmbed embed)
+    {
+        var options = OptionNames.Where(option => embed.Options.HasFlag(option.Value)).Select(option => option.Key).ToArray();
+        var address = options.Length == 0
+            ? $"{Scheme}{embed.MediaId:D}"
+            : $"{Scheme}{embed.MediaId:D}?{string.Join('&', options)}";
+        return $"![{EscapeText(embed.Text)}]({address})";
+    }
+
+    private static ContentBodyMediaProblem Problem(LinkInline image) =>
+        image.Url is { } url && url.StartsWith(Scheme, StringComparison.Ordinal)
+            ? ContentBodyMediaProblem.InvalidReference
+            : ContentBodyMediaProblem.ExternalImage;
+
+    private static ContentVideoOptions? ReadOptions(string query)
+    {
+        var options = ContentVideoOptions.None;
+        foreach (var name in query.Split('&'))
+        {
+            if (!OptionNames.TryGetValue(name, out var option) || options.HasFlag(option))
+            {
+                return null;
+            }
+
+            options |= option;
+        }
+
+        return options;
+    }
+
+    private static string Text(ContainerInline container)
+    {
+        var text = new StringBuilder();
+        foreach (var inline in container)
+        {
+            switch (inline)
+            {
+                case LiteralInline literal:
+                    text.Append(literal.Content);
+                    break;
+                case CodeInline code:
+                    text.Append(code.Content);
+                    break;
+                case LineBreakInline:
+                    text.Append(' ');
+                    break;
+                case ContainerInline child:
+                    text.Append(Text(child));
+                    break;
+            }
+        }
+
+        return text.ToString();
+    }
+
+    private static string EscapeText(string text)
+    {
+        var escaped = new StringBuilder(text.Length);
+        foreach (var character in text.ReplaceLineEndings(" "))
+        {
+            if (character is '\\' or '[' or ']' or '*' or '_' or '`' or '!' or '<' or '&')
+            {
+                escaped.Append('\\');
+            }
+
+            escaped.Append(character);
+        }
+
+        return escaped.ToString();
+    }
+}

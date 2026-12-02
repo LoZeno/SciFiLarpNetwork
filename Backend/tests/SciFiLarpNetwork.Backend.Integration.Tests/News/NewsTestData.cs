@@ -1,9 +1,11 @@
 using System.Text;
 using Microsoft.Extensions.DependencyInjection;
+using SciFiLarpNetwork.Backend.Application.Media;
 using SciFiLarpNetwork.Backend.Application.Networks;
 using SciFiLarpNetwork.Backend.Application.News;
 using SciFiLarpNetwork.Backend.Application.Players;
 using SciFiLarpNetwork.Backend.Domain.Characters;
+using SciFiLarpNetwork.Backend.Domain.Media;
 using SciFiLarpNetwork.Backend.Domain.Networks;
 using SciFiLarpNetwork.Backend.Tests.Integration.Api;
 using SciFiLarpNetwork.Backend.Tests.Integration.Messages;
@@ -19,7 +21,7 @@ internal sealed class NewsTestData(AdministratorAuthenticationFactory factory)
 
     public INewsStoryService Stories => factory.Services.GetRequiredService<INewsStoryService>();
 
-    public INewsMediaService Media => factory.Services.GetRequiredService<INewsMediaService>();
+    public IMediaLibraryService Media => factory.Services.GetRequiredService<IMediaLibraryService>();
 
     public INetworkService Networks => factory.Services.GetRequiredService<INetworkService>();
 
@@ -58,15 +60,15 @@ internal sealed class NewsTestData(AdministratorAuthenticationFactory factory)
     public async Task<NewsStoryDetails> CreateAsync(NewsStoryContent content) =>
         (await Stories.CreateStoryAsync(Guid.NewGuid(), content, Token)).Value!;
 
-    public async Task<NewsMediaSummary> UploadAsync(byte[] content, string name = "Harbour at dawn")
+    public async Task<MediaSummary> UploadAsync(byte[] content, string name = "Harbour at dawn")
     {
         using var stream = new MemoryStream(content);
-        return (await Media.UploadMediaAsync(name, stream, Token)).Value!;
+        return (await Media.UploadMediaAsync(name, MediaOrigin.News, stream, Token)).Value!;
     }
 
-    public Task<NewsMediaSummary> UploadPictureAsync(string name = "Harbour at dawn") => UploadAsync(Picture(), name);
+    public Task<MediaSummary> UploadPictureAsync(string name = "Harbour at dawn") => UploadAsync(Picture(), name);
 
-    public Task<NewsMediaSummary> UploadVideoAsync(string name = "Launch") => UploadAsync(Video(), name);
+    public Task<MediaSummary> UploadVideoAsync(string name = "Launch") => UploadAsync(Video(), name);
 
     public static byte[] Picture(int size = 2048, int width = 640, int height = 480) => NetworkTestImages.Png(size, width, height);
 
@@ -75,7 +77,7 @@ internal sealed class NewsTestData(AdministratorAuthenticationFactory factory)
     public static byte[] Mp4Header =>
         [0x00, 0x00, 0x00, 0x18, .. "ftyp"u8, .. "isom"u8, 0x00, 0x00, 0x02, 0x00, .. "isomiso2"u8];
 
-    public static string Embed(NewsMediaSummary media, string options = "") =>
+    public static string Embed(MediaSummary media, string options = "") =>
         $"![{media.Name}](media:{media.MediaId:D}{(options.Length == 0 ? string.Empty : "?" + options)})";
 
     public static byte[] Text(string text) => Encoding.UTF8.GetBytes(text);

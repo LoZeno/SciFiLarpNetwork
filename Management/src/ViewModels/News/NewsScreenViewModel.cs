@@ -1,3 +1,4 @@
+using SciFiLarpNetwork.Management.ViewModels.Media;
 using System.Collections.ObjectModel;
 using System.Globalization;
 using SciFiLarpNetwork.Common.Siren;
@@ -22,7 +23,7 @@ public sealed class NewsScreenViewModel : ScreenViewModel
     private const string ConcurrentChangeCode = "errors.concurrentChange";
     private readonly INewsDialogService _dialogs;
     private readonly string _newsHref;
-    private readonly NewsMediaCache _cache;
+    private readonly MediaCache _cache;
     private readonly AsyncCommand _reloadCommand;
     private readonly AsyncCommand _openStoryCommand;
     private readonly AsyncCommand _filterCommand;
@@ -54,7 +55,7 @@ public sealed class NewsScreenViewModel : ScreenViewModel
         _newsHref = newsHref;
         TimeZone = timeZone;
         TimeProvider = timeProvider;
-        _cache = new NewsMediaCache(apiClient, apiBaseUrl);
+        _cache = new MediaCache(apiClient, apiBaseUrl);
         var now = NewsLocalTimes.ToLocal(timeProvider.GetUtcNow(), timeZone);
         _activeAtDate = now.Date;
         _activeAtTime = now.TimeOfDay;
@@ -76,7 +77,7 @@ public sealed class NewsScreenViewModel : ScreenViewModel
         EditStoryCommand = new AsyncCommand(() => RunAsync(EditStoryAsync), HandleUnexpectedFailure,
             () => !IsBusy && _story?.FindAction("edit-news-story") is not null);
         OpenMediaLibraryCommand = new AsyncCommand(() => RunAsync(OpenMediaLibraryAsync), HandleUnexpectedFailure,
-            () => !IsBusy && _news?.FindLinkHref(SirenRelations.NewsMedia) is not null);
+            () => !IsBusy && _news?.FindLinkHref(SirenRelations.Media) is not null);
     }
 
     public TimeZoneInfo TimeZone { get; }
@@ -244,7 +245,7 @@ public sealed class NewsScreenViewModel : ScreenViewModel
 
     public string EditLabel => Translate("news.edit");
 
-    public string MediaLibraryLabel => Translate("news.mediaLibrary");
+    public string MediaLibraryLabel => Translate("media.library");
 
     public string TimeZoneText => string.Format(CultureInfo.CurrentCulture, Translate("news.timeZone"), TimeZone.DisplayName);
 
@@ -387,7 +388,7 @@ public sealed class NewsScreenViewModel : ScreenViewModel
         _details = resource is null ? null : SirenProperties.Read<NewsStoryDetailsProperties>(resource.Properties);
         if (resource is not null)
         {
-            _cache.Remember((resource.Entities ?? []).Select(NewsMediaMappings.ToMediaItem));
+            _cache.Remember((resource.Entities ?? []).Select(MediaMappings.ToMediaItem));
         }
 
         RefreshDetails();
@@ -515,7 +516,7 @@ public sealed class NewsScreenViewModel : ScreenViewModel
         RefreshDetails();
     }
 
-    private async Task<NewsMediaChoice?> ChooseMediaAsync()
+    private async Task<MediaChoice?> ChooseMediaAsync()
     {
         var library = CreateLibrary(isChoosing: true);
         await library.LoadAsync();
@@ -523,9 +524,12 @@ public sealed class NewsScreenViewModel : ScreenViewModel
         return library.Chosen;
     }
 
-    private NewsMediaLibraryViewModel CreateLibrary(bool isChoosing) =>
+    /// <summary>The origin media uploaded from this screen records.</summary>
+    private const string MediaOrigin = "news";
+
+    private MediaLibraryViewModel CreateLibrary(bool isChoosing) =>
         new(ApiClient, Localizer, _dialogs, _cache, ApiBaseUrl, Locale,
-            _news?.FindLinkHref(SirenRelations.NewsMedia) ?? throw MissingAction(), isChoosing);
+            _news?.FindLinkHref(SirenRelations.Media) ?? throw MissingAction(), MediaOrigin, isChoosing);
 
     private async Task<IReadOnlyList<CharacterChoice>> SearchCharactersAsync(string text)
     {

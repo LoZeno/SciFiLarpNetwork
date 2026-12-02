@@ -1,3 +1,5 @@
+using SciFiLarpNetwork.Management.Api.Media;
+
 namespace SciFiLarpNetwork.Management.Api.News;
 
 /// <param name="Status"><c>scheduled</c>, <c>active</c>, or <c>expired</c>, compared with the server's time.</param>
@@ -12,7 +14,7 @@ internal sealed record NewsStoryDetailsProperties(
     DateTimeOffset EndsAtUtc,
     int HackingDifficulty,
     string Status,
-    IReadOnlyList<NewsMediaProperties> Media,
+    IReadOnlyList<MediaProperties> Media,
     DateTimeOffset SavedAtUtc,
     string? SavedBy,
     long Version);

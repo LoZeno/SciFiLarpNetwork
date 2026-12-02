@@ -21,11 +21,6 @@ public static class NewsErrors
     public const string UnknownMedia = "errors.unknownMedia";
     public const string OptionsOnPicture = "errors.optionsOnPicture";
     public const string StoryIdInUse = "errors.storyIdInUse";
-    public const string InvalidMediaName = "errors.invalidMediaName";
-    public const string InvalidMediaFile = "errors.invalidMediaFile";
-    public const string MediaTooLarge = "errors.mediaTooLarge";
-    public const string MediaDimensionsTooLarge = "errors.mediaDimensionsTooLarge";
-    public const string MediaInUse = "errors.mediaInUse";
 
     public static ApiException ToApiException(NewsOutcome outcome) =>
         outcome switch
@@ -48,11 +43,6 @@ public static class NewsErrors
             NewsOutcome.OptionsOnPicture => Create(StatusCodes.Status400BadRequest, OptionsOnPicture),
             NewsOutcome.StoryIdInUse => Create(StatusCodes.Status409Conflict, StoryIdInUse),
             NewsOutcome.ConcurrentChange => Create(StatusCodes.Status409Conflict, CatalogErrors.ConcurrentChange),
-            NewsOutcome.InvalidMediaName => Create(StatusCodes.Status400BadRequest, InvalidMediaName),
-            NewsOutcome.InvalidMediaFile => Create(StatusCodes.Status400BadRequest, InvalidMediaFile),
-            NewsOutcome.MediaTooLarge => Create(StatusCodes.Status400BadRequest, MediaTooLarge),
-            NewsOutcome.MediaDimensionsTooLarge => Create(StatusCodes.Status400BadRequest, MediaDimensionsTooLarge),
-            NewsOutcome.MediaInUse => Create(StatusCodes.Status409Conflict, MediaInUse),
             _ => throw new ArgumentOutOfRangeException(nameof(outcome), outcome, "A successful outcome is not an error.")
         };
 

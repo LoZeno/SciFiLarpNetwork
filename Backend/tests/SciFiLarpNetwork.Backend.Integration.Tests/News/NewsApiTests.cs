@@ -10,7 +10,7 @@ namespace SciFiLarpNetwork.Backend.Tests.Integration.News;
 public sealed class NewsApiTests(AdministratorAuthenticationFactory factory) : IAsyncLifetime
 {
     private const string NewsPath = "/local/api/v1/news";
-    private const string MediaPath = "/local/api/v1/news-media";
+    private const string MediaPath = "/local/api/v1/media";
 
     private readonly NewsTestData _data = new(factory);
 
@@ -202,14 +202,14 @@ public sealed class NewsApiTests(AdministratorAuthenticationFactory factory) : I
     }
 
     [Fact]
-    public async Task ReaderGetsNoMediaActions()
+    public async Task ReaderGetsOnlyTheMediaFilterAction()
     {
         using var client = factory.CreateClient();
         var token = await ReaderTokenAsync(client);
 
         using var response = await GetAsync(client, token, MediaPath);
 
-        Assert.Empty((await ReadAsync(response)).ActionNames());
+        Assert.Equal(["filter-media"], (await ReadAsync(response)).ActionNames());
     }
 
     [Fact]
@@ -220,7 +220,65 @@ public sealed class NewsApiTests(AdministratorAuthenticationFactory factory) : I
 
         using var response = await GetAsync(client, token, MediaPath);
 
-        Assert.Equal(["upload-news-media"], (await ReadAsync(response)).ActionNames());
+        Assert.Equal(["filter-media", "upload-media"], (await ReadAsync(response)).ActionNames());
+    }
+
+    [Fact]
+    public async Task UploadRecordsItsOrigin()
+    {
+        using var client = factory.CreateClient();
+        var token = await AdministratorTokenAsync(client);
+
+        using var uploaded = await UploadAsync(client, token, "Harbour", NewsTestData.Picture());
+
+        Assert.Equal("news", (await ReadAsync(uploaded)).Property("origin").GetString());
+    }
+
+    [Theory]
+    [InlineData("datapads")]
+    [InlineData("0")]
+    [InlineData("../News")]
+    [InlineData(null)]
+    public async Task UploadWithAnOriginOutsideTheListIsRefused(string? origin)
+    {
+        using var client = factory.CreateClient();
+        var token = await AdministratorTokenAsync(client);
+
+        using var response = await UploadAsync(client, token, "Harbour", NewsTestData.Picture(), origin);
+
+        Assert.Equal(new ErrorSnapshot(HttpStatusCode.BadRequest, "errors.invalidMediaOrigin"), await ErrorAsync(response));
+    }
+
+    [Fact]
+    public async Task ListFilteredByAnOriginOutsideTheListIsRefused()
+    {
+        using var client = factory.CreateClient();
+        var token = await AdministratorTokenAsync(client);
+
+        using var response = await GetAsync(client, token, $"{MediaPath}?origin=datapads");
+
+        Assert.Equal(new ErrorSnapshot(HttpStatusCode.BadRequest, "errors.invalidMediaOrigin"), await ErrorAsync(response));
+    }
+
+    [Fact]
+    public async Task ListFilteredByOriginNamesItsOriginAndKeepsItsMedia()
+    {
+        using var client = factory.CreateClient();
+        var token = await AdministratorTokenAsync(client);
+        var uploaded = await _data.UploadPictureAsync();
+
+        using var response = await GetAsync(client, token, $"{MediaPath}?origin=news");
+
+        var document = await ReadAsync(response);
+        Assert.Equivalent(
+            new { Origin = "news", Self = $"{MediaPath}?origin=news", Media = new[] { uploaded.MediaId } },
+            new
+            {
+                Origin = document.Property("origin").GetString(),
+                Self = document.LinkHref("self"),
+                Media = document.EntityIds()
+            },
+            strict: true);
     }
 
     [Fact]
@@ -349,10 +407,16 @@ public sealed class NewsApiTests(AdministratorAuthenticationFactory factory) : I
         return await AdministratorAuthenticationFactory.SignInReaderAsync(client);
     }
 
-    private static async Task<HttpResponseMessage> UploadAsync(HttpClient client, string token, string name, byte[] file)
+    private static async Task<HttpResponseMessage> UploadAsync(HttpClient client, string token, string name, byte[] file,
+        string? origin = "news")
     {
         using var form = new MultipartFormDataContent();
         form.Add(new StringContent(name), "name");
+        if (origin is not null)
+        {
+            form.Add(new StringContent(origin), "origin");
+        }
+
         var content = new ByteArrayContent(file);
         content.Headers.ContentType = new MediaTypeHeaderValue("application/octet-stream");
         form.Add(content, "file", "upload.bin");
@@ -419,6 +483,11 @@ public sealed class NewsApiTests(AdministratorAuthenticationFactory factory) : I
             Root.TryGetProperty("actions", out var actions)
                 ? actions.EnumerateArray().Select(action => action.GetProperty("name").GetString()).ToArray()
                 : [];
+
+        public Guid[] EntityIds() =>
+            Root.GetProperty("entities").EnumerateArray()
+                .Select(entity => entity.GetProperty("properties").GetProperty("mediaId").GetGuid())
+                .ToArray();
 
         public string ActionFieldRawValue(string action, string field) =>
             Root.GetProperty("actions").EnumerateArray()

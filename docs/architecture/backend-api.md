@@ -44,7 +44,7 @@ Uploaded bytes are kept in these places. [SPEC-30](../specifications/SPEC-30-upl
 
 | Uploaded bytes | Kept in |
 |---|---|
-| News pictures and videos ([MANAGER-05](../specifications/legacy-features/manager-tabs/MANAGER-05-news.md)) | `Media:RootPath/News/{mediaId}` |
+| Shared media library ([SPEC-35](../specifications/SPEC-35-shared-media-library.md)), `/api/v1/media`: pictures and videos placed in content | `Media:RootPath/{origin subfolder}/{mediaId}`; origin News: `News/` |
 | Network background images ([MANAGER-11](../specifications/legacy-features/manager-tabs/MANAGER-11-networks.md)) | `Media:RootPath/NetworkImages/{imageId}` |
 | Item pictures ([MANAGER-06](../specifications/legacy-features/manager-tabs/MANAGER-06-items-components.md)) | `Media:RootPath/ItemImages/{imageId}` |
 | Substance pictures ([MANAGER-07](../specifications/legacy-features/manager-tabs/MANAGER-07-substances-ingredients.md)) | `Media:RootPath/SubstanceImages/{imageId}` |

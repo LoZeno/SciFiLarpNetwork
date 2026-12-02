@@ -14,7 +14,7 @@ MANAGER-05 stores news pictures and videos as files in a backend folder (`Media:
 |---|---|---|---|---|
 | Networks ([MANAGER-11](legacy-features/manager-tabs/MANAGER-11-networks.md)) | Background image (PNG, JPEG, WebP) | 2 MB | `NetworkImageDocument`, bytes in `jsonb` as base64 | `/api/v1/network-images/{id}`, whole file |
 | Card templates ([SPEC-29](SPEC-29-card-templates.md)) | Typst template source | 256 KB | `CardTemplateContentDocument`, bytes in `jsonb` as base64 | Read whole to render cards and to download the source |
-| News ([MANAGER-05](legacy-features/manager-tabs/MANAGER-05-news.md)) | Pictures and videos | 5 MB / 100 MB | Files in `Media:RootPath`, named by identifier | `/api/v1/news-media/{id}/content`, with range requests |
+| News ([MANAGER-05](legacy-features/manager-tabs/MANAGER-05-news.md)) | Pictures and videos | 5 MB / 100 MB | Files in `Media:RootPath`, named by identifier | `/api/v1/news-media/{id}/content`, with range requests (now `/api/v1/media/{id}/content`, the shared library of [SPEC-35](SPEC-35-shared-media-library.md)) |
 
 In every case the event history records only an identifier, a type, and a size, never the bytes, and stored bytes are never changed. Network images and card templates are kept after they are replaced, so history keeps its references; news media is deleted when removed, because no story uses it any more.
 
@@ -56,7 +56,7 @@ Made by the user on 2026-11-25. The first draft recommended keeping network imag
 
    | Feature | Subfolder | Delivered by |
    |---|---|---|
-   | News media | `News/` | [SPEC-31](SPEC-31-media-folder-layout.md) (moves from the folder root) |
+   | Shared media library, origin News | `News/` | [SPEC-31](SPEC-31-media-folder-layout.md) (moves from the folder root); shared by [SPEC-35](SPEC-35-shared-media-library.md) |
    | Network background images | `NetworkImages/` | [SPEC-31](SPEC-31-media-folder-layout.md) (moves from the database) |
    | Datapad media | `Datapads/` | [MANAGER-08](legacy-features/manager-tabs/MANAGER-08-datapads-files.md) |
    | Message media | `Messages/` | [SPEC-38](SPEC-38-message-content-markdown.md) |
@@ -64,7 +64,7 @@ Made by the user on 2026-11-25. The first draft recommended keeping network imag
 
    Every later picture or video upload follows the same rule.
 2. **Card templates stay in the database.** They are Typst source, not pictures; only the Management app and the card renderer read them, and the backend never serves them to the web client.
-3. **Files are named by identifier and never renamed or overwritten.** Each upload gets a new identifier. Replaced network images are kept, so history keeps its references; the upload time is in the event, not the file name. News media keeps its rule: a file is deleted only when it is removed and nothing uses it.
+3. **Files are named by identifier and never renamed or overwritten.** Each upload gets a new identifier. Replaced network images are kept, so history keeps its references; the upload time is in the event, not the file name. The shared media library keeps the news rule: a file is deleted only when it is removed and no content uses it.
 4. **Media is shared across features.** Content points at media by identifier (`media:<id>`), never by folder, so a news story can use a picture uploaded for a datapad, and the reverse. The subfolder records where an item was uploaded; it does not limit where it is used. This needs one backend media library for all features, a Management app media dialog that lists every item with a filter by origin, and removal refused while any feature's current content uses the item. It is built by [SPEC-35](SPEC-35-shared-media-library.md), split from MANAGER-08, the first feature that needs it, on 2026-12-01. Network images stay outside the shared library, because they are a network setting, not content.
 5. **Backup rule, added now** to [SPEC-09](SPEC-09-event-store-and-projections.md) and [SPEC-18](SPEC-18-self-hosted-deployment.md): back up and restore the database and `Media:RootPath` together, and the restore test checks that every media item recorded in the database has its file.
 6. **No data move.** No installation has been deployed, so SPEC-31 resets development data instead of migrating it.

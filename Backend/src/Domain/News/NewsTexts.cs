@@ -9,7 +9,6 @@ public static class NewsTexts
     public const int MaximumBodyLength = 10000;
     public const int MaximumMediaPerStory = 10;
     public const int MinimumHackingDifficulty = 1;
-    public const int MaximumMediaNameLength = 128;
 
     /// <summary>A title is 1–128 characters after trimming, without control characters.</summary>
     public static bool IsValidTitle(string? title) =>
@@ -28,9 +27,4 @@ public static class NewsTexts
 
     /// <summary>A whole number of at least 1; there is no maximum (SPEC-26).</summary>
     public static bool IsValidHackingDifficulty(int difficulty) => difficulty >= MinimumHackingDifficulty;
-
-    /// <summary>A media name is 1–128 characters after trimming, without control characters.</summary>
-    public static bool IsValidMediaName(string? name) =>
-        !string.IsNullOrWhiteSpace(name) && name.Trim() is var trimmed &&
-        trimmed.Length <= MaximumMediaNameLength && !trimmed.Any(char.IsControl);
 }
