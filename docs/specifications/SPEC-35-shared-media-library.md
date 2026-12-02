@@ -39,6 +39,14 @@ Approved with the user on 2026-12-01, as points 13–16 of the MANAGER-08 propos
 - One Management dialog with an origin filter, opened from every screen that places media.
 - The shared Markdown project is renamed `SciFiLarpNetwork.ContentMarkdown`.
 
+Approved with the user on 2026-12-01 when this row started:
+
+- The origin is the `MediaOrigin` enum, starting with `News` (API name `news`); no origin is zero. A missing or unknown origin, on upload or as a list filter, is refused with `errors.invalidMediaOrigin` (400).
+- The API is `/api/v1/media` (list, `?origin=` filter, upload with fields `name`, `origin`, `file`), `/api/v1/media/{id}` (remove) and `/api/v1/media/{id}/content`; `/api/v1/news-media` is removed with no alias. Siren uses the relation `urn:scifilarnetwork:rels:media`, the classes `media-collection` and `media`, and the actions `filter-media`, `upload-media` and `remove-media`.
+- The events are `MediaUploaded` (with its origin), `MediaReferenced` (the feature and the content that started using the item) and `MediaRemoved`, kept in `MediaDocument` by `MediaProjection`.
+- Each feature that places media registers its own in-use check; the library asks every check before a removal (composition, not a base class). News is the first.
+- The Management dialog filters by **Origin** (**All** and each origin; Italian **Origine**, **Tutte**, **Notizie**), starts on **All**, and shows the origin in each row. Its labels move from `news.*` to `media.*`.
+
 
 ## Verification
 

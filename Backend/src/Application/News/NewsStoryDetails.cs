@@ -1,3 +1,4 @@
+using SciFiLarpNetwork.Backend.Application.Media;
 using SciFiLarpNetwork.Backend.Domain.News;
 
 namespace SciFiLarpNetwork.Backend.Application.News;
@@ -16,7 +17,7 @@ public sealed record NewsStoryDetails(
     DateTimeOffset EndsAtUtc,
     int HackingDifficulty,
     NewsStoryStatus Status,
-    IReadOnlyList<NewsMediaSummary> Media,
+    IReadOnlyList<MediaSummary> Media,
     DateTimeOffset SavedAtUtc,
     string? SavedBy,
     long Version);

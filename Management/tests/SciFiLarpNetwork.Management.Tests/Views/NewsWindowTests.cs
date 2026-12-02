@@ -14,6 +14,7 @@ using SciFiLarpNetwork.Management.Tests.ViewModels.Skills;
 using SciFiLarpNetwork.Management.ViewModels;
 using SciFiLarpNetwork.Management.ViewModels.News;
 using SciFiLarpNetwork.Management.Views;
+using SciFiLarpNetwork.Management.Views.Media;
 using SciFiLarpNetwork.Management.Views.News;
 
 namespace SciFiLarpNetwork.Management.Tests.Views;
@@ -88,7 +89,7 @@ public sealed class NewsWindowTests
         var dialogs = new FakeNewsDialogs();
         var screen = await NewsScreens.OpenAsync(new FakeNewsApi(), dialogs);
         await screen.OpenMediaLibraryCommand.ExecuteAsync();
-        var window = new NewsMediaLibraryWindow(dialogs.LastLibrary!);
+        var window = new MediaLibraryWindow(dialogs.LastLibrary!);
         window.Show();
         Dispatcher.UIThread.RunJobs();
 
@@ -107,7 +108,7 @@ public sealed class NewsWindowTests
         await screen.OpenMediaLibraryCommand.ExecuteAsync();
         var library = dialogs.LastLibrary!;
         library.SelectedItem = library.Items.Single();
-        var window = new NewsMediaLibraryWindow(library);
+        var window = new MediaLibraryWindow(library);
         window.Show();
         Dispatcher.UIThread.RunJobs();
 
@@ -117,7 +118,7 @@ public sealed class NewsWindowTests
             new
             {
                 Symbol = visibleTexts.Contains("▶"),
-                Note = visibleTexts.Contains("Videos are not played here. Players see them in the news feed.")
+                Note = visibleTexts.Contains("Videos are not played here. Players see them in the game.")
             });
         window.Close();
     });

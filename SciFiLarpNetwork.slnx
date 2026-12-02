@@ -36,8 +36,8 @@
   <Folder Name="/Shared/SciFiLarpNetwork.Localization/">
     <Project Path="Shared/SciFiLarpNetwork.Localization/SciFiLarpNetwork.Localization.csproj" />
   </Folder>
-  <Folder Name="/Shared/SciFiLarpNetwork.NewsMarkdown/">
-    <Project Path="Shared/SciFiLarpNetwork.NewsMarkdown/SciFiLarpNetwork.NewsMarkdown.csproj" />
+  <Folder Name="/Shared/SciFiLarpNetwork.ContentMarkdown/">
+    <Project Path="Shared/SciFiLarpNetwork.ContentMarkdown/SciFiLarpNetwork.ContentMarkdown.csproj" />
   </Folder>
   <Folder Name="/Shared/SciFiLarpNetwork.Siren/">
     <Project Path="Shared/SciFiLarpNetwork.Siren/SciFiLarpNetwork.Siren.csproj" />

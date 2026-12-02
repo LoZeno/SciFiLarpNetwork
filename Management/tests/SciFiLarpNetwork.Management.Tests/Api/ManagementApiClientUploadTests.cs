@@ -9,16 +9,16 @@ public sealed class ManagementApiClientUploadTests : IDisposable
 {
     private static readonly SirenAction Upload = new()
     {
-        Name = "upload-news-media",
-        Href = "/api/v1/news-media",
+        Name = "upload-media",
+        Href = "/api/v1/media",
         Method = "POST",
         Type = "multipart/form-data"
     };
 
     private static readonly SirenAction Remove = new()
     {
-        Name = "remove-news-media",
-        Href = "/api/v1/news-media/1",
+        Name = "remove-media",
+        Href = "/api/v1/media/1",
         Method = "DELETE"
     };
 

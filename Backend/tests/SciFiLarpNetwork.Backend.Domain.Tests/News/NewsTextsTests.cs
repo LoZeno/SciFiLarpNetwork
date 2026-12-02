@@ -58,18 +58,4 @@ public sealed class NewsTextsTests
     [InlineData(-3, false)]
     public void HackingDifficultyIsAtLeastOneWithNoMaximum(int difficulty, bool expected) =>
         Assert.Equal(expected, NewsTexts.IsValidHackingDifficulty(difficulty));
-
-    [Theory]
-    [InlineData("Harbour at dawn", true)]
-    [InlineData(" ", false)]
-    [InlineData(null, false)]
-    [InlineData("Harbour\tat dawn", false)]
-    public void MediaNameRules(string? name, bool expected) =>
-        Assert.Equal(expected, NewsTexts.IsValidMediaName(name));
-
-    [Theory]
-    [InlineData(128, true)]
-    [InlineData(129, false)]
-    public void MediaNameLengthLimit(int length, bool expected) =>
-        Assert.Equal(expected, NewsTexts.IsValidMediaName(new string('n', length)));
 }

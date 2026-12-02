@@ -1,3 +1,4 @@
+using SciFiLarpNetwork.Management.ViewModels.Media;
 using SciFiLarpNetwork.Management.ViewModels;
 using SciFiLarpNetwork.Management.ViewModels.News;
 
@@ -8,7 +9,7 @@ internal sealed class FakeNewsDialogs : INewsDialogService
 {
     public Func<NewsEditorViewModel, Task> OnStoryEditor { get; init; } = _ => Task.CompletedTask;
 
-    public Func<NewsMediaLibraryViewModel, Task> OnMediaLibrary { get; set; } = _ => Task.CompletedTask;
+    public Func<MediaLibraryViewModel, Task> OnMediaLibrary { get; set; } = _ => Task.CompletedTask;
 
     public bool ConfirmResult { get; init; } = true;
 
@@ -16,7 +17,7 @@ internal sealed class FakeNewsDialogs : INewsDialogService
 
     public NewsEditorViewModel? LastEditor { get; private set; }
 
-    public NewsMediaLibraryViewModel? LastLibrary { get; private set; }
+    public MediaLibraryViewModel? LastLibrary { get; private set; }
 
     public ConfirmationRequest? LastConfirmation { get; private set; }
 
@@ -28,7 +29,7 @@ internal sealed class FakeNewsDialogs : INewsDialogService
         return OnStoryEditor(editor);
     }
 
-    public Task ShowMediaLibraryAsync(NewsMediaLibraryViewModel library)
+    public Task ShowMediaLibraryAsync(MediaLibraryViewModel library)
     {
         LastLibrary = library;
         return OnMediaLibrary(library);

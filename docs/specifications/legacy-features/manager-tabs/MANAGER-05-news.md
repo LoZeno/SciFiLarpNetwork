@@ -43,9 +43,9 @@ Approved 2026-11-24. Networks are defined by [MANAGER-11](MANAGER-11-networks.md
 - A media item has a generated identifier, a name, a media type, a size in bytes, the upload time, and the uploading administrator. Names are required, 1–128 characters after trimming, and are not unique.
 - Pictures are PNG, JPEG, WebP, or GIF (animated GIFs allowed), up to 5 MB and 4096 × 4096 pixels. Videos are WebM or MP4, up to 100 MB. SVG is refused, because it can run scripts.
 - The server finds the type, and for pictures the pixel size, from the file's first bytes, never from its name or a declared type.
-- The files are kept on the backend server, in the `News/` subfolder of the media folder set by `Media:RootPath` (default: `media` next to the backend's own files), named by their identifier. Events record only the identifier, name, type, and size. Backups must copy this folder as well as the database.
+- Media uploaded from the News screen is kept on the backend server, in the `News/` subfolder of the media folder set by `Media:RootPath` (default: `media` next to the backend's own files), named by their identifier. Events record only the identifier, name, type, and size. Backups must copy this folder as well as the database.
 - The backend serves media itself, with the stored type, `X-Content-Type-Options: nosniff`, and support for requesting parts of a file, so a video can jump ahead. The web application never serves the folder directly.
-- A media item can be removed only when no story's current body uses it. Removing deletes the file; the history keeps the record.
+- A media item can be removed only when no story's current body uses it, nor the current content of any other feature (SPEC-35). Removing deletes the file; the history keeps the record.
 - The Management app shows pictures. A video is shown as a video icon with its name, type, and size, because playing it would need a native video library on every platform.
 - The Management app states the picture and video size limits wherever media is uploaded.
 
@@ -78,4 +78,4 @@ Approved 2026-11-24. Networks are defined by [MANAGER-11](MANAGER-11-networks.md
 - Integration tests cover creation, edits, stale edits, repeated submission, unknown and disabled networks, unknown and archived authors (kept on an edit), the active-at and all lists, paging, media in the body, upload, removal of unused and used media, files left behind by refused uploads, and a removal racing a story's first use of the media, which never both succeed.
 - API tests verify discovery, the actions offered to readers and administrators, stable error codes, the saving administrator, `multipart/form-data` upload, the served type with `nosniff`, and range requests.
 - Management-client tests cover the network and mode filters, local times sent in UTC, paging, details and the preview with pictures and videos, the story dialog (defaults, saving, repeated identifier, errors, the edit of a story on a disabled network, the concurrent-change case, toolbar, media insertion), the media library (limits, upload, removal, choosing media), and English and Italian labels.
-- The body is parsed with Markdig 1.6.0 (BSD-2-Clause, managed code, no network access), shared by the backend and the Management app through `Shared/SciFiLarpNetwork.NewsMarkdown`.
+- The body is parsed with Markdig 1.6.0 (BSD-2-Clause, managed code, no network access), shared by the backend and the Management app through the content Markdown project `Shared/SciFiLarpNetwork.ContentMarkdown` ([SPEC-35](../../SPEC-35-shared-media-library.md)).

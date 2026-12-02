@@ -13,7 +13,7 @@ internal sealed class FakeNewsApi : IManagementApiClient
     public const string NetworksHref = "/api/v1/networks";
     public const string AllNetworksHref = "/api/v1/networks?includeDisabled=true";
     public const string CharactersHref = "/api/v1/characters";
-    public const string MediaHref = "/api/v1/news-media";
+    public const string MediaHref = "/api/v1/media";
     public static readonly Guid CoreId = new("aaaaaaaa-0000-0000-0000-000000000001");
     public static readonly Guid OuterId = new("aaaaaaaa-0000-0000-0000-000000000002");
     public static readonly Guid OldId = new("aaaaaaaa-0000-0000-0000-000000000003");
@@ -53,7 +53,12 @@ internal sealed class FakeNewsApi : IManagementApiClient
     public List<string> ImageDownloads { get; } = [];
 
     /// <summary>Every upload: the name field and the file name.</summary>
-    public List<(string Name, string FileName)> Uploads { get; } = [];
+    public List<(string Name, string Origin, string FileName)> Uploads { get; } = [];
+
+    /// <summary>The origins the library names; news by default.</summary>
+    public List<string> Origins { get; } = ["news"];
+
+    public List<string> MediaRequests { get; } = [];
 
     /// <summary>One-shot failures for the next submission of the named action.</summary>
     public Dictionary<string, Exception> Failures { get; } = [];
@@ -65,10 +70,10 @@ internal sealed class FakeNewsApi : IManagementApiClient
         return story;
     }
 
-    public FakeMedia AddMedia(string name, bool isVideo)
+    public FakeMedia AddMedia(string name, bool isVideo, string origin = "news")
     {
         var media = new FakeMedia(Guid.NewGuid(), name, isVideo ? "video/mp4" : "image/png", isVideo, isVideo ? 3 * 1024 * 1024 : 2048,
-            Now.AddMinutes(Media.Count));
+            Now.AddMinutes(Media.Count), origin);
         Media.Add(media);
         return media;
     }
@@ -85,7 +90,7 @@ internal sealed class FakeNewsApi : IManagementApiClient
             NewsHref => ListLoaded(href, StoryCollection(Parameters(query))),
             NetworksHref => NetworkCollection(query.Contains("includeDisabled", StringComparison.Ordinal)),
             CharactersHref => CharacterCollection(Parameters(query)),
-            MediaHref => MediaCollection(),
+            MediaHref => MediaLoaded(href, MediaCollection(Parameters(query).GetValueOrDefault("origin"))),
             _ => Stories.FirstOrDefault(story => StoryHref(story.Id) == path) is { } story
                 ? Details(story)
                 : throw new ManagementApiException("errors.notFound", HttpStatusCode.NotFound)
@@ -135,11 +140,11 @@ internal sealed class FakeNewsApi : IManagementApiClient
     public Task<SirenEntity> UploadFileActionAsync(string apiBaseUrl, SirenAction action, IReadOnlyDictionary<string, string> fields,
         UploadFile file, string locale, CancellationToken cancellationToken = default)
     {
-        Uploads.Add((fields["name"], file.FileName));
-        var media = AddMedia(fields["name"], file.FileName.EndsWith(".mp4", StringComparison.OrdinalIgnoreCase));
+        Uploads.Add((fields["name"], fields["origin"], file.FileName));
+        var media = AddMedia(fields["name"], file.FileName.EndsWith(".mp4", StringComparison.OrdinalIgnoreCase), fields["origin"]);
         return Task.FromResult(new SirenEntity
         {
-            Class = ["news-media"],
+            Class = ["media"],
             Properties = Json(MediaProperties(media)),
             Links = [new SirenLink { Rel = [SirenRelations.MediaContent], Href = ContentHref(media.Id) }]
         });
@@ -254,7 +259,7 @@ internal sealed class FakeNewsApi : IManagementApiClient
             new() { Rel = ["self"], Href = self },
             new() { Rel = [SirenRelations.Networks], Href = NetworksHref },
             new() { Rel = [SirenRelations.Characters], Href = CharactersHref },
-            new() { Rel = [SirenRelations.NewsMedia], Href = MediaHref }
+            new() { Rel = [SirenRelations.Media], Href = MediaHref }
         };
         if (page > 1)
         {
@@ -343,7 +348,7 @@ internal sealed class FakeNewsApi : IManagementApiClient
             Links =
             [
                 new SirenLink { Rel = ["self"], Href = StoryHref(story.Id) },
-                new SirenLink { Rel = [SirenRelations.NewsMedia], Href = MediaHref }
+                new SirenLink { Rel = [SirenRelations.Media], Href = MediaHref }
             ],
             Actions = CanWrite
                 ? [new SirenAction { Name = "edit-news-story", Href = StoryHref(story.Id), Method = "PUT", Type = "application/json" }]
@@ -351,14 +356,22 @@ internal sealed class FakeNewsApi : IManagementApiClient
         };
     }
 
-    private SirenEntity MediaCollection() =>
+    private SirenEntity MediaLoaded(string href, SirenEntity collection)
+    {
+        MediaRequests.Add(href);
+        return collection;
+    }
+
+    private SirenEntity MediaCollection(string? origin) =>
         new()
         {
-            Class = ["news-media-collection"],
+            Class = ["media-collection"],
             Properties = Json(new
             {
-                title = "News media",
+                title = "Media library",
                 description = "Pictures and videos",
+                origin,
+                origins = Origins,
                 maximumPictureByteCount = 5L * 1024 * 1024,
                 maximumVideoByteCount = 100L * 1024 * 1024,
                 maximumPixelDimension = 4096,
@@ -366,22 +379,27 @@ internal sealed class FakeNewsApi : IManagementApiClient
                 pictureMediaTypes = PictureTypes,
                 videoMediaTypes = VideoTypes
             }),
-            Entities = Media.OrderByDescending(item => item.UploadedAt).Select(MediaEntity).ToArray(),
+            Entities = Media.Where(item => origin is null || item.Origin == origin)
+                .OrderByDescending(item => item.UploadedAt).Select(MediaEntity).ToArray(),
             Links = [new SirenLink { Rel = ["self"], Href = MediaHref }],
-            Actions = CanWrite
-                ? [new SirenAction { Name = "upload-news-media", Href = MediaHref, Method = "POST", Type = "multipart/form-data" }]
-                : null
+            Actions =
+            [
+                new SirenAction { Name = "filter-media", Href = MediaHref, Method = "GET", Fields = [new SirenField { Name = "origin" }] },
+                .. CanWrite
+                    ? [new SirenAction { Name = "upload-media", Href = MediaHref, Method = "POST", Type = "multipart/form-data" }]
+                    : Array.Empty<SirenAction>()
+            ]
         };
 
     private SirenSubEntity MediaEntity(FakeMedia media) =>
         new()
         {
             Rel = ["item"],
-            Class = ["news-media"],
+            Class = ["media"],
             Properties = Json(MediaProperties(media)),
             Links = [new SirenLink { Rel = [SirenRelations.MediaContent], Href = ContentHref(media.Id) }],
             Actions = CanWrite
-                ? [new SirenAction { Name = "remove-news-media", Href = $"{MediaHref}/{media.Id:D}", Method = "DELETE" }]
+                ? [new SirenAction { Name = "remove-media", Href = $"{MediaHref}/{media.Id:D}", Method = "DELETE" }]
                 : null
         };
 
@@ -390,6 +408,7 @@ internal sealed class FakeNewsApi : IManagementApiClient
         {
             mediaId = media.Id,
             name = media.Name,
+            origin = media.Origin,
             mediaType = media.MediaType,
             kind = media.IsVideo ? "video" : "picture",
             byteCount = media.ByteCount,

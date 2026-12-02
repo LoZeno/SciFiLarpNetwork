@@ -16,6 +16,7 @@ using SciFiLarpNetwork.Backend.Application.Items;
 using SciFiLarpNetwork.Backend.Application.LarpEvents;
 using SciFiLarpNetwork.Backend.Application.Messages;
 using SciFiLarpNetwork.Backend.Application.Networks;
+using SciFiLarpNetwork.Backend.Application.Media;
 using SciFiLarpNetwork.Backend.Application.News;
 using SciFiLarpNetwork.Backend.Application.Players;
 using SciFiLarpNetwork.Backend.Application.Skills;
@@ -31,6 +32,7 @@ using SciFiLarpNetwork.Backend.Domain.Events.ItemTypeEvents;
 using SciFiLarpNetwork.Backend.Domain.Events.LarpEventEvents;
 using SciFiLarpNetwork.Backend.Domain.Events.MessageEvents;
 using SciFiLarpNetwork.Backend.Domain.Events.NetworkEvents;
+using SciFiLarpNetwork.Backend.Domain.Events.MediaEvents;
 using SciFiLarpNetwork.Backend.Domain.Events.NewsEvents;
 using SciFiLarpNetwork.Backend.Domain.Events.PlayerEvents;
 using SciFiLarpNetwork.Backend.Domain.Events.RarityEvents;
@@ -105,7 +107,9 @@ public static class DependencyInjection
         services.TryAddSingleton<IMessageNotifications, NoMessageNotifications>();
         services.AddSingleton(new MediaFileStore(MediaRootPath(configuration)));
         services.AddSingleton<INewsStoryService, NewsStoryService>();
-        services.AddSingleton<INewsMediaService, NewsMediaService>();
+        services.AddSingleton<MediaReferences>();
+        services.AddSingleton<IMediaUseCheck, NewsMediaUseCheck>();
+        services.AddSingleton<IMediaLibraryService, MediaLibraryService>();
         services.AddSingleton<IItemTypeService, ItemTypeService>();
         services.AddSingleton<IRarityService, RarityService>();
         services.AddSingleton<IItemService, ItemService>();
@@ -284,14 +288,14 @@ public static class DependencyInjection
 
             options.Events.AddEventType<NewsStoryCreated>();
             options.Events.AddEventType<NewsStoryEdited>();
-            options.Events.AddEventType<NewsMediaUploaded>();
-            options.Events.AddEventType<NewsMediaReferenced>();
-            options.Events.AddEventType<NewsMediaRemoved>();
+            options.Events.AddEventType<MediaUploaded>();
+            options.Events.AddEventType<MediaReferenced>();
+            options.Events.AddEventType<MediaRemoved>();
 
             // Saving reads these write models (a repeated submission, media in use), and the list and details show a
             // story or media item right after it is saved.
             options.Projections.Add<NewsStoryProjection>(ProjectionLifecycle.Inline);
-            options.Projections.Add<NewsMediaProjection>(ProjectionLifecycle.Inline);
+            options.Projections.Add<MediaProjection>(ProjectionLifecycle.Inline);
 
             options.Events.AddEventType<PrintCreated>();
             options.Events.AddEventType<CopyPrinted>();

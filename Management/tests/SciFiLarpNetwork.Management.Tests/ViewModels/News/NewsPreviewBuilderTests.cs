@@ -1,3 +1,4 @@
+using SciFiLarpNetwork.Management.ViewModels.Media;
 using SciFiLarpNetwork.Management.ViewModels.News;
 using SciFiLarpNetwork.Management.ViewModels.News.Preview;
 
@@ -10,8 +11,8 @@ public sealed class NewsPreviewBuilderTests
     private static readonly byte[] Picture = [1, 2, 3];
 
     private static readonly NewsPreviewBuilder Builder = new(
-        id => id == PictureId ? new NewsMediaItem(PictureId, "Harbour", "image/png", false, 2048, 640, 480, null, null, Picture)
-            : id == VideoId ? new NewsMediaItem(VideoId, "Launch", "video/webm", true, 5 * 1024 * 1024, null, null, null, null)
+        id => id == PictureId ? new MediaItem(PictureId, "Harbour", "news", "image/png", false, 2048, 640, 480, null, null, Picture)
+            : id == VideoId ? new MediaItem(VideoId, "Launch", "news", "video/webm", true, 5 * 1024 * 1024, null, null, null, null)
             : null,
         key => key);
 
@@ -56,7 +57,7 @@ public sealed class NewsPreviewBuilderTests
     [Fact]
     public void VideoIsDescribedWithItsPlaySettings() =>
         Assert.Equal(
-            "Launch · video/webm · 5 MB · news.autoplay · news.loop",
+            "Launch · video/webm · 5 MB · media.autoplay · media.loop",
             Builder.Build($"![Launch](media:{VideoId:D}?loop&autoplay)").OfType<NewsPreviewVideo>().Single().Description);
 
     [Fact]

@@ -1,7 +1,8 @@
+using SciFiLarpNetwork.Management.ViewModels.Media;
 using System.Globalization;
 using Markdig.Syntax;
 using Markdig.Syntax.Inlines;
-using SciFiLarpNetwork.Common.NewsMarkdown;
+using SciFiLarpNetwork.Common.ContentMarkdown;
 
 namespace SciFiLarpNetwork.Management.ViewModels.News.Preview;
 
@@ -9,12 +10,12 @@ namespace SciFiLarpNetwork.Management.ViewModels.News.Preview;
 /// Turns a story body into the blocks the preview draws, parsed with the same Markdown dialect the backend checks.
 /// Raw HTML stays text and links stay text, as players will see them.
 /// </summary>
-public sealed class NewsPreviewBuilder(Func<Guid, NewsMediaItem?> findMedia, Func<string, string> translate)
+public sealed class NewsPreviewBuilder(Func<Guid, MediaItem?> findMedia, Func<string, string> translate)
 {
     public IReadOnlyList<NewsPreviewBlock> Build(string body)
     {
         var blocks = new List<NewsPreviewBlock>();
-        AddBlocks(blocks, NewsMarkdown.Parse(body), indent: 0);
+        AddBlocks(blocks, ContentMarkdown.Parse(body), indent: 0);
         return blocks;
     }
 
@@ -138,7 +139,7 @@ public sealed class NewsPreviewBuilder(Func<Guid, NewsMediaItem?> findMedia, Fun
 
     private NewsPreviewBlock MediaBlock(LinkInline image, int indent)
     {
-        if (NewsBodyMedia.Read(image) is not { } embed)
+        if (ContentBodyMedia.Read(image) is not { } embed)
         {
             return new NewsPreviewProblem(translate("errors.externalImage"), indent);
         }
@@ -153,25 +154,25 @@ public sealed class NewsPreviewBuilder(Func<Guid, NewsMediaItem?> findMedia, Fun
             : new NewsPreviewPicture(media.MediaId, embed.Text, media.PictureContent, indent);
     }
 
-    private string DescribeVideo(NewsMediaItem media, NewsVideoOptions options)
+    private string DescribeVideo(MediaItem media, ContentVideoOptions options)
     {
         var settings = new List<string>();
-        if (options.HasFlag(NewsVideoOptions.Autoplay))
+        if (options.HasFlag(ContentVideoOptions.Autoplay))
         {
-            settings.Add(translate("news.autoplay"));
+            settings.Add(translate("media.autoplay"));
         }
 
-        if (options.HasFlag(NewsVideoOptions.Loop))
+        if (options.HasFlag(ContentVideoOptions.Loop))
         {
-            settings.Add(translate("news.loop"));
+            settings.Add(translate("media.loop"));
         }
 
-        if (options.HasFlag(NewsVideoOptions.Controls))
+        if (options.HasFlag(ContentVideoOptions.Controls))
         {
-            settings.Add(translate("news.controls"));
+            settings.Add(translate("media.controls"));
         }
 
-        string[] parts = [media.Name, media.MediaType, NewsSizes.Format(media.ByteCount), .. settings];
+        string[] parts = [media.Name, media.MediaType, MediaSizes.Format(media.ByteCount), .. settings];
         return string.Join(" · ", parts);
     }
 }

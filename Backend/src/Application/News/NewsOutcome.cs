@@ -43,17 +43,6 @@ public enum NewsOutcome
     /// <summary>The identifier already names a different story, or another stream.</summary>
     StoryIdInUse,
 
-    /// <summary>The story or media changed since it was read.</summary>
-    ConcurrentChange,
-
-    InvalidMediaName,
-
-    /// <summary>The file is not a PNG, JPEG, WebP, or GIF picture, or a WebM or MP4 video.</summary>
-    InvalidMediaFile,
-
-    MediaTooLarge,
-    MediaDimensionsTooLarge,
-
-    /// <summary>A story's current body uses the media.</summary>
-    MediaInUse
+    /// <summary>The story, or media it starts using, changed since it was read.</summary>
+    ConcurrentChange
 }

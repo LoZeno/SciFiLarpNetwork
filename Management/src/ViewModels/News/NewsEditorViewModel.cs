@@ -1,8 +1,9 @@
+using SciFiLarpNetwork.Management.ViewModels.Media;
 using System.Collections.ObjectModel;
 using System.Diagnostics;
 using System.Globalization;
 using System.Text.Json;
-using SciFiLarpNetwork.Common.NewsMarkdown;
+using SciFiLarpNetwork.Common.ContentMarkdown;
 using SciFiLarpNetwork.Management.Localization;
 using SciFiLarpNetwork.Management.ViewModels.LarpEvents;
 using SciFiLarpNetwork.Management.ViewModels.News.Preview;
@@ -18,7 +19,7 @@ public sealed class NewsEditorViewModel : CatalogEditorViewModel
 {
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
     private readonly Func<string, Task<IReadOnlyList<CharacterChoice>>> _search;
-    private readonly Func<Task<NewsMediaChoice?>> _chooseMedia;
+    private readonly Func<Task<MediaChoice?>> _chooseMedia;
     private readonly Func<IReadOnlyCollection<Guid>, Task<bool>> _loadPictures;
     private readonly Func<NewsEditorViewModel, Task<bool>> _submit;
     private readonly NewsPreviewBuilder _previewBuilder;
@@ -50,8 +51,8 @@ public sealed class NewsEditorViewModel : CatalogEditorViewModel
         IReadOnlyList<NetworkChoice> networks,
         long? version,
         Func<string, Task<IReadOnlyList<CharacterChoice>>> search,
-        Func<Task<NewsMediaChoice?>> chooseMedia,
-        Func<Guid, NewsMediaItem?> findMedia,
+        Func<Task<MediaChoice?>> chooseMedia,
+        Func<Guid, MediaItem?> findMedia,
         Func<IReadOnlyCollection<Guid>, Task<bool>> loadPictures,
         Func<NewsEditorViewModel, Task<bool>> submit)
         : base(localizer, locale, titleKey)
@@ -165,7 +166,7 @@ public sealed class NewsEditorViewModel : CatalogEditorViewModel
 
     public string NumberedListLabel => Translate("news.numberedList");
 
-    public string InsertMediaLabel => Translate("news.insertMedia");
+    public string InsertMediaLabel => Translate("media.insert");
 
     public string TimeZoneText => string.Format(CultureInfo.CurrentCulture, Translate("news.timeZone"), TimeZone.DisplayName);
 
@@ -174,7 +175,7 @@ public sealed class NewsEditorViewModel : CatalogEditorViewModel
     public string MediaCountText => string.Format(
         CultureInfo.CurrentCulture,
         Translate("news.mediaCount"),
-        NewsBodyMedia.Scan(Body).Embeds.Count,
+        ContentBodyMedia.Scan(Body).Embeds.Count,
         Limits.MaximumMediaPerStory);
 
     public string SearchText
@@ -430,7 +431,7 @@ public sealed class NewsEditorViewModel : CatalogEditorViewModel
     {
         if (await _chooseMedia() is { } choice)
         {
-            Apply(NewsBodyEdits.InsertBlock(Body, SelectionStart, SelectionEnd, NewsBodyMedia.Write(choice.Embed)));
+            Apply(NewsBodyEdits.InsertBlock(Body, SelectionStart, SelectionEnd, ContentBodyMedia.Write(choice.Embed)));
         }
     }
 
