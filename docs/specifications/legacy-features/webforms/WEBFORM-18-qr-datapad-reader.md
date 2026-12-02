@@ -10,6 +10,7 @@ Scans a QR GUID, resolves it to a datapad, lists files with paging, and displays
 
 - Scanning a valid datapad code loads only that datapad's files; invalid or non-datapad codes show a recoverable error.
 - File selection shows the correct file and a return action restores the selected datapad's list and paging context.
+- The datapad's folders and files are shown as a tree that expands and collapses and sorts by name or by creation date, by the rules of [MANAGER-08](../manager-tabs/MANAGER-08-datapads-files.md); returning from a file keeps the open folders and the sort. Locked gates follow [SPEC-37](../../SPEC-37-datapad-hacking.md).
 - The user can retry, switch to manual code entry, and continue without camera access using CROSSCUT-01.
 - Authorization is evaluated for the current character and datapad at both list and file-read time.
 - QR payloads are validated server-side and do not directly encode file contents or sensitive identifiers.

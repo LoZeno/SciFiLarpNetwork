@@ -2,7 +2,7 @@
 
 ## Purpose and prerequisites
 
-Define the rules that decide a simulated hacking challenge (required hits, duration, penalty characters, keystroke cap, and the hacking level a challenge uses), and the administrator-editable game settings that parameterize them. The settings are edited in the Avalonia management application and enforced by the backend.
+Define the rules that decide a simulated hacking challenge (required hits, duration, penalty characters, keystroke cap, the hacking level a challenge uses, and the cooldown after a failure), and the administrator-editable game settings that parameterize them. The settings are edited in the Avalonia management application and enforced by the backend.
 
 Implement this after [SPEC-24](SPEC-24-event-store-runtime.md), [SPEC-25](SPEC-25-administrator-authentication-authorization.md), the management application foundation ([SPEC-06](SPEC-06-avalonia-management-app.md)), and [MANAGER-02](legacy-features/manager-tabs/MANAGER-02-skills.md), which supplies the hacking skill flags. It precedes [CROSSCUT-04](CROSSCUT-04-hacking-simulation-rules-update.md), [SPEC-27](SPEC-27-hacking-plugs.md), and [CROSSCUT-03](CROSSCUT-03-server-authoritative-hacking-challenges.md), which consume these rules. This specification does not create or resolve challenges.
 
@@ -57,6 +57,18 @@ The hacking level changes the time available. The 3600-second ceiling is a fixed
 - A throttled attempt is ignored. It does not hit, does not penalize, does not use time, and does not trigger cooldowns or other consequences. It returns the stable rate-limit result from CROSSCUT-03.
 - The cap is a game rule and is separate from the request-flood protection that bounds abusive traffic. Flood protection stays above the cap and does not depend on it.
 
+### Cooldown after a failure
+
+Approved with the user on 2026-12-02.
+
+`cooldownSeconds = cooldownSecondsPerDifficulty × difficulty`
+
+- After a challenge ends in failure or expiry, the same character cannot start a new challenge on the same target until `cooldownSeconds` have passed since the challenge ended. The difficulty is the one copied into the failed challenge's initiation event.
+- The target is the exact thing the challenge was started on (for example a datapad, a datapad folder or file, a network account, a mailbox, or a news story), as named by the consuming feature. Other characters are not blocked, and the same character can still challenge other targets.
+- A success sets no cooldown. A challenge that is refused before it starts (for example a hacking level below 1, a rejected plug, or a target still in cooldown) sets no cooldown and does not extend one.
+- 0 turns the cooldown off. A target in cooldown is refused with a stable, localized error that gives the time left.
+- The cooldown uses the setting copied into the failed challenge's initiation event, so editing the setting never changes a cooldown already running.
+
 ## Game settings
 
 | Setting | Default | Validation |
@@ -67,6 +79,7 @@ The hacking level changes the time available. The 3600-second ceiling is a fixed
 | Hits per difficulty level (`requiredHitsPerDifficulty`) | 1 | Whole number from 0 to 20. The required hits for difficulty 1 must be at least 1. |
 | Duration base seconds (`durationBaseSeconds`) | 44 | Whole number from 0 to 600. |
 | Duration seconds per level (`durationSecondsPerLevel`) | 12 | Whole number from 0 to 120. The duration for effective level 1 must be at least 10 seconds. |
+| Cooldown seconds per difficulty level (`cooldownSecondsPerDifficulty`) | 120 | Whole number from 0 to 900. 0 turns the cooldown off. |
 
 The numeric bounds are validation limits chosen to prevent nonsensical values. They can be revised without changing the rules.
 
@@ -90,6 +103,13 @@ Default results (the test vectors for both implementations):
 | 4 | 92 s |
 | 8 | 140 s |
 
+| Difficulty of the failed challenge | Cooldown |
+|---|---|
+| 1 | 2 min |
+| 2 | 4 min |
+| 4 | 8 min (the legacy fixed cooldown) |
+| 10 | 20 min |
+
 The challenge alphabet is the one configured under CROSSCUT-03 (32 characters by default). The player can press 36 keys, so a random key is the target with a chance of 1 in 36.
 
 ## Settings lifecycle
@@ -104,27 +124,28 @@ The challenge alphabet is the one configured under CROSSCUT-03 (32 characters by
 
 - Add a “Hacking settings” entry to the management navigation, visible to administrators who can read settings and editable only by administrators who can write.
 - Show every setting with its label, default, and validation message. Provide “Restore defaults”, “Save”, and “Discard changes”. Confirm before saving changes and surface conflict, validation, and persistence errors clearly.
-- Show a preview table of required hits per difficulty and duration per effective level (1 to 8 by default) for the values being edited, including unsaved values. The backend computes the preview, so the client holds no copy of the rules.
+- Show a preview table of required hits and cooldown per difficulty and duration per effective level (1 to 8 by default) for the values being edited, including unsaved values. The backend computes the preview, so the client holds no copy of the rules.
 - All text is localized in English and Italian ([SPEC-20](SPEC-20-language-and-localization.md)).
 
 ## API
 
 - Expose the settings and the preview as typed MVC/Siren resources and actions with stable machine-readable errors, as defined by [SPEC-05](SPEC-05-aspnetcore-mvc-backend.md). Siren links are discoverability only. Every request is authenticated and authorized independently.
-- Rule calculations (required hits, duration, effective level, penalty count validation, keystroke cap) are pure, deterministic domain functions used by the settings preview and by challenge creation. The frontend demo implements the same formulas (CROSSCUT-04), and both implementations are verified against the same published test vectors.
+- Rule calculations (required hits, duration, cooldown, effective level, penalty count validation, keystroke cap) are pure, deterministic domain functions used by the settings preview and by challenge creation. The frontend demo implements the same formulas (CROSSCUT-04), and both implementations are verified against the same published test vectors.
 
 ## Acceptance criteria
 
 - The defaults are in force on a new installation with no settings event.
-- Administrators can view and edit all six settings in the management application. All changes are validated, authorized, auditable, and concurrency-safe.
+- Administrators can view and edit all seven settings in the management application. All changes are validated, authorized, auditable, and concurrency-safe.
 - The calculations match the formulas and test vectors above, with no maximum on difficulty, level, or effective level (the duration ceiling excepted).
 - A hacking level below 1 is refused before a challenge starts, with or without a plug.
-- Changing a setting never changes a challenge already in progress.
+- After a failure or expiry, the same character is refused on the same target for the cooldown, proportional to the failed challenge's difficulty; other characters and other targets are not affected.
+- Changing a setting never changes a challenge already in progress or a cooldown already running.
 - The keystroke cap and penalty count are enforced by the server. Client-side behavior is a usability aid only.
 - The management client, the backend API, and the English/Italian resources handle invalid input, stale edits, missing permissions, and persistence failures clearly.
 
 ## Verification
 
-- xUnit tests cover each formula with the vectors above, boundary values, fractional levels, very high levels and difficulties, the duration ceiling, the level-0 refusal, and every validation rule.
+- xUnit tests cover each formula with the vectors above, boundary values, fractional levels, very high levels and difficulties, the duration ceiling, the cooldown (including 0, which turns it off), the level-0 refusal, and every validation rule.
 - Tests cover authorization (read-only versus write), event emission, concurrency conflicts, restore-defaults history, and the immutability of a started challenge's copied settings.
 - A test-only calculator of the exact success chance (a Markov chain over hits per keystroke, using a 1/36 hit chance and an N/36 penalty chance) verifies that the default settings keep the documented success table within one percentage point. It guards the tuning and is not a product feature.
 - API tests verify discovery links and actions for readers and administrators, and that clients cannot supply settings to a challenge.

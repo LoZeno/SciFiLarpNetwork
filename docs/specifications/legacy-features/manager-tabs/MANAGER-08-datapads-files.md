@@ -26,7 +26,7 @@ A datapad is a definition, like an item ([MANAGER-06](MANAGER-06-items-component
 - A datapad has a generated identifier, a name, an optional description, an access code, a hacking difficulty, and its files.
 - Names are required, 1–64 characters after trimming, without control characters, and unique among all datapads, archived ones included (case- and Unicode-normalization–insensitive).
 - The description is up to 4,000 characters after trimming, without U+0000. Line breaks are kept. Blank means not set.
-- The hacking difficulty is a whole number of 0 or more, with no maximum, and defaults to 0. 0 means the datapad is not protected. Nothing in this tab uses it; [SPEC-37](../../SPEC-37-datapad-hacking.md) makes it a game rule.
+- The hacking difficulty is a whole number of 0 or more, with no maximum, and defaults to 0. 0 means the datapad is not protected. This tab only stores it and shows the gates it makes (see [Gates](#gates)); [SPEC-37](../../SPEC-37-datapad-hacking.md) makes it a game rule.
 - Names and descriptions are user content and are not translated.
 - Datapads can be archived and unarchived. Nothing is deleted. An archived datapad cannot be printed and keeps its files and copies.
 
@@ -37,15 +37,42 @@ A datapad is a definition, like an item ([MANAGER-06](MANAGER-06-items-component
 - A new datapad gets a random 8-character code. Administrators can change it.
 - It is printed on the card. It is not a secret and never authenticates anyone.
 
+### Folders
+
+- A datapad's files can be organized in folders. A folder has a generated identifier, a name, a parent folder, and an encryption level.
+- The parent folder is optional: a folder without one sits at the top of the datapad. Folders can hold files and other folders, to any depth.
+- Names follow the file title rules below, and share their uniqueness: within one folder (or the top of the datapad), no two folders or files that are not removed have the same name or title.
+- The encryption level is a whole number of 0 or more, with no maximum, and defaults to 0, like a file's (see [Gates](#gates)).
+- Names are user content and are not translated.
+- A folder or a file can be moved to another folder, or to the top of the datapad, by choosing its **Folder** in its dialog. A folder cannot be moved into itself or into a folder inside it.
+- A folder can be removed only when it holds no folders or files that are not removed, after a confirmation. A removed folder is hidden from lists and readers; the history keeps it.
+- A datapad holds at most 200 folders and files together that are not removed. There is no other limit on depth or count. Code that walks the tree uses loops, not call-stack recursion, so a deep tree cannot exhaust the stack.
+
 ### Files
 
-- A file has a generated identifier, a title, a body, and an encryption level.
-- Titles are required, 1–128 characters after trimming, without control characters, and unique among the datapad's files that are not removed (case- and Unicode-normalization–insensitive).
+- A file has a generated identifier, a title, a parent folder, a body, and an encryption level.
+- The parent folder is optional: a file without one sits at the top of the datapad.
+- Titles are required, 1–128 characters after trimming, without control characters, and unique within their folder (see [Folders](#folders); case- and Unicode-normalization–insensitive).
 - The body is content Markdown ([SPEC-35](../../SPEC-35-shared-media-library.md)), with the news body rules of [MANAGER-05](MANAGER-05-news.md) except its length: required, up to 20,000 characters, not only whitespace, without U+0000; raw HTML and links shown as text; at most 10 pictures and videos, placed with `![text](media:<media id>)` from the shared media library.
-- The encryption level is a whole number of 0 or more, with no maximum, and defaults to 0. 0 means the file is not encrypted. It is fictional and only stored here; [SPEC-37](../../SPEC-37-datapad-hacking.md) makes it a game rule.
+- The encryption level is a whole number of 0 or more, with no maximum, and defaults to 0. 0 means the file is not encrypted. It is fictional; this tab only stores it and shows the gates it makes, and [SPEC-37](../../SPEC-37-datapad-hacking.md) makes it a game rule.
 - Titles and bodies are user content and are not translated.
-- Files are listed in the order they were created. A datapad holds at most 100 files that are not removed.
 - A file can be removed, after a confirmation. A removed file is hidden from lists and readers; the history keeps it. A removed file's media no longer counts as in use.
+
+### Gates
+
+The datapad's hacking difficulty and the folders' and files' encryption levels form gates. The rule is defined by [SPEC-37](../../SPEC-37-datapad-hacking.md); in short:
+
+- The datapad's difficulty is the level of the top of the datapad. Each folder and file inherits the level of its parent.
+- A folder or file is a **gate** (it needs its own hack) only when its encryption level is **higher** than the level it inherits. Its own level then becomes the level its contents inherit.
+- A folder or file whose level is equal to or lower than the inherited level opens with its parent. Such a level is allowed and has no effect.
+- Gates are worked out from the tree when read; they are never stored. Moving a folder or file changes its gates at once.
+
+### File tree
+
+- The folders and files of the selected datapad are shown as a tree. Folders can be expanded and collapsed to show the folders and files inside them. Folders start collapsed; the folders a user opened stay open after a save or a refresh.
+- The tree can be sorted **by name** (A to Z, case-insensitive, in the current UI culture) or **by creation date** (oldest first). In each folder, folders come before files, each sorted the same way. The default is by name. The choice lasts while the application runs and is not saved on the server.
+- Each folder and file shows its encryption level when it is not 0, and a gate mark when it is a gate. A level that has no effect is shown as opened by its parent.
+- The tree rules (names and their uniqueness, moving, the 200-item limit, gates, and sorting) are one shared part, used again by personal files ([WEBFORM-08](../webforms/WEBFORM-08-personal-files.md), [SPEC-39](../../SPEC-39-management-personal-files.md)).
 
 ### Media
 
@@ -54,7 +81,7 @@ A datapad is a definition, like an item ([MANAGER-06](MANAGER-06-items-component
 
 ### Creating and editing
 
-- The client gives every new datapad and file an identifier before saving. Saving the same identifier again with the same content returns the record already saved and creates nothing new; with different content it is refused.
+- The client gives every new datapad, folder and file an identifier before saving. Saving the same identifier again with the same content returns the record already saved and creates nothing new; with different content it is refused.
 - Every field can be edited. An edit made from an older version than the stored one is refused with `errors.concurrentChange`, and nothing is overwritten; the dialog keeps the typed values.
 
 ### Copies and QR codes
@@ -72,13 +99,13 @@ A datapad is a definition, like an item ([MANAGER-06](MANAGER-06-items-component
 - **Preview cards** shows the selected datapads with a sample QR code and saves nothing.
 - The cards are rendered by Typst like item cards: four cards per A4 page, each row one card with the front on the left and the back on the right. The backend ships the default template `datapad-cards.typ`; administrators can replace it as defined in [SPEC-36](../../SPEC-36-datapad-card-templates.md).
 - **Datapad card.** Front: the label “Datapad”, the name, the copy's QR code, and the access code. Back: the description, when set.
-- Files, hacking difficulty and encryption levels are not printed. Labels are localized; user content is printed as entered.
+- Folders, files, hacking difficulty and encryption levels are not printed. Labels are localized; user content is printed as entered.
 
 ### Lists and rights
 
-- The list shows datapads 50 at a time, ordered by name, and searched by text in the name, the description, and the titles and bodies of files not removed (case-insensitive). Lists can show or hide archived datapads. Changing the search starts again from the first page.
-- Selecting a datapad shows its fields, its files in order, and its copies grouped by print, each with its QR code, its state, who printed it and when. Selecting a file shows its title, encryption level, and body as players will see it.
-- Readers and administrators can list and view everything and preview cards. Only administrators can create, edit, archive, add, edit and remove files, upload and remove media, print, reprint, and deactivate or turn on copies.
+- The list shows datapads 50 at a time, ordered by name, and searched by text in the name, the description, the names of folders not removed, and the titles and bodies of files not removed (case-insensitive). Lists can show or hide archived datapads. Changing the search starts again from the first page.
+- Selecting a datapad shows its fields, its file tree, and its copies grouped by print, each with its QR code, its state, who printed it and when. Selecting a folder shows its name, encryption level and gate state. Selecting a file shows its title, encryption level, gate state, and body as players will see it.
+- Readers and administrators can list and view everything, including what sits behind gates, and preview cards. Only administrators can create, edit and archive datapads, add, edit, move and remove folders and files, upload and remove media, print, reprint, and deactivate or turn on copies.
 - Every change is an authorized, validated, auditable event-sourced command.
 
 ## Decisions
@@ -87,22 +114,30 @@ Approved with the user on 2026-12-01:
 
 - The shared media library is split out as [SPEC-35](../../SPEC-35-shared-media-library.md) and done first. Datapad-card template uploads are split out as [SPEC-36](../../SPEC-36-datapad-card-templates.md).
 - The datapad hacking level is kept, as the hacking difficulty above (0 means not protected, because a SPEC-26 difficulty starts at 1; file encryption levels work the same way), and the hacking minigame for datapads and files is its own specification, [SPEC-37](../../SPEC-37-datapad-hacking.md). Message bodies move to content Markdown in [SPEC-38](../../SPEC-38-message-content-markdown.md).
-- The API paths are `/api/v1/datapads` (with the files under each datapad), `/api/v1/datapad-copies`, and `/api/v1/datapad-cards/{print,reprint,reprint-print,preview}`.
+- The API paths are `/api/v1/datapads` (with the folders and files under each datapad), `/api/v1/datapad-copies`, and `/api/v1/datapad-cards/{print,reprint,reprint-print,preview}`.
 - The Management application has a **Datapads** screen (Italian: **Datapad**) after Substances, laid out like the Items screen. The file dialog reuses the news editor: its toolbar, the media library dialog, and the preview.
 - The card data labels are `documentTitle`, `datapad`, `accessCode` and `description`. The file is `datapad-cards.pdf`.
 
+Approved with the user on 2026-12-02:
+
+- Files can be organized in folders, shown as a tree that expands and collapses and sorts by name or by creation date. Folders and files can be moved; a folder is removed only when empty.
+- There is no limit on folder depth and no separate folder limit. One limit of 200 folders and files together per datapad keeps each datapad's event stream small, since every edit loads the whole datapad.
+- Levels are gates from the parent down: a folder or file needs its own hack only when its level is higher than the level that opened its parent. [SPEC-37](../../SPEC-37-datapad-hacking.md) owns the rule.
+- The tree rules are one shared part, reused by personal files ([WEBFORM-08](../webforms/WEBFORM-08-personal-files.md), [SPEC-39](../../SPEC-39-management-personal-files.md)).
+
 ## Acceptance criteria
 
-- Administrators can browse/search datapads and inspect their files.
-- Create/edit workflows manage datapad identity, access code/QR identifier, and associated file title/content using the approved generic domain vocabulary.
-- Administrators can add and edit files on the selected datapad; changes remain scoped to that datapad and show clear validation and persistence status.
+- Administrators can browse/search datapads and inspect their folders and files in a tree that expands, collapses, and sorts by name or by creation date.
+- Create/edit workflows manage datapad identity, access code/QR identifier, and associated folder and file names/content using the approved generic domain vocabulary.
+- Administrators can add, edit, move and remove folders and files on the selected datapad; changes remain scoped to that datapad and show clear validation and persistence status.
+- The tree shows each level and which folders and files are gates, by the rule of [SPEC-37](../../SPEC-37-datapad-hacking.md).
 - Printable datapad cards contain the correct identity/QR data; repeated print copies do not create extra datapads.
 - Empty results, missing files, long content, and save failures are handled without stale or misleading detail views.
 - Pictures and videos used by datapad files are stored in their own subfolder of the media folder and come from the shared media library of [SPEC-35](../../SPEC-35-shared-media-library.md); removal is refused while a current datapad file uses an item.
 
 ## Verification
 
-- xUnit tests cover the name, description, access-code, difficulty, title, body and encryption-level rules; unique names, access codes and titles; the 100-file limit; file removal; copy creation, repeated print requests, reprint, deactivation and reactivation; authorization; event emission; and concurrency conflicts.
+- xUnit tests cover the name, description, access-code, difficulty, folder name, title, body and encryption-level rules; unique names, access codes, and folder names and titles within a folder; the 200-item limit; moving, including the refusal to move a folder into itself or below itself; folder and file removal, including the refusal to remove a folder that is not empty; gates; sorting; a very deep tree; copy creation, repeated print requests, reprint, deactivation and reactivation; authorization; event emission; and concurrency conflicts.
 - Integration tests render real datapad-card PDFs with the bundled Typst and check their text and page count, and cover media uploaded with the Datapads origin and the media-in-use check for datapad files.
 - API tests verify discovery, the actions offered to readers and administrators, and stable error codes.
-- Management-client tests cover search, paging and selection, the datapad and file dialogs (create, edit, remove, media insertion, preview), the copy actions with their confirmations, printing and preview, and English and Italian labels.
+- Management-client tests cover search, paging and selection, the file tree (expand, collapse, both sorts, kept open state, level and gate marks), the datapad, folder and file dialogs (create, edit, move, remove, media insertion, preview), the copy actions with their confirmations, printing and preview, and English and Italian labels.
