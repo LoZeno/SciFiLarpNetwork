@@ -4,5 +4,6 @@ namespace SciFiLarpNetwork.Backend.Domain.Copies;
 public enum CopySubjectKind
 {
     Item,
-    Substance
+    Substance,
+    Datapad
 }

@@ -12,6 +12,7 @@
     xmlns:news="using:SciFiLarpNetwork.Management.Views.News"
     xmlns:items="using:SciFiLarpNetwork.Management.Views.Items"
     xmlns:substances="using:SciFiLarpNetwork.Management.Views.Substances"
+    xmlns:datapads="using:SciFiLarpNetwork.Management.Views.Datapads"
     xmlns:hud="using:SciFiLarpNetwork.Management.Views.Hud"
     xmlns:layout="using:SciFiLarpNetwork.Management.Views.Layout"
     xmlns:conv="using:SciFiLarpNetwork.Management.Views.Converters"
@@ -221,6 +222,12 @@
                 <!-- The substance buttons wrap onto many lines in Italian; below this height the screen scrolls instead. -->
                 <layout:FillViewport MinHeight="564">
                   <substances:SubstanceScreenView DataContext="{Binding Substances}" />
+                </layout:FillViewport>
+              </layout:ScreenScrollViewer>
+              <layout:ScreenScrollViewer Classes="screen" IsVisible="{Binding IsDatapadsOpen}">
+                <!-- The tree, the selected item and the copies need room; below this height the screen scrolls instead. -->
+                <layout:FillViewport MinHeight="564">
+                  <datapads:DatapadScreenView DataContext="{Binding Datapads}" />
                 </layout:FillViewport>
               </layout:ScreenScrollViewer>
             </Grid>

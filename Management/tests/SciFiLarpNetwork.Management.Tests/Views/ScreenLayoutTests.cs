@@ -8,6 +8,7 @@ using SciFiLarpNetwork.Management.Api;
 using SciFiLarpNetwork.Management.Localization;
 using SciFiLarpNetwork.Management.Settings;
 using SciFiLarpNetwork.Management.Tests.ViewModels.CardTemplates;
+using SciFiLarpNetwork.Management.Tests.ViewModels.Datapads;
 using SciFiLarpNetwork.Management.Tests.ViewModels.Items;
 using SciFiLarpNetwork.Management.Tests.ViewModels.LarpEvents;
 using SciFiLarpNetwork.Management.Tests.ViewModels.Messages;
@@ -110,7 +111,7 @@ public sealed class ScreenLayoutTests
     {
         var viewModel = new MainWindowViewModel(api, new NullSettingsStore(), new JsonLocalizer(),
             new FakeCatalogDialogs(), new FakeNetworkDialogs(), new FakePlayerDialogs(), new FakeCardTemplateDialogs(),
-            new FakeLarpEventDialogs(), new FakeMessageDialogs(), new FakeNewsDialogs(), new FakeItemDialogs(), new SciFiLarpNetwork.Management.Tests.ViewModels.Substances.FakeSubstanceDialogs(),
+            new FakeLarpEventDialogs(), new FakeMessageDialogs(), new FakeNewsDialogs(), new FakeItemDialogs(), new SciFiLarpNetwork.Management.Tests.ViewModels.Substances.FakeSubstanceDialogs(), new SciFiLarpNetwork.Management.Tests.ViewModels.Datapads.FakeDatapadDialogs(),
             new ManagementSettings(Locale: locale));
         var window = new MainWindow(viewModel) { Width = width, Height = height };
         window.Show();
@@ -133,6 +134,7 @@ public sealed class ScreenLayoutTests
         NavigationScreen.News => NewsApi(),
         NavigationScreen.Items => ItemsApi(),
         NavigationScreen.Substances => SubstancesApi(),
+        NavigationScreen.Datapads => DatapadsApi(),
         _ => throw new ArgumentOutOfRangeException(nameof(screen), screen, "Add a fake API for this screen.")
     };
 
@@ -205,6 +207,28 @@ public sealed class ScreenLayoutTests
         foreach (var _ in Enumerable.Range(0, 12))
         {
             api.AddCopy(blaster);
+        }
+
+        return api;
+    }
+
+    /// <summary>A datapad with a long name and description, a deep tree with long names, a long file, and copies.</summary>
+    private static FakeDatapadApi DatapadsApi()
+    {
+        var api = new FakeDatapadApi();
+        var datapad = api.AddDatapad($"Captain's log {new string('c', 50)}", hackingDifficulty: 3);
+        datapad.Description = string.Join(" ", Enumerable.Range(0, 80).Select(word => $"word{word}"));
+        FakeDatapadFolder? parent = null;
+        foreach (var depth in Enumerable.Range(1, 8))
+        {
+            parent = api.AddFolder(datapad, $"Folder {depth} {new string('f', 40)}", parent, encryptionLevel: depth);
+        }
+
+        api.AddFile(datapad, $"Orders {new string('o', 60)}", parent, string.Join("\n\n",
+            ["# Orders", .. Enumerable.Range(0, 40).Select(line => $"Line {line} of a long *file* text.")]), encryptionLevel: 12);
+        foreach (var _ in Enumerable.Range(0, 12))
+        {
+            api.AddCopy(datapad);
         }
 
         return api;

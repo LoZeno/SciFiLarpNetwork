@@ -20,4 +20,10 @@ public static class CardTemplateKeys
 
     /// <summary>The substance-card template, an <c>ICardTemplateService&lt;SubstanceCardDocument&gt;</c>.</summary>
     public const string Substance = "substance";
+
+    /// <summary>
+    /// The datapad-card template, an <c>ICardTemplateService&lt;DatapadCardDocument&gt;</c>. Printing uses it now;
+    /// uploading a datapad-card template comes with SPEC-36.
+    /// </summary>
+    public const string Datapad = "datapad";
 }

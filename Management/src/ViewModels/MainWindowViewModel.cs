@@ -17,6 +17,7 @@ using SciFiLarpNetwork.Management.ViewModels.News;
 using SciFiLarpNetwork.Management.ViewModels.Players;
 using SciFiLarpNetwork.Management.ViewModels.Skills;
 using SciFiLarpNetwork.Management.ViewModels.Substances;
+using SciFiLarpNetwork.Management.ViewModels.Datapads;
 
 namespace SciFiLarpNetwork.Management.ViewModels;
 
@@ -34,6 +35,7 @@ public sealed class MainWindowViewModel : ObservableViewModel
     private readonly INewsDialogService _newsDialogs;
     private readonly IItemDialogService _itemDialogs;
     private readonly ISubstanceDialogService _substanceDialogs;
+    private readonly IDatapadDialogService _datapadDialogs;
     private string _apiBaseUrl;
     private string _locale;
     private string _statusKey = "navigation.empty";
@@ -62,6 +64,7 @@ public sealed class MainWindowViewModel : ObservableViewModel
         INewsDialogService newsDialogs,
         IItemDialogService itemDialogs,
         ISubstanceDialogService substanceDialogs,
+        IDatapadDialogService datapadDialogs,
         ManagementSettings settings,
         string? startupErrorKey = null)
     {
@@ -77,6 +80,7 @@ public sealed class MainWindowViewModel : ObservableViewModel
         _newsDialogs = newsDialogs;
         _itemDialogs = itemDialogs;
         _substanceDialogs = substanceDialogs;
+        _datapadDialogs = datapadDialogs;
         _apiBaseUrl = settings.ApiBaseUrl ?? new ManagementSettings().ApiBaseUrl;
         _locale = settings.Locale is "en" or "it" ? settings.Locale : "en";
         ConnectCommand = new AsyncCommand(ConnectAsync, HandleCommandException, () => !IsBusy);
@@ -330,6 +334,8 @@ public sealed class MainWindowViewModel : ObservableViewModel
             OnPropertyChanged(nameof(IsItemsOpen));
             OnPropertyChanged(nameof(Substances));
             OnPropertyChanged(nameof(IsSubstancesOpen));
+            OnPropertyChanged(nameof(Datapads));
+            OnPropertyChanged(nameof(IsDatapadsOpen));
             OnPropertyChanged(nameof(IsResourceSummaryVisible));
         }
     }
@@ -369,6 +375,10 @@ public sealed class MainWindowViewModel : ObservableViewModel
     public SubstanceScreenViewModel? Substances => CurrentScreen as SubstanceScreenViewModel;
 
     public bool IsSubstancesOpen => Substances is not null;
+
+    public DatapadScreenViewModel? Datapads => CurrentScreen as DatapadScreenViewModel;
+
+    public bool IsDatapadsOpen => Datapads is not null;
 
     public bool IsResourceSummaryVisible => CurrentScreen is null;
 
@@ -591,6 +601,7 @@ public sealed class MainWindowViewModel : ObservableViewModel
         : link.Rel.Contains(SirenRelations.News, StringComparer.Ordinal) ? NavigationScreen.News
         : link.Rel.Contains(SirenRelations.Items, StringComparer.Ordinal) ? NavigationScreen.Items
         : link.Rel.Contains(SirenRelations.Substances, StringComparer.Ordinal) ? NavigationScreen.Substances
+        : link.Rel.Contains(SirenRelations.Datapads, StringComparer.Ordinal) ? NavigationScreen.Datapads
         : NavigationScreen.ResourceSummary;
 
     private IManagementScreen CreateScreen(NavigationItem item) =>
@@ -614,6 +625,8 @@ public sealed class MainWindowViewModel : ObservableViewModel
                 new ItemScreenViewModel(_apiClient, _localizer, _itemDialogs, ApiBaseUrl, Locale, item.Href),
             NavigationScreen.Substances =>
                 new SubstanceScreenViewModel(_apiClient, _localizer, _substanceDialogs, ApiBaseUrl, Locale, item.Href),
+            NavigationScreen.Datapads =>
+                new DatapadScreenViewModel(_apiClient, _localizer, _datapadDialogs, ApiBaseUrl, Locale, item.Href),
             _ => throw new ArgumentOutOfRangeException(nameof(item), item.Screen, "The entry opens the resource summary.")
         };
 

@@ -243,7 +243,7 @@ public sealed class MediaLibraryViewModelTests
         var dialogs = new FakeNewsDialogs();
         var screen = await NewsScreens.OpenAsync(api, dialogs);
         await screen.NewStoryCommand.ExecuteAsync();
-        await dialogs.LastEditor!.InsertMediaCommand.ExecuteAsync();
+        await dialogs.LastEditor!.BodyEditor.InsertMediaCommand.ExecuteAsync();
         return dialogs.LastLibrary!;
     }
 }

@@ -19,6 +19,8 @@
                       LogicalName="SciFiLarpNetwork.Backend.Infrastructure.Substances.SubstanceCards.ingredient-cards.typ" />
     <EmbeddedResource Include="Substances\SubstanceCards\substance-cards.typ"
                       LogicalName="SciFiLarpNetwork.Backend.Infrastructure.Substances.SubstanceCards.substance-cards.typ" />
+    <EmbeddedResource Include="Datapads\DatapadCards\datapad-cards.typ"
+                      LogicalName="SciFiLarpNetwork.Backend.Infrastructure.Datapads.DatapadCards.datapad-cards.typ" />
   </ItemGroup>
 
   <ItemGroup>

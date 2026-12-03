@@ -62,6 +62,10 @@ using SciFiLarpNetwork.Backend.Infrastructure.Skills;
 using SciFiLarpNetwork.Backend.Infrastructure.Skills.SkillDocuments;
 using SciFiLarpNetwork.Backend.Infrastructure.Substances;
 using SciFiLarpNetwork.Backend.Infrastructure.Substances.SubstanceDocuments;
+using SciFiLarpNetwork.Backend.Infrastructure.Datapads;
+using SciFiLarpNetwork.Backend.Infrastructure.Datapads.DatapadDocuments;
+using SciFiLarpNetwork.Backend.Application.Datapads;
+using SciFiLarpNetwork.Backend.Domain.Events.DatapadEvents;
 using Weasel.Core;
 
 namespace SciFiLarpNetwork.Backend.Infrastructure;
@@ -99,6 +103,8 @@ public static class DependencyInjection
             renderer => renderer.RenderAsync);
         AddCardTemplates<SubstanceCardDocument, ISubstanceCardRenderer>(services, CardTemplateKind.Substance,
             renderer => renderer.RenderAsync);
+        AddCardTemplates<DatapadCardDocument, IDatapadCardRenderer>(services, CardTemplateKind.Datapad,
+            renderer => renderer.RenderAsync);
         services.AddSingleton<ILarpEventService, LarpEventService>();
         services.AddSingleton<ILarpEventDayService, LarpEventDayService>();
         services.AddSingleton<ILarpEventParticipantService, LarpEventParticipantService>();
@@ -109,6 +115,7 @@ public static class DependencyInjection
         services.AddSingleton<INewsStoryService, NewsStoryService>();
         services.AddSingleton<MediaReferences>();
         services.AddSingleton<IMediaUseCheck, NewsMediaUseCheck>();
+        services.AddSingleton<IMediaUseCheck, DatapadMediaUseCheck>();
         services.AddSingleton<IMediaLibraryService, MediaLibraryService>();
         services.AddSingleton<IItemTypeService, ItemTypeService>();
         services.AddSingleton<IRarityService, RarityService>();
@@ -121,6 +128,10 @@ public static class DependencyInjection
         services.AddSingleton<ISubstanceImageService, SubstanceImageService>();
         services.AddSingleton<ISubstanceCopyService, SubstanceCopyService>();
         services.AddSingleton<ISubstancePrintService, SubstancePrintService>();
+        services.AddSingleton<IDatapadService, DatapadService>();
+        services.AddSingleton<IDatapadTreeService, DatapadTreeService>();
+        services.AddSingleton<IDatapadCopyService, DatapadCopyService>();
+        services.AddSingleton<IDatapadPrintService, DatapadPrintService>();
         services.AddSingleton<ICopyLookup, CopyLookup>();
         services.AddHostedService<EventStoreSchemaInitializer>();
         services.AddMarten(options =>
@@ -369,6 +380,26 @@ public static class DependencyInjection
             options.Schema.For<SubstanceDocument>()
                 .UniqueIndex(UniqueIndexType.Computed, substance => substance.NormalizedName)
                 .UniqueIndex(UniqueIndexType.Computed, substance => substance.RecipeKey);
+
+            options.Events.AddEventType<DatapadCreated>();
+            options.Events.AddEventType<DatapadDetailsChanged>();
+            options.Events.AddEventType<DatapadArchived>();
+            options.Events.AddEventType<DatapadUnarchived>();
+            options.Events.AddEventType<DatapadFolderAdded>();
+            options.Events.AddEventType<DatapadFolderEdited>();
+            options.Events.AddEventType<DatapadFolderRemoved>();
+            options.Events.AddEventType<DatapadFileAdded>();
+            options.Events.AddEventType<DatapadFileEdited>();
+            options.Events.AddEventType<DatapadFileRemoved>();
+
+            // Datapad commands query this write model (unique names and access codes, a repeated creation, media in
+            // use), and lists show a change right after it is saved.
+            options.Projections.Add<DatapadProjection>(ProjectionLifecycle.Inline);
+
+            // Two calls create two separate unique indexes; one call with both members would make one composite index.
+            options.Schema.For<DatapadDocument>()
+                .UniqueIndex(UniqueIndexType.Computed, datapad => datapad.NormalizedName)
+                .UniqueIndex(UniqueIndexType.Computed, datapad => datapad.AccessCode);
         })
         .AddSubscriptionWithServices<MessageSentSubscription>(ServiceLifetime.Singleton)
         .AddAsyncDaemon(DaemonMode.Solo);

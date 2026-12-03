@@ -66,7 +66,7 @@ public sealed class NewsWindowTests
         var dialogs = new FakeNewsDialogs();
         var screen = await NewsScreens.OpenAsync(new FakeNewsApi(), dialogs);
         await screen.NewStoryCommand.ExecuteAsync();
-        dialogs.LastEditor!.Body = "# Fleet";
+        dialogs.LastEditor!.BodyEditor.Body = "# Fleet";
         var window = new NewsEditorWindow(dialogs.LastEditor);
         window.Show();
         Dispatcher.UIThread.RunJobs();
@@ -126,5 +126,5 @@ public sealed class NewsWindowTests
     private static MainWindowViewModel CreateViewModel(FakeNewsApi api) =>
         new(api, new NullSettingsStore(), new JsonLocalizer(),
             new FakeCatalogDialogs(), new FakeNetworkDialogs(), new FakePlayerDialogs(), new FakeCardTemplateDialogs(),
-            new FakeLarpEventDialogs(), new FakeMessageDialogs(), new FakeNewsDialogs(), new SciFiLarpNetwork.Management.Tests.ViewModels.Items.FakeItemDialogs(), new SciFiLarpNetwork.Management.Tests.ViewModels.Substances.FakeSubstanceDialogs(), new ManagementSettings());
+            new FakeLarpEventDialogs(), new FakeMessageDialogs(), new FakeNewsDialogs(), new SciFiLarpNetwork.Management.Tests.ViewModels.Items.FakeItemDialogs(), new SciFiLarpNetwork.Management.Tests.ViewModels.Substances.FakeSubstanceDialogs(), new SciFiLarpNetwork.Management.Tests.ViewModels.Datapads.FakeDatapadDialogs(), new ManagementSettings());
 }

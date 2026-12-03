@@ -7,4 +7,5 @@ internal enum MediaFolder
     NetworkImages,
     ItemImages,
     SubstanceImages,
+    Datapads,
 }

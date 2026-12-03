@@ -2,6 +2,7 @@
     x:Class="SciFiLarpNetwork.Management.Views.News.NewsEditorWindow"
     xmlns="https://github.com/avaloniaui"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:bodies="using:SciFiLarpNetwork.Management.Views.ContentBodies"
     xmlns:conv="using:SciFiLarpNetwork.Management.Views.Converters"
     xmlns:events="using:SciFiLarpNetwork.Management.ViewModels.LarpEvents"
     xmlns:news="using:SciFiLarpNetwork.Management.Views.News"
@@ -95,34 +96,16 @@
               Maximum="{x:Static vm:NewsEditorViewModel.MaximumHackingDifficulty}"
               Minimum="{Binding MinimumHackingDifficulty}"
               Value="{Binding HackingDifficulty, Mode=TwoWay}" />
-          <TextBlock Text="{Binding BodyLabel}" />
-          <WrapPanel ItemSpacing="6" LineSpacing="6">
-            <Button Command="{Binding BoldCommand}" Content="{Binding BoldLabel}" />
-            <Button Command="{Binding ItalicCommand}" Content="{Binding ItalicLabel}" />
-            <Button Command="{Binding HeadingCommand}" Content="{Binding HeadingLabel}" />
-            <Button Command="{Binding BulletedListCommand}" Content="{Binding BulletedListLabel}" />
-            <Button Command="{Binding NumberedListCommand}" Content="{Binding NumberedListLabel}" />
-            <Button Command="{Binding InsertMediaCommand}" Content="{Binding InsertMediaLabel}" />
-          </WrapPanel>
-          <TextBox
-              Height="280"
-              AcceptsReturn="True"
-              AutomationProperties.Name="{Binding BodyLabel}"
-              MaxLength="{Binding MaximumBodyLength}"
-              SelectionEnd="{Binding SelectionEnd, Mode=TwoWay}"
-              SelectionStart="{Binding SelectionStart, Mode=TwoWay}"
-              Text="{Binding Body, Mode=TwoWay}"
-              TextWrapping="Wrap" />
-          <TextBlock Text="{Binding MediaCountText}" TextWrapping="Wrap" />
+          <bodies:ContentBodyEditorView DataContext="{Binding BodyEditor}" />
         </StackPanel>
       </ScrollViewer>
       <DockPanel Grid.Column="1">
-        <TextBlock DockPanel.Dock="Top" Classes="section" Text="{Binding PreviewLabel}" />
+        <TextBlock DockPanel.Dock="Top" Classes="section" Text="{Binding BodyEditor.PreviewLabel}" />
         <ScrollViewer Margin="0,8,0,0" HorizontalScrollBarVisibility="Disabled">
           <StackPanel Spacing="6">
             <TextBlock Classes="section" Text="{Binding StoryTitle}" TextWrapping="Wrap" />
             <TextBlock Text="{Binding AuthorText}" TextWrapping="Wrap" />
-            <news:NewsPreviewView AutomationProperties.Name="{Binding PreviewLabel}" ItemsSource="{Binding Preview}" />
+            <news:NewsPreviewView AutomationProperties.Name="{Binding BodyEditor.PreviewLabel}" ItemsSource="{Binding BodyEditor.Preview}" />
           </StackPanel>
         </ScrollViewer>
       </DockPanel>

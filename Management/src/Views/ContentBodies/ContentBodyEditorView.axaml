@@ -1,0 +1,28 @@
+<UserControl
+    x:Class="SciFiLarpNetwork.Management.Views.ContentBodies.ContentBodyEditorView"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:vm="using:SciFiLarpNetwork.Management.ViewModels.ContentBodies"
+    x:DataType="vm:ContentBodyEditor">
+  <StackPanel Spacing="10">
+    <TextBlock Text="{Binding BodyLabel}" />
+    <WrapPanel ItemSpacing="6" LineSpacing="6">
+      <Button Command="{Binding BoldCommand}" Content="{Binding BoldLabel}" />
+      <Button Command="{Binding ItalicCommand}" Content="{Binding ItalicLabel}" />
+      <Button Command="{Binding HeadingCommand}" Content="{Binding HeadingLabel}" />
+      <Button Command="{Binding BulletedListCommand}" Content="{Binding BulletedListLabel}" />
+      <Button Command="{Binding NumberedListCommand}" Content="{Binding NumberedListLabel}" />
+      <Button Command="{Binding InsertMediaCommand}" Content="{Binding InsertMediaLabel}" />
+    </WrapPanel>
+    <TextBox
+        Height="280"
+        AcceptsReturn="True"
+        AutomationProperties.Name="{Binding BodyLabel}"
+        MaxLength="{Binding MaximumBodyLength}"
+        SelectionEnd="{Binding SelectionEnd, Mode=TwoWay}"
+        SelectionStart="{Binding SelectionStart, Mode=TwoWay}"
+        Text="{Binding Body, Mode=TwoWay}"
+        TextWrapping="Wrap" />
+    <TextBlock Text="{Binding MediaCountText}" TextWrapping="Wrap" />
+  </StackPanel>
+</UserControl>

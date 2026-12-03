@@ -235,7 +235,7 @@ public sealed class NewsApiTests(AdministratorAuthenticationFactory factory) : I
     }
 
     [Theory]
-    [InlineData("datapads")]
+    [InlineData("personalFiles")]
     [InlineData("0")]
     [InlineData("../News")]
     [InlineData(null)]
@@ -255,7 +255,7 @@ public sealed class NewsApiTests(AdministratorAuthenticationFactory factory) : I
         using var client = factory.CreateClient();
         var token = await AdministratorTokenAsync(client);
 
-        using var response = await GetAsync(client, token, $"{MediaPath}?origin=datapads");
+        using var response = await GetAsync(client, token, $"{MediaPath}?origin=personalFiles");
 
         Assert.Equal(new ErrorSnapshot(HttpStatusCode.BadRequest, "errors.invalidMediaOrigin"), await ErrorAsync(response));
     }

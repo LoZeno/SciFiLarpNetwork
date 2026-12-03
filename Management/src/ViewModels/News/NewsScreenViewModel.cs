@@ -435,7 +435,7 @@ public sealed class NewsScreenViewModel : ScreenViewModel
         editor.Network = editor.Networks.FirstOrDefault(network => network.NetworkId == details.Network.NetworkId);
         editor.Author = new CharacterChoice(details.Author.CharacterId, DescribeAuthor(details.Author));
         editor.StoryTitle = details.Title;
-        editor.Body = details.Body;
+        editor.BodyEditor.Body = details.Body;
         editor.SetStart(details.StartsAtUtc);
         editor.SetEnd(details.EndsAtUtc);
         editor.HackingDifficulty = details.HackingDifficulty;

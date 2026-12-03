@@ -1,0 +1,139 @@
+using JasperFx.Events;
+using Marten.Events.Aggregation;
+using SciFiLarpNetwork.Backend.Domain.Events.DatapadEvents;
+using SciFiLarpNetwork.Backend.Domain.Skills;
+using SciFiLarpNetwork.Backend.Infrastructure.Datapads.DatapadDocuments;
+
+namespace SciFiLarpNetwork.Backend.Infrastructure.Datapads;
+
+/// <summary>
+/// Each folder and file records the stream version of its own last change (<see cref="IEvent.Version"/>), so an edit of
+/// one of them is checked against that version only. The search text and the media in use are worked out again after
+/// every event from the current folders and files.
+/// </summary>
+public partial class DatapadProjection : SingleStreamProjection<DatapadDocument, Guid>
+{
+    public DatapadProjection()
+    {
+        IncludeType<DatapadCreated>();
+        IncludeType<DatapadDetailsChanged>();
+        IncludeType<DatapadArchived>();
+        IncludeType<DatapadUnarchived>();
+        IncludeType<DatapadFolderAdded>();
+        IncludeType<DatapadFolderEdited>();
+        IncludeType<DatapadFolderRemoved>();
+        IncludeType<DatapadFileAdded>();
+        IncludeType<DatapadFileEdited>();
+        IncludeType<DatapadFileRemoved>();
+    }
+
+    public override DatapadDocument? Evolve(DatapadDocument? snapshot, Guid id, IEvent e) =>
+        WithEvent(snapshot, e) is { } evolved ? WithDerivedValues(evolved) : null;
+
+    /// <summary>Not named <c>Apply</c>: Marten refuses a projection that has both <c>Evolve</c> and convention methods.</summary>
+    private static DatapadDocument? WithEvent(DatapadDocument? snapshot, IEvent e) =>
+        e.Data switch
+        {
+            DatapadCreated created => new DatapadDocument(
+                created.DatapadId,
+                created.Name,
+                created.NormalizedName,
+                created.Description,
+                created.AccessCode,
+                created.HackingDifficulty,
+                [],
+                [],
+                [],
+                string.Empty,
+                IsArchived: false,
+                e.Version),
+            DatapadDetailsChanged changed when snapshot is not null => snapshot with
+            {
+                Name = changed.Name,
+                NormalizedName = changed.NormalizedName,
+                Description = changed.Description,
+                AccessCode = changed.AccessCode,
+                HackingDifficulty = changed.HackingDifficulty,
+                DetailsVersion = e.Version
+            },
+            DatapadArchived when snapshot is not null => snapshot with { IsArchived = true },
+            DatapadUnarchived when snapshot is not null => snapshot with { IsArchived = false },
+            DatapadFolderAdded added when snapshot is not null => snapshot with
+            {
+                Folders =
+                [
+                    .. snapshot.Folders,
+                    new StoredDatapadFolder(added.FolderId, added.ParentFolderId, added.Name, added.NormalizedName,
+                        added.EncryptionLevel, added.OccurredAtUtc, e.Version, IsRemoved: false)
+                ]
+            },
+            DatapadFolderEdited edited when snapshot is not null => snapshot with
+            {
+                Folders = ReplaceFolder(snapshot, edited.FolderId, folder => folder with
+                {
+                    ParentFolderId = edited.ParentFolderId,
+                    Name = edited.Name,
+                    NormalizedName = edited.NormalizedName,
+                    EncryptionLevel = edited.EncryptionLevel,
+                    Version = e.Version
+                })
+            },
+            DatapadFolderRemoved removed when snapshot is not null => snapshot with
+            {
+                Folders = ReplaceFolder(snapshot, removed.FolderId, folder => folder with { IsRemoved = true, Version = e.Version })
+            },
+            DatapadFileAdded added when snapshot is not null => snapshot with
+            {
+                Files =
+                [
+                    .. snapshot.Files,
+                    new StoredDatapadFile(added.FileId, added.ParentFolderId, added.Title, added.NormalizedTitle, added.Body,
+                        added.EncryptionLevel, [.. added.MediaIds], added.OccurredAtUtc, e.Version, IsRemoved: false)
+                ]
+            },
+            DatapadFileEdited edited when snapshot is not null => snapshot with
+            {
+                Files = ReplaceFile(snapshot, edited.FileId, file => file with
+                {
+                    ParentFolderId = edited.ParentFolderId,
+                    Title = edited.Title,
+                    NormalizedTitle = edited.NormalizedTitle,
+                    Body = edited.Body,
+                    EncryptionLevel = edited.EncryptionLevel,
+                    MediaIds = [.. edited.MediaIds],
+                    Version = e.Version
+                })
+            },
+            DatapadFileRemoved removed when snapshot is not null => snapshot with
+            {
+                Files = ReplaceFile(snapshot, removed.FileId, file => file with { IsRemoved = true, Version = e.Version })
+            },
+            _ => snapshot
+        };
+
+    private static StoredDatapadFolder[] ReplaceFolder(DatapadDocument datapad, Guid folderId,
+        Func<StoredDatapadFolder, StoredDatapadFolder> change) =>
+        [.. datapad.Folders.Select(folder => folder.Id == folderId ? change(folder) : folder)];
+
+    private static StoredDatapadFile[] ReplaceFile(DatapadDocument datapad, Guid fileId,
+        Func<StoredDatapadFile, StoredDatapadFile> change) =>
+        [.. datapad.Files.Select(file => file.Id == fileId ? change(file) : file)];
+
+    private static DatapadDocument WithDerivedValues(DatapadDocument datapad)
+    {
+        StoredDatapadFolder[] folders = [.. datapad.Folders.Where(folder => !folder.IsRemoved)];
+        StoredDatapadFile[] files = [.. datapad.Files.Where(file => !file.IsRemoved)];
+        string[] texts =
+        [
+            datapad.Name,
+            datapad.Description ?? string.Empty,
+            .. folders.Select(folder => folder.Name),
+            .. files.SelectMany(file => new[] { file.Title, file.Body })
+        ];
+        return datapad with
+        {
+            MediaIds = [.. files.SelectMany(file => file.MediaIds).Distinct()],
+            SearchText = CatalogNames.Normalize(string.Join('\n', texts))
+        };
+    }
+}
