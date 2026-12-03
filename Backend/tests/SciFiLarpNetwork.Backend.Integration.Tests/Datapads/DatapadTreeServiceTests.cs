@@ -176,6 +176,38 @@ public sealed class DatapadTreeServiceTests(AdministratorAuthenticationFactory f
             Tree.AddFileAsync(datapad.DatapadId, Guid.NewGuid(), DatapadTestData.File(), Token),
             Tree.AddFileAsync(datapad.DatapadId, Guid.NewGuid(), DatapadTestData.File(), Token));
 
+        Assert.Equal([DatapadOutcome.Succeeded, DatapadOutcome.NameUsedInFolder], results.Select(result => result.Outcome).Order());
+    }
+
+    [Fact]
+    public async Task ConcurrentEditsOfDifferentFilesBothSucceed()
+    {
+        var datapad = await data.DatapadAsync();
+        var (_, firstId) = await data.FileAsync(datapad, DatapadTestData.File(title: "First"));
+        var (added, secondId) = await data.FileAsync(datapad, DatapadTestData.File(title: "Second"));
+
+        factory.Clock.FirstReadBarrier = new Barrier(2);
+        var results = await Task.WhenAll(
+            Tree.EditFileAsync(datapad.DatapadId, firstId, DatapadTestData.FileOf(added, firstId).Version,
+                DatapadTestData.File(title: "First", body: "New first text."), Token),
+            Tree.EditFileAsync(datapad.DatapadId, secondId, DatapadTestData.FileOf(added, secondId).Version,
+                DatapadTestData.File(title: "Second", body: "New second text."), Token));
+
+        Assert.Equal([DatapadOutcome.Succeeded, DatapadOutcome.Succeeded], results.Select(result => result.Outcome));
+    }
+
+    [Fact]
+    public async Task ConcurrentEditsOfTheSameFileRefuseOne()
+    {
+        var datapad = await data.DatapadAsync();
+        var (added, fileId) = await data.FileAsync(datapad, DatapadTestData.File());
+        var version = DatapadTestData.FileOf(added, fileId).Version;
+
+        factory.Clock.FirstReadBarrier = new Barrier(2);
+        var results = await Task.WhenAll(
+            Tree.EditFileAsync(datapad.DatapadId, fileId, version, DatapadTestData.File(body: "One text."), Token),
+            Tree.EditFileAsync(datapad.DatapadId, fileId, version, DatapadTestData.File(body: "Another text."), Token));
+
         Assert.Equal([DatapadOutcome.Succeeded, DatapadOutcome.ConcurrentChange], results.Select(result => result.Outcome).Order());
     }
 
@@ -486,6 +518,6 @@ public sealed class DatapadTreeServiceTests(AdministratorAuthenticationFactory f
 
         Assert.Contains(
             ((await add).Outcome, await remove),
-            new[] { (DatapadOutcome.Succeeded, MediaOutcome.ConcurrentChange), (DatapadOutcome.ConcurrentChange, MediaOutcome.Succeeded) });
+            new[] { (DatapadOutcome.Succeeded, MediaOutcome.ConcurrentChange), (DatapadOutcome.UnknownMedia, MediaOutcome.Succeeded) });
     }
 }

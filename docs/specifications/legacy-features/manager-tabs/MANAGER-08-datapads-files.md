@@ -128,7 +128,7 @@ Approved with the user on 2026-12-02:
 Build choices approved with the user on 2026-12-02:
 
 - Each datapad is one event stream, holding its folders and files. The events are `DatapadCreated`, `DatapadDetailsChanged`, `DatapadArchived`, `DatapadUnarchived`, `DatapadFolderAdded`, `DatapadFolderEdited`, `DatapadFolderRemoved`, `DatapadFileAdded`, `DatapadFileEdited` and `DatapadFileRemoved`. An edit event carries every value, the parent folder included, so a move is an edit.
-- Each folder and file records the datapad version of its last change. An edit is refused as `errors.concurrentChange` only when that folder or file changed since it was read; the tree rules are still checked against the whole datapad.
+- Each folder and file records the datapad version of its last change. An edit is refused as `errors.concurrentChange` only when that folder or file changed since it was read; the tree rules are still checked against the whole datapad. When another command on the same datapad is saved at the same moment, the server runs the losing command again on the new datapad, so saving another item never refuses it.
 - The backend tree rules live in `Domain/ContentTrees`, and the Management tree view, its sorting and its open-folder memory in `ViewModels/ContentTrees`, for personal files to reuse.
 - `GET /api/v1/datapads/{id}` returns the whole tree without file bodies; each folder and file carries its level, the level it inherits, and whether it is a gate, worked out by the server. A file body is read from `GET /api/v1/datapads/{id}/files/{fileId}`. Folders and files are added with `POST`, edited with `PUT` and removed with `DELETE` under `/folders` and `/files`.
 - A new folder's or file's identifier is checked within its own datapad.

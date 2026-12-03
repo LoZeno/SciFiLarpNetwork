@@ -262,6 +262,32 @@ public sealed class DatapadScreenViewModelTests
     }
 
     [Fact]
+    public async Task EditingAFileSomeoneElseMovedIntoANewFolderKeepsItThere()
+    {
+        var api = new FakeDatapadApi();
+        var datapad = api.AddDatapad("Captain's log");
+        var file = api.AddFile(datapad, "Roster", body: "Old text");
+        var dialogs = new FakeDatapadDialogs
+        {
+            OnFileEditor = async editor =>
+            {
+                editor.BodyEditor.Body = "New text";
+                await editor.SaveCommand.ExecuteAsync();
+            }
+        };
+        var screen = await LoadedScreenAsync(api, dialogs);
+        Select(screen, screen.Datapads[0]);
+        screen.SelectedNode = Node(screen, "Roster");
+        var crew = api.AddFolder(datapad, "Crew");
+        file.ParentId = crew.Id;
+        file.Version++;
+
+        await screen.EditNodeCommand.ExecuteAsync();
+
+        Assert.Equal((crew.Id, "New text"), (file.ParentId, file.Body));
+    }
+
+    [Fact]
     public async Task AFractionalEncryptionLevelIsRefusedWithoutSendingAnything()
     {
         var api = new FakeDatapadApi();

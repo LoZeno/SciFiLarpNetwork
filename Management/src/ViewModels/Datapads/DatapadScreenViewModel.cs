@@ -741,7 +741,7 @@ public sealed class DatapadScreenViewModel : ScreenViewModel
     private async Task AddFileAsync()
     {
         var action = (_datapad ?? throw MissingAction()).FindAction("add-datapad-file") ?? throw MissingAction();
-        var editor = NewFileEditor("datapads.addFile", null,
+        var editor = NewFileEditor("datapads.addFile", null, FolderChoices(null),
             editor => SaveNodeAsync(editor, action, editor.CreateBody(), editor.IsEdit, null, editor.BaseOn));
         editor.PlaceIn(TargetFolderId());
         await _dialogs.ShowFileEditorAsync(editor);
@@ -776,7 +776,8 @@ public sealed class DatapadScreenViewModel : ScreenViewModel
         _cache.Remember((file.Entities ?? []).Select(MediaMappings.ToMediaItem));
         var action = file.FindAction("edit-datapad-file") ?? throw MissingAction();
         var href = file.FindLinkHref("self") ?? throw MissingAction();
-        var editor = NewFileEditor("datapads.editFile", details.File.Version,
+        var folders = await CurrentFoldersAsync();
+        var editor = NewFileEditor("datapads.editFile", details.File.Version, FolderChoices(null, folders),
             editor => SaveNodeAsync(editor, action, editor.CreateBody(), editor.IsEdit,
                 async () => SirenProperties.Read<DatapadFileDetailsProperties>((await GetAsync(href)).Properties).File.Version,
                 editor.BaseOn));
@@ -788,9 +789,20 @@ public sealed class DatapadScreenViewModel : ScreenViewModel
         await ReloadAfterChangeAsync(editor.IsSaved, node.Id);
     }
 
-    private DatapadFileEditorViewModel NewFileEditor(string titleKey, long? version, Func<DatapadFileEditorViewModel, Task<bool>> submit) =>
-        new(Localizer, Locale, titleKey, Limits(), FolderChoices(null), version, ChooseMediaAsync, _cache.Find,
+    private DatapadFileEditorViewModel NewFileEditor(string titleKey, long? version, DatapadFolderChoice[] parents,
+        Func<DatapadFileEditorViewModel, Task<bool>> submit) =>
+        new(Localizer, Locale, titleKey, Limits(), parents, version, ChooseMediaAsync, _cache.Find,
             ids => _cache.LoadPicturesAsync(ids, Locale), submit);
+
+    /// <summary>
+    /// The datapad's folders as stored now. A file edit reads them after the file, so the folder the file is in is always
+    /// offered, even when someone else made it or moved the file there after this screen loaded the tree.
+    /// </summary>
+    private async Task<IReadOnlyList<DatapadFolderProperties>> CurrentFoldersAsync()
+    {
+        var datapad = await GetAsync((_datapad ?? throw MissingAction()).FindLinkHref("self") ?? throw MissingAction());
+        return SirenProperties.Read<DatapadProperties>(datapad.Properties).Folders;
+    }
 
     /// <summary>A folder must be empty to be removed; the server says so when it is not.</summary>
     private async Task RemoveNodeAsync()
@@ -888,9 +900,9 @@ public sealed class DatapadScreenViewModel : ScreenViewModel
     /// The places a folder or file can go: the top of the datapad, then every folder by its path. Editing a folder leaves
     /// out the folder itself and every folder inside it, because a folder cannot go inside itself.
     /// </summary>
-    private DatapadFolderChoice[] FolderChoices(Guid? movingFolderId)
+    private DatapadFolderChoice[] FolderChoices(Guid? movingFolderId, IReadOnlyList<DatapadFolderProperties>? current = null)
     {
-        var folders = (_details?.Folders ?? []).ToDictionary(folder => folder.FolderId);
+        var folders = (current ?? _details?.Folders ?? []).ToDictionary(folder => folder.FolderId);
         return
         [
             new DatapadFolderChoice(null, Translate("datapads.topLevel")),

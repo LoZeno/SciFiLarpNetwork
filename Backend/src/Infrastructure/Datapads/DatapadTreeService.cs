@@ -16,10 +16,10 @@ namespace SciFiLarpNetwork.Backend.Infrastructure.Datapads;
 
 /// <summary>
 /// Folders and files live in their datapad's stream. Every command fetches that stream for writing, so the tree rules
-/// (unique names, moves, the size limit) are decided on the whole datapad and a command that changed it first rejects the
-/// commit. Each folder and file keeps the version of its own last change, which an edit or removal is checked against,
-/// so changing one file does not refuse an edit of another. A file save that starts using media tells the media through
-/// <see cref="MediaReferences"/>.
+/// (unique names, moves, the size limit) are decided on the whole datapad, and a command that loses the commit to another
+/// one runs again on the new datapad. Each folder and file keeps the version of its own last change, which an edit or
+/// removal is checked against, so changing one file, even at the same moment, does not refuse an edit of another. A file
+/// save that starts using media tells the media through <see cref="MediaReferences"/>.
 /// </summary>
 internal sealed class DatapadTreeService(
     AttributedSessionFactory sessions,
@@ -61,31 +61,26 @@ internal sealed class DatapadTreeService(
             return Failure(invalid);
         }
 
-        await using var session = sessions.OpenSession();
-        var stream = await session.Events.FetchForWriting<DatapadDocument>(datapadId, cancellationToken);
-        if (stream.Aggregate is not { } datapad)
+        return await RunAsync(datapadId, (stream, datapad) =>
         {
-            return Failure(DatapadOutcome.NotFound);
-        }
+            if (IsIdUsed(datapad, folderId))
+            {
+                return RepeatedFolder(datapad, folderId, definition);
+            }
 
-        if (IsIdUsed(datapad, folderId))
-        {
-            return RepeatedFolder(datapad, folderId, definition);
-        }
+            var name = definition.Name!.Trim();
+            var normalizedName = ContentTree.Normalize(name);
+            var placed = new ContentNode(folderId, ContentNodeKind.Folder, definition.ParentFolderId, normalizedName,
+                definition.EncryptionLevel);
+            if (ToOutcome(ContentTree.CheckPlacement(DatapadTrees.CurrentNodes(datapad), placed)) is { } refused)
+            {
+                return Failure(refused);
+            }
 
-        var name = definition.Name!.Trim();
-        var normalizedName = ContentTree.Normalize(name);
-        var placed = new ContentNode(folderId, ContentNodeKind.Folder, definition.ParentFolderId, normalizedName,
-            definition.EncryptionLevel);
-        if (ToOutcome(ContentTree.CheckPlacement(DatapadTrees.CurrentNodes(datapad), placed)) is { } refused)
-        {
-            return Failure(refused);
-        }
-
-        stream.AppendOne(new DatapadFolderAdded(datapadId, folderId, definition.ParentFolderId, name, normalizedName,
-            definition.EncryptionLevel, timeProvider.GetUtcNow()));
-        return await CommitAsync(session, datapadId,
-            committed => RepeatedFolder(committed, folderId, definition), cancellationToken);
+            stream.AppendOne(new DatapadFolderAdded(datapadId, folderId, definition.ParentFolderId, name, normalizedName,
+                definition.EncryptionLevel, timeProvider.GetUtcNow()));
+            return null;
+        }, cancellationToken);
     }
 
     public async Task<DatapadResult<DatapadDetails>> EditFolderAsync(Guid datapadId, Guid folderId, long expectedVersion,
@@ -96,59 +91,61 @@ internal sealed class DatapadTreeService(
             return Failure(invalid);
         }
 
-        await using var session = sessions.OpenSession();
-        var stream = await session.Events.FetchForWriting<DatapadDocument>(datapadId, cancellationToken);
-        if (stream.Aggregate is not { } datapad || CurrentFolder(datapad, folderId) is not { } folder)
+        return await RunAsync(datapadId, (stream, datapad) =>
         {
-            return Failure(DatapadOutcome.NotFound);
-        }
+            if (CurrentFolder(datapad, folderId) is not { } folder)
+            {
+                return Failure(DatapadOutcome.NotFound);
+            }
 
-        if (folder.Version != expectedVersion)
-        {
-            return Failure(DatapadOutcome.ConcurrentChange);
-        }
+            if (folder.Version != expectedVersion)
+            {
+                return Failure(DatapadOutcome.ConcurrentChange);
+            }
 
-        if (IsSameFolder(folder, definition))
-        {
-            return Success(datapad);
-        }
+            if (IsSameFolder(folder, definition))
+            {
+                return Success(datapad);
+            }
 
-        var name = definition.Name!.Trim();
-        var normalizedName = ContentTree.Normalize(name);
-        var placed = new ContentNode(folderId, ContentNodeKind.Folder, definition.ParentFolderId, normalizedName,
-            definition.EncryptionLevel);
-        if (ToOutcome(ContentTree.CheckPlacement(DatapadTrees.CurrentNodes(datapad), placed)) is { } refused)
-        {
-            return Failure(refused);
-        }
+            var name = definition.Name!.Trim();
+            var normalizedName = ContentTree.Normalize(name);
+            var placed = new ContentNode(folderId, ContentNodeKind.Folder, definition.ParentFolderId, normalizedName,
+                definition.EncryptionLevel);
+            if (ToOutcome(ContentTree.CheckPlacement(DatapadTrees.CurrentNodes(datapad), placed)) is { } refused)
+            {
+                return Failure(refused);
+            }
 
-        stream.AppendOne(new DatapadFolderEdited(datapadId, folderId, definition.ParentFolderId, name, normalizedName,
-            definition.EncryptionLevel, timeProvider.GetUtcNow()));
-        return await CommitAsync(session, datapadId, repeated: null, cancellationToken);
+            stream.AppendOne(new DatapadFolderEdited(datapadId, folderId, definition.ParentFolderId, name, normalizedName,
+                definition.EncryptionLevel, timeProvider.GetUtcNow()));
+            return null;
+        }, cancellationToken);
     }
 
     public async Task<DatapadResult<DatapadDetails>> RemoveFolderAsync(Guid datapadId, Guid folderId, long expectedVersion,
         CancellationToken cancellationToken = default)
     {
-        await using var session = sessions.OpenSession();
-        var stream = await session.Events.FetchForWriting<DatapadDocument>(datapadId, cancellationToken);
-        if (stream.Aggregate is not { } datapad || CurrentFolder(datapad, folderId) is not { } folder)
+        return await RunAsync(datapadId, (stream, datapad) =>
         {
-            return Failure(DatapadOutcome.NotFound);
-        }
+            if (CurrentFolder(datapad, folderId) is not { } folder)
+            {
+                return Failure(DatapadOutcome.NotFound);
+            }
 
-        if (folder.Version != expectedVersion)
-        {
-            return Failure(DatapadOutcome.ConcurrentChange);
-        }
+            if (folder.Version != expectedVersion)
+            {
+                return Failure(DatapadOutcome.ConcurrentChange);
+            }
 
-        if (ToOutcome(ContentTree.CheckRemoval(DatapadTrees.CurrentNodes(datapad), folderId)) is { } refused)
-        {
-            return Failure(refused);
-        }
+            if (ToOutcome(ContentTree.CheckRemoval(DatapadTrees.CurrentNodes(datapad), folderId)) is { } refused)
+            {
+                return Failure(refused);
+            }
 
-        stream.AppendOne(new DatapadFolderRemoved(datapadId, folderId, timeProvider.GetUtcNow()));
-        return await CommitAsync(session, datapadId, repeated: null, cancellationToken);
+            stream.AppendOne(new DatapadFolderRemoved(datapadId, folderId, timeProvider.GetUtcNow()));
+            return null;
+        }, cancellationToken);
     }
 
     public async Task<DatapadResult<DatapadDetails>> AddFileAsync(Guid datapadId, Guid fileId, DatapadFileDefinition definition,
@@ -165,28 +162,23 @@ internal sealed class DatapadTreeService(
             return Failure(invalid.Value);
         }
 
-        await using var session = sessions.OpenSession();
-        var stream = await session.Events.FetchForWriting<DatapadDocument>(datapadId, cancellationToken);
-        if (stream.Aggregate is not { } datapad)
+        return await RunAsync(datapadId, async (session, stream, datapad) =>
         {
-            return Failure(DatapadOutcome.NotFound);
-        }
+            if (IsIdUsed(datapad, fileId))
+            {
+                return RepeatedFile(datapad, fileId, definition);
+            }
 
-        if (IsIdUsed(datapad, fileId))
-        {
-            return RepeatedFile(datapad, fileId, definition);
-        }
+            var values = FileValues.From(fileId, definition, embeds);
+            if (await PlaceFileAsync(session, datapad, values, embeds, alreadyUsed: [], cancellationToken) is { } refused)
+            {
+                return Failure(refused);
+            }
 
-        var values = FileValues.From(fileId, definition, embeds);
-        if (await PlaceFileAsync(session, datapad, values, embeds, alreadyUsed: [], cancellationToken) is { } refused)
-        {
-            return Failure(refused);
-        }
-
-        stream.AppendOne(new DatapadFileAdded(datapadId, fileId, values.ParentFolderId, values.Title, values.NormalizedTitle,
-            values.Body, values.EncryptionLevel, values.MediaIds, timeProvider.GetUtcNow()));
-        return await CommitAsync(session, datapadId, committed => RepeatedFile(committed, fileId, definition),
-            cancellationToken);
+            stream.AppendOne(new DatapadFileAdded(datapadId, fileId, values.ParentFolderId, values.Title,
+                values.NormalizedTitle, values.Body, values.EncryptionLevel, values.MediaIds, timeProvider.GetUtcNow()));
+            return null;
+        }, cancellationToken);
     }
 
     public async Task<DatapadResult<DatapadDetails>> EditFileAsync(Guid datapadId, Guid fileId, long expectedVersion,
@@ -198,51 +190,53 @@ internal sealed class DatapadTreeService(
             return Failure(invalid.Value);
         }
 
-        await using var session = sessions.OpenSession();
-        var stream = await session.Events.FetchForWriting<DatapadDocument>(datapadId, cancellationToken);
-        if (stream.Aggregate is not { } datapad || CurrentFile(datapad, fileId) is not { } file)
+        return await RunAsync(datapadId, async (session, stream, datapad) =>
         {
-            return Failure(DatapadOutcome.NotFound);
-        }
+            if (CurrentFile(datapad, fileId) is not { } file)
+            {
+                return Failure(DatapadOutcome.NotFound);
+            }
 
-        if (file.Version != expectedVersion)
-        {
-            return Failure(DatapadOutcome.ConcurrentChange);
-        }
+            if (file.Version != expectedVersion)
+            {
+                return Failure(DatapadOutcome.ConcurrentChange);
+            }
 
-        if (IsSameFile(file, definition))
-        {
-            return Success(datapad);
-        }
+            if (IsSameFile(file, definition))
+            {
+                return Success(datapad);
+            }
 
-        var values = FileValues.From(fileId, definition, embeds);
-        if (await PlaceFileAsync(session, datapad, values, embeds, file.MediaIds, cancellationToken) is { } refused)
-        {
-            return Failure(refused);
-        }
+            var values = FileValues.From(fileId, definition, embeds);
+            if (await PlaceFileAsync(session, datapad, values, embeds, file.MediaIds, cancellationToken) is { } refused)
+            {
+                return Failure(refused);
+            }
 
-        stream.AppendOne(new DatapadFileEdited(datapadId, fileId, values.ParentFolderId, values.Title, values.NormalizedTitle,
-            values.Body, values.EncryptionLevel, values.MediaIds, timeProvider.GetUtcNow()));
-        return await CommitAsync(session, datapadId, repeated: null, cancellationToken);
+            stream.AppendOne(new DatapadFileEdited(datapadId, fileId, values.ParentFolderId, values.Title,
+                values.NormalizedTitle, values.Body, values.EncryptionLevel, values.MediaIds, timeProvider.GetUtcNow()));
+            return null;
+        }, cancellationToken);
     }
 
     public async Task<DatapadResult<DatapadDetails>> RemoveFileAsync(Guid datapadId, Guid fileId, long expectedVersion,
         CancellationToken cancellationToken = default)
     {
-        await using var session = sessions.OpenSession();
-        var stream = await session.Events.FetchForWriting<DatapadDocument>(datapadId, cancellationToken);
-        if (stream.Aggregate is not { } datapad || CurrentFile(datapad, fileId) is not { } file)
+        return await RunAsync(datapadId, (stream, datapad) =>
         {
-            return Failure(DatapadOutcome.NotFound);
-        }
+            if (CurrentFile(datapad, fileId) is not { } file)
+            {
+                return Failure(DatapadOutcome.NotFound);
+            }
 
-        if (file.Version != expectedVersion)
-        {
-            return Failure(DatapadOutcome.ConcurrentChange);
-        }
+            if (file.Version != expectedVersion)
+            {
+                return Failure(DatapadOutcome.ConcurrentChange);
+            }
 
-        stream.AppendOne(new DatapadFileRemoved(datapadId, fileId, timeProvider.GetUtcNow()));
-        return await CommitAsync(session, datapadId, repeated: null, cancellationToken);
+            stream.AppendOne(new DatapadFileRemoved(datapadId, fileId, timeProvider.GetUtcNow()));
+            return null;
+        }, cancellationToken);
     }
 
     /// <summary>
@@ -293,28 +287,44 @@ internal sealed class DatapadTreeService(
             : null;
     }
 
-    /// <summary>
-    /// Commits the command. When the commit loses to another command on the datapad or its media, a repeated addition
-    /// that the first copy of the request already committed is answered by <paramref name="repeated"/>.
-    /// </summary>
-    private async Task<DatapadResult<DatapadDetails>> CommitAsync(
-        IDocumentSession session,
+    private Task<DatapadResult<DatapadDetails>> RunAsync(
         Guid datapadId,
-        Func<DatapadDocument, DatapadResult<DatapadDetails>>? repeated,
+        Func<IEventStream<DatapadDocument>, DatapadDocument, DatapadResult<DatapadDetails>?> decide,
+        CancellationToken cancellationToken) =>
+        RunAsync(datapadId, (_, stream, datapad) => Task.FromResult(decide(stream, datapad)), cancellationToken);
+
+    /// <summary>
+    /// Runs a command on the datapad as it is now. <paramref name="decide"/> answers at once, or appends its event and
+    /// answers <see langword="null"/> to have it committed. When the commit loses to another command on the datapad or
+    /// its media, nothing was written and the whole command runs again on the datapad as that command left it, so only a
+    /// change to the same folder or file, or a tree rule that now fails, refuses it. Each lost commit means another
+    /// command was saved, so the runs always end.
+    /// </summary>
+    private async Task<DatapadResult<DatapadDetails>> RunAsync(
+        Guid datapadId,
+        Func<IDocumentSession, IEventStream<DatapadDocument>, DatapadDocument, Task<DatapadResult<DatapadDetails>?>> decide,
         CancellationToken cancellationToken)
     {
-        if (!await session.TrySaveChangesAsync(cancellationToken))
+        while (true)
         {
-            await using var query = sessions.QuerySession();
-            return repeated is not null &&
-                   await query.LoadAsync<DatapadDocument>(datapadId, cancellationToken) is { } committed &&
-                   repeated(committed) is { Outcome: DatapadOutcome.Succeeded } answer
-                ? answer
-                : Failure(DatapadOutcome.ConcurrentChange);
-        }
+            await using var session = sessions.OpenSession();
+            var stream = await session.Events.FetchForWriting<DatapadDocument>(datapadId, cancellationToken);
+            if (stream.Aggregate is not { } datapad)
+            {
+                return Failure(DatapadOutcome.NotFound);
+            }
 
-        var saved = await session.LoadAsync<DatapadDocument>(datapadId, CancellationToken.None);
-        return Success(saved!);
+            if (await decide(session, stream, datapad) is { } answer)
+            {
+                return answer;
+            }
+
+            if (await session.TrySaveChangesAsync(cancellationToken))
+            {
+                var saved = await session.LoadAsync<DatapadDocument>(datapadId, CancellationToken.None);
+                return Success(saved!);
+            }
+        }
     }
 
     private static bool IsIdUsed(DatapadDocument datapad, Guid id) =>
