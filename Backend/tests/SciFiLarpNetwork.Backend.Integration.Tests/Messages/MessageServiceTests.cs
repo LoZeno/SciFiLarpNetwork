@@ -38,7 +38,8 @@ public sealed class MessageServiceTests(AdministratorAuthenticationFactory facto
                 "  Meet at the dock.\r\n\r\n— K.  ",
                 result.Value!.SentAtUtc,
                 null,
-                null),
+                null,
+                []),
             result.Value,
             strict: true);
     }
@@ -335,7 +336,7 @@ public sealed class MessageServiceTests(AdministratorAuthenticationFactory facto
         {
             // History written before a character could be found, for example by a later import.
             session.Events.StartStream(messageId,
-                new MessageSent(messageId, kira.CharacterId, [missing], "Lost", "Body", null, factory.Clock.GetUtcNow()));
+                new MessageSent(messageId, kira.CharacterId, [missing], "Lost", "Body", null, [], factory.Clock.GetUtcNow()));
             await session.SaveChangesAsync(Token);
         }
 

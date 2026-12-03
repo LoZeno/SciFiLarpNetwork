@@ -2,6 +2,7 @@ using Marten;
 using SciFiLarpNetwork.Backend.Domain.Events.MediaEvents;
 using SciFiLarpNetwork.Backend.Domain.Media;
 using SciFiLarpNetwork.Backend.Infrastructure.Media.MediaDocuments;
+using SciFiLarpNetwork.Common.ContentMarkdown;
 
 namespace SciFiLarpNetwork.Backend.Infrastructure.Media;
 
@@ -12,10 +13,32 @@ namespace SciFiLarpNetwork.Backend.Infrastructure.Media;
 /// </summary>
 internal sealed class MediaReferences(TimeProvider timeProvider)
 {
-    /// <returns>
-    /// Each placed media item by identifier, or <see langword="null"/> when one is not in the library.
-    /// </returns>
-    public async Task<IReadOnlyDictionary<Guid, MediaDocument>?> ReferenceAsync(
+    /// <summary>
+    /// Checks the rules of placed media that need stored data, shared by every feature that places media: each item is
+    /// in the library, and only videos carry options. Media the content did not use before is told it is now used.
+    /// </summary>
+    /// <param name="alreadyUsed">The media the content's saved version places.</param>
+    /// <returns>The first problem, or <see langword="null"/> when the media can be placed.</returns>
+    public async Task<ContentBodyProblem?> PlaceAsync(
+        IDocumentSession session,
+        MediaOrigin usedBy,
+        Guid contentId,
+        IReadOnlyList<ContentMediaEmbed> embeds,
+        IReadOnlyCollection<Guid> alreadyUsed,
+        CancellationToken cancellationToken)
+    {
+        if (await ReferenceAsync(session, usedBy, contentId, embeds.Select(embed => embed.MediaId), alreadyUsed,
+                cancellationToken) is not { } media)
+        {
+            return ContentBodyProblem.UnknownMedia;
+        }
+
+        return embeds.Any(embed => embed.Options != ContentVideoOptions.None && media[embed.MediaId].Kind == MediaKind.Picture)
+            ? ContentBodyProblem.OptionsOnPicture
+            : null;
+    }
+
+    private async Task<IReadOnlyDictionary<Guid, MediaDocument>?> ReferenceAsync(
         IDocumentSession session,
         MediaOrigin usedBy,
         Guid contentId,

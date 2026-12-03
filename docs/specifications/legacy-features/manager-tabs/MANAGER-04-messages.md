@@ -16,7 +16,7 @@ Approved 2026-11-23. Characters are defined by [MANAGER-01](MANAGER-01-players-c
 - The sender is a character. Administrators choose it; an in-game sender without a player uses a non-player character.
 - Recipients are characters. A recipient listed twice is kept once, and a message holds at most 200 recipients. The sender can also be a recipient.
 - The sender and every recipient must be existing characters that are not archived. Their status does not matter: Active, Retired, and Dead characters can send and receive.
-- Titles are required, 1–128 characters after trimming. Bodies are required, up to 10,000 characters, must not be only whitespace, and must not contain the null character (U+0000), which the database cannot store; the body is stored exactly as typed, including line breaks and tabs. Both are user content and are not translated.
+- Titles are required, 1–128 characters after trimming. Bodies are required, up to 10,000 characters, must not be only whitespace, and must not contain the null character (U+0000), which the database cannot store; the body is stored exactly as typed, including line breaks and tabs. Both are user content and are not translated. Since [SPEC-38](../../SPEC-38-message-content-markdown.md), the body is content Markdown with pictures and videos from the shared media library, at most 10.
 - The sending administrator and the time are recorded with the message.
 
 ### Replies

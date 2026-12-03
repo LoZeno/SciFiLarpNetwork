@@ -116,6 +116,7 @@ public static class DependencyInjection
         services.AddSingleton<MediaReferences>();
         services.AddSingleton<IMediaUseCheck, NewsMediaUseCheck>();
         services.AddSingleton<IMediaUseCheck, DatapadMediaUseCheck>();
+        services.AddSingleton<IMediaUseCheck, MessageMediaUseCheck>();
         services.AddSingleton<IMediaLibraryService, MediaLibraryService>();
         services.AddSingleton<IItemTypeService, ItemTypeService>();
         services.AddSingleton<IRarityService, RarityService>();

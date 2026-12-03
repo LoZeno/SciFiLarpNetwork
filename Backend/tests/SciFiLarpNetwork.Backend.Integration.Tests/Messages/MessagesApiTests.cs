@@ -1,6 +1,7 @@
 using System.Net;
 using System.Text.Json;
 using SciFiLarpNetwork.Backend.Tests.Integration.Api;
+using SciFiLarpNetwork.Backend.Tests.Integration.News;
 using SciFiLarpNetwork.Common.Siren;
 
 namespace SciFiLarpNetwork.Backend.Tests.Integration.Messages;
@@ -10,6 +11,8 @@ public sealed class MessagesApiTests(AdministratorAuthenticationFactory factory)
 {
     private const string MessagesPath = "/local/api/v1/messages";
     private const string PlayersPath = "/local/api/v1/players";
+
+    private readonly MessageTestData _data = new(factory);
 
     private static CancellationToken Token => TestContext.Current.CancellationToken;
 
@@ -70,13 +73,52 @@ public sealed class MessagesApiTests(AdministratorAuthenticationFactory factory)
 
         var document = await ReadAsync(response);
         Assert.Equal(
-            new { Recipients = 200, Title = 128, Body = 10000 },
+            new { Recipients = 200, Title = 128, Body = 10000, Media = 10 },
             new
             {
                 Recipients = document.Property("maximumRecipients").GetInt32(),
                 Title = document.Property("maximumTitleLength").GetInt32(),
-                Body = document.Property("maximumBodyLength").GetInt32()
+                Body = document.Property("maximumBodyLength").GetInt32(),
+                Media = document.Property("maximumMediaPerMessage").GetInt32()
             });
+    }
+
+    [Fact]
+    public async Task CollectionLinksToTheMediaLibrary()
+    {
+        using var client = factory.CreateClient();
+        var token = await AdministratorTokenAsync(client);
+
+        using var response = await GetAsync(client, token, MessagesPath);
+
+        Assert.Equal("/local/api/v1/media", (await ReadAsync(response)).LinkHref(SirenRelations.Media));
+    }
+
+    [Fact]
+    public async Task SentMessageCarriesItsMediaAsSubEntities()
+    {
+        using var client = factory.CreateClient();
+        var token = await AdministratorTokenAsync(client);
+        var characterId = await CreateCharacterAsync(client, token);
+        var picture = await _data.UploadPictureAsync();
+
+        using var response = await PostAsync(client, token, MessagesPath,
+            Message(characterId) with { body = NewsTestData.Embed(picture) });
+
+        Assert.Equal([picture.MediaId], (await ReadAsync(response)).EntityIds());
+    }
+
+    [Fact]
+    public async Task BodyWithAnImageOutsideTheLibraryAnswersTheNewsCode()
+    {
+        using var client = factory.CreateClient();
+        var token = await AdministratorTokenAsync(client);
+        var characterId = await CreateCharacterAsync(client, token);
+
+        using var response = await PostAsync(client, token, MessagesPath,
+            Message(characterId) with { body = "![Map](http://example.invalid/map.png)" });
+
+        Assert.Equal(new ErrorSnapshot(HttpStatusCode.BadRequest, "errors.externalImage"), await ErrorAsync(response));
     }
 
     [Fact]
@@ -364,5 +406,7 @@ public sealed class MessagesApiTests(AdministratorAuthenticationFactory factory)
 
         public JsonElement[] EntityProperties() =>
             Root.GetProperty("entities").EnumerateArray().Select(entity => entity.GetProperty("properties")).ToArray();
+
+        public Guid[] EntityIds() => [.. EntityProperties().Select(properties => properties.GetProperty("mediaId").GetGuid())];
     }
 }

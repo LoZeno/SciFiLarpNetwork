@@ -16,6 +16,22 @@ Requested by the user on 2026-12-01. The user also confirmed that media placed i
 - Every other MANAGER-04 rule is unchanged: senders, recipients, titles, replies, repeated submission, lists, live updates, rights, and the record of every opening.
 
 
+## Build decisions
+
+Approved by the user on 2026-12-03.
+
+1. A body that breaks the length, whitespace or U+0000 rules keeps `errors.invalidMessageBody`.
+2. Media problems use the news codes: `errors.externalImage`, `errors.missingMediaText`, `errors.invalidMediaReference`, `errors.tooManyMedia`, `errors.unknownMedia` and `errors.optionsOnPicture`.
+3. A message places at most 10 pictures and videos. The message collection advertises `maximumMediaPerMessage`.
+4. The origin is `MediaOrigin.Messages` (value 3, API name `messages`), kept in `Messages/`.
+5. `MessageSent` and `MessageDocument` record `MediaIds`: the distinct media the body places, in document order. Local and test databases are reset.
+6. A send that loses a race with a media removal, or with a copy of itself, runs again. It then answers `errors.unknownMedia`, or the message already sent. Messages add no `errors.concurrentChange`.
+7. The message details carry the placed media as sub-entities, and the collection and details link to the media library, as news does.
+8. The Management message details show the body as the preview players will see.
+9. The message and reply dialog has two columns, as the datapad file dialog: people, title and editor on the left, the preview on the right; 1100 × 820.
+10. News, datapad files and messages share one body check: the shared content Markdown part checks the body and media count, and the media library checks the placed media. Each feature maps the shared problems to its own outcomes.
+11. The News, Datapads and Messages screens share one Management part that opens the media library, chooses media, and loads pictures.
+
 ## Acceptance criteria
 
 - The message and reply dialogs use the news editor: the toolbar (bold, italic, headings, lists, insert picture or video), the media library dialog, and the preview as players will see it.

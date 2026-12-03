@@ -8,4 +8,5 @@ internal enum MediaFolder
     ItemImages,
     SubstanceImages,
     Datapads,
+    Messages,
 }

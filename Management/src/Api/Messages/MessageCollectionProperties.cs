@@ -9,4 +9,5 @@ internal sealed record MessageCollectionProperties(
     long TotalCount,
     int MaximumRecipients,
     int MaximumTitleLength,
-    int MaximumBodyLength);
+    int MaximumBodyLength,
+    int MaximumMediaPerMessage);

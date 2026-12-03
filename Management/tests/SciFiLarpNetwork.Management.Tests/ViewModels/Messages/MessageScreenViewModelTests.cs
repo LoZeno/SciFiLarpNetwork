@@ -2,6 +2,8 @@ using System.Net;
 using System.Text.Json;
 using SciFiLarpNetwork.Management.Api;
 using SciFiLarpNetwork.Management.Localization;
+using SciFiLarpNetwork.Management.ViewModels.ContentBodies.Preview;
+using SciFiLarpNetwork.Management.ViewModels.Media;
 using SciFiLarpNetwork.Management.ViewModels.Messages;
 
 namespace SciFiLarpNetwork.Management.Tests.ViewModels.Messages;
@@ -68,7 +70,6 @@ public sealed class MessageScreenViewModelTests
                 SentAt = $"Sent: {Time(message.SentAtUtc)}",
                 SentBy = "Sent by administrator: local-admin",
                 RecipientsHeading = "Recipients (2)",
-                Body = "Body of Supply run",
                 HasReplyTo = false
             },
             new
@@ -78,7 +79,6 @@ public sealed class MessageScreenViewModelTests
                 SentAt = screen.DetailSentAt,
                 SentBy = screen.DetailSentBy,
                 screen.RecipientsHeading,
-                Body = screen.DetailBody,
                 screen.HasReplyTo
             });
     }
@@ -112,16 +112,80 @@ public sealed class MessageScreenViewModelTests
     }
 
     [Fact]
-    public async Task LongBodyIsShownUnchanged()
+    public async Task DetailsShowTheBodyAsPlayersWillSeeIt()
     {
         var api = new FakeMessageApi();
-        var body = string.Join("\r\n", Enumerable.Range(0, 500).Select(line => $"  Line {line} — àèìòù  "));
-        api.Messages.Add(new FakeMessage(Guid.NewGuid(), Kira, [Odo], "Long", body, DateTimeOffset.UnixEpoch, null));
+        var picture = api.AddMedia("Dock map", isVideo: false);
+        var video = api.AddMedia("Launch", isVideo: true);
+        api.Messages.Add(new FakeMessage(Guid.NewGuid(), Kira, [Odo], "Supply run",
+            $"**Meet** at the dock.\n\n![Map of the dock](media:{picture.Id:D})\n\n![Launch day](media:{video.Id:D})",
+            DateTimeOffset.UnixEpoch, null));
         var screen = await OpenAsync(api);
 
         screen.SelectedMessage = screen.Messages[0];
 
-        Assert.Equal(body, screen.DetailBody);
+        Assert.Equal(
+            ["text:Meet at the dock.", "picture:Map of the dock:7 bytes", "video:Launch day:Launch · video/mp4 · 3 MB"],
+            screen.DetailPreview.Select(Describe));
+    }
+
+    [Fact]
+    public async Task MediaChosenInTheMessageDialogIsPlacedInTheText()
+    {
+        var api = new FakeMessageApi();
+        var picture = api.AddMedia("Dock map", isVideo: false);
+        var dialogs = new FakeMessageDialogs
+        {
+            OnMessageEditor = editor => editor.BodyEditor.InsertMediaCommand.ExecuteAsync(),
+            OnMediaLibrary = ChooseFirstAsync
+        };
+        var screen = await OpenAsync(api, dialogs);
+
+        await screen.NewMessageCommand.ExecuteAsync();
+
+        Assert.Equal($"![Dock map](media:{picture.Id:D})", dialogs.LastEditor!.BodyEditor.Body);
+    }
+
+    [Fact]
+    public async Task UploadFromTheMessageDialogRecordsTheMessagesOrigin()
+    {
+        var api = new FakeMessageApi();
+        var dialogs = new FakeMessageDialogs
+        {
+            PickedFile = new PickedMediaFile("map.png", [1, 2, 3]),
+            OnMessageEditor = editor => editor.BodyEditor.InsertMediaCommand.ExecuteAsync(),
+            OnMediaLibrary = library => library.UploadCommand.ExecuteAsync()
+        };
+        var screen = await OpenAsync(api, dialogs);
+
+        await screen.NewMessageCommand.ExecuteAsync();
+
+        Assert.Equal("messages", api.Uploads.Single().Origin);
+    }
+
+    [Theory]
+    [InlineData("en", "Messages")]
+    [InlineData("it", "Messaggi")]
+    public async Task MediaLibraryNamesTheMessagesOrigin(string locale, string label)
+    {
+        var dialogs = new FakeMessageDialogs { OnMessageEditor = editor => editor.BodyEditor.InsertMediaCommand.ExecuteAsync() };
+        var screen = await OpenAsync(new FakeMessageApi(), dialogs, locale);
+
+        await screen.NewMessageCommand.ExecuteAsync();
+
+        Assert.Equal(label, dialogs.LastLibrary!.OriginChoices.Single(choice => choice.Origin == "messages").Label);
+    }
+
+    [Fact]
+    public async Task SentBodyIsTheTextAsTyped()
+    {
+        var api = new FakeMessageApi();
+        var dialogs = new FakeMessageDialogs { OnMessageEditor = editor => WriteAsync(editor, "Kira", ["Odo"]) };
+        var screen = await OpenAsync(api, dialogs);
+
+        await screen.NewMessageCommand.ExecuteAsync();
+
+        Assert.Equal("Meet at the dock.\nBring crates.", api.Messages.Single().Body);
     }
 
     [Fact]
@@ -509,7 +573,7 @@ public sealed class MessageScreenViewModelTests
         }
 
         editor.MessageTitle = "Supply run";
-        editor.Body = "Meet at the dock.\nBring crates.";
+        editor.BodyEditor.Body = "Meet at the dock.\nBring crates.";
         await editor.SaveCommand.ExecuteAsync();
     }
 
@@ -519,6 +583,21 @@ public sealed class MessageScreenViewModelTests
         await screen.FindCharactersCommand.ExecuteAsync();
         screen.SelectedFoundCharacter = screen.FoundCharacters[0];
     }
+
+    private static Task ChooseFirstAsync(MediaLibraryViewModel library)
+    {
+        library.SelectedItem = library.Items[0];
+        library.ChooseCommand.Execute(null);
+        return Task.CompletedTask;
+    }
+
+    private static string Describe(ContentPreviewBlock block) => block switch
+    {
+        ContentPreviewText text => $"text:{text.PlainText}",
+        ContentPreviewPicture picture => $"picture:{picture.Text}:{picture.Content?.Length} bytes",
+        ContentPreviewVideo video => $"video:{video.Text}:{video.Description}",
+        _ => block.GetType().Name
+    };
 
     private static string Time(DateTimeOffset value) => value.ToLocalTime().ToString("g", System.Globalization.CultureInfo.CurrentCulture);
 

@@ -26,12 +26,11 @@ public sealed class DatapadScreenViewModel : ScreenViewModel
     private const string ConcurrentChangeCode = "errors.concurrentChange";
 
     /// <summary>The origin media uploaded from this screen records.</summary>
-    private const string MediaOrigin = "datapads";
 
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
     private readonly IDatapadDialogService _dialogs;
     private readonly string _datapadsHref;
-    private readonly MediaCache _cache;
+    private readonly ScreenMedia _media;
     private readonly ContentTreeState _tree = new();
     private readonly AsyncCommand _reloadDatapadsCommand;
     private readonly AsyncCommand _reloadDetailsCommand;
@@ -73,7 +72,7 @@ public sealed class DatapadScreenViewModel : ScreenViewModel
     {
         _dialogs = dialogs;
         _datapadsHref = datapadsHref;
-        _cache = new MediaCache(apiClient, apiBaseUrl);
+        _media = new ScreenMedia(apiClient, localizer, dialogs, apiBaseUrl, "datapads");
         _reloadDatapadsCommand = new AsyncCommand(() => RunAsync(() => LoadDatapadsCoreAsync(null)), HandleUnexpectedFailure);
         _reloadDetailsCommand = new AsyncCommand(() => RunAsync(LoadDetailsCoreAsync), HandleUnexpectedFailure);
         _loadNodeCommand = new AsyncCommand(() => RunAsync(LoadNodeCoreAsync), HandleUnexpectedFailure);
@@ -625,11 +624,11 @@ public sealed class DatapadScreenViewModel : ScreenViewModel
         _fileDetails = file is null ? null : SirenProperties.Read<DatapadFileDetailsProperties>(file.Properties);
         if (file is not null)
         {
-            _cache.Remember((file.Entities ?? []).Select(MediaMappings.ToMediaItem));
+            _media.Remember(file);
         }
 
         RefreshNode();
-        if (_fileDetails is { } details && await _cache.LoadPicturesAsync(details.Media.Select(media => media.MediaId), Locale))
+        if (_fileDetails is { } details && await _media.LoadPicturesAsync(details.Media.Select(media => media.MediaId), Locale))
         {
             RefreshNode();
         }
@@ -637,7 +636,7 @@ public sealed class DatapadScreenViewModel : ScreenViewModel
 
     private void RefreshNode()
     {
-        NodePreview = _fileDetails is { } details ? new ContentPreviewBuilder(_cache.Find, Translate).Build(details.Body) : [];
+        NodePreview = _fileDetails is { } details ? _media.Preview(details.Body, Translate) : [];
         foreach (var name in new[]
                  {
                      nameof(HasNode), nameof(NodeName), nameof(NodeLevelText), nameof(IsNodeGate), nameof(NodePreview),
@@ -773,7 +772,7 @@ public sealed class DatapadScreenViewModel : ScreenViewModel
         var node = SelectedNode ?? throw MissingAction();
         var file = await GetAsync(_fileHrefs.GetValueOrDefault(node.Id) ?? throw MissingAction());
         var details = SirenProperties.Read<DatapadFileDetailsProperties>(file.Properties);
-        _cache.Remember((file.Entities ?? []).Select(MediaMappings.ToMediaItem));
+        _media.Remember(file);
         var action = file.FindAction("edit-datapad-file") ?? throw MissingAction();
         var href = file.FindLinkHref("self") ?? throw MissingAction();
         var folders = await CurrentFoldersAsync();
@@ -791,8 +790,8 @@ public sealed class DatapadScreenViewModel : ScreenViewModel
 
     private DatapadFileEditorViewModel NewFileEditor(string titleKey, long? version, DatapadFolderChoice[] parents,
         Func<DatapadFileEditorViewModel, Task<bool>> submit) =>
-        new(Localizer, Locale, titleKey, Limits(), parents, version, ChooseMediaAsync, _cache.Find,
-            ids => _cache.LoadPicturesAsync(ids, Locale), submit);
+        new(Localizer, Locale, titleKey, Limits(), parents, version, () => _media.ChooseAsync(MediaHref, Locale), _media.Find,
+            ids => _media.LoadPicturesAsync(ids, Locale), submit);
 
     /// <summary>
     /// The datapad's folders as stored now. A file edit reads them after the file, so the folder the file is in is always
@@ -972,23 +971,11 @@ public sealed class DatapadScreenViewModel : ScreenViewModel
 
     private async Task OpenMediaLibraryAsync()
     {
-        var library = CreateLibrary(isChoosing: false);
-        await library.LoadAsync();
-        await _dialogs.ShowMediaLibraryAsync(library);
+        await _media.BrowseAsync(MediaHref, Locale);
         RefreshNode();
     }
 
-    private async Task<MediaChoice?> ChooseMediaAsync()
-    {
-        var library = CreateLibrary(isChoosing: true);
-        await library.LoadAsync();
-        await _dialogs.ShowMediaLibraryAsync(library);
-        return library.Chosen;
-    }
-
-    private MediaLibraryViewModel CreateLibrary(bool isChoosing) =>
-        new(ApiClient, Localizer, _dialogs, _cache, ApiBaseUrl, Locale,
-            _collection?.FindLinkHref(SirenRelations.Media) ?? throw MissingAction(), MediaOrigin, isChoosing);
+    private string MediaHref => _collection?.FindLinkHref(SirenRelations.Media) ?? throw MissingAction();
 
     private async Task PreviewAsync()
     {

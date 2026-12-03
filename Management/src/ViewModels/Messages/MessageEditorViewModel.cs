@@ -3,13 +3,15 @@ using System.Diagnostics;
 using System.Globalization;
 using System.Text.Json;
 using SciFiLarpNetwork.Management.Localization;
+using SciFiLarpNetwork.Management.ViewModels.ContentBodies;
 using SciFiLarpNetwork.Management.ViewModels.LarpEvents;
+using SciFiLarpNetwork.Management.ViewModels.Media;
 
 namespace SciFiLarpNetwork.Management.ViewModels.Messages;
 
 /// <summary>
 /// The message dialog, for a new message or a reply: find characters, choose the sender and the recipients, and write
-/// the title and text. The message identifier is chosen once when the dialog opens, so saving again after a failure
+/// the title and the Markdown text in the shared <see cref="ContentBodyEditor"/>. The message identifier is chosen once when the dialog opens, so saving again after a failure
 /// never sends the message twice.
 /// </summary>
 public sealed class MessageEditorViewModel : CatalogEditorViewModel
@@ -23,9 +25,8 @@ public sealed class MessageEditorViewModel : CatalogEditorViewModel
     private CharacterChoice? _sender;
     private CharacterChoice? _selectedRecipient;
     private string _messageTitle = string.Empty;
-    private string _body = string.Empty;
 
-    /// <param name="limits">The most recipients, title characters, and text characters the API accepts.</param>
+    /// <param name="limits">The most recipients, title characters, text characters, and media the API accepts.</param>
     /// <param name="replyToMessageId">The message this one replies to; <see langword="null"/> for a new message.</param>
     public MessageEditorViewModel(
         IManagementLocalizer localizer,
@@ -34,6 +35,9 @@ public sealed class MessageEditorViewModel : CatalogEditorViewModel
         MessageLimits limits,
         Guid? replyToMessageId,
         Func<string, Task<IReadOnlyList<CharacterChoice>>> search,
+        Func<Task<MediaChoice?>> chooseMedia,
+        Func<Guid, MediaItem?> findMedia,
+        Func<IReadOnlyCollection<Guid>, Task<bool>> loadPictures,
         Func<MessageEditorViewModel, Task<bool>> submit)
         : base(localizer, locale, titleKey)
     {
@@ -41,6 +45,8 @@ public sealed class MessageEditorViewModel : CatalogEditorViewModel
         ReplyToMessageId = replyToMessageId;
         _search = search;
         _submit = submit;
+        BodyEditor = new ContentBodyEditor(Translate, limits.MaximumBodyLength, limits.MaximumMediaPerMessage, chooseMedia,
+            findMedia, loadPictures, HandleUnexpectedEditorFailure);
         SearchCommand = new AsyncCommand(SearchAsync, HandleSearchFailure, () => !string.IsNullOrWhiteSpace(SearchText));
         SetSenderCommand = new DelegateCommand(() => Sender = FoundCharacter, () => FoundCharacter is not null);
         AddRecipientCommand = new DelegateCommand(AddRecipient,
@@ -61,6 +67,9 @@ public sealed class MessageEditorViewModel : CatalogEditorViewModel
 
     public MessageLimits Limits { get; }
 
+    /// <summary>The message's text, toolbar, media and preview.</summary>
+    public ContentBodyEditor BodyEditor { get; }
+
     public AsyncCommand SearchCommand { get; }
 
     public DelegateCommand SetSenderCommand { get; }
@@ -74,8 +83,6 @@ public sealed class MessageEditorViewModel : CatalogEditorViewModel
     public ObservableCollection<CharacterChoice> Recipients { get; } = [];
 
     public int MaximumTitleLength => Limits.MaximumTitleLength;
-
-    public int MaximumBodyLength => Limits.MaximumBodyLength;
 
     public string SearchLabel => Translate("roster.search");
 
@@ -94,8 +101,6 @@ public sealed class MessageEditorViewModel : CatalogEditorViewModel
     public string RecipientsLabel => Translate("messages.recipients");
 
     public string MessageTitleLabel => Translate("messages.title");
-
-    public string BodyLabel => Translate("messages.body");
 
     public string SenderText => Sender?.DisplayName ?? Translate("messages.noSender");
 
@@ -200,22 +205,6 @@ public sealed class MessageEditorViewModel : CatalogEditorViewModel
         }
     }
 
-    /// <summary>The text exactly as typed; it is sent unchanged.</summary>
-    public string Body
-    {
-        get => _body;
-        set
-        {
-            if (_body == value)
-            {
-                return;
-            }
-
-            _body = value;
-            OnPropertyChanged();
-        }
-    }
-
     /// <summary>Adds a recipient unless it is already listed or the list is full.</summary>
     public void AddRecipient(CharacterChoice recipient)
     {
@@ -233,7 +222,7 @@ public sealed class MessageEditorViewModel : CatalogEditorViewModel
                 senderId = Sender?.CharacterId,
                 recipientIds = Recipients.Select(recipient => recipient.CharacterId).ToArray(),
                 title = MessageTitle,
-                body = Body,
+                body = BodyEditor.Body,
                 replyToMessageId = ReplyToMessageId
             },
             JsonOptions);
@@ -284,6 +273,12 @@ public sealed class MessageEditorViewModel : CatalogEditorViewModel
 
         FoundCharacter = FoundCharacters.FirstOrDefault();
         SearchMessage = FoundCharacters.Count == 0 ? Translate("common.noResults") : null;
+    }
+
+    private void HandleUnexpectedEditorFailure(Exception exception)
+    {
+        Trace.TraceError("Unhandled message editor exception: {0}", exception);
+        ErrorMessage = Translate("common.error");
     }
 
     private void HandleSearchFailure(Exception exception)

@@ -7,7 +7,9 @@ using SciFiLarpNetwork.Management.Api.Messages;
 using SciFiLarpNetwork.Management.Api.Players;
 using SciFiLarpNetwork.Management.Api.Skills;
 using SciFiLarpNetwork.Management.Localization;
+using SciFiLarpNetwork.Management.ViewModels.ContentBodies.Preview;
 using SciFiLarpNetwork.Management.ViewModels.LarpEvents;
+using SciFiLarpNetwork.Management.ViewModels.Media;
 
 namespace SciFiLarpNetwork.Management.ViewModels.Messages;
 
@@ -22,6 +24,7 @@ public sealed class MessageScreenViewModel : ScreenViewModel, IDisposable
     private const string ReplyPrefix = "Re: ";
     private readonly IMessageDialogService _dialogs;
     private readonly string _messagesHref;
+    private readonly ScreenMedia _media;
     private readonly AsyncCommand _reloadCommand;
     private readonly AsyncCommand _openMessageCommand;
     private readonly AsyncCommand _filterCommand;
@@ -57,6 +60,7 @@ public sealed class MessageScreenViewModel : ScreenViewModel, IDisposable
     {
         _dialogs = dialogs;
         _messagesHref = messagesHref;
+        _media = new ScreenMedia(apiClient, localizer, dialogs, apiBaseUrl, "messages");
         _reloadCommand = new AsyncCommand(LoadAsync, HandleUnexpectedFailure);
         _openMessageCommand = new AsyncCommand(() => RunAsync(() => OpenAsync(SelectedMessage?.Href)), HandleUnexpectedFailure);
         _filterCommand = new AsyncCommand(() => RunAsync(() => LoadMessagesCoreAsync(null)), HandleUnexpectedFailure);
@@ -222,8 +226,8 @@ public sealed class MessageScreenViewModel : ScreenViewModel, IDisposable
 
     public IReadOnlyList<string> DetailRecipients { get; private set; } = [];
 
-    /// <summary>The text exactly as it was sent.</summary>
-    public string DetailBody => _details?.Body ?? string.Empty;
+    /// <summary>The body as players will see it.</summary>
+    public IReadOnlyList<ContentPreviewBlock> DetailPreview { get; private set; } = [];
 
     public string MessagesHeading => Translate("api.messages");
 
@@ -520,15 +524,24 @@ public sealed class MessageScreenViewModel : ScreenViewModel, IDisposable
             return;
         }
 
-        ShowDetails(resource);
+        await ShowDetailsAsync(resource);
     }
 
-    private void ShowDetails(SirenEntity? resource)
+    private async Task ShowDetailsAsync(SirenEntity? resource)
     {
         _message = resource;
         _details = resource is null ? null : SirenProperties.Read<MessageDetailsProperties>(resource.Properties);
+        if (resource is not null)
+        {
+            _media.Remember(resource);
+        }
+
         RefreshDetails();
         NotifyCommandsChanged();
+        if (_details is { } details && await _media.LoadPicturesAsync(details.Media.Select(media => media.MediaId), Locale))
+        {
+            RefreshDetails();
+        }
     }
 
     /// <summary>
@@ -538,11 +551,12 @@ public sealed class MessageScreenViewModel : ScreenViewModel, IDisposable
     private void RefreshDetails()
     {
         DetailRecipients = _details?.Recipients.Select(Describe).ToArray() ?? [];
+        DetailPreview = _details is { } details ? _media.Preview(details.Body, Translate) : [];
         foreach (var name in new[]
                  {
                      nameof(HasDetails), nameof(DetailTitle), nameof(DetailSender), nameof(DetailSentAt), nameof(DetailSentBy),
                      nameof(DetailReplyTo), nameof(HasReplyTo), nameof(RecipientsHeading), nameof(DetailRecipients),
-                     nameof(DetailBody), nameof(DetailsPlaceholder), nameof(HasDetailsPlaceholder)
+                     nameof(DetailPreview), nameof(DetailsPlaceholder), nameof(HasDetailsPlaceholder)
                  })
         {
             OnPropertyChanged(name);
@@ -639,9 +653,12 @@ public sealed class MessageScreenViewModel : ScreenViewModel, IDisposable
             Localizer,
             Locale,
             titleKey,
-            new MessageLimits(page.MaximumRecipients, page.MaximumTitleLength, page.MaximumBodyLength),
+            new MessageLimits(page.MaximumRecipients, page.MaximumTitleLength, page.MaximumBodyLength, page.MaximumMediaPerMessage),
             replyToMessageId,
             SearchCharactersAsync,
+            () => _media.ChooseAsync(_messages?.FindLinkHref(SirenRelations.Media) ?? throw MissingAction(), Locale),
+            _media.Find,
+            ids => _media.LoadPicturesAsync(ids, Locale),
             editor => SubmitEditorAsync(editor, async () => _sent = await SubmitAsync(action, editor.CreateBody()), null));
     }
 
@@ -661,7 +678,7 @@ public sealed class MessageScreenViewModel : ScreenViewModel, IDisposable
         _selectedMessage = Messages.FirstOrDefault(item => item.MessageId == editor.MessageId);
         OnPropertyChanged(nameof(SelectedMessage));
         ++_detailLoadGeneration;
-        ShowDetails(sent);
+        await ShowDetailsAsync(sent);
         StatusMessage = Translate("actions.completed");
     }
 

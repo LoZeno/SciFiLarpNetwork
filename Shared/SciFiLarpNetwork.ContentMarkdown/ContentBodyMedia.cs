@@ -38,6 +38,23 @@ public static class ContentBodyMedia
         return new ContentBodyMediaScan(embeds, null);
     }
 
+    /// <summary>
+    /// Checks the rules of a body's pictures and videos that need no stored data, shared by every feature that places
+    /// media: each image names library media with text, and there are at most <paramref name="maximumMedia"/>.
+    /// </summary>
+    public static ContentBodyCheck Check(string body, int maximumMedia)
+    {
+        var scan = Scan(body);
+        ContentBodyProblem? problem = scan.Problem switch
+        {
+            ContentBodyMediaProblem.ExternalImage => ContentBodyProblem.ExternalImage,
+            ContentBodyMediaProblem.MissingText => ContentBodyProblem.MissingMediaText,
+            ContentBodyMediaProblem.InvalidReference => ContentBodyProblem.InvalidMediaReference,
+            _ => scan.Embeds.Count > maximumMedia ? ContentBodyProblem.TooManyMedia : null
+        };
+        return problem is null ? new ContentBodyCheck(scan.Embeds, null) : new ContentBodyCheck([], problem);
+    }
+
     /// <summary>The images of a parsed body, in document order.</summary>
     public static IEnumerable<LinkInline> Images(MarkdownDocument document) =>
         document.Descendants<LinkInline>().Where(link => link.IsImage);

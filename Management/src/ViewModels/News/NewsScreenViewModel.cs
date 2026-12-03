@@ -23,7 +23,7 @@ public sealed class NewsScreenViewModel : ScreenViewModel
     private const string ConcurrentChangeCode = "errors.concurrentChange";
     private readonly INewsDialogService _dialogs;
     private readonly string _newsHref;
-    private readonly MediaCache _cache;
+    private readonly ScreenMedia _media;
     private readonly AsyncCommand _reloadCommand;
     private readonly AsyncCommand _openStoryCommand;
     private readonly AsyncCommand _filterCommand;
@@ -55,7 +55,7 @@ public sealed class NewsScreenViewModel : ScreenViewModel
         _newsHref = newsHref;
         TimeZone = timeZone;
         TimeProvider = timeProvider;
-        _cache = new MediaCache(apiClient, apiBaseUrl);
+        _media = new ScreenMedia(apiClient, localizer, dialogs, apiBaseUrl, "news");
         var now = NewsLocalTimes.ToLocal(timeProvider.GetUtcNow(), timeZone);
         _activeAtDate = now.Date;
         _activeAtTime = now.TimeOfDay;
@@ -388,12 +388,12 @@ public sealed class NewsScreenViewModel : ScreenViewModel
         _details = resource is null ? null : SirenProperties.Read<NewsStoryDetailsProperties>(resource.Properties);
         if (resource is not null)
         {
-            _cache.Remember((resource.Entities ?? []).Select(MediaMappings.ToMediaItem));
+            _media.Remember(resource);
         }
 
         RefreshDetails();
         NotifyCommandsChanged();
-        if (_details is { } details && await _cache.LoadPicturesAsync(details.Media.Select(media => media.MediaId), Locale))
+        if (_details is { } details && await _media.LoadPicturesAsync(details.Media.Select(media => media.MediaId), Locale))
         {
             RefreshDetails();
         }
@@ -401,7 +401,7 @@ public sealed class NewsScreenViewModel : ScreenViewModel
 
     private void RefreshDetails()
     {
-        DetailPreview = _details is { } details ? PreviewBuilder().Build(details.Body) : [];
+        DetailPreview = _details is { } details ? _media.Preview(details.Body, Translate) : [];
         foreach (var name in new[]
                  {
                      nameof(HasDetails), nameof(DetailTitle), nameof(DetailAuthor), nameof(DetailNetwork), nameof(DetailTimes),
@@ -412,8 +412,6 @@ public sealed class NewsScreenViewModel : ScreenViewModel
             OnPropertyChanged(name);
         }
     }
-
-    private ContentPreviewBuilder PreviewBuilder() => new(_cache.Find, Translate);
 
     private async Task NewStoryAsync()
     {
@@ -457,9 +455,9 @@ public sealed class NewsScreenViewModel : ScreenViewModel
             networks,
             version,
             SearchCharactersAsync,
-            ChooseMediaAsync,
-            _cache.Find,
-            ids => _cache.LoadPicturesAsync(ids, Locale),
+            () => _media.ChooseAsync(MediaHref, Locale),
+            _media.Find,
+            ids => _media.LoadPicturesAsync(ids, Locale),
             editor => SaveAsync(editor, action));
     }
 
@@ -510,26 +508,11 @@ public sealed class NewsScreenViewModel : ScreenViewModel
 
     private async Task OpenMediaLibraryAsync()
     {
-        var library = CreateLibrary(isChoosing: false);
-        await library.LoadAsync();
-        await _dialogs.ShowMediaLibraryAsync(library);
+        await _media.BrowseAsync(MediaHref, Locale);
         RefreshDetails();
     }
 
-    private async Task<MediaChoice?> ChooseMediaAsync()
-    {
-        var library = CreateLibrary(isChoosing: true);
-        await library.LoadAsync();
-        await _dialogs.ShowMediaLibraryAsync(library);
-        return library.Chosen;
-    }
-
-    /// <summary>The origin media uploaded from this screen records.</summary>
-    private const string MediaOrigin = "news";
-
-    private MediaLibraryViewModel CreateLibrary(bool isChoosing) =>
-        new(ApiClient, Localizer, _dialogs, _cache, ApiBaseUrl, Locale,
-            _news?.FindLinkHref(SirenRelations.Media) ?? throw MissingAction(), MediaOrigin, isChoosing);
+    private string MediaHref => _news?.FindLinkHref(SirenRelations.Media) ?? throw MissingAction();
 
     private async Task<IReadOnlyList<CharacterChoice>> SearchCharactersAsync(string text)
     {

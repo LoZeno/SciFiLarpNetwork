@@ -3,26 +3,37 @@ using System.Text.Json;
 using SciFiLarpNetwork.Common.Siren;
 using SciFiLarpNetwork.Management.Api;
 using SciFiLarpNetwork.Management.Api.Messages;
+using SciFiLarpNetwork.Management.Tests.ViewModels.News;
 using SciFiLarpNetwork.Management.Tests.ViewModels.Skills;
 
 namespace SciFiLarpNetwork.Management.Tests.ViewModels.Messages;
 
-/// <summary>In-memory messages and characters that answer with the backend's Siren shapes.</summary>
+/// <summary>In-memory messages, characters, and media that answer with the backend's Siren shapes.</summary>
 internal sealed class FakeMessageApi : IManagementApiClient
 {
     public const string MessagesHref = "/api/v1/messages";
     public const string CharactersHref = "/api/v1/characters";
     public const string LiveHref = "/api/v1/messages/live";
+    public const string MediaHref = "/api/v1/media";
+    public static readonly byte[] PictureBytes = [1, 2, 3, 4, 5, 6, 7];
     public static readonly Guid KiraId = new("11111111-1111-1111-1111-111111111111");
     public static readonly Guid OdoId = new("22222222-2222-2222-2222-222222222222");
     public static readonly Guid JadeId = new("33333333-3333-3333-3333-333333333333");
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
+    private static readonly string[] Origins = ["news", "datapads", "messages"];
+    private static readonly string[] PictureTypes = ["image/png"];
+    private static readonly string[] VideoTypes = ["video/mp4"];
 
     public bool CanWrite { get; init; } = true;
 
     public int MaximumRecipients { get; init; } = 200;
 
     public List<FakeMessage> Messages { get; } = [];
+
+    public List<FakeMedia> Media { get; } = [];
+
+    /// <summary>The name, origin, and file name of every upload, in order.</summary>
+    public List<(string Name, string Origin, string FileName)> Uploads { get; } = [];
 
     public Dictionary<Guid, (int Number, string Name)> Characters { get; } = new()
     {
@@ -96,6 +107,14 @@ internal sealed class FakeMessageApi : IManagementApiClient
     /// <summary>One-shot failures for the next submission of the named action.</summary>
     public Dictionary<string, Exception> Failures { get; } = [];
 
+    public FakeMedia AddMedia(string name, bool isVideo)
+    {
+        var media = new FakeMedia(Guid.NewGuid(), name, isVideo ? "video/mp4" : "image/png", isVideo, isVideo ? 3 * 1024 * 1024 : 2048,
+            new DateTimeOffset(2026, 5, 1, 12, 0, 0, TimeSpan.Zero).AddMinutes(Media.Count), "messages");
+        Media.Add(media);
+        return media;
+    }
+
     public FakeMessage AddMessage(string title, Guid senderId, params Guid[] recipientIds)
     {
         var added = new FakeMessage(Guid.NewGuid(), senderId, recipientIds, title, $"Body of {title}",
@@ -123,6 +142,11 @@ internal sealed class FakeMessageApi : IManagementApiClient
         if (path == CharactersHref)
         {
             return Task.FromResult(CharacterCollection(query));
+        }
+
+        if (path == MediaHref)
+        {
+            return Task.FromResult(MediaCollection());
         }
 
         Openings.Add(href);
@@ -166,7 +190,15 @@ internal sealed class FakeMessageApi : IManagementApiClient
         Task.FromException<byte[]>(new NotSupportedException("This fake serves no files."));
 
     public Task<byte[]> GetImageAsync(string apiBaseUrl, string href, string locale, CancellationToken cancellationToken = default) =>
-        Task.FromException<byte[]>(new NotSupportedException("This fake serves no images."));
+        Task.FromResult(PictureBytes);
+
+    public Task<SirenEntity> UploadFileActionAsync(string apiBaseUrl, SirenAction action, IReadOnlyDictionary<string, string> fields,
+        UploadFile file, string locale, CancellationToken cancellationToken = default)
+    {
+        Uploads.Add((fields["name"], fields["origin"], file.FileName));
+        var media = AddMedia(fields["name"], file.FileName.EndsWith(".mp4", StringComparison.OrdinalIgnoreCase));
+        return Task.FromResult(new SirenEntity { Class = ["media"], Properties = Json(MediaProperties(media)) });
+    }
 
     public Task<byte[]> GetFileAsync(string apiBaseUrl, string href, string mediaType, string locale,
         CancellationToken cancellationToken = default) =>
@@ -203,7 +235,8 @@ internal sealed class FakeMessageApi : IManagementApiClient
         {
             new() { Rel = ["self"], Href = PageHref(characterId, page) },
             new() { Rel = [SirenRelations.Characters], Href = CharactersHref },
-            new() { Rel = [SirenRelations.LiveUpdates], Href = LiveHref }
+            new() { Rel = [SirenRelations.LiveUpdates], Href = LiveHref },
+            new() { Rel = [SirenRelations.Media], Href = MediaHref }
         };
         if (page > 1)
         {
@@ -228,7 +261,8 @@ internal sealed class FakeMessageApi : IManagementApiClient
                 totalCount = listed.Length,
                 maximumRecipients = MaximumRecipients,
                 maximumTitleLength = 128,
-                maximumBodyLength = 10000
+                maximumBodyLength = 10000,
+                maximumMediaPerMessage = 10
             }),
             Entities = listed.Skip((page - 1) * 50).Take(50).Select(message => new SirenSubEntity
             {
@@ -266,7 +300,8 @@ internal sealed class FakeMessageApi : IManagementApiClient
         var links = new List<SirenLink>
         {
             new() { Rel = ["self"], Href = Href(message) },
-            new() { Rel = ["collection"], Href = MessagesHref }
+            new() { Rel = ["collection"], Href = MessagesHref },
+            new() { Rel = [SirenRelations.Media], Href = MediaHref }
         };
         if (source is not null)
         {
@@ -285,12 +320,63 @@ internal sealed class FakeMessageApi : IManagementApiClient
                 body = message.Body,
                 sentAtUtc = message.SentAtUtc,
                 sentBy = "local-admin",
-                replyTo = source is null ? null : new { messageId = source.Id, title = source.Title }
+                replyTo = source is null ? null : new { messageId = source.Id, title = source.Title },
+                media = UsedMedia(message).Select(MediaProperties).ToArray()
             }),
+            Entities = [.. UsedMedia(message).Select(MediaEntity)],
             Links = links,
             Actions = CanWrite ? [SendAction("reply-to-message")] : null
         };
     }
+
+    private FakeMedia[] UsedMedia(FakeMessage message) =>
+        [.. Media.Where(item => message.Body.Contains(item.Id.ToString("D"), StringComparison.Ordinal))];
+
+    private SirenEntity MediaCollection() =>
+        new()
+        {
+            Class = ["media-collection"],
+            Properties = Json(new
+            {
+                title = "Media library",
+                description = "Pictures and videos",
+                origin = (string?)null,
+                origins = Origins,
+                maximumPictureByteCount = 5L * 1024 * 1024,
+                maximumVideoByteCount = 100L * 1024 * 1024,
+                maximumPixelDimension = 4096,
+                maximumNameLength = 128,
+                pictureMediaTypes = PictureTypes,
+                videoMediaTypes = VideoTypes
+            }),
+            Entities = [.. Media.Select(MediaEntity)],
+            Links = [new SirenLink { Rel = ["self"], Href = MediaHref }],
+            Actions = [new SirenAction { Name = "upload-media", Href = MediaHref, Method = "POST", Type = "multipart/form-data" }]
+        };
+
+    private static SirenSubEntity MediaEntity(FakeMedia media) =>
+        new()
+        {
+            Rel = ["item"],
+            Class = ["media"],
+            Properties = Json(MediaProperties(media)),
+            Links = [new SirenLink { Rel = [SirenRelations.MediaContent], Href = $"{MediaHref}/{media.Id:D}/content" }]
+        };
+
+    private static object MediaProperties(FakeMedia media) =>
+        new
+        {
+            mediaId = media.Id,
+            name = media.Name,
+            origin = media.Origin,
+            mediaType = media.MediaType,
+            kind = media.IsVideo ? "video" : "picture",
+            byteCount = media.ByteCount,
+            width = media.IsVideo ? (int?)null : 640,
+            height = media.IsVideo ? (int?)null : 480,
+            uploadedAtUtc = media.UploadedAt,
+            uploadedBy = "local-admin"
+        };
 
     private object Character(Guid characterId) =>
         Characters.TryGetValue(characterId, out var character)

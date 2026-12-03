@@ -3,20 +3,39 @@ using Marten.Exceptions;
 using Marten.Pagination;
 using SciFiLarpNetwork.Backend.Application.Messages;
 using SciFiLarpNetwork.Backend.Domain.Events.MessageEvents;
-using SciFiLarpNetwork.Backend.Infrastructure.Administration.AdministratorDocuments;
+using SciFiLarpNetwork.Backend.Domain.Media;
+using SciFiLarpNetwork.Backend.Domain.Messages;
+using SciFiLarpNetwork.Backend.Infrastructure.Administration;
+using SciFiLarpNetwork.Backend.Infrastructure.ContentBodies;
+using SciFiLarpNetwork.Backend.Infrastructure.Media;
+using SciFiLarpNetwork.Backend.Infrastructure.Media.MediaDocuments;
 using SciFiLarpNetwork.Backend.Infrastructure.Messages.MessageDocuments;
 using SciFiLarpNetwork.Backend.Infrastructure.Persistence.EventStore;
 using SciFiLarpNetwork.Backend.Infrastructure.Players.PlayerDocuments;
+using SciFiLarpNetwork.Common.ContentMarkdown;
 
 namespace SciFiLarpNetwork.Backend.Infrastructure.Messages;
 
 /// <summary>
 /// A message is its own stream, started with the identifier the client chose, so a repeated submission collides with
 /// the message already sent instead of sending it twice. The sender and recipients are only read: a character
-/// archived at the moment of sending still gets the message, as it would had it been archived a moment later.
+/// archived at the moment of sending still gets the message, as it would had it been archived a moment later. A send
+/// that places media tells the media through <see cref="MediaReferences"/>.
 /// </summary>
-internal sealed class MessageService(AttributedSessionFactory sessions, TimeProvider timeProvider) : IMessageService
+internal sealed class MessageService(
+    AttributedSessionFactory sessions,
+    MediaReferences mediaReferences,
+    TimeProvider timeProvider)
+    : IMessageService
 {
+    private static readonly ContentBodyOutcomes<MessageOutcome> BodyOutcomes = new(
+        MessageOutcome.ExternalImage,
+        MessageOutcome.MissingMediaText,
+        MessageOutcome.InvalidMediaReference,
+        MessageOutcome.TooManyMedia,
+        MessageOutcome.UnknownMedia,
+        MessageOutcome.OptionsOnPicture);
+
     public async Task<MessagePage> GetMessagesAsync(MessageQuery query, CancellationToken cancellationToken = default)
     {
         await using var session = sessions.QuerySession();
@@ -68,6 +87,31 @@ internal sealed class MessageService(AttributedSessionFactory sessions, TimeProv
             return Failure(invalid);
         }
 
+        var body = ContentBodyMedia.Check(draft.Body!, MessageTexts.MaximumMediaPerMessage);
+        if (BodyOutcomes.Map(body.Problem) is { } refused)
+        {
+            return Failure(refused);
+        }
+
+        while (true)
+        {
+            if (await TrySendAsync(draft, body, cancellationToken) is { } answer)
+            {
+                return answer;
+            }
+        }
+    }
+
+    /// <summary>
+    /// Sends the message on the data as it is now. When the commit loses to a change of a placed media item, or to a copy
+    /// of the same submission that placed it first, nothing was written and <see langword="null"/> asks for another try,
+    /// which then sees that change. Each lost commit means another change was saved, so the tries always end.
+    /// </summary>
+    private async Task<MessageResult<MessageDetails>?> TrySendAsync(
+        MessageDraft draft,
+        ContentBodyCheck body,
+        CancellationToken cancellationToken)
+    {
         await using var session = sessions.OpenSession();
         if (await session.LoadAsync<MessageDocument>(draft.MessageId, cancellationToken) is { } existing)
         {
@@ -79,18 +123,27 @@ internal sealed class MessageService(AttributedSessionFactory sessions, TimeProv
             return rejected;
         }
 
-        var sent = new MessageSent(
+        if (BodyOutcomes.Map(await mediaReferences.PlaceAsync(session, MediaOrigin.Messages, draft.MessageId,
+                body.Embeds, [], cancellationToken)) is { } refused)
+        {
+            return Failure(refused);
+        }
+
+        session.Events.StartStream<MessageDocument>(draft.MessageId, new MessageSent(
             draft.MessageId,
             draft.SenderId,
             draft.DistinctRecipientIds,
             draft.Title!.Trim(),
             draft.Body!,
             draft.ReplyToMessageId,
-            timeProvider.GetUtcNow());
-        session.Events.StartStream<MessageDocument>(draft.MessageId, sent);
+            body.MediaIds,
+            timeProvider.GetUtcNow()));
         try
         {
-            await session.SaveChangesAsync(cancellationToken);
+            if (!await session.TrySaveChangesAsync(cancellationToken))
+            {
+                return null;
+            }
         }
         catch (ExistingStreamIdCollisionException)
         {
@@ -157,6 +210,11 @@ internal sealed class MessageService(AttributedSessionFactory sessions, TimeProv
         var source = message.ReplyToMessageId is { } sourceId
             ? await session.LoadAsync<MessageDocument>(sourceId, cancellationToken)
             : null;
+        var media = message.MediaIds.Length == 0
+            ? []
+            : (await session.LoadManyAsync<MediaDocument>(cancellationToken, message.MediaIds)).ToDictionary(item => item.Id);
+        var administrators = await AdministratorNames.LoadAsync(
+            session, [message.SentBy, .. media.Values.Select(item => item.UploadedBy)], cancellationToken);
         return new MessageDetails(
             message.Id,
             characters.Describe(message.SenderId),
@@ -164,8 +222,9 @@ internal sealed class MessageService(AttributedSessionFactory sessions, TimeProv
             message.Title,
             message.Body,
             message.SentAtUtc,
-            await AdministratorNameAsync(session, message.SentBy, cancellationToken),
-            source is null ? null : new MessageReference(source.Id, source.Title));
+            administrators.Describe(message.SentBy),
+            source is null ? null : new MessageReference(source.Id, source.Title),
+            [.. message.MediaIds.Where(media.ContainsKey).Select(id => media[id].ToSummary(administrators))]);
     }
 
     private static async Task<MessageCharacters> CharactersAsync(
@@ -182,19 +241,6 @@ internal sealed class MessageService(AttributedSessionFactory sessions, TimeProv
         return new MessageCharacters((await session.LoadManyAsync<CharacterDocument>(cancellationToken, ids))
             .ToDictionary(character => character.Id));
     }
-
-    /// <summary>
-    /// The user name of the administrator account recorded as the sender; a recorded value that is not a known account
-    /// is shown as recorded.
-    /// </summary>
-    private static async Task<string?> AdministratorNameAsync(
-        IQuerySession session,
-        string? recorded,
-        CancellationToken cancellationToken) =>
-        recorded is not null && Guid.TryParse(recorded, out var accountId) &&
-        await session.LoadAsync<AdministratorAccountDocument>(accountId, cancellationToken) is { } account
-            ? account.UserName
-            : recorded;
 
     private static MessageResult<MessageDetails> Success(MessageDetails details) =>
         new(MessageOutcome.Succeeded, details, []);

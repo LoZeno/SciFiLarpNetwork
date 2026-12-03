@@ -11,7 +11,7 @@ Split from MANAGER-08 by the user on 2026-12-01. Network background images stay 
 ## Product model
 
 - A **media item** is a picture or a video in the shared library. It keeps every MANAGER-05 rule: a generated identifier, a name (1–128 characters, not unique), the media type, the size, the pixel size of a picture, the upload time, and the uploading administrator; the formats and limits; type detection from the first bytes; serving with the stored type, `X-Content-Type-Options: nosniff` and range requests.
-- Each media item also records its **origin**: the feature it was uploaded from. The origin is one of a fixed list in code. This specification adds **News**; MANAGER-08 adds **Datapads** and SPEC-38 adds **Messages**.
+- Each media item also records its **origin**: the feature it was uploaded from. The origin is one of a fixed list in code. This specification adds **News**; MANAGER-08 adds **Datapads** and SPEC-38 adds **Messages** (Italian: **Messaggi**).
 - The file is kept in the origin's subfolder of the media folder (`Media:RootPath`), named by its identifier: `News/{mediaId}` for news. The origin records where an item was uploaded; it does not limit where it is used.
 - Content of any feature places a media item with `![text](media:<media id>)`, with the MANAGER-05 rules for text, video options, the 10-item limit, and raw HTML. These rules move from news to a shared **content Markdown** part used by every feature.
 - A media item can be removed only when no feature's current content uses it. Removing deletes the file; the history keeps the record. Each feature that places media takes part in this check; a feature added later adds its own check.

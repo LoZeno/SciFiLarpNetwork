@@ -959,6 +959,7 @@
   "errors.mixedCardKinds": "Ingredients and other substances print on different cards. Print them separately.",
   "errors.substancePrintIdInUse": "This print was already made with different substances. Start a new print.",
   "media.origins.datapads": "Datapads",
+  "media.origins.messages": "Messages",
   "api.datapads": "Datapads",
   "api.datapadsDescription": "In-game datapads, their folders and files, and their printed copies.",
   "api.searchDatapads": "Search datapads",

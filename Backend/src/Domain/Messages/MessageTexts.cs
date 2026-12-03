@@ -7,6 +7,7 @@ public static class MessageTexts
 {
     public const int MaximumTitleLength = 128;
     public const int MaximumBodyLength = 10000;
+    public const int MaximumMediaPerMessage = 10;
     public const int MaximumRecipients = 200;
 
     /// <summary>A title is 1–128 characters after trimming, without control characters.</summary>
@@ -15,8 +16,8 @@ public static class MessageTexts
         trimmed.Length <= MaximumTitleLength && !trimmed.Any(char.IsControl);
 
     /// <summary>
-    /// A body is stored exactly as typed: up to 10,000 characters, and not only whitespace. Line breaks and tabs are
-    /// kept, but U+0000 is refused, because PostgreSQL <c>jsonb</c> cannot store it.
+    /// A body is Markdown stored exactly as typed: up to 10,000 characters, and not only whitespace. Line breaks and
+    /// tabs are kept, but U+0000 is refused, because PostgreSQL <c>jsonb</c> cannot store it.
     /// </summary>
     public static bool IsValidBody(string? body) =>
         !string.IsNullOrWhiteSpace(body) && body.Length <= MaximumBodyLength && FreeText.IsStorable(body);

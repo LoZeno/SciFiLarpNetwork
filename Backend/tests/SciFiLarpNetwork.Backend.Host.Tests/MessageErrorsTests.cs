@@ -17,6 +17,12 @@ public sealed class MessageErrorsTests
     [InlineData(MessageOutcome.UnknownCharacters, 400, "errors.unknownCharacters")]
     [InlineData(MessageOutcome.ArchivedCharacters, 409, "errors.archivedCharacters")]
     [InlineData(MessageOutcome.UnknownReplySource, 400, "errors.unknownReplySource")]
+    [InlineData(MessageOutcome.ExternalImage, 400, "errors.externalImage")]
+    [InlineData(MessageOutcome.MissingMediaText, 400, "errors.missingMediaText")]
+    [InlineData(MessageOutcome.InvalidMediaReference, 400, "errors.invalidMediaReference")]
+    [InlineData(MessageOutcome.TooManyMedia, 400, "errors.tooManyMedia")]
+    [InlineData(MessageOutcome.UnknownMedia, 400, "errors.unknownMedia")]
+    [InlineData(MessageOutcome.OptionsOnPicture, 400, "errors.optionsOnPicture")]
     [InlineData(MessageOutcome.MessageIdInUse, 409, "errors.messageIdInUse")]
     public void OutcomeHasItsStableCode(MessageOutcome outcome, int statusCode, string code)
     {
