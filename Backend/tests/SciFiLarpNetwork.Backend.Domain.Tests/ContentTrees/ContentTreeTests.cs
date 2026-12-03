@@ -89,15 +89,15 @@ public sealed class ContentTreeTests
     }
 
     [Fact]
-    public void FolderAsItsOwnParentIsAnUnknownFolder()
-    {
-        Assert.Equal(ContentTreeProblem.UnknownFolder, ContentTree.CheckPlacement(Tree, Folder(Reports, Reports, "Reports", 0)));
-    }
-
-    [Fact]
     public void FolderMovedIntoItsSubfolderIsRefused()
     {
         Assert.Equal(ContentTreeProblem.MoveIntoItself, ContentTree.CheckPlacement(Tree, Folder(Reports, Secret, "Reports", 0)));
+    }
+
+    [Fact]
+    public void FolderPlacedIntoItselfIsRefusedAsAMoveIntoItself()
+    {
+        Assert.Equal(ContentTreeProblem.MoveIntoItself, ContentTree.CheckPlacement(Tree, Folder(Reports, Reports, "Reports", 0)));
     }
 
     [Fact]

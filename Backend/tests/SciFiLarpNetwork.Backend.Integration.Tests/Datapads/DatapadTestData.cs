@@ -1,7 +1,9 @@
+using Marten;
 using Microsoft.Extensions.DependencyInjection;
 using SciFiLarpNetwork.Backend.Application.Datapads;
 using SciFiLarpNetwork.Backend.Application.Media;
 using SciFiLarpNetwork.Backend.Domain.Media;
+using SciFiLarpNetwork.Backend.Infrastructure.Datapads.DatapadDocuments;
 using SciFiLarpNetwork.Backend.Tests.Integration.Api;
 using SciFiLarpNetwork.Backend.Tests.Integration.News;
 
@@ -21,6 +23,12 @@ internal sealed class DatapadTestData(AdministratorAuthenticationFactory factory
     public IMediaLibraryService Media => factory.Services.GetRequiredService<IMediaLibraryService>();
 
     public static CancellationToken Token => TestContext.Current.CancellationToken;
+
+    public async Task<DatapadDocument> StoredAsync(Guid datapadId)
+    {
+        await using var session = factory.Services.GetRequiredService<IDocumentStore>().QuerySession();
+        return (await session.LoadAsync<DatapadDocument>(datapadId, Token))!;
+    }
 
     public static DatapadDefinition Definition(string name = "Captain's log", string? accessCode = "ABC123") =>
         new(name, "A battered datapad.", accessCode, 2);

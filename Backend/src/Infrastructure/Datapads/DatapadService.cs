@@ -40,9 +40,11 @@ internal sealed class DatapadService(AttributedSessionFactory sessions, TimeProv
         var page = await datapads
             .OrderBy(datapad => datapad.NormalizedName)
             .ThenBy(datapad => datapad.Id)
+            .Select(datapad => new DatapadSummary(datapad.Id, datapad.Name, datapad.AccessCode, datapad.HackingDifficulty,
+                datapad.IsArchived))
             .ToPagedListAsync(query.PageNumber, DatapadQuery.PageSize, cancellationToken);
         return new DatapadPage(
-            [.. page.Select(DatapadTrees.ToListSummary)],
+            [.. page],
             (int)page.PageNumber,
             Math.Max(1, (int)page.PageCount),
             page.TotalItemCount);

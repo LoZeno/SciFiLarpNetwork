@@ -137,7 +137,8 @@ Build choices approved with the user on 2026-12-02:
 - Media uploaded from the Datapads screen has the origin `datapads` (`MediaOrigin.Datapads = 2`). The datapad document keeps the list of media its current files use, which the media-in-use check reads.
 - Until [SPEC-36](../../SPEC-36-datapad-card-templates.md), cards are printed with the bundled `datapad-cards.typ`.
 - The news editor's toolbar, media insertion and preview become one shared part, used by the news dialog and the datapad file dialog.
-- The list loads whole datapad documents, 50 per page.
+- The list reads only each datapad's name, access code, hacking difficulty and archived state, 50 per page, never the folders and files.
+- A removed folder or file stays in the datapad document, marked, so its identifier is never used again; a removed file keeps no body and no media. The event stream keeps the history.
 
 ## Acceptance criteria
 

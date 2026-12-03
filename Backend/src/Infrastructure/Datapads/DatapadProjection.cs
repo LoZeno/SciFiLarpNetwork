@@ -106,7 +106,8 @@ public partial class DatapadProjection : SingleStreamProjection<DatapadDocument,
             },
             DatapadFileRemoved removed when snapshot is not null => snapshot with
             {
-                Files = ReplaceFile(snapshot, removed.FileId, file => file with { IsRemoved = true, Version = e.Version })
+                Files = ReplaceFile(snapshot, removed.FileId,
+                    file => file with { Body = string.Empty, MediaIds = [], IsRemoved = true, Version = e.Version })
             },
             _ => snapshot
         };

@@ -251,6 +251,18 @@ public sealed class DatapadTreeServiceTests(AdministratorAuthenticationFactory f
     }
 
     [Fact]
+    public async Task EditCannotMoveAFolderIntoItself()
+    {
+        var datapad = await data.DatapadAsync();
+        var (withFolder, folderId) = await data.FolderAsync(datapad, "Reports");
+
+        var result = await Tree.EditFolderAsync(datapad.DatapadId, folderId, DatapadTestData.FolderOf(withFolder, folderId).Version,
+            new DatapadFolderDefinition(folderId, "Reports", 0), Token);
+
+        Assert.Equal(DatapadOutcome.MoveIntoItself, result.Outcome);
+    }
+
+    [Fact]
     public async Task EditBasedOnAnOldFolderVersionIsRefused()
     {
         var datapad = await data.DatapadAsync();
@@ -425,6 +437,19 @@ public sealed class DatapadTreeServiceTests(AdministratorAuthenticationFactory f
         var result = await Tree.AddFileAsync(datapad.DatapadId, Guid.NewGuid(), DatapadTestData.File(body: body), Token);
 
         Assert.Equal(DatapadOutcome.TooManyMedia, result.Outcome);
+    }
+
+    [Fact]
+    public async Task RemovedFileKeepsNeitherItsTextNorItsMedia()
+    {
+        var datapad = await data.DatapadAsync();
+        var picture = await data.UploadPictureAsync();
+        var (added, fileId) = await data.FileAsync(datapad, DatapadTestData.File(body: NewsTestData.Embed(picture)));
+        await Tree.RemoveFileAsync(datapad.DatapadId, fileId, DatapadTestData.FileOf(added, fileId).Version, Token);
+
+        var stored = (await data.StoredAsync(datapad.DatapadId)).Files.Single(file => file.Id == fileId);
+
+        Assert.Equal((string.Empty, 0), (stored.Body, stored.MediaIds.Length));
     }
 
     [Fact]

@@ -38,9 +38,6 @@ internal static class DatapadTrees
     public static DatapadFileSummary ToSummary(DatapadDocument datapad, StoredDatapadFile file) =>
         ToSummary(file, ContentTree.Gates(CurrentNodes(datapad), datapad.HackingDifficulty));
 
-    public static DatapadSummary ToListSummary(DatapadDocument datapad) =>
-        new(datapad.Id, datapad.Name, datapad.AccessCode, datapad.HackingDifficulty, datapad.IsArchived);
-
     private static DatapadFolderSummary ToSummary(StoredDatapadFolder folder, IReadOnlyDictionary<Guid, ContentNodeGate> gates)
     {
         var gate = GateOf(gates, folder.Id, folder.EncryptionLevel);

@@ -1,6 +1,9 @@
 namespace SciFiLarpNetwork.Backend.Infrastructure.Datapads.DatapadDocuments;
 
-/// <summary>A datapad with every folder and file it ever had; removed ones are kept and marked.</summary>
+/// <summary>
+/// A datapad with every folder and file it ever had. Removed ones are kept and marked so their identifiers are never
+/// used again; a removed file keeps no body and no media, since the event stream already holds its history.
+/// </summary>
 /// <param name="AccessCode">Upper case; unique, so no two datapads share one.</param>
 /// <param name="MediaIds">The library media the current files use, each once.</param>
 /// <param name="SearchText">The normalized name, description, current folder names, and current file titles and bodies,

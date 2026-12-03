@@ -31,6 +31,11 @@ public static class ContentTree
     /// </summary>
     public static ContentTreeProblem CheckPlacement(IReadOnlyCollection<ContentNode> current, ContentNode placed)
     {
+        if (placed.Kind == ContentNodeKind.Folder && placed.ParentId == placed.Id)
+        {
+            return ContentTreeProblem.MoveIntoItself;
+        }
+
         var others = current.Where(node => node.Id != placed.Id).ToDictionary(node => node.Id);
         if (placed.ParentId is { } parentId &&
             (!others.TryGetValue(parentId, out var parent) || parent.Kind != ContentNodeKind.Folder))
