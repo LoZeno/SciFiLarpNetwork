@@ -60,9 +60,10 @@
             <TextBlock VerticalAlignment="Center" Text="{Binding MessagePage}" TextWrapping="Wrap" />
             <Button Command="{Binding NextMessagesCommand}" Content="{Binding NextLabel}" />
           </WrapPanel>
-          <WrapPanel IsVisible="{Binding CanWrite}">
-            <Button Margin="0,0,8,8" Command="{Binding NewMessageCommand}" Content="{Binding NewLabel}" />
-            <Button Margin="0,0,8,8" Command="{Binding ReplyCommand}" Content="{Binding ReplyLabel}" />
+          <WrapPanel ItemSpacing="8" LineSpacing="8">
+            <Button Command="{Binding NewMessageCommand}" Content="{Binding NewLabel}" IsVisible="{Binding CanWrite}" />
+            <Button Command="{Binding ReplyCommand}" Content="{Binding ReplyLabel}" IsVisible="{Binding CanWrite}" />
+            <Button Command="{Binding OpenMediaLibraryCommand}" Content="{Binding MediaLibraryLabel}" />
           </WrapPanel>
         </StackPanel>
         <TextBlock

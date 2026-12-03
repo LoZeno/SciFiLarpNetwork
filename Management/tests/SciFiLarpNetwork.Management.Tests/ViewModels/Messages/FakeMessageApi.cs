@@ -28,6 +28,9 @@ internal sealed class FakeMessageApi : IManagementApiClient
 
     public int MaximumRecipients { get; init; } = 200;
 
+    /// <summary>Whether the message list links to the media library.</summary>
+    public bool LinksMedia { get; init; } = true;
+
     public List<FakeMessage> Messages { get; } = [];
 
     public List<FakeMedia> Media { get; } = [];
@@ -235,9 +238,13 @@ internal sealed class FakeMessageApi : IManagementApiClient
         {
             new() { Rel = ["self"], Href = PageHref(characterId, page) },
             new() { Rel = [SirenRelations.Characters], Href = CharactersHref },
-            new() { Rel = [SirenRelations.LiveUpdates], Href = LiveHref },
-            new() { Rel = [SirenRelations.Media], Href = MediaHref }
+            new() { Rel = [SirenRelations.LiveUpdates], Href = LiveHref }
         };
+        if (LinksMedia)
+        {
+            links.Add(new SirenLink { Rel = [SirenRelations.Media], Href = MediaHref });
+        }
+
         if (page > 1)
         {
             links.Add(new SirenLink { Rel = [SirenRelations.Previous], Href = PageHref(characterId, page - 1) });

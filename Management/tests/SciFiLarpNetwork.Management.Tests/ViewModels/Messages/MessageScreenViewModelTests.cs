@@ -177,6 +177,48 @@ public sealed class MessageScreenViewModelTests
     }
 
     [Fact]
+    public async Task MediaLibraryButtonUploadsWithTheMessagesOrigin()
+    {
+        var api = new FakeMessageApi();
+        var dialogs = new FakeMessageDialogs
+        {
+            PickedFile = new PickedMediaFile("map.png", [1, 2, 3]),
+            OnMediaLibrary = library => library.UploadCommand.ExecuteAsync()
+        };
+        var screen = await OpenAsync(api, dialogs);
+
+        await screen.OpenMediaLibraryCommand.ExecuteAsync();
+
+        Assert.Equal("messages", api.Uploads.Single().Origin);
+    }
+
+    [Fact]
+    public async Task ReaderCanOpenTheMediaLibrary()
+    {
+        var screen = await OpenAsync(new FakeMessageApi { CanWrite = false });
+
+        Assert.True(screen.OpenMediaLibraryCommand.CanExecute(null));
+    }
+
+    [Fact]
+    public async Task MediaLibraryCannotOpenWithoutItsLink()
+    {
+        var screen = await OpenAsync(new FakeMessageApi { LinksMedia = false });
+
+        Assert.False(screen.OpenMediaLibraryCommand.CanExecute(null));
+    }
+
+    [Theory]
+    [InlineData("en", "Media library")]
+    [InlineData("it", "Libreria multimediale")]
+    public async Task MediaLibraryButtonIsLabelled(string locale, string label)
+    {
+        var screen = await OpenAsync(new FakeMessageApi(), locale: locale);
+
+        Assert.Equal(label, screen.MediaLibraryLabel);
+    }
+
+    [Fact]
     public async Task SentBodyIsTheTextAsTyped()
     {
         var api = new FakeMessageApi();

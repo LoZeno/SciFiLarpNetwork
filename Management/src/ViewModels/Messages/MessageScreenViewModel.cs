@@ -85,6 +85,8 @@ public sealed class MessageScreenViewModel : ScreenViewModel, IDisposable
             () => RunAsync(() => OpenAsync(_message?.FindLinkHref(SirenRelations.ReplySource))),
             HandleUnexpectedFailure,
             () => !IsBusy && _message?.FindLinkHref(SirenRelations.ReplySource) is not null);
+        OpenMediaLibraryCommand = new AsyncCommand(() => RunAsync(OpenMediaLibraryAsync), HandleUnexpectedFailure,
+            () => !IsBusy && _messages?.FindLinkHref(SirenRelations.Media) is not null);
     }
 
     public AsyncCommand PreviousMessagesCommand { get; }
@@ -100,6 +102,8 @@ public sealed class MessageScreenViewModel : ScreenViewModel, IDisposable
     public AsyncCommand ReplyCommand { get; }
 
     public AsyncCommand OpenReplySourceCommand { get; }
+
+    public AsyncCommand OpenMediaLibraryCommand { get; }
 
     public ObservableCollection<MessageListItem> Messages { get; } = [];
 
@@ -247,6 +251,8 @@ public sealed class MessageScreenViewModel : ScreenViewModel, IDisposable
 
     public string ReplyLabel => Translate("api.replyToMessage");
 
+    public string MediaLibraryLabel => Translate("media.library");
+
     public string OpenReplySourceLabel => Translate("messages.openSource");
 
     public string? MessagesPlaceholder => _page is not null && Messages.Count == 0
@@ -280,7 +286,7 @@ public sealed class MessageScreenViewModel : ScreenViewModel, IDisposable
         foreach (var name in new[]
                  {
                      nameof(MessagesHeading), nameof(DetailsHeading), nameof(FilterSearchLabel), nameof(FindLabel),
-                     nameof(ShowAllLabel), nameof(PreviousLabel), nameof(NextLabel), nameof(NewLabel), nameof(ReplyLabel),
+                     nameof(ShowAllLabel), nameof(PreviousLabel), nameof(NextLabel), nameof(NewLabel), nameof(ReplyLabel), nameof(MediaLibraryLabel),
                      nameof(OpenReplySourceLabel), nameof(FilterText), nameof(LiveUpdatesNote)
                  })
         {
@@ -296,7 +302,7 @@ public sealed class MessageScreenViewModel : ScreenViewModel, IDisposable
         foreach (var command in new[]
                  {
                      PreviousMessagesCommand, NextMessagesCommand, FindCharactersCommand, ShowAllMessagesCommand,
-                     NewMessageCommand, ReplyCommand, OpenReplySourceCommand
+                     NewMessageCommand, ReplyCommand, OpenReplySourceCommand, OpenMediaLibraryCommand
                  })
         {
             command.NotifyCanExecuteChanged();
@@ -656,7 +662,7 @@ public sealed class MessageScreenViewModel : ScreenViewModel, IDisposable
             new MessageLimits(page.MaximumRecipients, page.MaximumTitleLength, page.MaximumBodyLength, page.MaximumMediaPerMessage),
             replyToMessageId,
             SearchCharactersAsync,
-            () => _media.ChooseAsync(_messages?.FindLinkHref(SirenRelations.Media) ?? throw MissingAction(), Locale),
+            () => _media.ChooseAsync(MediaHref, Locale),
             _media.Find,
             ids => _media.LoadPicturesAsync(ids, Locale),
             editor => SubmitEditorAsync(editor, async () => _sent = await SubmitAsync(action, editor.CreateBody()), null));
@@ -681,6 +687,15 @@ public sealed class MessageScreenViewModel : ScreenViewModel, IDisposable
         await ShowDetailsAsync(sent);
         StatusMessage = Translate("actions.completed");
     }
+
+    /// <summary>Opens the media library, then redraws the shown message with any picture the library downloaded.</summary>
+    private async Task OpenMediaLibraryAsync()
+    {
+        await _media.BrowseAsync(MediaHref, Locale);
+        RefreshDetails();
+    }
+
+    private string MediaHref => _messages?.FindLinkHref(SirenRelations.Media) ?? throw MissingAction();
 
     private string Describe(MessageCharacterProperties character) => MessageCharacterNames.Describe(character, Translate);
 
