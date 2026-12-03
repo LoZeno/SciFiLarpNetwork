@@ -27,6 +27,16 @@ Split from MANAGER-08 by the user on 2026-12-01.
 - Errors, localization, authorization, auditing and concurrency follow SPEC-29.
 
 
+## Decisions
+
+Approved with the user on 2026-12-03:
+
+- Reset asks: "Use the default datapad-card template again? The uploaded template is removed." (Italian: "Usare di nuovo il modello predefinito dei cartellini dei datapad? Il modello caricato viene rimosso.").
+- The sample cards are four made-up datapads, each with its own made-up QR code: *Captain's log* (code `ORION7KX`) with a description; one with a very long name and description and the longest code allowed, `ZQ9X4W8V2T6R1P5M`; *Cargo manifest* with the shortest code allowed, `CARGO1`, and no description; and an archived *Old patrol orders* (code `PATROL42`) with a description.
+- The Management application already lists every kind the API returns; the reset texts are added.
+- Five rows no longer fit a small window, so the heading and status line stay in place and the rows scroll by themselves.
+
+
 ## Verification
 
 - xUnit and integration tests cover the datapad-card kind as SPEC-29 does for character cards, and show that changing it leaves the other kinds unchanged.

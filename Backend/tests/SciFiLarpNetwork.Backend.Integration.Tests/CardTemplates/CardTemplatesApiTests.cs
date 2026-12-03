@@ -18,6 +18,8 @@ public sealed class CardTemplatesApiTests(AdministratorAuthenticationFactory fac
     private const string ItemCardsPath = "/local/api/v1/item-cards";
     private const string SubstancesPath = "/local/api/v1/substances";
     private const string SubstanceCardsPath = "/local/api/v1/substance-cards";
+    private const string DatapadsPath = "/local/api/v1/datapads";
+    private const string DatapadCardsPath = "/local/api/v1/datapad-cards";
 
     /// <summary>
     /// Passes the upload check, which prints only the sample cards, and stops Typst on any other card, as a template
@@ -31,14 +33,15 @@ public sealed class CardTemplatesApiTests(AdministratorAuthenticationFactory fac
         Sample cards only
         """);
 
-    public static TheoryData<string> Kinds => ["character", "item", "ingredient", "substance"];
+    public static TheoryData<string> Kinds => ["character", "item", "ingredient", "substance", "datapad"];
 
     public static TheoryData<string, string> SubstanceKinds => new() { { "ingredient", "ingredient" }, { "substance", "toxin" } };
 
     private static IEnumerable<string> SampleQrCodes =>
         SampleItemCards.Cards.Select(card => card.QrCode)
             .Concat(SampleIngredientCards.Cards.Select(card => card.QrCode))
-            .Concat(SampleSubstanceCards.Cards.Select(card => card.QrCode));
+            .Concat(SampleSubstanceCards.Cards.Select(card => card.QrCode))
+            .Concat(SampleDatapadCards.Cards.Select(card => card.QrCode));
 
     public async ValueTask InitializeAsync() => await factory.ResetAsync();
 
@@ -64,14 +67,15 @@ public sealed class CardTemplatesApiTests(AdministratorAuthenticationFactory fac
 
         using var response = await AdministratorAuthenticationFactory.SendAuthorizedAsync(client, HttpMethod.Get, TemplatesPath, token);
 
-        Assert.Equal([TemplatePath("character"), TemplatePath("item"), TemplatePath("ingredient"), TemplatePath("substance")],
+        Assert.Equal(
+            [TemplatePath("character"), TemplatePath("item"), TemplatePath("ingredient"), TemplatePath("substance"), TemplatePath("datapad")],
             (await JsonAsync(response)).GetProperty("entities").EnumerateArray().Select(entity => entity.GetProperty("href").GetString()));
     }
 
     [Theory]
-    [InlineData("en", new[] { "Character cards", "Item cards", "Ingredient cards", "Substance cards" })]
+    [InlineData("en", new[] { "Character cards", "Item cards", "Ingredient cards", "Substance cards", "Datapad cards" })]
     [InlineData("it", new[] { "Cartellini dei personaggi", "Cartellini degli oggetti", "Cartellini degli ingredienti",
-        "Cartellini delle sostanze" })]
+        "Cartellini delle sostanze", "Cartellini dei datapad" })]
     public async Task CollectionNamesEachKindInTheRequestLanguage(string language, string[] titles)
     {
         using var client = factory.CreateClient();
@@ -136,6 +140,7 @@ public sealed class CardTemplatesApiTests(AdministratorAuthenticationFactory fac
     [InlineData("item", "item-cards.typ")]
     [InlineData("ingredient", "ingredient-cards.typ")]
     [InlineData("substance", "substance-cards.typ")]
+    [InlineData("datapad", "datapad-cards.typ")]
     public async Task DownloadIsNamedAfterTheKind(string kind, string fileName)
     {
         using var client = factory.CreateClient();
@@ -151,6 +156,7 @@ public sealed class CardTemplatesApiTests(AdministratorAuthenticationFactory fac
     [InlineData("item", "// Default item card template.")]
     [InlineData("ingredient", "// Default ingredient card template.")]
     [InlineData("substance", "// Default substance card template,")]
+    [InlineData("datapad", "// Default datapad card template.")]
     public async Task DefaultDownloadIsTheKindsBundledTemplate(string kind, string start)
     {
         using var client = factory.CreateClient();
@@ -211,6 +217,9 @@ public sealed class CardTemplatesApiTests(AdministratorAuthenticationFactory fac
     [InlineData("substance", "PUT", "")]
     [InlineData("substance", "POST", "/preview")]
     [InlineData("substance", "POST", "/reset")]
+    [InlineData("datapad", "PUT", "")]
+    [InlineData("datapad", "POST", "/preview")]
+    [InlineData("datapad", "POST", "/reset")]
     public async Task ReaderCannotChangeOrPreviewTheTemplate(string kind, string method, string suffix)
     {
         using var client = factory.CreateClient();
@@ -489,6 +498,7 @@ public sealed class CardTemplatesApiTests(AdministratorAuthenticationFactory fac
     [InlineData("item", new[] { "UploadedMarker", "Field", "medkit" })]
     [InlineData("ingredient", new[] { "UploadedMarker", "Glowmoss", "extract" })]
     [InlineData("substance", new[] { "UploadedMarker", "Stim-heal", "serum" })]
+    [InlineData("datapad", new[] { "UploadedMarker", "Captain's", "log" })]
     public async Task PreviewPrintsTheSampleCardsWithTheFile(string kind, string[] firstWords)
     {
         using var client = factory.CreateClient();
@@ -539,6 +549,100 @@ public sealed class CardTemplatesApiTests(AdministratorAuthenticationFactory fac
             ["1c3e5a7b9d2f4c6e8a0b2d4f6a8c1e3b", "5f7a9c1e3b5d4f6a8c0e2b4d6f8a0c2e", "7b9d1f3a5c7e4b9d1f3a5c7e9b1d3f5a",
                 "c0e2a4b6d8f04c2e4a6b8d0f2a4c6e8b"],
             await PdfWordsAsync(response));
+    }
+
+    [Fact]
+    public async Task DatapadPreviewPrintsEveryDatapadSampleCard()
+    {
+        using var client = factory.CreateClient();
+        var token = await AdministratorTokenAsync(client);
+
+        using var response = await SendPdfRequestAsync(client, token, TemplatePath("datapad") + "/preview", new { content = QrCodeTemplate });
+
+        Assert.Equal(
+            ["2b4d6f8a0c1e4a3b5d7f9b1c3e5a7d9f", "6e8a0c2b4d1f4e3a5c7b9d1f3a5c7e9b", "a1c3e5b7d9f04b2d4f6a8c0e2b4d6f8a",
+                "f0b2d4a6c8e14f3b5d7a9c1e3f5b7d9c"],
+            await PdfWordsAsync(response));
+    }
+
+    [Fact]
+    public async Task UploadedTemplatePrintsDatapadCards()
+    {
+        using var client = factory.CreateClient();
+        var token = await AdministratorTokenAsync(client);
+        (await UploadAsync(client, token, "datapad", 0, MarkerTemplate("datapad"))).EnsureSuccessStatusCode().Dispose();
+
+        using var response = await PrintDatapadAsync(client, token);
+
+        Assert.Equal(["UploadedMarker", "Logbook"], await PdfWordsAsync(response));
+    }
+
+    [Fact]
+    public async Task UploadedTemplatePreviewsDatapadCards()
+    {
+        using var client = factory.CreateClient();
+        var token = await AdministratorTokenAsync(client);
+        (await UploadAsync(client, token, "datapad", 0, MarkerTemplate("datapad"))).EnsureSuccessStatusCode().Dispose();
+        var datapadId = await CreateDatapadAsync(client, token);
+
+        using var response = await SendPdfRequestAsync(client, token, DatapadCardsPath + "/preview",
+            new { datapadIds = new[] { datapadId }, copiesPerDatapad = 1 });
+
+        Assert.Equal(["UploadedMarker", "Logbook"], await PdfWordsAsync(response));
+    }
+
+    [Fact]
+    public async Task ResetDatapadTemplatePrintsWithTheDefaultTemplateAgain()
+    {
+        using var client = factory.CreateClient();
+        var token = await AdministratorTokenAsync(client);
+        (await UploadAsync(client, token, "datapad", 0, MarkerTemplate("datapad"))).EnsureSuccessStatusCode().Dispose();
+        (await ResetAsync(client, token, "datapad", 1)).EnsureSuccessStatusCode().Dispose();
+
+        using var response = await PrintDatapadAsync(client, token);
+
+        Assert.DoesNotContain("UploadedMarker", await PdfWordsAsync(response));
+    }
+
+    [Fact]
+    public async Task DatapadTemplateThatFailsOnRealCardsGivesTheRenderingError()
+    {
+        using var client = factory.CreateClient();
+        var token = await AdministratorTokenAsync(client);
+        (await UploadAsync(client, token, "datapad", 0, SampleOnlyTemplate)).EnsureSuccessStatusCode().Dispose();
+
+        using var response = await PrintDatapadAsync(client, token);
+
+        Assert.Equal(new ErrorSnapshot(HttpStatusCode.InternalServerError, "errors.cardRenderingFailed", false),
+            await ErrorAsync(response, _ => false));
+    }
+
+    [Theory]
+    [InlineData("character")]
+    [InlineData("item")]
+    [InlineData("ingredient")]
+    [InlineData("substance")]
+    public async Task UploadLeavesDatapadCardsOnTheDefaultTemplate(string kind)
+    {
+        using var client = factory.CreateClient();
+        var token = await AdministratorTokenAsync(client);
+        (await UploadAsync(client, token, kind, 0, MarkerTemplate(kind))).EnsureSuccessStatusCode().Dispose();
+
+        using var response = await PrintDatapadAsync(client, token);
+
+        Assert.DoesNotContain("UploadedMarker", await PdfWordsAsync(response));
+    }
+
+    [Fact]
+    public async Task DatapadUploadLeavesItemCardsOnTheDefaultTemplate()
+    {
+        using var client = factory.CreateClient();
+        var token = await AdministratorTokenAsync(client);
+        (await UploadAsync(client, token, "datapad", 0, MarkerTemplate("datapad"))).EnsureSuccessStatusCode().Dispose();
+
+        using var response = await PrintItemAsync(client, token);
+
+        Assert.DoesNotContain("UploadedMarker", await PdfWordsAsync(response));
     }
 
     [Theory]
@@ -592,6 +696,8 @@ public sealed class CardTemplatesApiTests(AdministratorAuthenticationFactory fac
     [InlineData("ingredient", "it", "Il file è vuoto.")]
     [InlineData("substance", "en", "The file is empty.")]
     [InlineData("substance", "it", "Il file è vuoto.")]
+    [InlineData("datapad", "en", "The file is empty.")]
+    [InlineData("datapad", "it", "Il file è vuoto.")]
     public async Task UploadOfAnEmptyFileIsRejected(string kind, string language, string message)
     {
         using var client = factory.CreateClient();
@@ -715,6 +821,17 @@ public sealed class CardTemplatesApiTests(AdministratorAuthenticationFactory fac
     private static async Task<HttpResponseMessage> PrintSubstanceAsync(HttpClient client, string token, string role) =>
         await SendPdfRequestAsync(client, token, SubstanceCardsPath + "/print",
             new { printId = Guid.NewGuid(), substanceIds = new[] { await CreateSubstanceAsync(client, token, role) }, copiesPerSubstance = 1 });
+
+    private static async Task<HttpResponseMessage> PrintDatapadAsync(HttpClient client, string token) =>
+        await SendPdfRequestAsync(client, token, DatapadCardsPath + "/print",
+            new { printId = Guid.NewGuid(), datapadIds = new[] { await CreateDatapadAsync(client, token) }, copiesPerDatapad = 1 });
+
+    private static async Task<Guid> CreateDatapadAsync(HttpClient client, string token)
+    {
+        using var datapad = await AdministratorAuthenticationFactory.SendAuthorizedJsonAsync(client, HttpMethod.Post, DatapadsPath, token,
+            new { datapadId = Guid.NewGuid(), name = "Logbook", accessCode = "ABC123", hackingDifficulty = 2 });
+        return (await JsonAsync(datapad)).GetProperty("properties").GetProperty("datapadId").GetGuid();
+    }
 
     private static async Task<Guid> CreateSubstanceAsync(HttpClient client, string token, string role)
     {

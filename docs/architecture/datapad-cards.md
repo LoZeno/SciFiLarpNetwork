@@ -6,14 +6,14 @@ Datapad cards ([MANAGER-08](../specifications/legacy-features/manager-tabs/MANAG
 |---|---|---|
 | Datapad card | `Datapads/DatapadCards/datapad-cards.typ` | `datapad-cards.pdf` |
 
-Cards print with the default template embedded in the backend. The template is read through the keyed `ICardTemplateService<DatapadCardDocument>` registered as `CardTemplateKeys.Datapad`, so uploading a datapad-card template ([SPEC-36](../specifications/SPEC-36-datapad-card-templates.md)) needs no change to printing.
+Cards print with the datapad-card template in use: the one an administrator uploaded ([SPEC-36](../specifications/SPEC-36-datapad-card-templates.md)), or else the default template embedded in the backend. The template is read through the keyed `ICardTemplateService<DatapadCardDocument>` registered as `CardTemplateKeys.Datapad`.
 
 ## How a PDF is made
 
 1. The datapad collection advertises `print-datapad-cards`, `reprint-datapad-cards` and `reprint-datapad-print` to administrators, and `preview-datapad-cards` to readers and administrators (see the [Siren API profile](siren-api-profile.md)).
 2. `IDatapadPrintService` collects the cards: a print creates the copies first, a reprint reads existing copies, and a preview uses the sample QR code `00000000000000000000000000000000`. Archived datapads cannot be printed or previewed (`errors.datapadArchived`); their existing copies can be reprinted.
 3. A print carries a `printId` chosen by the client. Sending the same print again returns the copies already made instead of making more; the same `printId` with other datapads or another count is refused with `errors.datapadPrintIdInUse`.
-4. The renderer writes `cards.json` and runs Typst. The QR image is drawn by the backend (QRCoder) as SVG.
+4. The renderer writes `cards.json` and runs Typst with the template in use. The QR image is drawn by the backend (QRCoder) as SVG.
 
 ## The `cards.json` data
 
@@ -44,3 +44,13 @@ An A4 page holds four cards; each row is one card, 105 × 74.25 mm per side, as 
 - **Back:** the description, when set. Text that does not fit is shrunk, then cut with “…”.
 
 The fixed-width font is DejaVu Sans Mono. If the Typst sandbox does not have it, Typst falls back to another font and the card still prints.
+
+## Uploaded templates
+
+The datapad-card template follows every rule of the [character-card uploaded templates](character-cards.md#uploaded-templates), on its own stream: uploading or resetting it never changes the template of another card kind.
+
+| API path | Sample cards | Download | Preview |
+|---|---|---|---|
+| `/api/v1/card-templates/datapad` | `SampleDatapadCards` | `datapad-cards.typ` | `datapad-cards-preview.pdf` |
+
+An upload is checked by printing four made-up sample cards: one with every field set, one with a very long name and description and the longest access code, one with the shortest access code and no description, and one archived datapad. A template that passes this check but fails on real cards at print time answers `errors.cardRenderingFailed`. A print has already created its copies by then: fix or reset the template, then send the same print identifier again to print those copies without making more.
