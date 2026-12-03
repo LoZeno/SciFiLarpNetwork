@@ -176,7 +176,29 @@ public static class ApiErrorMessages
         "errors.unknownSubstances",
         "errors.substanceArchived",
         "errors.mixedCardKinds",
-        "errors.substancePrintIdInUse"
+        "errors.substancePrintIdInUse",
+        "errors.invalidMediaOrigin",
+        "errors.invalidDatapadId",
+        "errors.invalidDatapadAccessCode",
+        "errors.datapadAccessCodeAlreadyUsed",
+        "errors.invalidDatapadHackingDifficulty",
+        "errors.datapadIdInUse",
+        "errors.invalidDatapadFolderName",
+        "errors.invalidDatapadFileTitle",
+        "errors.invalidDatapadFileBody",
+        "errors.invalidEncryptionLevel",
+        "errors.unknownDatapadFolder",
+        "errors.datapadNameUsedInFolder",
+        "errors.datapadMoveIntoItself",
+        "errors.tooManyDatapadItems",
+        "errors.datapadFolderNotEmpty",
+        "errors.tooManyDatapadFileMedia",
+        "errors.noDatapadsSelected",
+        "errors.invalidDatapadCopyCount",
+        "errors.tooManyDatapadCards",
+        "errors.unknownDatapads",
+        "errors.datapadArchived",
+        "errors.datapadPrintIdInUse"
     ];
 
     extension(IManagementLocalizer localizer)

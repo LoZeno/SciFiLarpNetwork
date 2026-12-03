@@ -2,7 +2,7 @@ using System.Net;
 using System.Text.Json;
 using SciFiLarpNetwork.Management.Api;
 using SciFiLarpNetwork.Management.ViewModels.News;
-using SciFiLarpNetwork.Management.ViewModels.News.Preview;
+using SciFiLarpNetwork.Management.ViewModels.ContentBodies.Preview;
 
 namespace SciFiLarpNetwork.Management.Tests.ViewModels.News;
 
@@ -101,7 +101,7 @@ public sealed class NewsEditorViewModelTests
             OnStoryEditor = async editor =>
             {
                 editor.StoryTitle = "Fleet arrives";
-                editor.Body = "Tonight.";
+                editor.BodyEditor.Body = "Tonight.";
                 await editor.SaveCommand.ExecuteAsync();
             }
         };
@@ -161,7 +161,7 @@ public sealed class NewsEditorViewModelTests
         var editor = dialogs.LastEditor!;
         Assert.Equal(
             new { Network = (Guid?)FakeNewsApi.OldId, Title = "Fleet arrives", Body = "Tonight.", Author = (Guid?)FakeNewsApi.KiraId, Difficulty = (decimal?)2, Version = (long?)1 },
-            new { Network = editor.Network?.NetworkId, Title = editor.StoryTitle, editor.Body, Author = editor.Author?.CharacterId, Difficulty = editor.HackingDifficulty, editor.Version });
+            new { Network = editor.Network?.NetworkId, Title = editor.StoryTitle, editor.BodyEditor.Body, Author = editor.Author?.CharacterId, Difficulty = editor.HackingDifficulty, editor.Version });
     }
 
     [Fact]
@@ -237,11 +237,11 @@ public sealed class NewsEditorViewModelTests
         var screen = await NewsScreens.OpenAsync(new FakeNewsApi(), dialogs);
         await screen.NewStoryCommand.ExecuteAsync();
 
-        dialogs.LastEditor!.Body = "## Fleet\n\n**Tonight** at the dock.";
+        dialogs.LastEditor!.BodyEditor.Body = "## Fleet\n\n**Tonight** at the dock.";
 
         Assert.Equal(
-            [new NewsPreviewText([new NewsPreviewInline("Fleet")], 2, string.Empty, 0).PlainText, "Tonight at the dock."],
-            dialogs.LastEditor.Preview.OfType<NewsPreviewText>().Select(text => text.PlainText));
+            [new ContentPreviewText([new ContentPreviewInline("Fleet")], 2, string.Empty, 0).PlainText, "Tonight at the dock."],
+            dialogs.LastEditor.BodyEditor.Preview.OfType<ContentPreviewText>().Select(text => text.PlainText));
     }
 
     [Fact]
@@ -261,12 +261,12 @@ public sealed class NewsEditorViewModelTests
         var screen = await NewsScreens.OpenAsync(api, dialogs);
         await screen.NewStoryCommand.ExecuteAsync();
         var editor = dialogs.LastEditor!;
-        editor.Body = "Before.";
-        editor.SelectionStart = editor.SelectionEnd = 7;
+        editor.BodyEditor.Body = "Before.";
+        editor.BodyEditor.SelectionStart = editor.BodyEditor.SelectionEnd = 7;
 
-        await editor.InsertMediaCommand.ExecuteAsync();
+        await editor.BodyEditor.InsertMediaCommand.ExecuteAsync();
 
-        Assert.Equal($"Before.\n\n![Launch day](media:{video.Id:D}?autoplay&controls)", editor.Body);
+        Assert.Equal($"Before.\n\n![Launch day](media:{video.Id:D}?autoplay&controls)", editor.BodyEditor.Body);
     }
 
     [Fact]
@@ -281,9 +281,9 @@ public sealed class NewsEditorViewModelTests
         var editor = dialogs.LastEditor!;
         api.HoldImageDownloads = true;
 
-        editor.Body = $"![Harbour](media:{picture.Id:D})";
-        editor.Body += "\n\nMore";
-        editor.Body += " text";
+        editor.BodyEditor.Body = $"![Harbour](media:{picture.Id:D})";
+        editor.BodyEditor.Body += "\n\nMore";
+        editor.BodyEditor.Body += " text";
         api.ReleaseImageDownloads();
 
         Assert.Single(api.ImageDownloads);
@@ -300,9 +300,9 @@ public sealed class NewsEditorViewModelTests
         await screen.NewStoryCommand.ExecuteAsync();
         var editor = dialogs.LastEditor!;
 
-        editor.Body = $"![Harbour](media:{picture.Id:D})";
-        editor.Body += "\n\nMore";
-        editor.Body += " text";
+        editor.BodyEditor.Body = $"![Harbour](media:{picture.Id:D})";
+        editor.BodyEditor.Body += "\n\nMore";
+        editor.BodyEditor.Body += " text";
 
         Assert.Single(api.ImageDownloads);
     }
@@ -312,9 +312,9 @@ public sealed class NewsEditorViewModelTests
     {
         var (api, editor, picture) = await OpenEditorWithTimingOutPictureAsync();
 
-        editor.Body = $"![Harbour](media:{picture.Id:D})";
-        editor.Body += "\n\nMore";
-        editor.Body += " text";
+        editor.BodyEditor.Body = $"![Harbour](media:{picture.Id:D})";
+        editor.BodyEditor.Body += "\n\nMore";
+        editor.BodyEditor.Body += " text";
 
         Assert.Single(api.ImageDownloads);
     }
@@ -324,7 +324,7 @@ public sealed class NewsEditorViewModelTests
     {
         var (_, editor, picture) = await OpenEditorWithTimingOutPictureAsync();
 
-        editor.Body = $"![Harbour](media:{picture.Id:D})";
+        editor.BodyEditor.Body = $"![Harbour](media:{picture.Id:D})";
 
         Assert.Null(editor.ErrorMessage);
     }
@@ -349,9 +349,9 @@ public sealed class NewsEditorViewModelTests
         var screen = await NewsScreens.OpenAsync(api, dialogs);
         await screen.NewStoryCommand.ExecuteAsync();
 
-        dialogs.LastEditor!.Body = $"![Harbour](media:{picture.Id:D})";
+        dialogs.LastEditor!.BodyEditor.Body = $"![Harbour](media:{picture.Id:D})";
 
-        Assert.Equal("Pictures and videos: 1 of 10", dialogs.LastEditor.MediaCountText);
+        Assert.Equal("Pictures and videos: 1 of 10", dialogs.LastEditor.BodyEditor.MediaCountText);
     }
 
     [Fact]
@@ -361,13 +361,13 @@ public sealed class NewsEditorViewModelTests
         var screen = await NewsScreens.OpenAsync(new FakeNewsApi(), dialogs);
         await screen.NewStoryCommand.ExecuteAsync();
         var editor = dialogs.LastEditor!;
-        editor.Body = "Fleet arrives";
-        editor.SelectionStart = 6;
-        editor.SelectionEnd = 13;
+        editor.BodyEditor.Body = "Fleet arrives";
+        editor.BodyEditor.SelectionStart = 6;
+        editor.BodyEditor.SelectionEnd = 13;
 
-        editor.BoldCommand.Execute(null);
+        editor.BodyEditor.BoldCommand.Execute(null);
 
-        Assert.Equal("Fleet **arrives**", editor.Body);
+        Assert.Equal("Fleet **arrives**", editor.BodyEditor.Body);
     }
 
     [Fact]
@@ -381,7 +381,7 @@ public sealed class NewsEditorViewModelTests
         var editor = dialogs.LastEditor!;
         Assert.Equal(
             new { Title = "Nuova notizia", Insert = "Inserisci immagine o video", Difficulty = "Difficoltà di hacking" },
-            new { editor.Title, Insert = editor.InsertMediaLabel, Difficulty = editor.HackingDifficultyLabel });
+            new { editor.Title, Insert = editor.BodyEditor.InsertMediaLabel, Difficulty = editor.HackingDifficultyLabel });
     }
 
     private static async Task WriteAsync(NewsEditorViewModel editor, string title, string body, decimal difficulty = 3)
@@ -390,7 +390,7 @@ public sealed class NewsEditorViewModelTests
         await editor.SearchCommand.ExecuteAsync();
         editor.SetAuthorCommand.Execute(null);
         editor.StoryTitle = title;
-        editor.Body = body;
+        editor.BodyEditor.Body = body;
         editor.HackingDifficulty = difficulty;
         await editor.SaveCommand.ExecuteAsync();
     }

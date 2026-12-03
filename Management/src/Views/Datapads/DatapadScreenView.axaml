@@ -1,0 +1,191 @@
+<UserControl
+    x:Class="SciFiLarpNetwork.Management.Views.Datapads.DatapadScreenView"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:bodies="using:SciFiLarpNetwork.Management.Views.ContentBodies"
+    xmlns:conv="using:SciFiLarpNetwork.Management.Views.Converters"
+    xmlns:items="using:SciFiLarpNetwork.Management.ViewModels.Items"
+    xmlns:tree="using:SciFiLarpNetwork.Management.ViewModels.ContentTrees"
+    xmlns:vm="using:SciFiLarpNetwork.Management.ViewModels.Datapads"
+    x:DataType="vm:DatapadScreenViewModel">
+  <UserControl.Styles>
+    <!-- The view model remembers which folders are open, so the tree keeps its shape when it is built again. -->
+    <Style Selector="TreeViewItem" x:DataType="tree:ContentTreeNode">
+      <Setter Property="IsExpanded" Value="{Binding IsExpanded, Mode=TwoWay}" />
+    </Style>
+  </UserControl.Styles>
+  <DockPanel>
+    <TextBlock
+        DockPanel.Dock="Top"
+        AutomationProperties.LiveSetting="Polite"
+        IsVisible="{Binding HasStatusMessage}"
+        Text="{Binding StatusMessage}"
+        TextWrapping="Wrap" />
+    <Grid ColumnDefinitions="*,*" ColumnSpacing="24">
+      <DockPanel Grid.Column="0">
+        <StackPanel DockPanel.Dock="Top" Spacing="8">
+          <TextBlock Classes="heading" Text="{Binding DatapadsHeading, Converter={x:Static conv:UpperCaseConverter.Instance}}" />
+          <WrapPanel ItemSpacing="8" LineSpacing="8">
+            <Button Command="{Binding OpenMediaLibraryCommand}" Content="{Binding MediaLibraryLabel}" />
+          </WrapPanel>
+          <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+            <TextBox
+                Grid.Column="0"
+                AutomationProperties.Name="{Binding SearchLabel}"
+                PlaceholderText="{Binding SearchLabel}"
+                Text="{Binding Search, Mode=TwoWay}">
+              <TextBox.KeyBindings>
+                <KeyBinding Command="{Binding SearchCommand}" Gesture="Enter" />
+              </TextBox.KeyBindings>
+            </TextBox>
+            <Button Grid.Column="1" Command="{Binding SearchCommand}" Content="{Binding SearchLabel}" />
+          </Grid>
+          <CheckBox Content="{Binding ShowArchivedLabel}" IsChecked="{Binding ShowArchived}" />
+        </StackPanel>
+        <StackPanel DockPanel.Dock="Bottom" Margin="0,8,0,0" Spacing="8">
+          <WrapPanel ItemSpacing="8" LineSpacing="8">
+            <Button Command="{Binding PreviousCommand}" Content="{Binding PreviousLabel}" />
+            <TextBlock VerticalAlignment="Center" Text="{Binding PageText}" TextWrapping="Wrap" />
+            <Button Command="{Binding NextCommand}" Content="{Binding NextLabel}" />
+          </WrapPanel>
+          <WrapPanel IsVisible="{Binding CanWrite}">
+            <Button Margin="0,0,8,8" Command="{Binding NewCommand}" Content="{Binding NewLabel}" />
+            <Button Margin="0,0,8,8" Command="{Binding EditCommand}" Content="{Binding EditLabel}" />
+            <Button Margin="0,0,8,8" Command="{Binding ToggleArchivedCommand}" Content="{Binding ToggleArchivedLabel}" />
+          </WrapPanel>
+          <WrapPanel ItemSpacing="8" LineSpacing="8">
+            <TextBlock VerticalAlignment="Center" Text="{Binding CopiesPerDatapadLabel}" />
+            <TextBox
+                MinWidth="70"
+                AutomationProperties.Name="{Binding CopiesPerDatapadLabel}"
+                MaxLength="2"
+                Text="{Binding CopiesPerDatapadText, Mode=TwoWay}" />
+            <Button Command="{Binding PreviewCommand}" Content="{Binding PreviewLabel}" />
+            <Button Command="{Binding PrintCommand}" Content="{Binding PrintLabel}" IsVisible="{Binding CanWrite}" />
+          </WrapPanel>
+        </StackPanel>
+        <TextBlock
+            Margin="0,8"
+            DockPanel.Dock="Top"
+            IsVisible="{Binding HasDatapadsPlaceholder}"
+            Text="{Binding DatapadsPlaceholder}"
+            TextWrapping="Wrap" />
+        <ListBox
+            Margin="0,8,0,0"
+            AutomationProperties.Name="{Binding DatapadsHeading}"
+            ItemsSource="{Binding Datapads}"
+            SelectionMode="Multiple"
+            SelectedItems="{Binding SelectedDatapads}"
+            SelectedItem="{Binding SelectedDatapad, Mode=TwoWay}">
+          <ListBox.ItemTemplate>
+            <DataTemplate x:DataType="vm:DatapadListItem">
+              <TextBlock Text="{Binding DisplayName}" TextWrapping="Wrap" />
+            </DataTemplate>
+          </ListBox.ItemTemplate>
+        </ListBox>
+      </DockPanel>
+      <ScrollViewer Grid.Column="1" HorizontalScrollBarVisibility="Disabled">
+        <StackPanel Margin="0,0,12,0" Spacing="8">
+          <TextBlock Classes="heading" Text="{Binding DetailsHeading, Converter={x:Static conv:UpperCaseConverter.Instance}}" />
+          <TextBlock IsVisible="{Binding HasDetailsPlaceholder}" Text="{Binding DetailsPlaceholder}" TextWrapping="Wrap" />
+          <StackPanel IsVisible="{Binding HasDetails}" Spacing="6">
+            <TextBlock FontSize="18" FontWeight="SemiBold" Text="{Binding DetailName}" TextWrapping="Wrap" />
+            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12" RowDefinitions="Auto,Auto" RowSpacing="4">
+              <TextBlock Grid.Row="0" Grid.Column="0" FontWeight="SemiBold" Text="{Binding AccessCodeLabel}" />
+              <TextBlock Grid.Row="0" Grid.Column="1" FontFamily="Consolas,Menlo,monospace" Text="{Binding DetailAccessCode}" />
+              <TextBlock Grid.Row="1" Grid.Column="0" FontWeight="SemiBold" Text="{Binding HackingDifficultyLabel}" />
+              <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding DetailHackingDifficulty}" />
+            </Grid>
+            <TextBlock FontWeight="SemiBold" Text="{Binding DescriptionLabel}" />
+            <TextBlock Text="{Binding DetailDescription}" TextWrapping="Wrap" />
+            <StackPanel Margin="0,8,0,0" Spacing="6">
+              <StackPanel Spacing="6">
+                <TextBlock Classes="section" Text="{Binding TreeHeading, Converter={x:Static conv:UpperCaseConverter.Instance}}" />
+                <WrapPanel ItemSpacing="8" LineSpacing="8">
+                  <TextBlock VerticalAlignment="Center" Text="{Binding SortLabel}" />
+                  <ComboBox
+                      MinWidth="160"
+                      AutomationProperties.Name="{Binding SortLabel}"
+                      ItemsSource="{Binding SortChoices}"
+                      SelectedItem="{Binding SelectedSort, Mode=TwoWay}" />
+                </WrapPanel>
+                <TextBlock IsVisible="{Binding HasTreePlaceholder}" Text="{Binding TreePlaceholder}" TextWrapping="Wrap" />
+                <Border
+                    Height="320"
+                    BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}"
+                    BorderThickness="1"
+                    IsVisible="{Binding HasTree}">
+                  <TreeView
+                      AutomationProperties.Name="{Binding TreeHeading}"
+                      ItemsSource="{Binding TreeRoots}"
+                      SelectedItem="{Binding SelectedNode, Mode=TwoWay}">
+                    <TreeView.ItemTemplate>
+                      <TreeDataTemplate x:DataType="tree:ContentTreeNode" ItemsSource="{Binding Children}">
+                        <TextBlock Text="{Binding DisplayName}" />
+                      </TreeDataTemplate>
+                    </TreeView.ItemTemplate>
+                  </TreeView>
+                </Border>
+                <WrapPanel IsVisible="{Binding CanWrite}">
+                  <Button Margin="0,0,8,8" Command="{Binding AddFolderCommand}" Content="{Binding AddFolderLabel}" />
+                  <Button Margin="0,0,8,8" Command="{Binding AddFileCommand}" Content="{Binding AddFileLabel}" />
+                  <Button Margin="0,0,8,8" Command="{Binding EditNodeCommand}" Content="{Binding EditNodeLabel}" />
+                  <Button Margin="0,0,8,8" Command="{Binding RemoveNodeCommand}" Content="{Binding RemoveNodeLabel}" />
+                </WrapPanel>
+              </StackPanel>
+              <StackPanel Margin="0,8,0,0" Spacing="6">
+                <TextBlock Classes="section" Text="{Binding NodeHeading, Converter={x:Static conv:UpperCaseConverter.Instance}}" />
+                <TextBlock IsVisible="{Binding HasNodePlaceholder}" Text="{Binding NodePlaceholder}" TextWrapping="Wrap" />
+                <StackPanel IsVisible="{Binding HasNode}" Spacing="6">
+                  <TextBlock FontWeight="SemiBold" Text="{Binding NodeName}" TextWrapping="Wrap" />
+                  <TextBlock Text="{Binding NodeLevelText}" TextWrapping="Wrap" />
+                  <TextBlock IsVisible="{Binding IsNodeGate}" Text="{Binding NodeGateText}" TextWrapping="Wrap" />
+                  <Border
+                      Padding="8"
+                      BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}"
+                      BorderThickness="1"
+                      IsVisible="{Binding HasNodePreview}">
+                    <bodies:ContentPreviewView AutomationProperties.Name="{Binding NodeName}" ItemsSource="{Binding NodePreview}" />
+                  </Border>
+                </StackPanel>
+              </StackPanel>
+            </StackPanel>
+            <TextBlock Margin="0,8,0,0" Classes="section" Text="{Binding PrintsHeading, Converter={x:Static conv:UpperCaseConverter.Instance}}" />
+            <ListBox
+                Height="120"
+                AutomationProperties.Name="{Binding PrintsHeading}"
+                ItemsSource="{Binding Prints}"
+                SelectedItem="{Binding SelectedPrint, Mode=TwoWay}">
+              <ListBox.ItemTemplate>
+                <DataTemplate x:DataType="items:ItemPrintListItem">
+                  <TextBlock Text="{Binding DisplayName}" TextWrapping="Wrap" />
+                </DataTemplate>
+              </ListBox.ItemTemplate>
+            </ListBox>
+            <WrapPanel>
+              <Button Margin="0,0,8,8" Command="{Binding ReprintPrintCommand}" Content="{Binding ReprintPrintLabel}" IsVisible="{Binding CanWrite}" />
+            </WrapPanel>
+            <TextBlock Classes="section" Text="{Binding CopiesHeading, Converter={x:Static conv:UpperCaseConverter.Instance}}" />
+            <ListBox
+                Height="160"
+                AutomationProperties.Name="{Binding CopiesHeading}"
+                ItemsSource="{Binding Copies}"
+                SelectionMode="Multiple"
+                SelectedItems="{Binding SelectedCopies}"
+                SelectedItem="{Binding SelectedCopy, Mode=TwoWay}">
+              <ListBox.ItemTemplate>
+                <DataTemplate x:DataType="items:ItemCopyListItem">
+                  <TextBlock FontFamily="Consolas,Menlo,monospace" Text="{Binding DisplayName}" TextWrapping="Wrap" />
+                </DataTemplate>
+              </ListBox.ItemTemplate>
+            </ListBox>
+            <WrapPanel IsVisible="{Binding CanWrite}">
+              <Button Margin="0,0,8,8" Command="{Binding ReprintCommand}" Content="{Binding ReprintLabel}" />
+              <Button Margin="0,0,8,8" Command="{Binding ToggleCopyActiveCommand}" Content="{Binding ToggleCopyActiveLabel}" />
+            </WrapPanel>
+          </StackPanel>
+        </StackPanel>
+      </ScrollViewer>
+    </Grid>
+  </DockPanel>
+</UserControl>

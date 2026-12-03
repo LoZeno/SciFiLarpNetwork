@@ -21,6 +21,9 @@ public sealed record CardTemplateDocument(
     /// <summary>The well-known id of the substance-card template stream.</summary>
     public static readonly Guid SubstanceStreamId = new("e2a9b4d6-1f7c-4e85-a3b0-8c6d5f1e7a92");
 
+    /// <summary>The well-known id of the datapad-card template stream.</summary>
+    public static readonly Guid DatapadStreamId = new("c8a08641-48da-4774-9dab-a7dc78f0ac76");
+
     /// <summary>The stream version, set by Marten for aggregate projection documents.</summary>
     public long Version { get; set; }
 }

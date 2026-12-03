@@ -12,12 +12,17 @@ public sealed class MediaOriginsTests
     public void AnOriginIsReadByItsApiName() =>
         Assert.Equal((true, MediaOrigin.News), (MediaOrigins.TryParse("news", out var origin), origin));
 
+    [Fact]
+    public void DatapadsIsAnOrigin() =>
+        Assert.Equal((true, MediaOrigin.Datapads), (MediaOrigins.TryParse("datapads", out var origin), origin));
+
     [Theory]
     [InlineData(null)]
     [InlineData("")]
     [InlineData("0")]
     [InlineData("News")]
-    [InlineData("datapads")]
+    [InlineData("Datapads")]
+    [InlineData("personalFiles")]
     [InlineData("../news")]
     public void OnlyTheFixedApiNamesAreRead(string? name) =>
         Assert.False(MediaOrigins.TryParse(name, out _));

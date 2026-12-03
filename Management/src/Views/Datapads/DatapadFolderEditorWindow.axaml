@@ -1,0 +1,48 @@
+<Window
+    x:Class="SciFiLarpNetwork.Management.Views.Datapads.DatapadFolderEditorWindow"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:conv="using:SciFiLarpNetwork.Management.Views.Converters"
+    xmlns:vm="using:SciFiLarpNetwork.Management.ViewModels.Datapads"
+    x:DataType="vm:DatapadFolderEditorViewModel"
+    Title="{Binding Title}"
+    Width="520"
+    CanResize="False"
+    SizeToContent="Height"
+    WindowStartupLocation="CenterOwner">
+  <StackPanel Margin="24" Spacing="10">
+    <TextBlock Classes="heading" Text="{Binding Title, Converter={x:Static conv:UpperCaseConverter.Instance}}" />
+    <TextBlock Text="{Binding FolderNameLabel}" />
+    <TextBox
+        AutomationProperties.Name="{Binding FolderNameLabel}"
+        MaxLength="{Binding Limits.MaximumFolderNameLength}"
+        Text="{Binding Name, Mode=TwoWay}" />
+    <TextBlock Text="{Binding ParentLabel}" />
+    <ComboBox
+        HorizontalAlignment="Stretch"
+        AutomationProperties.Name="{Binding ParentLabel}"
+        ItemsSource="{Binding Parents}"
+        SelectedItem="{Binding Parent, Mode=TwoWay}" />
+    <TextBlock Text="{Binding EncryptionLevelLabel}" />
+    <NumericUpDown
+        HorizontalAlignment="Left"
+        MinWidth="160"
+        AutomationProperties.Name="{Binding EncryptionLevelLabel}"
+        FormatString="0"
+        Increment="1"
+        Maximum="{x:Static vm:DatapadFolderEditorViewModel.MaximumLevel}"
+        Minimum="0"
+        Value="{Binding EncryptionLevel, Mode=TwoWay}" />
+    <TextBlock FontSize="12" Text="{Binding EncryptionLevelHelp}" TextWrapping="Wrap" />
+    <TextBlock
+        AutomationProperties.LiveSetting="Assertive"
+        Foreground="{DynamicResource SystemControlErrorTextForegroundBrush}"
+        IsVisible="{Binding HasError}"
+        Text="{Binding ErrorMessage}"
+        TextWrapping="Wrap" />
+    <StackPanel HorizontalAlignment="Right" Orientation="Horizontal" Spacing="8">
+      <Button Command="{Binding SaveCommand}" Content="{Binding SaveLabel}" IsDefault="True" />
+      <Button Command="{Binding CancelCommand}" Content="{Binding CancelLabel}" IsCancel="True" />
+    </StackPanel>
+  </StackPanel>
+</Window>

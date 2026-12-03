@@ -125,6 +125,21 @@ Approved with the user on 2026-12-02:
 - Levels are gates from the parent down: a folder or file needs its own hack only when its level is higher than the level that opened its parent. [SPEC-37](../../SPEC-37-datapad-hacking.md) owns the rule.
 - The tree rules are one shared part, reused by personal files ([WEBFORM-08](../webforms/WEBFORM-08-personal-files.md), [SPEC-39](../../SPEC-39-management-personal-files.md)).
 
+Build choices approved with the user on 2026-12-02:
+
+- Each datapad is one event stream, holding its folders and files. The events are `DatapadCreated`, `DatapadDetailsChanged`, `DatapadArchived`, `DatapadUnarchived`, `DatapadFolderAdded`, `DatapadFolderEdited`, `DatapadFolderRemoved`, `DatapadFileAdded`, `DatapadFileEdited` and `DatapadFileRemoved`. An edit event carries every value, the parent folder included, so a move is an edit.
+- Each folder and file records the datapad version of its last change. An edit is refused as `errors.concurrentChange` only when that folder or file changed since it was read; the tree rules are still checked against the whole datapad. When another command on the same datapad is saved at the same moment, the server runs the losing command again on the new datapad, so saving another item never refuses it.
+- The backend tree rules live in `Domain/ContentTrees`, and the Management tree view, its sorting and its open-folder memory in `ViewModels/ContentTrees`, for personal files to reuse.
+- `GET /api/v1/datapads/{id}` returns the whole tree without file bodies; each folder and file carries its level, the level it inherits, and whether it is a gate, worked out by the server. A file body is read from `GET /api/v1/datapads/{id}/files/{fileId}`. Folders and files are added with `POST`, edited with `PUT` and removed with `DELETE` under `/folders` and `/files`.
+- A new folder's or file's identifier is checked within its own datapad.
+- A create request without an access code gets a random 8-character code from the server; repeating that request matches the saved datapad.
+- An archived datapad's fields, folders and files can still be edited; only printing is refused.
+- Media uploaded from the Datapads screen has the origin `datapads` (`MediaOrigin.Datapads = 2`). The datapad document keeps the list of media its current files use, which the media-in-use check reads.
+- Until [SPEC-36](../../SPEC-36-datapad-card-templates.md), cards are printed with the bundled `datapad-cards.typ`.
+- The news editor's toolbar, media insertion and preview become one shared part, used by the news dialog and the datapad file dialog.
+- The list reads only each datapad's name, access code, hacking difficulty and archived state, 50 per page, never the folders and files.
+- A removed folder or file stays in the datapad document, marked, so its identifier is never used again; a removed file keeps no body and no media. The event stream keeps the history.
+
 ## Acceptance criteria
 
 - Administrators can browse/search datapads and inspect their folders and files in a tree that expands, collapses, and sorts by name or by creation date.

@@ -6,5 +6,6 @@ namespace SciFiLarpNetwork.Backend.Domain.Media;
 /// </summary>
 public enum MediaOrigin
 {
-    News = 1
+    News = 1,
+    Datapads = 2
 }

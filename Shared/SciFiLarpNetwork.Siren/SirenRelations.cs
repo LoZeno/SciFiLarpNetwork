@@ -42,6 +42,10 @@ public static class SirenRelations
     public const string SubstanceCopies = "urn:scifilarnetwork:rels:substance-copies";
     public const string SubstanceImage = "urn:scifilarnetwork:rels:substance-image";
     public const string Ingredient = "urn:scifilarnetwork:rels:ingredient";
+    public const string Datapads = "urn:scifilarnetwork:rels:datapads";
+    public const string DatapadCopies = "urn:scifilarnetwork:rels:datapad-copies";
+    public const string DatapadFolder = "urn:scifilarnetwork:rels:datapad-folder";
+    public const string DatapadFile = "urn:scifilarnetwork:rels:datapad-file";
     public const string First = "first";
     public const string Previous = "prev";
     public const string Next = "next";

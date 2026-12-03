@@ -9,6 +9,7 @@ using SciFiLarpNetwork.Management.Tests.ViewModels.LarpEvents;
 using SciFiLarpNetwork.Management.Tests.ViewModels.Messages;
 using SciFiLarpNetwork.Management.Tests.ViewModels.Networks;
 using SciFiLarpNetwork.Management.Tests.ViewModels.News;
+using SciFiLarpNetwork.Management.Views.ContentBodies;
 using SciFiLarpNetwork.Management.Tests.ViewModels.Players;
 using SciFiLarpNetwork.Management.Tests.ViewModels.Skills;
 using SciFiLarpNetwork.Management.ViewModels;
@@ -66,13 +67,13 @@ public sealed class NewsWindowTests
         var dialogs = new FakeNewsDialogs();
         var screen = await NewsScreens.OpenAsync(new FakeNewsApi(), dialogs);
         await screen.NewStoryCommand.ExecuteAsync();
-        dialogs.LastEditor!.Body = "# Fleet";
+        dialogs.LastEditor!.BodyEditor.Body = "# Fleet";
         var window = new NewsEditorWindow(dialogs.LastEditor);
         window.Show();
         Dispatcher.UIThread.RunJobs();
 
         var buttons = window.GetVisualDescendants().OfType<Button>().Select(button => button.Content as string).ToArray();
-        var preview = window.GetVisualDescendants().OfType<NewsPreviewView>().Single();
+        var preview = window.GetVisualDescendants().OfType<ContentPreviewView>().Single();
         Assert.Equal(
             new { Toolbar = true, Previewed = (string?)"Fleet" },
             new
@@ -126,5 +127,5 @@ public sealed class NewsWindowTests
     private static MainWindowViewModel CreateViewModel(FakeNewsApi api) =>
         new(api, new NullSettingsStore(), new JsonLocalizer(),
             new FakeCatalogDialogs(), new FakeNetworkDialogs(), new FakePlayerDialogs(), new FakeCardTemplateDialogs(),
-            new FakeLarpEventDialogs(), new FakeMessageDialogs(), new FakeNewsDialogs(), new SciFiLarpNetwork.Management.Tests.ViewModels.Items.FakeItemDialogs(), new SciFiLarpNetwork.Management.Tests.ViewModels.Substances.FakeSubstanceDialogs(), new ManagementSettings());
+            new FakeLarpEventDialogs(), new FakeMessageDialogs(), new FakeNewsDialogs(), new SciFiLarpNetwork.Management.Tests.ViewModels.Items.FakeItemDialogs(), new SciFiLarpNetwork.Management.Tests.ViewModels.Substances.FakeSubstanceDialogs(), new SciFiLarpNetwork.Management.Tests.ViewModels.Datapads.FakeDatapadDialogs(), new ManagementSettings());
 }
