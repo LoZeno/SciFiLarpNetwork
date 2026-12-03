@@ -125,12 +125,30 @@ public sealed class DatapadFileEditorViewModel : CatalogEditorViewModel
                 encryptionLevel = (int)(EncryptionLevel ?? 0)
             }, JsonOptions);
 
+    /// <summary>Lists every missing or wrong value at once, so one try shows all the fixes the file needs.</summary>
     private protected override async Task<bool> SubmitAsync()
     {
-        ErrorMessage = DatapadLevels.IsValid(EncryptionLevel)
-            ? null
-            : Localizer.TranslateApiError("errors.invalidEncryptionLevel", Locale);
+        string[] problems = [.. ProblemCodes().Select(code => Localizer.TranslateApiError(code, Locale))];
+        ErrorMessage = problems.Length == 0 ? null : string.Join('\n', problems);
         return ErrorMessage is null && await _submit(this);
+    }
+
+    private IEnumerable<string> ProblemCodes()
+    {
+        if (string.IsNullOrWhiteSpace(Name))
+        {
+            yield return "errors.invalidDatapadFileTitle";
+        }
+
+        if (string.IsNullOrWhiteSpace(BodyEditor.Body))
+        {
+            yield return "errors.invalidDatapadFileBody";
+        }
+
+        if (!DatapadLevels.IsValid(EncryptionLevel))
+        {
+            yield return "errors.invalidEncryptionLevel";
+        }
     }
 
     private void HandleUnexpectedEditorFailure(Exception exception)

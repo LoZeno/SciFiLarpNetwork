@@ -280,8 +280,39 @@ public sealed class DatapadScreenViewModelTests
 
         await screen.AddFolderCommand.ExecuteAsync();
 
-        Assert.Equal(new JsonLocalizer().TranslateApiError("errors.invalidEncryptionLevel", "en"), dialogs.LastFolderEditor!.ErrorMessage);
+        Assert.Equal(new JsonLocalizer().Translate("errors.invalidEncryptionLevel", "en"), dialogs.LastFolderEditor!.ErrorMessage);
         Assert.DoesNotContain(api.Submissions, submission => submission.ActionName == "add-datapad-folder");
+    }
+
+    [Fact]
+    public async Task AFileWithoutTitleOrTextNamesBothMissingValues()
+    {
+        var api = new FakeDatapadApi();
+        api.AddDatapad("Captain's log");
+        var dialogs = new FakeDatapadDialogs { OnFileEditor = editor => editor.SaveCommand.ExecuteAsync() };
+        var screen = await LoadedScreenAsync(api, dialogs);
+        Select(screen, screen.Datapads[0]);
+        var localizer = new JsonLocalizer();
+
+        await screen.AddFileCommand.ExecuteAsync();
+
+        Assert.Equal(
+            $"{localizer.Translate("errors.invalidDatapadFileTitle", "en")}\n{localizer.Translate("errors.invalidDatapadFileBody", "en")}",
+            dialogs.LastFileEditor!.ErrorMessage);
+    }
+
+    [Fact]
+    public async Task AFileWithoutTitleOrTextIsNotSent()
+    {
+        var api = new FakeDatapadApi();
+        api.AddDatapad("Captain's log");
+        var dialogs = new FakeDatapadDialogs { OnFileEditor = editor => editor.SaveCommand.ExecuteAsync() };
+        var screen = await LoadedScreenAsync(api, dialogs);
+        Select(screen, screen.Datapads[0]);
+
+        await screen.AddFileCommand.ExecuteAsync();
+
+        Assert.DoesNotContain(api.Submissions, submission => submission.ActionName == "add-datapad-file");
     }
 
     [Fact]
@@ -296,7 +327,7 @@ public sealed class DatapadScreenViewModelTests
 
         await screen.RemoveNodeCommand.ExecuteAsync();
 
-        Assert.Equal(new JsonLocalizer().TranslateApiError("errors.datapadFolderNotEmpty", "en"), screen.StatusMessage);
+        Assert.Equal(new JsonLocalizer().Translate("errors.datapadFolderNotEmpty", "en"), screen.StatusMessage);
         Assert.Single(datapad.Folders);
     }
 
