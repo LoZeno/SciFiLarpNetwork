@@ -2,15 +2,15 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Documents;
 using Avalonia.Media;
-using SciFiLarpNetwork.Management.ViewModels.News.Preview;
+using SciFiLarpNetwork.Management.ViewModels.ContentBodies.Preview;
 
-namespace SciFiLarpNetwork.Management.Views.News;
+namespace SciFiLarpNetwork.Management.Views.ContentBodies;
 
 /// <summary>A text block that draws story text runs with their bold, italic, and code emphasis.</summary>
 public sealed class FormattedTextBlock : SelectableTextBlock
 {
-    public static readonly StyledProperty<IReadOnlyList<NewsPreviewInline>?> RunsProperty =
-        AvaloniaProperty.Register<FormattedTextBlock, IReadOnlyList<NewsPreviewInline>?>(nameof(Runs));
+    public static readonly StyledProperty<IReadOnlyList<ContentPreviewInline>?> RunsProperty =
+        AvaloniaProperty.Register<FormattedTextBlock, IReadOnlyList<ContentPreviewInline>?>(nameof(Runs));
 
     private static readonly FontFamily CodeFont = new("Consolas, Menlo, monospace");
 
@@ -19,7 +19,7 @@ public sealed class FormattedTextBlock : SelectableTextBlock
         RunsProperty.Changed.AddClassHandler<FormattedTextBlock>((block, _) => block.Rebuild());
     }
 
-    public IReadOnlyList<NewsPreviewInline>? Runs
+    public IReadOnlyList<ContentPreviewInline>? Runs
     {
         get => GetValue(RunsProperty);
         set => SetValue(RunsProperty, value);

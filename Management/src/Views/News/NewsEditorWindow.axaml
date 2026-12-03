@@ -5,7 +5,6 @@
     xmlns:bodies="using:SciFiLarpNetwork.Management.Views.ContentBodies"
     xmlns:conv="using:SciFiLarpNetwork.Management.Views.Converters"
     xmlns:events="using:SciFiLarpNetwork.Management.ViewModels.LarpEvents"
-    xmlns:news="using:SciFiLarpNetwork.Management.Views.News"
     xmlns:vm="using:SciFiLarpNetwork.Management.ViewModels.News"
     x:DataType="vm:NewsEditorViewModel"
     Title="{Binding Title}"
@@ -105,7 +104,7 @@
           <StackPanel Spacing="6">
             <TextBlock Classes="section" Text="{Binding StoryTitle}" TextWrapping="Wrap" />
             <TextBlock Text="{Binding AuthorText}" TextWrapping="Wrap" />
-            <news:NewsPreviewView AutomationProperties.Name="{Binding BodyEditor.PreviewLabel}" ItemsSource="{Binding BodyEditor.Preview}" />
+            <bodies:ContentPreviewView AutomationProperties.Name="{Binding BodyEditor.PreviewLabel}" ItemsSource="{Binding BodyEditor.Preview}" />
           </StackPanel>
         </ScrollViewer>
       </DockPanel>

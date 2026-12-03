@@ -4,22 +4,22 @@ using Markdig.Syntax;
 using Markdig.Syntax.Inlines;
 using SciFiLarpNetwork.Common.ContentMarkdown;
 
-namespace SciFiLarpNetwork.Management.ViewModels.News.Preview;
+namespace SciFiLarpNetwork.Management.ViewModels.ContentBodies.Preview;
 
 /// <summary>
 /// Turns a story body into the blocks the preview draws, parsed with the same Markdown dialect the backend checks.
 /// Raw HTML stays text and links stay text, as players will see them.
 /// </summary>
-public sealed class NewsPreviewBuilder(Func<Guid, MediaItem?> findMedia, Func<string, string> translate)
+public sealed class ContentPreviewBuilder(Func<Guid, MediaItem?> findMedia, Func<string, string> translate)
 {
-    public IReadOnlyList<NewsPreviewBlock> Build(string body)
+    public IReadOnlyList<ContentPreviewBlock> Build(string body)
     {
-        var blocks = new List<NewsPreviewBlock>();
+        var blocks = new List<ContentPreviewBlock>();
         AddBlocks(blocks, ContentMarkdown.Parse(body), indent: 0);
         return blocks;
     }
 
-    private void AddBlocks(List<NewsPreviewBlock> blocks, ContainerBlock container, int indent)
+    private void AddBlocks(List<ContentPreviewBlock> blocks, ContainerBlock container, int indent)
     {
         foreach (var block in container)
         {
@@ -27,7 +27,7 @@ public sealed class NewsPreviewBuilder(Func<Guid, MediaItem?> findMedia, Func<st
         }
     }
 
-    private void AddBlock(List<NewsPreviewBlock> blocks, Block block, int indent, string marker)
+    private void AddBlock(List<ContentPreviewBlock> blocks, Block block, int indent, string marker)
     {
         switch (block)
         {
@@ -44,10 +44,10 @@ public sealed class NewsPreviewBuilder(Func<Guid, MediaItem?> findMedia, Func<st
                 AddBlocks(blocks, quote, indent + 1);
                 break;
             case CodeBlock code:
-                blocks.Add(new NewsPreviewText([new NewsPreviewInline(code.Lines.ToString(), IsCode: true)], 0, marker, indent));
+                blocks.Add(new ContentPreviewText([new ContentPreviewInline(code.Lines.ToString(), IsCode: true)], 0, marker, indent));
                 break;
             case ThematicBreakBlock:
-                blocks.Add(new NewsPreviewRule(indent));
+                blocks.Add(new ContentPreviewRule(indent));
                 break;
             case ContainerBlock other:
                 AddBlocks(blocks, other, indent);
@@ -55,7 +55,7 @@ public sealed class NewsPreviewBuilder(Func<Guid, MediaItem?> findMedia, Func<st
         }
     }
 
-    private void AddList(List<NewsPreviewBlock> blocks, ListBlock list, int indent)
+    private void AddList(List<ContentPreviewBlock> blocks, ListBlock list, int indent)
     {
         var number = int.TryParse(list.OrderedStart, NumberStyles.Integer, CultureInfo.InvariantCulture, out var start) ? start : 1;
         foreach (var item in list.OfType<ListItemBlock>())
@@ -71,15 +71,15 @@ public sealed class NewsPreviewBuilder(Func<Guid, MediaItem?> findMedia, Func<st
     }
 
     /// <summary>Adds the text of a paragraph or heading, with each picture or video as a block of its own.</summary>
-    private void AddInlines(List<NewsPreviewBlock> blocks, ContainerInline? container, int headingLevel, string marker,
+    private void AddInlines(List<ContentPreviewBlock> blocks, ContainerInline? container, int headingLevel, string marker,
         int indent)
     {
-        var runs = new List<NewsPreviewInline>();
+        var runs = new List<ContentPreviewInline>();
         void Flush()
         {
             if (runs.Count > 0 && runs.Any(run => !string.IsNullOrWhiteSpace(run.Text)))
             {
-                blocks.Add(new NewsPreviewText([.. runs], headingLevel, marker, indent));
+                blocks.Add(new ContentPreviewText([.. runs], headingLevel, marker, indent));
                 marker = string.Empty;
             }
 
@@ -101,24 +101,24 @@ public sealed class NewsPreviewBuilder(Func<Guid, MediaItem?> findMedia, Func<st
         Flush();
     }
 
-    private static void AddRuns(List<NewsPreviewInline> runs, Inline inline, bool isBold, bool isItalic)
+    private static void AddRuns(List<ContentPreviewInline> runs, Inline inline, bool isBold, bool isItalic)
     {
         switch (inline)
         {
             case LiteralInline literal:
-                runs.Add(new NewsPreviewInline(literal.Content.ToString(), isBold, isItalic));
+                runs.Add(new ContentPreviewInline(literal.Content.ToString(), isBold, isItalic));
                 break;
             case CodeInline code:
-                runs.Add(new NewsPreviewInline(code.Content, isBold, isItalic, IsCode: true));
+                runs.Add(new ContentPreviewInline(code.Content, isBold, isItalic, IsCode: true));
                 break;
             case LineBreakInline lineBreak:
-                runs.Add(new NewsPreviewInline(lineBreak.IsHard ? "\n" : " ", isBold, isItalic));
+                runs.Add(new ContentPreviewInline(lineBreak.IsHard ? "\n" : " ", isBold, isItalic));
                 break;
             case HtmlEntityInline entity:
-                runs.Add(new NewsPreviewInline(entity.Transcoded.ToString(), isBold, isItalic));
+                runs.Add(new ContentPreviewInline(entity.Transcoded.ToString(), isBold, isItalic));
                 break;
             case AutolinkInline autolink:
-                runs.Add(new NewsPreviewInline(autolink.Url, isBold, isItalic));
+                runs.Add(new ContentPreviewInline(autolink.Url, isBold, isItalic));
                 break;
             case EmphasisInline emphasis:
                 foreach (var child in emphasis)
@@ -137,21 +137,21 @@ public sealed class NewsPreviewBuilder(Func<Guid, MediaItem?> findMedia, Func<st
         }
     }
 
-    private NewsPreviewBlock MediaBlock(LinkInline image, int indent)
+    private ContentPreviewBlock MediaBlock(LinkInline image, int indent)
     {
         if (ContentBodyMedia.Read(image) is not { } embed)
         {
-            return new NewsPreviewProblem(translate("errors.externalImage"), indent);
+            return new ContentPreviewProblem(translate("errors.externalImage"), indent);
         }
 
         if (findMedia(embed.MediaId) is not { } media)
         {
-            return new NewsPreviewProblem(translate("errors.unknownMedia"), indent);
+            return new ContentPreviewProblem(translate("errors.unknownMedia"), indent);
         }
 
         return media.IsVideo
-            ? new NewsPreviewVideo(media.MediaId, embed.Text, DescribeVideo(media, embed.Options), indent)
-            : new NewsPreviewPicture(media.MediaId, embed.Text, media.PictureContent, indent);
+            ? new ContentPreviewVideo(media.MediaId, embed.Text, DescribeVideo(media, embed.Options), indent)
+            : new ContentPreviewPicture(media.MediaId, embed.Text, media.PictureContent, indent);
     }
 
     private string DescribeVideo(MediaItem media, ContentVideoOptions options)

@@ -9,7 +9,7 @@ using SciFiLarpNetwork.Management.Api.Players;
 using SciFiLarpNetwork.Management.Api.Skills;
 using SciFiLarpNetwork.Management.Localization;
 using SciFiLarpNetwork.Management.ViewModels.LarpEvents;
-using SciFiLarpNetwork.Management.ViewModels.News.Preview;
+using SciFiLarpNetwork.Management.ViewModels.ContentBodies.Preview;
 
 namespace SciFiLarpNetwork.Management.ViewModels.News;
 
@@ -223,7 +223,7 @@ public sealed class NewsScreenViewModel : ScreenViewModel
         : string.Empty;
 
     /// <summary>The story text as players will see it.</summary>
-    public IReadOnlyList<NewsPreviewBlock> DetailPreview { get; private set; } = [];
+    public IReadOnlyList<ContentPreviewBlock> DetailPreview { get; private set; } = [];
 
     public string NewsHeading => Translate("api.news");
 
@@ -413,7 +413,7 @@ public sealed class NewsScreenViewModel : ScreenViewModel
         }
     }
 
-    private NewsPreviewBuilder PreviewBuilder() => new(_cache.Find, Translate);
+    private ContentPreviewBuilder PreviewBuilder() => new(_cache.Find, Translate);
 
     private async Task NewStoryAsync()
     {

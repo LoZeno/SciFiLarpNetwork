@@ -2,9 +2,9 @@
     x:Class="SciFiLarpNetwork.Management.Views.Datapads.DatapadScreenView"
     xmlns="https://github.com/avaloniaui"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:bodies="using:SciFiLarpNetwork.Management.Views.ContentBodies"
     xmlns:conv="using:SciFiLarpNetwork.Management.Views.Converters"
     xmlns:items="using:SciFiLarpNetwork.Management.ViewModels.Items"
-    xmlns:news="using:SciFiLarpNetwork.Management.Views.News"
     xmlns:tree="using:SciFiLarpNetwork.Management.ViewModels.ContentTrees"
     xmlns:vm="using:SciFiLarpNetwork.Management.ViewModels.Datapads"
     x:DataType="vm:DatapadScreenViewModel">
@@ -145,7 +145,7 @@
                       BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}"
                       BorderThickness="1"
                       IsVisible="{Binding HasNodePreview}">
-                    <news:NewsPreviewView AutomationProperties.Name="{Binding NodeName}" ItemsSource="{Binding NodePreview}" />
+                    <bodies:ContentPreviewView AutomationProperties.Name="{Binding NodeName}" ItemsSource="{Binding NodePreview}" />
                   </Border>
                 </StackPanel>
               </StackPanel>

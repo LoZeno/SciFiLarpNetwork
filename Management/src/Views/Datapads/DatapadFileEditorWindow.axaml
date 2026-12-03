@@ -4,7 +4,6 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:bodies="using:SciFiLarpNetwork.Management.Views.ContentBodies"
     xmlns:conv="using:SciFiLarpNetwork.Management.Views.Converters"
-    xmlns:news="using:SciFiLarpNetwork.Management.Views.News"
     xmlns:vm="using:SciFiLarpNetwork.Management.ViewModels.Datapads"
     x:DataType="vm:DatapadFileEditorViewModel"
     Title="{Binding Title}"
@@ -60,7 +59,7 @@
         <ScrollViewer Margin="0,8,0,0" HorizontalScrollBarVisibility="Disabled">
           <StackPanel Spacing="6">
             <TextBlock Classes="section" Text="{Binding Name}" TextWrapping="Wrap" />
-            <news:NewsPreviewView AutomationProperties.Name="{Binding BodyEditor.PreviewLabel}" ItemsSource="{Binding BodyEditor.Preview}" />
+            <bodies:ContentPreviewView AutomationProperties.Name="{Binding BodyEditor.PreviewLabel}" ItemsSource="{Binding BodyEditor.Preview}" />
           </StackPanel>
         </ScrollViewer>
       </DockPanel>

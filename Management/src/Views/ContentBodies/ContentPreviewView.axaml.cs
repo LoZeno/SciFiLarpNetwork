@@ -1,11 +1,11 @@
 using Avalonia.Controls;
 
-namespace SciFiLarpNetwork.Management.Views.News;
+namespace SciFiLarpNetwork.Management.Views.ContentBodies;
 
 /// <summary>Draws a story as players will see it, from the preview blocks it lists.</summary>
-public partial class NewsPreviewView : ItemsControl
+public partial class ContentPreviewView : ItemsControl
 {
-    public NewsPreviewView()
+    public ContentPreviewView()
     {
         InitializeComponent();
     }

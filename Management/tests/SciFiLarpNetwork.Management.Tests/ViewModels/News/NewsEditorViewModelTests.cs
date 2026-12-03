@@ -2,7 +2,7 @@ using System.Net;
 using System.Text.Json;
 using SciFiLarpNetwork.Management.Api;
 using SciFiLarpNetwork.Management.ViewModels.News;
-using SciFiLarpNetwork.Management.ViewModels.News.Preview;
+using SciFiLarpNetwork.Management.ViewModels.ContentBodies.Preview;
 
 namespace SciFiLarpNetwork.Management.Tests.ViewModels.News;
 
@@ -240,8 +240,8 @@ public sealed class NewsEditorViewModelTests
         dialogs.LastEditor!.BodyEditor.Body = "## Fleet\n\n**Tonight** at the dock.";
 
         Assert.Equal(
-            [new NewsPreviewText([new NewsPreviewInline("Fleet")], 2, string.Empty, 0).PlainText, "Tonight at the dock."],
-            dialogs.LastEditor.BodyEditor.Preview.OfType<NewsPreviewText>().Select(text => text.PlainText));
+            [new ContentPreviewText([new ContentPreviewInline("Fleet")], 2, string.Empty, 0).PlainText, "Tonight at the dock."],
+            dialogs.LastEditor.BodyEditor.Preview.OfType<ContentPreviewText>().Select(text => text.PlainText));
     }
 
     [Fact]

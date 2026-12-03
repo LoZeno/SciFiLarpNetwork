@@ -9,6 +9,7 @@ using SciFiLarpNetwork.Management.Tests.ViewModels.LarpEvents;
 using SciFiLarpNetwork.Management.Tests.ViewModels.Messages;
 using SciFiLarpNetwork.Management.Tests.ViewModels.Networks;
 using SciFiLarpNetwork.Management.Tests.ViewModels.News;
+using SciFiLarpNetwork.Management.Views.ContentBodies;
 using SciFiLarpNetwork.Management.Tests.ViewModels.Players;
 using SciFiLarpNetwork.Management.Tests.ViewModels.Skills;
 using SciFiLarpNetwork.Management.ViewModels;
@@ -72,7 +73,7 @@ public sealed class NewsWindowTests
         Dispatcher.UIThread.RunJobs();
 
         var buttons = window.GetVisualDescendants().OfType<Button>().Select(button => button.Content as string).ToArray();
-        var preview = window.GetVisualDescendants().OfType<NewsPreviewView>().Single();
+        var preview = window.GetVisualDescendants().OfType<ContentPreviewView>().Single();
         Assert.Equal(
             new { Toolbar = true, Previewed = (string?)"Fleet" },
             new

@@ -2,8 +2,8 @@
     x:Class="SciFiLarpNetwork.Management.Views.News.NewsScreenView"
     xmlns="https://github.com/avaloniaui"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:bodies="using:SciFiLarpNetwork.Management.Views.ContentBodies"
     xmlns:conv="using:SciFiLarpNetwork.Management.Views.Converters"
-    xmlns:news="using:SciFiLarpNetwork.Management.Views.News"
     xmlns:vm="using:SciFiLarpNetwork.Management.ViewModels.News"
     x:DataType="vm:NewsScreenViewModel">
   <DockPanel>
@@ -90,7 +90,7 @@
         <!-- A story holds up to 10,000 characters and 10 pictures and videos, so its preview scrolls by itself. -->
         <Border Margin="0,8,0,0" BorderBrush="{DynamicResource HudLineDimBrush}" BorderThickness="1" IsVisible="{Binding HasDetails}">
           <ScrollViewer HorizontalScrollBarVisibility="Disabled">
-            <news:NewsPreviewView AutomationProperties.Name="{Binding DetailTitle}" ItemsSource="{Binding DetailPreview}" />
+            <bodies:ContentPreviewView AutomationProperties.Name="{Binding DetailTitle}" ItemsSource="{Binding DetailPreview}" />
           </ScrollViewer>
         </Border>
       </DockPanel>

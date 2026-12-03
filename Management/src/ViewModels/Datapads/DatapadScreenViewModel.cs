@@ -9,7 +9,7 @@ using SciFiLarpNetwork.Management.Localization;
 using SciFiLarpNetwork.Management.ViewModels.ContentTrees;
 using SciFiLarpNetwork.Management.ViewModels.Items;
 using SciFiLarpNetwork.Management.ViewModels.Media;
-using SciFiLarpNetwork.Management.ViewModels.News.Preview;
+using SciFiLarpNetwork.Management.ViewModels.ContentBodies.Preview;
 
 namespace SciFiLarpNetwork.Management.ViewModels.Datapads;
 
@@ -342,7 +342,7 @@ public sealed class DatapadScreenViewModel : ScreenViewModel
     public string NodeGateText => Translate("datapads.gateText");
 
     /// <summary>The selected file as players will read it; empty for a folder.</summary>
-    public IReadOnlyList<NewsPreviewBlock> NodePreview { get; private set; } = [];
+    public IReadOnlyList<ContentPreviewBlock> NodePreview { get; private set; } = [];
 
     public bool HasNodePreview => SelectedNode is { IsFolder: false } && _fileDetails is not null;
 
@@ -637,7 +637,7 @@ public sealed class DatapadScreenViewModel : ScreenViewModel
 
     private void RefreshNode()
     {
-        NodePreview = _fileDetails is { } details ? new NewsPreviewBuilder(_cache.Find, Translate).Build(details.Body) : [];
+        NodePreview = _fileDetails is { } details ? new ContentPreviewBuilder(_cache.Find, Translate).Build(details.Body) : [];
         foreach (var name in new[]
                  {
                      nameof(HasNode), nameof(NodeName), nameof(NodeLevelText), nameof(IsNodeGate), nameof(NodePreview),

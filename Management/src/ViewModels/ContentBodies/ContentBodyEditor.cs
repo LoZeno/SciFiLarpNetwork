@@ -1,7 +1,6 @@
 using SciFiLarpNetwork.Common.ContentMarkdown;
 using SciFiLarpNetwork.Management.ViewModels.Media;
-using SciFiLarpNetwork.Management.ViewModels.News;
-using SciFiLarpNetwork.Management.ViewModels.News.Preview;
+using SciFiLarpNetwork.Management.ViewModels.ContentBodies.Preview;
 
 namespace SciFiLarpNetwork.Management.ViewModels.ContentBodies;
 
@@ -15,12 +14,12 @@ public sealed class ContentBodyEditor : ObservableViewModel
     private readonly Func<string, string> _translate;
     private readonly Func<Task<MediaChoice?>> _chooseMedia;
     private readonly Func<IReadOnlyCollection<Guid>, Task<bool>> _loadPictures;
-    private readonly NewsPreviewBuilder _previewBuilder;
+    private readonly ContentPreviewBuilder _previewBuilder;
     private readonly AsyncCommand _loadPreviewPicturesCommand;
     private string _body = string.Empty;
     private int _selectionStart;
     private int _selectionEnd;
-    private IReadOnlyList<NewsPreviewBlock> _preview = [];
+    private IReadOnlyList<ContentPreviewBlock> _preview = [];
 
     /// <param name="translate">Translates a localization key into the dialog's language.</param>
     /// <param name="onFailure">Shows an unexpected failure of a toolbar command in the dialog.</param>
@@ -38,13 +37,13 @@ public sealed class ContentBodyEditor : ObservableViewModel
         MaximumMedia = maximumMedia;
         _chooseMedia = chooseMedia;
         _loadPictures = loadPictures;
-        _previewBuilder = new NewsPreviewBuilder(findMedia, translate);
-        BoldCommand = new DelegateCommand(() => Apply(NewsBodyEdits.Wrap(Body, SelectionStart, SelectionEnd, "**")));
-        ItalicCommand = new DelegateCommand(() => Apply(NewsBodyEdits.Wrap(Body, SelectionStart, SelectionEnd, "*")));
-        HeadingCommand = new DelegateCommand(() => Apply(NewsBodyEdits.PrefixLines(Body, SelectionStart, SelectionEnd, _ => "## ")));
-        BulletedListCommand = new DelegateCommand(() => Apply(NewsBodyEdits.PrefixLines(Body, SelectionStart, SelectionEnd, _ => "- ")));
+        _previewBuilder = new ContentPreviewBuilder(findMedia, translate);
+        BoldCommand = new DelegateCommand(() => Apply(ContentBodyEdits.Wrap(Body, SelectionStart, SelectionEnd, "**")));
+        ItalicCommand = new DelegateCommand(() => Apply(ContentBodyEdits.Wrap(Body, SelectionStart, SelectionEnd, "*")));
+        HeadingCommand = new DelegateCommand(() => Apply(ContentBodyEdits.PrefixLines(Body, SelectionStart, SelectionEnd, _ => "## ")));
+        BulletedListCommand = new DelegateCommand(() => Apply(ContentBodyEdits.PrefixLines(Body, SelectionStart, SelectionEnd, _ => "- ")));
         NumberedListCommand = new DelegateCommand(() =>
-            Apply(NewsBodyEdits.PrefixLines(Body, SelectionStart, SelectionEnd, number => $"{number}. ")));
+            Apply(ContentBodyEdits.PrefixLines(Body, SelectionStart, SelectionEnd, number => $"{number}. ")));
         InsertMediaCommand = new AsyncCommand(InsertMediaAsync, onFailure);
         _loadPreviewPicturesCommand = new AsyncCommand(LoadPreviewPicturesAsync, onFailure);
     }
@@ -65,7 +64,7 @@ public sealed class ContentBodyEditor : ObservableViewModel
 
     public AsyncCommand InsertMediaCommand { get; }
 
-    public IReadOnlyList<NewsPreviewBlock> Preview
+    public IReadOnlyList<ContentPreviewBlock> Preview
     {
         get => _preview;
         private set
@@ -146,7 +145,7 @@ public sealed class ContentBodyEditor : ObservableViewModel
         }
     }
 
-    private void Apply(NewsBodyEdit edit)
+    private void Apply(ContentBodyEdit edit)
     {
         Body = edit.Text;
         SelectionStart = edit.SelectionStart;
@@ -157,7 +156,7 @@ public sealed class ContentBodyEditor : ObservableViewModel
     {
         if (await _chooseMedia() is { } choice)
         {
-            Apply(NewsBodyEdits.InsertBlock(Body, SelectionStart, SelectionEnd, ContentBodyMedia.Write(choice.Embed)));
+            Apply(ContentBodyEdits.InsertBlock(Body, SelectionStart, SelectionEnd, ContentBodyMedia.Write(choice.Embed)));
         }
     }
 
@@ -166,7 +165,7 @@ public sealed class ContentBodyEditor : ObservableViewModel
     /// <summary>Downloads the pictures the preview shows without them, then draws the preview again.</summary>
     private async Task LoadPreviewPicturesAsync()
     {
-        Guid[] missing = [.. Preview.OfType<NewsPreviewPicture>().Where(picture => picture.Content is null).Select(picture => picture.MediaId)];
+        Guid[] missing = [.. Preview.OfType<ContentPreviewPicture>().Where(picture => picture.Content is null).Select(picture => picture.MediaId)];
         if (missing.Length > 0 && await _loadPictures(missing))
         {
             RefreshPreview();
