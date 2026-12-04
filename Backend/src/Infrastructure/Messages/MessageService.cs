@@ -1,6 +1,7 @@
 using Marten;
 using Marten.Exceptions;
 using Marten.Pagination;
+using Microsoft.Extensions.Logging;
 using SciFiLarpNetwork.Backend.Application.Messages;
 using SciFiLarpNetwork.Backend.Domain.Events.MessageEvents;
 using SciFiLarpNetwork.Backend.Domain.Media;
@@ -22,12 +23,19 @@ namespace SciFiLarpNetwork.Backend.Infrastructure.Messages;
 /// archived at the moment of sending still gets the message, as it would had it been archived a moment later. A send
 /// that places media tells the media through <see cref="MediaReferences"/>.
 /// </summary>
-internal sealed class MessageService(
+internal sealed partial class MessageService(
     AttributedSessionFactory sessions,
     MediaReferences mediaReferences,
-    TimeProvider timeProvider)
+    TimeProvider timeProvider,
+    ILogger<MessageService> logger)
     : IMessageService
 {
+    /// <summary>
+    /// Each lost commit means another change was saved, so the documented races end after one more try; the cap turns
+    /// a conflict that keeps coming back, which would be a bug, into an error instead of an endless loop.
+    /// </summary>
+    private const int MaximumSendAttempts = 5;
+
     private static readonly ContentBodyOutcomes<MessageOutcome> BodyOutcomes = new(
         MessageOutcome.ExternalImage,
         MessageOutcome.MissingMediaText,
@@ -93,13 +101,19 @@ internal sealed class MessageService(
             return Failure(refused);
         }
 
-        while (true)
+        for (var attempt = 1; attempt <= MaximumSendAttempts; attempt++)
         {
             if (await TrySendAsync(draft, body, cancellationToken) is { } answer)
             {
                 return answer;
             }
+
+            LogLostCommit(draft.MessageId, attempt);
         }
+
+        LogGaveUp(draft.MessageId, MaximumSendAttempts);
+        throw new InvalidOperationException(
+            $"Sending message {draft.MessageId:D} lost its commit {MaximumSendAttempts} times in a row.");
     }
 
     /// <summary>
@@ -247,6 +261,12 @@ internal sealed class MessageService(
 
     private static MessageResult<MessageDetails> Failure(MessageOutcome outcome, IReadOnlyList<Guid>? characterIds = null) =>
         new(outcome, null, characterIds ?? []);
+
+    [LoggerMessage(Level = LogLevel.Debug, Message = "Sending message {MessageId} lost its commit on attempt {Attempt}; trying again.")]
+    private partial void LogLostCommit(Guid messageId, int attempt);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Sending message {MessageId} lost its commit {Attempts} times in a row; giving up.")]
+    private partial void LogGaveUp(Guid messageId, int attempts);
 
     private sealed record MessageCharacters(IReadOnlyDictionary<Guid, CharacterDocument> Characters)
     {

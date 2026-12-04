@@ -25,8 +25,6 @@ public sealed class DatapadScreenViewModel : ScreenViewModel
     private const string CardsFileName = "datapad-cards.pdf";
     private const string ConcurrentChangeCode = "errors.concurrentChange";
 
-    /// <summary>The origin media uploaded from this screen records.</summary>
-
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
     private readonly IDatapadDialogService _dialogs;
     private readonly string _datapadsHref;
