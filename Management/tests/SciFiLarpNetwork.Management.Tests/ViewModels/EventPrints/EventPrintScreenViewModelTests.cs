@@ -210,7 +210,7 @@ public sealed class EventPrintScreenViewModelTests
 
         await screen.AddCommand.ExecuteAsync();
 
-        Assert.Equal((7m, "Already on the list with 7 copies. Saving replaces the count."),
+        Assert.Equal((7m, "Already on the list. Copies: 7. Saving replaces the count."),
             (dialogs.LastEntryEditor!.Copies, dialogs.LastEntryEditor.CurrentCopiesText));
     }
 

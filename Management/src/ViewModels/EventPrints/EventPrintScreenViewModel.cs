@@ -468,7 +468,10 @@ public sealed class EventPrintScreenViewModel : ScreenViewModel
         }
     }
 
-    /// <summary>Finds the subjects of <paramref name="kind"/> that are not archived, on the catalog's first result page.</summary>
+    /// <summary>
+    /// Finds the subjects of <paramref name="kind"/> that are not archived, on the catalog's first result page; when there
+    /// are more, the editor says so.
+    /// </summary>
     private async Task<IReadOnlyList<EventPrintSubjectChoice>> SearchSubjectsAsync(
         EventPrintEntryEditorViewModel editor, string kind, Guid? typeId, string text)
     {
@@ -485,7 +488,13 @@ public sealed class EventPrintScreenViewModel : ScreenViewModel
                 _ => await GetAsync((catalog.FindAction("search-datapads") ?? throw MissingAction())
                     .ToQueryHref(new Dictionary<string, string?> { ["search"] = text }))
             };
-            return [.. (found.Entities ?? []).Select(entity => ToSubjectChoice(kind, entity.Properties, types))];
+            var subjects = (found.Entities ?? []).Select(entity => ToSubjectChoice(kind, entity.Properties, types)).ToList();
+            if (found.FindLinkHref(SirenRelations.Next) is not null)
+            {
+                editor.ErrorMessage = string.Format(CultureInfo.CurrentCulture, Translate("eventPrints.moreSubjectsFound"), subjects.Count);
+            }
+
+            return subjects;
         }
         catch (Exception failure) when (IsExpectedFailure(failure))
         {

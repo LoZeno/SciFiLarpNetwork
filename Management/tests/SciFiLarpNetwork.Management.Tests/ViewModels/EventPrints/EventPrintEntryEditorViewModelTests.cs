@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Net;
 using SciFiLarpNetwork.Management.Api;
 using SciFiLarpNetwork.Management.Tests.TestDoubles;
@@ -117,6 +118,44 @@ public sealed class EventPrintEntryEditorViewModelTests
         });
 
         Assert.Equal("Nothing found. Archived items, substances and datapads cannot be added.", editor.ErrorMessage);
+    }
+
+    [Fact]
+    public async Task SearchWithMoreThanOnePageSaysOnlyTheFirstAreShown()
+    {
+        var api = new FakeEventPrintApi();
+        AddItems(api, 51);
+
+        var editor = await OpenAddAsync(api, async editor =>
+        {
+            editor.SelectedKind = editor.Kinds[0];
+            await editor.SearchCommand.ExecuteAsync();
+        });
+
+        Assert.Equal("Only the first 50 found are shown. Search for a name or choose a type to find the rest.", editor.ErrorMessage);
+    }
+
+    [Fact]
+    public async Task SearchWithOnePageShowsNoMessage()
+    {
+        var api = new FakeEventPrintApi();
+        AddItems(api, 50);
+
+        var editor = await OpenAddAsync(api, async editor =>
+        {
+            editor.SelectedKind = editor.Kinds[0];
+            await editor.SearchCommand.ExecuteAsync();
+        });
+
+        Assert.Null(editor.ErrorMessage);
+    }
+
+    private static void AddItems(FakeEventPrintApi api, int count)
+    {
+        for (var number = 1; number <= count; number++)
+        {
+            api.AddSubject("item", string.Create(CultureInfo.InvariantCulture, $"Item {number:D2}"));
+        }
     }
 
     [Fact]

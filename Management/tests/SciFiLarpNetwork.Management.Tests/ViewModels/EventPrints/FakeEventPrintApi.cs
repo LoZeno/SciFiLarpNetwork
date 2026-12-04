@@ -21,6 +21,7 @@ internal sealed class FakeEventPrintApi : IManagementApiClient
     public const string SubstanceTypesHref = "/api/v1/substance-types";
     public const string DatapadsHref = "/api/v1/datapads";
     private const int MaxCardsPerPart = 200;
+    private const int CatalogPageSize = 50;
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
     private static readonly string[] Groups = ["items", "ingredients", "substances", "datapads"];
 
@@ -357,7 +358,18 @@ internal sealed class FakeEventPrintApi : IManagementApiClient
     {
         var search = query.GetValueOrDefault("search");
         var typeId = typeField is not null && query.TryGetValue(typeField, out var value) ? Guid.Parse(value) : (Guid?)null;
+        var found = Subjects
+            .Where(subject => subject.Kind == kind && !subject.IsArchived)
+            .Where(subject => search is null || subject.Name.Contains(search, StringComparison.OrdinalIgnoreCase))
+            .Where(subject => typeId is null || subject.TypeId == typeId)
+            .OrderBy(subject => subject.Name, StringComparer.Ordinal)
+            .ToList();
         var links = new List<SirenLink> { new() { Rel = ["self"], Href = href } };
+        if (found.Count > CatalogPageSize)
+        {
+            links.Add(new SirenLink { Rel = [SirenRelations.Next], Href = $"{href}?page=2" });
+        }
+
         if (typesHref is not null)
         {
             links.Add(new SirenLink { Rel = [kind == "item" ? SirenRelations.ItemTypes : SirenRelations.SubstanceTypes], Href = typesHref });
@@ -367,11 +379,8 @@ internal sealed class FakeEventPrintApi : IManagementApiClient
         {
             Class = [$"{kind}-collection"],
             Properties = Json(new { title = kind }),
-            Entities = Subjects
-                .Where(subject => subject.Kind == kind && !subject.IsArchived)
-                .Where(subject => search is null || subject.Name.Contains(search, StringComparison.OrdinalIgnoreCase))
-                .Where(subject => typeId is null || subject.TypeId == typeId)
-                .OrderBy(subject => subject.Name, StringComparer.Ordinal)
+            Entities = found
+                .Take(CatalogPageSize)
                 .Select(subject => new SirenSubEntity { Rel = ["item"], Properties = SubjectProperties(subject) })
                 .ToArray(),
             Links = links,
