@@ -1120,7 +1120,7 @@
   "errors.printSubjectArchived": "An archived item, substance or datapad cannot be added to the print list.",
   "errors.notOnPrintList": "This entry is no longer on the print list.",
   "errors.nothingToPrint": "This group has nothing to print.",
-  "errors.unknownPrintPart": "The print list changed. Refresh it and print again.",
+  "errors.unknownPrintPart": "The print list changed. Refresh it and try again.",
   "api.eventPrints": "Event printing",
   "eventPrints.listHeading": "Print list",
   "eventPrints.listHeadingFor": "Print list of #{0} {1}",
@@ -1167,6 +1167,7 @@
   "eventPrints.resultArchived": "{0}: left out because archived: {1}",
   "eventPrints.resultReplaced": "{0}: new copies were made. Deactivate the copies in these old files on the item, substance or datapad screen, then discard them: {1}",
   "eventPrints.saveFailed": "The file could not be saved in the folder.",
+  "eventPrints.listChangedDuringRun": "The print list changed during the print. Use Retry failed groups.",
   "eventPrints.printDone": "The event's cards were printed.",
   "eventPrints.printPartlyFailed": "Some groups failed. Use Retry failed groups to print them again. A group unchanged since the print makes no new copies; a changed group makes new ones.",
   "eventPrints.fingerprint": "List state"

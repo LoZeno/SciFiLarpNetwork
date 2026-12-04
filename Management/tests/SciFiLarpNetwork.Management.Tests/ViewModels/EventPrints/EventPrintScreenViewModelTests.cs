@@ -582,6 +582,24 @@ public sealed class EventPrintScreenViewModelTests
     }
 
     [Fact]
+    public async Task GroupChangedDuringAPrintPointsToRetry()
+    {
+        var api = new FakeEventPrintApi();
+        var larpEvent = api.AddEvent("Fort weekend");
+        FakeEventPrintApi.Put(larpEvent, api.AddSubject("item", "Medkit"), 3);
+        var log = api.AddSubject("datapad", "Log");
+        FakeEventPrintApi.Put(larpEvent, log, 1);
+        var dialogs = new FakeEventPrintDialogs();
+        var screen = await LoadedScreenAsync(api, dialogs);
+        await SelectEventAsync(screen, 0);
+        dialogs.Folder!.OnSave = _ => FakeEventPrintApi.Put(larpEvent, log, 2);
+
+        await screen.PrintCommand.ExecuteAsync();
+
+        Assert.Equal("Datapads: failed. The print list changed during the print. Use Retry failed groups.", screen.PrintResults[^1]);
+    }
+
+    [Fact]
     public async Task EventCannotChangeWhileAPrintRuns()
     {
         var api = new FakeEventPrintApi();
@@ -615,7 +633,7 @@ public sealed class EventPrintScreenViewModelTests
 
         await screen.PreviewCommand.ExecuteAsync();
 
-        Assert.Equal("The print list changed. Refresh it and print again.", screen.StatusMessage);
+        Assert.Equal("The print list changed. Refresh it and try again.", screen.StatusMessage);
     }
 
     [Fact]

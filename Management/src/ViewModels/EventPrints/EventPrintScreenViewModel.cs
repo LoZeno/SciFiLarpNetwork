@@ -734,6 +734,8 @@ public sealed class EventPrintScreenViewModel : ScreenViewModel
             {
                 IOException or UnauthorizedAccessException => Translate("eventPrints.saveFailed"),
                 TaskCanceledException => Translate("app.connectionError"),
+                // Inside a run only Retry keeps the unchanged groups' copies; a new print would make them all again.
+                ManagementApiException { ErrorCode: "errors.unknownPrintPart" } => Translate("eventPrints.listChangedDuringRun"),
                 _ => Report(failure)
             };
             var line = saved.Count == 0
