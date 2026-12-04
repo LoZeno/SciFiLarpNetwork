@@ -44,7 +44,7 @@ public sealed class EventPrintScreenViewModel : ScreenViewModel
     private EventPrintEventListItem? _selectedEvent;
     private EventPrintGroupListItem? _selectedGroup;
     private EventPrintEntryListItem? _selectedEntry;
-    private PrintRun? _failedRun;
+    private readonly Dictionary<Guid, PrintRun> _failedRuns = [];
     private bool _isPrinting;
 
     // Clearing the event list makes its control clear the selection; that must not count as the user choosing nothing.
@@ -87,8 +87,7 @@ public sealed class EventPrintScreenViewModel : ScreenViewModel
         PrintCommand = new AsyncCommand(() => RunAsync(() => PrintingAsync(PrintAsync)), HandleUnexpectedFailure,
             () => !IsBusy && _printList?.FindAction("print-event-print") is not null);
         RetryCommand = new AsyncCommand(() => RunAsync(() => PrintingAsync(RetryAsync)), HandleUnexpectedFailure,
-            () => !IsBusy && _failedRun is { } run && run.EventId == _list?.EventId
-                  && _printList?.FindAction("print-event-print") is not null);
+            () => !IsBusy && FailedRun is not null && _printList?.FindAction("print-event-print") is not null);
     }
 
     public AsyncCommand PreviousCommand { get; }
@@ -155,7 +154,13 @@ public sealed class EventPrintScreenViewModel : ScreenViewModel
     /// <summary>Whether the list can change: the user may write and the event is Open.</summary>
     public bool CanEdit => _printList?.FindAction("set-print-entry") is not null;
 
-    public bool CanRetry => _failedRun is { } run && run.EventId == _list?.EventId;
+    public bool CanRetry => FailedRun is not null;
+
+    /// <summary>
+    /// The selected event's failed run, waiting for a retry. Each event keeps its own, so printing another event does not
+    /// lose it.
+    /// </summary>
+    private PrintRun? FailedRun => _list is { } list && _failedRuns.TryGetValue(list.EventId, out var run) ? run : null;
 
     /// <summary>False while a print or a retry runs: its results belong to the selected event.</summary>
     public bool CanChangeEvent => !_isPrinting;
@@ -601,7 +606,7 @@ public sealed class EventPrintScreenViewModel : ScreenViewModel
 
         var runId = Guid.NewGuid();
         var stamp = Stamp();
-        var earlier = _failedRun is { } failedRun && failedRun.EventId == list.EventId ? failedRun.Groups : [];
+        var earlier = FailedRun?.Groups ?? [];
         var run = new PrintRun(list.EventId, list.EventNumber, folder,
             [.. Groups.Select(group => new RunGroup(runId, stamp, group, [], EarlierFiles(earlier, group.Group)))]);
         await PrintRunAsync(run);
@@ -615,7 +620,7 @@ public sealed class EventPrintScreenViewModel : ScreenViewModel
     /// </summary>
     private async Task RetryAsync()
     {
-        var run = _failedRun ?? throw MissingAction();
+        var run = FailedRun ?? throw MissingAction();
         ShowPrintList(await GetAsync(_printList?.FindLinkHref("self") ?? throw MissingAction()));
         var changedRunId = Guid.NewGuid();
         var changedStamp = Stamp();
@@ -683,7 +688,15 @@ public sealed class EventPrintScreenViewModel : ScreenViewModel
             }
         }
 
-        _failedRun = failed.Count > 0 ? run with { Groups = [.. failed] } : null;
+        if (failed.Count > 0)
+        {
+            _failedRuns[run.EventId] = run with { Groups = [.. failed] };
+        }
+        else
+        {
+            _failedRuns.Remove(run.EventId);
+        }
+
         OnPropertyChanged(nameof(HasPrintResults));
         OnPropertyChanged(nameof(CanRetry));
         StatusMessage = Translate(failed.Count > 0 ? "eventPrints.printPartlyFailed" : "eventPrints.printDone");

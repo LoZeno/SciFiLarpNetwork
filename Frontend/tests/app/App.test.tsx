@@ -55,6 +55,38 @@ describe('React application shell', () => {
     vi.unstubAllGlobals();
   });
 
+  it('leaves out the event printing link, which shares the Events href', async () => {
+    const root = versionRoot();
+    vi.mocked(fetch)
+      .mockResolvedValueOnce(sirenResponse(apiRoot()))
+      .mockResolvedValueOnce(
+        sirenResponse({
+          ...root,
+          links: [
+            ...root.links,
+            {
+              rel: ['urn:scifilarnetwork:rels:navigation', 'urn:scifilarnetwork:rels:events'],
+              href: '/api/v1/events',
+              title: 'Events',
+            },
+            {
+              rel: ['urn:scifilarnetwork:rels:navigation', 'urn:scifilarnetwork:rels:event-prints'],
+              href: '/api/v1/events',
+              title: 'Event printing',
+            },
+          ],
+        }),
+      );
+
+    renderApp();
+    await screen.findByText('API connection established');
+
+    expect({
+      events: screen.getAllByRole('link', { name: 'Events' }).length,
+      printing: screen.queryAllByRole('link', { name: 'Event printing' }).length,
+    }).toEqual({ events: 1, printing: 0 });
+  });
+
   it('discovers the API version and renders Siren navigation and resource data', async () => {
     const request = vi.mocked(fetch);
     request

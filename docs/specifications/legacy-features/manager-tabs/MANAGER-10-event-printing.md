@@ -46,7 +46,7 @@ Approved by the user on 2026-12-04. Events are defined by [MANAGER-03](MANAGER-0
 
 ### Lists and rights
 
-- A separate **Event printing** screen (Italian: **Stampe eventi**) lists events like the Events screen: 50 per page, archived events hidden. Selecting an event shows its print list. The API root offers it as its own navigation link, with the relation `urn:scifilarnetwork:rels:event-prints` and the same href as the Events link, so clients tell the two apart by relation.
+- A separate **Event printing** screen (Italian: **Stampe eventi**) lists events like the Events screen: 50 per page, archived events hidden. Selecting an event shows its print list. The API root offers it as its own navigation link, with the relation `urn:scifilarnetwork:rels:event-prints` and the same href as the Events link, so clients tell the two apart by relation. The web application has no event printing screen and leaves this link out.
 - Readers and administrators can browse the list and preview. Only administrators can change the list and print, because printing makes copies.
 
 ### Error codes

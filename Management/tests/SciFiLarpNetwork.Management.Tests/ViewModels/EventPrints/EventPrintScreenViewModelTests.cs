@@ -465,6 +465,26 @@ public sealed class EventPrintScreenViewModelTests
     }
 
     [Fact]
+    public async Task FailedRunOfAnEventSurvivesAPrintOfAnother()
+    {
+        var api = new FakeEventPrintApi();
+        var fort = api.AddEvent("Fort weekend");
+        var moon = api.AddEvent("Moon base");
+        FakeEventPrintApi.Put(fort, api.AddSubject("item", "Medkit"), 3);
+        FakeEventPrintApi.Put(moon, api.AddSubject("datapad", "Log"), 1);
+        api.PrintFailures["items"] = new Queue<Exception>([new HttpRequestException("Lost")]);
+        var screen = await LoadedScreenAsync(api);
+        await SelectEventAsync(screen, 0);
+        await screen.PrintCommand.ExecuteAsync();
+        await SelectEventAsync(screen, 1);
+        await screen.PrintCommand.ExecuteAsync();
+
+        await SelectEventAsync(screen, 0);
+
+        Assert.True(screen.CanRetry);
+    }
+
+    [Fact]
     public async Task PrintReloadsTheListBeforeItStarts()
     {
         var api = new FakeEventPrintApi();
