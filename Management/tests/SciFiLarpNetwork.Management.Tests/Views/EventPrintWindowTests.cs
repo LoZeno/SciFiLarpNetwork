@@ -1,4 +1,6 @@
+using Avalonia.Controls;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
 using SciFiLarpNetwork.Management.Localization;
 using SciFiLarpNetwork.Management.Settings;
 using SciFiLarpNetwork.Management.Tests.TestDoubles;
@@ -55,12 +57,12 @@ public sealed class EventPrintWindowTests
     });
 
     [Fact]
-    public Task SearchingAgainKeepsTheCopiesTyped() => AvaloniaUi.Run(async () =>
+    public Task SearchingAgainKeepsTheSubjectShownAndTheCopiesTyped() => AvaloniaUi.Run(async () =>
     {
         var api = new FakeEventPrintApi();
         var larpEvent = api.AddEvent("Fort weekend");
         FakeEventPrintApi.Put(larpEvent, api.AddSubject("item", "Medkit"), 3);
-        decimal? copies = null;
+        (decimal? Copies, bool SubjectShown) after = default;
         var dialogs = new FakeEventPrintDialogs
         {
             OnEntryEditor = async editor =>
@@ -75,7 +77,8 @@ public sealed class EventPrintWindowTests
 
                 await editor.SearchCommand.ExecuteAsync();
                 Dispatcher.UIThread.RunJobs();
-                copies = editor.Copies;
+                var subjects = window.GetVisualDescendants().OfType<ListBox>().Single(list => list.ItemsSource == editor.Subjects);
+                after = (editor.Copies, Equals(subjects.SelectedItem, editor.SelectedSubject) && editor.SelectedSubject is not null);
                 window.Close();
             }
         };
@@ -84,7 +87,7 @@ public sealed class EventPrintWindowTests
 
         await screen.AddCommand.ExecuteAsync();
 
-        Assert.Equal(10m, copies);
+        Assert.Equal((10m, true), after);
     });
 
     private static async Task<(MainWindowViewModel ViewModel, MainWindow Window)> FailedPrintAsync()

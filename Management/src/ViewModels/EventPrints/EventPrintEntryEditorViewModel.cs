@@ -290,7 +290,21 @@ public sealed class EventPrintEntryEditorViewModel : ObservableViewModel
             _isReplacingSubjects = false;
         }
 
-        SelectedSubject = Subjects.FirstOrDefault(subject => subject.SubjectId == selectedId);
+        // The new list holds a new record equal to the selected one, so the setter would return early and the list
+        // would show no selection. Re-select it directly, without the setter loading the list's count over typed copies.
+        if (Subjects.FirstOrDefault(subject => subject.SubjectId == selectedId) is { } kept)
+        {
+            _selectedSubject = kept;
+            OnPropertyChanged(nameof(SelectedSubject));
+            OnPropertyChanged(nameof(CurrentCopiesText));
+            OnPropertyChanged(nameof(HasCurrentCopies));
+            SaveCommand.NotifyCanExecuteChanged();
+        }
+        else
+        {
+            SelectedSubject = null;
+        }
+
         if (Subjects.Count == 0)
         {
             ErrorMessage = Translate("eventPrints.noSubjectsFound");
