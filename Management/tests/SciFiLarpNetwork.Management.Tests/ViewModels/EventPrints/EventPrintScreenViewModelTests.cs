@@ -540,6 +540,27 @@ public sealed class EventPrintScreenViewModelTests
     }
 
     [Fact]
+    public async Task FilesToDiscardAreShownAgainAfterAnotherEventIsSelected()
+    {
+        var api = new FakeEventPrintApi();
+        var larpEvent = api.AddEvent("Fort weekend");
+        api.AddEvent("Moon base");
+        var last = PutFiveFullItems(api, larpEvent);
+        var dialogs = new FakeEventPrintDialogs();
+        var screen = await LoadedScreenAsync(api, dialogs);
+        await SelectEventAsync(screen, 0);
+        FailSecondSave(dialogs);
+        await screen.PrintCommand.ExecuteAsync();
+        larpEvent.Entries.Remove(("item", last.Id));
+        await screen.RetryCommand.ExecuteAsync();
+        await SelectEventAsync(screen, 1);
+
+        await SelectEventAsync(screen, 0);
+
+        Assert.Equal([$"Items: saved Items-1-{NextStamp}.pdf", $"{Replaced} Items-1-{Stamp}-1.pdf"], screen.PrintResults);
+    }
+
+    [Fact]
     public async Task RetryOfAChangedGroupSavesNothingOverItsOldFiles()
     {
         var api = new FakeEventPrintApi();

@@ -45,6 +45,9 @@ public sealed class EventPrintScreenViewModel : ScreenViewModel
     private EventPrintGroupListItem? _selectedGroup;
     private EventPrintEntryListItem? _selectedEntry;
     private readonly Dictionary<Guid, PrintRun> _failedRuns = [];
+
+    // Each event's last results, which may name old files to discard; selecting another event must not lose them.
+    private readonly Dictionary<Guid, IReadOnlyList<string>> _results = [];
     private bool _isPrinting;
 
     // Clearing the event list makes its control clear the selection; that must not count as the user choosing nothing.
@@ -332,8 +335,7 @@ public sealed class EventPrintScreenViewModel : ScreenViewModel
         _list = printList is null ? null : SirenProperties.Read<EventPrintListProperties>(printList.Properties);
         if (_list?.EventId != previousEventId)
         {
-            PrintResults.Clear();
-            OnPropertyChanged(nameof(HasPrintResults));
+            ShowResultsOfSelectedEvent();
         }
 
         CanWrite = printList?.FindAction("print-event-print") is not null;
@@ -664,6 +666,20 @@ public sealed class EventPrintScreenViewModel : ScreenViewModel
         }
     }
 
+    private void ShowResultsOfSelectedEvent()
+    {
+        PrintResults.Clear();
+        if (_list is { } list && _results.TryGetValue(list.EventId, out var results))
+        {
+            foreach (var line in results)
+            {
+                PrintResults.Add(line);
+            }
+        }
+
+        OnPropertyChanged(nameof(HasPrintResults));
+    }
+
     private void SetPrinting(bool isPrinting)
     {
         _isPrinting = isPrinting;
@@ -706,6 +722,7 @@ public sealed class EventPrintScreenViewModel : ScreenViewModel
             _failedRuns.Remove(run.EventId);
         }
 
+        _results[run.EventId] = [.. PrintResults];
         OnPropertyChanged(nameof(HasPrintResults));
         OnPropertyChanged(nameof(CanRetry));
         StatusMessage = Translate(failed.Count > 0 ? "eventPrints.printPartlyFailed" : "eventPrints.printDone");
