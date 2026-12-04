@@ -1,0 +1,110 @@
+<UserControl
+    x:Class="SciFiLarpNetwork.Management.Views.EventPrints.EventPrintScreenView"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:conv="using:SciFiLarpNetwork.Management.Views.Converters"
+    xmlns:vm="using:SciFiLarpNetwork.Management.ViewModels.EventPrints"
+    x:DataType="vm:EventPrintScreenViewModel">
+  <Grid RowDefinitions="Auto,*" ColumnDefinitions="*,*" ColumnSpacing="24" RowSpacing="12">
+    <TextBlock
+        Grid.Row="0"
+        Grid.ColumnSpan="2"
+        AutomationProperties.LiveSetting="Polite"
+        IsVisible="{Binding HasStatusMessage}"
+        Text="{Binding StatusMessage}"
+        TextWrapping="Wrap" />
+    <DockPanel Grid.Row="1" Grid.Column="0">
+      <TextBlock
+          DockPanel.Dock="Top"
+          Classes="heading"
+          Text="{Binding EventsHeading, Converter={x:Static conv:UpperCaseConverter.Instance}}" />
+      <WrapPanel
+          Margin="0,8,0,0"
+          DockPanel.Dock="Bottom"
+          IsVisible="{Binding HasEventPage}"
+          ItemSpacing="8"
+          LineSpacing="8">
+        <Button Command="{Binding PreviousCommand}" Content="{Binding PreviousLabel}" />
+        <TextBlock VerticalAlignment="Center" Text="{Binding EventPage}" TextWrapping="Wrap" />
+        <Button Command="{Binding NextCommand}" Content="{Binding NextLabel}" />
+        <Button Command="{Binding RefreshCommand}" Content="{Binding RefreshLabel}" />
+      </WrapPanel>
+      <TextBlock
+          Margin="0,8"
+          DockPanel.Dock="Top"
+          IsVisible="{Binding HasEventsPlaceholder}"
+          Text="{Binding EventsPlaceholder}"
+          TextWrapping="Wrap" />
+      <ListBox
+          Margin="0,8,0,0"
+          AutomationProperties.Name="{Binding EventsHeading}"
+          IsEnabled="{Binding CanChangeEvent}"
+          ItemsSource="{Binding Events}"
+          SelectedItem="{Binding SelectedEvent, Mode=TwoWay}">
+        <ListBox.ItemTemplate>
+          <DataTemplate x:DataType="vm:EventPrintEventListItem">
+            <TextBlock Text="{Binding DisplayName}" TextWrapping="Wrap" />
+          </DataTemplate>
+        </ListBox.ItemTemplate>
+      </ListBox>
+    </DockPanel>
+    <DockPanel Grid.Row="1" Grid.Column="1">
+      <StackPanel DockPanel.Dock="Top" Spacing="8">
+        <TextBlock
+            Classes="heading"
+            Text="{Binding PrintListHeading, Converter={x:Static conv:UpperCaseConverter.Instance}}"
+            TextWrapping="Wrap" />
+        <TextBlock IsVisible="{Binding HasListNote}" Text="{Binding ListNote}" TextWrapping="Wrap" />
+        <TextBlock Text="{Binding GroupsLabel}" />
+        <ListBox
+            AutomationProperties.Name="{Binding GroupsLabel}"
+            ItemsSource="{Binding Groups}"
+            SelectedItem="{Binding SelectedGroup, Mode=TwoWay}">
+          <ListBox.ItemTemplate>
+            <DataTemplate x:DataType="vm:EventPrintGroupListItem">
+              <TextBlock Text="{Binding DisplayName}" TextWrapping="Wrap" />
+            </DataTemplate>
+          </ListBox.ItemTemplate>
+        </ListBox>
+        <TextBlock Text="{Binding EntriesLabel}" />
+      </StackPanel>
+      <StackPanel Margin="0,8,0,0" DockPanel.Dock="Bottom" Spacing="8">
+        <WrapPanel ItemSpacing="8" LineSpacing="8">
+          <Button Command="{Binding AddCommand}" Content="{Binding AddLabel}" IsVisible="{Binding CanEdit}" />
+          <Button Command="{Binding ChangeCopiesCommand}" Content="{Binding ChangeCopiesLabel}" IsVisible="{Binding CanEdit}" />
+          <Button Command="{Binding RemoveCommand}" Content="{Binding RemoveLabel}" IsVisible="{Binding CanEdit}" />
+          <Button Command="{Binding PreviewCommand}" Content="{Binding PreviewLabel}" />
+          <Button Command="{Binding PrintCommand}" Content="{Binding PrintLabel}" IsVisible="{Binding CanWrite}" />
+          <Button Command="{Binding RetryCommand}" Content="{Binding RetryLabel}" IsVisible="{Binding CanRetry}" />
+        </WrapPanel>
+        <StackPanel IsVisible="{Binding HasPrintResults}" Spacing="4">
+          <TextBlock Classes="heading" Text="{Binding ResultsHeading, Converter={x:Static conv:UpperCaseConverter.Instance}}" />
+          <ItemsControl AutomationProperties.Name="{Binding ResultsHeading}" ItemsSource="{Binding PrintResults}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="x:String">
+                <TextBlock Text="{Binding}" TextWrapping="Wrap" />
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </StackPanel>
+      </StackPanel>
+      <TextBlock
+          Margin="0,8"
+          DockPanel.Dock="Top"
+          IsVisible="{Binding HasEntriesPlaceholder}"
+          Text="{Binding EntriesPlaceholder}"
+          TextWrapping="Wrap" />
+      <ListBox
+          Margin="0,8,0,0"
+          AutomationProperties.Name="{Binding EntriesLabel}"
+          ItemsSource="{Binding Entries}"
+          SelectedItem="{Binding SelectedEntry, Mode=TwoWay}">
+        <ListBox.ItemTemplate>
+          <DataTemplate x:DataType="vm:EventPrintEntryListItem">
+            <TextBlock Text="{Binding DisplayName}" TextWrapping="Wrap" />
+          </DataTemplate>
+        </ListBox.ItemTemplate>
+      </ListBox>
+    </DockPanel>
+  </Grid>
+</UserControl>

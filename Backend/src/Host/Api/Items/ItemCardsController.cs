@@ -1,9 +1,7 @@
-using System.Globalization;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.DependencyInjection;
 using SciFiLarpNetwork.Backend.Application.CardTemplates;
-using SciFiLarpNetwork.Backend.Application.CharacterCards;
 using SciFiLarpNetwork.Backend.Application.Items;
 using SciFiLarpNetwork.Backend.Localization.Text;
 
@@ -51,24 +49,6 @@ public sealed class ItemCardsController(
         await RenderAsync(ItemErrors.Unwrap(
             await printService.PreviewAsync(request.ItemIds, request.CopiesPerItem, cancellationToken)), cancellationToken);
 
-    /// <remarks>
-    /// When rendering fails after a print, the copies already exist; sending the same print identifier again renders
-    /// them without making more.
-    /// </remarks>
-    private async Task<IActionResult> RenderAsync(ItemCardSet cards, CancellationToken cancellationToken)
-    {
-        var document = new ItemCardDocument(
-            CultureInfo.CurrentUICulture.TwoLetterISOLanguageName,
-            ItemCardLabels.Localize(text),
-            cards.Cards);
-        try
-        {
-            var template = await templates.GetSourceAsync(cancellationToken);
-            return File(await renderer.RenderAsync(document, template, cancellationToken), PdfMediaType, FileName);
-        }
-        catch (CardRenderingException)
-        {
-            throw ItemErrors.RenderingFailed();
-        }
-    }
+    private async Task<IActionResult> RenderAsync(ItemCardSet cards, CancellationToken cancellationToken) =>
+        File(await ItemCardPdf.RenderAsync(cards, renderer, templates, text, cancellationToken), PdfMediaType, FileName);
 }

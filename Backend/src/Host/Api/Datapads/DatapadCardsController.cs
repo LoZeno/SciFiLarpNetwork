@@ -1,9 +1,7 @@
-using System.Globalization;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.DependencyInjection;
 using SciFiLarpNetwork.Backend.Application.CardTemplates;
-using SciFiLarpNetwork.Backend.Application.CharacterCards;
 using SciFiLarpNetwork.Backend.Application.Datapads;
 using SciFiLarpNetwork.Backend.Localization.Text;
 
@@ -54,24 +52,6 @@ public sealed class DatapadCardsController(
         await RenderAsync(DatapadErrors.Unwrap(await printService.PreviewAsync(
             request.DatapadIds, request.CopiesPerDatapad, cancellationToken)), cancellationToken);
 
-    /// <remarks>
-    /// When rendering fails after a print, the copies already exist; sending the same print identifier again renders
-    /// them without making more.
-    /// </remarks>
-    private async Task<IActionResult> RenderAsync(IReadOnlyList<DatapadCard> cards, CancellationToken cancellationToken)
-    {
-        var document = new DatapadCardDocument(
-            CultureInfo.CurrentUICulture.TwoLetterISOLanguageName,
-            DatapadCardLabels.Localize(text),
-            cards);
-        try
-        {
-            var template = await templates.GetSourceAsync(cancellationToken);
-            return File(await renderer.RenderAsync(document, template, cancellationToken), PdfMediaType, FileName);
-        }
-        catch (CardRenderingException)
-        {
-            throw DatapadErrors.RenderingFailed();
-        }
-    }
+    private async Task<IActionResult> RenderAsync(IReadOnlyList<DatapadCard> cards, CancellationToken cancellationToken) =>
+        File(await DatapadCardPdf.RenderAsync(cards, renderer, templates, text, cancellationToken), PdfMediaType, FileName);
 }

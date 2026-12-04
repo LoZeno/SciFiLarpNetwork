@@ -1,3 +1,4 @@
+using SciFiLarpNetwork.Backend.Application.Copies;
 using SciFiLarpNetwork.Backend.Application.Datapads;
 using SciFiLarpNetwork.Backend.Domain.Copies;
 using SciFiLarpNetwork.Backend.Infrastructure.Copies;
@@ -34,6 +35,14 @@ internal sealed class DatapadPrintService(AttributedSessionFactory sessions, Tim
     public async Task<DatapadResult<IReadOnlyList<DatapadCard>>> ReprintPrintAsync(Guid printId,
         CancellationToken cancellationToken = default) =>
         ToResult(await printer.ReprintPrintAsync(printId, cancellationToken));
+
+    public async Task<DatapadResult<IReadOnlyList<DatapadCard>>> PrintLinesAsync(Guid printId, IReadOnlyList<PrintLine> lines, Guid larpEventId,
+        CancellationToken cancellationToken = default) =>
+        ToResult(await printer.PrintLinesAsync(printId, lines, larpEventId, cancellationToken));
+
+    public async Task<DatapadResult<IReadOnlyList<DatapadCard>>> PreviewLinesAsync(IReadOnlyList<PrintLine> lines,
+        CancellationToken cancellationToken = default) =>
+        ToResult(await printer.PreviewLinesAsync(lines, cancellationToken));
 
     public async Task<DatapadResult<IReadOnlyList<DatapadCard>>> PreviewAsync(IReadOnlyList<Guid> datapadIds,
         int copiesPerDatapad, CancellationToken cancellationToken = default) =>

@@ -18,6 +18,7 @@ using SciFiLarpNetwork.Management.ViewModels.Players;
 using SciFiLarpNetwork.Management.ViewModels.Skills;
 using SciFiLarpNetwork.Management.ViewModels.Substances;
 using SciFiLarpNetwork.Management.ViewModels.Conditions;
+using SciFiLarpNetwork.Management.ViewModels.EventPrints;
 using SciFiLarpNetwork.Management.ViewModels.Datapads;
 
 namespace SciFiLarpNetwork.Management.ViewModels;
@@ -38,6 +39,7 @@ public sealed class MainWindowViewModel : ObservableViewModel
     private readonly ISubstanceDialogService _substanceDialogs;
     private readonly IDatapadDialogService _datapadDialogs;
     private readonly IConditionDialogService _conditionDialogs;
+    private readonly IEventPrintDialogService _eventPrintDialogs;
     private string _apiBaseUrl;
     private string _locale;
     private string _statusKey = "navigation.empty";
@@ -51,6 +53,7 @@ public sealed class MainWindowViewModel : ObservableViewModel
     private NavigationItem? _selectedNavigationItem;
     private SirenEntity? _selectedResource;
     private IManagementScreen? _currentScreen;
+    private (string Href, EventPrintScreenViewModel Screen)? _eventPrintScreen;
     private int _openGeneration;
 
     public MainWindowViewModel(
@@ -68,6 +71,7 @@ public sealed class MainWindowViewModel : ObservableViewModel
         ISubstanceDialogService substanceDialogs,
         IDatapadDialogService datapadDialogs,
         IConditionDialogService conditionDialogs,
+        IEventPrintDialogService eventPrintDialogs,
         ManagementSettings settings,
         string? startupErrorKey = null)
     {
@@ -85,6 +89,7 @@ public sealed class MainWindowViewModel : ObservableViewModel
         _substanceDialogs = substanceDialogs;
         _datapadDialogs = datapadDialogs;
         _conditionDialogs = conditionDialogs;
+        _eventPrintDialogs = eventPrintDialogs;
         _apiBaseUrl = settings.ApiBaseUrl ?? new ManagementSettings().ApiBaseUrl;
         _locale = settings.Locale is "en" or "it" ? settings.Locale : "en";
         ConnectCommand = new AsyncCommand(ConnectAsync, HandleCommandException, () => !IsBusy);
@@ -342,6 +347,8 @@ public sealed class MainWindowViewModel : ObservableViewModel
             OnPropertyChanged(nameof(IsDatapadsOpen));
             OnPropertyChanged(nameof(Conditions));
             OnPropertyChanged(nameof(IsConditionsOpen));
+            OnPropertyChanged(nameof(EventPrints));
+            OnPropertyChanged(nameof(IsEventPrintsOpen));
             OnPropertyChanged(nameof(IsResourceSummaryVisible));
         }
     }
@@ -390,6 +397,10 @@ public sealed class MainWindowViewModel : ObservableViewModel
 
     public bool IsConditionsOpen => Conditions is not null;
 
+    public EventPrintScreenViewModel? EventPrints => CurrentScreen as EventPrintScreenViewModel;
+
+    public bool IsEventPrintsOpen => EventPrints is not null;
+
     public bool IsResourceSummaryVisible => CurrentScreen is null;
 
     private async Task ConnectAsync()
@@ -404,6 +415,7 @@ public sealed class MainWindowViewModel : ObservableViewModel
         SelectedNavigationItem = null;
         _selectedResource = null;
         CurrentScreen = null;
+        _eventPrintScreen = null;
         OnPropertyChanged(nameof(ResourceTitle));
         OnPropertyChanged(nameof(ResourceSummary));
 
@@ -606,6 +618,7 @@ public sealed class MainWindowViewModel : ObservableViewModel
         : link.Rel.Contains(SirenRelations.Networks, StringComparer.Ordinal) ? NavigationScreen.NetworkCatalog
         : link.Rel.Contains(SirenRelations.Players, StringComparer.Ordinal) ? NavigationScreen.PlayerRoster
         : link.Rel.Contains(SirenRelations.CardTemplates, StringComparer.Ordinal) ? NavigationScreen.CardTemplates
+        : link.Rel.Contains(SirenRelations.EventPrints, StringComparer.Ordinal) ? NavigationScreen.EventPrints
         : link.Rel.Contains(SirenRelations.Events, StringComparer.Ordinal) ? NavigationScreen.Events
         : link.Rel.Contains(SirenRelations.Messages, StringComparer.Ordinal) ? NavigationScreen.Messages
         : link.Rel.Contains(SirenRelations.News, StringComparer.Ordinal) ? NavigationScreen.News
@@ -640,14 +653,36 @@ public sealed class MainWindowViewModel : ObservableViewModel
                 new DatapadScreenViewModel(_apiClient, _localizer, _datapadDialogs, ApiBaseUrl, Locale, item.Href),
             NavigationScreen.Conditions =>
                 new ConditionScreenViewModel(_apiClient, _localizer, _conditionDialogs, ApiBaseUrl, Locale, item.Href),
+            NavigationScreen.EventPrints => EventPrintScreen(item.Href),
             _ => throw new ArgumentOutOfRangeException(nameof(item), item.Screen, "The entry opens the resource summary.")
         };
+
+    /// <summary>
+    /// The event printing screen, kept for the session: a print run, its retry and the files it named for discard must
+    /// survive a visit to another screen, such as deactivating copies on the item screen.
+    /// </summary>
+    private EventPrintScreenViewModel EventPrintScreen(string href)
+    {
+        if (_eventPrintScreen is { } kept && kept.Href == href)
+        {
+            kept.Screen.Locale = Locale;
+            return kept.Screen;
+        }
+
+        var screen = new EventPrintScreenViewModel(_apiClient, _localizer, _eventPrintDialogs, ApiBaseUrl, Locale, href, TimeProvider.System);
+        _eventPrintScreen = (href, screen);
+        return screen;
+    }
 
     private async Task<bool> OpenScreenAsync(IManagementScreen screen)
     {
         CurrentScreen = screen;
         SetStatus("app.apiConnected");
-        await screen.LoadAsync();
+        if (!screen.IsLoaded)
+        {
+            await screen.LoadAsync();
+        }
+
         return screen.IsLoaded;
     }
 
@@ -686,6 +721,7 @@ public sealed class MainWindowViewModel : ObservableViewModel
         AvailableActions.Clear();
         _selectedResource = null;
         CurrentScreen = null;
+        _eventPrintScreen = null;
         OnPropertyChanged(nameof(ResourceTitle));
         OnPropertyChanged(nameof(ResourceSummary));
         OnPropertyChanged(nameof(HasAvailableActions));

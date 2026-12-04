@@ -14,6 +14,7 @@ This is a refactoring: what administrators see and do does not change.
 
 - A **copy** belongs to one **subject**: an item or a substance, and later a datapad. Every copy rule of MANAGER-06 stays the same: a random 32-digit QR code, the print it belongs to, who printed it and when, active or deactivated, never deleted.
 - A **print** creates copies for one or more subjects of one kind and one card. The client-chosen print identifier, the copy and card limits, reprint and preview keep their MANAGER-06 and MANAGER-07 rules.
+- A print from an event's print list ([MANAGER-10](legacy-features/manager-tabs/MANAGER-10-event-printing.md)) gives each subject its own number of copies and records the event. `PrintCreated` then carries `SubjectCopies`, the copies of each subject in the order of `SubjectIds`, with `CopiesPerSubject` set to 0, and `LarpEventId`. Both are optional, so earlier prints load unchanged and catalog prints leave them empty; read a print's copies through its lines, never `CopiesPerSubject` alone. A repeated request with the same print identifier must match the kind, the subjects with their copies, and the event, or it is refused.
 - A QR code is unique across all subjects, so one lookup finds a copy and its subject whatever its kind.
 - Each catalog keeps its own subject rules: which subjects can print, which card they use, and the card data. It gives these to the shared part through a small adapter.
 

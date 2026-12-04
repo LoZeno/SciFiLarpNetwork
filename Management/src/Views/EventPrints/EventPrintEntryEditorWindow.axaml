@@ -1,0 +1,93 @@
+<Window
+    x:Class="SciFiLarpNetwork.Management.Views.EventPrints.EventPrintEntryEditorWindow"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:conv="using:SciFiLarpNetwork.Management.Views.Converters"
+    xmlns:vm="using:SciFiLarpNetwork.Management.ViewModels.EventPrints"
+    x:DataType="vm:EventPrintEntryEditorViewModel"
+    Title="{Binding Title}"
+    Width="600"
+    Height="640"
+    MinWidth="420"
+    MinHeight="460"
+    WindowStartupLocation="CenterOwner">
+  <DockPanel Margin="24">
+    <TextBlock
+        DockPanel.Dock="Top"
+        Classes="heading"
+        Text="{Binding Title, Converter={x:Static conv:UpperCaseConverter.Instance}}"
+        TextWrapping="Wrap" />
+    <StackPanel
+        Margin="0,12,0,0"
+        DockPanel.Dock="Top"
+        IsVisible="{Binding CanChooseSubject}"
+        Spacing="8">
+      <TextBlock Text="{Binding KindLabel}" />
+      <ComboBox
+          HorizontalAlignment="Stretch"
+          AutomationProperties.Name="{Binding KindLabel}"
+          ItemsSource="{Binding Kinds}"
+          SelectedItem="{Binding SelectedKind, Mode=TwoWay}" />
+      <TextBlock IsVisible="{Binding HasTypes}" Text="{Binding TypeLabel}" />
+      <ComboBox
+          HorizontalAlignment="Stretch"
+          AutomationProperties.Name="{Binding TypeLabel}"
+          IsVisible="{Binding HasTypes}"
+          ItemsSource="{Binding Types}"
+          SelectedItem="{Binding SelectedType, Mode=TwoWay}" />
+      <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+        <TextBox
+            Grid.Column="0"
+            AutomationProperties.Name="{Binding SearchLabel}"
+            PlaceholderText="{Binding SearchLabel}"
+            Text="{Binding Search, Mode=TwoWay}">
+          <TextBox.KeyBindings>
+            <KeyBinding Command="{Binding SearchCommand}" Gesture="Enter" />
+          </TextBox.KeyBindings>
+        </TextBox>
+        <Button Grid.Column="1" Command="{Binding SearchCommand}" Content="{Binding SearchButtonLabel}" />
+      </Grid>
+    </StackPanel>
+    <StackPanel Margin="0,12,0,0" DockPanel.Dock="Bottom" Spacing="8">
+      <TextBlock IsVisible="{Binding HasCurrentCopies}" Text="{Binding CurrentCopiesText}" TextWrapping="Wrap" />
+      <TextBlock Text="{Binding CopiesLabel}" />
+      <NumericUpDown
+          HorizontalAlignment="Left"
+          MinWidth="160"
+          AutomationProperties.Name="{Binding CopiesLabel}"
+          FormatString="0"
+          Increment="1"
+          Maximum="{x:Static vm:EventPrintEntryEditorViewModel.Maximum}"
+          Minimum="{x:Static vm:EventPrintEntryEditorViewModel.Minimum}"
+          Value="{Binding Copies, Mode=TwoWay}" />
+      <TextBlock
+          AutomationProperties.LiveSetting="Assertive"
+          Foreground="{DynamicResource SystemControlErrorTextForegroundBrush}"
+          IsVisible="{Binding HasError}"
+          Text="{Binding ErrorMessage}"
+          TextWrapping="Wrap" />
+      <StackPanel HorizontalAlignment="Right" Orientation="Horizontal" Spacing="8">
+        <Button
+            Command="{Binding SaveCommand}"
+            Content="{Binding SaveLabel}"
+            IsDefault="True" />
+        <Button
+            Command="{Binding CancelCommand}"
+            Content="{Binding CancelLabel}"
+            IsCancel="True" />
+      </StackPanel>
+    </StackPanel>
+    <TextBlock Margin="0,12,0,0" DockPanel.Dock="Top" Text="{Binding SubjectsLabel}" />
+    <ListBox
+        Margin="0,8,0,0"
+        AutomationProperties.Name="{Binding SubjectsLabel}"
+        ItemsSource="{Binding Subjects}"
+        SelectedItem="{Binding SelectedSubject, Mode=TwoWay}">
+      <ListBox.ItemTemplate>
+        <DataTemplate x:DataType="vm:EventPrintSubjectChoice">
+          <TextBlock Text="{Binding DisplayName}" TextWrapping="Wrap" />
+        </DataTemplate>
+      </ListBox.ItemTemplate>
+    </ListBox>
+  </DockPanel>
+</Window>

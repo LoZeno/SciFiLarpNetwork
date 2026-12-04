@@ -203,7 +203,14 @@ public static class ApiErrorMessages
         "errors.tooManyDatapadCards",
         "errors.unknownDatapads",
         "errors.datapadArchived",
-        "errors.datapadPrintIdInUse"
+        "errors.datapadPrintIdInUse",
+        "errors.printListEventClosed",
+        "errors.invalidPrintListCopyCount",
+        "errors.unknownPrintSubject",
+        "errors.printSubjectArchived",
+        "errors.notOnPrintList",
+        "errors.nothingToPrint",
+        "errors.unknownPrintPart"
     ];
 
     extension(IManagementLocalizer localizer)

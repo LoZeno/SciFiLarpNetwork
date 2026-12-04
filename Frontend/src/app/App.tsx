@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { ApiError, createApiBaseUrl, createApiClient } from '../api/client';
 import {
+  eventPrintsRelation,
   navigationRelation,
   type SirenAction,
   type SirenEntity,
@@ -311,8 +312,11 @@ export function App() {
     };
   }, [client, reloadCounter, resourceHref]);
 
+  // Event printing is a Management application screen; its link shares the Events href, so the web app leaves it out.
   const navigationLinks =
-    resource?.links?.filter((link) => link.rel.includes(navigationRelation)) ?? [];
+    resource?.links?.filter(
+      (link) => link.rel.includes(navigationRelation) && !link.rel.includes(eventPrintsRelation),
+    ) ?? [];
   const title = resource === null ? t('app.name') : getResourceTitle(resource, t('app.name'));
 
   function completeAction(updatedResource: SirenEntity | null) {
@@ -342,7 +346,7 @@ export function App() {
           {navigationLinks.length > 0 ? (
             <nav className="navigation-list">
               {navigationLinks.map((link) => (
-                <NavigationLink key={link.href} link={link} />
+                <NavigationLink key={`${link.rel.join(' ')} ${link.href}`} link={link} />
               ))}
             </nav>
           ) : (
