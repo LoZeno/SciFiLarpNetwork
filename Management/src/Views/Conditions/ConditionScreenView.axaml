@@ -1,0 +1,105 @@
+<UserControl
+    x:Class="SciFiLarpNetwork.Management.Views.Conditions.ConditionScreenView"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:conv="using:SciFiLarpNetwork.Management.Views.Converters"
+    xmlns:vm="using:SciFiLarpNetwork.Management.ViewModels.Conditions"
+    x:DataType="vm:ConditionScreenViewModel">
+  <Grid RowDefinitions="Auto,*" ColumnDefinitions="*,*" ColumnSpacing="24" RowSpacing="12">
+    <TextBlock
+        Grid.Row="0"
+        Grid.ColumnSpan="2"
+        AutomationProperties.LiveSetting="Polite"
+        IsVisible="{Binding HasStatusMessage}"
+        Text="{Binding StatusMessage}"
+        TextWrapping="Wrap" />
+    <DockPanel Grid.Row="1" Grid.Column="0">
+      <StackPanel DockPanel.Dock="Top" Spacing="8">
+        <TextBlock Classes="heading" Text="{Binding CharactersHeading, Converter={x:Static conv:UpperCaseConverter.Instance}}" />
+        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+          <TextBox
+              Grid.Column="0"
+              AutomationProperties.Name="{Binding CharacterSearchLabel}"
+              PlaceholderText="{Binding CharacterSearchLabel}"
+              Text="{Binding CharacterSearch, Mode=TwoWay}">
+            <TextBox.KeyBindings>
+              <KeyBinding Command="{Binding SearchCommand}" Gesture="Enter" />
+            </TextBox.KeyBindings>
+          </TextBox>
+          <Button Grid.Column="1" Command="{Binding SearchCommand}" Content="{Binding SearchLabel}" />
+        </Grid>
+        <WrapPanel ItemSpacing="12" LineSpacing="8">
+          <CheckBox Content="{Binding ShowArchivedCharactersLabel}" IsChecked="{Binding ShowArchivedCharacters}" />
+          <Button Command="{Binding ClearSearchCommand}" Content="{Binding ClearSearchLabel}" />
+        </WrapPanel>
+      </StackPanel>
+      <WrapPanel
+          Margin="0,8,0,0"
+          DockPanel.Dock="Bottom"
+          IsVisible="{Binding HasCharacterPage}"
+          ItemSpacing="8"
+          LineSpacing="8">
+        <Button Command="{Binding PreviousCommand}" Content="{Binding PreviousLabel}" />
+        <TextBlock VerticalAlignment="Center" Text="{Binding CharacterPage}" TextWrapping="Wrap" />
+        <Button Command="{Binding NextCommand}" Content="{Binding NextLabel}" />
+      </WrapPanel>
+      <TextBlock
+          Margin="0,8"
+          DockPanel.Dock="Top"
+          IsVisible="{Binding HasCharactersPlaceholder}"
+          Text="{Binding CharactersPlaceholder}"
+          TextWrapping="Wrap" />
+      <ListBox
+          Margin="0,8,0,0"
+          AutomationProperties.Name="{Binding CharactersHeading}"
+          ItemsSource="{Binding Characters}"
+          SelectedItem="{Binding SelectedCharacter, Mode=TwoWay}">
+        <ListBox.ItemTemplate>
+          <DataTemplate x:DataType="vm:ConditionCharacterListItem">
+            <TextBlock Text="{Binding DisplayName}" TextWrapping="Wrap" />
+          </DataTemplate>
+        </ListBox.ItemTemplate>
+      </ListBox>
+    </DockPanel>
+    <DockPanel Grid.Row="1" Grid.Column="1">
+      <TextBlock
+          DockPanel.Dock="Top"
+          Classes="heading"
+          Text="{Binding ConditionsHeading, Converter={x:Static conv:UpperCaseConverter.Instance}}" />
+      <StackPanel Margin="0,8,0,0" DockPanel.Dock="Bottom" Spacing="8">
+        <TextBlock Text="{Binding DescriptionLabel}" />
+        <TextBox
+            Height="120"
+            AutomationProperties.Name="{Binding DescriptionLabel}"
+            IsReadOnly="True"
+            Text="{Binding SelectedDescription}"
+            TextWrapping="Wrap" />
+        <WrapPanel ItemSpacing="8" LineSpacing="8">
+          <Button Command="{Binding AssignCommand}" Content="{Binding AssignLabel}" IsVisible="{Binding CanWrite}" />
+          <Button Command="{Binding RemoveCommand}" Content="{Binding RemoveLabel}" IsVisible="{Binding CanWrite}" />
+          <Button Command="{Binding CatalogCommand}" Content="{Binding CatalogLabel}" />
+        </WrapPanel>
+      </StackPanel>
+      <TextBlock
+          Margin="0,8"
+          DockPanel.Dock="Top"
+          IsVisible="{Binding HasConditionsPlaceholder}"
+          Text="{Binding ConditionsPlaceholder}"
+          TextWrapping="Wrap" />
+      <ListBox
+          Margin="0,8,0,0"
+          AutomationProperties.Name="{Binding ConditionsHeading}"
+          ItemsSource="{Binding Conditions}"
+          SelectedItem="{Binding SelectedCondition, Mode=TwoWay}">
+        <ListBox.ItemTemplate>
+          <DataTemplate x:DataType="vm:CharacterConditionListItem">
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+              <TextBlock Grid.Column="0" Text="{Binding DisplayName}" TextWrapping="Wrap" />
+              <TextBlock Grid.Column="1" Text="{Binding AssignedAt}" />
+            </Grid>
+          </DataTemplate>
+        </ListBox.ItemTemplate>
+      </ListBox>
+    </DockPanel>
+  </Grid>
+</UserControl>

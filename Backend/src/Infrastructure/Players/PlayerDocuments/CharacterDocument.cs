@@ -1,5 +1,6 @@
 using SciFiLarpNetwork.Backend.Domain.Characters;
 using SciFiLarpNetwork.Backend.Domain.CharacterSkills;
+using SciFiLarpNetwork.Backend.Domain.Conditions;
 
 namespace SciFiLarpNetwork.Backend.Infrastructure.Players.PlayerDocuments;
 
@@ -29,4 +30,7 @@ public sealed record CharacterDocument(
     public Guid[] TalentIds { get; init; } = [];
 
     public SkillPurchase[] SkillPurchases { get; init; } = [];
+
+    /// <summary>The character's conditions, in the order they were assigned.</summary>
+    public ConditionAssignment[] Conditions { get; init; } = [];
 }

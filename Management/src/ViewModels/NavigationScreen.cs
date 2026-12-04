@@ -13,5 +13,6 @@ public enum NavigationScreen
     News,
     Items,
     Substances,
-    Datapads
+    Datapads,
+    Conditions
 }
