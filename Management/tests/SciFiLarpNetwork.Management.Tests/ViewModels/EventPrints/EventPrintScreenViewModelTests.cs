@@ -11,6 +11,9 @@ public sealed class EventPrintScreenViewModelTests
 {
     private const string Stamp = "20261204-131600";
 
+    /// <summary>The stamp of the next reading of the clock, one minute after <see cref="Stamp"/>.</summary>
+    private const string NextStamp = "20261204-131700";
+
     [Fact]
     public async Task EventsAreListedWithoutArchivedOnes()
     {
@@ -470,12 +473,12 @@ public sealed class EventPrintScreenViewModelTests
 
         await screen.RetryCommand.ExecuteAsync();
 
-        Assert.Equal(($"Items: saved Items-1-{Stamp}.pdf", false),
-            (screen.PrintResults[0], dialogs.Folder.Files[$"Items-1-{Stamp}.pdf"].EndsWith(runId, StringComparison.Ordinal)));
+        Assert.Equal(($"Items: saved Items-1-{NextStamp}.pdf", false),
+            (screen.PrintResults[0], dialogs.Folder.Files[$"Items-1-{NextStamp}.pdf"].EndsWith(runId, StringComparison.Ordinal)));
     }
 
     [Fact]
-    public async Task RetryOfAChangedGroupNamesItsOldFilesNotSavedOver()
+    public async Task RetryOfAChangedGroupNamesItsOldFilesToDiscard()
     {
         var api = new FakeEventPrintApi();
         var larpEvent = api.AddEvent("Fort weekend");
@@ -489,11 +492,11 @@ public sealed class EventPrintScreenViewModelTests
 
         await screen.RetryCommand.ExecuteAsync();
 
-        Assert.Equal([$"Items: saved Items-1-{Stamp}.pdf", $"Items: replaced, discard: Items-1-{Stamp}-1.pdf"], screen.PrintResults);
+        Assert.Equal([$"Items: saved Items-1-{NextStamp}.pdf", $"Items: replaced, discard: Items-1-{Stamp}-1.pdf"], screen.PrintResults);
     }
 
     [Fact]
-    public async Task RetryOfAChangedGroupSavedOverItsOldFilesNamesNoneToDiscard()
+    public async Task RetryOfAChangedGroupSavesNothingOverItsOldFiles()
     {
         var api = new FakeEventPrintApi();
         var larpEvent = api.AddEvent("Fort weekend");
@@ -507,7 +510,9 @@ public sealed class EventPrintScreenViewModelTests
 
         await screen.RetryCommand.ExecuteAsync();
 
-        Assert.Equal([$"Items: saved Items-1-{Stamp}-1.pdf, Items-1-{Stamp}-2.pdf"], screen.PrintResults);
+        Assert.Equal(
+            [$"Items: saved Items-1-{NextStamp}-1.pdf, Items-1-{NextStamp}-2.pdf", $"Items: replaced, discard: Items-1-{Stamp}-1.pdf"],
+            screen.PrintResults);
     }
 
     [Fact]
@@ -676,10 +681,18 @@ public sealed class EventPrintScreenViewModelTests
         Assert.False(screen.IsBusy);
     }
 
-    private sealed class UtcTimeProvider(DateTimeOffset now) : TimeProvider
+    /// <summary>A UTC clock that moves one minute on after each reading, so each print or retry gets its own stamp.</summary>
+    private sealed class UtcTimeProvider(DateTimeOffset start) : TimeProvider
     {
+        private DateTimeOffset _now = start;
+
         public override TimeZoneInfo LocalTimeZone => TimeZoneInfo.Utc;
 
-        public override DateTimeOffset GetUtcNow() => now;
+        public override DateTimeOffset GetUtcNow()
+        {
+            var now = _now;
+            _now = now.AddMinutes(1);
+            return now;
+        }
     }
 }

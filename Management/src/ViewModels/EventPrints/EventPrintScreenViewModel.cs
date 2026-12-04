@@ -584,30 +584,32 @@ public sealed class EventPrintScreenViewModel : ScreenViewModel
         }
 
         var runId = Guid.NewGuid();
-        var run = new PrintRun(list.EventId, list.EventNumber,
-            _timeProvider.GetLocalNow().ToString("yyyyMMdd-HHmmss", CultureInfo.InvariantCulture), folder,
-            [.. Groups.Select(group => new RunGroup(runId, group, [], []))]);
+        var stamp = Stamp();
+        var run = new PrintRun(list.EventId, list.EventNumber, folder, [.. Groups.Select(group => new RunGroup(runId, stamp, group, [], []))]);
         await PrintRunAsync(run);
     }
 
     /// <summary>
-    /// Reloads the list and prints again the groups that failed, into the same folder with the same file names. A group
-    /// unchanged since the run started keeps its run, so parts already made are returned, not made again; a changed group
-    /// prints the list as it is now with a new run, since its old parts no longer match it; its files saved before and
-    /// not saved over are named for the user to discard.
+    /// Reloads the list and prints again the groups that failed, into the same folder. A group unchanged since the run
+    /// started keeps its run and file names, so parts already made are returned, not made again; a changed group prints
+    /// the list as it is now with a new run and new file names, since its old parts no longer match it, and its files
+    /// saved before are named for the user to discard.
     /// </summary>
     private async Task RetryAsync()
     {
         var run = _failedRun ?? throw MissingAction();
         ShowPrintList(await GetAsync(_printList?.FindLinkHref("self") ?? throw MissingAction()));
         var changedRunId = Guid.NewGuid();
-        await PrintRunAsync(run with { Groups = [.. run.Groups.Select(failed => AsListedNow(failed, changedRunId))] });
+        var changedStamp = Stamp();
+        await PrintRunAsync(run with { Groups = [.. run.Groups.Select(failed => AsListedNow(failed, changedRunId, changedStamp))] });
     }
 
-    private RunGroup AsListedNow(RunGroup failed, Guid changedRunId) =>
+    private RunGroup AsListedNow(RunGroup failed, Guid changedRunId, string changedStamp) =>
         Groups.FirstOrDefault(group => group.Group == failed.Group.Group) is { } current && current.Fingerprint != failed.Group.Fingerprint
-            ? new RunGroup(changedRunId, current, [], [.. failed.Replaced.Union(failed.Saved)])
+            ? new RunGroup(changedRunId, changedStamp, current, [], [.. failed.Replaced.Union(failed.Saved)])
             : failed;
+
+    private string Stamp() => _timeProvider.GetLocalNow().ToString("yyyyMMdd-HHmmss", CultureInfo.InvariantCulture);
 
     /// <summary>Runs a print or a retry; the selected event cannot change meanwhile, so its results stay together.</summary>
     private async Task PrintingAsync(Func<Task> print)
@@ -680,7 +682,7 @@ public sealed class EventPrintScreenViewModel : ScreenViewModel
                 var pdf = await ApiClient.DownloadActionAsync(ApiBaseUrl, action,
                     JsonSerializer.SerializeToElement(new { group = group.Group, part, fingerprint = group.Fingerprint, runId = runGroup.RunId }, JsonOptions),
                     PdfMediaType, Locale);
-                var fileName = FileName(group, run.EventNumber, run.Stamp, part);
+                var fileName = FileName(group, run.EventNumber, runGroup.Stamp, part);
                 await run.Folder.SaveAsync(fileName, pdf);
                 saved.Add(fileName);
             }
@@ -757,12 +759,13 @@ public sealed class EventPrintScreenViewModel : ScreenViewModel
             $"#{larpEvent.Number} {larpEvent.Name} · {dates} ({statusTitle})");
     }
 
-    /// <param name="Stamp">The run's start time, in the file names.</param>
     /// <param name="Groups">The groups still to print: all of them, or those that failed.</param>
-    private sealed record PrintRun(Guid EventId, int EventNumber, string Stamp, IEventPrintFolder Folder, IReadOnlyList<RunGroup> Groups);
+    private sealed record PrintRun(Guid EventId, int EventNumber, IEventPrintFolder Folder, IReadOnlyList<RunGroup> Groups);
 
     /// <summary>A group as it prints in a run, with the run identifier its print identifiers derive from.</summary>
+    /// <param name="Stamp">The time the group's run started, in its file names.</param>
     /// <param name="Saved">The files this run already saved for the group.</param>
     /// <param name="Replaced">The files an earlier run saved for the group before it changed, not yet saved over.</param>
-    private sealed record RunGroup(Guid RunId, EventPrintGroupListItem Group, IReadOnlyList<string> Saved, IReadOnlyList<string> Replaced);
+    private sealed record RunGroup(
+        Guid RunId, string Stamp, EventPrintGroupListItem Group, IReadOnlyList<string> Saved, IReadOnlyList<string> Replaced);
 }
