@@ -44,6 +44,7 @@ public sealed class EventPrintScreenViewModel : ScreenViewModel
     private EventPrintGroupListItem? _selectedGroup;
     private EventPrintEntryListItem? _selectedEntry;
     private PrintRun? _failedRun;
+    private bool _isPrinting;
     private int _eventLoadGeneration;
     private int _printListLoadGeneration;
 
@@ -79,9 +80,9 @@ public sealed class EventPrintScreenViewModel : ScreenViewModel
             () => !IsBusy && SelectedEntry is not null && _printList?.FindAction("remove-print-entry") is not null);
         PreviewCommand = new AsyncCommand(() => RunAsync(PreviewAsync), HandleUnexpectedFailure,
             () => !IsBusy && SelectedGroup is { PartCount: > 0 } && _printList?.FindAction("preview-event-print") is not null);
-        PrintCommand = new AsyncCommand(() => RunAsync(PrintAsync), HandleUnexpectedFailure,
+        PrintCommand = new AsyncCommand(() => RunAsync(() => PrintingAsync(PrintAsync)), HandleUnexpectedFailure,
             () => !IsBusy && _printList?.FindAction("print-event-print") is not null);
-        RetryCommand = new AsyncCommand(() => RunAsync(RetryAsync), HandleUnexpectedFailure,
+        RetryCommand = new AsyncCommand(() => RunAsync(() => PrintingAsync(RetryAsync)), HandleUnexpectedFailure,
             () => !IsBusy && _failedRun is { } run && run.EventId == _list?.EventId
                   && _printList?.FindAction("print-event-print") is not null);
     }
@@ -152,6 +153,9 @@ public sealed class EventPrintScreenViewModel : ScreenViewModel
 
     public bool CanRetry => _failedRun is { } run && run.EventId == _list?.EventId;
 
+    /// <summary>False while a print or a retry runs: its results belong to the selected event.</summary>
+    public bool CanChangeEvent => !_isPrinting;
+
     /// <summary>Tells administrators why a closed event's list cannot change.</summary>
     public string? ListNote => CanWrite && _list is { } list && list.EventStatus != OpenStatus
         ? Translate("eventPrints.closedNote")
@@ -178,6 +182,12 @@ public sealed class EventPrintScreenViewModel : ScreenViewModel
         {
             if (_selectedEvent == value)
             {
+                return;
+            }
+
+            if (!CanChangeEvent)
+            {
+                OnPropertyChanged();
                 return;
             }
 
@@ -573,31 +583,68 @@ public sealed class EventPrintScreenViewModel : ScreenViewModel
             return;
         }
 
-        var run = new PrintRun(list.EventId, list.EventNumber, Guid.NewGuid(),
-            _timeProvider.GetLocalNow().ToString("yyyyMMdd-HHmmss", CultureInfo.InvariantCulture), folder, [.. Groups]);
+        var runId = Guid.NewGuid();
+        var run = new PrintRun(list.EventId, list.EventNumber,
+            _timeProvider.GetLocalNow().ToString("yyyyMMdd-HHmmss", CultureInfo.InvariantCulture), folder,
+            [.. Groups.Select(group => new RunGroup(runId, group))]);
         await PrintRunAsync(run);
     }
 
-    /// <summary>Prints again the groups that failed, with the same run, folder and file names.</summary>
-    private Task RetryAsync() => PrintRunAsync(_failedRun ?? throw MissingAction());
+    /// <summary>
+    /// Reloads the list and prints again the groups that failed, into the same folder with the same file names. A group
+    /// unchanged since the run started keeps its run, so parts already made are returned, not made again; a changed group
+    /// prints the list as it is now with a new run, since its old parts no longer match it.
+    /// </summary>
+    private async Task RetryAsync()
+    {
+        var run = _failedRun ?? throw MissingAction();
+        ShowPrintList(await GetAsync(_printList?.FindLinkHref("self") ?? throw MissingAction()));
+        var changedRunId = Guid.NewGuid();
+        await PrintRunAsync(run with { Groups = [.. run.Groups.Select(failed => AsListedNow(failed, changedRunId))] });
+    }
+
+    private RunGroup AsListedNow(RunGroup failed, Guid changedRunId) =>
+        Groups.FirstOrDefault(group => group.Group == failed.Group.Group) is { } current && current.Fingerprint != failed.Group.Fingerprint
+            ? new RunGroup(changedRunId, current)
+            : failed;
+
+    /// <summary>Runs a print or a retry; the selected event cannot change meanwhile, so its results stay together.</summary>
+    private async Task PrintingAsync(Func<Task> print)
+    {
+        SetPrinting(true);
+        try
+        {
+            await print();
+        }
+        finally
+        {
+            SetPrinting(false);
+        }
+    }
+
+    private void SetPrinting(bool isPrinting)
+    {
+        _isPrinting = isPrinting;
+        OnPropertyChanged(nameof(CanChangeEvent));
+    }
 
     private async Task PrintRunAsync(PrintRun run)
     {
         var action = _printList?.FindAction("print-event-print") ?? throw MissingAction();
         PrintResults.Clear();
-        var failed = new List<EventPrintGroupListItem>();
-        foreach (var group in run.Groups)
+        var failed = new List<RunGroup>();
+        foreach (var runGroup in run.Groups)
         {
-            var (line, succeeded) = await PrintGroupAsync(action, run, group);
+            var (line, succeeded) = await PrintGroupAsync(action, run, runGroup);
             PrintResults.Add(line);
             if (!succeeded)
             {
-                failed.Add(group);
+                failed.Add(runGroup);
             }
 
-            if (ArchivedNames(group) is { } archived)
+            if (ArchivedNames(runGroup.Group) is { } archived)
             {
-                PrintResults.Add(string.Format(CultureInfo.CurrentCulture, Translate("eventPrints.resultArchived"), group.Title, archived));
+                PrintResults.Add(string.Format(CultureInfo.CurrentCulture, Translate("eventPrints.resultArchived"), runGroup.Group.Title, archived));
             }
         }
 
@@ -607,9 +654,10 @@ public sealed class EventPrintScreenViewModel : ScreenViewModel
         StatusMessage = Translate(failed.Count > 0 ? "eventPrints.printPartlyFailed" : "eventPrints.printDone");
     }
 
-    /// <summary>Prints and saves each part of <paramref name="group"/>; a failure is reported, not thrown.</summary>
-    private async Task<(string Line, bool Succeeded)> PrintGroupAsync(SirenAction action, PrintRun run, EventPrintGroupListItem group)
+    /// <summary>Prints and saves each part of <paramref name="runGroup"/>; a failure is reported, not thrown.</summary>
+    private async Task<(string Line, bool Succeeded)> PrintGroupAsync(SirenAction action, PrintRun run, RunGroup runGroup)
     {
+        var group = runGroup.Group;
         if (group.PartCount == 0)
         {
             return (string.Format(CultureInfo.CurrentCulture, Translate("eventPrints.resultNothing"), group.Title), true);
@@ -621,7 +669,7 @@ public sealed class EventPrintScreenViewModel : ScreenViewModel
             for (var part = 1; part <= group.PartCount; part++)
             {
                 var pdf = await ApiClient.DownloadActionAsync(ApiBaseUrl, action,
-                    JsonSerializer.SerializeToElement(new { group = group.Group, part, fingerprint = group.Fingerprint, runId = run.RunId }, JsonOptions),
+                    JsonSerializer.SerializeToElement(new { group = group.Group, part, fingerprint = group.Fingerprint, runId = runGroup.RunId }, JsonOptions),
                     PdfMediaType, Locale);
                 var fileName = FileName(group, run.EventNumber, run.Stamp, part);
                 await run.Folder.SaveAsync(fileName, pdf);
@@ -701,7 +749,9 @@ public sealed class EventPrintScreenViewModel : ScreenViewModel
     }
 
     /// <param name="Stamp">The run's start time, in the file names.</param>
-    /// <param name="Groups">The groups still to print, as listed when the run started: all of them, or those that failed.</param>
-    private sealed record PrintRun(
-        Guid EventId, int EventNumber, Guid RunId, string Stamp, IEventPrintFolder Folder, IReadOnlyList<EventPrintGroupListItem> Groups);
+    /// <param name="Groups">The groups still to print: all of them, or those that failed.</param>
+    private sealed record PrintRun(Guid EventId, int EventNumber, string Stamp, IEventPrintFolder Folder, IReadOnlyList<RunGroup> Groups);
+
+    /// <summary>A group as it prints in a run, with the run identifier its print identifiers derive from.</summary>
+    private sealed record RunGroup(Guid RunId, EventPrintGroupListItem Group);
 }

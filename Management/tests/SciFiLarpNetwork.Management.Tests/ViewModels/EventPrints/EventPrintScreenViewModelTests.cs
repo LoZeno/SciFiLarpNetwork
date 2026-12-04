@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Net;
 using SciFiLarpNetwork.Management.Api;
 using SciFiLarpNetwork.Management.Localization;
@@ -453,38 +454,46 @@ public sealed class EventPrintScreenViewModelTests
     }
 
     [Fact]
-    public async Task RetryOfAGroupChangedSinceTheRunStartedFailsVisibly()
+    public async Task RetryPrintsAGroupChangedSinceTheRunStartedAsListedNowWithANewRun()
     {
         var api = new FakeEventPrintApi();
         var larpEvent = api.AddEvent("Fort weekend");
         FakeEventPrintApi.Put(larpEvent, api.AddSubject("item", "Medkit"), 3);
+        FakeEventPrintApi.Put(larpEvent, api.AddSubject("datapad", "Log"), 1);
         api.PrintFailures["items"] = new Queue<Exception>([new HttpRequestException("Lost")]);
-        var screen = await LoadedScreenAsync(api);
+        var dialogs = new FakeEventPrintDialogs();
+        var screen = await LoadedScreenAsync(api, dialogs);
         await SelectEventAsync(screen, 0);
         await screen.PrintCommand.ExecuteAsync();
+        var runId = dialogs.Folder!.Files[$"Datapads-1-{Stamp}.pdf"].Split('/')[2];
         FakeEventPrintApi.Put(larpEvent, api.AddSubject("item", "Scanner"), 1);
 
         await screen.RetryCommand.ExecuteAsync();
 
-        Assert.Equal("Items: failed. The print list changed. Refresh it and print again.", screen.PrintResults[0]);
+        Assert.Equal(($"Items: saved Items-1-{Stamp}.pdf", false),
+            (screen.PrintResults[0], dialogs.Folder.Files[$"Items-1-{Stamp}.pdf"].EndsWith(runId, StringComparison.Ordinal)));
     }
 
     [Fact]
-    public async Task RetryAfterARefreshStillPrintsTheGroupsAsTheRunStarted()
+    public async Task EventCannotChangeWhileAPrintRuns()
     {
         var api = new FakeEventPrintApi();
         var larpEvent = api.AddEvent("Fort weekend");
+        api.AddEvent("Moon base");
         FakeEventPrintApi.Put(larpEvent, api.AddSubject("item", "Medkit"), 3);
-        api.PrintFailures["items"] = new Queue<Exception>([new HttpRequestException("Lost")]);
-        var screen = await LoadedScreenAsync(api);
+        var dialogs = new FakeEventPrintDialogs();
+        var screen = await LoadedScreenAsync(api, dialogs);
         await SelectEventAsync(screen, 0);
+        dialogs.Folder!.OnSave = _ => screen.SelectedEvent = screen.Events[1];
+
         await screen.PrintCommand.ExecuteAsync();
-        FakeEventPrintApi.Put(larpEvent, api.AddSubject("item", "Scanner"), 1);
-        await screen.RefreshCommand.ExecuteAsync();
 
-        await screen.RetryCommand.ExecuteAsync();
-
-        Assert.Equal("Items: failed. The print list changed. Refresh it and print again.", screen.PrintResults[0]);
+        Assert.Equal(
+            [
+                "0", $"Items: saved Items-1-{Stamp}.pdf", "Ingredients: nothing to print", "Substances: nothing to print",
+                "Datapads: nothing to print"
+            ],
+            [screen.Events.IndexOf(screen.SelectedEvent!).ToString(CultureInfo.InvariantCulture), .. screen.PrintResults]);
     }
 
     [Fact]

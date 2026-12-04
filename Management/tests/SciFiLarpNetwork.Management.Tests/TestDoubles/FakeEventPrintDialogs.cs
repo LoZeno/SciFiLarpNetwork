@@ -48,15 +48,21 @@ internal sealed class FakeEventPrintDialogs : IEventPrintDialogService
     }
 }
 
-/// <summary>A folder that keeps saved files in memory; queued failures are thrown by the next saves.</summary>
+/// <summary>
+/// A folder that keeps saved files in memory; queued failures are thrown by the next saves, and <see cref="OnSave"/>
+/// plays what the user does while a file is being saved.
+/// </summary>
 internal sealed class FakeEventPrintFolder : IEventPrintFolder
 {
     public Dictionary<string, string> Files { get; } = [];
 
     public Queue<Exception> Failures { get; } = [];
 
+    public Action<string> OnSave { get; set; } = _ => { };
+
     public Task SaveAsync(string fileName, byte[] pdf)
     {
+        OnSave(fileName);
         if (Failures.TryDequeue(out var failure))
         {
             return Task.FromException(failure);

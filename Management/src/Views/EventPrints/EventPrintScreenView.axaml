@@ -38,6 +38,7 @@
       <ListBox
           Margin="0,8,0,0"
           AutomationProperties.Name="{Binding EventsHeading}"
+          IsEnabled="{Binding CanChangeEvent}"
           ItemsSource="{Binding Events}"
           SelectedItem="{Binding SelectedEvent, Mode=TwoWay}">
         <ListBox.ItemTemplate>
