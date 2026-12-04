@@ -50,7 +50,7 @@ Approved by the user on 2026-12-04.
 | 9 | Catalog dialog | List with a show-archived option, plus New, Edit, Archive, and Unarchive (archiving asks for confirmation). |
 | 10 | Roles | Readers can view; only administrators can change anything. |
 | 11 | Concurrency | Every change is checked against the version; a stale change gets `errors.staleVersion`. |
-| 12 | Error codes | Reuse `errors.invalidName`, `errors.nameAlreadyUsed`, and `errors.staleVersion`. New: `errors.conditionArchived`, `errors.conditionAlreadyAssigned`, `errors.conditionNotAssigned`, `errors.invalidConditionDescription`. |
+| 12 | Error codes | Reuse `errors.invalidName`, `errors.nameAlreadyUsed`, and `errors.staleVersion`. New: `errors.conditionArchived`, `errors.conditionAlreadyAssigned`, `errors.conditionNotAssigned`, `errors.invalidConditionDescription`, and `errors.unknownCondition` for a condition that does not exist (approved separately on 2026-12-04). |
 | 13 | Words | English “Conditions”, Italian “Condizioni”. |
 | 14 | Sample codes | Not in this specification; WEBFORM-06 defines them. |
 | 15 | Character card and web client | No change. |
