@@ -475,6 +475,42 @@ public sealed class EventPrintScreenViewModelTests
     }
 
     [Fact]
+    public async Task RetryOfAChangedGroupNamesItsOldFilesNotSavedOver()
+    {
+        var api = new FakeEventPrintApi();
+        var larpEvent = api.AddEvent("Fort weekend");
+        var last = PutFiveFullItems(api, larpEvent);
+        var dialogs = new FakeEventPrintDialogs();
+        var screen = await LoadedScreenAsync(api, dialogs);
+        await SelectEventAsync(screen, 0);
+        FailSecondSave(dialogs);
+        await screen.PrintCommand.ExecuteAsync();
+        larpEvent.Entries.Remove(("item", last.Id));
+
+        await screen.RetryCommand.ExecuteAsync();
+
+        Assert.Equal([$"Items: saved Items-1-{Stamp}.pdf", $"Items: replaced, discard: Items-1-{Stamp}-1.pdf"], screen.PrintResults);
+    }
+
+    [Fact]
+    public async Task RetryOfAChangedGroupSavedOverItsOldFilesNamesNoneToDiscard()
+    {
+        var api = new FakeEventPrintApi();
+        var larpEvent = api.AddEvent("Fort weekend");
+        var last = PutFiveFullItems(api, larpEvent);
+        var dialogs = new FakeEventPrintDialogs();
+        var screen = await LoadedScreenAsync(api, dialogs);
+        await SelectEventAsync(screen, 0);
+        FailSecondSave(dialogs);
+        await screen.PrintCommand.ExecuteAsync();
+        FakeEventPrintApi.Put(larpEvent, last, 49);
+
+        await screen.RetryCommand.ExecuteAsync();
+
+        Assert.Equal([$"Items: saved Items-1-{Stamp}-1.pdf, Items-1-{Stamp}-2.pdf"], screen.PrintResults);
+    }
+
+    [Fact]
     public async Task EventCannotChangeWhileAPrintRuns()
     {
         var api = new FakeEventPrintApi();
@@ -582,6 +618,31 @@ public sealed class EventPrintScreenViewModelTests
 
         Assert.Equal(("Lista di stampa di #1 Fort weekend", "Oggetti · Voci: 1, cartellini: 3, file: 1"),
             (screen.PrintListHeading, screen.Groups[0].DisplayName));
+    }
+
+    /// <summary>Puts five items of 50 copies: a group of two parts, the last item alone in the second.</summary>
+    private static FakeSubject PutFiveFullItems(FakeEventPrintApi api, FakePrintEvent larpEvent)
+    {
+        FakeSubject? last = null;
+        foreach (var name in new[] { "A", "B", "C", "D", "E" })
+        {
+            last = api.AddSubject("item", name);
+            FakeEventPrintApi.Put(larpEvent, last, 50);
+        }
+
+        return last!;
+    }
+
+    private static void FailSecondSave(FakeEventPrintDialogs dialogs)
+    {
+        var saves = 0;
+        dialogs.Folder!.OnSave = _ =>
+        {
+            if (++saves == 2)
+            {
+                throw new IOException("Disk full");
+            }
+        };
     }
 
     private static async Task ChooseAsync(EventPrintEntryEditorViewModel editor, int kind, string search, int copies)

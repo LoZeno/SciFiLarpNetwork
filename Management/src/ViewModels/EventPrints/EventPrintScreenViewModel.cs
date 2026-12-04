@@ -586,14 +586,15 @@ public sealed class EventPrintScreenViewModel : ScreenViewModel
         var runId = Guid.NewGuid();
         var run = new PrintRun(list.EventId, list.EventNumber,
             _timeProvider.GetLocalNow().ToString("yyyyMMdd-HHmmss", CultureInfo.InvariantCulture), folder,
-            [.. Groups.Select(group => new RunGroup(runId, group))]);
+            [.. Groups.Select(group => new RunGroup(runId, group, [], []))]);
         await PrintRunAsync(run);
     }
 
     /// <summary>
     /// Reloads the list and prints again the groups that failed, into the same folder with the same file names. A group
     /// unchanged since the run started keeps its run, so parts already made are returned, not made again; a changed group
-    /// prints the list as it is now with a new run, since its old parts no longer match it.
+    /// prints the list as it is now with a new run, since its old parts no longer match it; its files saved before and
+    /// not saved over are named for the user to discard.
     /// </summary>
     private async Task RetryAsync()
     {
@@ -605,7 +606,7 @@ public sealed class EventPrintScreenViewModel : ScreenViewModel
 
     private RunGroup AsListedNow(RunGroup failed, Guid changedRunId) =>
         Groups.FirstOrDefault(group => group.Group == failed.Group.Group) is { } current && current.Fingerprint != failed.Group.Fingerprint
-            ? new RunGroup(changedRunId, current)
+            ? new RunGroup(changedRunId, current, [], [.. failed.Replaced.Union(failed.Saved)])
             : failed;
 
     /// <summary>Runs a print or a retry; the selected event cannot change meanwhile, so its results stay together.</summary>
@@ -635,11 +636,18 @@ public sealed class EventPrintScreenViewModel : ScreenViewModel
         var failed = new List<RunGroup>();
         foreach (var runGroup in run.Groups)
         {
-            var (line, succeeded) = await PrintGroupAsync(action, run, runGroup);
+            var (line, saved, succeeded) = await PrintGroupAsync(action, run, runGroup);
             PrintResults.Add(line);
+            var replaced = runGroup.Replaced.Except(saved).ToList();
+            if (replaced.Count > 0)
+            {
+                PrintResults.Add(string.Format(CultureInfo.CurrentCulture, Translate("eventPrints.resultReplaced"), runGroup.Group.Title,
+                    string.Join(", ", replaced)));
+            }
+
             if (!succeeded)
             {
-                failed.Add(runGroup);
+                failed.Add(runGroup with { Saved = [.. runGroup.Saved.Union(saved)], Replaced = replaced });
             }
 
             if (ArchivedNames(runGroup.Group) is { } archived)
@@ -655,12 +663,13 @@ public sealed class EventPrintScreenViewModel : ScreenViewModel
     }
 
     /// <summary>Prints and saves each part of <paramref name="runGroup"/>; a failure is reported, not thrown.</summary>
-    private async Task<(string Line, bool Succeeded)> PrintGroupAsync(SirenAction action, PrintRun run, RunGroup runGroup)
+    private async Task<(string Line, IReadOnlyList<string> Saved, bool Succeeded)> PrintGroupAsync(
+        SirenAction action, PrintRun run, RunGroup runGroup)
     {
         var group = runGroup.Group;
         if (group.PartCount == 0)
         {
-            return (string.Format(CultureInfo.CurrentCulture, Translate("eventPrints.resultNothing"), group.Title), true);
+            return (string.Format(CultureInfo.CurrentCulture, Translate("eventPrints.resultNothing"), group.Title), [], true);
         }
 
         var saved = new List<string>();
@@ -676,7 +685,7 @@ public sealed class EventPrintScreenViewModel : ScreenViewModel
                 saved.Add(fileName);
             }
 
-            return (string.Format(CultureInfo.CurrentCulture, Translate("eventPrints.resultSaved"), group.Title, string.Join(", ", saved)), true);
+            return (string.Format(CultureInfo.CurrentCulture, Translate("eventPrints.resultSaved"), group.Title, string.Join(", ", saved)), saved, true);
         }
         catch (Exception failure) when (IsExpectedFailure(failure) || failure is IOException or UnauthorizedAccessException)
         {
@@ -684,7 +693,7 @@ public sealed class EventPrintScreenViewModel : ScreenViewModel
             var line = saved.Count == 0
                 ? string.Format(CultureInfo.CurrentCulture, Translate("eventPrints.resultFailed"), group.Title, reason)
                 : string.Format(CultureInfo.CurrentCulture, Translate("eventPrints.resultPartlyFailed"), group.Title, string.Join(", ", saved), reason);
-            return (line, false);
+            return (line, saved, false);
         }
     }
 
@@ -753,5 +762,7 @@ public sealed class EventPrintScreenViewModel : ScreenViewModel
     private sealed record PrintRun(Guid EventId, int EventNumber, string Stamp, IEventPrintFolder Folder, IReadOnlyList<RunGroup> Groups);
 
     /// <summary>A group as it prints in a run, with the run identifier its print identifiers derive from.</summary>
-    private sealed record RunGroup(Guid RunId, EventPrintGroupListItem Group);
+    /// <param name="Saved">The files this run already saved for the group.</param>
+    /// <param name="Replaced">The files an earlier run saved for the group before it changed, not yet saved over.</param>
+    private sealed record RunGroup(Guid RunId, EventPrintGroupListItem Group, IReadOnlyList<string> Saved, IReadOnlyList<string> Replaced);
 }
