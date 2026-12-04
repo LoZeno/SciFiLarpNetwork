@@ -12,6 +12,7 @@
     xmlns:news="using:SciFiLarpNetwork.Management.Views.News"
     xmlns:items="using:SciFiLarpNetwork.Management.Views.Items"
     xmlns:substances="using:SciFiLarpNetwork.Management.Views.Substances"
+    xmlns:conditions="using:SciFiLarpNetwork.Management.Views.Conditions"
     xmlns:datapads="using:SciFiLarpNetwork.Management.Views.Datapads"
     xmlns:hud="using:SciFiLarpNetwork.Management.Views.Hud"
     xmlns:layout="using:SciFiLarpNetwork.Management.Views.Layout"
@@ -228,6 +229,11 @@
                 <!-- The tree, the selected item and the copies need room; below this height the screen scrolls instead. -->
                 <layout:FillViewport MinHeight="564">
                   <datapads:DatapadScreenView DataContext="{Binding Datapads}" />
+                </layout:FillViewport>
+              </layout:ScreenScrollViewer>
+              <layout:ScreenScrollViewer Classes="screen" IsVisible="{Binding IsConditionsOpen}">
+                <layout:FillViewport>
+                  <conditions:ConditionScreenView DataContext="{Binding Conditions}" />
                 </layout:FillViewport>
               </layout:ScreenScrollViewer>
             </Grid>

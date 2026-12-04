@@ -31,6 +31,8 @@ internal sealed class RosterResources(IApplicationText text, string pathBase, bo
 
     public string CharacterSkillsPath(Guid characterId) => $"{CharacterPath(characterId)}/skills";
 
+    private string CharacterConditionsPath(Guid characterId) => $"{CharacterPath(characterId)}/conditions";
+
     private string CharacterCardsPath => $"{pathBase}/api/v1/character-cards";
 
     private string NetworksPath => $"{pathBase}/api/v1/networks";
@@ -163,6 +165,7 @@ internal sealed class RosterResources(IApplicationText text, string pathBase, bo
                 new SirenLink { Rel = ["collection"], Href = CharactersPath },
                 new SirenLink { Rel = [SirenRelations.Player], Href = PlayerPath(character.PlayerId) },
                 new SirenLink { Rel = [SirenRelations.CharacterSkills], Href = CharacterSkillsPath(character.CharacterId) },
+                new SirenLink { Rel = [SirenRelations.CharacterConditions], Href = CharacterConditionsPath(character.CharacterId) },
                 new SirenLink { Rel = [SirenRelations.CharacterStats], Href = StatsPath },
                 new SirenLink { Rel = [SirenRelations.Networks], Href = NetworksPath }
             ],
@@ -361,7 +364,8 @@ internal sealed class RosterResources(IApplicationText text, string pathBase, bo
             Rel = ["item"],
             Class = ["character"],
             Href = CharacterPath(character.CharacterId),
-            Properties = SirenJson.ToElement(character)
+            Properties = SirenJson.ToElement(character),
+            Links = [new SirenLink { Rel = [SirenRelations.CharacterConditions], Href = CharacterConditionsPath(character.CharacterId) }]
         };
 
     private SirenAction[] PlayerActions(PlayerSummary player)

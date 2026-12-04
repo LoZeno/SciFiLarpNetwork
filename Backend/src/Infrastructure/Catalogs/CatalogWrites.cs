@@ -5,7 +5,7 @@ using SciFiLarpNetwork.Backend.Infrastructure.Persistence.EventStore;
 
 namespace SciFiLarpNetwork.Backend.Infrastructure.Catalogs;
 
-/// <summary>Edit steps shared by the item and substance catalogs.</summary>
+/// <summary>Edit steps shared by the item, substance, and condition catalogs.</summary>
 internal static class CatalogWrites
 {
     extension(IDocumentSession session)

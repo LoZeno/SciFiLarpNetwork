@@ -1,6 +1,7 @@
 using JasperFx.Events;
 using Marten.Events.Aggregation;
 using SciFiLarpNetwork.Backend.Domain.Characters;
+using SciFiLarpNetwork.Backend.Domain.Conditions;
 using SciFiLarpNetwork.Backend.Domain.Events.CharacterEvents;
 using SciFiLarpNetwork.Backend.Infrastructure.Players.PlayerDocuments;
 
@@ -17,6 +18,8 @@ public partial class CharacterProjection : SingleStreamProjection<CharacterDocum
         IncludeType<CharacterStatusChanged>();
         IncludeType<CharacterStatValuesChanged>();
         IncludeType<CharacterSkillsChanged>();
+        IncludeType<CharacterConditionAssigned>();
+        IncludeType<CharacterConditionRemoved>();
         IncludeType<CharacterQrIdentifierRegenerated>();
         IncludeType<CharacterArchived>();
         IncludeType<CharacterUnarchived>();
@@ -70,6 +73,14 @@ public partial class CharacterProjection : SingleStreamProjection<CharacterDocum
             {
                 TalentIds = [.. skills.TalentIds],
                 SkillPurchases = [.. skills.Purchases]
+            },
+            CharacterConditionAssigned assigned when snapshot is not null => snapshot with
+            {
+                Conditions = [.. snapshot.Conditions, new ConditionAssignment(assigned.ConditionId, assigned.OccurredAtUtc)]
+            },
+            CharacterConditionRemoved removed when snapshot is not null => snapshot with
+            {
+                Conditions = [.. snapshot.Conditions.Where(condition => condition.ConditionId != removed.ConditionId)]
             },
             CharacterQrIdentifierRegenerated qr when snapshot is not null => snapshot with { QrIdentifier = qr.QrIdentifier },
             CharacterArchived when snapshot is not null => snapshot with { IsArchived = true },

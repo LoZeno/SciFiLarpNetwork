@@ -8,6 +8,7 @@ using SciFiLarpNetwork.Management.Api;
 using SciFiLarpNetwork.Management.Localization;
 using SciFiLarpNetwork.Management.Settings;
 using SciFiLarpNetwork.Management.Tests.ViewModels.CardTemplates;
+using SciFiLarpNetwork.Management.Tests.ViewModels.Conditions;
 using SciFiLarpNetwork.Management.Tests.ViewModels.Datapads;
 using SciFiLarpNetwork.Management.Tests.ViewModels.Items;
 using SciFiLarpNetwork.Management.Tests.ViewModels.LarpEvents;
@@ -111,7 +112,7 @@ public sealed class ScreenLayoutTests
     {
         var viewModel = new MainWindowViewModel(api, new NullSettingsStore(), new JsonLocalizer(),
             new FakeCatalogDialogs(), new FakeNetworkDialogs(), new FakePlayerDialogs(), new FakeCardTemplateDialogs(),
-            new FakeLarpEventDialogs(), new FakeMessageDialogs(), new FakeNewsDialogs(), new FakeItemDialogs(), new SciFiLarpNetwork.Management.Tests.ViewModels.Substances.FakeSubstanceDialogs(), new SciFiLarpNetwork.Management.Tests.ViewModels.Datapads.FakeDatapadDialogs(),
+            new FakeLarpEventDialogs(), new FakeMessageDialogs(), new FakeNewsDialogs(), new FakeItemDialogs(), new SciFiLarpNetwork.Management.Tests.ViewModels.Substances.FakeSubstanceDialogs(), new SciFiLarpNetwork.Management.Tests.ViewModels.Datapads.FakeDatapadDialogs(), new SciFiLarpNetwork.Management.Tests.TestDoubles.FakeConditionDialogs(),
             new ManagementSettings(Locale: locale));
         var window = new MainWindow(viewModel) { Width = width, Height = height };
         window.Show();
@@ -135,6 +136,7 @@ public sealed class ScreenLayoutTests
         NavigationScreen.Items => ItemsApi(),
         NavigationScreen.Substances => SubstancesApi(),
         NavigationScreen.Datapads => DatapadsApi(),
+        NavigationScreen.Conditions => ConditionsApi(),
         _ => throw new ArgumentOutOfRangeException(nameof(screen), screen, "Add a fake API for this screen.")
     };
 
@@ -229,6 +231,23 @@ public sealed class ScreenLayoutTests
         foreach (var _ in Enumerable.Range(0, 12))
         {
             api.AddCopy(datapad);
+        }
+
+        return api;
+    }
+
+    /// <summary>A character with a long name and many conditions, one with a long name and a long description.</summary>
+    private static FakeConditionApi ConditionsApi()
+    {
+        var api = new FakeConditionApi();
+        var kira = api.AddCharacter($"Kira {new string('k', 60)}");
+        api.AddCharacter("Odo", isArchived: true);
+        var fever = api.AddCondition($"Fever {new string('f', 58)}",
+            string.Join(" ", Enumerable.Range(0, 300).Select(word => $"word{word}")));
+        FakeConditionApi.Assign(kira, fever);
+        foreach (var number in Enumerable.Range(1, 30))
+        {
+            FakeConditionApi.Assign(kira, api.AddCondition($"Condition {number}"));
         }
 
         return api;

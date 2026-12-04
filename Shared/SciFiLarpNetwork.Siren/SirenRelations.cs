@@ -46,6 +46,8 @@ public static class SirenRelations
     public const string DatapadCopies = "urn:scifilarnetwork:rels:datapad-copies";
     public const string DatapadFolder = "urn:scifilarnetwork:rels:datapad-folder";
     public const string DatapadFile = "urn:scifilarnetwork:rels:datapad-file";
+    public const string Conditions = "urn:scifilarnetwork:rels:conditions";
+    public const string CharacterConditions = "urn:scifilarnetwork:rels:character-conditions";
     public const string First = "first";
     public const string Previous = "prev";
     public const string Next = "next";

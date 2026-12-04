@@ -10,6 +10,7 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 using SciFiLarpNetwork.Backend.Application.Administration;
 using SciFiLarpNetwork.Backend.Application.CardTemplates;
 using SciFiLarpNetwork.Backend.Application.CharacterCards;
+using SciFiLarpNetwork.Backend.Application.Conditions;
 using SciFiLarpNetwork.Backend.Application.EventSourcing;
 using SciFiLarpNetwork.Backend.Application.Copies;
 using SciFiLarpNetwork.Backend.Application.Items;
@@ -26,6 +27,7 @@ using SciFiLarpNetwork.Backend.Domain.Events.CardFlagEvents;
 using SciFiLarpNetwork.Backend.Domain.Events.CardTemplateEvents;
 using SciFiLarpNetwork.Backend.Domain.Events.CharacterEvents;
 using SciFiLarpNetwork.Backend.Domain.Events.CharacterStatEvents;
+using SciFiLarpNetwork.Backend.Domain.Events.ConditionEvents;
 using SciFiLarpNetwork.Backend.Domain.Events.CopyEvents;
 using SciFiLarpNetwork.Backend.Domain.Events.ItemEvents;
 using SciFiLarpNetwork.Backend.Domain.Events.ItemTypeEvents;
@@ -45,6 +47,8 @@ using SciFiLarpNetwork.Backend.Infrastructure.Administration;
 using SciFiLarpNetwork.Backend.Infrastructure.Administration.AdministratorDocuments;
 using SciFiLarpNetwork.Backend.Infrastructure.CardTemplates;
 using SciFiLarpNetwork.Backend.Infrastructure.CharacterCards;
+using SciFiLarpNetwork.Backend.Infrastructure.Conditions;
+using SciFiLarpNetwork.Backend.Infrastructure.Conditions.ConditionDocuments;
 using SciFiLarpNetwork.Backend.Infrastructure.Copies;
 using SciFiLarpNetwork.Backend.Infrastructure.Items;
 using SciFiLarpNetwork.Backend.Infrastructure.Items.ItemDocuments;
@@ -94,6 +98,8 @@ public static class DependencyInjection
         services.AddSingleton<ICharacterService, CharacterService>();
         services.AddSingleton<ICharacterStatService, CharacterStatService>();
         services.AddSingleton<ICharacterSkillService, CharacterSkillService>();
+        services.AddSingleton<IConditionService, ConditionService>();
+        services.AddSingleton<ICharacterConditionService, CharacterConditionService>();
         services.AddSingleton<ICharacterCardService, CharacterCardService>();
         services.AddSingleton<CardTemplateStore>();
         AddCardTemplates<CharacterCardDocument, ICharacterCardRenderer>(services, CardTemplateKind.Character,
@@ -239,6 +245,8 @@ public static class DependencyInjection
             options.Events.AddEventType<CharacterStatusChanged>();
             options.Events.AddEventType<CharacterStatValuesChanged>();
             options.Events.AddEventType<CharacterSkillsChanged>();
+            options.Events.AddEventType<CharacterConditionAssigned>();
+            options.Events.AddEventType<CharacterConditionRemoved>();
             options.Events.AddEventType<CharacterQrIdentifierRegenerated>();
             options.Events.AddEventType<CharacterArchived>();
             options.Events.AddEventType<CharacterUnarchived>();
@@ -263,6 +271,18 @@ public static class DependencyInjection
                 .UniqueIndex(UniqueIndexType.Computed, character => character.QrIdentifier);
             options.Schema.For<CharacterStatDocument>()
                 .UniqueIndex(UniqueIndexType.Computed, stat => stat.NormalizedName);
+
+            options.Events.AddEventType<ConditionCreated>();
+            options.Events.AddEventType<ConditionDetailsChanged>();
+            options.Events.AddEventType<ConditionArchived>();
+            options.Events.AddEventType<ConditionUnarchived>();
+
+            // Condition commands query this write model (unique names), assigning reads whether a condition is archived,
+            // and lists show a change right after it is saved.
+            options.Projections.Add<ConditionProjection>(ProjectionLifecycle.Inline);
+
+            options.Schema.For<ConditionDocument>()
+                .UniqueIndex(UniqueIndexType.Computed, condition => condition.NormalizedName);
 
             options.Events.AddEventType<CardTemplateUploaded>();
             options.Events.AddEventType<CardTemplateReset>();
