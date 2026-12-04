@@ -582,6 +582,7 @@ public sealed class EventPrintScreenViewModel : ScreenViewModel
     /// <summary>
     /// Reloads the list, asks for a folder and prints every group in turn, with a new run. The run keeps the groups as
     /// reloaded, so each part, and a retry, is pinned to them: a list changed since is refused, not printed differently.
+    /// The files of a failed run of the same event are named for discard, since the new run makes new copies.
     /// </summary>
     private async Task PrintAsync()
     {
@@ -600,7 +601,9 @@ public sealed class EventPrintScreenViewModel : ScreenViewModel
 
         var runId = Guid.NewGuid();
         var stamp = Stamp();
-        var run = new PrintRun(list.EventId, list.EventNumber, folder, [.. Groups.Select(group => new RunGroup(runId, stamp, group, [], []))]);
+        var earlier = _failedRun is { } failedRun && failedRun.EventId == list.EventId ? failedRun.Groups : [];
+        var run = new PrintRun(list.EventId, list.EventNumber, folder,
+            [.. Groups.Select(group => new RunGroup(runId, stamp, group, [], EarlierFiles(earlier, group.Group)))]);
         await PrintRunAsync(run);
     }
 
@@ -623,6 +626,13 @@ public sealed class EventPrintScreenViewModel : ScreenViewModel
         Groups.FirstOrDefault(group => group.Group == failed.Group.Group) is { } current && current.Fingerprint != failed.Group.Fingerprint
             ? new RunGroup(changedRunId, changedStamp, current, [], [.. failed.Replaced.Union(failed.Saved)])
             : failed;
+
+    /// <summary>
+    /// The files a failed run saved for <paramref name="group"/>, or named for discard: a new print makes new copies, so
+    /// they are named again rather than forgotten.
+    /// </summary>
+    private static IReadOnlyList<string> EarlierFiles(IReadOnlyList<RunGroup> failed, string group) =>
+        [.. failed.Where(runGroup => runGroup.Group.Group == group).SelectMany(runGroup => runGroup.Replaced.Union(runGroup.Saved)).Distinct()];
 
     private string Stamp() => _timeProvider.GetLocalNow().ToString("yyyyMMdd-HHmmss", CultureInfo.InvariantCulture);
 

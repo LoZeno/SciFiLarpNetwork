@@ -15,6 +15,7 @@ using SciFiLarpNetwork.Management.Tests.ViewModels.Skills;
 using SciFiLarpNetwork.Management.Tests.ViewModels.Substances;
 using SciFiLarpNetwork.Management.ViewModels;
 using SciFiLarpNetwork.Management.Views;
+using SciFiLarpNetwork.Management.Views.EventPrints;
 
 namespace SciFiLarpNetwork.Management.Tests.Views;
 
@@ -51,6 +52,39 @@ public sealed class EventPrintWindowTests
 
         Assert.Equal<string>(FailedPrint, [.. viewModel.EventPrints!.PrintResults, $"Retry: {viewModel.EventPrints.CanRetry}"]);
         window.Close();
+    });
+
+    [Fact]
+    public Task SearchingAgainKeepsTheCopiesTyped() => AvaloniaUi.Run(async () =>
+    {
+        var api = new FakeEventPrintApi();
+        var larpEvent = api.AddEvent("Fort weekend");
+        FakeEventPrintApi.Put(larpEvent, api.AddSubject("item", "Medkit"), 3);
+        decimal? copies = null;
+        var dialogs = new FakeEventPrintDialogs
+        {
+            OnEntryEditor = async editor =>
+            {
+                var window = new EventPrintEntryEditorWindow(editor);
+                window.Show();
+                editor.SelectedKind = editor.Kinds[0];
+                await editor.SearchCommand.ExecuteAsync();
+                editor.SelectedSubject = editor.Subjects[0];
+                editor.Copies = 10;
+                Dispatcher.UIThread.RunJobs();
+
+                await editor.SearchCommand.ExecuteAsync();
+                Dispatcher.UIThread.RunJobs();
+                copies = editor.Copies;
+                window.Close();
+            }
+        };
+        var screen = await EventPrintScreenViewModelTests.LoadedScreenAsync(api, dialogs);
+        await EventPrintScreenViewModelTests.SelectEventAsync(screen, 0);
+
+        await screen.AddCommand.ExecuteAsync();
+
+        Assert.Equal(10m, copies);
     });
 
     private static async Task<(MainWindowViewModel ViewModel, MainWindow Window)> FailedPrintAsync()

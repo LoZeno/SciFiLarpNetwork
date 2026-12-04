@@ -1165,7 +1165,7 @@
   "eventPrints.resultFailed": "{0}: failed. {1}",
   "eventPrints.resultPartlyFailed": "{0}: saved {1}, then failed. {2}",
   "eventPrints.resultArchived": "{0}: left out because archived: {1}",
-  "eventPrints.resultReplaced": "{0}: the list changed, so new copies were made. Deactivate the copies in these old files on the item, substance or datapad screen, then discard them: {1}",
+  "eventPrints.resultReplaced": "{0}: new copies were made. Deactivate the copies in these old files on the item, substance or datapad screen, then discard them: {1}",
   "eventPrints.saveFailed": "The file could not be saved in the folder.",
   "eventPrints.printDone": "The event's cards were printed.",
   "eventPrints.printPartlyFailed": "Some groups failed. Use Retry failed groups to print them again. A group unchanged since the print makes no new copies; a changed group makes new ones.",

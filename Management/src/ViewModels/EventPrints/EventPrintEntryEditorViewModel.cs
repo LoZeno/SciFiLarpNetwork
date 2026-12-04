@@ -30,6 +30,9 @@ public sealed class EventPrintEntryEditorViewModel : ObservableViewModel
     private decimal? _copies = MinimumCopies;
     private string? _errorMessage;
     private bool _isWorking;
+
+    // Clearing the subject list makes its control clear the selection; that must not count as the user choosing again.
+    private bool _isReplacingSubjects;
     private int _typeGeneration;
     private int _searchGeneration;
 
@@ -175,7 +178,7 @@ public sealed class EventPrintEntryEditorViewModel : ObservableViewModel
         get => _selectedSubject;
         set
         {
-            if (_selectedSubject == value)
+            if (_selectedSubject == value || _isReplacingSubjects)
             {
                 return;
             }
@@ -273,10 +276,18 @@ public sealed class EventPrintEntryEditorViewModel : ObservableViewModel
         }
 
         var selectedId = SelectedSubject?.SubjectId;
-        Subjects.Clear();
-        foreach (var subject in found)
+        _isReplacingSubjects = true;
+        try
         {
-            Subjects.Add(subject);
+            Subjects.Clear();
+            foreach (var subject in found)
+            {
+                Subjects.Add(subject);
+            }
+        }
+        finally
+        {
+            _isReplacingSubjects = false;
         }
 
         SelectedSubject = Subjects.FirstOrDefault(subject => subject.SubjectId == selectedId);

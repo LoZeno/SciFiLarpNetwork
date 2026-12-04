@@ -15,7 +15,7 @@ public sealed class EventPrintScreenViewModelTests
     private const string NextStamp = "20261204-131700";
 
     private const string Replaced =
-        "Items: the list changed, so new copies were made. Deactivate the copies in these old files on the item, substance or datapad screen, then discard them:";
+        "Items: new copies were made. Deactivate the copies in these old files on the item, substance or datapad screen, then discard them:";
 
     [Fact]
     public async Task EventsAreListedWithoutArchivedOnes()
@@ -536,6 +536,28 @@ public sealed class EventPrintScreenViewModelTests
 
         Assert.Equal(
             [$"Items: saved Items-1-{NextStamp}-1.pdf, Items-1-{NextStamp}-2.pdf", $"{Replaced} Items-1-{Stamp}-1.pdf"],
+            screen.PrintResults);
+    }
+
+    [Fact]
+    public async Task NewPrintAfterAFailedRunNamesItsFilesToDiscard()
+    {
+        var api = new FakeEventPrintApi();
+        var larpEvent = api.AddEvent("Fort weekend");
+        PutFiveFullItems(api, larpEvent);
+        var dialogs = new FakeEventPrintDialogs();
+        var screen = await LoadedScreenAsync(api, dialogs);
+        await SelectEventAsync(screen, 0);
+        FailSecondSave(dialogs);
+        await screen.PrintCommand.ExecuteAsync();
+
+        await screen.PrintCommand.ExecuteAsync();
+
+        Assert.Equal(
+            [
+                $"Items: saved Items-1-{NextStamp}-1.pdf, Items-1-{NextStamp}-2.pdf", $"{Replaced} Items-1-{Stamp}-1.pdf",
+                "Ingredients: nothing to print", "Substances: nothing to print", "Datapads: nothing to print"
+            ],
             screen.PrintResults);
     }
 
