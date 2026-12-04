@@ -1,3 +1,4 @@
+using SciFiLarpNetwork.Backend.Api.Media;
 using SciFiLarpNetwork.Backend.Application.Messages;
 using SciFiLarpNetwork.Backend.Domain.Messages;
 using SciFiLarpNetwork.Backend.Localization.Text;
@@ -12,6 +13,7 @@ namespace SciFiLarpNetwork.Backend.Api.Messages;
 internal sealed class MessageResources(IApplicationText text, string pathBase, bool canWrite)
 {
     private const string JsonType = "application/json";
+    private readonly MediaResources _media = new(text, pathBase, canWrite);
 
     public string MessagesPath => $"{pathBase}/api/v1/messages";
 
@@ -32,7 +34,8 @@ internal sealed class MessageResources(IApplicationText text, string pathBase, b
                 page.TotalCount,
                 MessageTexts.MaximumRecipients,
                 MessageTexts.MaximumTitleLength,
-                MessageTexts.MaximumBodyLength),
+                MessageTexts.MaximumBodyLength,
+                MessageTexts.MaximumMediaPerMessage),
             Entities = page.Items.Select(message => new SirenSubEntity
             {
                 Rel = ["item"],
@@ -61,7 +64,8 @@ internal sealed class MessageResources(IApplicationText text, string pathBase, b
         {
             new() { Rel = ["self"], Href = MessagePath(message.MessageId) },
             new() { Rel = ["collection"], Href = MessagesPath },
-            new() { Rel = [SirenRelations.Characters], Href = CharactersPath }
+            new() { Rel = [SirenRelations.Characters], Href = CharactersPath },
+            new() { Rel = [SirenRelations.Media], Href = _media.MediaPath }
         };
         if (message.ReplyTo is { } source)
         {
@@ -72,6 +76,7 @@ internal sealed class MessageResources(IApplicationText text, string pathBase, b
         {
             Class = ["message"],
             Properties = message,
+            Entities = [.. message.Media.Select(_media.MediaEntity)],
             Links = links,
             Actions = canWrite ? [SendAction("reply-to-message", "api.replyToMessage", message.MessageId)] : null
         };
@@ -105,7 +110,8 @@ internal sealed class MessageResources(IApplicationText text, string pathBase, b
             new() { Rel = [SirenRelations.First], Href = PageHref(query with { PageNumber = 1 }) },
             new() { Rel = [SirenRelations.Last], Href = PageHref(query with { PageNumber = page.PageCount }) },
             new() { Rel = [SirenRelations.Characters], Href = CharactersPath },
-            new() { Rel = [SirenRelations.LiveUpdates], Href = $"{pathBase}{MessageHub.Path}" }
+            new() { Rel = [SirenRelations.LiveUpdates], Href = $"{pathBase}{MessageHub.Path}" },
+            new() { Rel = [SirenRelations.Media], Href = _media.MediaPath }
         };
         if (page.PageNumber > 1)
         {

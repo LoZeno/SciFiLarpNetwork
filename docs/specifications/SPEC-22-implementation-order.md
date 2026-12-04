@@ -83,7 +83,7 @@ Implement foundational catalogs before records that reference them, then impleme
 |  38 |  [x]   | [SPEC-35 Shared media library](SPEC-35-shared-media-library.md) | Turn the news media library into one library for every feature, with an origin filter, before datapad files use it. |
 |  39 |  [x]   | [MANAGER-08 Datapads and files](legacy-features/manager-tabs/MANAGER-08-datapads-files.md)                 | Establish datapads, access codes, a sortable folder tree of Markdown files with shared media, gate levels, and printed datapad copies. |
 |  40 |  [x]   | [SPEC-36 Datapad card templates](SPEC-36-datapad-card-templates.md) | Let administrators upload, check, preview, and reset their own Typst datapad-card template. |
-|  41 |  [ ]   | [SPEC-38 Message content Markdown](SPEC-38-message-content-markdown.md) | Move message bodies to content Markdown with shared media and the news editor. |
+|  41 |  [x]   | [SPEC-38 Message content Markdown](SPEC-38-message-content-markdown.md) | Move message bodies to content Markdown with shared media and the news editor. |
 |  42 |  [ ]   | [MANAGER-09 Character conditions](legacy-features/manager-tabs/MANAGER-09-infections.md)                   | Establish condition catalog and character assignment management.                         |
 |  43 |  [ ]   | [MANAGER-10 Event print management](legacy-features/manager-tabs/MANAGER-10-event-printing.md)             | Integrate event assignments with item, substance, and datapad print workflows.          |
 |  44 |  [ ]   | [SPEC-28 Administrator account management](SPEC-28-administrator-account-management.md)          | Add the management screen for administrator accounts and roles; switch the admin lost-race code to `errors.concurrentChange`. |

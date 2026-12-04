@@ -1,5 +1,8 @@
+using SciFiLarpNetwork.Management.Api.Media;
+
 namespace SciFiLarpNetwork.Management.Api.Messages;
 
+/// <param name="Media">The library media the body uses.</param>
 internal sealed record MessageDetailsProperties(
     Guid MessageId,
     MessageCharacterProperties Sender,
@@ -8,4 +11,5 @@ internal sealed record MessageDetailsProperties(
     string Body,
     DateTimeOffset SentAtUtc,
     string? SentBy,
-    MessageReferenceProperties? ReplyTo);
+    MessageReferenceProperties? ReplyTo,
+    IReadOnlyList<MediaProperties> Media);

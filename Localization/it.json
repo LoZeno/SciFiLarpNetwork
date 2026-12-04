@@ -959,6 +959,7 @@
   "errors.mixedCardKinds": "Gli ingredienti e le altre sostanze si stampano su cartellini diversi. Stampali separatamente.",
   "errors.substancePrintIdInUse": "Questa stampa è già stata fatta con sostanze diverse. Avvia una nuova stampa.",
   "media.origins.datapads": "Datapad",
+  "media.origins.messages": "Messaggi",
   "api.datapads": "Datapad",
   "api.datapadsDescription": "I datapad del gioco, le loro cartelle e i loro file, e le copie stampate.",
   "api.searchDatapads": "Cerca datapad",

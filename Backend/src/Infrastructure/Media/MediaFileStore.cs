@@ -95,6 +95,7 @@ internal sealed class MediaFileStore(string rootPath)
         MediaFolder.ItemImages => "ItemImages",
         MediaFolder.SubstanceImages => "SubstanceImages",
         MediaFolder.Datapads => "Datapads",
+        MediaFolder.Messages => "Messages",
         _ => throw new ArgumentOutOfRangeException(nameof(folder), folder, null),
     };
 }

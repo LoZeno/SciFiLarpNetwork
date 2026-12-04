@@ -6,6 +6,7 @@ using SciFiLarpNetwork.Backend.Domain.Datapads;
 using SciFiLarpNetwork.Backend.Domain.Events.DatapadEvents;
 using SciFiLarpNetwork.Backend.Domain.Media;
 using SciFiLarpNetwork.Backend.Infrastructure.Administration;
+using SciFiLarpNetwork.Backend.Infrastructure.ContentBodies;
 using SciFiLarpNetwork.Backend.Infrastructure.Datapads.DatapadDocuments;
 using SciFiLarpNetwork.Backend.Infrastructure.Media;
 using SciFiLarpNetwork.Backend.Infrastructure.Media.MediaDocuments;
@@ -27,6 +28,14 @@ internal sealed class DatapadTreeService(
     TimeProvider timeProvider)
     : IDatapadTreeService
 {
+    private static readonly ContentBodyOutcomes<DatapadOutcome> BodyOutcomes = new(
+        ExternalImage: DatapadOutcome.ExternalImage,
+        MissingMediaText: DatapadOutcome.MissingMediaText,
+        InvalidMediaReference: DatapadOutcome.InvalidMediaReference,
+        TooManyMedia: DatapadOutcome.TooManyMedia,
+        UnknownMedia: DatapadOutcome.UnknownMedia,
+        OptionsOnPicture: DatapadOutcome.OptionsOnPicture);
+
     public async Task<DatapadFileDetails?> GetFileAsync(Guid datapadId, Guid fileId, CancellationToken cancellationToken = default)
     {
         await using var session = sessions.QuerySession();
@@ -249,15 +258,8 @@ internal sealed class DatapadTreeService(
             return (invalid, []);
         }
 
-        var scan = ContentBodyMedia.Scan(definition.Body!);
-        DatapadOutcome? problem = scan.Problem switch
-        {
-            ContentBodyMediaProblem.ExternalImage => DatapadOutcome.ExternalImage,
-            ContentBodyMediaProblem.MissingText => DatapadOutcome.MissingMediaText,
-            ContentBodyMediaProblem.InvalidReference => DatapadOutcome.InvalidMediaReference,
-            _ => scan.Embeds.Count > DatapadTexts.MaximumMediaPerFile ? DatapadOutcome.TooManyMedia : null
-        };
-        return (problem, scan.Embeds);
+        var check = ContentBodyMedia.Check(definition.Body!, DatapadTexts.MaximumMediaPerFile);
+        return (BodyOutcomes.Map(check.Problem), check.Embeds);
     }
 
     /// <summary>Checks the file's place in the tree, then its media, which it tells it now uses.</summary>
@@ -276,15 +278,8 @@ internal sealed class DatapadTreeService(
             return refused;
         }
 
-        if (await mediaReferences.ReferenceAsync(session, MediaOrigin.Datapads, values.FileId,
-                embeds.Select(embed => embed.MediaId), alreadyUsed, cancellationToken) is not { } media)
-        {
-            return DatapadOutcome.UnknownMedia;
-        }
-
-        return embeds.Any(embed => embed.Options != ContentVideoOptions.None && media[embed.MediaId].Kind == MediaKind.Picture)
-            ? DatapadOutcome.OptionsOnPicture
-            : null;
+        return BodyOutcomes.Map(await mediaReferences.PlaceAsync(session, MediaOrigin.Datapads, values.FileId, embeds,
+            alreadyUsed, cancellationToken));
     }
 
     private Task<DatapadResult<DatapadDetails>> RunAsync(

@@ -7,7 +7,9 @@ using SciFiLarpNetwork.Management.Api.Messages;
 using SciFiLarpNetwork.Management.Api.Players;
 using SciFiLarpNetwork.Management.Api.Skills;
 using SciFiLarpNetwork.Management.Localization;
+using SciFiLarpNetwork.Management.ViewModels.ContentBodies.Preview;
 using SciFiLarpNetwork.Management.ViewModels.LarpEvents;
+using SciFiLarpNetwork.Management.ViewModels.Media;
 
 namespace SciFiLarpNetwork.Management.ViewModels.Messages;
 
@@ -22,6 +24,7 @@ public sealed class MessageScreenViewModel : ScreenViewModel, IDisposable
     private const string ReplyPrefix = "Re: ";
     private readonly IMessageDialogService _dialogs;
     private readonly string _messagesHref;
+    private readonly ScreenMedia _media;
     private readonly AsyncCommand _reloadCommand;
     private readonly AsyncCommand _openMessageCommand;
     private readonly AsyncCommand _filterCommand;
@@ -45,6 +48,7 @@ public sealed class MessageScreenViewModel : ScreenViewModel, IDisposable
     private string? _filterSearchMessage;
     private int _listLoadGeneration;
     private int _detailLoadGeneration;
+    private bool _isReplacingMessages;
 
     public MessageScreenViewModel(
         IManagementApiClient apiClient,
@@ -57,6 +61,7 @@ public sealed class MessageScreenViewModel : ScreenViewModel, IDisposable
     {
         _dialogs = dialogs;
         _messagesHref = messagesHref;
+        _media = new ScreenMedia(apiClient, localizer, dialogs, apiBaseUrl, "messages");
         _reloadCommand = new AsyncCommand(LoadAsync, HandleUnexpectedFailure);
         _openMessageCommand = new AsyncCommand(() => RunAsync(() => OpenAsync(SelectedMessage?.Href)), HandleUnexpectedFailure);
         _filterCommand = new AsyncCommand(() => RunAsync(() => LoadMessagesCoreAsync(null)), HandleUnexpectedFailure);
@@ -81,6 +86,8 @@ public sealed class MessageScreenViewModel : ScreenViewModel, IDisposable
             () => RunAsync(() => OpenAsync(_message?.FindLinkHref(SirenRelations.ReplySource))),
             HandleUnexpectedFailure,
             () => !IsBusy && _message?.FindLinkHref(SirenRelations.ReplySource) is not null);
+        OpenMediaLibraryCommand = new AsyncCommand(() => RunAsync(OpenMediaLibraryAsync), HandleUnexpectedFailure,
+            () => !IsBusy && _messages?.FindLinkHref(SirenRelations.Media) is not null);
     }
 
     public AsyncCommand PreviousMessagesCommand { get; }
@@ -96,6 +103,8 @@ public sealed class MessageScreenViewModel : ScreenViewModel, IDisposable
     public AsyncCommand ReplyCommand { get; }
 
     public AsyncCommand OpenReplySourceCommand { get; }
+
+    public AsyncCommand OpenMediaLibraryCommand { get; }
 
     public ObservableCollection<MessageListItem> Messages { get; } = [];
 
@@ -119,7 +128,7 @@ public sealed class MessageScreenViewModel : ScreenViewModel, IDisposable
         get => _selectedMessage;
         set
         {
-            if (_selectedMessage == value)
+            if (_selectedMessage == value || _isReplacingMessages)
             {
                 return;
             }
@@ -222,8 +231,8 @@ public sealed class MessageScreenViewModel : ScreenViewModel, IDisposable
 
     public IReadOnlyList<string> DetailRecipients { get; private set; } = [];
 
-    /// <summary>The text exactly as it was sent.</summary>
-    public string DetailBody => _details?.Body ?? string.Empty;
+    /// <summary>The body as players will see it.</summary>
+    public IReadOnlyList<ContentPreviewBlock> DetailPreview { get; private set; } = [];
 
     public string MessagesHeading => Translate("api.messages");
 
@@ -242,6 +251,8 @@ public sealed class MessageScreenViewModel : ScreenViewModel, IDisposable
     public string NewLabel => Translate("messages.new");
 
     public string ReplyLabel => Translate("api.replyToMessage");
+
+    public string MediaLibraryLabel => Translate("media.library");
 
     public string OpenReplySourceLabel => Translate("messages.openSource");
 
@@ -276,7 +287,7 @@ public sealed class MessageScreenViewModel : ScreenViewModel, IDisposable
         foreach (var name in new[]
                  {
                      nameof(MessagesHeading), nameof(DetailsHeading), nameof(FilterSearchLabel), nameof(FindLabel),
-                     nameof(ShowAllLabel), nameof(PreviousLabel), nameof(NextLabel), nameof(NewLabel), nameof(ReplyLabel),
+                     nameof(ShowAllLabel), nameof(PreviousLabel), nameof(NextLabel), nameof(NewLabel), nameof(ReplyLabel), nameof(MediaLibraryLabel),
                      nameof(OpenReplySourceLabel), nameof(FilterText), nameof(LiveUpdatesNote)
                  })
         {
@@ -292,7 +303,7 @@ public sealed class MessageScreenViewModel : ScreenViewModel, IDisposable
         foreach (var command in new[]
                  {
                      PreviousMessagesCommand, NextMessagesCommand, FindCharactersCommand, ShowAllMessagesCommand,
-                     NewMessageCommand, ReplyCommand, OpenReplySourceCommand
+                     NewMessageCommand, ReplyCommand, OpenReplySourceCommand, OpenMediaLibraryCommand
                  })
         {
             command.NotifyCanExecuteChanged();
@@ -352,12 +363,29 @@ public sealed class MessageScreenViewModel : ScreenViewModel, IDisposable
         MessagePage = string.Format(CultureInfo.CurrentCulture, Translate("players.page"), _page.PageNumber, _page.PageCount, _page.TotalCount);
         OnPropertyChanged(nameof(MessagePage));
         var selectedId = SelectedMessage?.MessageId;
-        ReplaceAll(Messages, (collection.Entities ?? []).Select(ToListItem));
+        ReplaceMessages(collection);
         _selectedMessage = Messages.FirstOrDefault(item => item.MessageId == selectedId);
         OnPropertyChanged(nameof(SelectedMessage));
         OnPropertyChanged(nameof(MessagesPlaceholder));
         OnPropertyChanged(nameof(HasMessagesPlaceholder));
         NotifyCommandsChanged();
+    }
+
+    /// <summary>
+    /// Refills the list. Emptying it makes the list control clear its selection, which must not close the open
+    /// message: a live reload, such as the one after a send, would otherwise hide it while it stays selected.
+    /// </summary>
+    private void ReplaceMessages(SirenEntity collection)
+    {
+        _isReplacingMessages = true;
+        try
+        {
+            ReplaceAll(Messages, (collection.Entities ?? []).Select(ToListItem));
+        }
+        finally
+        {
+            _isReplacingMessages = false;
+        }
     }
 
     /// <summary>
@@ -520,15 +548,24 @@ public sealed class MessageScreenViewModel : ScreenViewModel, IDisposable
             return;
         }
 
-        ShowDetails(resource);
+        await ShowDetailsAsync(resource);
     }
 
-    private void ShowDetails(SirenEntity? resource)
+    private async Task ShowDetailsAsync(SirenEntity? resource)
     {
         _message = resource;
         _details = resource is null ? null : SirenProperties.Read<MessageDetailsProperties>(resource.Properties);
+        if (resource is not null)
+        {
+            _media.Remember(resource);
+        }
+
         RefreshDetails();
         NotifyCommandsChanged();
+        if (_details is { } details && await _media.LoadPicturesAsync(details.Media.Select(media => media.MediaId), Locale))
+        {
+            RefreshDetails();
+        }
     }
 
     /// <summary>
@@ -538,11 +575,12 @@ public sealed class MessageScreenViewModel : ScreenViewModel, IDisposable
     private void RefreshDetails()
     {
         DetailRecipients = _details?.Recipients.Select(Describe).ToArray() ?? [];
+        DetailPreview = _details is { } details ? _media.Preview(details.Body, Translate) : [];
         foreach (var name in new[]
                  {
                      nameof(HasDetails), nameof(DetailTitle), nameof(DetailSender), nameof(DetailSentAt), nameof(DetailSentBy),
                      nameof(DetailReplyTo), nameof(HasReplyTo), nameof(RecipientsHeading), nameof(DetailRecipients),
-                     nameof(DetailBody), nameof(DetailsPlaceholder), nameof(HasDetailsPlaceholder)
+                     nameof(DetailPreview), nameof(DetailsPlaceholder), nameof(HasDetailsPlaceholder)
                  })
         {
             OnPropertyChanged(name);
@@ -639,9 +677,12 @@ public sealed class MessageScreenViewModel : ScreenViewModel, IDisposable
             Localizer,
             Locale,
             titleKey,
-            new MessageLimits(page.MaximumRecipients, page.MaximumTitleLength, page.MaximumBodyLength),
+            new MessageLimits(page.MaximumRecipients, page.MaximumTitleLength, page.MaximumBodyLength, page.MaximumMediaPerMessage),
             replyToMessageId,
             SearchCharactersAsync,
+            () => _media.ChooseAsync(MediaHref, Locale),
+            _media.Find,
+            ids => _media.LoadPicturesAsync(ids, Locale),
             editor => SubmitEditorAsync(editor, async () => _sent = await SubmitAsync(action, editor.CreateBody()), null));
     }
 
@@ -661,9 +702,18 @@ public sealed class MessageScreenViewModel : ScreenViewModel, IDisposable
         _selectedMessage = Messages.FirstOrDefault(item => item.MessageId == editor.MessageId);
         OnPropertyChanged(nameof(SelectedMessage));
         ++_detailLoadGeneration;
-        ShowDetails(sent);
+        await ShowDetailsAsync(sent);
         StatusMessage = Translate("actions.completed");
     }
+
+    /// <summary>Opens the media library, then redraws the shown message with any picture the library downloaded.</summary>
+    private async Task OpenMediaLibraryAsync()
+    {
+        await _media.BrowseAsync(MediaHref, Locale);
+        RefreshDetails();
+    }
+
+    private string MediaHref => _messages?.FindLinkHref(SirenRelations.Media) ?? throw MissingAction();
 
     private string Describe(MessageCharacterProperties character) => MessageCharacterNames.Describe(character, Translate);
 

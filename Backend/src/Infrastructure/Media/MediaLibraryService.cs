@@ -172,6 +172,7 @@ internal sealed class MediaLibraryService(
     {
         MediaOrigin.News => MediaFolder.News,
         MediaOrigin.Datapads => MediaFolder.Datapads,
+        MediaOrigin.Messages => MediaFolder.Messages,
         _ => throw new ArgumentOutOfRangeException(nameof(origin), origin, null)
     };
 

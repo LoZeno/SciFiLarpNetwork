@@ -23,6 +23,7 @@ public partial class MessageProjection : SingleStreamProjection<MessageDocument,
                 sent.Title,
                 sent.Body,
                 sent.ReplyToMessageId,
+                [.. sent.MediaIds],
                 sent.OccurredAtUtc,
                 e.UserName),
             _ => snapshot

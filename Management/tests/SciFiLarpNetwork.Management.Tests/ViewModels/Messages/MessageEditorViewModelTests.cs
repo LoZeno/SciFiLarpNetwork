@@ -1,5 +1,6 @@
 using SciFiLarpNetwork.Management.Localization;
 using SciFiLarpNetwork.Management.ViewModels.LarpEvents;
+using SciFiLarpNetwork.Management.ViewModels.Media;
 using SciFiLarpNetwork.Management.ViewModels.Messages;
 
 namespace SciFiLarpNetwork.Management.Tests.ViewModels.Messages;
@@ -96,8 +97,9 @@ public sealed class MessageEditorViewModelTests
     [Fact]
     public void FailedSearchSaysSomethingWentWrong()
     {
-        var editor = new MessageEditorViewModel(new JsonLocalizer(), "en", "messages.newMessage", new MessageLimits(200, 128, 10000), null,
+        var editor = new MessageEditorViewModel(new JsonLocalizer(), "en", "messages.newMessage", new MessageLimits(200, 128, 10000, 10), null,
             _ => Task.FromException<IReadOnlyList<CharacterChoice>>(new HttpRequestException("Offline.")),
+            NoMedia, _ => null, _ => Task.FromResult(false),
             _ => Task.FromResult(true));
         editor.SearchText = "Kira";
 
@@ -106,9 +108,45 @@ public sealed class MessageEditorViewModelTests
         Assert.Equal("Something went wrong.", editor.SearchMessage);
     }
 
+    [Fact]
+    public void ToolbarFormatsTheMessageText()
+    {
+        var editor = CreateEditor();
+        editor.BodyEditor.Body = "Dock";
+        editor.BodyEditor.SelectionStart = 0;
+        editor.BodyEditor.SelectionEnd = 4;
+
+        editor.BodyEditor.BoldCommand.Execute(null);
+
+        Assert.Equal("**Dock**", editor.BodyEditor.Body);
+    }
+
+    [Fact]
+    public void MediaCountUsesTheMessageLimit()
+    {
+        var editor = CreateEditor();
+
+        editor.BodyEditor.Body = "![Map](media:6f1c2d6e-1b3a-4a51-9d21-3c1f6a6f0b01)";
+
+        Assert.Equal("Pictures and videos: 1 of 10", editor.BodyEditor.MediaCountText);
+    }
+
+    [Fact]
+    public void PreviewFollowsTheMessageText()
+    {
+        var editor = CreateEditor();
+
+        editor.BodyEditor.Body = "# Dock";
+
+        Assert.NotEmpty(editor.BodyEditor.Preview);
+    }
+
     private static MessageEditorViewModel CreateEditor(int maximumRecipients = 200) =>
-        new(new JsonLocalizer(), "en", "messages.newMessage", new MessageLimits(maximumRecipients, 128, 10000), null,
+        new(new JsonLocalizer(), "en", "messages.newMessage", new MessageLimits(maximumRecipients, 128, 10000, 10), null,
             text => Task.FromResult<IReadOnlyList<CharacterChoice>>(
                 [.. new[] { Kira, Odo }.Where(character => character.DisplayName.Contains(text, StringComparison.OrdinalIgnoreCase))]),
+            NoMedia, _ => null, _ => Task.FromResult(false),
             _ => Task.FromResult(true));
+
+    private static Task<MediaChoice?> NoMedia() => Task.FromResult<MediaChoice?>(null);
 }

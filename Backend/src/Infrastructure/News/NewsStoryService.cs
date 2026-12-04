@@ -8,6 +8,7 @@ using SciFiLarpNetwork.Backend.Domain.Events.NewsEvents;
 using SciFiLarpNetwork.Backend.Domain.Media;
 using SciFiLarpNetwork.Backend.Domain.News;
 using SciFiLarpNetwork.Backend.Infrastructure.Administration;
+using SciFiLarpNetwork.Backend.Infrastructure.ContentBodies;
 using SciFiLarpNetwork.Backend.Infrastructure.Media;
 using SciFiLarpNetwork.Backend.Infrastructure.Media.MediaDocuments;
 using SciFiLarpNetwork.Backend.Infrastructure.Networks.NetworkDocuments;
@@ -28,6 +29,14 @@ internal sealed class NewsStoryService(
     TimeProvider timeProvider)
     : INewsStoryService
 {
+    private static readonly ContentBodyOutcomes<NewsOutcome> BodyOutcomes = new(
+        ExternalImage: NewsOutcome.ExternalImage,
+        MissingMediaText: NewsOutcome.MissingMediaText,
+        InvalidMediaReference: NewsOutcome.InvalidMediaReference,
+        TooManyMedia: NewsOutcome.TooManyMedia,
+        UnknownMedia: NewsOutcome.UnknownMedia,
+        OptionsOnPicture: NewsOutcome.OptionsOnPicture);
+
     public async Task<NewsStoryPage> GetStoriesAsync(NewsStoryQuery query, CancellationToken cancellationToken = default)
     {
         if (query.NetworkId is not { } networkId)
@@ -186,15 +195,8 @@ internal sealed class NewsStoryService(
             return (invalid, []);
         }
 
-        var scan = ContentBodyMedia.Scan(content.Body!);
-        NewsOutcome? problem = scan.Problem switch
-        {
-            ContentBodyMediaProblem.ExternalImage => NewsOutcome.ExternalImage,
-            ContentBodyMediaProblem.MissingText => NewsOutcome.MissingMediaText,
-            ContentBodyMediaProblem.InvalidReference => NewsOutcome.InvalidMediaReference,
-            _ => scan.Embeds.Count > NewsTexts.MaximumMediaPerStory ? NewsOutcome.TooManyMedia : null
-        };
-        return (problem, scan.Embeds);
+        var check = ContentBodyMedia.Check(content.Body!, NewsTexts.MaximumMediaPerStory);
+        return (BodyOutcomes.Map(check.Problem), check.Embeds);
     }
 
     /// <summary>
@@ -221,7 +223,8 @@ internal sealed class NewsStoryService(
             return author;
         }
 
-        return await ReferenceMediaAsync(session, storyId, embeds, current?.MediaIds ?? [], cancellationToken);
+        return BodyOutcomes.Map(await mediaReferences.PlaceAsync(session, MediaOrigin.News, storyId, embeds,
+            current?.MediaIds ?? [], cancellationToken));
     }
 
     private static async Task<NewsOutcome?> CheckNetworkAsync(IQuerySession session, Guid networkId,
@@ -241,28 +244,6 @@ internal sealed class NewsStoryService(
             { IsArchived: true } => NewsOutcome.AuthorArchived,
             _ => null
         };
-
-    /// <summary>
-    /// Checks that every placed media item is in the library and that only videos carry options, and tells media the
-    /// story did not use before that it is now used.
-    /// </summary>
-    private async Task<NewsOutcome?> ReferenceMediaAsync(
-        IDocumentSession session,
-        Guid storyId,
-        IReadOnlyList<ContentMediaEmbed> embeds,
-        IReadOnlyCollection<Guid> alreadyUsed,
-        CancellationToken cancellationToken)
-    {
-        if (await mediaReferences.ReferenceAsync(session, MediaOrigin.News, storyId,
-                embeds.Select(embed => embed.MediaId), alreadyUsed, cancellationToken) is not { } media)
-        {
-            return NewsOutcome.UnknownMedia;
-        }
-
-        return embeds.Any(embed => embed.Options != ContentVideoOptions.None && media[embed.MediaId].Kind == MediaKind.Picture)
-            ? NewsOutcome.OptionsOnPicture
-            : null;
-    }
 
     private async Task<NewsResult<NewsStoryDetails>> SavedAsync(IQuerySession session, Guid storyId,
         CancellationToken cancellationToken)

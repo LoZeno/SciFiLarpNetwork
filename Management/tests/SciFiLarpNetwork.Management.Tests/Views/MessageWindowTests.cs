@@ -13,6 +13,7 @@ using SciFiLarpNetwork.Management.Tests.ViewModels.Skills;
 using SciFiLarpNetwork.Management.ViewModels;
 using SciFiLarpNetwork.Management.ViewModels.Messages;
 using SciFiLarpNetwork.Management.Views;
+using SciFiLarpNetwork.Management.Views.ContentBodies;
 using SciFiLarpNetwork.Management.Views.Messages;
 
 namespace SciFiLarpNetwork.Management.Tests.Views;
@@ -37,11 +38,33 @@ public sealed class MessageWindowTests
     });
 
     [Fact]
-    public Task OpenedMessageShowsItsTextInAReadOnlyBox() => AvaloniaUi.Run(async () =>
+    public Task AnnouncedMessageKeepsTheOpenMessageShown() => AvaloniaUi.Run(async () =>
+    {
+        var api = new FakeMessageApi();
+        api.AddMessage("Supply run", FakeMessageApi.KiraId, FakeMessageApi.OdoId);
+        var viewModel = CreateViewModel(api);
+        var window = new MainWindow(viewModel);
+        window.Show();
+        await viewModel.ConnectCommand.ExecuteAsync();
+        viewModel.SelectedNavigationItem = viewModel.NavigationItems[0];
+        viewModel.Messages!.SelectedMessage = viewModel.Messages.Messages[0];
+        Dispatcher.UIThread.RunJobs();
+
+        await api.AnnounceAsync(api.AddMessage("Newest", FakeMessageApi.OdoId, FakeMessageApi.KiraId));
+        Dispatcher.UIThread.RunJobs();
+
+        Assert.Equal("Supply run", viewModel.Messages.DetailTitle);
+        window.Close();
+    });
+
+    private static readonly string[] ToolbarLabels =["Bold", "Italic", "Heading", "Bulleted list", "Numbered list", "Insert picture or video"];
+
+    [Fact]
+    public Task OpenedMessageShowsItsTextAsPlayersWillSeeIt() => AvaloniaUi.Run(async () =>
     {
         var api = new FakeMessageApi();
         api.Messages.Add(new FakeMessage(Guid.NewGuid(), FakeMessageApi.KiraId, [FakeMessageApi.OdoId], "Supply run",
-            "Meet at the dock.\r\nBring crates.", DateTimeOffset.UnixEpoch, null));
+            "**Meet** at the dock.", DateTimeOffset.UnixEpoch, null));
         var viewModel = CreateViewModel(api);
         var window = new MainWindow(viewModel);
         window.Show();
@@ -51,9 +74,36 @@ public sealed class MessageWindowTests
         viewModel.Messages!.SelectedMessage = viewModel.Messages.Messages[0];
         Dispatcher.UIThread.RunJobs();
 
-        var body = window.GetVisualDescendants().OfType<MessageScreenView>().Single()
-            .GetVisualDescendants().OfType<TextBox>().Single(box => box.IsReadOnly);
-        Assert.Equal(new { Text = (string?)"Meet at the dock.\r\nBring crates.", Visible = true }, new { body.Text, Visible = body.IsEffectivelyVisible });
+        var text = window.GetVisualDescendants().OfType<MessageScreenView>().Single()
+            .GetVisualDescendants().OfType<FormattedTextBlock>().Single();
+        Assert.Equal(
+            new { Text = (string?)"Meet at the dock.", FirstIsBold = true },
+            new { Text = text.Inlines?.Text, FirstIsBold = text.Inlines![0].FontWeight == Avalonia.Media.FontWeight.Bold });
+        window.Close();
+    });
+
+    [Fact]
+    public Task EditorWindowShowsTheToolbarAndThePreview() => AvaloniaUi.Run(async () =>
+    {
+        var dialogs = new FakeMessageDialogs();
+        var screen = new MessageScreenViewModel(new FakeMessageApi(), new JsonLocalizer(), dialogs, "http://localhost/api", "en",
+            FakeMessageApi.MessagesHref);
+        await screen.LoadAsync();
+        await screen.NewMessageCommand.ExecuteAsync();
+        dialogs.LastEditor!.BodyEditor.Body = "# Dock";
+        var window = new MessageEditorWindow(dialogs.LastEditor);
+        window.Show();
+        Dispatcher.UIThread.RunJobs();
+
+        var buttons = window.GetVisualDescendants().OfType<Button>().Select(button => button.Content as string).ToArray();
+        var preview = window.GetVisualDescendants().OfType<ContentPreviewView>().Single();
+        Assert.Equal(
+            new { Toolbar = true, Previewed = (string?)"Dock" },
+            new
+            {
+                Toolbar = ToolbarLabels.All(buttons.Contains),
+                Previewed = preview.GetVisualDescendants().OfType<FormattedTextBlock>().Single().Inlines?.Text
+            });
         window.Close();
     });
 
