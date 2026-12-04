@@ -7,11 +7,18 @@ namespace SciFiLarpNetwork.Backend.Domain.Events.CopyEvents;
 /// covers subjects of one kind only.
 /// </summary>
 /// <param name="SubjectIds">The printed subjects, in print order.</param>
+/// <param name="CopiesPerSubject">The copies of every subject; 0 when <paramref name="SubjectCopies"/> holds them.</param>
 /// <param name="CopyIds">The new copies, subject by subject in print order.</param>
+/// <param name="SubjectCopies">The copies of each subject, in the order of <paramref name="SubjectIds"/>, when they
+/// differ, as in an event print; <see langword="null"/> otherwise. Added later as optional, so earlier prints load
+/// unchanged.</param>
+/// <param name="LarpEventId">The event whose print list made the print; <see langword="null"/> for a catalog print.</param>
 public sealed record PrintCreated(
     Guid PrintId,
     CopySubjectKind Kind,
     Guid[] SubjectIds,
     int CopiesPerSubject,
     Guid[] CopyIds,
-    DateTimeOffset OccurredAtUtc);
+    DateTimeOffset OccurredAtUtc,
+    int[]? SubjectCopies = null,
+    Guid? LarpEventId = null);

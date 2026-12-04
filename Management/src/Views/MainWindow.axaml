@@ -13,6 +13,7 @@
     xmlns:items="using:SciFiLarpNetwork.Management.Views.Items"
     xmlns:substances="using:SciFiLarpNetwork.Management.Views.Substances"
     xmlns:conditions="using:SciFiLarpNetwork.Management.Views.Conditions"
+    xmlns:eventPrints="using:SciFiLarpNetwork.Management.Views.EventPrints"
     xmlns:datapads="using:SciFiLarpNetwork.Management.Views.Datapads"
     xmlns:hud="using:SciFiLarpNetwork.Management.Views.Hud"
     xmlns:layout="using:SciFiLarpNetwork.Management.Views.Layout"
@@ -234,6 +235,11 @@
               <layout:ScreenScrollViewer Classes="screen" IsVisible="{Binding IsConditionsOpen}">
                 <layout:FillViewport>
                   <conditions:ConditionScreenView DataContext="{Binding Conditions}" />
+                </layout:FillViewport>
+              </layout:ScreenScrollViewer>
+              <layout:ScreenScrollViewer Classes="screen" IsVisible="{Binding IsEventPrintsOpen}">
+                <layout:FillViewport>
+                  <eventPrints:EventPrintScreenView DataContext="{Binding EventPrints}" />
                 </layout:FillViewport>
               </layout:ScreenScrollViewer>
             </Grid>

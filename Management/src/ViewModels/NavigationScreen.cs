@@ -14,5 +14,6 @@ public enum NavigationScreen
     Items,
     Substances,
     Datapads,
-    Conditions
+    Conditions,
+    EventPrints
 }

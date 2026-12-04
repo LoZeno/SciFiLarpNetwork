@@ -15,7 +15,13 @@ public partial class PrintProjection : SingleStreamProjection<PrintDocument, Gui
         e.Data switch
         {
             PrintCreated created => new PrintDocument(
-                created.PrintId, created.Kind, [.. created.SubjectIds], created.CopiesPerSubject, [.. created.CopyIds]),
+                created.PrintId,
+                created.Kind,
+                [.. created.SubjectIds],
+                created.CopiesPerSubject,
+                [.. created.CopyIds],
+                created.SubjectCopies is { } copies ? [.. copies] : null,
+                created.LarpEventId),
             _ => snapshot
         };
 }

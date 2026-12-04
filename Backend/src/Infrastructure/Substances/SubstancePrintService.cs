@@ -1,3 +1,4 @@
+using SciFiLarpNetwork.Backend.Application.Copies;
 using Marten;
 using SciFiLarpNetwork.Backend.Application.Substances;
 using SciFiLarpNetwork.Backend.Domain.Copies;
@@ -40,6 +41,16 @@ internal sealed class SubstancePrintService(AttributedSessionFactory sessions, T
     public async Task<SubstanceResult<SubstanceCardSet>> ReprintPrintAsync(Guid printId,
         CancellationToken cancellationToken = default) =>
         await ToResultAsync(await printer.ReprintPrintAsync(printId, cancellationToken), cancellationToken);
+
+    /// <remarks>Once the print is saved, a cancelled card build must not look like a failed print.</remarks>
+    public async Task<SubstanceResult<SubstanceCardSet>> PrintLinesAsync(Guid printId, IReadOnlyList<PrintLine> lines, Guid larpEventId,
+        CancellationToken cancellationToken = default) =>
+        await ToResultAsync(await printer.PrintLinesAsync(printId, lines, larpEventId, cancellationToken),
+            CancellationToken.None);
+
+    public async Task<SubstanceResult<SubstanceCardSet>> PreviewLinesAsync(IReadOnlyList<PrintLine> lines,
+        CancellationToken cancellationToken = default) =>
+        await ToResultAsync(await printer.PreviewLinesAsync(lines, cancellationToken), cancellationToken);
 
     public async Task<SubstanceResult<SubstanceCardSet>> PreviewAsync(IReadOnlyList<Guid> substanceIds, int copiesPerSubstance,
         CancellationToken cancellationToken = default) =>

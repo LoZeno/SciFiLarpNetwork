@@ -11,6 +11,7 @@ using SciFiLarpNetwork.Backend.Application.Administration;
 using SciFiLarpNetwork.Backend.Application.CardTemplates;
 using SciFiLarpNetwork.Backend.Application.CharacterCards;
 using SciFiLarpNetwork.Backend.Application.Conditions;
+using SciFiLarpNetwork.Backend.Application.EventPrints;
 using SciFiLarpNetwork.Backend.Application.EventSourcing;
 using SciFiLarpNetwork.Backend.Application.Copies;
 using SciFiLarpNetwork.Backend.Application.Items;
@@ -28,6 +29,7 @@ using SciFiLarpNetwork.Backend.Domain.Events.CardTemplateEvents;
 using SciFiLarpNetwork.Backend.Domain.Events.CharacterEvents;
 using SciFiLarpNetwork.Backend.Domain.Events.CharacterStatEvents;
 using SciFiLarpNetwork.Backend.Domain.Events.ConditionEvents;
+using SciFiLarpNetwork.Backend.Domain.Events.EventPrintListEvents;
 using SciFiLarpNetwork.Backend.Domain.Events.CopyEvents;
 using SciFiLarpNetwork.Backend.Domain.Events.ItemEvents;
 using SciFiLarpNetwork.Backend.Domain.Events.ItemTypeEvents;
@@ -49,6 +51,7 @@ using SciFiLarpNetwork.Backend.Infrastructure.CardTemplates;
 using SciFiLarpNetwork.Backend.Infrastructure.CharacterCards;
 using SciFiLarpNetwork.Backend.Infrastructure.Conditions;
 using SciFiLarpNetwork.Backend.Infrastructure.Conditions.ConditionDocuments;
+using SciFiLarpNetwork.Backend.Infrastructure.EventPrints;
 using SciFiLarpNetwork.Backend.Infrastructure.Copies;
 using SciFiLarpNetwork.Backend.Infrastructure.Items;
 using SciFiLarpNetwork.Backend.Infrastructure.Items.ItemDocuments;
@@ -140,6 +143,8 @@ public static class DependencyInjection
         services.AddSingleton<IDatapadCopyService, DatapadCopyService>();
         services.AddSingleton<IDatapadPrintService, DatapadPrintService>();
         services.AddSingleton<ICopyLookup, CopyLookup>();
+        services.AddSingleton<IEventPrintListService, EventPrintListService>();
+        services.AddSingleton<IEventPrintPartService, EventPrintPartService>();
         services.AddHostedService<EventStoreSchemaInitializer>();
         services.AddMarten(options =>
         {
@@ -341,6 +346,13 @@ public static class DependencyInjection
 
             // Every catalog's copies share one table, and copy lists select a subject's copies.
             options.Schema.For<CopyDocument>().Index(copy => copy.SubjectId);
+
+            options.Events.AddEventType<EventPrintEntrySet>();
+            options.Events.AddEventType<EventPrintEntryRemoved>();
+
+            // Print list changes decide on this write model (the entry to replace or remove), and the list shows a change
+            // right after it is saved.
+            options.Projections.Add<EventPrintListProjection>(ProjectionLifecycle.Inline);
 
             options.Events.AddEventType<ItemTypeCreated>();
             options.Events.AddEventType<ItemTypeRenamed>();

@@ -1,9 +1,7 @@
-using System.Globalization;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.DependencyInjection;
 using SciFiLarpNetwork.Backend.Application.CardTemplates;
-using SciFiLarpNetwork.Backend.Application.CharacterCards;
 using SciFiLarpNetwork.Backend.Application.Substances;
 using SciFiLarpNetwork.Backend.Localization.Text;
 
@@ -57,30 +55,7 @@ public sealed class SubstanceCardsController(
         await RenderAsync(SubstanceErrors.Unwrap(await printService.PreviewAsync(
             request.SubstanceIds, request.CopiesPerSubstance, cancellationToken)), cancellationToken);
 
-    /// <remarks>
-    /// When rendering fails after a print, the copies already exist; sending the same print identifier again renders
-    /// them without making more.
-    /// </remarks>
-    private async Task<IActionResult> RenderAsync(SubstanceCardSet cards, CancellationToken cancellationToken)
-    {
-        var document = new SubstanceCardDocument(
-            cards.Kind,
-            CultureInfo.CurrentUICulture.TwoLetterISOLanguageName,
-            SubstanceCardLabels.Localize(cards.Kind, text),
-            SubstanceCardLabels.UseModes(text),
-            cards.Cards);
-        try
-        {
-            var template = await TemplatesOf(cards.Kind).GetSourceAsync(cancellationToken);
-            return File(await renderer.RenderAsync(document, template, cancellationToken), PdfMediaType,
-                cards.Kind == SubstanceCardKind.Ingredient ? IngredientFileName : SubstanceFileName);
-        }
-        catch (CardRenderingException)
-        {
-            throw SubstanceErrors.RenderingFailed();
-        }
-    }
-
-    private ICardTemplateService<SubstanceCardDocument> TemplatesOf(SubstanceCardKind kind) =>
-        kind == SubstanceCardKind.Ingredient ? ingredientTemplates : substanceTemplates;
+    private async Task<IActionResult> RenderAsync(SubstanceCardSet cards, CancellationToken cancellationToken) =>
+        File(await SubstanceCardPdf.RenderAsync(cards, renderer, ingredientTemplates, substanceTemplates, text, cancellationToken),
+            PdfMediaType, cards.Kind == SubstanceCardKind.Ingredient ? IngredientFileName : SubstanceFileName);
 }

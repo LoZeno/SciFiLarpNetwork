@@ -1,3 +1,5 @@
+using SciFiLarpNetwork.Backend.Application.Copies;
+
 namespace SciFiLarpNetwork.Backend.Application.Substances;
 
 /// <summary>
@@ -37,4 +39,16 @@ public interface ISubstancePrintService
     /// <summary>The cards a print would make, with <see cref="SampleQrCode"/>. Saves nothing.</summary>
     Task<SubstanceResult<SubstanceCardSet>> PreviewAsync(IReadOnlyList<Guid> substanceIds, int copiesPerSubstance,
         CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Creates new active copies of each substance with its own number of copies, in the requested order, for the print list
+    /// of <paramref name="larpEventId"/>, with the same limits as a print. Sending the same <paramref name="printId"/>
+    /// again with the same lines and event returns the cards of the copies already made; with different content it
+    /// reports <see cref="SubstanceOutcome.PrintIdInUse"/>.
+    /// </summary>
+    Task<SubstanceResult<SubstanceCardSet>> PrintLinesAsync(Guid printId, IReadOnlyList<PrintLine> lines, Guid larpEventId,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>The cards <see cref="PrintLinesAsync"/> would make, with <see cref="SampleQrCode"/>. Saves nothing.</summary>
+    Task<SubstanceResult<SubstanceCardSet>> PreviewLinesAsync(IReadOnlyList<PrintLine> lines, CancellationToken cancellationToken = default);
 }

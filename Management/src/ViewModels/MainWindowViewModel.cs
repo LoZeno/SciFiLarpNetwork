@@ -18,6 +18,7 @@ using SciFiLarpNetwork.Management.ViewModels.Players;
 using SciFiLarpNetwork.Management.ViewModels.Skills;
 using SciFiLarpNetwork.Management.ViewModels.Substances;
 using SciFiLarpNetwork.Management.ViewModels.Conditions;
+using SciFiLarpNetwork.Management.ViewModels.EventPrints;
 using SciFiLarpNetwork.Management.ViewModels.Datapads;
 
 namespace SciFiLarpNetwork.Management.ViewModels;
@@ -38,6 +39,7 @@ public sealed class MainWindowViewModel : ObservableViewModel
     private readonly ISubstanceDialogService _substanceDialogs;
     private readonly IDatapadDialogService _datapadDialogs;
     private readonly IConditionDialogService _conditionDialogs;
+    private readonly IEventPrintDialogService _eventPrintDialogs;
     private string _apiBaseUrl;
     private string _locale;
     private string _statusKey = "navigation.empty";
@@ -68,6 +70,7 @@ public sealed class MainWindowViewModel : ObservableViewModel
         ISubstanceDialogService substanceDialogs,
         IDatapadDialogService datapadDialogs,
         IConditionDialogService conditionDialogs,
+        IEventPrintDialogService eventPrintDialogs,
         ManagementSettings settings,
         string? startupErrorKey = null)
     {
@@ -85,6 +88,7 @@ public sealed class MainWindowViewModel : ObservableViewModel
         _substanceDialogs = substanceDialogs;
         _datapadDialogs = datapadDialogs;
         _conditionDialogs = conditionDialogs;
+        _eventPrintDialogs = eventPrintDialogs;
         _apiBaseUrl = settings.ApiBaseUrl ?? new ManagementSettings().ApiBaseUrl;
         _locale = settings.Locale is "en" or "it" ? settings.Locale : "en";
         ConnectCommand = new AsyncCommand(ConnectAsync, HandleCommandException, () => !IsBusy);
@@ -342,6 +346,8 @@ public sealed class MainWindowViewModel : ObservableViewModel
             OnPropertyChanged(nameof(IsDatapadsOpen));
             OnPropertyChanged(nameof(Conditions));
             OnPropertyChanged(nameof(IsConditionsOpen));
+            OnPropertyChanged(nameof(EventPrints));
+            OnPropertyChanged(nameof(IsEventPrintsOpen));
             OnPropertyChanged(nameof(IsResourceSummaryVisible));
         }
     }
@@ -389,6 +395,10 @@ public sealed class MainWindowViewModel : ObservableViewModel
     public ConditionScreenViewModel? Conditions => CurrentScreen as ConditionScreenViewModel;
 
     public bool IsConditionsOpen => Conditions is not null;
+
+    public EventPrintScreenViewModel? EventPrints => CurrentScreen as EventPrintScreenViewModel;
+
+    public bool IsEventPrintsOpen => EventPrints is not null;
 
     public bool IsResourceSummaryVisible => CurrentScreen is null;
 
@@ -606,6 +616,7 @@ public sealed class MainWindowViewModel : ObservableViewModel
         : link.Rel.Contains(SirenRelations.Networks, StringComparer.Ordinal) ? NavigationScreen.NetworkCatalog
         : link.Rel.Contains(SirenRelations.Players, StringComparer.Ordinal) ? NavigationScreen.PlayerRoster
         : link.Rel.Contains(SirenRelations.CardTemplates, StringComparer.Ordinal) ? NavigationScreen.CardTemplates
+        : link.Rel.Contains(SirenRelations.EventPrints, StringComparer.Ordinal) ? NavigationScreen.EventPrints
         : link.Rel.Contains(SirenRelations.Events, StringComparer.Ordinal) ? NavigationScreen.Events
         : link.Rel.Contains(SirenRelations.Messages, StringComparer.Ordinal) ? NavigationScreen.Messages
         : link.Rel.Contains(SirenRelations.News, StringComparer.Ordinal) ? NavigationScreen.News
@@ -640,6 +651,8 @@ public sealed class MainWindowViewModel : ObservableViewModel
                 new DatapadScreenViewModel(_apiClient, _localizer, _datapadDialogs, ApiBaseUrl, Locale, item.Href),
             NavigationScreen.Conditions =>
                 new ConditionScreenViewModel(_apiClient, _localizer, _conditionDialogs, ApiBaseUrl, Locale, item.Href),
+            NavigationScreen.EventPrints =>
+                new EventPrintScreenViewModel(_apiClient, _localizer, _eventPrintDialogs, ApiBaseUrl, Locale, item.Href, TimeProvider.System),
             _ => throw new ArgumentOutOfRangeException(nameof(item), item.Screen, "The entry opens the resource summary.")
         };
 

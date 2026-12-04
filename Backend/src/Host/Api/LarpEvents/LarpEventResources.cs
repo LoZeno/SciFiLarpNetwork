@@ -21,6 +21,8 @@ internal sealed class LarpEventResources(IApplicationText text, string pathBase,
 
     public string ParticipantsPath(Guid eventId) => $"{EventPath(eventId)}/participants";
 
+    public string PrintListPath(Guid eventId) => $"{EventPath(eventId)}/print-list";
+
     private string CharactersPath => $"{pathBase}/api/v1/characters";
 
     public SirenEntity<LarpEventCollectionProperties> EventCollection(LarpEventPage page, LarpEventQuery query) =>
@@ -44,7 +46,8 @@ internal sealed class LarpEventResources(IApplicationText text, string pathBase,
                 Rel = ["item"],
                 Class = ["event"],
                 Href = EventPath(larpEvent.EventId),
-                Properties = SirenJson.ToElement(larpEvent)
+                Properties = SirenJson.ToElement(larpEvent),
+                Links = [PrintListLink(larpEvent.EventId)]
             }).ToArray(),
             Links = PageLinks(page, query),
             Actions = canWrite
@@ -75,11 +78,20 @@ internal sealed class LarpEventResources(IApplicationText text, string pathBase,
                 new SirenLink { Rel = ["self"], Href = path },
                 new SirenLink { Rel = ["collection"], Href = EventsPath },
                 new SirenLink { Rel = [SirenRelations.Participants], Href = ParticipantsPath(larpEvent.EventId) },
+                PrintListLink(larpEvent.EventId),
                 new SirenLink { Rel = [SirenRelations.Characters], Href = CharactersPath }
             ],
             Actions = [ListParticipantsAction(larpEvent), PrintAction(larpEvent), .. canWrite ? EventActions(larpEvent) : []]
         };
     }
+
+    private SirenLink PrintListLink(Guid eventId) =>
+        new()
+        {
+            Rel = [SirenRelations.EventPrintList],
+            Href = PrintListPath(eventId),
+            Title = text.GetLocalizedText("api.eventPrintList")
+        };
 
     private SirenAction ListParticipantsAction(LarpEventSummary larpEvent) =>
         new()

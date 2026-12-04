@@ -9,6 +9,7 @@ using SciFiLarpNetwork.Management.Localization;
 using SciFiLarpNetwork.Management.Settings;
 using SciFiLarpNetwork.Management.Tests.ViewModels.CardTemplates;
 using SciFiLarpNetwork.Management.Tests.ViewModels.Conditions;
+using SciFiLarpNetwork.Management.Tests.ViewModels.EventPrints;
 using SciFiLarpNetwork.Management.Tests.ViewModels.Datapads;
 using SciFiLarpNetwork.Management.Tests.ViewModels.Items;
 using SciFiLarpNetwork.Management.Tests.ViewModels.LarpEvents;
@@ -112,7 +113,7 @@ public sealed class ScreenLayoutTests
     {
         var viewModel = new MainWindowViewModel(api, new NullSettingsStore(), new JsonLocalizer(),
             new FakeCatalogDialogs(), new FakeNetworkDialogs(), new FakePlayerDialogs(), new FakeCardTemplateDialogs(),
-            new FakeLarpEventDialogs(), new FakeMessageDialogs(), new FakeNewsDialogs(), new FakeItemDialogs(), new SciFiLarpNetwork.Management.Tests.ViewModels.Substances.FakeSubstanceDialogs(), new SciFiLarpNetwork.Management.Tests.ViewModels.Datapads.FakeDatapadDialogs(), new SciFiLarpNetwork.Management.Tests.TestDoubles.FakeConditionDialogs(),
+            new FakeLarpEventDialogs(), new FakeMessageDialogs(), new FakeNewsDialogs(), new FakeItemDialogs(), new SciFiLarpNetwork.Management.Tests.ViewModels.Substances.FakeSubstanceDialogs(), new SciFiLarpNetwork.Management.Tests.ViewModels.Datapads.FakeDatapadDialogs(), new SciFiLarpNetwork.Management.Tests.TestDoubles.FakeConditionDialogs(), new SciFiLarpNetwork.Management.Tests.TestDoubles.FakeEventPrintDialogs(),
             new ManagementSettings(Locale: locale));
         var window = new MainWindow(viewModel) { Width = width, Height = height };
         window.Show();
@@ -137,6 +138,7 @@ public sealed class ScreenLayoutTests
         NavigationScreen.Substances => SubstancesApi(),
         NavigationScreen.Datapads => DatapadsApi(),
         NavigationScreen.Conditions => ConditionsApi(),
+        NavigationScreen.EventPrints => EventPrintsApi(),
         _ => throw new ArgumentOutOfRangeException(nameof(screen), screen, "Add a fake API for this screen.")
     };
 
@@ -248,6 +250,22 @@ public sealed class ScreenLayoutTests
         foreach (var number in Enumerable.Range(1, 30))
         {
             FakeConditionApi.Assign(kira, api.AddCondition($"Condition {number}"));
+        }
+
+        return api;
+    }
+
+    /// <summary>An event with a long name and a long item group, one entry with a long name and type, one archived.</summary>
+    private static FakeEventPrintApi EventPrintsApi()
+    {
+        var api = new FakeEventPrintApi();
+        var larpEvent = api.AddEvent($"Fort weekend {new string('f', 60)}");
+        api.AddEvent("Moon base", status: "closed");
+        var type = api.AddType("item", $"Tool {new string('t', 50)}");
+        FakeEventPrintApi.Put(larpEvent, api.AddSubject("item", $"Scanner {new string('s', 60)}", type, isArchived: true), 50);
+        foreach (var number in Enumerable.Range(1, 30))
+        {
+            FakeEventPrintApi.Put(larpEvent, api.AddSubject("item", $"Item {number}", type), number);
         }
 
         return api;
