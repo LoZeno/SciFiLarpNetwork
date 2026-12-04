@@ -156,6 +156,24 @@ public sealed class MessageMediaTests(AdministratorAuthenticationFactory factory
     }
 
     [Fact]
+    public async Task SimultaneousMessagesPlacingTheSameMediaAreBothSent()
+    {
+        var kira = await _data.CreateCharacterAsync();
+        var picture = await _data.UploadPictureAsync();
+        var firstDraft = MessageTestData.Draft(kira, kira) with { Body = NewsTestData.Embed(picture) };
+        var secondDraft = MessageTestData.Draft(kira, kira) with { Body = NewsTestData.Embed(picture) };
+
+        factory.Clock.FirstReadBarrier = new Barrier(2);
+        var first = Messages.SendMessageAsync(firstDraft, Token);
+        var second = Messages.SendMessageAsync(secondDraft, Token);
+        await Task.WhenAll(first, second);
+
+        Assert.Equal(
+            [(MessageOutcome.Succeeded, firstDraft.MessageId), (MessageOutcome.Succeeded, secondDraft.MessageId)],
+            new[] { await first, await second }.Select(result => (result.Outcome, result.Value?.MessageId ?? Guid.Empty)));
+    }
+
+    [Fact]
     public async Task SimultaneousCopiesOfASubmissionWithMediaBothAnswerTheSameMessage()
     {
         var kira = await _data.CreateCharacterAsync();

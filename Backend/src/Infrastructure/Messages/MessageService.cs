@@ -31,8 +31,9 @@ internal sealed partial class MessageService(
     : IMessageService
 {
     /// <summary>
-    /// Each lost commit means another change was saved, so the documented races end after one more try; the cap turns
-    /// a conflict that keeps coming back, which would be a bug, into an error instead of an endless loop.
+    /// Each lost commit means another change was saved. Only one of several sends placing the same media item at the
+    /// same moment commits each round, so a send can lose once for every other such send; five tries cover the few
+    /// administrators of an event. Beyond that the send fails with an error instead of looping without end.
     /// </summary>
     private const int MaximumSendAttempts = 5;
 
@@ -117,9 +118,9 @@ internal sealed partial class MessageService(
     }
 
     /// <summary>
-    /// Sends the message on the data as it is now. When the commit loses to a change of a placed media item, or to a copy
-    /// of the same submission that placed it first, nothing was written and <see langword="null"/> asks for another try,
-    /// which then sees that change. Each lost commit means another change was saved, so the tries always end.
+    /// Sends the message on the data as it is now. When the commit loses to a change of a placed media item (its removal,
+    /// or another message placing it), or to a copy of the same submission that placed it first, nothing was written and
+    /// <see langword="null"/> asks for another try, which then sees that change.
     /// </summary>
     private async Task<MessageResult<MessageDetails>?> TrySendAsync(
         MessageDraft draft,

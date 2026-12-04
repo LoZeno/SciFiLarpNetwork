@@ -25,7 +25,7 @@ Approved by the user on 2026-12-03.
 3. A message places at most 10 pictures and videos. The message collection advertises `maximumMediaPerMessage`.
 4. The origin is `MediaOrigin.Messages` (value 3, API name `messages`), kept in `Messages/`.
 5. `MessageSent` and `MessageDocument` record `MediaIds`: the distinct media the body places, in document order. Local and test databases are reset.
-6. A send that loses a race with a media removal, or with a copy of itself, runs again. It then answers `errors.unknownMedia`, or the message already sent. Messages add no `errors.concurrentChange`.
+6. A send that loses a race with a media removal, with a copy of itself, or with another message placing the same media, runs again. It then answers `errors.unknownMedia`, the message already sent, or its own message. Messages add no `errors.concurrentChange`. A send tries at most 5 times; after that it fails with a server error.
 7. The message details carry the placed media as sub-entities, and the collection and details link to the media library, as news does.
 8. The Management message details show the body as the preview players will see.
 9. The message and reply dialog has two columns, as the datapad file dialog: people, title and editor on the left, the preview on the right; 1100 × 820.
