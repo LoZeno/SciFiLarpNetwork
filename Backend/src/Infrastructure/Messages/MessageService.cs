@@ -37,12 +37,12 @@ internal sealed partial class MessageService(
     private const int MaximumSendAttempts = 5;
 
     private static readonly ContentBodyOutcomes<MessageOutcome> BodyOutcomes = new(
-        MessageOutcome.ExternalImage,
-        MessageOutcome.MissingMediaText,
-        MessageOutcome.InvalidMediaReference,
-        MessageOutcome.TooManyMedia,
-        MessageOutcome.UnknownMedia,
-        MessageOutcome.OptionsOnPicture);
+        ExternalImage: MessageOutcome.ExternalImage,
+        MissingMediaText: MessageOutcome.MissingMediaText,
+        InvalidMediaReference: MessageOutcome.InvalidMediaReference,
+        TooManyMedia: MessageOutcome.TooManyMedia,
+        UnknownMedia: MessageOutcome.UnknownMedia,
+        OptionsOnPicture: MessageOutcome.OptionsOnPicture);
 
     public async Task<MessagePage> GetMessagesAsync(MessageQuery query, CancellationToken cancellationToken = default)
     {

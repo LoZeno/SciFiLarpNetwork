@@ -72,6 +72,29 @@ public sealed class MessageMediaTests(AdministratorAuthenticationFactory factory
             new { result.Outcome, Opened = (await Messages.OpenMessageAsync(draft.MessageId, Token)).Outcome });
     }
 
+    private const string AnyMedia = "media:0f8fad5b-d9cb-469f-a165-70867728950e";
+
+    public static TheoryData<string, MessageOutcome> BodiesBreakingTheSharedRules => new()
+    {
+        { $"![]({AnyMedia})", MessageOutcome.MissingMediaText },
+        { "![Map](media:not-an-identifier)", MessageOutcome.InvalidMediaReference },
+        {
+            string.Join("\n\n", Enumerable.Range(0, 11).Select(index => $"![Picture {index}](media:{Guid.NewGuid():D})")),
+            MessageOutcome.TooManyMedia
+        }
+    };
+
+    [Theory]
+    [MemberData(nameof(BodiesBreakingTheSharedRules))]
+    public async Task BodyThatBreaksTheSharedRulesAnswersItsOwnOutcome(string body, MessageOutcome expected)
+    {
+        var kira = await _data.CreateCharacterAsync();
+
+        var result = await Messages.SendMessageAsync(MessageTestData.Draft(kira, kira) with { Body = body }, Token);
+
+        Assert.Equal(expected, result.Outcome);
+    }
+
     [Fact]
     public async Task MessageCannotUseRemovedMedia()
     {

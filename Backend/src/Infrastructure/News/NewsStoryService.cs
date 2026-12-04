@@ -30,12 +30,12 @@ internal sealed class NewsStoryService(
     : INewsStoryService
 {
     private static readonly ContentBodyOutcomes<NewsOutcome> BodyOutcomes = new(
-        NewsOutcome.ExternalImage,
-        NewsOutcome.MissingMediaText,
-        NewsOutcome.InvalidMediaReference,
-        NewsOutcome.TooManyMedia,
-        NewsOutcome.UnknownMedia,
-        NewsOutcome.OptionsOnPicture);
+        ExternalImage: NewsOutcome.ExternalImage,
+        MissingMediaText: NewsOutcome.MissingMediaText,
+        InvalidMediaReference: NewsOutcome.InvalidMediaReference,
+        TooManyMedia: NewsOutcome.TooManyMedia,
+        UnknownMedia: NewsOutcome.UnknownMedia,
+        OptionsOnPicture: NewsOutcome.OptionsOnPicture);
 
     public async Task<NewsStoryPage> GetStoriesAsync(NewsStoryQuery query, CancellationToken cancellationToken = default)
     {

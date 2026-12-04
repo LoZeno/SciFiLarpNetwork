@@ -29,12 +29,12 @@ internal sealed class DatapadTreeService(
     : IDatapadTreeService
 {
     private static readonly ContentBodyOutcomes<DatapadOutcome> BodyOutcomes = new(
-        DatapadOutcome.ExternalImage,
-        DatapadOutcome.MissingMediaText,
-        DatapadOutcome.InvalidMediaReference,
-        DatapadOutcome.TooManyMedia,
-        DatapadOutcome.UnknownMedia,
-        DatapadOutcome.OptionsOnPicture);
+        ExternalImage: DatapadOutcome.ExternalImage,
+        MissingMediaText: DatapadOutcome.MissingMediaText,
+        InvalidMediaReference: DatapadOutcome.InvalidMediaReference,
+        TooManyMedia: DatapadOutcome.TooManyMedia,
+        UnknownMedia: DatapadOutcome.UnknownMedia,
+        OptionsOnPicture: DatapadOutcome.OptionsOnPicture);
 
     public async Task<DatapadFileDetails?> GetFileAsync(Guid datapadId, Guid fileId, CancellationToken cancellationToken = default)
     {
