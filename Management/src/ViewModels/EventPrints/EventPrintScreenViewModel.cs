@@ -46,6 +46,9 @@ public sealed class EventPrintScreenViewModel : ScreenViewModel
     private EventPrintEntryListItem? _selectedEntry;
     private PrintRun? _failedRun;
     private bool _isPrinting;
+
+    // Clearing the event list makes its control clear the selection; that must not count as the user choosing nothing.
+    private bool _isReplacingEvents;
     private int _eventLoadGeneration;
     private int _printListLoadGeneration;
 
@@ -181,7 +184,7 @@ public sealed class EventPrintScreenViewModel : ScreenViewModel
         get => _selectedEvent;
         set
         {
-            if (_selectedEvent == value)
+            if (_selectedEvent == value || _isReplacingEvents)
             {
                 return;
             }
@@ -286,7 +289,16 @@ public sealed class EventPrintScreenViewModel : ScreenViewModel
         OnPropertyChanged(nameof(EventPage));
         OnPropertyChanged(nameof(HasEventPage));
         var selectedId = SelectedEvent?.EventId;
-        ReplaceAll(Events, (collection.Entities ?? []).Select(entity => ToEventItem(entity, page)));
+        _isReplacingEvents = true;
+        try
+        {
+            ReplaceAll(Events, (collection.Entities ?? []).Select(entity => ToEventItem(entity, page)));
+        }
+        finally
+        {
+            _isReplacingEvents = false;
+        }
+
         _selectedEvent = Events.FirstOrDefault(item => item.EventId == selectedId);
         OnPropertyChanged(nameof(SelectedEvent));
         OnPropertyChanged(nameof(EventsPlaceholder));
