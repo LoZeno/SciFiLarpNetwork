@@ -1165,9 +1165,9 @@
   "eventPrints.resultFailed": "{0}: non riuscito. {1}",
   "eventPrints.resultPartlyFailed": "{0}: salvati {1}, poi non riuscito. {2}",
   "eventPrints.resultArchived": "{0}: fuori dalla stampa perché in archivio: {1}",
-  "eventPrints.resultReplaced": "{0}: sostituiti, da scartare: {1}",
+  "eventPrints.resultReplaced": "{0}: la lista è cambiata, quindi sono state create nuove copie. Disattiva le copie di questi vecchi file nella schermata degli oggetti, delle sostanze o dei datapad, poi scartali: {1}",
   "eventPrints.saveFailed": "Non è stato possibile salvare il file nella cartella.",
   "eventPrints.printDone": "I cartellini dell'evento sono stati stampati.",
-  "eventPrints.printPartlyFailed": "Alcuni gruppi non sono riusciti. Usa Riprova i gruppi non riusciti per stamparli di nuovo senza nuovi duplicati.",
+  "eventPrints.printPartlyFailed": "Alcuni gruppi non sono riusciti. Usa Riprova i gruppi non riusciti per stamparli di nuovo. Un gruppo non cambiato dalla stampa non crea nuove copie; un gruppo cambiato ne crea di nuove.",
   "eventPrints.fingerprint": "Stato della lista"
 }

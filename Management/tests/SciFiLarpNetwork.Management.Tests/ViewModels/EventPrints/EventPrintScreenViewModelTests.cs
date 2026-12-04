@@ -14,6 +14,9 @@ public sealed class EventPrintScreenViewModelTests
     /// <summary>The stamp of the next reading of the clock, one minute after <see cref="Stamp"/>.</summary>
     private const string NextStamp = "20261204-131700";
 
+    private const string Replaced =
+        "Items: the list changed, so new copies were made. Deactivate the copies in these old files on the item, substance or datapad screen, then discard them:";
+
     [Fact]
     public async Task EventsAreListedWithoutArchivedOnes()
     {
@@ -492,7 +495,7 @@ public sealed class EventPrintScreenViewModelTests
 
         await screen.RetryCommand.ExecuteAsync();
 
-        Assert.Equal([$"Items: saved Items-1-{NextStamp}.pdf", $"Items: replaced, discard: Items-1-{Stamp}-1.pdf"], screen.PrintResults);
+        Assert.Equal([$"Items: saved Items-1-{NextStamp}.pdf", $"{Replaced} Items-1-{Stamp}-1.pdf"], screen.PrintResults);
     }
 
     [Fact]
@@ -511,7 +514,7 @@ public sealed class EventPrintScreenViewModelTests
         await screen.RetryCommand.ExecuteAsync();
 
         Assert.Equal(
-            [$"Items: saved Items-1-{NextStamp}-1.pdf, Items-1-{NextStamp}-2.pdf", $"Items: replaced, discard: Items-1-{Stamp}-1.pdf"],
+            [$"Items: saved Items-1-{NextStamp}-1.pdf, Items-1-{NextStamp}-2.pdf", $"{Replaced} Items-1-{Stamp}-1.pdf"],
             screen.PrintResults);
     }
 

@@ -16,8 +16,9 @@ namespace SciFiLarpNetwork.Management.ViewModels.EventPrints;
 /// <summary>
 /// The event printing screen: the paged event list of the Events screen, without archived events, and the selected
 /// event's print list in its four groups. Readers browse and preview; administrators change the list and print. A print
-/// saves each group's files in one folder and reports each group as saved, with nothing to print, or failed; failed
-/// groups can be tried again with the same run, so parts already printed make no new copies.
+/// saves each group's files in one folder and reports each group as saved, with nothing to print, or failed. Failed
+/// groups can be tried again: an unchanged group keeps its run, so parts already printed make no new copies; a group
+/// changed since prints with a new run and new copies, and its old files are named for their copies to be deactivated.
 /// </summary>
 public sealed class EventPrintScreenViewModel : ScreenViewModel
 {
