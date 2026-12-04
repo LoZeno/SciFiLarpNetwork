@@ -37,7 +37,27 @@ public sealed class MessageWindowTests
         window.Close();
     });
 
-    private static readonly string[] ToolbarLabels = ["Bold", "Italic", "Heading", "Bulleted list", "Numbered list", "Insert picture or video"];
+    [Fact]
+    public Task AnnouncedMessageKeepsTheOpenMessageShown() => AvaloniaUi.Run(async () =>
+    {
+        var api = new FakeMessageApi();
+        api.AddMessage("Supply run", FakeMessageApi.KiraId, FakeMessageApi.OdoId);
+        var viewModel = CreateViewModel(api);
+        var window = new MainWindow(viewModel);
+        window.Show();
+        await viewModel.ConnectCommand.ExecuteAsync();
+        viewModel.SelectedNavigationItem = viewModel.NavigationItems[0];
+        viewModel.Messages!.SelectedMessage = viewModel.Messages.Messages[0];
+        Dispatcher.UIThread.RunJobs();
+
+        await api.AnnounceAsync(api.AddMessage("Newest", FakeMessageApi.OdoId, FakeMessageApi.KiraId));
+        Dispatcher.UIThread.RunJobs();
+
+        Assert.Equal("Supply run", viewModel.Messages.DetailTitle);
+        window.Close();
+    });
+
+    private static readonly string[] ToolbarLabels =["Bold", "Italic", "Heading", "Bulleted list", "Numbered list", "Insert picture or video"];
 
     [Fact]
     public Task OpenedMessageShowsItsTextAsPlayersWillSeeIt() => AvaloniaUi.Run(async () =>

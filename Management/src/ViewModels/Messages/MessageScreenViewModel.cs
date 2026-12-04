@@ -48,6 +48,7 @@ public sealed class MessageScreenViewModel : ScreenViewModel, IDisposable
     private string? _filterSearchMessage;
     private int _listLoadGeneration;
     private int _detailLoadGeneration;
+    private bool _isReplacingMessages;
 
     public MessageScreenViewModel(
         IManagementApiClient apiClient,
@@ -127,7 +128,7 @@ public sealed class MessageScreenViewModel : ScreenViewModel, IDisposable
         get => _selectedMessage;
         set
         {
-            if (_selectedMessage == value)
+            if (_selectedMessage == value || _isReplacingMessages)
             {
                 return;
             }
@@ -362,12 +363,29 @@ public sealed class MessageScreenViewModel : ScreenViewModel, IDisposable
         MessagePage = string.Format(CultureInfo.CurrentCulture, Translate("players.page"), _page.PageNumber, _page.PageCount, _page.TotalCount);
         OnPropertyChanged(nameof(MessagePage));
         var selectedId = SelectedMessage?.MessageId;
-        ReplaceAll(Messages, (collection.Entities ?? []).Select(ToListItem));
+        ReplaceMessages(collection);
         _selectedMessage = Messages.FirstOrDefault(item => item.MessageId == selectedId);
         OnPropertyChanged(nameof(SelectedMessage));
         OnPropertyChanged(nameof(MessagesPlaceholder));
         OnPropertyChanged(nameof(HasMessagesPlaceholder));
         NotifyCommandsChanged();
+    }
+
+    /// <summary>
+    /// Refills the list. Emptying it makes the list control clear its selection, which must not close the open
+    /// message: a live reload, such as the one after a send, would otherwise hide it while it stays selected.
+    /// </summary>
+    private void ReplaceMessages(SirenEntity collection)
+    {
+        _isReplacingMessages = true;
+        try
+        {
+            ReplaceAll(Messages, (collection.Entities ?? []).Select(ToListItem));
+        }
+        finally
+        {
+            _isReplacingMessages = false;
+        }
     }
 
     /// <summary>
