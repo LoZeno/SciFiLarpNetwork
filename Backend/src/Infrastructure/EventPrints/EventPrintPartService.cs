@@ -14,6 +14,7 @@ internal sealed class EventPrintPartService(AttributedSessionFactory sessions) :
         Guid eventId,
         EventPrintGroup group,
         int part,
+        string fingerprint,
         Guid? runId,
         CancellationToken cancellationToken = default)
     {
@@ -31,7 +32,13 @@ internal sealed class EventPrintPartService(AttributedSessionFactory sessions) :
         var entries = (await query.LoadAsync<EventPrintListDocument>(EventPrintIds.PrintList(eventId), cancellationToken))
             ?.Entries ?? [];
         var subjects = await EventPrintSubjects.LoadAsync(query, entries, cancellationToken);
-        var parts = EventPrintGroups.PrintableParts(EventPrintGroups.Of(group, entries, subjects));
+        var owned = EventPrintGroups.Of(group, entries, subjects);
+        if (EventPrintGroups.Fingerprint(owned) != fingerprint)
+        {
+            return Failure(EventPrintOutcome.UnknownPart);
+        }
+
+        var parts = EventPrintGroups.PrintableParts(owned);
         if (parts.Count == 0)
         {
             return Failure(EventPrintOutcome.NothingToPrint);

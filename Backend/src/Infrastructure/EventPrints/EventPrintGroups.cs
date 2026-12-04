@@ -27,7 +27,12 @@ internal static class EventPrintGroups
     /// <summary>The entries a print makes cards for, split into parts of at most 200 cards.</summary>
     public static IReadOnlyList<IReadOnlyList<EventPrintListEntry>> PrintableParts(
         IReadOnlyList<(EventPrintListEntry Entry, EventPrintSubject Subject)> group) =>
-        EventPrintRules.SplitIntoParts<EventPrintListEntry>(
-            [.. group.Where(owned => !owned.Subject.IsArchived).Select(owned => owned.Entry)],
-            entry => entry.Copies);
+        EventPrintRules.SplitIntoParts(Printable(group), entry => entry.Copies);
+
+    public static string Fingerprint(IReadOnlyList<(EventPrintListEntry Entry, EventPrintSubject Subject)> group) =>
+        EventPrintRules.Fingerprint(Printable(group).Select(entry => (entry.SubjectId, entry.Copies)));
+
+    private static IReadOnlyList<EventPrintListEntry> Printable(
+        IReadOnlyList<(EventPrintListEntry Entry, EventPrintSubject Subject)> group) =>
+        [.. group.Where(owned => !owned.Subject.IsArchived).Select(owned => owned.Entry)];
 }

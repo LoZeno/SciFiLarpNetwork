@@ -28,10 +28,10 @@ public sealed class EventPrintListServiceTests(AdministratorAuthenticationFactor
 
         Assert.Equal(
             [
-                new EventPrintGroupSummary(EventPrintGroup.Items, [], 0, 0),
-                new EventPrintGroupSummary(EventPrintGroup.Ingredients, [], 0, 0),
-                new EventPrintGroupSummary(EventPrintGroup.Substances, [], 0, 0),
-                new EventPrintGroupSummary(EventPrintGroup.Datapads, [], 0, 0)
+                new EventPrintGroupSummary(EventPrintGroup.Items, [], 0, 0, EventPrintRules.Fingerprint([])),
+                new EventPrintGroupSummary(EventPrintGroup.Ingredients, [], 0, 0, EventPrintRules.Fingerprint([])),
+                new EventPrintGroupSummary(EventPrintGroup.Substances, [], 0, 0, EventPrintRules.Fingerprint([])),
+                new EventPrintGroupSummary(EventPrintGroup.Datapads, [], 0, 0, EventPrintRules.Fingerprint([]))
             ],
             list.Groups,
             GroupComparer.Instance);
@@ -290,7 +290,7 @@ public sealed class EventPrintListServiceTests(AdministratorAuthenticationFactor
         public static readonly GroupComparer Instance = new();
 
         public bool Equals(EventPrintGroupSummary? x, EventPrintGroupSummary? y) =>
-            x is not null && y is not null && (x.Group, x.CardCount, x.PartCount) == (y.Group, y.CardCount, y.PartCount) &&
+            x is not null && y is not null && (x.Group, x.CardCount, x.PartCount, x.Fingerprint) == (y.Group, y.CardCount, y.PartCount, y.Fingerprint) &&
             x.Entries.SequenceEqual(y.Entries);
 
         public int GetHashCode(EventPrintGroupSummary obj) => obj.Group.GetHashCode();

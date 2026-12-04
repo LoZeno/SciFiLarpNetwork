@@ -152,7 +152,8 @@ internal sealed class EventPrintListService(AttributedSessionFactory sessions, T
                     owned.Subject.Detail, owned.Entry.Copies, owned.Subject.IsArchived))
             ],
             entries.Where(owned => !owned.Subject.IsArchived).Sum(owned => owned.Entry.Copies),
-            EventPrintGroups.PrintableParts(entries).Count);
+            EventPrintGroups.PrintableParts(entries).Count,
+            EventPrintGroups.Fingerprint(entries));
 
     private static EventPrintResult<EventPrintListSummary> Failure(EventPrintOutcome outcome) => new(outcome, null);
 }

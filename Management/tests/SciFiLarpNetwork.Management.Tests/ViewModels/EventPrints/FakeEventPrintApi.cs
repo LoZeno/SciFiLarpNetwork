@@ -9,7 +9,8 @@ namespace SciFiLarpNetwork.Management.Tests.ViewModels.EventPrints;
 
 /// <summary>
 /// In-memory events, catalogs and print lists that answer with the same Siren shape, links, actions and error codes as
-/// the backend. A printed part's PDF holds the text <c>group/part/runId</c>, so tests can see what was asked for.
+/// the backend. A printed part's PDF holds the text <c>group/part/runId</c>, so tests can see what was asked for. A part
+/// whose group fingerprint no longer matches the list is refused, as on the server.
 /// </summary>
 internal sealed class FakeEventPrintApi : IManagementApiClient
 {
@@ -166,6 +167,12 @@ internal sealed class FakeEventPrintApi : IManagementApiClient
     {
         Downloads.Add((action.Name, body.GetRawText()));
         var group = body.GetProperty("group").GetString()!;
+        var larpEvent = EventList.Single(candidate => action.Href.Contains(candidate.Id.ToString("D"), StringComparison.Ordinal));
+        if (body.GetProperty("fingerprint").GetString() != Fingerprint(larpEvent, group))
+        {
+            return Task.FromException<byte[]>(new ManagementApiException("errors.unknownPrintPart", HttpStatusCode.BadRequest));
+        }
+
         if (action.Name == "print-event-print" && PrintFailures.TryGetValue(group, out var failures) && failures.Count > 0)
         {
             return Task.FromException<byte[]>(failures.Dequeue());
@@ -298,14 +305,24 @@ internal sealed class FakeEventPrintApi : IManagementApiClient
         };
     }
 
+    private string Fingerprint(FakePrintEvent larpEvent, string group) =>
+        string.Join(';', Printable(larpEvent, group).Select(entry => $"{entry.Subject.Id:N}:{entry.Copies}"));
+
+    private (FakeSubject Subject, int Copies)[] Printable(FakePrintEvent larpEvent, string group) =>
+        [.. Entries(larpEvent, group).Where(entry => !entry.Subject.IsArchived)];
+
+    private (FakeSubject Subject, int Copies)[] Entries(FakePrintEvent larpEvent, string group) =>
+        [
+            .. larpEvent.Entries
+                .Select(pair => (Subject: Subjects.Single(subject => (subject.Kind, subject.Id) == pair.Key), Copies: pair.Value))
+                .Where(entry => GroupName(entry.Subject) == group)
+                .OrderBy(entry => entry.Subject.Name, StringComparer.Ordinal)
+        ];
+
     private object GroupOf(FakePrintEvent larpEvent, string group)
     {
-        var entries = larpEvent.Entries
-            .Select(pair => (Subject: Subjects.Single(subject => (subject.Kind, subject.Id) == pair.Key), Copies: pair.Value))
-            .Where(entry => GroupName(entry.Subject) == group)
-            .OrderBy(entry => entry.Subject.Name, StringComparer.Ordinal)
-            .ToArray();
-        var cards = entries.Where(entry => !entry.Subject.IsArchived).Sum(entry => entry.Copies);
+        var entries = Entries(larpEvent, group);
+        var cards = Printable(larpEvent, group).Sum(entry => entry.Copies);
         return new
         {
             group,
@@ -319,7 +336,8 @@ internal sealed class FakeEventPrintApi : IManagementApiClient
                 isArchived = entry.Subject.IsArchived
             }).ToArray(),
             cardCount = cards,
-            partCount = (cards + MaxCardsPerPart - 1) / MaxCardsPerPart
+            partCount = (cards + MaxCardsPerPart - 1) / MaxCardsPerPart,
+            fingerprint = Fingerprint(larpEvent, group)
         };
     }
 

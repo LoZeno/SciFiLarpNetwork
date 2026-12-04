@@ -545,7 +545,7 @@ public sealed class EventPrintScreenViewModel : ScreenViewModel
         for (var part = 1; part <= group.PartCount; part++)
         {
             var pdf = await ApiClient.DownloadActionAsync(ApiBaseUrl, action,
-                JsonSerializer.SerializeToElement(new { group = group.Group, part }, JsonOptions), PdfMediaType, Locale);
+                JsonSerializer.SerializeToElement(new { group = group.Group, part, fingerprint = group.Fingerprint }, JsonOptions), PdfMediaType, Locale);
             if (!await _dialogs.PreviewPdfAsync(pdf, FileName(group, number, "preview", part)))
             {
                 StatusMessage = Translate("eventPrints.previewFailed");
@@ -554,9 +554,13 @@ public sealed class EventPrintScreenViewModel : ScreenViewModel
         }
     }
 
-    /// <summary>Asks for a folder and prints every group of the list in turn, with a new run.</summary>
+    /// <summary>
+    /// Reloads the list, asks for a folder and prints every group in turn, with a new run. The run keeps the groups as
+    /// reloaded, so each part, and a retry, is pinned to them: a list changed since is refused, not printed differently.
+    /// </summary>
     private async Task PrintAsync()
     {
+        ShowPrintList(await GetAsync(_printList?.FindLinkHref("self") ?? throw MissingAction()));
         var list = _list ?? throw MissingAction();
         if (Groups.All(group => group.PartCount == 0))
         {
@@ -570,7 +574,7 @@ public sealed class EventPrintScreenViewModel : ScreenViewModel
         }
 
         var run = new PrintRun(list.EventId, list.EventNumber, Guid.NewGuid(),
-            _timeProvider.GetLocalNow().ToString("yyyyMMdd-HHmmss", CultureInfo.InvariantCulture), folder, GroupOrder);
+            _timeProvider.GetLocalNow().ToString("yyyyMMdd-HHmmss", CultureInfo.InvariantCulture), folder, [.. Groups]);
         await PrintRunAsync(run);
     }
 
@@ -581,14 +585,14 @@ public sealed class EventPrintScreenViewModel : ScreenViewModel
     {
         var action = _printList?.FindAction("print-event-print") ?? throw MissingAction();
         PrintResults.Clear();
-        var failed = new List<string>();
-        foreach (var group in Groups.Where(group => run.Groups.Contains(group.Group)))
+        var failed = new List<EventPrintGroupListItem>();
+        foreach (var group in run.Groups)
         {
             var (line, succeeded) = await PrintGroupAsync(action, run, group);
             PrintResults.Add(line);
             if (!succeeded)
             {
-                failed.Add(group.Group);
+                failed.Add(group);
             }
 
             if (ArchivedNames(group) is { } archived)
@@ -617,7 +621,7 @@ public sealed class EventPrintScreenViewModel : ScreenViewModel
             for (var part = 1; part <= group.PartCount; part++)
             {
                 var pdf = await ApiClient.DownloadActionAsync(ApiBaseUrl, action,
-                    JsonSerializer.SerializeToElement(new { group = group.Group, part, runId = run.RunId }, JsonOptions),
+                    JsonSerializer.SerializeToElement(new { group = group.Group, part, fingerprint = group.Fingerprint, runId = run.RunId }, JsonOptions),
                     PdfMediaType, Locale);
                 var fileName = FileName(group, run.EventNumber, run.Stamp, part);
                 await run.Folder.SaveAsync(fileName, pdf);
@@ -655,13 +659,14 @@ public sealed class EventPrintScreenViewModel : ScreenViewModel
     private EventPrintGroupListItem ToGroupItem(EventPrintListProperties list, string name)
     {
         var group = list.Groups.FirstOrDefault(candidate => candidate.Group == name)
-                    ?? new EventPrintGroupProperties(name, [], 0, 0);
+                    ?? new EventPrintGroupProperties(name, [], 0, 0, string.Empty);
         var title = Translate($"eventPrints.group.{name}");
         return new EventPrintGroupListItem(
             name,
             title,
             [.. group.Entries.Select(ToEntryItem)],
             group.PartCount,
+            group.Fingerprint,
             string.Format(CultureInfo.CurrentCulture, Translate("eventPrints.groupEntry"), title, group.Entries.Count, group.CardCount,
                 group.PartCount));
     }
@@ -696,6 +701,7 @@ public sealed class EventPrintScreenViewModel : ScreenViewModel
     }
 
     /// <param name="Stamp">The run's start time, in the file names.</param>
-    /// <param name="Groups">The groups still to print: all of them, or those that failed.</param>
-    private sealed record PrintRun(Guid EventId, int EventNumber, Guid RunId, string Stamp, IEventPrintFolder Folder, string[] Groups);
+    /// <param name="Groups">The groups still to print, as listed when the run started: all of them, or those that failed.</param>
+    private sealed record PrintRun(
+        Guid EventId, int EventNumber, Guid RunId, string Stamp, IEventPrintFolder Folder, IReadOnlyList<EventPrintGroupListItem> Groups);
 }

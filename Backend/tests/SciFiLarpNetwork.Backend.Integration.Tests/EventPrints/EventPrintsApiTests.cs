@@ -3,6 +3,7 @@ using System.Net.Http.Headers;
 using System.Text;
 using System.Text.Json;
 using SciFiLarpNetwork.Backend.Domain.Copies;
+using SciFiLarpNetwork.Backend.Domain.EventPrints;
 using SciFiLarpNetwork.Backend.Tests.Integration.Api;
 using SciFiLarpNetwork.Common.Siren;
 
@@ -105,7 +106,7 @@ public sealed class EventPrintsApiTests(AdministratorAuthenticationFactory facto
 
         using var set = await PostAsync(client, token, PrintListPath(larpEvent.EventId), new { kind = "item", subjectId = itemId, copies = 2 });
         using var remove = await PostAsync(client, token, $"{PrintListPath(larpEvent.EventId)}/remove", new { kind = "item", subjectId = itemId });
-        using var print = await PdfAsync(client, token, larpEvent.EventId, "print", new { group = "items", part = 1, runId = Guid.NewGuid() });
+        using var print = await PdfAsync(client, token, larpEvent.EventId, "print", new { group = "items", part = 1, fingerprint = await data.FingerprintAsync(larpEvent, EventPrintGroup.Items), runId = Guid.NewGuid() });
 
         Assert.Equal((HttpStatusCode.Forbidden, HttpStatusCode.Forbidden, HttpStatusCode.Forbidden),
             (set.StatusCode, remove.StatusCode, print.StatusCode));
@@ -119,7 +120,7 @@ public sealed class EventPrintsApiTests(AdministratorAuthenticationFactory facto
         await data.SetAsync(larpEvent, CopySubjectKind.Item, await data.ItemAsync(), 2);
         var token = await ReaderTokenAsync(client);
 
-        using var response = await PdfAsync(client, token, larpEvent.EventId, "preview", new { group = "items", part = 1 });
+        using var response = await PdfAsync(client, token, larpEvent.EventId, "preview", new { group = "items", part = 1, fingerprint = await data.FingerprintAsync(larpEvent, EventPrintGroup.Items) });
 
         Assert.Equal((HttpStatusCode.OK, "application/pdf"), (response.StatusCode, response.Content.Headers.ContentType?.MediaType));
     }
@@ -211,7 +212,7 @@ public sealed class EventPrintsApiTests(AdministratorAuthenticationFactory facto
         var itemId = await data.ItemAsync();
         await data.SetAsync(larpEvent, CopySubjectKind.Item, itemId, 3);
 
-        using var response = await PdfAsync(client, token, larpEvent.EventId, "print", new { group = "items", part = 1, runId = Guid.NewGuid() });
+        using var response = await PdfAsync(client, token, larpEvent.EventId, "print", new { group = "items", part = 1, fingerprint = await data.FingerprintAsync(larpEvent, EventPrintGroup.Items), runId = Guid.NewGuid() });
 
         Assert.Equal(("application/pdf", 3),
             (response.Content.Headers.ContentType?.MediaType, (await data.Items.Copies.GetCopiesAsync(itemId, Token))!.Count));
@@ -226,9 +227,9 @@ public sealed class EventPrintsApiTests(AdministratorAuthenticationFactory facto
         var itemId = await data.ItemAsync();
         await data.SetAsync(larpEvent, CopySubjectKind.Item, itemId, 3);
         var runId = Guid.NewGuid();
-        using var first = await PdfAsync(client, token, larpEvent.EventId, "print", new { group = "items", part = 1, runId });
+        using var first = await PdfAsync(client, token, larpEvent.EventId, "print", new { group = "items", part = 1, fingerprint = await data.FingerprintAsync(larpEvent, EventPrintGroup.Items), runId });
 
-        using var again = await PdfAsync(client, token, larpEvent.EventId, "print", new { group = "items", part = 1, runId });
+        using var again = await PdfAsync(client, token, larpEvent.EventId, "print", new { group = "items", part = 1, fingerprint = await data.FingerprintAsync(larpEvent, EventPrintGroup.Items), runId });
 
         Assert.Equal((HttpStatusCode.OK, 3), (again.StatusCode, (await data.Items.Copies.GetCopiesAsync(itemId, Token))!.Count));
     }
@@ -242,7 +243,7 @@ public sealed class EventPrintsApiTests(AdministratorAuthenticationFactory facto
         var datapad = await data.Datapads.DatapadAsync();
         await data.SetAsync(larpEvent, CopySubjectKind.Datapad, datapad.DatapadId, 2);
 
-        using var response = await PdfAsync(client, token, larpEvent.EventId, "print", new { group = "datapads", part = 1, runId = Guid.NewGuid() });
+        using var response = await PdfAsync(client, token, larpEvent.EventId, "print", new { group = "datapads", part = 1, fingerprint = await data.FingerprintAsync(larpEvent, EventPrintGroup.Datapads), runId = Guid.NewGuid() });
 
         Assert.Equal((HttpStatusCode.OK, 2),
             (response.StatusCode, (await data.Datapads.Copies.GetCopiesAsync(datapad.DatapadId, Token))!.Count));
@@ -256,9 +257,25 @@ public sealed class EventPrintsApiTests(AdministratorAuthenticationFactory facto
         var larpEvent = await data.EventAsync();
         await data.SetAsync(larpEvent, CopySubjectKind.Item, await data.ItemAsync(), 1);
 
-        using var response = await PdfAsync(client, token, larpEvent.EventId, "print", new { group = "items", part = 1 });
+        using var response = await PdfAsync(client, token, larpEvent.EventId, "print", new { group = "items", part = 1, fingerprint = await data.FingerprintAsync(larpEvent, EventPrintGroup.Items) });
 
         Assert.Equal(new ErrorSnapshot(HttpStatusCode.BadRequest, "errors.invalidPrintId"), await ErrorAsync(response));
+    }
+
+    [Fact]
+    public async Task PrintOfAListChangedSinceItWasReadIsRefused()
+    {
+        using var client = factory.CreateClient();
+        var token = await AdministratorTokenAsync(client);
+        var larpEvent = await data.EventAsync();
+        await data.SetAsync(larpEvent, CopySubjectKind.Item, await data.ItemAsync("Medkit"), 1);
+        var fingerprint = await data.FingerprintAsync(larpEvent, EventPrintGroup.Items);
+        await data.SetAsync(larpEvent, CopySubjectKind.Item, await data.ItemAsync("Scanner"), 1);
+
+        using var response = await PdfAsync(client, token, larpEvent.EventId, "print",
+            new { group = "items", part = 1, fingerprint, runId = Guid.NewGuid() });
+
+        Assert.Equal(new ErrorSnapshot(HttpStatusCode.BadRequest, "errors.unknownPrintPart"), await ErrorAsync(response));
     }
 
     [Fact]
@@ -268,7 +285,7 @@ public sealed class EventPrintsApiTests(AdministratorAuthenticationFactory facto
         var token = await AdministratorTokenAsync(client);
         var larpEvent = await data.EventAsync();
 
-        using var response = await PdfAsync(client, token, larpEvent.EventId, "preview", new { group = "substances", part = 1 });
+        using var response = await PdfAsync(client, token, larpEvent.EventId, "preview", new { group = "substances", part = 1, fingerprint = await data.FingerprintAsync(larpEvent, EventPrintGroup.Substances) });
 
         Assert.Equal(new ErrorSnapshot(HttpStatusCode.BadRequest, "errors.nothingToPrint"), await ErrorAsync(response));
     }

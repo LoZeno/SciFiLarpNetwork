@@ -1,3 +1,6 @@
+using System.Globalization;
+using System.Security.Cryptography;
+using System.Text;
 using SciFiLarpNetwork.Backend.Domain.Copies;
 using SciFiLarpNetwork.Backend.Domain.Substances;
 
@@ -32,6 +35,18 @@ public static class EventPrintRules
             EventPrintGroup.Datapads => CopySubjectKind.Datapad,
             _ => throw new ArgumentOutOfRangeException(nameof(group), group, "Not an event print group.")
         };
+
+    /// <summary>
+    /// Identifies what a group prints: its printable entries, in print order, with their copies. Any change to them, such
+    /// as an added entry, a new count or an archived subject, gives another fingerprint, so a part can be pinned to the
+    /// list the client saw.
+    /// </summary>
+    public static string Fingerprint(IEnumerable<(Guid SubjectId, int Copies)> printable)
+    {
+        var text = string.Join(';', printable.Select(line =>
+            string.Create(CultureInfo.InvariantCulture, $"{line.SubjectId:N}:{line.Copies}")));
+        return Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(text)));
+    }
 
     /// <summary>
     /// Splits entries, already in print order, into parts of at most <see cref="MaxCardsPerPart"/> cards. The copies of

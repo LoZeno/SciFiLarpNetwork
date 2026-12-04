@@ -1167,5 +1167,6 @@
   "eventPrints.resultArchived": "{0}: left out because archived: {1}",
   "eventPrints.saveFailed": "The file could not be saved in the folder.",
   "eventPrints.printDone": "The event's cards were printed.",
-  "eventPrints.printPartlyFailed": "Some groups failed. Use Retry failed groups to print them again without new duplicates."
+  "eventPrints.printPartlyFailed": "Some groups failed. Use Retry failed groups to print them again without new duplicates.",
+  "eventPrints.fingerprint": "List state"
 }

@@ -92,6 +92,7 @@ internal sealed class EventPrintResources(IApplicationText text, string pathBase
             [
                 Field("group", "text", "eventPrints.group", (EventPrintGroup?)null),
                 Field("part", "number", "eventPrints.part", (int?)1),
+                Field("fingerprint", "hidden", "eventPrints.fingerprint", (string?)null),
                 .. withRun ? [Field("runId", "hidden", "eventPrints.run", (Guid?)null)] : Array.Empty<SirenField>()
             ]
         };

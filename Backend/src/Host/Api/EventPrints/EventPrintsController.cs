@@ -63,7 +63,7 @@ public sealed class EventPrintsController(
         }
 
         var part = EventPrintErrors.Unwrap(
-            await parts.GetPartAsync(eventId, request.Group, request.Part, request.RunId, cancellationToken));
+            await parts.GetPartAsync(eventId, request.Group, request.Part, request.Fingerprint, request.RunId, cancellationToken));
         return File(await catalogs.PrintAsync(part, cancellationToken), PdfMediaType, FileName(part));
     }
 
@@ -74,7 +74,7 @@ public sealed class EventPrintsController(
         CancellationToken cancellationToken)
     {
         var part = EventPrintErrors.Unwrap(
-            await parts.GetPartAsync(eventId, request.Group, request.Part, null, cancellationToken));
+            await parts.GetPartAsync(eventId, request.Group, request.Part, request.Fingerprint, null, cancellationToken));
         return File(await catalogs.PreviewAsync(part, cancellationToken), PdfMediaType, FileName(part));
     }
 

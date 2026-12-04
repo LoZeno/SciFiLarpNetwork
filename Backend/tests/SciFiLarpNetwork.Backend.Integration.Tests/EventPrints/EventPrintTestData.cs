@@ -39,6 +39,9 @@ internal sealed class EventPrintTestData(AdministratorAuthenticationFactory fact
     public async Task<EventPrintListSummary> PrintListAsync(LarpEventSummary larpEvent) =>
         (await PrintLists.GetPrintListAsync(larpEvent.EventId, Token))!;
 
+    public async Task<string> FingerprintAsync(LarpEventSummary larpEvent, EventPrintGroup group) =>
+        GroupOf(await PrintListAsync(larpEvent), group).Fingerprint;
+
     public static EventPrintGroupSummary GroupOf(EventPrintListSummary list, EventPrintGroup group) =>
         list.Groups.Single(summary => summary.Group == group);
 }

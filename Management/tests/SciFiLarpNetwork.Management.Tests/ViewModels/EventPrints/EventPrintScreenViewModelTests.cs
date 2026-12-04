@@ -437,6 +437,72 @@ public sealed class EventPrintScreenViewModelTests
     }
 
     [Fact]
+    public async Task PrintReloadsTheListBeforeItStarts()
+    {
+        var api = new FakeEventPrintApi();
+        var larpEvent = api.AddEvent("Fort weekend");
+        FakeEventPrintApi.Put(larpEvent, api.AddSubject("item", "Medkit"), 3);
+        var dialogs = new FakeEventPrintDialogs();
+        var screen = await LoadedScreenAsync(api, dialogs);
+        await SelectEventAsync(screen, 0);
+        FakeEventPrintApi.Put(larpEvent, api.AddSubject("datapad", "Log"), 1);
+
+        await screen.PrintCommand.ExecuteAsync();
+
+        Assert.Equal([$"Datapads-1-{Stamp}.pdf", $"Items-1-{Stamp}.pdf"], dialogs.Folder!.Files.Keys.Order(StringComparer.Ordinal));
+    }
+
+    [Fact]
+    public async Task RetryOfAGroupChangedSinceTheRunStartedFailsVisibly()
+    {
+        var api = new FakeEventPrintApi();
+        var larpEvent = api.AddEvent("Fort weekend");
+        FakeEventPrintApi.Put(larpEvent, api.AddSubject("item", "Medkit"), 3);
+        api.PrintFailures["items"] = new Queue<Exception>([new HttpRequestException("Lost")]);
+        var screen = await LoadedScreenAsync(api);
+        await SelectEventAsync(screen, 0);
+        await screen.PrintCommand.ExecuteAsync();
+        FakeEventPrintApi.Put(larpEvent, api.AddSubject("item", "Scanner"), 1);
+
+        await screen.RetryCommand.ExecuteAsync();
+
+        Assert.Equal("Items: failed. The print list changed. Refresh it and print again.", screen.PrintResults[0]);
+    }
+
+    [Fact]
+    public async Task RetryAfterARefreshStillPrintsTheGroupsAsTheRunStarted()
+    {
+        var api = new FakeEventPrintApi();
+        var larpEvent = api.AddEvent("Fort weekend");
+        FakeEventPrintApi.Put(larpEvent, api.AddSubject("item", "Medkit"), 3);
+        api.PrintFailures["items"] = new Queue<Exception>([new HttpRequestException("Lost")]);
+        var screen = await LoadedScreenAsync(api);
+        await SelectEventAsync(screen, 0);
+        await screen.PrintCommand.ExecuteAsync();
+        FakeEventPrintApi.Put(larpEvent, api.AddSubject("item", "Scanner"), 1);
+        await screen.RefreshCommand.ExecuteAsync();
+
+        await screen.RetryCommand.ExecuteAsync();
+
+        Assert.Equal("Items: failed. The print list changed. Refresh it and print again.", screen.PrintResults[0]);
+    }
+
+    [Fact]
+    public async Task PreviewOfAGroupChangedSinceItWasShownSaysSo()
+    {
+        var api = new FakeEventPrintApi();
+        var larpEvent = api.AddEvent("Fort weekend");
+        FakeEventPrintApi.Put(larpEvent, api.AddSubject("item", "Medkit"), 3);
+        var screen = await LoadedScreenAsync(api);
+        await SelectEventAsync(screen, 0);
+        FakeEventPrintApi.Put(larpEvent, api.AddSubject("item", "Scanner"), 1);
+
+        await screen.PreviewCommand.ExecuteAsync();
+
+        Assert.Equal("The print list changed. Refresh it and print again.", screen.StatusMessage);
+    }
+
+    [Fact]
     public async Task CancelledFolderPrintsNothing()
     {
         var api = new FakeEventPrintApi();

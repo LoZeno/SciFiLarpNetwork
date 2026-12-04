@@ -1167,5 +1167,6 @@
   "eventPrints.resultArchived": "{0}: fuori dalla stampa perché in archivio: {1}",
   "eventPrints.saveFailed": "Non è stato possibile salvare il file nella cartella.",
   "eventPrints.printDone": "I cartellini dell'evento sono stati stampati.",
-  "eventPrints.printPartlyFailed": "Alcuni gruppi non sono riusciti. Usa Riprova i gruppi non riusciti per stamparli di nuovo senza nuovi duplicati."
+  "eventPrints.printPartlyFailed": "Alcuni gruppi non sono riusciti. Usa Riprova i gruppi non riusciti per stamparli di nuovo senza nuovi duplicati.",
+  "eventPrints.fingerprint": "Stato della lista"
 }

@@ -31,6 +31,6 @@ public enum EventPrintOutcome
     /// <summary>The group has no entry that can print.</summary>
     NothingToPrint,
 
-    /// <summary>The group has no part with this number.</summary>
+    /// <summary>The group has no part with this number, or its fingerprint changed since the client read the list.</summary>
     UnknownPart
 }
