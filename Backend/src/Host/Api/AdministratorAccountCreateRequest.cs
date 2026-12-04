@@ -3,14 +3,11 @@ using System.Text.Json.Serialization;
 
 namespace SciFiLarpNetwork.Backend.Api;
 
+/// <remarks>
+/// The account service checks the values, so each rule it applies returns its own error code.
+/// </remarks>
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record AdministratorAccountCreateRequest(
-    [Required]
-    [StringLength(64, MinimumLength = 3)]
-    string UserName,
-    [Required]
-    [StringLength(128, MinimumLength = 12)]
-    string Password,
-    [Required]
-    [RegularExpression("^(reader|administrator)$")]
-    string Role);
+    [Required(AllowEmptyStrings = true)] string UserName,
+    [Required(AllowEmptyStrings = true)] string Password,
+    [Required(AllowEmptyStrings = true)] string Role);

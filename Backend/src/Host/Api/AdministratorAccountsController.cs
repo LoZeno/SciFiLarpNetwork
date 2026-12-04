@@ -1,7 +1,6 @@
 using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using SciFiLarpNetwork.Backend.Api.Skills;
 using SciFiLarpNetwork.Backend.Application.Administration;
 using SciFiLarpNetwork.Backend.Localization.Text;
 using SciFiLarpNetwork.Common.Siren;
@@ -21,45 +20,20 @@ public sealed class AdministratorAccountsController(
         [FromBody] AdministratorAccountCreateRequest request,
         CancellationToken cancellationToken)
     {
-        if (!Guid.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var actorAccountId))
-        {
-            throw new ApiException(
-                StatusCodes.Status401Unauthorized,
-                ApiErrorCodes.Unauthorized,
-                ApiErrorCodes.Unauthorized);
-        }
-
         var result = await accountService.CreateAccountAsync(
-            actorAccountId,
+            ActorAccountId(),
             request.UserName,
             request.Password,
             request.Role,
             cancellationToken);
         if (result.Result != AdministratorOperationResult.Succeeded || result.Account is null)
         {
-            throw result.Result switch
-            {
-                AdministratorOperationResult.AccountNameAlreadyUsed => new ApiException(
-                    StatusCodes.Status409Conflict,
-                    ApiErrorCodes.Conflict,
-                    ApiErrorCodes.Conflict),
-                AdministratorOperationResult.ConcurrentChange => new ApiException(
-                    StatusCodes.Status409Conflict,
-                    CatalogErrors.StaleVersion,
-                    CatalogErrors.StaleVersion),
-                AdministratorOperationResult.InvalidGrant => new ApiException(
-                    StatusCodes.Status400BadRequest,
-                    ApiErrorCodes.Validation,
-                    ApiErrorCodes.Validation),
-                _ => new ApiException(
-                    StatusCodes.Status403Forbidden,
-                    ApiErrorCodes.Forbidden,
-                    ApiErrorCodes.Forbidden)
-            };
+            throw AdministratorErrors.ToApiException(result.Result);
         }
 
         return StatusCode(StatusCodes.Status201Created, CreateAccountResource(result.Account));
     }
+
     [Authorize(Policy = AdministratorAuthorizationPolicies.Read)]
     [HttpGet]
     public async Task<ActionResult<SirenEntity<AdministratorDirectoryProperties>>> Get(
@@ -71,16 +45,22 @@ public sealed class AdministratorAccountsController(
             Class = ["administrator-directory"],
             Properties = new AdministratorDirectoryProperties(
                 text.GetLocalizedText("api.administratorAccounts"),
-                text.GetLocalizedText("api.administratorAccountsDescription"),
-                accounts),
-            Links = [new SirenLink { Rel = ["self"], Href = ApiPath("/api/v1/admin/accounts") }],
+                text.GetLocalizedText("api.administratorAccountsDescription")),
+            Entities = accounts.Select(account => new SirenSubEntity
+            {
+                Rel = ["item"],
+                Class = ["administrator-account"],
+                Href = AccountPath(account.AccountId),
+                Properties = SirenJson.ToElement(account)
+            }).ToArray(),
+            Links = [new SirenLink { Rel = ["self"], Href = AccountsPath }],
             Actions = User.IsInRole(AdministratorRoles.Administrator)
                 ?
                 [
                     new SirenAction
                     {
                         Name = "create-administrator",
-                        Href = ApiPath("/api/v1/admin/accounts"),
+                        Href = AccountsPath,
                         Method = "POST",
                         Type = "application/json",
                         Title = text.GetLocalizedText("api.createAdministrator"),
@@ -110,48 +90,30 @@ public sealed class AdministratorAccountsController(
         [FromBody] AdministratorRoleChangeRequest request,
         CancellationToken cancellationToken)
     {
-        if (!Guid.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var actorAccountId))
-        {
-            throw new ApiException(
-                StatusCodes.Status401Unauthorized,
-                ApiErrorCodes.Unauthorized,
-                ApiErrorCodes.Unauthorized);
-        }
-
         var result = await accountService.ChangeRoleAsync(
-            actorAccountId,
+            ActorAccountId(),
             accountId,
             request.Role,
             cancellationToken);
         if (result != AdministratorOperationResult.Succeeded)
         {
-            throw result switch
-            {
-                AdministratorOperationResult.LastAdministrator => new ApiException(
-                    StatusCodes.Status409Conflict,
-                    ApiErrorCodes.Conflict,
-                    ApiErrorCodes.Conflict),
-                AdministratorOperationResult.ConcurrentChange => new ApiException(
-                    StatusCodes.Status409Conflict,
-                    CatalogErrors.StaleVersion,
-                    CatalogErrors.StaleVersion),
-                AdministratorOperationResult.AccountNotFound => new ApiException(
-                    StatusCodes.Status404NotFound,
-                    ApiErrorCodes.NotFound,
-                    ApiErrorCodes.NotFound),
-                AdministratorOperationResult.InvalidGrant => new ApiException(
-                    StatusCodes.Status400BadRequest,
-                    ApiErrorCodes.Validation,
-                    ApiErrorCodes.Validation),
-                _ => new ApiException(
-                    StatusCodes.Status403Forbidden,
-                    ApiErrorCodes.Forbidden,
-                    ApiErrorCodes.Forbidden)
-            };
+            throw AdministratorErrors.ToApiException(result);
         }
 
         return Ok(CreateAccountResource(await FindAccountAsync(accountId, cancellationToken)));
     }
+
+    private string AccountsPath => ApiPath("/api/v1/admin/accounts");
+
+    private string AccountPath(Guid accountId) => $"{AccountsPath}/{accountId:D}";
+
+    private Guid ActorAccountId() =>
+        Guid.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var actorAccountId)
+            ? actorAccountId
+            : throw new ApiException(
+                StatusCodes.Status401Unauthorized,
+                ApiErrorCodes.Unauthorized,
+                ApiErrorCodes.Unauthorized);
 
     private async Task<AdministratorSummary> FindAccountAsync(Guid accountId, CancellationToken cancellationToken) =>
         (await accountService.GetAdministratorsAsync(cancellationToken))
@@ -160,11 +122,7 @@ public sealed class AdministratorAccountsController(
 
     private SirenEntity<AdministratorSummary> CreateAccountResource(AdministratorSummary account)
     {
-        var accountPath = ApiPath($"/api/v1/admin/accounts/{account.AccountId:D}");
-        var actorId = User.FindFirstValue(ClaimTypes.NameIdentifier);
-        var canChangeRole = User.IsInRole(AdministratorRoles.Administrator) &&
-                            !(string.Equals(actorId, account.AccountId.ToString("D"), StringComparison.OrdinalIgnoreCase) &&
-                              account.Role != AdministratorRoles.Administrator);
+        var accountPath = AccountPath(account.AccountId);
         return new SirenEntity<AdministratorSummary>
         {
             Class = ["administrator-account"],
@@ -172,9 +130,9 @@ public sealed class AdministratorAccountsController(
             Links =
             [
                 new SirenLink { Rel = ["self"], Href = accountPath },
-                new SirenLink { Rel = ["collection"], Href = ApiPath("/api/v1/admin/accounts") }
+                new SirenLink { Rel = ["collection"], Href = AccountsPath }
             ],
-            Actions = canChangeRole
+            Actions = User.IsInRole(AdministratorRoles.Administrator)
                 ?
                 [
                     new SirenAction

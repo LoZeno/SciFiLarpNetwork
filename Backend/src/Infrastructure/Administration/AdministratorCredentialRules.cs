@@ -7,21 +7,22 @@ internal static class AdministratorCredentialRules
 {
     private static readonly Regex UserNamePattern = new("^[\\p{L}\\p{N}][\\p{L}\\p{N} ._@+-]{2,63}$", RegexOptions.Compiled | RegexOptions.CultureInvariant);
 
-    public static bool AreValid(string userName, string password)
+    public static bool AreValid(string userName, string password) =>
+        IsValidUserName(userName) && IsValidPassword(password);
+
+    public static bool IsValidUserName(string userName)
     {
-        if (string.IsNullOrWhiteSpace(userName) || string.IsNullOrWhiteSpace(password))
+        if (string.IsNullOrWhiteSpace(userName))
         {
             return false;
         }
 
         var trimmed = userName.Trim();
-        if (trimmed.Length is < 3 or > 64 || !UserNamePattern.IsMatch(trimmed))
-        {
-            return false;
-        }
-
-        return password.Length is >= 12 and <= 128;
+        return trimmed.Length is >= 3 and <= 64 && UserNamePattern.IsMatch(trimmed);
     }
+
+    public static bool IsValidPassword(string password) =>
+        !string.IsNullOrWhiteSpace(password) && password.Length is >= 12 and <= 128;
 
     public static string NormalizeUserName(string userName)
     {

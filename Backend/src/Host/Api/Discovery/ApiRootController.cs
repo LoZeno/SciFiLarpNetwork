@@ -65,7 +65,7 @@ public sealed class ApiRootController(IApplicationText text) : ControllerBase
         {
             links.Add(new SirenLink
             {
-                Rel = [SirenRelations.Navigation],
+                Rel = [SirenRelations.Navigation, SirenRelations.AdministratorAccounts],
                 Href = ApiPath("/api/v1/admin/accounts"),
                 Title = text.GetLocalizedText("api.administratorAccounts")
             });
