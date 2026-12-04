@@ -352,6 +352,8 @@ public sealed class EventPrintScreenViewModel : ScreenViewModel
 
     private async Task AddAsync()
     {
+        // The screen is kept for the session and types are added on the catalog screens, so each Add reads them afresh.
+        _types.Clear();
         var editor = new EventPrintEntryEditorViewModel(
             Localizer,
             Locale,

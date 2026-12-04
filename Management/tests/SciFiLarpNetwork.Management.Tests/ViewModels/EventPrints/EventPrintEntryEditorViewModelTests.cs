@@ -36,6 +36,30 @@ public sealed class EventPrintEntryEditorViewModelTests
     }
 
     [Fact]
+    public async Task TypeAddedAfterAnEarlierAddIsOffered()
+    {
+        var api = new FakeEventPrintApi();
+        api.AddEvent("Fort weekend");
+        api.AddType("item", "Tool");
+        var dialogs = new FakeEventPrintDialogs
+        {
+            OnEntryEditor = editor =>
+            {
+                editor.SelectedKind = editor.Kinds[0];
+                return Task.CompletedTask;
+            }
+        };
+        var screen = await LoadedScreenAsync(api, dialogs);
+        await SelectEventAsync(screen, 0);
+        await screen.AddCommand.ExecuteAsync();
+        api.AddType("item", "Weapon");
+
+        await screen.AddCommand.ExecuteAsync();
+
+        Assert.Equal(["All types", "Tool", "Weapon"], dialogs.LastEntryEditor!.Types.Select(type => type.Name));
+    }
+
+    [Fact]
     public async Task DatapadsHaveNoTypeFilter()
     {
         var api = new FakeEventPrintApi();
