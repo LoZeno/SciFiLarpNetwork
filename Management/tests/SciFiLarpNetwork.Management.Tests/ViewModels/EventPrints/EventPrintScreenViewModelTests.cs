@@ -376,6 +376,27 @@ public sealed class EventPrintScreenViewModelTests
     }
 
     [Fact]
+    public async Task TimedOutGroupFailsWithoutStoppingTheOthersAndCanBeRetried()
+    {
+        var api = new FakeEventPrintApi();
+        var larpEvent = api.AddEvent("Fort weekend");
+        FakeEventPrintApi.Put(larpEvent, api.AddSubject("item", "Medkit"), 3);
+        FakeEventPrintApi.Put(larpEvent, api.AddSubject("datapad", "Log"), 1);
+        api.PrintFailures["items"] = new Queue<Exception>([new TaskCanceledException("Timed out")]);
+        var screen = await LoadedScreenAsync(api);
+        await SelectEventAsync(screen, 0);
+
+        await screen.PrintCommand.ExecuteAsync();
+
+        Assert.Equal(
+            [
+                "Items: failed. The network service is unavailable",
+                "Ingredients: nothing to print", "Substances: nothing to print", $"Datapads: saved Datapads-1-{Stamp}.pdf", "Retry: True"
+            ],
+            [.. screen.PrintResults, $"Retry: {screen.CanRetry}"]);
+    }
+
+    [Fact]
     public async Task FileThatCannotBeSavedFailsItsGroup()
     {
         var api = new FakeEventPrintApi();

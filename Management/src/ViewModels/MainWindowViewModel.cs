@@ -53,6 +53,7 @@ public sealed class MainWindowViewModel : ObservableViewModel
     private NavigationItem? _selectedNavigationItem;
     private SirenEntity? _selectedResource;
     private IManagementScreen? _currentScreen;
+    private (string Href, EventPrintScreenViewModel Screen)? _eventPrintScreen;
     private int _openGeneration;
 
     public MainWindowViewModel(
@@ -414,6 +415,7 @@ public sealed class MainWindowViewModel : ObservableViewModel
         SelectedNavigationItem = null;
         _selectedResource = null;
         CurrentScreen = null;
+        _eventPrintScreen = null;
         OnPropertyChanged(nameof(ResourceTitle));
         OnPropertyChanged(nameof(ResourceSummary));
 
@@ -651,16 +653,36 @@ public sealed class MainWindowViewModel : ObservableViewModel
                 new DatapadScreenViewModel(_apiClient, _localizer, _datapadDialogs, ApiBaseUrl, Locale, item.Href),
             NavigationScreen.Conditions =>
                 new ConditionScreenViewModel(_apiClient, _localizer, _conditionDialogs, ApiBaseUrl, Locale, item.Href),
-            NavigationScreen.EventPrints =>
-                new EventPrintScreenViewModel(_apiClient, _localizer, _eventPrintDialogs, ApiBaseUrl, Locale, item.Href, TimeProvider.System),
+            NavigationScreen.EventPrints => EventPrintScreen(item.Href),
             _ => throw new ArgumentOutOfRangeException(nameof(item), item.Screen, "The entry opens the resource summary.")
         };
+
+    /// <summary>
+    /// The event printing screen, kept for the session: a print run, its retry and the files it named for discard must
+    /// survive a visit to another screen, such as deactivating copies on the item screen.
+    /// </summary>
+    private EventPrintScreenViewModel EventPrintScreen(string href)
+    {
+        if (_eventPrintScreen is { } kept && kept.Href == href)
+        {
+            kept.Screen.Locale = Locale;
+            return kept.Screen;
+        }
+
+        var screen = new EventPrintScreenViewModel(_apiClient, _localizer, _eventPrintDialogs, ApiBaseUrl, Locale, href, TimeProvider.System);
+        _eventPrintScreen = (href, screen);
+        return screen;
+    }
 
     private async Task<bool> OpenScreenAsync(IManagementScreen screen)
     {
         CurrentScreen = screen;
         SetStatus("app.apiConnected");
-        await screen.LoadAsync();
+        if (!screen.IsLoaded)
+        {
+            await screen.LoadAsync();
+        }
+
         return screen.IsLoaded;
     }
 
@@ -699,6 +721,7 @@ public sealed class MainWindowViewModel : ObservableViewModel
         AvailableActions.Clear();
         _selectedResource = null;
         CurrentScreen = null;
+        _eventPrintScreen = null;
         OnPropertyChanged(nameof(ResourceTitle));
         OnPropertyChanged(nameof(ResourceSummary));
         OnPropertyChanged(nameof(HasAvailableActions));

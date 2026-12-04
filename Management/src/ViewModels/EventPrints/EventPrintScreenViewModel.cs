@@ -690,9 +690,15 @@ public sealed class EventPrintScreenViewModel : ScreenViewModel
 
             return (string.Format(CultureInfo.CurrentCulture, Translate("eventPrints.resultSaved"), group.Title, string.Join(", ", saved)), saved, true);
         }
-        catch (Exception failure) when (IsExpectedFailure(failure) || failure is IOException or UnauthorizedAccessException)
+        // No cancellation token is passed, so a TaskCanceledException can only be the HTTP client's timeout.
+        catch (Exception failure) when (IsExpectedFailure(failure) || failure is IOException or UnauthorizedAccessException or TaskCanceledException)
         {
-            var reason = failure is IOException or UnauthorizedAccessException ? Translate("eventPrints.saveFailed") : Report(failure);
+            var reason = failure switch
+            {
+                IOException or UnauthorizedAccessException => Translate("eventPrints.saveFailed"),
+                TaskCanceledException => Translate("app.connectionError"),
+                _ => Report(failure)
+            };
             var line = saved.Count == 0
                 ? string.Format(CultureInfo.CurrentCulture, Translate("eventPrints.resultFailed"), group.Title, reason)
                 : string.Format(CultureInfo.CurrentCulture, Translate("eventPrints.resultPartlyFailed"), group.Title, string.Join(", ", saved), reason);

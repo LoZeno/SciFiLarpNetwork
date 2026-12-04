@@ -12,6 +12,7 @@ using SciFiLarpNetwork.Management.Tests.ViewModels.Players;
 using SciFiLarpNetwork.Management.Tests.ViewModels.Skills;
 using SciFiLarpNetwork.Management.Tests.ViewModels.Substances;
 using SciFiLarpNetwork.Management.ViewModels;
+using SciFiLarpNetwork.Management.ViewModels.EventPrints;
 
 namespace SciFiLarpNetwork.Management.Tests.ViewModels.EventPrints;
 
@@ -45,6 +46,49 @@ public sealed class MainWindowEventPrintTests
         Assert.Equal(
             new { IsOpen = true, IsEventsOpen = false, Count = (int?)1 },
             new { IsOpen = viewModel.IsEventPrintsOpen, viewModel.IsEventsOpen, Count = viewModel.EventPrints?.Events.Count });
+    }
+
+    [Fact]
+    public async Task EventPrintingKeepsItsPageResultsAndRetryAfterAVisitToAnotherScreen()
+    {
+        var api = new FakeEventPrintApi { PageSize = 1 };
+        api.AddEvent("Moon base");
+        var larpEvent = api.AddEvent("Fort weekend");
+        FakeEventPrintApi.Put(larpEvent, api.AddSubject("item", "Medkit"), 3);
+        api.PrintFailures["items"] = new Queue<Exception>([new HttpRequestException("Lost")]);
+        var viewModel = CreateViewModel(api);
+        await viewModel.ConnectCommand.ExecuteAsync();
+        viewModel.SelectedNavigationItem = viewModel.NavigationItems[1];
+        await viewModel.EventPrints!.NextCommand.ExecuteAsync();
+        await EventPrintScreenViewModelTests.SelectEventAsync(viewModel.EventPrints!, 0);
+        await viewModel.EventPrints!.PrintCommand.ExecuteAsync();
+
+        viewModel.SelectedNavigationItem = viewModel.NavigationItems[0];
+        viewModel.SelectedNavigationItem = viewModel.NavigationItems[1];
+
+        Assert.Equal(
+            ["Items: failed. The network service is unavailable", "Ingredients: nothing to print", "Substances: nothing to print",
+                "Datapads: nothing to print", "Retry: True"],
+            [.. viewModel.EventPrints!.PrintResults, $"Retry: {viewModel.EventPrints.CanRetry}"]);
+    }
+
+    [Fact]
+    public async Task ConnectingAgainStartsEventPrintingAfresh()
+    {
+        var api = new FakeEventPrintApi();
+        var larpEvent = api.AddEvent("Fort weekend");
+        FakeEventPrintApi.Put(larpEvent, api.AddSubject("item", "Medkit"), 3);
+        api.PrintFailures["items"] = new Queue<Exception>([new HttpRequestException("Lost")]);
+        var viewModel = CreateViewModel(api);
+        await viewModel.ConnectCommand.ExecuteAsync();
+        viewModel.SelectedNavigationItem = viewModel.NavigationItems[1];
+        await EventPrintScreenViewModelTests.SelectEventAsync(viewModel.EventPrints!, 0);
+        await viewModel.EventPrints!.PrintCommand.ExecuteAsync();
+
+        await viewModel.ConnectCommand.ExecuteAsync();
+        viewModel.SelectedNavigationItem = viewModel.NavigationItems[1];
+
+        Assert.Equal((false, (EventPrintEventListItem?)null), (viewModel.EventPrints!.HasPrintResults, viewModel.EventPrints.SelectedEvent));
     }
 
     private static MainWindowViewModel CreateViewModel(FakeEventPrintApi api) =>
