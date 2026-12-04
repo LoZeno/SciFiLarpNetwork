@@ -145,18 +145,18 @@ public sealed class AdministratorAccountScreenViewModel : ScreenViewModel
                 try
                 {
                     await SubmitAsync(createAction, editor.CreateRequestBody());
-                    return true;
+                    return AdministratorAccountSubmitOutcome.Saved;
                 }
                 catch (ManagementApiException failure) when (failure.StatusCode == HttpStatusCode.Forbidden)
                 {
                     lostAuthority = true;
                     editor.ErrorMessage = Translate("accounts.noLongerAdministrator");
-                    return false;
+                    return AdministratorAccountSubmitOutcome.LostAuthority;
                 }
                 catch (Exception failure) when (IsExpectedFailure(failure))
                 {
                     editor.ErrorMessage = Report(failure);
-                    return false;
+                    return AdministratorAccountSubmitOutcome.Failed;
                 }
             });
         await _dialogs.ShowEditorAsync(editor);

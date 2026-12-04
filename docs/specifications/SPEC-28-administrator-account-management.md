@@ -2,7 +2,7 @@
 
 ## Purpose and scope
 
-Give administrators a management-client screen for the administrator accounts that [SPEC-25](SPEC-25-administrator-authentication-authorization.md) already provides in the backend: list accounts, create an account, and change an account's role. Today these work only through the API (`api/v1/admin/accounts`); the [management app guide](../architecture/avalonia-management-app.md) lists account creation and role editing as not yet provided.
+The management app's **Administrator accounts** screen lists accounts, creates them, and changes their roles, for the administrator accounts that [SPEC-25](SPEC-25-administrator-authentication-authorization.md) provides in the backend (`api/v1/admin/accounts`). The [management app guide](../architecture/avalonia-management-app.md) describes the screen.
 
 This scope covers administrator accounts only. It is not player registration, Character identity, or in-game network accounts. Bootstrap and recovery stay operator procedures as defined in SPEC-25 and the [administrator guide](../architecture/administrator-authentication.md).
 

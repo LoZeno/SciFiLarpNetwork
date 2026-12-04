@@ -114,6 +114,9 @@ public abstract class CatalogEditorViewModel : ObservableViewModel
 
     private protected abstract Task<bool> SubmitAsync();
 
+    /// <summary>Closes the dialog without saving, for a failure that saving again cannot fix.</summary>
+    private protected void RequestClose() => CloseRequested?.Invoke(this, EventArgs.Empty);
+
     private async Task SaveAsync()
     {
         IsSaving = true;

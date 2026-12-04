@@ -6,11 +6,12 @@ namespace SciFiLarpNetwork.Management.ViewModels.AdministratorAccounts;
 /// <summary>
 /// The dialog that creates an administrator account. <see cref="CatalogEditorViewModel.Name"/> holds the user name.
 /// The password fields are cleared after every request, whether it succeeds or fails, so the client never keeps a
-/// password; after a failure the user name and role stay and the user enters the password again.
+/// password; after a failure the user name and role stay and the user enters the password again. When the signed-in
+/// account is no longer an administrator the dialog closes, since saving again cannot succeed.
 /// </summary>
 public sealed class AdministratorAccountEditorViewModel : CatalogEditorViewModel
 {
-    private readonly Func<AdministratorAccountEditorViewModel, Task<bool>> _submit;
+    private readonly Func<AdministratorAccountEditorViewModel, Task<AdministratorAccountSubmitOutcome>> _submit;
     private string _password = string.Empty;
     private string _confirmPassword = string.Empty;
     private AdministratorRoleChoice _selectedRole;
@@ -18,7 +19,7 @@ public sealed class AdministratorAccountEditorViewModel : CatalogEditorViewModel
     public AdministratorAccountEditorViewModel(
         IManagementLocalizer localizer,
         string locale,
-        Func<AdministratorAccountEditorViewModel, Task<bool>> submit)
+        Func<AdministratorAccountEditorViewModel, Task<AdministratorAccountSubmitOutcome>> submit)
         : base(localizer, locale, "accounts.newAccountTitle")
     {
         _submit = submit;
@@ -99,22 +100,27 @@ public sealed class AdministratorAccountEditorViewModel : CatalogEditorViewModel
             return false;
         }
 
-        bool saved;
+        AdministratorAccountSubmitOutcome outcome;
         try
         {
-            saved = await _submit(this);
+            outcome = await _submit(this);
         }
         finally
         {
             ClearPasswords();
         }
 
-        if (!saved)
+        switch (outcome)
         {
-            ErrorMessage = $"{ErrorMessage} {Translate("accounts.enterPasswordAgain")}".TrimStart();
+            case AdministratorAccountSubmitOutcome.Failed:
+                ErrorMessage = $"{ErrorMessage} {Translate("accounts.enterPasswordAgain")}".TrimStart();
+                break;
+            case AdministratorAccountSubmitOutcome.LostAuthority:
+                RequestClose();
+                break;
         }
 
-        return saved;
+        return outcome == AdministratorAccountSubmitOutcome.Saved;
     }
 
     private void ClearPasswords()

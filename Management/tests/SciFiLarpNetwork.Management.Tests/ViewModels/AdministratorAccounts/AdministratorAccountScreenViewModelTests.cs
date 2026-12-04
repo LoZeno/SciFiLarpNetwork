@@ -243,7 +243,28 @@ public sealed class AdministratorAccountScreenViewModelTests
 
         await screen.NewAccountCommand.ExecuteAsync();
 
-        Assert.StartsWith("You are no longer an administrator, so you cannot change accounts.", dialogs.LastEditor!.ErrorMessage);
+        Assert.Equal("You are no longer an administrator, so you cannot change accounts.", dialogs.LastEditor!.ErrorMessage);
+    }
+
+    [Fact]
+    public async Task LosingTheAdministratorRoleWhileCreatingClosesTheDialog()
+    {
+        var api = TwoAccounts();
+        api.SubmitFailures["create-administrator"] = new ManagementApiException("errors.forbidden", HttpStatusCode.Forbidden);
+        var closed = false;
+        var dialogs = new FakeAdministratorAccountDialogs
+        {
+            OnEditor = editor =>
+            {
+                editor.CloseRequested += (_, _) => closed = true;
+                return FillAndSaveAsync(editor, "editor-one", 0);
+            }
+        };
+        var screen = await LoadedScreenAsync(api, dialogs);
+
+        await screen.NewAccountCommand.ExecuteAsync();
+
+        Assert.True(closed);
     }
 
     [Fact]
