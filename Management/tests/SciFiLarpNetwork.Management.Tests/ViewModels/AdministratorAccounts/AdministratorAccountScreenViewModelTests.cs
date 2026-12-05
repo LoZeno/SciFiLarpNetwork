@@ -393,17 +393,35 @@ public sealed class AdministratorAccountScreenViewModelTests
     [Fact]
     public async Task TheServerRefusingTheLastAdministratorIsExplained()
     {
-        var api = TwoAccounts();
-        api.AddAccount("second-admin", AdministratorRoles.Administrator);
-        api.SubmitFailures["change-administrator-role"] = new ManagementApiException("errors.lastAdministrator", HttpStatusCode.Conflict);
-        var screen = await LoadedScreenAsync(api);
-        screen.SelectedAccount = screen.Accounts.Single(account => account.UserName == "operator");
+        var screen = await ScreenWithAStaleSecondAdministratorAsync();
 
         await screen.ChangeRoleCommand.ExecuteAsync();
 
         Assert.Equal(
             "This is the only administrator. There must always be at least one, so it cannot become a reader.",
             screen.StatusMessage);
+    }
+
+    [Fact]
+    public async Task TheServerRefusingTheLastAdministratorReloadsTheList()
+    {
+        var screen = await ScreenWithAStaleSecondAdministratorAsync();
+
+        await screen.ChangeRoleCommand.ExecuteAsync();
+
+        Assert.Equal(
+            new { CanChangeRole = false, HasLastAdministratorNote = true },
+            new { CanChangeRole = screen.ChangeRoleCommand.CanExecute(null), screen.HasLastAdministratorNote });
+    }
+
+    private static async Task<AdministratorAccountScreenViewModel> ScreenWithAStaleSecondAdministratorAsync()
+    {
+        var api = TwoAccounts();
+        var secondAdministrator = api.AddAccount("second-admin", AdministratorRoles.Administrator);
+        var screen = await LoadedScreenAsync(api);
+        screen.SelectedAccount = screen.Accounts.Single(account => account.UserName == "operator");
+        secondAdministrator.Role = AdministratorRoles.Reader;
+        return screen;
     }
 
     [Fact]

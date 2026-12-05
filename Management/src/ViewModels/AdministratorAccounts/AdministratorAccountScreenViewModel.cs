@@ -19,6 +19,12 @@ public sealed class AdministratorAccountScreenViewModel : ScreenViewModel
 {
     private const string CreateActionName = "create-administrator";
     private const string ChangeRoleActionName = "change-administrator-role";
+
+    /// <summary>
+    /// The client disables Make reader for the only administrator it knows of, so this refusal means the list is
+    /// stale: another administrator was demoted since it loaded.
+    /// </summary>
+    private const string LastAdministratorCode = "errors.lastAdministrator";
     private readonly IAdministratorAccountDialogService _dialogs;
     private readonly string _accountsHref;
     private readonly AsyncCommand _reloadCommand;
@@ -199,6 +205,12 @@ public sealed class AdministratorAccountScreenViewModel : ScreenViewModel
         catch (ManagementApiException failure) when (failure.StatusCode == HttpStatusCode.Forbidden)
         {
             await ReloadAfterLostAuthorityAsync();
+            return;
+        }
+        catch (ManagementApiException failure) when (failure.ErrorCode == LastAdministratorCode)
+        {
+            await LoadAccountsCoreAsync();
+            StatusMessage = Report(failure);
             return;
         }
 
