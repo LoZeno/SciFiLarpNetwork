@@ -33,9 +33,9 @@ internal sealed class AdministratorAccountService(
         string role,
         CancellationToken cancellationToken = default)
     {
-        if (!AdministratorCredentialRules.AreValid(userName, password) || !IsKnownRole(role))
+        if (ValidateNewAccount(userName, password, role) is { } invalid)
         {
-            return new AdministratorAccountCreationResult(AdministratorOperationResult.InvalidGrant, null);
+            return new AdministratorAccountCreationResult(invalid, null);
         }
 
         await using var session = sessions.OpenSession();
@@ -93,7 +93,7 @@ internal sealed class AdministratorAccountService(
     {
         if (!IsKnownRole(role))
         {
-            return AdministratorOperationResult.InvalidGrant;
+            return AdministratorOperationResult.InvalidRole;
         }
 
         await using var session = sessions.OpenSession();
@@ -154,6 +154,12 @@ internal sealed class AdministratorAccountService(
             return AdministratorOperationResult.ConcurrentChange;
         }
     }
+
+    private static AdministratorOperationResult? ValidateNewAccount(string userName, string password, string role) =>
+        !AdministratorCredentialRules.IsValidUserName(userName) ? AdministratorOperationResult.InvalidUserName
+        : !AdministratorCredentialRules.IsValidPassword(password) ? AdministratorOperationResult.InvalidPassword
+        : !IsKnownRole(role) ? AdministratorOperationResult.InvalidRole
+        : null;
 
     private static bool IsKnownRole(string role) =>
         role is AdministratorRoles.Reader or AdministratorRoles.Administrator;

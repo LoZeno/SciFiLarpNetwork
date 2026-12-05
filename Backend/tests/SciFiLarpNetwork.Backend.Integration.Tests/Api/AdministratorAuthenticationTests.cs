@@ -656,7 +656,7 @@ public sealed class AdministratorAuthenticationTests(AdministratorAuthentication
 
         var result = await service.ChangeRoleAsync(adminId, adminId, "superuser", TestContext.Current.CancellationToken);
 
-        Assert.Equal(AdministratorOperationResult.InvalidGrant, result);
+        Assert.Equal(AdministratorOperationResult.InvalidRole, result);
     }
 
     private static async Task<string> ReadPropertyAsync(HttpResponseMessage response, string name)

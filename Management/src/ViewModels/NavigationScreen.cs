@@ -15,5 +15,6 @@ public enum NavigationScreen
     Substances,
     Datapads,
     Conditions,
-    EventPrints
+    EventPrints,
+    AdministratorAccounts
 }

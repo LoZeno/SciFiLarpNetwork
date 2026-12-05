@@ -14,6 +14,7 @@
     xmlns:substances="using:SciFiLarpNetwork.Management.Views.Substances"
     xmlns:conditions="using:SciFiLarpNetwork.Management.Views.Conditions"
     xmlns:eventPrints="using:SciFiLarpNetwork.Management.Views.EventPrints"
+    xmlns:accounts="using:SciFiLarpNetwork.Management.Views.AdministratorAccounts"
     xmlns:datapads="using:SciFiLarpNetwork.Management.Views.Datapads"
     xmlns:hud="using:SciFiLarpNetwork.Management.Views.Hud"
     xmlns:layout="using:SciFiLarpNetwork.Management.Views.Layout"
@@ -240,6 +241,11 @@
               <layout:ScreenScrollViewer Classes="screen" IsVisible="{Binding IsEventPrintsOpen}">
                 <layout:FillViewport>
                   <eventPrints:EventPrintScreenView DataContext="{Binding EventPrints}" />
+                </layout:FillViewport>
+              </layout:ScreenScrollViewer>
+              <layout:ScreenScrollViewer Classes="screen" IsVisible="{Binding IsAdministratorAccountsOpen}">
+                <layout:FillViewport>
+                  <accounts:AdministratorAccountScreenView DataContext="{Binding AdministratorAccounts}" />
                 </layout:FillViewport>
               </layout:ScreenScrollViewer>
             </Grid>

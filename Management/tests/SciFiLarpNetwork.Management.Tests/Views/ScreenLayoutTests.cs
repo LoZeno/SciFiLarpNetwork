@@ -7,6 +7,7 @@ using Avalonia.VisualTree;
 using SciFiLarpNetwork.Management.Api;
 using SciFiLarpNetwork.Management.Localization;
 using SciFiLarpNetwork.Management.Settings;
+using SciFiLarpNetwork.Management.Tests.ViewModels.AdministratorAccounts;
 using SciFiLarpNetwork.Management.Tests.ViewModels.CardTemplates;
 using SciFiLarpNetwork.Management.Tests.ViewModels.Conditions;
 using SciFiLarpNetwork.Management.Tests.ViewModels.EventPrints;
@@ -113,7 +114,7 @@ public sealed class ScreenLayoutTests
     {
         var viewModel = new MainWindowViewModel(api, new NullSettingsStore(), new JsonLocalizer(),
             new FakeCatalogDialogs(), new FakeNetworkDialogs(), new FakePlayerDialogs(), new FakeCardTemplateDialogs(),
-            new FakeLarpEventDialogs(), new FakeMessageDialogs(), new FakeNewsDialogs(), new FakeItemDialogs(), new SciFiLarpNetwork.Management.Tests.ViewModels.Substances.FakeSubstanceDialogs(), new SciFiLarpNetwork.Management.Tests.ViewModels.Datapads.FakeDatapadDialogs(), new SciFiLarpNetwork.Management.Tests.TestDoubles.FakeConditionDialogs(), new SciFiLarpNetwork.Management.Tests.TestDoubles.FakeEventPrintDialogs(),
+            new FakeLarpEventDialogs(), new FakeMessageDialogs(), new FakeNewsDialogs(), new FakeItemDialogs(), new SciFiLarpNetwork.Management.Tests.ViewModels.Substances.FakeSubstanceDialogs(), new SciFiLarpNetwork.Management.Tests.ViewModels.Datapads.FakeDatapadDialogs(), new SciFiLarpNetwork.Management.Tests.TestDoubles.FakeConditionDialogs(), new SciFiLarpNetwork.Management.Tests.TestDoubles.FakeEventPrintDialogs(), new SciFiLarpNetwork.Management.Tests.TestDoubles.FakeAdministratorAccountDialogs(),
             new ManagementSettings(Locale: locale));
         var window = new MainWindow(viewModel) { Width = width, Height = height };
         window.Show();
@@ -139,6 +140,7 @@ public sealed class ScreenLayoutTests
         NavigationScreen.Datapads => DatapadsApi(),
         NavigationScreen.Conditions => ConditionsApi(),
         NavigationScreen.EventPrints => EventPrintsApi(),
+        NavigationScreen.AdministratorAccounts => AdministratorAccountsApi(),
         _ => throw new ArgumentOutOfRangeException(nameof(screen), screen, "Add a fake API for this screen.")
     };
 
@@ -233,6 +235,21 @@ public sealed class ScreenLayoutTests
         foreach (var _ in Enumerable.Range(0, 12))
         {
             api.AddCopy(datapad);
+        }
+
+        return api;
+    }
+
+    /// <summary>
+    /// The only administrator selected, so the last-administrator note shows, with a long user name and many accounts.
+    /// </summary>
+    private static FakeAdministratorAccountApi AdministratorAccountsApi()
+    {
+        var api = new FakeAdministratorAccountApi();
+        api.AddAccount($"admin {new string('a', 58)}", SciFiLarpNetwork.Management.ViewModels.AdministratorAccounts.AdministratorRoles.Administrator);
+        foreach (var number in Enumerable.Range(1, 30))
+        {
+            api.AddAccount($"reader {number}", SciFiLarpNetwork.Management.ViewModels.AdministratorAccounts.AdministratorRoles.Reader);
         }
 
         return api;
