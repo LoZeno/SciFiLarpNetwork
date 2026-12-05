@@ -96,6 +96,34 @@ public sealed class AdministratorAccountApiTests(AdministratorAuthenticationFact
         Assert.Equal((HttpStatusCode.BadRequest, code), await ReadErrorAsync(response));
     }
 
+    [Theory]
+    [InlineData(65, 12, "errors.invalidUserName")]
+    [InlineData(3, 129, "errors.invalidPassword")]
+    public async Task AccountInputPastTheLengthLimitsReturnsItsCode(int userNameLength, int passwordLength, string code)
+    {
+        using var client = factory.CreateClient();
+        var token = await BootstrapAndSignInAsync(client);
+
+        using var response = await SendAuthorizedJsonAsync(client, HttpMethod.Post, AccountsPath, token,
+            new { userName = new string('a', userNameLength), password = new string('p', passwordLength), role = AdministratorRoles.Reader });
+
+        Assert.Equal((HttpStatusCode.BadRequest, code), await ReadErrorAsync(response));
+    }
+
+    [Theory]
+    [InlineData(64, 12)]
+    [InlineData(3, 128)]
+    public async Task AccountInputAtTheLengthLimitsIsAccepted(int userNameLength, int passwordLength)
+    {
+        using var client = factory.CreateClient();
+        var token = await BootstrapAndSignInAsync(client);
+
+        using var response = await SendAuthorizedJsonAsync(client, HttpMethod.Post, AccountsPath, token,
+            new { userName = new string('a', userNameLength), password = new string('p', passwordLength), role = AdministratorRoles.Reader });
+
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+    }
+
     [Fact]
     public async Task InvalidAccountInputCreatesNoAccount()
     {
