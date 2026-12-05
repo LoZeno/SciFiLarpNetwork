@@ -448,6 +448,21 @@ public sealed class AdministratorAccountScreenViewModelTests
     }
 
     [Fact]
+    public async Task ADemotionBeforeTheClickReloadsIntoTheReaderView()
+    {
+        var api = TwoAccounts();
+        var screen = await LoadedScreenAsync(api);
+        screen.SelectedAccount = screen.Accounts.Single(account => account.UserName == "auditor");
+        api.IsAdministrator = false;
+
+        await screen.ChangeRoleCommand.ExecuteAsync();
+
+        Assert.Equal(
+            new { CanWrite = false, Status = (string?)"You are no longer an administrator, so you cannot change accounts." },
+            new { screen.CanWrite, Status = screen.StatusMessage });
+    }
+
+    [Fact]
     public async Task DemotingYourselfReloadsIntoTheReaderView()
     {
         var api = TwoAccounts();

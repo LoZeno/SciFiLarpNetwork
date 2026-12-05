@@ -132,7 +132,7 @@ public sealed class AdministratorAccountsController(
                 new SirenLink { Rel = ["self"], Href = accountPath },
                 new SirenLink { Rel = ["collection"], Href = AccountsPath }
             ],
-            Actions = User.IsInRole(AdministratorRoles.Administrator)
+            Actions = CanChangeRole(account)
                 ?
                 [
                     new SirenAction
@@ -148,6 +148,14 @@ public sealed class AdministratorAccountsController(
                 : null
         };
     }
+
+    /// <remarks>
+    /// The role claim is read when the request is authenticated, so in the answer to a self-demotion it still says
+    /// administrator although the account is now a reader; the stored role decides for the caller's own account.
+    /// </remarks>
+    private bool CanChangeRole(AdministratorSummary account) =>
+        User.IsInRole(AdministratorRoles.Administrator) &&
+        !(account.AccountId == ActorAccountId() && account.Role != AdministratorRoles.Administrator);
 
     private string ApiPath(string path) => $"{Request.PathBase}{path}";
 }

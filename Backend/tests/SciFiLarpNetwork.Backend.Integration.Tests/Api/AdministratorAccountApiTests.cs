@@ -146,6 +146,21 @@ public sealed class AdministratorAccountApiTests(AdministratorAuthenticationFact
     }
 
     [Fact]
+    public async Task ASelfDemotionAnswerOffersNoRoleChange()
+    {
+        using var client = factory.CreateClient();
+        var (firstToken, _, firstId, _) = await TwoSignedInAdministratorsAsync(client);
+
+        using var response = await SendAuthorizedJsonAsync(client, HttpMethod.Put, $"{AccountsPath}/{firstId:D}/role", firstToken,
+            new { role = AdministratorRoles.Reader });
+
+        using var body = await ReadBodyAsync(response);
+        Assert.Equal(
+            (HttpStatusCode.OK, false),
+            (response.StatusCode, body.RootElement.TryGetProperty("actions", out _)));
+    }
+
+    [Fact]
     public async Task ADemotedAdministratorIsForbiddenToCreateAccounts()
     {
         using var client = factory.CreateClient();

@@ -171,7 +171,12 @@ public sealed class AdministratorAccountScreenViewModel : ScreenViewModel
     {
         var account = SelectedAccount ?? throw MissingAction();
         var resource = await GetAsync(account.Href);
-        var action = resource.FindAction(ChangeRoleActionName) ?? throw MissingAction();
+        if (resource.FindAction(ChangeRoleActionName) is not { } action)
+        {
+            await ReloadAfterLostAuthorityAsync();
+            return;
+        }
+
         var makeReader = account.IsAdministrator;
         var confirmed = await _dialogs.ConfirmAsync(new ConfirmationRequest(
             Translate("skills.confirmTitle"),
@@ -193,13 +198,22 @@ public sealed class AdministratorAccountScreenViewModel : ScreenViewModel
         }
         catch (ManagementApiException failure) when (failure.StatusCode == HttpStatusCode.Forbidden)
         {
-            await LoadAccountsCoreAsync();
-            StatusMessage = Translate("accounts.noLongerAdministrator");
+            await ReloadAfterLostAuthorityAsync();
             return;
         }
 
         await LoadAccountsCoreAsync();
         StatusMessage = Translate("actions.completed");
+    }
+
+    /// <summary>
+    /// The server reads the role again on every request, so a missing action or a 403 means the signed-in account was
+    /// demoted while the screen was open; reloading removes the change commands.
+    /// </summary>
+    private async Task ReloadAfterLostAuthorityAsync()
+    {
+        await LoadAccountsCoreAsync();
+        StatusMessage = Translate("accounts.noLongerAdministrator");
     }
 
     private bool IsOnlyAdministrator(AdministratorAccountListItem account) =>
