@@ -824,7 +824,7 @@ public sealed class ItemScreenViewModel : ScreenViewModel
         var itemIds = SelectedItemIds();
         var confirmed = await _dialogs.ConfirmAsync(new ConfirmationRequest(
             Translate("skills.confirmTitle"),
-            string.Format(CultureInfo.CurrentCulture, Translate("items.confirmPrint"), itemIds.Length * copies),
+            TranslatePlural("items.confirmPrint", itemIds.Length * copies),
             Translate("items.printCards"),
             Translate("common.cancel")));
         if (!confirmed)

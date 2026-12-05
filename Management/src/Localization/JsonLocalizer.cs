@@ -14,4 +14,11 @@ public sealed class JsonLocalizer(LocalizationCatalog catalog) : IManagementLoca
             ? value
             : catalog.GetText("common.unknownError", "en");
     }
+
+    public string TranslatePlural(string key, string locale, long count)
+    {
+        return catalog.TryGetPluralText(key, locale, count, out var value)
+            ? value
+            : catalog.GetText("common.unknownError", "en");
+    }
 }

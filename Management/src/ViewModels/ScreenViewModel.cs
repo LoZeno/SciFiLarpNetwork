@@ -1,5 +1,6 @@
 using System.Collections.ObjectModel;
 using System.Diagnostics;
+using System.Globalization;
 using System.Net;
 using System.Text.Json;
 using SciFiLarpNetwork.Common.Siren;
@@ -119,6 +120,9 @@ public abstract class ScreenViewModel : ObservableViewModel, IManagementScreen
     private protected abstract void NotifyCommandsChanged();
 
     private protected string Translate(string key) => Localizer.Translate(key, Locale);
+
+    private protected string TranslatePlural(string key, long count) =>
+        string.Format(CultureInfo.CurrentCulture, Localizer.TranslatePlural(key, Locale, count), count);
 
     private protected Task<SirenEntity> GetAsync(string href) =>
         _apiClient.GetResourceAsync(_apiBaseUrl, href, Locale);

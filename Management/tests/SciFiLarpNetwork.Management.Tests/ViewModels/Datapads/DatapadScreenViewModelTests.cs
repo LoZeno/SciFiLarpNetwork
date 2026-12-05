@@ -392,6 +392,25 @@ public sealed class DatapadScreenViewModelTests
         Assert.Single(datapad.Folders);
     }
 
+    [Theory]
+    [InlineData("en", "1", "Print 1 new card? The card is a new copy with its own QR code.")]
+    [InlineData("en", "2", "Print 2 new cards? Each card is a new copy with its own QR code.")]
+    [InlineData("it", "1", "Stampare 1 nuovo cartellino? Il cartellino è una nuova copia con il proprio codice QR.")]
+    [InlineData("it", "2", "Stampare 2 nuovi cartellini? Ogni cartellino è una nuova copia con il proprio codice QR.")]
+    public async Task PrintConfirmationFitsTheCardCount(string locale, string copies, string expected)
+    {
+        var api = new FakeDatapadApi();
+        api.AddDatapad("Captain's log");
+        var dialogs = new FakeDatapadDialogs();
+        var screen = await LoadedScreenAsync(api, dialogs, locale);
+        Select(screen, screen.Datapads[0]);
+        screen.CopiesPerDatapadText = copies;
+
+        await screen.PrintCommand.ExecuteAsync();
+
+        Assert.Equal(expected, dialogs.LastConfirmation!.Message);
+    }
+
     [Fact]
     public async Task PrintingAgainAfterNoAnswerResendsTheSamePrint()
     {

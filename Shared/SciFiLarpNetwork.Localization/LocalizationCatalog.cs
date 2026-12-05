@@ -28,17 +28,33 @@ public sealed class LocalizationCatalog
 
     public bool TryGetText(string key, string locale, out string value)
     {
-        var translations = locale.Equals("it", StringComparison.OrdinalIgnoreCase)
-            ? _italian
-            : _english;
-
-        if (translations.TryGetValue(key, out value!))
+        if (TranslationsFor(locale).TryGetValue(key, out value!))
         {
             return true;
         }
 
         return _english.TryGetValue(key, out value!);
     }
+
+    /// <summary>
+    /// Returns the form of the plural group <paramref name="key"/> that fits <paramref name="count"/> in
+    /// <paramref name="locale"/>. A missing form falls back to the locale's <c>other</c> form, then to English.
+    /// <c>{0}</c> is left for the caller to fill.
+    /// </summary>
+    /// <returns><see langword="false"/> when no language has the plural group.</returns>
+    public bool TryGetPluralText(string key, string locale, long count, out string value)
+    {
+        var language = IsItalian(locale) ? "it" : "en";
+        return TryGetPluralForm(TranslationsFor(locale), key, PluralRules.Select(language, count), out value)
+            || TryGetPluralForm(_english, key, PluralRules.Select("en", count), out value);
+    }
+
+    private static bool TryGetPluralForm(Dictionary<string, string> translations, string key, string form, out string value) =>
+        translations.TryGetValue($"{key}.{form}", out value!) || translations.TryGetValue($"{key}.other", out value!);
+
+    private Dictionary<string, string> TranslationsFor(string locale) => IsItalian(locale) ? _italian : _english;
+
+    private static bool IsItalian(string locale) => locale.Equals("it", StringComparison.OrdinalIgnoreCase);
 
     private static Dictionary<string, string> ReadLanguage(Assembly assembly, string language)
     {
