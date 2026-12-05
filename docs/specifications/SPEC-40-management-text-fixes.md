@@ -83,7 +83,8 @@ The `.one` texts write the number 1 as is, so they need no `{0}`. The old keys `
 
 - Unit tests check the singular and plural print confirmations for each catalog, in both languages.
 - A test checks that the Conditions screen's clear-search label uses its own key.
-- Unit tests of the C# catalog and of the TypeScript helper check 0, 1 and 2 in English and Italian, the `.other` fallback (Italian `many` for a million), an unknown key, and an unsupported locale. The English fallback for a missing group is not tested with the shipped files, because the validator does not let a locale miss a group.
+- Unit tests of the C# catalog and of the TypeScript helper check 0, 1 and 2 in English and Italian, Italian 1,000,000, an unknown key, and an unsupported locale (C# only). For Italian 1,000,000 the TypeScript helper picks `many` and falls back to `.other`; the C# rule picks `other` directly, so the case checks that both give the same text.
+- Not tested with the shipped files: the C# `.other` fallback, because the en/it rules in `PluralRules` only pick `one` or `other`, which every group has; and the English fallback for a missing group, because the validator does not let a locale miss a group.
 - Tests of the validator check each rejected case.
 - The user checks both screens by hand in the running application.
 - The wiki screenshots that show the changed texts are updated in English and Italian.
