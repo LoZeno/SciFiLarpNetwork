@@ -39,7 +39,8 @@ Approved with the user on 2026-12-06.
   - every later network's inbox is unticked.
 - Ticking a second inbox shows the same kind of warning: "Use more than one inbox only if your setting really plays on it." (Italian: "Usa più di una casella solo se la tua ambientazione ci gioca davvero.") Saving is still allowed.
 - An inbox is open only while the character has its network. Unticking an inbox, or removing its network, closes it: it receives nothing more, and its messages are kept. Ticking it again reopens the same inbox with its messages.
-- An inbox belongs to its real network. When the default network moves, inboxes in the old default stay there, and they close for characters that no longer have that network. The **Make default** confirmation (MANAGER-11) says how many inboxes will close.
+- An inbox belongs to its real network. **Make default** (MANAGER-11) never closes an inbox: in the same command, every character with an open inbox in the old default network keeps that network as one of its non-default networks, so its inbox, address, and messages stay as they are. Game masters can move such characters by hand afterwards. The **Make default** confirmation says how many characters keep the old default network this way.
+- Default-network inboxes are normal inboxes, for example for unaffiliated characters and NPCs, as in the legacy application where they lived on the default network.
 
 ### Inbox names
 
@@ -59,12 +60,12 @@ Approved with the user on 2026-12-06.
 - Readers see every value and change nothing.
 - Validation enforces the network rules, the inbox name format, and uniqueness within a network.
 - Closing and reopening an inbox keeps its messages; a closed inbox keeps its name.
-- The Make default confirmation reports the inboxes that will close.
+- Make default never closes an inbox: characters with an open inbox in the old default keep that network, and the confirmation reports how many.
 - Every change is an authorized, validated, auditable event-sourced command with optimistic concurrency.
 
 ## Verification
 
-- xUnit tests cover PC/NPC defaults, the default network for PCs and NPCs after it moves, several networks, inbox defaults, open and closed inboxes, name suggestion, format, uniqueness per network, renaming, and concurrency conflicts.
+- xUnit tests cover PC/NPC defaults, the default network for PCs and NPCs after it moves, characters keeping the old default network and its inbox after Make default, several networks, inbox defaults, open and closed inboxes, name suggestion, format, uniqueness per network, renaming, and concurrency conflicts.
 - API tests verify discovery, the new fields and actions for readers and administrators, and validation errors.
-- Management-client tests cover the dialog with the PC/NPC choice, the network list, the Inbox checkboxes and their defaults, both warnings, inbox names, renaming, the Make default confirmation count, and English and Italian labels.
+- Management-client tests cover the dialog with the PC/NPC choice, the network list, the Inbox checkboxes and their defaults, both warnings, inbox names, renaming, the Make default confirmation count of characters keeping the old default, and English and Italian labels.
 - The wiki explains that several group networks or several inboxes are meant only for settings that play on them.

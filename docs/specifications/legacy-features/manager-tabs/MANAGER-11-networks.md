@@ -46,7 +46,7 @@ These rules replace the numeric identifiers, the faction label, the unused param
 ### Default network
 
 - At most one network is the default. The default must be enabled.
-- An administrator sets the default with an explicit **Make default** action, which moves the default from the previous network in the same command. Its confirmation says how many inboxes will close ([SPEC-48](../../SPEC-48-character-networks-inboxes.md)).
+- An administrator sets the default with an explicit **Make default** action, which moves the default from the previous network in the same command. It never closes an inbox: characters with an inbox in the old default keep that network, and the confirmation says how many ([SPEC-48](../../SPEC-48-character-networks-inboxes.md)).
 - The default network cannot be disabled; choose another default first.
 - When no default exists, the management client shows a warning, and consuming features that need a default (for example [SPEC-43](../../SPEC-43-network-sign-in.md)) require an intentional choice rather than guessing.
 
