@@ -10,6 +10,7 @@ The backend persists domain changes as events rather than treating mutable curre
 - Events are durable, versioned, and immutable through normal application operations; corrections use explicit compensating events rather than rewriting history.
 - Read models/projections can be rebuilt from the event history and are not the authoritative record.
 - Event schemas have a documented evolution/upcasting approach, and projection failures can be detected and recovered without losing committed events.
+- **Pre-release rule (approved by the user on 2026-12-06).** Until the self-hosted installer row ([SPEC-18](SPEC-18-self-hosted-deployment.md)) is done, there are no real users or data. A change to stored events may then require recreating development databases instead of upcasting; the specification that makes such a change says so. From the installer row on, every event change follows the evolution approach above.
 - The architecture names the required event-ordering, invalid-transition, concurrency-conflict, and projection-rebuild tests; store/projection tests accompany the selected provider's backend implementation, and aggregate-invariant tests accompany the relevant feature work.
 
 ## Architecture baseline

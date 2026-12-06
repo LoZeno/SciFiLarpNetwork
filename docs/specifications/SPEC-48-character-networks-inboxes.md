@@ -1,0 +1,70 @@
+# SPEC-48: Character networks, inboxes, and PC/NPC
+
+## Purpose and scope
+
+Messages, contacts, and simulated hacking become network-based: a character receives messages in an **inbox** that lives in one network, and a breach of a network reaches the inboxes in it. This specification changes the character model of [MANAGER-01](legacy-features/manager-tabs/MANAGER-01-players-characters.md) to give characters several networks, inboxes with their own names, and a **PC/NPC** choice. Messages between inboxes are [SPEC-49](SPEC-49-messages-between-inboxes.md).
+
+It covers the backend and the Management application. Player-facing use of inboxes comes with the web client rows that use them.
+
+Requested by the user on 2026-12-06, during the backlog grooming after Phase D.
+
+## Dependencies
+
+- Characters and players of [MANAGER-01](legacy-features/manager-tabs/MANAGER-01-players-characters.md), and networks and the default network of [MANAGER-11](legacy-features/manager-tabs/MANAGER-11-networks.md).
+- Development databases may be recreated for this change ([SPEC-08](SPEC-08-event-sourced-domain.md), pre-release rule).
+
+## Product model
+
+Approved with the user on 2026-12-06.
+
+### PC and NPC
+
+- A character is a **PC** (playing character; Italian **PG**, personaggio giocante) or an **NPC** (non-playing character; Italian **PNG**, personaggio non giocante). The character dialog shows it as **PC or NPC** (Italian **PG o PNG**). It is separate from the free-text Type field and from the player's type.
+- A new character is a PC, or an NPC when its player's type is Non-player. Administrators can change it.
+
+### Networks of a character
+
+- A PC always has the default network, as before. It is not stored on the character, so moving the default (MANAGER-11) applies to every PC.
+- An NPC has the default network unless an administrator removes it, for NPCs that must not reach the galaxy-wide network. The removal is stored on the character, so it also applies after the default moves.
+- A character may have any number of non-default networks, each an enabled network that is not the current default. A network that later becomes the default or is disabled stays on the character, marked as such, as before.
+- Adding a second non-default network shows a clear warning in the dialog: "Use more than one group network only if your setting really plays on it." (Italian: "Usa più di una rete di gruppo solo se la tua ambientazione ci gioca davvero.") Saving is still allowed.
+- A character may end up with no network (an NPC without the default and without other networks). It then has no inbox and cannot sign in.
+
+### Inboxes
+
+- Beside each of the character's networks the dialog shows an **Inbox** checkbox (Italian **Casella**). When ticked, the character has an inbox in that network.
+- Defaults when a network is added to the dialog:
+  - the default network's inbox is unticked, unless the default network is the character's only network, in which case it is ticked;
+  - the first non-default network's inbox is ticked;
+  - every later network's inbox is unticked.
+- Ticking a second inbox shows the same kind of warning: "Use more than one inbox only if your setting really plays on it." (Italian: "Usa più di una casella solo se la tua ambientazione ci gioca davvero.") Saving is still allowed.
+- An inbox is open only while the character has its network. Unticking an inbox, or removing its network, closes it: it receives nothing more, and its messages are kept. Ticking it again reopens the same inbox with its messages.
+- An inbox belongs to its real network. When the default network moves, inboxes in the old default stay there, and they close for characters that no longer have that network. The **Make default** confirmation (MANAGER-11) says how many inboxes will close.
+
+### Inbox names
+
+- Every inbox has an **inbox name**, so a double agent can use a different name in each network.
+- Inbox names are 3–32 characters of lower-case letters `a`–`z`, digits, `-`, `.`, and `_`, with no spaces. Input is trimmed and lower-cased. They are unique within a network; the same name can exist in different networks.
+- A new character's first inbox name is suggested from the character name (`Vex Tarn` → `vex-tarn`, letters with accents reduced to plain letters, other characters dropped). A later inbox starts with the character's first inbox name. Administrators can change every suggestion before saving.
+- Administrators can rename an inbox at any time, for example when a player dislikes the name or it is offensive. A closed inbox keeps its name reserved.
+- Players see addresses as `#<inbox name>@<network code>`; the Management application shows an inbox as `<character name> @<network code>`. Messages and contacts store the inbox itself, never the name, so a rename changes every place the inbox is shown.
+
+### Sign-in rule
+
+- The [SPEC-43](SPEC-43-network-sign-in.md) rule becomes: the default network accepts every allowed character that has it; any other network accepts only allowed characters that have that network. Inboxes do not affect sign-in.
+
+## Acceptance criteria
+
+- Administrators can set PC or NPC, give a character several non-default networks, remove the default network from an NPC only, tick inboxes, and name and rename them, with the defaults and warnings above in English and Italian.
+- Readers see every value and change nothing.
+- Validation enforces the network rules, the inbox name format, and uniqueness within a network.
+- Closing and reopening an inbox keeps its messages; a closed inbox keeps its name.
+- The Make default confirmation reports the inboxes that will close.
+- Every change is an authorized, validated, auditable event-sourced command with optimistic concurrency.
+
+## Verification
+
+- xUnit tests cover PC/NPC defaults, the default network for PCs and NPCs after it moves, several networks, inbox defaults, open and closed inboxes, name suggestion, format, uniqueness per network, renaming, and concurrency conflicts.
+- API tests verify discovery, the new fields and actions for readers and administrators, and validation errors.
+- Management-client tests cover the dialog with the PC/NPC choice, the network list, the Inbox checkboxes and their defaults, both warnings, inbox names, renaming, the Make default confirmation count, and English and Italian labels.
+- The wiki explains that several group networks or several inboxes are meant only for settings that play on them.

@@ -14,7 +14,7 @@ Requested by the user on 2026-12-06, during the backlog grooming after Phase D.
 
 - Device registration and the device check of [SPEC-41](SPEC-41-device-registration.md), and network selection of [WEBFORM-39](legacy-features/webforms/WEBFORM-39-network-selection.md).
 - The networks, themes, background images, and default network of [MANAGER-11](legacy-features/manager-tabs/MANAGER-11-networks.md).
-- Characters, their status, and their non-default network from [MANAGER-01](legacy-features/manager-tabs/MANAGER-01-players-characters.md).
+- Characters, their status, and their networks from [MANAGER-01](legacy-features/manager-tabs/MANAGER-01-players-characters.md) as changed by [SPEC-48](SPEC-48-character-networks-inboxes.md).
 - Event days and registrations from [MANAGER-03](legacy-features/manager-tabs/MANAGER-03-events.md).
 - Access codes of [SPEC-44](SPEC-44-network-access-cards.md), and QR capture of [CROSSCUT-01](CROSSCUT-01-qr-capture.md).
 
@@ -46,7 +46,7 @@ Approved with the user on 2026-12-06.
 - The server first applies the SPEC-41 device check: the device must be registered for the network, and the network must be enabled.
 - The character must be **Active**, and its player must be Active ([MANAGER-01](legacy-features/manager-tabs/MANAGER-01-players-characters.md)).
 - The character must be registered for the current game day of an event ([MANAGER-03](legacy-features/manager-tabs/MANAGER-03-events.md)). Event status (Open or Closed) does not matter; only the registered days do.
-- The default network accepts every such character. Any other network accepts only characters whose non-default network is that network.
+- The default network accepts every such character that has it (an NPC may not; [SPEC-48](SPEC-48-character-networks-inboxes.md)). Any other network accepts only such characters that have that network.
 
 ### Game days
 

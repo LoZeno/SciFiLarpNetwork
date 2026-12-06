@@ -47,6 +47,8 @@ These rules replace the legacy personal-data fields, the player password, the ch
 
 ### Networks of a character
 
+> **Changed by [SPEC-48](../../SPEC-48-character-networks-inboxes.md) on 2026-12-06:** characters become PC or NPC, may have several non-default networks, NPCs may drop the default network, and each network can hold a named inbox. The rules below describe the model as first built.
+
 - Characters do not own network access. Whether a character can reach a network depends on the device in front of them being registered for that network ([SPEC-41](../../SPEC-41-device-registration.md)) and on the sign-in rules of [SPEC-43](../../SPEC-43-network-sign-in.md). This specification records only which networks a character may use.
 - Every character may use the default network, when one exists. The character dialog shows the current default network as included and not removable. It is not stored on the character, so moving the default (MANAGER-11) applies to every character.
 - A character may also have one non-default network. It is optional. When chosen, it must be an enabled network that is not the current default.
