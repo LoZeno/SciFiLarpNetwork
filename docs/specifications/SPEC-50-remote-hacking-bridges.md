@@ -1,0 +1,69 @@
+# SPEC-50: Remote hacking through bridges
+
+## Purpose and scope
+
+Normally a hacker who breaches a network reaches the inboxes in that network. This specification adds **remote hacking**: a very skilled hacker can use the breached network as a **bridge** to a second network, as if routing the attack through a terminal that is registered for both. Every challenge made through a bridge is harder.
+
+The mechanic is optional for a LARP: it needs a skill with the new **Gives Remote Hacking** game flag, and organizers who give no character that flag never see it.
+
+It also sets the breach rules that the account, inbox, and outbox breach features follow, now that messages live in inboxes ([SPEC-48](SPEC-48-character-networks-inboxes.md), [SPEC-49](SPEC-49-messages-between-inboxes.md)).
+
+Requested by the user on 2026-12-06, during the backlog grooming after Phase D.
+
+## Dependencies
+
+- Game flags of [MANAGER-02](legacy-features/manager-tabs/MANAGER-02-skills.md), hacking rules and settings of [SPEC-26](SPEC-26-hacking-game-settings.md), and challenges of [CROSSCUT-03](CROSSCUT-03-server-authoritative-hacking-challenges.md).
+- Device registration of [SPEC-41](SPEC-41-device-registration.md), inboxes of [SPEC-48](SPEC-48-character-networks-inboxes.md), messages of [SPEC-49](SPEC-49-messages-between-inboxes.md), and game days of [SPEC-43](SPEC-43-network-sign-in.md).
+- The breach features [WEBFORM-16](legacy-features/webforms/WEBFORM-16-network-account-list.md), [WEBFORM-13](legacy-features/webforms/WEBFORM-13-hack-network-account.md), [WEBFORM-09](legacy-features/webforms/WEBFORM-09-hacked-account-menu.md), [WEBFORM-11](legacy-features/webforms/WEBFORM-11-hacked-files.md), [WEBFORM-12](legacy-features/webforms/WEBFORM-12-hacked-inbox.md), [WEBFORM-14](legacy-features/webforms/WEBFORM-14-hacked-news.md), and [WEBFORM-15](legacy-features/webforms/WEBFORM-15-hacked-outbox.md).
+
+## Observed legacy behavior
+
+The legacy breach listed the living characters whose faction matched the breached network: a breach of the default network listed only characters with no faction. Player characters were listed only when registered for an event day in the last year; non-player characters always. There was no remote hacking.
+
+## Product model
+
+Approved with the user on 2026-12-06.
+
+### Breach targets (all breaches)
+
+- A breach reaches **inboxes**, not characters. The breachable accounts of a network are the open inboxes in that network whose character is **Active** and is registered for the current game day ([SPEC-43](SPEC-43-network-sign-in.md)).
+- So a character that is not at the event, such as an off-world high command NPC, cannot be breached; the messages it sent can still be found in the inboxes that received them.
+- A breached account's incoming messages ([WEBFORM-12](legacy-features/webforms/WEBFORM-12-hacked-inbox.md)) are those delivered to that inbox; its outgoing messages ([WEBFORM-15](legacy-features/webforms/WEBFORM-15-hacked-outbox.md)) are those sent from it.
+
+### Remote hacking flag
+
+- [MANAGER-02](legacy-features/manager-tabs/MANAGER-02-skills.md) gains the game flag **Gives Remote Hacking** (Italian **Consente hacking remoto**), in the Simulated hacking area. Like the other flags, it counts only when the character also owns a skill with Access Hacking.
+
+### Bridges
+
+- A network A is a **bridge** to another enabled network B when at least one registered device ([SPEC-41](SPEC-41-device-registration.md)) is registered for both A and B. Organizers create and remove bridges through device registrations.
+- After breaching network A, a hacker with the flag chooses a target network: A itself, or one of the networks A bridges to. A hacker without the flag goes straight to A, as before.
+- Through a bridge to B, the hacker reaches the breachable accounts of B (open inboxes in B, Active, registered for the current game day), and everything a breach of B would reach: messages, personal files, and news.
+- The bridge is checked again whenever a challenge starts. If it no longer exists, the challenge is refused with a stable, localized error.
+
+### Harder through a bridge
+
+- [SPEC-26](SPEC-26-hacking-game-settings.md) gains the setting **Remote difficulty bonus** (`remoteDifficultyBonus`): a whole number from 0 to 10, added to the difficulty of every challenge made through a bridge (accounts, messages, files, news). Through the SPEC-26 formulas it raises both the required hits and the cooldown after a failure.
+- The setting is copied into the challenge's initiation event with the other settings, as SPEC-26 requires.
+- **The default is provisional.** It starts at 2 and is set by playtesting before this row is marked done: remote hacking must be clearly harder than local hacking, but not impossible for a character with a high hacking level. The playtest result and the chosen default are recorded in this specification and in [hacking-system-comparison.md](../references/hacking-system-comparison.md).
+
+## Acceptance criteria
+
+- Breachable accounts are the open inboxes in the target network of Active characters registered for the current game day, in local and remote breaches alike.
+- Breached incoming and outgoing messages are those of the breached inbox only.
+- Only hackers whose skills give both Access Hacking and Gives Remote Hacking are offered bridged networks, and only networks that a registered device shares with the breached network.
+- Every challenge through a bridge adds the remote difficulty bonus, copied into its initiation event; a bridge that disappears refuses new challenges.
+- Administrators can set the remote difficulty bonus in the Hacking settings screen, with the SPEC-26 rules for validation, history, and preview.
+- The playtested default is recorded before the row is marked done.
+- All labels and errors are in English and Italian.
+
+## Verification
+
+- xUnit tests cover the breachable-account rule (inbox, Active, game day), the flag with and without Access Hacking, bridge detection from device registrations, the target network choice, the difficulty bonus in required hits and cooldown, and the bridge check at challenge start.
+- API tests verify that bridged networks are offered only to flagged hackers, that a client cannot pick a network without a bridge or lower the bonus, and that the bonus is copied into the initiation event.
+- Management-client tests cover the new flag in the skill dialog and the new setting in the Hacking settings screen.
+- A recorded playtest sets the default bonus.
+
+## Open decision
+
+- **A network's own protection.** No specification gives a network a hacking difficulty of its own yet; [SPEC-43](SPEC-43-network-sign-in.md) only keeps a place on the sign-in screen for breaching the network. The network breach that comes before choosing a target (local or bridged) needs one, decided before the Phase G breach rows start.
