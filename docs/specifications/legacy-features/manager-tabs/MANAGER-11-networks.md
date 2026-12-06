@@ -52,7 +52,7 @@ These rules replace the numeric identifiers, the faction label, the unused param
 
 ### Availability
 
-- Workstation or address-based availability is not part of this capability. It is specified with network selection in [WEBFORM-39](../webforms/WEBFORM-39-network-selection.md), which must use explicitly configured trusted proxy and network rules and never untrusted client-supplied address headers.
+- Which networks a device may open is not part of this capability. Device registration ([SPEC-41](../../SPEC-41-device-registration.md)) decides it, and network selection ([WEBFORM-39](../webforms/WEBFORM-39-network-selection.md)) offers only the device's networks. Workstation addresses are not used.
 - Network assignment and availability are revalidated server-side by every consuming command and query; a client-provided network identifier is never proof of membership or permission.
 
 ## Acceptance criteria
