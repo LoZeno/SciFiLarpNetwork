@@ -1003,7 +1003,7 @@ public sealed class DatapadScreenViewModel : ScreenViewModel
         var datapadIds = SelectedDatapadIds();
         var confirmed = await _dialogs.ConfirmAsync(new ConfirmationRequest(
             Translate("skills.confirmTitle"),
-            string.Format(CultureInfo.CurrentCulture, Translate("datapads.confirmPrint"), datapadIds.Length * copies),
+            TranslatePlural("datapads.confirmPrint", datapadIds.Length * copies),
             Translate("datapads.printCards"),
             Translate("common.cancel")));
         if (!confirmed)

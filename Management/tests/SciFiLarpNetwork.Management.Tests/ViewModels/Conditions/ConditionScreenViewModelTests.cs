@@ -272,6 +272,16 @@ public sealed class ConditionScreenViewModelTests
             (screen.ConditionsHeading, screen.CatalogLabel, screen.Conditions.Single().DisplayName));
     }
 
+    [Theory]
+    [InlineData("en", "Show all characters")]
+    [InlineData("it", "Mostra tutti i personaggi")]
+    public async Task ClearSearchLabelShowsAllCharacters(string locale, string expected)
+    {
+        var screen = await LoadedScreenAsync(new FakeConditionApi(), locale: locale);
+
+        Assert.Equal(expected, screen.ClearSearchLabel);
+    }
+
     internal static async Task<ConditionScreenViewModel> LoadedScreenAsync(
         FakeConditionApi api, FakeConditionDialogs? dialogs = null, string locale = "en")
     {

@@ -154,7 +154,7 @@ public sealed class ConditionScreenViewModel : ScreenViewModel
 
     public string CharacterSearchLabel => Translate("players.searchCharacters");
 
-    public string ClearSearchLabel => Translate("players.clearSearch");
+    public string ClearSearchLabel => Translate("conditions.clearSearch");
 
     public string ShowArchivedCharactersLabel => Translate("characters.showArchived");
 

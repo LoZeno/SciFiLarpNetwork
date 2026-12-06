@@ -870,7 +870,7 @@ public sealed class SubstanceScreenViewModel : ScreenViewModel
         var fileName = SelectedCardsFileName();
         var confirmed = await _dialogs.ConfirmAsync(new ConfirmationRequest(
             Translate("skills.confirmTitle"),
-            string.Format(CultureInfo.CurrentCulture, Translate("substances.confirmPrint"), substanceIds.Length * copies),
+            TranslatePlural("substances.confirmPrint", substanceIds.Length * copies),
             Translate("substances.printCards"),
             Translate("common.cancel")));
         if (!confirmed)

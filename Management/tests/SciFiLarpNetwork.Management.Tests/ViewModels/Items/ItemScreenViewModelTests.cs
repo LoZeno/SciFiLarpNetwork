@@ -670,6 +670,26 @@ public sealed class ItemScreenViewModelTests
         Assert.Contains("Reprint", screen.StatusMessage, StringComparison.Ordinal);
     }
 
+    [Theory]
+    [InlineData("en", "1", "Print 1 new card? The card is a new copy with its own QR code.")]
+    [InlineData("en", "2", "Print 2 new cards? Each card is a new copy with its own QR code.")]
+    [InlineData("it", "1", "Stampare 1 nuovo cartellino? Il cartellino è una nuova copia con il proprio codice QR.")]
+    [InlineData("it", "2", "Stampare 2 nuovi cartellini? Ogni cartellino è una nuova copia con il proprio codice QR.")]
+    public async Task PrintConfirmationFitsTheCardCount(string locale, string copies, string expected)
+    {
+        var api = new FakeItemApi();
+        api.AddItem("Medkit");
+        var dialogs = new FakeItemDialogs();
+        var screen = CreateScreen(api, dialogs, locale);
+        await screen.LoadAsync();
+        screen.SelectedItems.Add(screen.Items[0]);
+        screen.CopiesPerItemText = copies;
+
+        await screen.PrintCommand.ExecuteAsync();
+
+        Assert.Equal(expected, dialogs.LastConfirmation!.Message);
+    }
+
     [Fact]
     public async Task CancelledPrintMakesNoCopies()
     {
