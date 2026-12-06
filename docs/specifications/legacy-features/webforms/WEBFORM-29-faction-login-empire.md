@@ -1,5 +1,7 @@
 # Web feature: Configured network sign-in (legacy faction route: Empire)
 
+> **Replaced by [SPEC-43 Network sign-in](../../SPEC-43-network-sign-in.md) on 2026-12-06.** This page is kept as a record of the legacy behaviour; its acceptance criteria no longer apply.
+
 **Legacy route:** `Login\LoginImpero.aspx`.
 
 ## Observed behavior

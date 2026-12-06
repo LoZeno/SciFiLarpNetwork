@@ -32,10 +32,10 @@ These specifications were derived from the active `.aspx` files and code-behind 
 | `LaboratorioChimico\NewLaboratorioChimico.aspx` | [24](webforms/WEBFORM-24-chemistry-lab.md) |
 | `LaboratorioTecnico\NewCreazioneOggetti.aspx` | [25](webforms/WEBFORM-25-technical-workbench.md) |
 | `Login\EndSession.aspx` | [26](webforms/WEBFORM-26-end-session.md) |
-| `Login\LoginFPI.aspx` | [27](webforms/WEBFORM-27-faction-login-independent-planets.md) |
-| `Login\LoginHolonet.aspx` | [28](webforms/WEBFORM-28-default-network-login.md) |
-| `Login\LoginImpero.aspx` | [29](webforms/WEBFORM-29-faction-login-empire.md) |
-| `Login\LoginRepubblica.aspx` | [30](webforms/WEBFORM-30-faction-login-republic.md) |
+| `Login\LoginFPI.aspx` | [27](webforms/WEBFORM-27-faction-login-independent-planets.md), replaced by [SPEC-43](../SPEC-43-network-sign-in.md) |
+| `Login\LoginHolonet.aspx` | [28](webforms/WEBFORM-28-default-network-login.md), replaced by [SPEC-43](../SPEC-43-network-sign-in.md) |
+| `Login\LoginImpero.aspx` | [29](webforms/WEBFORM-29-faction-login-empire.md), replaced by [SPEC-43](../SPEC-43-network-sign-in.md) |
+| `Login\LoginRepubblica.aspx` | [30](webforms/WEBFORM-30-faction-login-republic.md), replaced by [SPEC-43](../SPEC-43-network-sign-in.md) |
 | `Login\NewLogin.aspx` | [31](webforms/WEBFORM-31-qr-login-prototype.md) |
 | `Messaggi\Messaggi.aspx` | [32](webforms/WEBFORM-32-messages-legacy.md) |
 | `Messaggi\NewMessaggi.aspx` | [33](webforms/WEBFORM-33-messages.md) |
