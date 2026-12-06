@@ -28,7 +28,7 @@ These rules replace the legacy fixed “hit points”, “Toughness”, and “M
 - Skill descriptions and specifics notes are not printed.
 - An archived character can be printed; its back then says **Archived** in the requested language.
 - Hit points and card validity dates are not printed. Validity dates are left to event printing (MANAGER-03, MANAGER-10).
-- Sensitive credential material, QR sign-in tokens, and other reusable secrets are never on a card. The QR identifier is public (MANAGER-01).
+- Sensitive credential material, access codes, and other reusable secrets are never on a character card. The QR identifier is public (MANAGER-01). The access code is printed only on the separate network access card ([SPEC-44](../../SPEC-44-network-access-cards.md)).
 
 ### Layout
 
@@ -69,7 +69,7 @@ Verified as required by [SPEC-21](../../SPEC-21-offline-intranet-operation.md) a
 
 - Readers and administrators can preview and export cards for one or more characters as a printable PDF with the content and layout above.
 - Card flags and stats follow the archived and empty-value rules above; archived characters are marked as archived.
-- Sensitive credential material, QR sign-in tokens, and other reusable secrets are never displayed on a card.
+- Sensitive credential material, access codes, and other reusable secrets are never displayed on a character card.
 - Unknown character identifiers, an empty selection, and a rendering failure give clear, localized errors in the API and the management client.
 - Card generation works offline on every supported platform.
 

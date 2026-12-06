@@ -4,7 +4,7 @@
 
 Let administrators replace the look of printed cards with their own [Typst](https://typst.app) template. [MANAGER-13](legacy-features/manager-tabs/MANAGER-13-character-cards.md) ships the default character-card template and the card data; this specification adds uploading, checking, previewing, and resetting a template.
 
-There is one template per card kind. This specification covers the **character card** kind. Later card kinds (items, substances, ingredients, datapads; [MANAGER-06](legacy-features/manager-tabs/MANAGER-06-items-components.md), [MANAGER-07](legacy-features/manager-tabs/MANAGER-07-substances-ingredients.md), [MANAGER-08](legacy-features/manager-tabs/MANAGER-08-datapads-files.md), [MANAGER-10](legacy-features/manager-tabs/MANAGER-10-event-printing.md)) each get one template of their own, following the same rules.
+There is one template per card kind. This specification covers the **character card** kind. Later card kinds (items, substances, ingredients, datapads; [MANAGER-06](legacy-features/manager-tabs/MANAGER-06-items-components.md), [MANAGER-07](legacy-features/manager-tabs/MANAGER-07-substances-ingredients.md), [MANAGER-08](legacy-features/manager-tabs/MANAGER-08-datapads-files.md), [MANAGER-10](legacy-features/manager-tabs/MANAGER-10-event-printing.md); network access cards, [SPEC-44](SPEC-44-network-access-cards.md)) each get one template of their own, following the same rules.
 
 ## Product model
 

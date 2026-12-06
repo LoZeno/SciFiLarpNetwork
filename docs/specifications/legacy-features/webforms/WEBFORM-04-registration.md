@@ -1,5 +1,7 @@
 # Web feature: Registration
 
+> **Replaced by [SPEC-45 Sign-in credentials](../../SPEC-45-sign-in-credentials.md) on 2026-12-06.** This page is kept as a record of the legacy behaviour; its acceptance criteria no longer apply.
+
 **Legacy route:** `Account\Register.aspx`.
 
 ## Observed behavior

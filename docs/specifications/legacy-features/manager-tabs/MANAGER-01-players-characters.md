@@ -34,7 +34,7 @@ These rules replace the legacy personal-data fields, the player password, the ch
   | Senior | Senior | Senior |
 
 - A player's status is **Active** or **Inactive**. Marking a player Inactive makes every one of their Active characters Retired in the same command. Dead characters stay Dead.
-- A player is not linked to an application Account in this specification. That link is left to the sign-in specifications ([WEBFORM-03](../webforms/WEBFORM-03-membership-login.md), [WEBFORM-04](../webforms/WEBFORM-04-registration.md)).
+- A player is not linked to an application Account. Characters sign in with network access cards ([SPEC-44](../../SPEC-44-network-access-cards.md)) or their own sign-in credentials ([SPEC-45](../../SPEC-45-sign-in-credentials.md)).
 
 ### Characters
 
@@ -61,7 +61,7 @@ These rules replace the legacy personal-data fields, the player password, the ch
 
 - Every character gets a random, unique QR identifier when it is created. An administrator can regenerate it; the old identifier then no longer resolves to the character.
 - An administrator can look up a QR identifier and see the character it belongs to, or a clear “not found” or “invalid” result.
-- A QR identifier is public and printed. It is never an authentication credential. Any QR sign-in token is a separate, revocable secret governed by [WEBFORM-31](../webforms/WEBFORM-31-qr-login-prototype.md) and [CROSSCUT-01](../../CROSSCUT-01-qr-capture.md).
+- A QR identifier is public and printed. It is never an authentication credential. Sign-in uses the separate, per-event access code of the network access card ([SPEC-44](../../SPEC-44-network-access-cards.md)).
 
 ### Character stats
 

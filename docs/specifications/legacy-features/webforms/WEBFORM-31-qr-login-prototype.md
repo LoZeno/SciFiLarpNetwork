@@ -1,5 +1,7 @@
 # Web feature: QR login prototype
 
+> **Replaced by [SPEC-43 Network sign-in](../../SPEC-43-network-sign-in.md) and [SPEC-44 Network access cards](../../SPEC-44-network-access-cards.md) on 2026-12-06.** This page is kept as a record of the legacy behaviour; its acceptance criteria no longer apply.
+
 **Legacy route:** `Login\NewLogin.aspx`.
 
 ## Observed behavior

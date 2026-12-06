@@ -6,7 +6,7 @@ The legacy application had one sign-in page per network (`LoginHolonet.aspx`, `L
 
 It replaces [WEBFORM-27](legacy-features/webforms/WEBFORM-27-faction-login-independent-planets.md), [WEBFORM-28](legacy-features/webforms/WEBFORM-28-default-network-login.md), [WEBFORM-29](legacy-features/webforms/WEBFORM-29-faction-login-empire.md), and [WEBFORM-30](legacy-features/webforms/WEBFORM-30-faction-login-republic.md), which remain as records of the legacy behaviour.
 
-This specification decides where and when a character may sign in. How a character proves who they are (a network access card or a username and password) is specified with the sign-in methods in [WEBFORM-03](legacy-features/webforms/WEBFORM-03-membership-login.md) and [WEBFORM-31](legacy-features/webforms/WEBFORM-31-qr-login-prototype.md).
+This specification decides where and when a character may sign in, and covers signing in with a network access card ([SPEC-44](SPEC-44-network-access-cards.md)). Signing in with a username and password is added by [SPEC-45](SPEC-45-sign-in-credentials.md). Together they replace [WEBFORM-03](legacy-features/webforms/WEBFORM-03-membership-login.md) and [WEBFORM-31](legacy-features/webforms/WEBFORM-31-qr-login-prototype.md).
 
 Requested by the user on 2026-12-06, during the backlog grooming after Phase D.
 
@@ -16,7 +16,7 @@ Requested by the user on 2026-12-06, during the backlog grooming after Phase D.
 - The networks, themes, background images, and default network of [MANAGER-11](legacy-features/manager-tabs/MANAGER-11-networks.md).
 - Characters, their status, and their non-default network from [MANAGER-01](legacy-features/manager-tabs/MANAGER-01-players-characters.md).
 - Event days and registrations from [MANAGER-03](legacy-features/manager-tabs/MANAGER-03-events.md).
-- The sign-in methods of [WEBFORM-03](legacy-features/webforms/WEBFORM-03-membership-login.md) and [WEBFORM-31](legacy-features/webforms/WEBFORM-31-qr-login-prototype.md).
+- Access codes of [SPEC-44](SPEC-44-network-access-cards.md), and QR capture of [CROSSCUT-01](CROSSCUT-01-qr-capture.md).
 
 ## Observed legacy behavior
 
@@ -34,6 +34,12 @@ Approved with the user on 2026-12-06.
 - Network selection (WEBFORM-39) leads to it. When the device is registered for exactly one enabled network, the web client skips network selection and opens that network's sign-in directly.
 - The screen shows the network's name on its uploaded background image, or on its theme's background image when it has none.
 - Opening a sign-in screen ends any character session on that device.
+
+### Signing in with an access card
+
+- The character scans the QR code of its network access card ([SPEC-44](SPEC-44-network-access-cards.md)) with [CROSSCUT-01](CROSSCUT-01-qr-capture.md), or types the code printed under it. Typing is always offered, so a missing or failing camera never blocks sign-in.
+- The code identifies the character. It must be the character's current code for the event of the current game day.
+- The code is never put in a URL, a log, or rendered HTML, and camera frames are not kept.
 
 ### Who may sign in
 
@@ -70,6 +76,7 @@ Approved with the user on 2026-12-06.
 
 - One sign-in screen serves every configured network through `/networks/{code}/sign-in`; an unknown code shows a clear not-found state.
 - A device with one enabled network opens its sign-in directly; otherwise network selection comes first.
+- A character can sign in by scanning its access card or typing its access code; a replaced code or another event's code is refused.
 - The screen shows the network's name and its background image, or its theme's image.
 - The server refuses sign-in unless the device check passes, the character and player are Active, the character is registered for the current game day, and the network accepts the character; client-provided network or character identifiers are never trusted.
 - The game day ends at `Events:GameDayEndsAt` (default 06:00) the next morning, and sessions end with their game day.
@@ -82,4 +89,4 @@ Approved with the user on 2026-12-06.
 
 - xUnit tests cover the sign-in rules: Active character and player, registration on the current game day, the game-day end hour around midnight, the default and non-default network rules, disabled networks, and unregistered devices.
 - API tests verify discovery, success, each refusal reason, that client-supplied identifiers are not trusted, the end of the previous session, and that a session ends with its game day.
-- Web client tests cover the address per network, the direct path for a single-network device, the background images, the refusal heading and reasons, the redirect to the character home, and English and Italian texts.
+- Web client tests cover the address per network, scanning and typing the access code, the direct path for a single-network device, the background images, the refusal heading and reasons, the redirect to the character home, and English and Italian texts.
