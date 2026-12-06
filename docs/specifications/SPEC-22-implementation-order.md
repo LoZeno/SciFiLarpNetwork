@@ -90,45 +90,46 @@ Implement foundational catalogs before records that reference them, then impleme
 |  44 |  [x]   | [SPEC-28 Administrator account management](SPEC-28-administrator-account-management.md)          | Add the management screen for administrator accounts and roles; switch the admin lost-race code to `errors.concurrentChange`. |
 |  45 |  [x]   | [SPEC-40 Management application text fixes and shared plural texts](SPEC-40-management-text-fixes.md) | Add shared plural texts for every application, then fix the print confirmation for one card and the Conditions screen's clear-search label. |
 
-### Phase E — Device registration, Web Forms-derived authentication, network selection, and application shell
+### Phase E — Theme assets, device registration, Web Forms-derived authentication, network selection, and application shell
 
-Device registration comes first: every later player-facing screen runs on a registered device and opens only that device's networks. The Web Forms-derived rows are capabilities to migrate into the React SPA/backend, not a requirement to recreate ASP.NET Web Forms routes or their security behavior.
+Theme backgrounds and colours come first, then device registration: every later player-facing screen runs on a registered device and opens only that device's networks. The Web Forms-derived rows are capabilities to migrate into the React SPA/backend, not a requirement to recreate ASP.NET Web Forms routes or their security behavior.
 
 |   # | Status | Specification                                                                                                                  | Implementation gate                                                                         |
 | --: | :----: | ------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------- |
-|  46 |  [ ]   | [SPEC-41 Device registration](SPEC-41-device-registration.md) | Register each device for one or more networks with an administrator sign-in, and refuse every other network on that device. |
-|  47 |  [ ]   | [SPEC-42 Registered devices in the Management application](SPEC-42-management-registered-devices.md) | List registered devices with their networks and unregister them. |
-|  48 |  [ ]   | [WEBFORM-39 Network selection](legacy-features/webforms/WEBFORM-39-network-selection.md)                                       | Select from the device's registered, enabled networks (SPEC-41).    |
-|  49 |  [ ]   | [SPEC-44 Network access cards](SPEC-44-network-access-cards.md) | Print per-event network access cards whose new access codes void the previous ones, with their card template. |
-|  50 |  [ ]   | [SPEC-43 Network sign-in](SPEC-43-network-sign-in.md) | One sign-in screen for every network the device is registered for, by access card, open to Active characters registered for the current game day; replaces WEBFORM-27 to WEBFORM-30. |
-|  51 |  [ ]   | [SPEC-45 Sign-in credentials](SPEC-45-sign-in-credentials.md) | Create a username and password with an access code and sign in with them; replaces WEBFORM-03 and WEBFORM-04 and retires WEBFORM-01 and WEBFORM-02. |
-|  52 |  [ ]   | [WEBFORM-26 End session](legacy-features/webforms/WEBFORM-26-end-session.md)                                                   | Invalidate authentication, character, and breach context.                                   |
-|  53 |  [ ]   | [WEBFORM-38 Character home](legacy-features/webforms/WEBFORM-38-character-home.md)                                             | Deliver the authenticated character landing view and permission-aware navigation.           |
-|  54 |  [ ]   | [WEBFORM-37 About and version](legacy-features/webforms/WEBFORM-37-about.md)                                                   | Display product/version metadata from the built application.                                |
-|  55 |  [ ]   | [WEBFORM-05 Standalone QR reader add-on](legacy-features/webforms/WEBFORM-05-qr-reader-addon.md)                               | Complete as a useful scanner utility or retire with an explicit replacement/route decision. |
+|  46 |  [ ]   | [SPEC-46 Theme backgrounds and colours](SPEC-46-theme-backgrounds-and-colours.md) | Ship the seven franchise-neutral SVG theme backgrounds and the theme colours in the web client and the Management application. |
+|  47 |  [ ]   | [SPEC-41 Device registration](SPEC-41-device-registration.md) | Register each device for one or more networks with an administrator sign-in, and refuse every other network on that device. |
+|  48 |  [ ]   | [SPEC-42 Registered devices in the Management application](SPEC-42-management-registered-devices.md) | List registered devices with their networks and unregister them. |
+|  49 |  [ ]   | [WEBFORM-39 Network selection](legacy-features/webforms/WEBFORM-39-network-selection.md)                                       | Select from the device's registered, enabled networks (SPEC-41).    |
+|  50 |  [ ]   | [SPEC-44 Network access cards](SPEC-44-network-access-cards.md) | Print per-event network access cards whose new access codes void the previous ones, with their card template. |
+|  51 |  [ ]   | [SPEC-43 Network sign-in](SPEC-43-network-sign-in.md) | One sign-in screen for every network the device is registered for, by access card, open to Active characters registered for the current game day; replaces WEBFORM-27 to WEBFORM-30. |
+|  52 |  [ ]   | [SPEC-45 Sign-in credentials](SPEC-45-sign-in-credentials.md) | Create a username and password with an access code and sign in with them; replaces WEBFORM-03 and WEBFORM-04 and retires WEBFORM-01 and WEBFORM-02. |
+|  53 |  [ ]   | [WEBFORM-26 End session](legacy-features/webforms/WEBFORM-26-end-session.md)                                                   | Invalidate authentication, character, and breach context.                                   |
+|  54 |  [ ]   | [WEBFORM-38 Character home](legacy-features/webforms/WEBFORM-38-character-home.md)                                             | Deliver the authenticated character landing view and permission-aware navigation.           |
+|  55 |  [ ]   | [WEBFORM-37 About and version](legacy-features/webforms/WEBFORM-37-about.md)                                                   | Display product/version metadata from the built application.                                |
+|  56 |  [ ]   | [WEBFORM-05 Standalone QR reader add-on](legacy-features/webforms/WEBFORM-05-qr-reader-addon.md)                               | Complete as a useful scanner utility or retire with an explicit replacement/route decision. |
 
 ### Phase F — Web Forms-derived player-facing domain features
 
 |   # | Status | Specification                                                                                              | Implementation gate                                                                         |
 | --: | :----: | ---------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
-|  56 |  [ ]   | [WEBFORM-34 Contacts](legacy-features/webforms/WEBFORM-34-contacts.md)                                     | Establish character-owned contacts before message recipient selection.                      |
-|  57 |  [ ]   | [WEBFORM-35 Legacy contacts list](legacy-features/webforms/WEBFORM-35-contacts-legacy.md)                  | Redirect/alias to WEBFORM-34 or explicitly retire the duplicate route.                      |
-|  58 |  [ ]   | [WEBFORM-08 Personal files](legacy-features/webforms/WEBFORM-08-personal-files.md)                         | Implement character-owned files before messaging adds copy-to-files.                         |
-|  59 |  [ ]   | [SPEC-39 Personal files in the Management application](SPEC-39-management-personal-files.md) | Let administrators browse and read a character's personal-file tree, read-only. |
-|  60 |  [ ]   | [WEBFORM-33 Mailbox and messaging](legacy-features/webforms/WEBFORM-33-messages.md)                        | Implement inbox/outbox, compose, reply, save, delete, and read state.                       |
-|  61 |  [ ]   | [WEBFORM-32 Legacy mailbox](legacy-features/webforms/WEBFORM-32-messages-legacy.md)                        | Redirect/alias to WEBFORM-33 or explicitly retire the duplicate mailbox.                    |
-|  62 |  [ ]   | [WEBFORM-36 Network news feed](legacy-features/webforms/WEBFORM-36-news-feed.md)                          | Display active, correctly scoped network news.                                              |
-|  63 |  [ ]   | [WEBFORM-17 Manual datapad reader](legacy-features/webforms/WEBFORM-17-manual-datapad-reader.md)          | Implement the scanner-independent access-code path.                                         |
-|  64 |  [ ]   | [WEBFORM-18 QR datapad reader](legacy-features/webforms/WEBFORM-18-qr-datapad-reader.md)                  | Add datapad scanning, file selection, and list/detail navigation using CROSSCUT-01.         |
-|  65 |  [ ]   | [WEBFORM-19 Identify an item](legacy-features/webforms/WEBFORM-19-identify-item.md)                       | Resolve and display allowed item data from a validated code.                                |
-|  66 |  [ ]   | [WEBFORM-20 Identify a substance or ingredient](legacy-features/webforms/WEBFORM-20-identify-substance.md) | Implement skill-gated, category-scoped identification.                                      |
-|  67 |  [ ]   | [WEBFORM-21 Identify a toxin or drug](legacy-features/webforms/WEBFORM-21-identify-toxin.md)              | Implement skill-gated toxin/drug identification and safe fictional framing.                 |
-|  68 |  [ ]   | [WEBFORM-06 Manual medical analysis](legacy-features/webforms/WEBFORM-06-manual-medical-analysis.md)      | Implement the manual sample-code path and configured simulated result.                      |
-|  69 |  [ ]   | [WEBFORM-07 QR sample medical analysis](legacy-features/webforms/WEBFORM-07-qr-medical-analysis.md)       | Add QR sample analysis using CROSSCUT-01 and server-side authorization.                     |
-|  70 |  [ ]   | [WEBFORM-23 Biochemistry workbench](legacy-features/webforms/WEBFORM-23-biochemistry-lab.md)              | Implement skill-gated ingredient recipe analysis.                                           |
-|  71 |  [ ]   | [WEBFORM-24 Chemistry workbench](legacy-features/webforms/WEBFORM-24-chemistry-lab.md)                    | Implement skill-gated chemical recipe analysis.                                             |
-|  72 |  [ ]   | [WEBFORM-25 Technical assembly workbench](legacy-features/webforms/WEBFORM-25-technical-workbench.md)     | Implement skill-gated item assembly from catalogued components.                             |
-|  73 |  [ ]   | [WEBFORM-22 In-character computer console](legacy-features/webforms/WEBFORM-22-computer-console.md)        | Integrate fictional encryption/publication and the CROSSCUT-02 presentation; defer production challenge actions to Phase G. |
+|  57 |  [ ]   | [WEBFORM-34 Contacts](legacy-features/webforms/WEBFORM-34-contacts.md)                                     | Establish character-owned contacts before message recipient selection.                      |
+|  58 |  [ ]   | [WEBFORM-35 Legacy contacts list](legacy-features/webforms/WEBFORM-35-contacts-legacy.md)                  | Redirect/alias to WEBFORM-34 or explicitly retire the duplicate route.                      |
+|  59 |  [ ]   | [WEBFORM-08 Personal files](legacy-features/webforms/WEBFORM-08-personal-files.md)                         | Implement character-owned files before messaging adds copy-to-files.                         |
+|  60 |  [ ]   | [SPEC-39 Personal files in the Management application](SPEC-39-management-personal-files.md) | Let administrators browse and read a character's personal-file tree, read-only. |
+|  61 |  [ ]   | [WEBFORM-33 Mailbox and messaging](legacy-features/webforms/WEBFORM-33-messages.md)                        | Implement inbox/outbox, compose, reply, save, delete, and read state.                       |
+|  62 |  [ ]   | [WEBFORM-32 Legacy mailbox](legacy-features/webforms/WEBFORM-32-messages-legacy.md)                        | Redirect/alias to WEBFORM-33 or explicitly retire the duplicate mailbox.                    |
+|  63 |  [ ]   | [WEBFORM-36 Network news feed](legacy-features/webforms/WEBFORM-36-news-feed.md)                          | Display active, correctly scoped network news.                                              |
+|  64 |  [ ]   | [WEBFORM-17 Manual datapad reader](legacy-features/webforms/WEBFORM-17-manual-datapad-reader.md)          | Implement the scanner-independent access-code path.                                         |
+|  65 |  [ ]   | [WEBFORM-18 QR datapad reader](legacy-features/webforms/WEBFORM-18-qr-datapad-reader.md)                  | Add datapad scanning, file selection, and list/detail navigation using CROSSCUT-01.         |
+|  66 |  [ ]   | [WEBFORM-19 Identify an item](legacy-features/webforms/WEBFORM-19-identify-item.md)                       | Resolve and display allowed item data from a validated code.                                |
+|  67 |  [ ]   | [WEBFORM-20 Identify a substance or ingredient](legacy-features/webforms/WEBFORM-20-identify-substance.md) | Implement skill-gated, category-scoped identification.                                      |
+|  68 |  [ ]   | [WEBFORM-21 Identify a toxin or drug](legacy-features/webforms/WEBFORM-21-identify-toxin.md)              | Implement skill-gated toxin/drug identification and safe fictional framing.                 |
+|  69 |  [ ]   | [WEBFORM-06 Manual medical analysis](legacy-features/webforms/WEBFORM-06-manual-medical-analysis.md)      | Implement the manual sample-code path and configured simulated result.                      |
+|  70 |  [ ]   | [WEBFORM-07 QR sample medical analysis](legacy-features/webforms/WEBFORM-07-qr-medical-analysis.md)       | Add QR sample analysis using CROSSCUT-01 and server-side authorization.                     |
+|  71 |  [ ]   | [WEBFORM-23 Biochemistry workbench](legacy-features/webforms/WEBFORM-23-biochemistry-lab.md)              | Implement skill-gated ingredient recipe analysis.                                           |
+|  72 |  [ ]   | [WEBFORM-24 Chemistry workbench](legacy-features/webforms/WEBFORM-24-chemistry-lab.md)                    | Implement skill-gated chemical recipe analysis.                                             |
+|  73 |  [ ]   | [WEBFORM-25 Technical assembly workbench](legacy-features/webforms/WEBFORM-25-technical-workbench.md)     | Implement skill-gated item assembly from catalogued components.                             |
+|  74 |  [ ]   | [WEBFORM-22 In-character computer console](legacy-features/webforms/WEBFORM-22-computer-console.md)        | Integrate fictional encryption/publication and the CROSSCUT-02 presentation; defer production challenge actions to Phase G. |
 
 ### Phase G — Hacking rules, plugs, server-authoritative challenge, and simulated account intrusion
 
@@ -136,34 +137,34 @@ The first three rows define the configurable hacking rules and their Management 
 
 |   # | Status | Specification                                                                                                   | Implementation gate                                                            |
 | --: | :----: | --------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
-|  74 |  [ ]   | [SPEC-26 Hacking rules and game settings](SPEC-26-hacking-game-settings.md) | Deliver the configurable hacking rules (penalty characters, keystroke cap, duration, required hits), their backend settings, and the Management application editor. |
-|  75 |  [ ]   | [CROSSCUT-04 Hacking interaction rules update](CROSSCUT-04-hacking-simulation-rules-update.md) | Update the theatrical component and local demo to the SPEC-26 rules. This amends the row 19 deliverable. |
-|  76 |  [ ]   | [SPEC-27 Hacking plugs](SPEC-27-hacking-plugs.md) | Deliver guarantee and boost plugs with single-use, limited, and permanent modes, and their Management application editor. |
-|  77 |  [ ]   | [CROSSCUT-03 Server-authoritative hacking challenges](CROSSCUT-03-server-authoritative-hacking-challenges.md)   | Implement durable, authorized, replay-safe challenge rules, applying the SPEC-26 rules and SPEC-27 plugs, before any production challenge consumer. |
-|  78 |  [ ]   | [WEBFORM-16 Browse accounts on a breached network](legacy-features/webforms/WEBFORM-16-network-account-list.md) | List eligible targets in the selected configured network.                      |
-|  79 |  [ ]   | [WEBFORM-13 Select a network account to breach](legacy-features/webforms/WEBFORM-13-hack-network-account.md)    | Challenge a selected target and establish an expiring, audited breach context. |
-|  80 |  [ ]   | [WEBFORM-09 Compromised account menu](legacy-features/webforms/WEBFORM-09-hacked-account-menu.md)               | Present only supported, authorized target data categories after a breach.      |
-|  81 |  [ ]   | [WEBFORM-10 Compromised contacts](legacy-features/webforms/WEBFORM-10-hacked-contacts.md)                       | Implement a clearly scoped contact view or explicitly omit it from the menu.   |
-|  82 |  [ ]   | [WEBFORM-11 Compromised personal files](legacy-features/webforms/WEBFORM-11-hacked-files.md)                    | Implement the authorized file challenge, read/copy rules, and audit events.    |
-|  83 |  [ ]   | [SPEC-37 Hacking datapads and datapad files](SPEC-37-datapad-hacking.md) | Gate protected datapads and encrypted datapad files behind the server-authoritative challenge in the datapad readers. |
-|  84 |  [ ]   | [WEBFORM-12 Compromised incoming messages](legacy-features/webforms/WEBFORM-12-hacked-inbox.md)                 | Implement the target inbox challenge, decryption rules, and copy semantics.    |
-|  85 |  [ ]   | [WEBFORM-14 News on a breached network](legacy-features/webforms/WEBFORM-14-hacked-news.md)                     | Implement protected story viewing/editing and auditable updates.               |
-|  86 |  [ ]   | [WEBFORM-15 Compromised outgoing messages](legacy-features/webforms/WEBFORM-15-hacked-outbox.md)                | Implement the target outbox challenge and authorized copy semantics.           |
+|  75 |  [ ]   | [SPEC-26 Hacking rules and game settings](SPEC-26-hacking-game-settings.md) | Deliver the configurable hacking rules (penalty characters, keystroke cap, duration, required hits), their backend settings, and the Management application editor. |
+|  76 |  [ ]   | [CROSSCUT-04 Hacking interaction rules update](CROSSCUT-04-hacking-simulation-rules-update.md) | Update the theatrical component and local demo to the SPEC-26 rules. This amends the row 19 deliverable. |
+|  77 |  [ ]   | [SPEC-27 Hacking plugs](SPEC-27-hacking-plugs.md) | Deliver guarantee and boost plugs with single-use, limited, and permanent modes, and their Management application editor. |
+|  78 |  [ ]   | [CROSSCUT-03 Server-authoritative hacking challenges](CROSSCUT-03-server-authoritative-hacking-challenges.md)   | Implement durable, authorized, replay-safe challenge rules, applying the SPEC-26 rules and SPEC-27 plugs, before any production challenge consumer. |
+|  79 |  [ ]   | [WEBFORM-16 Browse accounts on a breached network](legacy-features/webforms/WEBFORM-16-network-account-list.md) | List eligible targets in the selected configured network.                      |
+|  80 |  [ ]   | [WEBFORM-13 Select a network account to breach](legacy-features/webforms/WEBFORM-13-hack-network-account.md)    | Challenge a selected target and establish an expiring, audited breach context. |
+|  81 |  [ ]   | [WEBFORM-09 Compromised account menu](legacy-features/webforms/WEBFORM-09-hacked-account-menu.md)               | Present only supported, authorized target data categories after a breach.      |
+|  82 |  [ ]   | [WEBFORM-10 Compromised contacts](legacy-features/webforms/WEBFORM-10-hacked-contacts.md)                       | Implement a clearly scoped contact view or explicitly omit it from the menu.   |
+|  83 |  [ ]   | [WEBFORM-11 Compromised personal files](legacy-features/webforms/WEBFORM-11-hacked-files.md)                    | Implement the authorized file challenge, read/copy rules, and audit events.    |
+|  84 |  [ ]   | [SPEC-37 Hacking datapads and datapad files](SPEC-37-datapad-hacking.md) | Gate protected datapads and encrypted datapad files behind the server-authoritative challenge in the datapad readers. |
+|  85 |  [ ]   | [WEBFORM-12 Compromised incoming messages](legacy-features/webforms/WEBFORM-12-hacked-inbox.md)                 | Implement the target inbox challenge, decryption rules, and copy semantics.    |
+|  86 |  [ ]   | [WEBFORM-14 News on a breached network](legacy-features/webforms/WEBFORM-14-hacked-news.md)                     | Implement protected story viewing/editing and auditable updates.               |
+|  87 |  [ ]   | [WEBFORM-15 Compromised outgoing messages](legacy-features/webforms/WEBFORM-15-hacked-outbox.md)                | Implement the target outbox challenge and authorized copy semantics.           |
 
 ### Phase H — deployment, release packaging, and operator documentation
 
 |   # | Status | Specification                                                                       | Implementation gate                                                                                                                |
 | --: | :----: | ----------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
-|  87 |  [ ]   | [SPEC-18 Self-hosted deployment](SPEC-18-self-hosted-deployment.md)                 | Deliver a complete locally hosted stack for a normal computer and isolated venue LAN.                                              |
-|  88 |  [ ]   | [SPEC-23 HTTPS certificates for self-hosted and venue deployments](SPEC-23-venue-https-certificates.md) | Provide automated Let's Encrypt and `step-ca` certificate provisioning and renewal options for secure venue hosting. |
-|  89 |  [ ]   | [SPEC-19 Container-based hosting](SPEC-19-container-deployment.md)                  | Add optional redistributable containers/deployment artifacts without replacing self-hosting.                                       |
-|  90 |  [ ]   | [SPEC-16 Cross-platform CI builds and packaging](SPEC-16-ci-build-and-packaging.md) | Build, test, smoke-test, and package the final components/database setup across the verified matrix, including offline validation and end-to-end verification of API discovery, navigation, and a representative action. |
-|  91 |  [ ]   | [SPEC-17 Configuration documentation in README](SPEC-17-configuration-readme.md)    | Finish and verify operator instructions for every component, platform, language, and hosting mode.                                 |
+|  88 |  [ ]   | [SPEC-18 Self-hosted deployment](SPEC-18-self-hosted-deployment.md)                 | Deliver a complete locally hosted stack for a normal computer and isolated venue LAN.                                              |
+|  89 |  [ ]   | [SPEC-23 HTTPS certificates for self-hosted and venue deployments](SPEC-23-venue-https-certificates.md) | Provide automated Let's Encrypt and `step-ca` certificate provisioning and renewal options for secure venue hosting. |
+|  90 |  [ ]   | [SPEC-19 Container-based hosting](SPEC-19-container-deployment.md)                  | Add optional redistributable containers/deployment artifacts without replacing self-hosting.                                       |
+|  91 |  [ ]   | [SPEC-16 Cross-platform CI builds and packaging](SPEC-16-ci-build-and-packaging.md) | Build, test, smoke-test, and package the final components/database setup across the verified matrix, including offline validation and end-to-end verification of API discovery, navigation, and a representative action. |
+|  92 |  [ ]   | [SPEC-17 Configuration documentation in README](SPEC-17-configuration-readme.md)    | Finish and verify operator instructions for every component, platform, language, and hosting mode.                                 |
 
 ## Continuous requirements (not separate queue entries)
 
 - Run the existing checks and preserve the coverage thresholds from SPEC-10 for each completed implementation task; do not postpone testing until Phase G.
 - Maintain English-default and English/Italian localization (SPEC-20), closed-intranet operation (SPEC-21), supported platform claims (SPEC-07), and event-sourcing rules (SPEC-08/SPEC-09) throughout every phase.
 - Keep `docs/architecture/domain-language-and-scope.md` in mind for every implementation: preserve its canonical vocabulary, generic/configurable product identity, initial scope, and explicit omissions. If a selected feature spec conflicts with it or appears to require an omitted capability, stop and resolve the conflict before implementing.
-- Update CI incrementally as projects/features are introduced; row 90 is the final cross-component packaging, release-matrix, and offline-validation completion gate, not permission to defer basic builds or tests.
+- Update CI incrementally as projects/features are introduced; row 91 is the final cross-component packaging, release-matrix, and offline-validation completion gate, not permission to defer basic builds or tests.
 - Keep the manager and Web Forms features as generic product workflows. Legacy file names and route names in this roadmap identify source behavior only; they are not required product branding or architecture.

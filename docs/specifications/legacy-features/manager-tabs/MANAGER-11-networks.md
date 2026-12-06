@@ -29,7 +29,7 @@ These rules replace the numeric identifiers, the faction label, the unused param
 
 - Every network uses one of these product-defined themes: **Blue**, **Red**, **Green**, **Yellow**, **Amber**, **Grey**, **Purple**. Theme names are localized. There are no free colors.
 - A theme is presentation metadata only. It never grants access or changes authorization.
-- Each theme supplies its own background image. The player-facing theme assets are delivered with the first player screen, [WEBFORM-39](../webforms/WEBFORM-39-network-selection.md).
+- Each theme supplies its own background image and colours, defined by [SPEC-46](../../SPEC-46-theme-backgrounds-and-colours.md).
 
 ### Background images
 

@@ -14,7 +14,7 @@ Requested by the user on 2026-12-06, during the backlog grooming after Phase D.
 
 - The network catalog, themes, and default network of [MANAGER-11](legacy-features/manager-tabs/MANAGER-11-networks.md).
 - Administrator sign-in and roles of [SPEC-25](SPEC-25-administrator-authentication-authorization.md) and [SPEC-28](SPEC-28-administrator-account-management.md).
-- The web client baseline of [SPEC-04](SPEC-04-react-typescript-spa.md).
+- The web client baseline of [SPEC-04](SPEC-04-react-typescript-spa.md), and the theme colours of [SPEC-46](SPEC-46-theme-backgrounds-and-colours.md).
 - Remote administrator sign-in needs HTTPS ([SPEC-23](SPEC-23-venue-https-certificates.md)). Until an installer ships, development runs on one computer, with several browsers acting as separate devices, so plain loopback HTTP is enough.
 
 ## Product model
@@ -52,7 +52,7 @@ Approved with the user on 2026-12-06.
 
 ### Theme colours
 
-- Each [MANAGER-11](legacy-features/manager-tabs/MANAGER-11-networks.md) theme has one product-defined colour. The web client and the Management application use the same colour values for the same theme.
+- Network buttons use their theme's base colour from [SPEC-46](SPEC-46-theme-backgrounds-and-colours.md).
 
 ### Device check
 

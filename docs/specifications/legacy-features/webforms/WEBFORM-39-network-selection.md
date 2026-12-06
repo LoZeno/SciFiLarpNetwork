@@ -16,4 +16,4 @@ Device registration ([SPEC-41](../../SPEC-41-device-registration.md), changed on
 - The user can select a network and proceed to its generic login flow; the server checks again, at authentication and authorization, that the device is registered for the selected network and that the network is enabled.
 - A device with no enabled networks left, a load failure, and several networks have clear UI states.
 - Network labels and themes are configurable and franchise-neutral.
-- The frontend ships a background image for each [MANAGER-11](../manager-tabs/MANAGER-11-networks.md) theme. A network's uploaded background image replaces its theme's image.
+- Networks are shown with their theme's background image and colours ([SPEC-46](../../SPEC-46-theme-backgrounds-and-colours.md)). A network's uploaded background image replaces its theme's image.
