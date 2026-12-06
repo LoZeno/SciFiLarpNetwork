@@ -12,9 +12,10 @@ The sequence is deliberately one task at a time. Do not start a later row while 
 2. Find the **first unchecked row** in the sequence. That row is the only implementation task to start. The next agent uses the same rule.
 3. Read that specification, its cited prerequisites, and `docs/architecture/domain-language-and-scope.md` in full. Treat the domain language and scope guide as a continuous product constraint: use its generic terminology, respect its included capabilities and explicit omissions, and do not add franchise assumptions or revive omitted behavior without user approval.
 4. If the task is blocked by an ambiguity, conflict, unavailable dependency, or unmet acceptance criterion, do not skip it. Record the blocker in the handoff/PR and ask for a decision where needed.
-5. Mark the row `[x]` only after all acceptance criteria for that specification are implemented or demonstrably satisfied, relevant tests pass, and the changes are persisted in the branch/commit/PR being handed off. Otherwise leave it `[ ]`.
-6. In the handoff, state the completed row number and spec, verification performed, any remaining limitation, and the next unchecked row. Do not mark later rows complete just because some of their code was incidentally introduced.
-7. Work serially against this checklist: do not have multiple agents implement different rows concurrently. Shared domain/API changes can create hidden dependencies and invalidate the handoff state.
+5. Mark the row `[x]` only after all acceptance criteria for that specification are implemented or demonstrably satisfied, relevant tests pass, the wiki is updated (step 6), and the changes are persisted in the branch/commit/PR being handed off. Otherwise leave it `[ ]`.
+6. Update the user wiki (`SciFiLarpNetwork.wiki` repository) in English and Italian: edit the pages of changed screens and views, and add pages for new ones, linked from `_Sidebar.md`. Add or update the Glossary and Glossario entries of new or changed terms ([SPEC-47](SPEC-47-wiki-glossary.md)). Screenshots match the page's language and cover every new or changed screen and dialog. The handoff names the wiki commit, or says the row has no user-visible change.
+7. In the handoff, state the completed row number and spec, verification performed, any remaining limitation, and the next unchecked row. Do not mark later rows complete just because some of their code was incidentally introduced.
+8. Work serially against this checklist: do not have multiple agents implement different rows concurrently. Shared domain/API changes can create hidden dependencies and invalidate the handoff state.
 
 Roadmap status reflects verified implementation; the previous `00-legacy-analysis.md` records completed repository analysis and is discovery evidence, not an implementation task. `WEBFORM-INDEX.md` is an index, not a feature specification.
 
@@ -88,23 +89,23 @@ Implement foundational catalogs before records that reference them, then impleme
 |  43 |  [x]   | [MANAGER-10 Event print management](legacy-features/manager-tabs/MANAGER-10-event-printing.md)             | Integrate event assignments with item, substance, and datapad print workflows.          |
 |  44 |  [x]   | [SPEC-28 Administrator account management](SPEC-28-administrator-account-management.md)          | Add the management screen for administrator accounts and roles; switch the admin lost-race code to `errors.concurrentChange`. |
 |  45 |  [x]   | [SPEC-40 Management application text fixes and shared plural texts](SPEC-40-management-text-fixes.md) | Add shared plural texts for every application, then fix the print confirmation for one card and the Conditions screen's clear-search label. |
+|  46 |  [ ]   | [SPEC-47 Wiki glossary](SPEC-47-wiki-glossary.md) | Add English and Italian glossary pages to the user wiki for the terms of the built Management application. |
 
-### Phase E — Web Forms-derived authentication, network selection, and application shell
+### Phase E — Theme assets, device registration, Web Forms-derived authentication, network selection, and application shell
 
-These are capabilities to migrate into the React SPA/backend, not a requirement to recreate ASP.NET Web Forms routes or their security behavior.
+Theme backgrounds and colours, the character network model, and messages between inboxes come first, then device registration: every later player-facing screen runs on a registered device and opens only that device's networks. The Web Forms-derived rows are capabilities to migrate into the React SPA/backend, not a requirement to recreate ASP.NET Web Forms routes or their security behavior.
 
 |   # | Status | Specification                                                                                                                  | Implementation gate                                                                         |
 | --: | :----: | ------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------- |
-|  46 |  [ ]   | [WEBFORM-39 Network selection](legacy-features/webforms/WEBFORM-39-network-selection.md)                                       | Select from networks configured by MANAGER-11 and apply trusted local availability rules.    |
-|  47 |  [ ]   | [WEBFORM-03 Membership login](legacy-features/webforms/WEBFORM-03-membership-login.md)                                         | Establish supported player authentication and safe return navigation.                       |
-|  48 |  [ ]   | [WEBFORM-28 Default network sign-in](legacy-features/webforms/WEBFORM-28-default-network-login.md)                             | Implement the configurable default-network route; defer simulated intrusion to Phase G.    |
-|  49 |  [ ]   | [WEBFORM-27 Configured network sign-in (legacy FPI)](legacy-features/webforms/WEBFORM-27-faction-login-independent-planets.md) | Implement or alias the network entry route; defer simulated intrusion to Phase G.           |
-|  50 |  [ ]   | [WEBFORM-29 Configured network sign-in (legacy Empire)](legacy-features/webforms/WEBFORM-29-faction-login-empire.md)           | Implement or alias the network entry route; defer simulated intrusion to Phase G.           |
-|  51 |  [ ]   | [WEBFORM-30 Configured network sign-in (legacy Republic)](legacy-features/webforms/WEBFORM-30-faction-login-republic.md)       | Implement or alias the network entry route; defer simulated intrusion to Phase G.           |
-|  52 |  [ ]   | [WEBFORM-31 QR login prototype](legacy-features/webforms/WEBFORM-31-qr-login-prototype.md)                                     | Complete or retire the prototype using the secure identity design and CROSSCUT-01.          |
-|  53 |  [ ]   | [WEBFORM-04 Registration](legacy-features/webforms/WEBFORM-04-registration.md)                                                 | Implement the approved account provisioning/verification flow.                              |
-|  54 |  [ ]   | [WEBFORM-01 Change password](legacy-features/webforms/WEBFORM-01-change-password.md)                                           | Implement authenticated self-service credential changes.                                    |
-|  55 |  [ ]   | [WEBFORM-02 Password-change confirmation](legacy-features/webforms/WEBFORM-02-password-changed.md)                             | Tie confirmation to a completed password-change result.                                     |
+|  47 |  [ ]   | [SPEC-46 Theme backgrounds and colours](SPEC-46-theme-backgrounds-and-colours.md) | Ship the seven franchise-neutral SVG theme backgrounds and the theme colours in the web client and the Management application. |
+|  48 |  [ ]   | [SPEC-48 Character networks, inboxes, and PC/NPC](SPEC-48-character-networks-inboxes.md) | Give characters PC/NPC, several networks, and named inboxes per network in the backend and the Management application. |
+|  49 |  [ ]   | [SPEC-49 Messages between inboxes](SPEC-49-messages-between-inboxes.md) | Send messages between inboxes, fire and forget, delivered only between characters sharing a network; update the Management Messages screen. |
+|  50 |  [ ]   | [SPEC-41 Device registration](SPEC-41-device-registration.md) | Register each device for one or more networks with an administrator sign-in, and refuse every other network on that device. |
+|  51 |  [ ]   | [SPEC-42 Registered devices in the Management application](SPEC-42-management-registered-devices.md) | List registered devices with their networks and unregister them. |
+|  52 |  [ ]   | [WEBFORM-39 Network selection](legacy-features/webforms/WEBFORM-39-network-selection.md)                                       | Select from the device's registered, enabled networks (SPEC-41).    |
+|  53 |  [ ]   | [SPEC-44 Network access cards](SPEC-44-network-access-cards.md) | Print per-event network access cards whose new access codes void the previous ones, with their card template. |
+|  54 |  [ ]   | [SPEC-43 Network sign-in](SPEC-43-network-sign-in.md) | One sign-in screen for every network the device is registered for, by access card, open to Active characters registered for the current game day; replaces WEBFORM-27 to WEBFORM-30. |
+|  55 |  [ ]   | [SPEC-45 Sign-in credentials](SPEC-45-sign-in-credentials.md) | Create a username and password with an access code and sign in with them; replaces WEBFORM-03 and WEBFORM-04 and retires WEBFORM-01 and WEBFORM-02. |
 |  56 |  [ ]   | [WEBFORM-26 End session](legacy-features/webforms/WEBFORM-26-end-session.md)                                                   | Invalidate authentication, character, and breach context.                                   |
 |  57 |  [ ]   | [WEBFORM-38 Character home](legacy-features/webforms/WEBFORM-38-character-home.md)                                             | Deliver the authenticated character landing view and permission-aware navigation.           |
 |  58 |  [ ]   | [WEBFORM-37 About and version](legacy-features/webforms/WEBFORM-37-about.md)                                                   | Display product/version metadata from the built application.                                |
@@ -152,21 +153,23 @@ The first three rows define the configurable hacking rules and their Management 
 |  88 |  [ ]   | [WEBFORM-12 Compromised incoming messages](legacy-features/webforms/WEBFORM-12-hacked-inbox.md)                 | Implement the target inbox challenge, decryption rules, and copy semantics.    |
 |  89 |  [ ]   | [WEBFORM-14 News on a breached network](legacy-features/webforms/WEBFORM-14-hacked-news.md)                     | Implement protected story viewing/editing and auditable updates.               |
 |  90 |  [ ]   | [WEBFORM-15 Compromised outgoing messages](legacy-features/webforms/WEBFORM-15-hacked-outbox.md)                | Implement the target outbox challenge and authorized copy semantics.           |
+|  91 |  [ ]   | [SPEC-50 Remote hacking through bridges](SPEC-50-remote-hacking-bridges.md) | Let hackers with Gives Remote Hacking reach a second network through a device registered for both, with a playtested remote difficulty bonus. |
 
 ### Phase H — deployment, release packaging, and operator documentation
 
 |   # | Status | Specification                                                                       | Implementation gate                                                                                                                |
 | --: | :----: | ----------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
-|  91 |  [ ]   | [SPEC-18 Self-hosted deployment](SPEC-18-self-hosted-deployment.md)                 | Deliver a complete locally hosted stack for a normal computer and isolated venue LAN.                                              |
-|  92 |  [ ]   | [SPEC-23 HTTPS certificates for self-hosted and venue deployments](SPEC-23-venue-https-certificates.md) | Provide automated Let's Encrypt and `step-ca` certificate provisioning and renewal options for secure venue hosting. |
-|  93 |  [ ]   | [SPEC-19 Container-based hosting](SPEC-19-container-deployment.md)                  | Add optional redistributable containers/deployment artifacts without replacing self-hosting.                                       |
-|  94 |  [ ]   | [SPEC-16 Cross-platform CI builds and packaging](SPEC-16-ci-build-and-packaging.md) | Build, test, smoke-test, and package the final components/database setup across the verified matrix, including offline validation and end-to-end verification of API discovery, navigation, and a representative action. |
-|  95 |  [ ]   | [SPEC-17 Configuration documentation in README](SPEC-17-configuration-readme.md)    | Finish and verify operator instructions for every component, platform, language, and hosting mode.                                 |
+|  92 |  [ ]   | [SPEC-18 Self-hosted deployment](SPEC-18-self-hosted-deployment.md)                 | Deliver a complete locally hosted stack for a normal computer and isolated venue LAN.                                              |
+|  93 |  [ ]   | [SPEC-23 HTTPS certificates for self-hosted and venue deployments](SPEC-23-venue-https-certificates.md) | Provide automated Let's Encrypt and `step-ca` certificate provisioning and renewal options for secure venue hosting. |
+|  94 |  [ ]   | [SPEC-19 Container-based hosting](SPEC-19-container-deployment.md)                  | Add optional redistributable containers/deployment artifacts without replacing self-hosting.                                       |
+|  95 |  [ ]   | [SPEC-16 Cross-platform CI builds and packaging](SPEC-16-ci-build-and-packaging.md) | Build, test, smoke-test, and package the final components/database setup across the verified matrix, including offline validation and end-to-end verification of API discovery, navigation, and a representative action. |
+|  96 |  [ ]   | [SPEC-17 Configuration documentation in README](SPEC-17-configuration-readme.md)    | Finish and verify operator instructions for every component, platform, language, and hosting mode.                                 |
 
 ## Continuous requirements (not separate queue entries)
 
 - Run the existing checks and preserve the coverage thresholds from SPEC-10 for each completed implementation task; do not postpone testing until Phase G.
 - Maintain English-default and English/Italian localization (SPEC-20), closed-intranet operation (SPEC-21), supported platform claims (SPEC-07), and event-sourcing rules (SPEC-08/SPEC-09) throughout every phase.
+- Before the installer row (SPEC-18), a change to stored events may require recreating development databases instead of upcasting, under the SPEC-08 pre-release rule.
 - Keep `docs/architecture/domain-language-and-scope.md` in mind for every implementation: preserve its canonical vocabulary, generic/configurable product identity, initial scope, and explicit omissions. If a selected feature spec conflicts with it or appears to require an omitted capability, stop and resolve the conflict before implementing.
-- Update CI incrementally as projects/features are introduced; row 94 is the final cross-component packaging, release-matrix, and offline-validation completion gate, not permission to defer basic builds or tests.
+- Update CI incrementally as projects/features are introduced; row 95 is the final cross-component packaging, release-matrix, and offline-validation completion gate, not permission to defer basic builds or tests.
 - Keep the manager and Web Forms features as generic product workflows. Legacy file names and route names in this roadmap identify source behavior only; they are not required product branding or architecture.

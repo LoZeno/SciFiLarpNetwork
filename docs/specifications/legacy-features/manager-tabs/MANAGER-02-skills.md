@@ -45,6 +45,7 @@ A skill can carry any of these fixed game flags. They are product-defined, local
 - An improvement flag adds to the character's level in that area: each owned skill with the flag adds 1, and each additional purchase of a multi-purchase skill adds 1 more.
 - An improvement flag counts only when the character also owns at least one skill with the matching access flag. For example, skills that improve hacking have no hacking effect on a character with no skill carrying “Access Hacking”.
 - “Improves Hacking” supplies the attacker hacking level used by [CROSSCUT-03](../../CROSSCUT-03-server-authoritative-hacking-challenges.md); “Improves Cybersecurity” supplies the level used to raise the difficulty of challenges against a character's account. The consuming features define how each level is applied.
+- [SPEC-50](../../SPEC-50-remote-hacking-bridges.md) adds the flag **Gives Remote Hacking** to the Simulated hacking area, with the same rule as the improvement flags: it counts only with Access Hacking.
 - This specification stores the flags on skills. The player-facing effects are implemented by the consuming feature specifications.
 
 ### Card flags

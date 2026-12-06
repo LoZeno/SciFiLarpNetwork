@@ -34,7 +34,7 @@ These rules replace the legacy personal-data fields, the player password, the ch
   | Senior | Senior | Senior |
 
 - A player's status is **Active** or **Inactive**. Marking a player Inactive makes every one of their Active characters Retired in the same command. Dead characters stay Dead.
-- A player is not linked to an application Account in this specification. That link is left to the sign-in specifications ([WEBFORM-03](../webforms/WEBFORM-03-membership-login.md), [WEBFORM-04](../webforms/WEBFORM-04-registration.md)).
+- A player is not linked to an application Account. Characters sign in with network access cards ([SPEC-44](../../SPEC-44-network-access-cards.md)) or their own sign-in credentials ([SPEC-45](../../SPEC-45-sign-in-credentials.md)).
 
 ### Characters
 
@@ -47,7 +47,9 @@ These rules replace the legacy personal-data fields, the player password, the ch
 
 ### Networks of a character
 
-- Characters do not own network access. Whether a character can reach a network depends on the computer in front of them being registered for that network ([WEBFORM-39](../webforms/WEBFORM-39-network-selection.md)). This specification records only which networks a character may use.
+> **Changed by [SPEC-48](../../SPEC-48-character-networks-inboxes.md) on 2026-12-06:** characters become PC or NPC, may have several non-default networks, NPCs may drop the default network, and each network can hold a named inbox. The rules below describe the model as first built.
+
+- Characters do not own network access. Whether a character can reach a network depends on the device in front of them being registered for that network ([SPEC-41](../../SPEC-41-device-registration.md)) and on the sign-in rules of [SPEC-43](../../SPEC-43-network-sign-in.md). This specification records only which networks a character may use.
 - Every character may use the default network, when one exists. The character dialog shows the current default network as included and not removable. It is not stored on the character, so moving the default (MANAGER-11) applies to every character.
 - A character may also have one non-default network. It is optional. When chosen, it must be an enabled network that is not the current default.
 - If the chosen network later becomes the default, or is disabled, the character keeps it. The dialog shows the network once, marked as the default or as disabled.
@@ -61,7 +63,7 @@ These rules replace the legacy personal-data fields, the player password, the ch
 
 - Every character gets a random, unique QR identifier when it is created. An administrator can regenerate it; the old identifier then no longer resolves to the character.
 - An administrator can look up a QR identifier and see the character it belongs to, or a clear “not found” or “invalid” result.
-- A QR identifier is public and printed. It is never an authentication credential. Any QR sign-in token is a separate, revocable secret governed by [WEBFORM-31](../webforms/WEBFORM-31-qr-login-prototype.md) and [CROSSCUT-01](../../CROSSCUT-01-qr-capture.md).
+- A QR identifier is public and printed. It is never an authentication credential. Sign-in uses the separate, per-event access code of the network access card ([SPEC-44](../../SPEC-44-network-access-cards.md)).
 
 ### Character stats
 

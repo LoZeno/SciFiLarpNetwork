@@ -81,6 +81,8 @@ Approved with the user on 2026-12-02.
 | Duration seconds per level (`durationSecondsPerLevel`) | 12 | Whole number from 0 to 120. The duration for effective level 1 must be at least 10 seconds. |
 | Cooldown seconds per difficulty level (`cooldownSecondsPerDifficulty`) | 120 | Whole number from 0 to 900. 0 turns the cooldown off. |
 
+[SPEC-50](SPEC-50-remote-hacking-bridges.md) adds an eighth setting, **Remote difficulty bonus** (`remoteDifficultyBonus`), added to the difficulty of every challenge made through a bridge. It is delivered with SPEC-50, not with this specification.
+
 The numeric bounds are validation limits chosen to prevent nonsensical values. They can be revised without changing the rules.
 
 Default results (the test vectors for both implementations):

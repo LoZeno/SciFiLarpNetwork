@@ -29,7 +29,7 @@ These rules replace the numeric identifiers, the faction label, the unused param
 
 - Every network uses one of these product-defined themes: **Blue**, **Red**, **Green**, **Yellow**, **Amber**, **Grey**, **Purple**. Theme names are localized. There are no free colors.
 - A theme is presentation metadata only. It never grants access or changes authorization.
-- Each theme supplies its own background image. The player-facing theme assets are delivered with the first player screen, [WEBFORM-39](../webforms/WEBFORM-39-network-selection.md).
+- Each theme supplies its own background image and colours, defined by [SPEC-46](../../SPEC-46-theme-backgrounds-and-colours.md).
 
 ### Background images
 
@@ -46,13 +46,13 @@ These rules replace the numeric identifiers, the faction label, the unused param
 ### Default network
 
 - At most one network is the default. The default must be enabled.
-- An administrator sets the default with an explicit **Make default** action, which moves the default from the previous network in the same command.
+- An administrator sets the default with an explicit **Make default** action, which moves the default from the previous network in the same command. It never closes an inbox: characters with an inbox in the old default keep that network, and the confirmation says how many ([SPEC-48](../../SPEC-48-character-networks-inboxes.md)).
 - The default network cannot be disabled; choose another default first.
-- When no default exists, the management client shows a warning, and consuming features that need a default (for example [WEBFORM-28](../webforms/WEBFORM-28-default-network-login.md)) require an intentional choice rather than guessing.
+- When no default exists, the management client shows a warning, and consuming features that need a default (for example [SPEC-43](../../SPEC-43-network-sign-in.md)) require an intentional choice rather than guessing.
 
 ### Availability
 
-- Workstation or address-based availability is not part of this capability. It is specified with network selection in [WEBFORM-39](../webforms/WEBFORM-39-network-selection.md), which must use explicitly configured trusted proxy and network rules and never untrusted client-supplied address headers.
+- Which networks a device may open is not part of this capability. Device registration ([SPEC-41](../../SPEC-41-device-registration.md)) decides it, and network selection ([WEBFORM-39](../webforms/WEBFORM-39-network-selection.md)) offers only the device's networks. Workstation addresses are not used.
 - Network assignment and availability are revalidated server-side by every consuming command and query; a client-provided network identifier is never proof of membership or permission.
 
 ## Acceptance criteria

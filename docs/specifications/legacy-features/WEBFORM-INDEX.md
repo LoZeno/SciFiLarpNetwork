@@ -6,10 +6,10 @@ These specifications were derived from the active `.aspx` files and code-behind 
 
 | Legacy page | Specification |
 |---|---|
-| `Account\ChangePassword.aspx` | [01](webforms/WEBFORM-01-change-password.md) |
-| `Account\ChangePasswordSuccess.aspx` | [02](webforms/WEBFORM-02-password-changed.md) |
-| `Account\Login.aspx` | [03](webforms/WEBFORM-03-membership-login.md) |
-| `Account\Register.aspx` | [04](webforms/WEBFORM-04-registration.md) |
+| `Account\ChangePassword.aspx` | [01](webforms/WEBFORM-01-change-password.md), retired (see [SPEC-45](../SPEC-45-sign-in-credentials.md)) |
+| `Account\ChangePasswordSuccess.aspx` | [02](webforms/WEBFORM-02-password-changed.md), retired (see [SPEC-45](../SPEC-45-sign-in-credentials.md)) |
+| `Account\Login.aspx` | [03](webforms/WEBFORM-03-membership-login.md), replaced by [SPEC-43](../SPEC-43-network-sign-in.md) and [SPEC-45](../SPEC-45-sign-in-credentials.md) |
+| `Account\Register.aspx` | [04](webforms/WEBFORM-04-registration.md), replaced by [SPEC-45](../SPEC-45-sign-in-credentials.md) |
 | `AddOn\QRCodeReader\Default.aspx` | [05](webforms/WEBFORM-05-qr-reader-addon.md) |
 | `AnalisiMedica\AnalisiMedica.aspx` | [06](webforms/WEBFORM-06-manual-medical-analysis.md) |
 | `AnalisiMedica\NewAnalisiMedica.aspx` | [07](webforms/WEBFORM-07-qr-medical-analysis.md) |
@@ -32,11 +32,11 @@ These specifications were derived from the active `.aspx` files and code-behind 
 | `LaboratorioChimico\NewLaboratorioChimico.aspx` | [24](webforms/WEBFORM-24-chemistry-lab.md) |
 | `LaboratorioTecnico\NewCreazioneOggetti.aspx` | [25](webforms/WEBFORM-25-technical-workbench.md) |
 | `Login\EndSession.aspx` | [26](webforms/WEBFORM-26-end-session.md) |
-| `Login\LoginFPI.aspx` | [27](webforms/WEBFORM-27-faction-login-independent-planets.md) |
-| `Login\LoginHolonet.aspx` | [28](webforms/WEBFORM-28-default-network-login.md) |
-| `Login\LoginImpero.aspx` | [29](webforms/WEBFORM-29-faction-login-empire.md) |
-| `Login\LoginRepubblica.aspx` | [30](webforms/WEBFORM-30-faction-login-republic.md) |
-| `Login\NewLogin.aspx` | [31](webforms/WEBFORM-31-qr-login-prototype.md) |
+| `Login\LoginFPI.aspx` | [27](webforms/WEBFORM-27-faction-login-independent-planets.md), replaced by [SPEC-43](../SPEC-43-network-sign-in.md) |
+| `Login\LoginHolonet.aspx` | [28](webforms/WEBFORM-28-default-network-login.md), replaced by [SPEC-43](../SPEC-43-network-sign-in.md) |
+| `Login\LoginImpero.aspx` | [29](webforms/WEBFORM-29-faction-login-empire.md), replaced by [SPEC-43](../SPEC-43-network-sign-in.md) |
+| `Login\LoginRepubblica.aspx` | [30](webforms/WEBFORM-30-faction-login-republic.md), replaced by [SPEC-43](../SPEC-43-network-sign-in.md) |
+| `Login\NewLogin.aspx` | [31](webforms/WEBFORM-31-qr-login-prototype.md), replaced by [SPEC-43](../SPEC-43-network-sign-in.md) and [SPEC-44](../SPEC-44-network-access-cards.md) |
 | `Messaggi\Messaggi.aspx` | [32](webforms/WEBFORM-32-messages-legacy.md) |
 | `Messaggi\NewMessaggi.aspx` | [33](webforms/WEBFORM-33-messages.md) |
 | `Messaggi\NewRubrica.aspx` | [34](webforms/WEBFORM-34-contacts.md) |

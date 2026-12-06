@@ -1,5 +1,7 @@
 # Web feature: Membership login
 
+> **Replaced by [SPEC-43 Network sign-in](../../SPEC-43-network-sign-in.md) and [SPEC-45 Sign-in credentials](../../SPEC-45-sign-in-credentials.md) on 2026-12-06.** This page is kept as a record of the legacy behaviour; its acceptance criteria no longer apply.
+
 **Legacy route:** `Account\Login.aspx`.
 
 ## Observed behavior

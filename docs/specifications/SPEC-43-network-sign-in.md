@@ -1,0 +1,92 @@
+# SPEC-43: Network sign-in
+
+## Purpose and scope
+
+The legacy application had one sign-in page per network (`LoginHolonet.aspx`, `LoginFPI.aspx`, `LoginImpero.aspx`, `LoginRepubblica.aspx`), each with a hard-coded theme and network number. The product has any number of configured networks ([MANAGER-11](legacy-features/manager-tabs/MANAGER-11-networks.md)), so this specification replaces those pages with one sign-in screen in the web client that works for every network the device is registered for ([SPEC-41](SPEC-41-device-registration.md)).
+
+It replaces [WEBFORM-27](legacy-features/webforms/WEBFORM-27-faction-login-independent-planets.md), [WEBFORM-28](legacy-features/webforms/WEBFORM-28-default-network-login.md), [WEBFORM-29](legacy-features/webforms/WEBFORM-29-faction-login-empire.md), and [WEBFORM-30](legacy-features/webforms/WEBFORM-30-faction-login-republic.md), which remain as records of the legacy behaviour.
+
+This specification decides where and when a character may sign in, and covers signing in with a network access card ([SPEC-44](SPEC-44-network-access-cards.md)). Signing in with a username and password is added by [SPEC-45](SPEC-45-sign-in-credentials.md). Together they replace [WEBFORM-03](legacy-features/webforms/WEBFORM-03-membership-login.md) and [WEBFORM-31](legacy-features/webforms/WEBFORM-31-qr-login-prototype.md).
+
+Requested by the user on 2026-12-06, during the backlog grooming after Phase D.
+
+## Dependencies
+
+- Device registration and the device check of [SPEC-41](SPEC-41-device-registration.md), and network selection of [WEBFORM-39](legacy-features/webforms/WEBFORM-39-network-selection.md).
+- The networks, themes, background images, and default network of [MANAGER-11](legacy-features/manager-tabs/MANAGER-11-networks.md).
+- Characters, their status, and their networks from [MANAGER-01](legacy-features/manager-tabs/MANAGER-01-players-characters.md) as changed by [SPEC-48](SPEC-48-character-networks-inboxes.md).
+- Event days and registrations from [MANAGER-03](legacy-features/manager-tabs/MANAGER-03-events.md).
+- Access codes of [SPEC-44](SPEC-44-network-access-cards.md), and QR capture of [CROSSCUT-01](CROSSCUT-01-qr-capture.md).
+
+## Observed legacy behavior
+
+- Each sign-in page cleared the session, set its theme and a fixed network number, and showed the QR reader for the character card.
+- The default network accepted every character; a group network accepted only characters of that group.
+- Each page also offered the simulated hacking challenge to breach that network.
+
+## Product model
+
+Approved with the user on 2026-12-06.
+
+### One screen for every network
+
+- Each network has one sign-in address, built from its fixed code: `/networks/{code}/sign-in`. Legacy page names have no aliases.
+- Network selection (WEBFORM-39) leads to it. When the device is registered for exactly one enabled network, the web client skips network selection and opens that network's sign-in directly.
+- The screen shows the network's name on its uploaded background image, or on its theme's background image when it has none.
+- Opening a sign-in screen ends any character session on that device.
+
+### Signing in with an access card
+
+- The character scans the QR code of its network access card ([SPEC-44](SPEC-44-network-access-cards.md)) with [CROSSCUT-01](CROSSCUT-01-qr-capture.md), or types the code printed under it. Typing is always offered, so a missing or failing camera never blocks sign-in.
+- The code identifies the character. It must be the character's current code for the event of the current game day.
+- The code is never put in a URL, a log, or rendered HTML, and camera frames are not kept.
+
+### Who may sign in
+
+- The server first applies the SPEC-41 device check: the device must be registered for the network, and the network must be enabled.
+- The character must be **Active**, and its player must be Active ([MANAGER-01](legacy-features/manager-tabs/MANAGER-01-players-characters.md)).
+- The character must be registered for the current game day of an event ([MANAGER-03](legacy-features/manager-tabs/MANAGER-03-events.md)). Event status (Open or Closed) does not matter; only the registered days do.
+- The default network accepts every such character that has it (an NPC may not; [SPEC-48](SPEC-48-character-networks-inboxes.md)). Any other network accepts only such characters that have that network.
+
+### Game days
+
+- A game day does not end at midnight, because play often runs into the night. It ends at a set hour the next morning, 06:00 by default, changed by the deployment setting `Events:GameDayEndsAt`. Between midnight and that hour, the current game day is still the previous date.
+- Dates and hours use the server's local time.
+
+### Sessions
+
+- A character session belongs to one device and one network. Opening another network means signing in again.
+- The rules above are checked at sign-in. A session also ends when its game day ends.
+- After signing in, the character goes to the character home ([WEBFORM-38](legacy-features/webforms/WEBFORM-38-character-home.md)) in the network's look.
+
+### Refusals
+
+- Every refusal shows the heading **CREDENTIALS: INVALID** (Italian: **CREDENZIALI: NON VALIDE**) in capital letters, with one short plain line under it giving the reason, so organizers can help at the venue. Reasons:
+  - the credentials are not recognised;
+  - the character cannot use this network;
+  - the character is not registered for today's game day;
+  - the character or its player is not Active.
+- A refusal leaves no character or network context behind.
+
+### Simulated intrusion
+
+- The screen keeps a place for breaching the network. The breach itself is not part of this specification; it is added in Phase G following [CROSSCUT-03](CROSSCUT-03-server-authoritative-hacking-challenges.md) and the breach specifications.
+
+## Acceptance criteria
+
+- One sign-in screen serves every configured network through `/networks/{code}/sign-in`; an unknown code shows a clear not-found state.
+- A device with one enabled network opens its sign-in directly; otherwise network selection comes first.
+- A character can sign in by scanning its access card or typing its access code; a replaced code or another event's code is refused.
+- The screen shows the network's name and its background image, or its theme's image.
+- The server refuses sign-in unless the device check passes, the character and player are Active, the character is registered for the current game day, and the network accepts the character; client-provided network or character identifiers are never trusted.
+- The game day ends at `Events:GameDayEndsAt` (default 06:00) the next morning, and sessions end with their game day.
+- Opening a sign-in screen ends the previous character session on that device; a session is bound to one device and one network.
+- Every refusal shows **CREDENTIALS: INVALID** with its reason, in English and Italian, and leaves no context behind.
+- Success leads to the character home in the network's look.
+- No simulated intrusion is offered before Phase G.
+
+## Verification
+
+- xUnit tests cover the sign-in rules: Active character and player, registration on the current game day, the game-day end hour around midnight, the default and non-default network rules, disabled networks, and unregistered devices.
+- API tests verify discovery, success, each refusal reason, that client-supplied identifiers are not trusted, the end of the previous session, and that a session ends with its game day.
+- Web client tests cover the address per network, scanning and typing the access code, the direct path for a single-network device, the background images, the refusal heading and reasons, the redirect to the character home, and English and Italian texts.
