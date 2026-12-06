@@ -1,5 +1,7 @@
 # Manager tab: Messages
 
+> **Changed by [SPEC-49 Messages between inboxes](../../SPEC-49-messages-between-inboxes.md) on 2026-12-06:** messages go from an inbox to inboxes, fire and forget, and only between characters that share a network. Where this page differs, SPEC-49 applies.
+
 **Legacy entry:** `HolonetManager` → “Messaggi” (`HolonetWinControls\Messaggi\ControlMessaggi`).
 
 ## Observed behavior
