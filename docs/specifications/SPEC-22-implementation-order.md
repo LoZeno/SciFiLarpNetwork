@@ -12,9 +12,10 @@ The sequence is deliberately one task at a time. Do not start a later row while 
 2. Find the **first unchecked row** in the sequence. That row is the only implementation task to start. The next agent uses the same rule.
 3. Read that specification, its cited prerequisites, and `docs/architecture/domain-language-and-scope.md` in full. Treat the domain language and scope guide as a continuous product constraint: use its generic terminology, respect its included capabilities and explicit omissions, and do not add franchise assumptions or revive omitted behavior without user approval.
 4. If the task is blocked by an ambiguity, conflict, unavailable dependency, or unmet acceptance criterion, do not skip it. Record the blocker in the handoff/PR and ask for a decision where needed.
-5. Mark the row `[x]` only after all acceptance criteria for that specification are implemented or demonstrably satisfied, relevant tests pass, and the changes are persisted in the branch/commit/PR being handed off. Otherwise leave it `[ ]`.
-6. In the handoff, state the completed row number and spec, verification performed, any remaining limitation, and the next unchecked row. Do not mark later rows complete just because some of their code was incidentally introduced.
-7. Work serially against this checklist: do not have multiple agents implement different rows concurrently. Shared domain/API changes can create hidden dependencies and invalidate the handoff state.
+5. Mark the row `[x]` only after all acceptance criteria for that specification are implemented or demonstrably satisfied, relevant tests pass, the wiki is updated (step 6), and the changes are persisted in the branch/commit/PR being handed off. Otherwise leave it `[ ]`.
+6. Update the user wiki (`SciFiLarpNetwork.wiki` repository) in English and Italian: edit the pages of changed screens and views, and add pages for new ones, linked from `_Sidebar.md`. Screenshots match the page's language and cover every new or changed screen and dialog. The handoff names the wiki commit, or says the row has no user-visible change.
+7. In the handoff, state the completed row number and spec, verification performed, any remaining limitation, and the next unchecked row. Do not mark later rows complete just because some of their code was incidentally introduced.
+8. Work serially against this checklist: do not have multiple agents implement different rows concurrently. Shared domain/API changes can create hidden dependencies and invalidate the handoff state.
 
 Roadmap status reflects verified implementation; the previous `00-legacy-analysis.md` records completed repository analysis and is discovery evidence, not an implementation task. `WEBFORM-INDEX.md` is an index, not a feature specification.
 
