@@ -209,6 +209,8 @@
   "networks.theme.amber": "Amber",
   "networks.theme.grey": "Grey",
   "networks.theme.purple": "Purple",
+  "themes.sampleNetworkName": "Sample network",
+  "themes.sampleButton": "Sign in",
   "networks.networks": "Networks",
   "networks.search": "Search",
   "networks.showDisabled": "Show disabled",

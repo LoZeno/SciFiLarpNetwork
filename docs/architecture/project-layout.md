@@ -15,6 +15,7 @@ Management/
   src/            Avalonia administrative application
   tests/          .NET management-client test project
 Localization/     Shared English and Italian resource files
+Themes/           Shared network theme colours and SVG backgrounds
 deployment/
   Database/      Database installation and configuration assets
 docs/
@@ -33,6 +34,8 @@ Repository-wide nullable, analyzer, and C# style defaults are also defined in `D
 The frontend package and its strict TypeScript, lint, formatting, and test-runner configuration live under `Frontend`; see [TypeScript conventions](typescript-conventions.md). The SPA shell and Siren client are documented in [React web client](react-web-client.md).
 
 Shared English and Italian localization resources live under `Localization`; see [localization conventions](localization.md).
+
+The network theme colours (`Themes/themes.json`) and the seven theme backgrounds (`Themes/backgrounds/*.svg`) are shared by the web client and the Management application ([SPEC-46](../specifications/SPEC-46-theme-backgrounds-and-colours.md)). The backgrounds are generated: edit `Themes/background-art.mjs`, `Themes/emblems.mjs`, or `themes.json`, then run `node Themes/build-backgrounds.mjs`. The frontend's `npm run check` fails when the files are out of date.
 
 The .NET xUnit projects, test commands, and test-isolation conventions are described in [testing strategy](testing-strategy.md).
 

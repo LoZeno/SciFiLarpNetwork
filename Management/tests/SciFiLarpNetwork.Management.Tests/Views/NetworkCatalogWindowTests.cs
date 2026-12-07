@@ -5,6 +5,8 @@ using System.Globalization;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Media.Imaging;
+using Avalonia.Platform;
+using SvgControl = Avalonia.Svg.Skia.Svg;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using SciFiLarpNetwork.Management.Tests.ViewModels.Messages;
@@ -148,10 +150,64 @@ public sealed class NetworkCatalogWindowTests
         window.Close();
     });
 
-    private static NetworkEditorWindow OpenEditorWindowWithImage(byte[] content)
+    [Fact]
+    public Task NetworkEditorWindowShowsTheThemeBackgroundWhenTheNetworkHasNoImage() => AvaloniaUi.Run(async () =>
+    {
+        var window = OpenEditorWindowWithImage(null);
+        var background = ThemeBackground(window);
+
+        var loaded = await WaitUntilLoadedAsync(background);
+
+        Assert.Equal(new { Visible = true, Loaded = true }, new { Visible = background.IsEffectivelyVisible, Loaded = loaded });
+        window.Close();
+    });
+
+    [Fact]
+    public Task NetworkEditorWindowHidesTheThemeBackgroundBehindAnUploadedImage() => AvaloniaUi.Run(() =>
+    {
+        var window = OpenEditorWindowWithImage(TinyPng());
+
+        Assert.False(ThemeBackground(window).IsEffectivelyVisible);
+        window.Close();
+    });
+
+    [Fact]
+    public Task EveryThemeBackgroundIsBundled() => AvaloniaUi.Run(() =>
+    {
+        string[] themes = ["blue", "red", "green", "yellow", "amber", "grey", "purple"];
+
+        var missing = themes
+            .Select(theme => new NetworkThemeChoice(theme, theme).Look.Background)
+            .Where(path => !AssetLoader.Exists(new Uri(path)));
+
+        Assert.Empty(missing);
+    });
+
+    /// <summary>The SVG control loads its file in the background, so the picture appears a little after the window opens.</summary>
+    private static async Task<bool> WaitUntilLoadedAsync(SvgControl svg)
+    {
+        var deadline = DateTime.UtcNow.AddSeconds(10);
+        while (svg.SkSvg?.Picture is null && DateTime.UtcNow < deadline)
+        {
+            Dispatcher.UIThread.RunJobs();
+            await Task.Delay(20);
+        }
+
+        return svg.SkSvg?.Picture is not null;
+    }
+
+    private static SvgControl ThemeBackground(Window window) =>
+        window.GetVisualDescendants().OfType<SvgControl>().Single(control => control.Name == "ThemeBackground");
+
+    private static NetworkEditorWindow OpenEditorWindowWithImage(byte[]? content)
     {
         var api = new FakeNetworkApi();
-        api.AddImage(api.AddNetwork("rim", "Outer Rim"), content);
+        var network = api.AddNetwork("rim", "Outer Rim");
+        if (content is not null)
+        {
+            api.AddImage(network, content);
+        }
+
         NetworkEditorWindow? shown = null;
         var dialogs = new FakeNetworkDialogs
         {

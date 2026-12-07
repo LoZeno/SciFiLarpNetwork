@@ -3,6 +3,7 @@
     xmlns="https://github.com/avaloniaui"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:converters="using:SciFiLarpNetwork.Management.Views.Converters"
+    xmlns:svg="using:Avalonia.Svg.Skia"
     xmlns:vm="using:SciFiLarpNetwork.Management.ViewModels.Networks"
     x:DataType="vm:NetworkEditorViewModel"
     Title="{Binding Title}"
@@ -70,7 +71,22 @@
             SelectedItem="{Binding SelectedTheme, Mode=TwoWay}">
           <ComboBox.ItemTemplate>
             <DataTemplate x:DataType="vm:NetworkThemeChoice">
-              <TextBlock Text="{Binding Title}" />
+              <StackPanel Orientation="Horizontal" Spacing="8">
+                <Border
+                    Name="ThemeSwatch"
+                    Width="18"
+                    Height="18"
+                    VerticalAlignment="Center"
+                    BorderThickness="2">
+                  <Border.Background>
+                    <SolidColorBrush Color="{Binding Look.Base}" />
+                  </Border.Background>
+                  <Border.BorderBrush>
+                    <SolidColorBrush Color="{Binding Look.Light}" />
+                  </Border.BorderBrush>
+                </Border>
+                <TextBlock VerticalAlignment="Center" Text="{Binding Title}" />
+              </StackPanel>
             </DataTemplate>
           </ComboBox.ItemTemplate>
         </ComboBox>
@@ -85,6 +101,18 @@
           <Image
               AutomationProperties.Name="{Binding BackgroundImageLabel}"
               Source="{Binding PreviewImage, Converter={x:Static converters:ImageBytesConverter.Instance}}"
+              Stretch="Uniform" />
+        </Border>
+        <Border
+            Height="220"
+            HorizontalAlignment="Left"
+            BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}"
+            BorderThickness="1"
+            IsVisible="{Binding !HasPreviewImage}">
+          <svg:Svg
+              Name="ThemeBackground"
+              AutomationProperties.Name="{Binding ImageStatus}"
+              Path="{Binding ThemeBackground}"
               Stretch="Uniform" />
         </Border>
         <StackPanel Orientation="Horizontal" Spacing="8">
