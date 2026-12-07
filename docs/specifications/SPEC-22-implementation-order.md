@@ -89,7 +89,7 @@ Implement foundational catalogs before records that reference them, then impleme
 |  43 |  [x]   | [MANAGER-10 Event print management](legacy-features/manager-tabs/MANAGER-10-event-printing.md)             | Integrate event assignments with item, substance, and datapad print workflows.          |
 |  44 |  [x]   | [SPEC-28 Administrator account management](SPEC-28-administrator-account-management.md)          | Add the management screen for administrator accounts and roles; switch the admin lost-race code to `errors.concurrentChange`. |
 |  45 |  [x]   | [SPEC-40 Management application text fixes and shared plural texts](SPEC-40-management-text-fixes.md) | Add shared plural texts for every application, then fix the print confirmation for one card and the Conditions screen's clear-search label. |
-|  46 |  [ ]   | [SPEC-47 Wiki glossary](SPEC-47-wiki-glossary.md) | Add English and Italian glossary pages to the user wiki for the terms of the built Management application. |
+|  46 |  [x]   | [SPEC-47 Wiki glossary](SPEC-47-wiki-glossary.md) | Add English and Italian glossary pages to the user wiki for the terms of the built Management application. |
 
 ### Phase E — Theme assets, device registration, Web Forms-derived authentication, network selection, and application shell
 
