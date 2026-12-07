@@ -209,6 +209,8 @@
   "networks.theme.amber": "Ambra",
   "networks.theme.grey": "Grigio",
   "networks.theme.purple": "Viola",
+  "themes.sampleNetworkName": "Rete di esempio",
+  "themes.sampleButton": "Accedi",
   "networks.networks": "Reti",
   "networks.search": "Cerca",
   "networks.showDisabled": "Mostra disattivate",

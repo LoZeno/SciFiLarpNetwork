@@ -1,0 +1,11 @@
+{
+  "themes": [
+    { "name": "blue", "base": "#003F59", "light": "#5EADE6", "emblem": "star" },
+    { "name": "red", "base": "#761C1C", "light": "#E55F5E", "emblem": "phoenix" },
+    { "name": "green", "base": "#1E8734", "light": "#26F425", "emblem": "cogwheel" },
+    { "name": "yellow", "base": "#77761C", "light": "#E7E763", "emblem": "octagons" },
+    { "name": "amber", "base": "#8A5A12", "light": "#F2A93B", "emblem": "star" },
+    { "name": "grey", "base": "#4A5058", "light": "#C8CDD2", "emblem": "star" },
+    { "name": "purple", "base": "#5A2A78", "light": "#B47BE8", "emblem": "star" }
+  ]
+}

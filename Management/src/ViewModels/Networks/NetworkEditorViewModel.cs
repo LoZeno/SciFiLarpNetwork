@@ -96,8 +96,12 @@ public sealed class NetworkEditorViewModel : CatalogEditorViewModel
 
             _selectedTheme = value;
             OnPropertyChanged();
+            OnPropertyChanged(nameof(ThemeBackground));
         }
     }
+
+    /// <summary>The selected theme's background, shown while the network has no image of its own.</summary>
+    public string? ThemeBackground => SelectedTheme?.Look.Background;
 
     /// <summary>The image shown in the dialog: the chosen file, else the saved image, else none.</summary>
     public byte[]? PreviewImage

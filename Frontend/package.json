@@ -12,7 +12,8 @@
     "test:coverage": "vitest run --coverage --passWithNoTests",
     "locales:check": "node ../Localization/validate.mjs",
     "offline:check": "node scripts/check-offline-assets.mjs",
-    "check": "npm run format:check && npm run lint && npm run typecheck && npm run test:coverage && npm run locales:check && npm run offline:check",
+    "themes:check": "node ../Themes/build-backgrounds.mjs --check",
+    "check": "npm run format:check && npm run lint && npm run typecheck && npm run test:coverage && npm run locales:check && npm run offline:check && npm run themes:check",
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview"

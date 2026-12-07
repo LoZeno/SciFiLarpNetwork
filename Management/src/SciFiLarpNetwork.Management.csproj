@@ -12,6 +12,12 @@
     <PackageReference Include="Avalonia.Themes.Fluent" Version="12.2.1" />
     <PackageReference Include="Avalonia.Fonts.Inter" Version="12.2.1" />
     <PackageReference Include="Microsoft.AspNetCore.SignalR.Client" Version="11.0.0" />
+    <PackageReference Include="Svg.Controls.Skia.Avalonia" Version="12.2.0.1" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <AvaloniaResource Include="..\..\Themes\backgrounds\*.svg" Link="Themes\backgrounds\%(Filename)%(Extension)" />
+    <EmbeddedResource Include="..\..\Themes\themes.json" LogicalName="SciFiLarpNetwork.Management.Themes.themes.json" />
   </ItemGroup>
 
   <ItemGroup>

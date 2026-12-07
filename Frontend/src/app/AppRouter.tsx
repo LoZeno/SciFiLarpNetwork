@@ -12,6 +12,11 @@ const TheatricalHackingTestPage = lazy(() =>
     default: module.TheatricalHackingTestPage,
   })),
 );
+const ThemeBackgroundsTestPage = lazy(() =>
+  import('../themes/ThemeBackgroundsTestPage').then((module) => ({
+    default: module.ThemeBackgroundsTestPage,
+  })),
+);
 
 export function AppRouter() {
   return (
@@ -29,6 +34,14 @@ export function AppRouter() {
         element={
           <Suspense fallback={null}>
             <TheatricalHackingTestPage />
+          </Suspense>
+        }
+      />
+      <Route
+        path="/theme-backgrounds-test"
+        element={
+          <Suspense fallback={null}>
+            <ThemeBackgroundsTestPage />
           </Suspense>
         }
       />

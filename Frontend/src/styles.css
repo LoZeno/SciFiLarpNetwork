@@ -753,3 +753,31 @@ a {
     gap: 5px;
   }
 }
+
+.network-background {
+  min-height: 100vh;
+  background-color: var(--theme-base);
+  background-position: right bottom;
+  background-repeat: no-repeat;
+  background-size: cover;
+}
+
+.theme-button {
+  color: #ffffff;
+  background: var(--theme-base);
+}
+
+.theme-backgrounds-test {
+  display: grid;
+  justify-items: start;
+  gap: 12px;
+  padding: 24px;
+  color: #1a1a1a;
+}
+
+.theme-backgrounds-test-name {
+  margin: 0;
+  color: var(--theme-base);
+  font-size: 1.6rem;
+  font-weight: 700;
+}
