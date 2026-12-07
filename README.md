@@ -150,4 +150,4 @@ See the [testing strategy](docs/architecture/testing-strategy.md) for test-proje
 - [Avalonia management app](docs/architecture/avalonia-management-app.md)
 - [Datastore decision](docs/architecture/datastore-assessment.md)
 - [Testing strategy](docs/architecture/testing-strategy.md)
-- [Specifications](docs/specifications/)
+- [Specifications](docs/specifications/SPEC-22-implementation-order.md)
