@@ -94,7 +94,7 @@ public sealed class PlayerRosterViewModel : ScreenViewModel
         NewCharacterCommand = new AsyncCommand(
             () => RunAsync(CreateCharacterAsync),
             HandleUnexpectedFailure,
-            () => CanWrite && !IsBusy && SelectedPlayer is { IsActive: true });
+            () => CanWrite && !IsBusy && SelectedPlayer is { IsActive: true } && _selectedPlayerResource is not null);
         EditCharacterCommand = new AsyncCommand(() => RunAsync(EditCharacterAsync), HandleUnexpectedFailure, CanChangeCharacter);
         ToggleCharacterArchivedCommand = new AsyncCommand(
             () => RunAsync(ToggleCharacterArchivedAsync),
@@ -418,6 +418,9 @@ public sealed class PlayerRosterViewModel : ScreenViewModel
         }
 
         var generation = ++_characterLoadGeneration;
+        // Until the selected player loads, actions on it stay off, so they never use the previous player or hide a load error.
+        _selectedPlayerResource = null;
+        NotifyCommandsChanged();
         SirenEntity? player = null;
         SirenEntity? characters = null;
         if (SelectedPlayer is { } selected)
@@ -440,6 +443,7 @@ public sealed class PlayerRosterViewModel : ScreenViewModel
         _characterPagePlayerHref = player?.FindLinkHref("self");
         ShowCharacters(characters?.Entities ?? [], showPlayer: false);
         SetCharacterPage(characters);
+        NotifyCommandsChanged();
     }
 
     /// <summary>

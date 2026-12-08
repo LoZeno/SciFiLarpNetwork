@@ -61,6 +61,7 @@
   "navigation.home": "Home",
   "actions.heading": "Azioni disponibili",
   "actions.unsupported": "Questa azione usa campi o un formato di richiesta non supportato dal client.",
+  "actions.notOffered": "Il server non ha offerto ciò che serve a questa schermata. Ricarica la schermata; se continua a succedere, il server e questa app potrebbero essere di versioni diverse.",
   "actions.completed": "Azione completata.",
   "scanner.heading": "Scansiona un codice QR",
   "scanner.description": "La scansione con la fotocamera è facoltativa. Puoi decodificare un'immagine locale o inserire un codice manualmente.",

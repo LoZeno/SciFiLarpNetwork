@@ -197,6 +197,8 @@ public abstract class ScreenViewModel : ObservableViewModel, IManagementScreen
                 return Translate("app.connectionError");
             case UriFormatException:
                 return Translate("validation.invalid");
+            case MissingApiLinkException:
+                return Translate("actions.notOffered");
             case InvalidOperationException:
                 return Translate("actions.unsupported");
             default:
@@ -204,8 +206,7 @@ public abstract class ScreenViewModel : ObservableViewModel, IManagementScreen
         }
     }
 
-    private protected static InvalidOperationException MissingAction() =>
-        new("The API did not advertise the link or action this screen needs.");
+    private protected static InvalidOperationException MissingAction() => new MissingApiLinkException();
 
     private protected void HandleUnexpectedFailure(Exception exception)
     {

@@ -27,6 +27,12 @@ internal sealed class FakePlayerApi : IManagementApiClient
 
     public int PageSize { get; init; } = 50;
 
+    /// <summary>Whether players link to the species list, as the backend does.</summary>
+    public bool LinksSpecies { get; init; } = true;
+
+    /// <summary>Failures for every read of the given path, with no query string.</summary>
+    public Dictionary<string, Exception> GetFailures { get; } = [];
+
     /// <summary>The talent limit every character gets; <see langword="null"/> is no limit.</summary>
     public int? TalentLimit { get; init; } = 5;
 
@@ -121,6 +127,11 @@ internal sealed class FakePlayerApi : IManagementApiClient
         var parts = href.Split('?');
         var query = Query(parts.Length > 1 ? parts[1] : string.Empty);
         var segments = parts[0].Split('/', StringSplitOptions.RemoveEmptyEntries);
+        if (GetFailures.TryGetValue(parts[0], out var getFailure))
+        {
+            return Task.FromException<SirenEntity>(getFailure);
+        }
+
         try
         {
             return Task.FromResult(segments switch
@@ -454,12 +465,14 @@ internal sealed class FakePlayerApi : IManagementApiClient
                 },
                 new SirenLink { Rel = [SirenRelations.CharacterStats], Href = StatsHref },
                 new SirenLink { Rel = [SirenRelations.Networks], Href = NetworksHref },
-                new SirenLink { Rel = [SirenRelations.Species], Href = SpeciesHref },
+                .. SpeciesLinks(),
                 new SirenLink { Rel = [SirenRelations.CharacterTypes], Href = CharacterTypesHref }
             ],
             Actions = CanWrite ? actions : null
         };
     }
+
+    private SirenLink[] SpeciesLinks() => LinksSpecies ? [new SirenLink { Rel = [SirenRelations.Species], Href = SpeciesHref }] : [];
 
     private SirenSubEntity CharacterItem(FakeCharacter character) =>
         new() { Rel = ["item"], Href = $"{CharactersHref}/{character.Id:D}", Properties = CharacterProperties(character) };
