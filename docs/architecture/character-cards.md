@@ -63,7 +63,7 @@ Each card:
 | `isArchived` | true/false | Whether the character is archived. |
 | `cardFlags` | list of `{name, value}` | Every card flag, in name order, with its value (0 when no owned skill has it). |
 | `stats` | list of `{name, value}` | Stats that are not archived, in name order; `value` is text. Empty Text values are left out. |
-| `talents` | list of `{name, skills}` | The character's talents in picked order; `skills` is a list of `{name, count, isAdvanced}` in name order. A talent may have no skills. |
+| `talents` | list of `{name, skills}` | The character's baseline talents ([SPEC-51](../specifications/SPEC-51-talent-prerequisites-species-types.md)), which are not marked, then its other talents in picked order; `skills` is a list of `{name, count, isAdvanced}` in name order. A talent may have no skills. |
 | `validity` | `{from, to}` or `null` | For cards printed from an event ([MANAGER-03](../specifications/legacy-features/manager-tabs/MANAGER-03-events.md)), the character's first and last registered day as `YYYY-MM-DD`; `null` otherwise. Templates that ignore it keep working. |
 
 Skill descriptions, specifics notes, and credentials are never in the data.

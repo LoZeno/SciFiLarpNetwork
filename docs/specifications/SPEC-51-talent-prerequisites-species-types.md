@@ -4,7 +4,7 @@
 
 Talents get optional prerequisites, and the number of talents a character can have comes from its species and character type instead of the fixed limit of 5 in [MANAGER-12](legacy-features/manager-tabs/MANAGER-12-character-skills.md). Species and character types stop being free text: they become administrator-defined lists with a talent limit and a baseline talent.
 
-It covers the backend and the Management application. The player web client and the printed character card do not show talent prerequisites, limits, or baseline talents.
+It covers the backend and the Management application. The player web client and the printed character card do not show talent prerequisites, limits, or baseline talents; the card lists baseline talents among the character's talents, unmarked (decided 2026-12-08).
 
 Requested by the user on 2026-12-08, during a backlog grooming session. It closes the "Future work" of MANAGER-12.
 
@@ -87,6 +87,15 @@ Later catalog changes never remove a talent or a purchase, as in MANAGER-12:
 - The talent dialog of MANAGER-02 gains the three prerequisites: species and character types as lists of existing entries, and talent groups edited like skill prerequisite groups.
 - The skill dialog offers Gives Extra Talent with the other game flags.
 - The character skills window shows the baseline talents, marked as such and not removable, the out-of-date marks and **Update baseline talents**, and the limit as "Talents: {counted} of {limit}" with "no limit" when there is none. The fixed limit of 5 and its texts are removed.
+
+Details approved with the user on 2026-12-08, while implementing:
+
+- The screen goes right after **Talents** in the navigation. The character dialog labels the field **Character type** (Italian **Tipo di personaggio**).
+- The character dialog lists, under a refused save's error, the skills or talents the server names.
+- The talent dialog offers species and character types that are not archived; archived ones already set stay, with a warning. The skills window's talent picker lists every talent that is not archived, and the server rejects unmet prerequisites, naming the talents.
+- Out-of-date baseline talents are listed at the top of the talent list, one line per source: "Species now gives: X" or "Species now gives no baseline talent", and the same for the character type. **Update baseline talents** changes only the window's list; **Save** stores it.
+- The limit reads "Talents: {counted} of {limit with extra talents}", with the line "Includes N extra talents from skills" when there are any. Over the limit, the warning reads "This character has more talents than its limit. Remove talents before picking new ones."
+- Players, characters, and the character skills resource link to both lists, so the Management application follows links instead of building addresses.
 
 ### Storage
 

@@ -41,6 +41,7 @@ A skill can carry any of these fixed game flags. They are product-defined, local
 | Technical workbench | Access Technical Workbench | Improves Item Creation |
 | Substance identification | Gives Chemical Identification | — |
 | Toxin identification | Gives Toxin Identification | — |
+| Talents ([SPEC-51](../../SPEC-51-talent-prerequisites-species-types.md)) | Gives Extra Talent | — |
 
 - An access or “gives” flag lets a character use the matching screen or ability.
 - An improvement flag adds to the character's level in that area: each owned skill with the flag adds 1, and each additional purchase of a multi-purchase skill adds 1 more.
