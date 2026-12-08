@@ -8,7 +8,7 @@ namespace SciFiLarpNetwork.Backend.Api.Skills;
 /// <param name="Version">The skill version the edit is based on; a stale version is rejected.</param>
 /// <param name="PrerequisiteGroups">Requirement groups: every group must be met, by owning any one of its skills.</param>
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
-public sealed record SkillUpdateRequest(
+public sealed record SkillUpdateRequest( // NOSONAR S2368: Guid[][] is the stored-event and JSON shape of prerequisite groups
     [Range(1, long.MaxValue)] long Version,
     [Required] string Name,
     string? Description,

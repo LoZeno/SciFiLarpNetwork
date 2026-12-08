@@ -9,7 +9,7 @@ namespace SciFiLarpNetwork.Backend.Api.CharacterCategories;
 /// <param name="BaselineTalentId">The talent a character receives, outside the limit, when this entry is picked.</param>
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record CharacterCategoryUpdateRequest(
-    [Range(1, long.MaxValue)] long Version,
+    [Range(1, long.MaxValue)] long Version, // NOSONAR S6964: Range(1, ...) rejects an omitted version with a 400
     [Required] string Name,
     int? TalentLimit,
     Guid? BaselineTalentId)

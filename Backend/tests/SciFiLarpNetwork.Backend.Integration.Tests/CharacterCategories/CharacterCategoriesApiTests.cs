@@ -139,6 +139,18 @@ public sealed class CharacterCategoriesApiTests(AdministratorAuthenticationFacto
     }
 
     [Fact]
+    public async Task UpdateWithoutAVersionIsABadRequest()
+    {
+        using var client = factory.CreateClient();
+        var token = await AdministratorTokenAsync(client);
+        var entryId = await CreateEntryAsync(client, token, SpeciesPath, "Vulcan");
+
+        using var response = await SendAsync(client, token, HttpMethod.Put, $"{SpeciesPath}/{entryId:D}", new { name = "Vulcans" });
+
+        Assert.Equal(new ErrorSnapshot(HttpStatusCode.BadRequest, "errors.validation"), await ErrorAsync(response));
+    }
+
+    [Fact]
     public async Task UpdatedEntryOffersUnarchiveOnceArchived()
     {
         using var client = factory.CreateClient();
