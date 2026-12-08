@@ -210,6 +210,50 @@ public sealed class CharacterCategoriesApiTests(AdministratorAuthenticationFacto
     }
 
     [Fact]
+    public async Task UpdateActionCarriesTheShownEntries()
+    {
+        using var client = factory.CreateClient();
+        var token = await AdministratorTokenAsync(client);
+
+        using var response = await CreateCharacterAsync(client, token, new { name = "Kira", species = "Vulcan", characterType = "Pilot" });
+
+        var character = await ReadAsync(response);
+        Assert.Equal(
+            (character.Property("species").GetProperty("entryId").GetGuid(), character.Property("characterType").GetProperty("entryId").GetGuid()),
+            (character.ActionField("update-character", "speciesEntryId").GetGuid(),
+                character.ActionField("update-character", "characterTypeEntryId").GetGuid()));
+    }
+
+    [Fact]
+    public async Task RenamedSpeciesIsKeptWhenTheUpdateSendsItsEntry()
+    {
+        using var client = factory.CreateClient();
+        var token = await AdministratorTokenAsync(client);
+        using var created = await CreateCharacterAsync(client, token, new { name = "Kira", species = "Humn" });
+        var character = await ReadAsync(created);
+        var speciesId = character.Property("species").GetProperty("entryId").GetGuid();
+        using (await SendAsync(client, token, HttpMethod.Put, $"{SpeciesPath}/{speciesId:D}", new { version = 1, name = "Human" }))
+        {
+        }
+
+        using var response = await SendAsync(client, token, HttpMethod.Put, character.SelfHref(),
+            new
+            {
+                version = character.Property("version").GetInt64(),
+                name = "Kira",
+                species = "Humn",
+                speciesEntryId = speciesId,
+                experiencePoints = 0,
+                status = "active",
+                hasDefaultNetwork = true,
+                networkIds = Array.Empty<Guid>()
+            });
+
+        Assert.Equal((HttpStatusCode.OK, "Human"),
+            (response.StatusCode, (await ReadAsync(response)).Property("species").GetProperty("name").GetString()));
+    }
+
+    [Fact]
     public async Task ArchivedSpeciesNameIsAConflict()
     {
         using var client = factory.CreateClient();
@@ -297,6 +341,18 @@ public sealed class CharacterCategoriesApiTests(AdministratorAuthenticationFacto
             Root.GetProperty("links").EnumerateArray()
                 .Single(link => link.GetProperty("rel").EnumerateArray().Any(value => value.GetString() == rel))
                 .GetProperty("href").GetString();
+
+        public JsonElement ActionField(string action, string field) =>
+            Root.GetProperty("actions").EnumerateArray()
+                .Single(candidate => candidate.GetProperty("name").GetString() == action)
+                .GetProperty("fields").EnumerateArray()
+                .Single(candidate => candidate.GetProperty("name").GetString() == field)
+                .GetProperty("value");
+
+        public string SelfHref() =>
+            Root.GetProperty("links").EnumerateArray()
+                .Single(link => link.GetProperty("rel").EnumerateArray().Any(value => value.GetString() == "self"))
+                .GetProperty("href").GetString()!;
 
         public string?[] ActionNames() =>
             Root.TryGetProperty("actions", out var actions)

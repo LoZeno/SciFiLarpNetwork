@@ -444,7 +444,9 @@ internal sealed class RosterResources(IApplicationText text, string pathBase, bo
                     VersionField(character.Version),
                     .. CharacterFields(character),
                     Field("status", "radio", "characters.status", character.Status),
-                    Field("deathDate", "date", "characters.deathDate", character.DeathDate)
+                    Field("deathDate", "date", "characters.deathDate", character.DeathDate),
+                    Field("speciesEntryId", "hidden", "characters.species", character.Species?.EntryId),
+                    Field("characterTypeEntryId", "hidden", "characters.characterType", character.CharacterType?.EntryId)
                 ]
             },
             SimpleAction("regenerate-qr-identifier", $"{path}/regenerate-qr-identifier", "api.regenerateQrIdentifier")

@@ -22,6 +22,8 @@ public sealed class CharacterEditorViewModel : CatalogEditorViewModel
     private string _species = string.Empty;
     private string _gender = string.Empty;
     private string _characterType = string.Empty;
+    private CategoryReferenceProperties? _shownSpecies;
+    private CategoryReferenceProperties? _shownCharacterType;
     private string _experiencePoints = "0";
     private RosterChoice? _selectedStatus;
     private RosterChoice? _selectedKind;
@@ -324,6 +326,8 @@ public sealed class CharacterEditorViewModel : CatalogEditorViewModel
     {
         Name = character.Name;
         CharacterTitle = character.Title ?? string.Empty;
+        _shownSpecies = character.Species;
+        _shownCharacterType = character.CharacterType;
         Species = character.Species?.Name ?? string.Empty;
         Gender = character.Gender ?? string.Empty;
         CharacterType = character.CharacterType?.Name ?? string.Empty;
@@ -397,6 +401,8 @@ public sealed class CharacterEditorViewModel : CatalogEditorViewModel
             body["version"] = savedVersion;
             body["status"] = SelectedStatus?.Name;
             body["deathDate"] = IsDead && DeathDate is { } date ? date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) : null;
+            body["speciesEntryId"] = UnchangedEntryId(_shownSpecies, Species);
+            body["characterTypeEntryId"] = UnchangedEntryId(_shownCharacterType, CharacterType);
         }
 
         return JsonSerializer.SerializeToElement(body);
@@ -438,6 +444,13 @@ public sealed class CharacterEditorViewModel : CatalogEditorViewModel
         int.TryParse(value.Trim(), NumberStyles.None, CultureInfo.CurrentCulture, out var number) ? number : null;
 
     private static string? Blank(string value) => string.IsNullOrWhiteSpace(value) ? null : value;
+
+    /// <summary>
+    /// The entry the dialog loaded, while its name is unchanged, so the server keeps it even if it was renamed while
+    /// the dialog was open; a changed name is looked up, or creates an entry.
+    /// </summary>
+    private static Guid? UnchangedEntryId(CategoryReferenceProperties? shown, string typed) =>
+        shown is not null && typed == shown.Name ? shown.EntryId : null;
 
     private void SetField(ref string field, string value, [System.Runtime.CompilerServices.CallerMemberName] string? propertyName = null)
     {

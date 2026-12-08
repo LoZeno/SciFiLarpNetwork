@@ -11,6 +11,10 @@ namespace SciFiLarpNetwork.Backend.Application.Players;
 /// <param name="NetworkIds">The non-default networks. The current default network is never stored on a character.</param>
 /// <param name="Inboxes">The wanted inboxes, at most one per network.</param>
 /// <param name="StatValues">Values to set; the character's values for stats not listed are unchanged.</param>
+/// <param name="SpeciesEntryId">The species entry the client was shown, sent while its name is unchanged: when it is
+/// the character's species, that species is kept even if it was renamed since, and <paramref name="Species"/> is not
+/// looked up.</param>
+/// <param name="CharacterTypeEntryId">The same for the character type.</param>
 public sealed record CharacterDefinition(
     string Name,
     string? Title,
@@ -25,4 +29,6 @@ public sealed record CharacterDefinition(
     IReadOnlyList<Guid> NetworkIds,
     IReadOnlyList<InboxInput> Inboxes,
     IReadOnlyList<CharacterStatInput> StatValues,
-    IReadOnlyList<NewCharacterStat> NewStats);
+    IReadOnlyList<NewCharacterStat> NewStats,
+    Guid? SpeciesEntryId = null,
+    Guid? CharacterTypeEntryId = null);

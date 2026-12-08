@@ -16,6 +16,9 @@ namespace SciFiLarpNetwork.Backend.Api.Players;
 /// <param name="StatValues">Values to set; the character's values for stats not listed are unchanged.</param>
 /// <param name="Species">A species name; a new name creates the species.</param>
 /// <param name="CharacterType">A character type name; a new name creates the character type.</param>
+/// <param name="SpeciesEntryId">The species entry the client was shown, sent while its name is unchanged; keeps that
+/// species even if it was renamed since.</param>
+/// <param name="CharacterTypeEntryId">The same for the character type.</param>
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record CharacterUpdateRequest(
     [Range(1, long.MaxValue)] long Version,
@@ -32,7 +35,9 @@ public sealed record CharacterUpdateRequest(
     [property: JsonRequired] IReadOnlyList<Guid> NetworkIds,
     IReadOnlyList<InboxRequest>? Inboxes,
     IReadOnlyList<CharacterStatValueRequest>? StatValues,
-    IReadOnlyList<NewCharacterStatRequest>? NewStats)
+    IReadOnlyList<NewCharacterStatRequest>? NewStats,
+    Guid? SpeciesEntryId,
+    Guid? CharacterTypeEntryId)
 {
     public CharacterDefinition ToDefinition() =>
         new(
@@ -49,5 +54,7 @@ public sealed record CharacterUpdateRequest(
             NetworkIds,
             (Inboxes ?? []).Select(inbox => inbox.ToInput()).ToArray(),
             (StatValues ?? []).Select(value => value.ToInput()).ToArray(),
-            (NewStats ?? []).Select(stat => stat.ToNewStat()).ToArray());
+            (NewStats ?? []).Select(stat => stat.ToNewStat()).ToArray(),
+            SpeciesEntryId,
+            CharacterTypeEntryId);
 }

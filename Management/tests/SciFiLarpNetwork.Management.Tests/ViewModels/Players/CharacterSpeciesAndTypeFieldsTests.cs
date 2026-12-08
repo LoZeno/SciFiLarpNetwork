@@ -68,6 +68,30 @@ public sealed class CharacterSpeciesAndTypeFieldsTests
     }
 
     [Fact]
+    public async Task SaveSendsTheShownEntryWhileItsNameIsUnchanged()
+    {
+        var api = new FakePlayerApi();
+        var kira = api.AddCharacter(api.AddPlayer("Ann"), "Kira");
+        kira.Species = api.AddSpecies("Bajoran");
+        kira.CharacterType = api.AddCharacterType("Pilot");
+        var dialogs = new FakePlayerDialogs
+        {
+            OnCharacterEditor = editor =>
+            {
+                editor.CharacterType = "Smuggler";
+                return editor.SaveCommand.ExecuteAsync();
+            }
+        };
+
+        await EditFirstCharacterAsync(api, dialogs);
+
+        var update = JsonDocument.Parse(api.Submissions.Single(submission => submission.ActionName == "update-character").Body!).RootElement;
+        Assert.Equal(
+            (kira.Species.Id.ToString(), JsonValueKind.Null),
+            (update.GetProperty("speciesEntryId").GetString(), update.GetProperty("characterTypeEntryId").ValueKind));
+    }
+
+    [Fact]
     public async Task RefusedSaveListsTheNamesTheServerGives()
     {
         var api = new FakePlayerApi();

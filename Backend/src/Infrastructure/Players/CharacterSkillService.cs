@@ -56,7 +56,7 @@ internal sealed class CharacterSkillService(AttributedSessionFactory sessions, T
         var before = CharacterSkillCatalog.StateOf(current);
         var requested = before with
         {
-            TalentIds = definition.TalentIds.ToArray(),
+            TalentIds = InPickOrder(before.TalentIds, definition.TalentIds),
             Purchases = definition.Purchases
                 .Select(purchase => purchase with { Specifics = CharacterTexts.Normalize(purchase.Specifics) })
                 .ToArray()
@@ -105,6 +105,13 @@ internal sealed class CharacterSkillService(AttributedSessionFactory sessions, T
         var saved = await session.LoadAsync<CharacterDocument>(characterId, cancellationToken);
         return Success(ToSummary(saved!, catalog));
     }
+
+    /// <summary>
+    /// Talents stay in the order they were picked: kept talents keep their stored place and new ones follow in the
+    /// requested order, so a client listing talents in another order (baseline talents first) changes nothing.
+    /// </summary>
+    private static Guid[] InPickOrder(IReadOnlyList<Guid> stored, IReadOnlyList<Guid> requested) =>
+        [.. stored.Where(requested.Contains), .. requested.Where(talentId => !stored.Contains(talentId))];
 
     private static CharacterSkillsResult Success(CharacterSkillsSummary summary) =>
         new(RosterOutcome.Succeeded, summary, []);

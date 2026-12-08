@@ -14,7 +14,15 @@ public sealed class NextCommitHook : DocumentSessionListenerBase
 
     private Func<object, bool>? _failing;
 
+    private (Func<object, bool> Matches, Func<Task> Act)? _beforeSave;
+
     public void ArmAfter<T>(Action act) => _armed = (data => data is T, act);
+
+    /// <summary>
+    /// Runs <paramref name="act"/> once, just before the next save that appends an event of type <c>T</c> is written,
+    /// so a test can change what that save read in the moment between its reads and its commit.
+    /// </summary>
+    public void ArmBeforeSaveOf<T>(Func<Task> act) => _beforeSave = (data => data is T, act);
 
     /// <summary>
     /// Makes the next save that appends an event of type <c>T</c> throw before anything is written, as a failed
@@ -27,18 +35,26 @@ public sealed class NextCommitHook : DocumentSessionListenerBase
     {
         _armed = null;
         _failing = null;
+        _beforeSave = null;
     }
 
-    public override Task BeforeSaveChangesAsync(IDocumentSession session, CancellationToken token)
+    public override async Task BeforeSaveChangesAsync(IDocumentSession session, CancellationToken token)
     {
-        if (_failing is { } matches && session.PendingChanges.Streams().SelectMany(stream => stream.Events).Any(e => matches(e.Data)))
+        if (_failing is { } matches && Appends(session, matches))
         {
             _failing = null;
             throw new InvalidOperationException("The test made this save fail.");
         }
 
-        return Task.CompletedTask;
+        if (_beforeSave is { } beforeSave && Appends(session, beforeSave.Matches))
+        {
+            _beforeSave = null;
+            await beforeSave.Act();
+        }
     }
+
+    private static bool Appends(IDocumentSession session, Func<object, bool> matches) =>
+        session.PendingChanges.Streams().SelectMany(stream => stream.Events).Any(e => matches(e.Data));
 
     public override Task AfterCommitAsync(IDocumentSession session, IChangeSet commit, CancellationToken token)
     {

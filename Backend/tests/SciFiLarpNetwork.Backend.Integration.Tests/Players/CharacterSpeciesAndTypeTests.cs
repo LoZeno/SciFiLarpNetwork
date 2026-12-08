@@ -4,6 +4,7 @@ using SciFiLarpNetwork.Backend.Application.Players;
 using SciFiLarpNetwork.Backend.Application.Skills;
 using SciFiLarpNetwork.Backend.Domain.CharacterCategories;
 using SciFiLarpNetwork.Backend.Domain.CharacterSkills;
+using SciFiLarpNetwork.Backend.Domain.Events.CharacterEvents;
 using SciFiLarpNetwork.Backend.Domain.Players;
 using SciFiLarpNetwork.Backend.Domain.Skills;
 using SciFiLarpNetwork.Backend.Tests.Integration.Api;
@@ -83,6 +84,61 @@ public sealed class CharacterSpeciesAndTypeTests(AdministratorAuthenticationFact
     }
 
     [Fact]
+    public async Task SpeciesArchivedBeforeTheCharacterSaveCommitsRejectsTheSave()
+    {
+        var vulcan = await CreateEntryAsync(Species, "Vulcan");
+        var character = await CreateCharacterAsync(species: "Human");
+        factory.NextCommit.ArmBeforeSaveOf<CharacterSpeciesChanged>(
+            () => Categories.ArchiveEntryAsync(Species, vulcan.EntryId, CancellationToken.None));
+
+        var result = await Characters.UpdateCharacterAsync(character.CharacterId, character.Version,
+            CharacterDefinitions.From(character) with { Species = "Vulcan" }, TestContext.Current.CancellationToken);
+
+        Assert.Equal(
+            (RosterOutcome.ConcurrentChange, "Human"),
+            (result.Outcome, (await ReloadAsync(character)).Species!.Name));
+    }
+
+    [Fact]
+    public async Task CharactersCreatedTogetherWithTheSameNewSpeciesShareOneEntry()
+    {
+        var first = await CreatePlayerAsync();
+        var second = await CreatePlayerAsync();
+        using var overlap = new Barrier(2);
+        factory.Clock.FirstReadBarrier = overlap;
+
+        var created = await Task.WhenAll(
+            Task.Run(() => Characters.CreateCharacterAsync(first.PlayerId,
+                CharacterDefinitions.Named("Kira") with { Species = "Vulcan" }, TestContext.Current.CancellationToken)),
+            Task.Run(() => Characters.CreateCharacterAsync(second.PlayerId,
+                CharacterDefinitions.Named("Odo") with { Species = "VULCAN" }, TestContext.Current.CancellationToken)));
+        var entries = await Categories.GetEntriesAsync(Species, true, TestContext.Current.CancellationToken);
+
+        Assert.Equal(
+            (RosterOutcome.Succeeded, RosterOutcome.Succeeded, entries.Single().EntryId, entries.Single().EntryId),
+            (created[0].Outcome, created[1].Outcome, created[0].Value!.Species!.EntryId, created[1].Value!.Species!.EntryId));
+    }
+
+    [Fact]
+    public async Task CharactersUpdatedTogetherWithTheSameNewSpeciesLetOneSaveAndReportTheOther()
+    {
+        var kira = await CreateCharacterAsync();
+        var odo = await CreateCharacterAsync();
+        using var overlap = new Barrier(2);
+        factory.Clock.FirstReadBarrier = overlap;
+
+        var outcomes = await Task.WhenAll(
+            Task.Run(async () => (await Characters.UpdateCharacterAsync(kira.CharacterId, kira.Version,
+                CharacterDefinitions.From(kira) with { Species = "Vulcan" }, TestContext.Current.CancellationToken)).Outcome),
+            Task.Run(async () => (await Characters.UpdateCharacterAsync(odo.CharacterId, odo.Version,
+                CharacterDefinitions.From(odo) with { Species = "VULCAN" }, TestContext.Current.CancellationToken)).Outcome));
+
+        Assert.Equal(
+            ($"{RosterOutcome.Succeeded},{RosterOutcome.ConcurrentChange}", 1),
+            (string.Join(',', outcomes.Order()), (await Categories.GetEntriesAsync(Species, true, TestContext.Current.CancellationToken)).Count));
+    }
+
+    [Fact]
     public async Task CurrentEntryArchivedLaterIsKept()
     {
         var character = await CreateCharacterAsync(species: "Vulcan");
@@ -94,6 +150,32 @@ public sealed class CharacterSpeciesAndTypeTests(AdministratorAuthenticationFact
         Assert.Equal(
             (RosterOutcome.Succeeded, new CharacterCategoryReference(character.Species.EntryId, "Vulcan", true)),
             (result.Outcome, result.Value!.Species));
+    }
+
+    [Theory]
+    [InlineData(CharacterCategoryList.Species)]
+    [InlineData(CharacterCategoryList.CharacterType)]
+    public async Task ShownEntryRenamedMeanwhileIsKept(CharacterCategoryList list)
+    {
+        var character = await CreateCharacterAsync(species: "Humn", characterType: "Humn");
+        var shown = list == Species ? character.Species! : character.CharacterType!;
+        var entry = (await Categories.GetEntriesAsync(list, false, TestContext.Current.CancellationToken)).Single();
+        await Categories.UpdateEntryAsync(list, entry.EntryId, entry.Version, new CharacterCategoryDefinition("Human", null, null),
+            TestContext.Current.CancellationToken);
+
+        var result = await Characters.UpdateCharacterAsync(character.CharacterId, character.Version,
+            CharacterDefinitions.From(character) with
+            {
+                Title = "Captain",
+                SpeciesEntryId = character.Species!.EntryId,
+                CharacterTypeEntryId = character.CharacterType!.EntryId
+            },
+            TestContext.Current.CancellationToken);
+
+        Assert.Equal(
+            (new CharacterCategoryReference(shown.EntryId, "Human", false), 1),
+            (list == Species ? result.Value!.Species : result.Value!.CharacterType,
+                (await Categories.GetEntriesAsync(list, true, TestContext.Current.CancellationToken)).Count));
     }
 
     [Fact]
@@ -158,6 +240,43 @@ public sealed class CharacterSpeciesAndTypeTests(AdministratorAuthenticationFact
             },
             new { Before = before, After = updated.Value },
             strict: false);
+    }
+
+    [Fact]
+    public async Task SavingPickedTalentsInTheShownOrderChangesNothing()
+    {
+        var logic = await CreateTalentAsync("Logic");
+        var empath = await CreateTalentAsync("Empath");
+        var vulcan = await CreateEntryAsync(Species, "Vulcan");
+        var character = await CreateCharacterAsync(species: "Vulcan");
+        await SaveSkillsAsync(character, [logic.TalentId, empath.TalentId], []);
+        await Categories.UpdateEntryAsync(Species, vulcan.EntryId, vulcan.Version,
+            new CharacterCategoryDefinition("Vulcan", null, empath.TalentId), TestContext.Current.CancellationToken);
+        var updated = await CharacterSkills.SaveCharacterSkillsAsync(character.CharacterId, (await SkillsOfAsync(character)).Version,
+            new CharacterSkillsDefinition([logic.TalentId, empath.TalentId], [], UpdateBaselineTalents: true),
+            TestContext.Current.CancellationToken);
+        var shownPicks = updated.Value!.Talents.Where(talent => talent.IsPicked).Select(talent => talent.TalentId).ToArray();
+
+        var saved = await CharacterSkills.SaveCharacterSkillsAsync(character.CharacterId, updated.Value.Version,
+            new CharacterSkillsDefinition(shownPicks, []), TestContext.Current.CancellationToken);
+
+        Assert.Equal(updated.Value.Version, saved.Value!.Version);
+    }
+
+    [Fact]
+    public async Task NewPicksFollowTheTalentsAlreadyPicked()
+    {
+        var logic = await CreateTalentAsync("Logic");
+        var focus = await CreateTalentAsync("Focus");
+        var calm = await CreateTalentAsync("Calm");
+        var character = await CreateCharacterAsync();
+        await SaveSkillsAsync(character, [logic.TalentId, focus.TalentId], []);
+
+        var result = await SaveSkillsAsync(character, [calm.TalentId, focus.TalentId, logic.TalentId], []);
+
+        Assert.Equal(
+            [logic.TalentId, focus.TalentId, calm.TalentId],
+            result.Value!.Talents.Select(talent => talent.TalentId));
     }
 
     [Fact]

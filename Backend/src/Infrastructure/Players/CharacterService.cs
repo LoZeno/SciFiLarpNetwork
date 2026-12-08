@@ -427,14 +427,14 @@ internal sealed class CharacterService(AttributedSessionFactory sessions, TimePr
             CancellationToken cancellationToken)
     {
         var (speciesOutcome, species) = await session.PickCategoryAsync(CharacterCategoryList.Species, current?.Species,
-            definition.Species, now, cancellationToken);
+            definition.Species, definition.SpeciesEntryId, now, cancellationToken);
         if (speciesOutcome != RosterOutcome.Succeeded)
         {
             return (speciesOutcome, null, null);
         }
 
         var (typeOutcome, characterType) = await session.PickCategoryAsync(CharacterCategoryList.CharacterType,
-            current?.CharacterType, definition.CharacterType, now, cancellationToken);
+            current?.CharacterType, definition.CharacterType, definition.CharacterTypeEntryId, now, cancellationToken);
         return (typeOutcome, species, characterType);
     }
 
