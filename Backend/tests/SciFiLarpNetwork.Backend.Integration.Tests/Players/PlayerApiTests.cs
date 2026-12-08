@@ -340,7 +340,10 @@ public sealed class PlayerApiTests(AdministratorAuthenticationFactory factory) :
     [Theory]
     [InlineData("{\"version\":1,\"name\":\"Kira\",\"status\":\"retired\"}")]
     [InlineData("{\"version\":1,\"name\":\"Kira\",\"experiencePoints\":40}")]
-    public async Task CharacterEditWithoutStatusOrExperiencePointsIsAValidationError(string body)
+    [InlineData("{\"version\":1,\"name\":\"Kira\",\"experiencePoints\":40,\"status\":\"active\",\"networkIds\":[]}")]
+    [InlineData("{\"version\":1,\"name\":\"Kira\",\"experiencePoints\":40,\"status\":\"active\",\"hasDefaultNetwork\":true}")]
+    [InlineData("{\"version\":1,\"name\":\"Kira\",\"experiencePoints\":40,\"status\":\"active\",\"hasDefaultNetwork\":true,\"networkIds\":null}")]
+    public async Task CharacterEditWithoutARequiredFieldIsAValidationError(string body)
     {
         using var client = factory.CreateClient();
         var token = await AdministratorTokenAsync(client);
@@ -385,7 +388,16 @@ public sealed class PlayerApiTests(AdministratorAuthenticationFactory factory) :
         var characterId = await CreateCharacterAsync(client, token, await CreatePlayerAsync(client, token, "Ann"), "Kira");
 
         using var response = await SendAsync(client, token, HttpMethod.Put, $"{CharactersPath}/{characterId:D}",
-            new { version = 1, name = "Kira", experiencePoints = 0, status = "dead", deathDate = "2026-05-01" });
+            new
+            {
+                version = 1,
+                name = "Kira",
+                experiencePoints = 0,
+                status = "dead",
+                deathDate = "2026-05-01",
+                hasDefaultNetwork = true,
+                networkIds = Array.Empty<Guid>()
+            });
 
         Assert.Equal("update-character,regenerate-qr-identifier,archive-character", string.Join(',', (await ReadAsync(response)).ActionNames()));
     }

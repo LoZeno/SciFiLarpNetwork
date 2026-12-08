@@ -192,7 +192,7 @@ public sealed class CharacterCardsApiTests(AdministratorAuthenticationFactory fa
         using var current = await AdministratorAuthenticationFactory.SendAuthorizedAsync(client, HttpMethod.Get, path, token);
         var version = (await JsonAsync(current)).GetProperty("properties").GetProperty("version").GetInt64();
         using var retired = await AdministratorAuthenticationFactory.SendAuthorizedJsonAsync(client, HttpMethod.Put, path, token,
-            new { version, name = "Kira", experiencePoints = 0, status = "retired" });
+            new { version, name = "Kira", experiencePoints = 0, status = "retired", hasDefaultNetwork = true, networkIds = Array.Empty<Guid>() });
         retired.EnsureSuccessStatusCode();
         using var archived = await AdministratorAuthenticationFactory.SendAuthorizedAsync(client, HttpMethod.Post, $"{path}/archive", token);
         archived.EnsureSuccessStatusCode();
