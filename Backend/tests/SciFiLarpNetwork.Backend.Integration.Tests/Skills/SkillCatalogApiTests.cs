@@ -163,7 +163,7 @@ public sealed class SkillCatalogApiTests(AdministratorAuthenticationFactory fact
         using var response = await AdministratorAuthenticationFactory.SendAuthorizedAsync(client, HttpMethod.Get, SkillsPath, token, "it");
 
         Assert.Equal(
-            new { Count = 12, FirstName = "accessHacking", FirstTitle = "Accesso all'hacking" },
+            new { Count = 13, FirstName = "accessHacking", FirstTitle = "Accesso all'hacking" },
             GameFlagSnapshot((await ReadAsync(response)).Property("gameFlags")));
     }
 

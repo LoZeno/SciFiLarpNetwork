@@ -1,20 +1,22 @@
 using Marten;
 using SciFiLarpNetwork.Backend.Application.Players;
+using SciFiLarpNetwork.Backend.Domain.CharacterCategories;
 using SciFiLarpNetwork.Backend.Domain.Characters;
 using SciFiLarpNetwork.Backend.Domain.CharacterSkills;
 using SciFiLarpNetwork.Backend.Domain.Events.CharacterEvents;
+using SciFiLarpNetwork.Backend.Domain.Skills;
 using SciFiLarpNetwork.Backend.Infrastructure.Persistence.EventStore;
 using SciFiLarpNetwork.Backend.Infrastructure.Players.PlayerDocuments;
-using SciFiLarpNetwork.Backend.Infrastructure.Skills.SkillDocuments;
 
 namespace SciFiLarpNetwork.Backend.Infrastructure.Players;
 
 /// <summary>
 /// Saving follows Marten's command handler workflow: <c>FetchForWriting</c> on the character stream at the edited
-/// version, then one <c>SaveChangesAsync</c>. Talent and skill streams are only read. A catalog change committed at the
-/// same moment (a skill archived, its cost or prerequisites changed, or it is taken off a talent) leaves the
-/// character in a state the specification allows for catalog changes made after a purchase, so those streams are not
-/// locked. Experience points live on the character stream, so lowering them conflicts with this command.
+/// version, then one <c>SaveChangesAsync</c>. Talent, skill, species, and character-type streams are only read. A
+/// catalog change committed at the same moment (a skill archived, its cost or prerequisites changed, a talent limit
+/// lowered) leaves the character in a state the specification allows for catalog changes made after a pick, so those
+/// streams are not locked. Experience points, species, and character type live on the character stream, so changing
+/// them conflicts with this command.
 /// </summary>
 internal sealed class CharacterSkillService(AttributedSessionFactory sessions, TimeProvider timeProvider)
     : ICharacterSkillService
@@ -23,9 +25,13 @@ internal sealed class CharacterSkillService(AttributedSessionFactory sessions, T
         CancellationToken cancellationToken = default)
     {
         await using var session = sessions.QuerySession();
-        return await session.LoadAsync<CharacterDocument>(characterId, cancellationToken) is { } character
-            ? ToSummary(character, await LoadCatalogAsync(session, character.TalentIds, character.SkillPurchases, cancellationToken))
-            : null;
+        if (await session.LoadAsync<CharacterDocument>(characterId, cancellationToken) is not { } character)
+        {
+            return null;
+        }
+
+        var state = CharacterSkillCatalog.StateOf(character);
+        return ToSummary(character, await CharacterSkillCatalog.LoadAsync(session, [state], cancellationToken));
     }
 
     public async Task<CharacterSkillsResult> SaveCharacterSkillsAsync(
@@ -47,34 +53,45 @@ internal sealed class CharacterSkillService(AttributedSessionFactory sessions, T
             return Failure(fetchOutcome);
         }
 
-        var talentIds = definition.TalentIds.ToArray();
-        var purchases = definition.Purchases
-            .Select(purchase => purchase with { Specifics = CharacterTexts.Normalize(purchase.Specifics) })
-            .ToArray();
-        var catalog = await LoadCatalogAsync(
-            session,
-            [.. talentIds, .. current.TalentIds],
-            [.. purchases, .. current.SkillPurchases],
-            cancellationToken);
-        var finding = CharacterSkillRules.Check(new CharacterSkillChange(
-            current.ExperiencePoints,
-            current.TalentIds,
-            current.SkillPurchases,
-            talentIds,
-            purchases,
-            catalog.Talents.Values.ToDictionary(talent => talent.Id, talent => new TalentFacts(talent.Id, talent.IsArchived)),
-            catalog.Skills.Values.ToDictionary(skill => skill.Id, ToFacts)));
+        var before = CharacterSkillCatalog.StateOf(current);
+        var requested = before with
+        {
+            TalentIds = definition.TalentIds.ToArray(),
+            Purchases = definition.Purchases
+                .Select(purchase => purchase with { Specifics = CharacterTexts.Normalize(purchase.Specifics) })
+                .ToArray()
+        };
+        var catalog = await CharacterSkillCatalog.LoadAsync(session, [before, requested], cancellationToken);
+        var (species, characterType) = definition.UpdateBaselineTalents
+            ? (catalog.CurrentPickOf(current.Species?.EntryId), catalog.CurrentPickOf(current.CharacterType?.EntryId))
+            : (current.Species, current.CharacterType);
+        requested = requested with { BaselineTalentIds = CharacterSkillCatalog.BaselineTalentsOf(species, characterType) };
+        var finding = catalog.Check(current.ExperiencePoints, before, requested);
         if (finding.Problem != CharacterSkillProblem.None)
         {
-            return Failure(ToOutcome(finding.Problem), SkillNames(finding.SkillIds, catalog));
+            return Failure(CharacterSkillOutcomes.ToOutcome(finding.Problem), catalog.NamesOf(finding));
         }
 
-        if (talentIds.SequenceEqual(current.TalentIds) && purchases.SequenceEqual(current.SkillPurchases))
+        var now = timeProvider.GetUtcNow();
+        var skillsChanged = !requested.TalentIds.SequenceEqual(before.TalentIds) ||
+                            !requested.Purchases.SequenceEqual(before.Purchases);
+        var baselineChanged = species != current.Species || characterType != current.CharacterType;
+        if (!skillsChanged && !baselineChanged)
         {
             return Success(ToSummary(current, catalog));
         }
 
-        stream.AppendOne(new CharacterSkillsChanged(characterId, talentIds, purchases, timeProvider.GetUtcNow()));
+        if (skillsChanged)
+        {
+            stream.AppendOne(new CharacterSkillsChanged(characterId, [.. requested.TalentIds], [.. requested.Purchases], now));
+        }
+
+        if (baselineChanged)
+        {
+            stream.AppendOne(new CharacterBaselineTalentsUpdated(characterId, species?.BaselineTalentId,
+                characterType?.BaselineTalentId, now));
+        }
+
         // Only the character stream is appended to, so a rejected commit means the character itself moved on.
         var outcome = await session.CommitAsync(
             () => Task.FromResult(RosterOutcome.StaleVersion),
@@ -92,63 +109,34 @@ internal sealed class CharacterSkillService(AttributedSessionFactory sessions, T
     private static CharacterSkillsResult Success(CharacterSkillsSummary summary) =>
         new(RosterOutcome.Succeeded, summary, []);
 
-    private static CharacterSkillsResult Failure(RosterOutcome outcome, IReadOnlyList<string>? skillNames = null) =>
-        new(outcome, null, skillNames ?? []);
+    private static CharacterSkillsResult Failure(RosterOutcome outcome, IReadOnlyList<string>? names = null) =>
+        new(outcome, null, names ?? []);
 
-    private static RosterOutcome ToOutcome(CharacterSkillProblem problem) =>
-        problem switch
-        {
-            CharacterSkillProblem.UnknownTalent => RosterOutcome.UnknownTalent,
-            CharacterSkillProblem.TalentArchived => RosterOutcome.TalentArchived,
-            CharacterSkillProblem.UnknownSkill => RosterOutcome.UnknownSkill,
-            CharacterSkillProblem.TalentNotOwned => RosterOutcome.TalentNotOwned,
-            CharacterSkillProblem.SkillNotInTalent => RosterOutcome.SkillNotInTalent,
-            CharacterSkillProblem.SkillArchived => RosterOutcome.SkillArchived,
-            CharacterSkillProblem.NotMultiPurchase => RosterOutcome.NotMultiPurchase,
-            CharacterSkillProblem.PrerequisitesNotMet => RosterOutcome.PrerequisitesNotMet,
-            CharacterSkillProblem.RequiredByOtherSkills => RosterOutcome.RequiredByOtherSkills,
-            CharacterSkillProblem.InsufficientFreePoints => RosterOutcome.InsufficientFreePoints,
-            _ => throw new ArgumentOutOfRangeException(nameof(problem), problem, "No problem is not a failure.")
-        };
-
-    /// <summary>Names of the skills a problem is about; a skill that does not exist is named by its identifier.</summary>
-    private static string[] SkillNames(IEnumerable<Guid> skillIds, Catalog catalog) =>
-        skillIds
-            .Select(skillId => catalog.Skills.TryGetValue(skillId, out var skill) ? skill.Name : skillId.ToString("D"))
-            .Order(StringComparer.CurrentCulture)
-            .ToArray();
-
-    private static SkillFacts ToFacts(SkillDocument skill) =>
-        new(skill.Id, skill.Cost, skill.IsMultiPurchase, skill.IsArchived, skill.TalentIds, skill.PrerequisiteGroups);
-
-    private static async Task<Catalog> LoadCatalogAsync(
-        IQuerySession session,
-        IEnumerable<Guid> talentIds,
-        IEnumerable<SkillPurchase> purchases,
-        CancellationToken cancellationToken)
+    /// <param name="catalog">Loaded for at least the character's stored state.</param>
+    private static CharacterSkillsSummary ToSummary(CharacterDocument character, CharacterSkillCatalog catalog)
     {
-        var talentKeys = talentIds.Distinct().ToArray();
-        var skillKeys = purchases.Select(purchase => purchase.SkillId).Distinct().ToArray();
-        var talents = talentKeys.Length == 0
-            ? []
-            : await session.LoadManyAsync<TalentDocument>(cancellationToken, talentKeys);
-        var skills = skillKeys.Length == 0
-            ? []
-            : await session.LoadManyAsync<SkillDocument>(cancellationToken, skillKeys);
-        return new Catalog(talents.ToDictionary(talent => talent.Id), skills.ToDictionary(skill => skill.Id));
-    }
-
-    private static CharacterSkillsSummary ToSummary(CharacterDocument character, Catalog catalog) =>
-        new(
+        var state = CharacterSkillCatalog.StateOf(character);
+        return new CharacterSkillsSummary(
             character.Id,
             character.Name,
             character.ExperiencePoints,
             CharacterSkillRules.FreePoints(character.ExperiencePoints, character.SkillPurchases,
                 skillId => catalog.Skills[skillId].Cost),
-            CharacterSkillRules.MaxTalents,
-            character.TalentIds
+            catalog.TalentLimitOf(state),
+            catalog.ExtraTalentsOf(state),
+            state.CountedTalentIds.Count,
+            state.BaselineTalentIds.Concat(state.TalentIds)
+                .Distinct()
                 .Select(talentId => catalog.Talents[talentId])
-                .Select(talent => new CharacterTalentSummary(talent.Id, talent.Name, talent.IsArchived))
+                .Select(talent => new CharacterTalentSummary(talent.Id, talent.Name, talent.IsArchived,
+                    state.TalentIds.Contains(talent.Id), state.BaselineTalentIds.Contains(talent.Id)))
+                .ToArray(),
+            new[]
+                {
+                    BaselineOf(CharacterCategoryList.Species, character.Species, catalog),
+                    BaselineOf(CharacterCategoryList.CharacterType, character.CharacterType, catalog)
+                }
+                .OfType<CharacterBaselineSummary>()
                 .ToArray(),
             character.SkillPurchases
                 .Select(purchase => (Purchase: purchase, Skill: catalog.Skills[purchase.SkillId]))
@@ -161,11 +149,33 @@ internal sealed class CharacterSkillService(AttributedSessionFactory sessions, T
                     owned.Purchase.Specifics,
                     owned.Skill.Cost,
                     owned.Skill.IsMultiPurchase,
-                    owned.Skill.IsArchived))
+                    owned.Skill.IsArchived,
+                    owned.Skill.GameFlags.Contains(GameFlag.GivesExtraTalent)))
                 .ToArray(),
             character.Version);
+    }
 
-    private sealed record Catalog(
-        IReadOnlyDictionary<Guid, TalentDocument> Talents,
-        IReadOnlyDictionary<Guid, SkillDocument> Skills);
+    /// <summary>No row when the entry gives no baseline talent, now or when it was stored.</summary>
+    private static CharacterBaselineSummary? BaselineOf(
+        CharacterCategoryList list,
+        CharacterCategoryPick? pick,
+        CharacterSkillCatalog catalog)
+    {
+        if (pick is null || !catalog.Categories.TryGetValue(pick.EntryId, out var entry) ||
+            pick.BaselineTalentId is null && entry.BaselineTalentId is null)
+        {
+            return null;
+        }
+
+        return new CharacterBaselineSummary(
+            list,
+            entry.Name,
+            pick.BaselineTalentId,
+            NameOf(pick.BaselineTalentId, catalog),
+            entry.BaselineTalentId,
+            NameOf(entry.BaselineTalentId, catalog));
+    }
+
+    private static string? NameOf(Guid? talentId, CharacterSkillCatalog catalog) =>
+        talentId is { } id && catalog.Talents.TryGetValue(id, out var talent) ? talent.Name : null;
 }

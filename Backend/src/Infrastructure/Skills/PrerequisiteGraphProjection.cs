@@ -15,7 +15,7 @@ public partial class PrerequisiteGraphProjection : SingleStreamProjection<Prereq
     public override PrerequisiteGraphDocument? Evolve(PrerequisiteGraphDocument? snapshot, Guid id, IEvent e) =>
         e.Data switch
         {
-            PrerequisiteGraphChanged changed => new PrerequisiteGraphDocument(id, changed.SkillId),
+            PrerequisiteGraphChanged changed => new PrerequisiteGraphDocument(id, changed.EntryId),
             _ => snapshot
         };
 }

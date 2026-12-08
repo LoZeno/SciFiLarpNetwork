@@ -14,6 +14,8 @@ namespace SciFiLarpNetwork.Backend.Api.Players;
 /// close its inboxes.</param>
 /// <param name="Inboxes">The wanted inboxes; an unlisted inbox keeps its state unless its network is removed.</param>
 /// <param name="StatValues">Values to set; the character's values for stats not listed are unchanged.</param>
+/// <param name="Species">A species name; a new name creates the species.</param>
+/// <param name="CharacterType">A character type name; a new name creates the character type.</param>
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record CharacterUpdateRequest(
     [Range(1, long.MaxValue)] long Version,
@@ -21,7 +23,7 @@ public sealed record CharacterUpdateRequest(
     string? Title,
     string? Species,
     string? Gender,
-    string? Type,
+    string? CharacterType,
     [property: JsonRequired] int ExperiencePoints,
     [property: JsonRequired] CharacterStatus Status,
     DateOnly? DeathDate,
@@ -38,7 +40,7 @@ public sealed record CharacterUpdateRequest(
             Title,
             Species,
             Gender,
-            Type,
+            CharacterType,
             ExperiencePoints,
             Status,
             DeathDate,

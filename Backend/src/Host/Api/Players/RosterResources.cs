@@ -188,7 +188,9 @@ internal sealed class RosterResources(IApplicationText text, string pathBase, bo
                 new SirenLink { Rel = ["self"], Href = path },
                 new SirenLink { Rel = [SirenRelations.Character], Href = CharacterPath(skills.CharacterId) },
                 new SirenLink { Rel = [SirenRelations.Talents], Href = TalentsPath },
-                new SirenLink { Rel = [SirenRelations.Skills], Href = SkillsPath }
+                new SirenLink { Rel = [SirenRelations.Skills], Href = SkillsPath },
+                new SirenLink { Rel = [SirenRelations.Species], Href = $"{pathBase}/api/v1/species" },
+                new SirenLink { Rel = [SirenRelations.CharacterTypes], Href = $"{pathBase}/api/v1/character-types" }
             ],
             Actions = canWrite
                 ?
@@ -203,9 +205,11 @@ internal sealed class RosterResources(IApplicationText text, string pathBase, bo
                         Fields =
                         [
                             VersionField(skills.Version),
-                            Field("talentIds", "hidden", "characterSkills.talents", skills.Talents.Select(talent => talent.TalentId).ToArray()),
+                            Field("talentIds", "hidden", "characterSkills.talents",
+                                skills.Talents.Where(talent => talent.IsPicked).Select(talent => talent.TalentId).ToArray()),
                             Field("skills", "hidden", "characterSkills.skills", skills.Skills.Select(skill =>
-                                new SkillPurchaseRequest(skill.SkillId, skill.TalentId, skill.Count, skill.Specifics)).ToArray())
+                                new SkillPurchaseRequest(skill.SkillId, skill.TalentId, skill.Count, skill.Specifics)).ToArray()),
+                            Field("updateBaselineTalents", "checkbox", "characterSkills.updateBaselineTalents", false)
                         ]
                     }
                 ]
@@ -463,9 +467,9 @@ internal sealed class RosterResources(IApplicationText text, string pathBase, bo
     [
         Field("name", "text", "characters.name", character?.Name),
         Field("title", "text", "characters.title", character?.Title),
-        Field("species", "text", "characters.species", character?.Species),
+        Field("species", "text", "characters.species", character?.Species?.Name),
         Field("gender", "text", "characters.gender", character?.Gender),
-        Field("type", "text", "characters.type", character?.Type),
+        Field("characterType", "text", "characters.characterType", character?.CharacterType?.Name),
         Field("experiencePoints", "number", "characters.experiencePoints", character?.ExperiencePoints ?? 0),
         Field("kind", "radio", "characters.kind", character?.Kind),
         Field("hasDefaultNetwork", "checkbox", "characters.hasDefaultNetwork", character?.HasDefaultNetwork ?? true),

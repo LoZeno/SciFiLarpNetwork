@@ -1,3 +1,4 @@
+using SciFiLarpNetwork.Backend.Application.CharacterCategories;
 using SciFiLarpNetwork.Backend.Application.CharacterCards;
 using SciFiLarpNetwork.Backend.Application.Players;
 using SciFiLarpNetwork.Backend.Application.Skills;
@@ -20,7 +21,7 @@ public sealed class CharacterCardComposerTests
     {
         var card = CharacterCardComposer.Compose(
             Player(),
-            Character() with { Title = "Captain", Gender = "Female", Species = "Human", Type = "Pilot" },
+            Character() with { Title = "Captain", Gender = "Female", Species = Category("Human"), CharacterType = Category("Pilot") },
             Skills(freePoints: 15),
             [],
             []);
@@ -159,12 +160,15 @@ public sealed class CharacterCardComposerTests
         long freePoints = 0,
         IReadOnlyList<CharacterTalentSummary>? talents = null,
         IReadOnlyList<CharacterSkillPurchaseSummary>? purchases = null) =>
-        new(CharacterId, "Kira", 120, freePoints, 5,
+        new(CharacterId, "Kira", 120, freePoints, 5, 0, 2,
             talents ?? [Talent(CombatId, "Combat"), Talent(ScienceId, "Science")],
+            [],
             purchases ?? [],
             1);
 
-    private static CharacterTalentSummary Talent(Guid talentId, string name) => new(talentId, name, false);
+    private static CharacterCategoryReference Category(string name) => new(Guid.NewGuid(), name, false);
+
+    private static CharacterTalentSummary Talent(Guid talentId, string name) => new(talentId, name, false, true, false);
 
     private static SkillSummary Skill(
         string name,
@@ -176,7 +180,7 @@ public sealed class CharacterCardComposerTests
             isArchived, 1);
 
     private static CharacterSkillPurchaseSummary Purchase(SkillSummary skill, Guid talentId, int count = 1) =>
-        new(skill.SkillId, skill.Name, talentId, count, null, skill.Cost, skill.IsMultiPurchase, skill.IsArchived);
+        new(skill.SkillId, skill.Name, talentId, count, null, skill.Cost, skill.IsMultiPurchase, skill.IsArchived, false);
 
     private static CharacterStatValueSummary Stat(
         string name,

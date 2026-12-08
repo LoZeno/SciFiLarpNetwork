@@ -1,3 +1,4 @@
+using SciFiLarpNetwork.Backend.Domain.CharacterCategories;
 using SciFiLarpNetwork.Backend.Domain.Characters;
 using SciFiLarpNetwork.Backend.Domain.CharacterSkills;
 using SciFiLarpNetwork.Backend.Domain.Conditions;
@@ -6,6 +7,7 @@ namespace SciFiLarpNetwork.Backend.Infrastructure.Players.PlayerDocuments;
 
 /// <param name="NetworkIds">The stored non-default networks; one of them may since have become the default.</param>
 /// <param name="DefaultNetworkRemoved">Whether an administrator removed the default network from this NPC.</param>
+/// <param name="Species">The species with the baseline talent stored for the character.</param>
 /// <param name="StatValues">Only the stats this character has a value for, keyed by stat identifier.</param>
 public sealed record CharacterDocument(
     Guid Id,
@@ -14,9 +16,9 @@ public sealed record CharacterDocument(
     string Name,
     string NormalizedName,
     string? Title,
-    string? Species,
+    CharacterCategoryPick? Species,
     string? Gender,
-    string? Type,
+    CharacterCategoryPick? CharacterType,
     int ExperiencePoints,
     CharacterStatus Status,
     DateOnly? DeathDate,

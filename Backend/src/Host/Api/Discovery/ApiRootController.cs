@@ -83,6 +83,12 @@ public sealed class ApiRootController(IApplicationText text) : ControllerBase
             });
             links.Add(new SirenLink
             {
+                Rel = [SirenRelations.Navigation, SirenRelations.Species],
+                Href = ApiPath("/api/v1/species"),
+                Title = text.GetLocalizedText("api.speciesAndCharacterTypes")
+            });
+            links.Add(new SirenLink
+            {
                 Rel = [SirenRelations.Navigation, SirenRelations.Networks],
                 Href = ApiPath("/api/v1/networks"),
                 Title = text.GetLocalizedText("api.networks")

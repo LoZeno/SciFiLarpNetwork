@@ -18,6 +18,15 @@ public enum RosterOutcome
     InvalidNotes,
     InvalidPlayerType,
     InvalidCharacterText,
+
+    /// <summary>A typed species or character type name is not 1 to 64 characters.</summary>
+    InvalidCategoryName,
+
+    /// <summary>A typed species name belongs to an archived species.</summary>
+    SpeciesArchived,
+
+    /// <summary>A typed character type name belongs to an archived character type.</summary>
+    CharacterTypeArchived,
     InvalidExperiencePoints,
     InvalidCharacterStatus,
     DeathDateRequired,
@@ -66,9 +75,6 @@ public enum RosterOutcome
 
     InvalidQrIdentifier,
 
-    /// <summary>A character can have at most five talents.</summary>
-    TooManyTalents,
-
     DuplicateTalent,
 
     DuplicateSkillPurchase,
@@ -80,6 +86,9 @@ public enum RosterOutcome
     TalentArchived,
 
     UnknownSkill,
+
+    /// <summary>A skill is bought through a baseline talent the character loses.</summary>
+    BaselineTalentInUse,
 
     /// <summary>A skill is bought through a talent the character does not have.</summary>
     TalentNotOwned,
@@ -97,6 +106,18 @@ public enum RosterOutcome
 
     /// <summary>A removed skill is still needed by another owned skill.</summary>
     RequiredByOtherSkills,
+
+    /// <summary>A newly picked talent's prerequisites are not met.</summary>
+    TalentPrerequisitesNotMet,
+
+    /// <summary>A talent the character loses is still needed by another of its talents.</summary>
+    RequiredByOtherTalents,
+
+    /// <summary>A new species or character type makes a talent stop meeting its prerequisites.</summary>
+    TalentPrerequisitesLost,
+
+    /// <summary>Picking a talent, or losing extra talents, goes beyond the character's talent limit.</summary>
+    TalentLimitExceeded,
 
     /// <summary>
     /// Free points would be negative after buying a skill, raising a purchase count, or lowering experience points.

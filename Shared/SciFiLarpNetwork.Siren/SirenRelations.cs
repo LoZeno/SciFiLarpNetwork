@@ -6,6 +6,8 @@ public static class SirenRelations
     public const string Navigation = "urn:scifilarnetwork:rels:navigation";
     public const string AdministratorAccounts = "urn:scifilarnetwork:rels:administrator-accounts";
     public const string Talents = "urn:scifilarnetwork:rels:talents";
+    public const string Species = "urn:scifilarnetwork:rels:species";
+    public const string CharacterTypes = "urn:scifilarnetwork:rels:character-types";
     public const string Skills = "urn:scifilarnetwork:rels:skills";
     public const string CardFlags = "urn:scifilarnetwork:rels:card-flags";
     public const string WithArchived = "urn:scifilarnetwork:rels:with-archived";

@@ -2,6 +2,8 @@ using SciFiLarpNetwork.Backend.Domain.Characters;
 
 namespace SciFiLarpNetwork.Backend.Application.Players;
 
+/// <param name="Species">The species name: an existing entry, or a new name that creates one.</param>
+/// <param name="CharacterType">The character type name: an existing entry, or a new name that creates one.</param>
 /// <param name="DeathDate">Required when <paramref name="Status"/> is Dead; ignored otherwise.</param>
 /// <param name="Kind">PC or NPC. <see langword="null"/> keeps the current kind; on creation it picks NPC for a
 /// Non-player's character and PC otherwise.</param>
@@ -14,7 +16,7 @@ public sealed record CharacterDefinition(
     string? Title,
     string? Species,
     string? Gender,
-    string? Type,
+    string? CharacterType,
     int ExperiencePoints,
     CharacterStatus Status,
     DateOnly? DeathDate,

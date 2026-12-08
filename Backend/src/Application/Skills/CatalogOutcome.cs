@@ -18,10 +18,17 @@ public enum CatalogOutcome
     DuplicatePrerequisite,
     UnknownPrerequisite,
     PrerequisiteLoop,
+    InvalidTalentLimit,
+
+    /// <summary>A newly chosen baseline talent is archived.</summary>
+    BaselineTalentArchived,
+
+    UnknownSpecies,
+    UnknownCharacterType,
 
     /// <summary>
     /// Another command changed shared data (the prerequisite graph or an assigned talent) first, but not the edited
-    /// skill itself; nothing was saved, and saving again re-checks every rule.
+    /// entry itself; nothing was saved, and saving again re-checks every rule.
     /// </summary>
     ConcurrentChange
 }

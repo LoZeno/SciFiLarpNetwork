@@ -37,7 +37,14 @@ public static class RosterErrors
     public const string InvalidStatType = "errors.invalidStatType";
     public const string InvalidQrIdentifier = "errors.invalidQrIdentifier";
     public const string StatArchived = "errors.statArchived";
-    public const string TooManyTalents = "errors.tooManyTalents";
+    public const string InvalidCategoryName = "errors.invalidCategoryName";
+    public const string SpeciesArchived = "errors.speciesArchived";
+    public const string CharacterTypeArchived = "errors.characterTypeArchived";
+    public const string BaselineTalentInUse = "errors.baselineTalentInUse";
+    public const string TalentPrerequisitesNotMet = "errors.talentPrerequisitesNotMet";
+    public const string RequiredByOtherTalents = "errors.requiredByOtherTalents";
+    public const string TalentPrerequisitesLost = "errors.talentPrerequisitesLost";
+    public const string TalentLimitExceeded = "errors.talentLimitExceeded";
     public const string DuplicateTalent = "errors.duplicateTalent";
     public const string DuplicateSkillPurchase = "errors.duplicateSkillPurchase";
     public const string InvalidPurchaseCount = "errors.invalidPurchaseCount";
@@ -52,8 +59,8 @@ public static class RosterErrors
     public const string RequiredByOtherSkills = "errors.requiredByOtherSkills";
     public const string InsufficientFreePoints = "errors.insufficientFreePoints";
 
-    /// <summary>The error detail listing the names of the skills a character skill error is about.</summary>
-    public const string SkillsErrorKey = "skills";
+    /// <summary>The error detail listing the names of the skills or talents a character error is about.</summary>
+    public const string AffectedErrorKey = "affected";
 
     public static ApiException ToApiException(RosterOutcome outcome) =>
         outcome switch
@@ -91,7 +98,14 @@ public static class RosterErrors
             RosterOutcome.InvalidStatName => Create(StatusCodes.Status400BadRequest, InvalidStatName),
             RosterOutcome.InvalidStatType => Create(StatusCodes.Status400BadRequest, InvalidStatType),
             RosterOutcome.InvalidQrIdentifier => Create(StatusCodes.Status400BadRequest, InvalidQrIdentifier),
-            RosterOutcome.TooManyTalents => Create(StatusCodes.Status400BadRequest, TooManyTalents),
+            RosterOutcome.InvalidCategoryName => Create(StatusCodes.Status400BadRequest, InvalidCategoryName),
+            RosterOutcome.SpeciesArchived => Create(StatusCodes.Status409Conflict, SpeciesArchived),
+            RosterOutcome.CharacterTypeArchived => Create(StatusCodes.Status409Conflict, CharacterTypeArchived),
+            RosterOutcome.BaselineTalentInUse => Create(StatusCodes.Status409Conflict, BaselineTalentInUse),
+            RosterOutcome.TalentPrerequisitesNotMet => Create(StatusCodes.Status409Conflict, TalentPrerequisitesNotMet),
+            RosterOutcome.RequiredByOtherTalents => Create(StatusCodes.Status409Conflict, RequiredByOtherTalents),
+            RosterOutcome.TalentPrerequisitesLost => Create(StatusCodes.Status409Conflict, TalentPrerequisitesLost),
+            RosterOutcome.TalentLimitExceeded => Create(StatusCodes.Status409Conflict, TalentLimitExceeded),
             RosterOutcome.DuplicateTalent => Create(StatusCodes.Status400BadRequest, DuplicateTalent),
             RosterOutcome.DuplicateSkillPurchase => Create(StatusCodes.Status400BadRequest, DuplicateSkillPurchase),
             RosterOutcome.InvalidPurchaseCount => Create(StatusCodes.Status400BadRequest, InvalidPurchaseCount),
@@ -109,29 +123,30 @@ public static class RosterErrors
             _ => throw new ArgumentOutOfRangeException(nameof(outcome), outcome, "A successful outcome is not an error.")
         };
 
+    /// <summary>
+    /// Returns the result, or throws the error; an error about particular skills or talents lists their names under
+    /// <see cref="AffectedErrorKey"/>.
+    /// </summary>
     public static T Unwrap<T>(RosterResult<T> result)
         where T : class =>
         result.Outcome == RosterOutcome.Succeeded && result.Value is { } value
             ? value
-            : throw ToApiException(result.Outcome);
+            : throw WithNames(ToApiException(result.Outcome), result.AffectedNames ?? []);
 
     /// <summary>
-    /// Returns the saved talents and skills, or throws the error; an error about particular skills lists their names
-    /// under <see cref="SkillsErrorKey"/>.
+    /// Returns the saved talents and skills, or throws the error; an error about particular skills or talents lists
+    /// their names under <see cref="AffectedErrorKey"/>.
     /// </summary>
-    public static CharacterSkillsSummary Unwrap(CharacterSkillsResult result)
-    {
-        if (result.Outcome == RosterOutcome.Succeeded && result.Value is { } value)
-        {
-            return value;
-        }
+    public static CharacterSkillsSummary Unwrap(CharacterSkillsResult result) =>
+        result.Outcome == RosterOutcome.Succeeded && result.Value is { } value
+            ? value
+            : throw WithNames(ToApiException(result.Outcome), result.AffectedNames);
 
-        var error = ToApiException(result.Outcome);
-        throw result.SkillNames.Count == 0
+    private static ApiException WithNames(ApiException error, IReadOnlyList<string> names) =>
+        names.Count == 0
             ? error
             : new ApiException(error.StatusCode, error.Code, error.MessageKey,
-                new Dictionary<string, IReadOnlyList<string>> { [SkillsErrorKey] = result.SkillNames });
-    }
+                new Dictionary<string, IReadOnlyList<string>> { [AffectedErrorKey] = names });
 
     private static ApiException Create(int statusCode, string code) => new(statusCode, code, code);
 }

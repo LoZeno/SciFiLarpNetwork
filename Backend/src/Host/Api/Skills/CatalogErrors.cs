@@ -22,6 +22,10 @@ public static class CatalogErrors
     public const string UnknownPrerequisite = "errors.unknownPrerequisite";
     public const string PrerequisiteLoop = "errors.prerequisiteLoop";
     public const string ConcurrentChange = "errors.concurrentChange";
+    public const string InvalidTalentLimit = "errors.invalidTalentLimit";
+    public const string BaselineTalentArchived = "errors.baselineTalentArchived";
+    public const string UnknownSpecies = "errors.unknownSpecies";
+    public const string UnknownCharacterType = "errors.unknownCharacterType";
 
     public static ApiException ToApiException(CatalogOutcome outcome) =>
         outcome switch
@@ -42,6 +46,10 @@ public static class CatalogErrors
             CatalogOutcome.UnknownPrerequisite => Create(StatusCodes.Status400BadRequest, UnknownPrerequisite),
             CatalogOutcome.PrerequisiteLoop => Create(StatusCodes.Status400BadRequest, PrerequisiteLoop),
             CatalogOutcome.ConcurrentChange => Create(StatusCodes.Status409Conflict, ConcurrentChange),
+            CatalogOutcome.InvalidTalentLimit => Create(StatusCodes.Status400BadRequest, InvalidTalentLimit),
+            CatalogOutcome.BaselineTalentArchived => Create(StatusCodes.Status409Conflict, BaselineTalentArchived),
+            CatalogOutcome.UnknownSpecies => Create(StatusCodes.Status400BadRequest, UnknownSpecies),
+            CatalogOutcome.UnknownCharacterType => Create(StatusCodes.Status400BadRequest, UnknownCharacterType),
             _ => throw new ArgumentOutOfRangeException(nameof(outcome), outcome, "A successful outcome is not an error.")
         };
 

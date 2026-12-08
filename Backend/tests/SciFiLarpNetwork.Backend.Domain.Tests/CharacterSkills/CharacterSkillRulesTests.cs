@@ -1,4 +1,5 @@
 using SciFiLarpNetwork.Backend.Domain.CharacterSkills;
+using SciFiLarpNetwork.Backend.Domain.Skills;
 
 namespace SciFiLarpNetwork.Backend.Tests.Domain.CharacterSkills;
 
@@ -17,9 +18,9 @@ public sealed class CharacterSkillRulesTests
 
     private static readonly Dictionary<Guid, TalentFacts> Talents = new()
     {
-        [Pilot] = new TalentFacts(Pilot, false),
-        [Medic] = new TalentFacts(Medic, false),
-        [Retired] = new TalentFacts(Retired, true)
+        [Pilot] = new TalentFacts(Pilot, false, TalentPrerequisites.None),
+        [Medic] = new TalentFacts(Medic, false, TalentPrerequisites.None),
+        [Retired] = new TalentFacts(Retired, true, TalentPrerequisites.None)
     };
 
     private static readonly Dictionary<Guid, SkillFacts> Skills = new()
@@ -39,7 +40,7 @@ public sealed class CharacterSkillRulesTests
         var finding = Check(currentTalents: [Medic], currentPurchases: [Buy(Endurance, Medic)], talents: [Medic],
             purchases: [Buy(Endurance, Medic, count: 2)]);
 
-        Assert.Equivalent(new { Problem = CharacterSkillProblem.PrerequisitesNotMet, SkillIds = new[] { Endurance } }, finding, strict: true);
+        Assert.Equivalent(new { Problem = CharacterSkillProblem.PrerequisitesNotMet, SkillIds = new[] { Endurance }, TalentIds = Array.Empty<Guid>() }, finding, strict: true);
     }
 
     [Fact]
@@ -57,7 +58,7 @@ public sealed class CharacterSkillRulesTests
         var finding = Check(currentTalents: [Pilot], currentPurchases: [Buy(Stamina, Pilot)], talents: [Pilot],
             purchases: [Buy(Stamina, Pilot, count: 2)]);
 
-        Assert.Equivalent(new { Problem = CharacterSkillProblem.SkillNotInTalent, SkillIds = new[] { Stamina } }, finding, strict: true);
+        Assert.Equivalent(new { Problem = CharacterSkillProblem.SkillNotInTalent, SkillIds = new[] { Stamina }, TalentIds = Array.Empty<Guid>() }, finding, strict: true);
     }
 
     [Fact]
@@ -108,7 +109,7 @@ public sealed class CharacterSkillRulesTests
 
         var finding = Check(talents: [Pilot], purchases: [Buy(unknown, Pilot)]);
 
-        Assert.Equivalent(new { Problem = CharacterSkillProblem.UnknownSkill, SkillIds = new[] { unknown } }, finding, strict: true);
+        Assert.Equivalent(new { Problem = CharacterSkillProblem.UnknownSkill, SkillIds = new[] { unknown }, TalentIds = Array.Empty<Guid>() }, finding, strict: true);
     }
 
     [Fact]
@@ -116,7 +117,7 @@ public sealed class CharacterSkillRulesTests
     {
         var finding = Check(talents: [Medic], purchases: [Buy(Flying, Pilot)]);
 
-        Assert.Equivalent(new { Problem = CharacterSkillProblem.TalentNotOwned, SkillIds = new[] { Flying } }, finding, strict: true);
+        Assert.Equivalent(new { Problem = CharacterSkillProblem.TalentNotOwned, SkillIds = new[] { Flying }, TalentIds = Array.Empty<Guid>() }, finding, strict: true);
     }
 
     [Fact]
@@ -133,7 +134,7 @@ public sealed class CharacterSkillRulesTests
     {
         var finding = Check(talents: [Medic], purchases: [Buy(Flying, Medic)]);
 
-        Assert.Equivalent(new { Problem = CharacterSkillProblem.SkillNotInTalent, SkillIds = new[] { Flying } }, finding, strict: true);
+        Assert.Equivalent(new { Problem = CharacterSkillProblem.SkillNotInTalent, SkillIds = new[] { Flying }, TalentIds = Array.Empty<Guid>() }, finding, strict: true);
     }
 
     [Fact]
@@ -211,7 +212,7 @@ public sealed class CharacterSkillRulesTests
     {
         var finding = Check(talents: [Pilot], purchases: [Buy(Flying, Pilot), Buy(Aces, Pilot)]);
 
-        Assert.Equivalent(new { Problem = CharacterSkillProblem.PrerequisitesNotMet, SkillIds = new[] { Aces } }, finding, strict: true);
+        Assert.Equivalent(new { Problem = CharacterSkillProblem.PrerequisitesNotMet, SkillIds = new[] { Aces }, TalentIds = Array.Empty<Guid>() }, finding, strict: true);
     }
 
     [Fact]
@@ -240,7 +241,7 @@ public sealed class CharacterSkillRulesTests
             talents: [Pilot],
             purchases: [Buy(Gunnery, Pilot), Buy(Aces, Pilot)]);
 
-        Assert.Equivalent(new { Problem = CharacterSkillProblem.RequiredByOtherSkills, SkillIds = new[] { Aces } }, finding, strict: true);
+        Assert.Equivalent(new { Problem = CharacterSkillProblem.RequiredByOtherSkills, SkillIds = new[] { Aces }, TalentIds = Array.Empty<Guid>() }, finding, strict: true);
     }
 
     [Fact]
@@ -272,7 +273,7 @@ public sealed class CharacterSkillRulesTests
     {
         var finding = Check(experiencePoints: 19, talents: [Pilot], purchases: [Buy(Flying, Pilot), Buy(Gunnery, Pilot)]);
 
-        Assert.Equivalent(new { Problem = CharacterSkillProblem.InsufficientFreePoints, SkillIds = new[] { Flying, Gunnery } }, finding, strict: true);
+        Assert.Equivalent(new { Problem = CharacterSkillProblem.InsufficientFreePoints, SkillIds = new[] { Flying, Gunnery }, TalentIds = Array.Empty<Guid>() }, finding, strict: true);
     }
 
     [Fact]
@@ -318,10 +319,9 @@ public sealed class CharacterSkillRulesTests
         IReadOnlyList<SkillPurchase>? currentPurchases = null) =>
         CharacterSkillRules.Check(new CharacterSkillChange(
             experiencePoints,
-            currentTalents ?? [],
-            currentPurchases ?? [],
-            talents,
-            purchases,
+            TalentLimit: null,
+            new CharacterSkillState(currentTalents ?? [], [], currentPurchases ?? [], null, null),
+            new CharacterSkillState(talents, [], purchases, null, null),
             Talents,
             Skills));
 
@@ -335,5 +335,5 @@ public sealed class CharacterSkillRulesTests
         IReadOnlyList<IReadOnlyList<Guid>>? prerequisites = null,
         bool isMultiPurchase = false,
         bool isArchived = false) =>
-        new(skillId, cost, isMultiPurchase, isArchived, talents, prerequisites ?? []);
+        new(skillId, cost, isMultiPurchase, isArchived, talents, prerequisites ?? [], GivesExtraTalent: false);
 }

@@ -1,9 +1,18 @@
 using System.ComponentModel.DataAnnotations;
 using System.Text.Json.Serialization;
+using SciFiLarpNetwork.Backend.Application.Skills;
 
 namespace SciFiLarpNetwork.Backend.Api.Skills;
 
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
+/// <param name="PrerequisiteGroups">Requirement groups of talents: every group must be met, by any one of its talents.</param>
 public sealed record TalentCreateRequest(
     [Required] string Name,
-    string? Description);
+    string? Description,
+    Guid[]? SpeciesIds,
+    Guid[]? CharacterTypeIds,
+    Guid[][]? PrerequisiteGroups)
+{
+    public TalentDefinition ToDefinition() =>
+        new(Name, Description, SpeciesIds ?? [], CharacterTypeIds ?? [], PrerequisiteGroups ?? []);
+}

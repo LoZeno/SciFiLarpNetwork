@@ -1,3 +1,8 @@
+using SciFiLarpNetwork.Backend.Application.CharacterCategories;
+using SciFiLarpNetwork.Backend.Domain.Events.CharacterTypeEvents;
+using SciFiLarpNetwork.Backend.Domain.Events.SpeciesEvents;
+using SciFiLarpNetwork.Backend.Infrastructure.CharacterCategories;
+using SciFiLarpNetwork.Backend.Infrastructure.CharacterCategories.CharacterCategoryDocuments;
 using JasperFx.Events;
 using JasperFx.Events.Daemon;
 using JasperFx.Events.Projections;
@@ -96,6 +101,7 @@ public static class DependencyInjection
         services.AddSingleton<IAdministratorSessionService, AdministratorSessionService>();
         services.AddSingleton<IAdministratorAccountService, AdministratorAccountService>();
         services.AddSingleton<ITalentService, TalentService>();
+        services.AddSingleton<ICharacterCategoryService, CharacterCategoryService>();
         services.AddSingleton<ISkillService, SkillService>();
         services.AddSingleton<ICardFlagService, CardFlagService>();
         services.AddSingleton<INetworkService, NetworkService>();
@@ -190,6 +196,7 @@ public static class DependencyInjection
 
             options.Events.AddEventType<TalentCreated>();
             options.Events.AddEventType<TalentDetailsChanged>();
+            options.Events.AddEventType<TalentPrerequisitesChanged>();
             options.Events.AddEventType<TalentArchived>();
             options.Events.AddEventType<TalentUnarchived>();
             options.Events.AddEventType<SkillCreated>();
@@ -218,6 +225,23 @@ public static class DependencyInjection
                 .UniqueIndex(UniqueIndexType.Computed, skill => skill.NormalizedName);
             options.Schema.For<CardFlagDocument>()
                 .UniqueIndex(UniqueIndexType.Computed, cardFlag => cardFlag.NormalizedName);
+
+            options.Events.AddEventType<SpeciesCreated>();
+            options.Events.AddEventType<SpeciesDetailsChanged>();
+            options.Events.AddEventType<SpeciesArchived>();
+            options.Events.AddEventType<SpeciesUnarchived>();
+            options.Events.AddEventType<CharacterTypeCreated>();
+            options.Events.AddEventType<CharacterTypeDetailsChanged>();
+            options.Events.AddEventType<CharacterTypeArchived>();
+            options.Events.AddEventType<CharacterTypeUnarchived>();
+
+            // Species and character-type commands, and character commands that type a name, query this write model
+            // (unique names per list, archived entries).
+            options.Projections.Add<CharacterCategoryProjection>(ProjectionLifecycle.Inline);
+
+            // One call with both members makes one composite index: names are unique within each list.
+            options.Schema.For<CharacterCategoryDocument>()
+                .UniqueIndex(UniqueIndexType.Computed, entry => entry.List, entry => entry.NormalizedName);
 
             options.Events.AddEventType<NetworkCreated>();
             options.Events.AddEventType<NetworkDetailsChanged>();
@@ -251,6 +275,9 @@ public static class DependencyInjection
             options.Events.AddEventType<PlayerCharacterActivated>();
             options.Events.AddEventType<CharacterCreated>();
             options.Events.AddEventType<CharacterDetailsChanged>();
+            options.Events.AddEventType<CharacterSpeciesChanged>();
+            options.Events.AddEventType<CharacterTypeChanged>();
+            options.Events.AddEventType<CharacterBaselineTalentsUpdated>();
             options.Events.AddEventType<CharacterExperienceChanged>();
             options.Events.AddEventType<CharacterKindChanged>();
             options.Events.AddEventType<CharacterNetworksChanged>();

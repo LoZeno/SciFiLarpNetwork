@@ -11,6 +11,7 @@ public partial class TalentProjection : SingleStreamProjection<TalentDocument, G
     {
         IncludeType<TalentCreated>();
         IncludeType<TalentDetailsChanged>();
+        IncludeType<TalentPrerequisitesChanged>();
         IncludeType<TalentArchived>();
         IncludeType<TalentUnarchived>();
     }
@@ -23,12 +24,21 @@ public partial class TalentProjection : SingleStreamProjection<TalentDocument, G
                 created.Name,
                 created.NormalizedName,
                 created.Description,
+                created.SpeciesIds,
+                created.CharacterTypeIds,
+                created.TalentGroups,
                 IsArchived: false),
             TalentDetailsChanged changed when snapshot is not null => snapshot with
             {
                 Name = changed.Name,
                 NormalizedName = changed.NormalizedName,
                 Description = changed.Description
+            },
+            TalentPrerequisitesChanged changed when snapshot is not null => snapshot with
+            {
+                SpeciesIds = changed.SpeciesIds,
+                CharacterTypeIds = changed.CharacterTypeIds,
+                PrerequisiteGroups = changed.TalentGroups
             },
             TalentArchived when snapshot is not null => snapshot with { IsArchived = true },
             TalentUnarchived when snapshot is not null => snapshot with { IsArchived = false },

@@ -1,8 +1,12 @@
 namespace SciFiLarpNetwork.Backend.Domain.Events.TalentEvents;
 
+/// <param name="TalentGroups">Requirement groups of talents: every group must be met, by any one of its talents.</param>
 public sealed record TalentCreated(
     Guid TalentId,
     string Name,
     string NormalizedName,
     string? Description,
+    Guid[] SpeciesIds,
+    Guid[] CharacterTypeIds,
+    Guid[][] TalentGroups,
     DateTimeOffset OccurredAtUtc);

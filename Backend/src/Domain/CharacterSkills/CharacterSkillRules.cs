@@ -1,39 +1,48 @@
+using SciFiLarpNetwork.Backend.Domain.Skills;
+
 namespace SciFiLarpNetwork.Backend.Domain.CharacterSkills;
 
 /// <summary>
-/// Rules for a character's talents and skills. Rules about buying are checked only for skills that are bought or
-/// whose purchase count is raised; later catalog changes never invalidate a purchase that is kept as it is.
+/// Rules for a character's talents and skills. Rules about buying and picking are checked only for what is bought,
+/// raised, or picked; later catalog changes never invalidate a talent or purchase that is kept as it is.
 /// </summary>
 public static class CharacterSkillRules
 {
-    public const int MaxTalents = 5;
-
     public const int MaxPurchaseCount = 999;
 
     /// <summary>Experience points minus the current cost of each owned skill, multiplied by its purchase count.</summary>
     public static long FreePoints(int experiencePoints, IEnumerable<SkillPurchase> purchases, Func<Guid, int> costOf) =>
         experiencePoints - purchases.Sum(purchase => (long)costOf(purchase.SkillId) * purchase.Count);
 
+    /// <summary>One extra talent for each purchase of a skill with Gives Extra Talent.</summary>
+    public static int ExtraTalents(IEnumerable<SkillPurchase> purchases, Func<Guid, bool> givesExtraTalent) =>
+        purchases.Where(purchase => givesExtraTalent(purchase.SkillId)).Sum(purchase => purchase.Count);
+
     /// <summary>
     /// Finds the first broken rule, in this order: talents, skill and talent references, archived skills,
-    /// multi-purchase counts, prerequisites, skills still needed by others, and free points.
-    /// Structural rules (the talent limit, duplicates, counts, specifics) are checked before this.
+    /// multi-purchase counts, skill prerequisites, skills still needed by others, talent prerequisites, talents
+    /// still needed by others, talent prerequisites lost to a new species or character type, the talent limit, and
+    /// free points. Structural rules (duplicates, counts, specifics) are checked before this.
     /// </summary>
     public static CharacterSkillFinding Check(CharacterSkillChange change)
     {
-        var current = change.CurrentPurchases.ToDictionary(purchase => purchase.SkillId);
         if (FindTalentProblem(change) is { } talentProblem)
         {
-            return new CharacterSkillFinding(talentProblem, []);
+            return new CharacterSkillFinding(talentProblem, [], []);
         }
+
+        var current = change.Current.Purchases.ToDictionary(purchase => purchase.SkillId);
+        var owned = change.Requested.OwnedTalentIds;
 
         // Later checks look skills up in the catalog, so they run only after every skill is known to exist.
         Func<CharacterSkillFinding>[] checks =
         [
             () => Find(CharacterSkillProblem.UnknownSkill, change, current, (purchase, _) =>
                 !change.Skills.ContainsKey(purchase.SkillId)),
+            () => Find(CharacterSkillProblem.BaselineTalentInUse, change, current, (purchase, _) =>
+                !owned.Contains(purchase.TalentId) && change.Current.BaselineTalentIds.Contains(purchase.TalentId)),
             () => Find(CharacterSkillProblem.TalentNotOwned, change, current, (purchase, _) =>
-                !change.TalentIds.Contains(purchase.TalentId)),
+                !owned.Contains(purchase.TalentId)),
             () => Find(CharacterSkillProblem.SkillNotInTalent, change, current, (purchase, previous) =>
                 (previous?.TalentId != purchase.TalentId || IsRaised(purchase, previous)) &&
                 !change.Skills[purchase.SkillId].TalentIds.Contains(purchase.TalentId)),
@@ -43,6 +52,10 @@ public static class CharacterSkillRules
                 IsRaised(purchase, previous) && purchase.Count > 1 && !change.Skills[purchase.SkillId].IsMultiPurchase),
             () => FindUnmetPrerequisites(change, current),
             () => FindDependentSkills(change, current),
+            () => FindUnmetTalentPrerequisites(change),
+            () => FindDependentTalents(change),
+            () => FindLostTalentPrerequisites(change),
+            () => FindExceededTalentLimit(change),
             () => FindInsufficientFreePoints(change, current)
         ];
         return checks.Select(check => check()).FirstOrDefault(finding => finding.Problem != CharacterSkillProblem.None)
@@ -51,7 +64,7 @@ public static class CharacterSkillRules
 
     private static CharacterSkillProblem? FindTalentProblem(CharacterSkillChange change)
     {
-        foreach (var talentId in change.TalentIds.Except(change.CurrentTalentIds))
+        foreach (var talentId in change.Requested.TalentIds.Except(change.Current.TalentIds))
         {
             if (!change.Talents.TryGetValue(talentId, out var talent))
             {
@@ -73,12 +86,18 @@ public static class CharacterSkillRules
         Dictionary<Guid, SkillPurchase> current,
         Func<SkillPurchase, SkillPurchase?, bool> breaksRule)
     {
-        var skillIds = change.Purchases
+        var skillIds = change.Requested.Purchases
             .Where(purchase => breaksRule(purchase, current.GetValueOrDefault(purchase.SkillId)))
             .Select(purchase => purchase.SkillId)
             .ToArray();
-        return skillIds.Length == 0 ? CharacterSkillFinding.None : new CharacterSkillFinding(problem, skillIds);
+        return ForSkills(problem, skillIds);
     }
+
+    private static CharacterSkillFinding ForSkills(CharacterSkillProblem problem, Guid[] skillIds) =>
+        skillIds.Length == 0 ? CharacterSkillFinding.None : CharacterSkillFinding.ForSkills(problem, skillIds);
+
+    private static CharacterSkillFinding ForTalents(CharacterSkillProblem problem, Guid[] talentIds) =>
+        talentIds.Length == 0 ? CharacterSkillFinding.None : CharacterSkillFinding.ForTalents(problem, talentIds);
 
     private static bool IsRaised(SkillPurchase purchase, SkillPurchase? previous) =>
         purchase.Count > (previous?.Count ?? 0);
@@ -87,36 +106,101 @@ public static class CharacterSkillRules
         CharacterSkillChange change,
         Dictionary<Guid, SkillPurchase> current)
     {
-        var owned = change.Purchases.Select(purchase => purchase.SkillId).ToHashSet();
-        var unmet = change.Purchases
+        var owned = OwnedSkills(change.Requested);
+        return ForSkills(CharacterSkillProblem.PrerequisitesNotMet, change.Requested.Purchases
             .Where(purchase => IsRaised(purchase, current.GetValueOrDefault(purchase.SkillId)))
-            .Where(purchase => !change.Skills[purchase.SkillId].PrerequisiteGroups.All(group => group.Any(owned.Contains)))
+            .Where(purchase => !PrerequisiteGroups.AreMet(change.Skills[purchase.SkillId].PrerequisiteGroups, owned))
             .Select(purchase => purchase.SkillId)
-            .ToArray();
-        return unmet.Length == 0
-            ? CharacterSkillFinding.None
-            : new CharacterSkillFinding(CharacterSkillProblem.PrerequisitesNotMet, unmet);
+            .ToArray());
     }
 
-    /// <summary>
-    /// A kept skill depends on a removed skill when one of its prerequisite groups lists the removed skill and no
-    /// longer has any owned skill.
-    /// </summary>
     private static CharacterSkillFinding FindDependentSkills(
         CharacterSkillChange change,
         Dictionary<Guid, SkillPurchase> current)
     {
-        var owned = change.Purchases.Select(purchase => purchase.SkillId).ToHashSet();
+        var owned = OwnedSkills(change.Requested);
         var removed = current.Keys.Where(skillId => !owned.Contains(skillId)).ToHashSet();
-        var dependents = change.Purchases
+        return ForSkills(CharacterSkillProblem.RequiredByOtherSkills, change.Requested.Purchases
             .Where(purchase => current.ContainsKey(purchase.SkillId))
-            .Where(purchase => change.Skills[purchase.SkillId].PrerequisiteGroups
-                .Any(group => group.Any(removed.Contains) && !group.Any(owned.Contains)))
+            .Where(purchase => PrerequisiteGroups.NeedAnyOf(change.Skills[purchase.SkillId].PrerequisiteGroups, removed, owned))
+            .Select(purchase => purchase.SkillId)
+            .ToArray());
+    }
+
+    private static HashSet<Guid> OwnedSkills(CharacterSkillState state) =>
+        state.Purchases.Select(purchase => purchase.SkillId).ToHashSet();
+
+    /// <summary>Baseline talents need no prerequisites, even when the character also picked them.</summary>
+    private static CharacterSkillFinding FindUnmetTalentPrerequisites(CharacterSkillChange change) =>
+        ForTalents(CharacterSkillProblem.TalentPrerequisitesNotMet, change.Requested.CountedTalentIds
+            .Where(talentId => !change.Current.TalentIds.Contains(talentId))
+            .Where(talentId => !MeetsPrerequisites(change, change.Requested, talentId))
+            .ToArray());
+
+    private static CharacterSkillFinding FindDependentTalents(CharacterSkillChange change)
+    {
+        var owned = change.Requested.OwnedTalentIds;
+        var removed = change.Current.OwnedTalentIds.Where(talentId => !owned.Contains(talentId)).ToHashSet();
+        return ForTalents(CharacterSkillProblem.RequiredByOtherTalents, KeptCountedTalents(change)
+            .Where(talentId => PrerequisiteGroups.NeedAnyOf(PrerequisitesOf(change, talentId).TalentGroups, removed, owned))
+            .ToArray());
+    }
+
+    /// <summary>
+    /// A kept talent that met its prerequisites before the change, or needed none as a baseline talent, and no
+    /// longer meets them: the species, character type, or baseline talents changed under it.
+    /// </summary>
+    private static CharacterSkillFinding FindLostTalentPrerequisites(CharacterSkillChange change) =>
+        ForTalents(CharacterSkillProblem.TalentPrerequisitesLost, KeptCountedTalents(change)
+            .Where(talentId => change.Current.BaselineTalentIds.Contains(talentId) ||
+                               MeetsPrerequisites(change, change.Current, talentId))
+            .Where(talentId => !MeetsPrerequisites(change, change.Requested, talentId))
+            .ToArray());
+
+    private static IEnumerable<Guid> KeptCountedTalents(CharacterSkillChange change) =>
+        change.Requested.CountedTalentIds.Where(talentId => change.Current.TalentIds.Contains(talentId));
+
+    private static bool MeetsPrerequisites(CharacterSkillChange change, CharacterSkillState state, Guid talentId) =>
+        PrerequisitesOf(change, talentId).AreMetBy(state.SpeciesId, state.CharacterTypeId, state.OwnedTalentIds);
+
+    /// <summary>A talent that no longer exists in the catalog sets no requirement.</summary>
+    private static TalentPrerequisites PrerequisitesOf(CharacterSkillChange change, Guid talentId) =>
+        change.Talents.TryGetValue(talentId, out var talent) ? talent.Prerequisites : TalentPrerequisites.None;
+
+    /// <summary>
+    /// A lower limit after a catalog or species change only blocks picking more talents and losing extra talents;
+    /// the character keeps what it has.
+    /// </summary>
+    private static CharacterSkillFinding FindExceededTalentLimit(CharacterSkillChange change)
+    {
+        if (change.TalentLimit is not { } limit)
+        {
+            return CharacterSkillFinding.None;
+        }
+
+        var extraBefore = ExtraTalents(change.Current.Purchases, skillId => change.Skills[skillId].GivesExtraTalent);
+        var extraAfter = ExtraTalents(change.Requested.Purchases, skillId => change.Skills[skillId].GivesExtraTalent);
+        var counted = change.Requested.CountedTalentIds;
+        if (counted.Count <= limit + extraAfter)
+        {
+            return CharacterSkillFinding.None;
+        }
+
+        var newlyCounted = counted.Where(talentId => !change.Current.TalentIds.Contains(talentId)).ToArray();
+        var lostExtraSkills = extraAfter < extraBefore ? LostExtraTalentSkills(change) : [];
+        return newlyCounted.Length == 0 && lostExtraSkills.Length == 0
+            ? CharacterSkillFinding.None
+            : new CharacterSkillFinding(CharacterSkillProblem.TalentLimitExceeded, lostExtraSkills, newlyCounted);
+    }
+
+    private static Guid[] LostExtraTalentSkills(CharacterSkillChange change)
+    {
+        var requested = change.Requested.Purchases.ToDictionary(purchase => purchase.SkillId, purchase => purchase.Count);
+        return change.Current.Purchases
+            .Where(purchase => change.Skills[purchase.SkillId].GivesExtraTalent)
+            .Where(purchase => requested.GetValueOrDefault(purchase.SkillId) < purchase.Count)
             .Select(purchase => purchase.SkillId)
             .ToArray();
-        return dependents.Length == 0
-            ? CharacterSkillFinding.None
-            : new CharacterSkillFinding(CharacterSkillProblem.RequiredByOtherSkills, dependents);
     }
 
     /// <summary>
@@ -126,13 +210,13 @@ public static class CharacterSkillRules
         CharacterSkillChange change,
         Dictionary<Guid, SkillPurchase> current)
     {
-        var raised = change.Purchases
+        var raised = change.Requested.Purchases
             .Where(purchase => IsRaised(purchase, current.GetValueOrDefault(purchase.SkillId)))
             .Select(purchase => purchase.SkillId)
             .ToArray();
         return raised.Length > 0 &&
-               FreePoints(change.ExperiencePoints, change.Purchases, skillId => change.Skills[skillId].Cost) < 0
-            ? new CharacterSkillFinding(CharacterSkillProblem.InsufficientFreePoints, raised)
+               FreePoints(change.ExperiencePoints, change.Requested.Purchases, skillId => change.Skills[skillId].Cost) < 0
+            ? CharacterSkillFinding.ForSkills(CharacterSkillProblem.InsufficientFreePoints, raised)
             : CharacterSkillFinding.None;
     }
 }

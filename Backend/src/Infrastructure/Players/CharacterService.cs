@@ -2,6 +2,7 @@ using JasperFx.Events;
 using Marten;
 using Marten.Pagination;
 using SciFiLarpNetwork.Backend.Application.Players;
+using SciFiLarpNetwork.Backend.Domain.CharacterCategories;
 using SciFiLarpNetwork.Backend.Domain.Characters;
 using SciFiLarpNetwork.Backend.Domain.CharacterSkills;
 using SciFiLarpNetwork.Backend.Domain.Events.CharacterEvents;
@@ -9,6 +10,8 @@ using SciFiLarpNetwork.Backend.Domain.Events.CharacterStatEvents;
 using SciFiLarpNetwork.Backend.Domain.Events.PlayerEvents;
 using SciFiLarpNetwork.Backend.Domain.Players;
 using SciFiLarpNetwork.Backend.Domain.Skills;
+using SciFiLarpNetwork.Backend.Infrastructure.CharacterCategories;
+using SciFiLarpNetwork.Backend.Infrastructure.CharacterCategories.CharacterCategoryDocuments;
 using SciFiLarpNetwork.Backend.Infrastructure.Networks.NetworkDocuments;
 using SciFiLarpNetwork.Backend.Infrastructure.Persistence.EventStore;
 using SciFiLarpNetwork.Backend.Infrastructure.Players.PlayerDocuments;
@@ -23,7 +26,8 @@ namespace SciFiLarpNetwork.Backend.Infrastructure.Players;
 /// is run again, and then sees the Inactive player. A newly chosen network's stream is
 /// marked <c>AlwaysEnforceConsistency</c>; a network disabled or made default at the very moment of the commit can
 /// still be kept, which the specification allows for networks that change after they were chosen. Inbox changes are
-/// made by <see cref="CharacterNetworkWrites"/> in the same commit.
+/// made by <see cref="CharacterNetworkWrites"/> in the same commit. A typed species or character type is resolved by
+/// <see cref="CharacterCategoryPicks"/>; changing either is checked against the character's talents and skills.
 /// </summary>
 internal sealed class CharacterService(AttributedSessionFactory sessions, TimeProvider timeProvider) : ICharacterService
 {
@@ -145,6 +149,13 @@ internal sealed class CharacterService(AttributedSessionFactory sessions, TimePr
             return RosterResult<CharacterSummary>.Failure(statOutcome);
         }
 
+        var (categoryOutcome, species, characterType) = await PickCategoriesAsync(session, null, definition, now,
+            cancellationToken);
+        if (categoryOutcome != RosterOutcome.Succeeded)
+        {
+            return RosterResult<CharacterSummary>.Failure(categoryOutcome);
+        }
+
         var number = sequence.IssueNext(characterId, now);
         player.AppendOne(new PlayerCharacterActivated(playerId, characterId, now));
         session.Events.StartStream<CharacterDocument>(
@@ -156,9 +167,9 @@ internal sealed class CharacterService(AttributedSessionFactory sessions, TimePr
                 definition.Name.Trim(),
                 CatalogNames.Normalize(definition.Name),
                 CharacterTexts.Normalize(definition.Title),
-                CharacterTexts.Normalize(definition.Species),
+                species,
                 CharacterTexts.Normalize(definition.Gender),
-                CharacterTexts.Normalize(definition.Type),
+                characterType,
                 definition.ExperiencePoints,
                 kind,
                 definition.NetworkIds,
@@ -231,6 +242,19 @@ internal sealed class CharacterService(AttributedSessionFactory sessions, TimePr
             return RosterResult<CharacterSummary>.Failure(statOutcome);
         }
 
+        var (categoryOutcome, species, characterType) = await PickCategoriesAsync(session, current, definition, now,
+            cancellationToken);
+        if (categoryOutcome != RosterOutcome.Succeeded)
+        {
+            return RosterResult<CharacterSummary>.Failure(categoryOutcome);
+        }
+
+        if (await CheckCategoryChangeAsync(session, current, species, characterType, cancellationToken) is { } blocked)
+        {
+            return blocked;
+        }
+
+        AppendCategoryChanges(stream, current, species, characterType, now);
         AppendChanges(stream, current, definition, statValues, now);
         return await SaveAsync(session, characterId, expectedVersion, definition, cancellationToken);
     }
@@ -394,6 +418,75 @@ internal sealed class CharacterService(AttributedSessionFactory sessions, TimePr
         }
     }
 
+    private static async Task<(RosterOutcome Outcome, CharacterCategoryPick? Species, CharacterCategoryPick? CharacterType)>
+        PickCategoriesAsync(
+            IDocumentSession session,
+            CharacterDocument? current,
+            CharacterDefinition definition,
+            DateTimeOffset now,
+            CancellationToken cancellationToken)
+    {
+        var (speciesOutcome, species) = await session.PickCategoryAsync(CharacterCategoryList.Species, current?.Species,
+            definition.Species, now, cancellationToken);
+        if (speciesOutcome != RosterOutcome.Succeeded)
+        {
+            return (speciesOutcome, null, null);
+        }
+
+        var (typeOutcome, characterType) = await session.PickCategoryAsync(CharacterCategoryList.CharacterType,
+            current?.CharacterType, definition.CharacterType, now, cancellationToken);
+        return (typeOutcome, species, characterType);
+    }
+
+    /// <summary>
+    /// A new species or character type replaces the baseline talent from it. The change is refused while a skill is
+    /// bought through a lost baseline talent, or while a talent would stop meeting its prerequisites.
+    /// </summary>
+    private static async Task<RosterResult<CharacterSummary>?> CheckCategoryChangeAsync(
+        IDocumentSession session,
+        CharacterDocument current,
+        CharacterCategoryPick? species,
+        CharacterCategoryPick? characterType,
+        CancellationToken cancellationToken)
+    {
+        if (species == current.Species && characterType == current.CharacterType)
+        {
+            return null;
+        }
+
+        var before = CharacterSkillCatalog.StateOf(current);
+        var after = before with
+        {
+            BaselineTalentIds = CharacterSkillCatalog.BaselineTalentsOf(species, characterType),
+            SpeciesId = species?.EntryId,
+            CharacterTypeId = characterType?.EntryId
+        };
+        var catalog = await CharacterSkillCatalog.LoadAsync(session, [before, after], cancellationToken);
+        var finding = catalog.Check(current.ExperiencePoints, before, after);
+        return finding.Problem == CharacterSkillProblem.None
+            ? null
+            : new RosterResult<CharacterSummary>(CharacterSkillOutcomes.ToOutcome(finding.Problem), null,
+                catalog.NamesOf(finding));
+    }
+
+    private static void AppendCategoryChanges(
+        IEventStream<CharacterDocument> stream,
+        CharacterDocument current,
+        CharacterCategoryPick? species,
+        CharacterCategoryPick? characterType,
+        DateTimeOffset now)
+    {
+        if (species != current.Species)
+        {
+            stream.AppendOne(new CharacterSpeciesChanged(current.Id, species, now));
+        }
+
+        if (characterType != current.CharacterType)
+        {
+            stream.AppendOne(new CharacterTypeChanged(current.Id, characterType, now));
+        }
+    }
+
     private static void AppendChanges(
         IEventStream<CharacterDocument> stream,
         CharacterDocument current,
@@ -406,16 +499,12 @@ internal sealed class CharacterService(AttributedSessionFactory sessions, TimePr
             definition.Name.Trim(),
             CatalogNames.Normalize(definition.Name),
             CharacterTexts.Normalize(definition.Title),
-            CharacterTexts.Normalize(definition.Species),
             CharacterTexts.Normalize(definition.Gender),
-            CharacterTexts.Normalize(definition.Type),
             definition.ExperiencePoints,
             now);
         if (details.Name != current.Name ||
             details.Title != current.Title ||
-            details.Species != current.Species ||
             details.Gender != current.Gender ||
-            details.Type != current.Type ||
             details.ExperiencePoints != current.ExperiencePoints)
         {
             stream.AppendOne(details);
@@ -533,13 +622,22 @@ internal sealed class CharacterService(AttributedSessionFactory sessions, TimePr
         var stats = (await session.Query<CharacterStatDocument>().ToListAsync(cancellationToken))
             .OrderBy(stat => stat.NormalizedName, StringComparer.Ordinal)
             .ToArray();
+        var categoryIds = characters
+            .SelectMany(character => new[] { character.Species?.EntryId, character.CharacterType?.EntryId })
+            .OfType<Guid>()
+            .Distinct()
+            .ToArray();
+        var categories = categoryIds.Length == 0
+            ? new Dictionary<Guid, CharacterCategoryDocument>()
+            : (await session.LoadManyAsync<CharacterCategoryDocument>(cancellationToken, categoryIds))
+            .ToDictionary(entry => entry.Id);
         var inboxes = (await session.LoadInboxesAsync(characters.Select(character => character.Id).ToArray(),
                 cancellationToken))
             .OrderBy(inbox => inbox.Name, StringComparer.Ordinal)
             .ToLookup(inbox => inbox.CharacterId);
         return characters
             .Select(character => character.ToSummary(players.GetValueOrDefault(character.PlayerId, string.Empty), stats,
-                inboxes[character.Id]))
+                inboxes[character.Id], categories))
             .ToArray();
     }
 
