@@ -126,8 +126,244 @@ public sealed class CharacterSkillsViewModelTests
         var skills = await OpenSkillsAsync(api);
 
         Assert.Equal(
-            new { CanAdd = false, Limit = "A character can have up to 2 talents." },
-            new { CanAdd = skills.AddTalentCommand.CanExecute(null), Limit = skills.TalentLimitText });
+            new { CanAdd = false, Limit = "Talents: 2 of 2", Extra = (string?)null, Over = false },
+            new
+            {
+                CanAdd = skills.AddTalentCommand.CanExecute(null),
+                Limit = skills.TalentLimitText,
+                Extra = skills.ExtraTalentsText,
+                Over = skills.IsOverTalentLimit
+            });
+    }
+
+    [Fact]
+    public async Task CharacterWithNoLimitCanAlwaysAddTalents()
+    {
+        var api = new FakePlayerApi { TalentLimit = null };
+        var kira = api.AddCharacter(api.AddPlayer("Ann"), "Kira");
+        kira.TalentIds = [.. Enumerable.Range(1, 8).Select(number => api.AddTalent($"Talent {number}").Id)];
+        api.AddTalent("One more");
+
+        var skills = await OpenSkillsAsync(api);
+
+        Assert.Equal(("Talents: 8 (no limit)", true), (skills.TalentLimitText, skills.AddTalentCommand.CanExecute(null)));
+    }
+
+    [Theory]
+    [InlineData("1", "Talents: 1 of 1", "Includes 1 extra talent from skills", false)]
+    [InlineData("2", "Talents: 1 of 2", "Includes 2 extra talents from skills", true)]
+    public async Task SkillsThatGiveExtraTalentsRaiseTheLimitAsPurchasesChange(
+        string purchases,
+        string limitText,
+        string extraText,
+        bool canAdd)
+    {
+        var api = new FakePlayerApi { TalentLimit = 0 };
+        var kira = api.AddCharacter(api.AddPlayer("Ann"), "Kira");
+        kira.ExperiencePoints = 30;
+        var pilot = api.AddTalent("Pilot");
+        var aces = api.AddSkill("Ace", 1, pilot, isMultiPurchase: true, givesExtraTalent: true);
+        kira.TalentIds = [pilot.Id];
+        kira.Purchases = [new FakePurchase(aces.Id, pilot.Id, 3, null)];
+        api.AddTalent("Medic");
+        var skills = await OpenSkillsAsync(api);
+
+        skills.Skills[0].Count = purchases;
+
+        Assert.Equal(
+            (limitText, extraText, canAdd),
+            (skills.TalentLimitText, skills.ExtraTalentsText, skills.AddTalentCommand.CanExecute(null)));
+    }
+
+    [Fact]
+    public async Task CharacterOverItsLimitShowsTheWarningAndCannotPickTalents()
+    {
+        var api = new FakePlayerApi { TalentLimit = 1 };
+        var kira = api.AddCharacter(api.AddPlayer("Ann"), "Kira");
+        kira.TalentIds = [api.AddTalent("Pilot").Id, api.AddTalent("Medic").Id];
+        api.AddTalent("Smuggler");
+
+        var skills = await OpenSkillsAsync(api);
+
+        Assert.Equal(
+            new
+            {
+                Over = true,
+                Warning = "This character has more talents than its limit. Remove talents before picking new ones.",
+                CanAdd = false
+            },
+            new { Over = skills.IsOverTalentLimit, Warning = skills.OverTalentLimitText, CanAdd = skills.AddTalentCommand.CanExecute(null) });
+    }
+
+    [Fact]
+    public async Task BaselineTalentsAreMarkedNotRemovableAndOutsideTheLimit()
+    {
+        var api = new FakePlayerApi { TalentLimit = 1 };
+        var kira = api.AddCharacter(api.AddPlayer("Ann"), "Kira");
+        var pilot = api.AddTalent("Pilot");
+        var empath = api.AddTalent("Empath");
+        kira.TalentIds = [pilot.Id, empath.Id];
+        kira.Baselines = [new FakeBaseline("species", "Vulcan", empath.Id, empath.Id)];
+
+        var skills = await OpenSkillsAsync(api);
+
+        var baseline = skills.Talents.Single(talent => talent.TalentId == empath.Id);
+        Assert.Equal(
+            new { Titles = "Pilot,Empath (Baseline)", CanRemove = false, Limit = "Talents: 1 of 1", Over = false, OutOfDate = false },
+            new
+            {
+                Titles = string.Join(',', skills.Talents.Select(talent => talent.Title)),
+                CanRemove = baseline.CanRemove || baseline.RemoveCommand.CanExecute(null),
+                Limit = skills.TalentLimitText,
+                Over = skills.IsOverTalentLimit,
+                OutOfDate = skills.HasOutOfDateBaselineTalents
+            });
+    }
+
+    [Fact]
+    public async Task SkillsCanBeBoughtThroughABaselineTalent()
+    {
+        var api = new FakePlayerApi();
+        var kira = api.AddCharacter(api.AddPlayer("Ann"), "Kira");
+        var empath = api.AddTalent("Empath");
+        api.AddSkill("Mind meld", 5, empath);
+        kira.Baselines = [new FakeBaseline("species", "Vulcan", empath.Id, empath.Id)];
+
+        var skills = await OpenSkillsAsync(api);
+
+        Assert.Equal(["Mind meld — Empath (5 points)"], skills.AvailableSkills.Select(offer => offer.Title));
+    }
+
+    [Fact]
+    public async Task SaveSendsOnlyPickedTalents()
+    {
+        var api = new FakePlayerApi();
+        var kira = api.AddCharacter(api.AddPlayer("Ann"), "Kira");
+        var pilot = api.AddTalent("Pilot");
+        var empath = api.AddTalent("Empath");
+        kira.TalentIds = [pilot.Id];
+        kira.Baselines = [new FakeBaseline("characterType", "Diplomat", empath.Id, empath.Id)];
+        var skills = await OpenSkillsAsync(api);
+
+        await skills.SaveCommand.ExecuteAsync();
+
+        Assert.Equal(
+            $$"""{"version":1,"talentIds":["{{pilot.Id}}"],"skills":[],"updateBaselineTalents":false}""",
+            api.Submissions.Single().Body);
+    }
+
+    [Fact]
+    public async Task OutOfDateBaselineTalentsAreListedOnePerSource()
+    {
+        var api = new FakePlayerApi();
+        var kira = api.AddCharacter(api.AddPlayer("Ann"), "Kira");
+        var empath = api.AddTalent("Empath");
+        var telepathy = api.AddTalent("Telepathy");
+        var pilot = api.AddTalent("Pilot");
+        kira.Baselines =
+        [
+            new FakeBaseline("species", "Vulcan", empath.Id, telepathy.Id),
+            new FakeBaseline("characterType", "Pilot", pilot.Id, null)
+        ];
+
+        var skills = await OpenSkillsAsync(api);
+
+        Assert.Equal(
+            new { Rows = "Species now gives: Telepathy|Character type now gives no baseline talent", CanUpdate = true },
+            new
+            {
+                Rows = string.Join('|', skills.OutOfDateBaselineTalents),
+                CanUpdate = skills.UpdateBaselineTalentsCommand.CanExecute(null)
+            });
+    }
+
+    [Fact]
+    public async Task UpdateBaselineTalentsChangesOnlyTheListUntilSaved()
+    {
+        var api = new FakePlayerApi();
+        var kira = api.AddCharacter(api.AddPlayer("Ann"), "Kira");
+        var empath = api.AddTalent("Empath");
+        var telepathy = api.AddTalent("Telepathy");
+        var pilot = api.AddTalent("Pilot");
+        kira.TalentIds = [pilot.Id];
+        kira.Baselines =
+        [
+            new FakeBaseline("species", "Vulcan", empath.Id, telepathy.Id),
+            new FakeBaseline("characterType", "Pilot", pilot.Id, null)
+        ];
+        var skills = await OpenSkillsAsync(api);
+
+        skills.UpdateBaselineTalentsCommand.Execute(null);
+        var before = new
+        {
+            Titles = string.Join(',', skills.Talents.Select(talent => talent.Title)),
+            Rows = skills.OutOfDateBaselineTalents.Count,
+            Sent = api.Submissions.Count
+        };
+        await skills.SaveCommand.ExecuteAsync();
+
+        Assert.Equal(
+            new
+            {
+                Before = new { Titles = "Pilot,Telepathy (Baseline)", Rows = 0, Sent = 0 },
+                Body = (string?)$$"""{"version":1,"talentIds":["{{pilot.Id}}"],"skills":[],"updateBaselineTalents":true}""",
+                After = "Pilot,Telepathy (Baseline)",
+                OutOfDate = false
+            },
+            new
+            {
+                Before = before,
+                Body = api.Submissions.Single().Body,
+                After = string.Join(',', skills.Talents.Select(talent => talent.Title)),
+                OutOfDate = skills.HasOutOfDateBaselineTalents
+            });
+    }
+
+    [Fact]
+    public async Task SkillBoughtThroughALostBaselineTalentKeepsItUntilMoved()
+    {
+        var api = new FakePlayerApi();
+        var kira = api.AddCharacter(api.AddPlayer("Ann"), "Kira");
+        kira.ExperiencePoints = 30;
+        var empath = api.AddTalent("Empath");
+        var meld = api.AddSkill("Mind meld", 5, empath);
+        kira.Baselines = [new FakeBaseline("species", "Vulcan", empath.Id, null)];
+        kira.Purchases = [new FakePurchase(meld.Id, empath.Id, 1, null)];
+        var skills = await OpenSkillsAsync(api);
+
+        skills.UpdateBaselineTalentsCommand.Execute(null);
+
+        Assert.Equal(
+            new { Talents = 0, BoughtThrough = (Guid?)empath.Id },
+            new { Talents = skills.Talents.Count, BoughtThrough = skills.Skills[0].SelectedTalent?.TalentId });
+    }
+
+    [Fact]
+    public async Task ItalianWindowShowsTheLimitBaselineTagAndOutOfDateRows()
+    {
+        var api = new FakePlayerApi { TalentLimit = 3 };
+        var kira = api.AddCharacter(api.AddPlayer("Ann"), "Kira");
+        var empath = api.AddTalent("Empatia");
+        var telepathy = api.AddTalent("Telepatia");
+        kira.Baselines = [new FakeBaseline("species", "Vulcaniani", empath.Id, telepathy.Id)];
+
+        var skills = await OpenSkillsAsync(api, "it");
+
+        Assert.Equal(
+            new
+            {
+                Limit = "Attitudini: 0 su 3",
+                Talents = "Empatia (Di base)",
+                Rows = "La specie ora dà: Telepatia",
+                Update = "Aggiorna attitudini di base"
+            },
+            new
+            {
+                Limit = skills.TalentLimitText,
+                Talents = string.Join(',', skills.Talents.Select(talent => talent.Title)),
+                Rows = string.Join('|', skills.OutOfDateBaselineTalents),
+                Update = skills.UpdateBaselineTalentsLabel
+            });
     }
 
     [Fact]
@@ -167,7 +403,7 @@ public sealed class CharacterSkillsViewModelTests
 
         Assert.Equal(
             new Submission("save-character-skills",
-                $$"""{"version":1,"talentIds":["{{pilot.Id}}","{{medic.Id}}"],"skills":[{"skillId":"{{flying.Id}}","talentId":"{{pilot.Id}}","count":1,"specifics":"Shuttles"}]}"""),
+                $$"""{"version":1,"talentIds":["{{pilot.Id}}","{{medic.Id}}"],"skills":[{"skillId":"{{flying.Id}}","talentId":"{{pilot.Id}}","count":1,"specifics":"Shuttles"}],"updateBaselineTalents":false}"""),
             api.Submissions.Single());
     }
 
@@ -190,7 +426,7 @@ public sealed class CharacterSkillsViewModelTests
     {
         var (api, _) = CharacterWithFlying(experiencePoints: 30);
         api.SubmitFailures["save-character-skills"] = new ManagementApiException("errors.requiredByOtherSkills", HttpStatusCode.Conflict,
-            new Dictionary<string, IReadOnlyList<string>> { ["skills"] = ["Aces", "Stunts"] });
+            new Dictionary<string, IReadOnlyList<string>> { ["affected"] = ["Aces", "Stunts"] });
         var skills = await OpenSkillsAsync(api);
 
         await skills.SaveCommand.ExecuteAsync();
@@ -199,9 +435,9 @@ public sealed class CharacterSkillsViewModelTests
             new
             {
                 Error = (string?)new JsonLocalizer().TranslateApiError("errors.requiredByOtherSkills", "en"),
-                Skills = (string?)"Skills: Aces, Stunts"
+                Names = (string?)"Affected: Aces, Stunts"
             },
-            new { Error = skills.StatusMessage, Skills = skills.AffectedSkills });
+            new { Error = skills.StatusMessage, Names = skills.AffectedNames });
     }
 
     [Fact]
@@ -255,19 +491,19 @@ public sealed class CharacterSkillsViewModelTests
     }
 
     /// <summary>Opens the talents and skills window from the first character's dialog, the way an administrator does.</summary>
-    private static async Task<CharacterSkillsViewModel> OpenSkillsAsync(FakePlayerApi api)
+    private static async Task<CharacterSkillsViewModel> OpenSkillsAsync(FakePlayerApi api, string locale = "en")
     {
         var dialogs = new FakePlayerDialogs { OnCharacterEditor = editor => editor.ManageSkillsCommand.ExecuteAsync() };
-        var roster = await LoadedRosterAsync(api, dialogs);
+        var roster = await LoadedRosterAsync(api, dialogs, locale);
         roster.SelectedPlayer = roster.Players[0];
         roster.SelectedCharacter = roster.Characters[0];
         await roster.EditCharacterCommand.ExecuteAsync();
         return dialogs.LastCharacterSkills!;
     }
 
-    private static async Task<PlayerRosterViewModel> LoadedRosterAsync(FakePlayerApi api, FakePlayerDialogs dialogs)
+    private static async Task<PlayerRosterViewModel> LoadedRosterAsync(FakePlayerApi api, FakePlayerDialogs dialogs, string locale = "en")
     {
-        var roster = new PlayerRosterViewModel(api, new JsonLocalizer(), dialogs, "http://localhost/api", "en", FakePlayerApi.PlayersHref);
+        var roster = new PlayerRosterViewModel(api, new JsonLocalizer(), dialogs, "http://localhost/api", locale, FakePlayerApi.PlayersHref);
         await roster.LoadAsync();
         return roster;
     }

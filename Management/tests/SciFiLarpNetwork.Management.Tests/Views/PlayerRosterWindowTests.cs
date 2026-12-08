@@ -75,6 +75,47 @@ public sealed class PlayerRosterWindowTests
     });
 
     [Fact]
+    public Task SkillsWindowShowsTheOutOfDateRowAndHidesRemoveOnBaselineTalents() => AvaloniaUi.Run(async () =>
+    {
+        var api = new FakePlayerApi();
+        var kira = api.AddCharacter(api.AddPlayer("Ann"), "Kira");
+        var empath = api.AddTalent("Empath");
+        var telepathy = api.AddTalent("Telepathy");
+        kira.Baselines = [new FakeBaseline("species", "Vulcan", empath.Id, telepathy.Id)];
+        CharacterSkillsWindow? shown = null;
+        var dialogs = new FakePlayerDialogs
+        {
+            OnCharacterEditor = editor => editor.ManageSkillsCommand.ExecuteAsync(),
+            OnCharacterSkills = skills =>
+            {
+                shown = new CharacterSkillsWindow(skills);
+                shown.Show();
+                Dispatcher.UIThread.RunJobs();
+                return Task.CompletedTask;
+            }
+        };
+        var roster = new PlayerRosterViewModel(api, new JsonLocalizer(), dialogs, "http://localhost/api", "en", FakePlayerApi.PlayersHref);
+        await roster.LoadAsync();
+        roster.SelectedPlayer = roster.Players[0];
+        roster.SelectedCharacter = roster.Characters[0];
+
+        await roster.EditCharacterCommand.ExecuteAsync();
+
+        var texts = shown!.GetVisualDescendants().OfType<TextBlock>().Where(block => block.IsEffectivelyVisible).Select(block => block.Text).ToList();
+        var removeButtons = shown!.GetVisualDescendants().OfType<Button>()
+            .Count(button => button.Content as string == "Remove" && button.IsEffectivelyVisible);
+        Assert.Equal(
+            new { OutOfDate = true, Baseline = true, VisibleRemove = 0 },
+            new
+            {
+                OutOfDate = texts.Contains("Species now gives: Telepathy"),
+                Baseline = texts.Contains("Empath (Baseline)"),
+                VisibleRemove = removeButtons
+            });
+        shown!.Close();
+    });
+
+    [Fact]
     public Task StatsWindowShowsTheStats() => AvaloniaUi.Run(async () =>
     {
         var api = new FakePlayerApi();

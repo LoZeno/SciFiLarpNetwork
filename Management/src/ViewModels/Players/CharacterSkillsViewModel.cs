@@ -17,7 +17,8 @@ namespace SciFiLarpNetwork.Management.ViewModels.Players;
 /// </summary>
 public sealed class CharacterSkillsViewModel : ScreenViewModel
 {
-    private const string SkillsErrorKey = "skills";
+    private const string GivesExtraTalentFlag = "givesExtraTalent";
+    private const string SpeciesList = "species";
     private readonly string _href;
     private readonly AsyncCommand _reloadCommand;
     private SirenEntity? _resource;
@@ -27,7 +28,10 @@ public sealed class CharacterSkillsViewModel : ScreenViewModel
     private int _experiencePoints;
     private TalentChoice? _selectedNewTalent;
     private SkillOffer? _selectedNewSkill;
-    private string? _affectedSkills;
+    private string? _affectedNames;
+    private int? _talentLimit;
+    private CharacterBaselineProperties[] _baselines = [];
+    private bool _updateBaselineTalents;
 
     internal CharacterSkillsViewModel(
         IManagementApiClient apiClient,
@@ -39,7 +43,8 @@ public sealed class CharacterSkillsViewModel : ScreenViewModel
     {
         _href = href;
         _reloadCommand = new AsyncCommand(LoadAsync, HandleUnexpectedFailure);
-        AddTalentCommand = new DelegateCommand(AddTalent, () => CanEdit() && SelectedNewTalent is not null && Talents.Count < TalentLimit);
+        AddTalentCommand = new DelegateCommand(AddTalent, () => CanEdit() && SelectedNewTalent is not null && HasRoomForTalent);
+        UpdateBaselineTalentsCommand = new DelegateCommand(UpdateBaselineTalents, () => CanEdit() && HasOutOfDateBaselineTalents);
         AddSkillCommand = new DelegateCommand(AddSkill, () => CanEdit() && SelectedNewSkill is not null);
         SaveCommand = new AsyncCommand(() => RunAsync(SaveAsync), HandleUnexpectedFailure, CanEdit);
         ReloadCommand = new AsyncCommand(LoadAsync, HandleUnexpectedFailure, () => !IsBusy);
@@ -52,6 +57,12 @@ public sealed class CharacterSkillsViewModel : ScreenViewModel
     public DelegateCommand AddTalentCommand { get; }
 
     public DelegateCommand AddSkillCommand { get; }
+
+    /// <summary>
+    /// Replaces the baseline talents in the list with the current ones of the species and character type; saving
+    /// stores them.
+    /// </summary>
+    public DelegateCommand UpdateBaselineTalentsCommand { get; }
 
     public AsyncCommand SaveCommand { get; }
 
@@ -74,13 +85,46 @@ public sealed class CharacterSkillsViewModel : ScreenViewModel
 
     public string Title => string.Format(CultureInfo.CurrentCulture, Translate("characterSkills.title"), _characterName);
 
-    /// <summary>The most talents the character can have, as sent by the server.</summary>
-    public int TalentLimit { get; private set; }
+    /// <summary>
+    /// One line per species or character type whose baseline talent changed since the character stored it, for
+    /// example "Species now gives: Piloting".
+    /// </summary>
+    public ObservableCollection<string> OutOfDateBaselineTalents { get; } = [];
+
+    public bool HasOutOfDateBaselineTalents => OutOfDateBaselineTalents.Count > 0;
+
+    public string UpdateBaselineTalentsLabel => Translate("characterSkills.updateBaselineTalents");
 
     public string TalentsLabel => Translate("characterSkills.talents");
 
-    public string TalentLimitText =>
-        string.Format(CultureInfo.CurrentCulture, Translate("characterSkills.talentLimit"), TalentLimit);
+    /// <summary>Picked talents that are not baseline talents; only these count against the limit.</summary>
+    public int CountedTalents => Talents.Count(talent => talent.IsPicked && !talent.IsBaseline);
+
+    /// <summary>One more talent per purchase of a skill that gives an extra talent.</summary>
+    public int ExtraTalents => Skills
+        .Where(skill => _skillCatalog.TryGetValue(skill.SkillId, out var catalogSkill) &&
+                        catalogSkill.GameFlags.Contains(GivesExtraTalentFlag))
+        .Sum(skill => skill.ParsedCount ?? 1);
+
+    /// <summary>"Talents: {counted} of {limit with extra talents}", or the count with "no limit".</summary>
+    public string TalentLimitText => _talentLimit is { } limit
+        ? string.Format(CultureInfo.CurrentCulture, Translate("characterSkills.talentCount"), CountedTalents, limit + ExtraTalents)
+        : string.Format(CultureInfo.CurrentCulture, Translate("characterSkills.talentCountNoLimit"), CountedTalents);
+
+    public string? ExtraTalentsText => ExtraTalents switch
+    {
+        0 => null,
+        1 => Translate("characterSkills.extraTalent"),
+        var extra => string.Format(CultureInfo.CurrentCulture, Translate("characterSkills.extraTalents"), extra)
+    };
+
+    public bool HasExtraTalents => ExtraTalentsText is not null;
+
+    public bool IsOverTalentLimit => _talentLimit is { } limit && CountedTalents > limit + ExtraTalents;
+
+    public string OverTalentLimitText => Translate("characterSkills.overTalentLimit");
+
+    private bool HasRoomForTalent => _talentLimit is not { } limit || CountedTalents < limit + ExtraTalents;
 
     public string NewTalentLabel => Translate("characterSkills.newTalent");
 
@@ -125,24 +169,24 @@ public sealed class CharacterSkillsViewModel : ScreenViewModel
 
     public string NegativeFreePointsText => Translate("characterSkills.negativeFreePoints");
 
-    /// <summary>The skills the last save error is about, or <see langword="null"/>.</summary>
-    public string? AffectedSkills
+    /// <summary>The skills or talents the last save error is about, or <see langword="null"/>.</summary>
+    public string? AffectedNames
     {
-        get => _affectedSkills;
+        get => _affectedNames;
         private set
         {
-            if (_affectedSkills == value)
+            if (_affectedNames == value)
             {
                 return;
             }
 
-            _affectedSkills = value;
+            _affectedNames = value;
             OnPropertyChanged();
-            OnPropertyChanged(nameof(HasAffectedSkills));
+            OnPropertyChanged(nameof(HasAffectedNames));
         }
     }
 
-    public bool HasAffectedSkills => AffectedSkills is not null;
+    public bool HasAffectedNames => AffectedNames is not null;
 
     public TalentChoice? SelectedNewTalent
     {
@@ -184,6 +228,7 @@ public sealed class CharacterSkillsViewModel : ScreenViewModel
     {
         AddTalentCommand.NotifyCanExecuteChanged();
         AddSkillCommand.NotifyCanExecuteChanged();
+        UpdateBaselineTalentsCommand.NotifyCanExecuteChanged();
         SaveCommand.NotifyCanExecuteChanged();
         ReloadCommand.NotifyCanExecuteChanged();
     }
@@ -218,10 +263,13 @@ public sealed class CharacterSkillsViewModel : ScreenViewModel
         var saved = SirenProperties.Read<CharacterSkillsProperties>(resource.Properties);
         _characterName = saved.CharacterName;
         _experiencePoints = saved.ExperiencePoints;
-        TalentLimit = saved.TalentLimit;
-        OnPropertyChanged(nameof(TalentLimitText));
-        AffectedSkills = null;
-        ReplaceAll(Talents, saved.Talents.Select(talent => NewTalentRow(talent.TalentId, talent.Name, talent.IsArchived)));
+        _talentLimit = saved.TalentLimit;
+        _baselines = [.. saved.BaselineTalents];
+        _updateBaselineTalents = false;
+        AffectedNames = null;
+        ReplaceAll(Talents, saved.Talents.Select(talent =>
+            NewTalentRow(talent.TalentId, talent.Name, talent.IsArchived, talent.IsPicked, talent.IsBaseline)));
+        ShowOutOfDateBaselineTalents();
         ReplaceAll(Skills, saved.Skills.Select(skill => NewSkillRow(
             skill.SkillId, skill.Name, skill.IsArchived, skill.Cost, skill.Count,
             skill.IsMultiPurchase || skill.Count > 1, skill.Specifics, skill.TalentId)));
@@ -229,9 +277,55 @@ public sealed class CharacterSkillsViewModel : ScreenViewModel
         RefreshChoices();
     }
 
-    private CharacterTalentRowViewModel NewTalentRow(Guid talentId, string name, bool isArchived) =>
-        new(talentId, Tagged(name, isArchived), RemoveTalent,
+    private CharacterTalentRowViewModel NewTalentRow(Guid talentId, string name, bool isArchived, bool isPicked, bool isBaseline) =>
+        new(talentId,
+            isBaseline ? $"{Tagged(name, isArchived)} {Translate("characterSkills.baselineTag")}" : Tagged(name, isArchived),
+            isPicked,
+            isBaseline,
+            RemoveTalent,
             row => CanEdit() && Skills.All(skill => skill.SelectedTalent?.TalentId != row.TalentId));
+
+    private CharacterTalentRowViewModel CatalogTalentRow(Guid talentId, bool isPicked, bool isBaseline) =>
+        _talentCatalog.TryGetValue(talentId, out var talent)
+            ? NewTalentRow(talentId, talent.Name, talent.IsArchived, isPicked, isBaseline)
+            : NewTalentRow(talentId, talentId.ToString("D"), isArchived: false, isPicked, isBaseline);
+
+    private void ShowOutOfDateBaselineTalents()
+    {
+        ReplaceAll(OutOfDateBaselineTalents, _updateBaselineTalents
+            ? []
+            : _baselines.Where(baseline => baseline.IsOutOfDate).Select(OutOfDateText));
+        OnPropertyChanged(nameof(HasOutOfDateBaselineTalents));
+        UpdateBaselineTalentsCommand.NotifyCanExecuteChanged();
+    }
+
+    private string OutOfDateText(CharacterBaselineProperties baseline)
+    {
+        var source = baseline.List == SpeciesList ? "species" : "characterType";
+        return baseline.CurrentTalentId is { } current
+            ? string.Format(CultureInfo.CurrentCulture, Translate($"characterSkills.{source}NowGives"), Choice(current).Title)
+            : Translate($"characterSkills.{source}NowGivesNone");
+    }
+
+    /// <summary>
+    /// Swaps the stored baseline talents for the current ones. A talent that was also picked stays as picked; a
+    /// skill bought through a lost baseline talent keeps it until moved, and the server refuses the save until then.
+    /// </summary>
+    private void UpdateBaselineTalents()
+    {
+        var current = _baselines.Select(baseline => baseline.CurrentTalentId).OfType<Guid>().ToHashSet();
+        var rows = Talents
+            .Where(row => row.IsPicked || current.Contains(row.TalentId))
+            .Select(row => CatalogTalentRow(row.TalentId, row.IsPicked, current.Contains(row.TalentId)))
+            .ToList();
+        rows.AddRange(current
+            .Where(talentId => rows.All(row => row.TalentId != talentId))
+            .Select(talentId => CatalogTalentRow(talentId, isPicked: false, isBaseline: true)));
+        _updateBaselineTalents = true;
+        ReplaceAll(Talents, rows);
+        ShowOutOfDateBaselineTalents();
+        RefreshChoices();
+    }
 
     private CharacterSkillRowViewModel NewSkillRow(
         Guid skillId,
@@ -272,7 +366,7 @@ public sealed class CharacterSkillsViewModel : ScreenViewModel
     private void AddTalent()
     {
         var talent = SelectedNewTalent ?? throw MissingAction();
-        Talents.Add(NewTalentRow(talent.TalentId, _talentCatalog[talent.TalentId].Name, isArchived: false));
+        Talents.Add(CatalogTalentRow(talent.TalentId, isPicked: true, isBaseline: false));
         RefreshChoices();
     }
 
@@ -297,8 +391,8 @@ public sealed class CharacterSkillsViewModel : ScreenViewModel
     }
 
     /// <summary>
-    /// Rebuilds the talents and skills on offer, and each skill's talent choices: the character's talents the skill
-    /// belongs to, plus the talent it is bought through.
+    /// Rebuilds the talents and skills on offer, and each skill's talent choices: the character's talents, picked or
+    /// baseline, the skill belongs to, plus the talent it is bought through even when the character no longer has it.
     /// </summary>
     private void RefreshChoices()
     {
@@ -307,9 +401,11 @@ public sealed class CharacterSkillsViewModel : ScreenViewModel
         foreach (var row in Skills)
         {
             var current = row.SelectedTalent?.TalentId;
-            row.SetTalentChoices(Talents
+            var choices = Talents
                 .Where(talent => talent.TalentId == current || BelongsTo(row.SkillId, talent.TalentId))
-                .Select(talent => Choice(talent.TalentId)));
+                .Select(talent => talent.TalentId);
+            row.SetTalentChoices((current is { } kept && !ownedTalents.Contains(kept) ? choices.Append(kept) : choices)
+                .Select(Choice));
         }
 
         ReplaceAll(AvailableTalents, _talentCatalog.Values
@@ -361,11 +457,18 @@ public sealed class CharacterSkillsViewModel : ScreenViewModel
         OnPropertyChanged(nameof(FreePoints));
         OnPropertyChanged(nameof(FreePointsText));
         OnPropertyChanged(nameof(HasNegativeFreePoints));
+        OnPropertyChanged(nameof(CountedTalents));
+        OnPropertyChanged(nameof(ExtraTalents));
+        OnPropertyChanged(nameof(TalentLimitText));
+        OnPropertyChanged(nameof(ExtraTalentsText));
+        OnPropertyChanged(nameof(HasExtraTalents));
+        OnPropertyChanged(nameof(IsOverTalentLimit));
+        AddTalentCommand.NotifyCanExecuteChanged();
     }
 
     private async Task SaveAsync()
     {
-        AffectedSkills = null;
+        AffectedNames = null;
         if (Skills.Any(skill => skill.ParsedCount is null))
         {
             StatusMessage = Localizer.TranslateApiError("errors.invalidPurchaseCount", Locale);
@@ -378,10 +481,9 @@ public sealed class CharacterSkillsViewModel : ScreenViewModel
         {
             Apply(await SubmitAsync(action, CreateBody(SirenProperties.Read<CharacterSkillsProperties>(resource.Properties).Version)));
         }
-        catch (ManagementApiException failure) when (failure.Errors.TryGetValue(SkillsErrorKey, out var names) && names.Count > 0)
+        catch (ManagementApiException failure)
         {
-            AffectedSkills = string.Format(CultureInfo.CurrentCulture, Translate("characterSkills.affectedSkills"),
-                string.Join(", ", names));
+            AffectedNames = ChangeRefusal.AffectedNames(failure, Translate);
             throw;
         }
 
@@ -404,7 +506,7 @@ public sealed class CharacterSkillsViewModel : ScreenViewModel
         }
 
         var talentIds = new JsonArray();
-        foreach (var talent in Talents)
+        foreach (var talent in Talents.Where(talent => talent.IsPicked))
         {
             talentIds.Add(talent.TalentId);
         }
@@ -413,7 +515,8 @@ public sealed class CharacterSkillsViewModel : ScreenViewModel
         {
             ["version"] = version,
             ["talentIds"] = talentIds,
-            ["skills"] = skills
+            ["skills"] = skills,
+            ["updateBaselineTalents"] = _updateBaselineTalents
         });
     }
 }

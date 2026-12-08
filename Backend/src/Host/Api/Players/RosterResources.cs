@@ -41,6 +41,10 @@ internal sealed class RosterResources(IApplicationText text, string pathBase, bo
 
     private string SkillsPath => $"{pathBase}/api/v1/skills";
 
+    private string SpeciesPath => $"{pathBase}/api/v1/species";
+
+    private string CharacterTypesPath => $"{pathBase}/api/v1/character-types";
+
     public static string EnumTitleKey<T>(string prefix, T value)
         where T : struct, Enum
     {
@@ -148,7 +152,9 @@ internal sealed class RosterResources(IApplicationText text, string pathBase, bo
                         : PlayerCharactersPath(player.PlayerId)
                 },
                 new SirenLink { Rel = [SirenRelations.CharacterStats], Href = StatsPath },
-                new SirenLink { Rel = [SirenRelations.Networks], Href = NetworksPath }
+                new SirenLink { Rel = [SirenRelations.Networks], Href = NetworksPath },
+                new SirenLink { Rel = [SirenRelations.Species], Href = SpeciesPath },
+                new SirenLink { Rel = [SirenRelations.CharacterTypes], Href = CharacterTypesPath }
             ],
             Actions = canWrite ? PlayerActions(player) : null
         };
@@ -167,7 +173,9 @@ internal sealed class RosterResources(IApplicationText text, string pathBase, bo
                 new SirenLink { Rel = [SirenRelations.CharacterSkills], Href = CharacterSkillsPath(character.CharacterId) },
                 new SirenLink { Rel = [SirenRelations.CharacterConditions], Href = CharacterConditionsPath(character.CharacterId) },
                 new SirenLink { Rel = [SirenRelations.CharacterStats], Href = StatsPath },
-                new SirenLink { Rel = [SirenRelations.Networks], Href = NetworksPath }
+                new SirenLink { Rel = [SirenRelations.Networks], Href = NetworksPath },
+                new SirenLink { Rel = [SirenRelations.Species], Href = SpeciesPath },
+                new SirenLink { Rel = [SirenRelations.CharacterTypes], Href = CharacterTypesPath }
             ],
             Actions = canWrite ? CharacterActions(character) : null
         };
@@ -189,8 +197,8 @@ internal sealed class RosterResources(IApplicationText text, string pathBase, bo
                 new SirenLink { Rel = [SirenRelations.Character], Href = CharacterPath(skills.CharacterId) },
                 new SirenLink { Rel = [SirenRelations.Talents], Href = TalentsPath },
                 new SirenLink { Rel = [SirenRelations.Skills], Href = SkillsPath },
-                new SirenLink { Rel = [SirenRelations.Species], Href = $"{pathBase}/api/v1/species" },
-                new SirenLink { Rel = [SirenRelations.CharacterTypes], Href = $"{pathBase}/api/v1/character-types" }
+                new SirenLink { Rel = [SirenRelations.Species], Href = SpeciesPath },
+                new SirenLink { Rel = [SirenRelations.CharacterTypes], Href = CharacterTypesPath }
             ],
             Actions = canWrite
                 ?

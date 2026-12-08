@@ -29,6 +29,7 @@ public sealed class CharacterEditorViewModel : CatalogEditorViewModel
     private string _qrIdentifier = string.Empty;
     private bool _showArchivedStats;
     private Func<Task>? _manageSkills;
+    private string? _affectedNames;
 
     internal CharacterEditorViewModel(
         IManagementLocalizer localizer,
@@ -91,6 +92,12 @@ public sealed class CharacterEditorViewModel : CatalogEditorViewModel
 
     public ObservableCollection<NewCharacterStatRowViewModel> NewStats { get; } = [];
 
+    /// <summary>Species that are not archived, suggested while typing; a new name creates the species on save.</summary>
+    public ObservableCollection<string> SpeciesSuggestions { get; } = [];
+
+    /// <summary>Character types that are not archived, suggested while typing; a new name creates the type on save.</summary>
+    public ObservableCollection<string> CharacterTypeSuggestions { get; } = [];
+
     public string CharacterNameLabel => Translate("characters.name");
 
     public string CharacterTitleLabel => Translate("characters.title");
@@ -99,7 +106,7 @@ public sealed class CharacterEditorViewModel : CatalogEditorViewModel
 
     public string GenderLabel => Translate("characters.gender");
 
-    public string CharacterTypeLabel => Translate("characters.type");
+    public string CharacterTypeLabel => Translate("characters.characterType");
 
     public string ExperiencePointsLabel => Translate("characters.experiencePoints");
 
@@ -191,6 +198,25 @@ public sealed class CharacterEditorViewModel : CatalogEditorViewModel
         }
     }
 
+    /// <summary>The skills or talents the last refused save names, or <see langword="null"/>.</summary>
+    public string? AffectedNames
+    {
+        get => _affectedNames;
+        internal set
+        {
+            if (_affectedNames == value)
+            {
+                return;
+            }
+
+            _affectedNames = value;
+            OnPropertyChanged();
+            OnPropertyChanged(nameof(HasAffectedNames));
+        }
+    }
+
+    public bool HasAffectedNames => AffectedNames is not null;
+
     public bool IsDead => SelectedStatus?.Name == DeadStatus;
 
     public DateTimeOffset? DeathDate
@@ -248,6 +274,12 @@ public sealed class CharacterEditorViewModel : CatalogEditorViewModel
         }
     }
 
+    internal void SetCategorySuggestions(IEnumerable<string> species, IEnumerable<string> characterTypes)
+    {
+        ReplaceAll(SpeciesSuggestions, species);
+        ReplaceAll(CharacterTypeSuggestions, characterTypes);
+    }
+
     internal void EnableManageSkills(Func<Task> manageSkills)
     {
         _manageSkills = manageSkills;
@@ -292,9 +324,9 @@ public sealed class CharacterEditorViewModel : CatalogEditorViewModel
     {
         Name = character.Name;
         CharacterTitle = character.Title ?? string.Empty;
-        Species = character.Species ?? string.Empty;
+        Species = character.Species?.Name ?? string.Empty;
         Gender = character.Gender ?? string.Empty;
-        CharacterType = character.Type ?? string.Empty;
+        CharacterType = character.CharacterType?.Name ?? string.Empty;
         ExperiencePoints = character.ExperiencePoints.ToString(CultureInfo.CurrentCulture);
         SelectedStatus = Statuses.FirstOrDefault(status => status.Name == character.Status) ?? SelectedStatus;
         DeathDate = character.DeathDate is { } date
@@ -353,7 +385,7 @@ public sealed class CharacterEditorViewModel : CatalogEditorViewModel
             ["title"] = Blank(CharacterTitle),
             ["species"] = Blank(Species),
             ["gender"] = Blank(Gender),
-            ["type"] = Blank(CharacterType),
+            ["characterType"] = Blank(CharacterType),
             ["experiencePoints"] = ParseNumber(ExperiencePoints),
             ["kind"] = SelectedKind?.Name,
             ["statValues"] = statValues,
@@ -378,6 +410,15 @@ public sealed class CharacterEditorViewModel : CatalogEditorViewModel
         foreach (var row in _statRows.Where(row => ShowArchivedStats || !row.IsArchived))
         {
             Stats.Add(row);
+        }
+    }
+
+    private static void ReplaceAll(ObservableCollection<string> collection, IEnumerable<string> items)
+    {
+        collection.Clear();
+        foreach (var item in items)
+        {
+            collection.Add(item);
         }
     }
 

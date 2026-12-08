@@ -319,7 +319,7 @@ public sealed class PlayerRosterViewModelTests
 
         Assert.Equal(
             new Submission("create-character",
-                $$"""{"name":"Kira","title":null,"species":null,"gender":null,"type":null,"experiencePoints":120,"kind":"pc","statValues":[{"number":3,"statId":"{{rank.Id}}"}],"newStats":[{"text":"adept","name":"Teaching","type":"text"}],"hasDefaultNetwork":true,"networkIds":[],"inboxes":[]}"""),
+                $$"""{"name":"Kira","title":null,"species":null,"gender":null,"characterType":null,"experiencePoints":120,"kind":"pc","statValues":[{"number":3,"statId":"{{rank.Id}}"}],"newStats":[{"text":"adept","name":"Teaching","type":"text"}],"hasDefaultNetwork":true,"networkIds":[],"inboxes":[]}"""),
             api.Submissions.Single());
     }
 
