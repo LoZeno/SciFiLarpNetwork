@@ -20,6 +20,8 @@ Let administrators choose a character's talents and buy skills for the character
 
 ### Talents of a character
 
+> **Changed by [SPEC-51](../../SPEC-51-talent-prerequisites-species-types.md) on 2026-12-08:** the fixed limit of 5 is replaced by the talent limit of the character's species or character type, baseline talents, extra talents from Gives Extra Talent, and talent prerequisites. The rules below describe the model as first built.
+
 - A character picks up to 5 talents. The limit is fixed at 5 in this specification.
 - A character can only pick talents that are not archived. Talents picked before they were archived are kept.
 - A talent cannot be removed from a character while the character owns a skill bought through it.
@@ -68,7 +70,7 @@ Rules are checked when a skill is bought or its purchase count is raised: raisin
 
 ## Future work
 
-- A later story makes the number of talents configurable, and allows a different number of talents per character type. Character type is free text in MANAGER-01, so that story also needs a way to define types.
+- Done by [SPEC-51](../../SPEC-51-talent-prerequisites-species-types.md): the number of talents comes from the character's species or character type, which become administrator-defined lists.
 
 
 ## Verification

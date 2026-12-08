@@ -38,6 +38,8 @@ These rules replace the legacy personal-data fields, the player password, the ch
 
 ### Characters
 
+> **Changed by [SPEC-51](../../SPEC-51-talent-prerequisites-species-types.md) on 2026-12-08:** species and type stop being free text. They refer to entries of the administrator-defined species and character-type lists, which the character dialog suggests while typing and creates for new names.
+
 - A character has a generated identifier, a running number, its player, a name, an optional title, an optional species, an optional gender, an optional type, experience points, a status, an optional non-default network, a QR identifier, and stat values.
 - A player can have any number of characters. A character belongs to exactly one player, which does not change.
 - Names are required, are 1–64 characters after trimming, and are not unique. Title, species, gender, and type are optional free text, 1–64 characters after trimming when present. They are user content and are not translated.
