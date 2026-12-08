@@ -46,6 +46,15 @@ public sealed class MessageScreenViewModel : ScreenViewModel, IDisposable
     private MessageListItem? _selectedMessage;
     private MessageCharacterChoice? _filterCharacter;
     private MessageCharacterChoice? _selectedFoundCharacter;
+
+    /// <summary>
+    /// The characters the last search found, the filter character and the network codes, kept so a language switch can
+    /// rebuild their labels, which carry the localized closed and archived tags. A network code never changes.
+    /// </summary>
+    private IReadOnlyList<CharacterProperties> _foundSources = [];
+
+    private CharacterProperties? _filterSource;
+    private IReadOnlyDictionary<Guid, string> _networkCodes = new Dictionary<Guid, string>();
     private InboxFilterOption? _selectedInboxFilter;
     private bool _onlyUndelivered;
     private string _filterSearchText = string.Empty;
@@ -359,6 +368,7 @@ public sealed class MessageScreenViewModel : ScreenViewModel, IDisposable
             OnPropertyChanged(name);
         }
 
+        RelabelCharacters();
         RefreshInboxFilterOptions();
 
         RefreshDetails();
@@ -664,7 +674,8 @@ public sealed class MessageScreenViewModel : ScreenViewModel, IDisposable
     private async Task FindCharactersAsync()
     {
         FilterSearchMessage = null;
-        var found = await SearchCharactersAsync(FilterSearchText);
+        (_foundSources, _networkCodes) = await FindCharacterSourcesAsync(FilterSearchText);
+        IReadOnlyList<MessageCharacterChoice> found = [.. _foundSources.Select(Choice)];
         _selectedFoundCharacter = null;
         ReplaceAll(FoundCharacters, found);
         OnPropertyChanged(nameof(SelectedFoundCharacter));
@@ -684,9 +695,27 @@ public sealed class MessageScreenViewModel : ScreenViewModel, IDisposable
     private void SetFilterCharacter(MessageCharacterChoice? character)
     {
         _filterCharacter = character;
+        _filterSource = _foundSources.FirstOrDefault(source => source.CharacterId == character?.CharacterId);
         OnPropertyChanged(nameof(FilterCharacter));
         RefreshInboxFilterOptions();
     }
+
+    /// <summary>Rebuilds the found characters and the filter character in the current language.</summary>
+    private void RelabelCharacters()
+    {
+        var selected = _selectedFoundCharacter?.CharacterId;
+        ReplaceAll(FoundCharacters, [.. _foundSources.Select(Choice)]);
+        _selectedFoundCharacter = FoundCharacters.FirstOrDefault(character => character.CharacterId == selected);
+        OnPropertyChanged(nameof(SelectedFoundCharacter));
+        if (_filterSource is { } source)
+        {
+            _filterCharacter = Choice(source);
+            OnPropertyChanged(nameof(FilterCharacter));
+        }
+    }
+
+    private MessageCharacterChoice Choice(CharacterProperties character) =>
+        MessageInboxNames.Choice(character, _networkCodes, Translate);
 
     /// <summary>Fills the inbox filter for the filter character, keeping the chosen inbox.</summary>
     private void RefreshInboxFilterOptions()
@@ -705,14 +734,18 @@ public sealed class MessageScreenViewModel : ScreenViewModel, IDisposable
     /// <summary>Finds characters with their inboxes, each named by its address in a network, enabled or not.</summary>
     private async Task<IReadOnlyList<MessageCharacterChoice>> SearchCharactersAsync(string text)
     {
+        var (characters, networkCodes) = await FindCharacterSourcesAsync(text);
+        return [.. characters.Select(character => MessageInboxNames.Choice(character, networkCodes, Translate))];
+    }
+
+    private async Task<(IReadOnlyList<CharacterProperties> Characters, IReadOnlyDictionary<Guid, string> NetworkCodes)>
+        FindCharacterSourcesAsync(string text)
+    {
         var characters = await GetAsync(_messages?.FindLinkHref(SirenRelations.Characters) ?? throw MissingAction());
         var search = characters.FindAction("search-characters") ?? throw MissingAction();
         var results = await GetAsync(search.ToQueryHref(new Dictionary<string, string?> { ["search"] = text }));
         var networkCodes = await NetworkCodesAsync();
-        return (results.Entities ?? [])
-            .Select(entity => SirenProperties.Read<CharacterProperties>(entity.Properties))
-            .Select(character => MessageInboxNames.Choice(character, networkCodes, Translate))
-            .ToArray();
+        return ([.. (results.Entities ?? []).Select(entity => SirenProperties.Read<CharacterProperties>(entity.Properties))], networkCodes);
     }
 
     private async Task<IReadOnlyDictionary<Guid, string>> NetworkCodesAsync()

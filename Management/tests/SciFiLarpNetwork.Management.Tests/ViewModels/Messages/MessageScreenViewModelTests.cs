@@ -664,6 +664,54 @@ public sealed class MessageScreenViewModelTests
     }
 
     [Fact]
+    public async Task SwitchingLanguageRelabelsTheInboxFilterAndKeepsTheChosenInbox()
+    {
+        var api = new FakeMessageApi();
+        var rim = api.AddInbox(FakeMessageApi.KiraId, FakeMessageApi.RimNetworkId, "kira-rim", isOpen: false);
+        var screen = await OpenAsync(api);
+        await FilterAsync(screen, "Kira");
+        screen.SelectedInboxFilter = screen.InboxFilterOptions.Single(option => option.Inbox?.InboxId == rim);
+
+        screen.Locale = "it";
+
+        Assert.Equal(
+            new { Options = "Tutte le caselle,#kira@core,#kira-rim@rim (chiusa)", Chosen = (Guid?)rim },
+            new
+            {
+                Options = string.Join(',', screen.InboxFilterOptions.Select(option => option.DisplayName)),
+                Chosen = screen.SelectedInboxFilter?.Inbox?.InboxId
+            });
+    }
+
+    [Fact]
+    public async Task SwitchingLanguageRelabelsTheArchivedTagInTheFilterText()
+    {
+        var api = new FakeMessageApi();
+        api.ArchivedCharacters.Add(FakeMessageApi.OdoId);
+        var screen = await OpenAsync(api);
+        await FilterAsync(screen, "Odo");
+        screen.SelectedInboxFilter = screen.InboxFilterOptions[1];
+
+        screen.Locale = "it";
+
+        Assert.Equal("Sono mostrati i messaggi in arrivo di 2 - Odo [#odo@core] (Archiviato).", screen.FilterText);
+    }
+
+    [Fact]
+    public async Task SwitchingLanguageRelabelsTheInboxesOfFoundCharacters()
+    {
+        var api = new FakeMessageApi();
+        api.AddInbox(FakeMessageApi.KiraId, FakeMessageApi.RimNetworkId, "kira-rim", isOpen: false);
+        var screen = await OpenAsync(api);
+        screen.FilterSearchText = "Kira";
+        await screen.FindCharactersCommand.ExecuteAsync();
+
+        screen.Locale = "it";
+
+        Assert.Equal(["#kira@core", "#kira-rim@rim (chiusa)"], screen.FoundCharacters.Single().Inboxes.Select(inbox => inbox.Label));
+    }
+
+    [Fact]
     public async Task ChoosingAnInboxListsOnlyItsIncomingMessages()
     {
         var api = new FakeMessageApi();
