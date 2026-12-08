@@ -55,7 +55,7 @@ Each theme has a **base** colour (button fills, network names) and a **light** c
 ### Where they are used
 
 - Both clients read the colours and backgrounds from the shared `Themes/` folder; one script generates the seven SVG files from a shared layout, the four emblems, and the colours.
-- The web client ships the seven SVG files with its other assets, with no network access needed. Until the network screens arrive (rows 50–54 of [SPEC-22](SPEC-22-implementation-order.md)), the `/theme-backgrounds-test` page shows each theme.
+- The web client ships the seven SVG files with its other assets, with no network access needed. Until the network screens arrive (rows 51–55 of [SPEC-22](SPEC-22-implementation-order.md)), the `/theme-backgrounds-test` page shows each theme.
 - The Management application's network dialog shows the theme's background when the network has no uploaded image, so administrators see what players see. It shows the uploaded image when there is one. The theme list shows each theme's colours.
 - A theme name a client does not know is shown as Blue.
 - The Management application draws SVG with `Svg.Controls.Skia.Avalonia` 12.2.0.1, the Avalonia 12 build of `Avalonia.Svg.Skia` (which stops at Avalonia 11). Checked under [SPEC-21](SPEC-21-offline-intranet-operation.md): it and its `Svg.Skia` packages are MIT, except `Svg.Custom` (MS-PL); all are redistributable NuGet packages restored at build time and need no activation. The app gives it only its own bundled files, which reference no external resources.

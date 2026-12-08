@@ -19,6 +19,7 @@ These rules replace the legacy hand-typed codes, the fixed group type, and every
 - A talent has a generated identifier, a name, and an optional description. There is no type and no hand-typed code.
 - Talent names are required, are 1–64 characters after trimming, and are unique among all talents (case- and Unicode-normalization–insensitive).
 - Talents can be archived and unarchived. Nothing is deleted.
+- [SPEC-51](../../SPEC-51-talent-prerequisites-species-types.md) adds optional talent prerequisites: species, character types, and other talents.
 
 ### Skills
 
@@ -46,6 +47,7 @@ A skill can carry any of these fixed game flags. They are product-defined, local
 - An improvement flag counts only when the character also owns at least one skill with the matching access flag. For example, skills that improve hacking have no hacking effect on a character with no skill carrying “Access Hacking”.
 - “Improves Hacking” supplies the attacker hacking level used by [CROSSCUT-03](../../CROSSCUT-03-server-authoritative-hacking-challenges.md); “Improves Cybersecurity” supplies the level used to raise the difficulty of challenges against a character's account. The consuming features define how each level is applied.
 - [SPEC-50](../../SPEC-50-remote-hacking-bridges.md) adds the flag **Gives Remote Hacking** to the Simulated hacking area, with the same rule as the improvement flags: it counts only with Access Hacking.
+- [SPEC-51](../../SPEC-51-talent-prerequisites-species-types.md) adds the flag **Gives Extra Talent** in a new Talents area. It needs no access flag.
 - This specification stores the flags on skills. The player-facing effects are implemented by the consuming feature specifications.
 
 ### Card flags

@@ -26,6 +26,7 @@ The software is a configurable in-game information network and event-management 
 | **Event** | A scheduled LARP gathering, with configurable dates/days and character participation. |
 | **Skill** | A configurable character capability used by game rules. Avoid magic numeric skill IDs in user-facing terminology or feature logic. |
 | **Talent** | A configurable group (category) of skills. Italian UI term: “attitudine” (plural “attitudini”). Use “talent” rather than “skill group” or “skill category” in user-facing text. |
+| **Species / character type** | Administrator-defined lists a character may belong to, each entry with an optional talent limit and an optional **baseline talent** a character receives, outside that limit, when the entry is picked for it. Write “character type” in full, never “type” alone. |
 | **Message** | An in-game communication with sender, recipients, delivery/read state, and per-character mailbox entries. |
 | **News story** | A network-scoped, time-bounded in-game publication. |
 | **Personal file** | A character-owned saved in-game document. Personal files can be organized in **folders**, like datapad files. |
