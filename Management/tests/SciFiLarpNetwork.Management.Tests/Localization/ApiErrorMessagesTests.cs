@@ -65,6 +65,8 @@ public sealed class ApiErrorMessagesTests
         "errors.invalidMessageBody",
         "errors.noRecipients",
         "errors.tooManyRecipients",
+        "errors.unknownInboxes",
+        "errors.closedSenderInbox",
         "errors.archivedCharacters",
         "errors.unknownReplySource",
         "errors.messageIdInUse"
