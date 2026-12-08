@@ -293,43 +293,6 @@ public sealed class PlayerRosterViewModelTests
     }
 
     [Fact]
-    public async Task CharacterDialogShowsTheDefaultNetworkAndTheOtherChoices()
-    {
-        var api = new FakePlayerApi();
-        api.AddPlayer("Ann");
-        api.AddNetwork("Core", isDefault: true);
-        api.AddNetwork("Rim");
-        api.AddNetwork("Old", isEnabled: false);
-        var dialogs = new FakePlayerDialogs();
-        var roster = await LoadedRosterAsync(api, dialogs);
-        roster.SelectedPlayer = roster.Players[0];
-
-        await roster.NewCharacterCommand.ExecuteAsync();
-
-        var editor = dialogs.LastCharacterEditor!;
-        Assert.Equal(
-            new { Default = "Core (default network, always included)", Choices = "None, Rim" },
-            new { Default = editor.DefaultNetwork, Choices = string.Join(", ", editor.Networks.Select(network => network.Title)) });
-    }
-
-    [Fact]
-    public async Task CharacterDialogKeepsADisabledNetworkTheCharacterAlreadyHas()
-    {
-        var api = new FakePlayerApi();
-        var old = api.AddNetwork("Old", isEnabled: false);
-        var kira = api.AddCharacter(api.AddPlayer("Ann"), "Kira");
-        kira.NetworkId = old.Id;
-        var dialogs = new FakePlayerDialogs();
-        var roster = await LoadedRosterAsync(api, dialogs);
-        roster.SelectedPlayer = roster.Players[0];
-        roster.SelectedCharacter = roster.Characters[0];
-
-        await roster.EditCharacterCommand.ExecuteAsync();
-
-        Assert.Equal("Old (Disabled)", dialogs.LastCharacterEditor!.SelectedNetwork!.Title);
-    }
-
-    [Fact]
     public async Task NewCharacterSubmitsStatValuesAndNewStats()
     {
         var api = new FakePlayerApi();
@@ -356,7 +319,7 @@ public sealed class PlayerRosterViewModelTests
 
         Assert.Equal(
             new Submission("create-character",
-                $$"""{"name":"Kira","title":null,"species":null,"gender":null,"type":null,"experiencePoints":120,"networkId":null,"statValues":[{"number":3,"statId":"{{rank.Id}}"}],"newStats":[{"text":"adept","name":"Teaching","type":"text"}]}"""),
+                $$"""{"name":"Kira","title":null,"species":null,"gender":null,"type":null,"experiencePoints":120,"kind":"pc","statValues":[{"number":3,"statId":"{{rank.Id}}"}],"newStats":[{"text":"adept","name":"Teaching","type":"text"}],"hasDefaultNetwork":true,"networkIds":[],"inboxes":[]}"""),
             api.Submissions.Single());
     }
 

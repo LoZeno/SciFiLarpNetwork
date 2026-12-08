@@ -401,9 +401,145 @@ public sealed class PlayerApiTests(AdministratorAuthenticationFactory factory) :
         using var disabled = await SendAsync(client, token, HttpMethod.Post, $"/local/api/v1/networks/{networkId:D}/disable", new { });
 
         using var response = await SendAsync(client, token, HttpMethod.Post, $"{PlayersPath}/{playerId:D}/characters",
-            new { name = "Kira", experiencePoints = 0, networkId });
+            new { name = "Kira", experiencePoints = 0, networkIds = new[] { networkId } });
 
         Assert.Equal(new ErrorSnapshot(HttpStatusCode.BadRequest, "errors.disabledNetworkNotSelectable"), await ErrorAsync(response));
+    }
+
+    [Fact]
+    public async Task AdministratorCreatesACharacterWithAnInbox()
+    {
+        using var client = factory.CreateClient();
+        var token = await AdministratorTokenAsync(client);
+        var playerId = await CreatePlayerAsync(client, token, "Ann");
+        var networkId = await CreateNetworkAsync(client, token, "rim");
+
+        using var response = await SendAsync(client, token, HttpMethod.Post, $"{PlayersPath}/{playerId:D}/characters",
+            new
+            {
+                name = "Kira",
+                experiencePoints = 0,
+                kind = "npc",
+                networkIds = new[] { networkId },
+                inboxes = new[] { new { networkId, isOpen = true, name = "Vex-Tarn" } }
+            });
+        var character = await ReadAsync(response);
+
+        Assert.Equal(
+            new { Kind = (string?)"npc", NetworkIds = $"[\"{networkId:D}\"]", InboxName = (string?)"vex-tarn", IsOpen = true },
+            new
+            {
+                Kind = character.Property("kind").GetString(),
+                NetworkIds = character.Property("networkIds").GetRawText(),
+                InboxName = character.Property("inboxes")[0].GetProperty("name").GetString(),
+                IsOpen = character.Property("inboxes")[0].GetProperty("isOpen").GetBoolean()
+            });
+    }
+
+    [Fact]
+    public async Task ReaderSeesTheKindNetworksAndInboxesButNoActions()
+    {
+        using var client = factory.CreateClient();
+        var readerToken = await ReaderTokenAsync(client);
+        var token = await AdministratorAuthenticationFactory.SignInAsync(client, "local-admin-password-1");
+        var playerId = await CreatePlayerAsync(client, token, "Ann");
+        var networkId = await CreateNetworkAsync(client, token, "rim");
+        using var created = await SendAsync(client, token, HttpMethod.Post, $"{PlayersPath}/{playerId:D}/characters",
+            new
+            {
+                name = "Kira",
+                experiencePoints = 0,
+                networkIds = new[] { networkId },
+                inboxes = new[] { new { networkId, isOpen = true, name = "kira" } }
+            });
+        var characterId = (await ReadAsync(created)).Property("characterId").GetGuid();
+
+        using var response = await GetAsync(client, readerToken, $"{CharactersPath}/{characterId:D}");
+        var character = await ReadAsync(response);
+
+        Assert.Equal(
+            new { Kind = (string?)"pc", HasDefault = true, Inboxes = 1, Actions = 0 },
+            new
+            {
+                Kind = character.Property("kind").GetString(),
+                HasDefault = character.Property("hasDefaultNetwork").GetBoolean(),
+                Inboxes = character.Property("inboxes").GetArrayLength(),
+                Actions = character.ActionNames().Length
+            });
+    }
+
+    [Fact]
+    public async Task CharacterEditOffersTheKindNetworkAndInboxFields()
+    {
+        using var client = factory.CreateClient();
+        var token = await AdministratorTokenAsync(client);
+        var characterId = await CreateCharacterAsync(client, token, await CreatePlayerAsync(client, token, "Ann"), "Kira");
+
+        using var response = await GetAsync(client, token, $"{CharactersPath}/{characterId:D}");
+
+        Assert.Superset(
+            new HashSet<string?> { "kind", "hasDefaultNetwork", "networkIds", "inboxes" },
+            (await ReadAsync(response)).ActionFieldNames("update-character").ToHashSet());
+    }
+
+    [Fact]
+    public async Task InvalidInboxNameReturnsItsStableCodeAndSavesNothing()
+    {
+        using var client = factory.CreateClient();
+        var token = await AdministratorTokenAsync(client);
+        var playerId = await CreatePlayerAsync(client, token, "Ann");
+        var networkId = await CreateNetworkAsync(client, token, "rim");
+
+        using var response = await SendAsync(client, token, HttpMethod.Post, $"{PlayersPath}/{playerId:D}/characters",
+            new
+            {
+                name = "Kira",
+                experiencePoints = 0,
+                networkIds = new[] { networkId },
+                inboxes = new[] { new { networkId, isOpen = true, name = "no spaces" } }
+            });
+        using var characters = await GetAsync(client, token, $"{PlayersPath}/{playerId:D}/characters");
+
+        Assert.Equal(
+            new { Error = new ErrorSnapshot(HttpStatusCode.BadRequest, "errors.invalidInboxName"), Saved = 0 },
+            new { Error = await ErrorAsync(response), Saved = (await ReadAsync(characters)).Root.GetProperty("entities").GetArrayLength() });
+    }
+
+    [Fact]
+    public async Task UsedInboxNameReturnsAConflict()
+    {
+        using var client = factory.CreateClient();
+        var token = await AdministratorTokenAsync(client);
+        var playerId = await CreatePlayerAsync(client, token, "Ann");
+        var networkId = await CreateNetworkAsync(client, token, "rim");
+        var body = new
+        {
+            name = "Kira",
+            experiencePoints = 0,
+            networkIds = new[] { networkId },
+            inboxes = new[] { new { networkId, isOpen = true, name = "kira" } }
+        };
+        using var first = await SendAsync(client, token, HttpMethod.Post, $"{PlayersPath}/{playerId:D}/characters", body);
+
+        using var response = await SendAsync(client, token, HttpMethod.Post, $"{PlayersPath}/{playerId:D}/characters", body);
+
+        Assert.Equal(new ErrorSnapshot(HttpStatusCode.Conflict, "errors.inboxNameAlreadyUsed"), await ErrorAsync(response));
+    }
+
+    [Fact]
+    public async Task NetworkListSaysHowManyCharactersKeepTheDefault()
+    {
+        using var client = factory.CreateClient();
+        var token = await AdministratorTokenAsync(client);
+        var playerId = await CreatePlayerAsync(client, token, "Ann");
+        var networkId = await CreateNetworkAsync(client, token, "core");
+        using var made = await SendAsync(client, token, HttpMethod.Post, $"/local/api/v1/networks/{networkId:D}/make-default", new { });
+        using var created = await SendAsync(client, token, HttpMethod.Post, $"{PlayersPath}/{playerId:D}/characters",
+            new { name = "Kira", experiencePoints = 0, inboxes = new[] { new { networkId, isOpen = true, name = "kira" } } });
+
+        using var response = await GetAsync(client, token, "/local/api/v1/networks");
+
+        Assert.Equal(1, (await ReadAsync(response)).Property("charactersKeepingDefault").GetInt32());
     }
 
     [Fact]
@@ -487,6 +623,13 @@ public sealed class PlayerApiTests(AdministratorAuthenticationFactory factory) :
         return (await ReadAsync(response)).Property("characterId").GetGuid();
     }
 
+    private static async Task<Guid> CreateNetworkAsync(HttpClient client, string token, string code)
+    {
+        using var response = await SendAsync(client, token, HttpMethod.Post, "/local/api/v1/networks", new { code, name = code, theme = "blue" });
+        response.EnsureSuccessStatusCode();
+        return (await ReadAsync(response)).Property("networkId").GetGuid();
+    }
+
     private static Task<HttpResponseMessage> GetAsync(HttpClient client, string token, string path) =>
         AdministratorAuthenticationFactory.SendAuthorizedAsync(client, HttpMethod.Get, path, token);
 
@@ -526,6 +669,13 @@ public sealed class PlayerApiTests(AdministratorAuthenticationFactory factory) :
             Root.TryGetProperty("actions", out var actions)
                 ? actions.EnumerateArray().Select(action => action.GetProperty("name").GetString()).ToArray()
                 : [];
+
+        public string?[] ActionFieldNames(string action) =>
+            Root.GetProperty("actions").EnumerateArray()
+                .Single(candidate => candidate.GetProperty("name").GetString() == action)
+                .GetProperty("fields").EnumerateArray()
+                .Select(field => field.GetProperty("name").GetString())
+                .ToArray();
 
         public string?[] EntityValues(string property) =>
             Root.GetProperty("entities").EnumerateArray()

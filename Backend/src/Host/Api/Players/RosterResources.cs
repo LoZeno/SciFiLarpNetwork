@@ -284,6 +284,7 @@ internal sealed class RosterResources(IApplicationText text, string pathBase, bo
             page.TotalCount,
             Options<PlayerType>("players.type"),
             Options<CharacterStatus>("characters.status"),
+            Options<CharacterKind>("characters.kind"),
             Options<CharacterStatType>("stats.type"));
 
     private RosterOption[] Options<T>(string prefix)
@@ -466,7 +467,10 @@ internal sealed class RosterResources(IApplicationText text, string pathBase, bo
         Field("gender", "text", "characters.gender", character?.Gender),
         Field("type", "text", "characters.type", character?.Type),
         Field("experiencePoints", "number", "characters.experiencePoints", character?.ExperiencePoints ?? 0),
-        Field("networkId", "text", "characters.network", character?.NetworkId),
+        Field("kind", "radio", "characters.kind", character?.Kind),
+        Field("hasDefaultNetwork", "checkbox", "characters.hasDefaultNetwork", character?.HasDefaultNetwork ?? true),
+        Field("networkIds", "hidden", "characters.networks", character?.NetworkIds),
+        Field("inboxes", "hidden", "characters.inboxes", (string?)null),
         Field("statValues", "hidden", "characters.stats", (string?)null),
         Field("newStats", "hidden", "characters.newStats", (string?)null)
     ];

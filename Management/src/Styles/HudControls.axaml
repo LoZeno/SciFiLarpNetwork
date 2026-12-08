@@ -56,6 +56,9 @@
   <Style Selector="TextBlock.ok">
     <Setter Property="Foreground" Value="{DynamicResource HudOkBrush}" />
   </Style>
+  <Style Selector="TextBlock.warning">
+    <Setter Property="Foreground" Value="{DynamicResource HudWarnBrush}" />
+  </Style>
   <Style Selector="Border.rule">
     <Setter Property="Height" Value="1" />
     <Setter Property="Background" Value="{DynamicResource HudLineDimBrush}" />

@@ -152,8 +152,8 @@ public sealed class CharacterCardComposerTests
         new(PlayerId, 12, "Ann", null, null, null, PlayerType.Player, PlayerStatus.Active, false, 1);
 
     private static CharacterSummary Character() =>
-        new(CharacterId, 34, PlayerId, "Ann", "Kira", null, null, null, null, 120, CharacterStatus.Active, null, null,
-            "qr-code", [], false, 1);
+        new(CharacterId, 34, PlayerId, "Ann", "Kira", null, null, null, null, 120, CharacterStatus.Active, null,
+            CharacterKind.Pc, true, [], [], "qr-code", [], false, 1);
 
     private static CharacterSkillsSummary Skills(
         long freePoints = 0,

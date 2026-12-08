@@ -1,5 +1,6 @@
 using SciFiLarpNetwork.Backend.Application.Players;
 using SciFiLarpNetwork.Backend.Domain.Characters;
+using SciFiLarpNetwork.Backend.Infrastructure.Inboxes.InboxDocuments;
 using SciFiLarpNetwork.Backend.Infrastructure.Players.PlayerDocuments;
 
 namespace SciFiLarpNetwork.Backend.Infrastructure.Players;
@@ -34,8 +35,15 @@ internal static class RosterMappings
 
     extension(CharacterDocument character)
     {
+        /// <summary>Whether the character has the default network: always for a PC, and for an NPC unless removed.</summary>
+        public bool HasDefaultNetwork => character.Kind == CharacterKind.Pc || !character.DefaultNetworkRemoved;
+
         /// <param name="stats">Every stat, in the order the summary lists them.</param>
-        public CharacterSummary ToSummary(string playerDisplayName, IReadOnlyList<CharacterStatDocument> stats)
+        /// <param name="inboxes">The character's inboxes.</param>
+        public CharacterSummary ToSummary(
+            string playerDisplayName,
+            IReadOnlyList<CharacterStatDocument> stats,
+            IEnumerable<InboxDocument> inboxes)
         {
             var values = character.StatValues.ToDictionary(value => value.StatId);
             return new CharacterSummary(
@@ -51,7 +59,10 @@ internal static class RosterMappings
                 character.ExperiencePoints,
                 character.Status,
                 character.DeathDate,
-                character.NetworkId,
+                character.Kind,
+                character.HasDefaultNetwork,
+                character.NetworkIds,
+                inboxes.Select(inbox => new InboxSummary(inbox.Id, inbox.NetworkId, inbox.Name, inbox.IsOpen)).ToArray(),
                 character.QrIdentifier,
                 stats.Select(stat => ToValueSummary(stat, values.GetValueOrDefault(stat.Id) ?? stat.DefaultValue())).ToArray(),
                 character.IsArchived,

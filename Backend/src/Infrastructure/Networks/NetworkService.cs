@@ -1,11 +1,13 @@
 using Marten;
 using Marten.Exceptions;
 using SciFiLarpNetwork.Backend.Application.Networks;
+using SciFiLarpNetwork.Backend.Domain.Events.CharacterEvents;
 using SciFiLarpNetwork.Backend.Domain.Events.NetworkEvents;
 using SciFiLarpNetwork.Backend.Domain.Networks;
 using SciFiLarpNetwork.Backend.Domain.Skills;
 using SciFiLarpNetwork.Backend.Infrastructure.Networks.NetworkDocuments;
 using SciFiLarpNetwork.Backend.Infrastructure.Persistence.EventStore;
+using SciFiLarpNetwork.Backend.Infrastructure.Players.PlayerDocuments;
 using SciFiLarpNetwork.Backend.Infrastructure.Skills;
 
 namespace SciFiLarpNetwork.Backend.Infrastructure.Networks;
@@ -14,7 +16,8 @@ namespace SciFiLarpNetwork.Backend.Infrastructure.Networks;
 /// Network commands follow Marten's command handler workflow: <c>FetchForWriting</c> on every stream the decision
 /// depends on, then one <c>SaveChangesAsync</c>. Every default change appends to the one network-default stream,
 /// so concurrent default changes conflict on its version; a default change and a disable of the same network both
-/// append to that network's stream, so its version check rejects the later one.
+/// append to that network's stream, so its version check rejects the later one. A default change also writes to every
+/// character that keeps the previous default for its inbox.
 /// </summary>
 internal sealed class NetworkService(AttributedSessionFactory sessions, TimeProvider timeProvider) : INetworkService
 {
@@ -29,6 +32,22 @@ internal sealed class NetworkService(AttributedSessionFactory sessions, TimeProv
             .OrderBy(network => network.NormalizedName, StringComparer.Ordinal)
             .Select(network => network.ToSummary())
             .ToArray();
+    }
+
+    public async Task<int> CountCharactersKeepingDefaultNetworkAsync(CancellationToken cancellationToken = default)
+    {
+        await using var query = sessions.QuerySession();
+        var defaultIds = await query.Query<NetworkDocument>()
+            .Where(network => network.IsDefault)
+            .Select(network => network.Id)
+            .ToListAsync(cancellationToken);
+        var count = 0;
+        foreach (var defaultId in defaultIds)
+        {
+            count += (await query.LoadCharactersKeepingNetworkAsync(defaultId, cancellationToken)).Length;
+        }
+
+        return count;
     }
 
     public async Task<NetworkSummary?> GetNetworkAsync(Guid networkId, CancellationToken cancellationToken = default)
@@ -179,6 +198,7 @@ internal sealed class NetworkService(AttributedSessionFactory sessions, TimeProv
             if (streams[index].Aggregate is { IsDefault: true })
             {
                 streams[index].AppendOne(new NetworkDefaultCleared(streamIds[index + 1], networkId, now));
+                await KeepNetworkOnInboxHoldersAsync(session, streamIds[index + 1], now, cancellationToken);
             }
         }
 
@@ -190,6 +210,34 @@ internal sealed class NetworkService(AttributedSessionFactory sessions, TimeProv
         {
             // Two first-ever default changes both started the network-default stream; the later one lost.
             return NetworkResult.Failure(NetworkOutcome.StaleVersion);
+        }
+    }
+
+    /// <summary>
+    /// Adds the previous default network as a non-default network of every character with an open inbox in it, so
+    /// the move closes no inbox. Each character stream is taken for writing, so a concurrent character edit fails
+    /// this command; an inbox opened on the default concurrently also appends to the network-default stream.
+    /// </summary>
+    private static async Task KeepNetworkOnInboxHoldersAsync(
+        IDocumentSession session,
+        Guid previousDefaultId,
+        DateTimeOffset now,
+        CancellationToken cancellationToken)
+    {
+        var characterIds = await session.LoadCharactersKeepingNetworkAsync(previousDefaultId, cancellationToken);
+        if (characterIds.Length == 0)
+        {
+            return;
+        }
+
+        var characters = await session.Events.FetchManyForWriting<CharacterDocument>(characterIds, cancellationToken);
+        foreach (var character in characters)
+        {
+            if (character.Aggregate is { } current && !current.NetworkIds.Contains(previousDefaultId))
+            {
+                character.AppendOne(new CharacterNetworksChanged(current.Id, [.. current.NetworkIds, previousDefaultId],
+                    current.DefaultNetworkRemoved, now));
+            }
         }
     }
 

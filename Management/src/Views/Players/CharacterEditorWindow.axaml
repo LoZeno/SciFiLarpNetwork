@@ -39,6 +39,19 @@
           <TextBox Grid.Row="1" Grid.Column="1" AutomationProperties.Name="{Binding GenderLabel}" MaxLength="64" Text="{Binding Gender, Mode=TwoWay}" />
           <TextBox Grid.Row="1" Grid.Column="2" AutomationProperties.Name="{Binding CharacterTypeLabel}" MaxLength="64" Text="{Binding CharacterType, Mode=TwoWay}" />
         </Grid>
+        <TextBlock Text="{Binding KindLabel}" />
+        <ComboBox
+            MinWidth="200"
+            HorizontalAlignment="Left"
+            AutomationProperties.Name="{Binding KindLabel}"
+            ItemsSource="{Binding Kinds}"
+            SelectedItem="{Binding SelectedKind, Mode=TwoWay}">
+          <ComboBox.ItemTemplate>
+            <DataTemplate x:DataType="vm:RosterChoice">
+              <TextBlock Text="{Binding Title}" />
+            </DataTemplate>
+          </ComboBox.ItemTemplate>
+        </ComboBox>
         <TextBlock Text="{Binding ExperiencePointsLabel}" />
         <TextBox
             Width="200"
@@ -72,20 +85,67 @@
           <SelectableTextBlock FontFamily="Consolas, Menlo, monospace" Text="{Binding QrIdentifier}" />
         </StackPanel>
         <TextBlock FontWeight="SemiBold" Text="{Binding NetworksLabel}" />
-        <TextBlock Text="{Binding DefaultNetwork}" TextWrapping="Wrap" />
-        <TextBlock Text="{Binding NetworkLabel}" />
-        <ComboBox
-            MinWidth="240"
-            HorizontalAlignment="Left"
-            AutomationProperties.Name="{Binding NetworkLabel}"
-            ItemsSource="{Binding Networks}"
-            SelectedItem="{Binding SelectedNetwork, Mode=TwoWay}">
-          <ComboBox.ItemTemplate>
-            <DataTemplate x:DataType="vm:NetworkChoice">
-              <TextBlock Text="{Binding Title}" />
+        <TextBlock IsVisible="{Binding Networks.HasNoDefaultNetwork}" Text="{Binding NoDefaultNetworkNote}" TextWrapping="Wrap" />
+        <TextBlock IsVisible="{Binding Networks.HasNoNetworks}" Text="{Binding NoNetworksNote}" TextWrapping="Wrap" />
+        <!-- The rows share the checkbox and Remove widths, so their columns line up even where Remove is hidden. -->
+        <ItemsControl Grid.IsSharedSizeScope="True" ItemsSource="{Binding Networks.Rows}">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="vm:CharacterNetworkRowViewModel">
+              <Grid Margin="0,2" ColumnSpacing="8">
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="2*" />
+                  <ColumnDefinition Width="Auto" SharedSizeGroup="InboxCheck" />
+                  <ColumnDefinition Width="2*" />
+                  <ColumnDefinition Width="Auto" SharedSizeGroup="RemoveButton" />
+                </Grid.ColumnDefinitions>
+                <TextBlock Grid.Column="0" VerticalAlignment="Center" Text="{Binding Title}" TextWrapping="Wrap" />
+                <CheckBox
+                    Grid.Column="1"
+                    AutomationProperties.Name="{Binding $parent[ItemsControl].((vm:CharacterEditorViewModel)DataContext).InboxLabel}"
+                    Content="{Binding $parent[ItemsControl].((vm:CharacterEditorViewModel)DataContext).InboxLabel}"
+                    IsChecked="{Binding HasInbox, Mode=TwoWay}" />
+                <TextBox
+                    Grid.Column="2"
+                    AutomationProperties.Name="{Binding $parent[ItemsControl].((vm:CharacterEditorViewModel)DataContext).InboxNameLabel}"
+                    IsEnabled="{Binding CanEditInboxName}"
+                    MaxLength="32"
+                    PlaceholderText="{Binding $parent[ItemsControl].((vm:CharacterEditorViewModel)DataContext).InboxNameLabel}"
+                    Text="{Binding InboxName, Mode=TwoWay}" />
+                <Button
+                    Grid.Column="3"
+                    Command="{Binding RemoveCommand}"
+                    Content="{Binding $parent[ItemsControl].((vm:CharacterEditorViewModel)DataContext).RemoveLabel}"
+                    IsVisible="{Binding CanRemove}" />
+              </Grid>
             </DataTemplate>
-          </ComboBox.ItemTemplate>
-        </ComboBox>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+        <StackPanel Orientation="Horizontal" Spacing="8">
+          <ComboBox
+              MinWidth="240"
+              AutomationProperties.Name="{Binding AddNetworkLabel}"
+              ItemsSource="{Binding Networks.Addable}"
+              SelectedItem="{Binding Networks.SelectedAddable, Mode=TwoWay}">
+            <ComboBox.ItemTemplate>
+              <DataTemplate x:DataType="vm:NetworkChoice">
+                <TextBlock Text="{Binding Title}" />
+              </DataTemplate>
+            </ComboBox.ItemTemplate>
+          </ComboBox>
+          <Button Command="{Binding Networks.AddNetworkCommand}" Content="{Binding AddNetworkLabel}" />
+        </StackPanel>
+        <TextBlock
+            AutomationProperties.LiveSetting="Polite"
+            Classes="warning"
+            IsVisible="{Binding Networks.HasManyGroupNetworksWarning}"
+            Text="{Binding ManyGroupNetworksWarning}"
+            TextWrapping="Wrap" />
+        <TextBlock
+            AutomationProperties.LiveSetting="Polite"
+            Classes="warning"
+            IsVisible="{Binding Networks.HasManyInboxesWarning}"
+            Text="{Binding ManyInboxesWarning}"
+            TextWrapping="Wrap" />
         <TextBlock FontWeight="SemiBold" Text="{Binding StatsLabel}" />
         <CheckBox Content="{Binding ShowArchivedStatsLabel}" IsChecked="{Binding ShowArchivedStats}" />
         <ItemsControl ItemsSource="{Binding Stats}">

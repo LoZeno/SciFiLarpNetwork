@@ -17,6 +17,9 @@ namespace SciFiLarpNetwork.Management.ViewModels.Players;
 public sealed class PlayerRosterViewModel : ScreenViewModel
 {
     private const string ActiveStatus = "active";
+    private const string NonPlayerType = "nonPlayer";
+    private const string PcKind = "pc";
+    private const string NpcKind = "npc";
     private const string PrintCardsAction = "print-character-cards";
     private const string PdfMediaType = "application/pdf";
     private const string CardsFileName = "character-cards.pdf";
@@ -658,7 +661,7 @@ public sealed class PlayerRosterViewModel : ScreenViewModel
             var stat = SirenProperties.Read<CharacterStatProperties>(entity.Properties);
             return new CharacterStatValueProperties(stat.StatId, stat.Name, stat.Type, stat.DefaultNumber, stat.DefaultText, stat.IsArchived);
         }));
-        await ApplyNetworksAsync(editor, player, null);
+        await ApplyNetworksAsync(editor, player, null, NewCharacterKind(player));
         await _dialogs.ShowCharacterEditorAsync(editor);
         await ReloadCharactersAfterSaveAsync(editor.IsSaved);
     }
@@ -684,7 +687,7 @@ public sealed class PlayerRosterViewModel : ScreenViewModel
         });
         var character = SirenProperties.Read<CharacterProperties>(saved.Properties);
         editor.Apply(character);
-        await ApplyNetworksAsync(editor, saved, character.NetworkId);
+        await ApplyNetworksAsync(editor, saved, character, PcKind);
         await _dialogs.ShowCharacterEditorAsync(editor);
         await ReloadCharactersAfterSaveAsync(editor.IsSaved);
     }
@@ -718,6 +721,7 @@ public sealed class PlayerRosterViewModel : ScreenViewModel
             Locale,
             titleKey,
             Choices(page => page.CharacterStatuses),
+            Choices(page => page.CharacterKinds),
             Choices(page => page.StatTypes),
             isExisting,
             editor => editor.ValidateNumbers() ? submit(editor) : Task.FromResult(false));
@@ -727,27 +731,25 @@ public sealed class PlayerRosterViewModel : ScreenViewModel
             saved.FindAction("update-character") ?? throw MissingAction(),
             editor.CreateBody(SirenProperties.Read<CharacterProperties>(saved.Properties).Version));
 
-    /// <summary>
-    /// Lists the networks a character can pick: none, or any enabled network other than the default. The character's
-    /// current network is kept in the list when it was disabled or became the default.
-    /// </summary>
-    private async Task ApplyNetworksAsync(CharacterEditorViewModel editor, SirenEntity resource, Guid? currentNetworkId)
+    /// <summary>Shows every network, including disabled ones, in the character dialog's networks section.</summary>
+    private async Task ApplyNetworksAsync(
+        CharacterEditorViewModel editor,
+        SirenEntity resource,
+        CharacterProperties? character,
+        string newCharacterKind)
     {
         var networks = await GetAsync(resource.FindLinkHref(SirenRelations.Networks) ?? throw MissingAction());
         networks = await GetAsync(networks.FindLinkHref(SirenRelations.WithDisabled) ?? throw MissingAction());
-        var all = (networks.Entities ?? []).Select(entity => SirenProperties.Read<NetworkProperties>(entity.Properties)).ToArray();
-        var defaultNetwork = all.FirstOrDefault(network => network.IsDefault);
-        var choices = new List<NetworkChoice> { new(null, Translate("characters.noNetwork")) };
-        choices.AddRange(all
-            .Where(network => network.NetworkId == currentNetworkId || (network.IsEnabled && !network.IsDefault))
-            .Select(network => new NetworkChoice(network.NetworkId, NetworkTitle(network))));
-        editor.SetNetworks(
-            defaultNetwork is null
-                ? Translate("characters.noDefaultNetwork")
-                : string.Format(CultureInfo.CurrentCulture, Translate("characters.defaultNetwork"), defaultNetwork.Name),
-            choices,
-            currentNetworkId);
+        var choices = (networks.Entities ?? [])
+            .Select(entity => SirenProperties.Read<NetworkProperties>(entity.Properties))
+            .Select(network => new NetworkChoice(network.NetworkId, NetworkTitle(network), network.IsEnabled, network.IsDefault))
+            .ToArray();
+        editor.SetNetworks(choices, character, newCharacterKind);
     }
+
+    /// <summary>A new character is an NPC when its player is a Non-player, and a PC otherwise.</summary>
+    private static string NewCharacterKind(SirenEntity player) =>
+        SirenProperties.Read<PlayerProperties>(player.Properties).Type == NonPlayerType ? NpcKind : PcKind;
 
     private string NetworkTitle(NetworkProperties network) =>
         network.IsDefault ? $"{network.Name} {Translate("networks.defaultTag")}"

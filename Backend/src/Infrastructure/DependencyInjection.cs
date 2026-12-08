@@ -31,6 +31,7 @@ using SciFiLarpNetwork.Backend.Domain.Events.CharacterStatEvents;
 using SciFiLarpNetwork.Backend.Domain.Events.ConditionEvents;
 using SciFiLarpNetwork.Backend.Domain.Events.EventPrintListEvents;
 using SciFiLarpNetwork.Backend.Domain.Events.CopyEvents;
+using SciFiLarpNetwork.Backend.Domain.Events.InboxEvents;
 using SciFiLarpNetwork.Backend.Domain.Events.ItemEvents;
 using SciFiLarpNetwork.Backend.Domain.Events.ItemTypeEvents;
 using SciFiLarpNetwork.Backend.Domain.Events.LarpEventEvents;
@@ -53,6 +54,8 @@ using SciFiLarpNetwork.Backend.Infrastructure.Conditions;
 using SciFiLarpNetwork.Backend.Infrastructure.Conditions.ConditionDocuments;
 using SciFiLarpNetwork.Backend.Infrastructure.EventPrints;
 using SciFiLarpNetwork.Backend.Infrastructure.Copies;
+using SciFiLarpNetwork.Backend.Infrastructure.Inboxes;
+using SciFiLarpNetwork.Backend.Infrastructure.Inboxes.InboxDocuments;
 using SciFiLarpNetwork.Backend.Infrastructure.Items;
 using SciFiLarpNetwork.Backend.Infrastructure.Items.ItemDocuments;
 using SciFiLarpNetwork.Backend.Infrastructure.LarpEvents;
@@ -223,6 +226,7 @@ public static class DependencyInjection
             options.Events.AddEventType<NetworkMadeDefault>();
             options.Events.AddEventType<NetworkDefaultCleared>();
             options.Events.AddEventType<DefaultNetworkChosen>();
+            options.Events.AddEventType<DefaultNetworkInboxOpened>();
 
             // Network commands query this write model (unique names and codes, the current default).
             options.Projections.Add<NetworkProjection>(ProjectionLifecycle.Inline);
@@ -246,7 +250,9 @@ public static class DependencyInjection
             options.Events.AddEventType<CharacterCreated>();
             options.Events.AddEventType<CharacterDetailsChanged>();
             options.Events.AddEventType<CharacterExperienceChanged>();
-            options.Events.AddEventType<CharacterNetworkChanged>();
+            options.Events.AddEventType<CharacterKindChanged>();
+            options.Events.AddEventType<CharacterNetworksChanged>();
+            options.Events.AddEventType<CharacterInboxesChanged>();
             options.Events.AddEventType<CharacterStatusChanged>();
             options.Events.AddEventType<CharacterStatValuesChanged>();
             options.Events.AddEventType<CharacterSkillsChanged>();
@@ -276,6 +282,19 @@ public static class DependencyInjection
                 .UniqueIndex(UniqueIndexType.Computed, character => character.QrIdentifier);
             options.Schema.For<CharacterStatDocument>()
                 .UniqueIndex(UniqueIndexType.Computed, stat => stat.NormalizedName);
+
+            options.Events.AddEventType<InboxOpened>();
+            options.Events.AddEventType<InboxClosed>();
+            options.Events.AddEventType<InboxReopened>();
+            options.Events.AddEventType<InboxRenamed>();
+
+            // Character and network commands query this write model (unique names per network, a character's inboxes,
+            // the open inboxes of a network).
+            options.Projections.Add<InboxProjection>(ProjectionLifecycle.Inline);
+            options.Schema.For<InboxDocument>()
+                .UniqueIndex(UniqueIndexType.Computed, inbox => inbox.NetworkName)
+                .Index(inbox => inbox.CharacterId)
+                .Index(inbox => inbox.NetworkId);
 
             options.Events.AddEventType<ConditionCreated>();
             options.Events.AddEventType<ConditionDetailsChanged>();

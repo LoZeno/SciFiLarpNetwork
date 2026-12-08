@@ -10,4 +10,5 @@ internal sealed record RosterCollectionProperties(
     long TotalCount,
     IReadOnlyList<RosterOptionProperties> PlayerTypes,
     IReadOnlyList<RosterOptionProperties> CharacterStatuses,
+    IReadOnlyList<RosterOptionProperties> CharacterKinds,
     IReadOnlyList<RosterOptionProperties> StatTypes);

@@ -36,7 +36,8 @@ Approved with the user on 2026-12-06.
 - Defaults when a network is added to the dialog:
   - the default network's inbox is unticked, unless the default network is the character's only network, in which case it is ticked;
   - the first non-default network's inbox is ticked;
-  - every later network's inbox is unticked.
+  - every later network's inbox is unticked;
+  - adding the first non-default network unticks the default network's inbox when that inbox is not saved yet and the administrator has not changed its checkbox (decided 2026-12-07). A saved inbox never changes by itself.
 - Ticking a second inbox shows the same kind of warning: "Use more than one inbox only if your setting really plays on it." (Italian: "Usa più di una casella solo se la tua ambientazione ci gioca davvero.") Saving is still allowed.
 - An inbox is open only while the character has its network. Unticking an inbox, or removing its network, closes it: it receives nothing more, and its messages are kept. Ticking it again reopens the same inbox with its messages.
 - An inbox belongs to its real network. **Make default** (MANAGER-11) never closes an inbox: in the same command, every character with an open inbox in the old default network keeps that network as one of its non-default networks, so its inbox, address, and messages stay as they are. Game masters can move such characters by hand afterwards. The **Make default** confirmation says how many characters keep the old default network this way.
@@ -49,6 +50,23 @@ Approved with the user on 2026-12-06.
 - A new character's first inbox name is suggested from the character name (`Vex Tarn` → `vex-tarn`, letters with accents reduced to plain letters, other characters dropped). A later inbox starts with the character's first inbox name. Administrators can change every suggestion before saving.
 - Administrators can rename an inbox at any time, for example when a player dislikes the name or it is offensive. A closed inbox keeps its name reserved.
 - Players see addresses as `#<inbox name>@<network code>`; the Management application shows an inbox as `<character name> @<network code>`. Messages and contacts store the inbox itself, never the name, so a rename changes every place the inbox is shown.
+
+### Management dialog
+
+Decided with the user on 2026-12-07.
+
+- **PC or NPC** is a drop-down under the Type row.
+- The networks section lists one row per network: its name (marked default or disabled), the Inbox checkbox, the inbox name, and **Remove**. The default network's row offers Remove for NPCs only. An **Add network** list and button add a network; an NPC can add the default network back from it.
+- The warnings show under the network list and do not block saving.
+- The inbox name can be edited while its Inbox checkbox is ticked or the inbox already exists.
+- A suggested inbox name follows the character name until the administrator types in it. A suggestion that breaks the format is left for the administrator to fix.
+- The character list has no PC/NPC column.
+
+### Storage
+
+- Each inbox is its own event stream, with at most one inbox per character and network. A database unique index on the network and the normalized name enforces uniqueness. Saving a character writes its inbox changes in the same commit.
+- An inbox change also records an event on the character stream, so the character version moves and a stale dialog that changes inboxes is rejected.
+- Opening an inbox in the current default network when the character does not store that network also records an event on the default-network stream, so it conflicts with a concurrent Make default instead of leaving an inbox in a network the character lost.
 
 ### Sign-in rule
 

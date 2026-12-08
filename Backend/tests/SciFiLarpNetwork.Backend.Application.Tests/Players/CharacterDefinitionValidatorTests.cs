@@ -5,6 +5,9 @@ namespace SciFiLarpNetwork.Backend.Tests.Application.Players;
 
 public sealed class CharacterDefinitionValidatorTests
 {
+    private static readonly Guid Rim = Guid.NewGuid();
+    private static readonly Guid Belt = Guid.NewGuid();
+
     public static TheoryData<CharacterDefinition, RosterOutcome> InvalidDefinitions => new()
     {
         { Named(" "), RosterOutcome.InvalidName },
@@ -15,14 +18,24 @@ public sealed class CharacterDefinitionValidatorTests
         { Named("Kira") with { ExperiencePoints = -1 }, RosterOutcome.InvalidExperiencePoints },
         { Named("Kira") with { Status = (CharacterStatus)99 }, RosterOutcome.InvalidCharacterStatus },
         { Named("Kira") with { Status = CharacterStatus.Dead }, RosterOutcome.DeathDateRequired },
-        { Named(" ") with { ExperiencePoints = -1 }, RosterOutcome.InvalidName }
+        { Named(" ") with { ExperiencePoints = -1 }, RosterOutcome.InvalidName },
+        { Named("Kira") with { Kind = (CharacterKind)9 }, RosterOutcome.InvalidCharacterKind },
+        { Named("Kira") with { Kind = CharacterKind.Pc, HasDefaultNetwork = false }, RosterOutcome.DefaultNetworkRequired },
+        { Named("Kira") with { NetworkIds = [Rim, Rim] }, RosterOutcome.DuplicateNetwork },
+        { Named("Kira") with { Inboxes = [Inbox(Rim, "kira"), Inbox(Rim, "vex")] }, RosterOutcome.DuplicateInbox },
+        { Named("Kira") with { Inboxes = [Inbox(Rim, "ab")] }, RosterOutcome.InvalidInboxName },
+        { Named("Kira") with { Inboxes = [Inbox(Rim, "kira tarn")] }, RosterOutcome.InvalidInboxName },
+        { Named("Kira") with { Inboxes = [Inbox(Rim, new string('k', 33))] }, RosterOutcome.InvalidInboxName }
     };
 
     public static TheoryData<CharacterDefinition> ValidDefinitions => new()
     {
         Named("Kira"),
         Named("Kira") with { Status = CharacterStatus.Retired },
-        Named("Kira") with { Status = CharacterStatus.Dead, DeathDate = new DateOnly(2026, 11, 1) }
+        Named("Kira") with { Status = CharacterStatus.Dead, DeathDate = new DateOnly(2026, 11, 1) },
+        Named("Kira") with { Kind = CharacterKind.Npc, HasDefaultNetwork = false },
+        Named("Kira") with { Kind = null, HasDefaultNetwork = false },
+        Named("Kira") with { NetworkIds = [Rim, Belt], Inboxes = [Inbox(Rim, " Kira "), Inbox(Belt, "kira")] }
     };
 
     public static TheoryData<CharacterDefinition, RosterOutcome> InvalidCreations => new()
@@ -74,6 +87,8 @@ public sealed class CharacterDefinitionValidatorTests
             new NewCharacterStat("Homeworld", CharacterStatType.Text, null, "Corellia")
         ]));
 
+    private static InboxInput Inbox(Guid networkId, string name) => new(networkId, IsOpen: true, name);
+
     private static CharacterDefinition Named(string name) =>
-        new(name, null, null, null, null, 0, CharacterStatus.Active, null, null, [], []);
+        new(name, null, null, null, null, 0, CharacterStatus.Active, null, null, true, [], [], [], []);
 }

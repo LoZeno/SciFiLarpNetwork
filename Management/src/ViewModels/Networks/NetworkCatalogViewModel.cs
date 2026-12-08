@@ -357,20 +357,40 @@ public sealed class NetworkCatalogViewModel : ScreenViewModel
             $"networks.{verb}");
     }
 
-    private Task MakeDefaultAsync() =>
-        ConfirmAndSubmitAsync(
-            SelectedNetwork ?? throw MissingAction(),
-            "make-default-network",
-            "networks.confirmMakeDefault",
-            "networks.makeDefault");
+    /// <summary>
+    /// Asks before moving the default; the question says how many characters keep the old default network for
+    /// their inbox.
+    /// </summary>
+    private Task MakeDefaultAsync()
+    {
+        var network = SelectedNetwork ?? throw MissingAction();
+        var message = string.Format(CultureInfo.CurrentCulture, Translate("networks.confirmMakeDefault"), network.Name);
+        var keeping = _collection is null
+            ? 0
+            : SirenProperties.Read<NetworkCollectionProperties>(_collection.Properties).CharactersKeepingDefault;
+        if (keeping > 0)
+        {
+            message = $"{message} {TranslatePlural("networks.charactersKeepDefault", keeping)}";
+        }
 
-    private async Task ConfirmAndSubmitAsync(NetworkListItem network, string actionName, string messageKey, string confirmKey)
+        return ConfirmMessageAndSubmitAsync(network, "make-default-network", message, "networks.makeDefault");
+    }
+
+    private Task ConfirmAndSubmitAsync(NetworkListItem network, string actionName, string messageKey, string confirmKey) =>
+        ConfirmMessageAndSubmitAsync(
+            network,
+            actionName,
+            string.Format(CultureInfo.CurrentCulture, Translate(messageKey), network.Name),
+            confirmKey);
+
+    private async Task ConfirmMessageAndSubmitAsync(NetworkListItem network, string actionName, string message,
+        string confirmKey)
     {
         var resource = await GetAsync(network.Href);
         var action = resource.FindAction(actionName) ?? throw MissingAction();
         var confirmed = await _dialogs.ConfirmAsync(new ConfirmationRequest(
             Translate("skills.confirmTitle"),
-            string.Format(CultureInfo.CurrentCulture, Translate(messageKey), network.Name),
+            message,
             Translate(confirmKey),
             Translate("common.cancel")));
         if (!confirmed)

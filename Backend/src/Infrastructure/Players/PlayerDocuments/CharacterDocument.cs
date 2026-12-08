@@ -4,6 +4,8 @@ using SciFiLarpNetwork.Backend.Domain.Conditions;
 
 namespace SciFiLarpNetwork.Backend.Infrastructure.Players.PlayerDocuments;
 
+/// <param name="NetworkIds">The stored non-default networks; one of them may since have become the default.</param>
+/// <param name="DefaultNetworkRemoved">Whether an administrator removed the default network from this NPC.</param>
 /// <param name="StatValues">Only the stats this character has a value for, keyed by stat identifier.</param>
 public sealed record CharacterDocument(
     Guid Id,
@@ -18,7 +20,9 @@ public sealed record CharacterDocument(
     int ExperiencePoints,
     CharacterStatus Status,
     DateOnly? DeathDate,
-    Guid? NetworkId,
+    CharacterKind Kind,
+    Guid[] NetworkIds,
+    bool DefaultNetworkRemoved,
     string QrIdentifier,
     CharacterStatValue[] StatValues,
     bool IsArchived)

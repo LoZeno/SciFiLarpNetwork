@@ -34,6 +34,24 @@ public enum RosterOutcome
     /// <summary>An archived player or character must be unarchived before it can become Active.</summary>
     Archived,
 
+    InvalidCharacterKind,
+
+    /// <summary>A PC always has the default network; only an NPC can be without it.</summary>
+    DefaultNetworkRequired,
+
+    DuplicateNetwork,
+
+    /// <summary>Two inboxes are given for the same network.</summary>
+    DuplicateInbox,
+
+    InvalidInboxName,
+
+    /// <summary>An open inbox is given for a network the character does not have.</summary>
+    InboxNetworkNotHeld,
+
+    /// <summary>Another inbox in the same network has the name.</summary>
+    InboxNameAlreadyUsed,
+
     UnknownNetwork,
     NetworkDisabled,
     DefaultNetworkNotSelectable,

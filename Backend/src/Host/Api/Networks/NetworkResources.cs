@@ -20,7 +20,10 @@ internal sealed class NetworkResources(IApplicationText text, string pathBase, b
 
     public string ImagePath(Guid imageId) => $"{pathBase}/api/v1/network-images/{imageId:D}";
 
-    public SirenEntity<NetworkCollectionProperties> NetworkCollection(IReadOnlyList<NetworkSummary> networks, bool includeDisabled) =>
+    public SirenEntity<NetworkCollectionProperties> NetworkCollection(
+        IReadOnlyList<NetworkSummary> networks,
+        bool includeDisabled,
+        int charactersKeepingDefault) =>
         new()
         {
             Class = ["network-collection"],
@@ -29,6 +32,7 @@ internal sealed class NetworkResources(IApplicationText text, string pathBase, b
                 text.GetLocalizedText("api.networksDescription"),
                 includeDisabled,
                 networks.Any(network => network.IsDefault),
+                charactersKeepingDefault,
                 Enum.GetValues<NetworkTheme>()
                     .Select(theme => new NetworkThemeOption(theme, text.GetLocalizedText(ThemeTitleKey(theme))))
                     .ToArray()),

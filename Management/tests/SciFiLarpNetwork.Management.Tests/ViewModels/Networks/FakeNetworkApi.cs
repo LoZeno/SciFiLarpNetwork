@@ -29,6 +29,8 @@ internal sealed class FakeNetworkApi : IManagementApiClient
 
     public Exception? GetFailure { get; set; }
 
+    public int CharactersKeepingDefault { get; set; }
+
     /// <summary>When set, every image download fails with this exception.</summary>
     public Exception? ImageFailure { get; init; }
 
@@ -192,6 +194,7 @@ internal sealed class FakeNetworkApi : IManagementApiClient
                 title = "Networks",
                 includesDisabled = includeDisabled,
                 hasDefault = Networks.Any(network => network.IsDefault),
+                charactersKeepingDefault = CharactersKeepingDefault,
                 themes = ThemeNames.Select(name => new { name, title = char.ToUpperInvariant(name[0]) + name[1..] }).ToArray()
             }),
             Entities = Networks
