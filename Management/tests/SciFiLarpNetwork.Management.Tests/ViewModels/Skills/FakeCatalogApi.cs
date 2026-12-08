@@ -13,6 +13,8 @@ internal sealed class FakeCatalogApi : IManagementApiClient
     public const string TalentsHref = "/api/v1/talents";
     private const string SkillsHref = "/api/v1/skills";
     private const string CardFlagsHref = "/api/v1/skill-card-flags";
+    public const string SpeciesHref = "/api/v1/species";
+    public const string CharacterTypesHref = "/api/v1/character-types";
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
 
     public bool CanWrite { get; init; } = true;
@@ -22,6 +24,10 @@ internal sealed class FakeCatalogApi : IManagementApiClient
     public List<FakeSkill> Skills { get; } = [];
 
     public List<FakeCardFlag> CardFlags { get; } = [];
+
+    public List<FakeCategory> Species { get; } = [];
+
+    public List<FakeCategory> CharacterTypes { get; } = [];
 
     public List<Submission> Submissions { get; } = [];
 
@@ -39,6 +45,10 @@ internal sealed class FakeCatalogApi : IManagementApiClient
         Talents.Add(talent);
         return talent;
     }
+
+    public FakeCategory AddSpecies(string name, bool isArchived = false) => AddCategory(Species, name, isArchived);
+
+    public FakeCategory AddCharacterType(string name, bool isArchived = false) => AddCategory(CharacterTypes, name, isArchived);
 
     public FakeSkill AddSkill(string name, params FakeTalent[] talents)
     {
@@ -78,6 +88,8 @@ internal sealed class FakeCatalogApi : IManagementApiClient
             ["api", "v1", "skills"] => SkillCollection(SkillsHref, null, includeArchived),
             ["api", "v1", "skills", var id] => SkillEntity(FindSkill(id)),
             ["api", "v1", "skill-card-flags"] => CardFlagCollection(),
+            ["api", "v1", var segment] when segment is "species" or "character-types" => CategoryCollection(segment, includeArchived),
+            ["api", "v1", var segment, var id] when segment is "species" or "character-types" => CategoryEntity(segment, FindCategory(segment, id)),
             _ => throw new ManagementApiException("errors.notFound", HttpStatusCode.NotFound)
         };
     }
@@ -146,6 +158,7 @@ internal sealed class FakeCatalogApi : IManagementApiClient
                 {
                     Description = OptionalString(body.Value, "description")
                 };
+                ApplyTalentPrerequisites(created, body.Value);
                 Talents.Add(created);
                 return TalentEntity(created);
             case "update-talent":
@@ -153,6 +166,7 @@ internal sealed class FakeCatalogApi : IManagementApiClient
                 RequireVersion(body!.Value, talent.Version);
                 talent.Name = body.Value.GetProperty("name").GetString()!;
                 talent.Description = OptionalString(body.Value, "description");
+                ApplyTalentPrerequisites(talent, body.Value);
                 talent.Version++;
                 return TalentEntity(talent);
             case "archive-talent" or "unarchive-talent":
@@ -176,9 +190,130 @@ internal sealed class FakeCatalogApi : IManagementApiClient
                 archivedSkill.IsArchived = action.Name == "archive-skill";
                 archivedSkill.Version++;
                 return SkillEntity(archivedSkill);
+            case "create-species" or "create-character-type":
+                var list = ListOf(segments[2]);
+                var entry = new FakeCategory(Guid.NewGuid(), string.Empty);
+                ApplyCategory(entry, body!.Value);
+                list.Add(entry);
+                return CategoryEntity(segments[2], entry);
+            case "update-species" or "update-character-type":
+                var editedEntry = FindCategory(segments[2], segments[3]);
+                RequireVersion(body!.Value, editedEntry.Version);
+                ApplyCategory(editedEntry, body.Value);
+                editedEntry.Version++;
+                return CategoryEntity(segments[2], editedEntry);
+            case "archive-species" or "unarchive-species" or "archive-character-type" or "unarchive-character-type":
+                var archived = FindCategory(segments[2], segments[3]);
+                archived.IsArchived = action.Name.StartsWith("archive-", StringComparison.Ordinal);
+                archived.Version++;
+                return CategoryEntity(segments[2], archived);
             default:
                 throw new ManagementApiException("errors.notFound", HttpStatusCode.NotFound);
         }
+    }
+
+    private static FakeCategory AddCategory(List<FakeCategory> list, string name, bool isArchived)
+    {
+        var entry = new FakeCategory(Guid.NewGuid(), name) { IsArchived = isArchived };
+        list.Add(entry);
+        return entry;
+    }
+
+    private List<FakeCategory> ListOf(string segment) => segment == "species" ? Species : CharacterTypes;
+
+    private FakeCategory FindCategory(string segment, string id) =>
+        ListOf(segment).SingleOrDefault(entry => entry.Id == Guid.Parse(id))
+        ?? throw new ManagementApiException("errors.notFound", HttpStatusCode.NotFound);
+
+    private static void ApplyCategory(FakeCategory entry, JsonElement body)
+    {
+        entry.Name = body.GetProperty("name").GetString()!;
+        entry.TalentLimit = body.TryGetProperty("talentLimit", out var limit) && limit.ValueKind == JsonValueKind.Number
+            ? limit.GetInt32()
+            : null;
+        entry.BaselineTalentId = body.TryGetProperty("baselineTalentId", out var talent) && talent.ValueKind == JsonValueKind.String
+            ? talent.GetGuid()
+            : null;
+    }
+
+    private static void ApplyTalentPrerequisites(FakeTalent talent, JsonElement body)
+    {
+        talent.SpeciesIds = Ids(body, "speciesIds");
+        talent.CharacterTypeIds = Ids(body, "characterTypeIds");
+        talent.PrerequisiteGroups = body.TryGetProperty("prerequisiteGroups", out var groups)
+            ? groups.EnumerateArray().Select(group => group.EnumerateArray().Select(id => id.GetGuid()).ToArray()).ToList()
+            : [];
+    }
+
+    private static List<Guid> Ids(JsonElement body, string name) =>
+        body.TryGetProperty(name, out var ids) ? ids.EnumerateArray().Select(id => id.GetGuid()).ToList() : [];
+
+    private SirenEntity CategoryCollection(string segment, bool includeArchived)
+    {
+        var path = $"/api/v1/{segment}";
+        var single = segment == "species" ? "species" : "character-type";
+        return new SirenEntity
+        {
+            Class = [$"{segment}-collection"],
+            Properties = Json(new
+            {
+                list = segment == "species" ? "species" : "characterType",
+                title = segment == "species" ? "Species" : "Character types",
+                includesArchived = includeArchived
+            }),
+            Entities = ListOf(segment)
+                .Where(entry => includeArchived || !entry.IsArchived)
+                .OrderBy(entry => entry.Name, StringComparer.OrdinalIgnoreCase)
+                .Select(entry => new SirenSubEntity { Rel = ["item"], Href = $"{path}/{entry.Id:D}", Properties = CategoryProperties(entry) })
+                .ToArray(),
+            Links =
+            [
+                .. FilterLinks(path),
+                new SirenLink
+                {
+                    Rel = [segment == "species" ? SirenRelations.CharacterTypes : SirenRelations.Species],
+                    Href = segment == "species" ? CharacterTypesHref : SpeciesHref
+                },
+                new SirenLink { Rel = [SirenRelations.Talents], Href = TalentsHref }
+            ],
+            Actions = CanWrite ? [Action($"create-{single}", path, "POST")] : null
+        };
+    }
+
+    private SirenEntity CategoryEntity(string segment, FakeCategory entry)
+    {
+        var href = $"/api/v1/{segment}/{entry.Id:D}";
+        var single = segment == "species" ? "species" : "character-type";
+        return new SirenEntity
+        {
+            Class = [single],
+            Properties = CategoryProperties(entry),
+            Actions = CanWrite
+                ?
+                [
+                    Action($"update-{single}", href, "PUT"),
+                    entry.IsArchived
+                        ? Action($"unarchive-{single}", $"{href}/unarchive", "POST")
+                        : Action($"archive-{single}", $"{href}/archive", "POST")
+                ]
+                : null
+        };
+    }
+
+    private JsonElement CategoryProperties(FakeCategory entry)
+    {
+        var baseline = Talents.SingleOrDefault(talent => talent.Id == entry.BaselineTalentId);
+        return Json(new
+        {
+            entryId = entry.Id,
+            name = entry.Name,
+            talentLimit = entry.TalentLimit,
+            baselineTalentId = entry.BaselineTalentId,
+            baselineTalentName = baseline?.Name,
+            isBaselineTalentArchived = baseline?.IsArchived ?? false,
+            isArchived = entry.IsArchived,
+            version = entry.Version
+        });
     }
 
     private static void RequireVersion(JsonElement body, long current)
@@ -233,7 +368,9 @@ internal sealed class FakeCatalogApi : IManagementApiClient
             [
                 .. FilterLinks(TalentsHref),
                 new SirenLink { Rel = [SirenRelations.Skills], Href = SkillsHref },
-                new SirenLink { Rel = [SirenRelations.CardFlags], Href = CardFlagsHref }
+                new SirenLink { Rel = [SirenRelations.CardFlags], Href = CardFlagsHref },
+                new SirenLink { Rel = [SirenRelations.Species], Href = SpeciesHref },
+                new SirenLink { Rel = [SirenRelations.CharacterTypes], Href = CharacterTypesHref }
             ],
             Actions = CanWrite ? [Action("create-talent", TalentsHref, "POST")] : null
         };
@@ -328,6 +465,9 @@ internal sealed class FakeCatalogApi : IManagementApiClient
             talentId = talent.Id,
             name = talent.Name,
             description = talent.Description,
+            speciesIds = talent.SpeciesIds,
+            characterTypeIds = talent.CharacterTypeIds,
+            prerequisiteGroups = talent.PrerequisiteGroups,
             isArchived = talent.IsArchived,
             version = talent.Version
         });
@@ -363,6 +503,27 @@ internal sealed class FakeTalent(Guid id, string name)
     public string Name { get; set; } = name;
 
     public string? Description { get; set; }
+
+    public List<Guid> SpeciesIds { get; set; } = [];
+
+    public List<Guid> CharacterTypeIds { get; set; } = [];
+
+    public List<Guid[]> PrerequisiteGroups { get; set; } = [];
+
+    public bool IsArchived { get; set; }
+
+    public long Version { get; set; } = 1;
+}
+
+internal sealed class FakeCategory(Guid id, string name)
+{
+    public Guid Id { get; } = id;
+
+    public string Name { get; set; } = name;
+
+    public int? TalentLimit { get; set; }
+
+    public Guid? BaselineTalentId { get; set; }
 
     public bool IsArchived { get; set; }
 

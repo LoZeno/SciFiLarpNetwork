@@ -41,7 +41,7 @@ public sealed class TalentCatalogWindowTests
     public Task CancellingTheTalentDialogClosesIt() => AvaloniaUi.Run(async () =>
     {
         var owner = ShowOwner();
-        var editor = new TalentEditorViewModel(new JsonLocalizer(), "en", "skills.newTalent", _ => Task.FromResult(true));
+        var editor = new TalentEditorViewModel(new JsonLocalizer(), "en", "skills.newTalent", new TalentEditorChoices([], [], []), _ => Task.FromResult(true));
         var showing = new WindowCatalogDialogService(() => owner).ShowTalentEditorAsync(editor);
         Dispatcher.UIThread.RunJobs();
 

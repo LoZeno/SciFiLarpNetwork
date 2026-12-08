@@ -158,7 +158,7 @@ public sealed class TalentCatalogViewModelTests
         await catalog.NewTalentCommand.ExecuteAsync();
 
         Assert.Equal(
-            new Submission("create-talent", """{"name":"Medicine","description":"Healing arts"}"""),
+            new Submission("create-talent", """{"name":"Medicine","description":"Healing arts","speciesIds":[],"characterTypeIds":[],"prerequisiteGroups":[]}"""),
             api.Submissions.Single());
     }
 
@@ -184,7 +184,7 @@ public sealed class TalentCatalogViewModelTests
 
         await catalog.EditTalentCommand.ExecuteAsync();
 
-        Assert.Equal(new Submission("update-talent", """{"version":4,"name":"Surgery"}"""), api.Submissions.Single());
+        Assert.Equal(new Submission("update-talent", """{"version":4,"name":"Surgery","speciesIds":[],"characterTypeIds":[],"prerequisiteGroups":[]}"""), api.Submissions.Single());
     }
 
     [Fact]
@@ -432,7 +432,7 @@ public sealed class TalentCatalogViewModelTests
 
         await catalog.EditSkillCommand.ExecuteAsync();
 
-        Assert.Equal(["Surgery"], dialogs.LastSkillEditor!.PrerequisiteCandidates.Select(skill => skill.Name));
+        Assert.Equal(["Surgery"], dialogs.LastSkillEditor!.Prerequisites.Candidates.Select(skill => skill.Name));
     }
 
     [Fact]
@@ -451,8 +451,8 @@ public sealed class TalentCatalogViewModelTests
 
         Assert.Equal(
             ["Group 1: any one of Anatomy", "Group 2: any one of Biology, Chemistry"],
-            dialogs.LastSkillEditor!.PrerequisiteGroups.Select(group =>
-                $"{group.Heading} {string.Join(", ", group.Members.Select(member => member.Skill.Name))}"));
+            dialogs.LastSkillEditor!.Prerequisites.Groups.Select(group =>
+                $"{group.Heading} {string.Join(", ", group.Members.Select(member => member.Candidate.Name))}"));
     }
 
     [Fact]
@@ -489,8 +489,8 @@ public sealed class TalentCatalogViewModelTests
                 editor.GameFlags[1].IsSelected = true;
                 editor.CardFlags[0].IsSelected = true;
                 editor.NewCardFlagNames = "Steady hands\r\n\r\n Calm \n";
-                editor.AddGroupCommand.Execute(null);
-                var group = editor.PrerequisiteGroups[0];
+                editor.Prerequisites.AddGroupCommand.Execute(null);
+                var group = editor.Prerequisites.Groups[0];
                 group.SelectedCandidate = group.Candidates[0];
                 group.AddMemberCommand.Execute(null);
                 return editor.SaveCommand.ExecuteAsync();

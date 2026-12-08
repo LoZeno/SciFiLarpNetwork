@@ -1,4 +1,3 @@
-using System.Collections.ObjectModel;
 using System.Globalization;
 using System.Text.Json;
 using System.Text.Json.Serialization;
@@ -14,7 +13,6 @@ public sealed class SkillEditorViewModel : CatalogEditorViewModel
     };
 
     private readonly Func<SkillEditorViewModel, Task<bool>> _submit;
-    private readonly PrerequisiteGroupLabels _groupLabels;
     private decimal? _cost = 0;
     private bool _isMultiPurchase;
     private bool _isAdvanced;
@@ -33,13 +31,15 @@ public sealed class SkillEditorViewModel : CatalogEditorViewModel
         Talents = choices.Talents;
         GameFlags = choices.GameFlags;
         CardFlags = choices.CardFlags;
-        PrerequisiteCandidates = choices.PrerequisiteCandidates;
-        _groupLabels = new PrerequisiteGroupLabels(
-            Translate("skills.prerequisiteGroup"),
-            Translate("skills.addSkill"),
-            Translate("skills.removeGroup"),
-            Translate("skills.remove"));
-        AddGroupCommand = new DelegateCommand(() => AddGroup([]));
+        Prerequisites = new PrerequisiteGroupsViewModel(
+            choices.PrerequisiteCandidates,
+            new PrerequisiteGroupLabels(
+                Translate("skills.prerequisiteGroup"),
+                Translate("skills.addGroup"),
+                Translate("skills.addSkill"),
+                Translate("skills.removeGroup"),
+                Translate("skills.remove")),
+            OnPrerequisitesChanged);
     }
 
     public IReadOnlyList<SelectableOption> Talents { get; }
@@ -48,11 +48,7 @@ public sealed class SkillEditorViewModel : CatalogEditorViewModel
 
     public IReadOnlyList<SelectableOption> CardFlags { get; }
 
-    public IReadOnlyList<SkillListItem> PrerequisiteCandidates { get; }
-
-    public ObservableCollection<PrerequisiteGroupViewModel> PrerequisiteGroups { get; } = [];
-
-    public DelegateCommand AddGroupCommand { get; }
+    public PrerequisiteGroupsViewModel Prerequisites { get; }
 
     public string CostLabel => Translate("skills.cost");
 
@@ -73,8 +69,6 @@ public sealed class SkillEditorViewModel : CatalogEditorViewModel
     public string PrerequisitesLabel => Translate("skills.prerequisites");
 
     public string PrerequisitesHelp => Translate("skills.prerequisitesHelp");
-
-    public string AddGroupLabel => Translate("skills.addGroup");
 
     public decimal? Cost
     {
@@ -155,24 +149,6 @@ public sealed class SkillEditorViewModel : CatalogEditorViewModel
 
     public bool HasArchivedPrerequisiteWarning => ArchivedPrerequisiteWarning is not null;
 
-    internal void AddGroup(IEnumerable<SkillListItem> members)
-    {
-        var group = new PrerequisiteGroupViewModel(PrerequisiteCandidates, _groupLabels, RemoveGroup, OnPrerequisitesChanged);
-        PrerequisiteGroups.Add(group);
-        foreach (var member in members)
-        {
-            group.AddMember(member);
-        }
-
-        OnPrerequisitesChanged();
-    }
-
-    internal void ClearPrerequisiteGroups()
-    {
-        PrerequisiteGroups.Clear();
-        OnPrerequisitesChanged();
-    }
-
     internal bool TryCreateRequestBody(long? version, out JsonElement body)
     {
         if (Cost is not { } cost || cost != decimal.Truncate(cost) || cost < int.MinValue || cost > int.MaxValue)
@@ -196,9 +172,7 @@ public sealed class SkillEditorViewModel : CatalogEditorViewModel
                 cardFlagIds = SelectedValues(CardFlags),
                 newCardFlagNames = NewCardFlagNames
                     .Split(['\r', '\n'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries),
-                prerequisiteGroups = PrerequisiteGroups
-                    .Select(group => group.Members.Select(member => member.Skill.SkillId).ToArray())
-                    .ToArray()
+                prerequisiteGroups = Prerequisites.ToRequest()
             },
             JsonOptions);
         return true;
@@ -209,26 +183,10 @@ public sealed class SkillEditorViewModel : CatalogEditorViewModel
     private static string[] SelectedValues(IEnumerable<SelectableOption> options) =>
         options.Where(option => option.IsSelected).Select(option => option.Value).ToArray();
 
-    private void RemoveGroup(PrerequisiteGroupViewModel group)
-    {
-        PrerequisiteGroups.Remove(group);
-        OnPrerequisitesChanged();
-    }
-
     private void OnPrerequisitesChanged()
     {
-        for (var index = 0; index < PrerequisiteGroups.Count; index++)
-        {
-            PrerequisiteGroups[index].Number = index + 1;
-        }
-
-        var archivedNames = PrerequisiteGroups
-            .SelectMany(group => group.Members)
-            .Where(member => member.Skill.IsArchived)
-            .Select(member => member.Skill.Name)
-            .Distinct(StringComparer.Ordinal)
-            .ToArray();
-        ArchivedPrerequisiteWarning = archivedNames.Length == 0
+        var archivedNames = Prerequisites.ArchivedNames;
+        ArchivedPrerequisiteWarning = archivedNames.Count == 0
             ? null
             : string.Format(CultureInfo.CurrentCulture, Translate("skills.archivedPrerequisites"), string.Join(", ", archivedNames));
     }

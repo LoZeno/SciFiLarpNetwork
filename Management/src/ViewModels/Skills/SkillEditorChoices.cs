@@ -5,4 +5,4 @@ internal sealed record SkillEditorChoices(
     IReadOnlyList<SelectableOption> Talents,
     IReadOnlyList<SelectableOption> GameFlags,
     IReadOnlyList<SelectableOption> CardFlags,
-    IReadOnlyList<SkillListItem> PrerequisiteCandidates);
+    IReadOnlyList<PrerequisiteCandidate> PrerequisiteCandidates);

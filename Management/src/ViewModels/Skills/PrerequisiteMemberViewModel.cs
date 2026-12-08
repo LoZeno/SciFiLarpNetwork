@@ -2,14 +2,17 @@ namespace SciFiLarpNetwork.Management.ViewModels.Skills;
 
 public sealed class PrerequisiteMemberViewModel
 {
-    internal PrerequisiteMemberViewModel(SkillListItem skill, string removeLabel, Action<PrerequisiteMemberViewModel> remove)
+    internal PrerequisiteMemberViewModel(
+        PrerequisiteCandidate candidate,
+        string removeLabel,
+        Action<PrerequisiteMemberViewModel> remove)
     {
-        Skill = skill;
+        Candidate = candidate;
         RemoveLabel = removeLabel;
         RemoveCommand = new DelegateCommand(() => remove(this));
     }
 
-    public SkillListItem Skill { get; }
+    public PrerequisiteCandidate Candidate { get; }
 
     public string RemoveLabel { get; }
 
