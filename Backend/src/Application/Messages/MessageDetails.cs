@@ -9,8 +9,8 @@ namespace SciFiLarpNetwork.Backend.Application.Messages;
 /// <param name="Media">The media the body places, each once, in the order the body places them.</param>
 public sealed record MessageDetails(
     Guid MessageId,
-    MessageCharacter Sender,
-    IReadOnlyList<MessageCharacter> Recipients,
+    MessageInbox Sender,
+    IReadOnlyList<MessageRecipientDetails> Recipients,
     string Title,
     string Body,
     DateTimeOffset SentAtUtc,

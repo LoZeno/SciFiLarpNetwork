@@ -4,7 +4,6 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:bodies="using:SciFiLarpNetwork.Management.Views.ContentBodies"
     xmlns:conv="using:SciFiLarpNetwork.Management.Views.Converters"
-    xmlns:events="using:SciFiLarpNetwork.Management.ViewModels.LarpEvents"
     xmlns:vm="using:SciFiLarpNetwork.Management.ViewModels.Messages"
     x:DataType="vm:MessageScreenViewModel">
   <DockPanel>
@@ -44,11 +43,27 @@
               ItemsSource="{Binding FoundCharacters}"
               SelectedItem="{Binding SelectedFoundCharacter, Mode=TwoWay}">
             <ComboBox.ItemTemplate>
-              <DataTemplate x:DataType="events:CharacterChoice">
+              <DataTemplate x:DataType="vm:MessageCharacterChoice">
                 <TextBlock Text="{Binding DisplayName}" TextWrapping="Wrap" />
               </DataTemplate>
             </ComboBox.ItemTemplate>
           </ComboBox>
+          <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8" IsVisible="{Binding HasInboxFilter}">
+            <TextBlock Grid.Column="0" VerticalAlignment="Center" Text="{Binding InboxFilterLabel}" />
+            <ComboBox
+                Grid.Column="1"
+                HorizontalAlignment="Stretch"
+                AutomationProperties.Name="{Binding InboxFilterLabel}"
+                ItemsSource="{Binding InboxFilterOptions}"
+                SelectedItem="{Binding SelectedInboxFilter, Mode=TwoWay}">
+              <ComboBox.ItemTemplate>
+                <DataTemplate x:DataType="vm:InboxFilterOption">
+                  <TextBlock Text="{Binding DisplayName}" />
+                </DataTemplate>
+              </ComboBox.ItemTemplate>
+            </ComboBox>
+          </Grid>
+          <CheckBox Content="{Binding OnlyUndeliveredLabel}" IsChecked="{Binding OnlyUndelivered, Mode=TwoWay}" />
           <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
             <TextBlock Grid.Column="0" VerticalAlignment="Center" Text="{Binding FilterText}" TextWrapping="Wrap" />
             <Button Grid.Column="1" Command="{Binding ShowAllMessagesCommand}" Content="{Binding ShowAllLabel}" />
@@ -106,8 +121,8 @@
           <ScrollViewer MaxHeight="96" HorizontalScrollBarVisibility="Disabled">
             <ItemsControl AutomationProperties.Name="{Binding RecipientsHeading}" ItemsSource="{Binding DetailRecipients}">
               <ItemsControl.ItemTemplate>
-                <DataTemplate x:DataType="x:String">
-                  <TextBlock Text="{Binding}" TextWrapping="Wrap" />
+                <DataTemplate x:DataType="vm:MessageRecipientLine">
+                  <TextBlock Classes.warning="{Binding !IsDelivered}" Text="{Binding Text}" TextWrapping="Wrap" />
                 </DataTemplate>
               </ItemsControl.ItemTemplate>
             </ItemsControl>

@@ -10,7 +10,6 @@ namespace SciFiLarpNetwork.Backend.Tests.Integration.Messages;
 public sealed class MessagesApiTests(AdministratorAuthenticationFactory factory) : IAsyncLifetime
 {
     private const string MessagesPath = "/local/api/v1/messages";
-    private const string PlayersPath = "/local/api/v1/players";
 
     private readonly MessageTestData _data = new(factory);
 
@@ -60,7 +59,7 @@ public sealed class MessagesApiTests(AdministratorAuthenticationFactory factory)
 
         using var response = await GetAsync(client, token, MessagesPath);
 
-        Assert.Equal(["filter-messages", "send-message"], (await ReadAsync(response)).ActionNames());
+        Assert.Equal(["filter-messages", "send-message", "check-delivery"], (await ReadAsync(response)).ActionNames());
     }
 
     [Fact]
@@ -99,11 +98,11 @@ public sealed class MessagesApiTests(AdministratorAuthenticationFactory factory)
     {
         using var client = factory.CreateClient();
         var token = await AdministratorTokenAsync(client);
-        var characterId = await CreateCharacterAsync(client, token);
+        var inboxId = await InboxAsync();
         var picture = await _data.UploadPictureAsync();
 
         using var response = await PostAsync(client, token, MessagesPath,
-            Message(characterId) with { body = NewsTestData.Embed(picture) });
+            Message(inboxId) with { body = NewsTestData.Embed(picture) });
 
         Assert.Equal([picture.MediaId], (await ReadAsync(response)).EntityIds());
     }
@@ -113,10 +112,10 @@ public sealed class MessagesApiTests(AdministratorAuthenticationFactory factory)
     {
         using var client = factory.CreateClient();
         var token = await AdministratorTokenAsync(client);
-        var characterId = await CreateCharacterAsync(client, token);
+        var inboxId = await InboxAsync();
 
         using var response = await PostAsync(client, token, MessagesPath,
-            Message(characterId) with { body = "![Map](http://example.invalid/map.png)" });
+            Message(inboxId) with { body = "![Map](http://example.invalid/map.png)" });
 
         Assert.Equal(new ErrorSnapshot(HttpStatusCode.BadRequest, "errors.externalImage"), await ErrorAsync(response));
     }
@@ -126,9 +125,9 @@ public sealed class MessagesApiTests(AdministratorAuthenticationFactory factory)
     {
         using var client = factory.CreateClient();
         var (adminToken, readerToken, _) = await BothTokensAsync(client);
-        var characterId = await CreateCharacterAsync(client, adminToken);
+        var inboxId = await InboxAsync();
 
-        using var response = await PostAsync(client, readerToken, MessagesPath, Message(characterId));
+        using var response = await PostAsync(client, readerToken, MessagesPath, Message(inboxId));
 
         Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
     }
@@ -138,9 +137,9 @@ public sealed class MessagesApiTests(AdministratorAuthenticationFactory factory)
     {
         using var client = factory.CreateClient();
         var token = await AdministratorTokenAsync(client);
-        var characterId = await CreateCharacterAsync(client, token);
+        var inboxId = await InboxAsync();
 
-        using var response = await PostAsync(client, token, MessagesPath, Message(characterId));
+        using var response = await PostAsync(client, token, MessagesPath, Message(inboxId));
 
         Assert.Equal(
             new { Status = HttpStatusCode.Created, SentBy = (string?)"local-admin" },
@@ -152,8 +151,8 @@ public sealed class MessagesApiTests(AdministratorAuthenticationFactory factory)
     {
         using var client = factory.CreateClient();
         var token = await AdministratorTokenAsync(client);
-        var characterId = await CreateCharacterAsync(client, token);
-        var message = Message(characterId);
+        var inboxId = await InboxAsync();
+        var message = Message(inboxId);
         (await PostAsync(client, token, MessagesPath, message)).Dispose();
 
         using var repeated = await PostAsync(client, token, MessagesPath, message);
@@ -169,9 +168,9 @@ public sealed class MessagesApiTests(AdministratorAuthenticationFactory factory)
     {
         using var client = factory.CreateClient();
         var token = await AdministratorTokenAsync(client);
-        var characterId = await CreateCharacterAsync(client, token);
+        var inboxId = await InboxAsync();
 
-        using var response = await PostAsync(client, token, MessagesPath, Message(characterId) with { title = " " });
+        using var response = await PostAsync(client, token, MessagesPath, Message(inboxId) with { title = " " });
 
         Assert.Equal(new ErrorSnapshot(HttpStatusCode.BadRequest, "errors.invalidMessageTitle"), await ErrorAsync(response));
     }
@@ -181,9 +180,9 @@ public sealed class MessagesApiTests(AdministratorAuthenticationFactory factory)
     {
         using var client = factory.CreateClient();
         var token = await AdministratorTokenAsync(client);
-        var characterId = await CreateCharacterAsync(client, token);
+        var inboxId = await InboxAsync();
 
-        using var response = await PostAsync(client, token, MessagesPath, Message(characterId) with { body = "a\0b" });
+        using var response = await PostAsync(client, token, MessagesPath, Message(inboxId) with { body = "a\0b" });
 
         Assert.Equal(new ErrorSnapshot(HttpStatusCode.BadRequest, "errors.invalidMessageBody"), await ErrorAsync(response));
     }
@@ -193,18 +192,18 @@ public sealed class MessagesApiTests(AdministratorAuthenticationFactory factory)
     {
         using var client = factory.CreateClient();
         var token = await AdministratorTokenAsync(client);
-        var characterId = await CreateCharacterAsync(client, token);
+        var inboxId = await InboxAsync();
         var unknown = Guid.NewGuid();
 
-        using var response = await PostAsync(client, token, MessagesPath, Message(characterId) with { recipientIds = [unknown] });
+        using var response = await PostAsync(client, token, MessagesPath, Message(inboxId) with { recipientInboxIds = [unknown] });
 
         var error = await ReadAsync(response);
         Assert.Equivalent(
-            new { Code = (string?)"errors.unknownCharacters", Ids = (string?[])[unknown.ToString("D")] },
+            new { Code = (string?)"errors.unknownInboxes", Ids = (string?[])[unknown.ToString("D")] },
             new
             {
                 Code = error.Property("code").GetString(),
-                Ids = error.Property("errors").GetProperty("characterIds").EnumerateArray().Select(id => id.GetString()).ToArray()
+                Ids = error.Property("errors").GetProperty("inboxIds").EnumerateArray().Select(id => id.GetString()).ToArray()
             },
             strict: true);
     }
@@ -214,8 +213,8 @@ public sealed class MessagesApiTests(AdministratorAuthenticationFactory factory)
     {
         using var client = factory.CreateClient();
         var token = await AdministratorTokenAsync(client);
-        var characterId = await CreateCharacterAsync(client, token);
-        var message = Message(characterId);
+        var inboxId = await InboxAsync();
+        var message = Message(inboxId);
         (await PostAsync(client, token, MessagesPath, message)).Dispose();
 
         using var response = await GetAsync(client, token, MessagesPath);
@@ -228,8 +227,8 @@ public sealed class MessagesApiTests(AdministratorAuthenticationFactory factory)
     {
         using var client = factory.CreateClient();
         var token = await AdministratorTokenAsync(client);
-        var characterId = await CreateCharacterAsync(client, token);
-        (await PostAsync(client, token, MessagesPath, Message(characterId))).Dispose();
+        var inboxId = await InboxAsync();
+        (await PostAsync(client, token, MessagesPath, Message(inboxId))).Dispose();
 
         using var response = await GetAsync(client, token, MessagesPath);
 
@@ -237,15 +236,103 @@ public sealed class MessagesApiTests(AdministratorAuthenticationFactory factory)
     }
 
     [Fact]
-    public async Task FilteredListKeepsTheCharacterInItsPageLinks()
+    public async Task FilteredListKeepsItsFiltersInItsPageLinks()
     {
         using var client = factory.CreateClient();
         var token = await AdministratorTokenAsync(client);
-        var characterId = await CreateCharacterAsync(client, token);
+        var character = await _data.CreateCharacterAsync();
+        var filter = $"characterId={character.CharacterId:D}&inboxId={MessageTestData.InboxOf(character):D}&undelivered=true";
 
-        using var response = await GetAsync(client, token, $"{MessagesPath}?characterId={characterId:D}");
+        using var response = await GetAsync(client, token, $"{MessagesPath}?{filter}");
 
-        Assert.Equal($"{MessagesPath}?characterId={characterId:D}", (await ReadAsync(response)).LinkHref(SirenRelations.First));
+        Assert.Equal($"{MessagesPath}?{filter}", (await ReadAsync(response)).LinkHref(SirenRelations.First));
+    }
+
+    [Fact]
+    public async Task UndeliveredFilterKeepsOnlyMessagesWithAnUnreachedRecipient()
+    {
+        using var client = factory.CreateClient();
+        var token = await AdministratorTokenAsync(client);
+        var inboxId = await InboxAsync();
+        var closed = MessageTestData.InboxOf(await _data.SetInboxOpenAsync(await _data.CreateCharacterAsync("Jon"), false));
+        (await PostAsync(client, token, MessagesPath, Message(inboxId))).Dispose();
+        (await PostAsync(client, token, MessagesPath, Message(inboxId) with { recipientInboxIds = [inboxId, closed] })).Dispose();
+
+        using var response = await GetAsync(client, token, $"{MessagesPath}?undelivered=true");
+
+        Assert.Equal(1L, (await ReadAsync(response)).Property("totalCount").GetInt64());
+    }
+
+    [Fact]
+    public async Task UnreachedRecipientIsShownAsNotDelivered()
+    {
+        using var client = factory.CreateClient();
+        var token = await AdministratorTokenAsync(client);
+        var inboxId = await InboxAsync();
+        var closed = MessageTestData.InboxOf(await _data.SetInboxOpenAsync(await _data.CreateCharacterAsync("Jon"), false));
+
+        using var response = await PostAsync(client, token, MessagesPath, Message(inboxId) with { recipientInboxIds = [closed] });
+
+        var recipient = (await ReadAsync(response)).Property("recipients")[0];
+        Assert.Equal(
+            new { Address = (string?)"#jon@core", IsDelivered = false, HasInbox = false },
+            new
+            {
+                Address = recipient.GetProperty("address").GetString(),
+                IsDelivered = recipient.GetProperty("isDelivered").GetBoolean(),
+                HasInbox = recipient.TryGetProperty("inbox", out _)
+            });
+    }
+
+    [Fact]
+    public async Task AdministratorIsToldWhyARecipientWouldNotBeReached()
+    {
+        using var client = factory.CreateClient();
+        var token = await AdministratorTokenAsync(client);
+        var inboxId = await InboxAsync();
+        var closed = MessageTestData.InboxOf(await _data.SetInboxOpenAsync(await _data.CreateCharacterAsync("Jon"), false));
+
+        using var response = await PostAsync(client, token, $"{MessagesPath}/delivery-check",
+            new { senderInboxId = inboxId, recipientInboxIds = (Guid[])[inboxId, closed] });
+
+        Assert.Equal(["delivered", "closedInbox"], (await ReadAsync(response)).Property("recipients").EnumerateArray()
+            .Select(recipient => recipient.GetProperty("delivery").GetString()));
+    }
+
+    [Fact]
+    public async Task ReaderCannotCheckDelivery()
+    {
+        using var client = factory.CreateClient();
+        var (_, readerToken, _) = await BothTokensAsync(client);
+        var inboxId = await InboxAsync();
+
+        using var response = await PostAsync(client, readerToken, $"{MessagesPath}/delivery-check",
+            new { senderInboxId = inboxId, recipientInboxIds = (Guid[])[inboxId] });
+
+        Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task ClosedSenderInboxReturnsItsStableCode()
+    {
+        using var client = factory.CreateClient();
+        var token = await AdministratorTokenAsync(client);
+        var closed = MessageTestData.InboxOf(await _data.SetInboxOpenAsync(await _data.CreateCharacterAsync("Jon"), false));
+
+        using var response = await PostAsync(client, token, MessagesPath, Message(closed));
+
+        Assert.Equal(new ErrorSnapshot(HttpStatusCode.Conflict, "errors.closedSenderInbox"), await ErrorAsync(response));
+    }
+
+    [Fact]
+    public async Task CollectionLinksToTheNetworks()
+    {
+        using var client = factory.CreateClient();
+        var token = await AdministratorTokenAsync(client);
+
+        using var response = await GetAsync(client, token, MessagesPath);
+
+        Assert.Equal("/local/api/v1/networks", (await ReadAsync(response)).LinkHref(SirenRelations.Networks));
     }
 
     [Fact]
@@ -253,8 +340,8 @@ public sealed class MessagesApiTests(AdministratorAuthenticationFactory factory)
     {
         using var client = factory.CreateClient();
         var (adminToken, readerToken, _) = await BothTokensAsync(client);
-        var characterId = await CreateCharacterAsync(client, adminToken);
-        var message = Message(characterId);
+        var inboxId = await InboxAsync();
+        var message = Message(inboxId);
         (await PostAsync(client, adminToken, MessagesPath, message)).Dispose();
 
         using var response = await GetAsync(client, readerToken, $"{MessagesPath}/{message.messageId:D}");
@@ -270,8 +357,8 @@ public sealed class MessagesApiTests(AdministratorAuthenticationFactory factory)
     {
         using var client = factory.CreateClient();
         var (adminToken, readerToken, readerId) = await BothTokensAsync(client);
-        var characterId = await CreateCharacterAsync(client, adminToken);
-        var message = Message(characterId);
+        var inboxId = await InboxAsync();
+        var message = Message(inboxId);
         (await PostAsync(client, adminToken, MessagesPath, message)).Dispose();
 
         (await GetAsync(client, readerToken, $"{MessagesPath}/{message.messageId:D}")).Dispose();
@@ -287,8 +374,8 @@ public sealed class MessagesApiTests(AdministratorAuthenticationFactory factory)
     {
         using var client = factory.CreateClient();
         var token = await AdministratorTokenAsync(client);
-        var characterId = await CreateCharacterAsync(client, token);
-        var message = Message(characterId);
+        var inboxId = await InboxAsync();
+        var message = Message(inboxId);
         (await PostAsync(client, token, MessagesPath, message)).Dispose();
 
         using var response = await GetAsync(client, token, $"{MessagesPath}/{message.messageId:D}");
@@ -301,12 +388,12 @@ public sealed class MessagesApiTests(AdministratorAuthenticationFactory factory)
     {
         using var client = factory.CreateClient();
         var token = await AdministratorTokenAsync(client);
-        var characterId = await CreateCharacterAsync(client, token);
-        var source = Message(characterId);
+        var inboxId = await InboxAsync();
+        var source = Message(inboxId);
         (await PostAsync(client, token, MessagesPath, source)).Dispose();
 
         using var reply = await PostAsync(client, token, MessagesPath,
-            Message(characterId) with { title = "Re: Supply run", replyToMessageId = source.messageId });
+            Message(inboxId) with { title = "Re: Supply run", replyToMessageId = source.messageId });
 
         Assert.Equal($"{MessagesPath}/{source.messageId:D}", (await ReadAsync(reply)).LinkHref(SirenRelations.ReplySource));
     }
@@ -322,17 +409,10 @@ public sealed class MessagesApiTests(AdministratorAuthenticationFactory factory)
         Assert.Equal(new ErrorSnapshot(HttpStatusCode.NotFound, "errors.notFound"), await ErrorAsync(response));
     }
 
-    private static MessageRequest Message(Guid characterId) =>
-        new(Guid.NewGuid(), characterId, [characterId], "Supply run", "Meet at the dock.\nBring crates.", null);
+    private static MessageRequest Message(Guid inboxId) =>
+        new(Guid.NewGuid(), inboxId, [inboxId], "Supply run", "Meet at the dock.\nBring crates.", null);
 
-    private static async Task<Guid> CreateCharacterAsync(HttpClient client, string token)
-    {
-        using var player = await PostAsync(client, token, PlayersPath, new { displayName = "Ann", type = "player" });
-        var playerId = (await ReadAsync(player)).Property("playerId").GetGuid();
-        using var character = await PostAsync(client, token, $"{PlayersPath}/{playerId:D}/characters",
-            new { name = "Kira", experiencePoints = 0 });
-        return (await ReadAsync(character)).Property("characterId").GetGuid();
-    }
+    private async Task<Guid> InboxAsync() => MessageTestData.InboxOf(await _data.CreateCharacterAsync());
 
     private async Task<string> AdministratorTokenAsync(HttpClient client)
     {
@@ -370,8 +450,8 @@ public sealed class MessagesApiTests(AdministratorAuthenticationFactory factory)
 #pragma warning disable IDE1006
     private sealed record MessageRequest(
         Guid messageId,
-        Guid senderId,
-        Guid[] recipientIds,
+        Guid senderInboxId,
+        Guid[] recipientInboxIds,
         string title,
         string body,
         Guid? replyToMessageId);

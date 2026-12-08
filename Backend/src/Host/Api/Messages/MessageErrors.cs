@@ -12,9 +12,18 @@ public static class MessageErrors
     public const string InvalidMessageBody = "errors.invalidMessageBody";
     public const string NoRecipients = "errors.noRecipients";
     public const string TooManyRecipients = "errors.tooManyRecipients";
+    public const string UnknownInboxes = "errors.unknownInboxes";
+    public const string ClosedSenderInbox = "errors.closedSenderInbox";
     public const string ArchivedCharacters = "errors.archivedCharacters";
+    public const string InvalidAddresses = "errors.invalidAddresses";
     public const string UnknownReplySource = "errors.unknownReplySource";
     public const string MessageIdInUse = "errors.messageIdInUse";
+
+    /// <summary>The error detail key listing the inboxes an error is about.</summary>
+    public const string InboxIdsErrorKey = "inboxIds";
+
+    /// <summary>The error detail key listing the addresses an error is about.</summary>
+    public const string AddressesErrorKey = "addresses";
 
     public static ApiException ToApiException<T>(MessageResult<T> result)
         where T : class =>
@@ -26,10 +35,13 @@ public static class MessageErrors
             MessageOutcome.InvalidBody => Create(StatusCodes.Status400BadRequest, InvalidMessageBody),
             MessageOutcome.NoRecipients => Create(StatusCodes.Status400BadRequest, NoRecipients),
             MessageOutcome.TooManyRecipients => Create(StatusCodes.Status400BadRequest, TooManyRecipients),
-            MessageOutcome.UnknownCharacters =>
-                WithCharacters(StatusCodes.Status400BadRequest, CharacterCardErrors.UnknownCharacters, result.CharacterIds),
-            MessageOutcome.ArchivedCharacters =>
-                WithCharacters(StatusCodes.Status409Conflict, ArchivedCharacters, result.CharacterIds),
+            MessageOutcome.UnknownInboxes =>
+                WithSubjects(StatusCodes.Status400BadRequest, UnknownInboxes, InboxIdsErrorKey, result.Subjects),
+            MessageOutcome.ClosedSenderInbox => Create(StatusCodes.Status409Conflict, ClosedSenderInbox),
+            MessageOutcome.ArchivedCharacters => WithSubjects(StatusCodes.Status409Conflict, ArchivedCharacters,
+                CharacterCardErrors.CharacterIdsErrorKey, result.Subjects),
+            MessageOutcome.InvalidAddresses =>
+                WithSubjects(StatusCodes.Status400BadRequest, InvalidAddresses, AddressesErrorKey, result.Subjects),
             MessageOutcome.UnknownReplySource => Create(StatusCodes.Status400BadRequest, UnknownReplySource),
             MessageOutcome.ExternalImage => Create(StatusCodes.Status400BadRequest, NewsErrors.ExternalImage),
             MessageOutcome.MissingMediaText => Create(StatusCodes.Status400BadRequest, NewsErrors.MissingMediaText),
@@ -49,10 +61,6 @@ public static class MessageErrors
 
     private static ApiException Create(int statusCode, string code) => new(statusCode, code, code);
 
-    /// <summary>Lists the characters the error is about under the same detail key as card printing.</summary>
-    private static ApiException WithCharacters(int statusCode, string code, IReadOnlyList<Guid> characterIds) =>
-        new(statusCode, code, code, new Dictionary<string, IReadOnlyList<string>>
-        {
-            [CharacterCardErrors.CharacterIdsErrorKey] = characterIds.Select(id => id.ToString("D")).ToArray()
-        });
+    private static ApiException WithSubjects(int statusCode, string code, string key, IReadOnlyList<string> subjects) =>
+        new(statusCode, code, code, new Dictionary<string, IReadOnlyList<string>> { [key] = subjects });
 }

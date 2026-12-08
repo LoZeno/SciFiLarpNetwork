@@ -24,7 +24,7 @@ public sealed class MessageWindowTests
     public Task MainWindowShowsTheMessagesScreenWhenItsEntryIsSelected() => AvaloniaUi.Run(async () =>
     {
         var api = new FakeMessageApi();
-        api.AddMessage("Supply run", FakeMessageApi.KiraId, FakeMessageApi.OdoId);
+        api.AddMessage("Supply run", FakeMessageApi.KiraInboxId, FakeMessageApi.OdoInboxId);
         var viewModel = CreateViewModel(api);
         var window = new MainWindow(viewModel);
         window.Show();
@@ -41,7 +41,7 @@ public sealed class MessageWindowTests
     public Task AnnouncedMessageKeepsTheOpenMessageShown() => AvaloniaUi.Run(async () =>
     {
         var api = new FakeMessageApi();
-        api.AddMessage("Supply run", FakeMessageApi.KiraId, FakeMessageApi.OdoId);
+        api.AddMessage("Supply run", FakeMessageApi.KiraInboxId, FakeMessageApi.OdoInboxId);
         var viewModel = CreateViewModel(api);
         var window = new MainWindow(viewModel);
         window.Show();
@@ -50,7 +50,7 @@ public sealed class MessageWindowTests
         viewModel.Messages!.SelectedMessage = viewModel.Messages.Messages[0];
         Dispatcher.UIThread.RunJobs();
 
-        await api.AnnounceAsync(api.AddMessage("Newest", FakeMessageApi.OdoId, FakeMessageApi.KiraId));
+        await api.AnnounceAsync(api.AddMessage("Newest", FakeMessageApi.OdoInboxId, FakeMessageApi.KiraInboxId));
         Dispatcher.UIThread.RunJobs();
 
         Assert.Equal("Supply run", viewModel.Messages.DetailTitle);
@@ -63,7 +63,7 @@ public sealed class MessageWindowTests
     public Task OpenedMessageShowsItsTextAsPlayersWillSeeIt() => AvaloniaUi.Run(async () =>
     {
         var api = new FakeMessageApi();
-        api.Messages.Add(new FakeMessage(Guid.NewGuid(), FakeMessageApi.KiraId, [FakeMessageApi.OdoId], "Supply run",
+        api.Messages.Add(new FakeMessage(Guid.NewGuid(), FakeMessageApi.KiraInboxId, [FakeMessageApi.OdoInboxId], "Supply run",
             "**Meet** at the dock.", DateTimeOffset.UnixEpoch, null));
         var viewModel = CreateViewModel(api);
         var window = new MainWindow(viewModel);
@@ -111,7 +111,7 @@ public sealed class MessageWindowTests
     public Task MessageWindowListsTheReplyRecipient() => AvaloniaUi.Run(async () =>
     {
         var api = new FakeMessageApi();
-        api.AddMessage("Supply run", FakeMessageApi.KiraId, FakeMessageApi.OdoId);
+        api.AddMessage("Supply run", FakeMessageApi.KiraInboxId, FakeMessageApi.OdoInboxId);
         MessageEditorWindow? shown = null;
         var dialogs = new FakeMessageDialogs
         {
@@ -131,7 +131,7 @@ public sealed class MessageWindowTests
 
         var recipients = shown!.GetVisualDescendants().OfType<ListBox>()
             .Single(list => Equals(list.ItemsSource, dialogs.LastEditor!.Recipients));
-        Assert.Equal(["#1 Kira"], recipients.GetVisualDescendants().OfType<TextBlock>().Select(text => text.Text));
+        Assert.Equal(["1 - Kira [#kira@core]"], recipients.GetVisualDescendants().OfType<TextBlock>().Where(text => text.IsVisible).Select(text => text.Text));
         shown?.Close();
     });
 

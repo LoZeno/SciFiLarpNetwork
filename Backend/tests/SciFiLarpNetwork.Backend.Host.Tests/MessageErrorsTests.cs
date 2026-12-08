@@ -5,7 +5,7 @@ namespace SciFiLarpNetwork.Backend.Tests.Host;
 
 public sealed class MessageErrorsTests
 {
-    private static readonly Guid CharacterId = Guid.Parse("00000000-0000-0000-0000-000000000007");
+    private const string Subject = "00000000-0000-0000-0000-000000000007";
 
     [Theory]
     [InlineData(MessageOutcome.NotFound, 404, "errors.notFound")]
@@ -14,8 +14,10 @@ public sealed class MessageErrorsTests
     [InlineData(MessageOutcome.InvalidBody, 400, "errors.invalidMessageBody")]
     [InlineData(MessageOutcome.NoRecipients, 400, "errors.noRecipients")]
     [InlineData(MessageOutcome.TooManyRecipients, 400, "errors.tooManyRecipients")]
-    [InlineData(MessageOutcome.UnknownCharacters, 400, "errors.unknownCharacters")]
+    [InlineData(MessageOutcome.UnknownInboxes, 400, "errors.unknownInboxes")]
+    [InlineData(MessageOutcome.ClosedSenderInbox, 409, "errors.closedSenderInbox")]
     [InlineData(MessageOutcome.ArchivedCharacters, 409, "errors.archivedCharacters")]
+    [InlineData(MessageOutcome.InvalidAddresses, 400, "errors.invalidAddresses")]
     [InlineData(MessageOutcome.UnknownReplySource, 400, "errors.unknownReplySource")]
     [InlineData(MessageOutcome.ExternalImage, 400, "errors.externalImage")]
     [InlineData(MessageOutcome.MissingMediaText, 400, "errors.missingMediaText")]
@@ -32,13 +34,14 @@ public sealed class MessageErrorsTests
     }
 
     [Theory]
-    [InlineData(MessageOutcome.UnknownCharacters)]
-    [InlineData(MessageOutcome.ArchivedCharacters)]
-    public void CharacterOutcomeListsItsCharacters(MessageOutcome outcome)
+    [InlineData(MessageOutcome.UnknownInboxes, "inboxIds")]
+    [InlineData(MessageOutcome.ArchivedCharacters, "characterIds")]
+    [InlineData(MessageOutcome.InvalidAddresses, "addresses")]
+    public void OutcomeListsWhatItIsAbout(MessageOutcome outcome, string key)
     {
-        var exception = MessageErrors.ToApiException(new MessageResult<string>(outcome, null, [CharacterId]));
+        var exception = MessageErrors.ToApiException(new MessageResult<string>(outcome, null, [Subject]));
 
-        Assert.Equal(["00000000-0000-0000-0000-000000000007"], exception.Errors!["characterIds"]);
+        Assert.Equal([Subject], exception.Errors![key]);
     }
 
     [Fact]

@@ -8,17 +8,28 @@ using SciFiLarpNetwork.Management.Tests.ViewModels.Skills;
 
 namespace SciFiLarpNetwork.Management.Tests.ViewModels.Messages;
 
-/// <summary>In-memory messages, characters, and media that answer with the backend's Siren shapes.</summary>
+/// <summary>
+/// In-memory messages, characters with inboxes, networks, and media that answer with the backend's Siren shapes. Each
+/// character starts with one open inbox in the <c>core</c> network, named after it.
+/// </summary>
 internal sealed class FakeMessageApi : IManagementApiClient
 {
     public const string MessagesHref = "/api/v1/messages";
     public const string CharactersHref = "/api/v1/characters";
+    public const string NetworksHref = "/api/v1/networks";
+    public const string AllNetworksHref = "/api/v1/networks?includeDisabled=true";
+    public const string DeliveryCheckHref = "/api/v1/messages/delivery-check";
     public const string LiveHref = "/api/v1/messages/live";
     public const string MediaHref = "/api/v1/media";
     public static readonly byte[] PictureBytes = [1, 2, 3, 4, 5, 6, 7];
     public static readonly Guid KiraId = new("11111111-1111-1111-1111-111111111111");
     public static readonly Guid OdoId = new("22222222-2222-2222-2222-222222222222");
     public static readonly Guid JadeId = new("33333333-3333-3333-3333-333333333333");
+    public static readonly Guid KiraInboxId = new("11111111-0000-0000-0000-000000000001");
+    public static readonly Guid OdoInboxId = new("22222222-0000-0000-0000-000000000002");
+    public static readonly Guid JadeInboxId = new("33333333-0000-0000-0000-000000000003");
+    public static readonly Guid CoreNetworkId = new("aaaaaaaa-0000-0000-0000-000000000001");
+    public static readonly Guid RimNetworkId = new("aaaaaaaa-0000-0000-0000-000000000002");
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
     private static readonly string[] Origins = ["news", "datapads", "messages"];
     private static readonly string[] PictureTypes = ["image/png"];
@@ -46,6 +57,26 @@ internal sealed class FakeMessageApi : IManagementApiClient
     };
 
     public HashSet<Guid> ArchivedCharacters { get; } = [];
+
+    public Dictionary<Guid, FakeInbox> Inboxes { get; } = new()
+    {
+        [KiraInboxId] = new FakeInbox(KiraId, CoreNetworkId, "kira"),
+        [OdoInboxId] = new FakeInbox(OdoId, CoreNetworkId, "odo"),
+        [JadeInboxId] = new FakeInbox(JadeId, CoreNetworkId, "jade")
+    };
+
+    /// <summary>Every network by code; <c>rim</c> is disabled and listed only with the disabled networks.</summary>
+    public Dictionary<Guid, string> Networks { get; } = new()
+    {
+        [CoreNetworkId] = "core",
+        [RimNetworkId] = "rim"
+    };
+
+    /// <summary>The reason a message would not reach an inbox, by inbox; every other inbox is reached.</summary>
+    public Dictionary<Guid, string> Deliveries { get; } = [];
+
+    /// <summary>The sender and recipient inboxes of every delivery check, in order; checks are not in <see cref="Submissions"/>.</summary>
+    public List<(Guid Sender, Guid[] Recipients)> DeliveryChecks { get; } = [];
 
     public List<Submission> Submissions { get; } = [];
 
@@ -85,7 +116,11 @@ internal sealed class FakeMessageApi : IManagementApiClient
 
     /// <summary>Plays the server announcing a sent message to the listening screen.</summary>
     public Task AnnounceAsync(FakeMessage message) =>
-        _handlers?.OnMessageSent(new MessageSentNotice(message.Id, message.RecipientIds)) ?? Task.CompletedTask;
+        _handlers?.OnMessageSent(new MessageSentNotice(
+            message.Id,
+            [.. message.RecipientInboxIds.Select(id => Inboxes[id].CharacterId).Distinct()],
+            message.RecipientInboxIds,
+            message.UndeliveredAddresses.Count > 0)) ?? Task.CompletedTask;
 
     /// <summary>Plays the live connection coming back after a network failure.</summary>
     public Task ReconnectAsync() => _handlers?.OnReconnected() ?? Task.CompletedTask;
@@ -118,13 +153,27 @@ internal sealed class FakeMessageApi : IManagementApiClient
         return media;
     }
 
-    public FakeMessage AddMessage(string title, Guid senderId, params Guid[] recipientIds)
+    /// <summary>Adds a message from a sender inbox that reached every recipient inbox.</summary>
+    public FakeMessage AddMessage(string title, Guid senderInboxId, params Guid[] recipientInboxIds) =>
+        AddMessage(title, senderInboxId, recipientInboxIds, []);
+
+    public FakeMessage AddMessage(string title, Guid senderInboxId, Guid[] recipientInboxIds, string[] undelivered)
     {
-        var added = new FakeMessage(Guid.NewGuid(), senderId, recipientIds, title, $"Body of {title}",
-            new DateTimeOffset(2026, 5, 1, 12, 0, 0, TimeSpan.Zero).AddMinutes(Messages.Count), null);
+        var added = new FakeMessage(Guid.NewGuid(), senderInboxId, recipientInboxIds, title, $"Body of {title}",
+            new DateTimeOffset(2026, 5, 1, 12, 0, 0, TimeSpan.Zero).AddMinutes(Messages.Count), null, undelivered);
         Messages.Add(added);
         return added;
     }
+
+    /// <summary>Adds another inbox to a character.</summary>
+    public Guid AddInbox(Guid characterId, Guid networkId, string name, bool isOpen = true)
+    {
+        var inboxId = Guid.NewGuid();
+        Inboxes[inboxId] = new FakeInbox(characterId, networkId, name, isOpen);
+        return inboxId;
+    }
+
+    public string AddressOf(Guid inboxId) => $"#{Inboxes[inboxId].Name}@{Networks[Inboxes[inboxId].NetworkId]}";
 
     public Task<SirenEntity> GetResourceAsync(string apiBaseUrl, string href, string locale, CancellationToken cancellationToken = default)
     {
@@ -152,6 +201,11 @@ internal sealed class FakeMessageApi : IManagementApiClient
             return Task.FromResult(MediaCollection());
         }
 
+        if (path == NetworksHref)
+        {
+            return Task.FromResult(NetworkCollection(query.Length > 0));
+        }
+
         Openings.Add(href);
         var found = Messages.FirstOrDefault(message => path == Href(message));
         return found is null
@@ -162,13 +216,29 @@ internal sealed class FakeMessageApi : IManagementApiClient
     public Task<SirenEntity> SubmitActionAsync(string apiBaseUrl, SirenAction action, JsonElement? body, string locale,
         CancellationToken cancellationToken = default)
     {
-        Submissions.Add(new Submission(action.Name!, body?.GetRawText()));
         if (Failures.Remove(action.Name!, out var failure))
         {
+            if (action.Name != "check-delivery")
+            {
+                Submissions.Add(new Submission(action.Name!, body?.GetRawText()));
+            }
+
             return Task.FromException<SirenEntity>(failure);
         }
 
         var request = body!.Value;
+        if (action.Name != "check-delivery")
+        {
+            Submissions.Add(new Submission(action.Name!, body?.GetRawText()));
+        }
+        else
+        {
+            Guid[] checkedInboxes = [.. request.GetProperty("recipientInboxIds").EnumerateArray().Select(id => id.GetGuid())];
+            DeliveryChecks.Add((request.GetProperty("senderInboxId").GetGuid(), checkedInboxes));
+
+            return Task.FromResult(DeliveryReport(checkedInboxes));
+        }
+
         var messageId = request.GetProperty("messageId").GetGuid();
         var existing = Messages.FirstOrDefault(message => message.Id == messageId);
         if (existing is not null)
@@ -176,14 +246,16 @@ internal sealed class FakeMessageApi : IManagementApiClient
             return Task.FromResult(Details(existing));
         }
 
+        Guid[] recipients = [.. request.GetProperty("recipientInboxIds").EnumerateArray().Select(id => id.GetGuid())];
         var sent = new FakeMessage(
             messageId,
-            request.GetProperty("senderId").GetGuid(),
-            request.GetProperty("recipientIds").EnumerateArray().Select(id => id.GetGuid()).ToArray(),
+            request.GetProperty("senderInboxId").GetGuid(),
+            [.. recipients.Where(id => !Deliveries.ContainsKey(id))],
             request.GetProperty("title").GetString()!,
             request.GetProperty("body").GetString()!,
             new DateTimeOffset(2026, 6, 1, 12, 0, 0, TimeSpan.Zero),
-            request.GetProperty("replyToMessageId").ValueKind == JsonValueKind.Null ? null : request.GetProperty("replyToMessageId").GetGuid());
+            request.GetProperty("replyToMessageId").ValueKind == JsonValueKind.Null ? null : request.GetProperty("replyToMessageId").GetGuid(),
+            [.. recipients.Where(Deliveries.ContainsKey).Select(AddressOf)]);
         Messages.Add(sent);
         return Task.FromResult(Details(sent));
     }
@@ -221,23 +293,32 @@ internal sealed class FakeMessageApi : IManagementApiClient
             new SirenEntity { Class = ["api"], Properties = Json(new { title = "Administration" }) },
             [new SirenLink { Rel = [SirenRelations.Navigation, SirenRelations.Messages], Href = MessagesHref, Title = "Messages" }]));
 
-    /// <summary>The list newest first, 50 per page, of every message or of one character's incoming messages.</summary>
+    /// <summary>
+    /// The list newest first, 50 per page, of every message or of one character's or inbox's incoming messages, and
+    /// optionally only those with an address they did not reach.
+    /// </summary>
     private SirenEntity Collection(string query)
     {
         var parameters = query.Split('&', StringSplitOptions.RemoveEmptyEntries)
             .Select(pair => pair.Split('=', 2))
             .ToDictionary(pair => pair[0], pair => Uri.UnescapeDataString(pair[1]));
-        Guid? characterId = parameters.TryGetValue("characterId", out var id) ? Guid.Parse(id) : null;
+        Guid? characterId = parameters.TryGetValue("characterId", out var id) && id.Length > 0 ? Guid.Parse(id) : null;
+        Guid? inboxId = parameters.TryGetValue("inboxId", out var inboxText) && inboxText.Length > 0 ? Guid.Parse(inboxText) : null;
+        var onlyUndelivered = parameters.TryGetValue("undelivered", out var undelivered) && undelivered == "true";
         var page = parameters.TryGetValue("page", out var number) ? int.Parse(number, System.Globalization.CultureInfo.InvariantCulture) : 1;
         var listed = Messages
-            .Where(message => characterId is not { } character || message.RecipientIds.Contains(character))
+            .Where(message => characterId is not { } character ||
+                              message.RecipientInboxIds.Any(inbox => Inboxes.TryGetValue(inbox, out var found) && found.CharacterId == character))
+            .Where(message => inboxId is not { } inbox || message.RecipientInboxIds.Contains(inbox))
+            .Where(message => !onlyUndelivered || message.UndeliveredAddresses.Count > 0)
             .OrderByDescending(message => message.SentAtUtc)
             .ToArray();
         var pageCount = Math.Max(1, (listed.Length + 49) / 50);
         var links = new List<SirenLink>
         {
-            new() { Rel = ["self"], Href = PageHref(characterId, page) },
+            new() { Rel = ["self"], Href = PageHref(query, page) },
             new() { Rel = [SirenRelations.Characters], Href = CharactersHref },
+            new() { Rel = [SirenRelations.Networks], Href = NetworksHref },
             new() { Rel = [SirenRelations.LiveUpdates], Href = LiveHref }
         };
         if (LinksMedia)
@@ -247,12 +328,12 @@ internal sealed class FakeMessageApi : IManagementApiClient
 
         if (page > 1)
         {
-            links.Add(new SirenLink { Rel = [SirenRelations.Previous], Href = PageHref(characterId, page - 1) });
+            links.Add(new SirenLink { Rel = [SirenRelations.Previous], Href = PageHref(query, page - 1) });
         }
 
         if (page < pageCount)
         {
-            links.Add(new SirenLink { Rel = [SirenRelations.Next], Href = PageHref(characterId, page + 1) });
+            links.Add(new SirenLink { Rel = [SirenRelations.Next], Href = PageHref(query, page + 1) });
         }
 
         return new SirenEntity
@@ -263,6 +344,8 @@ internal sealed class FakeMessageApi : IManagementApiClient
                 title = "Messages",
                 description = "In-game messages",
                 characterId,
+                inboxId,
+                onlyUndelivered,
                 pageNumber = page,
                 pageCount,
                 totalCount = listed.Length,
@@ -279,8 +362,9 @@ internal sealed class FakeMessageApi : IManagementApiClient
                 Properties = Json(new
                 {
                     messageId = message.Id,
-                    sender = Character(message.SenderId),
-                    recipientCount = message.RecipientIds.Count,
+                    sender = Inbox(message.SenderInboxId),
+                    recipientCount = message.RecipientInboxIds.Count + message.UndeliveredAddresses.Count,
+                    undeliveredCount = message.UndeliveredAddresses.Count,
                     title = message.Title,
                     sentAtUtc = message.SentAtUtc,
                     replyToMessageId = message.ReplyToMessageId
@@ -294,9 +378,14 @@ internal sealed class FakeMessageApi : IManagementApiClient
                     Name = "filter-messages",
                     Href = MessagesHref,
                     Method = "GET",
-                    Fields = [new SirenField { Name = "characterId", Type = "hidden" }]
+                    Fields =
+                    [
+                        new SirenField { Name = "characterId", Type = "hidden" },
+                        new SirenField { Name = "inboxId", Type = "hidden" },
+                        new SirenField { Name = "undelivered", Type = "checkbox" }
+                    ]
                 },
-                .. CanWrite ? [SendAction("send-message")] : Array.Empty<SirenAction>()
+                .. CanWrite ? [SendAction("send-message"), CheckDeliveryAction()] : Array.Empty<SirenAction>()
             ]
         };
     }
@@ -321,8 +410,11 @@ internal sealed class FakeMessageApi : IManagementApiClient
             Properties = Json(new
             {
                 messageId = message.Id,
-                sender = Character(message.SenderId),
-                recipients = message.RecipientIds.Select(Character).ToArray(),
+                sender = Inbox(message.SenderInboxId),
+                recipients = message.RecipientInboxIds
+                    .Select(inboxId => (object)new { address = AddressOrUnknown(inboxId), isDelivered = true, inbox = Inbox(inboxId) })
+                    .Concat(message.UndeliveredAddresses.Select(address => (object)new { address, isDelivered = false }))
+                    .ToArray(),
                 title = message.Title,
                 body = message.Body,
                 sentAtUtc = message.SentAtUtc,
@@ -332,7 +424,7 @@ internal sealed class FakeMessageApi : IManagementApiClient
             }),
             Entities = [.. UsedMedia(message).Select(MediaEntity)],
             Links = links,
-            Actions = CanWrite ? [SendAction("reply-to-message")] : null
+            Actions = CanWrite ? [SendAction("reply-to-message"), CheckDeliveryAction()] : null
         };
     }
 
@@ -385,6 +477,52 @@ internal sealed class FakeMessageApi : IManagementApiClient
             uploadedBy = "local-admin"
         };
 
+    private object Inbox(Guid inboxId) =>
+        Inboxes.TryGetValue(inboxId, out var inbox)
+            ? new { inboxId, address = (string?)AddressOf(inboxId), isOpen = inbox.IsOpen, character = Character(inbox.CharacterId) }
+            : new { inboxId, address = (string?)null, isOpen = false, character = Character(Guid.Empty) };
+
+    private string AddressOrUnknown(Guid inboxId) => Inboxes.ContainsKey(inboxId) ? AddressOf(inboxId) : "#gone@core";
+
+    private SirenEntity DeliveryReport(Guid[] recipients) =>
+        new()
+        {
+            Class = ["delivery-report"],
+            Properties = Json(new
+            {
+                recipients = recipients
+                    .Select(inboxId => new { inboxId, delivery = Deliveries.GetValueOrDefault(inboxId, "delivered") })
+                    .ToArray()
+            })
+        };
+
+    private SirenEntity NetworkCollection(bool withDisabled) =>
+        new()
+        {
+            Class = ["network-collection"],
+            Properties = Json(new { title = "Networks" }),
+            Entities =
+            [
+                .. Networks
+                    .Where(network => withDisabled || network.Key != RimNetworkId)
+                    .Select(network => new SirenSubEntity
+                    {
+                        Rel = ["item"],
+                        Properties = Json(new
+                        {
+                            networkId = network.Key,
+                            code = network.Value,
+                            name = network.Value,
+                            theme = "blue",
+                            isEnabled = network.Key != RimNetworkId,
+                            isDefault = network.Key == CoreNetworkId,
+                            version = 1
+                        })
+                    })
+            ],
+            Links = [new SirenLink { Rel = [SirenRelations.WithDisabled], Href = AllNetworksHref }]
+        };
+
     private object Character(Guid characterId) =>
         Characters.TryGetValue(characterId, out var character)
             ? new { characterId, isKnown = true, number = (int?)character.Number, name = (string?)character.Name, isArchived = ArchivedCharacters.Contains(characterId) }
@@ -414,7 +552,14 @@ internal sealed class FakeMessageApi : IManagementApiClient
                         status = "active",
                         qrIdentifier = "qr",
                         stats = Array.Empty<object>(),
-                        isArchived = false,
+                        kind = "pc",
+                        hasDefaultNetwork = true,
+                        networkIds = Array.Empty<Guid>(),
+                        inboxes = Inboxes
+                            .Where(inbox => inbox.Value.CharacterId == character.Key)
+                            .Select(inbox => new { inboxId = inbox.Key, networkId = inbox.Value.NetworkId, name = inbox.Value.Name, isOpen = inbox.Value.IsOpen })
+                            .ToArray(),
+                        isArchived = ArchivedCharacters.Contains(character.Key),
                         version = 1
                     })
                 })
@@ -435,14 +580,15 @@ internal sealed class FakeMessageApi : IManagementApiClient
     private static SirenAction SendAction(string name) =>
         new() { Name = name, Href = MessagesHref, Method = "POST", Type = "application/json" };
 
-    private static string PageHref(Guid? characterId, int page)
-    {
-        var parameters = new List<string>();
-        if (characterId is { } character)
-        {
-            parameters.Add($"characterId={character:D}");
-        }
+    private static SirenAction CheckDeliveryAction() =>
+        new() { Name = "check-delivery", Href = DeliveryCheckHref, Method = "POST", Type = "application/json" };
 
+    /// <summary>The page address with the same filter as <paramref name="query"/>.</summary>
+    private static string PageHref(string query, int page)
+    {
+        var parameters = query.Split('&', StringSplitOptions.RemoveEmptyEntries)
+            .Where(pair => !pair.StartsWith("page=", StringComparison.Ordinal) && !pair.EndsWith('='))
+            .ToList();
         if (page > 1)
         {
             parameters.Add($"page={page}");

@@ -121,7 +121,9 @@ public static class DependencyInjection
         services.AddSingleton<ILarpEventDayService, LarpEventDayService>();
         services.AddSingleton<ILarpEventParticipantService, LarpEventParticipantService>();
         services.AddSingleton<ILarpEventCardService, LarpEventCardService>();
+        services.AddSingleton<MessageSending>();
         services.AddSingleton<IMessageService, MessageService>();
+        services.AddSingleton<IPlayerMessageService, PlayerMessageService>();
         services.TryAddSingleton<IMessageNotifications, NoMessageNotifications>();
         services.AddSingleton(new MediaFileStore(MediaRootPath(configuration)));
         services.AddSingleton<INewsStoryService, NewsStoryService>();

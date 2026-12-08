@@ -5,8 +5,8 @@ namespace SciFiLarpNetwork.Management.Tests.ViewModels.Messages;
 
 public sealed class MessageLiveUpdateTests
 {
-    private static readonly Guid Kira = FakeMessageApi.KiraId;
-    private static readonly Guid Odo = FakeMessageApi.OdoId;
+    private static readonly Guid Kira = FakeMessageApi.KiraInboxId;
+    private static readonly Guid Odo = FakeMessageApi.OdoInboxId;
 
     [Fact]
     public async Task OpenScreenListensToTheAdvertisedLiveUpdates()
@@ -54,6 +54,62 @@ public sealed class MessageLiveUpdateTests
         await api.AnnounceAsync(api.AddMessage("For Odo", Kira, Odo));
 
         Assert.Equal(loads, api.ListLoads.Count);
+    }
+
+    [Fact]
+    public async Task MessageToAnotherInboxOfTheCharacterDoesNotReloadAnInboxList()
+    {
+        var api = new FakeMessageApi();
+        var rim = api.AddInbox(FakeMessageApi.KiraId, FakeMessageApi.RimNetworkId, "kira-rim");
+        var screen = await OpenAsync(api);
+        await FilterAsync(screen, "Kira");
+        screen.SelectedInboxFilter = screen.InboxFilterOptions.Single(option => option.Inbox?.InboxId == rim);
+        var loads = api.ListLoads.Count;
+
+        await api.AnnounceAsync(api.AddMessage("For Kira at core", Odo, Kira));
+
+        Assert.Equal(loads, api.ListLoads.Count);
+    }
+
+    [Fact]
+    public async Task MessageToTheListedInboxIsListed()
+    {
+        var api = new FakeMessageApi();
+        var rim = api.AddInbox(FakeMessageApi.KiraId, FakeMessageApi.RimNetworkId, "kira-rim");
+        var screen = await OpenAsync(api);
+        await FilterAsync(screen, "Kira");
+        screen.SelectedInboxFilter = screen.InboxFilterOptions.Single(option => option.Inbox?.InboxId == rim);
+        var sent = api.AddMessage("For Kira at rim", Odo, rim);
+
+        await api.AnnounceAsync(sent);
+
+        Assert.Equal([sent.Id], screen.Messages.Select(message => message.MessageId));
+    }
+
+    [Fact]
+    public async Task FullyDeliveredMessageDoesNotReloadTheUndeliveredList()
+    {
+        var api = new FakeMessageApi();
+        var screen = await OpenAsync(api);
+        screen.OnlyUndelivered = true;
+        var loads = api.ListLoads.Count;
+
+        await api.AnnounceAsync(api.AddMessage("Reached", Kira, Odo));
+
+        Assert.Equal(loads, api.ListLoads.Count);
+    }
+
+    [Fact]
+    public async Task MessageWithAnAddressNotReachedIsListedInTheUndeliveredList()
+    {
+        var api = new FakeMessageApi();
+        var screen = await OpenAsync(api);
+        screen.OnlyUndelivered = true;
+        var sent = api.AddMessage("Missed one", Kira, [Odo], ["#nobody@core"]);
+
+        await api.AnnounceAsync(sent);
+
+        Assert.Equal([sent.Id], screen.Messages.Select(message => message.MessageId));
     }
 
     [Fact]

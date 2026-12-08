@@ -37,10 +37,10 @@ internal sealed class NewsTestData(AdministratorAuthenticationFactory factory)
     }
 
     public Task<CharacterSummary> CreateCharacterAsync(string name = "Kira", CharacterStatus status = CharacterStatus.Active) =>
-        _characters.CreateCharacterAsync(name, status);
+        _characters.CreateCharacterAsync(name, status, withInbox: false);
 
     public Task<CharacterSummary> CreateArchivedCharacterAsync(string name = "Old Tom") =>
-        _characters.CreateArchivedCharacterAsync(name);
+        _characters.CreateArchivedCharacterAsync(name, withInbox: false);
 
     /// <summary>Retires and archives a character, as only a retired or dead character can be archived.</summary>
     public async Task ArchiveAsync(CharacterSummary character)

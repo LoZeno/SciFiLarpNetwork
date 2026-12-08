@@ -2,8 +2,9 @@ namespace SciFiLarpNetwork.Management.Api.Messages;
 
 internal sealed record MessageSummaryProperties(
     Guid MessageId,
-    MessageCharacterProperties Sender,
+    MessageInboxProperties Sender,
     int RecipientCount,
+    int UndeliveredCount,
     string Title,
     DateTimeOffset SentAtUtc,
     Guid? ReplyToMessageId);

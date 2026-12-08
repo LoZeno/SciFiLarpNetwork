@@ -16,7 +16,6 @@ public sealed class MessageLiveUpdatesTests(AdministratorAuthenticationFactory f
 {
     private const string MessagesPath = "/local/api/v1/messages";
     private const string LivePath = "/local/api/v1/messages/live";
-    private const string PlayersPath = "/local/api/v1/players";
     private static readonly TimeSpan Patience = TimeSpan.FromSeconds(30);
 
     private static CancellationToken Token => TestContext.Current.CancellationToken;
@@ -40,13 +39,16 @@ public sealed class MessageLiveUpdatesTests(AdministratorAuthenticationFactory f
     }
 
     [Fact]
-    public async Task ReaderHearsEverySentMessageWithItsRecipientsOnly()
+    public async Task ReaderHearsEverySentMessageWithItsReachedRecipientsOnly()
     {
         using var client = factory.CreateClient();
         await factory.CreateReaderAccountAsync(client);
         var adminToken = await AdministratorAuthenticationFactory.SignInAsync(client, "local-admin-password-1");
         var readerToken = await AdministratorAuthenticationFactory.SignInReaderAsync(client);
-        var characterId = await CreateCharacterAsync(client, adminToken);
+        var data = new MessageTestData(factory);
+        var kira = await data.CreateCharacterAsync("Kira");
+        var jon = await data.SetInboxOpenAsync(await data.CreateCharacterAsync("Jon"), false);
+        var kiraInbox = MessageTestData.InboxOf(kira);
         var heard = new TaskCompletionSource<JsonElement>(TaskCreationOptions.RunContinuationsAsynchronously);
         await using var connection = Connect(readerToken);
         connection.On<JsonElement>("messageSent", notice => heard.TrySetResult(notice));
@@ -54,10 +56,18 @@ public sealed class MessageLiveUpdatesTests(AdministratorAuthenticationFactory f
         var messageId = Guid.NewGuid();
 
         (await AdministratorAuthenticationFactory.SendAuthorizedJsonAsync(client, HttpMethod.Post, MessagesPath, adminToken,
-            new { messageId, senderId = characterId, recipientIds = new[] { characterId }, title = "Supply run", body = "Secret text" })).Dispose();
+            new
+            {
+                messageId,
+                senderInboxId = kiraInbox,
+                recipientInboxIds = new[] { kiraInbox, MessageTestData.InboxOf(jon) },
+                title = "Supply run",
+                body = "Secret text"
+            })).Dispose();
 
-        // The exact text also proves the notice carries neither the title nor the text.
-        Assert.Equal($$"""{"messageId":"{{messageId:D}}","recipientIds":["{{characterId:D}}"]}""",
+        // The exact text also proves the notice carries neither the title, the text, nor the address not reached.
+        Assert.Equal(
+            $$"""{"messageId":"{{messageId:D}}","recipientIds":["{{kira.CharacterId:D}}"],"recipientInboxIds":["{{kiraInbox:D}}"],"hasUndelivered":true}""",
             (await heard.Task.WaitAsync(Patience, Token)).GetRawText());
     }
 
@@ -102,16 +112,6 @@ public sealed class MessageLiveUpdatesTests(AdministratorAuthenticationFactory f
                 options.AccessTokenProvider = () => Task.FromResult(token);
             })
             .Build();
-
-    private static async Task<Guid> CreateCharacterAsync(HttpClient client, string token)
-    {
-        using var player = await AdministratorAuthenticationFactory.SendAuthorizedJsonAsync(client, HttpMethod.Post, PlayersPath, token,
-            new { displayName = "Ann", type = "player" });
-        var playerId = JsonDocument.Parse(await player.Content.ReadAsStringAsync(Token)).RootElement.GetProperty("properties").GetProperty("playerId").GetGuid();
-        using var character = await AdministratorAuthenticationFactory.SendAuthorizedJsonAsync(client, HttpMethod.Post,
-            $"{PlayersPath}/{playerId:D}/characters", token, new { name = "Kira", experiencePoints = 0 });
-        return JsonDocument.Parse(await character.Content.ReadAsStringAsync(Token)).RootElement.GetProperty("properties").GetProperty("characterId").GetGuid();
-    }
 
     private async Task<string> AdministratorTokenAsync(HttpClient client)
     {
