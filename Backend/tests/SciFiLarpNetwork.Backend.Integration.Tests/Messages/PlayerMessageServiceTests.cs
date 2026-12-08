@@ -91,6 +91,71 @@ public sealed class PlayerMessageServiceTests(AdministratorAuthenticationFactory
     }
 
     [Fact]
+    public async Task MessageIsSentFromTheSignedInCharactersInboxOnThatNetwork()
+    {
+        var kira = await _data.CreateCharacterAsync("Kira");
+
+        var receipt = await PlayerMessages.SendMessageAsync(MessageTestData.Addressed(kira, "#kira@core"), Token);
+
+        var opened = await _data.Messages.OpenMessageAsync(receipt.Value!.MessageId, Token);
+        Assert.Equal(MessageTestData.InboxOf(kira), opened.Value!.Sender.InboxId);
+    }
+
+    [Fact]
+    public async Task CharacterWithoutAnInboxOnTheNetworkCannotSendFromAnotherCharactersInbox()
+    {
+        var kira = await _data.CreateCharacterAsync("Kira");
+        var rim = await _data.CreateNetworkAsync("rim");
+        await _data.CreateCharacterInAsync("Jon", rim);
+
+        var result = await PlayerMessages.SendMessageAsync(
+            MessageTestData.Addressed(kira, "#kira@core") with { SenderNetworkId = rim.NetworkId }, Token);
+
+        Assert.Equal(MessageOutcome.NoSenderInbox, result.Outcome);
+    }
+
+    [Fact]
+    public async Task ReplyToAMessageThatReachedTheInboxIsSent()
+    {
+        var kira = await _data.CreateCharacterAsync("Kira");
+        var jon = await _data.CreateCharacterAsync("Jon");
+        var source = await _data.SendAsync(MessageTestData.Draft(jon, kira));
+
+        var result = await PlayerMessages.SendMessageAsync(
+            MessageTestData.Addressed(kira, "#jon@core") with { ReplyToMessageId = source.MessageId }, Token);
+
+        Assert.Equal(MessageOutcome.Succeeded, result.Outcome);
+    }
+
+    [Fact]
+    public async Task ReplyToAMessageTheInboxNeverReceivedIsRefused()
+    {
+        var kira = await _data.CreateCharacterAsync("Kira");
+        var jon = await _data.CreateCharacterAsync("Jon");
+        var zed = await _data.CreateCharacterAsync("Zed");
+        var source = await _data.SendAsync(MessageTestData.Draft(jon, zed));
+
+        var result = await PlayerMessages.SendMessageAsync(
+            MessageTestData.Addressed(kira, "#jon@core") with { ReplyToMessageId = source.MessageId }, Token);
+
+        Assert.Equal(MessageOutcome.UnknownReplySource, result.Outcome);
+    }
+
+    [Fact]
+    public async Task ReplyToAMessageNotDeliveredToTheInboxIsRefused()
+    {
+        var kira = await _data.SetInboxOpenAsync(await _data.CreateCharacterAsync("Kira"), false);
+        var jon = await _data.CreateCharacterAsync("Jon");
+        var source = await _data.SendAsync(MessageTestData.Draft(jon, kira));
+        await _data.SetInboxOpenAsync(kira, true);
+
+        var result = await PlayerMessages.SendMessageAsync(
+            MessageTestData.Addressed(kira, "#jon@core") with { ReplyToMessageId = source.MessageId }, Token);
+
+        Assert.Equal(MessageOutcome.UnknownReplySource, result.Outcome);
+    }
+
+    [Fact]
     public async Task RepeatedSubmissionReturnsTheSameReceiptAndSendsNothingNew()
     {
         var kira = await _data.CreateCharacterAsync("Kira");

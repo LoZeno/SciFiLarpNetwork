@@ -47,7 +47,7 @@ Approved with the user on 2026-12-06.
 
 - A player always sees "sent". An unknown inbox name, an unknown network code, and an existing inbox with no common network all look the same to the sender.
 - Only malformed addresses are refused, with a clear message: a missing `#name` or `@code`, spaces, or characters outside the inbox-name and network-code rules.
-- The backend service for player sends is built with this specification; its HTTP route comes with WEBFORM-33 (decided 2026-12-08).
+- The backend service for player sends is built with this specification; its HTTP route comes with WEBFORM-33 (decided 2026-12-08). It takes the signed-in character and network, never an inbox id, and sends from that character's inbox there; without one it answers `errors.noSenderInbox`. A player's reply must answer a message delivered to that inbox; any other source answers `errors.unknownReplySource`, as an unknown one does.
 
 ### Management application
 

@@ -632,6 +632,7 @@
   "messages.delivery.noCommonNetwork": "Not delivered: no network in common",
   "errors.unknownInboxes": "One or more of the inboxes no longer exist. Reload and try again.",
   "errors.closedSenderInbox": "The sender's inbox is closed. Choose an open inbox.",
+  "errors.noSenderInbox": "This character has no inbox on this network.",
   "errors.invalidAddresses": "Write each address as #account@network, without spaces.",
   "api.news": "News",
   "api.newsDescription": "Network news stories, latest start first.",

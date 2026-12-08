@@ -10,7 +10,8 @@ public sealed class MessageDraftValidatorTests
     private static MessageDraft Valid => new(Guid.Parse("00000000-0000-0000-0000-0000000000aa"), Sender, [Recipient], "Supply run", "Meet at the dock.");
 
     private static AddressedMessageDraft ValidAddressed =>
-        new(Guid.Parse("00000000-0000-0000-0000-0000000000bb"), Sender, ["#vex-tarn@core"], "Supply run", "Meet at the dock.");
+        new(Guid.Parse("00000000-0000-0000-0000-0000000000bb"), Sender, Guid.Parse("00000000-0000-0000-0000-0000000000cc"),
+            ["#vex-tarn@core"], "Supply run", "Meet at the dock.");
 
     public static TheoryData<MessageDraft, MessageOutcome> InvalidDrafts => new()
     {

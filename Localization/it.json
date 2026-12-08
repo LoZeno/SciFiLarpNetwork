@@ -632,6 +632,7 @@
   "messages.delivery.noCommonNetwork": "Non recapitato: nessuna rete in comune",
   "errors.unknownInboxes": "Una o più caselle non esistono più. Ricarica e riprova.",
   "errors.closedSenderInbox": "La casella del mittente è chiusa. Scegli una casella aperta.",
+  "errors.noSenderInbox": "Questo personaggio non ha una casella in questa rete.",
   "errors.invalidAddresses": "Scrivi ogni indirizzo come #account@rete, senza spazi.",
   "api.news": "Notizie",
   "api.newsDescription": "Notizie delle reti, dalla più recente.",

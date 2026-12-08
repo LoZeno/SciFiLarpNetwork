@@ -21,13 +21,19 @@ public enum MessageOutcome
     /// <summary>The sender inbox is closed.</summary>
     ClosedSenderInbox,
 
+    /// <summary>The signed-in character has no inbox on the network it is signed in to.</summary>
+    NoSenderInbox,
+
     /// <summary>The sender inbox belongs to the archived character listed in <see cref="MessageResult{T}.Subjects"/>.</summary>
     ArchivedCharacters,
 
     /// <summary>The addresses listed in <see cref="MessageResult{T}.Subjects"/> are not well formed.</summary>
     InvalidAddresses,
 
-    /// <summary>The message a reply answers does not exist.</summary>
+    /// <summary>
+    /// The message a reply answers does not exist or, for a player, never reached the sender's inbox; the two are not told
+    /// apart.
+    /// </summary>
     UnknownReplySource,
 
     /// <summary>An image of the body points outside the media library.</summary>

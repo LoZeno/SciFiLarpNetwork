@@ -80,8 +80,10 @@ internal sealed partial class MessageSending(
             return Repeated(existing, message);
         }
 
-        if (message.ReplyToMessageId is { } source &&
-            await session.LoadAsync<MessageDocument>(source, cancellationToken) is null)
+        var source = message.ReplyToMessageId is { } sourceId
+            ? await session.LoadAsync<MessageDocument>(sourceId, cancellationToken)
+            : null;
+        if (message.ReplyToMessageId is not null && source is null)
         {
             return MessageResults.Failure<MessageDocument>(MessageOutcome.UnknownReplySource);
         }
@@ -91,6 +93,11 @@ internal sealed partial class MessageSending(
         if (sender.Value is not { } from)
         {
             return MessageResults.Recast<RoutedSender, MessageDocument>(sender);
+        }
+
+        if (message.ReplyMustHaveReachedSender && source is not null && !Reached(source, from.Inbox.Id))
+        {
+            return MessageResults.Failure<MessageDocument>(MessageOutcome.UnknownReplySource);
         }
 
         var recipients = message.IsAddressed
@@ -149,6 +156,9 @@ internal sealed partial class MessageSending(
         existing.ReplyToMessageId == message.ReplyToMessageId
             ? MessageResults.Success(existing)
             : MessageResults.Failure<MessageDocument>(MessageOutcome.MessageIdInUse);
+
+    private static bool Reached(MessageDocument source, Guid inboxId) =>
+        source.Recipients.Any(recipient => recipient.InboxId == inboxId && recipient.IsDelivered);
 
     private static bool HasSameRecipients(MessageDocument existing, OutgoingMessage message) =>
         message.IsAddressed

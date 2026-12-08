@@ -120,8 +120,9 @@ internal sealed class MessageTestData(AdministratorAuthenticationFactory factory
     public static MessageDraft Draft(CharacterSummary sender, params CharacterSummary[] recipients) =>
         new(Guid.NewGuid(), InboxOf(sender), recipients.Select(InboxOf).ToArray(), "Supply run", "Meet at the dock.\nBring crates.");
 
+    /// <summary>A player message from the sender signed in to the network of its only inbox.</summary>
     public static AddressedMessageDraft Addressed(CharacterSummary sender, params string[] addresses) =>
-        new(Guid.NewGuid(), InboxOf(sender), addresses, "Supply run", "Meet at the dock.");
+        new(Guid.NewGuid(), sender.CharacterId, sender.Inboxes.Single().NetworkId, addresses, "Supply run", "Meet at the dock.");
 
     public async Task<MessageDetails> SendAsync(MessageDraft draft)
     {

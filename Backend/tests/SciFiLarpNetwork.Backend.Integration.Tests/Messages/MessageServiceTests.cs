@@ -198,6 +198,26 @@ public sealed class MessageServiceTests(AdministratorAuthenticationFactory facto
     }
 
     [Fact]
+    public async Task SharedDisabledNetworkStillDelivers()
+    {
+        var (a, b) = await CharactersSharingOnlyADisabledNetworkAsync();
+
+        var sent = await _data.SendAsync(MessageTestData.Draft(a, b));
+
+        Assert.True(Assert.Single(sent.Recipients).IsDelivered);
+    }
+
+    [Fact]
+    public async Task DeliveryCheckCountsASharedDisabledNetwork()
+    {
+        var (a, b) = await CharactersSharingOnlyADisabledNetworkAsync();
+
+        var report = await Messages.CheckDeliveryAsync(Check(a, b), Token);
+
+        Assert.Equal([new RecipientCheck(MessageTestData.InboxOf(b), RecipientDelivery.Delivered)], report.Value!.Recipients);
+    }
+
+    [Fact]
     public async Task InboxReopenedLaterNeverGetsEarlierMessages()
     {
         var kira = await _data.CreateCharacterAsync("Kira");
@@ -237,6 +257,19 @@ public sealed class MessageServiceTests(AdministratorAuthenticationFactory facto
         });
 
         Assert.Equal(new MessageReference(source.MessageId, "Supply run"), reply.ReplyTo);
+    }
+
+    [Fact]
+    public async Task AdministratorCanReplyFromAnInboxTheSourceNeverReached()
+    {
+        var kira = await _data.CreateCharacterAsync("Kira");
+        var jon = await _data.CreateCharacterAsync("Jon");
+        var zed = await _data.CreateCharacterAsync("Zed");
+        var source = await _data.SendAsync(MessageTestData.Draft(kira, jon));
+
+        var result = await Messages.SendMessageAsync(MessageTestData.Draft(zed, kira) with { ReplyToMessageId = source.MessageId }, Token);
+
+        Assert.Equal(MessageOutcome.Succeeded, result.Outcome);
     }
 
     [Fact]
@@ -552,6 +585,18 @@ public sealed class MessageServiceTests(AdministratorAuthenticationFactory facto
         new(MessageTestData.InboxOf(sender), [.. recipients.Select(MessageTestData.InboxOf)]);
 
     private static string Failure(MessageOutcome outcome, Guid subject) => $"{outcome}: {subject:D}";
+
+    /// <summary>Two NPCs without the default network whose only shared network, without inboxes, is then disabled.</summary>
+    private async Task<(CharacterSummary A, CharacterSummary B)> CharactersSharingOnlyADisabledNetworkAsync()
+    {
+        var corePlanets = await _data.CreateNetworkAsync("core-planets");
+        var outerRim = await _data.CreateNetworkAsync("outer-rim");
+        var spice = await _data.CreateNetworkAsync("spice-trade");
+        var a = await _data.CreateCharacterInAsync("Kira", corePlanets, false, spice);
+        var b = await _data.CreateCharacterInAsync("Vex", outerRim, false, spice);
+        Assert.Equal(NetworkOutcome.Succeeded, (await _data.Networks.DisableNetworkAsync(spice.NetworkId, Token)).Outcome);
+        return (a, b);
+    }
 
     private static string Describe<T>(MessageResult<T> result)
         where T : class =>

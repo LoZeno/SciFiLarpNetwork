@@ -16,6 +16,7 @@ public sealed class MessageErrorsTests
     [InlineData(MessageOutcome.TooManyRecipients, 400, "errors.tooManyRecipients")]
     [InlineData(MessageOutcome.UnknownInboxes, 400, "errors.unknownInboxes")]
     [InlineData(MessageOutcome.ClosedSenderInbox, 409, "errors.closedSenderInbox")]
+    [InlineData(MessageOutcome.NoSenderInbox, 409, "errors.noSenderInbox")]
     [InlineData(MessageOutcome.ArchivedCharacters, 409, "errors.archivedCharacters")]
     [InlineData(MessageOutcome.InvalidAddresses, 400, "errors.invalidAddresses")]
     [InlineData(MessageOutcome.UnknownReplySource, 400, "errors.unknownReplySource")]

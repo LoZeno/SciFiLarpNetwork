@@ -14,6 +14,7 @@ public static class MessageErrors
     public const string TooManyRecipients = "errors.tooManyRecipients";
     public const string UnknownInboxes = "errors.unknownInboxes";
     public const string ClosedSenderInbox = "errors.closedSenderInbox";
+    public const string NoSenderInbox = "errors.noSenderInbox";
     public const string ArchivedCharacters = "errors.archivedCharacters";
     public const string InvalidAddresses = "errors.invalidAddresses";
     public const string UnknownReplySource = "errors.unknownReplySource";
@@ -38,6 +39,7 @@ public static class MessageErrors
             MessageOutcome.UnknownInboxes =>
                 WithSubjects(StatusCodes.Status400BadRequest, UnknownInboxes, InboxIdsErrorKey, result.Subjects),
             MessageOutcome.ClosedSenderInbox => Create(StatusCodes.Status409Conflict, ClosedSenderInbox),
+            MessageOutcome.NoSenderInbox => Create(StatusCodes.Status409Conflict, NoSenderInbox),
             MessageOutcome.ArchivedCharacters => WithSubjects(StatusCodes.Status409Conflict, ArchivedCharacters,
                 CharacterCardErrors.CharacterIdsErrorKey, result.Subjects),
             MessageOutcome.InvalidAddresses =>
