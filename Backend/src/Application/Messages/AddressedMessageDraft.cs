@@ -19,9 +19,14 @@ public sealed record AddressedMessageDraft(
     string? Body,
     Guid? ReplyToMessageId = null)
 {
-    /// <summary>The addresses in the order they were given, trimmed, each once whatever its letter case.</summary>
+    /// <summary>
+    /// The addresses in the order they were given, trimmed, each once whatever its letter case. A request body can carry
+    /// a null list or null entries: the list counts as empty, and an entry as an empty, so malformed, address.
+    /// </summary>
     public IReadOnlyList<string> DistinctRecipientAddresses =>
     [
-        .. RecipientAddresses.Select(address => address.Trim()).DistinctBy(address => address.ToLowerInvariant())
+        .. (RecipientAddresses ?? [])
+            .Select(address => address?.Trim() ?? "")
+            .DistinctBy(address => address.ToLowerInvariant())
     ];
 }

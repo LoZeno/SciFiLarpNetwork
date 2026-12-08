@@ -31,7 +31,8 @@ public sealed class MessageDraftValidatorTests
         { ValidAddressed with { Title = " " }, MessageOutcome.InvalidTitle },
         { ValidAddressed with { Body = " " }, MessageOutcome.InvalidBody },
         { ValidAddressed with { RecipientAddresses = [] }, MessageOutcome.NoRecipients },
-        { ValidAddressed with { RecipientAddresses = [.. Enumerable.Range(0, 201).Select(index => $"#user{index}@core")] }, MessageOutcome.TooManyRecipients }
+        { ValidAddressed with { RecipientAddresses = null! }, MessageOutcome.NoRecipients },
+        { ValidAddressed with { RecipientAddresses = [..Enumerable.Range(0, 201).Select(index => $"#user{index}@core")] }, MessageOutcome.TooManyRecipients }
     };
 
     [Theory]
@@ -85,4 +86,8 @@ public sealed class MessageDraftValidatorTests
     public void MalformedAddressesAreListedAsGiven() =>
         Assert.Equal(["vex@core", "#vex tarn@core"],
             MessageDraftValidator.MalformedAddresses(ValidAddressed with { RecipientAddresses = ["vex@core", "#kira@rim", "#vex tarn@core"] }));
+
+    [Fact]
+    public void MissingAddressIsListedAsMalformed() =>
+        Assert.Equal([""], MessageDraftValidator.MalformedAddresses(ValidAddressed with { RecipientAddresses = [null!, "#kira@rim"] }));
 }
