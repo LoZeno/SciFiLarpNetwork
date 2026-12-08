@@ -129,6 +129,7 @@ public sealed class ScreenLayoutTests
     private static IManagementApiClient CreateApi(NavigationScreen screen) => screen switch
     {
         NavigationScreen.TalentCatalog => TalentCatalogApi(),
+        NavigationScreen.CharacterCategories => CharacterCategoriesApi(),
         NavigationScreen.NetworkCatalog => NetworkCatalogApi(),
         NavigationScreen.PlayerRoster => PlayerRosterApi(),
         NavigationScreen.CardTemplates => new FakeCardTemplateApi(),
@@ -148,6 +149,17 @@ public sealed class ScreenLayoutTests
     {
         var api = new FakeCatalogApi();
         api.AddSkill("First aid", api.AddTalent("Medicine"));
+        return api;
+    }
+
+    private static FakeCatalogApi CharacterCategoriesApi()
+    {
+        var api = new FakeCatalogApi();
+        var empath = api.AddTalent("Empathic resonance");
+        var species = api.AddSpecies("Ancient Andromedan voyagers");
+        species.TalentLimit = 12;
+        species.BaselineTalentId = empath.Id;
+        api.AddCharacterType("Freelance starship engineer");
         return api;
     }
 

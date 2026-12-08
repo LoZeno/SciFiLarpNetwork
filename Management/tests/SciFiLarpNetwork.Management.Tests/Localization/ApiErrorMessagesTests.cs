@@ -33,7 +33,26 @@ public sealed class ApiErrorMessagesTests
         "errors.cardRenderingFailed",
         "errors.invalidCardTemplate",
         "errors.cardTemplateTooLarge",
-        "errors.cardTemplateNotSaved"
+        "errors.cardTemplateNotSaved",
+        "errors.defaultNetworkRequired",
+        "errors.duplicateInbox",
+        "errors.duplicateNetwork",
+        "errors.inboxNameAlreadyUsed",
+        "errors.inboxNetworkNotHeld",
+        "errors.invalidCharacterKind",
+        "errors.invalidInboxName",
+        "errors.invalidCategoryName",
+        "errors.speciesArchived",
+        "errors.characterTypeArchived",
+        "errors.invalidTalentLimit",
+        "errors.baselineTalentArchived",
+        "errors.unknownSpecies",
+        "errors.unknownCharacterType",
+        "errors.baselineTalentInUse",
+        "errors.talentPrerequisitesNotMet",
+        "errors.requiredByOtherTalents",
+        "errors.talentPrerequisitesLost",
+        "errors.talentLimitExceeded"
     ];
 
     private static readonly string[] EventErrorCodes =

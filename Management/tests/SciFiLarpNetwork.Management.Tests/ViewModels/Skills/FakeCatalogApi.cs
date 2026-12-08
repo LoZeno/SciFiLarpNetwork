@@ -146,7 +146,15 @@ internal sealed class FakeCatalogApi : IManagementApiClient
     public Task<ApiDiscovery> DiscoverAsync(string apiBaseUrl, string locale, CancellationToken cancellationToken = default) =>
         Task.FromResult(new ApiDiscovery(
             new SirenEntity { Class = ["api"], Properties = JsonSerializer.SerializeToElement(new { title = "Administration" }) },
-            [new SirenLink { Rel = [SirenRelations.Navigation, SirenRelations.Talents], Href = TalentsHref, Title = "Talents" }]));
+            [
+                new SirenLink { Rel = [SirenRelations.Navigation, SirenRelations.Talents], Href = TalentsHref, Title = "Talents" },
+                new SirenLink
+                {
+                    Rel = [SirenRelations.Navigation, SirenRelations.Species],
+                    Href = SpeciesHref,
+                    Title = "Species and character types"
+                }
+            ]));
 
     private SirenEntity Apply(SirenAction action, JsonElement? body)
     {

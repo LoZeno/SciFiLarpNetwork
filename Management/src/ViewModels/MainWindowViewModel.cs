@@ -8,6 +8,7 @@ using SciFiLarpNetwork.Common.Siren;
 using SciFiLarpNetwork.Management.Api;
 using SciFiLarpNetwork.Management.Localization;
 using SciFiLarpNetwork.Management.Settings;
+using SciFiLarpNetwork.Management.ViewModels.CharacterCategories;
 using SciFiLarpNetwork.Management.ViewModels.CardTemplates;
 using SciFiLarpNetwork.Management.ViewModels.LarpEvents;
 using SciFiLarpNetwork.Management.ViewModels.Messages;
@@ -332,6 +333,8 @@ public sealed class MainWindowViewModel : ObservableViewModel
             OnPropertyChanged(nameof(TalentCatalog));
             OnPropertyChanged(nameof(NetworkCatalog));
             OnPropertyChanged(nameof(IsTalentCatalogOpen));
+            OnPropertyChanged(nameof(CharacterCategories));
+            OnPropertyChanged(nameof(IsCharacterCategoriesOpen));
             OnPropertyChanged(nameof(IsNetworkCatalogOpen));
             OnPropertyChanged(nameof(PlayerRoster));
             OnPropertyChanged(nameof(IsPlayerRosterOpen));
@@ -364,6 +367,10 @@ public sealed class MainWindowViewModel : ObservableViewModel
     public bool IsPlayerRosterOpen => PlayerRoster is not null;
 
     public TalentCatalogViewModel? TalentCatalog => CurrentScreen as TalentCatalogViewModel;
+
+    public CharacterCategoryScreenViewModel? CharacterCategories => CurrentScreen as CharacterCategoryScreenViewModel;
+
+    public bool IsCharacterCategoriesOpen => CharacterCategories is not null;
 
     public NetworkCatalogViewModel? NetworkCatalog => CurrentScreen as NetworkCatalogViewModel;
 
@@ -626,6 +633,7 @@ public sealed class MainWindowViewModel : ObservableViewModel
     private static NavigationScreen ScreenFor(SirenLink link) =>
         link.Rel.Contains(SirenRelations.AdministratorAccounts, StringComparer.Ordinal) ? NavigationScreen.AdministratorAccounts
         : link.Rel.Contains(SirenRelations.Talents, StringComparer.Ordinal) ? NavigationScreen.TalentCatalog
+        : link.Rel.Contains(SirenRelations.Species, StringComparer.Ordinal) ? NavigationScreen.CharacterCategories
         : link.Rel.Contains(SirenRelations.Networks, StringComparer.Ordinal) ? NavigationScreen.NetworkCatalog
         : link.Rel.Contains(SirenRelations.Players, StringComparer.Ordinal) ? NavigationScreen.PlayerRoster
         : link.Rel.Contains(SirenRelations.CardTemplates, StringComparer.Ordinal) ? NavigationScreen.CardTemplates
@@ -644,6 +652,8 @@ public sealed class MainWindowViewModel : ObservableViewModel
         {
             NavigationScreen.TalentCatalog =>
                 new TalentCatalogViewModel(_apiClient, _localizer, _catalogDialogs, ApiBaseUrl, Locale, item.Href),
+            NavigationScreen.CharacterCategories =>
+                new CharacterCategoryScreenViewModel(_apiClient, _localizer, _catalogDialogs, ApiBaseUrl, Locale, item.Href),
             NavigationScreen.NetworkCatalog =>
                 new NetworkCatalogViewModel(_apiClient, _localizer, _networkDialogs, ApiBaseUrl, Locale, item.Href),
             NavigationScreen.PlayerRoster =>

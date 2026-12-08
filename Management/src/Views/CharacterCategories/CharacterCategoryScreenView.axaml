@@ -1,0 +1,72 @@
+<UserControl
+    x:Class="SciFiLarpNetwork.Management.Views.CharacterCategories.CharacterCategoryScreenView"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:conv="using:SciFiLarpNetwork.Management.Views.Converters"
+    xmlns:vm="using:SciFiLarpNetwork.Management.ViewModels.CharacterCategories"
+    x:DataType="vm:CharacterCategoryScreenViewModel">
+  <UserControl.DataTemplates>
+    <DataTemplate x:DataType="vm:CharacterCategoryListViewModel">
+      <DockPanel>
+        <TextBlock
+            DockPanel.Dock="Top"
+            Classes="heading"
+            Text="{Binding Heading, Converter={x:Static conv:UpperCaseConverter.Instance}}" />
+        <CheckBox
+            DockPanel.Dock="Top"
+            Content="{Binding ShowArchivedLabel}"
+            IsChecked="{Binding ShowArchived}" />
+        <WrapPanel
+            Margin="0,8,0,0"
+            DockPanel.Dock="Bottom"
+            IsVisible="{Binding CanWrite}"
+            ItemSpacing="8"
+            LineSpacing="8">
+          <Button Command="{Binding NewCommand}" Content="{Binding NewLabel}" />
+          <Button Command="{Binding EditCommand}" Content="{Binding EditLabel}" />
+          <Button Command="{Binding ToggleArchiveCommand}" Content="{Binding ArchiveLabel}" />
+        </WrapPanel>
+        <TextBlock
+            Margin="0,8"
+            DockPanel.Dock="Top"
+            IsVisible="{Binding HasPlaceholder}"
+            Text="{Binding Placeholder}"
+            TextWrapping="Wrap" />
+        <ListBox
+            AutomationProperties.Name="{Binding Heading}"
+            ItemsSource="{Binding Entries}"
+            SelectedItem="{Binding SelectedEntry, Mode=TwoWay}">
+          <ListBox.ItemTemplate>
+            <DataTemplate x:DataType="vm:CharacterCategoryListItem">
+              <StackPanel Spacing="2">
+                <TextBlock Text="{Binding DisplayName}" TextWrapping="Wrap" />
+                <TextBlock FontSize="12" Opacity="0.8" Text="{Binding Details}" TextWrapping="Wrap" />
+              </StackPanel>
+            </DataTemplate>
+          </ListBox.ItemTemplate>
+        </ListBox>
+      </DockPanel>
+    </DataTemplate>
+  </UserControl.DataTemplates>
+  <Grid RowDefinitions="Auto,*" ColumnDefinitions="*,*" ColumnSpacing="24" RowSpacing="12">
+    <TextBlock
+        Grid.Row="0"
+        Grid.ColumnSpan="2"
+        AutomationProperties.LiveSetting="Polite"
+        IsVisible="{Binding HasStatusMessage}"
+        Text="{Binding StatusMessage}"
+        TextWrapping="Wrap" />
+    <ContentControl
+        Grid.Row="1"
+        Grid.Column="0"
+        HorizontalContentAlignment="Stretch"
+        VerticalContentAlignment="Stretch"
+        Content="{Binding Species}" />
+    <ContentControl
+        Grid.Row="1"
+        Grid.Column="1"
+        HorizontalContentAlignment="Stretch"
+        VerticalContentAlignment="Stretch"
+        Content="{Binding CharacterTypes}" />
+  </Grid>
+</UserControl>

@@ -16,13 +16,40 @@ namespace SciFiLarpNetwork.Management.Tests.ViewModels.Skills;
 public sealed class MainWindowTalentCatalogTests
 {
     [Fact]
-    public async Task ConnectRecognizesTheTalentsLink()
+    public async Task ConnectRecognizesTheTalentsAndSpeciesLinks()
     {
         var viewModel = CreateViewModel(new FakeCatalogApi());
 
         await viewModel.ConnectCommand.ExecuteAsync();
 
-        Assert.Equal([new NavigationItem("Talents", FakeCatalogApi.TalentsHref, NavigationScreen.TalentCatalog)], viewModel.NavigationItems);
+        Assert.Equal(
+            [
+                new NavigationItem("Talents", FakeCatalogApi.TalentsHref, NavigationScreen.TalentCatalog),
+                new NavigationItem("Species and character types", FakeCatalogApi.SpeciesHref, NavigationScreen.CharacterCategories)
+            ],
+            viewModel.NavigationItems);
+    }
+
+    [Fact]
+    public async Task OpeningTheSpeciesLinkShowsBothLists()
+    {
+        var api = new FakeCatalogApi();
+        api.AddSpecies("Vulcan");
+        api.AddCharacterType("Pilot");
+        var viewModel = CreateViewModel(api);
+        await viewModel.ConnectCommand.ExecuteAsync();
+
+        viewModel.SelectedNavigationItem = viewModel.NavigationItems[1];
+
+        Assert.Equal(
+            new { IsOpen = true, IsTalentsOpen = false, Species = "Vulcan", CharacterTypes = "Pilot" },
+            new
+            {
+                IsOpen = viewModel.IsCharacterCategoriesOpen,
+                IsTalentsOpen = viewModel.IsTalentCatalogOpen,
+                Species = string.Join(',', viewModel.CharacterCategories!.Species.Entries.Select(entry => entry.Name)),
+                CharacterTypes = string.Join(',', viewModel.CharacterCategories.CharacterTypes.Entries.Select(entry => entry.Name))
+            });
     }
 
     [Fact]
