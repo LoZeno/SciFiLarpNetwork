@@ -31,13 +31,15 @@ public sealed class CharacterServiceTests(AdministratorAuthenticationFactory fac
         var result = await Characters.CreateCharacterAsync(
             player.PlayerId,
             new CharacterDefinition(" Kira ", " Captain ", " Human ", " Female ", " Pilot ", int.MaxValue, CharacterStatus.Active,
-                null, network.NetworkId, [], []),
+                null, null, true, [network.NetworkId], [], [], []),
             TestContext.Current.CancellationToken);
 
-        Assert.Equal(
+        Assert.Equivalent(
             new CharacterSummary(result.Value!.CharacterId, 1, player.PlayerId, "Ann", "Kira", "Captain", "Human", "Female", "Pilot",
-                int.MaxValue, CharacterStatus.Active, null, network.NetworkId, result.Value.QrIdentifier, [], false, 1),
-            result.Value with { Stats = [] });
+                int.MaxValue, CharacterStatus.Active, null, CharacterKind.Pc, true, [network.NetworkId], [], result.Value.QrIdentifier,
+                [], false, 1),
+            result.Value with { Stats = [] },
+            strict: true);
     }
 
     [Fact]
@@ -123,7 +125,7 @@ public sealed class CharacterServiceTests(AdministratorAuthenticationFactory fac
         var player = await CreatePlayerAsync("Ann");
 
         var result = await Characters.CreateCharacterAsync(player.PlayerId,
-            CharacterDefinitions.Named("Kira") with { NetworkId = Guid.NewGuid() }, TestContext.Current.CancellationToken);
+            CharacterDefinitions.Named("Kira") with { NetworkIds = [Guid.NewGuid()] }, TestContext.Current.CancellationToken);
 
         Assert.Equal(RosterOutcome.UnknownNetwork, result.Outcome);
     }
@@ -136,7 +138,7 @@ public sealed class CharacterServiceTests(AdministratorAuthenticationFactory fac
         await Networks.DisableNetworkAsync(network.NetworkId, TestContext.Current.CancellationToken);
 
         var result = await Characters.CreateCharacterAsync(player.PlayerId,
-            CharacterDefinitions.Named("Kira") with { NetworkId = network.NetworkId }, TestContext.Current.CancellationToken);
+            CharacterDefinitions.Named("Kira") with { NetworkIds = [network.NetworkId] }, TestContext.Current.CancellationToken);
 
         Assert.Equal(RosterOutcome.NetworkDisabled, result.Outcome);
     }
@@ -149,7 +151,7 @@ public sealed class CharacterServiceTests(AdministratorAuthenticationFactory fac
         await Networks.MakeDefaultNetworkAsync(network.NetworkId, TestContext.Current.CancellationToken);
 
         var result = await Characters.CreateCharacterAsync(player.PlayerId,
-            CharacterDefinitions.Named("Kira") with { NetworkId = network.NetworkId }, TestContext.Current.CancellationToken);
+            CharacterDefinitions.Named("Kira") with { NetworkIds = [network.NetworkId] }, TestContext.Current.CancellationToken);
 
         Assert.Equal(RosterOutcome.DefaultNetworkNotSelectable, result.Outcome);
     }
@@ -165,7 +167,7 @@ public sealed class CharacterServiceTests(AdministratorAuthenticationFactory fac
         var result = await Characters.UpdateCharacterAsync(character.CharacterId, character.Version,
             CharacterDefinitions.From(character) with { Title = "Captain" }, TestContext.Current.CancellationToken);
 
-        Assert.Equal(network.NetworkId, result.Value!.NetworkId);
+        Assert.Equal([network.NetworkId], result.Value!.NetworkIds);
     }
 
     [Fact]
@@ -176,9 +178,9 @@ public sealed class CharacterServiceTests(AdministratorAuthenticationFactory fac
         var character = await CreateCharacterAsync(player, "Kira", network.NetworkId);
 
         var result = await Characters.UpdateCharacterAsync(character.CharacterId, character.Version,
-            CharacterDefinitions.From(character) with { NetworkId = null }, TestContext.Current.CancellationToken);
+            CharacterDefinitions.From(character) with { NetworkIds = [] }, TestContext.Current.CancellationToken);
 
-        Assert.Null(result.Value!.NetworkId);
+        Assert.Empty(result.Value!.NetworkIds);
     }
 
     [Fact]
@@ -624,7 +626,7 @@ public sealed class CharacterServiceTests(AdministratorAuthenticationFactory fac
         IReadOnlyList<NewCharacterStat>? newStats = null) =>
         (await Characters.CreateCharacterAsync(
             player.PlayerId,
-            CharacterDefinitions.Named(name) with { NetworkId = networkId, NewStats = newStats ?? [] },
+            CharacterDefinitions.Named(name) with { NetworkIds = networkId is { } id ? [id] : [], NewStats = newStats ?? [] },
             TestContext.Current.CancellationToken)).Value!;
 
     private async Task<CharacterSummary> RetireAsync(CharacterSummary character) =>

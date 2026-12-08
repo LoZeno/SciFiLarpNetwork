@@ -516,6 +516,38 @@ public sealed class NetworkCatalogViewModelTests
             new { Name = catalog.Networks.Single().DisplayName, Warning = catalog.HasNoDefaultWarning });
     }
 
+    [Theory]
+    [InlineData(0, "Make \"Core\" the default network? The current default stops being the default.")]
+    [InlineData(1, "Make \"Core\" the default network? The current default stops being the default. 1 character keeps the current default as a group network, so its inbox stays open.")]
+    [InlineData(3, "Make \"Core\" the default network? The current default stops being the default. 3 characters keep the current default as a group network, so their inboxes stay open.")]
+    public async Task MakeDefaultConfirmationSaysHowManyCharactersKeepTheOldDefault(int keeping, string expected)
+    {
+        var api = new FakeNetworkApi { CharactersKeepingDefault = keeping };
+        api.AddNetwork("core", "Core");
+        var dialogs = new FakeNetworkDialogs { ConfirmResult = false };
+        var catalog = await LoadWithSelectionAsync(api, dialogs);
+
+        await catalog.MakeDefaultCommand.ExecuteAsync();
+
+        Assert.Equal(expected, dialogs.LastConfirmation!.Message);
+    }
+
+    [Fact]
+    public async Task ItalianMakeDefaultConfirmationSaysHowManyCharactersKeepTheOldDefault()
+    {
+        var api = new FakeNetworkApi { CharactersKeepingDefault = 2 };
+        api.AddNetwork("core", "Core");
+        var dialogs = new FakeNetworkDialogs { ConfirmResult = false };
+        var catalog = new NetworkCatalogViewModel(api, new JsonLocalizer(), dialogs, "http://localhost:5000/api", "it", FakeNetworkApi.NetworksHref);
+        await catalog.LoadAsync();
+        catalog.SelectedNetwork = catalog.Networks[0];
+
+        await catalog.MakeDefaultCommand.ExecuteAsync();
+
+        Assert.EndsWith("2 personaggi mantengono l'attuale rete predefinita come rete di gruppo, così le loro caselle restano aperte.",
+            dialogs.LastConfirmation!.Message);
+    }
+
     [Fact]
     public async Task ExpiredSessionIsReported()
     {

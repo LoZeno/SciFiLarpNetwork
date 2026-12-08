@@ -20,7 +20,10 @@ public sealed class NetworksController(
     public async Task<ActionResult<SirenEntity<NetworkCollectionProperties>>> GetNetworks(
         [FromQuery] bool includeDisabled,
         CancellationToken cancellationToken) =>
-        Ok(Resources.NetworkCollection(await networkService.GetNetworksAsync(includeDisabled, cancellationToken), includeDisabled));
+        Ok(Resources.NetworkCollection(
+            await networkService.GetNetworksAsync(includeDisabled, cancellationToken),
+            includeDisabled,
+            await networkService.CountCharactersKeepingDefaultNetworkAsync(cancellationToken)));
 
     [Authorize(Policy = AdministratorAuthorizationPolicies.Read)]
     [HttpGet("{networkId:guid}")]

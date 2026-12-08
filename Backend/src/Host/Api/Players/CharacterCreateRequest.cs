@@ -6,7 +6,9 @@ using SciFiLarpNetwork.Backend.Domain.Characters;
 namespace SciFiLarpNetwork.Backend.Api.Players;
 
 /// <summary>A new character is always Active.</summary>
-/// <param name="NetworkId">The optional non-default network.</param>
+/// <param name="Kind">PC or NPC; omitted, it is NPC for a Non-player's character and PC otherwise.</param>
+/// <param name="HasDefaultNetwork">Whether the character has the default network; only an NPC can be without it.</param>
+/// <param name="NetworkIds">The non-default networks.</param>
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record CharacterCreateRequest(
     [Required] string Name,
@@ -15,7 +17,10 @@ public sealed record CharacterCreateRequest(
     string? Gender,
     string? Type,
     int ExperiencePoints,
-    Guid? NetworkId,
+    CharacterKind? Kind,
+    bool? HasDefaultNetwork,
+    IReadOnlyList<Guid>? NetworkIds,
+    IReadOnlyList<InboxRequest>? Inboxes,
     IReadOnlyList<CharacterStatValueRequest>? StatValues,
     IReadOnlyList<NewCharacterStatRequest>? NewStats)
 {
@@ -29,7 +34,10 @@ public sealed record CharacterCreateRequest(
             ExperiencePoints,
             CharacterStatus.Active,
             DeathDate: null,
-            NetworkId,
+            Kind,
+            HasDefaultNetwork ?? true,
+            NetworkIds ?? [],
+            (Inboxes ?? []).Select(inbox => inbox.ToInput()).ToArray(),
             (StatValues ?? []).Select(value => value.ToInput()).ToArray(),
             (NewStats ?? []).Select(stat => stat.ToNewStat()).ToArray());
 }

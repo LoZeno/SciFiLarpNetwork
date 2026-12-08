@@ -331,7 +331,7 @@ public sealed class ConditionsApiTests(AdministratorAuthenticationFactory factor
         var token = await AdministratorTokenAsync(client);
         var characterId = await CreateCharacterAsync(client, token);
         using var retired = await PutAsync(client, token, $"{CharactersPath}/{characterId:D}",
-            new { version = 1, name = "Kira", experiencePoints = 0, status = "retired" });
+            new { version = 1, name = "Kira", experiencePoints = 0, status = "retired", hasDefaultNetwork = true, networkIds = Array.Empty<Guid>() });
         using var archived = await PostAsync(client, token, $"{CharactersPath}/{characterId:D}/archive", new { });
         var conditionId = await CreateConditionAsync("Fever");
         var version = (await ReadAsync(archived)).Property("version").GetInt64();

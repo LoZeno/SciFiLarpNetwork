@@ -6,7 +6,7 @@ namespace SciFiLarpNetwork.Backend.Tests.Integration.Players;
 internal static class CharacterDefinitions
 {
     public static CharacterDefinition Named(string name) =>
-        new(name, null, null, null, null, 0, CharacterStatus.Active, null, null, [], []);
+        new(name, null, null, null, null, 0, CharacterStatus.Active, null, null, true, [], [], [], []);
 
     /// <summary>The definition that saves the character unchanged.</summary>
     public static CharacterDefinition From(CharacterSummary character) =>
@@ -19,7 +19,10 @@ internal static class CharacterDefinitions
             character.ExperiencePoints,
             character.Status,
             character.DeathDate,
-            character.NetworkId,
+            character.Kind,
+            character.HasDefaultNetwork,
+            character.NetworkIds,
+            character.Inboxes.Select(inbox => new InboxInput(inbox.NetworkId, inbox.IsOpen, inbox.Name)).ToArray(),
             [],
             []);
 }

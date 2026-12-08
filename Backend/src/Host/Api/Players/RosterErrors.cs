@@ -21,6 +21,13 @@ public static class RosterErrors
     public const string PlayerNotInactive = "errors.playerNotInactive";
     public const string CharacterNotArchivable = "errors.characterNotArchivable";
     public const string Archived = "errors.archived";
+    public const string InvalidCharacterKind = "errors.invalidCharacterKind";
+    public const string DefaultNetworkRequired = "errors.defaultNetworkRequired";
+    public const string DuplicateNetwork = "errors.duplicateNetwork";
+    public const string DuplicateInbox = "errors.duplicateInbox";
+    public const string InvalidInboxName = "errors.invalidInboxName";
+    public const string InboxNetworkNotHeld = "errors.inboxNetworkNotHeld";
+    public const string InboxNameAlreadyUsed = "errors.inboxNameAlreadyUsed";
     public const string UnknownNetwork = "errors.unknownNetwork";
     public const string DefaultNetworkNotSelectable = "errors.defaultNetworkNotSelectable";
     public const string DisabledNetworkNotSelectable = "errors.disabledNetworkNotSelectable";
@@ -69,6 +76,13 @@ public static class RosterErrors
             RosterOutcome.InvalidExperiencePoints => Create(StatusCodes.Status400BadRequest, InvalidExperiencePoints),
             RosterOutcome.InvalidCharacterStatus => Create(StatusCodes.Status400BadRequest, InvalidCharacterStatus),
             RosterOutcome.DeathDateRequired => Create(StatusCodes.Status400BadRequest, DeathDateRequired),
+            RosterOutcome.InvalidCharacterKind => Create(StatusCodes.Status400BadRequest, InvalidCharacterKind),
+            RosterOutcome.DefaultNetworkRequired => Create(StatusCodes.Status400BadRequest, DefaultNetworkRequired),
+            RosterOutcome.DuplicateNetwork => Create(StatusCodes.Status400BadRequest, DuplicateNetwork),
+            RosterOutcome.DuplicateInbox => Create(StatusCodes.Status400BadRequest, DuplicateInbox),
+            RosterOutcome.InvalidInboxName => Create(StatusCodes.Status400BadRequest, InvalidInboxName),
+            RosterOutcome.InboxNetworkNotHeld => Create(StatusCodes.Status400BadRequest, InboxNetworkNotHeld),
+            RosterOutcome.InboxNameAlreadyUsed => Create(StatusCodes.Status409Conflict, InboxNameAlreadyUsed),
             RosterOutcome.UnknownNetwork => Create(StatusCodes.Status400BadRequest, UnknownNetwork),
             RosterOutcome.NetworkDisabled => Create(StatusCodes.Status400BadRequest, DisabledNetworkNotSelectable),
             RosterOutcome.DefaultNetworkNotSelectable => Create(StatusCodes.Status400BadRequest, DefaultNetworkNotSelectable),

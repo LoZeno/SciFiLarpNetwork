@@ -9,13 +9,13 @@ namespace SciFiLarpNetwork.Management.ViewModels.Players;
 
 /// <summary>
 /// The character dialog. Status and death date can be changed only for an existing character; a new character is
-/// always Active. The default network is shown as included and cannot be removed, because it is never stored on a
-/// character.
+/// always Active. The networks and inboxes are edited in <see cref="Networks"/>.
 /// </summary>
 public sealed class CharacterEditorViewModel : CatalogEditorViewModel
 {
     private const string NumberType = "number";
     private const string DeadStatus = "dead";
+    private const string NpcKind = "npc";
     private readonly Func<CharacterEditorViewModel, Task<bool>> _submit;
     private CharacterStatRowViewModel[] _statRows = [];
     private string _characterTitle = string.Empty;
@@ -24,9 +24,8 @@ public sealed class CharacterEditorViewModel : CatalogEditorViewModel
     private string _characterType = string.Empty;
     private string _experiencePoints = "0";
     private RosterChoice? _selectedStatus;
+    private RosterChoice? _selectedKind;
     private DateTimeOffset? _deathDate;
-    private NetworkChoice? _selectedNetwork;
-    private string _defaultNetwork = string.Empty;
     private string _qrIdentifier = string.Empty;
     private bool _showArchivedStats;
     private Func<Task>? _manageSkills;
@@ -36,13 +35,16 @@ public sealed class CharacterEditorViewModel : CatalogEditorViewModel
         string locale,
         string titleKey,
         IReadOnlyList<RosterChoice> statuses,
+        IReadOnlyList<RosterChoice> kinds,
         IReadOnlyList<RosterChoice> statTypes,
         bool isExisting,
         Func<CharacterEditorViewModel, Task<bool>> submit)
         : base(localizer, locale, titleKey)
     {
         Statuses = statuses;
+        Kinds = kinds;
         StatTypes = statTypes;
+        Networks = new CharacterNetworksViewModel(() => Name);
         IsExisting = isExisting;
         _selectedStatus = statuses.Count > 0 ? statuses[0] : null;
         _submit = submit;
@@ -57,6 +59,10 @@ public sealed class CharacterEditorViewModel : CatalogEditorViewModel
             {
                 ManageSkillsCommand.NotifyCanExecuteChanged();
             }
+            else if (e.PropertyName == nameof(Name))
+            {
+                Networks.CharacterNameChanged();
+            }
         };
     }
 
@@ -69,14 +75,16 @@ public sealed class CharacterEditorViewModel : CatalogEditorViewModel
 
     public IReadOnlyList<RosterChoice> Statuses { get; }
 
+    public IReadOnlyList<RosterChoice> Kinds { get; }
+
     public IReadOnlyList<RosterChoice> StatTypes { get; }
+
+    public CharacterNetworksViewModel Networks { get; }
 
     /// <summary>Whether the dialog edits a saved character; only then can the status change.</summary>
     public bool IsExisting { get; }
 
     public DelegateCommand AddNewStatCommand { get; }
-
-    public ObservableCollection<NetworkChoice> Networks { get; } = [];
 
     /// <summary>The stats shown: every stat when <see cref="ShowArchivedStats"/> is set, otherwise the unarchived ones.</summary>
     public ObservableCollection<CharacterStatRowViewModel> Stats { get; } = [];
@@ -101,7 +109,21 @@ public sealed class CharacterEditorViewModel : CatalogEditorViewModel
 
     public string NetworksLabel => Translate("characters.networks");
 
-    public string NetworkLabel => Translate("characters.network");
+    public string KindLabel => Translate("characters.kind");
+
+    public string InboxLabel => Translate("characters.inbox");
+
+    public string InboxNameLabel => Translate("characters.inboxName");
+
+    public string AddNetworkLabel => Translate("characters.addNetwork");
+
+    public string NoDefaultNetworkNote => Translate("characters.noDefaultNetwork");
+
+    public string NoNetworksNote => Translate("characters.noNetworksNote");
+
+    public string ManyGroupNetworksWarning => Translate("characters.manyGroupNetworksWarning");
+
+    public string ManyInboxesWarning => Translate("characters.manyInboxesWarning");
 
     public string QrIdentifierLabel => Translate("characters.qrIdentifier");
 
@@ -186,27 +208,23 @@ public sealed class CharacterEditorViewModel : CatalogEditorViewModel
         }
     }
 
-    public NetworkChoice? SelectedNetwork
+    public RosterChoice? SelectedKind
     {
-        get => _selectedNetwork;
+        get => _selectedKind;
         set
         {
-            if (_selectedNetwork == value)
+            if (_selectedKind == value)
             {
                 return;
             }
 
-            _selectedNetwork = value;
+            _selectedKind = value;
             OnPropertyChanged();
+            Networks.SetNpc(IsNpc);
         }
     }
 
-    /// <summary>The default network every character may use, or a note that no default network is set.</summary>
-    public string DefaultNetwork
-    {
-        get => _defaultNetwork;
-        private set => SetField(ref _defaultNetwork, value);
-    }
+    private bool IsNpc => SelectedKind?.Name == NpcKind;
 
     public string QrIdentifier
     {
@@ -243,16 +261,16 @@ public sealed class CharacterEditorViewModel : CatalogEditorViewModel
         ErrorMessage = Translate("common.error");
     }
 
-    internal void SetNetworks(string defaultNetwork, IReadOnlyList<NetworkChoice> choices, Guid? selectedNetworkId)
+    /// <summary>
+    /// Shows the networks: the saved character's, or for a new character the default network, with PC or NPC picked
+    /// from <paramref name="newCharacterKind"/>.
+    /// </summary>
+    /// <param name="networks">Every network, including disabled ones.</param>
+    internal void SetNetworks(IReadOnlyList<NetworkChoice> networks, CharacterProperties? character, string newCharacterKind)
     {
-        DefaultNetwork = defaultNetwork;
-        Networks.Clear();
-        foreach (var choice in choices)
-        {
-            Networks.Add(choice);
-        }
-
-        SelectedNetwork = Networks.FirstOrDefault(choice => choice.NetworkId == selectedNetworkId) ?? Networks.FirstOrDefault();
+        _selectedKind = Kinds.FirstOrDefault(kind => kind.Name == (character?.Kind ?? newCharacterKind)) ?? (Kinds.Count > 0 ? Kinds[0] : null);
+        OnPropertyChanged(nameof(SelectedKind));
+        Networks.Load(networks, character, IsNpc);
     }
 
     internal void SetStats(IEnumerable<CharacterStatValueProperties> stats)
@@ -337,10 +355,11 @@ public sealed class CharacterEditorViewModel : CatalogEditorViewModel
             ["gender"] = Blank(Gender),
             ["type"] = Blank(CharacterType),
             ["experiencePoints"] = ParseNumber(ExperiencePoints),
-            ["networkId"] = SelectedNetwork?.NetworkId,
+            ["kind"] = SelectedKind?.Name,
             ["statValues"] = statValues,
             ["newStats"] = newStats
         };
+        Networks.WriteBody(body);
         if (version is { } savedVersion)
         {
             body["version"] = savedVersion;

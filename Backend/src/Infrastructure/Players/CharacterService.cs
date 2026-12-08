@@ -22,7 +22,8 @@ namespace SciFiLarpNetwork.Backend.Infrastructure.Players;
 /// player's stream, so it conflicts with a concurrent deactivation of the player; a creation that loses such a race
 /// is run again, and then sees the Inactive player. A newly chosen network's stream is
 /// marked <c>AlwaysEnforceConsistency</c>; a network disabled or made default at the very moment of the commit can
-/// still be kept, which the specification allows for networks that change after they were chosen.
+/// still be kept, which the specification allows for networks that change after they were chosen. Inbox changes are
+/// made by <see cref="CharacterNetworkWrites"/> in the same commit.
 /// </summary>
 internal sealed class CharacterService(AttributedSessionFactory sessions, TimeProvider timeProvider) : ICharacterService
 {
@@ -122,22 +123,28 @@ internal sealed class CharacterService(AttributedSessionFactory sessions, TimePr
                 return RosterResult<CharacterSummary>.Failure(RosterOutcome.PlayerInactive);
         }
 
-        if (definition.NetworkId is { } networkId &&
-            await LockSelectableNetworkAsync(session, networkId, cancellationToken) is var networkOutcome and not
-                RosterOutcome.Succeeded)
+        var kind = definition.Kind ?? (player.Aggregate.Type == PlayerType.NonPlayer ? CharacterKind.Npc : CharacterKind.Pc);
+        if (kind == CharacterKind.Pc && !definition.HasDefaultNetwork)
+        {
+            return RosterResult<CharacterSummary>.Failure(RosterOutcome.DefaultNetworkRequired);
+        }
+
+        var characterId = Guid.NewGuid();
+        var now = timeProvider.GetUtcNow();
+        var (networkOutcome, _) =
+            await session.ApplyNetworksAsync(characterId, definition.NetworkIds, definition, now, cancellationToken);
+        if (networkOutcome != RosterOutcome.Succeeded)
         {
             return RosterResult<CharacterSummary>.Failure(networkOutcome);
         }
 
         var sequence = await session.FetchRunningNumbersAsync(RunningNumberDocument.CharacterSequenceId, cancellationToken);
-        var now = timeProvider.GetUtcNow();
         var (statOutcome, statValues) = await ResolveStatValuesAsync(session, definition, now, cancellationToken);
         if (statOutcome != RosterOutcome.Succeeded)
         {
             return RosterResult<CharacterSummary>.Failure(statOutcome);
         }
 
-        var characterId = Guid.NewGuid();
         var number = sequence.IssueNext(characterId, now);
         player.AppendOne(new PlayerCharacterActivated(playerId, characterId, now));
         session.Events.StartStream<CharacterDocument>(
@@ -153,7 +160,9 @@ internal sealed class CharacterService(AttributedSessionFactory sessions, TimePr
                 CharacterTexts.Normalize(definition.Gender),
                 CharacterTexts.Normalize(definition.Type),
                 definition.ExperiencePoints,
-                definition.NetworkId,
+                kind,
+                definition.NetworkIds,
+                kind == CharacterKind.Npc && !definition.HasDefaultNetwork,
                 QrIdentifiers.Create(),
                 statValues.Select(resolved => resolved.Value).ToArray(),
                 now));
@@ -194,19 +203,26 @@ internal sealed class CharacterService(AttributedSessionFactory sessions, TimePr
             }
         }
 
-        var networkChanged = definition.NetworkId != current.NetworkId;
-        if (networkChanged && definition.NetworkId is { } networkId &&
-            await LockSelectableNetworkAsync(session, networkId, cancellationToken) is var networkOutcome and not
-                RosterOutcome.Succeeded)
+        var kind = definition.Kind ?? current.Kind;
+        if (kind == CharacterKind.Pc && !definition.HasDefaultNetwork)
+        {
+            return RosterResult<CharacterSummary>.Failure(RosterOutcome.DefaultNetworkRequired);
+        }
+
+        var now = timeProvider.GetUtcNow();
+        var addedNetworkIds = definition.NetworkIds.Except(current.NetworkIds).ToArray();
+        var (networkOutcome, changedInboxIds) =
+            await session.ApplyNetworksAsync(characterId, addedNetworkIds, definition, now, cancellationToken);
+        if (networkOutcome != RosterOutcome.Succeeded)
         {
             return RosterResult<CharacterSummary>.Failure(networkOutcome);
         }
 
-        var now = timeProvider.GetUtcNow();
         activatingPlayer?.AppendOne(new PlayerCharacterActivated(current.PlayerId, characterId, now));
-        if (networkChanged)
+        AppendNetworkChanges(stream, current, kind, definition, now);
+        if (changedInboxIds.Count > 0)
         {
-            stream.AppendOne(new CharacterNetworkChanged(characterId, definition.NetworkId, now));
+            stream.AppendOne(new CharacterInboxesChanged(characterId, changedInboxIds, now));
         }
 
         var (statOutcome, statValues) = await ResolveStatValuesAsync(session, definition, now, cancellationToken);
@@ -290,26 +306,6 @@ internal sealed class CharacterService(AttributedSessionFactory sessions, TimePr
             : (RosterOutcome.PlayerInactive, null);
     }
 
-    private static async Task<RosterOutcome> LockSelectableNetworkAsync(
-        IDocumentSession session,
-        Guid networkId,
-        CancellationToken cancellationToken)
-    {
-        var network = await session.Events.FetchForWriting<NetworkDocument>(networkId, cancellationToken);
-        switch (network.Aggregate)
-        {
-            case null:
-                return RosterOutcome.UnknownNetwork;
-            case { IsEnabled: false }:
-                return RosterOutcome.NetworkDisabled;
-            case { IsDefault: true }:
-                return RosterOutcome.DefaultNetworkNotSelectable;
-            default:
-                network.AlwaysEnforceConsistency = true;
-                return RosterOutcome.Succeeded;
-        }
-    }
-
     /// <summary>
     /// Checks the values for existing stats against their types, and defines each newly typed stat name that does
     /// not exist yet, with the typed value as its default for every character. A typed name that already exists uses
@@ -376,6 +372,26 @@ internal sealed class CharacterService(AttributedSessionFactory sessions, TimePr
         }
 
         return (RosterOutcome.Succeeded, resolved.DistinctBy(value => value.Value.StatId).ToArray());
+    }
+
+    private static void AppendNetworkChanges(
+        IEventStream<CharacterDocument> stream,
+        CharacterDocument current,
+        CharacterKind kind,
+        CharacterDefinition definition,
+        DateTimeOffset now)
+    {
+        if (kind != current.Kind)
+        {
+            stream.AppendOne(new CharacterKindChanged(current.Id, kind, now));
+        }
+
+        var defaultNetworkRemoved = kind == CharacterKind.Npc && !definition.HasDefaultNetwork;
+        if (!definition.NetworkIds.ToHashSet().SetEquals(current.NetworkIds) ||
+            defaultNetworkRemoved != current.DefaultNetworkRemoved)
+        {
+            stream.AppendOne(new CharacterNetworksChanged(current.Id, definition.NetworkIds, defaultNetworkRemoved, now));
+        }
     }
 
     private static void AppendChanges(
@@ -446,7 +462,7 @@ internal sealed class CharacterService(AttributedSessionFactory sessions, TimePr
     {
         var outcome = await session.CommitAsync(
             () => LostRaceOutcomeAsync(characterId, editedVersion, cancellationToken),
-            () => UniqueConflictOutcomeAsync(definition, cancellationToken),
+            () => UniqueConflictOutcomeAsync(characterId, definition, cancellationToken),
             cancellationToken);
         if (outcome != RosterOutcome.Succeeded)
         {
@@ -472,9 +488,18 @@ internal sealed class CharacterService(AttributedSessionFactory sessions, TimePr
             : RosterOutcome.StaleVersion;
     }
 
-    private async Task<RosterOutcome> UniqueConflictOutcomeAsync(CharacterDefinition? definition,
+    private async Task<RosterOutcome> UniqueConflictOutcomeAsync(Guid characterId, CharacterDefinition? definition,
         CancellationToken cancellationToken)
     {
+        await using (var inboxQuery = sessions.QuerySession())
+        {
+            if (definition is not null &&
+                await inboxQuery.IsAnyInboxNameTakenAsync(characterId, definition.Inboxes, cancellationToken))
+            {
+                return RosterOutcome.InboxNameAlreadyUsed;
+            }
+        }
+
         var typedNames = definition?.NewStats.Select(stat => CatalogNames.Normalize(stat.Name)).ToArray() ?? [];
         if (typedNames.Length == 0)
         {
@@ -508,8 +533,13 @@ internal sealed class CharacterService(AttributedSessionFactory sessions, TimePr
         var stats = (await session.Query<CharacterStatDocument>().ToListAsync(cancellationToken))
             .OrderBy(stat => stat.NormalizedName, StringComparer.Ordinal)
             .ToArray();
+        var inboxes = (await session.LoadInboxesAsync(characters.Select(character => character.Id).ToArray(),
+                cancellationToken))
+            .OrderBy(inbox => inbox.Name, StringComparer.Ordinal)
+            .ToLookup(inbox => inbox.CharacterId);
         return characters
-            .Select(character => character.ToSummary(players.GetValueOrDefault(character.PlayerId, string.Empty), stats))
+            .Select(character => character.ToSummary(players.GetValueOrDefault(character.PlayerId, string.Empty), stats,
+                inboxes[character.Id]))
             .ToArray();
     }
 

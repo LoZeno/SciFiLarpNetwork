@@ -365,6 +365,7 @@ internal sealed class FakePlayerApi : IManagementApiClient
                 {
                     new { name = "active", title = "Active" }, new { name = "retired", title = "Retired" }, new { name = "dead", title = "Dead" }
                 },
+                characterKinds = new[] { new { name = "pc", title = "PC" }, new { name = "npc", title = "NPC" } },
                 statTypes = new[] { new { name = "number", title = "Number" }, new { name = "text", title = "Text" } }
             }),
             Entities = matches.Skip((pageNumber - 1) * PageSize).Take(PageSize).Select(toItem).ToArray(),
@@ -592,7 +593,7 @@ internal sealed class FakePlayerApi : IManagementApiClient
             playerId = player.Id,
             number = player.Number,
             displayName = player.Name,
-            type = "player",
+            type = player.Type,
             status = player.IsActive ? "active" : "inactive",
             isArchived = player.IsArchived,
             version = player.Version
@@ -608,7 +609,16 @@ internal sealed class FakePlayerApi : IManagementApiClient
             name = character.Name,
             experiencePoints = character.ExperiencePoints,
             status = character.Status,
-            networkId = character.NetworkId,
+            kind = character.Kind,
+            hasDefaultNetwork = character.HasDefaultNetwork,
+            networkIds = character.NetworkIds,
+            inboxes = character.Inboxes.Select(inbox => new
+            {
+                inboxId = inbox.Id,
+                networkId = inbox.NetworkId,
+                name = inbox.Name,
+                isOpen = inbox.IsOpen
+            }).ToArray(),
             qrIdentifier = character.QrIdentifier,
             stats = Stats.Select(stat => new
             {
@@ -669,6 +679,8 @@ internal sealed class FakePlayer(Guid id, int number, string name)
 
     public string Name { get; set; } = name;
 
+    public string Type { get; set; } = "player";
+
     public bool IsActive { get; set; } = true;
 
     public bool IsArchived { get; set; }
@@ -690,7 +702,13 @@ internal sealed class FakeCharacter(Guid id, int number, Guid playerId, string n
 
     public int ExperiencePoints { get; set; }
 
-    public Guid? NetworkId { get; set; }
+    public string Kind { get; set; } = "pc";
+
+    public bool HasDefaultNetwork { get; set; } = true;
+
+    public List<Guid> NetworkIds { get; set; } = [];
+
+    public List<FakeInbox> Inboxes { get; } = [];
 
     public string QrIdentifier { get; set; } = Guid.NewGuid().ToString("N");
 
@@ -731,3 +749,8 @@ internal sealed record FakeRosterTalent(Guid Id, string Name, bool IsArchived);
 internal sealed record FakeRosterSkill(Guid Id, string Name, int Cost, Guid TalentId, bool IsMultiPurchase, bool IsArchived);
 
 internal sealed record FakePurchase(Guid SkillId, Guid TalentId, int Count, string? Specifics);
+
+internal sealed record FakeInbox(Guid NetworkId, string Name, bool IsOpen)
+{
+    public Guid Id { get; } = Guid.NewGuid();
+}

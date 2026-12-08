@@ -8,6 +8,12 @@ public interface INetworkService
     Task<IReadOnlyList<NetworkSummary>> GetNetworksAsync(bool includeDisabled,
         CancellationToken cancellationToken = default);
 
+    /// <summary>
+    /// How many characters would keep the current default network as a non-default network if the default moved,
+    /// because they have an open inbox in it.
+    /// </summary>
+    Task<int> CountCharactersKeepingDefaultNetworkAsync(CancellationToken cancellationToken = default);
+
     Task<NetworkSummary?> GetNetworkAsync(Guid networkId, CancellationToken cancellationToken = default);
 
     Task<NetworkResult> CreateNetworkAsync(string code, NetworkDefinition definition,
@@ -30,6 +36,7 @@ public interface INetworkService
 
     /// <summary>
     /// Makes the enabled network the only default, moving the default from the previous network in the same command.
+    /// Every character with an open inbox in the previous default keeps it as a non-default network.
     /// </summary>
     Task<NetworkResult> MakeDefaultNetworkAsync(Guid networkId, CancellationToken cancellationToken = default);
 }

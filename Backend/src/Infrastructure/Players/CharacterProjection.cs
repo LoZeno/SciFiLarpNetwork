@@ -14,7 +14,9 @@ public partial class CharacterProjection : SingleStreamProjection<CharacterDocum
         IncludeType<CharacterCreated>();
         IncludeType<CharacterDetailsChanged>();
         IncludeType<CharacterExperienceChanged>();
-        IncludeType<CharacterNetworkChanged>();
+        IncludeType<CharacterKindChanged>();
+        IncludeType<CharacterNetworksChanged>();
+        IncludeType<CharacterInboxesChanged>();
         IncludeType<CharacterStatusChanged>();
         IncludeType<CharacterStatValuesChanged>();
         IncludeType<CharacterSkillsChanged>();
@@ -41,7 +43,9 @@ public partial class CharacterProjection : SingleStreamProjection<CharacterDocum
                 created.ExperiencePoints,
                 CharacterStatus.Active,
                 DeathDate: null,
-                created.NetworkId,
+                created.Kind,
+                [.. created.NetworkIds],
+                created.DefaultNetworkRemoved,
                 created.QrIdentifier,
                 [.. created.StatValues],
                 IsArchived: false),
@@ -59,7 +63,13 @@ public partial class CharacterProjection : SingleStreamProjection<CharacterDocum
             {
                 ExperiencePoints = experience.ExperiencePoints
             },
-            CharacterNetworkChanged network when snapshot is not null => snapshot with { NetworkId = network.NetworkId },
+            CharacterKindChanged kind when snapshot is not null => snapshot with { Kind = kind.Kind },
+            CharacterNetworksChanged networks when snapshot is not null => snapshot with
+            {
+                NetworkIds = [.. networks.NetworkIds],
+                DefaultNetworkRemoved = networks.DefaultNetworkRemoved
+            },
+            CharacterInboxesChanged when snapshot is not null => snapshot with { },
             CharacterStatusChanged status when snapshot is not null => snapshot with
             {
                 Status = status.Status,

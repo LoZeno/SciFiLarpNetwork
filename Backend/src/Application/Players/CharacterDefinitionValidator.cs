@@ -1,4 +1,5 @@
 using SciFiLarpNetwork.Backend.Domain.Characters;
+using SciFiLarpNetwork.Backend.Domain.Inboxes;
 using SciFiLarpNetwork.Backend.Domain.Skills;
 
 namespace SciFiLarpNetwork.Backend.Application.Players;
@@ -15,7 +16,7 @@ public static class CharacterDefinitionValidator
         : definition.ExperiencePoints < 0 ? RosterOutcome.InvalidExperiencePoints
         : !Enum.IsDefined(definition.Status) ? RosterOutcome.InvalidCharacterStatus
         : definition is { Status: CharacterStatus.Dead, DeathDate: null } ? RosterOutcome.DeathDateRequired
-        : null;
+        : ValidateNetworks(definition);
 
     /// <summary>Like <see cref="Validate"/>, and a new character must also be Active.</summary>
     public static RosterOutcome? ValidateCreation(CharacterDefinition definition) =>
@@ -30,5 +31,14 @@ public static class CharacterDefinitionValidator
         newStats.Any(stat => !CatalogNames.IsValid(stat.Name)) ? RosterOutcome.InvalidStatName
         : newStats.Any(stat => !Enum.IsDefined(stat.Type)) ? RosterOutcome.InvalidStatType
         : newStats.Any(stat => !CharacterStatValues.IsValid(stat.Type, stat.Number, stat.Text)) ? RosterOutcome.InvalidStatValue
+        : null;
+
+    private static RosterOutcome? ValidateNetworks(CharacterDefinition definition) =>
+        definition.Kind is { } kind && !Enum.IsDefined(kind) ? RosterOutcome.InvalidCharacterKind
+        : definition is { Kind: CharacterKind.Pc, HasDefaultNetwork: false } ? RosterOutcome.DefaultNetworkRequired
+        : definition.NetworkIds.Distinct().Count() != definition.NetworkIds.Count ? RosterOutcome.DuplicateNetwork
+        : definition.Inboxes.DistinctBy(inbox => inbox.NetworkId).Count() != definition.Inboxes.Count
+            ? RosterOutcome.DuplicateInbox
+        : !definition.Inboxes.All(inbox => InboxNames.IsValid(inbox.Name)) ? RosterOutcome.InvalidInboxName
         : null;
 }
