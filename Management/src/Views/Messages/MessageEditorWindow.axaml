@@ -4,7 +4,6 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:bodies="using:SciFiLarpNetwork.Management.Views.ContentBodies"
     xmlns:conv="using:SciFiLarpNetwork.Management.Views.Converters"
-    xmlns:events="using:SciFiLarpNetwork.Management.ViewModels.LarpEvents"
     xmlns:vm="using:SciFiLarpNetwork.Management.ViewModels.Messages"
     x:DataType="vm:MessageEditorViewModel"
     Title="{Binding Title}"
@@ -50,11 +49,26 @@
               ItemsSource="{Binding FoundCharacters}"
               SelectedItem="{Binding FoundCharacter, Mode=TwoWay}">
             <ListBox.ItemTemplate>
-              <DataTemplate x:DataType="events:CharacterChoice">
+              <DataTemplate x:DataType="vm:MessageCharacterChoice">
                 <TextBlock Text="{Binding DisplayName}" TextWrapping="Wrap" />
               </DataTemplate>
             </ListBox.ItemTemplate>
           </ListBox>
+          <StackPanel IsVisible="{Binding HasManyFoundInboxes}" Spacing="4">
+            <TextBlock Text="{Binding InboxLabel}" />
+            <ComboBox
+                HorizontalAlignment="Stretch"
+                AutomationProperties.Name="{Binding InboxLabel}"
+                ItemsSource="{Binding FoundInboxes}"
+                SelectedItem="{Binding FoundInbox, Mode=TwoWay}">
+              <ComboBox.ItemTemplate>
+                <DataTemplate x:DataType="vm:InboxChoice">
+                  <TextBlock Text="{Binding Label}" />
+                </DataTemplate>
+              </ComboBox.ItemTemplate>
+            </ComboBox>
+          </StackPanel>
+          <TextBlock Classes="warning" IsVisible="{Binding HasNoFoundInbox}" Text="{Binding NoInboxMessage}" TextWrapping="Wrap" />
           <WrapPanel ItemSpacing="8" LineSpacing="8">
             <Button Command="{Binding SetSenderCommand}" Content="{Binding SetSenderLabel}" />
             <Button Command="{Binding AddRecipientCommand}" Content="{Binding AddRecipientLabel}" />
@@ -66,13 +80,16 @@
             <TextBlock Grid.Column="1" VerticalAlignment="Center" Text="{Binding RecipientCountText}" />
           </Grid>
           <ListBox
-              MaxHeight="140"
+              MaxHeight="200"
               AutomationProperties.Name="{Binding RecipientsLabel}"
               ItemsSource="{Binding Recipients}"
               SelectedItem="{Binding SelectedRecipient, Mode=TwoWay}">
             <ListBox.ItemTemplate>
-              <DataTemplate x:DataType="events:CharacterChoice">
-                <TextBlock Text="{Binding DisplayName}" TextWrapping="Wrap" />
+              <DataTemplate x:DataType="vm:MessageRecipientRowViewModel">
+                <StackPanel>
+                  <TextBlock Text="{Binding DisplayName}" TextWrapping="Wrap" />
+                  <TextBlock Classes="warning" IsVisible="{Binding HasWarning}" Text="{Binding Warning}" TextWrapping="Wrap" />
+                </StackPanel>
               </DataTemplate>
             </ListBox.ItemTemplate>
           </ListBox>

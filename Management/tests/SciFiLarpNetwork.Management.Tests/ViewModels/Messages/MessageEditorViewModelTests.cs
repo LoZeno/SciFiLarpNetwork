@@ -1,5 +1,4 @@
 using SciFiLarpNetwork.Management.Localization;
-using SciFiLarpNetwork.Management.ViewModels.LarpEvents;
 using SciFiLarpNetwork.Management.ViewModels.Media;
 using SciFiLarpNetwork.Management.ViewModels.Messages;
 
@@ -7,8 +6,18 @@ namespace SciFiLarpNetwork.Management.Tests.ViewModels.Messages;
 
 public sealed class MessageEditorViewModelTests
 {
-    private static readonly CharacterChoice Kira = new(FakeMessageApi.KiraId, "#1 Kira");
-    private static readonly CharacterChoice Odo = new(FakeMessageApi.OdoId, "#2 Odo");
+    private static readonly InboxChoice Kira = Inbox(FakeMessageApi.KiraInboxId, FakeMessageApi.KiraId, "1 - Kira", "#kira@core");
+    private static readonly InboxChoice Odo = Inbox(FakeMessageApi.OdoInboxId, FakeMessageApi.OdoId, "2 - Odo", "#odo@core");
+    private static readonly InboxChoice VexCore = Inbox(Guid.NewGuid(), FakeMessageApi.JadeId, "3 - Vex", "#vex@core");
+    private static readonly InboxChoice VexRim = Inbox(Guid.NewGuid(), FakeMessageApi.JadeId, "3 - Vex", "#vex@rim", isOpen: false);
+
+    private static readonly MessageCharacterChoice[] Characters =
+    [
+        new(FakeMessageApi.KiraId, "1 - Kira — Ann", [Kira]),
+        new(FakeMessageApi.OdoId, "2 - Odo — Ann", [Odo]),
+        new(FakeMessageApi.JadeId, "3 - Vex — Ann", [VexCore, VexRim]),
+        new(Guid.NewGuid(), "4 - Nell — Ann", [])
+    ];
 
     [Fact]
     public void RecipientAddedTwiceIsListedOnce()
@@ -18,15 +27,14 @@ public sealed class MessageEditorViewModelTests
         editor.AddRecipient(Kira);
         editor.AddRecipient(Kira);
 
-        Assert.Equal([Kira], editor.Recipients);
+        Assert.Equal([Kira], editor.Recipients.Select(recipient => recipient.Inbox));
     }
 
     [Fact]
-    public async Task FoundCharacterAlreadyListedCannotBeAddedAgain()
+    public async Task FoundInboxAlreadyListedCannotBeAddedAgain()
     {
         var editor = CreateEditor();
-        editor.SearchText = "Kira";
-        await editor.SearchCommand.ExecuteAsync();
+        await SearchAsync(editor, "Kira");
 
         editor.AddRecipientCommand.Execute(null);
 
@@ -50,11 +58,209 @@ public sealed class MessageEditorViewModelTests
         var editor = CreateEditor();
         editor.AddRecipient(Kira);
         editor.AddRecipient(Odo);
-        editor.SelectedRecipient = Kira;
+        editor.SelectedRecipient = editor.Recipients[0];
 
         editor.RemoveRecipientCommand.Execute(null);
 
-        Assert.Equal([Odo], editor.Recipients);
+        Assert.Equal([Odo], editor.Recipients.Select(recipient => recipient.Inbox));
+    }
+
+    [Fact]
+    public async Task CharacterWithOneInboxHasItChosenWithoutAChoice()
+    {
+        var editor = CreateEditor();
+
+        await SearchAsync(editor, "Kira");
+
+        Assert.Equal(
+            new { Inbox = (InboxChoice?)Kira, ShowsChoice = false, NoInbox = false },
+            new { Inbox = editor.FoundInbox, ShowsChoice = editor.HasManyFoundInboxes, NoInbox = editor.HasNoFoundInbox });
+    }
+
+    [Fact]
+    public async Task CharacterWithManyInboxesOffersTheirAddresses()
+    {
+        var editor = CreateEditor();
+
+        await SearchAsync(editor, "Vex");
+
+        Assert.Equal(
+            new { Labels = "#vex@core,#vex@rim (closed)", ShowsChoice = true },
+            new { Labels = string.Join(',', editor.FoundInboxes.Select(inbox => inbox.Label)), ShowsChoice = editor.HasManyFoundInboxes });
+    }
+
+    [Fact]
+    public async Task ChosenInboxIsTheOneAdded()
+    {
+        var editor = CreateEditor();
+        await SearchAsync(editor, "Vex");
+
+        editor.FoundInbox = VexRim;
+        editor.AddRecipientCommand.Execute(null);
+
+        Assert.Equal([VexRim], editor.Recipients.Select(recipient => recipient.Inbox));
+    }
+
+    [Fact]
+    public async Task ClosedInboxCanReceiveButNotSend()
+    {
+        var editor = CreateEditor();
+        await SearchAsync(editor, "Vex");
+
+        editor.FoundInbox = VexRim;
+
+        Assert.Equal(
+            new { CanSend = false, CanReceive = true },
+            new { CanSend = editor.SetSenderCommand.CanExecute(null), CanReceive = editor.AddRecipientCommand.CanExecute(null) });
+    }
+
+    [Fact]
+    public async Task CharacterWithoutInboxSaysSoAndCannotBeChosen()
+    {
+        var editor = CreateEditor();
+
+        await SearchAsync(editor, "Nell");
+
+        Assert.Equal(
+            new { NoInbox = true, Message = "This character has no inbox.", CanSend = false, CanReceive = false },
+            new
+            {
+                NoInbox = editor.HasNoFoundInbox,
+                Message = editor.NoInboxMessage,
+                CanSend = editor.SetSenderCommand.CanExecute(null),
+                CanReceive = editor.AddRecipientCommand.CanExecute(null)
+            });
+    }
+
+    [Fact]
+    public void SenderIsShownByNumberNameAndAddress()
+    {
+        var editor = CreateEditor();
+
+        editor.Sender = Kira;
+
+        Assert.Equal("1 - Kira [#kira@core]", editor.SenderText);
+    }
+
+    [Fact]
+    public void RecipientsTheMessageWouldNotReachShowWhy()
+    {
+        var deliveries = new Dictionary<Guid, string> { [Odo.InboxId] = "noCommonNetwork", [VexRim.InboxId] = "closedInbox" };
+        var editor = CreateEditor(check: (_, _) => Task.FromResult<IReadOnlyDictionary<Guid, string>>(deliveries));
+        editor.Sender = Kira;
+
+        editor.AddRecipient(Kira);
+        editor.AddRecipient(Odo);
+        editor.AddRecipient(VexRim);
+
+        Assert.Equal(
+            [null, "Not delivered: no network in common", "Not delivered: closed inbox"],
+            editor.Recipients.Select(recipient => recipient.Warning));
+    }
+
+    [Theory]
+    [InlineData("unknownInbox", "Not delivered: unknown inbox")]
+    [InlineData("archivedCharacter", "Not delivered: archived character")]
+    [InlineData("somethingNew", "Not delivered")]
+    public void EveryReasonHasItsWarning(string reason, string warning)
+    {
+        var editor = CreateEditor(check: (_, ids) => Task.FromResult<IReadOnlyDictionary<Guid, string>>(ids.ToDictionary(id => id, _ => reason)));
+        editor.Sender = Kira;
+
+        editor.AddRecipient(Odo);
+
+        Assert.Equal(new { Warning = (string?)warning, Shown = true }, new { editor.Recipients[0].Warning, Shown = editor.Recipients[0].HasWarning });
+    }
+
+    [Fact]
+    public void ChangingTheSenderChecksAgain()
+    {
+        var checkedSenders = new List<Guid>();
+        var editor = CreateEditor(check: (sender, ids) =>
+        {
+            checkedSenders.Add(sender);
+            return Task.FromResult<IReadOnlyDictionary<Guid, string>>(
+                ids.ToDictionary(id => id, _ => sender == Odo.InboxId ? "noCommonNetwork" : "delivered"));
+        });
+        editor.Sender = Kira;
+        editor.AddRecipient(VexCore);
+
+        editor.Sender = Odo;
+
+        Assert.Equal(
+            new { Senders = $"{Kira.InboxId},{Odo.InboxId}", Warning = (string?)"Not delivered: no network in common" },
+            new { Senders = string.Join(',', checkedSenders), editor.Recipients[0].Warning });
+    }
+
+    [Fact]
+    public void WithoutASenderNothingIsChecked()
+    {
+        var checks = 0;
+        var editor = CreateEditor(check: (_, ids) =>
+        {
+            checks++;
+            return Task.FromResult<IReadOnlyDictionary<Guid, string>>(ids.ToDictionary(id => id, _ => "closedInbox"));
+        });
+
+        editor.AddRecipient(Odo);
+
+        Assert.Equal(new { Checks = 0, Warning = (string?)null }, new { Checks = checks, editor.Recipients[0].Warning });
+    }
+
+    [Fact]
+    public void LateAnswerForAnEarlierListIsIgnored()
+    {
+        var answers = new List<TaskCompletionSource<IReadOnlyDictionary<Guid, string>>>();
+        var editor = CreateEditor(check: (_, _) =>
+        {
+            var answer = new TaskCompletionSource<IReadOnlyDictionary<Guid, string>>();
+            answers.Add(answer);
+            return answer.Task;
+        });
+        editor.Sender = Kira;
+        editor.AddRecipient(Odo);
+        editor.AddRecipient(VexCore);
+
+        answers[1].SetResult(new Dictionary<Guid, string> { [Odo.InboxId] = "delivered", [VexCore.InboxId] = "delivered" });
+        answers[0].SetResult(new Dictionary<Guid, string> { [Odo.InboxId] = "closedInbox" });
+
+        Assert.All(editor.Recipients, recipient => Assert.Null(recipient.Warning));
+    }
+
+    [Fact]
+    public void FailedCheckShowsNoWarnings()
+    {
+        var fail = false;
+        var editor = CreateEditor(check: (_, ids) => fail
+            ? Task.FromException<IReadOnlyDictionary<Guid, string>>(new HttpRequestException("Offline."))
+            : Task.FromResult<IReadOnlyDictionary<Guid, string>>(ids.ToDictionary(id => id, _ => "closedInbox")));
+        editor.Sender = Kira;
+        editor.AddRecipient(Odo);
+        fail = true;
+
+        editor.AddRecipient(VexCore);
+
+        Assert.Equal(new { Warnings = 0, ErrorMessage = (string?)null }, new { Warnings = editor.Recipients.Count(recipient => recipient.HasWarning), editor.ErrorMessage });
+    }
+
+    [Fact]
+    public async Task UnreachedRecipientsDoNotStopTheSend()
+    {
+        var sent = false;
+        var editor = CreateEditor(
+            check: (_, ids) => Task.FromResult<IReadOnlyDictionary<Guid, string>>(ids.ToDictionary(id => id, _ => "closedInbox")),
+            submit: _ =>
+            {
+                sent = true;
+                return Task.FromResult(true);
+            });
+        editor.Sender = Kira;
+        editor.AddRecipient(Odo);
+        editor.MessageTitle = "Supply run";
+
+        await editor.SaveCommand.ExecuteAsync();
+
+        Assert.True(sent);
     }
 
     [Fact]
@@ -87,9 +293,8 @@ public sealed class MessageEditorViewModelTests
     public async Task SearchWithoutResultsSaysSo()
     {
         var editor = CreateEditor();
-        editor.SearchText = "Nobody";
 
-        await editor.SearchCommand.ExecuteAsync();
+        await SearchAsync(editor, "Nobody");
 
         Assert.Equal("No results found.", editor.SearchMessage);
     }
@@ -98,8 +303,8 @@ public sealed class MessageEditorViewModelTests
     public void FailedSearchSaysSomethingWentWrong()
     {
         var editor = new MessageEditorViewModel(new JsonLocalizer(), "en", "messages.newMessage", new MessageLimits(200, 128, 10000, 10), null,
-            _ => Task.FromException<IReadOnlyList<CharacterChoice>>(new HttpRequestException("Offline.")),
-            NoMedia, _ => null, _ => Task.FromResult(false),
+            _ => Task.FromException<IReadOnlyList<MessageCharacterChoice>>(new HttpRequestException("Offline.")),
+            null, NoMedia, _ => null, _ => Task.FromResult(false),
             _ => Task.FromResult(true));
         editor.SearchText = "Kira";
 
@@ -141,12 +346,24 @@ public sealed class MessageEditorViewModelTests
         Assert.NotEmpty(editor.BodyEditor.Preview);
     }
 
-    private static MessageEditorViewModel CreateEditor(int maximumRecipients = 200) =>
+    private static InboxChoice Inbox(Guid inboxId, Guid characterId, string character, string address, bool isOpen = true) =>
+        new(inboxId, characterId, address, $"{character} [{address}]", isOpen ? address : $"{address} (closed)", isOpen);
+
+    private static async Task SearchAsync(MessageEditorViewModel editor, string text)
+    {
+        editor.SearchText = text;
+        await editor.SearchCommand.ExecuteAsync();
+    }
+
+    private static MessageEditorViewModel CreateEditor(
+        int maximumRecipients = 200,
+        Func<Guid, IReadOnlyList<Guid>, Task<IReadOnlyDictionary<Guid, string>>>? check = null,
+        Func<MessageEditorViewModel, Task<bool>>? submit = null) =>
         new(new JsonLocalizer(), "en", "messages.newMessage", new MessageLimits(maximumRecipients, 128, 10000, 10), null,
-            text => Task.FromResult<IReadOnlyList<CharacterChoice>>(
-                [.. new[] { Kira, Odo }.Where(character => character.DisplayName.Contains(text, StringComparison.OrdinalIgnoreCase))]),
-            NoMedia, _ => null, _ => Task.FromResult(false),
-            _ => Task.FromResult(true));
+            text => Task.FromResult<IReadOnlyList<MessageCharacterChoice>>(
+                [.. Characters.Where(character => character.DisplayName.Contains(text, StringComparison.OrdinalIgnoreCase))]),
+            check, NoMedia, _ => null, _ => Task.FromResult(false),
+            submit ?? (_ => Task.FromResult(true)));
 
     private static Task<MediaChoice?> NoMedia() => Task.FromResult<MediaChoice?>(null);
 }

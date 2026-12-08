@@ -4,37 +4,48 @@ using System.Globalization;
 using System.Text.Json;
 using SciFiLarpNetwork.Management.Localization;
 using SciFiLarpNetwork.Management.ViewModels.ContentBodies;
-using SciFiLarpNetwork.Management.ViewModels.LarpEvents;
 using SciFiLarpNetwork.Management.ViewModels.Media;
 
 namespace SciFiLarpNetwork.Management.ViewModels.Messages;
 
 /// <summary>
 /// The message dialog, for a new message or a reply: find characters, choose the sender and the recipients, and write
-/// the title and the Markdown text in the shared <see cref="ContentBodyEditor"/>. The message identifier is chosen once when the dialog opens, so saving again after a failure
-/// never sends the message twice.
+/// the title and the Markdown text in the shared <see cref="ContentBodyEditor"/>. A sender or recipient is an inbox: a
+/// character with more than one inbox shows an inbox choice. Each recipient shows, as it is chosen, why a message sent
+/// now would not reach it; the message can still be sent. The message identifier is chosen once when the dialog opens,
+/// so saving again after a failure never sends the message twice.
 /// </summary>
 public sealed class MessageEditorViewModel : CatalogEditorViewModel
 {
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
-    private readonly Func<string, Task<IReadOnlyList<CharacterChoice>>> _search;
+    private static readonly string[] DeliveryReasons = ["unknownInbox", "archivedCharacter", "closedInbox", "noCommonNetwork"];
+    private readonly Func<string, Task<IReadOnlyList<MessageCharacterChoice>>> _search;
+    private readonly Func<Guid, IReadOnlyList<Guid>, Task<IReadOnlyDictionary<Guid, string>>>? _checkDelivery;
     private readonly Func<MessageEditorViewModel, Task<bool>> _submit;
+    private readonly AsyncCommand _checkDeliveryCommand;
     private string _searchText = string.Empty;
     private string? _searchMessage;
-    private CharacterChoice? _foundCharacter;
-    private CharacterChoice? _sender;
-    private CharacterChoice? _selectedRecipient;
+    private MessageCharacterChoice? _foundCharacter;
+    private InboxChoice? _foundInbox;
+    private InboxChoice? _sender;
+    private MessageRecipientRowViewModel? _selectedRecipient;
     private string _messageTitle = string.Empty;
+    private int _checkGeneration;
 
     /// <param name="limits">The most recipients, title characters, text characters, and media the API accepts.</param>
     /// <param name="replyToMessageId">The message this one replies to; <see langword="null"/> for a new message.</param>
+    /// <param name="checkDelivery">
+    /// Tells, for a sender inbox and recipient inboxes, each recipient's delivery: <c>delivered</c> or the reason it
+    /// would not be; <see langword="null"/> when the API offers no check.
+    /// </param>
     public MessageEditorViewModel(
         IManagementLocalizer localizer,
         string locale,
         string titleKey,
         MessageLimits limits,
         Guid? replyToMessageId,
-        Func<string, Task<IReadOnlyList<CharacterChoice>>> search,
+        Func<string, Task<IReadOnlyList<MessageCharacterChoice>>> search,
+        Func<Guid, IReadOnlyList<Guid>, Task<IReadOnlyDictionary<Guid, string>>>? checkDelivery,
         Func<Task<MediaChoice?>> chooseMedia,
         Func<Guid, MediaItem?> findMedia,
         Func<IReadOnlyCollection<Guid>, Task<bool>> loadPictures,
@@ -44,19 +55,20 @@ public sealed class MessageEditorViewModel : CatalogEditorViewModel
         Limits = limits;
         ReplyToMessageId = replyToMessageId;
         _search = search;
+        _checkDelivery = checkDelivery;
         _submit = submit;
+        _checkDeliveryCommand = new AsyncCommand(CheckDeliveryAsync, HandleUnexpectedEditorFailure);
         BodyEditor = new ContentBodyEditor(Translate, limits.MaximumBodyLength, limits.MaximumMediaPerMessage, chooseMedia,
             findMedia, loadPictures, HandleUnexpectedEditorFailure);
         SearchCommand = new AsyncCommand(SearchAsync, HandleSearchFailure, () => !string.IsNullOrWhiteSpace(SearchText));
-        SetSenderCommand = new DelegateCommand(() => Sender = FoundCharacter, () => FoundCharacter is not null);
-        AddRecipientCommand = new DelegateCommand(AddRecipient,
-            () => FoundCharacter is { } found && Recipients.Count < Limits.MaximumRecipients &&
-                  Recipients.All(recipient => recipient.CharacterId != found.CharacterId));
+        SetSenderCommand = new DelegateCommand(() => Sender = FoundInbox, () => FoundInbox is { IsOpen: true });
+        AddRecipientCommand = new DelegateCommand(AddRecipient, () => FoundInbox is { } found && CanAdd(found));
         RemoveRecipientCommand = new DelegateCommand(RemoveRecipient, () => SelectedRecipient is not null);
         Recipients.CollectionChanged += (_, _) =>
         {
             OnPropertyChanged(nameof(RecipientCountText));
             AddRecipientCommand.NotifyCanExecuteChanged();
+            _checkDeliveryCommand.Execute(null);
         };
     }
 
@@ -78,9 +90,16 @@ public sealed class MessageEditorViewModel : CatalogEditorViewModel
 
     public DelegateCommand RemoveRecipientCommand { get; }
 
-    public ObservableCollection<CharacterChoice> FoundCharacters { get; } = [];
+    public ObservableCollection<MessageCharacterChoice> FoundCharacters { get; } = [];
 
-    public ObservableCollection<CharacterChoice> Recipients { get; } = [];
+    /// <summary>The inboxes of the found character; the dialog shows a choice only when there is more than one.</summary>
+    public ObservableCollection<InboxChoice> FoundInboxes { get; } = [];
+
+    public bool HasManyFoundInboxes => FoundInboxes.Count > 1;
+
+    public bool HasNoFoundInbox => FoundCharacter is not null && FoundInboxes.Count == 0;
+
+    public ObservableCollection<MessageRecipientRowViewModel> Recipients { get; } = [];
 
     public int MaximumTitleLength => Limits.MaximumTitleLength;
 
@@ -89,6 +108,10 @@ public sealed class MessageEditorViewModel : CatalogEditorViewModel
     public string SearchButtonLabel => Translate("players.search");
 
     public string FoundCharactersLabel => Translate("messages.findCharacter");
+
+    public string InboxLabel => Translate("messages.inbox");
+
+    public string NoInboxMessage => Translate("messages.noInbox");
 
     public string SetSenderLabel => Translate("messages.setSender");
 
@@ -141,7 +164,8 @@ public sealed class MessageEditorViewModel : CatalogEditorViewModel
 
     public bool HasSearchMessage => !string.IsNullOrEmpty(SearchMessage);
 
-    public CharacterChoice? FoundCharacter
+    /// <summary>Choosing a found character lists its inboxes and picks the first one.</summary>
+    public MessageCharacterChoice? FoundCharacter
     {
         get => _foundCharacter;
         set
@@ -153,12 +177,38 @@ public sealed class MessageEditorViewModel : CatalogEditorViewModel
 
             _foundCharacter = value;
             OnPropertyChanged();
+            FoundInboxes.Clear();
+            foreach (var inbox in value?.Inboxes ?? [])
+            {
+                FoundInboxes.Add(inbox);
+            }
+
+            OnPropertyChanged(nameof(HasManyFoundInboxes));
+            OnPropertyChanged(nameof(HasNoFoundInbox));
+            FoundInbox = FoundInboxes.FirstOrDefault();
+        }
+    }
+
+    /// <summary>The found character's inbox that can be set as sender, when open, or added as recipient.</summary>
+    public InboxChoice? FoundInbox
+    {
+        get => _foundInbox;
+        set
+        {
+            if (_foundInbox == value)
+            {
+                return;
+            }
+
+            _foundInbox = value;
+            OnPropertyChanged();
             SetSenderCommand.NotifyCanExecuteChanged();
             AddRecipientCommand.NotifyCanExecuteChanged();
         }
     }
 
-    public CharacterChoice? Sender
+    /// <summary>The inbox the message is sent from; it must be open.</summary>
+    public InboxChoice? Sender
     {
         get => _sender;
         set
@@ -171,10 +221,11 @@ public sealed class MessageEditorViewModel : CatalogEditorViewModel
             _sender = value;
             OnPropertyChanged();
             OnPropertyChanged(nameof(SenderText));
+            _checkDeliveryCommand.Execute(null);
         }
     }
 
-    public CharacterChoice? SelectedRecipient
+    public MessageRecipientRowViewModel? SelectedRecipient
     {
         get => _selectedRecipient;
         set
@@ -205,12 +256,12 @@ public sealed class MessageEditorViewModel : CatalogEditorViewModel
         }
     }
 
-    /// <summary>Adds a recipient unless it is already listed or the list is full.</summary>
-    public void AddRecipient(CharacterChoice recipient)
+    /// <summary>Adds a recipient inbox unless it is already listed or the list is full.</summary>
+    public void AddRecipient(InboxChoice recipient)
     {
-        if (Recipients.Count < Limits.MaximumRecipients && Recipients.All(listed => listed.CharacterId != recipient.CharacterId))
+        if (CanAdd(recipient))
         {
-            Recipients.Add(recipient);
+            Recipients.Add(new MessageRecipientRowViewModel(recipient));
         }
     }
 
@@ -219,8 +270,8 @@ public sealed class MessageEditorViewModel : CatalogEditorViewModel
             new
             {
                 messageId = MessageId,
-                senderId = Sender?.CharacterId,
-                recipientIds = Recipients.Select(recipient => recipient.CharacterId).ToArray(),
+                senderInboxId = Sender?.InboxId,
+                recipientInboxIds = Recipients.Select(recipient => recipient.Inbox.InboxId).ToArray(),
                 title = MessageTitle,
                 body = BodyEditor.Body,
                 replyToMessageId = ReplyToMessageId
@@ -244,11 +295,57 @@ public sealed class MessageEditorViewModel : CatalogEditorViewModel
         return await _submit(this);
     }
 
+    private bool CanAdd(InboxChoice recipient) =>
+        Recipients.Count < Limits.MaximumRecipients && Recipients.All(listed => listed.Inbox.InboxId != recipient.InboxId);
+
     private void AddRecipient()
     {
-        if (FoundCharacter is { } found)
+        if (FoundInbox is { } found)
         {
             AddRecipient(found);
+        }
+    }
+
+    /// <summary>
+    /// Asks the API which recipients a message sent now would not reach. Only the newest answer is shown, so a slow
+    /// answer for an earlier sender or recipient list cannot replace it; a failed check shows no warnings.
+    /// </summary>
+    private async Task CheckDeliveryAsync()
+    {
+        var generation = ++_checkGeneration;
+        if (_checkDelivery is null || Sender is not { } sender || Recipients.Count == 0)
+        {
+            ShowDeliveries(new Dictionary<Guid, string>());
+            return;
+        }
+
+        IReadOnlyDictionary<Guid, string> deliveries;
+        try
+        {
+            deliveries = await _checkDelivery(sender.InboxId, [.. Recipients.Select(recipient => recipient.Inbox.InboxId)]);
+        }
+        catch (Exception failure) when (failure is not OperationCanceledException)
+        {
+            Trace.TraceWarning("The delivery check failed: {0}", failure);
+            deliveries = new Dictionary<Guid, string>();
+        }
+
+        if (generation == _checkGeneration)
+        {
+            ShowDeliveries(deliveries);
+        }
+    }
+
+    private void ShowDeliveries(IReadOnlyDictionary<Guid, string> deliveries)
+    {
+        foreach (var recipient in Recipients)
+        {
+            recipient.Warning = deliveries.GetValueOrDefault(recipient.Inbox.InboxId) switch
+            {
+                null or "delivered" => null,
+                var reason when DeliveryReasons.Contains(reason) => Translate($"messages.delivery.{reason}"),
+                _ => Translate("messages.notDelivered")
+            };
         }
     }
 

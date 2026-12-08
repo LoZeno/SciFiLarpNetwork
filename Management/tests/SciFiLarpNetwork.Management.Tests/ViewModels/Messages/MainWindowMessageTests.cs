@@ -26,7 +26,7 @@ public sealed class MainWindowMessageTests
     public async Task SelectingTheMessagesLinkShowsTheScreen()
     {
         var api = new FakeMessageApi();
-        api.AddMessage("Supply run", FakeMessageApi.KiraId, FakeMessageApi.OdoId);
+        api.AddMessage("Supply run", FakeMessageApi.KiraInboxId, FakeMessageApi.OdoInboxId);
         var viewModel = CreateViewModel(api);
         await viewModel.ConnectCommand.ExecuteAsync();
 

@@ -15,13 +15,25 @@ public enum MessageOutcome
     /// <summary>A message holds at most 200 recipients.</summary>
     TooManyRecipients,
 
-    /// <summary>The sender or recipients listed in <see cref="MessageResult{T}.CharacterIds"/> do not exist.</summary>
-    UnknownCharacters,
+    /// <summary>The inboxes listed in <see cref="MessageResult{T}.Subjects"/> do not exist.</summary>
+    UnknownInboxes,
 
-    /// <summary>The sender or recipients listed in <see cref="MessageResult{T}.CharacterIds"/> are archived.</summary>
+    /// <summary>The sender inbox is closed.</summary>
+    ClosedSenderInbox,
+
+    /// <summary>The signed-in character has no inbox on the network it is signed in to.</summary>
+    NoSenderInbox,
+
+    /// <summary>The sender inbox belongs to the archived character listed in <see cref="MessageResult{T}.Subjects"/>.</summary>
     ArchivedCharacters,
 
-    /// <summary>The message a reply answers does not exist.</summary>
+    /// <summary>The addresses listed in <see cref="MessageResult{T}.Subjects"/> are not well formed.</summary>
+    InvalidAddresses,
+
+    /// <summary>
+    /// The message a reply answers does not exist or, for a player, never reached the sender's inbox; the two are not told
+    /// apart.
+    /// </summary>
     UnknownReplySource,
 
     /// <summary>An image of the body points outside the media library.</summary>

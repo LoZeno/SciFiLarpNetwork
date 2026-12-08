@@ -49,7 +49,7 @@ Approved with the user on 2026-12-06.
 - Inbox names are 3–32 characters of lower-case letters `a`–`z`, digits, `-`, `.`, and `_`, with no spaces. Input is trimmed and lower-cased. They are unique within a network; the same name can exist in different networks.
 - A new character's first inbox name is suggested from the character name (`Vex Tarn` → `vex-tarn`, letters with accents reduced to plain letters, other characters dropped). A later inbox starts with the character's first inbox name. Administrators can change every suggestion before saving.
 - Administrators can rename an inbox at any time, for example when a player dislikes the name or it is offensive. A closed inbox keeps its name reserved.
-- Players see addresses as `#<inbox name>@<network code>`; the Management application shows an inbox as `<character name> @<network code>`. Messages and contacts store the inbox itself, never the name, so a rename changes every place the inbox is shown.
+- Players see addresses as `#<inbox name>@<network code>`; the Management application shows an inbox as `<running number> - <character name> [<address>]`, for example `12 - Vex Tarn [#vex-tarn@core-planets]` (changed by SPEC-49 on 2026-12-08). Messages and contacts store the inbox itself, never the name, so a rename changes every place the inbox is shown.
 
 ### Management dialog
 

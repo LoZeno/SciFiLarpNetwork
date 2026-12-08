@@ -10,9 +10,9 @@ namespace SciFiLarpNetwork.Management.Tests.ViewModels.Messages;
 
 public sealed class MessageScreenViewModelTests
 {
-    private static readonly Guid Kira = FakeMessageApi.KiraId;
-    private static readonly Guid Odo = FakeMessageApi.OdoId;
-    private static readonly Guid Jade = FakeMessageApi.JadeId;
+    private static readonly Guid Kira = FakeMessageApi.KiraInboxId;
+    private static readonly Guid Odo = FakeMessageApi.OdoInboxId;
+    private static readonly Guid Jade = FakeMessageApi.JadeInboxId;
 
     [Fact]
     public async Task LoadListsMessagesNewestFirst()
@@ -25,8 +25,8 @@ public sealed class MessageScreenViewModelTests
 
         Assert.Equal(
             [
-                $"{Time(api.Messages[1].SentAtUtc)} · #2 Odo · Second · recipients: 2",
-                $"{Time(api.Messages[0].SentAtUtc)} · #1 Kira · First · recipients: 1"
+                $"{Time(api.Messages[1].SentAtUtc)} · 2 - Odo [#odo@core] · Second · recipients: 2",
+                $"{Time(api.Messages[0].SentAtUtc)} · 1 - Kira [#kira@core] · First · recipients: 1"
             ],
             screen.Messages.Select(message => message.DisplayName));
     }
@@ -66,7 +66,7 @@ public sealed class MessageScreenViewModelTests
             new
             {
                 Title = "Supply run",
-                Sender = "From: #1 Kira",
+                Sender = "From: 1 - Kira [#kira@core]",
                 SentAt = $"Sent: {Time(message.SentAtUtc)}",
                 SentBy = "Sent by administrator: local-admin",
                 RecipientsHeading = "Recipients (2)",
@@ -102,13 +102,13 @@ public sealed class MessageScreenViewModelTests
     public async Task DetailsMarkArchivedAndUnknownCharacters()
     {
         var api = new FakeMessageApi();
-        api.ArchivedCharacters.Add(Odo);
+        api.ArchivedCharacters.Add(FakeMessageApi.OdoId);
         api.AddMessage("Supply run", Kira, Odo, Guid.NewGuid());
         var screen = await OpenAsync(api);
 
         screen.SelectedMessage = screen.Messages[0];
 
-        Assert.Equal(["#2 Odo (Archived)", "Unknown character"], screen.DetailRecipients);
+        Assert.Equal(["2 - Odo [#odo@core] (Archived)", "Unknown character"], screen.DetailRecipients.Select(line => line.Text));
     }
 
     [Fact]
@@ -269,7 +269,7 @@ public sealed class MessageScreenViewModelTests
         await FilterAsync(screen, "Kira");
 
         Assert.Equal(
-            new { Filter = "Showing the incoming messages of #1 Kira — Ann.", Titles = "To Kira" },
+            new { Filter = "Showing the incoming messages of 1 - Kira — Ann.", Titles = "To Kira" },
             new { Filter = screen.FilterText, Titles = string.Join(',', screen.Messages.Select(message => message.DisplayName.Split(" · ")[2])) });
     }
 
@@ -335,8 +335,8 @@ public sealed class MessageScreenViewModelTests
             {
                 Action = api.Submissions.Single().ActionName,
                 MessageId = body.GetProperty("messageId").GetGuid(),
-                Sender = body.GetProperty("senderId").GetGuid(),
-                Recipients = string.Join(',', body.GetProperty("recipientIds").EnumerateArray().Select(id => id.GetGuid())),
+                Sender = body.GetProperty("senderInboxId").GetGuid(),
+                Recipients = string.Join(',', body.GetProperty("recipientInboxIds").EnumerateArray().Select(id => id.GetGuid())),
                 Title = body.GetProperty("title").GetString(),
                 Text = body.GetProperty("body").GetString(),
                 ReplyTo = body.GetProperty("replyToMessageId").ValueKind
@@ -376,7 +376,7 @@ public sealed class MessageScreenViewModelTests
 
         await screen.NewMessageCommand.ExecuteAsync();
 
-        Assert.Equal([Odo], dialogs.LastEditor!.Recipients.Select(recipient => recipient.CharacterId));
+        Assert.Equal([Odo], dialogs.LastEditor!.Recipients.Select(recipient => recipient.Inbox.InboxId));
     }
 
     [Fact]
@@ -401,7 +401,7 @@ public sealed class MessageScreenViewModelTests
         await screen.NewMessageCommand.ExecuteAsync();
 
         Assert.Equal(
-            "Archived characters cannot send or receive messages. Remove them or unarchive them first.",
+            "An archived character cannot send messages. Unarchive it first.",
             dialogs.LastEditor!.ErrorMessage);
     }
 
@@ -441,8 +441,8 @@ public sealed class MessageScreenViewModelTests
             new { Sender = (Guid?)Odo, Recipients = Kira.ToString(), Title = "Re: Supply run", Heading = "Reply to message" },
             new
             {
-                Sender = editor.Sender?.CharacterId,
-                Recipients = string.Join(',', editor.Recipients.Select(recipient => recipient.CharacterId)),
+                Sender = editor.Sender?.InboxId,
+                Recipients = string.Join(',', editor.Recipients.Select(recipient => recipient.Inbox.InboxId)),
                 Title = editor.MessageTitle,
                 Heading = editor.Title
             });
@@ -460,7 +460,7 @@ public sealed class MessageScreenViewModelTests
 
         await screen.ReplyCommand.ExecuteAsync();
 
-        Assert.Equal(Jade, dialogs.LastEditor!.Sender?.CharacterId);
+        Assert.Equal(Jade, dialogs.LastEditor!.Sender?.InboxId);
     }
 
     [Fact]
@@ -539,7 +539,7 @@ public sealed class MessageScreenViewModelTests
     public async Task SwitchingLanguageRelabelsTheOpenMessageWithoutOpeningItAgain()
     {
         var api = new FakeMessageApi();
-        api.ArchivedCharacters.Add(Odo);
+        api.ArchivedCharacters.Add(FakeMessageApi.OdoId);
         api.AddMessage("Supply run", Kira, Odo, Guid.NewGuid());
         var screen = await OpenAsync(api);
         screen.SelectedMessage = screen.Messages[0];
@@ -549,16 +549,16 @@ public sealed class MessageScreenViewModelTests
         Assert.Equal(
             new
             {
-                Sender = "Da: #1 Kira",
+                Sender = "Da: 1 - Kira [#kira@core]",
                 Heading = "Destinatari (2)",
-                Recipients = "#2 Odo (Archiviato), Personaggio sconosciuto",
+                Recipients = "2 - Odo [#odo@core] (Archiviato), Personaggio sconosciuto",
                 Openings = 1
             },
             new
             {
                 Sender = screen.DetailSender,
                 Heading = screen.RecipientsHeading,
-                Recipients = string.Join(", ", screen.DetailRecipients),
+                Recipients = string.Join(", ", screen.DetailRecipients.Select(line => line.Text)),
                 Openings = api.Openings.Count
             });
     }
@@ -600,6 +600,349 @@ public sealed class MessageScreenViewModelTests
         var screen = await OpenAsync(new FakeMessageApi(), locale: "it");
 
         Assert.Equal(new { New = "Nuovo", Empty = (string?)"Ancora nessun messaggio." }, new { New = screen.NewLabel, Empty = screen.MessagesPlaceholder });
+    }
+
+    [Fact]
+    public async Task ListEntryCountsTheAddressesNotReached()
+    {
+        var api = new FakeMessageApi();
+        var message = api.AddMessage("Supply run", Kira, [Odo], ["#high-council@evronian-empire"]);
+
+        var screen = await OpenAsync(api);
+
+        Assert.Equal(
+            $"{Time(message.SentAtUtc)} · 1 - Kira [#kira@core] · Supply run · recipients: 2 · not delivered: 1",
+            screen.Messages.Single().DisplayName);
+    }
+
+    [Fact]
+    public async Task DetailsShowTheAddressesNotReachedApart()
+    {
+        var api = new FakeMessageApi();
+        api.AddMessage("Supply run", Kira, [Odo], ["#high-council@evronian-empire"]);
+        var screen = await OpenAsync(api);
+
+        screen.SelectedMessage = screen.Messages[0];
+
+        Assert.Equal(
+            [new MessageRecipientLine("2 - Odo [#odo@core]", true), new MessageRecipientLine("#high-council@evronian-empire — Not delivered", false)],
+            screen.DetailRecipients);
+    }
+
+    [Fact]
+    public async Task FoundCharactersListTheirInboxAddressesInEveryNetwork()
+    {
+        var api = new FakeMessageApi();
+        api.AddInbox(FakeMessageApi.KiraId, FakeMessageApi.RimNetworkId, "kira-rim", isOpen: false);
+        var screen = await OpenAsync(api);
+        screen.FilterSearchText = "Kira";
+
+        await screen.FindCharactersCommand.ExecuteAsync();
+
+        Assert.Equal(
+            ["1 - Kira [#kira@core]", "1 - Kira [#kira-rim@rim]"],
+            screen.FoundCharacters.Single().Inboxes.Select(inbox => inbox.DisplayName));
+    }
+
+    [Fact]
+    public async Task InboxFilterOffersAllInboxesThenEachAddress()
+    {
+        var api = new FakeMessageApi();
+        api.AddInbox(FakeMessageApi.KiraId, FakeMessageApi.RimNetworkId, "kira-rim", isOpen: false);
+        var screen = await OpenAsync(api);
+
+        await FilterAsync(screen, "Kira");
+
+        Assert.Equal(
+            new { Options = "All inboxes,#kira@core,#kira-rim@rim (closed)", Chosen = (string?)"All inboxes", Shown = true },
+            new
+            {
+                Options = string.Join(',', screen.InboxFilterOptions.Select(option => option.DisplayName)),
+                Chosen = screen.SelectedInboxFilter?.DisplayName,
+                Shown = screen.HasInboxFilter
+            });
+    }
+
+    [Fact]
+    public async Task SwitchingLanguageRelabelsTheInboxFilterAndKeepsTheChosenInbox()
+    {
+        var api = new FakeMessageApi();
+        var rim = api.AddInbox(FakeMessageApi.KiraId, FakeMessageApi.RimNetworkId, "kira-rim", isOpen: false);
+        var screen = await OpenAsync(api);
+        await FilterAsync(screen, "Kira");
+        screen.SelectedInboxFilter = screen.InboxFilterOptions.Single(option => option.Inbox?.InboxId == rim);
+
+        screen.Locale = "it";
+
+        Assert.Equal(
+            new { Options = "Tutte le caselle,#kira@core,#kira-rim@rim (chiusa)", Chosen = (Guid?)rim },
+            new
+            {
+                Options = string.Join(',', screen.InboxFilterOptions.Select(option => option.DisplayName)),
+                Chosen = screen.SelectedInboxFilter?.Inbox?.InboxId
+            });
+    }
+
+    [Fact]
+    public async Task SwitchingLanguageRelabelsTheArchivedTagInTheFilterText()
+    {
+        var api = new FakeMessageApi();
+        api.ArchivedCharacters.Add(FakeMessageApi.OdoId);
+        var screen = await OpenAsync(api);
+        await FilterAsync(screen, "Odo");
+        screen.SelectedInboxFilter = screen.InboxFilterOptions[1];
+
+        screen.Locale = "it";
+
+        Assert.Equal("Sono mostrati i messaggi in arrivo di 2 - Odo [#odo@core] (Archiviato).", screen.FilterText);
+    }
+
+    [Fact]
+    public async Task SwitchingLanguageRelabelsTheInboxesOfFoundCharacters()
+    {
+        var api = new FakeMessageApi();
+        api.AddInbox(FakeMessageApi.KiraId, FakeMessageApi.RimNetworkId, "kira-rim", isOpen: false);
+        var screen = await OpenAsync(api);
+        screen.FilterSearchText = "Kira";
+        await screen.FindCharactersCommand.ExecuteAsync();
+
+        screen.Locale = "it";
+
+        Assert.Equal(["#kira@core", "#kira-rim@rim (chiusa)"], screen.FoundCharacters.Single().Inboxes.Select(inbox => inbox.Label));
+    }
+
+    [Fact]
+    public async Task ChoosingAnInboxListsOnlyItsIncomingMessages()
+    {
+        var api = new FakeMessageApi();
+        var rim = api.AddInbox(FakeMessageApi.KiraId, FakeMessageApi.RimNetworkId, "kira-rim");
+        api.AddMessage("To core", Odo, Kira);
+        api.AddMessage("To rim", Odo, rim);
+        var screen = await OpenAsync(api);
+        await FilterAsync(screen, "Kira");
+
+        screen.SelectedInboxFilter = screen.InboxFilterOptions.Single(option => option.Inbox?.InboxId == rim);
+
+        Assert.Equal(
+            new { Filter = "Showing the incoming messages of 1 - Kira [#kira-rim@rim].", Titles = "To rim", Loaded = $"inboxId={rim:D}" },
+            new
+            {
+                Filter = screen.FilterText,
+                Titles = string.Join(',', screen.Messages.Select(message => message.DisplayName.Split(" · ")[2])),
+                Loaded = api.ListLoads[^1].Split('&')[1]
+            });
+    }
+
+    [Fact]
+    public async Task AllInboxesListsEveryIncomingMessageOfTheCharacterAgain()
+    {
+        var api = new FakeMessageApi();
+        var rim = api.AddInbox(FakeMessageApi.KiraId, FakeMessageApi.RimNetworkId, "kira-rim");
+        api.AddMessage("To core", Odo, Kira);
+        api.AddMessage("To rim", Odo, rim);
+        var screen = await OpenAsync(api);
+        await FilterAsync(screen, "Kira");
+        screen.SelectedInboxFilter = screen.InboxFilterOptions[2];
+
+        screen.SelectedInboxFilter = screen.InboxFilterOptions[0];
+
+        Assert.Equal(2, screen.Messages.Count);
+    }
+
+    [Fact]
+    public async Task OnlyUndeliveredListsMessagesWithAnAddressNotReached()
+    {
+        var api = new FakeMessageApi();
+        api.AddMessage("Reached", Kira, Odo);
+        api.AddMessage("Missed one", Kira, [Odo], ["#nobody@core"]);
+        var screen = await OpenAsync(api);
+
+        screen.OnlyUndelivered = true;
+
+        Assert.Equal(
+            new { Titles = "Missed one", Filter = "Showing all messages. Only messages with undelivered addresses are shown.", Loaded = "undelivered=true" },
+            new
+            {
+                Titles = string.Join(',', screen.Messages.Select(message => message.DisplayName.Split(" · ")[2])),
+                Filter = screen.FilterText,
+                Loaded = api.ListLoads[^1].Split('?')[1]
+            });
+    }
+
+    [Fact]
+    public async Task OnlyUndeliveredWithoutMessagesSaysSo()
+    {
+        var api = new FakeMessageApi();
+        api.AddMessage("Reached", Kira, Odo);
+        var screen = await OpenAsync(api);
+
+        screen.OnlyUndelivered = true;
+
+        Assert.Equal("No messages with undelivered addresses.", screen.MessagesPlaceholder);
+    }
+
+    [Fact]
+    public async Task OnlyUndeliveredStaysWhenACharacterIsChosen()
+    {
+        var api = new FakeMessageApi();
+        api.AddMessage("Reached", Odo, Kira);
+        api.AddMessage("Missed one", Odo, [Kira], ["#nobody@core"]);
+        var screen = await OpenAsync(api);
+        screen.OnlyUndelivered = true;
+
+        await FilterAsync(screen, "Kira");
+
+        Assert.Equal(
+            new { Titles = "Missed one", Loaded = $"characterId={FakeMessageApi.KiraId:D}&undelivered=true" },
+            new
+            {
+                Titles = string.Join(',', screen.Messages.Select(message => message.DisplayName.Split(" · ")[2])),
+                Loaded = api.ListLoads[^1].Split('?')[1]
+            });
+    }
+
+    [Fact]
+    public async Task NewMessageFromAnInboxFilterStartsWithThatInboxAsRecipient()
+    {
+        var api = new FakeMessageApi();
+        var rim = api.AddInbox(FakeMessageApi.KiraId, FakeMessageApi.RimNetworkId, "kira-rim");
+        var dialogs = new FakeMessageDialogs();
+        var screen = await OpenAsync(api, dialogs);
+        await FilterAsync(screen, "Kira");
+        screen.SelectedInboxFilter = screen.InboxFilterOptions.Single(option => option.Inbox?.InboxId == rim);
+
+        await screen.NewMessageCommand.ExecuteAsync();
+
+        Assert.Equal([rim], dialogs.LastEditor!.Recipients.Select(recipient => recipient.Inbox.InboxId));
+    }
+
+    [Fact]
+    public async Task NewMessageForACharacterWithManyInboxesStartsWithoutRecipient()
+    {
+        var api = new FakeMessageApi();
+        api.AddInbox(FakeMessageApi.KiraId, FakeMessageApi.RimNetworkId, "kira-rim");
+        var dialogs = new FakeMessageDialogs();
+        var screen = await OpenAsync(api, dialogs);
+        await FilterAsync(screen, "Kira");
+
+        await screen.NewMessageCommand.ExecuteAsync();
+
+        Assert.Empty(dialogs.LastEditor!.Recipients);
+    }
+
+    [Fact]
+    public async Task MessageDialogWarnsAboutRecipientsItWouldNotReach()
+    {
+        var api = new FakeMessageApi();
+        api.Deliveries[Jade] = "noCommonNetwork";
+        var dialogs = new FakeMessageDialogs
+        {
+            OnMessageEditor = async editor =>
+            {
+                foreach (var name in new[] { "Odo", "Jade" })
+                {
+                    editor.SearchText = name;
+                    await editor.SearchCommand.ExecuteAsync();
+                    editor.AddRecipientCommand.Execute(null);
+                }
+
+                editor.SearchText = "Kira";
+                await editor.SearchCommand.ExecuteAsync();
+                editor.SetSenderCommand.Execute(null);
+            }
+        };
+        var screen = await OpenAsync(api, dialogs);
+
+        await screen.NewMessageCommand.ExecuteAsync();
+
+        Assert.Equal(
+            new { Warnings = "|Not delivered: no network in common", Sender = Kira, Recipients = $"{Odo},{Jade}" },
+            new
+            {
+                Warnings = string.Join('|', dialogs.LastEditor!.Recipients.Select(recipient => recipient.Warning)),
+                api.DeliveryChecks[^1].Sender,
+                Recipients = string.Join(',', api.DeliveryChecks[^1].Recipients)
+            });
+    }
+
+    [Fact]
+    public async Task MessageSentToAnUnreachedInboxShowsItNotDelivered()
+    {
+        var api = new FakeMessageApi();
+        api.Deliveries[Jade] = "closedInbox";
+        var screen = await OpenAsync(api, new FakeMessageDialogs { OnMessageEditor = editor => WriteAsync(editor, "Kira", ["Odo", "Jade"]) });
+
+        await screen.NewMessageCommand.ExecuteAsync();
+
+        Assert.Equal(
+            [new MessageRecipientLine("2 - Odo [#odo@core]", true), new MessageRecipientLine("#jade@core — Not delivered", false)],
+            screen.DetailRecipients);
+    }
+
+    [Fact]
+    public async Task ReplyFromAnInboxFilterIsSentFromThatInbox()
+    {
+        var api = new FakeMessageApi();
+        var rim = api.AddInbox(FakeMessageApi.KiraId, FakeMessageApi.RimNetworkId, "kira-rim");
+        api.AddMessage("Supply run", Odo, Kira, rim);
+        var dialogs = new FakeMessageDialogs();
+        var screen = await OpenAsync(api, dialogs);
+        await FilterAsync(screen, "Kira");
+        screen.SelectedInboxFilter = screen.InboxFilterOptions.Single(option => option.Inbox?.InboxId == rim);
+        screen.SelectedMessage = screen.Messages[0];
+
+        await screen.ReplyCommand.ExecuteAsync();
+
+        Assert.Equal(rim, dialogs.LastEditor!.Sender?.InboxId);
+    }
+
+    [Fact]
+    public async Task ReplyIsNotSentFromAClosedInbox()
+    {
+        var api = new FakeMessageApi();
+        api.AddMessage("Supply run", Kira, Odo);
+        api.Inboxes[Odo] = api.Inboxes[Odo] with { IsOpen = false };
+        var dialogs = new FakeMessageDialogs();
+        var screen = await OpenAsync(api, dialogs);
+        screen.SelectedMessage = screen.Messages[0];
+
+        await screen.ReplyCommand.ExecuteAsync();
+
+        Assert.Equal(
+            new { Sender = (Guid?)null, Recipients = Kira.ToString() },
+            new
+            {
+                Sender = dialogs.LastEditor!.Sender?.InboxId,
+                Recipients = string.Join(',', dialogs.LastEditor.Recipients.Select(recipient => recipient.Inbox.InboxId))
+            });
+    }
+
+    [Fact]
+    public async Task ReplyDoesNotStartFromAnAddressNotReached()
+    {
+        var api = new FakeMessageApi();
+        api.AddMessage("Supply run", Kira, [Odo], ["#nobody@core"]);
+        var dialogs = new FakeMessageDialogs();
+        var screen = await OpenAsync(api, dialogs);
+        screen.SelectedMessage = screen.Messages[0];
+
+        await screen.ReplyCommand.ExecuteAsync();
+
+        Assert.Equal(Odo, dialogs.LastEditor!.Sender?.InboxId);
+    }
+
+    [Fact]
+    public async Task ReplyToASenderInboxThatIsGoneStartsWithoutRecipient()
+    {
+        var api = new FakeMessageApi();
+        api.AddMessage("Supply run", Guid.NewGuid(), Odo);
+        var dialogs = new FakeMessageDialogs();
+        var screen = await OpenAsync(api, dialogs);
+        screen.SelectedMessage = screen.Messages[0];
+
+        await screen.ReplyCommand.ExecuteAsync();
+
+        Assert.Empty(dialogs.LastEditor!.Recipients);
     }
 
     internal static async Task WriteAsync(MessageEditorViewModel editor, string sender, IReadOnlyList<string> recipients)

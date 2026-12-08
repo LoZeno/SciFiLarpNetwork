@@ -1,27 +1,29 @@
 using System.Collections.ObjectModel;
 using System.Diagnostics;
 using System.Globalization;
+using System.Text.Json;
 using SciFiLarpNetwork.Common.Siren;
 using SciFiLarpNetwork.Management.Api;
 using SciFiLarpNetwork.Management.Api.Messages;
+using SciFiLarpNetwork.Management.Api.Networks;
 using SciFiLarpNetwork.Management.Api.Players;
 using SciFiLarpNetwork.Management.Api.Skills;
 using SciFiLarpNetwork.Management.Localization;
 using SciFiLarpNetwork.Management.ViewModels.ContentBodies.Preview;
-using SciFiLarpNetwork.Management.ViewModels.LarpEvents;
 using SciFiLarpNetwork.Management.ViewModels.Media;
 
 namespace SciFiLarpNetwork.Management.ViewModels.Messages;
 
 /// <summary>
-/// The messages screen: a paged message list, of every message or of one character's incoming messages, and the
-/// selected message's details. Opening a message is recorded by the API. Sending follows the actions the API
+/// The messages screen: a paged message list, of every message or of one character's or one inbox's incoming messages,
+/// optionally only those with an address they did not reach, and the selected message's details. Opening a message is recorded by the API. Sending follows the actions the API
 /// advertises, which it offers only to administrators. While the screen is open it listens to the API's live updates
 /// and reloads the page it shows when a sent message belongs on it; closing the screen stops listening.
 /// </summary>
 public sealed class MessageScreenViewModel : ScreenViewModel, IDisposable
 {
     private const string ReplyPrefix = "Re: ";
+    private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
     private readonly IMessageDialogService _dialogs;
     private readonly string _messagesHref;
     private readonly ScreenMedia _media;
@@ -42,8 +44,19 @@ public sealed class MessageScreenViewModel : ScreenViewModel, IDisposable
     private MessageCollectionProperties? _page;
     private MessageDetailsProperties? _details;
     private MessageListItem? _selectedMessage;
-    private CharacterChoice? _filterCharacter;
-    private CharacterChoice? _selectedFoundCharacter;
+    private MessageCharacterChoice? _filterCharacter;
+    private MessageCharacterChoice? _selectedFoundCharacter;
+
+    /// <summary>
+    /// The characters the last search found, the filter character and the network codes, kept so a language switch can
+    /// rebuild their labels, which carry the localized closed and archived tags. A network code never changes.
+    /// </summary>
+    private IReadOnlyList<CharacterProperties> _foundSources = [];
+
+    private CharacterProperties? _filterSource;
+    private IReadOnlyDictionary<Guid, string> _networkCodes = new Dictionary<Guid, string>();
+    private InboxFilterOption? _selectedInboxFilter;
+    private bool _onlyUndelivered;
     private string _filterSearchText = string.Empty;
     private string? _filterSearchMessage;
     private int _listLoadGeneration;
@@ -109,7 +122,12 @@ public sealed class MessageScreenViewModel : ScreenViewModel, IDisposable
     public ObservableCollection<MessageListItem> Messages { get; } = [];
 
     /// <summary>The characters found for the list filter; choosing one lists its incoming messages.</summary>
-    public ObservableCollection<CharacterChoice> FoundCharacters { get; } = [];
+    public ObservableCollection<MessageCharacterChoice> FoundCharacters { get; } = [];
+
+    /// <summary>Every inbox of the filter character, and an entry for all of them.</summary>
+    public ObservableCollection<InboxFilterOption> InboxFilterOptions { get; } = [];
+
+    public bool HasInboxFilter => InboxFilterOptions.Count > 0;
 
     public bool HasFoundCharacters => FoundCharacters.Count > 0;
 
@@ -174,7 +192,7 @@ public sealed class MessageScreenViewModel : ScreenViewModel, IDisposable
     public bool HasFilterSearchMessage => !string.IsNullOrEmpty(FilterSearchMessage);
 
     /// <summary>Choosing a found character lists that character's incoming messages.</summary>
-    public CharacterChoice? SelectedFoundCharacter
+    public MessageCharacterChoice? SelectedFoundCharacter
     {
         get => _selectedFoundCharacter;
         set
@@ -188,9 +206,7 @@ public sealed class MessageScreenViewModel : ScreenViewModel, IDisposable
             OnPropertyChanged();
             if (value is not null && value != FilterCharacter)
             {
-                _filterCharacter = value;
-                OnPropertyChanged(nameof(FilterCharacter));
-                OnPropertyChanged(nameof(FilterText));
+                SetFilterCharacter(value);
                 NotifyCommandsChanged();
                 _filterCommand.Execute(null);
             }
@@ -198,11 +214,61 @@ public sealed class MessageScreenViewModel : ScreenViewModel, IDisposable
     }
 
     /// <summary>The character whose incoming messages are listed; <see langword="null"/> for every message.</summary>
-    public CharacterChoice? FilterCharacter => _filterCharacter;
+    public MessageCharacterChoice? FilterCharacter => _filterCharacter;
 
-    public string FilterText => FilterCharacter is { } character
-        ? string.Format(CultureInfo.CurrentCulture, Translate("messages.showingIncoming"), character.DisplayName)
-        : Translate("messages.showingAll");
+    /// <summary>Choosing one inbox of the filter character lists only that inbox's incoming messages.</summary>
+    public InboxFilterOption? SelectedInboxFilter
+    {
+        get => _selectedInboxFilter;
+        set
+        {
+            if (_selectedInboxFilter == value)
+            {
+                return;
+            }
+
+            var reload = value is not null && value.Inbox?.InboxId != FilterInbox?.InboxId;
+            _selectedInboxFilter = value;
+            OnPropertyChanged();
+            OnPropertyChanged(nameof(FilterText));
+            if (reload)
+            {
+                _filterCommand.Execute(null);
+            }
+        }
+    }
+
+    /// <summary>The inbox whose incoming messages are listed; <see langword="null"/> for every inbox.</summary>
+    public InboxChoice? FilterInbox => SelectedInboxFilter?.Inbox;
+
+    /// <summary>Whether only messages with an address they did not reach are listed.</summary>
+    public bool OnlyUndelivered
+    {
+        get => _onlyUndelivered;
+        set
+        {
+            if (_onlyUndelivered == value)
+            {
+                return;
+            }
+
+            _onlyUndelivered = value;
+            OnPropertyChanged();
+            OnPropertyChanged(nameof(FilterText));
+            _filterCommand.Execute(null);
+        }
+    }
+
+    public string FilterText
+    {
+        get
+        {
+            var shown = (FilterInbox?.DisplayName ?? FilterCharacter?.DisplayName) is { } name
+                ? string.Format(CultureInfo.CurrentCulture, Translate("messages.showingIncoming"), name)
+                : Translate("messages.showingAll");
+            return OnlyUndelivered ? $"{shown} {Translate("messages.showingOnlyUndelivered")}" : shown;
+        }
+    }
 
     public bool HasDetails => _details is not null;
 
@@ -229,7 +295,8 @@ public sealed class MessageScreenViewModel : ScreenViewModel, IDisposable
     public string RecipientsHeading => string.Format(
         CultureInfo.CurrentCulture, Translate("messages.recipientsCount"), _details?.Recipients.Count ?? 0);
 
-    public IReadOnlyList<string> DetailRecipients { get; private set; } = [];
+    /// <summary>The recipients in the order they were given: the inbox reached, or the address not reached.</summary>
+    public IReadOnlyList<MessageRecipientLine> DetailRecipients { get; private set; } = [];
 
     /// <summary>The body as players will see it.</summary>
     public IReadOnlyList<ContentPreviewBlock> DetailPreview { get; private set; } = [];
@@ -244,6 +311,10 @@ public sealed class MessageScreenViewModel : ScreenViewModel, IDisposable
 
     public string ShowAllLabel => Translate("messages.allMessages");
 
+    public string InboxFilterLabel => Translate("messages.inbox");
+
+    public string OnlyUndeliveredLabel => Translate("messages.onlyUndelivered");
+
     public string PreviousLabel => Translate("players.previousPage");
 
     public string NextLabel => Translate("players.nextPage");
@@ -257,7 +328,9 @@ public sealed class MessageScreenViewModel : ScreenViewModel, IDisposable
     public string OpenReplySourceLabel => Translate("messages.openSource");
 
     public string? MessagesPlaceholder => _page is not null && Messages.Count == 0
-        ? Translate(FilterCharacter is null ? "messages.noMessages" : "messages.noIncomingMessages")
+        ? Translate(OnlyUndelivered ? "messages.noUndeliveredMessages"
+            : FilterCharacter is null ? "messages.noMessages"
+            : "messages.noIncomingMessages")
         : null;
 
     public bool HasMessagesPlaceholder => MessagesPlaceholder is not null;
@@ -288,11 +361,15 @@ public sealed class MessageScreenViewModel : ScreenViewModel, IDisposable
                  {
                      nameof(MessagesHeading), nameof(DetailsHeading), nameof(FilterSearchLabel), nameof(FindLabel),
                      nameof(ShowAllLabel), nameof(PreviousLabel), nameof(NextLabel), nameof(NewLabel), nameof(ReplyLabel), nameof(MediaLibraryLabel),
-                     nameof(OpenReplySourceLabel), nameof(FilterText), nameof(LiveUpdatesNote)
+                     nameof(OpenReplySourceLabel), nameof(FilterText), nameof(LiveUpdatesNote), nameof(InboxFilterLabel),
+                     nameof(OnlyUndeliveredLabel)
                  })
         {
             OnPropertyChanged(name);
         }
+
+        RelabelCharacters();
+        RefreshInboxFilterOptions();
 
         RefreshDetails();
         _reloadCommand.Execute(null);
@@ -342,12 +419,14 @@ public sealed class MessageScreenViewModel : ScreenViewModel, IDisposable
     {
         var generation = ++_listLoadGeneration;
         var collection = await GetAsync(href ?? _messagesHref);
-        if (href is null && FilterCharacter is { } character)
+        if (href is null && (FilterCharacter is not null || OnlyUndelivered))
         {
             var filter = collection.FindAction("filter-messages") ?? throw MissingAction();
             collection = await GetAsync(filter.ToQueryHref(new Dictionary<string, string?>
             {
-                ["characterId"] = character.CharacterId.ToString("D")
+                ["characterId"] = FilterCharacter?.CharacterId.ToString("D"),
+                ["inboxId"] = FilterInbox?.InboxId.ToString("D"),
+                ["undelivered"] = OnlyUndelivered ? "true" : null
             }));
         }
 
@@ -422,10 +501,15 @@ public sealed class MessageScreenViewModel : ScreenViewModel, IDisposable
         }
     }
 
-    /// <summary>Reloads the shown page when the message belongs on it: every message, or the listed character's incoming ones.</summary>
+    /// <summary>
+    /// Reloads the shown page when the message belongs on it: it reached the listed character and inbox, if any, and
+    /// missed an address when only such messages are listed.
+    /// </summary>
     private Task OnMessageSentAsync(MessageSentNotice notice)
     {
-        if (FilterCharacter is not { } character || notice.RecipientIds.Contains(character.CharacterId))
+        if ((FilterCharacter is not { } character || notice.RecipientIds.Contains(character.CharacterId)) &&
+            (FilterInbox is not { } inbox || notice.RecipientInboxIds.Contains(inbox.InboxId)) &&
+            (!OnlyUndelivered || notice.HasUndelivered))
         {
             OnScreen(() => _liveReloadCommand.Execute(null));
         }
@@ -574,7 +658,7 @@ public sealed class MessageScreenViewModel : ScreenViewModel, IDisposable
     /// </summary>
     private void RefreshDetails()
     {
-        DetailRecipients = _details?.Recipients.Select(Describe).ToArray() ?? [];
+        DetailRecipients = _details?.Recipients.Select(Line).ToArray() ?? [];
         DetailPreview = _details is { } details ? _media.Preview(details.Body, Translate) : [];
         foreach (var name in new[]
                  {
@@ -590,7 +674,8 @@ public sealed class MessageScreenViewModel : ScreenViewModel, IDisposable
     private async Task FindCharactersAsync()
     {
         FilterSearchMessage = null;
-        var found = await SearchCharactersAsync(FilterSearchText);
+        (_foundSources, _networkCodes) = await FindCharacterSourcesAsync(FilterSearchText);
+        IReadOnlyList<MessageCharacterChoice> found = [.. _foundSources.Select(Choice)];
         _selectedFoundCharacter = null;
         ReplaceAll(FoundCharacters, found);
         OnPropertyChanged(nameof(SelectedFoundCharacter));
@@ -598,36 +683,97 @@ public sealed class MessageScreenViewModel : ScreenViewModel, IDisposable
         FilterSearchMessage = found.Count == 0 ? Translate("common.noResults") : null;
     }
 
-    private async Task ApplyFilterAsync(CharacterChoice? character)
+    private async Task ApplyFilterAsync(MessageCharacterChoice? character)
     {
-        _filterCharacter = character;
+        SetFilterCharacter(character);
         _selectedFoundCharacter = null;
-        OnPropertyChanged(nameof(FilterCharacter));
         OnPropertyChanged(nameof(SelectedFoundCharacter));
-        OnPropertyChanged(nameof(FilterText));
         await LoadMessagesCoreAsync(null);
     }
 
-    private async Task<IReadOnlyList<CharacterChoice>> SearchCharactersAsync(string text)
+    /// <summary>Lists the character's incoming messages from all its inboxes.</summary>
+    private void SetFilterCharacter(MessageCharacterChoice? character)
+    {
+        _filterCharacter = character;
+        _filterSource = _foundSources.FirstOrDefault(source => source.CharacterId == character?.CharacterId);
+        OnPropertyChanged(nameof(FilterCharacter));
+        RefreshInboxFilterOptions();
+    }
+
+    /// <summary>Rebuilds the found characters and the filter character in the current language.</summary>
+    private void RelabelCharacters()
+    {
+        var selected = _selectedFoundCharacter?.CharacterId;
+        ReplaceAll(FoundCharacters, [.. _foundSources.Select(Choice)]);
+        _selectedFoundCharacter = FoundCharacters.FirstOrDefault(character => character.CharacterId == selected);
+        OnPropertyChanged(nameof(SelectedFoundCharacter));
+        if (_filterSource is { } source)
+        {
+            _filterCharacter = Choice(source);
+            OnPropertyChanged(nameof(FilterCharacter));
+        }
+    }
+
+    private MessageCharacterChoice Choice(CharacterProperties character) =>
+        MessageInboxNames.Choice(character, _networkCodes, Translate);
+
+    /// <summary>Fills the inbox filter for the filter character, keeping the chosen inbox.</summary>
+    private void RefreshInboxFilterOptions()
+    {
+        var chosen = FilterInbox?.InboxId;
+        _selectedInboxFilter = null;
+        ReplaceAll(InboxFilterOptions, FilterCharacter is { Inboxes.Count: > 0 } character
+            ? [new InboxFilterOption(null, Translate("messages.allInboxes")), .. character.Inboxes.Select(inbox => new InboxFilterOption(inbox, inbox.Label))]
+            : []);
+        _selectedInboxFilter = InboxFilterOptions.FirstOrDefault(option => option.Inbox?.InboxId == chosen) ?? InboxFilterOptions.FirstOrDefault();
+        OnPropertyChanged(nameof(SelectedInboxFilter));
+        OnPropertyChanged(nameof(HasInboxFilter));
+        OnPropertyChanged(nameof(FilterText));
+    }
+
+    /// <summary>Finds characters with their inboxes, each named by its address in a network, enabled or not.</summary>
+    private async Task<IReadOnlyList<MessageCharacterChoice>> SearchCharactersAsync(string text)
+    {
+        var (characters, networkCodes) = await FindCharacterSourcesAsync(text);
+        return [.. characters.Select(character => MessageInboxNames.Choice(character, networkCodes, Translate))];
+    }
+
+    private async Task<(IReadOnlyList<CharacterProperties> Characters, IReadOnlyDictionary<Guid, string> NetworkCodes)>
+        FindCharacterSourcesAsync(string text)
     {
         var characters = await GetAsync(_messages?.FindLinkHref(SirenRelations.Characters) ?? throw MissingAction());
         var search = characters.FindAction("search-characters") ?? throw MissingAction();
         var results = await GetAsync(search.ToQueryHref(new Dictionary<string, string?> { ["search"] = text }));
-        return (results.Entities ?? [])
-            .Select(entity => SirenProperties.Read<CharacterProperties>(entity.Properties))
-            .Select(character => new CharacterChoice(
-                character.CharacterId,
-                $"#{character.Number} {character.Name} — {character.PlayerDisplayName}"))
-            .ToArray();
+        var networkCodes = await NetworkCodesAsync();
+        return ([.. (results.Entities ?? []).Select(entity => SirenProperties.Read<CharacterProperties>(entity.Properties))], networkCodes);
+    }
+
+    private async Task<IReadOnlyDictionary<Guid, string>> NetworkCodesAsync()
+    {
+        var networks = await GetAsync(_messages?.FindLinkHref(SirenRelations.Networks) ?? throw MissingAction());
+        networks = await GetAsync(networks.FindLinkHref(SirenRelations.WithDisabled) ?? throw MissingAction());
+        return (networks.Entities ?? [])
+            .Select(entity => SirenProperties.Read<NetworkProperties>(entity.Properties))
+            .ToDictionary(network => network.NetworkId, network => network.Code);
+    }
+
+    /// <summary>Tells each recipient inbox's delivery, through the check the API offers to senders.</summary>
+    private async Task<IReadOnlyDictionary<Guid, string>> CheckDeliveryAsync(SirenAction action, Guid senderInboxId,
+        IReadOnlyList<Guid> recipientInboxIds)
+    {
+        var report = await SubmitAsync(action, JsonSerializer.SerializeToElement(
+            new { senderInboxId, recipientInboxIds }, JsonOptions));
+        return SirenProperties.Read<DeliveryReportProperties>(report.Properties).Recipients
+            .ToDictionary(recipient => recipient.InboxId, recipient => recipient.Delivery);
     }
 
     private async Task NewMessageAsync()
     {
         var action = _messages?.FindAction("send-message") ?? throw MissingAction();
         var editor = CreateEditor("messages.newMessage", null, action);
-        if (FilterCharacter is { } character)
+        if ((FilterInbox ?? (FilterCharacter is { Inboxes: [var only] } ? only : null)) is { } inbox)
         {
-            editor.AddRecipient(character);
+            editor.AddRecipient(inbox);
         }
 
         await _dialogs.ShowMessageEditorAsync(editor);
@@ -635,18 +781,25 @@ public sealed class MessageScreenViewModel : ScreenViewModel, IDisposable
     }
 
     /// <summary>
-    /// Replies to the message shown: from the listed character, or else the first recipient, to the sender, with the
-    /// title marked as a reply. Every field can be changed in the dialog.
+    /// Replies to the message shown, to its sender inbox, with the title marked as a reply. It is sent from the listed
+    /// inbox, or else the listed character's first inbox the message reached, or else the first inbox it reached; only
+    /// an open inbox is set. Every field can be changed in the dialog.
     /// </summary>
     private async Task ReplyAsync()
     {
         var action = _message?.FindAction("reply-to-message") ?? throw MissingAction();
         var source = _details ?? throw MissingAction();
         var editor = CreateEditor("messages.replyTitle", source.MessageId, action);
-        var fromListed = source.Recipients.FirstOrDefault(recipient => recipient.CharacterId == FilterCharacter?.CharacterId)
-                         ?? (source.Recipients.Count > 0 ? source.Recipients[0] : null);
-        editor.Sender = fromListed is null ? null : MessageCharacterNames.Choice(fromListed, Translate);
-        editor.AddRecipient(MessageCharacterNames.Choice(source.Sender, Translate));
+        MessageInboxProperties[] reached = [.. source.Recipients.Select(recipient => recipient.Inbox).OfType<MessageInboxProperties>()];
+        var from = reached.FirstOrDefault(inbox => inbox.InboxId == FilterInbox?.InboxId)
+                   ?? reached.FirstOrDefault(inbox => inbox.Character.CharacterId == FilterCharacter?.CharacterId)
+                   ?? reached.FirstOrDefault();
+        editor.Sender = from is { IsOpen: true } ? MessageInboxNames.Choice(from, Translate) : null;
+        if (source.Sender.Address is not null)
+        {
+            editor.AddRecipient(MessageInboxNames.Choice(source.Sender, Translate));
+        }
+
         var title = source.Title.StartsWith(ReplyPrefix, StringComparison.OrdinalIgnoreCase)
             ? source.Title
             : $"{ReplyPrefix}{source.Title}";
@@ -680,6 +833,9 @@ public sealed class MessageScreenViewModel : ScreenViewModel, IDisposable
             new MessageLimits(page.MaximumRecipients, page.MaximumTitleLength, page.MaximumBodyLength, page.MaximumMediaPerMessage),
             replyToMessageId,
             SearchCharactersAsync,
+            (_messages?.FindAction("check-delivery") ?? _message?.FindAction("check-delivery")) is { } check
+                ? (sender, recipients) => CheckDeliveryAsync(check, sender, recipients)
+                : null,
             () => _media.ChooseAsync(MediaHref, Locale),
             _media.Find,
             ids => _media.LoadPicturesAsync(ids, Locale),
@@ -715,7 +871,13 @@ public sealed class MessageScreenViewModel : ScreenViewModel, IDisposable
 
     private string MediaHref => _messages?.FindLinkHref(SirenRelations.Media) ?? throw MissingAction();
 
-    private string Describe(MessageCharacterProperties character) => MessageCharacterNames.Describe(character, Translate);
+    private string Describe(MessageInboxProperties inbox) => MessageInboxNames.Describe(inbox, Translate);
+
+    private MessageRecipientLine Line(MessageRecipientProperties recipient) =>
+        recipient is { IsDelivered: true, Inbox: { } inbox }
+            ? new MessageRecipientLine(Describe(inbox), true)
+            : new MessageRecipientLine(
+                string.Format(CultureInfo.CurrentCulture, Translate("messages.notDeliveredEntry"), recipient.Address), false);
 
     private static string FormatTime(DateTimeOffset value) => value.ToLocalTime().ToString("g", CultureInfo.CurrentCulture);
 
@@ -727,10 +889,11 @@ public sealed class MessageScreenViewModel : ScreenViewModel, IDisposable
             entity.Href ?? throw MissingAction(),
             string.Format(
                 CultureInfo.CurrentCulture,
-                Translate("messages.listEntry"),
+                Translate(message.UndeliveredCount > 0 ? "messages.listEntryUndelivered" : "messages.listEntry"),
                 FormatTime(message.SentAtUtc),
                 Describe(message.Sender),
                 message.Title,
-                message.RecipientCount));
+                message.RecipientCount,
+                message.UndeliveredCount));
     }
 }

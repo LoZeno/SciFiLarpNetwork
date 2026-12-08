@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../../src/app/App';
@@ -207,6 +207,7 @@ describe('React application shell', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Send message' }));
 
     const feedback = await screen.findByText('Action completed.');
+    await waitFor(() => expect(request.mock.calls.length).toBeGreaterThanOrEqual(5));
     expect({ feedback: feedback.textContent, requestCount: request.mock.calls.length }).toEqual({
       feedback: 'Action completed.',
       requestCount: 5,

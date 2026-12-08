@@ -1,12 +1,22 @@
+using SciFiLarpNetwork.Backend.Domain.Messages;
+
 namespace SciFiLarpNetwork.Backend.Infrastructure.Messages.MessageDocuments;
 
-/// <param name="RecipientIds">The recipients in the order they were given, each once.</param>
+/// <param name="SenderCharacterId">The character of <paramref name="SenderInboxId"/>.</param>
+/// <param name="Recipients">The recipients in the order they were given, each once.</param>
+/// <param name="DeliveredInboxIds">The inboxes the message reached, for the inbox filter.</param>
+/// <param name="DeliveredCharacterIds">The characters of <paramref name="DeliveredInboxIds"/>, for the character filter.</param>
+/// <param name="HasUndelivered">Whether a recipient was not reached, for the undelivered filter.</param>
 /// <param name="MediaIds">The media the body places, each once, in the order the body places them.</param>
 /// <param name="SentBy">The recorded actor of the send: an administrator account identifier.</param>
 public sealed record MessageDocument(
     Guid Id,
-    Guid SenderId,
-    Guid[] RecipientIds,
+    Guid SenderInboxId,
+    Guid SenderCharacterId,
+    MessageRecipient[] Recipients,
+    Guid[] DeliveredInboxIds,
+    Guid[] DeliveredCharacterIds,
+    bool HasUndelivered,
     string Title,
     string Body,
     Guid? ReplyToMessageId,

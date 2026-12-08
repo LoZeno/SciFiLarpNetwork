@@ -5,6 +5,7 @@ using Marten.Subscriptions;
 using Microsoft.Extensions.Logging;
 using SciFiLarpNetwork.Backend.Application.Messages;
 using SciFiLarpNetwork.Backend.Domain.Events.MessageEvents;
+using SciFiLarpNetwork.Backend.Domain.Messages;
 
 namespace SciFiLarpNetwork.Backend.Infrastructure.Messages;
 
@@ -42,7 +43,7 @@ internal sealed partial class MessageSentSubscription : SubscriptionBase
 
             try
             {
-                await _notifications.MessageSentAsync(new MessageSentNotice(sent.MessageId, sent.RecipientIds), cancellationToken);
+                await _notifications.MessageSentAsync(Notice(sent), cancellationToken);
             }
             catch (Exception failure) when (failure is not OperationCanceledException)
             {
@@ -52,6 +53,17 @@ internal sealed partial class MessageSentSubscription : SubscriptionBase
         }
 
         return NullChangeListener.Instance;
+    }
+
+    /// <summary>Names only the reached inboxes and their characters, never an address that was not reached.</summary>
+    private static MessageSentNotice Notice(MessageSent sent)
+    {
+        MessageRecipient[] delivered = [.. sent.Recipients.Where(recipient => recipient.IsDelivered)];
+        return new MessageSentNotice(
+            sent.MessageId,
+            [.. delivered.Select(recipient => recipient.CharacterId!.Value).Distinct()],
+            [.. delivered.Select(recipient => recipient.InboxId!.Value)],
+            delivered.Length < sent.Recipients.Count);
     }
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "Could not publish the live update for message {MessageId}.")]

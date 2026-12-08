@@ -24,36 +24,39 @@ Approved with the user on 2026-12-06.
 
 - Players see and type an inbox as `#<inbox name>@<network code>`, for example `#vex-tarn@core-republic`. The `#` sets galactic messages apart from planet-bound email.
 - An address field adds the `#` on the first key press, never doubles it when pasted text already starts with one, and shows the placeholder `#account@network` (Italian `#account@rete`). Input is not case-sensitive.
-- The Management application shows an inbox as `<character name> @<network code>`.
+- The Management application shows an inbox as `<running number> - <character name> [<address>]`, for example `12 - Vex Tarn [#vex-tarn@core-planets]`, followed by the archived tag when the character is archived (decided 2026-12-08).
 - Messages store inboxes, not names, so renaming an inbox changes every place it is shown.
 
 ### Messages
 
 - A message has a sender inbox, one or more recipients, a title, a body, the time it was sent, and, for a reply, the message it replies to. A sent message never changes and is never deleted, as before.
 - Each recipient keeps the address as given and the inbox it reached, if any. A message holds at most 200 recipients; a recipient given twice is kept once.
-- The sender inbox must be open. Character status does not matter, as before: an administrator can send from a character that is Retired, Dead, or not registered for any event.
+- The sender inbox must be open, and its character must not be archived, as before. Otherwise character status does not matter: an administrator can send from a character that is Retired, Dead, or not registered for any event.
 
 ### Delivery
 
 - Delivery is decided once, at send time, for each recipient on its own. A recipient is reached when:
-  - the address names an existing, open inbox; and
-  - the sender's character and the recipient's character have at least one network in common (the networks they have under SPEC-48, inboxes not counted).
+  - the address names an existing, open inbox;
+  - the inbox's character is not archived; and
+  - the sender's character and the recipient's character have at least one network in common (the networks they have under SPEC-48, inboxes not counted). A disabled network still counts (decided 2026-12-08).
 - An inbox created or reopened later never receives earlier messages.
+- A message that reaches none of its recipients is still sent and stored, so game masters see the addresses that were tried (decided 2026-12-08).
 - Example: A has the default network and an inbox in `core-planets`; B has the default network and an inbox in `outer-rim-federation`. They share the default network, so each can write to the other's inbox. If both also had `spice-trade`, that would be enough as well.
 
 ### Fire and forget (players)
 
 - A player always sees "sent". An unknown inbox name, an unknown network code, and an existing inbox with no common network all look the same to the sender.
 - Only malformed addresses are refused, with a clear message: a missing `#name` or `@code`, spaces, or characters outside the inbox-name and network-code rules.
+- The backend service for player sends is built with this specification; its HTTP route comes with WEBFORM-33 (decided 2026-12-08). It takes the signed-in character and network, never an inbox id, and sends from that character's inbox there; without one it answers `errors.noSenderInbox`. A player's reply must answer a message delivered to that inbox; any other source answers `errors.unknownReplySource`, as an unknown one does.
 
 ### Management application
 
-- Sender and recipients are chosen as inboxes: the character, then its inbox when it has more than one.
-- Before sending, the dialog shows each recipient that would not be reached and why (no common network, or a closed inbox). Sending still delivers to the others. Administrators are not players, so they are told.
+- Sender and recipients are chosen as inboxes: the character, then its inbox when it has more than one. The inbox choice lists addresses, with closed inboxes marked "(closed)"; a character with one inbox has it chosen at once, and a character without inboxes is said to have none. Only an open inbox can be the sender; any inbox can be a recipient (decided 2026-12-08).
+- Before sending, the dialog shows each recipient that would not be reached and why (archived character, closed inbox, or no network in common; an inbox that no longer exists fails the check instead), updated as the sender and recipients change. Sending needs no extra confirmation and still delivers to the others. Administrators are not players, so they are told.
 - The list and details show the sender and recipients as inboxes. A recipient that was not reached shows the address as given, marked **Not delivered** (Italian **Non recapitato**).
-- A filter lists messages with undelivered addresses, so game masters notice addresses that players tried, such as `#high-council@evronian-empire`, and can create that inbox to reply.
-- The incoming filter chooses a character and then one of its inboxes, or all of them.
-- A reply starts from the inbox being viewed (or the source's first reached recipient) as sender, and the source's sender inbox as recipient.
+- A filter lists messages with undelivered addresses, so game masters notice addresses that players tried, such as `#high-council@evronian-empire`, and can create that inbox to reply. It works alone or with the incoming filter. The list shows how many addresses each message did not reach.
+- The incoming filter chooses a character and then one of its inboxes, or all of them. A new message started from a filtered list has the chosen inbox, or the character's only inbox, as recipient.
+- A reply starts from the inbox being viewed, or else the viewed character's first reached inbox, or else the source's first reached recipient, as sender (only when that inbox is open), and the source's sender inbox as recipient.
 
 ### Player mailbox and contacts (rules for WEBFORM-33 and WEBFORM-34)
 
@@ -73,6 +76,6 @@ Approved with the user on 2026-12-06.
 ## Verification
 
 - xUnit tests cover address parsing and formats, the common-network rule (default and non-default), closed and unknown inboxes, per-recipient delivery, no late delivery, duplicate recipients, the 200 limit, and replies.
-- API tests verify that player-facing sends reveal nothing about delivery, that administrators get the reasons, and the undelivered filter.
+- Service tests verify that player sends reveal nothing about delivery and refuse only malformed addresses; API tests verify that administrators get the reasons and the undelivered filter. API tests for the player route belong to WEBFORM-33.
 - Management-client tests cover choosing inboxes, the pre-send warnings, **Not delivered** marks, the undelivered filter, the inbox filter, replies, and English and Italian labels.
 - Web client tests for the address field (the automatic `#`, the placeholder, pasting) belong to WEBFORM-33 and WEBFORM-34.
