@@ -280,10 +280,10 @@ internal sealed class FakePlayerApi : IManagementApiClient
                 var skillOwner = FindCharacter(segments[3]);
                 RequireVersion(body!.Value, skillOwner.Version);
                 skillOwner.TalentIds = body.Value.GetProperty("talentIds").EnumerateArray().Select(id => id.GetGuid()).ToList();
-                if (body.Value.GetProperty("updateBaselineTalents").GetBoolean())
+                if (body.Value.GetProperty("updateBaselines").GetBoolean())
                 {
                     skillOwner.Baselines = skillOwner.Baselines
-                        .Select(baseline => baseline with { TalentId = baseline.CurrentTalentId })
+                        .Select(baseline => baseline with { TalentId = baseline.CurrentTalentId, Skills = baseline.CurrentSkills })
                         .ToList();
                 }
 
@@ -516,9 +516,11 @@ internal sealed class FakePlayerApi : IManagementApiClient
         var path = $"{CharactersHref}/{character.Id:D}/skills";
         var spent = character.Purchases.Sum(purchase => Skills.Single(skill => skill.Id == purchase.SkillId).Cost * purchase.Count);
         var baselineIds = character.Baselines.Select(baseline => baseline.TalentId).OfType<Guid>().ToHashSet();
+        var baselineSkills = character.Baselines.SelectMany(baseline => baseline.Skills ?? []).ToArray();
         var extraTalents = character.Purchases
             .Where(purchase => Skills.Single(skill => skill.Id == purchase.SkillId).GivesExtraTalent)
-            .Sum(purchase => purchase.Count);
+            .Sum(purchase => purchase.Count) +
+            baselineSkills.Where(given => Skills.Single(skill => skill.Id == given.SkillId).GivesExtraTalent).Sum(given => given.Count);
         return new SirenEntity
         {
             Class = ["character-skills"],
@@ -541,7 +543,7 @@ internal sealed class FakePlayerApi : IManagementApiClient
                         isPicked = character.TalentIds.Contains(talent.Id),
                         isBaseline = baselineIds.Contains(talent.Id)
                     }),
-                baselineTalents = character.Baselines.Select(baseline => new
+                baselines = character.Baselines.Select(baseline => new
                 {
                     list = baseline.List,
                     entryName = baseline.EntryName,
@@ -549,8 +551,11 @@ internal sealed class FakePlayerApi : IManagementApiClient
                     talentName = TalentName(baseline.TalentId),
                     currentTalentId = baseline.CurrentTalentId,
                     currentTalentName = TalentName(baseline.CurrentTalentId),
-                    isOutOfDate = baseline.TalentId != baseline.CurrentTalentId
+                    skills = BaselineSkillsOf(baseline.Skills),
+                    currentSkills = BaselineSkillsOf(baseline.CurrentSkills),
+                    isOutOfDate = baseline.IsOutOfDate
                 }),
+                baselineSkills = BaselineSkillsOf(baselineSkills),
                 skills = character.Purchases.Select(purchase =>
                 {
                     var skill = Skills.Single(item => item.Id == purchase.SkillId);
@@ -580,6 +585,20 @@ internal sealed class FakePlayerApi : IManagementApiClient
 
     private string? TalentName(Guid? talentId) => Talents.SingleOrDefault(talent => talent.Id == talentId)?.Name;
 
+    private object[] BaselineSkillsOf(IReadOnlyList<FakeBaselineSkill>? skills) =>
+        (skills ?? [])
+            .Select(given => (Given: given, Skill: Skills.Single(skill => skill.Id == given.SkillId)))
+            .OrderBy(pair => pair.Skill.Name, StringComparer.Ordinal)
+            .Select(pair => (object)new
+            {
+                skillId = pair.Skill.Id,
+                name = pair.Skill.Name,
+                count = pair.Given.Count,
+                isArchived = pair.Skill.IsArchived,
+                givesExtraTalent = pair.Skill.GivesExtraTalent
+            })
+            .ToArray();
+
     /// <summary>The entries that are not archived, as the backend lists them by default.</summary>
     private static SirenEntity CategoryCollection(List<FakeRosterCategory> entries) =>
         new()
@@ -599,6 +618,7 @@ internal sealed class FakePlayerApi : IManagementApiClient
                         baselineTalentId = (Guid?)null,
                         baselineTalentName = (string?)null,
                         isBaselineTalentArchived = false,
+                        baselineSkills = Array.Empty<object>(),
                         isArchived = entry.IsArchived,
                         version = 1
                     })
@@ -876,7 +896,21 @@ internal sealed record FakeRosterSkill(
 internal sealed record FakeRosterCategory(Guid Id, string Name, bool IsArchived);
 
 /// <param name="List">"species" or "characterType".</param>
-internal sealed record FakeBaseline(string List, string EntryName, Guid? TalentId, Guid? CurrentTalentId);
+/// <param name="Skills">A species' stored baseline skills.</param>
+/// <param name="CurrentSkills">A species' current baseline skills.</param>
+internal sealed record FakeBaseline(
+    string List,
+    string EntryName,
+    Guid? TalentId,
+    Guid? CurrentTalentId,
+    IReadOnlyList<FakeBaselineSkill>? Skills = null,
+    IReadOnlyList<FakeBaselineSkill>? CurrentSkills = null)
+{
+    public bool IsOutOfDate =>
+        TalentId != CurrentTalentId || !(Skills ?? []).ToHashSet().SetEquals(CurrentSkills ?? []);
+}
+
+internal sealed record FakeBaselineSkill(Guid SkillId, int Count);
 
 internal sealed record FakePurchase(Guid SkillId, Guid TalentId, int Count, string? Specifics);
 

@@ -439,8 +439,10 @@ internal sealed class CharacterService(AttributedSessionFactory sessions, TimePr
     }
 
     /// <summary>
-    /// A new species or character type replaces the baseline talent from it. The change is refused while a skill is
-    /// bought through a lost baseline talent, or while a talent would stop meeting its prerequisites.
+    /// A new species replaces the baseline skills from it, and a new character type the baseline talent from it. The
+    /// change is refused while it would break a rule the skills window enforces: a skill bought through a lost baseline
+    /// talent, a talent or skill that would stop meeting its prerequisites, or a bought skill that becomes a baseline
+    /// skill and cannot be bought twice.
     /// </summary>
     private static async Task<RosterResult<CharacterSummary>?> CheckCategoryChangeAsync(
         IDocumentSession session,
@@ -455,12 +457,10 @@ internal sealed class CharacterService(AttributedSessionFactory sessions, TimePr
         }
 
         var before = CharacterSkillCatalog.StateOf(current);
-        var after = before with
-        {
-            BaselineTalentIds = CharacterSkillCatalog.BaselineTalentsOf(species, characterType),
-            SpeciesId = species?.EntryId,
-            CharacterTypeId = characterType?.EntryId
-        };
+        var after = CharacterSkillCatalog.WithBaselinesOf(
+            before with { SpeciesId = species?.EntryId, CharacterTypeId = characterType?.EntryId },
+            species,
+            characterType);
         var catalog = await CharacterSkillCatalog.LoadAsync(session, [before, after], cancellationToken);
         var finding = catalog.Check(current.ExperiencePoints, before, after);
         return finding.Problem == CharacterSkillProblem.None

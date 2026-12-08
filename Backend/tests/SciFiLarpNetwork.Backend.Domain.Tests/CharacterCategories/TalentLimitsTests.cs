@@ -16,16 +16,4 @@ public sealed class TalentLimitsTests
 
         Assert.Equal(expected, valid);
     }
-
-    [Theory]
-    [InlineData(2, 4, 2)]
-    [InlineData(null, 4, 4)]
-    [InlineData(0, 4, 0)]
-    [InlineData(null, null, null)]
-    public void TheCharacterTypeLimitComesBeforeTheSpeciesLimit(int? characterTypeLimit, int? speciesLimit, int? expected)
-    {
-        var limit = TalentLimits.Of(characterTypeLimit, speciesLimit);
-
-        Assert.Equal(expected, limit);
-    }
 }

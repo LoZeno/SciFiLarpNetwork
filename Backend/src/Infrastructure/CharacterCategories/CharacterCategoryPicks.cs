@@ -1,4 +1,5 @@
 using Marten;
+using SciFiLarpNetwork.Backend.Application.CharacterCategories;
 using SciFiLarpNetwork.Backend.Application.Players;
 using SciFiLarpNetwork.Backend.Domain.CharacterCategories;
 using SciFiLarpNetwork.Backend.Domain.Characters;
@@ -51,8 +52,9 @@ internal static class CharacterCategoryPicks
             {
                 var entryId = Guid.NewGuid();
                 session.Events.StartStream<CharacterCategoryDocument>(entryId,
-                    CharacterCategoryEvents.Of(list).Created(entryId, name, normalizedName, null, null, now));
-                return (RosterOutcome.Succeeded, new CharacterCategoryPick(entryId, null));
+                    CharacterCategoryEvents.Of(list).Created(
+                        entryId, name, normalizedName, CharacterCategoryDefinition.Named(name), now));
+                return (RosterOutcome.Succeeded, new CharacterCategoryPick(entryId, null, []));
             }
 
             var stream = await session.Events.FetchForWriting<CharacterCategoryDocument>(existing.Id, cancellationToken);
@@ -64,7 +66,7 @@ internal static class CharacterCategoryPicks
             }
 
             stream.AlwaysEnforceConsistency = true;
-            return (RosterOutcome.Succeeded, new CharacterCategoryPick(entry.Id, entry.BaselineTalentId));
+            return (RosterOutcome.Succeeded, new CharacterCategoryPick(entry.Id, entry.BaselineTalentId, entry.BaselineSkills));
         }
     }
 }

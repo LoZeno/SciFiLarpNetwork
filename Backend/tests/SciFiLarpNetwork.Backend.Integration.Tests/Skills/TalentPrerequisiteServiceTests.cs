@@ -234,6 +234,6 @@ public sealed class TalentPrerequisiteServiceTests(AdministratorAuthenticationFa
             TestContext.Current.CancellationToken)).Value!;
 
     private async Task<CharacterCategorySummary> CreateEntryAsync(CharacterCategoryList list, string name) =>
-        (await Categories.CreateEntryAsync(list, new CharacterCategoryDefinition(name, null, null),
+        (await Categories.CreateEntryAsync(list, CharacterCategoryDefinition.Named(name),
             TestContext.Current.CancellationToken)).Value!;
 }

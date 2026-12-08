@@ -102,6 +102,10 @@ public enum RosterOutcome
     /// <summary>A skill without the multi-purchase flag gets a purchase count above 1.</summary>
     NotMultiPurchase,
 
+    /// <summary>A skill without the multi-purchase flag is bought while the character has it as a baseline
+    /// skill.</summary>
+    BaselineSkillBought,
+
     PrerequisitesNotMet,
 
     /// <summary>A removed skill is still needed by another owned skill.</summary>

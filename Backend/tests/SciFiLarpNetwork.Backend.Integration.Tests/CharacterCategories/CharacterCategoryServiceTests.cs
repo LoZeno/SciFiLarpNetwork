@@ -2,6 +2,7 @@ using Microsoft.Extensions.DependencyInjection;
 using SciFiLarpNetwork.Backend.Application.CharacterCategories;
 using SciFiLarpNetwork.Backend.Application.Skills;
 using SciFiLarpNetwork.Backend.Domain.CharacterCategories;
+using SciFiLarpNetwork.Backend.Domain.Skills;
 using SciFiLarpNetwork.Backend.Tests.Integration.Api;
 using SciFiLarpNetwork.Backend.Tests.Integration.TestDoubles;
 
@@ -17,31 +18,56 @@ public sealed class CharacterCategoryServiceTests(AdministratorAuthenticationFac
 
     private ITalentService Talents => factory.Services.GetRequiredService<ITalentService>();
 
+    private ISkillService Skills => factory.Services.GetRequiredService<ISkillService>();
+
     public async ValueTask InitializeAsync() => await factory.ResetAsync();
 
     public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 
     [Fact]
-    public async Task CreatedEntryKeepsEveryField()
+    public async Task CreatedCharacterTypeKeepsEveryField()
     {
         var empath = await CreateTalentAsync("Empath");
 
-        var result = await Categories.CreateEntryAsync(Species, new CharacterCategoryDefinition("  Vulcan  ", 3, empath.TalentId),
+        var result = await Categories.CreateEntryAsync(CharacterType,
+            new CharacterCategoryDefinition("  Counselor  ", 3, empath.TalentId, []), TestContext.Current.CancellationToken);
+
+        Assert.Equivalent(
+            new CharacterCategorySummary(result.Value!.EntryId, CharacterType, "Counselor", 3, empath.TalentId, "Empath", false, [],
+                false, 1),
+            result.Value,
+            strict: true);
+    }
+
+    [Fact]
+    public async Task CreatedSpeciesKeepsItsBaselineSkillsInNameOrder()
+    {
+        var training = await CreateSkillAsync("Training", isMultiPurchase: true, flags: [GameFlag.GivesExtraTalent]);
+        var logic = await CreateSkillAsync("Logic");
+
+        var result = await Categories.CreateEntryAsync(Species,
+            new CharacterCategoryDefinition("Vulcan", null, null,
+                [new BaselineSkill(training.SkillId, 3), new BaselineSkill(logic.SkillId, 1)]),
             TestContext.Current.CancellationToken);
 
         Assert.Equivalent(
-            new CharacterCategorySummary(result.Value!.EntryId, Species, "Vulcan", 3, empath.TalentId, "Empath", false, false, 1),
-            result.Value,
+            new CharacterCategorySummary(result.Value!.EntryId, Species, "Vulcan", null, null, null, false,
+                [
+                    new BaselineSkillSummary(logic.SkillId, "Logic", 1, false, false),
+                    new BaselineSkillSummary(training.SkillId, "Training", 3, false, true)
+                ],
+                false, 1),
+            await Categories.GetEntryAsync(Species, result.Value.EntryId, TestContext.Current.CancellationToken),
             strict: true);
     }
 
     [Theory]
     [InlineData(" ", null, CatalogOutcome.InvalidName)]
-    [InlineData("Vulcan", -1, CatalogOutcome.InvalidTalentLimit)]
-    [InlineData("Vulcan", 100, CatalogOutcome.InvalidTalentLimit)]
+    [InlineData("Pilot", -1, CatalogOutcome.InvalidTalentLimit)]
+    [InlineData("Pilot", 100, CatalogOutcome.InvalidTalentLimit)]
     public async Task InvalidDefinitionIsRejected(string name, int? talentLimit, CatalogOutcome expected)
     {
-        var result = await Categories.CreateEntryAsync(Species, new CharacterCategoryDefinition(name, talentLimit, null),
+        var result = await Categories.CreateEntryAsync(CharacterType, new CharacterCategoryDefinition(name, talentLimit, null, []),
             TestContext.Current.CancellationToken);
 
         Assert.Equal(expected, result.Outcome);
@@ -52,10 +78,145 @@ public sealed class CharacterCategoryServiceTests(AdministratorAuthenticationFac
     [InlineData(99)]
     public async Task TalentLimitBoundsAreAccepted(int talentLimit)
     {
-        var result = await Categories.CreateEntryAsync(Species, new CharacterCategoryDefinition("Vulcan", talentLimit, null),
+        var result = await Categories.CreateEntryAsync(CharacterType, new CharacterCategoryDefinition("Pilot", talentLimit, null, []),
             TestContext.Current.CancellationToken);
 
         Assert.Equal(talentLimit, result.Value!.TalentLimit);
+    }
+
+    [Fact]
+    public async Task ASpeciesSetsNoTalentLimitOrBaselineTalent()
+    {
+        var empath = await CreateTalentAsync("Empath");
+
+        var outcomes = new[]
+        {
+            (await Categories.CreateEntryAsync(Species, new CharacterCategoryDefinition("Vulcan", 2, null, []),
+                TestContext.Current.CancellationToken)).Outcome,
+            (await Categories.CreateEntryAsync(Species, new CharacterCategoryDefinition("Vulcan", null, empath.TalentId, []),
+                TestContext.Current.CancellationToken)).Outcome
+        };
+
+        Assert.Equal([CatalogOutcome.NotForThisList, CatalogOutcome.NotForThisList], outcomes);
+    }
+
+    [Fact]
+    public async Task ACharacterTypeSetsNoBaselineSkills()
+    {
+        var logic = await CreateSkillAsync("Logic");
+
+        var result = await Categories.CreateEntryAsync(CharacterType,
+            new CharacterCategoryDefinition("Pilot", null, null, [new BaselineSkill(logic.SkillId, 1)]),
+            TestContext.Current.CancellationToken);
+
+        Assert.Equal(CatalogOutcome.NotForThisList, result.Outcome);
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(100)]
+    public async Task BaselineSkillCountOutside1To99IsRejected(int count)
+    {
+        var training = await CreateSkillAsync("Training", isMultiPurchase: true);
+
+        var result = await Categories.CreateEntryAsync(Species,
+            new CharacterCategoryDefinition("Vulcan", null, null, [new BaselineSkill(training.SkillId, count)]),
+            TestContext.Current.CancellationToken);
+
+        Assert.Equal(CatalogOutcome.InvalidBaselineSkills, result.Outcome);
+    }
+
+    [Fact]
+    public async Task ABaselineSkillGivenTwiceIsRejected()
+    {
+        var logic = await CreateSkillAsync("Logic");
+
+        var result = await Categories.CreateEntryAsync(Species,
+            new CharacterCategoryDefinition("Vulcan", null, null,
+                [new BaselineSkill(logic.SkillId, 1), new BaselineSkill(logic.SkillId, 1)]),
+            TestContext.Current.CancellationToken);
+
+        Assert.Equal(CatalogOutcome.InvalidBaselineSkills, result.Outcome);
+    }
+
+    [Fact]
+    public async Task ACountAbove1IsRejectedForASkillThatIsNotMultiPurchase()
+    {
+        var logic = await CreateSkillAsync("Logic");
+
+        var result = await Categories.CreateEntryAsync(Species,
+            new CharacterCategoryDefinition("Vulcan", null, null, [new BaselineSkill(logic.SkillId, 2)]),
+            TestContext.Current.CancellationToken);
+
+        Assert.Equal(CatalogOutcome.InvalidBaselineSkills, result.Outcome);
+    }
+
+    [Fact]
+    public async Task UnknownBaselineSkillIsRejected()
+    {
+        var result = await Categories.CreateEntryAsync(Species,
+            new CharacterCategoryDefinition("Vulcan", null, null, [new BaselineSkill(Guid.NewGuid(), 1)]),
+            TestContext.Current.CancellationToken);
+
+        Assert.Equal(CatalogOutcome.UnknownSkill, result.Outcome);
+    }
+
+    [Fact]
+    public async Task ArchivedSkillCannotBecomeABaselineSkill()
+    {
+        var logic = await CreateSkillAsync("Logic");
+        await Skills.ArchiveSkillAsync(logic.SkillId, TestContext.Current.CancellationToken);
+
+        var result = await Categories.CreateEntryAsync(Species,
+            new CharacterCategoryDefinition("Vulcan", null, null, [new BaselineSkill(logic.SkillId, 1)]),
+            TestContext.Current.CancellationToken);
+
+        Assert.Equal(CatalogOutcome.BaselineSkillArchived, result.Outcome);
+    }
+
+    [Fact]
+    public async Task BaselineSkillArchivedAfterItWasGivenIsKeptOnEdit()
+    {
+        var logic = await CreateSkillAsync("Logic", isMultiPurchase: true);
+        var vulcan = await CreateAsync(Species, "Vulcan", baselineSkills: [new BaselineSkill(logic.SkillId, 1)]);
+        await Skills.ArchiveSkillAsync(logic.SkillId, TestContext.Current.CancellationToken);
+
+        var result = await Categories.UpdateEntryAsync(Species, vulcan.EntryId, vulcan.Version,
+            new CharacterCategoryDefinition("Vulcans", null, null, [new BaselineSkill(logic.SkillId, 2)]),
+            TestContext.Current.CancellationToken);
+
+        Assert.Equivalent(
+            new { Name = "Vulcans", BaselineSkills = new[] { new BaselineSkillSummary(logic.SkillId, "Logic", 2, true, false) } },
+            result.Value);
+    }
+
+    [Fact]
+    public async Task UnchangedBaselineSkillsInAnotherOrderKeepTheVersion()
+    {
+        var logic = await CreateSkillAsync("Logic");
+        var calm = await CreateSkillAsync("Calm");
+        var vulcan = await CreateAsync(Species, "Vulcan",
+            baselineSkills: [new BaselineSkill(logic.SkillId, 1), new BaselineSkill(calm.SkillId, 1)]);
+
+        var result = await Categories.UpdateEntryAsync(Species, vulcan.EntryId, vulcan.Version,
+            new CharacterCategoryDefinition("Vulcan", null, null,
+                [new BaselineSkill(calm.SkillId, 1), new BaselineSkill(logic.SkillId, 1)]),
+            TestContext.Current.CancellationToken);
+
+        Assert.Equal(1, result.Value!.Version);
+    }
+
+    [Fact]
+    public async Task ChangedBaselineSkillCountIsSaved()
+    {
+        var training = await CreateSkillAsync("Training", isMultiPurchase: true);
+        var vulcan = await CreateAsync(Species, "Vulcan", baselineSkills: [new BaselineSkill(training.SkillId, 1)]);
+
+        var result = await Categories.UpdateEntryAsync(Species, vulcan.EntryId, vulcan.Version,
+            new CharacterCategoryDefinition("Vulcan", null, null, [new BaselineSkill(training.SkillId, 2)]),
+            TestContext.Current.CancellationToken);
+
+        Assert.Equal((2L, 2), (result.Value!.Version, result.Value.BaselineSkills.Single().Count));
     }
 
     [Fact]
@@ -63,7 +224,7 @@ public sealed class CharacterCategoryServiceTests(AdministratorAuthenticationFac
     {
         await CreateAsync(Species, "Vulcan");
 
-        var result = await Categories.CreateEntryAsync(Species, new CharacterCategoryDefinition("VULCAN", null, null),
+        var result = await Categories.CreateEntryAsync(Species, CharacterCategoryDefinition.Named("VULCAN"),
             TestContext.Current.CancellationToken);
 
         Assert.Equal(CatalogOutcome.NameAlreadyUsed, result.Outcome);
@@ -74,7 +235,7 @@ public sealed class CharacterCategoryServiceTests(AdministratorAuthenticationFac
     {
         await CreateAsync(Species, "Android");
 
-        var result = await Categories.CreateEntryAsync(CharacterType, new CharacterCategoryDefinition("Android", null, null),
+        var result = await Categories.CreateEntryAsync(CharacterType, CharacterCategoryDefinition.Named("Android"),
             TestContext.Current.CancellationToken);
 
         Assert.Equal(CatalogOutcome.Succeeded, result.Outcome);
@@ -87,7 +248,7 @@ public sealed class CharacterCategoryServiceTests(AdministratorAuthenticationFac
         var human = await CreateAsync(Species, "Human");
 
         var result = await Categories.UpdateEntryAsync(Species, human.EntryId, human.Version,
-            new CharacterCategoryDefinition("vulcan", null, null), TestContext.Current.CancellationToken);
+            CharacterCategoryDefinition.Named("vulcan"), TestContext.Current.CancellationToken);
 
         Assert.Equal(CatalogOutcome.NameAlreadyUsed, result.Outcome);
     }
@@ -98,7 +259,7 @@ public sealed class CharacterCategoryServiceTests(AdministratorAuthenticationFac
         var human = await CreateAsync(Species, "human");
 
         var result = await Categories.UpdateEntryAsync(Species, human.EntryId, human.Version,
-            new CharacterCategoryDefinition("Human", null, null), TestContext.Current.CancellationToken);
+            CharacterCategoryDefinition.Named("Human"), TestContext.Current.CancellationToken);
 
         Assert.Equal(("Human", 2L), (result.Value!.Name, result.Value.Version));
     }
@@ -110,10 +271,10 @@ public sealed class CharacterCategoryServiceTests(AdministratorAuthenticationFac
         var pilot = await CreateAsync(CharacterType, "Pilot");
 
         var result = await Categories.UpdateEntryAsync(CharacterType, pilot.EntryId, pilot.Version,
-            new CharacterCategoryDefinition(" Ace pilot ", 4, empath.TalentId), TestContext.Current.CancellationToken);
+            new CharacterCategoryDefinition(" Ace pilot ", 4, empath.TalentId, []), TestContext.Current.CancellationToken);
 
         Assert.Equivalent(
-            new CharacterCategorySummary(pilot.EntryId, CharacterType, "Ace pilot", 4, empath.TalentId, "Empath", false, false, 2),
+            new CharacterCategorySummary(pilot.EntryId, CharacterType, "Ace pilot", 4, empath.TalentId, "Empath", false, [], false, 2),
             await Categories.GetEntryAsync(CharacterType, pilot.EntryId, TestContext.Current.CancellationToken),
             strict: true);
         Assert.Equal(CatalogOutcome.Succeeded, result.Outcome);
@@ -122,10 +283,10 @@ public sealed class CharacterCategoryServiceTests(AdministratorAuthenticationFac
     [Fact]
     public async Task UnchangedEditKeepsTheVersion()
     {
-        var human = await CreateAsync(Species, "Human", talentLimit: 4);
+        var pilot = await CreateAsync(CharacterType, "Pilot", talentLimit: 4);
 
-        var result = await Categories.UpdateEntryAsync(Species, human.EntryId, human.Version,
-            new CharacterCategoryDefinition(" Human ", 4, null), TestContext.Current.CancellationToken);
+        var result = await Categories.UpdateEntryAsync(CharacterType, pilot.EntryId, pilot.Version,
+            new CharacterCategoryDefinition(" Pilot ", 4, null, []), TestContext.Current.CancellationToken);
 
         Assert.Equal(1, result.Value!.Version);
     }
@@ -134,11 +295,11 @@ public sealed class CharacterCategoryServiceTests(AdministratorAuthenticationFac
     public async Task EditBasedOnAnOlderVersionIsStale()
     {
         var human = await CreateAsync(Species, "Human");
-        await Categories.UpdateEntryAsync(Species, human.EntryId, human.Version, new CharacterCategoryDefinition("Humans", null, null),
+        await Categories.UpdateEntryAsync(Species, human.EntryId, human.Version, CharacterCategoryDefinition.Named("Humans"),
             TestContext.Current.CancellationToken);
 
         var result = await Categories.UpdateEntryAsync(Species, human.EntryId, human.Version,
-            new CharacterCategoryDefinition("Humanity", null, null), TestContext.Current.CancellationToken);
+            CharacterCategoryDefinition.Named("Humanity"), TestContext.Current.CancellationToken);
 
         Assert.Equal(CatalogOutcome.StaleVersion, result.Outcome);
     }
@@ -151,7 +312,7 @@ public sealed class CharacterCategoryServiceTests(AdministratorAuthenticationFac
         var outcomes = new[]
         {
             (await Categories.UpdateEntryAsync(CharacterType, human.EntryId, human.Version,
-                new CharacterCategoryDefinition("Human", null, null), TestContext.Current.CancellationToken)).Outcome,
+                CharacterCategoryDefinition.Named("Human"), TestContext.Current.CancellationToken)).Outcome,
             (await Categories.ArchiveEntryAsync(CharacterType, human.EntryId, TestContext.Current.CancellationToken)).Outcome
         };
 
@@ -163,8 +324,8 @@ public sealed class CharacterCategoryServiceTests(AdministratorAuthenticationFac
     [Fact]
     public async Task UnknownBaselineTalentIsRejected()
     {
-        var result = await Categories.CreateEntryAsync(Species, new CharacterCategoryDefinition("Vulcan", null, Guid.NewGuid()),
-            TestContext.Current.CancellationToken);
+        var result = await Categories.CreateEntryAsync(CharacterType,
+            new CharacterCategoryDefinition("Counselor", null, Guid.NewGuid(), []), TestContext.Current.CancellationToken);
 
         Assert.Equal(CatalogOutcome.UnknownTalent, result.Outcome);
     }
@@ -175,8 +336,8 @@ public sealed class CharacterCategoryServiceTests(AdministratorAuthenticationFac
         var empath = await CreateTalentAsync("Empath");
         await Talents.ArchiveTalentAsync(empath.TalentId, TestContext.Current.CancellationToken);
 
-        var result = await Categories.CreateEntryAsync(Species, new CharacterCategoryDefinition("Vulcan", null, empath.TalentId),
-            TestContext.Current.CancellationToken);
+        var result = await Categories.CreateEntryAsync(CharacterType,
+            new CharacterCategoryDefinition("Counselor", null, empath.TalentId, []), TestContext.Current.CancellationToken);
 
         Assert.Equal(CatalogOutcome.BaselineTalentArchived, result.Outcome);
     }
@@ -185,14 +346,14 @@ public sealed class CharacterCategoryServiceTests(AdministratorAuthenticationFac
     public async Task BaselineTalentArchivedAfterItWasChosenIsKeptOnEdit()
     {
         var empath = await CreateTalentAsync("Empath");
-        var vulcan = await CreateAsync(Species, "Vulcan", baselineTalentId: empath.TalentId);
+        var counselor = await CreateAsync(CharacterType, "Counselor", baselineTalentId: empath.TalentId);
         await Talents.ArchiveTalentAsync(empath.TalentId, TestContext.Current.CancellationToken);
 
-        var result = await Categories.UpdateEntryAsync(Species, vulcan.EntryId, vulcan.Version,
-            new CharacterCategoryDefinition("Vulcans", 2, empath.TalentId), TestContext.Current.CancellationToken);
+        var result = await Categories.UpdateEntryAsync(CharacterType, counselor.EntryId, counselor.Version,
+            new CharacterCategoryDefinition("Counselors", 2, empath.TalentId, []), TestContext.Current.CancellationToken);
 
         Assert.Equivalent(
-            new { Name = "Vulcans", TalentLimit = (int?)2, BaselineTalentId = (Guid?)empath.TalentId, IsBaselineTalentArchived = true },
+            new { Name = "Counselors", TalentLimit = (int?)2, BaselineTalentId = (Guid?)empath.TalentId, IsBaselineTalentArchived = true },
             result.Value);
     }
 
@@ -240,12 +401,27 @@ public sealed class CharacterCategoryServiceTests(AdministratorAuthenticationFac
     public async Task ArchivingTheChosenBaselineTalentDuringTheEditRejectsTheEdit()
     {
         var empath = await CreateTalentAsync("Empath");
+        var counselor = await CreateAsync(CharacterType, "Counselor");
+
+        var result = await factory.Clock.HoldAtFirstReadAsync(
+            () => Categories.UpdateEntryAsync(CharacterType, counselor.EntryId, counselor.Version,
+                new CharacterCategoryDefinition("Counselor", null, empath.TalentId, []), TestContext.Current.CancellationToken),
+            () => Talents.ArchiveTalentAsync(empath.TalentId, TestContext.Current.CancellationToken));
+
+        Assert.Equal(CatalogOutcome.ConcurrentChange, result.Outcome);
+    }
+
+    [Fact]
+    public async Task ArchivingANewBaselineSkillDuringTheEditRejectsTheEdit()
+    {
+        var logic = await CreateSkillAsync("Logic");
         var vulcan = await CreateAsync(Species, "Vulcan");
 
         var result = await factory.Clock.HoldAtFirstReadAsync(
             () => Categories.UpdateEntryAsync(Species, vulcan.EntryId, vulcan.Version,
-                new CharacterCategoryDefinition("Vulcan", null, empath.TalentId), TestContext.Current.CancellationToken),
-            () => Talents.ArchiveTalentAsync(empath.TalentId, TestContext.Current.CancellationToken));
+                new CharacterCategoryDefinition("Vulcan", null, null, [new BaselineSkill(logic.SkillId, 1)]),
+                TestContext.Current.CancellationToken),
+            () => Skills.ArchiveSkillAsync(logic.SkillId, TestContext.Current.CancellationToken));
 
         Assert.Equal(CatalogOutcome.ConcurrentChange, result.Outcome);
     }
@@ -257,9 +433,9 @@ public sealed class CharacterCategoryServiceTests(AdministratorAuthenticationFac
         factory.Clock.ReadBarrier = overlap;
 
         var outcomes = await Task.WhenAll(
-            Task.Run(async () => (await Categories.CreateEntryAsync(Species, new CharacterCategoryDefinition("Vulcan", null, null),
+            Task.Run(async () => (await Categories.CreateEntryAsync(Species, CharacterCategoryDefinition.Named("Vulcan"),
                 TestContext.Current.CancellationToken)).Outcome),
-            Task.Run(async () => (await Categories.CreateEntryAsync(Species, new CharacterCategoryDefinition("VULCAN", null, null),
+            Task.Run(async () => (await Categories.CreateEntryAsync(Species, CharacterCategoryDefinition.Named("VULCAN"),
                 TestContext.Current.CancellationToken)).Outcome));
         factory.Clock.ReadBarrier = null;
 
@@ -270,10 +446,16 @@ public sealed class CharacterCategoryServiceTests(AdministratorAuthenticationFac
         CharacterCategoryList list,
         string name,
         int? talentLimit = null,
-        Guid? baselineTalentId = null) =>
-        (await Categories.CreateEntryAsync(list, new CharacterCategoryDefinition(name, talentLimit, baselineTalentId),
+        Guid? baselineTalentId = null,
+        IReadOnlyList<BaselineSkill>? baselineSkills = null) =>
+        (await Categories.CreateEntryAsync(list,
+            new CharacterCategoryDefinition(name, talentLimit, baselineTalentId, baselineSkills ?? []),
             TestContext.Current.CancellationToken)).Value!;
 
     private async Task<TalentSummary> CreateTalentAsync(string name) =>
         (await Talents.CreateTalentAsync(new TalentDefinition(name, null, [], [], []), TestContext.Current.CancellationToken)).Value!;
+
+    private async Task<SkillSummary> CreateSkillAsync(string name, bool isMultiPurchase = false, IReadOnlyList<GameFlag>? flags = null) =>
+        (await Skills.CreateSkillAsync(new SkillDefinition(name, null, 1, isMultiPurchase, false, [], flags ?? [], [], [], []),
+            TestContext.Current.CancellationToken)).Value!;
 }

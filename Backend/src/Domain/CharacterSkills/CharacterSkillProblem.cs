@@ -25,6 +25,12 @@ public enum CharacterSkillProblem
     /// <summary>A skill without the multi-purchase flag gets a purchase count above 1.</summary>
     NotMultiPurchase,
 
+    /// <summary>
+    /// A skill without the multi-purchase flag is bought while it is a baseline skill, or becomes a baseline skill
+    /// while it is bought.
+    /// </summary>
+    BaselineSkillBought,
+
     /// <summary>A newly bought skill's prerequisites are not met.</summary>
     PrerequisitesNotMet,
 

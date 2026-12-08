@@ -2,6 +2,7 @@ using Marten;
 using SciFiLarpNetwork.Backend.Domain.CharacterCategories;
 using SciFiLarpNetwork.Backend.Domain.CharacterSkills;
 using SciFiLarpNetwork.Backend.Domain.Skills;
+using SciFiLarpNetwork.Backend.Infrastructure.CharacterCategories;
 using SciFiLarpNetwork.Backend.Infrastructure.CharacterCategories.CharacterCategoryDocuments;
 using SciFiLarpNetwork.Backend.Infrastructure.Players.PlayerDocuments;
 using SciFiLarpNetwork.Backend.Infrastructure.Skills.SkillDocuments;
@@ -17,7 +18,8 @@ internal sealed record CharacterSkillCatalog(
     IReadOnlyDictionary<Guid, SkillDocument> Skills,
     IReadOnlyDictionary<Guid, CharacterCategoryDocument> Categories)
 {
-    /// <summary>Loads every talent, skill, and category entry the states refer to, including the entries' current baseline talents.</summary>
+    /// <summary>Loads every talent, skill, and category entry the states refer to, including the entries' current
+    /// baseline talents and skills.</summary>
     public static async Task<CharacterSkillCatalog> LoadAsync(
         IQuerySession session,
         IReadOnlyList<CharacterSkillState> states,
@@ -36,7 +38,11 @@ internal sealed record CharacterSkillCatalog(
             .Concat(categories.Select(entry => entry.BaselineTalentId).OfType<Guid>())
             .Distinct()
             .ToArray();
-        var skillKeys = states.SelectMany(state => state.Purchases).Select(purchase => purchase.SkillId).Distinct().ToArray();
+        var skillKeys = states
+            .SelectMany(state => state.OwnedSkillIds)
+            .Concat(categories.SelectMany(entry => entry.BaselineSkillIds))
+            .Distinct()
+            .ToArray();
         var talents = talentKeys.Length == 0
             ? []
             : await session.LoadManyAsync<TalentDocument>(cancellationToken, talentKeys);
@@ -50,27 +56,41 @@ internal sealed record CharacterSkillCatalog(
     }
 
     public static CharacterSkillState StateOf(CharacterDocument character) =>
-        new(
-            character.TalentIds,
-            BaselineTalentsOf(character.Species, character.CharacterType),
-            character.SkillPurchases,
-            character.Species?.EntryId,
-            character.CharacterType?.EntryId);
+        WithBaselinesOf(
+            new CharacterSkillState(
+                character.TalentIds,
+                [],
+                character.SkillPurchases,
+                [],
+                character.Species?.EntryId,
+                character.CharacterType?.EntryId),
+            character.Species,
+            character.CharacterType);
 
-    public static IReadOnlyList<Guid> BaselineTalentsOf(CharacterCategoryPick? species, CharacterCategoryPick? characterType) =>
-        new[] { species?.BaselineTalentId, characterType?.BaselineTalentId }.OfType<Guid>().Distinct().ToArray();
+    /// <summary>The state with the baseline talent of the character type pick and the baseline skills of the species
+    /// pick.</summary>
+    public static CharacterSkillState WithBaselinesOf(
+        CharacterSkillState state,
+        CharacterCategoryPick? species,
+        CharacterCategoryPick? characterType) =>
+        state with
+        {
+            BaselineTalentIds = characterType?.BaselineTalentId is { } talentId ? [talentId] : [],
+            BaselineSkills = species?.BaselineSkills ?? []
+        };
 
-    /// <summary>The talent limit before extra talents: the character type's, otherwise the species', otherwise none.</summary>
+    /// <summary>The talent limit before extra talents: the character type's, otherwise none.</summary>
     public int? TalentLimitOf(CharacterSkillState state) =>
-        TalentLimits.Of(LimitOf(state.CharacterTypeId), LimitOf(state.SpeciesId));
+        state.CharacterTypeId is { } id && Categories.TryGetValue(id, out var entry) ? entry.TalentLimit : null;
 
     public int ExtraTalentsOf(CharacterSkillState state) =>
-        CharacterSkillRules.ExtraTalents(state.Purchases, GivesExtraTalent);
+        CharacterSkillRules.ExtraTalents(state, GivesExtraTalent);
 
-    /// <summary>The entry's current baseline talent, which a character gets when it picks or updates the entry.</summary>
+    /// <summary>The entry's current baselines, which a character gets when it picks the entry or updates its
+    /// baselines.</summary>
     public CharacterCategoryPick? CurrentPickOf(Guid? entryId) =>
         entryId is { } id && Categories.TryGetValue(id, out var entry)
-            ? new CharacterCategoryPick(entry.Id, entry.BaselineTalentId)
+            ? new CharacterCategoryPick(entry.Id, entry.BaselineTalentId, entry.BaselineSkills)
             : null;
 
     public CharacterSkillFinding Check(int experiencePoints, CharacterSkillState current, CharacterSkillState requested) =>
@@ -89,9 +109,6 @@ internal sealed record CharacterSkillCatalog(
                 Talents.TryGetValue(talentId, out var talent) ? talent.Name : talentId.ToString("D")))
             .Order(StringComparer.CurrentCulture)
             .ToArray();
-
-    private int? LimitOf(Guid? entryId) =>
-        entryId is { } id && Categories.TryGetValue(id, out var entry) ? entry.TalentLimit : null;
 
     private bool GivesExtraTalent(Guid skillId) =>
         Skills.TryGetValue(skillId, out var skill) && skill.GameFlags.Contains(GameFlag.GivesExtraTalent);

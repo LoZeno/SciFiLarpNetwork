@@ -46,8 +46,8 @@
             IsVisible="{Binding IsOverTalentLimit}"
             Text="{Binding OverTalentLimitText}"
             TextWrapping="Wrap" />
-        <StackPanel IsVisible="{Binding HasOutOfDateBaselineTalents}" Spacing="6">
-          <ItemsControl ItemsSource="{Binding OutOfDateBaselineTalents}">
+        <StackPanel IsVisible="{Binding HasOutOfDateBaselines}" Spacing="6">
+          <ItemsControl ItemsSource="{Binding OutOfDateBaselines}">
             <ItemsControl.ItemTemplate>
               <DataTemplate x:DataType="x:String">
                 <TextBlock Classes="warning" Text="{Binding}" TextWrapping="Wrap" />
@@ -55,8 +55,8 @@
             </ItemsControl.ItemTemplate>
           </ItemsControl>
           <Button
-              Command="{Binding UpdateBaselineTalentsCommand}"
-              Content="{Binding UpdateBaselineTalentsLabel}"
+              Command="{Binding UpdateBaselinesCommand}"
+              Content="{Binding UpdateBaselinesLabel}"
               IsVisible="{Binding CanWrite}" />
         </StackPanel>
         <TextBlock IsVisible="{Binding HasNoTalents}" Text="{Binding NoTalentsText}" TextWrapping="Wrap" />
@@ -91,6 +91,17 @@
           <Button Grid.Column="1" Command="{Binding AddTalentCommand}" Content="{Binding AddTalentLabel}" />
         </Grid>
         <TextBlock Margin="0,12,0,0" FontWeight="SemiBold" Text="{Binding SkillsLabel}" />
+        <StackPanel IsVisible="{Binding HasBaselineSkills}" Spacing="4">
+          <TextBlock FontSize="12" Text="{Binding BaselineSkillsLabel}" />
+          <!-- Baseline skills come from the species: they cost nothing and have no Remove button. -->
+          <ItemsControl AutomationProperties.Name="{Binding BaselineSkillsLabel}" ItemsSource="{Binding BaselineSkills}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="x:String">
+                <TextBlock Margin="0,2" Text="{Binding}" TextWrapping="Wrap" />
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </StackPanel>
         <Grid ColumnDefinitions="3*,2*,Auto,3*,Auto" ColumnSpacing="8">
           <TextBlock Grid.Column="1" FontSize="12" Text="{Binding BoughtThroughLabel}" />
           <TextBlock Grid.Column="2" FontSize="12" Text="{Binding CountLabel}" />

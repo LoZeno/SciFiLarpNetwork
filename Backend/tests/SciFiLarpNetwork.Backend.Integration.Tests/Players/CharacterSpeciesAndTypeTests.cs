@@ -34,16 +34,17 @@ public sealed class CharacterSpeciesAndTypeTests(AdministratorAuthenticationFact
     public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 
     [Fact]
-    public async Task NewNamesCreateEntriesWithNoLimitAndNoBaselineTalent()
+    public async Task NewNamesCreateEntriesWithNoBaselinesAndNoLimit()
     {
         var character = await CreateCharacterAsync(species: " Vulcan ", characterType: "Pilot");
 
         Assert.Equivalent(
             new
             {
-                Species = new CharacterCategorySummary(character.Species!.EntryId, Species, "Vulcan", null, null, null, false, false, 1),
+                Species = new CharacterCategorySummary(character.Species!.EntryId, Species, "Vulcan", null, null, null, false, [],
+                    false, 1),
                 CharacterType = new CharacterCategorySummary(character.CharacterType!.EntryId, CharacterType, "Pilot", null, null, null,
-                    false, false, 1)
+                    false, [], false, 1)
             },
             new
             {
@@ -160,7 +161,7 @@ public sealed class CharacterSpeciesAndTypeTests(AdministratorAuthenticationFact
         var character = await CreateCharacterAsync(species: "Humn", characterType: "Humn");
         var shown = list == Species ? character.Species! : character.CharacterType!;
         var entry = (await Categories.GetEntriesAsync(list, false, TestContext.Current.CancellationToken)).Single();
-        await Categories.UpdateEntryAsync(list, entry.EntryId, entry.Version, new CharacterCategoryDefinition("Human", null, null),
+        await Categories.UpdateEntryAsync(list, entry.EntryId, entry.Version, CharacterCategoryDefinition.Named("Human"),
             TestContext.Current.CancellationToken);
 
         var result = await Characters.UpdateCharacterAsync(character.CharacterId, character.Version,
@@ -190,12 +191,12 @@ public sealed class CharacterSpeciesAndTypeTests(AdministratorAuthenticationFact
     }
 
     [Fact]
-    public async Task PickedEntryGivesItsBaselineTalentOutsideTheLimit()
+    public async Task PickedCharacterTypeGivesItsBaselineTalentOutsideTheLimit()
     {
         var empath = await CreateTalentAsync("Empath");
-        await CreateEntryAsync(Species, "Vulcan", talentLimit: 0, baselineTalentId: empath.TalentId);
+        await CreateEntryAsync(CharacterType, "Counselor", talentLimit: 0, baselineTalentId: empath.TalentId);
 
-        var character = await CreateCharacterAsync(species: "Vulcan");
+        var character = await CreateCharacterAsync(characterType: "Counselor");
 
         Assert.Equivalent(
             new
@@ -203,38 +204,77 @@ public sealed class CharacterSpeciesAndTypeTests(AdministratorAuthenticationFact
                 TalentLimit = (int?)0,
                 CountedTalents = 0,
                 Talents = new[] { new CharacterTalentSummary(empath.TalentId, "Empath", false, false, true) },
-                BaselineTalents = new[] { new CharacterBaselineSummary(Species, "Vulcan", empath.TalentId, "Empath", empath.TalentId, "Empath") }
+                Baselines = new[]
+                {
+                    new CharacterBaselineSummary(CharacterType, "Counselor", empath.TalentId, "Empath", empath.TalentId, "Empath", [], [])
+                }
             },
             await SkillsOfAsync(character),
             strict: false);
     }
 
     [Fact]
-    public async Task BaselineTalentIsKeptAfterTheEntryChangesUntilUpdated()
+    public async Task PickedSpeciesGivesItsBaselineSkillsFree()
+    {
+        var logic = await CreateSkillAsync("Logic", [], cost: 10);
+        var pinch = await CreateSkillAsync("Nerve pinch", [], cost: 10, isMultiPurchase: true);
+        await CreateEntryAsync(Species, "Vulcan", baselineSkills: [new BaselineSkill(pinch.SkillId, 2), new BaselineSkill(logic.SkillId, 1)]);
+
+        var character = await CreateCharacterAsync(species: "Vulcan");
+
+        BaselineSkillSummary[] given =
+        [
+            new(logic.SkillId, "Logic", 1, false, false),
+            new(pinch.SkillId, "Nerve pinch", 2, false, false)
+        ];
+        Assert.Equivalent(
+            new
+            {
+                FreePoints = 100L,
+                TalentLimit = (int?)null,
+                Talents = Array.Empty<CharacterTalentSummary>(),
+                BaselineSkills = given,
+                Baselines = new[] { new CharacterBaselineSummary(Species, "Vulcan", null, null, null, null, given, given) },
+                Skills = Array.Empty<CharacterSkillPurchaseSummary>()
+            },
+            await SkillsOfAsync(character),
+            strict: false);
+    }
+
+    [Fact]
+    public async Task BaselinesAreKeptAfterTheEntriesChangeUntilUpdated()
     {
         var empath = await CreateTalentAsync("Empath");
         var logic = await CreateTalentAsync("Logic");
-        var vulcan = await CreateEntryAsync(Species, "Vulcan", baselineTalentId: empath.TalentId);
-        var character = await CreateCharacterAsync(species: "Vulcan");
+        var calm = await CreateSkillAsync("Calm", []);
+        var focus = await CreateSkillAsync("Focus", []);
+        var vulcan = await CreateEntryAsync(Species, "Vulcan", baselineSkills: [new BaselineSkill(calm.SkillId, 1)]);
+        var counselor = await CreateEntryAsync(CharacterType, "Counselor", baselineTalentId: empath.TalentId);
+        var character = await CreateCharacterAsync(species: "Vulcan", characterType: "Counselor");
         await Categories.UpdateEntryAsync(Species, vulcan.EntryId, vulcan.Version,
-            new CharacterCategoryDefinition("Vulcan", null, logic.TalentId), TestContext.Current.CancellationToken);
+            new CharacterCategoryDefinition("Vulcan", null, null, [new BaselineSkill(focus.SkillId, 1)]),
+            TestContext.Current.CancellationToken);
+        await Categories.UpdateEntryAsync(CharacterType, counselor.EntryId, counselor.Version,
+            new CharacterCategoryDefinition("Counselor", null, logic.TalentId, []), TestContext.Current.CancellationToken);
 
         var before = await SkillsOfAsync(character);
         var updated = await CharacterSkills.SaveCharacterSkillsAsync(character.CharacterId, before.Version,
-            new CharacterSkillsDefinition([], [], UpdateBaselineTalents: true), TestContext.Current.CancellationToken);
+            new CharacterSkillsDefinition([], [], UpdateBaselines: true), TestContext.Current.CancellationToken);
 
         Assert.Equivalent(
             new
             {
                 Before = new
                 {
-                    HasOutOfDateBaselineTalents = true,
-                    Talents = new[] { new CharacterTalentSummary(empath.TalentId, "Empath", false, false, true) }
+                    HasOutOfDateBaselines = true,
+                    Talents = new[] { new CharacterTalentSummary(empath.TalentId, "Empath", false, false, true) },
+                    BaselineSkills = new[] { new BaselineSkillSummary(calm.SkillId, "Calm", 1, false, false) }
                 },
                 After = new
                 {
-                    HasOutOfDateBaselineTalents = false,
+                    HasOutOfDateBaselines = false,
                     Talents = new[] { new CharacterTalentSummary(logic.TalentId, "Logic", false, false, true) },
+                    BaselineSkills = new[] { new BaselineSkillSummary(focus.SkillId, "Focus", 1, false, false) },
                     Version = before.Version + 1
                 }
             },
@@ -247,13 +287,13 @@ public sealed class CharacterSpeciesAndTypeTests(AdministratorAuthenticationFact
     {
         var logic = await CreateTalentAsync("Logic");
         var empath = await CreateTalentAsync("Empath");
-        var vulcan = await CreateEntryAsync(Species, "Vulcan");
-        var character = await CreateCharacterAsync(species: "Vulcan");
+        var counselor = await CreateEntryAsync(CharacterType, "Counselor");
+        var character = await CreateCharacterAsync(characterType: "Counselor");
         await SaveSkillsAsync(character, [logic.TalentId, empath.TalentId], []);
-        await Categories.UpdateEntryAsync(Species, vulcan.EntryId, vulcan.Version,
-            new CharacterCategoryDefinition("Vulcan", null, empath.TalentId), TestContext.Current.CancellationToken);
+        await Categories.UpdateEntryAsync(CharacterType, counselor.EntryId, counselor.Version,
+            new CharacterCategoryDefinition("Counselor", null, empath.TalentId, []), TestContext.Current.CancellationToken);
         var updated = await CharacterSkills.SaveCharacterSkillsAsync(character.CharacterId, (await SkillsOfAsync(character)).Version,
-            new CharacterSkillsDefinition([logic.TalentId, empath.TalentId], [], UpdateBaselineTalents: true),
+            new CharacterSkillsDefinition([logic.TalentId, empath.TalentId], [], UpdateBaselines: true),
             TestContext.Current.CancellationToken);
         var shownPicks = updated.Value!.Talents.Where(talent => talent.IsPicked).Select(talent => talent.TalentId).ToArray();
 
@@ -280,55 +320,130 @@ public sealed class CharacterSpeciesAndTypeTests(AdministratorAuthenticationFact
     }
 
     [Fact]
-    public async Task EntryThatStopsGivingABaselineTalentShowsAnOutOfDateRow()
+    public async Task EntriesThatStopGivingBaselinesShowOutOfDateRows()
     {
         var empath = await CreateTalentAsync("Empath");
-        var vulcan = await CreateEntryAsync(Species, "Vulcan", baselineTalentId: empath.TalentId);
-        var character = await CreateCharacterAsync(species: "Vulcan");
-        await Categories.UpdateEntryAsync(Species, vulcan.EntryId, vulcan.Version,
-            new CharacterCategoryDefinition("Vulcan", null, null), TestContext.Current.CancellationToken);
+        var calm = await CreateSkillAsync("Calm", []);
+        var vulcan = await CreateEntryAsync(Species, "Vulcan", baselineSkills: [new BaselineSkill(calm.SkillId, 1)]);
+        var counselor = await CreateEntryAsync(CharacterType, "Counselor", baselineTalentId: empath.TalentId);
+        var character = await CreateCharacterAsync(species: "Vulcan", characterType: "Counselor");
+        await Categories.UpdateEntryAsync(Species, vulcan.EntryId, vulcan.Version, CharacterCategoryDefinition.Named("Vulcan"),
+            TestContext.Current.CancellationToken);
+        await Categories.UpdateEntryAsync(CharacterType, counselor.EntryId, counselor.Version,
+            CharacterCategoryDefinition.Named("Counselor"), TestContext.Current.CancellationToken);
 
-        Assert.Equal(
-            [new CharacterBaselineSummary(Species, "Vulcan", empath.TalentId, "Empath", null, null)],
-            (await SkillsOfAsync(character)).BaselineTalents);
+        Assert.Equivalent(
+            new[]
+            {
+                new CharacterBaselineSummary(Species, "Vulcan", null, null, null, null,
+                    [new BaselineSkillSummary(calm.SkillId, "Calm", 1, false, false)], []),
+                new CharacterBaselineSummary(CharacterType, "Counselor", empath.TalentId, "Empath", null, null, [], [])
+            },
+            (await SkillsOfAsync(character)).Baselines,
+            strict: true);
     }
 
     [Fact]
-    public async Task UpdatingBaselineTalentsIsRefusedWhileASkillIsBoughtThroughTheOldOne()
+    public async Task UpdatingBaselinesIsRefusedWhileASkillIsBoughtThroughTheOldBaselineTalent()
     {
         var empath = await CreateTalentAsync("Empath");
-        var vulcan = await CreateEntryAsync(Species, "Vulcan", baselineTalentId: empath.TalentId);
+        var counselor = await CreateEntryAsync(CharacterType, "Counselor", baselineTalentId: empath.TalentId);
         var sensing = await CreateSkillAsync("Sensing", [empath.TalentId]);
-        var character = await CreateCharacterAsync(species: "Vulcan");
+        var character = await CreateCharacterAsync(characterType: "Counselor");
         await SaveSkillsAsync(character, [], [new SkillPurchase(sensing.SkillId, empath.TalentId, 1, null)]);
-        await Categories.UpdateEntryAsync(Species, vulcan.EntryId, vulcan.Version,
-            new CharacterCategoryDefinition("Vulcan", null, null), TestContext.Current.CancellationToken);
+        await Categories.UpdateEntryAsync(CharacterType, counselor.EntryId, counselor.Version,
+            CharacterCategoryDefinition.Named("Counselor"), TestContext.Current.CancellationToken);
 
         var current = await SkillsOfAsync(character);
         var result = await CharacterSkills.SaveCharacterSkillsAsync(character.CharacterId, current.Version,
-            new CharacterSkillsDefinition([], [new SkillPurchase(sensing.SkillId, empath.TalentId, 1, null)], UpdateBaselineTalents: true),
+            new CharacterSkillsDefinition([], [new SkillPurchase(sensing.SkillId, empath.TalentId, 1, null)], UpdateBaselines: true),
             TestContext.Current.CancellationToken);
 
         Assert.Equivalent((RosterOutcome.BaselineTalentInUse, (IReadOnlyList<string>?)["Sensing"]), (result.Outcome, result.AffectedNames));
     }
 
     [Fact]
-    public async Task ChangingSpeciesIsRefusedWhileASkillIsBoughtThroughItsBaselineTalent()
+    public async Task ChangingCharacterTypeIsRefusedWhileASkillIsBoughtThroughItsBaselineTalent()
     {
         var empath = await CreateTalentAsync("Empath");
-        await CreateEntryAsync(Species, "Vulcan", baselineTalentId: empath.TalentId);
+        await CreateEntryAsync(CharacterType, "Counselor", baselineTalentId: empath.TalentId);
         var sensing = await CreateSkillAsync("Sensing", [empath.TalentId]);
-        var character = await CreateCharacterAsync(species: "Vulcan");
+        var character = await CreateCharacterAsync(characterType: "Counselor");
         await SaveSkillsAsync(character, [], [new SkillPurchase(sensing.SkillId, empath.TalentId, 1, null)]);
+        character = await ReloadAsync(character);
+
+        var result = await Characters.UpdateCharacterAsync(character.CharacterId, character.Version,
+            CharacterDefinitions.From(character) with { CharacterType = "Pilot" }, TestContext.Current.CancellationToken);
+
+        Assert.Equivalent(
+            (RosterOutcome.BaselineTalentInUse, (IReadOnlyList<string>?)["Sensing"], 0),
+            (result.Outcome, result.AffectedNames,
+                (await Categories.GetEntriesAsync(CharacterType, true, TestContext.Current.CancellationToken)).Count(e => e.Name == "Pilot")));
+    }
+
+    [Fact]
+    public async Task ChangingSpeciesIsRefusedWhileABoughtSkillNeedsALostBaselineSkill()
+    {
+        var logic = await CreateTalentAsync("Logic");
+        var calm = await CreateSkillAsync("Calm", []);
+        var meditation = await CreateSkillAsync("Meditation", [logic.TalentId], prerequisites: [[calm.SkillId]]);
+        await CreateEntryAsync(Species, "Vulcan", baselineSkills: [new BaselineSkill(calm.SkillId, 1)]);
+        var character = await CreateCharacterAsync(species: "Vulcan");
+        await SaveSkillsAsync(character, [logic.TalentId], [new SkillPurchase(meditation.SkillId, logic.TalentId, 1, null)]);
         character = await ReloadAsync(character);
 
         var result = await Characters.UpdateCharacterAsync(character.CharacterId, character.Version,
             CharacterDefinitions.From(character) with { Species = "Human" }, TestContext.Current.CancellationToken);
 
+        Assert.Equivalent((RosterOutcome.RequiredByOtherSkills, (IReadOnlyList<string>?)["Meditation"]), (result.Outcome, result.AffectedNames));
+    }
+
+    [Fact]
+    public async Task ChangingSpeciesIsRefusedWhileABoughtSkillWouldBecomeABaselineSkill()
+    {
+        var logic = await CreateTalentAsync("Logic");
+        var calm = await CreateSkillAsync("Calm", [logic.TalentId]);
+        await CreateEntryAsync(Species, "Vulcan", baselineSkills: [new BaselineSkill(calm.SkillId, 1)]);
+        var character = await CreateCharacterAsync();
+        await SaveSkillsAsync(character, [logic.TalentId], [new SkillPurchase(calm.SkillId, logic.TalentId, 1, null)]);
+        character = await ReloadAsync(character);
+
+        var result = await Characters.UpdateCharacterAsync(character.CharacterId, character.Version,
+            CharacterDefinitions.From(character) with { Species = "Vulcan" }, TestContext.Current.CancellationToken);
+
+        Assert.Equivalent((RosterOutcome.BaselineSkillBought, (IReadOnlyList<string>?)["Calm"]), (result.Outcome, result.AffectedNames));
+    }
+
+    [Fact]
+    public async Task BuyingABaselineSkillIsRefusedUnlessItIsMultiPurchase()
+    {
+        var logic = await CreateTalentAsync("Logic");
+        var calm = await CreateSkillAsync("Calm", [logic.TalentId]);
+        var pinch = await CreateSkillAsync("Nerve pinch", [logic.TalentId], isMultiPurchase: true);
+        await CreateEntryAsync(Species, "Vulcan",
+            baselineSkills: [new BaselineSkill(calm.SkillId, 1), new BaselineSkill(pinch.SkillId, 1)]);
+        var character = await CreateCharacterAsync(species: "Vulcan");
+
+        var refused = await SaveSkillsAsync(character, [logic.TalentId], [new SkillPurchase(calm.SkillId, logic.TalentId, 1, null)]);
+        var accepted = await SaveSkillsAsync(character, [logic.TalentId], [new SkillPurchase(pinch.SkillId, logic.TalentId, 2, null)]);
+
         Assert.Equivalent(
-            (RosterOutcome.BaselineTalentInUse, (IReadOnlyList<string>?)["Sensing"], 0),
-            (result.Outcome, result.AffectedNames,
-                (await Categories.GetEntriesAsync(Species, true, TestContext.Current.CancellationToken)).Count(e => e.Name == "Human")));
+            (RosterOutcome.BaselineSkillBought, (IReadOnlyList<string>?)["Calm"], RosterOutcome.Succeeded),
+            (refused.Outcome, refused.AffectedNames, accepted.Outcome));
+    }
+
+    [Fact]
+    public async Task BaselineSkillMeetsASkillPrerequisite()
+    {
+        var logic = await CreateTalentAsync("Logic");
+        var calm = await CreateSkillAsync("Calm", []);
+        var meditation = await CreateSkillAsync("Meditation", [logic.TalentId], prerequisites: [[calm.SkillId]]);
+        await CreateEntryAsync(Species, "Vulcan", baselineSkills: [new BaselineSkill(calm.SkillId, 1)]);
+        var character = await CreateCharacterAsync(species: "Vulcan");
+
+        var result = await SaveSkillsAsync(character, [logic.TalentId], [new SkillPurchase(meditation.SkillId, logic.TalentId, 1, null)]);
+
+        Assert.Equal(RosterOutcome.Succeeded, result.Outcome);
     }
 
     [Fact]
@@ -363,9 +478,9 @@ public sealed class CharacterSpeciesAndTypeTests(AdministratorAuthenticationFact
     public async Task BaselineTalentMeetsATalentPrerequisite()
     {
         var logic = await CreateTalentAsync("Logic");
-        await CreateEntryAsync(Species, "Vulcan", baselineTalentId: logic.TalentId);
+        await CreateEntryAsync(CharacterType, "Scholar", baselineTalentId: logic.TalentId);
         var meld = await CreateTalentAsync("Mind meld", groups: [[logic.TalentId]]);
-        var character = await CreateCharacterAsync(species: "Vulcan");
+        var character = await CreateCharacterAsync(characterType: "Scholar");
 
         var result = await SaveSkillsAsync(character, [meld.TalentId], []);
 
@@ -386,26 +501,25 @@ public sealed class CharacterSpeciesAndTypeTests(AdministratorAuthenticationFact
     }
 
     [Fact]
-    public async Task CharacterTypeLimitReplacesTheSpeciesLimit()
+    public async Task OnlyTheCharacterTypeSetsTheLimit()
     {
-        await CreateEntryAsync(Species, "Vulcan", talentLimit: 1);
+        await CreateEntryAsync(Species, "Vulcan");
         await CreateEntryAsync(CharacterType, "Pilot", talentLimit: 2);
-        var first = await CreateTalentAsync("Logic");
-        var second = await CreateTalentAsync("Focus");
         var character = await CreateCharacterAsync(species: "Vulcan", characterType: "Pilot");
+        var withoutType = await CreateCharacterAsync(species: "Vulcan");
 
-        var result = await SaveSkillsAsync(character, [first.TalentId, second.TalentId], []);
-
-        Assert.Equal((RosterOutcome.Succeeded, (int?)2), (result.Outcome, result.Value!.TalentLimit));
+        Assert.Equal(
+            ((int?)2, (int?)null),
+            ((await SkillsOfAsync(character)).TalentLimit, (await SkillsOfAsync(withoutType)).TalentLimit));
     }
 
     [Fact]
     public async Task PickingPastTheLimitIsRefusedNamingTheNewTalents()
     {
-        await CreateEntryAsync(Species, "Vulcan", talentLimit: 1);
+        await CreateEntryAsync(CharacterType, "Pilot", talentLimit: 1);
         var first = await CreateTalentAsync("Logic");
         var second = await CreateTalentAsync("Focus");
-        var character = await CreateCharacterAsync(species: "Vulcan");
+        var character = await CreateCharacterAsync(characterType: "Pilot");
 
         var result = await SaveSkillsAsync(character, [first.TalentId, second.TalentId], []);
 
@@ -415,11 +529,11 @@ public sealed class CharacterSpeciesAndTypeTests(AdministratorAuthenticationFact
     [Fact]
     public async Task ExtraTalentSkillRaisesTheLimit()
     {
-        await CreateEntryAsync(Species, "Vulcan", talentLimit: 1);
+        await CreateEntryAsync(CharacterType, "Pilot", talentLimit: 1);
         var first = await CreateTalentAsync("Logic");
         var second = await CreateTalentAsync("Focus");
         var training = await CreateSkillAsync("Training", [first.TalentId], [GameFlag.GivesExtraTalent]);
-        var character = await CreateCharacterAsync(species: "Vulcan");
+        var character = await CreateCharacterAsync(characterType: "Pilot");
         await SaveSkillsAsync(character, [first.TalentId], [new SkillPurchase(training.SkillId, first.TalentId, 1, null)]);
 
         var result = await SaveSkillsAsync(await ReloadAsync(character), [first.TalentId, second.TalentId],
@@ -432,13 +546,31 @@ public sealed class CharacterSpeciesAndTypeTests(AdministratorAuthenticationFact
     }
 
     [Fact]
+    public async Task BaselineExtraTalentSkillRaisesTheLimitByItsCount()
+    {
+        var training = await CreateSkillAsync("Training", [], [GameFlag.GivesExtraTalent], isMultiPurchase: true);
+        await CreateEntryAsync(Species, "Vulcan", baselineSkills: [new BaselineSkill(training.SkillId, 2)]);
+        await CreateEntryAsync(CharacterType, "Pilot", talentLimit: 0);
+        var first = await CreateTalentAsync("Logic");
+        var second = await CreateTalentAsync("Focus");
+        var character = await CreateCharacterAsync(species: "Vulcan", characterType: "Pilot");
+
+        var result = await SaveSkillsAsync(character, [first.TalentId, second.TalentId], []);
+
+        Assert.Equivalent(
+            new { TalentLimit = (int?)0, ExtraTalents = 2, CountedTalents = 2, IsOverTalentLimit = false },
+            result.Value,
+            strict: false);
+    }
+
+    [Fact]
     public async Task LosingAnExtraTalentWhileOverTheLimitIsRefusedNamingTheSkill()
     {
-        await CreateEntryAsync(Species, "Vulcan", talentLimit: 1);
+        await CreateEntryAsync(CharacterType, "Pilot", talentLimit: 1);
         var first = await CreateTalentAsync("Logic");
         var second = await CreateTalentAsync("Focus");
         var training = await CreateSkillAsync("Training", [first.TalentId], [GameFlag.GivesExtraTalent]);
-        var character = await CreateCharacterAsync(species: "Vulcan");
+        var character = await CreateCharacterAsync(characterType: "Pilot");
         await SaveSkillsAsync(character, [first.TalentId, second.TalentId], [new SkillPurchase(training.SkillId, first.TalentId, 1, null)]);
 
         var result = await SaveSkillsAsync(await ReloadAsync(character), [first.TalentId, second.TalentId], []);
@@ -449,14 +581,14 @@ public sealed class CharacterSpeciesAndTypeTests(AdministratorAuthenticationFact
     [Fact]
     public async Task LoweredLimitKeepsTheTalentsAndOnlyBlocksNewPicks()
     {
-        var vulcan = await CreateEntryAsync(Species, "Vulcan", talentLimit: 2);
+        var pilot = await CreateEntryAsync(CharacterType, "Pilot", talentLimit: 2);
         var first = await CreateTalentAsync("Logic");
         var second = await CreateTalentAsync("Focus");
         var third = await CreateTalentAsync("Calm");
-        var character = await CreateCharacterAsync(species: "Vulcan");
+        var character = await CreateCharacterAsync(characterType: "Pilot");
         await SaveSkillsAsync(character, [first.TalentId, second.TalentId], []);
-        await Categories.UpdateEntryAsync(Species, vulcan.EntryId, vulcan.Version, new CharacterCategoryDefinition("Vulcan", 1, null),
-            TestContext.Current.CancellationToken);
+        await Categories.UpdateEntryAsync(CharacterType, pilot.EntryId, pilot.Version,
+            new CharacterCategoryDefinition("Pilot", 1, null, []), TestContext.Current.CancellationToken);
         character = await ReloadAsync(character);
 
         var outcomes = new[]
@@ -471,13 +603,13 @@ public sealed class CharacterSpeciesAndTypeTests(AdministratorAuthenticationFact
     [Fact]
     public async Task SummaryReportsACharacterOverItsLimit()
     {
-        var vulcan = await CreateEntryAsync(Species, "Vulcan", talentLimit: 2);
+        var pilot = await CreateEntryAsync(CharacterType, "Pilot", talentLimit: 2);
         var first = await CreateTalentAsync("Logic");
         var second = await CreateTalentAsync("Focus");
-        var character = await CreateCharacterAsync(species: "Vulcan");
+        var character = await CreateCharacterAsync(characterType: "Pilot");
         await SaveSkillsAsync(character, [first.TalentId, second.TalentId], []);
-        await Categories.UpdateEntryAsync(Species, vulcan.EntryId, vulcan.Version, new CharacterCategoryDefinition("Vulcan", 1, null),
-            TestContext.Current.CancellationToken);
+        await Categories.UpdateEntryAsync(CharacterType, pilot.EntryId, pilot.Version,
+            new CharacterCategoryDefinition("Pilot", 1, null, []), TestContext.Current.CancellationToken);
 
         Assert.True((await SkillsOfAsync(character)).IsOverTalentLimit);
     }
@@ -515,9 +647,14 @@ public sealed class CharacterSpeciesAndTypeTests(AdministratorAuthenticationFact
         CharacterCategoryList list,
         string name,
         int? talentLimit = null,
-        Guid? baselineTalentId = null) =>
-        (await Categories.CreateEntryAsync(list, new CharacterCategoryDefinition(name, talentLimit, baselineTalentId),
-            TestContext.Current.CancellationToken)).Value!;
+        Guid? baselineTalentId = null,
+        IReadOnlyList<BaselineSkill>? baselineSkills = null)
+    {
+        var result = await Categories.CreateEntryAsync(list,
+            new CharacterCategoryDefinition(name, talentLimit, baselineTalentId, baselineSkills ?? []),
+            TestContext.Current.CancellationToken);
+        return result.Value ?? throw new InvalidOperationException(result.Outcome.ToString());
+    }
 
     private async Task<TalentSummary> CreateTalentAsync(
         string name,
@@ -526,7 +663,14 @@ public sealed class CharacterSpeciesAndTypeTests(AdministratorAuthenticationFact
         (await Talents.CreateTalentAsync(new TalentDefinition(name, null, speciesIds ?? [], [], groups ?? []),
             TestContext.Current.CancellationToken)).Value!;
 
-    private async Task<SkillSummary> CreateSkillAsync(string name, IReadOnlyList<Guid> talentIds, IReadOnlyList<GameFlag>? flags = null) =>
-        (await Skills.CreateSkillAsync(new SkillDefinition(name, null, 1, false, false, talentIds, flags ?? [], [], [], []),
+    private async Task<SkillSummary> CreateSkillAsync(
+        string name,
+        IReadOnlyList<Guid> talentIds,
+        IReadOnlyList<GameFlag>? flags = null,
+        int cost = 1,
+        bool isMultiPurchase = false,
+        IReadOnlyList<IReadOnlyList<Guid>>? prerequisites = null) =>
+        (await Skills.CreateSkillAsync(
+            new SkillDefinition(name, null, cost, isMultiPurchase, false, talentIds, flags ?? [], [], [], prerequisites ?? []),
             TestContext.Current.CancellationToken)).Value!;
 }

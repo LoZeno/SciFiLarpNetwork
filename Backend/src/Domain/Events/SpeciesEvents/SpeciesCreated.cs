@@ -1,11 +1,11 @@
+using SciFiLarpNetwork.Backend.Domain.CharacterCategories;
+
 namespace SciFiLarpNetwork.Backend.Domain.Events.SpeciesEvents;
 
-/// <param name="TalentLimit">The most talents its characters can pick; <see langword="null"/> is no limit.</param>
-/// <param name="BaselineTalentId">The talent a character receives, outside the limit, when this entry is picked.</param>
+/// <param name="BaselineSkills">The skills a character receives, free and without a talent, when this species is picked.</param>
 public sealed record SpeciesCreated(
     Guid SpeciesId,
     string Name,
     string NormalizedName,
-    int? TalentLimit,
-    Guid? BaselineTalentId,
+    BaselineSkill[] BaselineSkills,
     DateTimeOffset OccurredAtUtc);

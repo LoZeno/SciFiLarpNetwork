@@ -1,4 +1,5 @@
 using Marten;
+using SciFiLarpNetwork.Backend.Application.CharacterCategories;
 using SciFiLarpNetwork.Backend.Application.Players;
 using SciFiLarpNetwork.Backend.Domain.CharacterCategories;
 using SciFiLarpNetwork.Backend.Domain.Characters;
@@ -62,10 +63,10 @@ internal sealed class CharacterSkillService(AttributedSessionFactory sessions, T
                 .ToArray()
         };
         var catalog = await CharacterSkillCatalog.LoadAsync(session, [before, requested], cancellationToken);
-        var (species, characterType) = definition.UpdateBaselineTalents
+        var (species, characterType) = definition.UpdateBaselines
             ? (catalog.CurrentPickOf(current.Species?.EntryId), catalog.CurrentPickOf(current.CharacterType?.EntryId))
             : (current.Species, current.CharacterType);
-        requested = requested with { BaselineTalentIds = CharacterSkillCatalog.BaselineTalentsOf(species, characterType) };
+        requested = CharacterSkillCatalog.WithBaselinesOf(requested, species, characterType);
         var finding = catalog.Check(current.ExperiencePoints, before, requested);
         if (finding.Problem != CharacterSkillProblem.None)
         {
@@ -88,8 +89,8 @@ internal sealed class CharacterSkillService(AttributedSessionFactory sessions, T
 
         if (baselineChanged)
         {
-            stream.AppendOne(new CharacterBaselineTalentsUpdated(characterId, species?.BaselineTalentId,
-                characterType?.BaselineTalentId, now));
+            stream.AppendOne(new CharacterBaselinesUpdated(characterId, characterType?.BaselineTalentId,
+                [.. species?.BaselineSkills ?? []], now));
         }
 
         // Only the character stream is appended to, so a rejected commit means the character itself moved on.
@@ -145,6 +146,7 @@ internal sealed class CharacterSkillService(AttributedSessionFactory sessions, T
                 }
                 .OfType<CharacterBaselineSummary>()
                 .ToArray(),
+            SkillsOf(state.BaselineSkills, catalog),
             character.SkillPurchases
                 .Select(purchase => (Purchase: purchase, Skill: catalog.Skills[purchase.SkillId]))
                 .OrderBy(owned => owned.Skill.NormalizedName, StringComparer.Ordinal)
@@ -162,14 +164,15 @@ internal sealed class CharacterSkillService(AttributedSessionFactory sessions, T
             character.Version);
     }
 
-    /// <summary>No row when the entry gives no baseline talent, now or when it was stored.</summary>
+    /// <summary>No row when the entry gives no baselines, now or when they were stored.</summary>
     private static CharacterBaselineSummary? BaselineOf(
         CharacterCategoryList list,
         CharacterCategoryPick? pick,
         CharacterSkillCatalog catalog)
     {
         if (pick is null || !catalog.Categories.TryGetValue(pick.EntryId, out var entry) ||
-            pick.BaselineTalentId is null && entry.BaselineTalentId is null)
+            pick.BaselineTalentId is null && entry.BaselineTalentId is null &&
+            pick.BaselineSkills.Count == 0 && entry.BaselineSkills.Length == 0)
         {
             return null;
         }
@@ -180,8 +183,24 @@ internal sealed class CharacterSkillService(AttributedSessionFactory sessions, T
             pick.BaselineTalentId,
             NameOf(pick.BaselineTalentId, catalog),
             entry.BaselineTalentId,
-            NameOf(entry.BaselineTalentId, catalog));
+            NameOf(entry.BaselineTalentId, catalog),
+            SkillsOf(pick.BaselineSkills, catalog),
+            SkillsOf(entry.BaselineSkills, catalog));
     }
+
+    /// <param name="catalog">Loaded for at least the given skills.</param>
+    private static BaselineSkillSummary[] SkillsOf(IReadOnlyList<BaselineSkill> skills, CharacterSkillCatalog catalog) =>
+        [
+            .. skills
+                .Select(baseline => (Baseline: baseline, Skill: catalog.Skills[baseline.SkillId]))
+                .OrderBy(owned => owned.Skill.NormalizedName, StringComparer.Ordinal)
+                .Select(owned => new BaselineSkillSummary(
+                    owned.Skill.Id,
+                    owned.Skill.Name,
+                    owned.Baseline.Count,
+                    owned.Skill.IsArchived,
+                    owned.Skill.GameFlags.Contains(GameFlag.GivesExtraTalent)))
+        ];
 
     private static string? NameOf(Guid? talentId, CharacterSkillCatalog catalog) =>
         talentId is { } id && catalog.Talents.TryGetValue(id, out var talent) ? talent.Name : null;

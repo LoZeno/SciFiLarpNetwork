@@ -5,6 +5,7 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using SciFiLarpNetwork.Common.Siren;
 using SciFiLarpNetwork.Management.Api;
+using SciFiLarpNetwork.Management.Api.CharacterCategories;
 using SciFiLarpNetwork.Management.Api.Players;
 using SciFiLarpNetwork.Management.Api.Skills;
 using SciFiLarpNetwork.Management.Localization;
@@ -31,7 +32,8 @@ public sealed class CharacterSkillsViewModel : ScreenViewModel
     private string? _affectedNames;
     private int? _talentLimit;
     private CharacterBaselineProperties[] _baselines = [];
-    private bool _updateBaselineTalents;
+    private BaselineSkillProperties[] _baselineSkills = [];
+    private bool _updateBaselines;
 
     internal CharacterSkillsViewModel(
         IManagementApiClient apiClient,
@@ -44,7 +46,7 @@ public sealed class CharacterSkillsViewModel : ScreenViewModel
         _href = href;
         _reloadCommand = new AsyncCommand(LoadAsync, HandleUnexpectedFailure);
         AddTalentCommand = new DelegateCommand(AddTalent, () => CanEdit() && SelectedNewTalent is not null && HasRoomForTalent);
-        UpdateBaselineTalentsCommand = new DelegateCommand(UpdateBaselineTalents, () => CanEdit() && HasOutOfDateBaselineTalents);
+        UpdateBaselinesCommand = new DelegateCommand(UpdateBaselines, () => CanEdit() && HasOutOfDateBaselines);
         AddSkillCommand = new DelegateCommand(AddSkill, () => CanEdit() && SelectedNewSkill is not null);
         SaveCommand = new AsyncCommand(() => RunAsync(SaveAsync), HandleUnexpectedFailure, CanEdit);
         ReloadCommand = new AsyncCommand(LoadAsync, HandleUnexpectedFailure, () => !IsBusy);
@@ -62,7 +64,7 @@ public sealed class CharacterSkillsViewModel : ScreenViewModel
     /// Replaces the baseline talents in the list with the current ones of the species and character type; saving
     /// stores them.
     /// </summary>
-    public DelegateCommand UpdateBaselineTalentsCommand { get; }
+    public DelegateCommand UpdateBaselinesCommand { get; }
 
     public AsyncCommand SaveCommand { get; }
 
@@ -89,22 +91,30 @@ public sealed class CharacterSkillsViewModel : ScreenViewModel
     /// One line per species or character type whose baseline talent changed since the character stored it, for
     /// example "Species now gives: Piloting".
     /// </summary>
-    public ObservableCollection<string> OutOfDateBaselineTalents { get; } = [];
+    public ObservableCollection<string> OutOfDateBaselines { get; } = [];
 
-    public bool HasOutOfDateBaselineTalents => OutOfDateBaselineTalents.Count > 0;
+    public bool HasOutOfDateBaselines => OutOfDateBaselines.Count > 0;
 
-    public string UpdateBaselineTalentsLabel => Translate("characterSkills.updateBaselineTalents");
+    public string UpdateBaselinesLabel => Translate("characterSkills.updateBaselines");
 
     public string TalentsLabel => Translate("characterSkills.talents");
 
     /// <summary>Picked talents that are not baseline talents; only these count against the limit.</summary>
     public int CountedTalents => Talents.Count(talent => talent.IsPicked && !talent.IsBaseline);
 
-    /// <summary>One more talent per purchase of a skill that gives an extra talent.</summary>
-    public int ExtraTalents => Skills
-        .Where(skill => _skillCatalog.TryGetValue(skill.SkillId, out var catalogSkill) &&
-                        catalogSkill.GameFlags.Contains(GivesExtraTalentFlag))
-        .Sum(skill => skill.ParsedCount ?? 1);
+    /// <summary>One more talent per purchase, and per baseline count, of a skill that gives an extra talent.</summary>
+    public int ExtraTalents =>
+        Skills.Where(skill => GivesExtraTalent(skill.SkillId)).Sum(skill => skill.ParsedCount ?? 1) +
+        _baselineSkills.Where(skill => GivesExtraTalent(skill.SkillId)).Sum(skill => skill.Count);
+
+    /// <summary>The baseline skills the species gives, one line each, such as "Nerve pinch ×2 (Baseline)".</summary>
+    public ObservableCollection<string> BaselineSkills { get; } = [];
+
+    public bool HasBaselineSkills => BaselineSkills.Count > 0;
+
+    /// <summary>"Baseline skills from {species}".</summary>
+    public string BaselineSkillsLabel => string.Format(CultureInfo.CurrentCulture, Translate("characterSkills.baselineSkillsFrom"),
+        _baselines.FirstOrDefault(baseline => baseline.List == SpeciesList)?.EntryName);
 
     /// <summary>"Talents: {counted} of {limit with extra talents}", or the count with "no limit".</summary>
     public string TalentLimitText => _talentLimit is { } limit
@@ -228,7 +238,7 @@ public sealed class CharacterSkillsViewModel : ScreenViewModel
     {
         AddTalentCommand.NotifyCanExecuteChanged();
         AddSkillCommand.NotifyCanExecuteChanged();
-        UpdateBaselineTalentsCommand.NotifyCanExecuteChanged();
+        UpdateBaselinesCommand.NotifyCanExecuteChanged();
         SaveCommand.NotifyCanExecuteChanged();
         ReloadCommand.NotifyCanExecuteChanged();
     }
@@ -264,12 +274,13 @@ public sealed class CharacterSkillsViewModel : ScreenViewModel
         _characterName = saved.CharacterName;
         _experiencePoints = saved.ExperiencePoints;
         _talentLimit = saved.TalentLimit;
-        _baselines = [.. saved.BaselineTalents];
-        _updateBaselineTalents = false;
+        _baselines = [.. saved.Baselines];
+        _updateBaselines = false;
         AffectedNames = null;
         ReplaceAll(Talents, saved.Talents.Select(talent =>
             NewTalentRow(talent.TalentId, talent.Name, talent.IsArchived, talent.IsPicked, talent.IsBaseline)));
-        ShowOutOfDateBaselineTalents();
+        ShowBaselineSkills([.. saved.BaselineSkills ?? []]);
+        ShowOutOfDateBaselines();
         ReplaceAll(Skills, saved.Skills.Select(skill => NewSkillRow(
             skill.SkillId, skill.Name, skill.IsArchived, skill.Cost, skill.Count,
             skill.IsMultiPurchase || skill.Count > 1, skill.Specifics, skill.TalentId)));
@@ -290,30 +301,56 @@ public sealed class CharacterSkillsViewModel : ScreenViewModel
             ? NewTalentRow(talentId, talent.Name, talent.IsArchived, isPicked, isBaseline)
             : NewTalentRow(talentId, talentId.ToString("D"), isArchived: false, isPicked, isBaseline);
 
-    private void ShowOutOfDateBaselineTalents()
+    private void ShowOutOfDateBaselines()
     {
-        ReplaceAll(OutOfDateBaselineTalents, _updateBaselineTalents
+        ReplaceAll(OutOfDateBaselines, _updateBaselines
             ? []
             : _baselines.Where(baseline => baseline.IsOutOfDate).Select(OutOfDateText));
-        OnPropertyChanged(nameof(HasOutOfDateBaselineTalents));
-        UpdateBaselineTalentsCommand.NotifyCanExecuteChanged();
+        OnPropertyChanged(nameof(HasOutOfDateBaselines));
+        UpdateBaselinesCommand.NotifyCanExecuteChanged();
     }
 
     private string OutOfDateText(CharacterBaselineProperties baseline)
     {
-        var source = baseline.List == SpeciesList ? "species" : "characterType";
+        if (baseline.List == SpeciesList)
+        {
+            return baseline.CurrentSkills is { Count: > 0 } skills
+                ? string.Format(CultureInfo.CurrentCulture, Translate("characterSkills.speciesNowGives"),
+                    string.Join(", ", skills.Select(BaselineSkillName)))
+                : Translate("characterSkills.speciesNowGivesNone");
+        }
+
         return baseline.CurrentTalentId is { } current
-            ? string.Format(CultureInfo.CurrentCulture, Translate($"characterSkills.{source}NowGives"), Choice(current).Title)
-            : Translate($"characterSkills.{source}NowGivesNone");
+            ? string.Format(CultureInfo.CurrentCulture, Translate("characterSkills.characterTypeNowGives"), Choice(current).Title)
+            : Translate("characterSkills.characterTypeNowGivesNone");
     }
 
-    /// <summary>
-    /// Swaps the stored baseline talents for the current ones, listed first as the server lists them. A talent that
-    /// was also picked stays as picked; a skill bought through a lost baseline talent keeps it until moved, and the
-    /// server refuses the save until then.
-    /// </summary>
-    private void UpdateBaselineTalents()
+    /// <summary>"Name", or "Name ×count" for a count above 1.</summary>
+    private string BaselineSkillName(BaselineSkillProperties skill) =>
+        skill.Count > 1
+            ? string.Format(CultureInfo.CurrentCulture, Translate("characterSkills.baselineSkillCount"), skill.Name, skill.Count)
+            : skill.Name;
+
+    private void ShowBaselineSkills(BaselineSkillProperties[] skills)
     {
+        _baselineSkills = skills;
+        ReplaceAll(BaselineSkills, skills.Select(skill =>
+            $"{Tagged(BaselineSkillName(skill), skill.IsArchived)} {Translate("characterSkills.baselineTag")}"));
+        OnPropertyChanged(nameof(HasBaselineSkills));
+        OnPropertyChanged(nameof(BaselineSkillsLabel));
+    }
+
+    private bool GivesExtraTalent(Guid skillId) =>
+        _skillCatalog.TryGetValue(skillId, out var skill) && skill.GameFlags.Contains(GivesExtraTalentFlag);
+
+    /// <summary>
+    /// Swaps the stored baseline talent and skills for the current ones, the talent listed first as the server lists
+    /// it. A talent that was also picked stays as picked; a skill bought through a lost baseline talent keeps it until
+    /// moved, and the server refuses the save until then.
+    /// </summary>
+    private void UpdateBaselines()
+    {
+        ShowBaselineSkills([.. _baselines.FirstOrDefault(baseline => baseline.List == SpeciesList)?.CurrentSkills ?? _baselineSkills]);
         var picked = Talents.Where(row => row.IsPicked).Select(row => row.TalentId).ToList();
         var current = _baselines.Select(baseline => baseline.CurrentTalentId).OfType<Guid>().Distinct().ToList();
         var rows = current
@@ -322,9 +359,9 @@ public sealed class CharacterSkillsViewModel : ScreenViewModel
                 .Where(talentId => !current.Contains(talentId))
                 .Select(talentId => CatalogTalentRow(talentId, isPicked: true, isBaseline: false)))
             .ToList();
-        _updateBaselineTalents = true;
+        _updateBaselines = true;
         ReplaceAll(Talents, rows);
-        ShowOutOfDateBaselineTalents();
+        ShowOutOfDateBaselines();
         RefreshChoices();
     }
 
@@ -398,7 +435,12 @@ public sealed class CharacterSkillsViewModel : ScreenViewModel
     private void RefreshChoices()
     {
         var ownedTalents = Talents.Select(talent => talent.TalentId).ToHashSet();
-        var ownedSkills = Skills.Select(skill => skill.SkillId).ToHashSet();
+        var baselineSkills = _baselineSkills.Select(skill => skill.SkillId).ToHashSet();
+        var ownedSkills = Skills.Select(skill => skill.SkillId)
+            .Concat(_skillCatalog.Values
+                .Where(skill => !skill.IsMultiPurchase && baselineSkills.Contains(skill.SkillId))
+                .Select(skill => skill.SkillId))
+            .ToHashSet();
         foreach (var row in Skills)
         {
             var current = row.SelectedTalent?.TalentId;
@@ -517,7 +559,7 @@ public sealed class CharacterSkillsViewModel : ScreenViewModel
             ["version"] = version,
             ["talentIds"] = talentIds,
             ["skills"] = skills,
-            ["updateBaselineTalents"] = _updateBaselineTalents
+            ["updateBaselines"] = _updateBaselines
         });
     }
 }

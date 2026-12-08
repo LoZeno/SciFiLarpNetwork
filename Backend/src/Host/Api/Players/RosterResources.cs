@@ -217,7 +217,7 @@ internal sealed class RosterResources(IApplicationText text, string pathBase, bo
                                 skills.Talents.Where(talent => talent.IsPicked).Select(talent => talent.TalentId).ToArray()),
                             Field("skills", "hidden", "characterSkills.skills", skills.Skills.Select(skill =>
                                 new SkillPurchaseRequest(skill.SkillId, skill.TalentId, skill.Count, skill.Specifics)).ToArray()),
-                            Field("updateBaselineTalents", "checkbox", "characterSkills.updateBaselineTalents", false)
+                            Field("updateBaselines", "checkbox", "characterSkills.updateBaselines", false)
                         ]
                     }
                 ]

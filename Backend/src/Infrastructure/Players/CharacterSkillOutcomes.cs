@@ -16,6 +16,7 @@ internal static class CharacterSkillOutcomes
             CharacterSkillProblem.SkillNotInTalent => RosterOutcome.SkillNotInTalent,
             CharacterSkillProblem.SkillArchived => RosterOutcome.SkillArchived,
             CharacterSkillProblem.NotMultiPurchase => RosterOutcome.NotMultiPurchase,
+            CharacterSkillProblem.BaselineSkillBought => RosterOutcome.BaselineSkillBought,
             CharacterSkillProblem.PrerequisitesNotMet => RosterOutcome.PrerequisitesNotMet,
             CharacterSkillProblem.RequiredByOtherSkills => RosterOutcome.RequiredByOtherSkills,
             CharacterSkillProblem.TalentPrerequisitesNotMet => RosterOutcome.TalentPrerequisitesNotMet,

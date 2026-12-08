@@ -34,7 +34,7 @@ public sealed class CharacterSkillServiceTests(AdministratorAuthenticationFactor
         var skills = await CharacterSkills.GetCharacterSkillsAsync(character.CharacterId, TestContext.Current.CancellationToken);
 
         Assert.Equivalent(
-            new CharacterSkillsSummary(character.CharacterId, "Kira", 30, 30, null, 0, 0, [], [], [], character.Version),
+            new CharacterSkillsSummary(character.CharacterId, "Kira", 30, 30, null, 0, 0, [], [], [], [], character.Version),
             skills,
             strict: true);
     }
@@ -61,6 +61,7 @@ public sealed class CharacterSkillServiceTests(AdministratorAuthenticationFactor
                 0,
                 2,
                 [new CharacterTalentSummary(medic.TalentId, "Medic", false, true, false), new CharacterTalentSummary(pilot.TalentId, "Pilot", false, true, false)],
+                [],
                 [],
                 [
                     new CharacterSkillPurchaseSummary(flying.SkillId, "Flying", pilot.TalentId, 1, "Shuttles", 10, false, false, false),

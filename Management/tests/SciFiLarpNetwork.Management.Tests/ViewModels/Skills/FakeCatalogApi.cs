@@ -242,6 +242,9 @@ internal sealed class FakeCatalogApi : IManagementApiClient
         entry.BaselineTalentId = body.TryGetProperty("baselineTalentId", out var talent) && talent.ValueKind == JsonValueKind.String
             ? talent.GetGuid()
             : null;
+        entry.BaselineSkills = body.TryGetProperty("baselineSkills", out var skills)
+            ? skills.EnumerateArray().Select(skill => (skill.GetProperty("skillId").GetGuid(), skill.GetProperty("count").GetInt32())).ToList()
+            : [];
     }
 
     private static void ApplyTalentPrerequisites(FakeTalent talent, JsonElement body)
@@ -282,7 +285,8 @@ internal sealed class FakeCatalogApi : IManagementApiClient
                     Rel = [segment == "species" ? SirenRelations.CharacterTypes : SirenRelations.Species],
                     Href = segment == "species" ? CharacterTypesHref : SpeciesHref
                 },
-                new SirenLink { Rel = [SirenRelations.Talents], Href = TalentsHref }
+                new SirenLink { Rel = [SirenRelations.Talents], Href = TalentsHref },
+                new SirenLink { Rel = [SirenRelations.Skills], Href = SkillsHref }
             ],
             Actions = CanWrite ? [Action($"create-{single}", path, "POST")] : null
         };
@@ -319,6 +323,18 @@ internal sealed class FakeCatalogApi : IManagementApiClient
             baselineTalentId = entry.BaselineTalentId,
             baselineTalentName = baseline?.Name,
             isBaselineTalentArchived = baseline?.IsArchived ?? false,
+            baselineSkills = entry.BaselineSkills
+                .Select(given => (Given: given, Skill: Skills.Single(skill => skill.Id == given.SkillId)))
+                .OrderBy(pair => pair.Skill.Name, StringComparer.Ordinal)
+                .Select(pair => new
+                {
+                    skillId = pair.Skill.Id,
+                    name = pair.Skill.Name,
+                    count = pair.Given.Count,
+                    isArchived = pair.Skill.IsArchived,
+                    givesExtraTalent = false
+                })
+                .ToArray(),
             isArchived = entry.IsArchived,
             version = entry.Version
         });
@@ -532,6 +548,8 @@ internal sealed class FakeCategory(Guid id, string name)
     public int? TalentLimit { get; set; }
 
     public Guid? BaselineTalentId { get; set; }
+
+    public List<(Guid SkillId, int Count)> BaselineSkills { get; set; } = [];
 
     public bool IsArchived { get; set; }
 

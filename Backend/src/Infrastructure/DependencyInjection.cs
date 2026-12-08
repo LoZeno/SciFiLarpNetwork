@@ -277,7 +277,7 @@ public static class DependencyInjection
             options.Events.AddEventType<CharacterDetailsChanged>();
             options.Events.AddEventType<CharacterSpeciesChanged>();
             options.Events.AddEventType<CharacterTypeChanged>();
-            options.Events.AddEventType<CharacterBaselineTalentsUpdated>();
+            options.Events.AddEventType<CharacterBaselinesUpdated>();
             options.Events.AddEventType<CharacterExperienceChanged>();
             options.Events.AddEventType<CharacterKindChanged>();
             options.Events.AddEventType<CharacterNetworksChanged>();

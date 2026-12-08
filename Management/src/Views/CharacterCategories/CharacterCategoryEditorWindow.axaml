@@ -17,37 +17,83 @@
         AutomationProperties.Name="{Binding NameLabel}"
         MaxLength="64"
         Text="{Binding Name, Mode=TwoWay}" />
-    <TextBlock Text="{Binding TalentLimitLabel}" />
-    <NumericUpDown
-        Width="160"
-        HorizontalAlignment="Left"
-        AutomationProperties.HelpText="{Binding TalentLimitHelp}"
-        AutomationProperties.Name="{Binding TalentLimitLabel}"
-        FormatString="0"
-        Increment="1"
-        Maximum="99"
-        Minimum="0"
-        Value="{Binding TalentLimit, Mode=TwoWay}" />
-    <TextBlock FontSize="12" Text="{Binding TalentLimitHelp}" TextWrapping="Wrap" />
-    <TextBlock Text="{Binding BaselineTalentLabel}" />
-    <ComboBox
-        HorizontalAlignment="Stretch"
-        AutomationProperties.HelpText="{Binding BaselineTalentHelp}"
-        AutomationProperties.Name="{Binding BaselineTalentLabel}"
-        ItemsSource="{Binding BaselineTalents}"
-        SelectedItem="{Binding SelectedBaselineTalent, Mode=TwoWay}">
-      <ComboBox.ItemTemplate>
-        <DataTemplate x:DataType="vm:BaselineTalentChoice">
-          <TextBlock Text="{Binding DisplayName}" />
-        </DataTemplate>
-      </ComboBox.ItemTemplate>
-    </ComboBox>
-    <TextBlock FontSize="12" Text="{Binding BaselineTalentHelp}" TextWrapping="Wrap" />
-    <TextBlock
-        Foreground="{DynamicResource SystemControlErrorTextForegroundBrush}"
-        IsVisible="{Binding HasBaselineTalentWarning}"
-        Text="{Binding BaselineTalentWarning}"
-        TextWrapping="Wrap" />
+    <StackPanel IsVisible="{Binding IsCharacterType}" Spacing="10">
+      <TextBlock Text="{Binding TalentLimitLabel}" />
+      <NumericUpDown
+          Width="160"
+          HorizontalAlignment="Left"
+          AutomationProperties.HelpText="{Binding TalentLimitHelp}"
+          AutomationProperties.Name="{Binding TalentLimitLabel}"
+          FormatString="0"
+          Increment="1"
+          Maximum="99"
+          Minimum="0"
+          Value="{Binding TalentLimit, Mode=TwoWay}" />
+      <TextBlock FontSize="12" Text="{Binding TalentLimitHelp}" TextWrapping="Wrap" />
+      <TextBlock Text="{Binding BaselineTalentLabel}" />
+      <ComboBox
+          HorizontalAlignment="Stretch"
+          AutomationProperties.HelpText="{Binding BaselineTalentHelp}"
+          AutomationProperties.Name="{Binding BaselineTalentLabel}"
+          ItemsSource="{Binding BaselineTalents}"
+          SelectedItem="{Binding SelectedBaselineTalent, Mode=TwoWay}">
+        <ComboBox.ItemTemplate>
+          <DataTemplate x:DataType="vm:BaselineTalentChoice">
+            <TextBlock Text="{Binding DisplayName}" />
+          </DataTemplate>
+        </ComboBox.ItemTemplate>
+      </ComboBox>
+      <TextBlock FontSize="12" Text="{Binding BaselineTalentHelp}" TextWrapping="Wrap" />
+      <TextBlock
+          Foreground="{DynamicResource SystemControlErrorTextForegroundBrush}"
+          IsVisible="{Binding HasBaselineTalentWarning}"
+          Text="{Binding BaselineTalentWarning}"
+          TextWrapping="Wrap" />
+    </StackPanel>
+    <StackPanel IsVisible="{Binding IsSpecies}" Spacing="8">
+      <TextBlock Text="{Binding BaselineSkillsLabel}" />
+      <TextBlock IsVisible="{Binding HasNoBaselineSkills}" Text="{Binding NoBaselineSkillsText}" TextWrapping="Wrap" />
+      <ItemsControl ItemsSource="{Binding BaselineSkills}">
+        <ItemsControl.ItemTemplate>
+          <DataTemplate x:DataType="vm:BaselineSkillRowViewModel">
+            <Grid Margin="0,2" ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
+              <TextBlock Grid.Column="0" VerticalAlignment="Center" Text="{Binding Title}" TextWrapping="Wrap" />
+              <NumericUpDown
+                  Grid.Column="1"
+                  Width="120"
+                  AutomationProperties.Name="{Binding $parent[ItemsControl].((vm:CharacterCategoryEditorViewModel)DataContext).CountLabel}"
+                  FormatString="0"
+                  Increment="1"
+                  IsEnabled="{Binding CanChangeCount}"
+                  Maximum="99"
+                  Minimum="1"
+                  Value="{Binding Count, Mode=TwoWay}" />
+              <Button
+                  Grid.Column="2"
+                  Command="{Binding RemoveCommand}"
+                  Content="{Binding $parent[ItemsControl].((vm:CharacterCategoryEditorViewModel)DataContext).RemoveLabel}" />
+            </Grid>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+      <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+        <ComboBox
+            Grid.Column="0"
+            HorizontalAlignment="Stretch"
+            AutomationProperties.HelpText="{Binding BaselineSkillsHelp}"
+            AutomationProperties.Name="{Binding NewBaselineSkillLabel}"
+            ItemsSource="{Binding AvailableSkills}"
+            SelectedItem="{Binding SelectedNewSkill, Mode=TwoWay}">
+          <ComboBox.ItemTemplate>
+            <DataTemplate x:DataType="vm:BaselineSkillChoice">
+              <TextBlock Text="{Binding DisplayName}" />
+            </DataTemplate>
+          </ComboBox.ItemTemplate>
+        </ComboBox>
+        <Button Grid.Column="1" Command="{Binding AddBaselineSkillCommand}" Content="{Binding AddBaselineSkillLabel}" />
+      </Grid>
+      <TextBlock FontSize="12" Text="{Binding BaselineSkillsHelp}" TextWrapping="Wrap" />
+    </StackPanel>
     <TextBlock
         AutomationProperties.LiveSetting="Assertive"
         Foreground="{DynamicResource SystemControlErrorTextForegroundBrush}"

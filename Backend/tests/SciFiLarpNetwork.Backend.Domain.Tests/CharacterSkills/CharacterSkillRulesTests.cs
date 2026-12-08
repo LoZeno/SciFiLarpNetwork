@@ -1,3 +1,4 @@
+using SciFiLarpNetwork.Backend.Domain.CharacterCategories;
 using SciFiLarpNetwork.Backend.Domain.CharacterSkills;
 using SciFiLarpNetwork.Backend.Domain.Skills;
 
@@ -311,19 +312,106 @@ public sealed class CharacterSkillRulesTests
         Assert.Equal(CharacterSkillProblem.InsufficientFreePoints, finding.Problem);
     }
 
+    [Fact]
+    public void ABaselineSkillNeedsNoPrerequisites()
+    {
+        var finding = Check(talents: [], purchases: [], baselineSkills: [Given(Aces)]);
+
+        Assert.Equal(CharacterSkillFinding.None, finding);
+    }
+
+    [Fact]
+    public void BaselineSkillsMeetAnotherSkillsPrerequisites()
+    {
+        var finding = Check(talents: [Pilot], purchases: [Buy(Aces, Pilot)],
+            baselineSkills: [Given(Flying), Given(FirstAid)]);
+
+        Assert.Equal(CharacterSkillFinding.None, finding);
+    }
+
+    [Fact]
+    public void BaselineSkillsCostNoFreePoints()
+    {
+        var finding = Check(experiencePoints: 10, talents: [Pilot], purchases: [Buy(Flying, Pilot)],
+            baselineSkills: [Given(Gunnery), Given(Stamina, 5)]);
+
+        Assert.Equal(CharacterSkillFinding.None, finding);
+    }
+
+    [Fact]
+    public void BuyingABaselineSkillThatIsNotMultiPurchaseIsRejectedWithTheSkill()
+    {
+        var finding = Check(talents: [Pilot], purchases: [Buy(Flying, Pilot)], baselineSkills: [Given(Flying)]);
+
+        Assert.Equivalent(new { Problem = CharacterSkillProblem.BaselineSkillBought, SkillIds = new[] { Flying }, TalentIds = Array.Empty<Guid>() }, finding, strict: true);
+    }
+
+    [Fact]
+    public void BuyingAMultiPurchaseBaselineSkillOnTopIsAccepted()
+    {
+        var finding = Check(talents: [Medic], purchases: [Buy(Stamina, Medic, count: 2)],
+            baselineSkills: [Given(Stamina, 2)]);
+
+        Assert.Equal(CharacterSkillFinding.None, finding);
+    }
+
+    [Fact]
+    public void ABoughtSkillThatBecomesABaselineSkillIsRejected()
+    {
+        var finding = Check(currentTalents: [Pilot], currentPurchases: [Buy(Flying, Pilot)], talents: [Pilot],
+            purchases: [Buy(Flying, Pilot)], baselineSkills: [Given(Flying)]);
+
+        Assert.Equal(CharacterSkillProblem.BaselineSkillBought, finding.Problem);
+    }
+
+    [Fact]
+    public void ABoughtSkillThatWasAlreadyABaselineSkillIsKept()
+    {
+        var finding = Check(currentTalents: [Pilot], currentPurchases: [Buy(Flying, Pilot)], talents: [Pilot],
+            purchases: [Buy(Flying, Pilot, specifics: "Shuttles")], baselineSkills: [Given(Flying)],
+            currentBaselineSkills: [Given(Flying)]);
+
+        Assert.Equal(CharacterSkillFinding.None, finding);
+    }
+
+    [Fact]
+    public void LosingABaselineSkillAnotherSkillNeedsIsRejectedWithTheDependentSkill()
+    {
+        var finding = Check(currentTalents: [Pilot], currentPurchases: [Buy(Aces, Pilot), Buy(Gunnery, Pilot)],
+            talents: [Pilot], purchases: [Buy(Aces, Pilot), Buy(Gunnery, Pilot)],
+            currentBaselineSkills: [Given(Flying)]);
+
+        Assert.Equivalent(new { Problem = CharacterSkillProblem.RequiredByOtherSkills, SkillIds = new[] { Aces }, TalentIds = Array.Empty<Guid>() }, finding, strict: true);
+    }
+
+    [Fact]
+    public void ExtraTalentsCountPurchasesAndBaselineCounts()
+    {
+        var state = new CharacterSkillState([], [], [Buy(Stamina, Medic, count: 2), Buy(Flying, Pilot)],
+            [Given(Stamina, 3), Given(Gunnery)], null, null);
+
+        var extra = CharacterSkillRules.ExtraTalents(state, skillId => skillId == Stamina);
+
+        Assert.Equal(5, extra);
+    }
+
     private static CharacterSkillFinding Check(
         IReadOnlyList<Guid> talents,
         IReadOnlyList<SkillPurchase> purchases,
         int experiencePoints = 1000,
         IReadOnlyList<Guid>? currentTalents = null,
-        IReadOnlyList<SkillPurchase>? currentPurchases = null) =>
+        IReadOnlyList<SkillPurchase>? currentPurchases = null,
+        IReadOnlyList<BaselineSkill>? baselineSkills = null,
+        IReadOnlyList<BaselineSkill>? currentBaselineSkills = null) =>
         CharacterSkillRules.Check(new CharacterSkillChange(
             experiencePoints,
             TalentLimit: null,
-            new CharacterSkillState(currentTalents ?? [], [], currentPurchases ?? [], null, null),
-            new CharacterSkillState(talents, [], purchases, null, null),
+            new CharacterSkillState(currentTalents ?? [], [], currentPurchases ?? [], currentBaselineSkills ?? [], null, null),
+            new CharacterSkillState(talents, [], purchases, baselineSkills ?? [], null, null),
             Talents,
             Skills));
+
+    private static BaselineSkill Given(Guid skillId, int count = 1) => new(skillId, count);
 
     private static SkillPurchase Buy(Guid skillId, Guid talentId, int count = 1, string? specifics = null) =>
         new(skillId, talentId, count, specifics);

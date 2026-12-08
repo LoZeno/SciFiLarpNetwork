@@ -7,20 +7,30 @@ namespace SciFiLarpNetwork.Management.Tests.ViewModels.CharacterCategories;
 public sealed class CharacterCategoryScreenViewModelTests
 {
     [Fact]
-    public async Task LoadShowsBothListsWithTheirLimitsAndBaselineTalents()
+    public async Task LoadShowsBothListsWithTheirBaselines()
     {
         var api = new FakeCatalogApi();
         var empath = api.AddTalent("Empath");
-        var vulcan = api.AddSpecies("Vulcan");
-        vulcan.TalentLimit = 3;
-        vulcan.BaselineTalentId = empath.Id;
+        var logic = api.AddSkill("Logic");
+        var pinch = api.AddSkill("Nerve pinch");
+        pinch.IsMultiPurchase = true;
+        api.AddSpecies("Vulcan").BaselineSkills = [(pinch.Id, 2), (logic.Id, 1)];
+        api.AddSpecies("Human");
         api.AddSpecies("Romulan", isArchived: true);
+        var counselor = api.AddCharacterType("Counselor");
+        counselor.TalentLimit = 3;
+        counselor.BaselineTalentId = empath.Id;
         api.AddCharacterType("Pilot");
 
         var screen = await LoadAsync(api);
 
         Assert.Equal(
-            new { Species = "Vulcan: Talent limit: 3 · Baseline talent: Empath", CharacterTypes = "Pilot: No talent limit", CanWrite = true },
+            new
+            {
+                Species = "Human: No baseline skills;Vulcan: Baseline skills: Logic, Nerve pinch ×2",
+                CharacterTypes = "Counselor: Talent limit: 3 · Baseline talent: Empath;Pilot: No talent limit",
+                CanWrite = true
+            },
             new
             {
                 Species = string.Join(';', screen.Species.Entries.Select(entry => $"{entry.DisplayName}: {entry.Details}")),
@@ -68,19 +78,80 @@ public sealed class CharacterCategoryScreenViewModelTests
     }
 
     [Fact]
-    public async Task NewSpeciesSendsItsNameLimitAndBaselineTalent()
+    public async Task EachDialogShowsOnlyItsListsFields()
+    {
+        var dialogs = new FakeCatalogDialogs { OnCharacterCategoryEditor = _ => Task.CompletedTask };
+        var screen = await LoadAsync(new FakeCatalogApi(), dialogs);
+
+        await screen.Species.NewCommand.ExecuteAsync();
+        var species = dialogs.LastCharacterCategoryEditor!;
+        await screen.CharacterTypes.NewCommand.ExecuteAsync();
+        var characterType = dialogs.LastCharacterCategoryEditor!;
+
+        Assert.Equal(
+            (true, false, false, true),
+            (species.IsSpecies, species.IsCharacterType, characterType.IsSpecies, characterType.IsCharacterType));
+    }
+
+    [Fact]
+    public async Task NewSpeciesSendsItsNameAndBaselineSkills()
     {
         var api = new FakeCatalogApi();
-        var empath = api.AddTalent("Empath");
-        api.AddTalent("Old ways", isArchived: true);
+        var logic = api.AddSkill("Logic");
+        var pinch = api.AddSkill("Nerve pinch");
+        pinch.IsMultiPurchase = true;
+        api.AddSkill("Old ways").IsArchived = true;
         var dialogs = new FakeCatalogDialogs
         {
             OnCharacterCategoryEditor = editor =>
             {
                 editor.Name = "Vulcan";
-                editor.TalentLimit = 3;
-                editor.SelectedBaselineTalent = editor.BaselineTalents.Single(choice => choice.Name == "Empath");
+                editor.SelectedNewSkill = editor.AvailableSkills.Single(choice => choice.Name == "Nerve pinch");
+                editor.AddBaselineSkillCommand.Execute(null);
+                editor.BaselineSkills[0].Count = 2;
+                editor.SelectedNewSkill = editor.AvailableSkills.Single(choice => choice.Name == "Logic");
+                editor.AddBaselineSkillCommand.Execute(null);
                 return editor.SaveCommand.ExecuteAsync();
+            }
+        };
+        var screen = await LoadAsync(api, dialogs);
+
+        await screen.Species.NewCommand.ExecuteAsync();
+
+        var editor = dialogs.LastCharacterCategoryEditor!;
+        Assert.Equal(
+            new
+            {
+                Submission = new Submission("create-species",
+                    $$"""{"name":"Vulcan","baselineSkills":[{"skillId":"{{pinch.Id:D}}","count":2},{"skillId":"{{logic.Id:D}}","count":1}]}"""),
+                Available = "",
+                CountEditable = "True,False",
+                Entries = "Vulcan"
+            },
+            new
+            {
+                Submission = api.Submissions.Single(),
+                Available = string.Join(',', editor.AvailableSkills.Select(choice => choice.DisplayName)),
+                CountEditable = string.Join(',', editor.BaselineSkills.Select(row => row.CanChangeCount)),
+                Entries = string.Join(',', screen.Species.Entries.Select(entry => entry.Name))
+            });
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(100)]
+    [InlineData(1.5)]
+    public async Task BaselineSkillCountOutsideTheRangeIsRejectedBeforeSaving(double count)
+    {
+        var api = new FakeCatalogApi();
+        api.AddSkill("Nerve pinch").IsMultiPurchase = true;
+        var dialogs = new FakeCatalogDialogs
+        {
+            OnCharacterCategoryEditor = editor =>
+            {
+                editor.AddBaselineSkillCommand.Execute(null);
+                editor.BaselineSkills[0].Count = (decimal)count;
+                return SaveAs(editor, "Vulcan");
             }
         };
         var screen = await LoadAsync(api, dialogs);
@@ -90,16 +161,108 @@ public sealed class CharacterCategoryScreenViewModelTests
         Assert.Equal(
             new
             {
-                Submission = new Submission("create-species", $$"""{"name":"Vulcan","talentLimit":3,"baselineTalentId":"{{empath.Id:D}}"}"""),
+                Error = (string?)"Each baseline skill appears once, with a count of 1, or from 1 to 99 for a skill that can be bought more than once.",
+                Submissions = 0
+            },
+            new { Error = dialogs.LastCharacterCategoryEditor!.ErrorMessage, Submissions = api.Submissions.Count });
+    }
+
+    [Fact]
+    public async Task RemovingABaselineSkillOffersItAgain()
+    {
+        var api = new FakeCatalogApi();
+        api.AddSkill("Logic");
+        var dialogs = new FakeCatalogDialogs
+        {
+            OnCharacterCategoryEditor = editor =>
+            {
+                editor.AddBaselineSkillCommand.Execute(null);
+                editor.BaselineSkills[0].RemoveCommand.Execute(null);
+                return Task.CompletedTask;
+            }
+        };
+        var screen = await LoadAsync(api, dialogs);
+
+        await screen.Species.NewCommand.ExecuteAsync();
+
+        var editor = dialogs.LastCharacterCategoryEditor!;
+        Assert.Equal(
+            (0, "Logic", true, "No baseline skills."),
+            (editor.BaselineSkills.Count, string.Join(',', editor.AvailableSkills.Select(choice => choice.Name)),
+                editor.HasNoBaselineSkills, editor.NoBaselineSkillsText));
+    }
+
+    [Fact]
+    public async Task EditSpeciesStartsFromTheSavedSkillsAndKeepsAnArchivedOne()
+    {
+        var api = new FakeCatalogApi();
+        var oldWays = api.AddSkill("Old ways");
+        oldWays.IsArchived = true;
+        api.AddSkill("Lore").IsArchived = true;
+        var logic = api.AddSkill("Logic");
+        var vulcan = api.AddSpecies("Vulcan");
+        vulcan.BaselineSkills = [(oldWays.Id, 1)];
+        vulcan.Version = 4;
+        var dialogs = new FakeCatalogDialogs { OnCharacterCategoryEditor = editor => SaveAs(editor, "Vulcans") };
+        var screen = await LoadAsync(api, dialogs);
+        screen.Species.SelectedEntry = screen.Species.Entries.Single();
+
+        await screen.Species.EditCommand.ExecuteAsync();
+
+        var editor = dialogs.LastCharacterCategoryEditor!;
+        Assert.Equal(
+            new
+            {
+                Title = "Edit species",
+                Rows = "Old ways (Archived)",
+                Available = "Logic",
+                Submission = new Submission("update-species",
+                    $$"""{"version":4,"name":"Vulcans","baselineSkills":[{"skillId":"{{oldWays.Id:D}}","count":1}]}""")
+            },
+            new
+            {
+                editor.Title,
+                Rows = string.Join(',', editor.BaselineSkills.Select(row => row.Title)),
+                Available = string.Join(',', editor.AvailableSkills.Select(choice => choice.DisplayName)),
+                Submission = api.Submissions.Single()
+            });
+        Assert.Equal(logic.Id, editor.AvailableSkills.Single().SkillId);
+    }
+
+    [Fact]
+    public async Task NewCharacterTypeSendsItsNameLimitAndBaselineTalent()
+    {
+        var api = new FakeCatalogApi();
+        var empath = api.AddTalent("Empath");
+        api.AddTalent("Old ways", isArchived: true);
+        var dialogs = new FakeCatalogDialogs
+        {
+            OnCharacterCategoryEditor = editor =>
+            {
+                editor.Name = "Counselor";
+                editor.TalentLimit = 3;
+                editor.SelectedBaselineTalent = editor.BaselineTalents.Single(choice => choice.Name == "Empath");
+                return editor.SaveCommand.ExecuteAsync();
+            }
+        };
+        var screen = await LoadAsync(api, dialogs);
+
+        await screen.CharacterTypes.NewCommand.ExecuteAsync();
+
+        Assert.Equal(
+            new
+            {
+                Submission = new Submission("create-character-type",
+                    $$"""{"name":"Counselor","talentLimit":3,"baselineTalentId":"{{empath.Id:D}}"}"""),
                 Choices = "None,Empath",
-                Entries = "Vulcan",
+                Entries = "Counselor",
                 Status = (string?)"Action completed."
             },
             new
             {
                 Submission = api.Submissions.Single(),
                 Choices = string.Join(',', dialogs.LastCharacterCategoryEditor!.BaselineTalents.Select(choice => choice.DisplayName)),
-                Entries = string.Join(',', screen.Species.Entries.Select(entry => entry.Name)),
+                Entries = string.Join(',', screen.CharacterTypes.Entries.Select(entry => entry.Name)),
                 Status = screen.StatusMessage
             });
     }
@@ -127,12 +290,12 @@ public sealed class CharacterCategoryScreenViewModelTests
             OnCharacterCategoryEditor = editor =>
             {
                 editor.TalentLimit = (decimal)talentLimit;
-                return SaveAs(editor, "Vulcan");
+                return SaveAs(editor, "Pilot");
             }
         };
         var screen = await LoadAsync(api, dialogs);
 
-        await screen.Species.NewCommand.ExecuteAsync();
+        await screen.CharacterTypes.NewCommand.ExecuteAsync();
 
         Assert.Equal(
             new { Error = (string?)"The talent limit is blank or a whole number from 0 to 99.", Submissions = 0 },
@@ -140,32 +303,32 @@ public sealed class CharacterCategoryScreenViewModelTests
     }
 
     [Fact]
-    public async Task EditStartsFromTheSavedEntryAndKeepsAnArchivedBaselineTalent()
+    public async Task EditCharacterTypeStartsFromTheSavedEntryAndKeepsAnArchivedBaselineTalent()
     {
         var api = new FakeCatalogApi();
         var oldWays = api.AddTalent("Old ways", isArchived: true);
         api.AddTalent("Lore", isArchived: true);
         api.AddTalent("Empath");
-        var vulcan = api.AddSpecies("Vulcan");
-        vulcan.TalentLimit = 2;
-        vulcan.BaselineTalentId = oldWays.Id;
-        vulcan.Version = 4;
-        var dialogs = new FakeCatalogDialogs { OnCharacterCategoryEditor = editor => SaveAs(editor, "Vulcans") };
+        var counselor = api.AddCharacterType("Counselor");
+        counselor.TalentLimit = 2;
+        counselor.BaselineTalentId = oldWays.Id;
+        counselor.Version = 4;
+        var dialogs = new FakeCatalogDialogs { OnCharacterCategoryEditor = editor => SaveAs(editor, "Counselors") };
         var screen = await LoadAsync(api, dialogs);
-        screen.Species.SelectedEntry = screen.Species.Entries.Single();
+        screen.CharacterTypes.SelectedEntry = screen.CharacterTypes.Entries.Single();
 
-        await screen.Species.EditCommand.ExecuteAsync();
+        await screen.CharacterTypes.EditCommand.ExecuteAsync();
 
         var editor = dialogs.LastCharacterCategoryEditor!;
         Assert.Equal(
             new
             {
-                Title = "Edit species",
+                Title = "Edit character type",
                 Choices = "None,Old ways (Archived),Empath",
                 Selected = "Old ways (Archived)",
                 Warning = (string?)"The baseline talent \"Old ways\" is archived. You can keep it, but not choose it again.",
-                Submission = new Submission("update-species",
-                    $$"""{"version":4,"name":"Vulcans","talentLimit":2,"baselineTalentId":"{{oldWays.Id:D}}"}""")
+                Submission = new Submission("update-character-type",
+                    $$"""{"version":4,"name":"Counselors","talentLimit":2,"baselineTalentId":"{{oldWays.Id:D}}"}""")
             },
             new
             {
@@ -266,7 +429,7 @@ public sealed class CharacterCategoryScreenViewModelTests
         Assert.Equal(
             new
             {
-                Species = "Specie|Nuova|Mostra archiviate|Romulani (Archiviata)|Nessun limite di attitudini",
+                Species = "Specie|Nuova|Mostra archiviate|Romulani (Archiviata)|Nessuna abilità di base",
                 CharacterTypes = "Tipi di personaggio|Nuovo|Mostra archiviati|Contrabbandiere (Archiviato)"
             },
             new

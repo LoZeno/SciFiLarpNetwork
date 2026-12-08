@@ -56,7 +56,8 @@ internal sealed class CharacterCategoryResources(IApplicationText text, string p
                 new SirenLink { Rel = [SirenRelations.WithArchived], Href = $"{path}?includeArchived=true" },
                 new SirenLink { Rel = [SirenRelations.WithoutArchived], Href = path },
                 new SirenLink { Rel = [RelationOf(other)], Href = CollectionPath(other), Title = text.GetLocalizedText(TitleKey(other)) },
-                new SirenLink { Rel = [SirenRelations.Talents], Href = $"{pathBase}/api/v1/talents", Title = text.GetLocalizedText("api.talents") }
+                new SirenLink { Rel = [SirenRelations.Talents], Href = $"{pathBase}/api/v1/talents", Title = text.GetLocalizedText("api.talents") },
+                new SirenLink { Rel = [SirenRelations.Skills], Href = $"{pathBase}/api/v1/skills", Title = text.GetLocalizedText("api.skills") }
             ],
             Actions = canWrite
                 ?
@@ -68,7 +69,7 @@ internal sealed class CharacterCategoryResources(IApplicationText text, string p
                         Method = "POST",
                         Type = JsonType,
                         Title = text.GetLocalizedText($"api.create{Capitalized(list)}"),
-                        Fields = Fields(null)
+                        Fields = Fields(list, null)
                     }
                 ]
                 : null
@@ -106,7 +107,7 @@ internal sealed class CharacterCategoryResources(IApplicationText text, string p
                                 Value = SirenJson.ToElement(entry.Version),
                                 Title = text.GetLocalizedText("skills.version")
                             },
-                            .. Fields(entry)
+                            .. Fields(entry.List, entry)
                         ]
                     },
                     new SirenAction
@@ -136,12 +137,22 @@ internal sealed class CharacterCategoryResources(IApplicationText text, string p
     private static string RelationOf(CharacterCategoryList list) =>
         list == CharacterCategoryList.Species ? SirenRelations.Species : SirenRelations.CharacterTypes;
 
-    private SirenField[] Fields(CharacterCategorySummary? entry) =>
-    [
-        Field("name", "text", "characterCategories.name", entry?.Name),
-        Field("talentLimit", "number", "characterCategories.talentLimit", entry?.TalentLimit),
-        Field("baselineTalentId", "text", "characterCategories.baselineTalent", entry?.BaselineTalentId)
-    ];
+    /// <summary>The name, then the fields of the list: baseline skills for a species, the talent limit and baseline
+    /// talent for a character type.</summary>
+    private SirenField[] Fields(CharacterCategoryList list, CharacterCategorySummary? entry) =>
+        list == CharacterCategoryList.Species
+            ?
+            [
+                Field("name", "text", "characterCategories.name", entry?.Name),
+                Field("baselineSkills", "hidden", "characterCategories.baselineSkills",
+                    entry?.BaselineSkills.Select(skill => new BaselineSkill(skill.SkillId, skill.Count)).ToArray() ?? [])
+            ]
+            :
+            [
+                Field("name", "text", "characterCategories.name", entry?.Name),
+                Field("talentLimit", "number", "characterCategories.talentLimit", entry?.TalentLimit),
+                Field("baselineTalentId", "text", "characterCategories.baselineTalent", entry?.BaselineTalentId)
+            ];
 
     private SirenField Field<T>(string name, string type, string titleKey, T? value) =>
         new()

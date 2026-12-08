@@ -25,16 +25,16 @@ public partial class CharacterCategoryProjection : SingleStreamProjection<Charac
         e.Data switch
         {
             SpeciesCreated created => new CharacterCategoryDocument(created.SpeciesId, CharacterCategoryList.Species,
-                created.Name, created.NormalizedName, created.TalentLimit, created.BaselineTalentId, IsArchived: false),
+                created.Name, created.NormalizedName, TalentLimit: null, BaselineTalentId: null, created.BaselineSkills,
+                IsArchived: false),
             CharacterTypeCreated created => new CharacterCategoryDocument(created.CharacterTypeId,
                 CharacterCategoryList.CharacterType, created.Name, created.NormalizedName, created.TalentLimit,
-                created.BaselineTalentId, IsArchived: false),
+                created.BaselineTalentId, BaselineSkills: [], IsArchived: false),
             SpeciesDetailsChanged changed when snapshot is not null => snapshot with
             {
                 Name = changed.Name,
                 NormalizedName = changed.NormalizedName,
-                TalentLimit = changed.TalentLimit,
-                BaselineTalentId = changed.BaselineTalentId
+                BaselineSkills = changed.BaselineSkills
             },
             CharacterTypeDetailsChanged changed when snapshot is not null => snapshot with
             {

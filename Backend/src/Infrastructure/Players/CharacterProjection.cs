@@ -15,7 +15,7 @@ public partial class CharacterProjection : SingleStreamProjection<CharacterDocum
         IncludeType<CharacterDetailsChanged>();
         IncludeType<CharacterSpeciesChanged>();
         IncludeType<CharacterTypeChanged>();
-        IncludeType<CharacterBaselineTalentsUpdated>();
+        IncludeType<CharacterBaselinesUpdated>();
         IncludeType<CharacterExperienceChanged>();
         IncludeType<CharacterKindChanged>();
         IncludeType<CharacterNetworksChanged>();
@@ -62,9 +62,9 @@ public partial class CharacterProjection : SingleStreamProjection<CharacterDocum
             },
             CharacterSpeciesChanged species when snapshot is not null => snapshot with { Species = species.Species },
             CharacterTypeChanged type when snapshot is not null => snapshot with { CharacterType = type.CharacterType },
-            CharacterBaselineTalentsUpdated baseline when snapshot is not null => snapshot with
+            CharacterBaselinesUpdated baseline when snapshot is not null => snapshot with
             {
-                Species = snapshot.Species is { } species ? species with { BaselineTalentId = baseline.SpeciesBaselineTalentId } : null,
+                Species = snapshot.Species is { } species ? species with { BaselineSkills = baseline.SpeciesBaselineSkills } : null,
                 CharacterType = snapshot.CharacterType is { } type
                     ? type with { BaselineTalentId = baseline.CharacterTypeBaselineTalentId }
                     : null

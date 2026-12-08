@@ -75,13 +75,18 @@ public sealed class PlayerRosterWindowTests
     });
 
     [Fact]
-    public Task SkillsWindowShowsTheOutOfDateRowAndHidesRemoveOnBaselineTalents() => AvaloniaUi.Run(async () =>
+    public Task SkillsWindowShowsTheOutOfDateRowsAndHidesRemoveOnBaselines() => AvaloniaUi.Run(async () =>
     {
         var api = new FakePlayerApi();
         var kira = api.AddCharacter(api.AddPlayer("Ann"), "Kira");
         var empath = api.AddTalent("Empath");
         var telepathy = api.AddTalent("Telepathy");
-        kira.Baselines = [new FakeBaseline("species", "Vulcan", empath.Id, telepathy.Id)];
+        var logic = api.AddSkill("Logic", 5, empath);
+        kira.Baselines =
+        [
+            new FakeBaseline("species", "Vulcan", null, null, [new FakeBaselineSkill(logic.Id, 1)], []),
+            new FakeBaseline("characterType", "Counselor", empath.Id, telepathy.Id)
+        ];
         CharacterSkillsWindow? shown = null;
         var dialogs = new FakePlayerDialogs
         {
@@ -105,11 +110,12 @@ public sealed class PlayerRosterWindowTests
         var removeButtons = shown!.GetVisualDescendants().OfType<Button>()
             .Count(button => button.Content as string == "Remove" && button.IsEffectivelyVisible);
         Assert.Equal(
-            new { OutOfDate = true, Baseline = true, VisibleRemove = 0 },
+            new { OutOfDate = true, Baseline = true, BaselineSkill = true, VisibleRemove = 0 },
             new
             {
-                OutOfDate = texts.Contains("Species now gives: Telepathy"),
+                OutOfDate = texts.Contains("Character type now gives: Telepathy") && texts.Contains("Species now gives no baseline skills"),
                 Baseline = texts.Contains("Empath (Baseline)"),
+                BaselineSkill = texts.Contains("Baseline skills from Vulcan") && texts.Contains("Logic (Baseline)"),
                 VisibleRemove = removeButtons
             });
         shown!.Close();

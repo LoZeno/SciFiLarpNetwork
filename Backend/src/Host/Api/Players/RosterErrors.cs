@@ -55,6 +55,7 @@ public static class RosterErrors
     public const string SkillNotInTalent = "errors.skillNotInTalent";
     public const string SkillArchived = "errors.skillArchived";
     public const string NotMultiPurchase = "errors.notMultiPurchase";
+    public const string BaselineSkillBought = "errors.baselineSkillBought";
     public const string PrerequisitesNotMet = "errors.prerequisitesNotMet";
     public const string RequiredByOtherSkills = "errors.requiredByOtherSkills";
     public const string InsufficientFreePoints = "errors.insufficientFreePoints";
@@ -117,6 +118,7 @@ public static class RosterErrors
             RosterOutcome.SkillNotInTalent => Create(StatusCodes.Status409Conflict, SkillNotInTalent),
             RosterOutcome.SkillArchived => Create(StatusCodes.Status409Conflict, SkillArchived),
             RosterOutcome.NotMultiPurchase => Create(StatusCodes.Status409Conflict, NotMultiPurchase),
+            RosterOutcome.BaselineSkillBought => Create(StatusCodes.Status409Conflict, BaselineSkillBought),
             RosterOutcome.PrerequisitesNotMet => Create(StatusCodes.Status409Conflict, PrerequisitesNotMet),
             RosterOutcome.RequiredByOtherSkills => Create(StatusCodes.Status409Conflict, RequiredByOtherSkills),
             RosterOutcome.InsufficientFreePoints => Create(StatusCodes.Status409Conflict, InsufficientFreePoints),

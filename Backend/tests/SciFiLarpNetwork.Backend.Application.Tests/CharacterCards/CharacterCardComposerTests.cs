@@ -142,6 +142,56 @@ public sealed class CharacterCardComposerTests
     }
 
     [Fact]
+    public void BaselineSkillsAreListedFirstUnderTheSpeciesName()
+    {
+        var logic = Skill("Logic");
+        var pinch = Skill("Nerve pinch", isMultiPurchase: true, isAdvanced: true);
+        var blaster = Skill("Blaster");
+
+        var card = CharacterCardComposer.Compose(
+            Player(),
+            Character() with { Species = Category("Vulcan") },
+            Skills(
+                talents: [Talent(CombatId, "Combat")],
+                purchases: [Purchase(blaster, CombatId), Purchase(pinch, CombatId)],
+                baselineSkills: [Given(logic), Given(pinch, count: 2)]),
+            [logic, pinch, blaster],
+            []);
+
+        Assert.Equal(
+            [
+                ("Vulcan", new[] { new CardSkill("Logic", 1, false), new CardSkill("Nerve pinch", 2, true) }),
+                ("Combat", [new CardSkill("Blaster", 1, false), new CardSkill("Nerve pinch", 1, true)])
+            ],
+            card.Talents.Select(talent => (talent.Name, talent.Skills.ToArray())).ToArray(),
+            TalentComparer.Instance);
+    }
+
+    [Fact]
+    public void ASpeciesWithoutBaselineSkillsIsNotListed()
+    {
+        var card = CharacterCardComposer.Compose(Player(), Character() with { Species = Category("Human") },
+            Skills(talents: [Talent(CombatId, "Combat")]), [], []);
+
+        Assert.Equal(["Combat"], card.Talents.Select(talent => talent.Name));
+    }
+
+    [Fact]
+    public void BaselineSkillsCountTowardTheirCardFlags()
+    {
+        var tough = Skill("Tough", isMultiPurchase: true, cardFlagIds: [ToughnessFlagId]);
+
+        var card = CharacterCardComposer.Compose(
+            Player(),
+            Character() with { Species = Category("Klingon") },
+            Skills(purchases: [Purchase(tough, CombatId)], baselineSkills: [Given(tough, count: 2)]),
+            [tough],
+            [new CardFlagSummary(ToughnessFlagId, "Toughness")]);
+
+        Assert.Equal([new CardFlagValue("Toughness", 3)], card.CardFlags);
+    }
+
+    [Fact]
     public void TalentWithoutBoughtSkillsIsStillListed()
     {
         var card = CharacterCardComposer.Compose(Player(), Character(), Skills(talents: [Talent(CombatId, "Combat")]), [], []);
@@ -159,12 +209,17 @@ public sealed class CharacterCardComposerTests
     private static CharacterSkillsSummary Skills(
         long freePoints = 0,
         IReadOnlyList<CharacterTalentSummary>? talents = null,
-        IReadOnlyList<CharacterSkillPurchaseSummary>? purchases = null) =>
+        IReadOnlyList<CharacterSkillPurchaseSummary>? purchases = null,
+        IReadOnlyList<BaselineSkillSummary>? baselineSkills = null) =>
         new(CharacterId, "Kira", 120, freePoints, 5, 0, 2,
             talents ?? [Talent(CombatId, "Combat"), Talent(ScienceId, "Science")],
             [],
+            baselineSkills ?? [],
             purchases ?? [],
             1);
+
+    private static BaselineSkillSummary Given(SkillSummary skill, int count = 1) =>
+        new(skill.SkillId, skill.Name, count, skill.IsArchived, false);
 
     private static CharacterCategoryReference Category(string name) => new(Guid.NewGuid(), name, false);
 

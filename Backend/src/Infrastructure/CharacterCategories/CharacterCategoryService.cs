@@ -13,9 +13,9 @@ using SciFiLarpNetwork.Backend.Infrastructure.Skills.SkillDocuments;
 namespace SciFiLarpNetwork.Backend.Infrastructure.CharacterCategories;
 
 /// <summary>
-/// Species and character-type commands follow Marten's command handler workflow. A newly chosen baseline talent's
-/// stream is marked <c>AlwaysEnforceConsistency</c>, so archiving it before this command commits rejects the commit.
-/// Edits never touch characters: they keep the baseline talents stored when the entry was picked.
+/// Species and character-type commands follow Marten's command handler workflow. The stream of a newly chosen baseline
+/// talent or baseline skill is marked <c>AlwaysEnforceConsistency</c>, so archiving it before this command commits
+/// rejects the commit. Edits never touch characters: they keep the baselines stored when the entry was picked.
 /// </summary>
 internal sealed class CharacterCategoryService(AttributedSessionFactory sessions, TimeProvider timeProvider)
     : ICharacterCategoryService
@@ -56,7 +56,7 @@ internal sealed class CharacterCategoryService(AttributedSessionFactory sessions
         CharacterCategoryDefinition definition,
         CancellationToken cancellationToken = default)
     {
-        if (CharacterCategoryDefinitionValidator.Validate(definition) is var invalid and not CatalogOutcome.Succeeded)
+        if (CharacterCategoryDefinitionValidator.Validate(list, definition) is var invalid and not CatalogOutcome.Succeeded)
         {
             return CatalogResult<CharacterCategorySummary>.Failure(invalid);
         }
@@ -68,16 +68,15 @@ internal sealed class CharacterCategoryService(AttributedSessionFactory sessions
             return CatalogResult<CharacterCategorySummary>.Failure(CatalogOutcome.NameAlreadyUsed);
         }
 
-        if (await LockNewBaselineTalentAsync(session, definition.BaselineTalentId, cancellationToken) is var talentOutcome
+        if (await LockNewBaselinesAsync(session, definition, current: null, cancellationToken) is var baselineOutcome
             and not CatalogOutcome.Succeeded)
         {
-            return CatalogResult<CharacterCategorySummary>.Failure(talentOutcome);
+            return CatalogResult<CharacterCategorySummary>.Failure(baselineOutcome);
         }
 
         var entryId = Guid.NewGuid();
         session.Events.StartStream<CharacterCategoryDocument>(entryId, CharacterCategoryEvents.Of(list).Created(
-            entryId, definition.Name.Trim(), normalizedName, definition.TalentLimit, definition.BaselineTalentId,
-            timeProvider.GetUtcNow()));
+            entryId, definition.Name.Trim(), normalizedName, definition, timeProvider.GetUtcNow()));
         return await SaveAsync(session, entryId, editedVersion: null, cancellationToken);
     }
 
@@ -88,7 +87,7 @@ internal sealed class CharacterCategoryService(AttributedSessionFactory sessions
         CharacterCategoryDefinition definition,
         CancellationToken cancellationToken = default)
     {
-        if (CharacterCategoryDefinitionValidator.Validate(definition) is var invalid and not CatalogOutcome.Succeeded)
+        if (CharacterCategoryDefinitionValidator.Validate(list, definition) is var invalid and not CatalogOutcome.Succeeded)
         {
             return CatalogResult<CharacterCategorySummary>.Failure(invalid);
         }
@@ -109,22 +108,22 @@ internal sealed class CharacterCategoryService(AttributedSessionFactory sessions
             return CatalogResult<CharacterCategorySummary>.Failure(CatalogOutcome.NameAlreadyUsed);
         }
 
-        var newBaseline = definition.BaselineTalentId == current.BaselineTalentId ? null : definition.BaselineTalentId;
-        if (await LockNewBaselineTalentAsync(session, newBaseline, cancellationToken) is var talentOutcome
+        if (await LockNewBaselinesAsync(session, definition, current, cancellationToken) is var baselineOutcome
             and not CatalogOutcome.Succeeded)
         {
-            return CatalogResult<CharacterCategorySummary>.Failure(talentOutcome);
+            return CatalogResult<CharacterCategorySummary>.Failure(baselineOutcome);
         }
 
         var name = definition.Name.Trim();
         if (current.Name == name && current.TalentLimit == definition.TalentLimit &&
-            current.BaselineTalentId == definition.BaselineTalentId)
+            current.BaselineTalentId == definition.BaselineTalentId &&
+            current.BaselineSkills.ToHashSet().SetEquals(definition.BaselineSkills))
         {
             return CatalogResult<CharacterCategorySummary>.Success(await ToSummaryAsync(session, current, cancellationToken));
         }
 
         stream.AppendOne(CharacterCategoryEvents.Of(list).DetailsChanged(
-            entryId, name, normalizedName, definition.TalentLimit, definition.BaselineTalentId, timeProvider.GetUtcNow()));
+            entryId, name, normalizedName, definition, timeProvider.GetUtcNow()));
         return await SaveAsync(session, entryId, expectedVersion, cancellationToken);
     }
 
@@ -162,6 +161,45 @@ internal sealed class CharacterCategoryService(AttributedSessionFactory sessions
         var now = timeProvider.GetUtcNow();
         stream.AppendOne(archived ? events.Archived(entryId, now) : events.Unarchived(entryId, now));
         return await SaveAsync(session, entryId, editedVersion: null, cancellationToken);
+    }
+
+    /// <summary>
+    /// Checks the definition's baseline talent and skills against the catalog. A baseline talent or skill archived
+    /// after it was chosen is kept; a new choice must not be archived, and its stream is locked until the commit.
+    /// </summary>
+    private static async Task<CatalogOutcome> LockNewBaselinesAsync(
+        IDocumentSession session,
+        CharacterCategoryDefinition definition,
+        CharacterCategoryDocument? current,
+        CancellationToken cancellationToken)
+    {
+        var newTalent = definition.BaselineTalentId == current?.BaselineTalentId ? null : definition.BaselineTalentId;
+        if (await LockNewBaselineTalentAsync(session, newTalent, cancellationToken) is var talentOutcome
+            and not CatalogOutcome.Succeeded)
+        {
+            return talentOutcome;
+        }
+
+        var keptSkillIds = current?.BaselineSkills.Select(skill => skill.SkillId).ToHashSet() ?? [];
+        foreach (var baseline in definition.BaselineSkills)
+        {
+            var isNew = !keptSkillIds.Contains(baseline.SkillId);
+            var skill = await session.Events.FetchForWriting<SkillDocument>(baseline.SkillId, cancellationToken);
+            switch (skill.Aggregate)
+            {
+                case null:
+                    return CatalogOutcome.UnknownSkill;
+                case { IsMultiPurchase: false } when baseline.Count > 1:
+                    return CatalogOutcome.InvalidBaselineSkills;
+                case { IsArchived: true } when isNew:
+                    return CatalogOutcome.BaselineSkillArchived;
+                default:
+                    skill.AlwaysEnforceConsistency = isNew;
+                    break;
+            }
+        }
+
+        return CatalogOutcome.Succeeded;
     }
 
     /// <summary>A baseline talent archived after it was chosen is kept; a new choice must not be archived.</summary>
@@ -229,6 +267,10 @@ internal sealed class CharacterCategoryService(AttributedSessionFactory sessions
         var talents = talentIds.Length == 0
             ? new Dictionary<Guid, TalentDocument>()
             : (await session.LoadManyAsync<TalentDocument>(cancellationToken, talentIds)).ToDictionary(talent => talent.Id);
-        return entries.Select(entry => entry.ToSummary(talents)).ToArray();
+        var skillIds = entries.SelectMany(entry => entry.BaselineSkillIds).Distinct().ToArray();
+        var skills = skillIds.Length == 0
+            ? new Dictionary<Guid, SkillDocument>()
+            : (await session.LoadManyAsync<SkillDocument>(cancellationToken, skillIds)).ToDictionary(skill => skill.Id);
+        return entries.Select(entry => entry.ToSummary(talents, skills)).ToArray();
     }
 }

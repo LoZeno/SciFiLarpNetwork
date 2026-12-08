@@ -1,3 +1,4 @@
+using SciFiLarpNetwork.Backend.Domain.CharacterCategories;
 using SciFiLarpNetwork.Backend.Domain.CharacterSkills;
 using SciFiLarpNetwork.Backend.Domain.Skills;
 
@@ -84,6 +85,37 @@ public sealed class CharacterTalentRulesTests
     public void LoweringAnExtraTalentPurchaseBeyondTheLimitIsRejectedWithThatSkill()
     {
         var current = Requested(talents: [Medicine, Piloting], purchases: [Buy(Polyglot, Medicine)]);
+
+        var finding = Check(Requested(talents: [Medicine, Piloting]), limit: 1, current: current);
+
+        Assert.Equivalent(SkillFinding(CharacterSkillProblem.TalentLimitExceeded, Polyglot), finding, strict: true);
+    }
+
+    [Fact]
+    public void EachBaselineCountOfAnExtraTalentSkillAllowsOneMoreTalent()
+    {
+        var finding = Check(
+            Requested(talents: [Medicine, Piloting, Engineering], baselineSkills: [new BaselineSkill(Polyglot, 2)]),
+            limit: 1);
+
+        Assert.Equal(CharacterSkillFinding.None, finding);
+    }
+
+    [Fact]
+    public void BaselineAndBoughtCountsOfAnExtraTalentSkillAddUp()
+    {
+        var finding = Check(
+            Requested(talents: [Medicine, Piloting, Engineering], purchases: [Buy(Polyglot, Medicine)],
+                baselineSkills: [new BaselineSkill(Polyglot, 1)]),
+            limit: 1);
+
+        Assert.Equal(CharacterSkillFinding.None, finding);
+    }
+
+    [Fact]
+    public void LosingABaselineExtraTalentSkillBeyondTheLimitIsRejectedWithThatSkill()
+    {
+        var current = Requested(talents: [Medicine, Piloting], baselineSkills: [new BaselineSkill(Polyglot, 1)]);
 
         var finding = Check(Requested(talents: [Medicine, Piloting]), limit: 1, current: current);
 
@@ -261,8 +293,9 @@ public sealed class CharacterTalentRulesTests
         IReadOnlyList<Guid>? baseline = null,
         IReadOnlyList<SkillPurchase>? purchases = null,
         Guid? species = null,
-        Guid? characterType = null) =>
-        new(talents ?? [], baseline ?? [], purchases ?? [], species, characterType);
+        Guid? characterType = null,
+        IReadOnlyList<BaselineSkill>? baselineSkills = null) =>
+        new(talents ?? [], baseline ?? [], purchases ?? [], baselineSkills ?? [], species, characterType);
 
     private static SkillPurchase Buy(Guid skillId, Guid talentId, int count = 1) => new(skillId, talentId, count, null);
 

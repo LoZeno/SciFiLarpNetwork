@@ -53,11 +53,14 @@ public sealed class CharacterCategoryScreenViewModel : ScreenViewModel, ICharact
         RunAsync(async () =>
         {
             var action = list.Collection?.FindAction($"create-{list.Kind.ActionSuffix}") ?? throw MissingAction();
+            var isSpecies = list == Species;
             var editor = new CharacterCategoryEditorViewModel(
                 Localizer,
                 Locale,
                 list.Kind.NewTitleKey,
-                await LoadBaselineTalentsAsync(list, null),
+                isSpecies,
+                isSpecies ? [] : await LoadBaselineTalentsAsync(list, null),
+                isSpecies ? await LoadBaselineSkillsAsync(list, []) : [],
                 editor => SubmitCategoryAsync(editor, action, () => null, null));
             await _dialogs.ShowCharacterCategoryEditorAsync(editor);
             await ReloadAfterSaveAsync(list, editor);
@@ -71,11 +74,14 @@ public sealed class CharacterCategoryScreenViewModel : ScreenViewModel, ICharact
             var action = resource.FindAction($"update-{list.Kind.ActionSuffix}") ?? throw MissingAction();
             var entry = SirenProperties.Read<CharacterCategoryProperties>(resource.Properties);
             var version = entry.Version;
+            var isSpecies = list == Species;
             var editor = new CharacterCategoryEditorViewModel(
                 Localizer,
                 Locale,
                 list.Kind.EditTitleKey,
-                await LoadBaselineTalentsAsync(list, entry.BaselineTalentId),
+                isSpecies,
+                isSpecies ? [] : await LoadBaselineTalentsAsync(list, entry.BaselineTalentId),
+                isSpecies ? await LoadBaselineSkillsAsync(list, [.. (entry.BaselineSkills ?? []).Select(skill => skill.SkillId)]) : [],
                 editor => SubmitCategoryAsync(
                     editor,
                     action,
@@ -169,6 +175,24 @@ public sealed class CharacterCategoryScreenViewModel : ScreenViewModel, ICharact
             .ToArray();
     }
 
+    /// <summary>Skills not archived, plus the species' current baseline skills when they are archived.</summary>
+    private async Task<BaselineSkillChoice[]> LoadBaselineSkillsAsync(CharacterCategoryListViewModel list, IReadOnlyList<Guid> currentSkillIds)
+    {
+        var skills = await GetAsync(list.Collection?.FindLinkHref(SirenRelations.Skills) ?? throw MissingAction());
+        var withArchived = await GetAsync(skills.FindLinkHref(SirenRelations.WithArchived) ?? throw MissingAction());
+        return (withArchived.Entities ?? [])
+            .Select(entity => SirenProperties.Read<SkillProperties>(entity.Properties))
+            .Where(skill => !skill.IsArchived || currentSkillIds.Contains(skill.SkillId))
+            .OrderBy(skill => skill.Name, StringComparer.CurrentCultureIgnoreCase)
+            .Select(skill => new BaselineSkillChoice(
+                skill.SkillId,
+                skill.Name,
+                skill.IsMultiPurchase,
+                skill.IsArchived,
+                skill.IsArchived ? $"{skill.Name} {Translate("skills.archivedTag")}" : skill.Name))
+            .ToArray();
+    }
+
     private Task<bool> SubmitCategoryAsync(
         CharacterCategoryEditorViewModel editor,
         SirenAction action,
@@ -183,6 +207,7 @@ public sealed class CharacterCategoryScreenViewModel : ScreenViewModel, ICharact
         editor.Name = entry.Name;
         editor.TalentLimit = entry.TalentLimit;
         editor.SelectBaselineTalent(entry.BaselineTalentId);
+        editor.ShowBaselineSkills((entry.BaselineSkills ?? []).Select(skill => (skill.SkillId, skill.Count)));
     }
 
     private async Task ReloadAfterSaveAsync(CharacterCategoryListViewModel list, CatalogEditorViewModel editor)
@@ -199,6 +224,31 @@ public sealed class CharacterCategoryScreenViewModel : ScreenViewModel, ICharact
     private CharacterCategoryListItem ToItem(CharacterCategoryListViewModel list, SirenSubEntity entity)
     {
         var entry = SirenProperties.Read<CharacterCategoryProperties>(entity.Properties);
+        return new CharacterCategoryListItem(
+            entry.EntryId,
+            entry.Name,
+            entry.IsArchived,
+            entity.Href ?? throw MissingAction(),
+            entry.IsArchived ? $"{entry.Name} {Translate(list.Kind.ArchivedTagKey)}" : entry.Name,
+            list == Species ? SpeciesDetail(entry) : CharacterTypeDetail(entry));
+    }
+
+    /// <summary>"Baseline skills: Logic, Nerve pinch ×2", or "No baseline skills".</summary>
+    private string SpeciesDetail(CharacterCategoryProperties entry) =>
+        entry.BaselineSkills is { Count: > 0 } skills
+            ? string.Format(CultureInfo.CurrentCulture, Translate("characterCategories.baselineSkillsDetail"),
+                string.Join(", ", skills.Select(skill =>
+                {
+                    var name = skill.Count > 1
+                        ? string.Format(CultureInfo.CurrentCulture, Translate("characterSkills.baselineSkillCount"), skill.Name, skill.Count)
+                        : skill.Name;
+                    return skill.IsArchived ? $"{name} {Translate("skills.archivedTag")}" : name;
+                })))
+            : Translate("characterCategories.noBaselineSkillsDetail");
+
+    /// <summary>"Talent limit: 3 · Baseline talent: Empath", or "No talent limit".</summary>
+    private string CharacterTypeDetail(CharacterCategoryProperties entry)
+    {
         var limit = entry.TalentLimit is { } value
             ? string.Format(CultureInfo.CurrentCulture, Translate("characterCategories.limitDetail"), value)
             : Translate("characterCategories.noLimitDetail");
@@ -206,12 +256,6 @@ public sealed class CharacterCategoryScreenViewModel : ScreenViewModel, ICharact
             ? " · " + string.Format(CultureInfo.CurrentCulture, Translate("characterCategories.baselineDetail"),
                 entry.IsBaselineTalentArchived ? $"{name} {Translate("skills.archivedTag")}" : name)
             : string.Empty;
-        return new CharacterCategoryListItem(
-            entry.EntryId,
-            entry.Name,
-            entry.IsArchived,
-            entity.Href ?? throw MissingAction(),
-            entry.IsArchived ? $"{entry.Name} {Translate(list.Kind.ArchivedTagKey)}" : entry.Name,
-            limit + baseline);
+        return limit + baseline;
     }
 }
