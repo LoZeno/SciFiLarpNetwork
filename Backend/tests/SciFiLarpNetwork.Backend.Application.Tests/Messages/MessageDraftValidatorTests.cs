@@ -21,6 +21,7 @@ public sealed class MessageDraftValidatorTests
         { Valid with { Body = null }, MessageOutcome.InvalidBody },
         { Valid with { Body = new string('b', 10001) }, MessageOutcome.InvalidBody },
         { Valid with { RecipientInboxIds = [] }, MessageOutcome.NoRecipients },
+        { Valid with { RecipientInboxIds = null! }, MessageOutcome.NoRecipients },
         { Valid with { RecipientInboxIds = Enumerable.Range(0, 201).Select(_ => Guid.NewGuid()).ToArray() }, MessageOutcome.TooManyRecipients },
         { Valid with { Title = null, RecipientInboxIds = [] }, MessageOutcome.InvalidTitle }
     };
@@ -34,6 +35,22 @@ public sealed class MessageDraftValidatorTests
         { ValidAddressed with { RecipientAddresses = null! }, MessageOutcome.NoRecipients },
         { ValidAddressed with { RecipientAddresses = [..Enumerable.Range(0, 201).Select(index => $"#user{index}@core")] }, MessageOutcome.TooManyRecipients }
     };
+
+    public static TheoryData<DeliveryCheck, MessageOutcome> InvalidChecks => new()
+    {
+        { new DeliveryCheck(Sender, []), MessageOutcome.NoRecipients },
+        { new DeliveryCheck(Sender, null!), MessageOutcome.NoRecipients },
+        { new DeliveryCheck(Sender, [.. Enumerable.Range(0, 201).Select(_ => Guid.NewGuid())]), MessageOutcome.TooManyRecipients }
+    };
+
+    [Theory]
+    [MemberData(nameof(InvalidChecks))]
+    public void InvalidDeliveryCheckIsRejected(DeliveryCheck check, MessageOutcome expected) =>
+        Assert.Equal(expected, MessageDraftValidator.Validate(check));
+
+    [Fact]
+    public void DeliveryCheckOfTwoHundredRepeatedInboxesIsValid() =>
+        Assert.Null(MessageDraftValidator.Validate(new DeliveryCheck(Sender, [.. Enumerable.Repeat(Recipient, 201)])));
 
     [Theory]
     [MemberData(nameof(InvalidDrafts))]

@@ -13,6 +13,6 @@ public sealed record MessageDraft(
     string? Body,
     Guid? ReplyToMessageId = null)
 {
-    /// <summary>The recipients in the order they were given, each once.</summary>
-    public IReadOnlyList<Guid> DistinctRecipientInboxIds => [.. RecipientInboxIds.Distinct()];
+    /// <summary>The recipients in the order they were given, each once; a null list, from a request body, counts as empty.</summary>
+    public IReadOnlyList<Guid> DistinctRecipientInboxIds => [.. (RecipientInboxIds ?? []).Distinct()];
 }

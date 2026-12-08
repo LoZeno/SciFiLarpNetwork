@@ -74,6 +74,11 @@ internal sealed class MessageService(
     public async Task<MessageResult<DeliveryReport>> CheckDeliveryAsync(DeliveryCheck check,
         CancellationToken cancellationToken = default)
     {
+        if (MessageDraftValidator.Validate(check) is { } invalid)
+        {
+            return MessageResults.Failure<DeliveryReport>(invalid);
+        }
+
         await using var session = sessions.QuerySession();
         var routing = await MessageRouting.StartAsync(session, cancellationToken);
         var sender = await routing.SenderAsync(check.SenderInboxId, cancellationToken);
@@ -82,7 +87,7 @@ internal sealed class MessageService(
             return MessageResults.Recast<RoutedSender, DeliveryReport>(sender);
         }
 
-        Guid[] inboxIds = [.. check.RecipientInboxIds.Distinct()];
+        var inboxIds = check.DistinctRecipientInboxIds;
         var recipients = await routing.InboxesAsync(from, inboxIds, cancellationToken);
         return recipients.Value is { } to
             ? MessageResults.Success(new DeliveryReport(

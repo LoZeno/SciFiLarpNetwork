@@ -300,6 +300,43 @@ public sealed class MessagesApiTests(AdministratorAuthenticationFactory factory)
     }
 
     [Fact]
+    public async Task DeliveryCheckWithoutARecipientListIsABadRequest()
+    {
+        using var client = factory.CreateClient();
+        var token = await AdministratorTokenAsync(client);
+        var inboxId = await InboxAsync();
+
+        using var response = await PostAsync(client, token, $"{MessagesPath}/delivery-check",
+            new { senderInboxId = inboxId, recipientInboxIds = (Guid[]?)null });
+
+        Assert.Equal(new ErrorSnapshot(HttpStatusCode.BadRequest, "errors.validation"), await ErrorAsync(response));
+    }
+
+    [Fact]
+    public async Task DeliveryCheckOfMoreThanTheRecipientLimitIsABadRequest()
+    {
+        using var client = factory.CreateClient();
+        var token = await AdministratorTokenAsync(client);
+        var inboxId = await InboxAsync();
+
+        using var response = await PostAsync(client, token, $"{MessagesPath}/delivery-check",
+            new { senderInboxId = inboxId, recipientInboxIds = Enumerable.Range(0, 201).Select(_ => Guid.NewGuid()).ToArray() });
+
+        Assert.Equal(new ErrorSnapshot(HttpStatusCode.BadRequest, "errors.tooManyRecipients"), await ErrorAsync(response));
+    }
+
+    [Fact]
+    public async Task SendWithoutARecipientListIsABadRequest()
+    {
+        using var client = factory.CreateClient();
+        var token = await AdministratorTokenAsync(client);
+
+        using var response = await PostAsync(client, token, MessagesPath, Message(await InboxAsync()) with { recipientInboxIds = null! });
+
+        Assert.Equal(new ErrorSnapshot(HttpStatusCode.BadRequest, "errors.validation"), await ErrorAsync(response));
+    }
+
+    [Fact]
     public async Task ReaderCannotCheckDelivery()
     {
         using var client = factory.CreateClient();

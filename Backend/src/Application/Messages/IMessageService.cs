@@ -9,7 +9,11 @@ public interface IMessageService
     /// <summary>Returns the message with its body and records that the current account opened it.</summary>
     Task<MessageResult<MessageDetails>> OpenMessageAsync(Guid messageId, CancellationToken cancellationToken = default);
 
-    /// <summary>Tells which recipients a message sent now would not reach, and why. It changes nothing.</summary>
+    /// <summary>
+    /// Tells which recipients a message sent now would not reach, and why. It changes nothing. Like a send, it needs 1 to
+    /// <see cref="Domain.Messages.MessageTexts.MaximumRecipients"/> distinct recipients, or reports <see cref="MessageOutcome.NoRecipients"/>
+    /// or <see cref="MessageOutcome.TooManyRecipients"/>.
+    /// </summary>
     Task<MessageResult<DeliveryReport>> CheckDeliveryAsync(DeliveryCheck check, CancellationToken cancellationToken = default);
 
     /// <summary>

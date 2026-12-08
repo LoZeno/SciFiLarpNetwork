@@ -10,6 +10,10 @@ public static class MessageDraftValidator
     public static MessageOutcome? Validate(MessageDraft draft) =>
         Validate(draft.MessageId, draft.Title, draft.Body, draft.DistinctRecipientInboxIds.Count);
 
+    /// <summary>Checks that a delivery check names recipients within the limit a message can have.</summary>
+    /// <returns><see langword="null"/> when the check is valid; otherwise the outcome of the failed check.</returns>
+    public static MessageOutcome? Validate(DeliveryCheck check) => ValidateRecipientCount(check.DistinctRecipientInboxIds.Count);
+
     /// <inheritdoc cref="Validate(MessageDraft)"/>
     /// <remarks>Malformed addresses are reported by <see cref="MalformedAddresses"/> after these checks.</remarks>
     public static MessageOutcome? Validate(AddressedMessageDraft draft) =>
@@ -23,7 +27,10 @@ public static class MessageDraftValidator
         messageId == Guid.Empty ? MessageOutcome.InvalidMessageId
         : !MessageTexts.IsValidTitle(title) ? MessageOutcome.InvalidTitle
         : !MessageTexts.IsValidBody(body) ? MessageOutcome.InvalidBody
-        : recipientCount == 0 ? MessageOutcome.NoRecipients
+        : ValidateRecipientCount(recipientCount);
+
+    private static MessageOutcome? ValidateRecipientCount(int recipientCount) =>
+        recipientCount == 0 ? MessageOutcome.NoRecipients
         : recipientCount > MessageTexts.MaximumRecipients ? MessageOutcome.TooManyRecipients
         : null;
 }
