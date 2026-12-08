@@ -518,7 +518,8 @@ internal sealed class FakePlayerApi : IManagementApiClient
                 talentLimit = TalentLimit,
                 extraTalents,
                 countedTalents = character.TalentIds.Count(id => !baselineIds.Contains(id)),
-                talents = character.TalentIds.Union(baselineIds).Select(id => Talents.Single(talent => talent.Id == id))
+                talents = character.Baselines.Select(baseline => baseline.TalentId).OfType<Guid>().Concat(character.TalentIds).Distinct()
+                    .Select(id => Talents.Single(talent => talent.Id == id))
                     .Select(talent => new
                     {
                         talentId = talent.Id,

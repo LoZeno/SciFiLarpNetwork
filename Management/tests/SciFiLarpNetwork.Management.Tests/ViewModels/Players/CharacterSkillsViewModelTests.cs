@@ -209,7 +209,7 @@ public sealed class CharacterSkillsViewModelTests
 
         var baseline = skills.Talents.Single(talent => talent.TalentId == empath.Id);
         Assert.Equal(
-            new { Titles = "Pilot,Empath (Baseline)", CanRemove = false, Limit = "Talents: 1 of 1", Over = false, OutOfDate = false },
+            new { Titles = "Empath (Baseline),Pilot", CanRemove = false, Limit = "Talents: 1 of 1", Over = false, OutOfDate = false },
             new
             {
                 Titles = string.Join(',', skills.Talents.Select(talent => talent.Title)),
@@ -305,9 +305,9 @@ public sealed class CharacterSkillsViewModelTests
         Assert.Equal(
             new
             {
-                Before = new { Titles = "Pilot,Telepathy (Baseline)", Rows = 0, Sent = 0 },
+                Before = new { Titles = "Telepathy (Baseline),Pilot", Rows = 0, Sent = 0 },
                 Body = (string?)$$"""{"version":1,"talentIds":["{{pilot.Id}}"],"skills":[],"updateBaselineTalents":true}""",
-                After = "Pilot,Telepathy (Baseline)",
+                After = "Telepathy (Baseline),Pilot",
                 OutOfDate = false
             },
             new
@@ -317,6 +317,24 @@ public sealed class CharacterSkillsViewModelTests
                 After = string.Join(',', skills.Talents.Select(talent => talent.Title)),
                 OutOfDate = skills.HasOutOfDateBaselineTalents
             });
+    }
+
+    [Fact]
+    public async Task PickedTalentThatBecomesTheBaselineTalentStaysPicked()
+    {
+        var api = new FakePlayerApi();
+        var kira = api.AddCharacter(api.AddPlayer("Ann"), "Kira");
+        var pilot = api.AddTalent("Pilot");
+        kira.TalentIds = [pilot.Id];
+        kira.Baselines = [new FakeBaseline("characterType", "Ace", null, pilot.Id)];
+        var skills = await OpenSkillsAsync(api);
+
+        skills.UpdateBaselineTalentsCommand.Execute(null);
+        await skills.SaveCommand.ExecuteAsync();
+
+        Assert.Equal(
+            $$"""{"version":1,"talentIds":["{{pilot.Id}}"],"skills":[],"updateBaselineTalents":true}""",
+            api.Submissions.Single().Body);
     }
 
     [Fact]

@@ -308,19 +308,20 @@ public sealed class CharacterSkillsViewModel : ScreenViewModel
     }
 
     /// <summary>
-    /// Swaps the stored baseline talents for the current ones. A talent that was also picked stays as picked; a
-    /// skill bought through a lost baseline talent keeps it until moved, and the server refuses the save until then.
+    /// Swaps the stored baseline talents for the current ones, listed first as the server lists them. A talent that
+    /// was also picked stays as picked; a skill bought through a lost baseline talent keeps it until moved, and the
+    /// server refuses the save until then.
     /// </summary>
     private void UpdateBaselineTalents()
     {
-        var current = _baselines.Select(baseline => baseline.CurrentTalentId).OfType<Guid>().ToHashSet();
-        var rows = Talents
-            .Where(row => row.IsPicked || current.Contains(row.TalentId))
-            .Select(row => CatalogTalentRow(row.TalentId, row.IsPicked, current.Contains(row.TalentId)))
+        var picked = Talents.Where(row => row.IsPicked).Select(row => row.TalentId).ToList();
+        var current = _baselines.Select(baseline => baseline.CurrentTalentId).OfType<Guid>().Distinct().ToList();
+        var rows = current
+            .Select(talentId => CatalogTalentRow(talentId, picked.Contains(talentId), isBaseline: true))
+            .Concat(picked
+                .Where(talentId => !current.Contains(talentId))
+                .Select(talentId => CatalogTalentRow(talentId, isPicked: true, isBaseline: false)))
             .ToList();
-        rows.AddRange(current
-            .Where(talentId => rows.All(row => row.TalentId != talentId))
-            .Select(talentId => CatalogTalentRow(talentId, isPicked: false, isBaseline: true)));
         _updateBaselineTalents = true;
         ReplaceAll(Talents, rows);
         ShowOutOfDateBaselineTalents();
