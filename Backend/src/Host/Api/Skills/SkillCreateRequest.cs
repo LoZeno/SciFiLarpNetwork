@@ -17,7 +17,7 @@ public sealed record SkillCreateRequest( // NOSONAR S2368: Guid[][] is the store
     GameFlag[]? GameFlags,
     Guid[]? CardFlagIds,
     string[]? NewCardFlagNames,
-    Guid[][]? PrerequisiteGroups)
+    Guid[][]? PrerequisiteGroups) : IValidatableObject
 {
     public SkillDefinition ToDefinition() =>
         new(
@@ -31,4 +31,7 @@ public sealed record SkillCreateRequest( // NOSONAR S2368: Guid[][] is the store
             CardFlagIds ?? [],
             NewCardFlagNames ?? [],
             PrerequisiteGroups ?? []);
+
+    public IEnumerable<ValidationResult> Validate(ValidationContext validationContext) =>
+        PrerequisiteGroupEntries.Validate(PrerequisiteGroups);
 }

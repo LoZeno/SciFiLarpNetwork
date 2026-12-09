@@ -11,8 +11,11 @@ public sealed record TalentCreateRequest( // NOSONAR S2368: Guid[][] is the stor
     string? Description,
     Guid[]? SpeciesIds,
     Guid[]? CharacterTypeIds,
-    Guid[][]? PrerequisiteGroups)
+    Guid[][]? PrerequisiteGroups) : IValidatableObject
 {
     public TalentDefinition ToDefinition() =>
         new(Name, Description, SpeciesIds ?? [], CharacterTypeIds ?? [], PrerequisiteGroups ?? []);
+
+    public IEnumerable<ValidationResult> Validate(ValidationContext validationContext) =>
+        PrerequisiteGroupEntries.Validate(PrerequisiteGroups);
 }
