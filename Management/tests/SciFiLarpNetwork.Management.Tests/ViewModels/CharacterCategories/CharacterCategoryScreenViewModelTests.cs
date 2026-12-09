@@ -230,6 +230,52 @@ public sealed class CharacterCategoryScreenViewModelTests
     }
 
     [Fact]
+    public async Task EditSpeciesKeepsACountAboveOneAfterItsSkillLostMultiPurchase()
+    {
+        var api = new FakeCatalogApi();
+        var pinch = api.AddSkill("Nerve pinch");
+        var vulcan = api.AddSpecies("Vulcan");
+        vulcan.BaselineSkills = [(pinch.Id, 2)];
+        vulcan.Version = 4;
+        var dialogs = new FakeCatalogDialogs { OnCharacterCategoryEditor = editor => SaveAs(editor, "Vulcans") };
+        var screen = await LoadAsync(api, dialogs);
+        screen.Species.SelectedEntry = screen.Species.Entries.Single();
+
+        await screen.Species.EditCommand.ExecuteAsync();
+
+        Assert.Equal(
+            new Submission("update-species",
+                $$"""{"version":4,"name":"Vulcans","baselineSkills":[{"skillId":"{{pinch.Id:D}}","count":2}]}"""),
+            api.Submissions.Single());
+    }
+
+    [Theory]
+    [InlineData(1, true)]
+    [InlineData(3, false)]
+    public async Task ACountKeptAfterItsSkillLostMultiPurchaseCanOnlyBeLowered(int count, bool saved)
+    {
+        var api = new FakeCatalogApi();
+        var pinch = api.AddSkill("Nerve pinch");
+        api.AddSpecies("Vulcan").BaselineSkills = [(pinch.Id, 2)];
+        var dialogs = new FakeCatalogDialogs
+        {
+            OnCharacterCategoryEditor = editor =>
+            {
+                editor.BaselineSkills[0].Count = count;
+                return SaveAs(editor, "Vulcan");
+            }
+        };
+        var screen = await LoadAsync(api, dialogs);
+        screen.Species.SelectedEntry = screen.Species.Entries.Single();
+
+        await screen.Species.EditCommand.ExecuteAsync();
+
+        Assert.Equal(
+            new { CanChangeCount = true, Saved = saved },
+            new { dialogs.LastCharacterCategoryEditor!.BaselineSkills[0].CanChangeCount, Saved = api.Submissions.Count == 1 });
+    }
+
+    [Fact]
     public async Task NewCharacterTypeSendsItsNameLimitAndBaselineTalent()
     {
         var api = new FakeCatalogApi();

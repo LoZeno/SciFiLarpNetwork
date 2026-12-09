@@ -191,6 +191,38 @@ public sealed class CharacterCategoryServiceTests(AdministratorAuthenticationFac
     }
 
     [Fact]
+    public async Task BaselineCountKeptAfterTheSkillLostMultiPurchaseIsKeptOnEdit()
+    {
+        var pinch = await CreateSkillAsync("Nerve pinch", isMultiPurchase: true);
+        var vulcan = await CreateAsync(Species, "Vulcan", baselineSkills: [new BaselineSkill(pinch.SkillId, 2)]);
+        await Skills.UpdateSkillAsync(pinch.SkillId, pinch.Version,
+            new SkillDefinition("Nerve pinch", null, 1, false, false, [], [], [], [], []), TestContext.Current.CancellationToken);
+
+        var result = await Categories.UpdateEntryAsync(Species, vulcan.EntryId, vulcan.Version,
+            new CharacterCategoryDefinition("Vulcans", null, null, [new BaselineSkill(pinch.SkillId, 2)]),
+            TestContext.Current.CancellationToken);
+
+        Assert.Equivalent(
+            new { Name = "Vulcans", BaselineSkills = new[] { new BaselineSkillSummary(pinch.SkillId, "Nerve pinch", 2, false, false) } },
+            result.Value);
+    }
+
+    [Fact]
+    public async Task RaisingABaselineCountAfterTheSkillLostMultiPurchaseIsRejected()
+    {
+        var pinch = await CreateSkillAsync("Nerve pinch", isMultiPurchase: true);
+        var vulcan = await CreateAsync(Species, "Vulcan", baselineSkills: [new BaselineSkill(pinch.SkillId, 2)]);
+        await Skills.UpdateSkillAsync(pinch.SkillId, pinch.Version,
+            new SkillDefinition("Nerve pinch", null, 1, false, false, [], [], [], [], []), TestContext.Current.CancellationToken);
+
+        var result = await Categories.UpdateEntryAsync(Species, vulcan.EntryId, vulcan.Version,
+            new CharacterCategoryDefinition("Vulcan", null, null, [new BaselineSkill(pinch.SkillId, 3)]),
+            TestContext.Current.CancellationToken);
+
+        Assert.Equal(CatalogOutcome.InvalidBaselineSkills, result.Outcome);
+    }
+
+    [Fact]
     public async Task UnchangedBaselineSkillsInAnotherOrderKeepTheVersion()
     {
         var logic = await CreateSkillAsync("Logic");

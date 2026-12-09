@@ -21,7 +21,7 @@ Approved with the user on 2026-12-08.
 
 - **Species** (Italian **Specie**) and **character types** (Italian **Tipi di personaggio**) are two separate lists. "Character type" is always written in full, to keep it apart from the player type, the stat type, and PC/NPC ([SPEC-48](SPEC-48-character-networks-inboxes.md)).
 - Each entry has a generated identifier and a name.
-- A **species** also has **baseline skills**: a list of skills, each with a count. Each skill appears at most once. The count is 1 for a skill that is not multi-purchase, and from 1 to 99 for a multi-purchase skill. Skills are chosen from those not archived; a skill archived later stays.
+- A **species** also has **baseline skills**: a list of skills, each with a count. Each skill appears at most once. The count is 1 for a skill that is not multi-purchase, and from 1 to 99 for a multi-purchase skill. Skills are chosen from those not archived; a skill archived later stays. Likewise, a count above 1 kept after its skill stopped being multi-purchase may stay or be lowered when the species is edited, but not raised.
 - A **character type** also has an optional **talent limit** and an optional **baseline talent**. The talent limit is blank (no limit) or a whole number from 0 to 99. The baseline talent is any talent, chosen from those not archived; a talent archived later stays.
 - Names are required, are 1–64 characters after trimming, and are unique within their list (case- and Unicode-normalization–insensitive). They are user content and are not translated.
 - Entries can be archived and unarchived. Nothing is deleted. Archived entries stay on their characters and are not offered for new selection.

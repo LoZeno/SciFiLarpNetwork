@@ -151,7 +151,7 @@ public sealed class CharacterCategoryEditorViewModel : CatalogEditorViewModel
         {
             if (_skillChoices.FirstOrDefault(choice => choice.SkillId == skillId) is { } choice)
             {
-                BaselineSkills.Add(new BaselineSkillRowViewModel(choice, count, RemoveBaselineSkill));
+                BaselineSkills.Add(new BaselineSkillRowViewModel(choice, count, savedCount: count, RemoveBaselineSkill));
             }
         }
 
@@ -209,7 +209,7 @@ public sealed class CharacterCategoryEditorViewModel : CatalogEditorViewModel
     private void AddBaselineSkill()
     {
         var choice = SelectedNewSkill ?? throw new InvalidOperationException("No skill is selected.");
-        BaselineSkills.Add(new BaselineSkillRowViewModel(choice, 1, RemoveBaselineSkill));
+        BaselineSkills.Add(new BaselineSkillRowViewModel(choice, 1, savedCount: 0, RemoveBaselineSkill));
         RefreshAvailableSkills();
     }
 

@@ -1,14 +1,26 @@
 namespace SciFiLarpNetwork.Management.ViewModels.CharacterCategories;
 
-/// <summary>One baseline skill in the species dialog, with its count. Only a multi-purchase skill's count can change.</summary>
+/// <summary>
+/// One baseline skill in the species dialog, with its count. A multi-purchase skill's count goes from 1 to 99. A saved
+/// count above 1 whose skill stopped being multi-purchase may stay or be lowered, as the server allows.
+/// </summary>
 public sealed class BaselineSkillRowViewModel : ObservableViewModel
 {
+    private const int MultiPurchaseMaxCount = 99;
+
+    private readonly int _maxCount;
     private decimal? _count;
 
-    internal BaselineSkillRowViewModel(BaselineSkillChoice skill, int count, Action<BaselineSkillRowViewModel> remove)
+    /// <param name="savedCount">The count the species already gives, or 0 for a newly added skill.</param>
+    internal BaselineSkillRowViewModel(
+        BaselineSkillChoice skill,
+        int count,
+        int savedCount,
+        Action<BaselineSkillRowViewModel> remove)
     {
         Skill = skill;
         _count = count;
+        _maxCount = skill.IsMultiPurchase ? MultiPurchaseMaxCount : Math.Max(1, savedCount);
         RemoveCommand = new DelegateCommand(() => remove(this));
     }
 
@@ -18,7 +30,9 @@ public sealed class BaselineSkillRowViewModel : ObservableViewModel
 
     public string Title => Skill.DisplayName;
 
-    public bool CanChangeCount => Skill.IsMultiPurchase;
+    public bool CanChangeCount => _maxCount > 1;
+
+    public int MaxCount => _maxCount;
 
     public DelegateCommand RemoveCommand { get; }
 
@@ -37,10 +51,9 @@ public sealed class BaselineSkillRowViewModel : ObservableViewModel
         }
     }
 
-    /// <summary>The count when it is a whole number from 1 to 99, and 1 for a skill that is not multi-purchase;
-    /// otherwise <see langword="null"/>.</summary>
-    internal int? ValidCount => Count is { } count && count == decimal.Truncate(count) && count is >= 1 and <= 99 &&
-                                (CanChangeCount || count == 1)
+    /// <summary>The count when it is a whole number from 1 to <see cref="MaxCount"/>; otherwise
+    /// <see langword="null"/>.</summary>
+    internal int? ValidCount => Count is { } count && count == decimal.Truncate(count) && count >= 1 && count <= _maxCount
         ? (int)count
         : null;
 }

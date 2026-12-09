@@ -65,7 +65,7 @@
                   FormatString="0"
                   Increment="1"
                   IsEnabled="{Binding CanChangeCount}"
-                  Maximum="99"
+                  Maximum="{Binding MaxCount}"
                   Minimum="1"
                   Value="{Binding Count, Mode=TwoWay}" />
               <Button

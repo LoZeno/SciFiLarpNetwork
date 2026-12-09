@@ -166,6 +166,7 @@ internal sealed class CharacterCategoryService(AttributedSessionFactory sessions
     /// <summary>
     /// Checks the definition's baseline talent and skills against the catalog. A baseline talent or skill archived
     /// after it was chosen is kept; a new choice must not be archived, and its stream is locked until the commit.
+    /// Likewise a count above 1 kept after its skill stopped being multi-purchase may stay or drop, but not rise.
     /// </summary>
     private static async Task<CatalogOutcome> LockNewBaselinesAsync(
         IDocumentSession session,
@@ -180,16 +181,16 @@ internal sealed class CharacterCategoryService(AttributedSessionFactory sessions
             return talentOutcome;
         }
 
-        var keptSkillIds = current?.BaselineSkills.Select(skill => skill.SkillId).ToHashSet() ?? [];
+        var keptCounts = current?.BaselineSkills.ToDictionary(skill => skill.SkillId, skill => skill.Count) ?? [];
         foreach (var baseline in definition.BaselineSkills)
         {
-            var isNew = !keptSkillIds.Contains(baseline.SkillId);
+            var isNew = !keptCounts.TryGetValue(baseline.SkillId, out var keptCount);
             var skill = await session.Events.FetchForWriting<SkillDocument>(baseline.SkillId, cancellationToken);
             switch (skill.Aggregate)
             {
                 case null:
                     return CatalogOutcome.UnknownSkill;
-                case { IsMultiPurchase: false } when baseline.Count > 1:
+                case { IsMultiPurchase: false } when baseline.Count > Math.Max(1, keptCount):
                     return CatalogOutcome.InvalidBaselineSkills;
                 case { IsArchived: true } when isNew:
                     return CatalogOutcome.BaselineSkillArchived;
