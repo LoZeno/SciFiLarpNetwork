@@ -114,7 +114,7 @@ Details approved with the user on 2026-12-08, while implementing:
 - Out-of-date baseline values are listed at the top of the window, one line per source: "Character type now gives: X" or "Character type now gives no baseline talent", and "Species now gives: X, Y ×2" or "Species now gives no baseline skills". **Update baseline talents and skills** changes only the window's lists; **Save** stores them.
 - The limit reads "Talents: {counted} of {limit with extra talents}", with the line "Includes N extra talents from skills" when there are any. Over the limit, the warning reads "This character has more talents than its limit. Remove talents before picking new ones."
 - Players, characters, and the character skills resource link to both lists, so the Management application follows links instead of building addresses.
-- The character's save sends back the species and character type entries it showed while their names are unchanged, so an entry renamed while the dialog is open is kept instead of creating a new entry with the old name.
+- The character's save sends back the species and character type entries it showed while their names are unchanged, so an entry renamed while the dialog is open is kept instead of creating a new entry with the old name. The server keeps the shown entry only when the typed name is a former name of it that no entry has now; a name of another entry picks that entry, and any other new name creates one.
 
 ### Storage
 

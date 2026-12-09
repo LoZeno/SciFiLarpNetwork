@@ -179,6 +179,34 @@ public sealed class CharacterSpeciesAndTypeTests(AdministratorAuthenticationFact
                 (await Categories.GetEntriesAsync(list, true, TestContext.Current.CancellationToken)).Count));
     }
 
+    [Theory]
+    [InlineData(CharacterCategoryList.Species)]
+    [InlineData(CharacterCategoryList.CharacterType)]
+    public async Task ShownEntrySentWithAnotherEntrysNamePicksThatEntry(CharacterCategoryList list)
+    {
+        var character = await CreateCharacterAsync(species: "Vulcan", characterType: "Vulcan");
+        var other = await CreateEntryAsync(list, "Klingon");
+
+        var result = await UpdateNamingAsync(character, list, "Klingon");
+
+        Assert.Equal(new CharacterCategoryReference(other.EntryId, "Klingon", false),
+            list == Species ? result.Value!.Species : result.Value!.CharacterType);
+    }
+
+    [Theory]
+    [InlineData(CharacterCategoryList.Species)]
+    [InlineData(CharacterCategoryList.CharacterType)]
+    public async Task ShownEntrySentWithANameItNeverHadCreatesThatEntry(CharacterCategoryList list)
+    {
+        var character = await CreateCharacterAsync(species: "Vulcan", characterType: "Vulcan");
+
+        var result = await UpdateNamingAsync(character, list, "Romulan");
+
+        Assert.Equal(("Romulan", 2),
+            ((list == Species ? result.Value!.Species : result.Value!.CharacterType)!.Name,
+                (await Categories.GetEntriesAsync(list, true, TestContext.Current.CancellationToken)).Count));
+    }
+
     [Fact]
     public async Task BlankNameClearsTheEntry()
     {
@@ -626,6 +654,19 @@ public sealed class CharacterSpeciesAndTypeTests(AdministratorAuthenticationFact
 
     private async Task<CharacterSkillsSummary> SkillsOfAsync(CharacterSummary character) =>
         (await CharacterSkills.GetCharacterSkillsAsync(character.CharacterId, TestContext.Current.CancellationToken))!;
+
+    /// <summary>Sends the entries shown for the character, as a Siren client echoing the hidden fields does, with a
+    /// different name typed in one list.</summary>
+    private Task<RosterResult<CharacterSummary>> UpdateNamingAsync(CharacterSummary character, CharacterCategoryList list, string name) =>
+        Characters.UpdateCharacterAsync(character.CharacterId, character.Version,
+            CharacterDefinitions.From(character) with
+            {
+                Species = list == Species ? name : character.Species!.Name,
+                CharacterType = list == Species ? character.CharacterType!.Name : name,
+                SpeciesEntryId = character.Species!.EntryId,
+                CharacterTypeEntryId = character.CharacterType!.EntryId
+            },
+            TestContext.Current.CancellationToken);
 
     private async Task<CharacterSummary> ReloadAsync(CharacterSummary character) =>
         (await Characters.GetCharacterAsync(character.CharacterId, TestContext.Current.CancellationToken))!;

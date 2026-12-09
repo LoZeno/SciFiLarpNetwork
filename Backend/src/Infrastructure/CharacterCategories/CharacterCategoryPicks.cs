@@ -3,6 +3,8 @@ using SciFiLarpNetwork.Backend.Application.CharacterCategories;
 using SciFiLarpNetwork.Backend.Application.Players;
 using SciFiLarpNetwork.Backend.Domain.CharacterCategories;
 using SciFiLarpNetwork.Backend.Domain.Characters;
+using SciFiLarpNetwork.Backend.Domain.Events.CharacterTypeEvents;
+using SciFiLarpNetwork.Backend.Domain.Events.SpeciesEvents;
 using SciFiLarpNetwork.Backend.Domain.Skills;
 using SciFiLarpNetwork.Backend.Infrastructure.CharacterCategories.CharacterCategoryDocuments;
 
@@ -14,9 +16,11 @@ internal static class CharacterCategoryPicks
     extension(IDocumentSession session)
     {
         /// <summary>
-        /// The character's current entry is kept, even if archived, when the client says it showed that entry unchanged
-        /// or the same name is typed; the first covers an entry renamed while the dialog was open, whose old name would
-        /// otherwise create a new entry. Any other existing entry is used with its current baseline talent or skills,
+        /// The character's current entry is kept, even if archived, when its name is typed. It is also kept when the
+        /// client says it showed that entry unchanged and the typed name is a former name of it that no entry has now:
+        /// this covers an entry renamed while the dialog was open, whose old name would otherwise create a new entry.
+        /// The shown entry alone is not trusted, because a Siren client echoes the hidden field even when the name
+        /// changed. Any other existing entry is used with its current baseline talent or skills,
         /// and must not be archived; its stream is marked <c>AlwaysEnforceConsistency</c> so archiving it before this
         /// command commits rejects the commit. A new name creates the entry, giving nothing, in the same commit. A blank name is no entry.
         /// </summary>
@@ -34,11 +38,6 @@ internal static class CharacterCategoryPicks
                 return (RosterOutcome.Succeeded, null);
             }
 
-            if (current is not null && current.EntryId == shownEntryId)
-            {
-                return (RosterOutcome.Succeeded, current);
-            }
-
             var normalizedName = CatalogNames.Normalize(name);
             if (current is not null &&
                 (await session.LoadAsync<CharacterCategoryDocument>(current.EntryId, cancellationToken))?.NormalizedName ==
@@ -49,6 +48,12 @@ internal static class CharacterCategoryPicks
 
             if (await session.FindCategoryEntryAsync(list, normalizedName, cancellationToken) is not { } existing)
             {
+                if (current is not null && current.EntryId == shownEntryId &&
+                    await HadNameAsync(session, current.EntryId, normalizedName, cancellationToken))
+                {
+                    return (RosterOutcome.Succeeded, current);
+                }
+
                 var entryId = Guid.NewGuid();
                 session.Events.StartStream<CharacterCategoryDocument>(entryId,
                     CharacterCategoryEvents.Of(list).Created(
@@ -68,4 +73,21 @@ internal static class CharacterCategoryPicks
             return (RosterOutcome.Succeeded, new CharacterCategoryPick(entry.Id, entry.BaselineTalentId, entry.BaselineSkills));
         }
     }
+
+    private static async Task<bool> HadNameAsync(
+        IDocumentSession session,
+        Guid entryId,
+        string normalizedName,
+        CancellationToken cancellationToken) =>
+        (await session.Events.FetchStreamAsync(entryId, token: cancellationToken))
+        .Any(stored => NormalizedNameOf(stored.Data) == normalizedName);
+
+    private static string? NormalizedNameOf(object data) => data switch
+    {
+        SpeciesCreated created => created.NormalizedName,
+        SpeciesDetailsChanged changed => changed.NormalizedName,
+        CharacterTypeCreated created => created.NormalizedName,
+        CharacterTypeDetailsChanged changed => changed.NormalizedName,
+        _ => null
+    };
 }
