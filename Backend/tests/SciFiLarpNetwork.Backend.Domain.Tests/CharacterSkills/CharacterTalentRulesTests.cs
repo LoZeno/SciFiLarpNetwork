@@ -134,6 +134,16 @@ public sealed class CharacterTalentRulesTests
     }
 
     [Fact]
+    public void LosingTheBaselineOfAPickedTalentBeyondTheLimitIsAccepted()
+    {
+        var current = Requested(talents: [Piloting, Medicine], baseline: [Piloting]);
+
+        var finding = Check(Requested(talents: [Piloting, Medicine]), limit: 1, current: current);
+
+        Assert.Equal(CharacterSkillFinding.None, finding);
+    }
+
+    [Fact]
     public void RemovingATalentWhileAboveTheLimitIsAccepted()
     {
         var finding = Check(Requested(talents: [Piloting, Medicine]), limit: 1,

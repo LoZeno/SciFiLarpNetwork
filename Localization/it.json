@@ -168,7 +168,7 @@
   "api.talents": "Attitudini e abilità",
   "api.talentsDescription": "Le attitudini raggruppano le abilità che i personaggi possono apprendere.",
   "api.species": "Specie",
-  "api.speciesDescription": "Specie a cui un personaggio può appartenere, con un limite di attitudini e un'attitudine di base facoltativi.",
+  "api.speciesDescription": "Specie a cui un personaggio può appartenere, ognuna con abilità di base facoltative che i suoi personaggi ricevono gratis.",
   "api.characterTypes": "Tipi di personaggio",
   "api.characterTypesDescription": "Tipi di personaggio a cui un personaggio può appartenere, con un limite di attitudini e un'attitudine di base facoltativi.",
   "api.speciesAndCharacterTypes": "Specie e tipi di personaggio",

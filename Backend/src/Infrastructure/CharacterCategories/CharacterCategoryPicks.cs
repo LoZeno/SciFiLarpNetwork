@@ -16,10 +16,9 @@ internal static class CharacterCategoryPicks
         /// <summary>
         /// The character's current entry is kept, even if archived, when the client says it showed that entry unchanged
         /// or the same name is typed; the first covers an entry renamed while the dialog was open, whose old name would
-        /// otherwise create a new entry. Any other existing entry is used with its current baseline talent, and must
-        /// not be archived; its stream is marked <c>AlwaysEnforceConsistency</c> so archiving it before this command
-        /// commits rejects the commit. A new name creates the entry, with no talent limit and no baseline talent, in the
-        /// same commit. A blank name is no entry.
+        /// otherwise create a new entry. Any other existing entry is used with its current baseline talent or skills,
+        /// and must not be archived; its stream is marked <c>AlwaysEnforceConsistency</c> so archiving it before this
+        /// command commits rejects the commit. A new name creates the entry, giving nothing, in the same commit. A blank name is no entry.
         /// </summary>
         /// <param name="shownEntryId">The entry the client showed and left unchanged, if any.</param>
         public async Task<(RosterOutcome Outcome, CharacterCategoryPick? Pick)> PickCategoryAsync(

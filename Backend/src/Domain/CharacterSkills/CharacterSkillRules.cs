@@ -175,8 +175,8 @@ public static class CharacterSkillRules
         change.Talents.TryGetValue(talentId, out var talent) ? talent.Prerequisites : TalentPrerequisites.None;
 
     /// <summary>
-    /// A lower limit after a catalog or species change only blocks picking more talents and losing extra talents;
-    /// the character keeps what it has.
+    /// A lower limit, or a picked talent that stops being the baseline talent, only blocks picking more talents and
+    /// losing extra talents; the character keeps what it has.
     /// </summary>
     private static CharacterSkillFinding FindExceededTalentLimit(CharacterSkillChange change)
     {

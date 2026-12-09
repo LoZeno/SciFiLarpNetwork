@@ -1,7 +1,7 @@
 namespace SciFiLarpNetwork.Management.ViewModels.Players;
 
 /// <summary>
-/// One of the character's talents. A baseline talent comes from the species or character type and cannot be removed;
+/// One of the character's talents. A baseline talent comes from the character type and cannot be removed;
 /// a picked talent can be removed only while no skill is bought through it.
 /// </summary>
 public sealed class CharacterTalentRowViewModel

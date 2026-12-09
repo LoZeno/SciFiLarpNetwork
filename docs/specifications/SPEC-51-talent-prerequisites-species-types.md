@@ -84,7 +84,7 @@ These extend the MANAGER-12 rules. Talents and skills are still saved together, 
   - the character would lose extra talents and be over its limit; or
   - a bought skill that is not multi-purchase would also become a baseline skill.
   The error lists the skills or talents in the way.
-- Changing a character's character type to one with a lower talent limit is allowed. When the counted talents exceed the new limit, the skills window shows a warning and no talent can be picked until the character is back within the limit.
+- Changing a character's character type to one with a lower talent limit is allowed. So is a change that makes a picked talent stop being the baseline talent, so that it starts counting. When the counted talents exceed the new limit, the skills window shows a warning and no talent can be picked until the character is back within the limit.
 
 ### Catalog changes after a pick
 

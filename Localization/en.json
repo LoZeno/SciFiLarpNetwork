@@ -168,7 +168,7 @@
   "api.talents": "Talents and skills",
   "api.talentsDescription": "Talents group the skills that characters can learn.",
   "api.species": "Species",
-  "api.speciesDescription": "Species a character can belong to, with an optional talent limit and baseline talent.",
+  "api.speciesDescription": "Species a character can belong to, each with optional baseline skills its characters get for free.",
   "api.characterTypes": "Character types",
   "api.characterTypesDescription": "Character types a character can belong to, with an optional talent limit and baseline talent.",
   "api.speciesAndCharacterTypes": "Species and character types",

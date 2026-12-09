@@ -4,7 +4,8 @@ using SciFiLarpNetwork.Backend.Domain.CharacterCategories;
 namespace SciFiLarpNetwork.Backend.Application.CharacterCategories;
 
 /// <summary>
-/// The species and character-type lists. Both follow the same rules; every method works on the given list only.
+/// The species and character-type lists. Both share naming, uniqueness and archiving; a species holds baseline
+/// skills, a character type a talent limit and a baseline talent. Every method works on the given list only.
 /// </summary>
 public interface ICharacterCategoryService
 {
@@ -25,8 +26,8 @@ public interface ICharacterCategoryService
         CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Replaces the entry's name, talent limit, and baseline talent if it is still at <paramref name="expectedVersion"/>;
-    /// otherwise reports <see cref="CatalogOutcome.StaleVersion"/>. Characters keep their stored baseline talents.
+    /// Replaces the entry's name and list fields if it is still at <paramref name="expectedVersion"/>; otherwise
+    /// reports <see cref="CatalogOutcome.StaleVersion"/>. Characters keep their stored baseline talent and skills.
     /// </summary>
     Task<CatalogResult<CharacterCategorySummary>> UpdateEntryAsync(
         CharacterCategoryList list,

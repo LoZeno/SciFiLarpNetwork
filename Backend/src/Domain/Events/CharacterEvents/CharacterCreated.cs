@@ -4,7 +4,7 @@ using SciFiLarpNetwork.Backend.Domain.Characters;
 namespace SciFiLarpNetwork.Backend.Domain.Events.CharacterEvents;
 
 /// <summary>A new character is Active.</summary>
-/// <param name="Species">The species with its baseline talent at creation.</param>
+/// <param name="Species">The species with its baseline skills at creation.</param>
 /// <param name="NetworkIds">The non-default networks; the default network is never stored on a character.</param>
 public sealed record CharacterCreated(
     Guid CharacterId,

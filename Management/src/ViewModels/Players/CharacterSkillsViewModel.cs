@@ -61,7 +61,7 @@ public sealed class CharacterSkillsViewModel : ScreenViewModel
     public DelegateCommand AddSkillCommand { get; }
 
     /// <summary>
-    /// Replaces the baseline talents in the list with the current ones of the species and character type; saving
+    /// Replaces the shown baseline talent and skills with the current ones of the character type and species; saving
     /// stores them.
     /// </summary>
     public DelegateCommand UpdateBaselinesCommand { get; }
@@ -88,8 +88,8 @@ public sealed class CharacterSkillsViewModel : ScreenViewModel
     public string Title => string.Format(CultureInfo.CurrentCulture, Translate("characterSkills.title"), _characterName);
 
     /// <summary>
-    /// One line per species or character type whose baseline talent changed since the character stored it, for
-    /// example "Species now gives: Piloting".
+    /// One line per species whose baseline skills, or character type whose baseline talent, changed since the
+    /// character stored them, for example "Species now gives: Logic ×2" or "Character type now gives: Piloting".
     /// </summary>
     public ObservableCollection<string> OutOfDateBaselines { get; } = [];
 
