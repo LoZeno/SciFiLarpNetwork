@@ -16,8 +16,9 @@ public sealed class ApiApplicationFactory : WebApplicationFactory<Program>
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseSetting("PathBase", "/local");
-        // Every test signs in from the same loopback address, so the per-address sign-in limit would refuse later tests.
+        // Every test signs in from the same loopback address, so the per-address sign-in and device registration limits would refuse later tests.
         builder.UseSetting("AdministratorSignIn:RateLimit:PermitLimit", "1000000");
+        builder.UseSetting("DeviceRegistration:RateLimit:PermitLimit", "1000000");
         builder.UseSetting(
             "ConnectionStrings:EventStore",
             Environment.GetEnvironmentVariable("ConnectionStrings__EventStore") ??

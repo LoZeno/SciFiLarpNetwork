@@ -15,6 +15,7 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 using SciFiLarpNetwork.Backend.Application.Administration;
 using SciFiLarpNetwork.Backend.Application.Devices;
 using SciFiLarpNetwork.Backend.Domain.Events.DeviceEvents;
+using SciFiLarpNetwork.Backend.Domain.Events.RegistrationCodeEvents;
 using SciFiLarpNetwork.Backend.Infrastructure.Devices;
 using SciFiLarpNetwork.Backend.Infrastructure.Devices.DeviceDocuments;
 using SciFiLarpNetwork.Backend.Application.CardTemplates;
@@ -112,6 +113,8 @@ public static class DependencyInjection
         services.AddSingleton<INetworkBackgroundImageService, NetworkBackgroundImageService>();
         services.AddSingleton<IDeviceRegistrationService, DeviceRegistrationService>();
         services.AddSingleton<IDeviceAccessService, DeviceAccessService>();
+        services.AddSingleton<IDeviceListService, DeviceListService>();
+        services.AddSingleton<IRegistrationCodeService, RegistrationCodeService>();
         services.AddSingleton<IPlayerService, PlayerService>();
         services.AddSingleton<ICharacterService, CharacterService>();
         services.AddSingleton<ICharacterStatService, CharacterStatService>();
@@ -283,6 +286,17 @@ public static class DependencyInjection
             // The device check finds a device by the hash of its secret.
             options.Schema.For<DeviceSecretDocument>()
                 .UniqueIndex(UniqueIndexType.Computed, secret => secret.SecretHash);
+
+            options.Events.AddEventType<RegistrationCodeIssued>();
+            options.Events.AddEventType<RegistrationCodeUsed>();
+            options.Events.AddEventType<RegistrationCodeCancelled>();
+
+            // Registering a device reads this write model to find the code's networks and state.
+            options.Projections.Add<RegistrationCodeProjection>(ProjectionLifecycle.Inline);
+
+            // Registering a device finds the code by the hash of its text.
+            options.Schema.For<RegistrationCodeSecretDocument>()
+                .UniqueIndex(UniqueIndexType.Computed, secret => secret.CodeHash);
 
             options.Events.AddEventType<RunningNumberIssued>();
             options.Events.AddEventType<PlayerRegistered>();

@@ -29,6 +29,23 @@ internal static class DeviceNetworkChecks
                 : DeviceOutcome.NetworkUnavailable;
         }
 
+        /// <returns>The networks of <paramref name="networkIds"/> that still exist and are enabled, in the same order.</returns>
+        public async Task<IReadOnlyList<Guid>> LoadEnabledNetworkIdsAsync(
+            IReadOnlyList<Guid> networkIds,
+            CancellationToken cancellationToken)
+        {
+            if (networkIds.Count == 0)
+            {
+                return [];
+            }
+
+            var enabled = (await session.LoadManyAsync<NetworkDocument>(cancellationToken, networkIds))
+                .Where(network => network.IsEnabled)
+                .Select(network => network.Id)
+                .ToHashSet();
+            return [.. networkIds.Where(enabled.Contains)];
+        }
+
         public async Task<IReadOnlyList<Guid>> LoadDisabledNetworkIdsAsync(
             IReadOnlyList<Guid> networkIds,
             CancellationToken cancellationToken)

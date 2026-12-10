@@ -38,6 +38,8 @@ public static class SirenRelations
     public const string Network = "urn:scifilarnetwork:rels:network";
     public const string Device = "urn:scifilarnetwork:rels:device";
     public const string DeviceRegistration = "urn:scifilarnetwork:rels:device-registration";
+    public const string Devices = "urn:scifilarnetwork:rels:devices";
+    public const string RegistrationCodes = "urn:scifilarnetwork:rels:registration-codes";
     public const string Items = "urn:scifilarnetwork:rels:items";
     public const string ItemTypes = "urn:scifilarnetwork:rels:item-types";
     public const string Rarities = "urn:scifilarnetwork:rels:rarities";

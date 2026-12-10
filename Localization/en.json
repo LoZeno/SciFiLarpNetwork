@@ -1344,5 +1344,18 @@
   "deviceRegistration.registered": "Device registered.",
   "deviceRegistration.saved": "Networks saved.",
   "deviceRegistration.continue": "Continue",
-  "errors.tooManySignInAttempts": "Too many sign-in attempts from this device. Wait a minute and try again."
+  "errors.tooManySignInAttempts": "Too many sign-in attempts from this device. Wait a minute and try again.",
+  "api.devices": "Registered devices",
+  "api.registrationCodes": "Registration codes",
+  "api.issueRegistrationCode": "Issue registration code",
+  "api.cancelRegistrationCode": "Cancel registration code",
+  "api.changeDeviceNetworks": "Edit networks",
+  "api.unregisterDevice": "Unregister",
+  "deviceRegistration.code": "Registration code",
+  "deviceRegistration.codeIntro": "Ask an administrator for a registration code. A code works once and lasts 10 minutes.",
+  "deviceRegistration.changeInManagement": "Only an administrator can change this device's networks, in the Management app.",
+  "errors.registrationCodeUnknown": "This registration code is not valid. Check it and try again.",
+  "errors.registrationCodeUsed": "This registration code was already used or cancelled. Ask an administrator for a new one.",
+  "errors.registrationCodeExpired": "This registration code has expired. Ask an administrator for a new one.",
+  "errors.tooManyRegistrationAttempts": "Too many registration attempts from this device. Wait a minute and try again."
 }

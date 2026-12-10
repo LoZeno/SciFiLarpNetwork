@@ -53,36 +53,34 @@ internal sealed class DeviceResources(IApplicationText text, string pathBase)
             ]
         };
 
+    /// <summary>
+    /// A new device gets the register action; a registered device gets its name and its enabled networks, read-only.
+    /// </summary>
     public SirenEntity<DeviceRegistrationProperties> Registration(
         DeviceSummary? device,
-        IReadOnlyList<NetworkSummary> enabledNetworks)
-    {
-        var defaultNetwork = enabledNetworks.FirstOrDefault(network => network.IsDefault);
-        return new SirenEntity<DeviceRegistrationProperties>
+        IReadOnlyList<NetworkSummary> enabledNetworks) =>
+        new()
         {
             Class = ["device-registration"],
             Properties = new DeviceRegistrationProperties(
-                device is null ? null : new DeviceProperties(device.DeviceId, device.Name, device.NetworkIds, device.Version),
-                defaultNetwork?.Name),
-            Entities = InScreenOrder(enabledNetworks)
-                .Select(network => new SirenSubEntity
-                {
-                    Rel = [SirenRelations.Network],
-                    Class = ["device-network"],
-                    Properties = SirenJson.ToElement(Properties(network) with
+                device is null ? null : new DeviceProperties(device.DeviceId, device.Name, device.NetworkIds, device.Version)),
+            Entities = device is null
+                ? []
+                : InScreenOrder(enabledNetworks.Where(network => device.NetworkIds.Contains(network.NetworkId)))
+                    .Select(network => new SirenSubEntity
                     {
-                        IsSelected = device?.NetworkIds.Contains(network.NetworkId) ?? network.IsDefault
+                        Rel = [SirenRelations.Network],
+                        Class = ["device-network"],
+                        Properties = SirenJson.ToElement(Properties(network))
                     })
-                })
-                .ToArray(),
+                    .ToArray(),
             Links =
             [
                 new SirenLink { Rel = ["self"], Href = RegistrationPath },
                 new SirenLink { Rel = [SirenRelations.Device], Href = DevicePath }
             ],
-            Actions = [device is null ? RegisterAction() : ChangeNetworksAction(device)]
+            Actions = device is null ? [RegisterAction()] : null
         };
-    }
 
     private SirenAction RegisterAction() =>
         new()
@@ -94,32 +92,11 @@ internal sealed class DeviceResources(IApplicationText text, string pathBase)
             Title = text.GetLocalizedText("deviceRegistration.register"),
             Fields =
             [
-                new SirenField { Name = "name", Type = "text", Title = text.GetLocalizedText("deviceRegistration.deviceName") },
-                new SirenField { Name = "networkIds", Type = "hidden", Title = text.GetLocalizedText("deviceRegistration.networks") }
+                new SirenField { Name = "code", Type = "text", Title = text.GetLocalizedText("deviceRegistration.code") },
+                new SirenField { Name = "name", Type = "text", Title = text.GetLocalizedText("deviceRegistration.deviceName") }
             ]
         };
 
-    private SirenAction ChangeNetworksAction(DeviceSummary device) =>
-        new()
-        {
-            Name = "change-device-networks",
-            Href = RegistrationPath,
-            Method = "PUT",
-            Type = JsonType,
-            Title = text.GetLocalizedText("deviceRegistration.save"),
-            Fields =
-            [
-                new SirenField
-                {
-                    Name = "version",
-                    Type = "hidden",
-                    Value = SirenJson.ToElement(device.Version),
-                    Title = text.GetLocalizedText("skills.version")
-                },
-                new SirenField { Name = "networkIds", Type = "hidden", Title = text.GetLocalizedText("deviceRegistration.networks") }
-            ]
-        };
-
-    private static DeviceNetworkProperties Properties(NetworkSummary network) =>
+    public static DeviceNetworkProperties Properties(NetworkSummary network) =>
         new(network.NetworkId, network.Code, network.Name, network.Theme, network.IsDefault);
 }

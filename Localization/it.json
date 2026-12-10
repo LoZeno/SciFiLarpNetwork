@@ -1344,5 +1344,18 @@
   "deviceRegistration.registered": "Dispositivo registrato.",
   "deviceRegistration.saved": "Reti salvate.",
   "deviceRegistration.continue": "Continua",
-  "errors.tooManySignInAttempts": "Troppi tentativi di accesso da questo dispositivo. Attendi un minuto e riprova."
+  "errors.tooManySignInAttempts": "Troppi tentativi di accesso da questo dispositivo. Attendi un minuto e riprova.",
+  "api.devices": "Dispositivi registrati",
+  "api.registrationCodes": "Codici di registrazione",
+  "api.issueRegistrationCode": "Genera codice di registrazione",
+  "api.cancelRegistrationCode": "Annulla codice di registrazione",
+  "api.changeDeviceNetworks": "Modifica reti",
+  "api.unregisterDevice": "Annulla registrazione",
+  "deviceRegistration.code": "Codice di registrazione",
+  "deviceRegistration.codeIntro": "Chiedi a un amministratore un codice di registrazione. Un codice funziona una sola volta e dura 10 minuti.",
+  "deviceRegistration.changeInManagement": "Solo un amministratore può cambiare le reti di questo dispositivo, nell'app di gestione.",
+  "errors.registrationCodeUnknown": "Questo codice di registrazione non è valido. Controllalo e riprova.",
+  "errors.registrationCodeUsed": "Questo codice di registrazione è già stato usato o annullato. Chiedine uno nuovo a un amministratore.",
+  "errors.registrationCodeExpired": "Questo codice di registrazione è scaduto. Chiedine uno nuovo a un amministratore.",
+  "errors.tooManyRegistrationAttempts": "Troppi tentativi di registrazione da questo dispositivo. Attendi un minuto e riprova."
 }

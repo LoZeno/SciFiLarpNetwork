@@ -67,15 +67,12 @@ public sealed class ApiRootController(IApplicationText text) : ControllerBase
             Href = ApiPath("/api/v1/device"),
             Title = text.GetLocalizedText("api.device")
         });
-        if (User.IsInRole(AdministratorRoles.Administrator))
+        links.Add(new SirenLink
         {
-            links.Add(new SirenLink
-            {
-                Rel = [SirenRelations.DeviceRegistration],
-                Href = ApiPath("/api/v1/device/registration"),
-                Title = text.GetLocalizedText("api.deviceRegistration")
-            });
-        }
+            Rel = [SirenRelations.DeviceRegistration],
+            Href = ApiPath("/api/v1/device/registration"),
+            Title = text.GetLocalizedText("api.deviceRegistration")
+        });
 
         if (User.IsInRole(AdministratorRoles.Reader) || User.IsInRole(AdministratorRoles.Administrator))
         {
@@ -108,6 +105,12 @@ public sealed class ApiRootController(IApplicationText text) : ControllerBase
                 Rel = [SirenRelations.Navigation, SirenRelations.Networks],
                 Href = ApiPath("/api/v1/networks"),
                 Title = text.GetLocalizedText("api.networks")
+            });
+            links.Add(new SirenLink
+            {
+                Rel = [SirenRelations.Navigation, SirenRelations.Devices],
+                Href = ApiPath("/api/v1/devices"),
+                Title = text.GetLocalizedText("api.devices")
             });
             links.Add(new SirenLink
             {
