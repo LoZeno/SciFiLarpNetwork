@@ -23,3 +23,7 @@ The application starts from the configured API root, follows its advertised late
 Resource/action targets must remain on the configured same-origin API path. The client never executes an action automatically. It renders supported JSON actions as labelled forms and submits only the advertised fields; unsupported methods, media types, or field types are not executable. Server authorization remains authoritative, and stable Siren error codes are localized rather than interpreting server prose. The selected English/Italian locale is stored locally when browser storage is available and is sent to the API through `Accept-Language`.
 
 The current backend exposes only API discovery roots, so the shell displays the connection state and an empty navigation message until feature endpoints advertise destinations. This task builds the frontend independently; integration of the production asset directory into the self-hosted application is part of the later deployment specification.
+
+## Device registration
+
+Every page except `/device-registration` and the test pages first checks that this browser is a registered device, and sends it to `/device-registration` when it is not. See [device registration](device-registration.md).
