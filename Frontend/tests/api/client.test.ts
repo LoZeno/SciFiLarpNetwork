@@ -38,6 +38,18 @@ describe('Siren API client', () => {
     expect(resolveApiTarget(href, apiBase)?.href ?? null).toBe(expectedHref);
   });
 
+  it('drops every trailing slash from the API base path', () => {
+    expect(createApiBaseUrl('/local/api///', 'https://network.test').pathname).toBe('/local/api');
+  });
+
+  it('resolves targets under a base path written with trailing slashes', () => {
+    const apiBase = new URL('https://network.test/local/api///');
+
+    expect(resolveApiTarget('/local/api/v1', apiBase)?.href).toBe(
+      'https://network.test/local/api/v1',
+    );
+  });
+
   it.each(['https://attacker.test/api', '/api?query=1', '/'])(
     'rejects an API base that is not a same-origin HTTP path: %s',
     (apiBasePath) => {

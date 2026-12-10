@@ -28,8 +28,16 @@ export function createApiBaseUrl(apiBasePath: string, origin: string): URL {
     throw new Error('The API base must be an HTTP(S) path on the current origin.');
   }
 
-  base.pathname = base.pathname.replace(/\/+$/, '') || '/';
+  base.pathname = withoutTrailingSlashes(base.pathname) || '/';
   return base;
+}
+
+function withoutTrailingSlashes(path: string): string {
+  let end = path.length;
+  while (end > 0 && path[end - 1] === '/') {
+    end--;
+  }
+  return path.slice(0, end);
 }
 
 export function resolveApiTarget(href: string, apiBaseUrl: URL): URL | null {
@@ -38,7 +46,7 @@ export function resolveApiTarget(href: string, apiBaseUrl: URL): URL | null {
       ? apiBaseUrl
       : new URL(`${apiBaseUrl.pathname}/`, apiBaseUrl.origin);
     const target = new URL(href, resolutionBase);
-    const basePath = apiBaseUrl.pathname.replace(/\/+$/, '');
+    const basePath = withoutTrailingSlashes(apiBaseUrl.pathname);
     const isWithinApiPath =
       basePath === '' ||
       basePath === '/' ||
