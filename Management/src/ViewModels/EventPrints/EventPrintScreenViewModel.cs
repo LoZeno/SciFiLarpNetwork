@@ -344,7 +344,9 @@ public sealed class EventPrintScreenViewModel : ScreenViewModel
         ReplaceAll(Groups, _list is { } list ? GroupOrder.Select(name => ToGroupItem(list, name)) : []);
         _selectedGroup = null;
         SelectedGroup = Groups.FirstOrDefault(group => group.Group == selectedGroup) ?? Groups.FirstOrDefault();
-        SelectedEntry = Entries.FirstOrDefault(entry => entry.Kind == selectedEntry?.Kind && entry.SubjectId == selectedEntry.SubjectId);
+        SelectedEntry = selectedEntry is null
+            ? null
+            : Entries.FirstOrDefault(entry => entry.Kind == selectedEntry.Kind && entry.SubjectId == selectedEntry.SubjectId);
         foreach (var name in new[]
                  {
                      nameof(PrintListHeading), nameof(CanEdit), nameof(CanRetry), nameof(ListNote), nameof(HasListNote),
