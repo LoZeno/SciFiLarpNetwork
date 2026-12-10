@@ -1,5 +1,8 @@
 import { lazy, Suspense } from 'react';
 import { Route, Routes } from 'react-router-dom';
+import { DeviceGate } from '../device/DeviceGate';
+import { DeviceRegistrationPage } from '../device/DeviceRegistrationPage';
+import { deviceRegistrationPath } from '../device/deviceApi';
 import { App } from './App';
 
 const QrCaptureTestPage = lazy(() =>
@@ -45,7 +48,15 @@ export function AppRouter() {
           </Suspense>
         }
       />
-      <Route path="*" element={<App />} />
+      <Route path={deviceRegistrationPath} element={<DeviceRegistrationPage />} />
+      <Route
+        path="*"
+        element={
+          <DeviceGate>
+            <App />
+          </DeviceGate>
+        }
+      />
     </Routes>
   );
 }

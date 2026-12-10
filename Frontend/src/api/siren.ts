@@ -2,6 +2,8 @@ export const sirenMediaType = 'application/vnd.siren+json';
 export const navigationRelation = 'urn:scifilarnetwork:rels:navigation';
 export const latestVersionRelation = 'urn:scifilarnetwork:rels:latest-version';
 export const eventPrintsRelation = 'urn:scifilarnetwork:rels:event-prints';
+export const deviceRelation = 'urn:scifilarnetwork:rels:device';
+export const deviceRegistrationRelation = 'urn:scifilarnetwork:rels:device-registration';
 
 export interface SirenLink {
   readonly rel: readonly string[];

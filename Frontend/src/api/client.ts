@@ -88,34 +88,55 @@ function errorCode(value: unknown): string {
   return 'errors.requestFailed';
 }
 
+export type ActionValue = string | number | boolean | readonly string[];
+
+/** A signed-in administrator session. The token stays in memory only. */
+export interface ApiSession {
+  readonly entity: SirenEntity;
+  readonly token: string;
+}
+
 export interface ApiClient {
   getResource(href: string): Promise<SirenEntity>;
   discover(): Promise<SirenEntity>;
   submitAction(
     action: SirenAction,
-    values: Readonly<Record<string, string | number | boolean>>,
+    values: Readonly<Record<string, ActionValue>>,
   ): Promise<SirenEntity | null>;
+  /** Submits a sign-in action and returns the bearer token the server sent in its `Authorization` header. */
+  signIn(action: SirenAction, values: Readonly<Record<string, ActionValue>>): Promise<ApiSession>;
 }
 
+function bearerToken(header: string | null): string | null {
+  const match = header === null ? null : /^Bearer\s+(\S+)$/i.exec(header.trim());
+  return match?.[1] ?? null;
+}
+
+/**
+ * @param getAccessToken Returns the administrator bearer token to send, or `null` to send none.
+ */
 export function createApiClient(
   apiBaseUrl: URL,
   request: typeof fetch = fetch,
   getLanguage: () => string = () => 'en',
+  getAccessToken: () => string | null = () => null,
 ): ApiClient {
   async function send(
     href: string,
     init: RequestInit,
-  ): Promise<{ entity: SirenEntity | null; status: number }> {
+  ): Promise<{ entity: SirenEntity | null; status: number; headers: Headers }> {
     const target = resolveApiTarget(href, apiBaseUrl);
     if (target === null) {
       throw new ApiError(400, 'errors.requestFailed');
     }
 
+    const token = getAccessToken();
     const response = await request(target, {
       ...init,
       headers: {
         Accept: sirenMediaType,
         'Accept-Language': getLanguage(),
+        ...(token === null ? {} : { Authorization: `Bearer ${token}` }),
         ...init.headers,
       },
     });
@@ -132,7 +153,7 @@ export function createApiClient(
     }
 
     if (response.status === 204 || response.headers.get('content-length') === '0') {
-      return { entity: null, status: response.status };
+      return { entity: null, status: response.status, headers: response.headers };
     }
 
     const contentType = response.headers.get('content-type')?.split(';', 1)[0]?.trim();
@@ -145,7 +166,7 @@ export function createApiClient(
       throw new ApiError(response.status, 'errors.requestFailed');
     }
 
-    return { entity, status: response.status };
+    return { entity, status: response.status, headers: response.headers };
   }
 
   async function getResource(href: string): Promise<SirenEntity> {
@@ -165,21 +186,32 @@ export function createApiClient(
       return versionLink === undefined ? root : getResource(versionLink.href);
     },
     async submitAction(action, values) {
-      const method = action.method.toUpperCase();
-      if (
-        !['POST', 'PUT', 'PATCH', 'DELETE'].includes(method) ||
-        action.type !== 'application/json'
-      ) {
-        throw new ApiError(400, 'errors.requestFailed');
+      return (await sendAction(action, values)).entity;
+    },
+    async signIn(action, values) {
+      const result = await sendAction(action, values);
+      const token = bearerToken(result.headers.get('Authorization'));
+      if (result.entity === null || token === null) {
+        throw new ApiError(result.status, 'errors.requestFailed');
       }
 
-      const result = await send(action.href, {
-        method,
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(values),
-      });
-
-      return result.entity;
+      return { entity: result.entity, token };
     },
   };
+
+  function sendAction(action: SirenAction, values: Readonly<Record<string, ActionValue>>) {
+    const method = action.method.toUpperCase();
+    if (
+      !['POST', 'PUT', 'PATCH', 'DELETE'].includes(method) ||
+      action.type !== 'application/json'
+    ) {
+      throw new ApiError(400, 'errors.requestFailed');
+    }
+
+    return send(action.href, {
+      method,
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(values),
+    });
+  }
 }

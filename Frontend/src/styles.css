@@ -781,3 +781,75 @@ a {
   font-size: 1.6rem;
   font-weight: 700;
 }
+
+.device-registration-content {
+  max-width: 880px;
+}
+
+.form-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.network-choices {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.network-choices legend {
+  margin-bottom: 10px;
+  color: var(--muted);
+}
+
+.network-choice {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 84px;
+  padding: 16px 18px;
+  border: 4px solid transparent;
+  border-radius: 10px;
+  color: #ffffff;
+  font: inherit;
+  font-size: 1.1rem;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+  opacity: 0.55;
+}
+
+.network-choice-selected {
+  border-color: #ffffff;
+  opacity: 1;
+}
+
+.network-choice:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 3px;
+}
+
+.network-choice-mark {
+  width: 1.2em;
+  font-size: 1.3rem;
+}
+
+.device-hint,
+.device-name {
+  color: var(--muted);
+  line-height: 1.6;
+}
+
+.device-warning {
+  border-color: #8a6d2f;
+}
+
+.done-panel {
+  display: grid;
+  justify-items: start;
+  gap: 14px;
+}
