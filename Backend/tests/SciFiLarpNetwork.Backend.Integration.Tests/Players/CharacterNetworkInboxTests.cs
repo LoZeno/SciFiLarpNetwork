@@ -307,8 +307,8 @@ public sealed class CharacterNetworkInboxTests(AdministratorAuthenticationFactor
 
             await Task.WhenAll(
                 Task.Run(() => Characters.UpdateCharacterAsync(character.CharacterId, character.Version,
-                    CharacterDefinitions.From(character) with { Inboxes = [Open(current, $"kira{round}")] }, Cancellation)),
-                Task.Run(() => Networks.MakeDefaultNetworkAsync(next.NetworkId, Cancellation)));
+                    CharacterDefinitions.From(character) with { Inboxes = [Open(current, $"kira{round}")] }, Cancellation), Cancellation),
+                Task.Run(() => Networks.MakeDefaultNetworkAsync(next.NetworkId, Cancellation), Cancellation));
 
             var saved = await GetAsync(character);
             var defaultId = (await Networks.GetNetworksAsync(includeDisabled: true, Cancellation)).Single(network => network.IsDefault).NetworkId;
