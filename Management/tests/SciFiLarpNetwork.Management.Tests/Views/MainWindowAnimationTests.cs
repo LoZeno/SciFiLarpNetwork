@@ -6,6 +6,7 @@ using Avalonia.Headless;
 using Avalonia.Media.Imaging;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
+using SciFiLarpNetwork.Management.Api;
 using SciFiLarpNetwork.Management.Localization;
 using SciFiLarpNetwork.Management.Settings;
 using SciFiLarpNetwork.Management.Tests.ViewModels.CardTemplates;
@@ -16,6 +17,7 @@ using SciFiLarpNetwork.Management.Tests.ViewModels.Players;
 using SciFiLarpNetwork.Management.Tests.ViewModels.Skills;
 using SciFiLarpNetwork.Management.ViewModels;
 using SciFiLarpNetwork.Management.Views;
+using SciFiLarpNetwork.Management.Views.CharacterCategories;
 using SciFiLarpNetwork.Management.Views.Hud;
 
 namespace SciFiLarpNetwork.Management.Tests.Views;
@@ -346,6 +348,40 @@ public sealed class MainWindowAnimationTests
         window.Close();
     });
 
+    /// <summary>
+    /// A list measures only the rows inside the part of the window it can see, and the sliding workspace moves it out of
+    /// sight; rows loaded while it is away must still fill the list once it has slid into place.
+    /// </summary>
+    [Fact]
+    public Task RowsLoadedWhileTheWorkspaceSlidesInFillTheList() => AvaloniaUi.Run(async () =>
+    {
+        var api = new FakeCatalogApi();
+        foreach (var number in Enumerable.Range(1, 30))
+        {
+            api.AddSpecies($"Species {number}");
+        }
+
+        var (window, viewModel) = ShowWindow(api);
+        await viewModel.SignInCommand.ExecuteAsync();
+        await viewModel.ConnectCommand.ExecuteAsync();
+        viewModel.SelectedNavigationItem = viewModel.NavigationItems.Single(item => item.Screen == NavigationScreen.TalentCatalog);
+        LetAnimationsFinish();
+        var response = new TaskCompletionSource();
+        api.GetGate = _ => response.Task;
+
+        viewModel.SelectedNavigationItem = viewModel.NavigationItems.Single(item => item.Screen == NavigationScreen.CharacterCategories);
+        ShowFrameMidwayThroughTheSlideOut();
+        response.SetResult();
+        LetAnimationsFinish();
+
+        var species = window.GetVisualDescendants().OfType<CharacterCategoryScreenView>().Single()
+            .GetVisualDescendants().OfType<ListBox>().First();
+        var rows = species.GetRealizedContainers().Sum(row => row.Bounds.Height);
+        var visibleHeight = species.GetVisualDescendants().OfType<ScrollViewer>().First().Viewport.Height;
+        window.Close();
+        Assert.True(rows >= visibleHeight, $"Rows {rows} px tall in a list showing {visibleHeight} px.");
+    });
+
     private static T Named<T>(Window window, string name)
         where T : Control =>
         window.FindControl<T>(name)!;
@@ -479,10 +515,10 @@ public sealed class MainWindowAnimationTests
         return (window, viewModel);
     }
 
-    private static (MainWindow Window, MainWindowViewModel ViewModel) ShowWindow()
+    private static (MainWindow Window, MainWindowViewModel ViewModel) ShowWindow(IManagementApiClient? api = null)
     {
         var viewModel = new MainWindowViewModel(
-            new FakeCardTemplateApi(),
+            api ?? new FakeCardTemplateApi(),
             new NullSettingsStore(),
             new JsonLocalizer(),
             new FakeCatalogDialogs(),
