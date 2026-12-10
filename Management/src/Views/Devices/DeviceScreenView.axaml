@@ -6,7 +6,7 @@
     xmlns:local="using:SciFiLarpNetwork.Management.Views.Devices"
     xmlns:vm="using:SciFiLarpNetwork.Management.ViewModels.Devices"
     x:DataType="vm:DeviceScreenViewModel">
-  <Grid RowDefinitions="Auto,Auto,Auto,Auto,2*,Auto,Auto,Auto,Auto,*" RowSpacing="8">
+  <Grid Grid.IsSharedSizeScope="True" RowDefinitions="Auto,Auto,Auto,Auto,2*,Auto,Auto,Auto,Auto,*" RowSpacing="8">
     <TextBlock Grid.Row="0" Classes="heading" Text="{Binding DevicesHeading, Converter={x:Static conv:UpperCaseConverter.Instance}}" />
     <TextBlock
         Grid.Row="1"
@@ -14,18 +14,32 @@
         IsVisible="{Binding HasStatusMessage}"
         Text="{Binding StatusMessage}"
         TextWrapping="Wrap" />
-    <Grid Grid.Row="2" Margin="12,8,12,0" ColumnDefinitions="2*,3*,1.5*,1.5*,Auto" ColumnSpacing="12">
+    <Grid Name="DeviceHeadings" Grid.Row="2" Margin="12,8,12,0" ColumnSpacing="12">
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="2*" />
+        <ColumnDefinition Width="3*" />
+        <ColumnDefinition Width="1.5*" />
+        <ColumnDefinition Width="1.5*" />
+        <ColumnDefinition Width="Auto" SharedSizeGroup="DeviceButtons" />
+      </Grid.ColumnDefinitions>
       <TextBlock Grid.Column="0" FontWeight="SemiBold" Text="{Binding NameHeader}" TextWrapping="Wrap" />
       <TextBlock Grid.Column="1" FontWeight="SemiBold" Text="{Binding NetworksHeader}" TextWrapping="Wrap" />
       <TextBlock Grid.Column="2" FontWeight="SemiBold" Text="{Binding RegisteredAtHeader}" TextWrapping="Wrap" />
       <TextBlock Grid.Column="3" FontWeight="SemiBold" Text="{Binding RegisteredByHeader}" TextWrapping="Wrap" />
     </Grid>
     <TextBlock Grid.Row="3" Margin="12,0" IsVisible="{Binding HasDevicesPlaceholder}" Text="{Binding DevicesPlaceholder}" TextWrapping="Wrap" />
-    <ScrollViewer Grid.Row="4" HorizontalScrollBarVisibility="Disabled">
-      <ItemsControl AutomationProperties.Name="{Binding DevicesHeading}" ItemsSource="{Binding Devices}">
+    <ScrollViewer Name="DeviceScroller" Grid.Row="4" HorizontalScrollBarVisibility="Disabled">
+      <ItemsControl Name="DeviceList" AutomationProperties.Name="{Binding DevicesHeading}" ItemsSource="{Binding Devices}">
         <ItemsControl.ItemTemplate>
           <DataTemplate x:DataType="vm:DeviceRowViewModel">
-            <Grid Margin="12,4" ColumnDefinitions="2*,3*,1.5*,1.5*,Auto" ColumnSpacing="12">
+            <Grid Margin="12,4" ColumnSpacing="12">
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="2*" />
+        <ColumnDefinition Width="3*" />
+        <ColumnDefinition Width="1.5*" />
+        <ColumnDefinition Width="1.5*" />
+        <ColumnDefinition Width="Auto" SharedSizeGroup="DeviceButtons" />
+      </Grid.ColumnDefinitions>
               <TextBlock Grid.Column="0" VerticalAlignment="Center" Text="{Binding Name}" TextWrapping="Wrap" />
               <local:NetworkTagList Grid.Column="1" VerticalAlignment="Center" ItemsSource="{Binding Networks}" />
               <TextBlock Grid.Column="2" VerticalAlignment="Center" Text="{Binding RegisteredAt}" TextWrapping="Wrap" />
@@ -47,17 +61,29 @@
     <WrapPanel Grid.Row="6" IsVisible="{Binding CanWrite}">
       <Button Command="{Binding IssueCodeCommand}" Content="{Binding IssueCodeLabel}" />
     </WrapPanel>
-    <Grid Grid.Row="7" Margin="12,8,12,0" ColumnDefinitions="3*,1.5*,1.5*,Auto" ColumnSpacing="12">
+    <Grid Name="CodeHeadings" Grid.Row="7" Margin="12,8,12,0" ColumnSpacing="12">
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="3*" />
+        <ColumnDefinition Width="1.5*" />
+        <ColumnDefinition Width="1.5*" />
+        <ColumnDefinition Width="Auto" SharedSizeGroup="CodeButtons" />
+      </Grid.ColumnDefinitions>
       <TextBlock Grid.Column="0" FontWeight="SemiBold" Text="{Binding NetworksHeader}" TextWrapping="Wrap" />
       <TextBlock Grid.Column="1" FontWeight="SemiBold" Text="{Binding IssuedByHeader}" TextWrapping="Wrap" />
       <TextBlock Grid.Column="2" FontWeight="SemiBold" Text="{Binding ExpiresAtHeader}" TextWrapping="Wrap" />
     </Grid>
     <TextBlock Grid.Row="8" Margin="12,0" IsVisible="{Binding HasCodesPlaceholder}" Text="{Binding CodesPlaceholder}" TextWrapping="Wrap" />
-    <ScrollViewer Grid.Row="9" HorizontalScrollBarVisibility="Disabled">
-      <ItemsControl AutomationProperties.Name="{Binding CodesHeading}" ItemsSource="{Binding Codes}">
+    <ScrollViewer Name="CodeScroller" Grid.Row="9" HorizontalScrollBarVisibility="Disabled">
+      <ItemsControl Name="CodeList" AutomationProperties.Name="{Binding CodesHeading}" ItemsSource="{Binding Codes}">
         <ItemsControl.ItemTemplate>
           <DataTemplate x:DataType="vm:RegistrationCodeRowViewModel">
-            <Grid Margin="12,4" ColumnDefinitions="3*,1.5*,1.5*,Auto" ColumnSpacing="12">
+            <Grid Margin="12,4" ColumnSpacing="12">
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="3*" />
+        <ColumnDefinition Width="1.5*" />
+        <ColumnDefinition Width="1.5*" />
+        <ColumnDefinition Width="Auto" SharedSizeGroup="CodeButtons" />
+      </Grid.ColumnDefinitions>
               <local:NetworkTagList Grid.Column="0" VerticalAlignment="Center" ItemsSource="{Binding Networks}" />
               <TextBlock Grid.Column="1" VerticalAlignment="Center" Text="{Binding IssuedBy}" TextWrapping="Wrap" />
               <TextBlock Grid.Column="2" VerticalAlignment="Center" Text="{Binding ExpiresAt}" TextWrapping="Wrap" />

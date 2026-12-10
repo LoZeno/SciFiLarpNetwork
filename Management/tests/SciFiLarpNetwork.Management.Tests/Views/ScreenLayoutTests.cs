@@ -122,6 +122,38 @@ public sealed class ScreenLayoutTests
         Assert.Empty(cutOff);
     });
 
+    /// <summary>
+    /// The column headings sit outside their scrolling lists, and only the rows have buttons, so the headings must still
+    /// start where the values below them start.
+    /// </summary>
+    [Theory]
+    [InlineData("en", 1080, 720)]
+    [InlineData("it", 1080, 720)]
+    [InlineData("en", 720, 480)]
+    public Task DeviceHeadingsStartWhereTheirColumnsStart(string locale, double width, double height) => AvaloniaUi.Run(async () =>
+    {
+        var window = await ShowScreenAsync(NavigationScreen.Devices, locale, width, height);
+        var view = ScreenView(window);
+        var misaligned = new[] { ("DeviceHeadings", "DeviceList"), ("CodeHeadings", "CodeList") }
+            .SelectMany(pair => MisalignedHeadings(view, pair.Item1, pair.Item2))
+            .ToArray();
+
+        window.Close();
+        Assert.Empty(misaligned);
+    });
+
+    private static IEnumerable<string> MisalignedHeadings(Control view, string headingsName, string listName)
+    {
+        var headings = view.FindControl<Grid>(headingsName)!;
+        var firstRow = view.FindControl<ItemsControl>(listName)!.GetVisualDescendants().OfType<Grid>().First();
+        return headings.Children.OfType<TextBlock>()
+            .Select(heading => (Heading: heading, Cell: firstRow.Children.First(cell => Grid.GetColumn(cell) == Grid.GetColumn(heading))))
+            .Where(pair => Math.Abs(LeftEdge(pair.Heading, view) - LeftEdge(pair.Cell, view)) > 1)
+            .Select(pair => $"{pair.Heading.Text} at {LeftEdge(pair.Heading, view):F0}, its values at {LeftEdge(pair.Cell, view):F0}");
+    }
+
+    private static double LeftEdge(Control control, Visual root) => control.TranslatePoint(default, root)!.Value.X;
+
     private static ScrollViewer ScreenScroller(MainWindow window) => ScreenView(window).FindAncestorOfType<ScrollViewer>()!;
 
     private static bool Scrolls(ScrollViewer scroller) => scroller.Extent.Height > scroller.Viewport.Height + Tolerance;
