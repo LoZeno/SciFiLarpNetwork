@@ -172,6 +172,7 @@ jobs:
           node-version: 26.13.0
           cache: npm
           cache-dependency-path: Frontend/package-lock.json
+      # The only locked package with an install script is fsevents (optional, macOS-only), which never installs on this Linux runner.
       - run: npm ci --ignore-scripts
       - run: npm run check
       - name: Upload TypeScript coverage reports
