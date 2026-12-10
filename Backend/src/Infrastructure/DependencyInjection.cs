@@ -13,6 +13,10 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using SciFiLarpNetwork.Backend.Application.Administration;
+using SciFiLarpNetwork.Backend.Application.Devices;
+using SciFiLarpNetwork.Backend.Domain.Events.DeviceEvents;
+using SciFiLarpNetwork.Backend.Infrastructure.Devices;
+using SciFiLarpNetwork.Backend.Infrastructure.Devices.DeviceDocuments;
 using SciFiLarpNetwork.Backend.Application.CardTemplates;
 using SciFiLarpNetwork.Backend.Application.CharacterCards;
 using SciFiLarpNetwork.Backend.Application.Conditions;
@@ -106,6 +110,8 @@ public static class DependencyInjection
         services.AddSingleton<ICardFlagService, CardFlagService>();
         services.AddSingleton<INetworkService, NetworkService>();
         services.AddSingleton<INetworkBackgroundImageService, NetworkBackgroundImageService>();
+        services.AddSingleton<IDeviceRegistrationService, DeviceRegistrationService>();
+        services.AddSingleton<IDeviceAccessService, DeviceAccessService>();
         services.AddSingleton<IPlayerService, PlayerService>();
         services.AddSingleton<ICharacterService, CharacterService>();
         services.AddSingleton<ICharacterStatService, CharacterStatService>();
@@ -264,6 +270,19 @@ public static class DependencyInjection
             options.Schema.For<NetworkDocument>()
                 .UniqueIndex(UniqueIndexType.Computed, network => network.NormalizedName)
                 .UniqueIndex(UniqueIndexType.Computed, network => network.Code);
+
+            options.Events.AddEventType<DeviceRegistered>();
+            options.Events.AddEventType<DeviceNetworksChanged>();
+            options.Events.AddEventType<DeviceUnregistered>();
+
+            // Device commands query this write model (unique names); unregistering deletes the document.
+            options.Projections.Add<DeviceProjection>(ProjectionLifecycle.Inline);
+            options.Schema.For<DeviceDocument>()
+                .UniqueIndex(UniqueIndexType.Computed, device => device.NormalizedName);
+
+            // The device check finds a device by the hash of its secret.
+            options.Schema.For<DeviceSecretDocument>()
+                .UniqueIndex(UniqueIndexType.Computed, secret => secret.SecretHash);
 
             options.Events.AddEventType<RunningNumberIssued>();
             options.Events.AddEventType<PlayerRegistered>();

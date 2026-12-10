@@ -11,6 +11,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Formatters;
 using Microsoft.OpenApi;
 using SciFiLarpNetwork.Backend.Api;
+using SciFiLarpNetwork.Backend.Api.Devices;
 using SciFiLarpNetwork.Backend.Api.ErrorResponses;
 using SciFiLarpNetwork.Backend.Api.Messages;
 using SciFiLarpNetwork.Backend.Application.Administration;
@@ -127,6 +128,7 @@ if (!string.IsNullOrWhiteSpace(pathBaseSetting))
 
 app.UseRequestLocalization();
 app.UseExceptionHandler();
+app.UseMiddleware<DeviceCookieCsrfMiddleware>();
 app.UseAuthentication();
 app.UseAuthorization();
 app.UseStatusCodePages(async statusCodeContext =>
