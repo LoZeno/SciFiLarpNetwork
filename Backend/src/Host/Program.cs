@@ -73,6 +73,7 @@ builder.Services.AddSignalR();
 builder.Services.AddSingleton<IMessageNotifications, SignalRMessageNotifications>();
 builder.Services.AddCardPrinting(builder.Configuration);
 builder.Services.AddExceptionHandler<ApiExceptionHandler>();
+builder.Services.AddAdministratorSignInRateLimit(builder.Configuration);
 builder.Services.AddProblemDetails();
 builder.Services
     .AddAuthentication(AdministratorSessionAuthenticationHandler.SchemeName)
@@ -131,6 +132,7 @@ app.UseExceptionHandler();
 app.UseMiddleware<DeviceCookieCsrfMiddleware>();
 app.UseAuthentication();
 app.UseAuthorization();
+app.UseRateLimiter();
 app.UseStatusCodePages(async statusCodeContext =>
 {
     var httpContext = statusCodeContext.HttpContext;

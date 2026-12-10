@@ -200,6 +200,16 @@ describe('Device registration screen', () => {
     ).toBeDefined();
   });
 
+  it('says when this device made too many sign-in attempts', async () => {
+    await openSignedIn({ signInError: { status: 429, code: 'errors.tooManySignInAttempts' } });
+
+    expect(
+      await screen.findByText(
+        'Too many sign-in attempts from this device. Wait a minute and try again.',
+      ),
+    ).toBeDefined();
+  });
+
   it('refuses a reader account', async () => {
     await openSignedIn({ role: 'reader' });
 

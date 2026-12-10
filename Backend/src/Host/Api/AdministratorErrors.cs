@@ -13,6 +13,7 @@ public static class AdministratorErrors
     public const string NameAlreadyUsed = "errors.nameAlreadyUsed";
     public const string LastAdministrator = "errors.lastAdministrator";
     public const string ConcurrentChange = "errors.concurrentChange";
+    public const string TooManySignInAttempts = "errors.tooManySignInAttempts";
 
     public static ApiException ToApiException(AdministratorOperationResult result) =>
         result switch

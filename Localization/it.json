@@ -1343,5 +1343,6 @@
   "deviceRegistration.noNetworks": "Nessuna rete è attiva. Attivane una nell'app di gestione.",
   "deviceRegistration.registered": "Dispositivo registrato.",
   "deviceRegistration.saved": "Reti salvate.",
-  "deviceRegistration.continue": "Continua"
+  "deviceRegistration.continue": "Continua",
+  "errors.tooManySignInAttempts": "Troppi tentativi di accesso da questo dispositivo. Attendi un minuto e riprova."
 }

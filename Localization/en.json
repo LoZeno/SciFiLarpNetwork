@@ -1343,5 +1343,6 @@
   "deviceRegistration.noNetworks": "No networks are enabled. Enable one in the Management app.",
   "deviceRegistration.registered": "Device registered.",
   "deviceRegistration.saved": "Networks saved.",
-  "deviceRegistration.continue": "Continue"
+  "deviceRegistration.continue": "Continue",
+  "errors.tooManySignInAttempts": "Too many sign-in attempts from this device. Wait a minute and try again."
 }
