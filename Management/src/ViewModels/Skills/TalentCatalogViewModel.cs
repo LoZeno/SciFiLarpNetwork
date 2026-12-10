@@ -240,7 +240,9 @@ public sealed class TalentCatalogViewModel : ScreenViewModel
                 async () =>
                 {
                     var latest = SirenProperties.Read<TalentProperties>((await GetAsync(href)).Properties);
+                    var latestChoices = await LoadTalentChoicesAsync(latest);
                     version = latest.Version;
+                    editor.ReplaceChoices(latestChoices);
                     ApplyTalent(editor, latest);
                 }));
         ApplyTalent(editor, talent);
@@ -283,7 +285,9 @@ public sealed class TalentCatalogViewModel : ScreenViewModel
                 async () =>
                 {
                     var latest = SirenProperties.Read<SkillProperties>((await GetAsync(href)).Properties);
+                    var latestChoices = await LoadSkillChoicesAsync(latest, latest.TalentIds);
                     version = latest.Version;
+                    editor.ReplaceChoices(latestChoices.Choices);
                     ApplySkill(editor, latest);
                 }));
         ApplySkill(editor, skill);

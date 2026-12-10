@@ -360,6 +360,8 @@ internal sealed class FakeCatalogApi : IManagementApiClient
         skill.TalentIds.AddRange(body.GetProperty("talentIds").EnumerateArray().Select(id => id.GetGuid()));
         skill.GameFlags.Clear();
         skill.GameFlags.AddRange(body.GetProperty("gameFlags").EnumerateArray().Select(flag => flag.GetString()!));
+        skill.CardFlagIds.Clear();
+        skill.CardFlagIds.AddRange(body.GetProperty("cardFlagIds").EnumerateArray().Select(id => id.GetGuid()));
         skill.PrerequisiteGroups.Clear();
         skill.PrerequisiteGroups.AddRange(body.GetProperty("prerequisiteGroups").EnumerateArray()
             .Select(group => group.EnumerateArray().Select(id => id.GetGuid()).ToArray()));

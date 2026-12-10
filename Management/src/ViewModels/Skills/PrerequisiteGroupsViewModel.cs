@@ -24,7 +24,7 @@ public sealed class PrerequisiteGroupsViewModel
     }
 
     /// <summary>Every entry a group may hold, archived ones included.</summary>
-    public IReadOnlyList<PrerequisiteCandidate> Candidates { get; }
+    public IReadOnlyList<PrerequisiteCandidate> Candidates { get; private set; }
 
     public ObservableCollection<PrerequisiteGroupViewModel> Groups { get; } = [];
 
@@ -40,6 +40,13 @@ public sealed class PrerequisiteGroupsViewModel
             .Select(member => member.Candidate.Name)
             .Distinct(StringComparer.Ordinal)
             .ToArray();
+
+    /// <summary>Replaces the candidates and removes every group, whose members came from the old candidates.</summary>
+    internal void ReplaceCandidates(IReadOnlyList<PrerequisiteCandidate> candidates)
+    {
+        Candidates = candidates;
+        Load([]);
+    }
 
     /// <summary>Replaces the groups; identifiers that are not candidates are left out.</summary>
     internal void Load(IEnumerable<IEnumerable<Guid>> groups)

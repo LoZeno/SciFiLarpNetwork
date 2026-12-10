@@ -262,6 +262,50 @@ public sealed class TalentCatalogViewModelTests
     }
 
     [Fact]
+    public async Task SavingAgainAfterAConflictKeepsASpeciesCreatedWhileTheDialogWasOpen()
+    {
+        var api = new FakeCatalogApi();
+        var talent = api.AddTalent("Mind meld");
+        var dialogs = new FakeCatalogDialogs
+        {
+            OnTalentEditor = async editor =>
+            {
+                talent.SpeciesIds = [api.AddSpecies("Vulcan").Id];
+                talent.Version = 2;
+                await SaveAs(editor, "Mind meld");
+                await SaveAs(editor, "Mind meld");
+            }
+        };
+        var catalog = await LoadWithSelectedTalentAsync(api, dialogs);
+
+        await catalog.EditTalentCommand.ExecuteAsync();
+
+        Assert.Equal([api.Species.Single().Id], talent.SpeciesIds);
+    }
+
+    [Fact]
+    public async Task SavingAgainAfterAConflictKeepsAPrerequisiteTalentCreatedWhileTheDialogWasOpen()
+    {
+        var api = new FakeCatalogApi();
+        var talent = api.AddTalent("Medicine");
+        var dialogs = new FakeCatalogDialogs
+        {
+            OnTalentEditor = async editor =>
+            {
+                talent.PrerequisiteGroups = [[api.AddTalent("Anatomy").Id]];
+                talent.Version = 2;
+                await SaveAs(editor, "Medicine");
+                await SaveAs(editor, "Medicine");
+            }
+        };
+        var catalog = await LoadWithSelectedTalentAsync(api, dialogs);
+
+        await catalog.EditTalentCommand.ExecuteAsync();
+
+        Assert.Equal([[api.Talents.Single(other => other.Name == "Anatomy").Id]], talent.PrerequisiteGroups);
+    }
+
+    [Fact]
     public async Task RejectedTalentKeepsTheDialogOpen()
     {
         var api = new FakeCatalogApi();
@@ -553,6 +597,75 @@ public sealed class TalentCatalogViewModelTests
         Assert.Equal(
             new { Name = "First aid", Cost = (decimal?)7m, Error = (string?)"Someone else changed this item. Reload it and try again." },
             new { dialogs.LastSkillEditor!.Name, dialogs.LastSkillEditor.Cost, Error = dialogs.LastSkillEditor.ErrorMessage });
+    }
+
+    [Fact]
+    public async Task SavingAgainAfterAConflictKeepsATalentCreatedWhileTheDialogWasOpen()
+    {
+        var api = new FakeCatalogApi();
+        var skill = api.AddSkill("First aid", api.AddTalent("Medicine"));
+        var dialogs = new FakeCatalogDialogs
+        {
+            OnSkillEditor = async editor =>
+            {
+                skill.TalentIds.Add(api.AddTalent("Surgery").Id);
+                skill.Version = 2;
+                await SaveAs(editor, "First aid");
+                await SaveAs(editor, "First aid");
+            }
+        };
+        var catalog = await LoadWithSelectedSkillAsync(api, dialogs);
+
+        await catalog.EditSkillCommand.ExecuteAsync();
+
+        Assert.Equal(api.Talents.Select(talent => talent.Id), skill.TalentIds);
+    }
+
+    [Fact]
+    public async Task SavingAgainAfterAConflictKeepsACardFlagCreatedWhileTheDialogWasOpen()
+    {
+        var api = new FakeCatalogApi();
+        var skill = api.AddSkill("First aid", api.AddTalent("Medicine"));
+        var dialogs = new FakeCatalogDialogs
+        {
+            OnSkillEditor = async editor =>
+            {
+                var flag = new FakeCardFlag(Guid.NewGuid(), "Gold");
+                api.CardFlags.Add(flag);
+                skill.CardFlagIds.Add(flag.Id);
+                skill.Version = 2;
+                await SaveAs(editor, "First aid");
+                await SaveAs(editor, "First aid");
+            }
+        };
+        var catalog = await LoadWithSelectedSkillAsync(api, dialogs);
+
+        await catalog.EditSkillCommand.ExecuteAsync();
+
+        Assert.Equal([api.CardFlags.Single().Id], skill.CardFlagIds);
+    }
+
+    [Fact]
+    public async Task SavingAgainAfterAConflictKeepsAPrerequisiteSkillCreatedWhileTheDialogWasOpen()
+    {
+        var api = new FakeCatalogApi();
+        var medicine = api.AddTalent("Medicine");
+        var skill = api.AddSkill("Surgery", medicine);
+        var dialogs = new FakeCatalogDialogs
+        {
+            OnSkillEditor = async editor =>
+            {
+                skill.PrerequisiteGroups.Add([api.AddSkill("Anatomy", medicine).Id]);
+                skill.Version = 2;
+                await SaveAs(editor, "Surgery");
+                await SaveAs(editor, "Surgery");
+            }
+        };
+        var catalog = await LoadWithSelectedSkillAsync(api, dialogs);
+
+        await catalog.EditSkillCommand.ExecuteAsync();
+
+        Assert.Equal([[api.Skills.Single(other => other.Name == "Anatomy").Id]], skill.PrerequisiteGroups);
     }
 
     [Fact]

@@ -19,7 +19,9 @@ public sealed class TalentEditorViewModel : CatalogEditorViewModel
     };
 
     private readonly Func<TalentEditorViewModel, Task<bool>> _submit;
-    private readonly Dictionary<string, PrerequisiteCandidate> _categories;
+    private Dictionary<string, PrerequisiteCandidate> _categories = [];
+    private IReadOnlyList<SelectableOption> _species = [];
+    private IReadOnlyList<SelectableOption> _characterTypes = [];
     private string? _archivedPrerequisiteWarning;
 
     public TalentEditorViewModel(
@@ -31,10 +33,6 @@ public sealed class TalentEditorViewModel : CatalogEditorViewModel
         : base(localizer, locale, titleKey)
     {
         _submit = submit;
-        _categories = choices.Species.Concat(choices.CharacterTypes)
-            .ToDictionary(candidate => candidate.Id.ToString("D"), StringComparer.Ordinal);
-        Species = ToOptions(choices.Species);
-        CharacterTypes = ToOptions(choices.CharacterTypes);
         Prerequisites = new PrerequisiteGroupsViewModel(
             choices.Talents,
             new PrerequisiteGroupLabels(
@@ -44,11 +42,30 @@ public sealed class TalentEditorViewModel : CatalogEditorViewModel
                 Translate("skills.removeGroup"),
                 Translate("skills.remove")),
             UpdateArchivedWarning);
+        ReplaceChoices(choices);
     }
 
-    public IReadOnlyList<SelectableOption> Species { get; }
+    public IReadOnlyList<SelectableOption> Species
+    {
+        get => _species;
+        private set
+        {
+            _species = value;
+            OnPropertyChanged();
+            OnPropertyChanged(nameof(HasNoSpecies));
+        }
+    }
 
-    public IReadOnlyList<SelectableOption> CharacterTypes { get; }
+    public IReadOnlyList<SelectableOption> CharacterTypes
+    {
+        get => _characterTypes;
+        private set
+        {
+            _characterTypes = value;
+            OnPropertyChanged();
+            OnPropertyChanged(nameof(HasNoCharacterTypes));
+        }
+    }
 
     public PrerequisiteGroupsViewModel Prerequisites { get; }
 
@@ -87,6 +104,19 @@ public sealed class TalentEditorViewModel : CatalogEditorViewModel
     }
 
     public bool HasArchivedPrerequisiteWarning => ArchivedPrerequisiteWarning is not null;
+
+    /// <summary>
+    /// Replaces the species, character types and prerequisite talents on offer, clearing every choice made from the
+    /// old ones.
+    /// </summary>
+    internal void ReplaceChoices(TalentEditorChoices choices)
+    {
+        _categories = choices.Species.Concat(choices.CharacterTypes)
+            .ToDictionary(candidate => candidate.Id.ToString("D"), StringComparer.Ordinal);
+        Species = ToOptions(choices.Species);
+        CharacterTypes = ToOptions(choices.CharacterTypes);
+        Prerequisites.ReplaceCandidates(choices.Talents);
+    }
 
     internal JsonElement CreateRequestBody(long? version) =>
         JsonSerializer.SerializeToElement(

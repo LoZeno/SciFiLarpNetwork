@@ -18,6 +18,9 @@ public sealed class SkillEditorViewModel : CatalogEditorViewModel
     private bool _isAdvanced;
     private string _newCardFlagNames = string.Empty;
     private string? _archivedPrerequisiteWarning;
+    private IReadOnlyList<SelectableOption> _talents = [];
+    private IReadOnlyList<SelectableOption> _gameFlags = [];
+    private IReadOnlyList<SelectableOption> _cardFlags = [];
 
     internal SkillEditorViewModel(
         IManagementLocalizer localizer,
@@ -28,9 +31,6 @@ public sealed class SkillEditorViewModel : CatalogEditorViewModel
         : base(localizer, locale, titleKey)
     {
         _submit = submit;
-        Talents = choices.Talents;
-        GameFlags = choices.GameFlags;
-        CardFlags = choices.CardFlags;
         Prerequisites = new PrerequisiteGroupsViewModel(
             choices.PrerequisiteCandidates,
             new PrerequisiteGroupLabels(
@@ -40,13 +40,38 @@ public sealed class SkillEditorViewModel : CatalogEditorViewModel
                 Translate("skills.removeGroup"),
                 Translate("skills.remove")),
             OnPrerequisitesChanged);
+        ReplaceChoices(choices);
     }
 
-    public IReadOnlyList<SelectableOption> Talents { get; }
+    public IReadOnlyList<SelectableOption> Talents
+    {
+        get => _talents;
+        private set
+        {
+            _talents = value;
+            OnPropertyChanged();
+        }
+    }
 
-    public IReadOnlyList<SelectableOption> GameFlags { get; }
+    public IReadOnlyList<SelectableOption> GameFlags
+    {
+        get => _gameFlags;
+        private set
+        {
+            _gameFlags = value;
+            OnPropertyChanged();
+        }
+    }
 
-    public IReadOnlyList<SelectableOption> CardFlags { get; }
+    public IReadOnlyList<SelectableOption> CardFlags
+    {
+        get => _cardFlags;
+        private set
+        {
+            _cardFlags = value;
+            OnPropertyChanged();
+        }
+    }
 
     public PrerequisiteGroupsViewModel Prerequisites { get; }
 
@@ -148,6 +173,17 @@ public sealed class SkillEditorViewModel : CatalogEditorViewModel
     }
 
     public bool HasArchivedPrerequisiteWarning => ArchivedPrerequisiteWarning is not null;
+
+    /// <summary>
+    /// Replaces the talents, flags and prerequisite skills on offer, clearing every choice made from the old ones.
+    /// </summary>
+    internal void ReplaceChoices(SkillEditorChoices choices)
+    {
+        Talents = choices.Talents;
+        GameFlags = choices.GameFlags;
+        CardFlags = choices.CardFlags;
+        Prerequisites.ReplaceCandidates(choices.PrerequisiteCandidates);
+    }
 
     internal bool TryCreateRequestBody(long? version, out JsonElement body)
     {

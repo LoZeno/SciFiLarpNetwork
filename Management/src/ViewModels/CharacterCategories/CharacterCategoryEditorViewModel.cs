@@ -20,9 +20,10 @@ public sealed class CharacterCategoryEditorViewModel : CatalogEditorViewModel
     };
 
     private readonly Func<CharacterCategoryEditorViewModel, Task<bool>> _submit;
-    private readonly IReadOnlyList<BaselineSkillChoice> _skillChoices;
+    private IReadOnlyList<BaselineSkillChoice> _skillChoices = [];
+    private IReadOnlyList<BaselineTalentChoice> _baselineTalents = [];
     private decimal? _talentLimit;
-    private BaselineTalentChoice _selectedBaselineTalent;
+    private BaselineTalentChoice _selectedBaselineTalent = null!;
     private BaselineSkillChoice? _selectedNewSkill;
 
     /// <param name="isSpecies">Whether the dialog edits a species rather than a character type.</param>
@@ -40,19 +41,23 @@ public sealed class CharacterCategoryEditorViewModel : CatalogEditorViewModel
     {
         _submit = submit;
         IsSpecies = isSpecies;
-        _skillChoices = baselineSkills;
-        var none = Translate("characterCategories.noBaselineTalent");
-        BaselineTalents = [new BaselineTalentChoice(null, none, false, none), .. baselineTalents];
-        _selectedBaselineTalent = BaselineTalents[0];
         AddBaselineSkillCommand = new DelegateCommand(AddBaselineSkill, () => SelectedNewSkill is not null);
-        RefreshAvailableSkills();
+        ReplaceChoices(baselineTalents, baselineSkills);
     }
 
     public bool IsSpecies { get; }
 
     public bool IsCharacterType => !IsSpecies;
 
-    public IReadOnlyList<BaselineTalentChoice> BaselineTalents { get; }
+    public IReadOnlyList<BaselineTalentChoice> BaselineTalents
+    {
+        get => _baselineTalents;
+        private set
+        {
+            _baselineTalents = value;
+            OnPropertyChanged();
+        }
+    }
 
     public ObservableCollection<BaselineSkillRowViewModel> BaselineSkills { get; } = [];
 
@@ -139,6 +144,20 @@ public sealed class CharacterCategoryEditorViewModel : CatalogEditorViewModel
         : null;
 
     public bool HasBaselineTalentWarning => BaselineTalentWarning is not null;
+
+    /// <summary>
+    /// Replaces the talents and skills on offer, clearing the baseline talent and skills chosen from the old ones.
+    /// </summary>
+    /// <param name="baselineTalents">The talents a character type may give; the editor adds the "None" choice first.</param>
+    /// <param name="baselineSkills">The skills a species may give.</param>
+    internal void ReplaceChoices(IReadOnlyList<BaselineTalentChoice> baselineTalents, IReadOnlyList<BaselineSkillChoice> baselineSkills)
+    {
+        var none = Translate("characterCategories.noBaselineTalent");
+        BaselineTalents = [new BaselineTalentChoice(null, none, false, none), .. baselineTalents];
+        SelectedBaselineTalent = BaselineTalents[0];
+        _skillChoices = baselineSkills;
+        ShowBaselineSkills([]);
+    }
 
     internal void SelectBaselineTalent(Guid? talentId) =>
         SelectedBaselineTalent = BaselineTalents.FirstOrDefault(choice => choice.TalentId == talentId) ?? BaselineTalents[0];

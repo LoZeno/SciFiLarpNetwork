@@ -74,14 +74,14 @@ public sealed class CharacterCategoryScreenViewModel : ScreenViewModel, ICharact
             var action = resource.FindAction($"update-{list.Kind.ActionSuffix}") ?? throw MissingAction();
             var entry = SirenProperties.Read<CharacterCategoryProperties>(resource.Properties);
             var version = entry.Version;
-            var isSpecies = list == Species;
+            var (talents, skills) = await LoadChoicesAsync(list, entry);
             var editor = new CharacterCategoryEditorViewModel(
                 Localizer,
                 Locale,
                 list.Kind.EditTitleKey,
-                isSpecies,
-                isSpecies ? [] : await LoadBaselineTalentsAsync(list, entry.BaselineTalentId),
-                isSpecies ? await LoadBaselineSkillsAsync(list, [.. (entry.BaselineSkills ?? []).Select(skill => skill.SkillId)]) : [],
+                list == Species,
+                talents,
+                skills,
                 editor => SubmitCategoryAsync(
                     editor,
                     action,
@@ -89,7 +89,9 @@ public sealed class CharacterCategoryScreenViewModel : ScreenViewModel, ICharact
                     async () =>
                     {
                         var latest = SirenProperties.Read<CharacterCategoryProperties>((await GetAsync(href)).Properties);
+                        var (latestTalents, latestSkills) = await LoadChoicesAsync(list, latest);
                         version = latest.Version;
+                        editor.ReplaceChoices(latestTalents, latestSkills);
                         Apply(editor, latest);
                     }));
             Apply(editor, entry);
@@ -158,6 +160,14 @@ public sealed class CharacterCategoryScreenViewModel : ScreenViewModel, ICharact
         list == Species
             ? _speciesHref
             : Species.Collection?.FindLinkHref(SirenRelations.CharacterTypes) ?? throw MissingAction();
+
+    /// <summary>The baseline talents a character type may give, or the baseline skills a species may give.</summary>
+    private async Task<(BaselineTalentChoice[] Talents, BaselineSkillChoice[] Skills)> LoadChoicesAsync(
+        CharacterCategoryListViewModel list,
+        CharacterCategoryProperties entry) =>
+        list == Species
+            ? ([], await LoadBaselineSkillsAsync(list, [.. (entry.BaselineSkills ?? []).Select(skill => skill.SkillId)]))
+            : (await LoadBaselineTalentsAsync(list, entry.BaselineTalentId), []);
 
     /// <summary>Talents not archived, plus the entry's current baseline talent when it is archived.</summary>
     private async Task<BaselineTalentChoice[]> LoadBaselineTalentsAsync(CharacterCategoryListViewModel list, Guid? currentTalentId)

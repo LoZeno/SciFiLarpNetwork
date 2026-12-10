@@ -276,6 +276,52 @@ public sealed class CharacterCategoryScreenViewModelTests
     }
 
     [Fact]
+    public async Task SavingAgainAfterAConflictKeepsABaselineSkillCreatedWhileTheDialogWasOpen()
+    {
+        var api = new FakeCatalogApi();
+        var vulcan = api.AddSpecies("Vulcan");
+        var dialogs = new FakeCatalogDialogs
+        {
+            OnCharacterCategoryEditor = async editor =>
+            {
+                vulcan.BaselineSkills = [(api.AddSkill("Mind meld").Id, 1)];
+                vulcan.Version = 2;
+                await SaveAs(editor, "Vulcan");
+                await SaveAs(editor, "Vulcan");
+            }
+        };
+        var screen = await LoadAsync(api, dialogs);
+        screen.Species.SelectedEntry = screen.Species.Entries.Single();
+
+        await screen.Species.EditCommand.ExecuteAsync();
+
+        Assert.Equal([(api.Skills.Single().Id, 1)], vulcan.BaselineSkills);
+    }
+
+    [Fact]
+    public async Task SavingAgainAfterAConflictKeepsABaselineTalentCreatedWhileTheDialogWasOpen()
+    {
+        var api = new FakeCatalogApi();
+        var pilot = api.AddCharacterType("Pilot");
+        var dialogs = new FakeCatalogDialogs
+        {
+            OnCharacterCategoryEditor = async editor =>
+            {
+                pilot.BaselineTalentId = api.AddTalent("Navigation").Id;
+                pilot.Version = 2;
+                await SaveAs(editor, "Pilot");
+                await SaveAs(editor, "Pilot");
+            }
+        };
+        var screen = await LoadAsync(api, dialogs);
+        screen.CharacterTypes.SelectedEntry = screen.CharacterTypes.Entries.Single();
+
+        await screen.CharacterTypes.EditCommand.ExecuteAsync();
+
+        Assert.Equal(api.Talents.Single().Id, pilot.BaselineTalentId);
+    }
+
+    [Fact]
     public async Task NewCharacterTypeSendsItsNameLimitAndBaselineTalent()
     {
         var api = new FakeCatalogApi();
