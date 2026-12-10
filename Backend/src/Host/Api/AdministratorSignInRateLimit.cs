@@ -25,6 +25,7 @@ public static class AdministratorSignInRateLimit
             var permitLimit = section.GetValue("PermitLimit", DefaultPermitLimit);
             var window = TimeSpan.FromSeconds(section.GetValue("WindowSeconds", DefaultWindowSeconds));
 
+            services.AddSingleton<AdministratorSignInRejectionLog>();
             return services.AddRateLimiter(options =>
             {
                 options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
@@ -39,6 +40,10 @@ public static class AdministratorSignInRateLimit
     private static async ValueTask WriteRejectionAsync(OnRejectedContext context, TimeSpan window, CancellationToken cancellationToken)
     {
         var httpContext = context.HttpContext;
+        httpContext.RequestServices.GetRequiredService<AdministratorSignInRejectionLog>().Record(
+            httpContext.Connection.RemoteIpAddress?.ToString() ?? string.Empty,
+            httpContext.Request.PathBase + httpContext.Request.Path,
+            window);
         var retryAfter = context.Lease.TryGetMetadata(MetadataName.RetryAfter, out var remaining) ? remaining : window;
         httpContext.Response.Headers.RetryAfter =
             Math.Max(1, (int)Math.Ceiling(retryAfter.TotalSeconds)).ToString(CultureInfo.InvariantCulture);
