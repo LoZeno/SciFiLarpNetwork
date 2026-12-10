@@ -1,3 +1,4 @@
+using SciFiLarpNetwork.Backend.Infrastructure.Secrets;
 using Marten;
 using Microsoft.AspNetCore.Identity;
 using SciFiLarpNetwork.Backend.Application.Administration;
@@ -146,11 +147,11 @@ internal sealed class AdministratorSessionService(
     private static string StartSession(IDocumentSession session, Guid accountId, DateTimeOffset now, out DateTimeOffset expiresAtUtc)
     {
         var sessionId = Guid.NewGuid();
-        var token = AdministratorSecrets.CreateRandomToken();
+        var token = SecretTokens.CreateRandomToken();
         expiresAtUtc = now.Add(SessionLifetime);
         session.Events.StartStream<AdministratorSessionDocument>(
             sessionId,
-            new SessionCreated(sessionId, AdministratorSecrets.HashSecret(token), accountId, expiresAtUtc, now));
+            new SessionCreated(sessionId, SecretTokens.HashSecret(token), accountId, expiresAtUtc, now));
         return token;
     }
 

@@ -36,6 +36,8 @@ public static class SirenRelations
     public const string Media = "urn:scifilarnetwork:rels:media";
     public const string MediaContent = "urn:scifilarnetwork:rels:media-content";
     public const string Network = "urn:scifilarnetwork:rels:network";
+    public const string Device = "urn:scifilarnetwork:rels:device";
+    public const string DeviceRegistration = "urn:scifilarnetwork:rels:device-registration";
     public const string Items = "urn:scifilarnetwork:rels:items";
     public const string ItemTypes = "urn:scifilarnetwork:rels:item-types";
     public const string Rarities = "urn:scifilarnetwork:rels:rarities";

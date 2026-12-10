@@ -11,6 +11,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Formatters;
 using Microsoft.OpenApi;
 using SciFiLarpNetwork.Backend.Api;
+using SciFiLarpNetwork.Backend.Api.Devices;
 using SciFiLarpNetwork.Backend.Api.ErrorResponses;
 using SciFiLarpNetwork.Backend.Api.Messages;
 using SciFiLarpNetwork.Backend.Application.Administration;
@@ -72,6 +73,7 @@ builder.Services.AddSignalR();
 builder.Services.AddSingleton<IMessageNotifications, SignalRMessageNotifications>();
 builder.Services.AddCardPrinting(builder.Configuration);
 builder.Services.AddExceptionHandler<ApiExceptionHandler>();
+builder.Services.AddAdministratorSignInRateLimit(builder.Configuration);
 builder.Services.AddProblemDetails();
 builder.Services
     .AddAuthentication(AdministratorSessionAuthenticationHandler.SchemeName)
@@ -127,8 +129,10 @@ if (!string.IsNullOrWhiteSpace(pathBaseSetting))
 
 app.UseRequestLocalization();
 app.UseExceptionHandler();
+app.UseMiddleware<DeviceCookieCsrfMiddleware>();
 app.UseAuthentication();
 app.UseAuthorization();
+app.UseRateLimiter();
 app.UseStatusCodePages(async statusCodeContext =>
 {
     var httpContext = statusCodeContext.HttpContext;

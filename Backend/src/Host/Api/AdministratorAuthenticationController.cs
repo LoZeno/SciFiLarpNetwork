@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Headers;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using SciFiLarpNetwork.Backend.Application.Administration;
 using SciFiLarpNetwork.Backend.Localization.Text;
 using SciFiLarpNetwork.Common.Siren;
@@ -17,6 +18,7 @@ public sealed class AdministratorAuthenticationController(
 {
     [AllowAnonymous]
     [HttpPost("session")]
+    [EnableRateLimiting(AdministratorSignInRateLimit.PolicyName)]
     [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
     public async Task<ActionResult<SirenEntity<object>>> SignIn(
         [FromBody] AdministratorSignInRequest request,

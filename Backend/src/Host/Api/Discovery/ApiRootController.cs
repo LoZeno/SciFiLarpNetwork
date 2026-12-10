@@ -61,6 +61,22 @@ public sealed class ApiRootController(IApplicationText text) : ControllerBase
                 Title = text.GetLocalizedText("api.serviceDescription")
             }
         };
+        links.Add(new SirenLink
+        {
+            Rel = [SirenRelations.Device],
+            Href = ApiPath("/api/v1/device"),
+            Title = text.GetLocalizedText("api.device")
+        });
+        if (User.IsInRole(AdministratorRoles.Administrator))
+        {
+            links.Add(new SirenLink
+            {
+                Rel = [SirenRelations.DeviceRegistration],
+                Href = ApiPath("/api/v1/device/registration"),
+                Title = text.GetLocalizedText("api.deviceRegistration")
+            });
+        }
+
         if (User.IsInRole(AdministratorRoles.Reader) || User.IsInRole(AdministratorRoles.Administrator))
         {
             links.Add(new SirenLink

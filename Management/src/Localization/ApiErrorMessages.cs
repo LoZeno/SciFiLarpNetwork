@@ -41,6 +41,7 @@ public static class ApiErrorMessages
         "errors.invalidPassword",
         "errors.invalidRole",
         "errors.lastAdministrator",
+        "errors.tooManySignInAttempts",
         "errors.codeAlreadyUsed",
         "errors.invalidCode",
         "errors.invalidTheme",

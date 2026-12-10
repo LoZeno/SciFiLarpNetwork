@@ -1,9 +1,10 @@
 using System.Security.Cryptography;
 using System.Text;
 
-namespace SciFiLarpNetwork.Backend.Infrastructure.Administration;
+namespace SciFiLarpNetwork.Backend.Infrastructure.Secrets;
 
-internal static class AdministratorSecrets
+/// <summary>Random reusable secrets and the hashes the server keeps instead of them. A 256-bit random secret needs no slow hash.</summary>
+internal static class SecretTokens
 {
     public static string CreateRandomToken()
     {

@@ -10,7 +10,8 @@ import {
   type SirenLink,
 } from '../api/siren';
 import { formatDate, formatDateTime, formatNumber, useLocale } from '../i18n/LocaleProvider';
-import { isLocale, isMessageKey, type Locale } from '../i18n/messages';
+import { isMessageKey, type Locale } from '../i18n/messages';
+import { LanguageSelector } from './LanguageSelector';
 
 const apiBasePath = import.meta.env.VITE_API_BASE_PATH || '/api';
 
@@ -109,29 +110,6 @@ function actionValues(
   }
 
   return Object.fromEntries(entries);
-}
-
-function LanguageSelector() {
-  const { locale, setLocale, t } = useLocale();
-
-  return (
-    <label className="language-picker">
-      <span>{t('common.language')}</span>
-      <select
-        aria-label={t('common.language')}
-        value={locale}
-        onChange={(event) => {
-          const nextLocale = event.currentTarget.value;
-          if (isLocale(nextLocale)) {
-            setLocale(nextLocale);
-          }
-        }}
-      >
-        <option value="en">{t('language.english')}</option>
-        <option value="it">{t('language.italian')}</option>
-      </select>
-    </label>
-  );
 }
 
 function NavigationLink({ link }: { readonly link: SirenLink }) {

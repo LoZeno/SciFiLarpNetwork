@@ -1,3 +1,4 @@
+using SciFiLarpNetwork.Backend.Infrastructure.Secrets;
 using System.Security.Cryptography;
 using Marten;
 using Microsoft.AspNetCore.Identity;
@@ -159,10 +160,10 @@ internal sealed class AdministratorProvisioningService(
             throw new InvalidOperationException(rejectionMessage);
         }
 
-        var credential = AdministratorSecrets.CreateRandomToken();
+        var credential = SecretTokens.CreateRandomToken();
         var now = timeProvider.GetUtcNow();
         var grant = await session.Events.FetchForWriting<AdministratorGrantDocument>(GrantsStreamId, cancellationToken);
-        grant.AppendOne(createEvent(AdministratorSecrets.HashSecret(credential), now.Add(CredentialLifetime), now));
+        grant.AppendOne(createEvent(SecretTokens.HashSecret(credential), now.Add(CredentialLifetime), now));
         await session.SaveChangesAsync(cancellationToken);
 
         return credential;
@@ -182,7 +183,7 @@ internal sealed class AdministratorProvisioningService(
         {
             return CryptographicOperations.FixedTimeEquals(
                 Convert.FromHexString(grant.TokenHash),
-                Convert.FromHexString(AdministratorSecrets.HashSecret(credential)));
+                Convert.FromHexString(SecretTokens.HashSecret(credential)));
         }
         catch (FormatException)
         {

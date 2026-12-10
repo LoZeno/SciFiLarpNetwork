@@ -1,3 +1,4 @@
+using SciFiLarpNetwork.Backend.Infrastructure.Secrets;
 using Marten;
 using SciFiLarpNetwork.Backend.Infrastructure.Administration.AdministratorDocuments;
 
@@ -17,7 +18,7 @@ internal static class AdministratorQuerySessionExtensions
 
         public Task<AdministratorSessionDocument?> FindSessionByTokenAsync(string sessionToken, CancellationToken cancellationToken)
         {
-            var tokenHash = AdministratorSecrets.HashSecret(sessionToken);
+            var tokenHash = SecretTokens.HashSecret(sessionToken);
             return session.Query<AdministratorSessionDocument>()
                 .Where(s => s.TokenHash == tokenHash)
                 .FirstOrDefaultAsync(cancellationToken);
