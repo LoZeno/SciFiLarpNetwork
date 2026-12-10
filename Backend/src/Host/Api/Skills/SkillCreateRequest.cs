@@ -1,6 +1,5 @@
 using System.ComponentModel.DataAnnotations;
 using System.Text.Json.Serialization;
-using SciFiLarpNetwork.Backend.Application.Skills;
 using SciFiLarpNetwork.Backend.Domain.Skills;
 
 namespace SciFiLarpNetwork.Backend.Api.Skills;
@@ -17,21 +16,8 @@ public sealed record SkillCreateRequest( // NOSONAR S2368: Guid[][] is the store
     GameFlag[]? GameFlags,
     Guid[]? CardFlagIds,
     string[]? NewCardFlagNames,
-    Guid[][]? PrerequisiteGroups) : IValidatableObject
+    Guid[][]? PrerequisiteGroups) : IValidatableObject, ISkillRequest
 {
-    public SkillDefinition ToDefinition() =>
-        new(
-            Name,
-            Description,
-            Cost,
-            IsMultiPurchase ?? false,
-            IsAdvanced ?? false,
-            TalentIds ?? [],
-            GameFlags ?? [],
-            CardFlagIds ?? [],
-            NewCardFlagNames ?? [],
-            PrerequisiteGroups ?? []);
-
     public IEnumerable<ValidationResult> Validate(ValidationContext validationContext) =>
         PrerequisiteGroupEntries.Validate(PrerequisiteGroups);
 }
