@@ -15,6 +15,8 @@ The `device` cookie is `HttpOnly`, `Secure`, `SameSite=Strict`, path `{PathBase}
 
 Browsers accept `Secure` cookies from `http://localhost`, so local development needs no certificate. A venue deployment needs HTTPS ([SPEC-23](../specifications/SPEC-23-venue-https-certificates.md)).
 
+The cookie is a bearer secret. `HttpOnly` hides it from page scripts, not from the person at the keyboard: anyone with the browser's developer tools open can copy it into another browser, which then opens the same networks. Venue and group devices should turn off developer tools with a browser policy (Chrome and Edge `DeveloperToolsAvailability` = 2, Firefox `DisableDeveloperTools`) and run in a kiosk or locked profile. A device whose secret may have been copied is unregistered and registered again ([SPEC-42](../specifications/SPEC-42-management-registered-devices.md)).
+
 `DeviceCookieCsrfMiddleware` refuses any request that changes data, carries the cookie, and comes from another site, with 403 `errors.forbidden`. It trusts the browser's `Sec-Fetch-Site` header. When that header is missing, it compares the `Origin` host with the request host.
 
 ## API
