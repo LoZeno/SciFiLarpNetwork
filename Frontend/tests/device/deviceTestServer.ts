@@ -16,6 +16,8 @@ export interface TestServerOptions {
   readonly defaultNetworkName?: string | null;
   readonly device?: { readonly name: string; readonly version: number } | null;
   readonly submitError?: { readonly status: number; readonly code: string } | null;
+  /** Holds the sign-in answer until this promise settles. */
+  readonly signInHeld?: Promise<void>;
 }
 
 export interface RecordedRequest {
@@ -146,6 +148,7 @@ export function stubDeviceServer(options: TestServerOptions = {}): RecordedReque
             ? siren({ class: ['device'], properties: { name: 'Lab terminal' } })
             : error(403, 'errors.deviceNotRegistered');
         case 'POST /api/v1/admin/session':
+          await options.signInHeld;
           return siren(
             {
               class: ['administrator-session'],

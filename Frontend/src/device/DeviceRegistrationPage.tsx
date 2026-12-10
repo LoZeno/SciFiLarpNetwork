@@ -84,6 +84,7 @@ export function DeviceRegistrationPage() {
   const localeRef = useRef(locale);
   localeRef.current = locale;
   const sessionRef = useRef<ApiSession | null>(null);
+  const signInAttemptRef = useRef(0);
   const client = useMemo(
     () =>
       createDeviceApiClient(
@@ -125,6 +126,7 @@ export function DeviceRegistrationPage() {
 
     return () => {
       active = false;
+      signInAttemptRef.current += 1;
       void signOut();
     };
   }, [client]);
@@ -180,10 +182,17 @@ export function DeviceRegistrationPage() {
       return;
     }
 
+    const attempt = ++signInAttemptRef.current;
+    const isCancelled = () => attempt !== signInAttemptRef.current;
     setBusy(true);
     setMessageKey(null);
     try {
       sessionRef.current = await client.signIn(signInAction, { userName, password });
+      if (isCancelled()) {
+        await signOut();
+        return;
+      }
+
       setPassword('');
       if (sessionRef.current.entity.properties?.role !== administratorRole) {
         await signOut();
@@ -192,11 +201,17 @@ export function DeviceRegistrationPage() {
       }
 
       await loadRegistration(false);
+      if (isCancelled()) {
+        return;
+      }
+
       setDeviceName('');
       setStep('form');
     } catch (error: unknown) {
       await signOut();
-      setMessageKey(errorCodeOf(error));
+      if (!isCancelled()) {
+        setMessageKey(errorCodeOf(error));
+      }
     } finally {
       setBusy(false);
     }
@@ -258,6 +273,7 @@ export function DeviceRegistrationPage() {
   }
 
   async function cancel() {
+    signInAttemptRef.current += 1;
     await signOut();
     if (deviceRegistered) {
       navigate('/');

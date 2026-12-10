@@ -371,6 +371,48 @@ describe('Device registration screen', () => {
     ).toBeDefined();
   });
 
+  it('signs out a sign-in that finishes after Cancel', async () => {
+    let release = () => {};
+    const requests = stubDeviceServer({
+      signInHeld: new Promise((resolve) => (release = resolve)),
+    });
+    renderPage();
+    await signInAsync();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    release();
+
+    await waitFor(() => expect(signOutCount(requests)).toBe(1));
+  });
+
+  it('stays on the sign-in when a sign-in finishes after Cancel', async () => {
+    let release = () => {};
+    const requests = stubDeviceServer({
+      signInHeld: new Promise((resolve) => (release = resolve)),
+    });
+    renderPage();
+    await signInAsync();
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    release();
+    await waitFor(() => expect(signOutCount(requests)).toBe(1));
+
+    expect(screen.queryByLabelText('Device name')).toBeNull();
+  });
+
+  it('signs out a sign-in that finishes after the screen is left', async () => {
+    let release = () => {};
+    const requests = stubDeviceServer({
+      signInHeld: new Promise((resolve) => (release = resolve)),
+    });
+    renderPage();
+    await signInAsync();
+
+    cleanup();
+    release();
+
+    await waitFor(() => expect(signOutCount(requests)).toBe(1));
+  });
+
   it('signs out when the screen is left', async () => {
     const requests = await openSignedIn();
     await screen.findByLabelText('Device name');
