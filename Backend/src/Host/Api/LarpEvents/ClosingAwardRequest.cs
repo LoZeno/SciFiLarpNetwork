@@ -7,5 +7,5 @@ namespace SciFiLarpNetwork.Backend.Api.LarpEvents;
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record ClosingAwardRequest(
     [property: JsonRequired] Guid CharacterId,
-    bool BaseExperience,
+    [property: JsonRequired] bool BaseExperience,
     [property: JsonRequired] IReadOnlyList<Guid> DayIds);

@@ -395,7 +395,7 @@ public sealed class LarpEventScreenViewModel : ScreenViewModel
         var editor = new LarpEventEditorViewModel(Localizer, Locale, "events.newEvent",
             editor => SubmitEditorAsync(editor, async () => saved = await SubmitAsync(action, editor.CreateBody(null)), null));
         await _dialogs.ShowEventEditorAsync(editor);
-        if (saved is not null)
+        if (saved is not null) // NOSONAR S2583: the editor's submit callback assigns saved while the dialog is open
         {
             await LoadEventsCoreAsync(null);
             SelectEvent(SirenProperties.Read<LarpEventProperties>(saved.Properties).EventId);

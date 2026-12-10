@@ -8,7 +8,7 @@ namespace SciFiLarpNetwork.Backend.Api.Datapads;
 /// <param name="ParentFolderId">The folder to place it in; omitted for the top of the datapad. A new one moves it.</param>
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record DatapadFolderEditRequest(
-    [Range(1, long.MaxValue)] long Version,
+    [Range(1, long.MaxValue)][property: JsonRequired] long Version,
     Guid? ParentFolderId,
     string? Name,
     [property: JsonRequired] int EncryptionLevel)

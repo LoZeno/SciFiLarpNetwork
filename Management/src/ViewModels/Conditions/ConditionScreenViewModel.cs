@@ -92,7 +92,8 @@ public sealed class ConditionScreenViewModel : ScreenViewModel
                 return;
             }
 
-            SetSelectedCharacter(value);
+            _selectedCharacter = value;
+            NotifySelectedCharacterChanged();
             _loadConditionsCommand.Execute(null);
         }
     }
@@ -244,7 +245,8 @@ public sealed class ConditionScreenViewModel : ScreenViewModel
         OnPropertyChanged(nameof(HasCharacterPage));
         OnPropertyChanged(nameof(CharactersPlaceholder));
         OnPropertyChanged(nameof(HasCharactersPlaceholder));
-        SetSelectedCharacter(Characters.FirstOrDefault(character => character.CharacterId == selectedId));
+        _selectedCharacter = Characters.FirstOrDefault(character => character.CharacterId == selectedId);
+        NotifySelectedCharacterChanged();
         NotifyCommandsChanged();
         await LoadConditionsCoreAsync();
     }
@@ -422,9 +424,8 @@ public sealed class ConditionScreenViewModel : ScreenViewModel
         }
     }
 
-    private void SetSelectedCharacter(ConditionCharacterListItem? character)
+    private void NotifySelectedCharacterChanged()
     {
-        _selectedCharacter = character;
         OnPropertyChanged(nameof(SelectedCharacter));
         OnPropertyChanged(nameof(ConditionsPlaceholder));
         OnPropertyChanged(nameof(HasConditionsPlaceholder));

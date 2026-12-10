@@ -9,7 +9,7 @@ namespace SciFiLarpNetwork.Backend.Api.News;
 /// <param name="EndsAt">An instant with its offset; stored in UTC.</param>
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record NewsStoryEditRequest(
-    [Range(1, long.MaxValue)] long Version,
+    [Range(1, long.MaxValue)][property: JsonRequired] long Version,
     [property: JsonRequired] Guid NetworkId,
     [property: JsonRequired] Guid AuthorId,
     string? Title,

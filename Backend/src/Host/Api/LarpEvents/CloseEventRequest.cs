@@ -8,7 +8,7 @@ namespace SciFiLarpNetwork.Backend.Api.LarpEvents;
 /// <param name="Awards">The experience each participant gets; participants left out get nothing.</param>
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record CloseEventRequest(
-    [Range(1, long.MaxValue)] long Version,
+    [Range(1, long.MaxValue)][property: JsonRequired] long Version,
     [property: JsonRequired] IReadOnlyList<ClosingAwardRequest> Awards)
 {
     public IReadOnlyList<ClosingAward> ToAwards() =>

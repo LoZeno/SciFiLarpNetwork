@@ -76,7 +76,8 @@ public sealed class TalentCatalogViewModel : ScreenViewModel
                 return;
             }
 
-            SetSelectedTalent(value);
+            _selectedTalent = value;
+            NotifySelectedTalentChanged();
             SelectedSkill = null;
             _loadSkillsCommand.Execute(null);
         }
@@ -181,7 +182,8 @@ public sealed class TalentCatalogViewModel : ScreenViewModel
         ReplaceAll(Talents, items);
         OnPropertyChanged(nameof(TalentsPlaceholder));
         OnPropertyChanged(nameof(HasTalentsPlaceholder));
-        SetSelectedTalent(items.FirstOrDefault(item => item.TalentId == selectedId));
+        _selectedTalent = items.FirstOrDefault(item => item.TalentId == selectedId);
+        NotifySelectedTalentChanged();
         await LoadSkillsCoreAsync();
     }
 
@@ -483,9 +485,8 @@ public sealed class TalentCatalogViewModel : ScreenViewModel
     private string DisplayName(string name, bool isArchived) =>
         isArchived ? $"{name} {Translate("skills.archivedTag")}" : name;
 
-    private void SetSelectedTalent(TalentListItem? talent)
+    private void NotifySelectedTalentChanged()
     {
-        _selectedTalent = talent;
         OnPropertyChanged(nameof(SelectedTalent));
         OnPropertyChanged(nameof(TalentArchiveLabel));
         OnPropertyChanged(nameof(SkillsPlaceholder));

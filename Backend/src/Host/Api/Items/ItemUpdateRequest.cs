@@ -7,7 +7,7 @@ namespace SciFiLarpNetwork.Backend.Api.Items;
 /// <param name="Version">The item version the edit is based on; a stale version is rejected.</param>
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record ItemUpdateRequest(
-    [Range(1, long.MaxValue)] long Version,
+    [Range(1, long.MaxValue)][property: JsonRequired] long Version,
     [Required] string Name,
     [property: JsonRequired] Guid ItemTypeId,
     [property: JsonRequired] Guid RarityId,

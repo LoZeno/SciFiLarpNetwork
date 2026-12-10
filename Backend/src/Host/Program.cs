@@ -226,7 +226,7 @@ if (operatorCommand is not null)
     return;
 }
 
-app.Run();
+await app.RunAsync();
 
 static string ReadOperatorPassword(string prompt)
 {

@@ -5,4 +5,4 @@ namespace SciFiLarpNetwork.Backend.Api.Substances;
 
 /// <param name="Version">The substance version the change is based on; a stale version is rejected.</param>
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
-public sealed record SubstanceVersionRequest([Range(1, long.MaxValue)] long Version);
+public sealed record SubstanceVersionRequest([Range(1, long.MaxValue)][property: JsonRequired] long Version);

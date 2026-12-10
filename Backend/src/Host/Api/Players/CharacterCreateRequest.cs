@@ -18,7 +18,7 @@ public sealed record CharacterCreateRequest(
     string? Species,
     string? Gender,
     string? CharacterType,
-    int ExperiencePoints,
+    [property: JsonRequired] int ExperiencePoints,
     CharacterKind? Kind,
     bool? HasDefaultNetwork,
     IReadOnlyList<Guid>? NetworkIds,

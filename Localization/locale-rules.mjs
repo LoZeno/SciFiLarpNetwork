@@ -19,7 +19,7 @@ export function validateLocaleResources(resources) {
     throw new Error("The English locale resource must be a JSON object.");
   }
 
-  const englishKeys = Object.keys(english).sort();
+  const englishKeys = Object.keys(english).sort(byKey);
   if (englishKeys.length === 0) {
     throw new Error("The English locale resource must contain translation keys.");
   }
@@ -51,7 +51,7 @@ function validateLocale(file, resource, plainKeys, pluralBases) {
     }
   }
 
-  const keys = Object.keys(resource).sort();
+  const keys = Object.keys(resource).sort(byKey);
   const localePlainKeys = keys.filter((key) => pluralBaseOf(key, pluralBases) === undefined);
   const missing = plainKeys.filter((key) => !Object.hasOwn(resource, key));
   const extra = localePlainKeys.filter((key) => !plainKeys.includes(key));
@@ -117,6 +117,10 @@ function baseOf(key) {
 
 function languageOf(file) {
   return file.replace(/\.json$/, "");
+}
+
+function byKey(left, right) {
+  return left.localeCompare(right, "en");
 }
 
 function isStringMap(value) {

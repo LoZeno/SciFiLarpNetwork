@@ -1,0 +1,67 @@
+using System.Net;
+using System.Text.Json;
+
+namespace SciFiLarpNetwork.Backend.Tests.Integration.Api;
+
+[Collection("Backend database integration")]
+public sealed class MissingRequiredFieldTests(AdministratorAuthenticationFactory factory) : IAsyncLifetime
+{
+    private const string ApiPath = "/local/api/v1";
+    private static readonly string[] CardTemplateKinds = ["character", "item", "ingredient", "substance", "datapad"];
+
+    public async ValueTask InitializeAsync() => await factory.ResetAsync();
+
+    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
+
+    [Theory]
+    [MemberData(nameof(RequestsWithAMissingField))]
+    public async Task RequestWithAMissingFieldIsAValidationError(string method, string path, string body)
+    {
+        using var client = factory.CreateClient();
+        await factory.BootstrapAdministratorAsync();
+        var token = await AdministratorAuthenticationFactory.SignInAsync(client, "local-admin-password-1");
+
+        using var response = await AdministratorAuthenticationFactory.SendAuthorizedJsonAsync(
+            client, new HttpMethod(method), path, token, JsonDocument.Parse(body).RootElement);
+
+        Assert.Equal((HttpStatusCode.BadRequest, "errors.validation"), (response.StatusCode, await ErrorCodeAsync(response)));
+    }
+
+    public static TheoryData<string, string, string> RequestsWithAMissingField()
+    {
+        var data = new TheoryData<string, string, string>
+        {
+            { "POST", $"{ApiPath}/networks", """{"code":"rim","name":"Outer Rim"}""" },
+            { "PUT", $"{ApiPath}/networks/{Guid.NewGuid():D}", """{"version":1,"name":"Outer Rim"}""" },
+            { "POST", $"{ApiPath}/players", """{"displayName":"Ann"}""" },
+            { "POST", $"{ApiPath}/players/{Guid.NewGuid():D}/characters", """{"name":"Kira"}""" },
+            {
+                "POST", $"{ApiPath}/players/{Guid.NewGuid():D}/characters",
+                """{"name":"Kira","experiencePoints":0,"newStats":[{"name":"Strength","number":3}]}"""
+            },
+            {
+                "POST", $"{ApiPath}/players/{Guid.NewGuid():D}/characters",
+                """{"name":"Kira","experiencePoints":0,"statValues":[{"number":3}]}"""
+            },
+            { "POST", $"{ApiPath}/skills", """{"name":"Hacking I"}""" },
+            { "PUT", $"{ApiPath}/skills/{Guid.NewGuid():D}", """{"version":1,"name":"Hacking I"}""" },
+            {
+                "POST", $"{ApiPath}/events/{Guid.NewGuid():D}/close",
+                $$"""{"version":1,"awards":[{"characterId":"{{Guid.NewGuid():D}}","dayIds":[]}]}"""
+            }
+        };
+        foreach (var kind in CardTemplateKinds)
+        {
+            data.Add("PUT", $"{ApiPath}/card-templates/{kind}", """{"content":"I2xldCB4ID0gMQ=="}""");
+            data.Add("POST", $"{ApiPath}/card-templates/{kind}/reset", "{}");
+        }
+
+        return data;
+    }
+
+    private static async Task<string?> ErrorCodeAsync(HttpResponseMessage response)
+    {
+        using var body = JsonDocument.Parse(await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
+        return body.RootElement.GetProperty("properties").GetProperty("code").GetString();
+    }
+}

@@ -110,7 +110,7 @@ public partial class MainWindow : Window
     /// </summary>
     private async Task SwapWorkspaceAsync()
     {
-        _workspaceSwap?.Cancel();
+        _workspaceSwap?.Cancel(); // NOSONAR S6966: the previous slide must stop before the snapshot below, with no await letting another swap start in between
         _workspaceSwap?.Dispose();
         var swap = _workspaceSwap = new CancellationTokenSource();
         var leaving = ShowLeavingWorkspace();

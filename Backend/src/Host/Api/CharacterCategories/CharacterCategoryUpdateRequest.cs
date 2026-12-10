@@ -13,7 +13,7 @@ namespace SciFiLarpNetwork.Backend.Api.CharacterCategories;
 /// picked.</param>
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record CharacterCategoryUpdateRequest(
-    [Range(1, long.MaxValue)] long Version, // NOSONAR S6964: Range(1, ...) rejects an omitted version with a 400
+    [Range(1, long.MaxValue)][property: JsonRequired] long Version,
     [Required] string Name,
     int? TalentLimit,
     Guid? BaselineTalentId,

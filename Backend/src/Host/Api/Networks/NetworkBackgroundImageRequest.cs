@@ -7,5 +7,5 @@ namespace SciFiLarpNetwork.Backend.Api.Networks;
 /// <param name="Content">The image file as base64. The server detects the format from the bytes.</param>
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record NetworkBackgroundImageRequest(
-    [Range(1, long.MaxValue)] long Version,
+    [Range(1, long.MaxValue)][property: JsonRequired] long Version,
     [Required] byte[] Content);
