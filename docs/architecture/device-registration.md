@@ -37,6 +37,6 @@ A disabled network stays on the device's list but is closed and hidden. Changing
 
 Every page except `/device-registration` and the three test pages first calls `GET /api/v1/device` (`DeviceGate`). The answer `errors.deviceNotRegistered` sends the browser to `/device-registration`.
 
-That screen signs an administrator in with the bearer flow of [administrator authentication](administrator-authentication.md), whose sign-in is limited to 10 attempts a minute per client address. The token stays in memory only. The screen signs out after registering, on **Cancel**, and when it is left. A reader is refused and signed out at once.
+[SPEC-42](../specifications/SPEC-42-management-registered-devices.md) replaces this sign-in with one-time registration codes issued in the Management application, so administrator passwords are never typed on player devices. Until then, that screen signs an administrator in with the bearer flow of [administrator authentication](administrator-authentication.md), whose sign-in is limited to 10 attempts a minute per client address. The token stays in memory only. The screen signs out after registering, on **Cancel**, and when it is left. A reader is refused and signed out at once.
 
 The screen runs on browsers that players use, so its sign-in fields ask the browser not to save the password (`autocomplete="off"` and `"new-password"`). Browsers may still offer to save it: administrators must never accept, and venue terminals should turn off password saving with a browser policy.
