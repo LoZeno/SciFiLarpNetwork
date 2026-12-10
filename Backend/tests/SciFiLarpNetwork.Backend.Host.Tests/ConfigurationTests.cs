@@ -12,7 +12,7 @@ public sealed class ConfigurationTests
         var configuration = CreateConfiguration("Development", includeEnvironmentVariables: false);
 
         Assert.Equal(
-            "Host=localhost;Port=5432;Database=scifilarnetwork_dev;Username=postgres;Password=postgres",
+            "Host=localhost;Port=5432;Database=scifilarnetwork_dev;Username=postgres;Password=postgres", // NOSONAR S2068: asserts the local development default
             configuration.GetConnectionString("EventStore"));
     }
 
@@ -28,7 +28,7 @@ public sealed class ConfigurationTests
     public void EnvironmentVariableOverridesSettingsFile()
     {
         const string variableName = "ConnectionStrings__EventStore";
-        const string overrideConnectionString = "Host=database.example;Database=production;Username=service;Password=provided-at-deploy-time";
+        const string overrideConnectionString = "Host=database.example;Database=production;Username=service;Password=provided-at-deploy-time"; // NOSONAR S2068: fake value for the override test
         var originalValue = Environment.GetEnvironmentVariable(variableName);
 
         try

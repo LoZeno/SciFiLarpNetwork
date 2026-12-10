@@ -35,7 +35,7 @@ public sealed class DependencyInjectionTests
     {
         var configuration = new ConfigurationManager
         {
-            ["ConnectionStrings:EventStore"] =
+            ["ConnectionStrings:EventStore"] = // NOSONAR S2068: local throwaway test database default
                 "Host=localhost;Port=5432;Database=scifilarnetwork_tests;Username=postgres;Password=postgres"
         };
         var services = new ServiceCollection();

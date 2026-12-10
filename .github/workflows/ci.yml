@@ -172,7 +172,7 @@ jobs:
           node-version: 26.13.0
           cache: npm
           cache-dependency-path: Frontend/package-lock.json
-      - run: npm ci
+      - run: npm ci --ignore-scripts
       - run: npm run check
       - name: Upload TypeScript coverage reports
         if: always()

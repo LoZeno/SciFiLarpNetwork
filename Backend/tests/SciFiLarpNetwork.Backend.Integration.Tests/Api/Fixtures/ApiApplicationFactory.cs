@@ -19,7 +19,7 @@ public sealed class ApiApplicationFactory : WebApplicationFactory<Program>
         builder.UseSetting(
             "ConnectionStrings:EventStore",
             Environment.GetEnvironmentVariable("ConnectionStrings__EventStore") ??
-            "Host=localhost;Port=5432;Database=scifilarnetwork_tests;Username=postgres;Password=postgres");
+            "Host=localhost;Port=5432;Database=scifilarnetwork_tests;Username=postgres;Password=postgres"); // NOSONAR S2068: local throwaway test database default
         builder.ConfigureTestServices(services =>
         {
             services
