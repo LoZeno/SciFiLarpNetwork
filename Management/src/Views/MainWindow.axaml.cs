@@ -128,7 +128,15 @@ public partial class MainWindow : Window
         }
 
         await arriving;
+        LetListsSeeTheWorkspace();
     }
+
+    /// <summary>
+    /// A list only creates the rows inside the part of the window it can see, and works that part out during layout,
+    /// taking the workspace's slide into account. Sliding moves no layout, so rows loaded while the workspace was off
+    /// the panel would stay missing until something else laid it out; one more layout pass in place brings them in.
+    /// </summary>
+    private void LetListsSeeTheWorkspace() => Workspace.InvalidateArrange();
 
     private RenderTargetBitmap? ShowLeavingWorkspace()
     {
