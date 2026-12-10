@@ -134,7 +134,7 @@ public sealed class ScreenLayoutTests
     {
         var viewModel = new MainWindowViewModel(api, new NullSettingsStore(), new JsonLocalizer(),
             new FakeCatalogDialogs(), new FakeNetworkDialogs(), new FakePlayerDialogs(), new FakeCardTemplateDialogs(),
-            new FakeLarpEventDialogs(), new FakeMessageDialogs(), new FakeNewsDialogs(), new FakeItemDialogs(), new SciFiLarpNetwork.Management.Tests.ViewModels.Substances.FakeSubstanceDialogs(), new SciFiLarpNetwork.Management.Tests.ViewModels.Datapads.FakeDatapadDialogs(), new SciFiLarpNetwork.Management.Tests.TestDoubles.FakeConditionDialogs(), new SciFiLarpNetwork.Management.Tests.TestDoubles.FakeEventPrintDialogs(), new SciFiLarpNetwork.Management.Tests.TestDoubles.FakeAdministratorAccountDialogs(),
+            new FakeLarpEventDialogs(), new FakeMessageDialogs(), new FakeNewsDialogs(), new FakeItemDialogs(), new SciFiLarpNetwork.Management.Tests.ViewModels.Substances.FakeSubstanceDialogs(), new SciFiLarpNetwork.Management.Tests.ViewModels.Datapads.FakeDatapadDialogs(), new SciFiLarpNetwork.Management.Tests.TestDoubles.FakeConditionDialogs(), new SciFiLarpNetwork.Management.Tests.TestDoubles.FakeEventPrintDialogs(), new SciFiLarpNetwork.Management.Tests.TestDoubles.FakeAdministratorAccountDialogs(), new SciFiLarpNetwork.Management.Tests.TestDoubles.FakeDeviceDialogs(),
             new ManagementSettings(Locale: locale));
         var window = new MainWindow(viewModel) { Width = width, Height = height };
         window.Show();
@@ -162,6 +162,7 @@ public sealed class ScreenLayoutTests
         NavigationScreen.Conditions => ConditionsApi(),
         NavigationScreen.EventPrints => EventPrintsApi(),
         NavigationScreen.AdministratorAccounts => AdministratorAccountsApi(),
+        NavigationScreen.Devices => DevicesApi(),
         _ => throw new ArgumentOutOfRangeException(nameof(screen), screen, "Add a fake API for this screen.")
     };
 
@@ -273,6 +274,25 @@ public sealed class ScreenLayoutTests
         foreach (var _ in Enumerable.Range(0, 12))
         {
             api.AddCopy(datapad);
+        }
+
+        return api;
+    }
+
+    /// <summary>Long device names, many networks on each device, and many unused codes.</summary>
+    private static SciFiLarpNetwork.Management.Tests.ViewModels.Devices.FakeDeviceApi DevicesApi()
+    {
+        var api = SciFiLarpNetwork.Management.Tests.ViewModels.Devices.FakeDeviceApi.WithNetworks();
+        foreach (var number in Enumerable.Range(1, 6))
+        {
+            api.Networks.Add(new SciFiLarpNetwork.Management.Tests.ViewModels.Devices.FakeNetwork(Guid.NewGuid(), $"Group network {number}", "green"));
+        }
+
+        api.Networks[2].IsEnabled = false;
+        foreach (var number in Enumerable.Range(1, 12))
+        {
+            api.AddDevice($"Terminal {number} {new string('b', 50)}", [.. api.Networks]);
+            api.AddCode([.. api.Networks]);
         }
 
         return api;

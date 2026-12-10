@@ -53,5 +53,5 @@ public sealed class MainWindowAdministratorAccountTests
             new SciFiLarpNetwork.Management.Tests.ViewModels.Items.FakeItemDialogs(),
             new SciFiLarpNetwork.Management.Tests.ViewModels.Substances.FakeSubstanceDialogs(),
             new SciFiLarpNetwork.Management.Tests.ViewModels.Datapads.FakeDatapadDialogs(), new FakeConditionDialogs(),
-            new FakeEventPrintDialogs(), new FakeAdministratorAccountDialogs(), new ManagementSettings());
+            new FakeEventPrintDialogs(), new FakeAdministratorAccountDialogs(), new SciFiLarpNetwork.Management.Tests.TestDoubles.FakeDeviceDialogs(), new ManagementSettings());
 }

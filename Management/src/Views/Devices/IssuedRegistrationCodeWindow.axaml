@@ -1,0 +1,37 @@
+<Window
+    x:Class="SciFiLarpNetwork.Management.Views.Devices.IssuedRegistrationCodeWindow"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:conv="using:SciFiLarpNetwork.Management.Views.Converters"
+    xmlns:local="using:SciFiLarpNetwork.Management.Views.Devices"
+    xmlns:vm="using:SciFiLarpNetwork.Management.ViewModels.Devices"
+    x:DataType="vm:IssuedRegistrationCodeViewModel"
+    Title="{Binding Title}"
+    Width="480"
+    CanResize="False"
+    SizeToContent="Height"
+    WindowStartupLocation="CenterOwner">
+  <StackPanel Margin="24" Spacing="12">
+    <TextBlock Classes="heading" Text="{Binding Title, Converter={x:Static conv:UpperCaseConverter.Instance}}" />
+    <TextBlock Text="{Binding Intro}" TextWrapping="Wrap" />
+    <SelectableTextBlock
+        Name="CodeText"
+        HorizontalAlignment="Center"
+        FontFamily="Cascadia Mono,Consolas,Menlo,monospace"
+        FontSize="40"
+        FontWeight="Bold"
+        LetterSpacing="4"
+        Text="{Binding Code}" />
+    <TextBlock HorizontalAlignment="Center" Text="{Binding ExpiresText}" />
+    <local:NetworkTagList HorizontalAlignment="Center" ItemsSource="{Binding Networks}" />
+    <TextBlock
+        HorizontalAlignment="Center"
+        AutomationProperties.LiveSetting="Polite"
+        IsVisible="{Binding HasCopyStatus}"
+        Text="{Binding CopyStatus}" />
+    <StackPanel HorizontalAlignment="Right" Orientation="Horizontal" Spacing="8">
+      <Button Command="{Binding CopyCommand}" Content="{Binding CopyLabel}" />
+      <Button Command="{Binding CloseCommand}" Content="{Binding CloseLabel}" IsCancel="True" IsDefault="True" />
+    </StackPanel>
+  </StackPanel>
+</Window>

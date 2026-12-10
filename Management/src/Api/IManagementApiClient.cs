@@ -94,6 +94,15 @@ public interface IManagementApiClient
         CancellationToken cancellationToken = default) =>
         throw new NotSupportedException("This client cannot run actions without a result.");
 
+    /// <summary>Submits an advertised action with a JSON body that answers with no content, such as a replacement.</summary>
+    Task ExecuteActionAsync(
+        string apiBaseUrl,
+        SirenAction action,
+        JsonElement body,
+        string locale,
+        CancellationToken cancellationToken = default) =>
+        throw new NotSupportedException("This client cannot run actions without a result.");
+
     /// <summary>
     /// Listens to the live message updates advertised at <paramref name="href"/>, within the configured API origin and
     /// path, with the signed-in session, and reports them to <paramref name="handlers"/>. Disposing the result closes
