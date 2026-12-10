@@ -534,7 +534,7 @@ public sealed class DeviceApiTests(AdministratorAuthenticationFactory factory) :
     [Theory]
     [InlineData("Sec-Fetch-Site", "cross-site")]
     [InlineData("Sec-Fetch-Site", "same-site")]
-    [InlineData("Origin", "http://attacker.example")]
+    [InlineData("Origin", "https://attacker.example")]
     public async Task CookieCarryingChangeFromAnotherSiteIsRefused(string header, string value)
     {
         using var client = CreateClient();
