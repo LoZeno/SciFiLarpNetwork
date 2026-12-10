@@ -844,8 +844,15 @@ a {
   line-height: 1.6;
 }
 
-.device-warning {
-  border-color: #8a6d2f;
+.device-networks {
+  list-style: none;
+}
+
+.registration-code-input {
+  font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace;
+  font-size: 1.4rem;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
 }
 
 .done-panel {
