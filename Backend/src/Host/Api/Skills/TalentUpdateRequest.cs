@@ -8,7 +8,7 @@ namespace SciFiLarpNetwork.Backend.Api.Skills;
 /// <param name="Version">The talent version the edit is based on; a stale version is rejected.</param>
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record TalentUpdateRequest( // NOSONAR S2368: Guid[][] is the stored-event and JSON shape of prerequisite groups
-    [Range(1, long.MaxValue)] long Version,
+    [Range(1, long.MaxValue)][property: JsonRequired] long Version,
     [Required] string Name,
     string? Description,
     Guid[]? SpeciesIds,

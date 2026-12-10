@@ -761,6 +761,32 @@ public sealed class CardTemplatesApiTests(AdministratorAuthenticationFactory fac
         Assert.Equal(new ErrorSnapshot(HttpStatusCode.BadRequest, "errors.validation", false), await ErrorAsync(response, _ => false));
     }
 
+    [Theory]
+    [MemberData(nameof(Kinds))]
+    public async Task UploadWithoutAVersionIsAValidationError(string kind)
+    {
+        using var client = factory.CreateClient();
+        var token = await AdministratorTokenAsync(client);
+
+        using var response = await AdministratorAuthenticationFactory.SendAuthorizedJsonAsync(client, HttpMethod.Put, TemplatePath(kind),
+            token, new { content = MarkerTemplate(kind) });
+
+        Assert.Equal(new ErrorSnapshot(HttpStatusCode.BadRequest, "errors.validation", false), await ErrorAsync(response, _ => false));
+    }
+
+    [Theory]
+    [MemberData(nameof(Kinds))]
+    public async Task ResetWithoutAVersionIsAValidationError(string kind)
+    {
+        using var client = factory.CreateClient();
+        var token = await AdministratorTokenAsync(client);
+
+        using var response = await AdministratorAuthenticationFactory.SendAuthorizedJsonAsync(client, HttpMethod.Post, TemplatePath(kind) + "/reset",
+            token, new { });
+
+        Assert.Equal(new ErrorSnapshot(HttpStatusCode.BadRequest, "errors.validation", false), await ErrorAsync(response, _ => false));
+    }
+
     /// <summary>Prints each card's QR code on its own page.</summary>
     private static byte[] QrCodeTemplate => Encoding.UTF8.GetBytes(
         "#let data = json(\"cards.json\")\n#for card in data.cards [#card.qrCode #pagebreak(weak: true)]");

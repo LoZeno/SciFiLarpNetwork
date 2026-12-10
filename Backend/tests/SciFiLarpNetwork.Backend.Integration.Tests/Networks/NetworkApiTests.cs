@@ -172,6 +172,24 @@ public sealed class NetworkApiTests(AdministratorAuthenticationFactory factory) 
 
     public static TheoryData<object> InvalidThemes => new() { "gray", 1, "1" };
 
+    [Theory]
+    [MemberData(nameof(RequestsWithoutATheme))]
+    public async Task MissingThemeIsAValidationError(string method, string path, object body)
+    {
+        using var client = factory.CreateClient();
+        var token = await AdministratorTokenAsync(client);
+
+        using var response = await AdministratorAuthenticationFactory.SendAuthorizedJsonAsync(client, new HttpMethod(method), path, token, body);
+
+        Assert.Equal(new ErrorSnapshot(HttpStatusCode.BadRequest, "errors.validation"), await ErrorAsync(response));
+    }
+
+    public static TheoryData<string, string, object> RequestsWithoutATheme => new()
+    {
+        { "POST", NetworksPath, new { code = "rim", name = "Outer Rim" } },
+        { "PUT", $"{NetworksPath}/{Guid.NewGuid():D}", new { version = 1, name = "Outer Rim" } }
+    };
+
     [Fact]
     public async Task NetworkCollectionOffersEveryLocalizedTheme()
     {

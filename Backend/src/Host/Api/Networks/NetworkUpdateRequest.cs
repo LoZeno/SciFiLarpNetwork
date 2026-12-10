@@ -8,10 +8,10 @@ namespace SciFiLarpNetwork.Backend.Api.Networks;
 /// <param name="Version">The network version the edit is based on; a stale version is rejected.</param>
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record NetworkUpdateRequest(
-    [Range(1, long.MaxValue)] long Version,
+    [Range(1, long.MaxValue)][property: JsonRequired] long Version,
     [Required] string Name,
     string? Description,
-    NetworkTheme Theme)
+    [property: JsonRequired] NetworkTheme Theme)
 {
     public NetworkDefinition ToDefinition() => new(Name, Description, Theme);
 }

@@ -217,6 +217,24 @@ public sealed class SkillCatalogApiTests(AdministratorAuthenticationFactory fact
         { "PUT", $"{SkillsPath}/{Guid.NewGuid():D}", """{"version":1,"name":"Hacking I","cost":1,"prerequisiteGroups":[null]}""" }
     };
 
+    [Theory]
+    [MemberData(nameof(SkillRequestsWithoutACost))]
+    public async Task MissingCostIsAValidationError(string method, string path, object body)
+    {
+        using var client = factory.CreateClient();
+        var token = await AdministratorTokenAsync(client);
+
+        using var response = await AdministratorAuthenticationFactory.SendAuthorizedJsonAsync(client, new HttpMethod(method), path, token, body);
+
+        Assert.Equal(new ErrorSnapshot(HttpStatusCode.BadRequest, "errors.validation"), await ErrorAsync(response));
+    }
+
+    public static TheoryData<string, string, object> SkillRequestsWithoutACost => new()
+    {
+        { "POST", SkillsPath, new { name = "Hacking I" } },
+        { "PUT", $"{SkillsPath}/{Guid.NewGuid():D}", new { version = 1, name = "Hacking I" } }
+    };
+
     [Fact]
     public async Task InvalidCostReturnsItsStableCode()
     {

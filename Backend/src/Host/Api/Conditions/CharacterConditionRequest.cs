@@ -7,5 +7,5 @@ namespace SciFiLarpNetwork.Backend.Api.Conditions;
 /// <param name="ConditionId">The condition to assign or remove.</param>
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record CharacterConditionRequest(
-    [Range(1, long.MaxValue)] long Version,
+    [Range(1, long.MaxValue)][property: JsonRequired] long Version,
     [property: JsonRequired] Guid ConditionId);

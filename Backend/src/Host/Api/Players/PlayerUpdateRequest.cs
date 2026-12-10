@@ -8,7 +8,7 @@ namespace SciFiLarpNetwork.Backend.Api.Players;
 /// <param name="Version">The player version the edit is based on; a stale version is rejected.</param>
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record PlayerUpdateRequest(
-    [Range(1, long.MaxValue)] long Version,
+    [Range(1, long.MaxValue)][property: JsonRequired] long Version,
     [Required] string DisplayName,
     string? Email,
     string? Phone,

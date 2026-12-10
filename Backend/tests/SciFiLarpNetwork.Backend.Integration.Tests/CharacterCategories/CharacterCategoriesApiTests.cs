@@ -308,7 +308,7 @@ public sealed class CharacterCategoriesApiTests(AdministratorAuthenticationFacto
         using var client = factory.CreateClient();
         var token = await AdministratorTokenAsync(client);
 
-        using var response = await CreateCharacterAsync(client, token, new { name = "Kira", species = "Vulcan", characterType = "Pilot" });
+        using var response = await CreateCharacterAsync(client, token, new { name = "Kira", experiencePoints = 0, species = "Vulcan", characterType = "Pilot" });
 
         var character = await ReadAsync(response);
         Assert.Equal(
@@ -324,7 +324,7 @@ public sealed class CharacterCategoriesApiTests(AdministratorAuthenticationFacto
         using var client = factory.CreateClient();
         var token = await AdministratorTokenAsync(client);
 
-        using var response = await CreateCharacterAsync(client, token, new { name = "Kira", species = "Vulcan", characterType = "Pilot" });
+        using var response = await CreateCharacterAsync(client, token, new { name = "Kira", experiencePoints = 0, species = "Vulcan", characterType = "Pilot" });
 
         var character = await ReadAsync(response);
         Assert.Equal(
@@ -338,7 +338,7 @@ public sealed class CharacterCategoriesApiTests(AdministratorAuthenticationFacto
     {
         using var client = factory.CreateClient();
         var token = await AdministratorTokenAsync(client);
-        using var created = await CreateCharacterAsync(client, token, new { name = "Kira", species = "Humn" });
+        using var created = await CreateCharacterAsync(client, token, new { name = "Kira", experiencePoints = 0, species = "Humn" });
         var character = await ReadAsync(created);
         var speciesId = character.Property("species").GetProperty("entryId").GetGuid();
         using (await SendAsync(client, token, HttpMethod.Put, $"{SpeciesPath}/{speciesId:D}", new { version = 1, name = "Human" }))
@@ -372,7 +372,7 @@ public sealed class CharacterCategoriesApiTests(AdministratorAuthenticationFacto
         {
         }
 
-        using var response = await CreateCharacterAsync(client, token, new { name = "Kira", species = "Vulcan" });
+        using var response = await CreateCharacterAsync(client, token, new { name = "Kira", experiencePoints = 0, species = "Vulcan" });
 
         Assert.Equal(new ErrorSnapshot(HttpStatusCode.Conflict, "errors.speciesArchived"), await ErrorAsync(response));
     }

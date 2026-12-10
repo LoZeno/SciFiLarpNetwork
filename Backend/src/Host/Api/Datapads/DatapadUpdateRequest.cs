@@ -7,7 +7,7 @@ namespace SciFiLarpNetwork.Backend.Api.Datapads;
 /// <param name="Version">The version of the datapad's details the edit is based on.</param>
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record DatapadUpdateRequest(
-    [Range(1, long.MaxValue)] long Version,
+    [Range(1, long.MaxValue)][property: JsonRequired] long Version,
     string? Name,
     string? Description,
     string? AccessCode,

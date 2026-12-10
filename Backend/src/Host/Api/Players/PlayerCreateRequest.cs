@@ -11,7 +11,7 @@ public sealed record PlayerCreateRequest(
     string? Email,
     string? Phone,
     string? Notes,
-    PlayerType Type)
+    [property: JsonRequired] PlayerType Type)
 {
     public PlayerDefinition ToDefinition() => new(DisplayName, Email, Phone, Notes, Type);
 }

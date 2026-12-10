@@ -11,7 +11,7 @@ namespace SciFiLarpNetwork.Backend.Api.Players;
 /// the character type.</param>
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record CharacterSkillsRequest(
-    [Range(1, long.MaxValue)] long Version,
+    [Range(1, long.MaxValue)][property: JsonRequired] long Version,
     [property: JsonRequired] IReadOnlyList<Guid> TalentIds,
     [property: JsonRequired] IReadOnlyList<SkillPurchaseRequest> Skills,
     bool? UpdateBaselines) : IValidatableObject

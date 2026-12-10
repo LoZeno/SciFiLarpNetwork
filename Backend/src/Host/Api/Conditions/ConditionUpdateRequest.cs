@@ -6,6 +6,6 @@ namespace SciFiLarpNetwork.Backend.Api.Conditions;
 /// <param name="Version">The condition version the edit is based on; a stale version is rejected.</param>
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record ConditionUpdateRequest(
-    [Range(1, long.MaxValue)] long Version,
+    [Range(1, long.MaxValue)][property: JsonRequired] long Version,
     [Required] string Name,
     [Required] string Description);

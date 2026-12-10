@@ -9,12 +9,12 @@ namespace SciFiLarpNetwork.Backend.Api.Skills;
 /// <param name="PrerequisiteGroups">Requirement groups: every group must be met, by owning any one of its skills.</param>
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record SkillUpdateRequest( // NOSONAR S2368: Guid[][] is the stored-event and JSON shape of prerequisite groups
-    [Range(1, long.MaxValue)] long Version,
+    [Range(1, long.MaxValue)][property: JsonRequired] long Version,
     [Required] string Name,
     string? Description,
-    int Cost,
-    bool IsMultiPurchase,
-    bool IsAdvanced,
+    [property: JsonRequired] int Cost,
+    bool? IsMultiPurchase,
+    bool? IsAdvanced,
     Guid[]? TalentIds,
     GameFlag[]? GameFlags,
     Guid[]? CardFlagIds,
@@ -26,8 +26,8 @@ public sealed record SkillUpdateRequest( // NOSONAR S2368: Guid[][] is the store
             Name,
             Description,
             Cost,
-            IsMultiPurchase,
-            IsAdvanced,
+            IsMultiPurchase ?? false,
+            IsAdvanced ?? false,
             TalentIds ?? [],
             GameFlags ?? [],
             CardFlagIds ?? [],

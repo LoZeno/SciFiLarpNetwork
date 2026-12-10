@@ -21,7 +21,7 @@ namespace SciFiLarpNetwork.Backend.Api.Players;
 /// <param name="CharacterTypeEntryId">The same for the character type.</param>
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record CharacterUpdateRequest(
-    [Range(1, long.MaxValue)] long Version,
+    [Range(1, long.MaxValue)][property: JsonRequired] long Version,
     [Required] string Name,
     string? Title,
     string? Species,
