@@ -23,7 +23,7 @@ public static class EventPrintIds
         var namespaceBytes = namespaceId.ToByteArray(bigEndian: true);
         var nameBytes = Encoding.UTF8.GetBytes(name);
 #pragma warning disable CA5350 // RFC 9562 defines version 5 with SHA-1; the identifier is not a security boundary.
-        var hash = SHA1.HashData([.. namespaceBytes, .. nameBytes]);
+        var hash = SHA1.HashData([.. namespaceBytes, .. nameBytes]); // NOSONAR S4790: RFC 9562 version 5 UUIDs require SHA-1; the identifier is not a security boundary
 #pragma warning restore CA5350
         var bytes = hash[..16];
         bytes[6] = (byte)((bytes[6] & 0x0F) | 0x50);

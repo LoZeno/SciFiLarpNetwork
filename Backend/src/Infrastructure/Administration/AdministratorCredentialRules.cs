@@ -5,7 +5,10 @@ namespace SciFiLarpNetwork.Backend.Infrastructure.Administration;
 
 internal static class AdministratorCredentialRules
 {
-    private static readonly Regex UserNamePattern = new("^[\\p{L}\\p{N}][\\p{L}\\p{N} ._@+-]{2,63}$", RegexOptions.Compiled | RegexOptions.CultureInvariant);
+    private static readonly Regex UserNamePattern = new(
+        "^[\\p{L}\\p{N}][\\p{L}\\p{N} ._@+-]{2,63}$",
+        RegexOptions.Compiled | RegexOptions.CultureInvariant,
+        TimeSpan.FromMilliseconds(100));
 
     public static bool AreValid(string userName, string password) =>
         IsValidUserName(userName) && IsValidPassword(password);

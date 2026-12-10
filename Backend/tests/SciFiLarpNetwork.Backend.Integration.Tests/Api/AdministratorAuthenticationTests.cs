@@ -456,7 +456,7 @@ public sealed class AdministratorAuthenticationTests(AdministratorAuthentication
         using var client = factory.CreateClient();
         var legacyHash = new PasswordHasher<object>(Options.Create(new PasswordHasherOptions
         {
-            CompatibilityMode = PasswordHasherCompatibilityMode.IdentityV2
+            CompatibilityMode = PasswordHasherCompatibilityMode.IdentityV2 // NOSONAR S5344: builds a legacy hash on purpose to prove sign-in upgrades it
         })).HashPassword(new object(), "legacy-password-123");
         await factory.AppendAccountCreatedAsync("LEGACY-ADMIN", "legacy-admin", legacyHash, AdministratorRoles.Administrator);
 
@@ -670,7 +670,7 @@ public sealed class AdministratorAuthenticationFactory : WebApplicationFactory<P
 {
     private static string BaseConnectionString =>
         Environment.GetEnvironmentVariable("ConnectionStrings__EventStore") ??
-        "Host=localhost;Port=5432;Database=scifilarnetwork_tests;Username=postgres;Password=postgres";
+        "Host=localhost;Port=5432;Database=scifilarnetwork_tests;Username=postgres;Password=postgres"; // NOSONAR S2068: local throwaway test database default
 
     public CapturingLoggerProvider LogMessages { get; } = new();
 
