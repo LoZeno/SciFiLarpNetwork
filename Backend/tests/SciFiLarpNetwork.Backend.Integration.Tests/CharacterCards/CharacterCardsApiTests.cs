@@ -201,7 +201,7 @@ public sealed class CharacterCardsApiTests(AdministratorAuthenticationFactory fa
     private async Task BuySkillAsync(Guid characterId, string talent, string skill, int cost)
     {
         var talentId = (await factory.Services.GetRequiredService<ITalentService>()
-            .CreateTalentAsync(new TalentDefinition(talent, null), TestContext.Current.CancellationToken)).Value!.TalentId;
+            .CreateTalentAsync(new TalentDefinition(talent, null, [], [], []), TestContext.Current.CancellationToken)).Value!.TalentId;
         var skillId = (await factory.Services.GetRequiredService<ISkillService>()
             .CreateSkillAsync(new SkillDefinition(skill, null, cost, false, false, [talentId], [], [], [], []),
                 TestContext.Current.CancellationToken)).Value!.SkillId;

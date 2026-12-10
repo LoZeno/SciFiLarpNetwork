@@ -441,7 +441,7 @@ public sealed class SkillServiceTests(AdministratorAuthenticationFactory factory
         string.Join('|', groups.Select(group => "[" + string.Join(',', group) + "]"));
 
     private async Task<TalentSummary> CreateTalentAsync(string name) =>
-        (await Talents.CreateTalentAsync(new TalentDefinition(name, null), TestContext.Current.CancellationToken)).Value!;
+        (await Talents.CreateTalentAsync(new TalentDefinition(name, null, [], [], []), TestContext.Current.CancellationToken)).Value!;
 
     private async Task<SkillSummary> CreateSkillAsync(SkillDefinition definition) =>
         (await Skills.CreateSkillAsync(definition, TestContext.Current.CancellationToken)).Value!;

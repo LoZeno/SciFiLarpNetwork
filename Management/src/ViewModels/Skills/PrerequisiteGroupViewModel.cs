@@ -4,17 +4,17 @@ using System.Globalization;
 namespace SciFiLarpNetwork.Management.ViewModels.Skills;
 
 /// <summary>
-/// One requirement group: a character meets it by owning any one of its skills.
+/// One requirement group: a character meets it by having any one of its members.
 /// </summary>
 public sealed class PrerequisiteGroupViewModel : ObservableViewModel
 {
     private readonly PrerequisiteGroupLabels _labels;
     private readonly Action _changed;
-    private SkillListItem? _selectedCandidate;
+    private PrerequisiteCandidate? _selectedCandidate;
     private int _number;
 
     internal PrerequisiteGroupViewModel(
-        IReadOnlyList<SkillListItem> candidates,
+        IReadOnlyList<PrerequisiteCandidate> candidates,
         PrerequisiteGroupLabels labels,
         Action<PrerequisiteGroupViewModel> remove,
         Action changed)
@@ -28,7 +28,7 @@ public sealed class PrerequisiteGroupViewModel : ObservableViewModel
 
     public ObservableCollection<PrerequisiteMemberViewModel> Members { get; } = [];
 
-    public IReadOnlyList<SkillListItem> Candidates { get; }
+    public IReadOnlyList<PrerequisiteCandidate> Candidates { get; }
 
     public DelegateCommand AddMemberCommand { get; }
 
@@ -56,7 +56,7 @@ public sealed class PrerequisiteGroupViewModel : ObservableViewModel
         }
     }
 
-    public SkillListItem? SelectedCandidate
+    public PrerequisiteCandidate? SelectedCandidate
     {
         get => _selectedCandidate;
         set
@@ -72,15 +72,15 @@ public sealed class PrerequisiteGroupViewModel : ObservableViewModel
         }
     }
 
-    internal void AddMember(SkillListItem skill)
+    internal void AddMember(PrerequisiteCandidate candidate)
     {
-        Members.Add(new PrerequisiteMemberViewModel(skill, _labels.RemoveMember, RemoveMember));
+        Members.Add(new PrerequisiteMemberViewModel(candidate, _labels.RemoveMember, RemoveMember));
         AddMemberCommand.NotifyCanExecuteChanged();
         _changed();
     }
 
     private bool CanAddSelectedCandidate() =>
-        SelectedCandidate is { } candidate && Members.All(member => member.Skill.SkillId != candidate.SkillId);
+        SelectedCandidate is { } candidate && Members.All(member => member.Candidate.Id != candidate.Id);
 
     private void AddSelectedCandidate()
     {

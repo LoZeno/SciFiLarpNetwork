@@ -163,7 +163,7 @@ public sealed class SkillCatalogApiTests(AdministratorAuthenticationFactory fact
         using var response = await AdministratorAuthenticationFactory.SendAuthorizedAsync(client, HttpMethod.Get, SkillsPath, token, "it");
 
         Assert.Equal(
-            new { Count = 12, FirstName = "accessHacking", FirstTitle = "Accesso all'hacking" },
+            new { Count = 13, FirstName = "accessHacking", FirstTitle = "Accesso all'hacking" },
             GameFlagSnapshot((await ReadAsync(response)).Property("gameFlags")));
     }
 
@@ -195,6 +195,27 @@ public sealed class SkillCatalogApiTests(AdministratorAuthenticationFactory fact
     }
 
     public static TheoryData<object> NumericGameFlags => new() { 99, "99", 0 };
+
+    [Theory]
+    [MemberData(nameof(RequestsWithAMissingPrerequisiteGroup))]
+    public async Task MissingPrerequisiteGroupIsAValidationError(string method, string path, string body)
+    {
+        using var client = factory.CreateClient();
+        var token = await AdministratorTokenAsync(client);
+
+        using var response = await AdministratorAuthenticationFactory.SendAuthorizedJsonAsync(
+            client, new HttpMethod(method), path, token, JsonDocument.Parse(body).RootElement);
+
+        Assert.Equal(new ErrorSnapshot(HttpStatusCode.BadRequest, "errors.validation"), await ErrorAsync(response));
+    }
+
+    public static TheoryData<string, string, string> RequestsWithAMissingPrerequisiteGroup => new()
+    {
+        { "POST", TalentsPath, """{"name":"Medicine","prerequisiteGroups":[null]}""" },
+        { "PUT", $"{TalentsPath}/{Guid.NewGuid():D}", """{"version":1,"name":"Medicine","prerequisiteGroups":[null]}""" },
+        { "POST", SkillsPath, """{"name":"Hacking I","cost":1,"prerequisiteGroups":[null]}""" },
+        { "PUT", $"{SkillsPath}/{Guid.NewGuid():D}", """{"version":1,"name":"Hacking I","cost":1,"prerequisiteGroups":[null]}""" }
+    };
 
     [Fact]
     public async Task InvalidCostReturnsItsStableCode()

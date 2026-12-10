@@ -46,7 +46,7 @@ public sealed class TalentsController(
         CancellationToken cancellationToken)
     {
         var talent = CatalogErrors.Unwrap(
-            await talentService.CreateTalentAsync(new TalentDefinition(request.Name, request.Description), cancellationToken));
+            await talentService.CreateTalentAsync(request.ToDefinition(), cancellationToken));
         return StatusCode(StatusCodes.Status201Created, Resources.Talent(talent));
     }
 
@@ -59,7 +59,7 @@ public sealed class TalentsController(
         Ok(Resources.Talent(CatalogErrors.Unwrap(await talentService.UpdateTalentAsync(
             talentId,
             request.Version,
-            new TalentDefinition(request.Name, request.Description),
+            request.ToDefinition(),
             cancellationToken))));
 
     [Authorize(Policy = AdministratorAuthorizationPolicies.Write)]

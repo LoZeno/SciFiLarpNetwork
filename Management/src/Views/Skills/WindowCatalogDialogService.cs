@@ -1,6 +1,8 @@
 using Avalonia.Controls;
 using SciFiLarpNetwork.Management.ViewModels;
+using SciFiLarpNetwork.Management.ViewModels.CharacterCategories;
 using SciFiLarpNetwork.Management.ViewModels.Skills;
+using SciFiLarpNetwork.Management.Views.CharacterCategories;
 
 namespace SciFiLarpNetwork.Management.Views.Skills;
 
@@ -12,6 +14,9 @@ public sealed class WindowCatalogDialogService(Func<Window> owner) : ICatalogDia
 
     public Task ShowSkillEditorAsync(SkillEditorViewModel editor) =>
         new SkillEditorWindow(editor).ShowDialog(owner());
+
+    public Task ShowCharacterCategoryEditorAsync(CharacterCategoryEditorViewModel editor) =>
+        new CharacterCategoryEditorWindow(editor).ShowDialog(owner());
 
     public Task<bool> ConfirmAsync(ConfirmationRequest request) =>
         new ConfirmationWindow(request).ShowDialog<bool>(owner());

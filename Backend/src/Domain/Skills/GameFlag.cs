@@ -26,5 +26,6 @@ public enum GameFlag
     AccessTechnicalWorkbench,
     ImprovesItemCreation,
     GivesChemicalIdentification,
-    GivesToxinIdentification
+    GivesToxinIdentification,
+    GivesExtraTalent
 }

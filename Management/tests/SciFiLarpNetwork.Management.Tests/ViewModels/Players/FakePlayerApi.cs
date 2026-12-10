@@ -18,13 +18,41 @@ internal sealed class FakePlayerApi : IManagementApiClient
     private const string NetworksHref = "/api/v1/networks";
     private const string TalentsHref = "/api/v1/talents";
     private const string SkillsHref = "/api/v1/skills";
+    private const string SpeciesHref = "/api/v1/species";
+    private const string CharacterTypesHref = "/api/v1/character-types";
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
+    private static readonly string[] ExtraTalentFlags = ["givesExtraTalent"];
 
     public bool CanWrite { get; init; } = true;
 
     public int PageSize { get; init; } = 50;
 
-    public int TalentLimit { get; init; } = 5;
+    /// <summary>Whether players link to the species list, as the backend does.</summary>
+    public bool LinksSpecies { get; init; } = true;
+
+    /// <summary>Failures for every read of the given path, with no query string.</summary>
+    public Dictionary<string, Exception> GetFailures { get; } = [];
+
+    /// <summary>The talent limit every character gets; <see langword="null"/> is no limit.</summary>
+    public int? TalentLimit { get; init; } = 5;
+
+    public List<FakeRosterCategory> Species { get; } = [];
+
+    public List<FakeRosterCategory> CharacterTypes { get; } = [];
+
+    public FakeRosterCategory AddSpecies(string name, bool isArchived = false)
+    {
+        var species = new FakeRosterCategory(Guid.NewGuid(), name, isArchived);
+        Species.Add(species);
+        return species;
+    }
+
+    public FakeRosterCategory AddCharacterType(string name, bool isArchived = false)
+    {
+        var characterType = new FakeRosterCategory(Guid.NewGuid(), name, isArchived);
+        CharacterTypes.Add(characterType);
+        return characterType;
+    }
 
     public List<FakePlayer> Players { get; } = [];
 
@@ -45,9 +73,15 @@ internal sealed class FakePlayerApi : IManagementApiClient
         return talent;
     }
 
-    public FakeRosterSkill AddSkill(string name, int cost, FakeRosterTalent talent, bool isMultiPurchase = false, bool isArchived = false)
+    public FakeRosterSkill AddSkill(
+        string name,
+        int cost,
+        FakeRosterTalent talent,
+        bool isMultiPurchase = false,
+        bool isArchived = false,
+        bool givesExtraTalent = false)
     {
-        var skill = new FakeRosterSkill(Guid.NewGuid(), name, cost, talent.Id, isMultiPurchase, isArchived);
+        var skill = new FakeRosterSkill(Guid.NewGuid(), name, cost, talent.Id, isMultiPurchase, isArchived, givesExtraTalent);
         Skills.Add(skill);
         return skill;
     }
@@ -93,6 +127,11 @@ internal sealed class FakePlayerApi : IManagementApiClient
         var parts = href.Split('?');
         var query = Query(parts.Length > 1 ? parts[1] : string.Empty);
         var segments = parts[0].Split('/', StringSplitOptions.RemoveEmptyEntries);
+        if (GetFailures.TryGetValue(parts[0], out var getFailure))
+        {
+            return Task.FromException<SirenEntity>(getFailure);
+        }
+
         try
         {
             return Task.FromResult(segments switch
@@ -111,6 +150,8 @@ internal sealed class FakePlayerApi : IManagementApiClient
                 ["api", "v1", "character-stats"] => StatCollection(query.ContainsKey("includeArchived")),
                 ["api", "v1", "character-stats", var id] => StatEntity(FindStat(id)),
                 ["api", "v1", "networks"] => NetworkCollection(query.ContainsKey("includeDisabled")),
+                ["api", "v1", "species"] => CategoryCollection(Species),
+                ["api", "v1", "character-types"] => CategoryCollection(CharacterTypes),
                 _ => throw NotFound()
             });
         }
@@ -239,6 +280,13 @@ internal sealed class FakePlayerApi : IManagementApiClient
                 var skillOwner = FindCharacter(segments[3]);
                 RequireVersion(body!.Value, skillOwner.Version);
                 skillOwner.TalentIds = body.Value.GetProperty("talentIds").EnumerateArray().Select(id => id.GetGuid()).ToList();
+                if (body.Value.GetProperty("updateBaselines").GetBoolean())
+                {
+                    skillOwner.Baselines = skillOwner.Baselines
+                        .Select(baseline => baseline with { TalentId = baseline.CurrentTalentId, Skills = baseline.CurrentSkills })
+                        .ToList();
+                }
+
                 skillOwner.Purchases = body.Value.GetProperty("skills").EnumerateArray()
                     .Select(skill => new FakePurchase(
                         skill.GetProperty("skillId").GetGuid(),
@@ -416,11 +464,15 @@ internal sealed class FakePlayerApi : IManagementApiClient
                     Href = includeArchived ? $"{path}/characters?includeArchived=true" : $"{path}/characters"
                 },
                 new SirenLink { Rel = [SirenRelations.CharacterStats], Href = StatsHref },
-                new SirenLink { Rel = [SirenRelations.Networks], Href = NetworksHref }
+                new SirenLink { Rel = [SirenRelations.Networks], Href = NetworksHref },
+                .. SpeciesLinks(),
+                new SirenLink { Rel = [SirenRelations.CharacterTypes], Href = CharacterTypesHref }
             ],
             Actions = CanWrite ? actions : null
         };
     }
+
+    private SirenLink[] SpeciesLinks() => LinksSpecies ? [new SirenLink { Rel = [SirenRelations.Species], Href = SpeciesHref }] : [];
 
     private SirenSubEntity CharacterItem(FakeCharacter character) =>
         new() { Rel = ["item"], Href = $"{CharactersHref}/{character.Id:D}", Properties = CharacterProperties(character) };
@@ -451,7 +503,9 @@ internal sealed class FakePlayerApi : IManagementApiClient
                 new SirenLink { Rel = ["self"], Href = path },
                 new SirenLink { Rel = [SirenRelations.CharacterSkills], Href = $"{path}/skills" },
                 new SirenLink { Rel = [SirenRelations.CharacterStats], Href = StatsHref },
-                new SirenLink { Rel = [SirenRelations.Networks], Href = NetworksHref }
+                new SirenLink { Rel = [SirenRelations.Networks], Href = NetworksHref },
+                new SirenLink { Rel = [SirenRelations.Species], Href = SpeciesHref },
+                new SirenLink { Rel = [SirenRelations.CharacterTypes], Href = CharacterTypesHref }
             ],
             Actions = CanWrite ? actions : null
         };
@@ -461,6 +515,12 @@ internal sealed class FakePlayerApi : IManagementApiClient
     {
         var path = $"{CharactersHref}/{character.Id:D}/skills";
         var spent = character.Purchases.Sum(purchase => Skills.Single(skill => skill.Id == purchase.SkillId).Cost * purchase.Count);
+        var baselineIds = character.Baselines.Select(baseline => baseline.TalentId).OfType<Guid>().ToHashSet();
+        var baselineSkills = character.Baselines.SelectMany(baseline => baseline.Skills ?? []).ToArray();
+        var extraTalents = character.Purchases
+            .Where(purchase => Skills.Single(skill => skill.Id == purchase.SkillId).GivesExtraTalent)
+            .Sum(purchase => purchase.Count) +
+            baselineSkills.Where(given => Skills.Single(skill => skill.Id == given.SkillId).GivesExtraTalent).Sum(given => given.Count);
         return new SirenEntity
         {
             Class = ["character-skills"],
@@ -471,8 +531,31 @@ internal sealed class FakePlayerApi : IManagementApiClient
                 experiencePoints = character.ExperiencePoints,
                 freePoints = character.ExperiencePoints - spent,
                 talentLimit = TalentLimit,
-                talents = character.TalentIds.Select(id => Talents.Single(talent => talent.Id == id))
-                    .Select(talent => new { talentId = talent.Id, name = talent.Name, isArchived = talent.IsArchived }),
+                extraTalents,
+                countedTalents = character.TalentIds.Count(id => !baselineIds.Contains(id)),
+                talents = character.Baselines.Select(baseline => baseline.TalentId).OfType<Guid>().Concat(character.TalentIds).Distinct()
+                    .Select(id => Talents.Single(talent => talent.Id == id))
+                    .Select(talent => new
+                    {
+                        talentId = talent.Id,
+                        name = talent.Name,
+                        isArchived = talent.IsArchived,
+                        isPicked = character.TalentIds.Contains(talent.Id),
+                        isBaseline = baselineIds.Contains(talent.Id)
+                    }),
+                baselines = character.Baselines.Select(baseline => new
+                {
+                    list = baseline.List,
+                    entryName = baseline.EntryName,
+                    talentId = baseline.TalentId,
+                    talentName = TalentName(baseline.TalentId),
+                    currentTalentId = baseline.CurrentTalentId,
+                    currentTalentName = TalentName(baseline.CurrentTalentId),
+                    skills = BaselineSkillsOf(baseline.Skills),
+                    currentSkills = BaselineSkillsOf(baseline.CurrentSkills),
+                    isOutOfDate = baseline.IsOutOfDate
+                }),
+                baselineSkills = BaselineSkillsOf(baselineSkills),
                 skills = character.Purchases.Select(purchase =>
                 {
                     var skill = Skills.Single(item => item.Id == purchase.SkillId);
@@ -500,6 +583,49 @@ internal sealed class FakePlayerApi : IManagementApiClient
         };
     }
 
+    private string? TalentName(Guid? talentId) => Talents.SingleOrDefault(talent => talent.Id == talentId)?.Name;
+
+    private object[] BaselineSkillsOf(IReadOnlyList<FakeBaselineSkill>? skills) =>
+        (skills ?? [])
+            .Select(given => (Given: given, Skill: Skills.Single(skill => skill.Id == given.SkillId)))
+            .OrderBy(pair => pair.Skill.Name, StringComparer.Ordinal)
+            .Select(pair => (object)new
+            {
+                skillId = pair.Skill.Id,
+                name = pair.Skill.Name,
+                count = pair.Given.Count,
+                isArchived = pair.Skill.IsArchived,
+                givesExtraTalent = pair.Skill.GivesExtraTalent
+            })
+            .ToArray();
+
+    /// <summary>The entries that are not archived, as the backend lists them by default.</summary>
+    private static SirenEntity CategoryCollection(List<FakeRosterCategory> entries) =>
+        new()
+        {
+            Class = ["character-category-collection"],
+            Properties = Json(new { title = "Entries", includesArchived = false }),
+            Entities = entries
+                .Where(entry => !entry.IsArchived)
+                .Select(entry => new SirenSubEntity
+                {
+                    Rel = ["item"],
+                    Properties = Json(new
+                    {
+                        entryId = entry.Id,
+                        name = entry.Name,
+                        talentLimit = (int?)null,
+                        baselineTalentId = (Guid?)null,
+                        baselineTalentName = (string?)null,
+                        isBaselineTalentArchived = false,
+                        baselineSkills = Array.Empty<object>(),
+                        isArchived = entry.IsArchived,
+                        version = 1
+                    })
+                })
+                .ToArray()
+        };
+
     private static SirenEntity CatalogCollection(string path, bool includeArchived, IEnumerable<JsonElement> items) =>
         new()
         {
@@ -522,7 +648,7 @@ internal sealed class FakePlayerApi : IManagementApiClient
             isMultiPurchase = skill.IsMultiPurchase,
             isAdvanced = false,
             talentIds = new[] { skill.TalentId },
-            gameFlags = Array.Empty<string>(),
+            gameFlags = skill.GivesExtraTalent ? ExtraTalentFlags : [],
             cardFlagIds = Array.Empty<Guid>(),
             prerequisiteGroups = Array.Empty<Guid[]>(),
             isArchived = skill.IsArchived,
@@ -607,6 +733,8 @@ internal sealed class FakePlayerApi : IManagementApiClient
             playerId = character.PlayerId,
             playerDisplayName = Players.Single(player => player.Id == character.PlayerId).Name,
             name = character.Name,
+            species = Reference(character.Species),
+            characterType = Reference(character.CharacterType),
             experiencePoints = character.ExperiencePoints,
             status = character.Status,
             kind = character.Kind,
@@ -632,6 +760,9 @@ internal sealed class FakePlayerApi : IManagementApiClient
             isArchived = character.IsArchived,
             version = character.Version
         });
+
+    private static object? Reference(FakeRosterCategory? entry) =>
+        entry is null ? null : new { entryId = entry.Id, name = entry.Name, isArchived = entry.IsArchived };
 
     private static JsonElement StatProperties(FakeStat stat) =>
         Json(new { statId = stat.Id, name = stat.Name, type = stat.Type, defaultNumber = stat.DefaultNumber, defaultText = stat.DefaultText, isArchived = stat.IsArchived, version = stat.Version });
@@ -720,6 +851,13 @@ internal sealed class FakeCharacter(Guid id, int number, Guid playerId, string n
 
     public List<FakePurchase> Purchases { get; set; } = [];
 
+    public FakeRosterCategory? Species { get; set; }
+
+    public FakeRosterCategory? CharacterType { get; set; }
+
+    /// <summary>The baseline talents stored from the species and character type, with their entries' current ones.</summary>
+    public List<FakeBaseline> Baselines { get; set; } = [];
+
     public bool IsArchived { get; set; }
 
     public long Version { get; set; } = 1;
@@ -746,7 +884,33 @@ internal sealed record FakeRosterNetwork(Guid Id, string Name, bool IsEnabled, b
 
 internal sealed record FakeRosterTalent(Guid Id, string Name, bool IsArchived);
 
-internal sealed record FakeRosterSkill(Guid Id, string Name, int Cost, Guid TalentId, bool IsMultiPurchase, bool IsArchived);
+internal sealed record FakeRosterSkill(
+    Guid Id,
+    string Name,
+    int Cost,
+    Guid TalentId,
+    bool IsMultiPurchase,
+    bool IsArchived,
+    bool GivesExtraTalent);
+
+internal sealed record FakeRosterCategory(Guid Id, string Name, bool IsArchived);
+
+/// <param name="List">"species" or "characterType".</param>
+/// <param name="Skills">A species' stored baseline skills.</param>
+/// <param name="CurrentSkills">A species' current baseline skills.</param>
+internal sealed record FakeBaseline(
+    string List,
+    string EntryName,
+    Guid? TalentId,
+    Guid? CurrentTalentId,
+    IReadOnlyList<FakeBaselineSkill>? Skills = null,
+    IReadOnlyList<FakeBaselineSkill>? CurrentSkills = null)
+{
+    public bool IsOutOfDate =>
+        TalentId != CurrentTalentId || !(Skills ?? []).ToHashSet().SetEquals(CurrentSkills ?? []);
+}
+
+internal sealed record FakeBaselineSkill(Guid SkillId, int Count);
 
 internal sealed record FakePurchase(Guid SkillId, Guid TalentId, int Count, string? Specifics);
 

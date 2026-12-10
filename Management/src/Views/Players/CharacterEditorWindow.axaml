@@ -19,6 +19,7 @@
           IsVisible="{Binding HasError}"
           Text="{Binding ErrorMessage}"
           TextWrapping="Wrap" />
+      <TextBlock IsVisible="{Binding HasAffectedNames}" Text="{Binding AffectedNames}" TextWrapping="Wrap" />
       <StackPanel HorizontalAlignment="Right" Orientation="Horizontal" Spacing="8">
         <Button Command="{Binding SaveCommand}" Content="{Binding SaveLabel}" IsDefault="True" />
         <Button Command="{Binding CancelCommand}" Content="{Binding CancelLabel}" IsCancel="True" />
@@ -35,9 +36,25 @@
           <TextBlock Grid.Column="0" Text="{Binding SpeciesLabel}" />
           <TextBlock Grid.Column="1" Text="{Binding GenderLabel}" />
           <TextBlock Grid.Column="2" Text="{Binding CharacterTypeLabel}" />
-          <TextBox Grid.Row="1" Grid.Column="0" AutomationProperties.Name="{Binding SpeciesLabel}" MaxLength="64" Text="{Binding Species, Mode=TwoWay}" />
+          <AutoCompleteBox
+              Grid.Row="1"
+              Grid.Column="0"
+              AutomationProperties.Name="{Binding SpeciesLabel}"
+              FilterMode="Contains"
+              ItemsSource="{Binding SpeciesSuggestions}"
+              MaxLength="64"
+              MinimumPrefixLength="0"
+              Text="{Binding Species, Mode=TwoWay}" />
           <TextBox Grid.Row="1" Grid.Column="1" AutomationProperties.Name="{Binding GenderLabel}" MaxLength="64" Text="{Binding Gender, Mode=TwoWay}" />
-          <TextBox Grid.Row="1" Grid.Column="2" AutomationProperties.Name="{Binding CharacterTypeLabel}" MaxLength="64" Text="{Binding CharacterType, Mode=TwoWay}" />
+          <AutoCompleteBox
+              Grid.Row="1"
+              Grid.Column="2"
+              AutomationProperties.Name="{Binding CharacterTypeLabel}"
+              FilterMode="Contains"
+              ItemsSource="{Binding CharacterTypeSuggestions}"
+              MaxLength="64"
+              MinimumPrefixLength="0"
+              Text="{Binding CharacterType, Mode=TwoWay}" />
         </Grid>
         <TextBlock Text="{Binding KindLabel}" />
         <ComboBox

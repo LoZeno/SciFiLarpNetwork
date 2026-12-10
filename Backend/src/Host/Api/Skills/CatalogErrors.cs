@@ -22,6 +22,13 @@ public static class CatalogErrors
     public const string UnknownPrerequisite = "errors.unknownPrerequisite";
     public const string PrerequisiteLoop = "errors.prerequisiteLoop";
     public const string ConcurrentChange = "errors.concurrentChange";
+    public const string InvalidTalentLimit = "errors.invalidTalentLimit";
+    public const string BaselineTalentArchived = "errors.baselineTalentArchived";
+    public const string UnknownSpecies = "errors.unknownSpecies";
+    public const string UnknownCharacterType = "errors.unknownCharacterType";
+    public const string InvalidBaselineSkills = "errors.invalidBaselineSkills";
+    public const string UnknownSkill = "errors.unknownSkill";
+    public const string BaselineSkillArchived = "errors.baselineSkillArchived";
 
     public static ApiException ToApiException(CatalogOutcome outcome) =>
         outcome switch
@@ -42,6 +49,14 @@ public static class CatalogErrors
             CatalogOutcome.UnknownPrerequisite => Create(StatusCodes.Status400BadRequest, UnknownPrerequisite),
             CatalogOutcome.PrerequisiteLoop => Create(StatusCodes.Status400BadRequest, PrerequisiteLoop),
             CatalogOutcome.ConcurrentChange => Create(StatusCodes.Status409Conflict, ConcurrentChange),
+            CatalogOutcome.InvalidTalentLimit => Create(StatusCodes.Status400BadRequest, InvalidTalentLimit),
+            CatalogOutcome.BaselineTalentArchived => Create(StatusCodes.Status409Conflict, BaselineTalentArchived),
+            CatalogOutcome.UnknownSpecies => Create(StatusCodes.Status400BadRequest, UnknownSpecies),
+            CatalogOutcome.UnknownCharacterType => Create(StatusCodes.Status400BadRequest, UnknownCharacterType),
+            CatalogOutcome.NotForThisList => Create(StatusCodes.Status400BadRequest, ApiErrorCodes.Validation),
+            CatalogOutcome.InvalidBaselineSkills => Create(StatusCodes.Status400BadRequest, InvalidBaselineSkills),
+            CatalogOutcome.UnknownSkill => Create(StatusCodes.Status400BadRequest, UnknownSkill),
+            CatalogOutcome.BaselineSkillArchived => Create(StatusCodes.Status409Conflict, BaselineSkillArchived),
             _ => throw new ArgumentOutOfRangeException(nameof(outcome), outcome, "A successful outcome is not an error.")
         };
 

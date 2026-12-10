@@ -1,3 +1,5 @@
+using System.Text.Json;
+using SciFiLarpNetwork.Common.Localization;
 using SciFiLarpNetwork.Management.Localization;
 
 namespace SciFiLarpNetwork.Management.Tests.Localization;
@@ -33,7 +35,29 @@ public sealed class ApiErrorMessagesTests
         "errors.cardRenderingFailed",
         "errors.invalidCardTemplate",
         "errors.cardTemplateTooLarge",
-        "errors.cardTemplateNotSaved"
+        "errors.cardTemplateNotSaved",
+        "errors.defaultNetworkRequired",
+        "errors.duplicateInbox",
+        "errors.duplicateNetwork",
+        "errors.inboxNameAlreadyUsed",
+        "errors.inboxNetworkNotHeld",
+        "errors.invalidCharacterKind",
+        "errors.invalidInboxName",
+        "errors.invalidCategoryName",
+        "errors.speciesArchived",
+        "errors.characterTypeArchived",
+        "errors.invalidTalentLimit",
+        "errors.baselineTalentArchived",
+        "errors.invalidBaselineSkills",
+        "errors.baselineSkillArchived",
+        "errors.baselineSkillBought",
+        "errors.unknownSpecies",
+        "errors.unknownCharacterType",
+        "errors.baselineTalentInUse",
+        "errors.talentPrerequisitesNotMet",
+        "errors.requiredByOtherTalents",
+        "errors.talentPrerequisitesLost",
+        "errors.talentLimitExceeded"
     ];
 
     private static readonly string[] EventErrorCodes =
@@ -98,7 +122,28 @@ public sealed class ApiErrorMessagesTests
         "errors.datapadPrintIdInUse"
     ];
 
+    /// <summary>Codes only the player messaging endpoints send, which the Management app never calls.</summary>
+    private static readonly string[] CodesTheManagementAppNeverReceives =
+    [
+        "errors.invalidAddresses",
+        "errors.noSenderInbox"
+    ];
+
     private static readonly string[] Locales = ["en", "it"];
+
+    public static TheoryData<string> ServerErrorCodes
+    {
+        get
+        {
+            using var stream = typeof(LocalizationCatalog).Assembly
+                .GetManifestResourceStream("SciFiLarpNetwork.Common.Localization.en.json")
+                ?? throw new InvalidOperationException("The English localization resource is missing.");
+            var keys = JsonSerializer.Deserialize<Dictionary<string, string>>(stream)!.Keys;
+            return new(keys.Where(key => key.StartsWith("errors.", StringComparison.Ordinal))
+                .Except(CodesTheManagementAppNeverReceives)
+                .Order(StringComparer.Ordinal));
+        }
+    }
 
     public static TheoryData<string, string> DatapadAndMediaErrorsInEveryLocale =>
         new(DatapadAndMediaErrorCodes.SelectMany(code => Locales.Select(locale => (code, locale))));
@@ -111,6 +156,25 @@ public sealed class ApiErrorMessagesTests
 
     public static TheoryData<string, string> MessageErrorsInEveryLocale =>
         new(MessageErrorCodes.SelectMany(code => Locales.Select(locale => (code, locale))));
+
+    [Theory]
+    [MemberData(nameof(ServerErrorCodes))]
+    public void EveryLocalizedServerErrorIsAKnownCode(string code)
+    {
+        var localizer = new JsonLocalizer();
+
+        Assert.Equal(localizer.Translate(code, "en"), localizer.TranslateApiError(code, "en"));
+    }
+
+    [Fact]
+    public void CodesTheManagementAppNeverReceivesFallBackToTheGenericMessage()
+    {
+        var localizer = new JsonLocalizer();
+
+        Assert.All(
+            CodesTheManagementAppNeverReceives,
+            code => Assert.Equal(localizer.Translate("errors.requestFailed", "en"), localizer.TranslateApiError(code, "en")));
+    }
 
     [Theory]
     [MemberData(nameof(RosterErrorsInEveryLocale))]

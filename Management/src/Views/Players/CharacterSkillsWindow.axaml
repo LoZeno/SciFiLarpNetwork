@@ -28,7 +28,7 @@
           IsVisible="{Binding HasStatusMessage}"
           Text="{Binding StatusMessage}"
           TextWrapping="Wrap" />
-      <TextBlock IsVisible="{Binding HasAffectedSkills}" Text="{Binding AffectedSkills}" TextWrapping="Wrap" />
+      <TextBlock IsVisible="{Binding HasAffectedNames}" Text="{Binding AffectedNames}" TextWrapping="Wrap" />
       <StackPanel HorizontalAlignment="Right" Orientation="Horizontal" Spacing="8">
         <Button Command="{Binding SaveCommand}" Content="{Binding SaveLabel}" IsDefault="True" IsVisible="{Binding CanWrite}" />
         <Button Command="{Binding ReloadCommand}" Content="{Binding ReloadLabel}" />
@@ -38,17 +38,39 @@
     <ScrollViewer>
       <StackPanel Margin="0,12,12,0" Spacing="10">
         <TextBlock FontWeight="SemiBold" Text="{Binding TalentsLabel}" />
-        <TextBlock FontSize="12" Text="{Binding TalentLimitText}" TextWrapping="Wrap" />
+        <TextBlock AutomationProperties.LiveSetting="Polite" FontSize="12" Text="{Binding TalentLimitText}" TextWrapping="Wrap" />
+        <TextBlock FontSize="12" IsVisible="{Binding HasExtraTalents}" Text="{Binding ExtraTalentsText}" TextWrapping="Wrap" />
+        <TextBlock
+            AutomationProperties.LiveSetting="Polite"
+            Classes="warning"
+            IsVisible="{Binding IsOverTalentLimit}"
+            Text="{Binding OverTalentLimitText}"
+            TextWrapping="Wrap" />
+        <StackPanel IsVisible="{Binding HasOutOfDateBaselines}" Spacing="6">
+          <ItemsControl ItemsSource="{Binding OutOfDateBaselines}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="x:String">
+                <TextBlock Classes="warning" Text="{Binding}" TextWrapping="Wrap" />
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+          <Button
+              Command="{Binding UpdateBaselinesCommand}"
+              Content="{Binding UpdateBaselinesLabel}"
+              IsVisible="{Binding CanWrite}" />
+        </StackPanel>
         <TextBlock IsVisible="{Binding HasNoTalents}" Text="{Binding NoTalentsText}" TextWrapping="Wrap" />
         <ItemsControl ItemsSource="{Binding Talents}">
           <ItemsControl.ItemTemplate>
             <DataTemplate x:DataType="vm:CharacterTalentRowViewModel">
-              <Grid Margin="0,2" ColumnDefinitions="*,Auto" ColumnSpacing="8">
+              <!-- Baseline talents have no Remove button; the minimum height keeps their rows as tall as the others. -->
+              <Grid Margin="0,2" MinHeight="32" ColumnDefinitions="*,Auto" ColumnSpacing="8">
                 <TextBlock Grid.Column="0" VerticalAlignment="Center" Text="{Binding Title}" TextWrapping="Wrap" />
                 <Button
                     Grid.Column="1"
                     Command="{Binding RemoveCommand}"
-                    Content="{Binding $parent[ItemsControl].((vm:CharacterSkillsViewModel)DataContext).RemoveLabel}" />
+                    Content="{Binding $parent[ItemsControl].((vm:CharacterSkillsViewModel)DataContext).RemoveLabel}"
+                    IsVisible="{Binding CanRemove}" />
               </Grid>
             </DataTemplate>
           </ItemsControl.ItemTemplate>
@@ -69,6 +91,17 @@
           <Button Grid.Column="1" Command="{Binding AddTalentCommand}" Content="{Binding AddTalentLabel}" />
         </Grid>
         <TextBlock Margin="0,12,0,0" FontWeight="SemiBold" Text="{Binding SkillsLabel}" />
+        <StackPanel IsVisible="{Binding HasBaselineSkills}" Spacing="4">
+          <TextBlock FontSize="12" Text="{Binding BaselineSkillsLabel}" />
+          <!-- Baseline skills come from the species: they cost nothing and have no Remove button. -->
+          <ItemsControl AutomationProperties.Name="{Binding BaselineSkillsLabel}" ItemsSource="{Binding BaselineSkills}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="x:String">
+                <TextBlock Margin="0,2" Text="{Binding}" TextWrapping="Wrap" />
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </StackPanel>
         <Grid ColumnDefinitions="3*,2*,Auto,3*,Auto" ColumnSpacing="8">
           <TextBlock Grid.Column="1" FontSize="12" Text="{Binding BoughtThroughLabel}" />
           <TextBlock Grid.Column="2" FontSize="12" Text="{Binding CountLabel}" />

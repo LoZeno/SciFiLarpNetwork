@@ -3,6 +3,7 @@
     xmlns="https://github.com/avaloniaui"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:conv="using:SciFiLarpNetwork.Management.Views.Converters"
+    xmlns:local="using:SciFiLarpNetwork.Management.Views.Skills"
     xmlns:vm="using:SciFiLarpNetwork.Management.ViewModels.Skills"
     x:DataType="vm:SkillEditorViewModel"
     Title="{Binding Title}"
@@ -107,63 +108,7 @@
 
         <TextBlock FontWeight="SemiBold" Text="{Binding PrerequisitesLabel}" />
         <TextBlock FontSize="12" Text="{Binding PrerequisitesHelp}" TextWrapping="Wrap" />
-        <ItemsControl ItemsSource="{Binding PrerequisiteGroups}">
-          <ItemsControl.ItemTemplate>
-            <DataTemplate x:DataType="vm:PrerequisiteGroupViewModel">
-              <Border
-                  Margin="0,4"
-                  Padding="12"
-                  BorderBrush="{DynamicResource SystemControlForegroundBaseLowBrush}"
-                  BorderThickness="1"
-                  CornerRadius="4">
-                <StackPanel Spacing="6">
-                  <DockPanel>
-                    <Button
-                        Command="{Binding RemoveCommand}"
-                        Content="{Binding RemoveLabel}"
-                        DockPanel.Dock="Right" />
-                    <TextBlock VerticalAlignment="Center" Text="{Binding Heading}" />
-                  </DockPanel>
-                  <ItemsControl ItemsSource="{Binding Members}">
-                    <ItemsControl.ItemTemplate>
-                      <DataTemplate x:DataType="vm:PrerequisiteMemberViewModel">
-                        <DockPanel Margin="0,2">
-                          <Button
-                              Command="{Binding RemoveCommand}"
-                              Content="{Binding RemoveLabel}"
-                              DockPanel.Dock="Right" />
-                          <TextBlock VerticalAlignment="Center" Text="{Binding Skill.DisplayName}" />
-                        </DockPanel>
-                      </DataTemplate>
-                    </ItemsControl.ItemTemplate>
-                  </ItemsControl>
-                  <DockPanel>
-                    <Button
-                        Margin="8,0,0,0"
-                        Command="{Binding AddMemberCommand}"
-                        Content="{Binding AddMemberLabel}"
-                        DockPanel.Dock="Right" />
-                    <ComboBox
-                        HorizontalAlignment="Stretch"
-                        AutomationProperties.Name="{Binding AddMemberLabel}"
-                        ItemsSource="{Binding Candidates}"
-                        SelectedItem="{Binding SelectedCandidate, Mode=TwoWay}">
-                      <ComboBox.ItemTemplate>
-                        <DataTemplate x:DataType="vm:SkillListItem">
-                          <TextBlock Text="{Binding DisplayName}" />
-                        </DataTemplate>
-                      </ComboBox.ItemTemplate>
-                    </ComboBox>
-                  </DockPanel>
-                </StackPanel>
-              </Border>
-            </DataTemplate>
-          </ItemsControl.ItemTemplate>
-        </ItemsControl>
-        <Button
-            HorizontalAlignment="Left"
-            Command="{Binding AddGroupCommand}"
-            Content="{Binding AddGroupLabel}" />
+        <local:PrerequisiteGroupsView DataContext="{Binding Prerequisites}" />
         <TextBlock
             Foreground="{DynamicResource SystemControlErrorTextForegroundBrush}"
             IsVisible="{Binding HasArchivedPrerequisiteWarning}"

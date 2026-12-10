@@ -1,5 +1,6 @@
 using Marten;
 using Microsoft.Extensions.DependencyInjection;
+using SciFiLarpNetwork.Backend.Application.CharacterCategories;
 using SciFiLarpNetwork.Backend.Application.Networks;
 using SciFiLarpNetwork.Backend.Application.Players;
 using SciFiLarpNetwork.Backend.Domain.Characters;
@@ -35,7 +36,9 @@ public sealed class CharacterServiceTests(AdministratorAuthenticationFactory fac
             TestContext.Current.CancellationToken);
 
         Assert.Equivalent(
-            new CharacterSummary(result.Value!.CharacterId, 1, player.PlayerId, "Ann", "Kira", "Captain", "Human", "Female", "Pilot",
+            new CharacterSummary(result.Value!.CharacterId, 1, player.PlayerId, "Ann", "Kira", "Captain",
+                new CharacterCategoryReference(result.Value.Species!.EntryId, "Human", false), "Female",
+                new CharacterCategoryReference(result.Value.CharacterType!.EntryId, "Pilot", false),
                 int.MaxValue, CharacterStatus.Active, null, CharacterKind.Pc, true, [network.NetworkId], [], result.Value.QrIdentifier,
                 [], false, 1),
             result.Value with { Stats = [] },

@@ -11,8 +11,8 @@ public sealed class SkillEditorViewModelTests
         var api = new FakeCatalogApi();
         api.AddSkill("Anatomy");
         var editor = await OpenNewSkillEditorAsync(api);
-        editor.AddGroupCommand.Execute(null);
-        var group = editor.PrerequisiteGroups[0];
+        editor.Prerequisites.AddGroupCommand.Execute(null);
+        var group = editor.Prerequisites.Groups[0];
         group.SelectedCandidate = group.Candidates[0];
         group.AddMemberCommand.Execute(null);
 
@@ -25,12 +25,12 @@ public sealed class SkillEditorViewModelTests
     public async Task RemovingAGroupRenumbersTheOthers()
     {
         var editor = await OpenNewSkillEditorAsync(new FakeCatalogApi());
-        editor.AddGroupCommand.Execute(null);
-        editor.AddGroupCommand.Execute(null);
+        editor.Prerequisites.AddGroupCommand.Execute(null);
+        editor.Prerequisites.AddGroupCommand.Execute(null);
 
-        editor.PrerequisiteGroups[0].RemoveCommand.Execute(null);
+        editor.Prerequisites.Groups[0].RemoveCommand.Execute(null);
 
-        Assert.Equal(["Group 1: any one of"], editor.PrerequisiteGroups.Select(group => group.Heading));
+        Assert.Equal(["Group 1: any one of"], editor.Prerequisites.Groups.Select(group => group.Heading));
     }
 
     [Fact]
@@ -39,8 +39,8 @@ public sealed class SkillEditorViewModelTests
         var api = new FakeCatalogApi();
         api.AddSkill("Leeches").IsArchived = true;
         var editor = await OpenNewSkillEditorAsync(api);
-        editor.AddGroupCommand.Execute(null);
-        var group = editor.PrerequisiteGroups[0];
+        editor.Prerequisites.AddGroupCommand.Execute(null);
+        var group = editor.Prerequisites.Groups[0];
         group.SelectedCandidate = group.Candidates[0];
         group.AddMemberCommand.Execute(null);
 
@@ -55,8 +55,8 @@ public sealed class SkillEditorViewModelTests
         var api = new FakeCatalogApi();
         api.AddSkill("Leeches").IsArchived = true;
         var editor = await OpenNewSkillEditorAsync(api);
-        editor.AddGroupCommand.Execute(null);
-        var group = editor.PrerequisiteGroups[0];
+        editor.Prerequisites.AddGroupCommand.Execute(null);
+        var group = editor.Prerequisites.Groups[0];
         group.SelectedCandidate = group.Candidates[0];
 
         group.AddMemberCommand.Execute(null);
@@ -123,7 +123,7 @@ public sealed class SkillEditorViewModelTests
                 Cost = editor.CostLabel,
                 Talents = editor.TalentsLabel,
                 Prerequisites = editor.PrerequisitesLabel,
-                AddGroup = editor.AddGroupLabel,
+                AddGroup = editor.Prerequisites.AddGroupLabel,
                 Save = editor.SaveLabel
             });
     }

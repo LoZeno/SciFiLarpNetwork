@@ -21,12 +21,12 @@ public sealed class TalentServiceTests(AdministratorAuthenticationFactory factor
     [Fact]
     public async Task ADuplicateNormalizedTalentNameIsRejectedAsAnExistingDocument()
     {
-        await Talents.CreateTalentAsync(new TalentDefinition("Medicine", null), TestContext.Current.CancellationToken);
+        await Talents.CreateTalentAsync(new TalentDefinition("Medicine", null, [], [], []), TestContext.Current.CancellationToken);
         var talentId = Guid.NewGuid();
         await using var session = factory.Services.GetRequiredService<IDocumentStore>().LightweightSession();
         session.Events.StartStream<TalentDocument>(
             talentId,
-            new TalentCreated(talentId, "MEDICINE", CatalogNames.Normalize("MEDICINE"), null, DateTimeOffset.UtcNow));
+            new TalentCreated(talentId, "MEDICINE", CatalogNames.Normalize("MEDICINE"), null, [], [], [], DateTimeOffset.UtcNow));
 
         var exception = await Record.ExceptionAsync(() => session.SaveChangesAsync(TestContext.Current.CancellationToken));
 
@@ -36,7 +36,7 @@ public sealed class TalentServiceTests(AdministratorAuthenticationFactory factor
     [Fact]
     public async Task CreatedTalentStartsAtVersionOne()
     {
-        var result = await Talents.CreateTalentAsync(new TalentDefinition("  Medicine  ", "Healing arts"), TestContext.Current.CancellationToken);
+        var result = await Talents.CreateTalentAsync(new TalentDefinition("  Medicine  ", "Healing arts", [], [], []), TestContext.Current.CancellationToken);
 
         Assert.Equal(
             new { Outcome = CatalogOutcome.Succeeded, Name = "Medicine", Description = (string?)"Healing arts", IsArchived = false, Version = 1L },
@@ -48,7 +48,7 @@ public sealed class TalentServiceTests(AdministratorAuthenticationFactory factor
     [InlineData("   ")]
     public async Task BlankTalentNameIsRejected(string name)
     {
-        var result = await Talents.CreateTalentAsync(new TalentDefinition(name, null), TestContext.Current.CancellationToken);
+        var result = await Talents.CreateTalentAsync(new TalentDefinition(name, null, [], [], []), TestContext.Current.CancellationToken);
 
         Assert.Equal(CatalogOutcome.InvalidName, result.Outcome);
     }
@@ -58,7 +58,7 @@ public sealed class TalentServiceTests(AdministratorAuthenticationFactory factor
     {
         await CreateAsync("Medicine");
 
-        var result = await Talents.CreateTalentAsync(new TalentDefinition("MEDICINE", null), TestContext.Current.CancellationToken);
+        var result = await Talents.CreateTalentAsync(new TalentDefinition("MEDICINE", null, [], [], []), TestContext.Current.CancellationToken);
 
         Assert.Equal(CatalogOutcome.NameAlreadyUsed, result.Outcome);
     }
@@ -68,7 +68,7 @@ public sealed class TalentServiceTests(AdministratorAuthenticationFactory factor
     {
         var talent = await CreateAsync("Medicine");
 
-        var result = await Talents.UpdateTalentAsync(talent.TalentId, talent.Version, new TalentDefinition("Surgery", null), TestContext.Current.CancellationToken);
+        var result = await Talents.UpdateTalentAsync(talent.TalentId, talent.Version, new TalentDefinition("Surgery", null, [], [], []), TestContext.Current.CancellationToken);
 
         Assert.Equal(
             new { Name = "Surgery", Version = 2L },
@@ -79,9 +79,9 @@ public sealed class TalentServiceTests(AdministratorAuthenticationFactory factor
     public async Task UpdateFromAStaleVersionIsRejected()
     {
         var talent = await CreateAsync("Medicine");
-        await Talents.UpdateTalentAsync(talent.TalentId, talent.Version, new TalentDefinition("Surgery", null), TestContext.Current.CancellationToken);
+        await Talents.UpdateTalentAsync(talent.TalentId, talent.Version, new TalentDefinition("Surgery", null, [], [], []), TestContext.Current.CancellationToken);
 
-        var result = await Talents.UpdateTalentAsync(talent.TalentId, talent.Version, new TalentDefinition("Field medicine", null), TestContext.Current.CancellationToken);
+        var result = await Talents.UpdateTalentAsync(talent.TalentId, talent.Version, new TalentDefinition("Field medicine", null, [], [], []), TestContext.Current.CancellationToken);
 
         Assert.Equal(CatalogOutcome.StaleVersion, result.Outcome);
     }
@@ -92,7 +92,7 @@ public sealed class TalentServiceTests(AdministratorAuthenticationFactory factor
         await CreateAsync("Medicine");
         var talent = await CreateAsync("Engineering");
 
-        var result = await Talents.UpdateTalentAsync(talent.TalentId, talent.Version, new TalentDefinition("medicine", null), TestContext.Current.CancellationToken);
+        var result = await Talents.UpdateTalentAsync(talent.TalentId, talent.Version, new TalentDefinition("medicine", null, [], [], []), TestContext.Current.CancellationToken);
 
         Assert.Equal(CatalogOutcome.NameAlreadyUsed, result.Outcome);
     }
@@ -100,7 +100,7 @@ public sealed class TalentServiceTests(AdministratorAuthenticationFactory factor
     [Fact]
     public async Task UpdatingAnUnknownTalentReportsNotFound()
     {
-        var result = await Talents.UpdateTalentAsync(Guid.NewGuid(), 1, new TalentDefinition("Medicine", null), TestContext.Current.CancellationToken);
+        var result = await Talents.UpdateTalentAsync(Guid.NewGuid(), 1, new TalentDefinition("Medicine", null, [], [], []), TestContext.Current.CancellationToken);
 
         Assert.Equal(CatalogOutcome.NotFound, result.Outcome);
     }
@@ -158,5 +158,5 @@ public sealed class TalentServiceTests(AdministratorAuthenticationFactory factor
     }
 
     private async Task<TalentSummary> CreateAsync(string name) =>
-        (await Talents.CreateTalentAsync(new TalentDefinition(name, null), TestContext.Current.CancellationToken)).Value!;
+        (await Talents.CreateTalentAsync(new TalentDefinition(name, null, [], [], []), TestContext.Current.CancellationToken)).Value!;
 }

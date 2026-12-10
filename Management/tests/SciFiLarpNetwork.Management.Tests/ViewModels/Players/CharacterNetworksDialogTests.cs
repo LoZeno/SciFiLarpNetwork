@@ -336,7 +336,7 @@ public sealed class CharacterNetworksDialogTests
         await roster.EditCharacterCommand.ExecuteAsync();
 
         Assert.EndsWith(
-            $$""","kind":"npc","statValues":[],"newStats":[],"hasDefaultNetwork":false,"networkIds":["{{rim.Id}}"],"inboxes":[{"networkId":"{{rim.Id}}","isOpen":true,"name":"vex"}],"version":1,"status":"active","deathDate":null}""",
+            $$""","kind":"npc","statValues":[],"newStats":[],"hasDefaultNetwork":false,"networkIds":["{{rim.Id}}"],"inboxes":[{"networkId":"{{rim.Id}}","isOpen":true,"name":"vex"}],"version":1,"status":"active","deathDate":null,"speciesEntryId":null,"characterTypeEntryId":null}""",
             api.Submissions.Single().Body);
     }
 

@@ -75,6 +75,53 @@ public sealed class PlayerRosterWindowTests
     });
 
     [Fact]
+    public Task SkillsWindowShowsTheOutOfDateRowsAndHidesRemoveOnBaselines() => AvaloniaUi.Run(async () =>
+    {
+        var api = new FakePlayerApi();
+        var kira = api.AddCharacter(api.AddPlayer("Ann"), "Kira");
+        var empath = api.AddTalent("Empath");
+        var telepathy = api.AddTalent("Telepathy");
+        var logic = api.AddSkill("Logic", 5, empath);
+        kira.Baselines =
+        [
+            new FakeBaseline("species", "Vulcan", null, null, [new FakeBaselineSkill(logic.Id, 1)], []),
+            new FakeBaseline("characterType", "Counselor", empath.Id, telepathy.Id)
+        ];
+        CharacterSkillsWindow? shown = null;
+        var dialogs = new FakePlayerDialogs
+        {
+            OnCharacterEditor = editor => editor.ManageSkillsCommand.ExecuteAsync(),
+            OnCharacterSkills = skills =>
+            {
+                shown = new CharacterSkillsWindow(skills);
+                shown.Show();
+                Dispatcher.UIThread.RunJobs();
+                return Task.CompletedTask;
+            }
+        };
+        var roster = new PlayerRosterViewModel(api, new JsonLocalizer(), dialogs, "http://localhost/api", "en", FakePlayerApi.PlayersHref);
+        await roster.LoadAsync();
+        roster.SelectedPlayer = roster.Players[0];
+        roster.SelectedCharacter = roster.Characters[0];
+
+        await roster.EditCharacterCommand.ExecuteAsync();
+
+        var texts = shown!.GetVisualDescendants().OfType<TextBlock>().Where(block => block.IsEffectivelyVisible).Select(block => block.Text).ToList();
+        var removeButtons = shown!.GetVisualDescendants().OfType<Button>()
+            .Count(button => button.Content as string == "Remove" && button.IsEffectivelyVisible);
+        Assert.Equal(
+            new { OutOfDate = true, Baseline = true, BaselineSkill = true, VisibleRemove = 0 },
+            new
+            {
+                OutOfDate = texts.Contains("Character type now gives: Telepathy") && texts.Contains("Species now gives no baseline skills"),
+                Baseline = texts.Contains("Empath (Baseline)"),
+                BaselineSkill = texts.Contains("Baseline skills from Vulcan") && texts.Contains("Logic (Baseline)"),
+                VisibleRemove = removeButtons
+            });
+        shown!.Close();
+    });
+
+    [Fact]
     public Task StatsWindowShowsTheStats() => AvaloniaUi.Run(async () =>
     {
         var api = new FakePlayerApi();

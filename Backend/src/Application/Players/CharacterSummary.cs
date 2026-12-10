@@ -1,3 +1,4 @@
+using SciFiLarpNetwork.Backend.Application.CharacterCategories;
 using SciFiLarpNetwork.Backend.Domain.Characters;
 
 namespace SciFiLarpNetwork.Backend.Application.Players;
@@ -14,9 +15,9 @@ public sealed record CharacterSummary(
     string PlayerDisplayName,
     string Name,
     string? Title,
-    string? Species,
+    CharacterCategoryReference? Species,
     string? Gender,
-    string? Type,
+    CharacterCategoryReference? CharacterType,
     int ExperiencePoints,
     CharacterStatus Status,
     DateOnly? DeathDate,

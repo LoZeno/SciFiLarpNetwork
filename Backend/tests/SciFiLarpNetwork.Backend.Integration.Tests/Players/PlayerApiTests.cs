@@ -52,6 +52,28 @@ public sealed class PlayerApiTests(AdministratorAuthenticationFactory factory) :
     }
 
     [Fact]
+    public async Task PlayerAndCharacterLinkToTheSpeciesAndCharacterTypesTheDialogSuggests()
+    {
+        using var client = factory.CreateClient();
+        var token = await AdministratorTokenAsync(client);
+        var playerId = await CreatePlayerAsync(client, token, "Ann");
+        var characterId = await CreateCharacterAsync(client, token, playerId, "Kira");
+
+        using var player = await GetAsync(client, token, $"{PlayersPath}/{playerId:D}");
+        using var character = await GetAsync(client, token, $"{CharactersPath}/{characterId:D}");
+
+        var playerLinks = await ReadAsync(player);
+        var characterLinks = await ReadAsync(character);
+        Assert.Equal(
+            "/local/api/v1/species,/local/api/v1/character-types,/local/api/v1/species,/local/api/v1/character-types",
+            string.Join(',',
+                playerLinks.LinkHref(SirenRelations.Species),
+                playerLinks.LinkHref(SirenRelations.CharacterTypes),
+                characterLinks.LinkHref(SirenRelations.Species),
+                characterLinks.LinkHref(SirenRelations.CharacterTypes)));
+    }
+
+    [Fact]
     public async Task PlayerResourceEmbedsNoCharacters()
     {
         using var client = factory.CreateClient();

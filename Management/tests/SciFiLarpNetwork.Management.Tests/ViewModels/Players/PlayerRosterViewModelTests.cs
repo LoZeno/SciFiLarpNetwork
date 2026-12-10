@@ -319,7 +319,7 @@ public sealed class PlayerRosterViewModelTests
 
         Assert.Equal(
             new Submission("create-character",
-                $$"""{"name":"Kira","title":null,"species":null,"gender":null,"type":null,"experiencePoints":120,"kind":"pc","statValues":[{"number":3,"statId":"{{rank.Id}}"}],"newStats":[{"text":"adept","name":"Teaching","type":"text"}],"hasDefaultNetwork":true,"networkIds":[],"inboxes":[]}"""),
+                $$"""{"name":"Kira","title":null,"species":null,"gender":null,"characterType":null,"experiencePoints":120,"kind":"pc","statValues":[{"number":3,"statId":"{{rank.Id}}"}],"newStats":[{"text":"adept","name":"Teaching","type":"text"}],"hasDefaultNetwork":true,"networkIds":[],"inboxes":[]}"""),
             api.Submissions.Single());
     }
 
@@ -337,6 +337,51 @@ public sealed class PlayerRosterViewModelTests
         await roster.NewCharacterCommand.ExecuteAsync();
 
         Assert.Equal(["5", "adept"], dialogs.LastCharacterEditor!.Stats.Select(stat => stat.Value));
+    }
+
+    [Fact]
+    public async Task NewCharacterIsOffWhileThePlayersCharactersFailToLoad()
+    {
+        var api = new FakePlayerApi();
+        var ann = api.AddPlayer("Ann");
+        api.GetFailures[$"{FakePlayerApi.PlayersHref}/{ann.Id:D}/characters"] =
+            new ManagementApiException("errors.internalServerError", HttpStatusCode.InternalServerError);
+        var roster = await LoadedRosterAsync(api);
+
+        roster.SelectedPlayer = roster.Players[0];
+
+        Assert.False(roster.NewCharacterCommand.CanExecute(null));
+    }
+
+    [Fact]
+    public async Task NewCharacterIsOffWhenTheNextPlayersCharactersFailToLoad()
+    {
+        var api = new FakePlayerApi();
+        api.AddPlayer("Ann");
+        var bob = api.AddPlayer("Bob");
+        api.GetFailures[$"{FakePlayerApi.PlayersHref}/{bob.Id:D}/characters"] =
+            new ManagementApiException("errors.internalServerError", HttpStatusCode.InternalServerError);
+        var roster = await LoadedRosterAsync(api);
+        roster.SelectedPlayer = roster.Players[0];
+
+        roster.SelectedPlayer = roster.Players[1];
+
+        Assert.False(roster.NewCharacterCommand.CanExecute(null));
+    }
+
+    [Fact]
+    public async Task NewCharacterSaysWhenTheServerLeavesOutALinkItNeeds()
+    {
+        var api = new FakePlayerApi { LinksSpecies = false };
+        api.AddPlayer("Ann");
+        var roster = await LoadedRosterAsync(api);
+        roster.SelectedPlayer = roster.Players[0];
+
+        await roster.NewCharacterCommand.ExecuteAsync();
+
+        Assert.Equal(
+            "The server did not offer what this screen needs. Reload the screen; if this keeps happening, the server and this app may be different versions.",
+            roster.StatusMessage);
     }
 
     [Theory]

@@ -8,7 +8,8 @@ internal static class SkillCatalogMappings
     extension(TalentDocument talent)
     {
         public TalentSummary ToSummary() =>
-            new(talent.Id, talent.Name, talent.Description, talent.IsArchived, talent.Version);
+            new(talent.Id, talent.Name, talent.Description, talent.SpeciesIds, talent.CharacterTypeIds,
+                talent.PrerequisiteGroups, talent.IsArchived, talent.Version);
     }
 
     extension(SkillDocument skill)

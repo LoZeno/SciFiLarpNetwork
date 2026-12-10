@@ -5,6 +5,7 @@ using System.Net;
 using System.Text.Json;
 using SciFiLarpNetwork.Common.Siren;
 using SciFiLarpNetwork.Management.Api;
+using SciFiLarpNetwork.Management.Api.CharacterCategories;
 using SciFiLarpNetwork.Management.Api.Skills;
 using SciFiLarpNetwork.Management.Localization;
 
@@ -209,10 +210,12 @@ public sealed class TalentCatalogViewModel : ScreenViewModel
     private async Task CreateTalentAsync()
     {
         var action = _talentCollection?.FindAction("create-talent") ?? throw MissingAction();
+        var choices = await LoadTalentChoicesAsync(null);
         var editor = new TalentEditorViewModel(
             Localizer,
             Locale,
             "skills.newTalent",
+            choices,
             editor => SubmitEditorAsync(editor, () => SubmitAsync(action, editor.CreateRequestBody(null)), null));
         await _dialogs.ShowTalentEditorAsync(editor);
         await ReloadAfterSaveAsync(editor);
@@ -225,17 +228,21 @@ public sealed class TalentCatalogViewModel : ScreenViewModel
         var action = resource.FindAction("update-talent") ?? throw MissingAction();
         var talent = SirenProperties.Read<TalentProperties>(resource.Properties);
         var version = talent.Version;
+        var choices = await LoadTalentChoicesAsync(talent);
         var editor = new TalentEditorViewModel(
             Localizer,
             Locale,
             "skills.editTalent",
+            choices,
             editor => SubmitEditorAsync(
                 editor,
                 () => SubmitAsync(action, editor.CreateRequestBody(version)),
                 async () =>
                 {
                     var latest = SirenProperties.Read<TalentProperties>((await GetAsync(href)).Properties);
+                    var latestChoices = await LoadTalentChoicesAsync(latest);
                     version = latest.Version;
+                    editor.ReplaceChoices(latestChoices);
                     ApplyTalent(editor, latest);
                 }));
         ApplyTalent(editor, talent);
@@ -278,7 +285,9 @@ public sealed class TalentCatalogViewModel : ScreenViewModel
                 async () =>
                 {
                     var latest = SirenProperties.Read<SkillProperties>((await GetAsync(href)).Properties);
+                    var latestChoices = await LoadSkillChoicesAsync(latest, latest.TalentIds);
                     version = latest.Version;
+                    editor.ReplaceChoices(latestChoices.Choices);
                     ApplySkill(editor, latest);
                 }));
         ApplySkill(editor, skill);
@@ -349,8 +358,9 @@ public sealed class TalentCatalogViewModel : ScreenViewModel
                 assignedTalentIds.Contains(talent.TalentId)))
             .ToArray();
         var candidates = (allSkills.Entities ?? [])
-            .Select(ToSkillItem)
+            .Select(entity => SirenProperties.Read<SkillProperties>(entity.Properties))
             .Where(candidate => candidate.SkillId != skill?.SkillId)
+            .Select(candidate => ToCandidate(candidate.SkillId, candidate.Name, candidate.IsArchived))
             .ToArray();
         return (allSkills, new SkillEditorChoices(
             talentOptions,
@@ -359,10 +369,47 @@ public sealed class TalentCatalogViewModel : ScreenViewModel
             candidates));
     }
 
+    /// <summary>
+    /// Species and character types not archived, plus the archived ones the talent already requires; every other
+    /// talent, archived ones included, as a possible talent prerequisite.
+    /// </summary>
+    private async Task<TalentEditorChoices> LoadTalentChoicesAsync(TalentProperties? talent)
+    {
+        var talents = await GetCollectionAsync(_talentsHref, includeArchived: true);
+        var species = await LoadCategoryCandidatesAsync(talents, SirenRelations.Species, talent?.SpeciesIds ?? [],
+            "characterCategories.speciesArchivedTag");
+        var characterTypes = await LoadCategoryCandidatesAsync(talents, SirenRelations.CharacterTypes, talent?.CharacterTypeIds ?? [],
+            "characterCategories.characterTypeArchivedTag");
+        var candidates = (talents.Entities ?? [])
+            .Select(entity => SirenProperties.Read<TalentProperties>(entity.Properties))
+            .Where(candidate => candidate.TalentId != talent?.TalentId)
+            .Select(candidate => ToCandidate(candidate.TalentId, candidate.Name, candidate.IsArchived))
+            .ToArray();
+        return new TalentEditorChoices(species, characterTypes, candidates);
+    }
+
+    private async Task<PrerequisiteCandidate[]> LoadCategoryCandidatesAsync(
+        SirenEntity talents,
+        string relation,
+        IReadOnlyCollection<Guid> requiredIds,
+        string archivedTagKey)
+    {
+        var entries = await GetCollectionAsync(talents.FindLinkHref(relation) ?? throw MissingAction(), includeArchived: true);
+        return (entries.Entities ?? [])
+            .Select(entity => SirenProperties.Read<CharacterCategoryProperties>(entity.Properties))
+            .Where(entry => !entry.IsArchived || requiredIds.Contains(entry.EntryId))
+            .Select(entry => new PrerequisiteCandidate(entry.EntryId, entry.Name, entry.IsArchived,
+                entry.IsArchived ? $"{entry.Name} {Translate(archivedTagKey)}" : entry.Name))
+            .ToArray();
+    }
+
     private static void ApplyTalent(TalentEditorViewModel editor, TalentProperties talent)
     {
         editor.Name = talent.Name;
         editor.Description = talent.Description ?? string.Empty;
+        SelectOnly(editor.Species, talent.SpeciesIds.Select(id => id.ToString("D")));
+        SelectOnly(editor.CharacterTypes, talent.CharacterTypeIds.Select(id => id.ToString("D")));
+        editor.Prerequisites.Load(talent.PrerequisiteGroups);
     }
 
     private static void ApplySkill(SkillEditorViewModel editor, SkillProperties skill)
@@ -376,13 +423,7 @@ public sealed class TalentCatalogViewModel : ScreenViewModel
         SelectOnly(editor.Talents, skill.TalentIds.Select(id => id.ToString("D")));
         SelectOnly(editor.GameFlags, skill.GameFlags);
         SelectOnly(editor.CardFlags, skill.CardFlagIds.Select(id => id.ToString("D")));
-        editor.ClearPrerequisiteGroups();
-        foreach (var group in skill.PrerequisiteGroups)
-        {
-            editor.AddGroup(group
-                .Select(skillId => editor.PrerequisiteCandidates.FirstOrDefault(candidate => candidate.SkillId == skillId))
-                .OfType<SkillListItem>());
-        }
+        editor.Prerequisites.Load(skill.PrerequisiteGroups);
     }
 
     private static void SelectOnly(IEnumerable<SelectableOption> options, IEnumerable<string> values)
@@ -435,6 +476,9 @@ public sealed class TalentCatalogViewModel : ScreenViewModel
             entity.Href ?? throw MissingAction(),
             DisplayName(skill.Name, skill.IsArchived));
     }
+
+    private PrerequisiteCandidate ToCandidate(Guid id, string name, bool isArchived) =>
+        new(id, name, isArchived, DisplayName(name, isArchived));
 
     private string DisplayName(string name, bool isArchived) =>
         isArchived ? $"{name} {Translate("skills.archivedTag")}" : name;

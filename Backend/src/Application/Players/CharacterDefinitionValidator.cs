@@ -11,8 +11,10 @@ public static class CharacterDefinitionValidator
 {
     public static RosterOutcome? Validate(CharacterDefinition definition) =>
         !CatalogNames.IsValid(definition.Name) ? RosterOutcome.InvalidName
-        : !new[] { definition.Title, definition.Species, definition.Gender, definition.Type }.All(CharacterTexts.IsValidOptional)
+        : !new[] { definition.Title, definition.Gender }.All(CharacterTexts.IsValidOptional)
             ? RosterOutcome.InvalidCharacterText
+        : !new[] { definition.Species, definition.CharacterType }.All(CharacterTexts.IsValidOptional)
+            ? RosterOutcome.InvalidCategoryName
         : definition.ExperiencePoints < 0 ? RosterOutcome.InvalidExperiencePoints
         : !Enum.IsDefined(definition.Status) ? RosterOutcome.InvalidCharacterStatus
         : definition is { Status: CharacterStatus.Dead, DeathDate: null } ? RosterOutcome.DeathDateRequired

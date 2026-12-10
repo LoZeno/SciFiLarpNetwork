@@ -9,13 +9,15 @@ namespace SciFiLarpNetwork.Backend.Api.Players;
 /// <param name="Kind">PC or NPC; omitted, it is NPC for a Non-player's character and PC otherwise.</param>
 /// <param name="HasDefaultNetwork">Whether the character has the default network; only an NPC can be without it.</param>
 /// <param name="NetworkIds">The non-default networks.</param>
+/// <param name="Species">A species name; a new name creates the species.</param>
+/// <param name="CharacterType">A character type name; a new name creates the character type.</param>
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record CharacterCreateRequest(
     [Required] string Name,
     string? Title,
     string? Species,
     string? Gender,
-    string? Type,
+    string? CharacterType,
     int ExperiencePoints,
     CharacterKind? Kind,
     bool? HasDefaultNetwork,
@@ -30,7 +32,7 @@ public sealed record CharacterCreateRequest(
             Title,
             Species,
             Gender,
-            Type,
+            CharacterType,
             ExperiencePoints,
             CharacterStatus.Active,
             DeathDate: null,

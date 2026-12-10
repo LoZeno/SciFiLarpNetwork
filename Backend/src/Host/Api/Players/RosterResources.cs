@@ -41,6 +41,10 @@ internal sealed class RosterResources(IApplicationText text, string pathBase, bo
 
     private string SkillsPath => $"{pathBase}/api/v1/skills";
 
+    private string SpeciesPath => $"{pathBase}/api/v1/species";
+
+    private string CharacterTypesPath => $"{pathBase}/api/v1/character-types";
+
     public static string EnumTitleKey<T>(string prefix, T value)
         where T : struct, Enum
     {
@@ -148,7 +152,9 @@ internal sealed class RosterResources(IApplicationText text, string pathBase, bo
                         : PlayerCharactersPath(player.PlayerId)
                 },
                 new SirenLink { Rel = [SirenRelations.CharacterStats], Href = StatsPath },
-                new SirenLink { Rel = [SirenRelations.Networks], Href = NetworksPath }
+                new SirenLink { Rel = [SirenRelations.Networks], Href = NetworksPath },
+                new SirenLink { Rel = [SirenRelations.Species], Href = SpeciesPath },
+                new SirenLink { Rel = [SirenRelations.CharacterTypes], Href = CharacterTypesPath }
             ],
             Actions = canWrite ? PlayerActions(player) : null
         };
@@ -167,7 +173,9 @@ internal sealed class RosterResources(IApplicationText text, string pathBase, bo
                 new SirenLink { Rel = [SirenRelations.CharacterSkills], Href = CharacterSkillsPath(character.CharacterId) },
                 new SirenLink { Rel = [SirenRelations.CharacterConditions], Href = CharacterConditionsPath(character.CharacterId) },
                 new SirenLink { Rel = [SirenRelations.CharacterStats], Href = StatsPath },
-                new SirenLink { Rel = [SirenRelations.Networks], Href = NetworksPath }
+                new SirenLink { Rel = [SirenRelations.Networks], Href = NetworksPath },
+                new SirenLink { Rel = [SirenRelations.Species], Href = SpeciesPath },
+                new SirenLink { Rel = [SirenRelations.CharacterTypes], Href = CharacterTypesPath }
             ],
             Actions = canWrite ? CharacterActions(character) : null
         };
@@ -188,7 +196,9 @@ internal sealed class RosterResources(IApplicationText text, string pathBase, bo
                 new SirenLink { Rel = ["self"], Href = path },
                 new SirenLink { Rel = [SirenRelations.Character], Href = CharacterPath(skills.CharacterId) },
                 new SirenLink { Rel = [SirenRelations.Talents], Href = TalentsPath },
-                new SirenLink { Rel = [SirenRelations.Skills], Href = SkillsPath }
+                new SirenLink { Rel = [SirenRelations.Skills], Href = SkillsPath },
+                new SirenLink { Rel = [SirenRelations.Species], Href = SpeciesPath },
+                new SirenLink { Rel = [SirenRelations.CharacterTypes], Href = CharacterTypesPath }
             ],
             Actions = canWrite
                 ?
@@ -203,9 +213,11 @@ internal sealed class RosterResources(IApplicationText text, string pathBase, bo
                         Fields =
                         [
                             VersionField(skills.Version),
-                            Field("talentIds", "hidden", "characterSkills.talents", skills.Talents.Select(talent => talent.TalentId).ToArray()),
+                            Field("talentIds", "hidden", "characterSkills.talents",
+                                skills.Talents.Where(talent => talent.IsPicked).Select(talent => talent.TalentId).ToArray()),
                             Field("skills", "hidden", "characterSkills.skills", skills.Skills.Select(skill =>
-                                new SkillPurchaseRequest(skill.SkillId, skill.TalentId, skill.Count, skill.Specifics)).ToArray())
+                                new SkillPurchaseRequest(skill.SkillId, skill.TalentId, skill.Count, skill.Specifics)).ToArray()),
+                            Field("updateBaselines", "checkbox", "characterSkills.updateBaselines", false)
                         ]
                     }
                 ]
@@ -432,7 +444,9 @@ internal sealed class RosterResources(IApplicationText text, string pathBase, bo
                     VersionField(character.Version),
                     .. CharacterFields(character),
                     Field("status", "radio", "characters.status", character.Status),
-                    Field("deathDate", "date", "characters.deathDate", character.DeathDate)
+                    Field("deathDate", "date", "characters.deathDate", character.DeathDate),
+                    Field("speciesEntryId", "hidden", "characters.species", character.Species?.EntryId),
+                    Field("characterTypeEntryId", "hidden", "characters.characterType", character.CharacterType?.EntryId)
                 ]
             },
             SimpleAction("regenerate-qr-identifier", $"{path}/regenerate-qr-identifier", "api.regenerateQrIdentifier")
@@ -463,9 +477,9 @@ internal sealed class RosterResources(IApplicationText text, string pathBase, bo
     [
         Field("name", "text", "characters.name", character?.Name),
         Field("title", "text", "characters.title", character?.Title),
-        Field("species", "text", "characters.species", character?.Species),
+        Field("species", "text", "characters.species", character?.Species?.Name),
         Field("gender", "text", "characters.gender", character?.Gender),
-        Field("type", "text", "characters.type", character?.Type),
+        Field("characterType", "text", "characters.characterType", character?.CharacterType?.Name),
         Field("experiencePoints", "number", "characters.experiencePoints", character?.ExperiencePoints ?? 0),
         Field("kind", "radio", "characters.kind", character?.Kind),
         Field("hasDefaultNetwork", "checkbox", "characters.hasDefaultNetwork", character?.HasDefaultNetwork ?? true),

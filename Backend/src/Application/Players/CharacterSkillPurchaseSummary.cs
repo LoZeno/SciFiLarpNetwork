@@ -1,6 +1,7 @@
 namespace SciFiLarpNetwork.Backend.Application.Players;
 
 /// <param name="Cost">The skill's current cost for one purchase.</param>
+/// <param name="GivesExtraTalent">Whether each purchase allows one talent beyond the limit.</param>
 /// <param name="IsArchived">Whether the skill is archived; an archived skill is kept but cannot be bought again.</param>
 public sealed record CharacterSkillPurchaseSummary(
     Guid SkillId,
@@ -10,4 +11,5 @@ public sealed record CharacterSkillPurchaseSummary(
     string? Specifics,
     int Cost,
     bool IsMultiPurchase,
-    bool IsArchived);
+    bool IsArchived,
+    bool GivesExtraTalent);

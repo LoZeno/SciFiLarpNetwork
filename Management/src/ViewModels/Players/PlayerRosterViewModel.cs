@@ -5,6 +5,7 @@ using SciFiLarpNetwork.Common.Siren;
 using SciFiLarpNetwork.Management.Api;
 using SciFiLarpNetwork.Management.Api.Networks;
 using SciFiLarpNetwork.Management.Api.Players;
+using SciFiLarpNetwork.Management.Api.CharacterCategories;
 using SciFiLarpNetwork.Management.Api.Skills;
 using SciFiLarpNetwork.Management.Localization;
 
@@ -93,7 +94,7 @@ public sealed class PlayerRosterViewModel : ScreenViewModel
         NewCharacterCommand = new AsyncCommand(
             () => RunAsync(CreateCharacterAsync),
             HandleUnexpectedFailure,
-            () => CanWrite && !IsBusy && SelectedPlayer is { IsActive: true });
+            () => CanWrite && !IsBusy && SelectedPlayer is { IsActive: true } && _selectedPlayerResource is not null);
         EditCharacterCommand = new AsyncCommand(() => RunAsync(EditCharacterAsync), HandleUnexpectedFailure, CanChangeCharacter);
         ToggleCharacterArchivedCommand = new AsyncCommand(
             () => RunAsync(ToggleCharacterArchivedAsync),
@@ -417,6 +418,9 @@ public sealed class PlayerRosterViewModel : ScreenViewModel
         }
 
         var generation = ++_characterLoadGeneration;
+        // Until the selected player loads, actions on it stay off, so they never use the previous player or hide a load error.
+        _selectedPlayerResource = null;
+        NotifyCommandsChanged();
         SirenEntity? player = null;
         SirenEntity? characters = null;
         if (SelectedPlayer is { } selected)
@@ -439,6 +443,7 @@ public sealed class PlayerRosterViewModel : ScreenViewModel
         _characterPagePlayerHref = player?.FindLinkHref("self");
         ShowCharacters(characters?.Entities ?? [], showPlayer: false);
         SetCharacterPage(characters);
+        NotifyCommandsChanged();
     }
 
     /// <summary>
@@ -650,9 +655,9 @@ public sealed class PlayerRosterViewModel : ScreenViewModel
         SirenEntity? saved = null;
         var editor = NewCharacterEditor("characters.newCharacter", isExisting: false, editor => SubmitEditorAsync(
             editor,
-            async () => saved = saved is null
+            NamingAffected(editor, async () => saved = saved is null
                 ? await SubmitAsync(action, editor.CreateBody(null))
-                : await UpdateCharacterAsync(saved, editor),
+                : await UpdateCharacterAsync(saved, editor)),
             null));
         var stats = await GetAsync(player.FindLinkHref(SirenRelations.CharacterStats) ?? throw MissingAction());
         stats = await GetAsync(stats.FindLinkHref(SirenRelations.WithArchived) ?? throw MissingAction());
@@ -662,6 +667,7 @@ public sealed class PlayerRosterViewModel : ScreenViewModel
             return new CharacterStatValueProperties(stat.StatId, stat.Name, stat.Type, stat.DefaultNumber, stat.DefaultText, stat.IsArchived);
         }));
         await ApplyNetworksAsync(editor, player, null, NewCharacterKind(player));
+        await ApplyCategorySuggestionsAsync(editor, player);
         await _dialogs.ShowCharacterEditorAsync(editor);
         await ReloadCharactersAfterSaveAsync(editor.IsSaved);
     }
@@ -671,7 +677,7 @@ public sealed class PlayerRosterViewModel : ScreenViewModel
         var saved = await GetAsync(SelectedCharacter?.Href ?? throw MissingAction());
         var editor = NewCharacterEditor("characters.editCharacter", isExisting: true, editor => SubmitEditorAsync(
             editor,
-            async () => saved = await UpdateCharacterAsync(saved, editor),
+            NamingAffected(editor, async () => saved = await UpdateCharacterAsync(saved, editor)),
             async () =>
             {
                 saved = await GetAsync(saved.FindLinkHref("self") ?? throw MissingAction());
@@ -688,6 +694,7 @@ public sealed class PlayerRosterViewModel : ScreenViewModel
         var character = SirenProperties.Read<CharacterProperties>(saved.Properties);
         editor.Apply(character);
         await ApplyNetworksAsync(editor, saved, character, PcKind);
+        await ApplyCategorySuggestionsAsync(editor, saved);
         await _dialogs.ShowCharacterEditorAsync(editor);
         await ReloadCharactersAfterSaveAsync(editor.IsSaved);
     }
@@ -730,6 +737,32 @@ public sealed class PlayerRosterViewModel : ScreenViewModel
         SubmitAsync(
             saved.FindAction("update-character") ?? throw MissingAction(),
             editor.CreateBody(SirenProperties.Read<CharacterProperties>(saved.Properties).Version));
+
+    /// <summary>Records the skills or talents a refused save names, so the dialog lists them under the error.</summary>
+    private Func<Task> NamingAffected(CharacterEditorViewModel editor, Func<Task> submit) =>
+        async () =>
+        {
+            editor.AffectedNames = null;
+            try
+            {
+                await submit();
+            }
+            catch (ManagementApiException failure)
+            {
+                editor.AffectedNames = ChangeRefusal.AffectedNames(failure, Translate);
+                throw;
+            }
+        };
+
+    /// <summary>Suggests the species and character types that are not archived.</summary>
+    private async Task ApplyCategorySuggestionsAsync(CharacterEditorViewModel editor, SirenEntity resource) =>
+        editor.SetCategorySuggestions(
+            await CategoryNamesAsync(resource, SirenRelations.Species),
+            await CategoryNamesAsync(resource, SirenRelations.CharacterTypes));
+
+    private async Task<IEnumerable<string>> CategoryNamesAsync(SirenEntity resource, string relation) =>
+        ((await GetAsync(resource.FindLinkHref(relation) ?? throw MissingAction())).Entities ?? [])
+        .Select(entity => SirenProperties.Read<CharacterCategoryProperties>(entity.Properties).Name);
 
     /// <summary>Shows every network, including disabled ones, in the character dialog's networks section.</summary>
     private async Task ApplyNetworksAsync(

@@ -25,29 +25,56 @@ public static class CharacterCardComposer
             character.Name,
             character.Title,
             character.Gender,
-            character.Species,
-            character.Type,
+            character.Species?.Name,
+            character.CharacterType?.Name,
             character.QrIdentifier,
             character.ExperiencePoints,
             skills.FreePoints,
             character.IsArchived,
-            CardFlagValues(skills.Skills, catalog, cardFlags),
+            CardFlagValues(skills, catalog, cardFlags),
             StatValues(character.Stats),
-            Talents(skills, catalog));
+            [.. SpeciesGroup(character, skills, catalog), .. Talents(skills, catalog)]);
     }
 
+    /// <summary>Bought and baseline counts of the skills with each card flag.</summary>
     private static CardFlagValue[] CardFlagValues(
-        IReadOnlyList<CharacterSkillPurchaseSummary> purchases,
+        CharacterSkillsSummary skills,
         Dictionary<Guid, SkillSummary> catalog,
-        IReadOnlyList<CardFlagSummary> cardFlags) =>
-        cardFlags
+        IReadOnlyList<CardFlagSummary> cardFlags)
+    {
+        var owned = skills.Skills.Select(purchase => (purchase.SkillId, purchase.Count))
+            .Concat(skills.BaselineSkills.Select(baseline => (baseline.SkillId, baseline.Count)))
+            .ToArray();
+        return cardFlags
             .Select(cardFlag => new CardFlagValue(
                 cardFlag.Name,
-                purchases
-                    .Where(purchase => catalog.TryGetValue(purchase.SkillId, out var skill) &&
-                                       skill.CardFlagIds.Contains(cardFlag.CardFlagId))
-                    .Sum(purchase => purchase.Count)))
+                owned
+                    .Where(skill => catalog.TryGetValue(skill.SkillId, out var summary) &&
+                                    summary.CardFlagIds.Contains(cardFlag.CardFlagId))
+                    .Sum(skill => skill.Count)))
             .ToArray();
+    }
+
+    /// <summary>The baseline skills, listed as if the species were a talent; none without baseline skills.</summary>
+    private static IEnumerable<CardTalent> SpeciesGroup(
+        CharacterSummary character,
+        CharacterSkillsSummary skills,
+        Dictionary<Guid, SkillSummary> catalog)
+    {
+        if (character.Species is not { } species || skills.BaselineSkills.Count == 0)
+        {
+            yield break;
+        }
+
+        yield return new CardTalent(
+            species.Name,
+            skills.BaselineSkills
+                .Select(baseline => new CardSkill(
+                    baseline.Name,
+                    baseline.Count,
+                    catalog.TryGetValue(baseline.SkillId, out var skill) && skill.IsAdvanced))
+                .ToArray());
+    }
 
     private static CardStatValue[] StatValues(IReadOnlyList<CharacterStatValueSummary> stats) =>
         stats

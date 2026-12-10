@@ -7,7 +7,7 @@ namespace SciFiLarpNetwork.Backend.Api.Skills;
 
 /// <param name="PrerequisiteGroups">Requirement groups: every group must be met, by owning any one of its skills.</param>
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
-public sealed record SkillCreateRequest(
+public sealed record SkillCreateRequest( // NOSONAR S2368: Guid[][] is the stored-event and JSON shape of prerequisite groups
     [Required] string Name,
     string? Description,
     int Cost,
@@ -17,7 +17,7 @@ public sealed record SkillCreateRequest(
     GameFlag[]? GameFlags,
     Guid[]? CardFlagIds,
     string[]? NewCardFlagNames,
-    Guid[][]? PrerequisiteGroups)
+    Guid[][]? PrerequisiteGroups) : IValidatableObject
 {
     public SkillDefinition ToDefinition() =>
         new(
@@ -31,4 +31,7 @@ public sealed record SkillCreateRequest(
             CardFlagIds ?? [],
             NewCardFlagNames ?? [],
             PrerequisiteGroups ?? []);
+
+    public IEnumerable<ValidationResult> Validate(ValidationContext validationContext) =>
+        PrerequisiteGroupEntries.Validate(PrerequisiteGroups);
 }

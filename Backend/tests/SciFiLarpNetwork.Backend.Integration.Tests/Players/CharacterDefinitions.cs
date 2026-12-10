@@ -13,9 +13,9 @@ internal static class CharacterDefinitions
         new(
             character.Name,
             character.Title,
-            character.Species,
+            character.Species?.Name,
             character.Gender,
-            character.Type,
+            character.CharacterType?.Name,
             character.ExperiencePoints,
             character.Status,
             character.DeathDate,

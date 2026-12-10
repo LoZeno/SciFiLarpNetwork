@@ -46,7 +46,9 @@ internal sealed class SkillCatalogResources(IApplicationText text, string pathBa
                 new SirenLink { Rel = ["self"], Href = WithArchived(TalentsPath, includeArchived) },
                 .. ArchiveFilterLinks(TalentsPath),
                 new SirenLink { Rel = [SirenRelations.Skills], Href = SkillsPath, Title = text.GetLocalizedText("api.skills") },
-                new SirenLink { Rel = [SirenRelations.CardFlags], Href = CardFlagsPath, Title = text.GetLocalizedText("api.cardFlags") }
+                new SirenLink { Rel = [SirenRelations.CardFlags], Href = CardFlagsPath, Title = text.GetLocalizedText("api.cardFlags") },
+                new SirenLink { Rel = [SirenRelations.Species], Href = $"{pathBase}/api/v1/species", Title = text.GetLocalizedText("api.species") },
+                new SirenLink { Rel = [SirenRelations.CharacterTypes], Href = $"{pathBase}/api/v1/character-types", Title = text.GetLocalizedText("api.characterTypes") }
             ],
             Actions = canWrite
                 ?
@@ -208,7 +210,10 @@ internal sealed class SkillCatalogResources(IApplicationText text, string pathBa
     private SirenField[] TalentFields(TalentSummary? talent) =>
     [
         Field("name", "text", "skills.name", talent?.Name),
-        Field("description", "textarea", "skills.description", talent?.Description)
+        Field("description", "textarea", "skills.description", talent?.Description),
+        Field("speciesIds", "list", "talents.species", talent?.SpeciesIds),
+        Field("characterTypeIds", "list", "talents.characterTypes", talent?.CharacterTypeIds),
+        Field("prerequisiteGroups", "list", "talents.prerequisites", talent?.PrerequisiteGroups)
     ];
 
     private SirenField[] SkillFields(SkillSummary? skill) =>

@@ -47,7 +47,7 @@ internal sealed class LarpEventTestData(AdministratorAuthenticationFactory facto
     public async Task BuySkillAsync(CharacterSummary character, int cost)
     {
         var talent = (await factory.Services.GetRequiredService<ITalentService>()
-            .CreateTalentAsync(new TalentDefinition("Pilot", null), Token)).Value!;
+            .CreateTalentAsync(new TalentDefinition("Pilot", null, [], [], []), Token)).Value!;
         var skill = (await factory.Services.GetRequiredService<ISkillService>().CreateSkillAsync(
             new SkillDefinition("Flying", null, cost, false, false, [talent.TalentId], [], [], [], []), Token)).Value!;
         var current = await Characters.GetCharacterAsync(character.CharacterId, Token);

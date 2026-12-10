@@ -1,4 +1,7 @@
+using SciFiLarpNetwork.Backend.Application.CharacterCategories;
 using SciFiLarpNetwork.Backend.Application.Players;
+using SciFiLarpNetwork.Backend.Domain.CharacterCategories;
+using SciFiLarpNetwork.Backend.Infrastructure.CharacterCategories.CharacterCategoryDocuments;
 using SciFiLarpNetwork.Backend.Domain.Characters;
 using SciFiLarpNetwork.Backend.Infrastructure.Inboxes.InboxDocuments;
 using SciFiLarpNetwork.Backend.Infrastructure.Players.PlayerDocuments;
@@ -40,10 +43,12 @@ internal static class RosterMappings
 
         /// <param name="stats">Every stat, in the order the summary lists them.</param>
         /// <param name="inboxes">The character's inboxes.</param>
+        /// <param name="categories">At least the character's species and character type.</param>
         public CharacterSummary ToSummary(
             string playerDisplayName,
             IReadOnlyList<CharacterStatDocument> stats,
-            IEnumerable<InboxDocument> inboxes)
+            IEnumerable<InboxDocument> inboxes,
+            IReadOnlyDictionary<Guid, CharacterCategoryDocument> categories)
         {
             var values = character.StatValues.ToDictionary(value => value.StatId);
             return new CharacterSummary(
@@ -53,9 +58,9 @@ internal static class RosterMappings
                 playerDisplayName,
                 character.Name,
                 character.Title,
-                character.Species,
+                ToReference(character.Species, categories),
                 character.Gender,
-                character.Type,
+                ToReference(character.CharacterType, categories),
                 character.ExperiencePoints,
                 character.Status,
                 character.DeathDate,
@@ -69,6 +74,13 @@ internal static class RosterMappings
                 character.Version);
         }
     }
+
+    private static CharacterCategoryReference? ToReference(
+        CharacterCategoryPick? pick,
+        IReadOnlyDictionary<Guid, CharacterCategoryDocument> categories) =>
+        pick is not null && categories.TryGetValue(pick.EntryId, out var entry)
+            ? new CharacterCategoryReference(entry.Id, entry.Name, entry.IsArchived)
+            : null;
 
     private static CharacterStatValueSummary ToValueSummary(CharacterStatDocument stat, CharacterStatValue value) =>
         stat.Type == CharacterStatType.Number

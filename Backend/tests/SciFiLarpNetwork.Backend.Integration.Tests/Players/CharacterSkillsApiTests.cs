@@ -162,12 +162,12 @@ public sealed class CharacterSkillsApiTests(AdministratorAuthenticationFactory f
 
         var error = await ReadAsync(response);
         Assert.Equal(
-            new { Status = HttpStatusCode.Conflict, Code = (string?)"errors.prerequisitesNotMet", Skills = "Aces" },
+            new { Status = HttpStatusCode.Conflict, Code = (string?)"errors.prerequisitesNotMet", Affected = "Aces" },
             new
             {
                 Status = response.StatusCode,
                 Code = error.Property("code").GetString(),
-                Skills = string.Join(',', error.Property("errors").GetProperty("skills").EnumerateArray().Select(name => name.GetString()))
+                Affected = string.Join(',', error.Property("errors").GetProperty("affected").EnumerateArray().Select(name => name.GetString()))
             });
     }
 
@@ -203,7 +203,7 @@ public sealed class CharacterSkillsApiTests(AdministratorAuthenticationFactory f
     private async Task<(Guid TalentId, Guid SkillId)> CreateTalentWithSkillAsync(string talent, string skill, int cost)
     {
         var talentId = (await factory.Services.GetRequiredService<ITalentService>()
-            .CreateTalentAsync(new TalentDefinition(talent, null), TestContext.Current.CancellationToken)).Value!.TalentId;
+            .CreateTalentAsync(new TalentDefinition(talent, null, [], [], []), TestContext.Current.CancellationToken)).Value!.TalentId;
         var skillId = (await factory.Services.GetRequiredService<ISkillService>()
             .CreateSkillAsync(new SkillDefinition(skill, null, cost, false, false, [talentId], [], [], [], []),
                 TestContext.Current.CancellationToken)).Value!.SkillId;

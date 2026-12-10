@@ -2,7 +2,7 @@ using SciFiLarpNetwork.Backend.Domain.Skills;
 
 namespace SciFiLarpNetwork.Backend.Infrastructure.Skills.SkillDocuments;
 
-public sealed record SkillDocument(
+public sealed record SkillDocument( // NOSONAR S2368: Guid[][] is the stored-event and JSON shape of prerequisite groups
     Guid Id,
     string Name,
     string NormalizedName,

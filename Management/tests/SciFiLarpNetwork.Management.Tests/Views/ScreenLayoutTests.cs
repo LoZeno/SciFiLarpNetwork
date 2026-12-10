@@ -102,6 +102,26 @@ public sealed class ScreenLayoutTests
             new { ScreenScrolls = Scrolls(ScreenScroller(window)), ListScrolls = Scrolls(listScroller) });
     });
 
+    /// <summary>
+    /// The check above skips scrolled content, so list rows are checked here: the long species and character type
+    /// details must wrap inside their lists at the smallest window.
+    /// </summary>
+    [Theory]
+    [InlineData("en")]
+    [InlineData("it")]
+    public Task CharacterCategoryDetailsFitInsideTheirLists(string locale) => AvaloniaUi.Run(async () =>
+    {
+        var window = await ShowScreenAsync(NavigationScreen.CharacterCategories, locale, 720, 480);
+        var cutOff = ScreenView(window).GetVisualDescendants().OfType<ListBox>()
+            .SelectMany(list => list.GetVisualDescendants().OfType<TextBlock>())
+            .Where(block => block.IsEffectivelyVisible && (IsCutOffText(block) || DrawsTextOutsideItself(block)))
+            .Select(Describe)
+            .ToArray();
+
+        window.Close();
+        Assert.Empty(cutOff);
+    });
+
     private static ScrollViewer ScreenScroller(MainWindow window) => ScreenView(window).FindAncestorOfType<ScrollViewer>()!;
 
     private static bool Scrolls(ScrollViewer scroller) => scroller.Extent.Height > scroller.Viewport.Height + Tolerance;
@@ -129,6 +149,7 @@ public sealed class ScreenLayoutTests
     private static IManagementApiClient CreateApi(NavigationScreen screen) => screen switch
     {
         NavigationScreen.TalentCatalog => TalentCatalogApi(),
+        NavigationScreen.CharacterCategories => CharacterCategoriesApi(),
         NavigationScreen.NetworkCatalog => NetworkCatalogApi(),
         NavigationScreen.PlayerRoster => PlayerRosterApi(),
         NavigationScreen.CardTemplates => new FakeCardTemplateApi(),
@@ -148,6 +169,23 @@ public sealed class ScreenLayoutTests
     {
         var api = new FakeCatalogApi();
         api.AddSkill("First aid", api.AddTalent("Medicine"));
+        return api;
+    }
+
+    private static FakeCatalogApi CharacterCategoriesApi()
+    {
+        var api = new FakeCatalogApi();
+        var empath = api.AddTalent("Empathic resonance");
+        var species = api.AddSpecies("Ancient Andromedan voyagers");
+        species.BaselineSkills =
+        [
+            (api.AddSkill("Interstellar cartography", empath).Id, 1),
+            (api.AddSkill("Zero-gravity acrobatics", empath).Id, 3),
+            (api.AddSkill("Telepathic communication", empath).Id, 1)
+        ];
+        var characterType = api.AddCharacterType("Freelance starship engineer");
+        characterType.TalentLimit = 12;
+        characterType.BaselineTalentId = empath.Id;
         return api;
     }
 

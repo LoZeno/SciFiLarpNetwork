@@ -22,6 +22,8 @@ public sealed class CharacterEditorViewModel : CatalogEditorViewModel
     private string _species = string.Empty;
     private string _gender = string.Empty;
     private string _characterType = string.Empty;
+    private CategoryReferenceProperties? _shownSpecies;
+    private CategoryReferenceProperties? _shownCharacterType;
     private string _experiencePoints = "0";
     private RosterChoice? _selectedStatus;
     private RosterChoice? _selectedKind;
@@ -29,6 +31,7 @@ public sealed class CharacterEditorViewModel : CatalogEditorViewModel
     private string _qrIdentifier = string.Empty;
     private bool _showArchivedStats;
     private Func<Task>? _manageSkills;
+    private string? _affectedNames;
 
     internal CharacterEditorViewModel(
         IManagementLocalizer localizer,
@@ -91,6 +94,12 @@ public sealed class CharacterEditorViewModel : CatalogEditorViewModel
 
     public ObservableCollection<NewCharacterStatRowViewModel> NewStats { get; } = [];
 
+    /// <summary>Species that are not archived, suggested while typing; a new name creates the species on save.</summary>
+    public ObservableCollection<string> SpeciesSuggestions { get; } = [];
+
+    /// <summary>Character types that are not archived, suggested while typing; a new name creates the type on save.</summary>
+    public ObservableCollection<string> CharacterTypeSuggestions { get; } = [];
+
     public string CharacterNameLabel => Translate("characters.name");
 
     public string CharacterTitleLabel => Translate("characters.title");
@@ -99,7 +108,7 @@ public sealed class CharacterEditorViewModel : CatalogEditorViewModel
 
     public string GenderLabel => Translate("characters.gender");
 
-    public string CharacterTypeLabel => Translate("characters.type");
+    public string CharacterTypeLabel => Translate("characters.characterType");
 
     public string ExperiencePointsLabel => Translate("characters.experiencePoints");
 
@@ -191,6 +200,25 @@ public sealed class CharacterEditorViewModel : CatalogEditorViewModel
         }
     }
 
+    /// <summary>The skills or talents the last refused save names, or <see langword="null"/>.</summary>
+    public string? AffectedNames
+    {
+        get => _affectedNames;
+        internal set
+        {
+            if (_affectedNames == value)
+            {
+                return;
+            }
+
+            _affectedNames = value;
+            OnPropertyChanged();
+            OnPropertyChanged(nameof(HasAffectedNames));
+        }
+    }
+
+    public bool HasAffectedNames => AffectedNames is not null;
+
     public bool IsDead => SelectedStatus?.Name == DeadStatus;
 
     public DateTimeOffset? DeathDate
@@ -248,6 +276,12 @@ public sealed class CharacterEditorViewModel : CatalogEditorViewModel
         }
     }
 
+    internal void SetCategorySuggestions(IEnumerable<string> species, IEnumerable<string> characterTypes)
+    {
+        ReplaceAll(SpeciesSuggestions, species);
+        ReplaceAll(CharacterTypeSuggestions, characterTypes);
+    }
+
     internal void EnableManageSkills(Func<Task> manageSkills)
     {
         _manageSkills = manageSkills;
@@ -292,9 +326,11 @@ public sealed class CharacterEditorViewModel : CatalogEditorViewModel
     {
         Name = character.Name;
         CharacterTitle = character.Title ?? string.Empty;
-        Species = character.Species ?? string.Empty;
+        _shownSpecies = character.Species;
+        _shownCharacterType = character.CharacterType;
+        Species = character.Species?.Name ?? string.Empty;
         Gender = character.Gender ?? string.Empty;
-        CharacterType = character.Type ?? string.Empty;
+        CharacterType = character.CharacterType?.Name ?? string.Empty;
         ExperiencePoints = character.ExperiencePoints.ToString(CultureInfo.CurrentCulture);
         SelectedStatus = Statuses.FirstOrDefault(status => status.Name == character.Status) ?? SelectedStatus;
         DeathDate = character.DeathDate is { } date
@@ -353,7 +389,7 @@ public sealed class CharacterEditorViewModel : CatalogEditorViewModel
             ["title"] = Blank(CharacterTitle),
             ["species"] = Blank(Species),
             ["gender"] = Blank(Gender),
-            ["type"] = Blank(CharacterType),
+            ["characterType"] = Blank(CharacterType),
             ["experiencePoints"] = ParseNumber(ExperiencePoints),
             ["kind"] = SelectedKind?.Name,
             ["statValues"] = statValues,
@@ -365,6 +401,8 @@ public sealed class CharacterEditorViewModel : CatalogEditorViewModel
             body["version"] = savedVersion;
             body["status"] = SelectedStatus?.Name;
             body["deathDate"] = IsDead && DeathDate is { } date ? date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) : null;
+            body["speciesEntryId"] = UnchangedEntryId(_shownSpecies, Species);
+            body["characterTypeEntryId"] = UnchangedEntryId(_shownCharacterType, CharacterType);
         }
 
         return JsonSerializer.SerializeToElement(body);
@@ -378,6 +416,15 @@ public sealed class CharacterEditorViewModel : CatalogEditorViewModel
         foreach (var row in _statRows.Where(row => ShowArchivedStats || !row.IsArchived))
         {
             Stats.Add(row);
+        }
+    }
+
+    private static void ReplaceAll(ObservableCollection<string> collection, IEnumerable<string> items)
+    {
+        collection.Clear();
+        foreach (var item in items)
+        {
+            collection.Add(item);
         }
     }
 
@@ -397,6 +444,13 @@ public sealed class CharacterEditorViewModel : CatalogEditorViewModel
         int.TryParse(value.Trim(), NumberStyles.None, CultureInfo.CurrentCulture, out var number) ? number : null;
 
     private static string? Blank(string value) => string.IsNullOrWhiteSpace(value) ? null : value;
+
+    /// <summary>
+    /// The entry the dialog loaded, while its name is unchanged, so the server keeps it even if it was renamed while
+    /// the dialog was open; a changed name is looked up, or creates an entry.
+    /// </summary>
+    private static Guid? UnchangedEntryId(CategoryReferenceProperties? shown, string typed) =>
+        shown is not null && typed == shown.Name ? shown.EntryId : null;
 
     private void SetField(ref string field, string value, [System.Runtime.CompilerServices.CallerMemberName] string? propertyName = null)
     {

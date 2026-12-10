@@ -73,6 +73,14 @@
     <Setter Property="CaretBrush" Value="{DynamicResource HudLineBrush}" />
     <Setter Property="SelectionBrush" Value="{DynamicResource HudPressedBrush}" />
   </Style>
+  <!-- AutoCompleteBox hands its own background, border, and corners to its inner TextBox, so it needs the same look. -->
+  <Style Selector="AutoCompleteBox">
+    <Setter Property="Background" Value="{DynamicResource HudInsetBrush}" />
+    <Setter Property="Foreground" Value="{DynamicResource HudTextBrightBrush}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource HudFieldEdgeBrush}" />
+    <Setter Property="BorderThickness" Value="1,1,1,2" />
+    <Setter Property="CornerRadius" Value="0" />
+  </Style>
   <Style Selector="TextBox:pointerover /template/ Border#PART_BorderElement">
     <Setter Property="Background" Value="{DynamicResource HudInsetBrush}" />
     <Setter Property="BorderBrush" Value="{DynamicResource HudLineBrush}" />

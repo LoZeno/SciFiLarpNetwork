@@ -13,6 +13,9 @@ public partial class CharacterProjection : SingleStreamProjection<CharacterDocum
     {
         IncludeType<CharacterCreated>();
         IncludeType<CharacterDetailsChanged>();
+        IncludeType<CharacterSpeciesChanged>();
+        IncludeType<CharacterTypeChanged>();
+        IncludeType<CharacterBaselinesUpdated>();
         IncludeType<CharacterExperienceChanged>();
         IncludeType<CharacterKindChanged>();
         IncludeType<CharacterNetworksChanged>();
@@ -39,7 +42,7 @@ public partial class CharacterProjection : SingleStreamProjection<CharacterDocum
                 created.Title,
                 created.Species,
                 created.Gender,
-                created.Type,
+                created.CharacterType,
                 created.ExperiencePoints,
                 CharacterStatus.Active,
                 DeathDate: null,
@@ -54,10 +57,17 @@ public partial class CharacterProjection : SingleStreamProjection<CharacterDocum
                 Name = changed.Name,
                 NormalizedName = changed.NormalizedName,
                 Title = changed.Title,
-                Species = changed.Species,
                 Gender = changed.Gender,
-                Type = changed.Type,
                 ExperiencePoints = changed.ExperiencePoints
+            },
+            CharacterSpeciesChanged species when snapshot is not null => snapshot with { Species = species.Species },
+            CharacterTypeChanged type when snapshot is not null => snapshot with { CharacterType = type.CharacterType },
+            CharacterBaselinesUpdated baseline when snapshot is not null => snapshot with
+            {
+                Species = snapshot.Species is { } species ? species with { BaselineSkills = baseline.SpeciesBaselineSkills } : null,
+                CharacterType = snapshot.CharacterType is { } type
+                    ? type with { BaselineTalentId = baseline.CharacterTypeBaselineTalentId }
+                    : null
             },
             CharacterExperienceChanged experience when snapshot is not null => snapshot with
             {

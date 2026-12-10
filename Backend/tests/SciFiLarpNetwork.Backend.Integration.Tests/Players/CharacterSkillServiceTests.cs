@@ -34,7 +34,7 @@ public sealed class CharacterSkillServiceTests(AdministratorAuthenticationFactor
         var skills = await CharacterSkills.GetCharacterSkillsAsync(character.CharacterId, TestContext.Current.CancellationToken);
 
         Assert.Equivalent(
-            new CharacterSkillsSummary(character.CharacterId, "Kira", 30, 30, 5, [], [], character.Version),
+            new CharacterSkillsSummary(character.CharacterId, "Kira", 30, 30, null, 0, 0, [], [], [], [], character.Version),
             skills,
             strict: true);
     }
@@ -57,11 +57,15 @@ public sealed class CharacterSkillServiceTests(AdministratorAuthenticationFactor
                 "Kira",
                 30,
                 10,
-                5,
-                [new CharacterTalentSummary(medic.TalentId, "Medic", false), new CharacterTalentSummary(pilot.TalentId, "Pilot", false)],
+                null,
+                0,
+                2,
+                [new CharacterTalentSummary(medic.TalentId, "Medic", false, true, false), new CharacterTalentSummary(pilot.TalentId, "Pilot", false, true, false)],
+                [],
+                [],
                 [
-                    new CharacterSkillPurchaseSummary(flying.SkillId, "Flying", pilot.TalentId, 1, "Shuttles", 10, false, false),
-                    new CharacterSkillPurchaseSummary(stamina.SkillId, "Stamina", medic.TalentId, 2, null, 5, true, false)
+                    new CharacterSkillPurchaseSummary(flying.SkillId, "Flying", pilot.TalentId, 1, "Shuttles", 10, false, false, false),
+                    new CharacterSkillPurchaseSummary(stamina.SkillId, "Stamina", medic.TalentId, 2, null, 5, true, false, false)
                 ],
                 character.Version + 1),
             await CharacterSkills.GetCharacterSkillsAsync(character.CharacterId, TestContext.Current.CancellationToken),
@@ -137,7 +141,7 @@ public sealed class CharacterSkillServiceTests(AdministratorAuthenticationFactor
             TestContext.Current.CancellationToken);
 
         Assert.Equivalent(
-            new { Outcome = RosterOutcome.RequiredByOtherSkills, Value = (CharacterSkillsSummary?)null, SkillNames = (string[])["Aces", "Stunts"] },
+            new { Outcome = RosterOutcome.RequiredByOtherSkills, Value = (CharacterSkillsSummary?)null, AffectedNames = (string[])["Aces", "Stunts"] },
             result,
             strict: true);
     }
@@ -153,7 +157,7 @@ public sealed class CharacterSkillServiceTests(AdministratorAuthenticationFactor
         var result = await SaveAsync(character, [pilot.TalentId, medic.TalentId],
             [new SkillPurchase(flying.SkillId, medic.TalentId, 1, null)]);
 
-        Assert.Equivalent(new { Outcome = RosterOutcome.SkillNotInTalent, SkillNames = (string[])["Flying"] }, result);
+        Assert.Equivalent(new { Outcome = RosterOutcome.SkillNotInTalent, Value = (CharacterSkillsSummary?)null, AffectedNames = (string[])["Flying"] }, result);
     }
 
     [Fact]
@@ -266,7 +270,7 @@ public sealed class CharacterSkillServiceTests(AdministratorAuthenticationFactor
     }
 
     private async Task<TalentSummary> CreateTalentAsync(string name) =>
-        (await Talents.CreateTalentAsync(new TalentDefinition(name, null), TestContext.Current.CancellationToken)).Value!;
+        (await Talents.CreateTalentAsync(new TalentDefinition(name, null, [], [], []), TestContext.Current.CancellationToken)).Value!;
 
     private async Task<SkillSummary> CreateSkillAsync(
         string name,
