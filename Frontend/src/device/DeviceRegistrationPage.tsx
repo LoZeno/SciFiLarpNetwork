@@ -305,7 +305,7 @@ export function DeviceRegistrationPage() {
               <span>{t('management.userName')}</span>
               <input
                 name="userName"
-                autoComplete="username"
+                autoComplete="off"
                 value={userName}
                 onChange={(event) => setUserName(event.currentTarget.value)}
               />
@@ -315,7 +315,7 @@ export function DeviceRegistrationPage() {
               <input
                 name="password"
                 type="password"
-                autoComplete="current-password"
+                autoComplete="new-password"
                 value={password}
                 onChange={(event) => setPassword(event.currentTarget.value)}
               />

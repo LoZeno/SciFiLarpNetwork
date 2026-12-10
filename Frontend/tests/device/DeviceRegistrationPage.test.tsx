@@ -67,6 +67,18 @@ describe('Device registration screen', () => {
     ).toBeDefined();
   });
 
+  it('does not ask the browser to save the administrator sign-in', async () => {
+    stubDeviceServer();
+    renderPage();
+
+    const account = await screen.findByLabelText('Administrator account');
+
+    expect({
+      account: account.getAttribute('autocomplete'),
+      password: screen.getByLabelText('Password').getAttribute('autocomplete'),
+    }).toEqual({ account: 'off', password: 'new-password' });
+  });
+
   it('shows one button per network in the server order', async () => {
     await openSignedIn();
 
