@@ -24,7 +24,7 @@ public sealed class PdfFileWriter(string path)
             await stream.DisposeAsync();
             if (!existed)
             {
-                File.Delete(path);
+                TryDelete();
             }
 
             throw;
@@ -32,5 +32,18 @@ public sealed class PdfFileWriter(string path)
 
         stream.SetLength(0);
         await stream.WriteAsync(pdf);
+    }
+
+    private void TryDelete()
+    {
+        try
+        {
+            File.Delete(path);
+        }
+        catch (Exception failure) when (failure is IOException or UnauthorizedAccessException)
+        {
+            // A scanner or sync client may hold the new file. The empty file stays, because the print's own failure
+            // must reach the caller: it tells whether the codes changed.
+        }
     }
 }

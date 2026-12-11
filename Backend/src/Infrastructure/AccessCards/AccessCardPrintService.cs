@@ -1,5 +1,6 @@
 using JasperFx;
 using Marten;
+using Microsoft.Extensions.Logging;
 using JasperFx.Events;
 using Npgsql;
 using SciFiLarpNetwork.Backend.Application.AccessCards;
@@ -19,11 +20,12 @@ namespace SciFiLarpNetwork.Backend.Infrastructure.AccessCards;
 /// stream for writing before Typst runs and saves only after the PDF is made, so of two prints racing for one character
 /// only the first commits, and a failed render leaves the printed cards working.
 /// </summary>
-internal sealed class AccessCardPrintService(
+internal sealed partial class AccessCardPrintService(
     AttributedSessionFactory sessions,
     IAccessCardRenderer renderer,
     ICardTemplateService<AccessCardDocument> templates,
-    TimeProvider timeProvider) : IAccessCardPrintService
+    TimeProvider timeProvider,
+    ILogger<AccessCardPrintService> logger) : IAccessCardPrintService
 {
     private static readonly string SampleCodeHash =
         SecretTokens.HashSecret(AccessCodeText.Text.Normalize(IAccessCardPrintService.SampleCode)!);
@@ -58,7 +60,7 @@ internal sealed class AccessCardPrintService(
             stream.AppendOne(new AccessCodeIssued(request.EventId, characterId, now));
         }
 
-        return await SaveAsync(session, cancellationToken) is { } outcome
+        return await SaveAsync(session, request.EventId, cancellationToken) is { } outcome
             ? AccessCardPrintResult.Failure(outcome)
             : AccessCardPrintResult.Success(pdf);
     }
@@ -159,9 +161,11 @@ internal sealed class AccessCardPrintService(
     /// <returns>Why nothing was saved, or <see langword="null"/> when the codes were saved.</returns>
     /// <remarks>
     /// A stream that has no event yet is started by its first print; two first prints both fetch it at version 0, and
-    /// the later commit is rejected when it starts the stream again.
+    /// the later commit is rejected when it starts the stream again. A database failure is logged with its SQL state
+    /// but no command parameters, so no code hash reaches the log.
     /// </remarks>
-    private static async Task<AccessCardOutcome?> SaveAsync(IDocumentSession session, CancellationToken cancellationToken)
+    private async Task<AccessCardOutcome?> SaveAsync(IDocumentSession session, Guid eventId,
+        CancellationToken cancellationToken)
     {
         try
         {
@@ -174,7 +178,13 @@ internal sealed class AccessCardPrintService(
         }
         catch (Exception exception) when (exception is NpgsqlException or Marten.Exceptions.MartenCommandException)
         {
+            var sqlState = (exception as PostgresException ?? exception.InnerException as PostgresException)?.SqlState;
+            LogNotSaved(exception, eventId, exception.GetType().Name, sqlState ?? "none");
             return AccessCardOutcome.NotSaved;
         }
     }
+
+    [LoggerMessage(Level = LogLevel.Warning,
+        Message = "Access cards for event {EventId} were not saved: {Failure} (SQL state {SqlState}).")]
+    private partial void LogNotSaved(Exception exception, Guid eventId, string failure, string sqlState);
 }

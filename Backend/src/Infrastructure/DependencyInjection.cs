@@ -12,6 +12,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Logging;
 using SciFiLarpNetwork.Backend.Application.Administration;
 using SciFiLarpNetwork.Backend.Application.Devices;
 using SciFiLarpNetwork.Backend.Domain.Events.DeviceEvents;
@@ -146,7 +147,8 @@ public static class DependencyInjection
             provider.GetRequiredService<AttributedSessionFactory>(),
             provider.GetRequiredService<IAccessCardRenderer>(),
             provider.GetRequiredKeyedService<ICardTemplateService<AccessCardDocument>>(CardTemplateKeys.Access),
-            provider.GetRequiredService<TimeProvider>()));
+            provider.GetRequiredService<TimeProvider>(),
+            provider.GetRequiredService<ILogger<AccessCardPrintService>>()));
         services.AddSingleton<IAccessCodeService, AccessCodeService>();
         services.AddSingleton<MessageSending>();
         services.AddSingleton<IMessageService, MessageService>();

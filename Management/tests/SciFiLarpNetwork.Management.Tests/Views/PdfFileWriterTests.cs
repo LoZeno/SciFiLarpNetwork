@@ -13,6 +13,7 @@ public sealed class PdfFileWriterTests : IDisposable
 
     public void Dispose()
     {
+        AllowDeletion();
         _root.Delete(recursive: true);
         GC.SuppressFinalize(this);
     }
@@ -62,6 +63,18 @@ public sealed class PdfFileWriterTests : IDisposable
     }
 
     [Fact]
+    public async Task FailedCleanupKeepsThePrintFailure()
+    {
+        var failure = await Record.ExceptionAsync(() => new PdfFileWriter(PdfPath).WriteAsync(() =>
+        {
+            BlockDeletion();
+            return FailingPrint();
+        }));
+
+        Assert.IsType<HttpRequestException>(failure);
+    }
+
+    [Fact]
     public async Task LockedFileFailsBeforePrinting()
     {
         await File.WriteAllBytesAsync(PdfPath, OldPdf, TestContext.Current.CancellationToken);
@@ -89,6 +102,34 @@ public sealed class PdfFileWriterTests : IDisposable
         }
 
         Assert.IsAssignableFrom<IOException>(failure);
+    }
+
+    /// <summary>Makes deleting the PDF fail: Windows refuses to delete a read-only file, Linux a file in a read-only folder.</summary>
+    private void BlockDeletion()
+    {
+        if (OperatingSystem.IsWindows())
+        {
+            File.SetAttributes(PdfPath, FileAttributes.ReadOnly);
+        }
+        else
+        {
+            File.SetUnixFileMode(_root.FullName, UnixFileMode.UserRead | UnixFileMode.UserExecute);
+        }
+    }
+
+    private void AllowDeletion()
+    {
+        if (OperatingSystem.IsWindows())
+        {
+            if (File.Exists(PdfPath))
+            {
+                File.SetAttributes(PdfPath, FileAttributes.Normal);
+            }
+        }
+        else
+        {
+            File.SetUnixFileMode(_root.FullName, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+        }
     }
 
     private static Task<byte[]> FailingPrint() =>

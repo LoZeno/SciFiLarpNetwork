@@ -418,6 +418,19 @@ public sealed class AccessCardPrintServiceTests(AdministratorAuthenticationFacto
     }
 
     [Fact]
+    public async Task DatabaseFailureIsLoggedWithTheEventAndTheFailure()
+    {
+        var larpEvent = await data.EventAsync();
+        var kira = await data.RegisteredAsync(larpEvent);
+        factory.NextCommit.FailNextSaveOf<AccessCodeIssued>(new NpgsqlException("The test made the database fail."));
+
+        await data.PrintAsync(larpEvent.EventId, kira.CharacterId);
+
+        Assert.Contains(factory.LogMessages.Messages, message =>
+            message.Contains(larpEvent.EventId.ToString()) && message.Contains(nameof(NpgsqlException)));
+    }
+
+    [Fact]
     public async Task FailedSaveKeepsThePreviousCode()
     {
         var larpEvent = await data.EventAsync();
