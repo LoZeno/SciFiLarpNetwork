@@ -54,7 +54,7 @@ public sealed class WindowLarpEventDialogService(Func<Window> owner) : ILarpEven
 
         if (file.TryGetLocalPath() is { } path)
         {
-            await SaveLocalPdfAsync(print, path);
+            await new PdfFileWriter(path).WriteAsync(print);
         }
         else
         {
@@ -64,30 +64,6 @@ public sealed class WindowLarpEventDialogService(Func<Window> owner) : ILarpEven
         }
 
         return true;
-    }
-
-    private static async Task SaveLocalPdfAsync(Func<Task<byte[]>> print, string path)
-    {
-        var existed = File.Exists(path);
-        await using var stream = new FileStream(path, FileMode.OpenOrCreate, FileAccess.Write, FileShare.None);
-        byte[] pdf;
-        try
-        {
-            pdf = await print();
-        }
-        catch
-        {
-            await stream.DisposeAsync();
-            if (!existed)
-            {
-                File.Delete(path);
-            }
-
-            throw;
-        }
-
-        stream.SetLength(0);
-        await stream.WriteAsync(pdf);
     }
 
     /// <remarks>The file stays in the temporary folder, because the viewer may read it after this returns.</remarks>

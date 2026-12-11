@@ -25,7 +25,7 @@ Cards print with the access-card template in use: the one an administrator uploa
 4. Two prints for the same character race on the stream version: the first to save wins, the other answers `errors.concurrentChange`. A database failure answers `errors.accessCardsNotSaved`.
 5. A preview uses the sample code for every card and saves nothing.
 
-The Management application asks where to save the PDF before it sends the print, so cancelling the file picker changes no code. It then locks the chosen file without emptying it: a file open in another program fails before the print, says no code changed, and keeps its content. The file is emptied and written only once the PDF arrives; a file the app created is removed again if the print is refused. If writing still fails after the print, the dialog says the codes were replaced and the cards must be printed again.
+The Management application asks where to save the PDF before it sends the print, so cancelling the file picker changes no code. It then locks the chosen file without emptying it: a file open in another program fails before the print, says no code changed, and keeps its content. The file is emptied and written only once the PDF arrives; a file the app created is removed again if the print is refused. If writing still fails after the print, the dialog says the codes were replaced and the cards must be printed again. If the connection is lost or times out during the print, the server may already have saved the new codes, so the dialog says the old cards may no longer work and the cards should be printed again. Exporting participant cards uses the same save path (`PdfFileWriter`).
 
 ## The `cards.json` data
 

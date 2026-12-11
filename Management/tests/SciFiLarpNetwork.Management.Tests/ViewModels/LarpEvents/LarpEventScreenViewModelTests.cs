@@ -651,6 +651,48 @@ public sealed class LarpEventScreenViewModelTests
     }
 
     [Fact]
+    public async Task LostConnectionDuringThePrintSaysTheOldCardsMayNoLongerWork()
+    {
+        var api = new FakeLarpEventApi();
+        api.Failures["print-access-cards"] = new HttpRequestException("The connection was reset.");
+        AccessCardPrintViewModel? shown = null;
+        var dialogs = new FakeLarpEventDialogs
+        {
+            OnAccessCardPrint = async editor =>
+            {
+                shown = editor;
+                await editor.SaveCommand.ExecuteAsync();
+            }
+        };
+        var screen = await OpenWithParticipantsAsync(api, dialogs);
+
+        await screen.PrintAccessCardsCommand.ExecuteAsync();
+
+        Assert.Equal(new JsonLocalizer().Translate("events.accessCardsMayHaveChanged", "en"), shown!.ErrorMessage);
+    }
+
+    [Fact]
+    public async Task TimedOutPrintSaysTheOldCardsMayNoLongerWork()
+    {
+        var api = new FakeLarpEventApi();
+        api.Failures["print-access-cards"] = new TaskCanceledException("The request timed out.");
+        AccessCardPrintViewModel? shown = null;
+        var dialogs = new FakeLarpEventDialogs
+        {
+            OnAccessCardPrint = async editor =>
+            {
+                shown = editor;
+                await editor.SaveCommand.ExecuteAsync();
+            }
+        };
+        var screen = await OpenWithParticipantsAsync(api, dialogs);
+
+        await screen.PrintAccessCardsCommand.ExecuteAsync();
+
+        Assert.Equal(new JsonLocalizer().Translate("events.accessCardsMayHaveChanged", "en"), shown!.ErrorMessage);
+    }
+
+    [Fact]
     public async Task UnwritableFileAfterPrintingKeepsTheDialogOpen()
     {
         AccessCardPrintViewModel? shown = null;

@@ -655,7 +655,8 @@ public sealed class LarpEventScreenViewModel : ScreenViewModel
 
     /// <summary>
     /// A file that cannot be written fails before the print when it is locked, so no code changes; a failure after the
-    /// print means the codes were already replaced, which the message says.
+    /// print means the codes were already replaced, which the message says. A lost connection or timeout may come after
+    /// the server saved the new codes, so its message says the old cards may no longer work.
     /// </summary>
     private async Task<bool> SaveAccessCardsAsync(AccessCardPrintViewModel editor, SirenAction action)
     {
@@ -675,6 +676,11 @@ public sealed class LarpEventScreenViewModel : ScreenViewModel
         catch (Exception failure) when (failure is IOException or UnauthorizedAccessException)
         {
             editor.ErrorMessage = Translate(printed ? "events.accessCardsNotWritten" : "events.accessCardsFileLocked");
+            return false;
+        }
+        catch (Exception failure) when (failure is HttpRequestException or TaskCanceledException)
+        {
+            editor.ErrorMessage = Translate("events.accessCardsMayHaveChanged");
             return false;
         }
     }
