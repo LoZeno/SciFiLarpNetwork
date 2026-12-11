@@ -465,6 +465,261 @@ public sealed class LarpEventScreenViewModelTests
     }
 
     [Fact]
+    public async Task AccessCardPreviewSendsTheCharactersShown()
+    {
+        var api = new FakeLarpEventApi();
+        var fort = api.AddEvent("Fort", true, FirstDay, FirstDay.AddDays(1));
+        fort.Registrations[FakeLarpEventApi.KiraId] = [fort.Days[0].Id];
+        fort.Registrations[FakeLarpEventApi.OdoId] = [fort.Days[1].Id];
+        var screen = await OpenWithEventAsync(api, new FakeLarpEventDialogs());
+        screen.SelectedDay = screen.Days[1];
+
+        await screen.PreviewAccessCardsCommand.ExecuteAsync();
+
+        Assert.Equal($$"""{"characterIds":["{{FakeLarpEventApi.KiraId:D}}"]}""",
+            api.Submissions.Single(submission => submission.ActionName == "preview-access-cards").Body);
+    }
+
+    [Fact]
+    public async Task AccessCardPreviewOpensThePdf()
+    {
+        var dialogs = new FakeLarpEventDialogs();
+        var screen = await OpenWithParticipantsAsync(new FakeLarpEventApi(), dialogs);
+
+        await screen.PreviewAccessCardsCommand.ExecuteAsync();
+
+        Assert.Equal(FakeLarpEventApi.CardsPdf, dialogs.LastPreviewedPdf);
+    }
+
+    [Fact]
+    public async Task AccessCardPrintOffersEveryCharacterShownTicked()
+    {
+        AccessCardPrintViewModel? shown = null;
+        var dialogs = new FakeLarpEventDialogs { OnAccessCardPrint = editor => { shown = editor; return Task.CompletedTask; } };
+        var screen = await OpenWithParticipantsAsync(new FakeLarpEventApi(), dialogs);
+
+        await screen.PrintAccessCardsCommand.ExecuteAsync();
+
+        Assert.Equal([FakeLarpEventApi.KiraId, FakeLarpEventApi.OdoId], shown!.SelectedCharacterIds);
+    }
+
+    [Fact]
+    public async Task AccessCardPrintSendsOnlyTheTickedCharacters()
+    {
+        var api = new FakeLarpEventApi();
+        var dialogs = new FakeLarpEventDialogs
+        {
+            OnAccessCardPrint = async editor =>
+            {
+                editor.Characters[0].IsSelected = false;
+                await editor.SaveCommand.ExecuteAsync();
+            }
+        };
+        var screen = await OpenWithParticipantsAsync(api, dialogs);
+
+        await screen.PrintAccessCardsCommand.ExecuteAsync();
+
+        Assert.Equal($$"""{"characterIds":["{{FakeLarpEventApi.OdoId:D}}"]}""",
+            api.Submissions.Single(submission => submission.ActionName == "print-access-cards").Body);
+    }
+
+    [Fact]
+    public async Task PrintedAccessCardsAreSaved()
+    {
+        var dialogs = new FakeLarpEventDialogs { OnAccessCardPrint = editor => editor.SaveCommand.ExecuteAsync() };
+        var screen = await OpenWithParticipantsAsync(new FakeLarpEventApi(), dialogs);
+
+        await screen.PrintAccessCardsCommand.ExecuteAsync();
+
+        Assert.Equal(("access-cards.pdf", FakeLarpEventApi.CardsPdf), (dialogs.LastExportedFileName, dialogs.LastExportedPdf));
+    }
+
+    [Fact]
+    public async Task PrintedAccessCardsAreReported()
+    {
+        var dialogs = new FakeLarpEventDialogs { OnAccessCardPrint = editor => editor.SaveCommand.ExecuteAsync() };
+        var screen = await OpenWithParticipantsAsync(new FakeLarpEventApi(), dialogs);
+
+        await screen.PrintAccessCardsCommand.ExecuteAsync();
+
+        Assert.Equal("Access cards saved.", screen.StatusMessage);
+    }
+
+    [Fact]
+    public async Task CancellingTheFilePickerPrintsNoAccessCards()
+    {
+        var api = new FakeLarpEventApi();
+        var dialogs = new FakeLarpEventDialogs { ExportResult = false, OnAccessCardPrint = editor => editor.SaveCommand.ExecuteAsync() };
+        var screen = await OpenWithParticipantsAsync(api, dialogs);
+
+        await screen.PrintAccessCardsCommand.ExecuteAsync();
+
+        Assert.DoesNotContain(api.Submissions, submission => submission.ActionName == "print-access-cards");
+    }
+
+    [Fact]
+    public async Task CancellingTheFilePickerKeepsThePrintDialogOpen()
+    {
+        AccessCardPrintViewModel? shown = null;
+        var dialogs = new FakeLarpEventDialogs
+        {
+            ExportResult = false,
+            OnAccessCardPrint = async editor =>
+            {
+                shown = editor;
+                await editor.SaveCommand.ExecuteAsync();
+            }
+        };
+        var screen = await OpenWithParticipantsAsync(new FakeLarpEventApi(), dialogs);
+
+        await screen.PrintAccessCardsCommand.ExecuteAsync();
+
+        Assert.False(shown!.IsSaved);
+    }
+
+    [Fact]
+    public async Task AccessCardPrintWithNothingTickedSendsNothing()
+    {
+        var api = new FakeLarpEventApi();
+        var dialogs = new FakeLarpEventDialogs
+        {
+            OnAccessCardPrint = async editor =>
+            {
+                editor.ToggleAllCommand.Execute(null);
+                await editor.SaveCommand.ExecuteAsync();
+            }
+        };
+        var screen = await OpenWithParticipantsAsync(api, dialogs);
+
+        await screen.PrintAccessCardsCommand.ExecuteAsync();
+
+        Assert.DoesNotContain(api.Submissions, submission => submission.ActionName == "print-access-cards");
+    }
+
+    [Fact]
+    public async Task AccessCardPrintWithNothingTickedSaysSo()
+    {
+        AccessCardPrintViewModel? shown = null;
+        var dialogs = new FakeLarpEventDialogs
+        {
+            OnAccessCardPrint = async editor =>
+            {
+                shown = editor;
+                editor.ToggleAllCommand.Execute(null);
+                await editor.SaveCommand.ExecuteAsync();
+            }
+        };
+        var screen = await OpenWithParticipantsAsync(new FakeLarpEventApi(), dialogs);
+
+        await screen.PrintAccessCardsCommand.ExecuteAsync();
+
+        Assert.Equal(new JsonLocalizer().TranslateApiError("errors.noCharactersSelected", "en"), shown!.ErrorMessage);
+    }
+
+    [Fact]
+    public async Task ToggleAllTicksEveryCharacterWhenAnyIsClear()
+    {
+        AccessCardPrintViewModel? shown = null;
+        var dialogs = new FakeLarpEventDialogs
+        {
+            OnAccessCardPrint = editor =>
+            {
+                shown = editor;
+                editor.Characters[0].IsSelected = false;
+                editor.ToggleAllCommand.Execute(null);
+                return Task.CompletedTask;
+            }
+        };
+        var screen = await OpenWithParticipantsAsync(new FakeLarpEventApi(), dialogs);
+
+        await screen.PrintAccessCardsCommand.ExecuteAsync();
+
+        Assert.Equal(2, shown!.SelectedCharacterIds.Count);
+    }
+
+    [Fact]
+    public async Task RefusedAccessCardPrintShowsTheReason()
+    {
+        var api = new FakeLarpEventApi();
+        api.Failures["print-access-cards"] = new ManagementApiException("errors.concurrentChange", HttpStatusCode.Conflict);
+        AccessCardPrintViewModel? shown = null;
+        var dialogs = new FakeLarpEventDialogs
+        {
+            OnAccessCardPrint = async editor =>
+            {
+                shown = editor;
+                await editor.SaveCommand.ExecuteAsync();
+            }
+        };
+        var screen = await OpenWithParticipantsAsync(api, dialogs);
+
+        await screen.PrintAccessCardsCommand.ExecuteAsync();
+
+        Assert.Equal(new JsonLocalizer().TranslateApiError("errors.concurrentChange", "en"), shown!.ErrorMessage);
+    }
+
+    [Fact]
+    public async Task AccessCardPrintWarnsThatOldCodesStopWorking()
+    {
+        AccessCardPrintViewModel? shown = null;
+        var dialogs = new FakeLarpEventDialogs { OnAccessCardPrint = editor => { shown = editor; return Task.CompletedTask; } };
+        var screen = await OpenWithParticipantsAsync(new FakeLarpEventApi(), dialogs);
+
+        await screen.PrintAccessCardsCommand.ExecuteAsync();
+
+        Assert.Equal(new JsonLocalizer().Translate("events.accessCardsWarning", "en"), shown!.Warning);
+    }
+
+    [Fact]
+    public async Task ReadersCannotPrintAccessCards()
+    {
+        var api = new FakeLarpEventApi { CanWrite = false };
+        var screen = await OpenWithParticipantsAsync(api, new FakeLarpEventDialogs());
+
+        Assert.False(screen.PrintAccessCardsCommand.CanExecute(null));
+    }
+
+    [Fact]
+    public async Task ReadersCanPreviewAccessCards()
+    {
+        var api = new FakeLarpEventApi { CanWrite = false };
+        var screen = await OpenWithParticipantsAsync(api, new FakeLarpEventDialogs());
+
+        Assert.True(screen.PreviewAccessCardsCommand.CanExecute(null));
+    }
+
+    [Fact]
+    public async Task ClosedEventsCanPrintAccessCards()
+    {
+        var api = new FakeLarpEventApi();
+        var fort = api.AddEvent("Fort", false, FirstDay);
+        fort.Registrations[FakeLarpEventApi.KiraId] = [fort.Days[0].Id];
+        var screen = await OpenWithEventAsync(api, new FakeLarpEventDialogs());
+
+        Assert.True(screen.PrintAccessCardsCommand.CanExecute(null));
+    }
+
+    [Fact]
+    public async Task NoAccessCardsWithoutParticipants()
+    {
+        var api = new FakeLarpEventApi();
+        api.AddEvent("Fort", true, FirstDay);
+
+        var screen = await OpenWithEventAsync(api, new FakeLarpEventDialogs());
+
+        Assert.False(screen.PrintAccessCardsCommand.CanExecute(null));
+    }
+
+    [Fact]
+    public async Task AccessCardLabelsFollowTheLocale()
+    {
+        var screen = await OpenAsync(new FakeLarpEventApi(), new FakeLarpEventDialogs(), "it");
+
+        Assert.Equal(("Anteprima tessere di accesso", "Stampa tessere di accesso…"),
+            (screen.PreviewAccessCardsLabel, screen.PrintAccessCardsLabel));
+    }
+
+    [Fact]
     public async Task ItalianLabelsFollowTheLocale()
     {
         var screen = await OpenAsync(new FakeLarpEventApi(), new FakeLarpEventDialogs(), "it");
@@ -478,6 +733,14 @@ public sealed class LarpEventScreenViewModelTests
             FakeLarpEventApi.EventsHref);
         await screen.LoadAsync();
         return screen;
+    }
+
+    private static async Task<LarpEventScreenViewModel> OpenWithParticipantsAsync(FakeLarpEventApi api, FakeLarpEventDialogs dialogs)
+    {
+        var fort = api.AddEvent("Fort", true, FirstDay);
+        fort.Registrations[FakeLarpEventApi.KiraId] = [fort.Days[0].Id];
+        fort.Registrations[FakeLarpEventApi.OdoId] = [fort.Days[0].Id];
+        return await OpenWithEventAsync(api, dialogs);
     }
 
     private static async Task<LarpEventScreenViewModel> OpenWithEventAsync(FakeLarpEventApi api, FakeLarpEventDialogs dialogs)

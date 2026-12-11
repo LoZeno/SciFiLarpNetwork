@@ -20,6 +20,8 @@ public sealed class LarpEventScreenViewModel : ScreenViewModel
     private const string OpenStatus = "open";
     private const string PdfMediaType = "application/pdf";
     private const string CardsFileName = "participant-cards.pdf";
+    private const string AccessCardsFileName = "access-cards.pdf";
+    private const string AccessCardsPreviewFileName = "access-cards-preview.pdf";
     private const string IsoDate = "yyyy-MM-dd";
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
     private readonly ILarpEventDialogService _dialogs;
@@ -75,6 +77,8 @@ public sealed class LarpEventScreenViewModel : ScreenViewModel
         ChangeExperienceCommand = EventCommand(ChangeExperienceAsync, "change-experience", () => SelectedParticipant is not null);
         PreviewCardsCommand = EventCommand(PreviewCardsAsync, "print-event-cards", () => Participants.Count > 0);
         ExportCardsCommand = EventCommand(ExportCardsAsync, "print-event-cards", () => Participants.Count > 0);
+        PreviewAccessCardsCommand = EventCommand(PreviewAccessCardsAsync, "preview-access-cards", () => Participants.Count > 0);
+        PrintAccessCardsCommand = EventCommand(PrintAccessCardsAsync, "print-access-cards", () => Participants.Count > 0);
     }
 
     public AsyncCommand PreviousEventsCommand { get; }
@@ -108,6 +112,10 @@ public sealed class LarpEventScreenViewModel : ScreenViewModel
     public AsyncCommand PreviewCardsCommand { get; }
 
     public AsyncCommand ExportCardsCommand { get; }
+
+    public AsyncCommand PreviewAccessCardsCommand { get; }
+
+    public AsyncCommand PrintAccessCardsCommand { get; }
 
     public ObservableCollection<LarpEventListItem> Events { get; } = [];
 
@@ -231,6 +239,10 @@ public sealed class LarpEventScreenViewModel : ScreenViewModel
 
     public string ExportCardsLabel => Translate("players.exportCards");
 
+    public string PreviewAccessCardsLabel => Translate("events.previewAccessCards");
+
+    public string PrintAccessCardsLabel => Translate("events.printAccessCards");
+
     public string ExperienceHistoryHeading => Translate("events.experienceHistory");
 
     public string? EventsPlaceholder => Events.Count == 0 ? Translate("events.noEvents") : null;
@@ -258,6 +270,7 @@ public sealed class LarpEventScreenViewModel : ScreenViewModel
                      nameof(ReopenLabel), nameof(ArchiveLabel), nameof(UnarchiveLabel), nameof(AddDayLabel),
                      nameof(EditDayLabel), nameof(RemoveDayLabel), nameof(RegisterLabel), nameof(UnregisterLabel),
                      nameof(ChangeExperienceLabel), nameof(PreviewCardsLabel), nameof(ExportCardsLabel),
+                     nameof(PreviewAccessCardsLabel), nameof(PrintAccessCardsLabel),
                      nameof(ExperienceHistoryHeading), nameof(ClosedExplanation)
                  })
         {
@@ -274,7 +287,7 @@ public sealed class LarpEventScreenViewModel : ScreenViewModel
                      PreviousEventsCommand, NextEventsCommand, NewEventCommand, EditEventCommand, CloseEventCommand,
                      ReopenEventCommand, ArchiveEventCommand, UnarchiveEventCommand, AddDayCommand, EditDayCommand,
                      RemoveDayCommand, RegisterCommand, UnregisterCommand, ChangeExperienceCommand, PreviewCardsCommand,
-                     ExportCardsCommand
+                     ExportCardsCommand, PreviewAccessCardsCommand, PrintAccessCardsCommand
                  })
         {
             command.NotifyCanExecuteChanged();
@@ -604,6 +617,47 @@ public sealed class LarpEventScreenViewModel : ScreenViewModel
             JsonSerializer.SerializeToElement(new { dayId = SelectedDay?.DayId }, JsonOptions),
             PdfMediaType,
             Locale);
+
+    /// <summary>Previews the access cards of the characters shown, with the sample code; no code changes.</summary>
+    private async Task PreviewAccessCardsAsync()
+    {
+        var pdf = await ApiClient.DownloadActionAsync(
+            ApiBaseUrl,
+            _event?.FindAction("preview-access-cards") ?? throw MissingAction(),
+            JsonSerializer.SerializeToElement(new { characterIds = Participants.Select(participant => participant.CharacterId) }, JsonOptions),
+            PdfMediaType,
+            Locale);
+        if (!await _dialogs.PreviewPdfAsync(pdf, AccessCardsPreviewFileName))
+        {
+            StatusMessage = Translate("cardTemplates.previewFailed");
+        }
+    }
+
+    /// <summary>
+    /// Shows the characters shown, all ticked. Printing asks where to save the PDF first, so cancelling the file
+    /// picker changes no code; the dialog stays open after a cancel or a refusal.
+    /// </summary>
+    private async Task PrintAccessCardsAsync()
+    {
+        var action = _event?.FindAction("print-access-cards") ?? throw MissingAction();
+        var editor = new AccessCardPrintViewModel(Localizer, Locale, Participants, async editor =>
+        {
+            var saved = false;
+            var succeeded = await SubmitEditorAsync(
+                editor,
+                async () => saved = await _dialogs.SavePdfAsync(
+                    () => ApiClient.DownloadActionAsync(ApiBaseUrl, action, editor.CreateBody(), PdfMediaType, Locale),
+                    AccessCardsFileName,
+                    Translate("players.cardsFileType")),
+                null);
+            return succeeded && saved;
+        });
+        await _dialogs.ShowAccessCardPrintAsync(editor);
+        if (editor.IsSaved)
+        {
+            StatusMessage = Translate("events.accessCardsSaved");
+        }
+    }
 
     private async Task ReloadAfterDialogAsync(bool saved)
     {

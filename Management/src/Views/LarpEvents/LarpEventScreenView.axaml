@@ -19,6 +19,16 @@
         IsVisible="{Binding IsSelectedEventClosed}"
         Text="{Binding ClosedExplanation}"
         TextWrapping="Wrap" />
+    <WrapPanel Margin="0,8,0,0" DockPanel.Dock="Bottom">
+      <Button Margin="0,0,8,8" Command="{Binding PreviewCardsCommand}" Content="{Binding PreviewCardsLabel}" />
+      <Button Margin="0,0,8,8" Command="{Binding ExportCardsCommand}" Content="{Binding ExportCardsLabel}" />
+      <Button Margin="0,0,8,8" Command="{Binding PreviewAccessCardsCommand}" Content="{Binding PreviewAccessCardsLabel}" />
+      <Button
+          Margin="0,0,8,8"
+          Command="{Binding PrintAccessCardsCommand}"
+          Content="{Binding PrintAccessCardsLabel}"
+          IsVisible="{Binding CanWrite}" />
+    </WrapPanel>
     <Grid ColumnDefinitions="*,*,*" ColumnSpacing="24">
       <DockPanel Grid.Column="0">
         <StackPanel DockPanel.Dock="Top" Spacing="8">
@@ -100,10 +110,6 @@
             <Button Margin="0,0,8,8" Command="{Binding RegisterCommand}" Content="{Binding RegisterLabel}" />
             <Button Margin="0,0,8,8" Command="{Binding UnregisterCommand}" Content="{Binding UnregisterLabel}" />
             <Button Margin="0,0,8,8" Command="{Binding ChangeExperienceCommand}" Content="{Binding ChangeExperienceLabel}" />
-          </WrapPanel>
-          <WrapPanel>
-            <Button Margin="0,0,8,8" Command="{Binding PreviewCardsCommand}" Content="{Binding PreviewCardsLabel}" />
-            <Button Margin="0,0,8,8" Command="{Binding ExportCardsCommand}" Content="{Binding ExportCardsLabel}" />
           </WrapPanel>
         </StackPanel>
         <TextBlock

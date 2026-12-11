@@ -16,6 +16,8 @@ internal sealed class FakeLarpEventDialogs : ILarpEventDialogService
 
     public Func<CloseEventViewModel, Task> OnCloseEvent { get; init; } = _ => Task.CompletedTask;
 
+    public Func<AccessCardPrintViewModel, Task> OnAccessCardPrint { get; init; } = _ => Task.CompletedTask;
+
     public bool ConfirmResult { get; init; } = true;
 
     public bool ExportResult { get; init; } = true;
@@ -25,6 +27,8 @@ internal sealed class FakeLarpEventDialogs : ILarpEventDialogService
     public ConfirmationRequest? LastConfirmation { get; private set; }
 
     public byte[]? LastExportedPdf { get; private set; }
+
+    public string? LastExportedFileName { get; private set; }
 
     public byte[]? LastPreviewedPdf { get; private set; }
 
@@ -38,6 +42,8 @@ internal sealed class FakeLarpEventDialogs : ILarpEventDialogService
 
     public Task ShowCloseEventAsync(CloseEventViewModel editor) => OnCloseEvent(editor);
 
+    public Task ShowAccessCardPrintAsync(AccessCardPrintViewModel editor) => OnAccessCardPrint(editor);
+
     public Task<bool> ConfirmAsync(ConfirmationRequest request)
     {
         LastConfirmation = request;
@@ -47,7 +53,21 @@ internal sealed class FakeLarpEventDialogs : ILarpEventDialogService
     public Task<bool> ExportPdfAsync(byte[] pdf, string suggestedFileName, string fileTypeName)
     {
         LastExportedPdf = pdf;
+        LastExportedFileName = suggestedFileName;
         return Task.FromResult(ExportResult);
+    }
+
+    /// <summary>Prints only when <see cref="ExportResult"/> says the user picked a file.</summary>
+    public async Task<bool> SavePdfAsync(Func<Task<byte[]>> print, string suggestedFileName, string fileTypeName)
+    {
+        if (!ExportResult)
+        {
+            return false;
+        }
+
+        LastExportedPdf = await print();
+        LastExportedFileName = suggestedFileName;
+        return true;
     }
 
     public Task<bool> PreviewPdfAsync(byte[] pdf, string fileName)

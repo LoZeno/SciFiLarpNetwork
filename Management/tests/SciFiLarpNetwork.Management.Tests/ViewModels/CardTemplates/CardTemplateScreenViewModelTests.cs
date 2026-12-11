@@ -13,14 +13,14 @@ public sealed class CardTemplateScreenViewModelTests
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
     private static readonly byte[] PickedFile = "#let data = json(\"cards.json\")"u8.ToArray();
 
-    public static TheoryData<string> Kinds => ["character", "item", "ingredient", "substance", "datapad"];
+    public static TheoryData<string> Kinds => ["character", "item", "ingredient", "substance", "datapad", "access"];
 
     [Fact]
     public async Task ScreenListsEveryCardKindInTheApiOrder()
     {
         var screen = await OpenAsync(new FakeCardTemplateApi(), new FakeCardTemplateDialogs());
 
-        Assert.Equal(["Character cards", "Item cards", "Ingredient cards", "Substance cards", "Datapad cards"],
+        Assert.Equal(["Character cards", "Item cards", "Ingredient cards", "Substance cards", "Datapad cards", "Access cards"],
             screen.Templates.Select(row => row.Title));
     }
 
@@ -101,7 +101,7 @@ public sealed class CardTemplateScreenViewModelTests
 
         var screen = await OpenAsync(api, new FakeCardTemplateDialogs());
 
-        Assert.Equal([false, true, false, false, false], screen.Templates.Select(row => row.ResetCommand.CanExecute(null)));
+        Assert.Equal([false, true, false, false, false, false], screen.Templates.Select(row => row.ResetCommand.CanExecute(null)));
     }
 
     [Theory]
@@ -110,6 +110,7 @@ public sealed class CardTemplateScreenViewModelTests
     [InlineData("ingredient", "ingredient-cards.typ")]
     [InlineData("substance", "substance-cards.typ")]
     [InlineData("datapad", "datapad-cards.typ")]
+    [InlineData("access", "access-cards.typ")]
     public async Task DownloadSavesTheKindsCurrentTemplate(string kind, string fileName)
     {
         var api = new FakeCardTemplateApi();
@@ -150,6 +151,7 @@ public sealed class CardTemplateScreenViewModelTests
     [InlineData("ingredient", "ingredient-cards-preview.pdf")]
     [InlineData("substance", "substance-cards-preview.pdf")]
     [InlineData("datapad", "datapad-cards-preview.pdf")]
+    [InlineData("access", "access-cards-preview.pdf")]
     public async Task PreviewOpensThePdf(string kind, string fileName)
     {
         var dialogs = new FakeCardTemplateDialogs { PickedTemplate = PickedFile };
@@ -268,6 +270,8 @@ public sealed class CardTemplateScreenViewModelTests
     [InlineData("substance", "preview")]
     [InlineData("datapad", "upload")]
     [InlineData("datapad", "preview")]
+    [InlineData("access", "upload")]
+    [InlineData("access", "preview")]
     public async Task EmptyFileIsNotSent(string kind, string command)
     {
         var api = new FakeCardTemplateApi();
@@ -337,7 +341,7 @@ public sealed class CardTemplateScreenViewModelTests
 
         await Row(screen, "item").UploadCommand.ExecuteAsync();
 
-        Assert.Equal([false, true, false, false, false], screen.Templates.Select(row => row.HasTemplateError));
+        Assert.Equal([false, true, false, false, false, false], screen.Templates.Select(row => row.HasTemplateError));
     }
 
     [Theory]
@@ -434,6 +438,9 @@ public sealed class CardTemplateScreenViewModelTests
     [InlineData("datapad", "en", "Use the default datapad-card template again? The uploaded template is removed.")]
     [InlineData("datapad", "it",
         "Usare di nuovo il modello predefinito dei cartellini dei datapad? Il modello caricato viene rimosso.")]
+    [InlineData("access", "en", "Use the default access-card template again? The uploaded template is removed.")]
+    [InlineData("access", "it",
+        "Usare di nuovo il modello predefinito delle tessere di accesso? Il modello caricato viene rimosso.")]
     public async Task ResetAsksWithTheAgreedWording(string kind, string locale, string message)
     {
         var dialogs = new FakeCardTemplateDialogs();

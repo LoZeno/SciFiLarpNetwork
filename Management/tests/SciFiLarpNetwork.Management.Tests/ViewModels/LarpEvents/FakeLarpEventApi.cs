@@ -91,7 +91,9 @@ internal sealed class FakeLarpEventApi : IManagementApiClient
         CancellationToken cancellationToken = default)
     {
         Submissions.Add(new Submission(action.Name!, body.GetRawText()));
-        return Task.FromResult(CardsPdf);
+        return Failures.Remove(action.Name!, out var failure)
+            ? Task.FromException<byte[]>(failure)
+            : Task.FromResult(CardsPdf);
     }
 
     public Task<byte[]> GetImageAsync(string apiBaseUrl, string href, string locale, CancellationToken cancellationToken = default) =>
@@ -216,10 +218,12 @@ internal sealed class FakeLarpEventApi : IManagementApiClient
                 Method = "GET",
                 Fields = [new SirenField { Name = "dayId", Type = "hidden" }]
             },
-            Action("print-event-cards", $"{href}/cards", "POST")
+            Action("print-event-cards", $"{href}/cards", "POST"),
+            Action("preview-access-cards", $"{href}/access-cards/preview", "POST")
         ];
         if (CanWrite)
         {
+            actions.Add(Action("print-access-cards", $"{href}/access-cards", "POST"));
             actions.AddRange(item.IsOpen
                 ?
                 [
