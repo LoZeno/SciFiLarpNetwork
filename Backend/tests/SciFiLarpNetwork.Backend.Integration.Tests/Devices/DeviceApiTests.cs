@@ -411,6 +411,19 @@ public sealed class DeviceApiTests(AdministratorAuthenticationFactory factory) :
     }
 
     [Fact]
+    public async Task MissingBackgroundImageFileIsNotCachedAsTheImage()
+    {
+        var (client, secret, rim) = await RegisteredDeviceWithImageAsync();
+        using var clientScope = client;
+        var imageId = (await Networks.GetNetworkAsync(rim, Token))!.BackgroundImage!.ImageId;
+        File.Delete(Path.Combine(factory.MediaRootPath, "NetworkImages", imageId.ToString("D")));
+
+        using var response = await SendAsync(client, HttpMethod.Get, BackgroundImagePath(rim), null, secret);
+
+        Assert.Null(response.Headers.ETag);
+    }
+
+    [Fact]
     public async Task DeviceCannotLoadTheBackgroundImageOfANetworkNotOnItsList()
     {
         using var client = CreateClient(factory);
