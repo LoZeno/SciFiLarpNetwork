@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http.Features;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Net.Http.Headers;
 using SciFiLarpNetwork.Backend.Api.Networks;
 using SciFiLarpNetwork.Backend.Application.Devices;
 using SciFiLarpNetwork.Backend.Application.Networks;
@@ -51,17 +52,22 @@ public sealed class DeviceController(
     [RequireDeviceNetwork]
     public async Task<IActionResult> GetBackgroundImage(Guid networkId, CancellationToken cancellationToken)
     {
-        var image = OpenedNetwork.BackgroundImage is { } reference
-            ? await imageService.GetImageAsync(reference.ImageId, cancellationToken)
-            : null;
-        if (image is null)
+        var reference = OpenedNetwork.BackgroundImage
+            ?? throw NetworkErrors.ToApiException(NetworkOutcome.NotFound);
+        // The address names the network, not the image, so the browser revalidates each use; the image id is the
+        // validator, so an unchanged image costs a 304 and no file read.
+        var entityTag = new EntityTagHeaderValue($"\"{reference.ImageId:N}\"");
+        Response.Headers.CacheControl = "private, no-cache";
+        Response.GetTypedHeaders().ETag = entityTag;
+        if (Request.GetTypedHeaders().IfNoneMatch.Any(tag => tag.Compare(entityTag, useStrongComparison: false)
+                || tag.Equals(EntityTagHeaderValue.Any)))
         {
-            throw NetworkErrors.ToApiException(NetworkOutcome.NotFound);
+            return StatusCode(StatusCodes.Status304NotModified);
         }
 
+        var image = await imageService.GetImageAsync(reference.ImageId, cancellationToken)
+            ?? throw NetworkErrors.ToApiException(NetworkOutcome.NotFound);
         Response.Headers.XContentTypeOptions = "nosniff";
-        // The address names the network, not the image, so a replaced image must not be served from the cache.
-        Response.Headers.CacheControl = "private, no-cache";
         return File(image.Content, image.MediaType);
     }
 

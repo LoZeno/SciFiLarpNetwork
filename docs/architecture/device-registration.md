@@ -34,7 +34,7 @@ The cookie is a bearer secret. `HttpOnly` hides it from page scripts, not from t
 |---|---|---|
 | `GET /api/v1/device` | Anyone | The device's name and its enabled networks, default first. 403 `errors.deviceNotRegistered` otherwise. |
 | `GET /api/v1/device/networks/{networkId}` | Anyone | Opens one network after the device check |
-| `GET /api/v1/device/networks/{networkId}/background-image` | Anyone | The network's uploaded background image after the device check; 404 `errors.notFound` when it uses its theme's image. Sent `private, no-cache`, because the address names the network, not the image. |
+| `GET /api/v1/device/networks/{networkId}/background-image` | Anyone | The network's uploaded background image after the device check; 404 `errors.notFound` when it uses its theme's image. Sent `private, no-cache`, because the address names the network, not the image, with the image id as a strong `ETag`: an unchanged image answers 304 without reading the file. |
 | `GET /api/v1/device/registration` | Anyone | The current device with its enabled networks, or the `register-device` action when the browser is not registered |
 | `POST /api/v1/device/registration` | Anyone, rate limited | `register-device`: `code`, `name`; sets the cookie. 409 `errors.deviceAlreadyRegistered` for a registered browser |
 | `GET /api/v1/devices` | Readers | Every device in name order, with networks (disabled ones marked), registration time and issuer; links to the codes |
