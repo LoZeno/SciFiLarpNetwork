@@ -1,4 +1,10 @@
-import { ApiError, createApiBaseUrl, createApiClient, type ApiClient } from '../api/client';
+import {
+  ApiError,
+  createApiBaseUrl,
+  createApiClient,
+  resolveApiTarget,
+  type ApiClient,
+} from '../api/client';
 import { deviceRelation, type SirenEntity } from '../api/siren';
 
 export const deviceRegistrationPath = '/device-registration';
@@ -16,6 +22,15 @@ export function createDeviceApiClient(
     getLanguage,
     getAccessToken,
   );
+}
+
+/**
+ * Resolves a server link the browser loads by itself, such as a picture, with the same guard as every API request.
+ * @returns the address as a path on this origin, or `null` when the link leaves the configured API path.
+ */
+export function resolveApiAddress(href: string): string | null {
+  const target = resolveApiTarget(href, createApiBaseUrl(apiBasePath, window.location.origin));
+  return target === null ? null : `${target.pathname}${target.search}`;
 }
 
 export function linkHref(entity: SirenEntity, relation: string): string | null {

@@ -4,6 +4,7 @@ export const latestVersionRelation = 'urn:scifilarnetwork:rels:latest-version';
 export const eventPrintsRelation = 'urn:scifilarnetwork:rels:event-prints';
 export const deviceRelation = 'urn:scifilarnetwork:rels:device';
 export const deviceRegistrationRelation = 'urn:scifilarnetwork:rels:device-registration';
+export const backgroundImageRelation = 'urn:scifilarnetwork:rels:background-image';
 
 export interface SirenLink {
   readonly rel: readonly string[];
@@ -30,6 +31,8 @@ export interface SirenAction {
 
 export interface SirenEntity {
   readonly class?: readonly string[];
+  /** The address of a linked sub-entity. */
+  readonly href?: string;
   readonly properties?: Readonly<Record<string, unknown>>;
   readonly entities?: readonly SirenEntity[];
   readonly links?: readonly SirenLink[];
@@ -147,6 +150,7 @@ export function parseSirenEntity(value: unknown): SirenEntity | null {
 
   return {
     ...(isStringArray(value.class) ? { class: value.class } : {}),
+    ...(typeof value.href === 'string' ? { href: value.href } : {}),
     ...(isRecord(value.properties) ? { properties: value.properties } : {}),
     ...(entities === undefined ? {} : { entities }),
     ...(parsedLinks === undefined

@@ -1,9 +1,11 @@
 using System.Net;
+using System.Text.Json;
 using Microsoft.Extensions.DependencyInjection;
 using SciFiLarpNetwork.Backend.Application.Devices;
 using SciFiLarpNetwork.Backend.Application.Networks;
 using SciFiLarpNetwork.Backend.Domain.Networks;
 using SciFiLarpNetwork.Backend.Tests.Integration.Api;
+using SciFiLarpNetwork.Backend.Tests.Integration.Networks;
 using SciFiLarpNetwork.Common.Siren;
 using static SciFiLarpNetwork.Backend.Tests.Integration.Devices.DeviceApi;
 
@@ -313,6 +315,155 @@ public sealed class DeviceApiTests(AdministratorAuthenticationFactory factory) :
     }
 
     [Fact]
+    public async Task DeviceNetworkLinksItsUploadedBackgroundImage()
+    {
+        using var client = CreateClient(factory);
+        var token = await AdministratorTokenAsync(factory, client);
+        var rim = await CreateNetworkAsync("rim", "Outer Rim");
+        await UploadBackgroundImageAsync(rim, NetworkTestImages.Png(size: 1024));
+        var secret = await RegisterAsync(client, token, "Lab terminal", rim);
+
+        using var response = await SendAsync(client, HttpMethod.Get, DevicePath, null, secret);
+
+        Assert.Equal(BackgroundImagePath(rim), EntityLinkHref((await ReadAsync(response)).Entities()[0], SirenRelations.BackgroundImage));
+    }
+
+    [Fact]
+    public async Task OpenedNetworkLinksItsUploadedBackgroundImage()
+    {
+        using var client = CreateClient(factory);
+        var token = await AdministratorTokenAsync(factory, client);
+        var rim = await CreateNetworkAsync("rim", "Outer Rim");
+        await UploadBackgroundImageAsync(rim, NetworkTestImages.Png(size: 1024));
+        var secret = await RegisterAsync(client, token, "Lab terminal", rim);
+
+        using var response = await SendAsync(client, HttpMethod.Get, $"{DevicePath}/networks/{rim:D}", null, secret);
+
+        Assert.Equal(BackgroundImagePath(rim), (await ReadAsync(response)).LinkHref(SirenRelations.BackgroundImage));
+    }
+
+    [Fact]
+    public async Task DeviceNetworkWithoutUploadedImageLinksNoBackgroundImage()
+    {
+        using var client = CreateClient(factory);
+        var token = await AdministratorTokenAsync(factory, client);
+        var rim = await CreateNetworkAsync("rim", "Outer Rim");
+        var secret = await RegisterAsync(client, token, "Lab terminal", rim);
+
+        using var response = await SendAsync(client, HttpMethod.Get, DevicePath, null, secret);
+
+        Assert.Null(EntityLinkHref((await ReadAsync(response)).Entities()[0], SirenRelations.BackgroundImage));
+    }
+
+    [Fact]
+    public async Task DeviceLoadsTheBackgroundImageOfANetworkOnItsList()
+    {
+        using var client = CreateClient(factory);
+        var token = await AdministratorTokenAsync(factory, client);
+        var rim = await CreateNetworkAsync("rim", "Outer Rim");
+        var content = NetworkTestImages.Png(size: 1024);
+        await UploadBackgroundImageAsync(rim, content);
+        var secret = await RegisterAsync(client, token, "Lab terminal", rim);
+
+        using var response = await SendAsync(client, HttpMethod.Get, BackgroundImagePath(rim), null, secret);
+
+        Assert.Equal(content, await response.Content.ReadAsByteArrayAsync(Token));
+    }
+
+    [Fact]
+    public async Task BackgroundImageMustBeRevalidatedBeforeReuse()
+    {
+        var (client, secret, rim) = await RegisteredDeviceWithImageAsync();
+        using var clientScope = client;
+
+        using var response = await SendAsync(client, HttpMethod.Get, BackgroundImagePath(rim), null, secret);
+
+        Assert.Equal(new { Private = true, NoCache = true },
+            new { response.Headers.CacheControl!.Private, response.Headers.CacheControl.NoCache });
+    }
+
+    [Fact]
+    public async Task UnchangedBackgroundImageIsNotSentAgain()
+    {
+        var (client, secret, rim) = await RegisteredDeviceWithImageAsync();
+        using var clientScope = client;
+        using var first = await SendAsync(client, HttpMethod.Get, BackgroundImagePath(rim), null, secret);
+
+        using var again = await SendAsync(client, HttpMethod.Get, BackgroundImagePath(rim), null, secret,
+            header: ("If-None-Match", first.Headers.ETag!.ToString()));
+
+        Assert.Equal(HttpStatusCode.NotModified, again.StatusCode);
+    }
+
+    [Fact]
+    public async Task ReplacedBackgroundImageIsSentAgain()
+    {
+        var (client, secret, rim) = await RegisteredDeviceWithImageAsync();
+        using var clientScope = client;
+        using var first = await SendAsync(client, HttpMethod.Get, BackgroundImagePath(rim), null, secret);
+        var replacement = NetworkTestImages.Png(size: 2048);
+        await UploadBackgroundImageAsync(rim, replacement);
+
+        using var again = await SendAsync(client, HttpMethod.Get, BackgroundImagePath(rim), null, secret,
+            header: ("If-None-Match", first.Headers.ETag!.ToString()));
+
+        Assert.Equal(replacement, await again.Content.ReadAsByteArrayAsync(Token));
+    }
+
+    [Fact]
+    public async Task MissingBackgroundImageFileIsNotCachedAsTheImage()
+    {
+        var (client, secret, rim) = await RegisteredDeviceWithImageAsync();
+        using var clientScope = client;
+        var imageId = (await Networks.GetNetworkAsync(rim, Token))!.BackgroundImage!.ImageId;
+        File.Delete(Path.Combine(factory.MediaRootPath, "NetworkImages", imageId.ToString("D")));
+
+        using var response = await SendAsync(client, HttpMethod.Get, BackgroundImagePath(rim), null, secret);
+
+        Assert.Null(response.Headers.ETag);
+    }
+
+    [Fact]
+    public async Task DeviceCannotLoadTheBackgroundImageOfANetworkNotOnItsList()
+    {
+        using var client = CreateClient(factory);
+        var token = await AdministratorTokenAsync(factory, client);
+        var rim = await CreateNetworkAsync("rim", "Outer Rim");
+        var gate = await CreateNetworkAsync("gate", "Gate");
+        await UploadBackgroundImageAsync(gate, NetworkTestImages.Png(size: 1024));
+        var secret = await RegisterAsync(client, token, "Lab terminal", rim);
+
+        using var response = await SendAsync(client, HttpMethod.Get, BackgroundImagePath(gate), null, secret);
+
+        Assert.Equal(new ErrorSnapshot(HttpStatusCode.Forbidden, "errors.deviceNetworkNotAllowed"), await ErrorAsync(response));
+    }
+
+    [Fact]
+    public async Task UnregisteredDeviceCannotLoadABackgroundImage()
+    {
+        using var client = CreateClient(factory);
+        var rim = await CreateNetworkAsync("rim", "Outer Rim");
+        await UploadBackgroundImageAsync(rim, NetworkTestImages.Png(size: 1024));
+
+        using var response = await client.GetAsync(BackgroundImagePath(rim), Token);
+
+        Assert.Equal(new ErrorSnapshot(HttpStatusCode.Forbidden, "errors.deviceNotRegistered"), await ErrorAsync(response));
+    }
+
+    [Fact]
+    public async Task NetworkWithoutUploadedImageHasNoBackgroundImageToLoad()
+    {
+        using var client = CreateClient(factory);
+        var token = await AdministratorTokenAsync(factory, client);
+        var rim = await CreateNetworkAsync("rim", "Outer Rim");
+        var secret = await RegisterAsync(client, token, "Lab terminal", rim);
+
+        using var response = await SendAsync(client, HttpMethod.Get, BackgroundImagePath(rim), null, secret);
+
+        Assert.Equal(new ErrorSnapshot(HttpStatusCode.NotFound, "errors.notFound"), await ErrorAsync(response));
+    }
+
+    [Fact]
     public async Task UnregisteredDeviceCannotOpenANetwork()
     {
         using var client = CreateClient(factory);
@@ -361,6 +512,33 @@ public sealed class DeviceApiTests(AdministratorAuthenticationFactory factory) :
 
     private async Task<Guid> CreateNetworkAsync(string code, string name, NetworkTheme theme = NetworkTheme.Blue) =>
         (await Networks.CreateNetworkAsync(code, new NetworkDefinition(name, null, theme), Token)).Value!.NetworkId;
+
+    private async Task UploadBackgroundImageAsync(Guid networkId, byte[] content)
+    {
+        var network = (await Networks.GetNetworkAsync(networkId, Token))!;
+        await factory.Services.GetRequiredService<INetworkBackgroundImageService>()
+            .SetBackgroundImageAsync(networkId, network.Version, content, Token);
+    }
+
+    private async Task<(HttpClient Client, string Secret, Guid NetworkId)> RegisteredDeviceWithImageAsync()
+    {
+        var client = CreateClient(factory);
+        var token = await AdministratorTokenAsync(factory, client);
+        var rim = await CreateNetworkAsync("rim", "Outer Rim");
+        await UploadBackgroundImageAsync(rim, NetworkTestImages.Png(size: 1024));
+        var secret = await RegisterAsync(client, token, "Lab terminal", rim);
+        return (client, secret, rim);
+    }
+
+    private static string BackgroundImagePath(Guid networkId) => $"{DevicePath}/networks/{networkId:D}/background-image";
+
+    private static string? EntityLinkHref(JsonElement entity, string rel) =>
+        entity.TryGetProperty("links", out var links)
+            ? links.EnumerateArray()
+                .Where(link => link.GetProperty("rel").EnumerateArray().Any(value => value.GetString() == rel))
+                .Select(link => link.GetProperty("href").GetString())
+                .SingleOrDefault()
+            : null;
 
     private async Task<Guid> DeviceIdAsync(string secret) =>
         (await factory.Services.GetRequiredService<IDeviceAccessService>().FindDeviceAsync(secret, Token))!.DeviceId;

@@ -34,6 +34,7 @@ The cookie is a bearer secret. `HttpOnly` hides it from page scripts, not from t
 |---|---|---|
 | `GET /api/v1/device` | Anyone | The device's name and its enabled networks, default first. 403 `errors.deviceNotRegistered` otherwise. |
 | `GET /api/v1/device/networks/{networkId}` | Anyone | Opens one network after the device check |
+| `GET /api/v1/device/networks/{networkId}/background-image` | Anyone | The network's uploaded background image after the device check; 404 `errors.notFound` when it uses its theme's image. Sent `private, no-cache`, because the address names the network, not the image, with the image id as a strong `ETag`: an unchanged image answers 304 without reading the file. |
 | `GET /api/v1/device/registration` | Anyone | The current device with its enabled networks, or the `register-device` action when the browser is not registered |
 | `POST /api/v1/device/registration` | Anyone, rate limited | `register-device`: `code`, `name`; sets the cookie. 409 `errors.deviceAlreadyRegistered` for a registered browser |
 | `GET /api/v1/devices` | Readers | Every device in name order, with networks (disabled ones marked), registration time and issuer; links to the codes |
@@ -49,9 +50,13 @@ Player endpoints that open a network use the `[RequireDeviceNetwork]` filter. It
 
 A disabled network stays on the device's list but is closed and hidden. Changing networks keeps the disabled ones.
 
+Each network of `GET /api/v1/device` and `GET /api/v1/device/networks/{networkId}` links its uploaded background image with the `background-image` relation; a network without one has no link. The administrator image address, `GET /api/v1/network-images/{imageId}`, stays readers-only.
+
 ## Web client
 
-Every page except `/device-registration` and the three test pages first calls `GET /api/v1/device` (`DeviceGate`). The answer `errors.deviceNotRegistered` sends the browser to `/device-registration`.
+Network selection (`/networks`, also opened by `/` and unknown addresses) and the network sign-in address (`/networks/{code}/sign-in`) read `GET /api/v1/device` themselves. The API browser (`/api-browser`) first calls `GET /api/v1/device` (`DeviceGate`). On every one of them, the answer `errors.deviceNotRegistered` sends the browser to `/device-registration`. See [WEBFORM-39](../specifications/legacy-features/webforms/WEBFORM-39-network-selection.md).
+
+Network selection shows the device's enabled networks as tiles, in the server's order, each filled with its uploaded image or its theme's background. A device with one network goes straight to its sign-in address. Until [SPEC-43](../specifications/SPEC-43-network-sign-in.md), the sign-in address opens the network with `GET /api/v1/device/networks/{networkId}`, so the server's device check runs, and says sign-in is not ready yet. A code that is not on the device's list shows `errors.deviceNetworkNotAllowed`.
 
 That screen never signs an administrator in, so administrator passwords are never typed on player devices. A new browser sees the registration code (`autocomplete="off"`) and device name fields; **Register** stays off until both are filled. A registered browser sees its name and networks, read-only, with **Continue**. If another tab registered the browser first, `errors.deviceAlreadyRegistered` reloads the screen.
 
