@@ -504,6 +504,23 @@ public sealed class LarpEventScreenViewModelTests
     }
 
     [Fact]
+    public async Task AccessCardPrintOffersTheCharactersOfTheSelectedDay()
+    {
+        var api = new FakeLarpEventApi();
+        var fort = api.AddEvent("Fort", true, FirstDay, FirstDay.AddDays(1));
+        fort.Registrations[FakeLarpEventApi.KiraId] = [fort.Days[0].Id];
+        fort.Registrations[FakeLarpEventApi.OdoId] = [fort.Days[1].Id];
+        AccessCardPrintViewModel? shown = null;
+        var dialogs = new FakeLarpEventDialogs { OnAccessCardPrint = editor => { shown = editor; return Task.CompletedTask; } };
+        var screen = await OpenWithEventAsync(api, dialogs);
+        screen.SelectedDay = screen.Days[2];
+
+        await screen.PrintAccessCardsCommand.ExecuteAsync();
+
+        Assert.Equal([FakeLarpEventApi.OdoId], shown!.SelectedCharacterIds);
+    }
+
+    [Fact]
     public async Task AccessCardPrintSendsOnlyTheTickedCharacters()
     {
         var api = new FakeLarpEventApi();
