@@ -931,6 +931,10 @@ a {
   background: var(--theme-base);
 }
 
+.network-sign-in-bar .language-picker {
+  color: #ffffff;
+}
+
 .network-sign-in-name {
   margin: 0;
   font-size: 1.6rem;
