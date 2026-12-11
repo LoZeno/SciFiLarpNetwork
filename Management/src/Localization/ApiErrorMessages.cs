@@ -238,7 +238,15 @@ public static class ApiErrorMessages
         "errors.printSubjectArchived",
         "errors.notOnPrintList",
         "errors.nothingToPrint",
-        "errors.unknownPrintPart"
+        "errors.unknownPrintPart",
+        "errors.deviceRegistrationRemoved",
+        "errors.noNetworkSelected",
+        "errors.duplicateDeviceNetwork",
+        "errors.networkUnavailable",
+        "errors.registrationCodeUnknown",
+        "errors.registrationCodeUsed",
+        "errors.registrationCodeExpired",
+        "errors.registrationCodeNetworksUnavailable"
     ];
 
     extension(IManagementLocalizer localizer)

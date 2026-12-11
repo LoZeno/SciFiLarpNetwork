@@ -99,7 +99,7 @@ public sealed class EventPrintWindowTests
         var viewModel = new MainWindowViewModel(api, new NullSettingsStore(), new JsonLocalizer(), new FakeCatalogDialogs(),
             new FakeNetworkDialogs(), new FakePlayerDialogs(), new FakeCardTemplateDialogs(), new FakeLarpEventDialogs(),
             new FakeMessageDialogs(), new FakeNewsDialogs(), new FakeItemDialogs(), new FakeSubstanceDialogs(), new FakeDatapadDialogs(),
-            new FakeConditionDialogs(), new FakeEventPrintDialogs(), new SciFiLarpNetwork.Management.Tests.TestDoubles.FakeAdministratorAccountDialogs(), new ManagementSettings());
+            new FakeConditionDialogs(), new FakeEventPrintDialogs(), new SciFiLarpNetwork.Management.Tests.TestDoubles.FakeAdministratorAccountDialogs(), new SciFiLarpNetwork.Management.Tests.TestDoubles.FakeDeviceDialogs(), new ManagementSettings());
         var window = new MainWindow(viewModel);
         window.Show();
         await viewModel.ConnectCommand.ExecuteAsync();

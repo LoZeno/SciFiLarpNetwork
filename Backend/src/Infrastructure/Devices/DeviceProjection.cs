@@ -21,7 +21,9 @@ public partial class DeviceProjection : SingleStreamProjection<DeviceDocument, G
                 registered.DeviceId,
                 registered.Name,
                 registered.NormalizedName,
-                registered.NetworkIds),
+                registered.NetworkIds,
+                registered.OccurredAtUtc,
+                e.UserName),
             DeviceNetworksChanged changed when snapshot is not null => snapshot with { NetworkIds = changed.NetworkIds },
             DeviceUnregistered => null,
             _ => snapshot

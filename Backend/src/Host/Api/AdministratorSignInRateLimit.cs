@@ -1,15 +1,13 @@
-using System.Globalization;
 using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.RateLimiting;
-using SciFiLarpNetwork.Backend.Api.ErrorResponses;
-using SciFiLarpNetwork.Common.Siren;
+using SciFiLarpNetwork.Backend.Api.Devices;
 
 namespace SciFiLarpNetwork.Backend.Api;
 
 /// <summary>
-/// Limits administrator sign-in attempts per client address. Device registration opens sign-in to every browser on
-/// the venue network, so guesses from one device must not go on without end. The limit is read from
-/// <c>AdministratorSignIn:RateLimit:PermitLimit</c> and <c>WindowSeconds</c>; the defaults allow 10 attempts a minute.
+/// Limits administrator sign-in attempts per client address, so guesses from one device cannot go on without end. The
+/// limit is read from <c>AdministratorSignIn:RateLimit:PermitLimit</c> and <c>WindowSeconds</c>; the defaults allow 10
+/// attempts a minute. The same rate limiter also carries the policy of <see cref="DeviceRegistrationRateLimit"/>.
 /// </summary>
 public static class AdministratorSignInRateLimit
 {
@@ -25,34 +23,17 @@ public static class AdministratorSignInRateLimit
             var permitLimit = section.GetValue("PermitLimit", DefaultPermitLimit);
             var window = TimeSpan.FromSeconds(section.GetValue("WindowSeconds", DefaultWindowSeconds));
 
-            services.AddSingleton<AdministratorSignInRejectionLog>();
+            services.AddSingleton<RateLimitRejectionLog>();
             return services.AddRateLimiter(options =>
             {
                 options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
                 options.AddPolicy(PolicyName, context => RateLimitPartition.GetFixedWindowLimiter(
-                    context.Connection.RemoteIpAddress?.ToString() ?? string.Empty,
+                    RateLimitRejections.ClientAddress(context),
                     _ => new FixedWindowRateLimiterOptions { PermitLimit = permitLimit, Window = window, QueueLimit = 0 }));
-                options.OnRejected = (context, cancellationToken) => WriteRejectionAsync(context, window, cancellationToken);
+                options.OnRejected = (context, cancellationToken) => RateLimitRejections.WriteAsync(
+                    context, window, "administrator sign-in", AdministratorErrors.TooManySignInAttempts, cancellationToken);
+                options.AddPolicy<string, DeviceRegistrationRateLimit>(DeviceRegistrationRateLimit.PolicyName);
             });
         }
-    }
-
-    private static async ValueTask WriteRejectionAsync(OnRejectedContext context, TimeSpan window, CancellationToken cancellationToken)
-    {
-        var httpContext = context.HttpContext;
-        httpContext.RequestServices.GetRequiredService<AdministratorSignInRejectionLog>().Record(
-            httpContext.Connection.RemoteIpAddress?.ToString() ?? string.Empty,
-            httpContext.Request.PathBase + httpContext.Request.Path,
-            window);
-        var retryAfter = context.Lease.TryGetMetadata(MetadataName.RetryAfter, out var remaining) ? remaining : window;
-        httpContext.Response.Headers.RetryAfter =
-            Math.Max(1, (int)Math.Ceiling(retryAfter.TotalSeconds)).ToString(CultureInfo.InvariantCulture);
-        httpContext.Response.ContentType = SirenMediaTypes.Json;
-        var response = httpContext.RequestServices.GetRequiredService<IApiErrorResponseFactory>().Create(
-            httpContext,
-            StatusCodes.Status429TooManyRequests,
-            AdministratorErrors.TooManySignInAttempts,
-            AdministratorErrors.TooManySignInAttempts);
-        await SirenJson.SerializeAsync(httpContext.Response.Body, response, cancellationToken);
     }
 }

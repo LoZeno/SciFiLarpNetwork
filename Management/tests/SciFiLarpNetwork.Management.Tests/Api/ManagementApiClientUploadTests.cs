@@ -1,5 +1,6 @@
 using System.Net;
 using System.Text;
+using System.Text.Json;
 using SciFiLarpNetwork.Common.Siren;
 using SciFiLarpNetwork.Management.Api;
 
@@ -20,6 +21,14 @@ public sealed class ManagementApiClientUploadTests : IDisposable
         Name = "remove-media",
         Href = "/api/v1/media/1",
         Method = "DELETE"
+    };
+
+    private static readonly SirenAction Replace = new()
+    {
+        Name = "change-device-networks",
+        Href = "/api/v1/devices/1/networks",
+        Method = "PUT",
+        Type = "application/json"
     };
 
     private HttpClient? _httpClient;
@@ -109,6 +118,33 @@ public sealed class ManagementApiClientUploadTests : IDisposable
             client.ExecuteActionAsync("http://localhost/api", Remove, "en", TestContext.Current.CancellationToken));
 
         Assert.Equal("errors.mediaInUse", Assert.IsType<ManagementApiException>(failure).ErrorCode);
+    }
+
+    [Fact]
+    public async Task ExecuteActionWithABodySendsItAsJson()
+    {
+        string? sent = null;
+        var client = CreateClient(request =>
+        {
+            sent = request.Content!.ReadAsStringAsync().GetAwaiter().GetResult();
+            return new HttpResponseMessage(HttpStatusCode.NoContent);
+        });
+
+        await client.ExecuteActionAsync("http://localhost/api", Replace, JsonSerializer.SerializeToElement(new { version = 3 }), "en",
+            TestContext.Current.CancellationToken);
+
+        Assert.Equal("{\"version\":3}", sent);
+    }
+
+    [Fact]
+    public async Task ExecuteActionWithABodyErrorIsReadAsASirenError()
+    {
+        var client = CreateClient(_ => ErrorResponse(HttpStatusCode.Conflict, "errors.staleVersion"));
+
+        var failure = await Record.ExceptionAsync(() => client.ExecuteActionAsync("http://localhost/api", Replace,
+            JsonSerializer.SerializeToElement(new { version = 3 }), "en", TestContext.Current.CancellationToken));
+
+        Assert.Equal("errors.staleVersion", Assert.IsType<ManagementApiException>(failure).ErrorCode);
     }
 
     public void Dispose() => _httpClient?.Dispose();

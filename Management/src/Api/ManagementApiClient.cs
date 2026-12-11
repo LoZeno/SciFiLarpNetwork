@@ -332,6 +332,19 @@ public sealed class ManagementApiClient(HttpClient httpClient) : IManagementApiC
         await EnsureSuccessAsync(response, cancellationToken);
     }
 
+    public async Task ExecuteActionAsync(
+        string apiBaseUrl,
+        SirenAction action,
+        JsonElement body,
+        string locale,
+        CancellationToken cancellationToken = default)
+    {
+        using var request = CreateActionRequest(apiBaseUrl, action, body, locale);
+        request.Headers.Accept.Add(SirenMediaType);
+        using var response = await httpClient.SendAsync(request, cancellationToken);
+        await EnsureSuccessAsync(response, cancellationToken);
+    }
+
     private HttpRequestMessage CreateActionRequest(string apiBaseUrl, SirenAction action, JsonElement? body, string locale)
     {
         var apiRoot = ApiLinkPolicy.CreateApiRoot(apiBaseUrl);

@@ -9,5 +9,9 @@ public enum DeviceOutcome
     NameAlreadyUsed,
     NoNetworkSelected,
     DuplicateNetwork,
-    NetworkUnavailable
+    NetworkUnavailable,
+    CodeNetworksUnavailable,
+    CodeUnknown,
+    CodeUsed,
+    CodeExpired
 }

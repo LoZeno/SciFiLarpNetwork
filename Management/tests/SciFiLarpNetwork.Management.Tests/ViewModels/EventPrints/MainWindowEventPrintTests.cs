@@ -94,5 +94,5 @@ public sealed class MainWindowEventPrintTests
     private static MainWindowViewModel CreateViewModel(FakeEventPrintApi api) =>
         new(api, new NullSettingsStore(), new JsonLocalizer(), new FakeCatalogDialogs(), new FakeNetworkDialogs(), new FakePlayerDialogs(),
             new FakeCardTemplateDialogs(), new FakeLarpEventDialogs(), new FakeMessageDialogs(), new FakeNewsDialogs(), new FakeItemDialogs(),
-            new FakeSubstanceDialogs(), new FakeDatapadDialogs(), new FakeConditionDialogs(), new FakeEventPrintDialogs(), new SciFiLarpNetwork.Management.Tests.TestDoubles.FakeAdministratorAccountDialogs(), new ManagementSettings());
+            new FakeSubstanceDialogs(), new FakeDatapadDialogs(), new FakeConditionDialogs(), new FakeEventPrintDialogs(), new SciFiLarpNetwork.Management.Tests.TestDoubles.FakeAdministratorAccountDialogs(), new SciFiLarpNetwork.Management.Tests.TestDoubles.FakeDeviceDialogs(), new ManagementSettings());
 }

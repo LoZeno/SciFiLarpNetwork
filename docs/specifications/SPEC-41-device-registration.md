@@ -36,6 +36,8 @@ Approved with the user on 2026-12-06.
 
 ### Registration screen
 
+> **Changed by [SPEC-42](SPEC-42-management-registered-devices.md) (2026-12-10):** the device no longer asks for an administrator sign-in. It asks for a one-time registration code, issued in the Management application, and the device name; the code carries the networks. A registered device's screen shows its name and networks read-only, and its networks are changed in the Management application. The network buttons, their order, colours and hint described below are shown in the Management application's dialogs instead. The rules below are kept as the original model.
+
 - The web client has a fixed address for the registration screen. Player navigation shows no link to it.
 - An unregistered device that opens any player page is sent to the registration screen.
 - The screen first asks for an administrator sign-in. Only accounts with the `administrator` role may register devices; a `reader` is refused with a clear message. The administrator session is kept in memory only, and it is signed out right after **Register** succeeds or the screen is cancelled.

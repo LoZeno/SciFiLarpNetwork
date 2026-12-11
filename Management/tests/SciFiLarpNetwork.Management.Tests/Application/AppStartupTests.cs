@@ -92,6 +92,14 @@ public sealed class AppStartupTests
         lifetime.MainWindow.Close();
     });
 
+    [Fact]
+    public void TheUiThreadRunsInASingleThreadedApartmentSoTheClipboardWorks()
+    {
+        var entryPoint = typeof(App).Assembly.EntryPoint!;
+
+        Assert.True(entryPoint.IsDefined(typeof(STAThreadAttribute), inherit: false));
+    }
+
     private sealed record MainWindowStartupSnapshot(
         Type WindowType,
         string Title,

@@ -19,6 +19,8 @@ public sealed class DeviceServiceTests(AdministratorAuthenticationFactory factor
 
     private IDeviceAccessService Access => factory.Services.GetRequiredService<IDeviceAccessService>();
 
+    private IRegistrationCodeService Codes => factory.Services.GetRequiredService<IRegistrationCodeService>();
+
     private INetworkService Networks => factory.Services.GetRequiredService<INetworkService>();
 
     private static CancellationToken Token => TestContext.Current.CancellationToken;
@@ -28,11 +30,11 @@ public sealed class DeviceServiceTests(AdministratorAuthenticationFactory factor
     public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 
     [Fact]
-    public async Task RegisteredDeviceKeepsItsTrimmedNameAndNetworks()
+    public async Task RegisteredDeviceKeepsItsTrimmedNameAndTheCodesNetworks()
     {
         var rim = await CreateNetworkAsync("rim", "Outer Rim");
 
-        var result = await Registrations.RegisterAsync("  LOZENO-LAPTOP Edge  ", [rim], Token);
+        var result = await Registrations.RegisterAsync(await IssueAsync(rim), "  LOZENO-LAPTOP Edge  ", Token);
 
         Assert.Equivalent(new DeviceSummary(result.Value!.Device.DeviceId, "LOZENO-LAPTOP Edge", [rim], 1),
             result.Value.Device, strict: true);
@@ -46,7 +48,7 @@ public sealed class DeviceServiceTests(AdministratorAuthenticationFactory factor
     {
         var rim = await CreateNetworkAsync("rim", "Outer Rim");
 
-        var result = await Registrations.RegisterAsync(name, [rim], Token);
+        var result = await Registrations.RegisterAsync(await IssueAsync(rim), name, Token);
 
         Assert.Equal(DeviceOutcome.InvalidName, result.Outcome);
     }
@@ -56,7 +58,7 @@ public sealed class DeviceServiceTests(AdministratorAuthenticationFactory factor
     {
         var rim = await CreateNetworkAsync("rim", "Outer Rim");
 
-        var result = await Registrations.RegisterAsync(new string('a', 65), [rim], Token);
+        var result = await Registrations.RegisterAsync(await IssueAsync(rim), new string('a', 65), Token);
 
         Assert.Equal(DeviceOutcome.InvalidName, result.Outcome);
     }
@@ -66,7 +68,7 @@ public sealed class DeviceServiceTests(AdministratorAuthenticationFactory factor
     {
         var rim = await CreateNetworkAsync("rim", "Outer Rim");
 
-        var result = await Registrations.RegisterAsync($"  {new string('a', 64)}  ", [rim], Token);
+        var result = await Registrations.RegisterAsync(await IssueAsync(rim), $"  {new string('a', 64)}  ", Token);
 
         Assert.Equal(DeviceOutcome.Succeeded, result.Outcome);
     }
@@ -79,7 +81,7 @@ public sealed class DeviceServiceTests(AdministratorAuthenticationFactory factor
         var rim = await CreateNetworkAsync("rim", "Outer Rim");
         await RegisterAsync("Lab terminal", rim);
 
-        var result = await Registrations.RegisterAsync(name, [rim], Token);
+        var result = await Registrations.RegisterAsync(await IssueAsync(rim), name, Token);
 
         Assert.Equal(DeviceOutcome.NameAlreadyUsed, result.Outcome);
     }
@@ -88,58 +90,141 @@ public sealed class DeviceServiceTests(AdministratorAuthenticationFactory factor
     public async Task ParallelRegistrationsWithTheSameNameLetOnlyOneSucceed()
     {
         var rim = await CreateNetworkAsync("rim", "Outer Rim");
+        var first = await IssueAsync(rim);
+        var second = await IssueAsync(rim);
 
         var results = await Task.WhenAll(
-            Registrations.RegisterAsync("Lab terminal", [rim], Token),
-            Registrations.RegisterAsync("LAB TERMINAL", [rim], Token));
+            Registrations.RegisterAsync(first, "Lab terminal", Token),
+            Registrations.RegisterAsync(second, "LAB TERMINAL", Token));
 
         Assert.Equal([DeviceOutcome.Succeeded, DeviceOutcome.NameAlreadyUsed],
             results.Select(result => result.Outcome).Order());
     }
 
     [Fact]
-    public async Task RegistrationWithoutNetworksIsRejected()
+    public async Task ParallelRegistrationsWithOneCodeLetOnlyOneSucceed()
     {
-        var result = await Registrations.RegisterAsync("Lab terminal", [], Token);
+        var rim = await CreateNetworkAsync("rim", "Outer Rim");
+        var code = await IssueAsync(rim);
 
-        Assert.Equal(DeviceOutcome.NoNetworkSelected, result.Outcome);
+        var results = await Task.WhenAll(
+            Registrations.RegisterAsync(code, "First terminal", Token),
+            Registrations.RegisterAsync(code, "Second terminal", Token));
+
+        Assert.Equal([DeviceOutcome.Succeeded, DeviceOutcome.CodeUsed], results.Select(result => result.Outcome).Order());
     }
 
     [Fact]
-    public async Task RegistrationWithARepeatedNetworkIsRejected()
+    public async Task LowerCaseAndASpaceInTheCodeAreIgnored()
     {
         var rim = await CreateNetworkAsync("rim", "Outer Rim");
+        var code = (await IssueAsync(rim)).ToLowerInvariant().Replace('-', ' ');
 
-        var result = await Registrations.RegisterAsync("Lab terminal", [rim, rim], Token);
+        var result = await Registrations.RegisterAsync(code, "Lab terminal", Token);
 
-        Assert.Equal(DeviceOutcome.DuplicateNetwork, result.Outcome);
+        Assert.Equal(DeviceOutcome.Succeeded, result.Outcome);
     }
 
     [Fact]
-    public async Task RegistrationWithAnUnknownNetworkIsRejected()
+    public async Task ExtraDashesAndSpacesInTheCodeAreIgnored()
     {
         var rim = await CreateNetworkAsync("rim", "Outer Rim");
+        var code = (await IssueAsync(rim)).Replace("-", string.Empty, StringComparison.Ordinal);
 
-        var result = await Registrations.RegisterAsync("Lab terminal", [rim, Guid.NewGuid()], Token);
+        var result = await Registrations.RegisterAsync($" {string.Join('-', code.ToCharArray())} ", "Lab terminal", Token);
 
-        Assert.Equal(DeviceOutcome.NetworkUnavailable, result.Outcome);
+        Assert.Equal(DeviceOutcome.Succeeded, result.Outcome);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("ABCD-EFG")]
+    [InlineData("ABCD-EFGHJ")]
+    [InlineData("ABCD-EFG0")]
+    [InlineData("ABCD-EFGI")]
+    public async Task AMalformedCodeIsUnknown(string code)
+    {
+        await CreateNetworkAsync("rim", "Outer Rim");
+
+        var result = await Registrations.RegisterAsync(code, "Lab terminal", Token);
+
+        Assert.Equal(DeviceOutcome.CodeUnknown, result.Outcome);
     }
 
     [Fact]
-    public async Task RegistrationWithADisabledNetworkIsRejected()
+    public async Task AVeryLongCodeIsUnknown()
+    {
+        var result = await Registrations.RegisterAsync(new string('-', 65), "Lab terminal", Token);
+
+        Assert.Equal(DeviceOutcome.CodeUnknown, result.Outcome);
+    }
+
+    [Fact]
+    public async Task ANetworkDisabledSinceTheCodeWasIssuedIsLeftOut()
     {
         var rim = await CreateNetworkAsync("rim", "Outer Rim");
+        var gate = await CreateNetworkAsync("gate", "Gate");
+        var code = await IssueAsync(rim, gate);
+        await Networks.DisableNetworkAsync(gate, Token);
+
+        var result = await Registrations.RegisterAsync(code, "Lab terminal", Token);
+
+        Assert.Equal([rim], result.Value!.Device.NetworkIds);
+    }
+
+    [Fact]
+    public async Task ACodeWhoseNetworksWereAllDisabledIsRefused()
+    {
+        var rim = await CreateNetworkAsync("rim", "Outer Rim");
+        var code = await IssueAsync(rim);
         await Networks.DisableNetworkAsync(rim, Token);
 
-        var result = await Registrations.RegisterAsync("Lab terminal", [rim], Token);
+        var result = await Registrations.RegisterAsync(code, "Lab terminal", Token);
 
-        Assert.Equal(DeviceOutcome.NetworkUnavailable, result.Outcome);
+        Assert.Equal(DeviceOutcome.CodeNetworksUnavailable, result.Outcome);
+    }
+
+    [Fact]
+    public async Task ARefusedRegistrationLeavesTheCodeUsable()
+    {
+        var rim = await CreateNetworkAsync("rim", "Outer Rim");
+        await RegisterAsync("Lab terminal", rim);
+        var code = await IssueAsync(rim);
+        await Registrations.RegisterAsync(code, "Lab terminal", Token);
+
+        var result = await Registrations.RegisterAsync(code, "Second terminal", Token);
+
+        Assert.Equal(DeviceOutcome.Succeeded, result.Outcome);
+    }
+
+    [Fact]
+    public async Task ACodeAtItsExpiryIsRefused()
+    {
+        var rim = await CreateNetworkAsync("rim", "Outer Rim");
+        var code = await IssueAsync(rim);
+        factory.Clock.Advance(RegistrationCodeRules.Lifetime);
+
+        var result = await Registrations.RegisterAsync(code, "Lab terminal", Token);
+
+        Assert.Equal(DeviceOutcome.CodeExpired, result.Outcome);
+    }
+
+    [Fact]
+    public async Task ACodeJustBeforeItsExpiryStillWorks()
+    {
+        var rim = await CreateNetworkAsync("rim", "Outer Rim");
+        var code = await IssueAsync(rim);
+        factory.Clock.Advance(RegistrationCodeRules.Lifetime - TimeSpan.FromSeconds(1));
+
+        var result = await Registrations.RegisterAsync(code, "Lab terminal", Token);
+
+        Assert.Equal(DeviceOutcome.Succeeded, result.Outcome);
     }
 
     [Fact]
     public async Task RejectedRegistrationStoresNothing()
     {
-        await Registrations.RegisterAsync("Lab terminal", [], Token);
+        await Registrations.RegisterAsync("ABCD-EFGH", "Lab terminal", Token);
 
         Assert.Equal(0, await CountAsync<DeviceDocument>() + await CountAsync<DeviceSecretDocument>());
     }
@@ -355,7 +440,7 @@ public sealed class DeviceServiceTests(AdministratorAuthenticationFactory factor
         var registration = await RegisterAsync("Lab terminal", rim);
         await Registrations.UnregisterAsync(registration.Device.DeviceId, Token);
 
-        var result = await Registrations.RegisterAsync("Lab terminal", [rim], Token);
+        var result = await Registrations.RegisterAsync(await IssueAsync(rim), "Lab terminal", Token);
 
         Assert.Equal(DeviceOutcome.Succeeded, result.Outcome);
     }
@@ -456,9 +541,15 @@ public sealed class DeviceServiceTests(AdministratorAuthenticationFactory factor
         return result.Value!.NetworkId;
     }
 
+    private async Task<string> IssueAsync(params Guid[] networkIds)
+    {
+        var result = await Codes.IssueAsync(networkIds, Token);
+        return result.Value?.Code ?? throw new InvalidOperationException($"Issuing a code failed: {result.Outcome}");
+    }
+
     private async Task<DeviceRegistration> RegisterAsync(string name, params Guid[] networkIds)
     {
-        var result = await Registrations.RegisterAsync(name, networkIds, Token);
+        var result = await Registrations.RegisterAsync(await IssueAsync(networkIds), name, Token);
         return result.Value ?? throw new InvalidOperationException($"Registration failed: {result.Outcome}");
     }
 

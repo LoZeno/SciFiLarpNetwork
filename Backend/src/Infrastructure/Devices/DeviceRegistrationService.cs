@@ -4,6 +4,7 @@ using Marten;
 using Marten.Exceptions;
 using SciFiLarpNetwork.Backend.Application.Devices;
 using SciFiLarpNetwork.Backend.Domain.Events.DeviceEvents;
+using SciFiLarpNetwork.Backend.Domain.Events.RegistrationCodeEvents;
 using SciFiLarpNetwork.Backend.Domain.Skills;
 using SciFiLarpNetwork.Backend.Infrastructure.Devices.DeviceDocuments;
 using SciFiLarpNetwork.Backend.Infrastructure.Persistence.EventStore;
@@ -21,8 +22,8 @@ internal sealed class DeviceRegistrationService(AttributedSessionFactory session
     : IDeviceRegistrationService
 {
     public async Task<DeviceRegistrationResult> RegisterAsync(
+        string code,
         string name,
-        IReadOnlyList<Guid> networkIds,
         CancellationToken cancellationToken = default)
     {
         if (!CatalogNames.IsValid(name))
@@ -30,11 +31,48 @@ internal sealed class DeviceRegistrationService(AttributedSessionFactory session
             return Failure(DeviceOutcome.InvalidName);
         }
 
-        await using var session = sessions.OpenSession();
-        var networkCheck = await session.CheckSelectedNetworksAsync(networkIds, cancellationToken);
-        if (networkCheck != DeviceOutcome.Succeeded)
+        if (RegistrationCodeText.Normalize(code) is not { } normalizedCode)
         {
-            return Failure(networkCheck);
+            return Failure(DeviceOutcome.CodeUnknown);
+        }
+
+        RegistrationCodeDocument? issued;
+        await using (var query = sessions.QuerySession())
+        {
+            issued = await query.FindRegistrationCodeAsync(normalizedCode, cancellationToken);
+        }
+
+        if (RegistrationCodeChecks.Refusal(issued, timeProvider.GetUtcNow()) is { } refusal)
+        {
+            return Failure(refusal);
+        }
+
+        // The server has just established the actor from the code: the registration is the issuing administrator's.
+        await using var session = sessions.OpenSession(issued!.IssuedBy);
+        return await RegisterWithCodeAsync(session, issued, name, cancellationToken);
+    }
+
+    private async Task<DeviceRegistrationResult> RegisterWithCodeAsync(
+        IDocumentSession session,
+        RegistrationCodeDocument issued,
+        string name,
+        CancellationToken cancellationToken)
+    {
+        IEventStream<RegistrationCodeDocument> codeStream;
+        try
+        {
+            codeStream = await session.Events.FetchForWriting<RegistrationCodeDocument>(issued.Id, issued.Version,
+                cancellationToken);
+        }
+        catch (ConcurrencyException)
+        {
+            return Failure(DeviceOutcome.CodeUsed);
+        }
+
+        var networkIds = await session.LoadEnabledNetworkIdsAsync(issued.NetworkIds, cancellationToken);
+        if (networkIds.Count == 0)
+        {
+            return Failure(DeviceOutcome.CodeNetworksUnavailable);
         }
 
         var normalizedName = CatalogNames.Normalize(name);
@@ -46,13 +84,20 @@ internal sealed class DeviceRegistrationService(AttributedSessionFactory session
 
         var deviceId = Guid.NewGuid();
         var secret = SecretTokens.CreateRandomToken();
+        var now = timeProvider.GetUtcNow();
+        codeStream.AppendOne(new RegistrationCodeUsed(issued.Id, deviceId, now));
         session.Events.StartStream<DeviceDocument>(
             deviceId,
-            new DeviceRegistered(deviceId, name.Trim(), normalizedName, [.. networkIds], timeProvider.GetUtcNow()));
+            new DeviceRegistered(deviceId, name.Trim(), normalizedName, [.. networkIds], now));
         session.Store(new DeviceSecretDocument(deviceId, SecretTokens.HashSecret(secret)));
         try
         {
             await session.SaveChangesAsync(cancellationToken);
+        }
+        catch (ConcurrencyException)
+        {
+            // Another device used or an administrator cancelled the code first; nothing was written.
+            return Failure(DeviceOutcome.CodeUsed);
         }
         catch (DocumentAlreadyExistsException)
         {

@@ -1,13 +1,22 @@
 # Device registration
 
-[SPEC-41](../specifications/SPEC-41-device-registration.md) registers each browser as a device for one or more networks. A device opens only the enabled networks on its list.
+[SPEC-41](../specifications/SPEC-41-device-registration.md) registers each browser as a device for one or more networks. A device opens only the enabled networks on its list. [SPEC-42](../specifications/SPEC-42-management-registered-devices.md) registers devices with one-time registration codes issued in the Management application, and lists, changes and unregisters them there.
 
 ## Storage
 
-- Each device is an event stream: `DeviceRegistered`, `DeviceNetworksChanged`, `DeviceUnregistered`. Events hold the device id, name, and network ids, and are attributed to the signed-in administrator. They hold no secret and no hash.
-- `DeviceDocument` is the inline projection. A unique index on its normalized name keeps names unique, ignoring case and Unicode form. Unregistering deletes the document, so the name is free again.
+- Each device is an event stream: `DeviceRegistered`, `DeviceNetworksChanged`, `DeviceUnregistered`. Events hold the device id, name, and network ids. `DeviceRegistered` is attributed to the administrator who issued the registration code; the other events to the signed-in administrator. They hold no secret and no hash.
+- `DeviceDocument` is the inline projection. A unique index on its normalized name keeps names unique, ignoring case and Unicode form. Unregistering deletes the document, so the name is free again. It also holds the registration time and the recorded actor (the code's issuer) for the Registered devices list. Devices stored before those fields existed lack them; on start, `DeviceRegistrationBackfill` rebuilds each such device from its events, so no manual rebuild is needed.
 - `DeviceSecretDocument` keeps the SHA-256 hash of the device secret, keyed by device id. It is a plain Marten document, not an event, saved and deleted in the same transaction as the device's events. A unique index on the hash finds the device.
 - The secret is 32 random bytes. It goes to the browser once, in a cookie, and nowhere else: not in events, logs, URLs, or API bodies.
+
+## Registration codes
+
+- Each code is an event stream: `RegistrationCodeIssued` (network ids, expiry), `RegistrationCodeUsed` (device id), `RegistrationCodeCancelled`. Events are attributed to the administrator who issued or cancelled the code and hold neither the code nor its hash.
+- `RegistrationCodeDocument` is the inline projection: networks, issuer, issue and expiry times, and state (unused, used, cancelled). Only unused codes that have not expired are listed.
+- `RegistrationCodeSecretDocument` keeps the SHA-256 hash of the code, keyed by code id, saved in the same transaction as `RegistrationCodeIssued`. It is kept after the code is used, cancelled or expired, so a later attempt is told why it is refused.
+- A code is 8 characters from `ABCDEFGHJKMNPQRSTUVWXYZ23456789` (no `0`, `O`, `1`, `I`, `L`), shown once as `ABCD-EFGH`. Entry is upper-cased and stripped of spaces and dashes before hashing. It lasts 10 minutes.
+- Registering opens a session as the code's issuer, then `FetchForWriting` on the code stream at the version read, appends `RegistrationCodeUsed`, starts the device stream, and stores the device secret in one transaction. Two devices racing for one code: the loser gets `ConcurrencyException` and is told the code was used. Networks of the code that were disabled or deleted since are dropped; with none left, the registration is refused with `errors.registrationCodeNetworksUnavailable`, which asks for a new code.
+- `POST /api/v1/device/registration` is limited per client address by the `device-registration` rate limit policy: 10 attempts a minute by default, set by `DeviceRegistration:RateLimit:PermitLimit` and `WindowSeconds`. Over the limit it answers 429 `errors.tooManyRegistrationAttempts` with `Retry-After`.
 
 ## Cookie
 
@@ -25,18 +34,27 @@ The cookie is a bearer secret. `HttpOnly` hides it from page scripts, not from t
 |---|---|---|
 | `GET /api/v1/device` | Anyone | The device's name and its enabled networks, default first. 403 `errors.deviceNotRegistered` otherwise. |
 | `GET /api/v1/device/networks/{networkId}` | Anyone | Opens one network after the device check |
-| `GET /api/v1/device/registration` | Administrators | Enabled networks, the default network's name, the current device, and the action |
-| `POST /api/v1/device/registration` | Administrators | `register-device`: `name`, `networkIds`; sets the cookie |
-| `PUT /api/v1/device/registration` | Administrators | `change-device-networks`: `version`, `networkIds` |
+| `GET /api/v1/device/registration` | Anyone | The current device with its enabled networks, or the `register-device` action when the browser is not registered |
+| `POST /api/v1/device/registration` | Anyone, rate limited | `register-device`: `code`, `name`; sets the cookie. 409 `errors.deviceAlreadyRegistered` for a registered browser |
+| `GET /api/v1/devices` | Readers | Every device in name order, with networks (disabled ones marked), registration time and issuer; links to the codes |
+| `PUT /api/v1/devices/{deviceId}/networks` | Administrators | `change-device-networks`: `version`, `networkIds` |
+| `DELETE /api/v1/devices/{deviceId}` | Administrators | `unregister-device`; 404 `errors.deviceRegistrationRemoved` when already gone |
+| `GET /api/v1/devices/registration-codes` | Readers | Unused, unexpired codes with networks, issuer and expiry; never the code text |
+| `POST /api/v1/devices/registration-codes` | Administrators | `issue-registration-code`: `networkIds`; answers the code text once with its expiry |
+| `DELETE /api/v1/devices/registration-codes/{codeId}` | Administrators | `cancel-registration-code` |
+
+Write actions are advertised only to administrators; the server still authorizes every request. A code is refused with 400 `errors.registrationCodeUnknown`, or 409 `errors.registrationCodeUsed` (used or cancelled), `errors.registrationCodeExpired` or `errors.registrationCodeNetworksUnavailable` (every network of the code was disabled or deleted).
 
 Player endpoints that open a network use the `[RequireDeviceNetwork]` filter. It reads the `networkId` route value and refuses the request unless that network is enabled and on the device's list. The action reads the opened network from the `DeviceNetworkAccess` request feature. Network ids from the client are never trusted.
 
-A disabled network stays on the device's list but is closed and hidden. Changing networks keeps the disabled ones. Unregistering is a backend command now; its API and screen come with [SPEC-42](../specifications/SPEC-42-management-registered-devices.md).
+A disabled network stays on the device's list but is closed and hidden. Changing networks keeps the disabled ones.
 
 ## Web client
 
 Every page except `/device-registration` and the three test pages first calls `GET /api/v1/device` (`DeviceGate`). The answer `errors.deviceNotRegistered` sends the browser to `/device-registration`.
 
-[SPEC-42](../specifications/SPEC-42-management-registered-devices.md) replaces this sign-in with one-time registration codes issued in the Management application, so administrator passwords are never typed on player devices. Until then, that screen signs an administrator in with the bearer flow of [administrator authentication](administrator-authentication.md), whose sign-in is limited to 10 attempts a minute per client address. The token stays in memory only. The screen signs out after registering, on **Cancel**, and when it is left. A reader is refused and signed out at once.
+That screen never signs an administrator in, so administrator passwords are never typed on player devices. A new browser sees the registration code (`autocomplete="off"`) and device name fields; **Register** stays off until both are filled. A registered browser sees its name and networks, read-only, with **Continue**. If another tab registered the browser first, `errors.deviceAlreadyRegistered` reloads the screen.
 
-The screen runs on browsers that players use, so its sign-in fields ask the browser not to save the password (`autocomplete="off"` and `"new-password"`). Browsers may still offer to save it: administrators must never accept, and venue terminals should turn off password saving with a browser policy.
+## Management application
+
+The **Registered devices** screen (`NavigationScreen.Devices`, opened from the root's `devices` link) lists devices and unused codes, each list in its own scroll area. **Issue registration code** and **Edit networks** open one network dialog (`DeviceNetworksEditorWindow`) whose buttons take their network's theme colour, the lighter theme colour with dark text when selected. The issued code shows once, in its own dialog with **Copy**. Copy uses the Avalonia clipboard, which needs the UI thread in a single-threaded apartment: `Program.Main` carries `[STAThread]`.

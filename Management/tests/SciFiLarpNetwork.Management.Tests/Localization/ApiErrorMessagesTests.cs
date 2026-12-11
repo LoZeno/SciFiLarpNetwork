@@ -130,12 +130,9 @@ public sealed class ApiErrorMessagesTests
         "errors.deviceNotRegistered",
         "errors.deviceNetworkNotAllowed",
         "errors.deviceAlreadyRegistered",
-        "errors.deviceRegistrationRemoved",
         "errors.invalidDeviceName",
         "errors.deviceNameAlreadyUsed",
-        "errors.noNetworkSelected",
-        "errors.duplicateDeviceNetwork",
-        "errors.networkUnavailable"
+        "errors.tooManyRegistrationAttempts"
     ];
 
     private static readonly string[] Locales = ["en", "it"];

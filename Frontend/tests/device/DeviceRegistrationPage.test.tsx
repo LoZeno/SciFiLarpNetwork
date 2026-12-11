@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DeviceRegistrationPage } from '../../src/device/DeviceRegistrationPage';
@@ -19,31 +19,20 @@ function renderPage() {
   );
 }
 
-async function openSignedIn(options: TestServerOptions = {}): Promise<RecordedRequest[]> {
+function open(options: TestServerOptions = {}): RecordedRequest[] {
   const requests = stubDeviceServer(options);
   renderPage();
-  await signInAsync();
   return requests;
 }
 
-async function signInAsync() {
-  fireEvent.change(await screen.findByLabelText('Administrator account'), {
-    target: { value: 'organizer' },
-  });
-  fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'secret-password-1' } });
-  fireEvent.click(screen.getByRole('button', { name: 'Sign in' }));
+async function fillAndRegister(code = 'abcd-efgh', name = 'Lab terminal') {
+  fireEvent.change(await screen.findByLabelText('Registration code'), { target: { value: code } });
+  fireEvent.change(screen.getByLabelText('Device name'), { target: { value: name } });
+  fireEvent.click(screen.getByRole('button', { name: 'Register' }));
 }
 
-function networkButtons(): HTMLButtonElement[] {
-  return screen
-    .getAllByRole('button')
-    .filter((button): button is HTMLButtonElement => button.classList.contains('network-choice'));
-}
-
-function signOutCount(requests: readonly RecordedRequest[]): number {
-  return requests.filter(
-    (request) => request.method === 'DELETE' && request.path === '/api/v1/admin/session',
-  ).length;
+function registerButton(): HTMLButtonElement {
+  return screen.getByRole<HTMLButtonElement>('button', { name: 'Register' });
 }
 
 describe('Device registration screen', () => {
@@ -57,48 +46,166 @@ describe('Device registration screen', () => {
     vi.unstubAllGlobals();
   });
 
-  it('asks for an administrator sign-in first', async () => {
-    stubDeviceServer();
-
-    renderPage();
+  it('asks for a registration code', async () => {
+    open();
 
     expect(
-      await screen.findByText('An administrator must sign in to register this device.'),
+      await screen.findByText(
+        'Ask an administrator for a registration code. A code works once and lasts 10 minutes.',
+      ),
     ).toBeDefined();
   });
 
-  it('does not ask the browser to save the administrator sign-in', async () => {
-    stubDeviceServer();
-    renderPage();
+  it('asks for the code in Italian', async () => {
+    window.localStorage.setItem('scifi-larp-network.locale', 'it');
+    open();
 
-    const account = await screen.findByLabelText('Administrator account');
-
-    expect({
-      account: account.getAttribute('autocomplete'),
-      password: screen.getByLabelText('Password').getAttribute('autocomplete'),
-    }).toEqual({ account: 'off', password: 'new-password' });
+    expect(await screen.findByLabelText('Codice di registrazione')).toBeDefined();
   });
 
-  it('shows one button per network in the server order', async () => {
-    await openSignedIn();
+  it('does not ask for an administrator sign-in', async () => {
+    open();
+    await screen.findByLabelText('Registration code');
 
-    await screen.findByLabelText('Device name');
+    expect(screen.queryByLabelText('Password')).toBeNull();
+  });
 
-    expect(networkButtons().map((button) => button.textContent)).toEqual([
-      '✓Public Net',
+  it('does not ask the browser to remember the code', async () => {
+    open();
+
+    expect((await screen.findByLabelText('Registration code')).getAttribute('autocomplete')).toBe(
+      'off',
+    );
+  });
+
+  it('keeps Register off until a code is entered', async () => {
+    open();
+    fireEvent.change(await screen.findByLabelText('Device name'), {
+      target: { value: 'Lab terminal' },
+    });
+
+    expect(registerButton().disabled).toBe(true);
+  });
+
+  it('keeps Register off until the device has a name', async () => {
+    open();
+    fireEvent.change(await screen.findByLabelText('Registration code'), {
+      target: { value: 'ABCD-EFGH' },
+    });
+
+    expect(registerButton().disabled).toBe(true);
+  });
+
+  it('sends the code and the name as typed', async () => {
+    const requests = open();
+
+    await fillAndRegister('abcd-efgh', 'Lab terminal');
+    await screen.findByText('Device registered.');
+
+    expect(
+      requests.find(
+        (request) => request.method === 'POST' && request.path === '/api/v1/device/registration',
+      )?.body,
+    ).toEqual({ code: 'abcd-efgh', name: 'Lab terminal' });
+  });
+
+  it('sends no administrator token', async () => {
+    const requests = open();
+
+    await fillAndRegister();
+    await screen.findByText('Device registered.');
+
+    expect(requests.filter((request) => request.authorization !== null)).toEqual([]);
+  });
+
+  it('goes to the home page after registering', async () => {
+    open();
+    await fillAndRegister();
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Continue' }));
+
+    expect(await screen.findByText('Home page')).toBeDefined();
+  });
+
+  it.each([
+    [
+      'errors.registrationCodeUnknown',
+      400,
+      'This registration code is not valid. Check it and try again.',
+    ],
+    [
+      'errors.registrationCodeUsed',
+      409,
+      'This registration code was already used or cancelled. Ask an administrator for a new one.',
+    ],
+    [
+      'errors.registrationCodeExpired',
+      409,
+      'This registration code has expired. Ask an administrator for a new one.',
+    ],
+    [
+      'errors.registrationCodeNetworksUnavailable',
+      409,
+      'The networks of this registration code were disabled. Ask an administrator for a new code.',
+    ],
+    [
+      'errors.tooManyRegistrationAttempts',
+      429,
+      'Too many registration attempts from this device. Wait a minute and try again.',
+    ],
+    ['errors.deviceNameAlreadyUsed', 409, 'Another registered device already has this name.'],
+  ])('shows the message for %s', async (code, status, message) => {
+    open({ submitError: { status, code } });
+
+    await fillAndRegister();
+
+    expect(await screen.findByText(message)).toBeDefined();
+  });
+
+  it('keeps the code and the name after a refused registration', async () => {
+    open({ submitError: { status: 409, code: 'errors.deviceNameAlreadyUsed' } });
+    await fillAndRegister('ABCD-EFGH', 'Lab terminal');
+    await screen.findByText('Another registered device already has this name.');
+
+    expect([
+      screen.getByLabelText<HTMLInputElement>('Registration code').value,
+      screen.getByLabelText<HTMLInputElement>('Device name').value,
+    ]).toEqual(['ABCD-EFGH', 'Lab terminal']);
+  });
+
+  it('shows the registered device when another tab registered it meanwhile', async () => {
+    open({
+      submitError: { status: 409, code: 'errors.deviceAlreadyRegistered' },
+      deviceAfterSubmitError: { name: 'Bridge console' },
+    });
+
+    await fillAndRegister();
+
+    expect(await screen.findByText('This device is registered as Bridge console.')).toBeDefined();
+  });
+
+  it('shows the name of a registered device', async () => {
+    open({ device: { name: 'Lab terminal' } });
+
+    expect(await screen.findByText('This device is registered as Lab terminal.')).toBeDefined();
+  });
+
+  it('lists the networks of a registered device in the server order', async () => {
+    open({ device: { name: 'Lab terminal' } });
+    await screen.findByText('This device is registered as Lab terminal.');
+
+    expect(screen.getAllByRole('listitem').map((item) => item.textContent)).toEqual([
+      'Public Net',
       'Alpha Group',
-      'Beta Group',
     ]);
   });
 
-  it('fills each network button with its theme colour', async () => {
-    await openSignedIn();
-    await screen.findByLabelText('Device name');
+  it('fills each network of a registered device with its theme colour', async () => {
+    open({ device: { name: 'Lab terminal' } });
+    await screen.findByText('This device is registered as Lab terminal.');
 
-    const colours = networkButtons().map((button) => button.style.backgroundColor);
-
-    expect(colours).toEqual(
-      ['blue', 'red', 'green'].map((theme) => {
+    expect(screen.getAllByRole('listitem').map((item) => item.style.backgroundColor)).toEqual(
+      ['blue', 'red'].map((theme) => {
         const probe = document.createElement('span');
         probe.style.backgroundColor = networkTheme(theme).base;
         return probe.style.backgroundColor;
@@ -106,329 +213,34 @@ describe('Device registration screen', () => {
     );
   });
 
-  it('selects the default network for a new device', async () => {
-    await openSignedIn();
-    await screen.findByLabelText('Device name');
-
-    expect(networkButtons().map((button) => button.getAttribute('aria-pressed'))).toEqual([
-      'true',
-      'false',
-      'false',
-    ]);
-  });
-
-  it('lets the administrator select several networks', async () => {
-    await openSignedIn();
-    await screen.findByLabelText('Device name');
-
-    fireEvent.click(screen.getByRole('button', { name: 'Alpha Group' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Beta Group' }));
-
-    expect(networkButtons().map((button) => button.getAttribute('aria-pressed'))).toEqual([
-      'true',
-      'true',
-      'true',
-    ]);
-  });
-
-  it('keeps Register off when no network is selected', async () => {
-    await openSignedIn();
-    fireEvent.change(await screen.findByLabelText('Device name'), {
-      target: { value: 'Lab terminal' },
-    });
-
-    fireEvent.click(screen.getByRole('button', { name: 'Public Net' }));
-
-    expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Register' }).disabled).toBe(true);
-  });
-
-  it('keeps Register off until the device has a name', async () => {
-    await openSignedIn();
-    await screen.findByLabelText('Device name');
-
-    expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Register' }).disabled).toBe(true);
-  });
-
-  it('shows the hint with the default network name', async () => {
-    await openSignedIn();
+  it('says a registered device changes networks only in the Management app', async () => {
+    open({ device: { name: 'Lab terminal' } });
 
     expect(
       await screen.findByText(
-        "Public terminals should all have the Public Net network selected, a group's internal devices should only have the group's network selected, and a group's public interface devices should have the Public Net network and the group's network selected.",
+        "Only an administrator can change this device's networks, in the Management app.",
       ),
     ).toBeDefined();
   });
 
-  it('shows the hint without a default network', async () => {
-    await openSignedIn({ defaultNetworkName: null });
+  it('offers no way to edit a registered device', async () => {
+    open({ device: { name: 'Lab terminal' } });
+    await screen.findByText('This device is registered as Lab terminal.');
 
-    expect(
-      await screen.findByText(
-        "Public terminals should all have the default network selected, a group's internal devices should only have the group's network selected, and a group's public interface devices should have the default network and the group's network selected.",
-      ),
-    ).toBeDefined();
+    expect(screen.getAllByRole('button').map((button) => button.textContent)).toEqual(['Continue']);
   });
 
-  it('warns that no default network is set', async () => {
-    await openSignedIn({ defaultNetworkName: null });
-
-    expect(await screen.findByText('No default network is set.')).toBeDefined();
-  });
-
-  it('says when no networks are enabled', async () => {
-    await openSignedIn({ networks: [] });
-
-    expect(
-      await screen.findByText('No networks are enabled. Enable one in the Management app.'),
-    ).toBeDefined();
-  });
-
-  it('shows the hint in Italian', async () => {
-    window.localStorage.setItem('scifi-larp-network.locale', 'it');
-    stubDeviceServer();
-    renderPage();
-    fireEvent.change(await screen.findByLabelText('Account amministratore'), {
-      target: { value: 'organizer' },
-    });
-    fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'secret-password-1' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Accedi' }));
-
-    expect(
-      await screen.findByText(
-        'Tutti i terminali pubblici devono avere selezionata la rete Public Net, i dispositivi interni di un gruppo devono avere selezionata solo la rete del gruppo, e i dispositivi pubblici di un gruppo devono avere selezionate la rete Public Net e quella del gruppo.',
-      ),
-    ).toBeDefined();
-  });
-
-  it('says when this device made too many sign-in attempts', async () => {
-    await openSignedIn({ signInError: { status: 429, code: 'errors.tooManySignInAttempts' } });
-
-    expect(
-      await screen.findByText(
-        'Too many sign-in attempts from this device. Wait a minute and try again.',
-      ),
-    ).toBeDefined();
-  });
-
-  it('refuses a reader account', async () => {
-    await openSignedIn({ role: 'reader' });
-
-    expect(await screen.findByText('Only administrators can register devices.')).toBeDefined();
-  });
-
-  it('signs a reader out at once', async () => {
-    const requests = await openSignedIn({ role: 'reader' });
-    await screen.findByText('Only administrators can register devices.');
-
-    expect(signOutCount(requests)).toBe(1);
-  });
-
-  it('keeps the administrator token out of browser storage', async () => {
-    await openSignedIn();
-    await screen.findByLabelText('Device name');
-
-    expect(JSON.stringify({ ...window.localStorage, ...window.sessionStorage })).not.toContain(
-      'test-token',
-    );
-  });
-
-  it('registers the device with its name and selected networks', async () => {
-    const requests = await openSignedIn();
-    fireEvent.change(await screen.findByLabelText('Device name'), {
-      target: { value: 'Lab terminal' },
-    });
-    fireEvent.click(screen.getByRole('button', { name: 'Beta Group' }));
-
-    fireEvent.click(screen.getByRole('button', { name: 'Register' }));
-    await screen.findByText('Device registered.');
-
-    expect(
-      requests.find(
-        (request) => request.method === 'POST' && request.path === '/api/v1/device/registration',
-      )?.body,
-    ).toEqual({
-      name: 'Lab terminal',
-      networkIds: ['n-default', 'n-beta'],
-    });
-  });
-
-  it('signs out after registering', async () => {
-    const requests = await openSignedIn();
-    fireEvent.change(await screen.findByLabelText('Device name'), {
-      target: { value: 'Lab terminal' },
-    });
-
-    fireEvent.click(screen.getByRole('button', { name: 'Register' }));
-    await screen.findByText('Device registered.');
-
-    expect(signOutCount(requests)).toBe(1);
-  });
-
-  it('goes to the home page after registering', async () => {
-    await openSignedIn();
-    fireEvent.change(await screen.findByLabelText('Device name'), {
-      target: { value: 'Lab terminal' },
-    });
-    fireEvent.click(screen.getByRole('button', { name: 'Register' }));
+  it('goes to the home page from a registered device', async () => {
+    open({ device: { name: 'Lab terminal' } });
 
     fireEvent.click(await screen.findByRole('button', { name: 'Continue' }));
 
     expect(await screen.findByText('Home page')).toBeDefined();
   });
 
-  it('signs out and returns to sign-in when an unregistered device cancels', async () => {
-    const requests = await openSignedIn();
-    await screen.findByLabelText('Device name');
+  it('shows the error when the registration cannot be read', async () => {
+    open({ registrationError: { status: 503, code: 'errors.serviceUnavailable' } });
 
-    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
-    await screen.findByLabelText('Administrator account');
-
-    expect(signOutCount(requests)).toBe(1);
-  });
-
-  it('goes to the home page when a registered device cancels', async () => {
-    await openSignedIn({ registered: true, device: { name: 'Lab terminal', version: 2 } });
-    await screen.findByText('This device is registered as Lab terminal.');
-
-    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
-
-    expect(await screen.findByText('Home page')).toBeDefined();
-  });
-
-  it('shows the networks a registered device already has', async () => {
-    await openSignedIn({
-      registered: true,
-      device: { name: 'Lab terminal', version: 2 },
-      networks: [
-        { networkId: 'n-default', name: 'Public Net', theme: 'blue', isDefault: true },
-        { networkId: 'n-alpha', name: 'Alpha Group', theme: 'red', isSelected: true },
-      ],
-    });
-    await screen.findByText('This device is registered as Lab terminal.');
-
-    expect(networkButtons().map((button) => button.getAttribute('aria-pressed'))).toEqual([
-      'false',
-      'true',
-    ]);
-  });
-
-  it('saves a registered device with its version and networks', async () => {
-    const requests = await openSignedIn({
-      registered: true,
-      device: { name: 'Lab terminal', version: 2 },
-    });
-    await screen.findByText('This device is registered as Lab terminal.');
-
-    fireEvent.click(screen.getByRole('button', { name: 'Alpha Group' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
-    await screen.findByText('Networks saved.');
-
-    expect(requests.find((request) => request.method === 'PUT')?.body).toEqual({
-      version: 2,
-      networkIds: ['n-default', 'n-alpha'],
-    });
-  });
-
-  it('shows the server error message', async () => {
-    await openSignedIn({ submitError: { status: 409, code: 'errors.deviceNameAlreadyUsed' } });
-    fireEvent.change(await screen.findByLabelText('Device name'), {
-      target: { value: 'Lab terminal' },
-    });
-
-    fireEvent.click(screen.getByRole('button', { name: 'Register' }));
-
-    expect(
-      await screen.findByText('Another registered device already has this name.'),
-    ).toBeDefined();
-  });
-
-  it('reloads the registration after a concurrent change and keeps the selection', async () => {
-    const requests = await openSignedIn({
-      registered: true,
-      device: { name: 'Lab terminal', version: 2 },
-      submitError: { status: 409, code: 'errors.concurrentChange' },
-    });
-    await screen.findByText('This device is registered as Lab terminal.');
-    fireEvent.click(screen.getByRole('button', { name: 'Alpha Group' }));
-
-    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
-    await screen.findByText(
-      'Someone saved a related change at the same time. Your input is kept: save again.',
-    );
-
-    await waitFor(() =>
-      expect({
-        reloads: requests.filter(
-          (request) => request.path === '/api/v1/device/registration' && request.method === 'GET',
-        ).length,
-        pressed: networkButtons().map((button) => button.getAttribute('aria-pressed')),
-      }).toEqual({ reloads: 2, pressed: ['true', 'true', 'false'] }),
-    );
-  });
-
-  it('says when the registration was removed', async () => {
-    await openSignedIn({
-      registered: true,
-      device: { name: 'Lab terminal', version: 2 },
-      submitError: { status: 404, code: 'errors.deviceRegistrationRemoved' },
-    });
-    await screen.findByText('This device is registered as Lab terminal.');
-
-    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
-
-    expect(
-      await screen.findByText("This device's registration was removed. Register it again."),
-    ).toBeDefined();
-  });
-
-  it('signs out a sign-in that finishes after Cancel', async () => {
-    let release = () => {};
-    const requests = stubDeviceServer({
-      signInHeld: new Promise((resolve) => (release = resolve)),
-    });
-    renderPage();
-    await signInAsync();
-
-    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
-    release();
-
-    await waitFor(() => expect(signOutCount(requests)).toBe(1));
-  });
-
-  it('stays on the sign-in when a sign-in finishes after Cancel', async () => {
-    let release = () => {};
-    const requests = stubDeviceServer({
-      signInHeld: new Promise((resolve) => (release = resolve)),
-    });
-    renderPage();
-    await signInAsync();
-    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
-    release();
-    await waitFor(() => expect(signOutCount(requests)).toBe(1));
-
-    expect(screen.queryByLabelText('Device name')).toBeNull();
-  });
-
-  it('signs out a sign-in that finishes after the screen is left', async () => {
-    let release = () => {};
-    const requests = stubDeviceServer({
-      signInHeld: new Promise((resolve) => (release = resolve)),
-    });
-    renderPage();
-    await signInAsync();
-
-    cleanup();
-    release();
-
-    await waitFor(() => expect(signOutCount(requests)).toBe(1));
-  });
-
-  it('signs out when the screen is left', async () => {
-    const requests = await openSignedIn();
-    await screen.findByLabelText('Device name');
-
-    cleanup();
-
-    await waitFor(() => expect(signOutCount(requests)).toBe(1));
+    expect(await screen.findByRole('alert')).toBeDefined();
   });
 });

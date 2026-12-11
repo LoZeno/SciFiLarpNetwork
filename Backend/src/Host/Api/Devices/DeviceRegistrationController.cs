@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using SciFiLarpNetwork.Backend.Application.Devices;
 using SciFiLarpNetwork.Backend.Application.Networks;
 using SciFiLarpNetwork.Backend.Localization.Text;
@@ -8,13 +9,14 @@ using SciFiLarpNetwork.Common.Siren;
 namespace SciFiLarpNetwork.Backend.Api.Devices;
 
 /// <summary>
-/// Registers this browser as a device, or changes its networks. Only administrators may; the device is the one named
-/// by the device cookie, never one chosen by the client.
+/// Registers this browser as a device with a one-time registration code, and shows a registered device its name and
+/// networks. No administrator signs in here; the device is the one named by the device cookie, never one chosen by
+/// the client.
 /// </summary>
 [ApiController]
 [Route("api/v1/device/registration")]
 [Produces(SirenMediaTypes.Json)]
-[Authorize(Policy = AdministratorAuthorizationPolicies.Write)]
+[AllowAnonymous]
 public sealed class DeviceRegistrationController(
     IDeviceRegistrationService registrations,
     IDeviceAccessService deviceAccess,
@@ -31,16 +33,17 @@ public sealed class DeviceRegistrationController(
     }
 
     [HttpPost]
+    [EnableRateLimiting(DeviceRegistrationRateLimit.PolicyName)]
     public async Task<ActionResult<SirenEntity<DeviceRegistrationProperties>>> Register(
         [FromBody] DeviceRegisterRequest request,
         CancellationToken cancellationToken)
     {
         if (await FindCurrentDeviceAsync(cancellationToken) is not null)
         {
-            throw DeviceErrors.AlreadyRegistered();
+            return DeviceErrorResults.Create(HttpContext, DeviceErrors.AlreadyRegistered());
         }
 
-        var result = await registrations.RegisterAsync(request.Name, request.NetworkIds, cancellationToken);
+        var result = await registrations.RegisterAsync(request.Code, request.Name, cancellationToken);
         if (result.Value is not { } registration)
         {
             throw DeviceErrors.ToApiException(result.Outcome);
@@ -49,26 +52,6 @@ public sealed class DeviceRegistrationController(
         DeviceCookie.Write(HttpContext, registration.Secret);
         return StatusCode(StatusCodes.Status201Created,
             await RegistrationResourceAsync(registration.Device, cancellationToken));
-    }
-
-    [HttpPut]
-    public async Task<ActionResult<SirenEntity<DeviceRegistrationProperties>>> ChangeNetworks(
-        [FromBody] DeviceNetworksRequest request,
-        CancellationToken cancellationToken)
-    {
-        if (await FindCurrentDeviceAsync(cancellationToken) is not { } device)
-        {
-            return DeviceErrorResults.Create(HttpContext, DeviceErrors.RegistrationRemoved());
-        }
-
-        var result = await registrations.ChangeNetworksAsync(device.DeviceId, request.Version, request.NetworkIds,
-            cancellationToken);
-        if (result.Value is not { } changed)
-        {
-            throw DeviceErrors.ToApiException(result.Outcome);
-        }
-
-        return Ok(await RegistrationResourceAsync(changed, cancellationToken));
     }
 
     private async Task<DeviceSummary?> FindCurrentDeviceAsync(CancellationToken cancellationToken)

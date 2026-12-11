@@ -1,0 +1,25 @@
+<ItemsControl
+    x:Class="SciFiLarpNetwork.Management.Views.Devices.NetworkTagList"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:local="using:SciFiLarpNetwork.Management.Views.Devices"
+    xmlns:vm="using:SciFiLarpNetwork.Management.ViewModels.Devices">
+  <ItemsControl.ItemsPanel>
+    <ItemsPanelTemplate>
+      <WrapPanel ItemSpacing="4" LineSpacing="4" />
+    </ItemsPanelTemplate>
+  </ItemsControl.ItemsPanel>
+  <ItemsControl.ItemTemplate>
+    <DataTemplate x:DataType="vm:DeviceNetworkTag">
+      <Border
+          Padding="6,2"
+          CornerRadius="4"
+          Opacity="{Binding IsEnabled, Converter={x:Static local:DisabledOpacityConverter.Instance}}">
+        <Border.Background>
+          <SolidColorBrush Color="{Binding Look.Base}" />
+        </Border.Background>
+        <TextBlock Foreground="White" Text="{Binding Title}" TextWrapping="Wrap" />
+      </Border>
+    </DataTemplate>
+  </ItemsControl.ItemTemplate>
+</ItemsControl>

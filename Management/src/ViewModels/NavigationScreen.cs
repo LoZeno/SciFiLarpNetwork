@@ -17,5 +17,6 @@ public enum NavigationScreen
     Datapads,
     Conditions,
     EventPrints,
-    AdministratorAccounts
+    AdministratorAccounts,
+    Devices
 }
