@@ -142,6 +142,22 @@ public sealed class ScreenLayoutTests
         Assert.Empty(misaligned);
     });
 
+    /// <summary>The check above skips scrolled content, so the device rows are checked here at the smallest window.</summary>
+    [Theory]
+    [InlineData("en")]
+    [InlineData("it")]
+    public Task DeviceDetailsFitInsideTheirRows(string locale) => AvaloniaUi.Run(async () =>
+    {
+        var window = await ShowScreenAsync(NavigationScreen.Devices, locale, 720, 480);
+        var cutOff = ScreenView(window).FindControl<ItemsControl>("DeviceList")!.GetVisualDescendants().OfType<TextBlock>()
+            .Where(block => block.IsEffectivelyVisible && (IsCutOffText(block) || DrawsTextOutsideItself(block)))
+            .Select(Describe)
+            .ToArray();
+
+        window.Close();
+        Assert.Empty(cutOff);
+    });
+
     private static IEnumerable<string> MisalignedHeadings(Control view, string headingsName, string listName)
     {
         var headings = view.FindControl<Grid>(headingsName)!;
