@@ -1,6 +1,6 @@
 import { ApiError, type ApiClient } from '../api/client';
 import { backgroundImageRelation, deviceRelation, type SirenEntity } from '../api/siren';
-import { linkHref } from '../device/deviceApi';
+import { linkHref, resolveApiAddress } from '../device/deviceApi';
 
 /** One of this device's enabled networks, as the server lists it (SPEC-41). */
 export interface DeviceNetwork {
@@ -35,7 +35,9 @@ function readNetwork(entity: SirenEntity): DeviceNetwork | null {
     return null;
   }
 
-  const backgroundImageUrl = linkHref(entity, backgroundImageRelation);
+  const backgroundImageHref = linkHref(entity, backgroundImageRelation);
+  const backgroundImageUrl =
+    backgroundImageHref === null ? null : resolveApiAddress(backgroundImageHref);
   return {
     networkId,
     code,

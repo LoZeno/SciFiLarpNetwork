@@ -86,6 +86,35 @@ describe('Network selection', () => {
     );
   });
 
+  it.each(['https://elsewhere.example/picture.png', '/not-the-api/picture.png'])(
+    "uses the theme's background instead of a picture outside the API: %s",
+    async (href) => {
+      stubDeviceServer({
+        registered: true,
+        deviceNetworks: [publicNet, { ...alphaGroup, backgroundImageUrl: href }],
+      });
+      renderAt('/networks');
+
+      const background = (await tileOf('Alpha Group')).querySelector<HTMLElement>(
+        '[data-testid="network-background"]',
+      );
+      expect(background?.style.backgroundImage).toMatch(/red\.svg/);
+    },
+  );
+
+  it('resolves a relative picture address against the API', async () => {
+    stubDeviceServer({
+      registered: true,
+      deviceNetworks: [publicNet, { ...alphaGroup, backgroundImageUrl: 'v1/pictures/alpha' }],
+    });
+    renderAt('/networks');
+
+    const background = (await tileOf('Alpha Group')).querySelector<HTMLElement>(
+      '[data-testid="network-background"]',
+    );
+    expect(background?.style.backgroundImage).toBe('url("/api/v1/pictures/alpha")');
+  });
+
   it("writes the network's name on a bar in its theme colour", async () => {
     stubDeviceServer({ registered: true, deviceNetworks: [publicNet, alphaGroup] });
     renderAt('/networks');
