@@ -3,6 +3,7 @@ using System.Text;
 using System.Text.Json;
 using Marten;
 using Microsoft.Extensions.DependencyInjection;
+using Npgsql;
 using SciFiLarpNetwork.Backend.Application.AccessCards;
 using SciFiLarpNetwork.Backend.Application.CardTemplates;
 using SciFiLarpNetwork.Backend.Application.CharacterCards;
@@ -402,6 +403,18 @@ public sealed class AccessCardPrintServiceTests(AdministratorAuthenticationFacto
         var failure = await Record.ExceptionAsync(() => data.PrintAsync(larpEvent.EventId, boom.CharacterId));
 
         Assert.IsAssignableFrom<CardRenderingException>(failure);
+    }
+
+    [Fact]
+    public async Task DatabaseFailureIsReportedAsNotSaved()
+    {
+        var larpEvent = await data.EventAsync();
+        var kira = await data.RegisteredAsync(larpEvent);
+        factory.NextCommit.FailNextSaveOf<AccessCodeIssued>(new NpgsqlException("The test made the database fail."));
+
+        var result = await data.PrintAsync(larpEvent.EventId, kira.CharacterId);
+
+        Assert.Equal(AccessCardOutcome.NotSaved, result.Outcome);
     }
 
     [Fact]

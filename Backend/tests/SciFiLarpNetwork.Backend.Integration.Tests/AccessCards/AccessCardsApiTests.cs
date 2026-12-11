@@ -4,6 +4,7 @@ using System.Text;
 using System.Text.Json;
 using Marten;
 using Microsoft.Extensions.DependencyInjection;
+using Npgsql;
 using SciFiLarpNetwork.Backend.Application.AccessCards;
 using SciFiLarpNetwork.Backend.Application.LarpEvents;
 using SciFiLarpNetwork.Backend.Application.Players;
@@ -236,6 +237,22 @@ public sealed class AccessCardsApiTests(AdministratorAuthenticationFactory facto
         using var response = await PrintAsync(client, token, larpEvent, string.Empty, vos.CharacterId);
 
         Assert.Equal(HttpStatusCode.Conflict, (await ErrorAsync(response)).Status);
+    }
+
+    [Fact]
+    public async Task DatabaseFailureIsAServiceUnavailableError()
+    {
+        using var client = factory.CreateClient();
+        var token = await AdministratorTokenAsync(client);
+        var larpEvent = await data.EventAsync();
+        var kira = await data.RegisteredAsync(larpEvent);
+        factory.NextCommit.FailNextSaveOf<AccessCodeIssued>(new NpgsqlException("The test made the database fail."));
+
+        using var response = await PrintAsync(client, token, larpEvent, string.Empty, kira.CharacterId);
+
+        var (status, code, _) = await ErrorAsync(response);
+
+        Assert.Equal((HttpStatusCode.ServiceUnavailable, "errors.accessCardsNotSaved"), (status, code));
     }
 
     [Fact]
