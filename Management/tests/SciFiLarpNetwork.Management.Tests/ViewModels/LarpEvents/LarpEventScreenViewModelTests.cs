@@ -595,6 +595,82 @@ public sealed class LarpEventScreenViewModelTests
     }
 
     [Fact]
+    public async Task LockedFilePrintsNoAccessCards()
+    {
+        var api = new FakeLarpEventApi();
+        var dialogs = new FakeLarpEventDialogs
+        {
+            SaveFailureBeforePrint = new IOException("The file is open in another program."),
+            OnAccessCardPrint = editor => editor.SaveCommand.ExecuteAsync()
+        };
+        var screen = await OpenWithParticipantsAsync(api, dialogs);
+
+        await screen.PrintAccessCardsCommand.ExecuteAsync();
+
+        Assert.DoesNotContain(api.Submissions, submission => submission.ActionName == "print-access-cards");
+    }
+
+    [Fact]
+    public async Task LockedFileSaysNoCodeChanged()
+    {
+        AccessCardPrintViewModel? shown = null;
+        var dialogs = new FakeLarpEventDialogs
+        {
+            SaveFailureBeforePrint = new IOException("The file is open in another program."),
+            OnAccessCardPrint = async editor =>
+            {
+                shown = editor;
+                await editor.SaveCommand.ExecuteAsync();
+            }
+        };
+        var screen = await OpenWithParticipantsAsync(new FakeLarpEventApi(), dialogs);
+
+        await screen.PrintAccessCardsCommand.ExecuteAsync();
+
+        Assert.Equal(new JsonLocalizer().Translate("events.accessCardsFileLocked", "en"), shown!.ErrorMessage);
+    }
+
+    [Fact]
+    public async Task UnwritableFileAfterPrintingSaysToPrintAgain()
+    {
+        AccessCardPrintViewModel? shown = null;
+        var dialogs = new FakeLarpEventDialogs
+        {
+            SaveFailureAfterPrint = new UnauthorizedAccessException("The folder is read-only."),
+            OnAccessCardPrint = async editor =>
+            {
+                shown = editor;
+                await editor.SaveCommand.ExecuteAsync();
+            }
+        };
+        var screen = await OpenWithParticipantsAsync(new FakeLarpEventApi(), dialogs);
+
+        await screen.PrintAccessCardsCommand.ExecuteAsync();
+
+        Assert.Equal(new JsonLocalizer().Translate("events.accessCardsNotWritten", "en"), shown!.ErrorMessage);
+    }
+
+    [Fact]
+    public async Task UnwritableFileAfterPrintingKeepsTheDialogOpen()
+    {
+        AccessCardPrintViewModel? shown = null;
+        var dialogs = new FakeLarpEventDialogs
+        {
+            SaveFailureAfterPrint = new IOException("The disk is full."),
+            OnAccessCardPrint = async editor =>
+            {
+                shown = editor;
+                await editor.SaveCommand.ExecuteAsync();
+            }
+        };
+        var screen = await OpenWithParticipantsAsync(new FakeLarpEventApi(), dialogs);
+
+        await screen.PrintAccessCardsCommand.ExecuteAsync();
+
+        Assert.False(shown!.IsSaved);
+    }
+
+    [Fact]
     public async Task AccessCardPrintWithNothingTickedSendsNothing()
     {
         var api = new FakeLarpEventApi();

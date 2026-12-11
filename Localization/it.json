@@ -650,6 +650,8 @@
   "events.toggleAllCharacters": "Seleziona o deseleziona tutti i personaggi",
   "events.print": "Stampa",
   "events.accessCardsSaved": "Tessere di accesso salvate.",
+  "events.accessCardsFileLocked": "Il PDF non può essere salvato lì, per esempio perché è aperto in un altro programma. Nessun codice di accesso è cambiato.",
+  "events.accessCardsNotWritten": "I nuovi codici di accesso sono stati creati, ma il PDF non è stato salvato. Le tessere stampate prima non funzionano più: stamparle di nuovo.",
   "events.given": "assegnati",
   "events.confirmCloseAwards": "Chiudere l'evento \"{0}\" e assegnare l'esperienza selezionata? La selezione è definitiva.",
   "events.nothingToAward": "Nessuna esperienza può essere assegnata con questa chiusura.",

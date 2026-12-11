@@ -26,6 +26,12 @@ internal sealed class FakeLarpEventDialogs : ILarpEventDialogService
 
     public ConfirmationRequest? LastConfirmation { get; private set; }
 
+    /// <summary>Thrown by <see cref="SavePdfAsync"/> before printing, as a locked file would.</summary>
+    public Exception? SaveFailureBeforePrint { get; init; }
+
+    /// <summary>Thrown by <see cref="SavePdfAsync"/> after printing, as a failed write would.</summary>
+    public Exception? SaveFailureAfterPrint { get; init; }
+
     public byte[]? LastExportedPdf { get; private set; }
 
     public string? LastExportedFileName { get; private set; }
@@ -65,7 +71,18 @@ internal sealed class FakeLarpEventDialogs : ILarpEventDialogService
             return false;
         }
 
-        LastExportedPdf = await print();
+        if (SaveFailureBeforePrint is { } locked)
+        {
+            throw locked;
+        }
+
+        var pdf = await print();
+        if (SaveFailureAfterPrint is { } unwritable)
+        {
+            throw unwritable;
+        }
+
+        LastExportedPdf = pdf;
         LastExportedFileName = suggestedFileName;
         return true;
     }

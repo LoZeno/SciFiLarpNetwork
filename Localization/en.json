@@ -650,6 +650,8 @@
   "events.toggleAllCharacters": "Select or clear all characters",
   "events.print": "Print",
   "events.accessCardsSaved": "Access cards saved.",
+  "events.accessCardsFileLocked": "The PDF cannot be saved there, for example because it is open in another program. No access code was changed.",
+  "events.accessCardsNotWritten": "The new access codes were made, but the PDF could not be saved. The cards printed before no longer work: print them again.",
   "events.given": "given",
   "events.confirmCloseAwards": "Close the event \"{0}\" and give the selected experience? The selection is final.",
   "events.nothingToAward": "No experience can be given at this close.",

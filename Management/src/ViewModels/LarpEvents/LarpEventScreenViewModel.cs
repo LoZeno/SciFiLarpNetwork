@@ -643,19 +643,39 @@ public sealed class LarpEventScreenViewModel : ScreenViewModel
         var editor = new AccessCardPrintViewModel(Localizer, Locale, Participants, async editor =>
         {
             var saved = false;
-            var succeeded = await SubmitEditorAsync(
-                editor,
-                async () => saved = await _dialogs.SavePdfAsync(
-                    () => ApiClient.DownloadActionAsync(ApiBaseUrl, action, editor.CreateBody(), PdfMediaType, Locale),
-                    AccessCardsFileName,
-                    Translate("players.cardsFileType")),
-                null);
+            var succeeded = await SubmitEditorAsync(editor, async () => saved = await SaveAccessCardsAsync(editor, action), null);
             return succeeded && saved;
         });
         await _dialogs.ShowAccessCardPrintAsync(editor);
         if (editor.IsSaved)
         {
             StatusMessage = Translate("events.accessCardsSaved");
+        }
+    }
+
+    /// <summary>
+    /// A file that cannot be written fails before the print when it is locked, so no code changes; a failure after the
+    /// print means the codes were already replaced, which the message says.
+    /// </summary>
+    private async Task<bool> SaveAccessCardsAsync(AccessCardPrintViewModel editor, SirenAction action)
+    {
+        var printed = false;
+        try
+        {
+            return await _dialogs.SavePdfAsync(
+                async () =>
+                {
+                    var pdf = await ApiClient.DownloadActionAsync(ApiBaseUrl, action, editor.CreateBody(), PdfMediaType, Locale);
+                    printed = true;
+                    return pdf;
+                },
+                AccessCardsFileName,
+                Translate("players.cardsFileType"));
+        }
+        catch (Exception failure) when (failure is IOException or UnauthorizedAccessException)
+        {
+            editor.ErrorMessage = Translate(printed ? "events.accessCardsNotWritten" : "events.accessCardsFileLocked");
+            return false;
         }
     }
 
