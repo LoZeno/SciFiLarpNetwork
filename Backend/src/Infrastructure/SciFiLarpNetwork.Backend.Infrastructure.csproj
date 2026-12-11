@@ -21,6 +21,8 @@
                       LogicalName="SciFiLarpNetwork.Backend.Infrastructure.Substances.SubstanceCards.substance-cards.typ" />
     <EmbeddedResource Include="Datapads\DatapadCards\datapad-cards.typ"
                       LogicalName="SciFiLarpNetwork.Backend.Infrastructure.Datapads.DatapadCards.datapad-cards.typ" />
+    <EmbeddedResource Include="AccessCards\AccessCardTemplate\access-cards.typ"
+                      LogicalName="SciFiLarpNetwork.Backend.Infrastructure.AccessCards.AccessCardTemplate.access-cards.typ" />
   </ItemGroup>
 
   <ItemGroup>

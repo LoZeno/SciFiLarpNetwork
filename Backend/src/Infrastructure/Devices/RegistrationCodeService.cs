@@ -39,7 +39,7 @@ internal sealed class RegistrationCodeService(AttributedSessionFactory sessions,
 
         return new RegistrationCodeIssueResult(
             DeviceOutcome.Succeeded,
-            new RegistrationCodeIssue(codeId, RegistrationCodeText.Format(code), [.. networkIds], expiresAtUtc));
+            new RegistrationCodeIssue(codeId, GroupedCodeText.Format(code), [.. networkIds], expiresAtUtc));
     }
 
     public async Task<IReadOnlyList<RegistrationCodeSummary>> GetUnusedCodesAsync(
@@ -87,7 +87,7 @@ internal sealed class RegistrationCodeService(AttributedSessionFactory sessions,
     {
         while (true)
         {
-            var code = RegistrationCodeText.Create();
+            var code = RegistrationCodeText.Text.Create();
             var hash = SecretTokens.HashSecret(code);
             if (!await session.Query<RegistrationCodeSecretDocument>().AnyAsync(secret => secret.CodeHash == hash,
                     cancellationToken))

@@ -33,7 +33,7 @@ public sealed class CardTemplatesApiTests(AdministratorAuthenticationFactory fac
         Sample cards only
         """);
 
-    public static TheoryData<string> Kinds => ["character", "item", "ingredient", "substance", "datapad"];
+    public static TheoryData<string> Kinds => ["character", "item", "ingredient", "substance", "datapad", "access"];
 
     public static TheoryData<string, string> SubstanceKinds => new() { { "ingredient", "ingredient" }, { "substance", "toxin" } };
 
@@ -68,14 +68,17 @@ public sealed class CardTemplatesApiTests(AdministratorAuthenticationFactory fac
         using var response = await AdministratorAuthenticationFactory.SendAuthorizedAsync(client, HttpMethod.Get, TemplatesPath, token);
 
         Assert.Equal(
-            [TemplatePath("character"), TemplatePath("item"), TemplatePath("ingredient"), TemplatePath("substance"), TemplatePath("datapad")],
+            [
+                TemplatePath("character"), TemplatePath("item"), TemplatePath("ingredient"), TemplatePath("substance"),
+                TemplatePath("datapad"), TemplatePath("access")
+            ],
             (await JsonAsync(response)).GetProperty("entities").EnumerateArray().Select(entity => entity.GetProperty("href").GetString()));
     }
 
     [Theory]
-    [InlineData("en", new[] { "Character cards", "Item cards", "Ingredient cards", "Substance cards", "Datapad cards" })]
+    [InlineData("en", new[] { "Character cards", "Item cards", "Ingredient cards", "Substance cards", "Datapad cards", "Access cards" })]
     [InlineData("it", new[] { "Cartellini dei personaggi", "Cartellini degli oggetti", "Cartellini degli ingredienti",
-        "Cartellini delle sostanze", "Cartellini dei datapad" })]
+        "Cartellini delle sostanze", "Cartellini dei datapad", "Tessere di accesso" })]
     public async Task CollectionNamesEachKindInTheRequestLanguage(string language, string[] titles)
     {
         using var client = factory.CreateClient();
@@ -141,6 +144,7 @@ public sealed class CardTemplatesApiTests(AdministratorAuthenticationFactory fac
     [InlineData("ingredient", "ingredient-cards.typ")]
     [InlineData("substance", "substance-cards.typ")]
     [InlineData("datapad", "datapad-cards.typ")]
+    [InlineData("access", "access-cards.typ")]
     public async Task DownloadIsNamedAfterTheKind(string kind, string fileName)
     {
         using var client = factory.CreateClient();
@@ -157,6 +161,7 @@ public sealed class CardTemplatesApiTests(AdministratorAuthenticationFactory fac
     [InlineData("ingredient", "// Default ingredient card template.")]
     [InlineData("substance", "// Default substance card template,")]
     [InlineData("datapad", "// Default datapad card template.")]
+    [InlineData("access", "// Default network access card template.")]
     public async Task DefaultDownloadIsTheKindsBundledTemplate(string kind, string start)
     {
         using var client = factory.CreateClient();
@@ -220,6 +225,9 @@ public sealed class CardTemplatesApiTests(AdministratorAuthenticationFactory fac
     [InlineData("datapad", "PUT", "")]
     [InlineData("datapad", "POST", "/preview")]
     [InlineData("datapad", "POST", "/reset")]
+    [InlineData("access", "PUT", "")]
+    [InlineData("access", "POST", "/preview")]
+    [InlineData("access", "POST", "/reset")]
     public async Task ReaderCannotChangeOrPreviewTheTemplate(string kind, string method, string suffix)
     {
         using var client = factory.CreateClient();
@@ -499,6 +507,7 @@ public sealed class CardTemplatesApiTests(AdministratorAuthenticationFactory fac
     [InlineData("ingredient", new[] { "UploadedMarker", "Glowmoss", "extract" })]
     [InlineData("substance", new[] { "UploadedMarker", "Stim-heal", "serum" })]
     [InlineData("datapad", new[] { "UploadedMarker", "Captain's", "log" })]
+    [InlineData("access", new[] { "UploadedMarker", "Mira", "Okonkwo" })]
     public async Task PreviewPrintsTheSampleCardsWithTheFile(string kind, string[] firstWords)
     {
         using var client = factory.CreateClient();
@@ -549,6 +558,18 @@ public sealed class CardTemplatesApiTests(AdministratorAuthenticationFactory fac
             ["1c3e5a7b9d2f4c6e8a0b2d4f6a8c1e3b", "5f7a9c1e3b5d4f6a8c0e2b4d6f8a0c2e", "7b9d1f3a5c7e4b9d1f3a5c7e9b1d3f5a",
                 "c0e2a4b6d8f04c2e4a6b8d0f2a4c6e8b"],
             await PdfWordsAsync(response));
+    }
+
+    [Fact]
+    public async Task AccessPreviewPrintsEveryAccessSampleCard()
+    {
+        using var client = factory.CreateClient();
+        var token = await AdministratorTokenAsync(client);
+
+        using var response = await SendPdfRequestAsync(client, token, TemplatePath("access") + "/preview",
+            new { content = Encoding.UTF8.GetBytes("#let data = json(\"cards.json\")\n#for card in data.cards [#card.accessCode #pagebreak(weak: true)]") });
+
+        Assert.Equal(["K7QM-3XRP-W9TD", "ZZ9Y-8WXV-7UTS", "A2B3-C4D5-E6F7", "HJKM-NPQR-STUV"], await PdfWordsAsync(response));
     }
 
     [Fact]
@@ -698,6 +719,8 @@ public sealed class CardTemplatesApiTests(AdministratorAuthenticationFactory fac
     [InlineData("substance", "it", "Il file è vuoto.")]
     [InlineData("datapad", "en", "The file is empty.")]
     [InlineData("datapad", "it", "Il file è vuoto.")]
+    [InlineData("access", "en", "The file is empty.")]
+    [InlineData("access", "it", "Il file è vuoto.")]
     public async Task UploadOfAnEmptyFileIsRejected(string kind, string language, string message)
     {
         using var client = factory.CreateClient();
@@ -769,7 +792,7 @@ public sealed class CardTemplatesApiTests(AdministratorAuthenticationFactory fac
 
     /// <summary>A template that prints a marker and each card's name, so a test can tell which template printed.</summary>
     private static byte[] MarkerTemplate(string kind) => Encoding.UTF8.GetBytes(
-        $"#let data = json(\"cards.json\")\n#for card in data.cards [UploadedMarker #card.{(kind == "character" ? "characterName" : "name")} #pagebreak(weak: true)]");
+        $"#let data = json(\"cards.json\")\n#for card in data.cards [UploadedMarker #card.{(kind is "character" or "access" ? "characterName" : "name")} #pagebreak(weak: true)]");
 
     private async Task<string> AdministratorTokenAsync(HttpClient client)
     {

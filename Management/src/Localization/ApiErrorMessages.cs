@@ -113,6 +113,7 @@ public static class ApiErrorMessages
         "errors.invalidCardTemplate",
         "errors.cardTemplateTooLarge",
         "errors.cardTemplateNotSaved",
+        "errors.accessCardsNotSaved",
         "errors.invalidDescription",
         "errors.invalidExperienceValue",
         "errors.awardNotAllowed",

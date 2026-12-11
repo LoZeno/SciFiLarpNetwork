@@ -31,7 +31,7 @@ internal sealed class DeviceRegistrationService(AttributedSessionFactory session
             return Failure(DeviceOutcome.InvalidName);
         }
 
-        if (RegistrationCodeText.Normalize(code) is not { } normalizedCode)
+        if (RegistrationCodeText.Text.Normalize(code) is not { } normalizedCode)
         {
             return Failure(DeviceOutcome.CodeUnknown);
         }

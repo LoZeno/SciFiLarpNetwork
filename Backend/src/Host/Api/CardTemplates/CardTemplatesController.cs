@@ -2,10 +2,12 @@ using System.Globalization;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.DependencyInjection;
+using SciFiLarpNetwork.Backend.Api.AccessCards;
 using SciFiLarpNetwork.Backend.Api.CharacterCards;
 using SciFiLarpNetwork.Backend.Api.Datapads;
 using SciFiLarpNetwork.Backend.Api.Items;
 using SciFiLarpNetwork.Backend.Api.Substances;
+using SciFiLarpNetwork.Backend.Application.AccessCards;
 using SciFiLarpNetwork.Backend.Application.Administration;
 using SciFiLarpNetwork.Backend.Application.CardTemplates;
 using SciFiLarpNetwork.Backend.Application.CharacterCards;
@@ -30,6 +32,7 @@ public sealed class CardTemplatesController(
     [FromKeyedServices(CardTemplateKeys.Ingredient)] ICardTemplateService<SubstanceCardDocument> ingredientTemplates,
     [FromKeyedServices(CardTemplateKeys.Substance)] ICardTemplateService<SubstanceCardDocument> substanceTemplates,
     [FromKeyedServices(CardTemplateKeys.Datapad)] ICardTemplateService<DatapadCardDocument> datapadTemplates,
+    [FromKeyedServices(CardTemplateKeys.Access)] ICardTemplateService<AccessCardDocument> accessTemplates,
     IApplicationText text) : ControllerBase
 {
     public const string TemplateMediaType = "text/plain";
@@ -39,6 +42,7 @@ public sealed class CardTemplatesController(
     private const string IngredientPath = CardTemplateResources.IngredientKind;
     private const string SubstancePath = CardTemplateResources.SubstanceKind;
     private const string DatapadPath = CardTemplateResources.DatapadKind;
+    private const string AccessPath = CardTemplateResources.AccessKind;
 
     [Authorize(Policy = AdministratorAuthorizationPolicies.Read)]
     [HttpGet]
@@ -50,7 +54,8 @@ public sealed class CardTemplatesController(
             (CardTemplateResources.ItemKind, await itemTemplates.GetTemplateAsync(cancellationToken)),
             (CardTemplateResources.IngredientKind, await ingredientTemplates.GetTemplateAsync(cancellationToken)),
             (CardTemplateResources.SubstanceKind, await substanceTemplates.GetTemplateAsync(cancellationToken)),
-            (CardTemplateResources.DatapadKind, await datapadTemplates.GetTemplateAsync(cancellationToken))
+            (CardTemplateResources.DatapadKind, await datapadTemplates.GetTemplateAsync(cancellationToken)),
+            (CardTemplateResources.AccessKind, await accessTemplates.GetTemplateAsync(cancellationToken))
         ]));
 
     [Authorize(Policy = AdministratorAuthorizationPolicies.Read)]
@@ -237,6 +242,42 @@ public sealed class CardTemplatesController(
         CancellationToken cancellationToken) =>
         ResetAsync(CardTemplateResources.DatapadKind, datapadTemplates, request, cancellationToken);
 
+    [Authorize(Policy = AdministratorAuthorizationPolicies.Read)]
+    [HttpGet(AccessPath)]
+    public Task<ActionResult<SirenEntity<CardTemplateProperties>>> GetAccessCardTemplate(
+        CancellationToken cancellationToken) =>
+        GetAsync(CardTemplateResources.AccessKind, accessTemplates, cancellationToken);
+
+    [Authorize(Policy = AdministratorAuthorizationPolicies.Read)]
+    [HttpGet(AccessPath + "/source")]
+    [Produces(TemplateMediaType)]
+    public Task<IActionResult> DownloadAccessCardTemplate(CancellationToken cancellationToken) =>
+        DownloadAsync(CardTemplateResources.AccessKind, accessTemplates, cancellationToken);
+
+    [Authorize(Policy = AdministratorAuthorizationPolicies.Write)]
+    [HttpPut(AccessPath)]
+    [RequestSizeLimit(CardTemplateLimits.MaximumRequestBytes)]
+    public Task<ActionResult<SirenEntity<CardTemplateProperties>>> UploadAccessCardTemplate(
+        [FromBody] CardTemplateUploadRequest request,
+        CancellationToken cancellationToken) =>
+        UploadAsync(CardTemplateResources.AccessKind, accessTemplates, AccessSample(), request, cancellationToken);
+
+    [Authorize(Policy = AdministratorAuthorizationPolicies.Write)]
+    [HttpPost(AccessPath + "/preview")]
+    [RequestSizeLimit(CardTemplateLimits.MaximumRequestBytes)]
+    [Produces(PdfMediaType)]
+    public Task<IActionResult> PreviewAccessCardTemplate(
+        [FromBody] CardTemplatePreviewRequest request,
+        CancellationToken cancellationToken) =>
+        PreviewAsync(CardTemplateResources.AccessKind, accessTemplates, AccessSample(), request, cancellationToken);
+
+    [Authorize(Policy = AdministratorAuthorizationPolicies.Write)]
+    [HttpPost(AccessPath + "/reset")]
+    public Task<ActionResult<SirenEntity<CardTemplateProperties>>> ResetAccessCardTemplate(
+        [FromBody] CardTemplateVersionRequest request,
+        CancellationToken cancellationToken) =>
+        ResetAsync(CardTemplateResources.AccessKind, accessTemplates, request, cancellationToken);
+
     private static string TemplateFileName(string kind) => $"{kind}-cards.typ";
 
     private static string PreviewFileName(string kind) => $"{kind}-cards-preview.pdf";
@@ -308,6 +349,9 @@ public sealed class CardTemplatesController(
 
     private DatapadCardDocument DatapadSample() =>
         new(CultureInfo.CurrentUICulture.TwoLetterISOLanguageName, DatapadCardLabels.Localize(text), SampleDatapadCards.Cards);
+
+    private AccessCardDocument AccessSample() =>
+        new(CultureInfo.CurrentUICulture.TwoLetterISOLanguageName, AccessCardLabels.Localize(text), SampleAccessCards.Cards);
 
     private CardTemplateResources Resources =>
         new(text, Request.PathBase, User.IsInRole(AdministratorRoles.Administrator));

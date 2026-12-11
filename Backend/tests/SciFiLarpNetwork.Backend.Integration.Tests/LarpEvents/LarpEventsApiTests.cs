@@ -134,12 +134,12 @@ public sealed class LarpEventsApiTests(AdministratorAuthenticationFactory factor
         using var response = await GetAsync(client, token, eventPath);
 
         Assert.Equal(
-            "list-participants,print-event-cards,update-event,add-day,update-day,remove-day,register-participant,unregister-participant,change-experience,close-event",
+            "list-participants,print-event-cards,preview-access-cards,print-access-cards,update-event,add-day,update-day,remove-day,register-participant,unregister-participant,change-experience,close-event",
             string.Join(',', (await ReadAsync(response)).ActionNames()));
     }
 
     [Fact]
-    public async Task ClosedEventOffersOnlyListPrintReopenAndArchive()
+    public async Task ClosedEventOffersOnlyListPrintAccessCardsReopenAndArchive()
     {
         using var client = factory.CreateClient();
         var token = await AdministratorTokenAsync(client);
@@ -148,11 +148,11 @@ public sealed class LarpEventsApiTests(AdministratorAuthenticationFactory factor
 
         using var response = await GetAsync(client, token, eventPath);
 
-        Assert.Equal("list-participants,print-event-cards,reopen-event,archive-event", string.Join(',', (await ReadAsync(response)).ActionNames()));
+        Assert.Equal("list-participants,print-event-cards,preview-access-cards,print-access-cards,reopen-event,archive-event", string.Join(',', (await ReadAsync(response)).ActionNames()));
     }
 
     [Fact]
-    public async Task ReaderSeesOnlyTheListAndPrintActionsOnAnEvent()
+    public async Task ReaderSeesOnlyTheListPrintAndAccessCardPreviewActionsOnAnEvent()
     {
         using var client = factory.CreateClient();
         await factory.CreateReaderAccountAsync(client);
@@ -161,7 +161,7 @@ public sealed class LarpEventsApiTests(AdministratorAuthenticationFactory factor
 
         using var response = await GetAsync(client, token, eventPath);
 
-        Assert.Equal("list-participants,print-event-cards", string.Join(',', (await ReadAsync(response)).ActionNames()));
+        Assert.Equal("list-participants,print-event-cards,preview-access-cards", string.Join(',', (await ReadAsync(response)).ActionNames()));
     }
 
     [Fact]

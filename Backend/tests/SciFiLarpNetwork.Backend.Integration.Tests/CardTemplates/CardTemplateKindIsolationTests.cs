@@ -1,5 +1,6 @@
 using System.Text;
 using Microsoft.Extensions.DependencyInjection;
+using SciFiLarpNetwork.Backend.Application.AccessCards;
 using SciFiLarpNetwork.Backend.Application.CardTemplates;
 using SciFiLarpNetwork.Backend.Application.CharacterCards;
 using SciFiLarpNetwork.Backend.Application.Datapads;
@@ -19,8 +20,9 @@ public sealed class CardTemplateKindIsolationTests(AdministratorAuthenticationFa
     private const string Ingredient = CardTemplateKeys.Ingredient;
     private const string Substance = CardTemplateKeys.Substance;
     private const string Datapad = CardTemplateKeys.Datapad;
+    private const string Access = CardTemplateKeys.Access;
 
-    private static readonly string[] AllKinds = [Character, Item, Ingredient, Substance, Datapad];
+    private static readonly string[] AllKinds = [Character, Item, Ingredient, Substance, Datapad, Access];
 
     private static readonly CharacterCardDocument CharacterSample =
         new("en", new Dictionary<string, string>(), SampleCharacterCards.Cards);
@@ -34,6 +36,8 @@ public sealed class CardTemplateKindIsolationTests(AdministratorAuthenticationFa
         new Dictionary<string, string>(), new Dictionary<SubstanceUseMode, string>(), SampleSubstanceCards.Cards);
 
     private static readonly DatapadCardDocument DatapadSample = new("en", new Dictionary<string, string>(), SampleDatapadCards.Cards);
+
+    private static readonly AccessCardDocument AccessSample = new("en", new Dictionary<string, string>(), SampleAccessCards.Cards);
 
     public static TheoryData<string> Kinds => [.. AllKinds];
 
@@ -93,6 +97,7 @@ public sealed class CardTemplateKindIsolationTests(AdministratorAuthenticationFa
             Item => Service<ItemCardDocument>(kind).UploadAsync(0, TemplateOf(kind), ItemSample, Token),
             Ingredient => Service<SubstanceCardDocument>(kind).UploadAsync(0, TemplateOf(kind), IngredientSample, Token),
             Datapad => Service<DatapadCardDocument>(kind).UploadAsync(0, TemplateOf(kind), DatapadSample, Token),
+            Access => Service<AccessCardDocument>(kind).UploadAsync(0, TemplateOf(kind), AccessSample, Token),
             _ => Service<SubstanceCardDocument>(kind).UploadAsync(0, TemplateOf(kind), SubstanceSample, Token)
         };
 
@@ -103,6 +108,7 @@ public sealed class CardTemplateKindIsolationTests(AdministratorAuthenticationFa
             Character => KindTemplates.Of(Service<CharacterCardDocument>(kind)),
             Item => KindTemplates.Of(Service<ItemCardDocument>(kind)),
             Datapad => KindTemplates.Of(Service<DatapadCardDocument>(kind)),
+            Access => KindTemplates.Of(Service<AccessCardDocument>(kind)),
             _ => KindTemplates.Of(Service<SubstanceCardDocument>(kind))
         };
 
