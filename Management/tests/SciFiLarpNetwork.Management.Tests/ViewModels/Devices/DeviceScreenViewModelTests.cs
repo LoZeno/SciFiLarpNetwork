@@ -199,6 +199,25 @@ public sealed class DeviceScreenViewModelTests
     }
 
     [Fact]
+    public async Task AnIssuedCodeIsShownEvenWhenTheListsCannotReload()
+    {
+        var api = FakeDeviceApi.WithNetworks();
+        var dialogs = new FakeDeviceDialogs
+        {
+            OnEditor = editor =>
+            {
+                api.ReadFailure = new HttpRequestException("The connection dropped.");
+                return editor.SaveCommand.ExecuteAsync();
+            }
+        };
+        var screen = await LoadedScreenAsync(api, dialogs);
+
+        await screen.IssueCodeCommand.ExecuteAsync();
+
+        Assert.Equal("ABCD-EFGH", dialogs.LastIssuedCode?.Code);
+    }
+
+    [Fact]
     public async Task AnIssuedCodeIsListedAsUnused()
     {
         var dialogs = new FakeDeviceDialogs { OnEditor = editor => editor.SaveCommand.ExecuteAsync() };

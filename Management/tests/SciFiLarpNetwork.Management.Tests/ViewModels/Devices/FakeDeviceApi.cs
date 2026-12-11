@@ -34,6 +34,9 @@ internal sealed class FakeDeviceApi : IManagementApiClient
 
     public string IssuedCode { get; set; } = "ABCD-EFGH";
 
+    /// <summary>When set, every read of the lists fails with it, as when the connection drops.</summary>
+    public Exception? ReadFailure { get; set; }
+
     public static FakeDeviceApi WithNetworks()
     {
         var api = new FakeDeviceApi();
@@ -57,7 +60,7 @@ internal sealed class FakeDeviceApi : IManagementApiClient
     }
 
     public Task<SirenEntity> GetResourceAsync(string apiBaseUrl, string href, string locale, CancellationToken cancellationToken = default) =>
-        href switch
+        ReadFailure is not null ? Task.FromException<SirenEntity>(ReadFailure) : href switch
         {
             DevicesHref => Task.FromResult(DeviceCollection()),
             CodesHref => Task.FromResult(CodeCollection()),

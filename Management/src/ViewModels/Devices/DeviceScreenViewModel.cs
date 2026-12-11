@@ -177,7 +177,7 @@ public sealed class DeviceScreenViewModel : ScreenViewModel
             return;
         }
 
-        await LoadCoreAsync();
+        // The server keeps only the code's hash, so the code is shown before anything else can fail.
         await _dialogs.ShowIssuedCodeAsync(new IssuedRegistrationCodeViewModel(
             Localizer,
             Locale,
@@ -185,6 +185,7 @@ public sealed class DeviceScreenViewModel : ScreenViewModel
             code.ExpiresAtUtc,
             Tags(code.Networks),
             _dialogs.CopyAsync));
+        await LoadCoreAsync();
     }
 
     private async Task EditNetworksCoreAsync(DeviceRowViewModel device)
