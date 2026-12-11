@@ -245,7 +245,8 @@ public static class ApiErrorMessages
         "errors.networkUnavailable",
         "errors.registrationCodeUnknown",
         "errors.registrationCodeUsed",
-        "errors.registrationCodeExpired"
+        "errors.registrationCodeExpired",
+        "errors.registrationCodeNetworksUnavailable"
     ];
 
     extension(IManagementLocalizer localizer)

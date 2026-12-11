@@ -1352,6 +1352,7 @@
   "errors.registrationCodeUnknown": "Questo codice di registrazione non è valido. Controllalo e riprova.",
   "errors.registrationCodeUsed": "Questo codice di registrazione è già stato usato o annullato. Chiedine uno nuovo a un amministratore.",
   "errors.registrationCodeExpired": "Questo codice di registrazione è scaduto. Chiedine uno nuovo a un amministratore.",
+  "errors.registrationCodeNetworksUnavailable": "Le reti di questo codice di registrazione sono state disattivate. Chiedi un nuovo codice a un amministratore.",
   "errors.tooManyRegistrationAttempts": "Troppi tentativi di registrazione da questo dispositivo. Attendi un minuto e riprova.",
   "devices.heading": "Dispositivi registrati",
   "devices.name": "Nome",

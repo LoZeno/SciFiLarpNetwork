@@ -181,7 +181,7 @@ public sealed class DeviceServiceTests(AdministratorAuthenticationFactory factor
 
         var result = await Registrations.RegisterAsync(code, "Lab terminal", Token);
 
-        Assert.Equal(DeviceOutcome.NetworkUnavailable, result.Outcome);
+        Assert.Equal(DeviceOutcome.CodeNetworksUnavailable, result.Outcome);
     }
 
     [Fact]

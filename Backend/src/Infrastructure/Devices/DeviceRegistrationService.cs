@@ -72,7 +72,7 @@ internal sealed class DeviceRegistrationService(AttributedSessionFactory session
         var networkIds = await session.LoadEnabledNetworkIdsAsync(issued.NetworkIds, cancellationToken);
         if (networkIds.Count == 0)
         {
-            return Failure(DeviceOutcome.NetworkUnavailable);
+            return Failure(DeviceOutcome.CodeNetworksUnavailable);
         }
 
         var normalizedName = CatalogNames.Normalize(name);

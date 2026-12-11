@@ -153,6 +153,23 @@ public sealed class DeviceApiTests(AdministratorAuthenticationFactory factory) :
     }
 
     [Fact]
+    public async Task ACodeWhoseNetworksWereAllDisabledAsksForANewCode()
+    {
+        using var client = CreateClient(factory);
+        var token = await AdministratorTokenAsync(factory, client);
+        var rim = await CreateNetworkAsync("rim", "Outer Rim");
+        var code = await IssueCodeAsync(client, token, rim);
+        await Networks.DisableNetworkAsync(rim, Token);
+
+        using var response = await SendAsync(client, HttpMethod.Post, RegistrationPath, null,
+            payload: new { code, name = "Lab terminal" });
+
+        Assert.Equal(
+            new ErrorSnapshot(HttpStatusCode.Conflict, "errors.registrationCodeNetworksUnavailable"),
+            await ErrorAsync(response));
+    }
+
+    [Fact]
     public async Task RegisteringWithAnInvalidNameIsRejected()
     {
         using var client = CreateClient(factory);

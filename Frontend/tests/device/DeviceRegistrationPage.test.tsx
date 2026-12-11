@@ -144,6 +144,11 @@ describe('Device registration screen', () => {
       'This registration code has expired. Ask an administrator for a new one.',
     ],
     [
+      'errors.registrationCodeNetworksUnavailable',
+      409,
+      'The networks of this registration code were disabled. Ask an administrator for a new code.',
+    ],
+    [
       'errors.tooManyRegistrationAttempts',
       429,
       'Too many registration attempts from this device. Wait a minute and try again.',

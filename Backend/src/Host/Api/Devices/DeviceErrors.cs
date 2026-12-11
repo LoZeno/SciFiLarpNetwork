@@ -18,6 +18,7 @@ public static class DeviceErrors
     public const string RegistrationCodeUnknown = "errors.registrationCodeUnknown";
     public const string RegistrationCodeUsed = "errors.registrationCodeUsed";
     public const string RegistrationCodeExpired = "errors.registrationCodeExpired";
+    public const string RegistrationCodeNetworksUnavailable = "errors.registrationCodeNetworksUnavailable";
     public const string TooManyRegistrationAttempts = "errors.tooManyRegistrationAttempts";
 
     public static ApiException ToApiException(DeviceOutcome outcome) =>
@@ -33,6 +34,7 @@ public static class DeviceErrors
             DeviceOutcome.CodeUnknown => Create(StatusCodes.Status400BadRequest, RegistrationCodeUnknown),
             DeviceOutcome.CodeUsed => Create(StatusCodes.Status409Conflict, RegistrationCodeUsed),
             DeviceOutcome.CodeExpired => Create(StatusCodes.Status409Conflict, RegistrationCodeExpired),
+            DeviceOutcome.CodeNetworksUnavailable => Create(StatusCodes.Status409Conflict, RegistrationCodeNetworksUnavailable),
             _ => throw new ArgumentOutOfRangeException(nameof(outcome), outcome, "A successful outcome is not an error.")
         };
 

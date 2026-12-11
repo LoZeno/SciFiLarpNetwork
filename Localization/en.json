@@ -1352,6 +1352,7 @@
   "errors.registrationCodeUnknown": "This registration code is not valid. Check it and try again.",
   "errors.registrationCodeUsed": "This registration code was already used or cancelled. Ask an administrator for a new one.",
   "errors.registrationCodeExpired": "This registration code has expired. Ask an administrator for a new one.",
+  "errors.registrationCodeNetworksUnavailable": "The networks of this registration code were disabled. Ask an administrator for a new code.",
   "errors.tooManyRegistrationAttempts": "Too many registration attempts from this device. Wait a minute and try again.",
   "devices.heading": "Registered devices",
   "devices.name": "Name",
