@@ -1,4 +1,4 @@
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AppRouter } from '../../src/app/AppRouter';
@@ -120,6 +120,35 @@ describe('Network sign-in address before SPEC-43', () => {
     renderAt('/networks/alpha/sign-in');
 
     expect(await screen.findByRole('button', { name: 'Retry' })).toBeDefined();
+  });
+
+  it('opens the network on Retry after a failed check', async () => {
+    stubDeviceServer({
+      registered: true,
+      deviceNetworks: [publicNet, alphaGroup],
+      openNetworkError: { status: 503, code: 'errors.serviceUnavailable' },
+      openNetworkFailures: 1,
+    });
+    renderAt('/networks/alpha/sign-in');
+    fireEvent.click(await screen.findByRole('button', { name: 'Retry' }));
+
+    expect(await screen.findByText('Sign-in is not ready yet.')).toBeDefined();
+  });
+
+  it('checks the network once more on Retry after a failed check', async () => {
+    const requests = stubDeviceServer({
+      registered: true,
+      deviceNetworks: [publicNet, alphaGroup],
+      openNetworkError: { status: 503, code: 'errors.serviceUnavailable' },
+      openNetworkFailures: 1,
+    });
+    renderAt('/networks/alpha/sign-in');
+    fireEvent.click(await screen.findByRole('button', { name: 'Retry' }));
+    await screen.findByText('Sign-in is not ready yet.');
+
+    expect(
+      requests.filter((request) => request.path === '/api/v1/device/networks/n-alpha'),
+    ).toHaveLength(2);
   });
 
   it('sends an unregistered device to the registration screen', async () => {

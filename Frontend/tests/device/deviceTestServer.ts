@@ -24,8 +24,10 @@ export interface TestServerOptions {
   readonly deviceNetworks?: readonly TestNetwork[];
   /** Answers the device resource with this error instead. */
   readonly deviceError?: TestError;
-  /** Answers every request that opens a network with this error instead. */
+  /** Answers requests that open a network with this error instead. */
   readonly openNetworkError?: TestError;
+  /** How many requests that open a network get `openNetworkError` before the rest succeed; all of them when absent. */
+  readonly openNetworkFailures?: number;
 }
 
 export interface RecordedRequest {
@@ -92,7 +94,12 @@ function deviceResource(networks: readonly TestNetwork[]) {
 
 const networkPathPattern = /^\/api\/v1\/device\/networks\/([^/]+)$/;
 
-function openNetwork(method: string, path: string, options: TestServerOptions): Response {
+function openNetwork(
+  method: string,
+  path: string,
+  options: TestServerOptions,
+  takeFailure: () => boolean,
+): Response {
   const networkId = networkPathPattern.exec(path)?.[1];
   if (method !== 'GET' || networkId === undefined) {
     return error(404, 'errors.notFound');
@@ -100,7 +107,7 @@ function openNetwork(method: string, path: string, options: TestServerOptions): 
   if (options.registered !== true) {
     return error(403, 'errors.deviceNotRegistered');
   }
-  if (options.openNetworkError) {
+  if (options.openNetworkError && takeFailure()) {
     return error(options.openNetworkError.status, options.openNetworkError.code);
   }
   const network = (options.deviceNetworks ?? sampleNetworks).find(
@@ -151,6 +158,14 @@ function registration(device: { readonly name: string } | null, networks: readon
 export function stubDeviceServer(options: TestServerOptions = {}): RecordedRequest[] {
   const requests: RecordedRequest[] = [];
   let device = options.device ?? null;
+  let openFailuresLeft = options.openNetworkFailures ?? Number.POSITIVE_INFINITY;
+  const takeOpenFailure = () => {
+    if (openFailuresLeft <= 0) {
+      return false;
+    }
+    openFailuresLeft -= 1;
+    return true;
+  };
   vi.stubGlobal(
     'fetch',
     vi.fn<typeof fetch>(async (input, init) => {
@@ -193,7 +208,7 @@ export function stubDeviceServer(options: TestServerOptions = {}): RecordedReque
             201,
           );
         default:
-          return openNetwork(method, url.pathname, options);
+          return openNetwork(method, url.pathname, options, takeOpenFailure);
       }
     }),
   );

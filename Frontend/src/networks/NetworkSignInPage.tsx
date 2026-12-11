@@ -63,12 +63,16 @@ function useNetworkCheck(network: DeviceNetwork | undefined, attempt: number): C
  */
 export function NetworkSignInPage() {
   const { code } = useParams();
-  const [attempt, setAttempt] = useState(0);
-  const retry = () => setAttempt((count) => count + 1);
-  const load = useDeviceNetworks(attempt);
+  const [loadAttempt, setLoadAttempt] = useState(0);
+  const [checkAttempt, setCheckAttempt] = useState(0);
+  const load = useDeviceNetworks(loadAttempt);
   const networks = load.state === 'loaded' ? load.networks : [];
   const network = networks.find((candidate) => candidate.code === code);
-  const check = useNetworkCheck(network, attempt);
+  const check = useNetworkCheck(network, checkAttempt);
+  const retry = () =>
+    load.state === 'failed'
+      ? setLoadAttempt((count) => count + 1)
+      : setCheckAttempt((count) => count + 1);
 
   const failedCode =
     load.state === 'failed'
