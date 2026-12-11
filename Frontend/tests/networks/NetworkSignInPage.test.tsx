@@ -85,6 +85,43 @@ describe('Network sign-in address before SPEC-43', () => {
     );
   });
 
+  it('links a single-network device on a wrong address back to network selection', async () => {
+    stubDeviceServer({ registered: true, deviceNetworks: [alphaGroup] });
+    renderAt('/networks/beta/sign-in');
+
+    expect(
+      (await screen.findByRole('link', { name: 'Choose another network' })).getAttribute('href'),
+    ).toBe('/networks');
+  });
+
+  it('offers no Retry when the device cannot open the network', async () => {
+    stubDeviceServer({ registered: true, deviceNetworks: [publicNet, alphaGroup] });
+    renderAt('/networks/beta/sign-in');
+    await screen.findByRole('alert');
+
+    expect(screen.queryByRole('button', { name: 'Retry' })).toBeNull();
+  });
+
+  it('says a device with no enabled networks has none open', async () => {
+    stubDeviceServer({ registered: true, deviceNetworks: [] });
+    renderAt('/networks/alpha/sign-in');
+
+    expect(
+      await screen.findByText('This device has no open networks. Ask an organizer.'),
+    ).toBeDefined();
+  });
+
+  it('offers Retry when the network could not be checked', async () => {
+    stubDeviceServer({
+      registered: true,
+      deviceNetworks: [publicNet, alphaGroup],
+      openNetworkError: { status: 503, code: 'errors.serviceUnavailable' },
+    });
+    renderAt('/networks/alpha/sign-in');
+
+    expect(await screen.findByRole('button', { name: 'Retry' })).toBeDefined();
+  });
+
   it('sends an unregistered device to the registration screen', async () => {
     stubDeviceServer({ registered: false });
     renderAt('/networks/alpha/sign-in');

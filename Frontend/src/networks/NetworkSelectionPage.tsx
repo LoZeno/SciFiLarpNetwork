@@ -4,6 +4,7 @@ import { deviceNotRegisteredCode, deviceRegistrationPath } from '../device/devic
 import { useLocale } from '../i18n/LocaleProvider';
 import { NetworkBackground } from '../themes/NetworkBackground';
 import { networkSignInPath, type DeviceNetwork } from './deviceNetworks';
+import { NoNetworks } from './NoNetworks';
 import { LoadFailure, LoadingPanel, PlayerShell } from './PlayerShell';
 import { useDeviceNetworks } from './useDeviceNetworks';
 
@@ -55,15 +56,5 @@ function NetworkTile({ network }: { readonly network: DeviceNetwork }) {
         <span className="network-tile-name">{network.name}</span>
       </NetworkBackground>
     </Link>
-  );
-}
-
-function NoNetworks() {
-  const { t } = useLocale();
-  return (
-    <section className="notice network-empty" role="status">
-      <p>{t('networkSelection.noNetworks')}</p>
-      <Link to={deviceRegistrationPath}>{t('networkSelection.openRegistration')}</Link>
-    </section>
   );
 }

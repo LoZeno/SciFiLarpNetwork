@@ -9,6 +9,7 @@ import {
 import { useLocale } from '../i18n/LocaleProvider';
 import { NetworkBackground } from '../themes/NetworkBackground';
 import { networkSelectionPath, type DeviceNetwork } from './deviceNetworks';
+import { NoNetworks } from './NoNetworks';
 import { LoadFailure, LoadingPanel, PlayerShell } from './PlayerShell';
 import { errorCodeOf, useDeviceNetworks } from './useDeviceNetworks';
 
@@ -85,8 +86,7 @@ export function NetworkSignInPage() {
   if (failedCode !== null) {
     return (
       <PlayerShell>
-        <LoadFailure code={failedCode} onRetry={retry} />
-        {networks.length > 1 && <OtherNetworkLink />}
+        <SignInFailure code={failedCode} networkCount={networks.length} onRetry={retry} />
       </PlayerShell>
     );
   }
@@ -100,6 +100,41 @@ export function NetworkSignInPage() {
   }
 
   return <NetworkSignInPlaceholder network={network} canChooseAnother={networks.length > 1} />;
+}
+
+/**
+ * A refusal is permanent until an organizer changes the device, so it offers the way back to the device's networks
+ * instead of Retry; network selection opens the only network of a single-network device by itself.
+ */
+function SignInFailure({
+  code,
+  networkCount,
+  onRetry,
+}: {
+  readonly code: string;
+  readonly networkCount: number;
+  readonly onRetry: () => void;
+}) {
+  const { t } = useLocale();
+  if (code !== networkNotAllowedCode) {
+    return (
+      <>
+        <LoadFailure code={code} onRetry={onRetry} />
+        {networkCount > 0 && <OtherNetworkLink />}
+      </>
+    );
+  }
+
+  if (networkCount === 0) {
+    return <NoNetworks />;
+  }
+
+  return (
+    <section className="error-panel" role="alert">
+      <p>{t(networkNotAllowedCode)}</p>
+      <OtherNetworkLink />
+    </section>
+  );
 }
 
 function NetworkSignInPlaceholder({
