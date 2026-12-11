@@ -27,3 +27,13 @@ The current backend exposes only API discovery roots, so the shell displays the 
 ## Device registration
 
 Every page except `/device-registration` and the test pages first checks that this browser is a registered device, and sends it to `/device-registration` when it is not. See [device registration](device-registration.md).
+
+## Routes
+
+| Address | Screen |
+|---|---|
+| `/networks` | Network selection; `/` and unknown addresses open it |
+| `/networks/{code}/sign-in` | One network's sign-in address (placeholder until SPEC-43) |
+| `/device-registration` | Device registration |
+| `/api-browser` | The generic Siren API browser described above |
+| `/qr-capture-test`, `/theatrical-hacking-test`, `/theme-backgrounds-test` | Test pages |
