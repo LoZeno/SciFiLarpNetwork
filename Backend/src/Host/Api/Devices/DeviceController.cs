@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http.Features;
 using Microsoft.AspNetCore.Mvc;
+using SciFiLarpNetwork.Backend.Api.Networks;
 using SciFiLarpNetwork.Backend.Application.Devices;
 using SciFiLarpNetwork.Backend.Application.Networks;
 using SciFiLarpNetwork.Backend.Localization.Text;
@@ -19,6 +20,7 @@ namespace SciFiLarpNetwork.Backend.Api.Devices;
 public sealed class DeviceController(
     IDeviceAccessService deviceAccess,
     INetworkService networkService,
+    INetworkBackgroundImageService imageService,
     IApplicationText text) : ControllerBase
 {
     [HttpGet]
@@ -42,7 +44,28 @@ public sealed class DeviceController(
     [RequireDeviceNetwork]
     [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
     public ActionResult<SirenEntity<DeviceNetworkProperties>> OpenNetwork(Guid networkId) =>
-        Ok(Resources.Network(HttpContext.Features.GetRequiredFeature<DeviceNetworkAccess>().Network!));
+        Ok(Resources.Network(OpenedNetwork));
+
+    /// <summary>The opened network's uploaded background image; a network without one uses its theme's image.</summary>
+    [HttpGet("networks/{networkId:guid}/background-image")]
+    [RequireDeviceNetwork]
+    public async Task<IActionResult> GetBackgroundImage(Guid networkId, CancellationToken cancellationToken)
+    {
+        var image = OpenedNetwork.BackgroundImage is { } reference
+            ? await imageService.GetImageAsync(reference.ImageId, cancellationToken)
+            : null;
+        if (image is null)
+        {
+            throw NetworkErrors.ToApiException(NetworkOutcome.NotFound);
+        }
+
+        Response.Headers.XContentTypeOptions = "nosniff";
+        // The address names the network, not the image, so a replaced image must not be served from the cache.
+        Response.Headers.CacheControl = "private, no-cache";
+        return File(image.Content, image.MediaType);
+    }
+
+    private NetworkSummary OpenedNetwork => HttpContext.Features.GetRequiredFeature<DeviceNetworkAccess>().Network!;
 
     private DeviceResources Resources => new(text, Request.PathBase);
 }

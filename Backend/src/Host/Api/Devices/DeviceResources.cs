@@ -31,7 +31,8 @@ internal sealed class DeviceResources(IApplicationText text, string pathBase)
                     Rel = [SirenRelations.Network],
                     Class = ["device-network"],
                     Href = NetworkPath(network.NetworkId),
-                    Properties = SirenJson.ToElement(Properties(network))
+                    Properties = SirenJson.ToElement(Properties(network)),
+                    Links = BackgroundImageLinks(network)
                 })
                 .ToArray(),
             Links =
@@ -49,9 +50,23 @@ internal sealed class DeviceResources(IApplicationText text, string pathBase)
             Links =
             [
                 new SirenLink { Rel = ["self"], Href = NetworkPath(network.NetworkId) },
-                new SirenLink { Rel = [SirenRelations.Device], Href = DevicePath }
+                new SirenLink { Rel = [SirenRelations.Device], Href = DevicePath },
+                .. BackgroundImageLinks(network) ?? []
             ]
         };
+
+    private SirenLink[]? BackgroundImageLinks(NetworkSummary network) =>
+        network.BackgroundImage is { } image
+            ?
+            [
+                new SirenLink
+                {
+                    Rel = [SirenRelations.BackgroundImage],
+                    Href = $"{NetworkPath(network.NetworkId)}/background-image",
+                    Type = image.MediaType
+                }
+            ]
+            : null;
 
     /// <summary>
     /// A new device gets the register action; a registered device gets its name and its enabled networks, read-only.
