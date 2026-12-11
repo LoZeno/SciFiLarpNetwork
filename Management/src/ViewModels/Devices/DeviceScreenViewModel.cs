@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using System.Globalization;
 using System.Net;
+using System.Runtime.CompilerServices;
 using System.Text.Json;
 using SciFiLarpNetwork.Common.Siren;
 using SciFiLarpNetwork.Management.Api;
@@ -147,7 +148,7 @@ public sealed class DeviceScreenViewModel : ScreenViewModel
     private async Task IssueCodeAsync()
     {
         var action = _codes?.FindAction(IssueCodeAction) ?? throw MissingAction();
-        IssuedRegistrationCodeProperties? issued = null;
+        var issued = new StrongBox<IssuedRegistrationCodeProperties?>();
         string? closingMessage = null;
         var editor = new DeviceNetworksEditorViewModel(
             Localizer,
@@ -161,7 +162,7 @@ public sealed class DeviceScreenViewModel : ScreenViewModel
                 try
                 {
                     var entity = await SubmitAsync(action, NetworksBody(editor));
-                    issued = SirenProperties.Read<IssuedRegistrationCodeProperties>(entity.Properties);
+                    issued.Value = SirenProperties.Read<IssuedRegistrationCodeProperties>(entity.Properties);
                     return DeviceEditorOutcome.Saved;
                 }
                 catch (Exception failure) when (IsExpectedFailure(failure))
@@ -170,7 +171,7 @@ public sealed class DeviceScreenViewModel : ScreenViewModel
                 }
             });
         await _dialogs.ShowNetworksEditorAsync(editor);
-        if (issued is null)
+        if (issued.Value is not { } code)
         {
             await ReloadAfterClosingAsync(closingMessage);
             return;
@@ -180,9 +181,9 @@ public sealed class DeviceScreenViewModel : ScreenViewModel
         await _dialogs.ShowIssuedCodeAsync(new IssuedRegistrationCodeViewModel(
             Localizer,
             Locale,
-            issued.Code,
-            issued.ExpiresAtUtc,
-            Tags(issued.Networks),
+            code.Code,
+            code.ExpiresAtUtc,
+            Tags(code.Networks),
             _dialogs.CopyAsync));
     }
 
