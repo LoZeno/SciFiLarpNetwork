@@ -1377,5 +1377,10 @@
   "devices.issuedCodeIntro": "Digita questo codice nella schermata di registrazione del dispositivo. Viene mostrato solo ora.",
   "devices.expiresAtValue": "Scade alle {0}.",
   "devices.copy": "Copia",
-  "devices.copied": "Copiato."
+  "devices.copied": "Copiato.",
+  "networkSelection.title": "Scegli una rete",
+  "networkSelection.noNetworks": "Questo dispositivo non ha reti aperte. Chiedi a un organizzatore.",
+  "networkSelection.openRegistration": "Apri la schermata di registrazione",
+  "networkSignIn.notReady": "L'accesso non è ancora disponibile.",
+  "networkSignIn.otherNetwork": "Scegli un'altra rete"
 }

@@ -1377,5 +1377,10 @@
   "devices.issuedCodeIntro": "Type this code on the device's registration screen. It is shown only now.",
   "devices.expiresAtValue": "Expires at {0}.",
   "devices.copy": "Copy",
-  "devices.copied": "Copied."
+  "devices.copied": "Copied.",
+  "networkSelection.title": "Choose a network",
+  "networkSelection.noNetworks": "This device has no open networks. Ask an organizer.",
+  "networkSelection.openRegistration": "Open the registration screen",
+  "networkSignIn.notReady": "Sign-in is not ready yet.",
+  "networkSignIn.otherNetwork": "Choose another network"
 }

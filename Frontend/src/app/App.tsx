@@ -11,6 +11,7 @@ import {
 } from '../api/siren';
 import { formatDate, formatDateTime, formatNumber, useLocale } from '../i18n/LocaleProvider';
 import { isMessageKey, type Locale } from '../i18n/messages';
+import { apiBrowserPath } from './apiBrowserPath';
 import { LanguageSelector } from './LanguageSelector';
 
 const apiBasePath = import.meta.env.VITE_API_BASE_PATH || '/api';
@@ -20,7 +21,7 @@ function isApiError(error: unknown): error is ApiError {
 }
 
 function resourcePath(href: string): string {
-  return `/resource?href=${encodeURIComponent(href)}`;
+  return `${apiBrowserPath}?href=${encodeURIComponent(href)}`;
 }
 
 function displayedValue(value: unknown, locale: Locale): string {
@@ -310,7 +311,7 @@ export function App() {
   return (
     <div className="application-shell">
       <header className="top-bar">
-        <Link className="brand" to="/" aria-label={t('app.name')}>
+        <Link className="brand" to={apiBrowserPath} aria-label={t('app.name')}>
           <span className="brand-mark" aria-hidden="true">
             S
           </span>
@@ -337,7 +338,11 @@ export function App() {
               <p className="eyebrow">{t('app.workspace')}</p>
               <h1>{title}</h1>
             </div>
-            <button className="button button-secondary" type="button" onClick={() => navigate('/')}>
+            <button
+              className="button button-secondary"
+              type="button"
+              onClick={() => navigate(apiBrowserPath)}
+            >
               {t('navigation.home')}
             </button>
           </div>

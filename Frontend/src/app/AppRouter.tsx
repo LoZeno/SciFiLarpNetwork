@@ -1,8 +1,12 @@
 import { lazy, Suspense } from 'react';
-import { Route, Routes } from 'react-router-dom';
+import { Navigate, Route, Routes } from 'react-router-dom';
 import { DeviceGate } from '../device/DeviceGate';
 import { DeviceRegistrationPage } from '../device/DeviceRegistrationPage';
 import { deviceRegistrationPath } from '../device/deviceApi';
+import { networkSelectionPath } from '../networks/deviceNetworks';
+import { NetworkSelectionPage } from '../networks/NetworkSelectionPage';
+import { NetworkSignInPage } from '../networks/NetworkSignInPage';
+import { apiBrowserPath } from './apiBrowserPath';
 import { App } from './App';
 
 const QrCaptureTestPage = lazy(() =>
@@ -49,14 +53,17 @@ export function AppRouter() {
         }
       />
       <Route path={deviceRegistrationPath} element={<DeviceRegistrationPage />} />
+      <Route path={networkSelectionPath} element={<NetworkSelectionPage />} />
+      <Route path={`${networkSelectionPath}/:code/sign-in`} element={<NetworkSignInPage />} />
       <Route
-        path="*"
+        path={apiBrowserPath}
         element={
           <DeviceGate>
             <App />
           </DeviceGate>
         }
       />
+      <Route path="*" element={<Navigate to={networkSelectionPath} replace />} />
     </Routes>
   );
 }

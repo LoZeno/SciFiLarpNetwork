@@ -5,7 +5,11 @@ export interface TestNetwork {
   readonly networkId: string;
   readonly name: string;
   readonly theme: string;
+  readonly code?: string;
+  readonly backgroundImageUrl?: string;
 }
+
+type TestError = { readonly status: number; readonly code: string } | null;
 
 export interface TestServerOptions {
   readonly registered?: boolean;
@@ -16,6 +20,12 @@ export interface TestServerOptions {
   readonly registrationError?: { readonly status: number; readonly code: string } | null;
   /** The device the registration read shows after a refused submit, as if another tab registered it meanwhile. */
   readonly deviceAfterSubmitError?: { readonly name: string } | null;
+  /** The enabled networks the device resource lists; defaults to the sample networks. */
+  readonly deviceNetworks?: readonly TestNetwork[];
+  /** Answers the device resource with this error instead. */
+  readonly deviceError?: TestError;
+  /** Answers every request that opens a network with this error instead. */
+  readonly openNetworkError?: TestError;
 }
 
 export interface RecordedRequest {
@@ -50,6 +60,56 @@ const versionRoot = {
     { rel: ['urn:scifilarnetwork:rels:device-registration'], href: '/api/v1/device/registration' },
   ],
 };
+
+function deviceResource(networks: readonly TestNetwork[]) {
+  return {
+    class: ['device'],
+    properties: { name: 'Lab terminal' },
+    entities: networks.map((network) => ({
+      rel: ['urn:scifilarnetwork:rels:network'],
+      class: ['device-network'],
+      href: `/api/v1/device/networks/${network.networkId}`,
+      properties: {
+        networkId: network.networkId,
+        code: network.code ?? network.networkId,
+        name: network.name,
+        theme: network.theme,
+        isDefault: false,
+      },
+      ...(network.backgroundImageUrl === undefined
+        ? {}
+        : {
+            links: [
+              {
+                rel: ['urn:scifilarnetwork:rels:background-image'],
+                href: network.backgroundImageUrl,
+              },
+            ],
+          }),
+    })),
+  };
+}
+
+const networkPathPattern = /^\/api\/v1\/device\/networks\/([^/]+)$/;
+
+function openNetwork(method: string, path: string, options: TestServerOptions): Response {
+  const networkId = networkPathPattern.exec(path)?.[1];
+  if (method !== 'GET' || networkId === undefined) {
+    return error(404, 'errors.notFound');
+  }
+  if (options.registered !== true) {
+    return error(403, 'errors.deviceNotRegistered');
+  }
+  if (options.openNetworkError) {
+    return error(options.openNetworkError.status, options.openNetworkError.code);
+  }
+  const network = (options.deviceNetworks ?? sampleNetworks).find(
+    (candidate) => candidate.networkId === networkId,
+  );
+  return network === undefined
+    ? error(403, 'errors.deviceNetworkNotAllowed')
+    : siren({ class: ['device-network'], properties: { name: network.name } });
+}
 
 function registration(device: { readonly name: string } | null, networks: readonly TestNetwork[]) {
   return {
@@ -115,7 +175,9 @@ export function stubDeviceServer(options: TestServerOptions = {}): RecordedReque
           return siren(versionRoot);
         case 'GET /api/v1/device':
           return options.registered === true
-            ? siren({ class: ['device'], properties: { name: 'Lab terminal' } })
+            ? options.deviceError
+              ? error(options.deviceError.status, options.deviceError.code)
+              : siren(deviceResource(options.deviceNetworks ?? sampleNetworks))
             : error(403, 'errors.deviceNotRegistered');
         case 'GET /api/v1/device/registration':
           return options.registrationError
@@ -131,7 +193,7 @@ export function stubDeviceServer(options: TestServerOptions = {}): RecordedReque
             201,
           );
         default:
-          return error(404, 'errors.notFound');
+          return openNetwork(method, url.pathname, options);
       }
     }),
   );
