@@ -81,7 +81,12 @@ internal sealed class LarpEventResources(IApplicationText text, string pathBase,
                 PrintListLink(larpEvent.EventId),
                 new SirenLink { Rel = [SirenRelations.Characters], Href = CharactersPath }
             ],
-            Actions = [ListParticipantsAction(larpEvent), PrintAction(larpEvent), .. canWrite ? EventActions(larpEvent) : []]
+            Actions =
+            [
+                ListParticipantsAction(larpEvent), PrintAction(larpEvent),
+                AccessCardAction("preview-access-cards", larpEvent, "/preview", "api.previewAccessCards"),
+                .. canWrite ? WriteActions(larpEvent) : []
+            ]
         };
     }
 
@@ -143,6 +148,24 @@ internal sealed class LarpEventResources(IApplicationText text, string pathBase,
             Title = text.GetLocalizedText("api.printEventCards"),
             Fields = [Field("dayId", "hidden", "events.day", (Guid?)null)]
         };
+
+    /// <summary>
+    /// Access cards can be printed whatever the event's status, because signing in ignores it; printing replaces codes,
+    /// so it is offered only to administrators, while a preview with the sample code is offered to readers too.
+    /// </summary>
+    private SirenAction AccessCardAction(string name, LarpEventSummary larpEvent, string pathSuffix, string titleKey) =>
+        new()
+        {
+            Name = name,
+            Href = $"{EventPath(larpEvent.EventId)}/access-cards{pathSuffix}",
+            Method = "POST",
+            Type = JsonType,
+            Title = text.GetLocalizedText(titleKey),
+            Fields = [Field("characterIds", "hidden", "cards.characters", Array.Empty<Guid>())]
+        };
+
+    private SirenAction[] WriteActions(LarpEventSummary larpEvent) =>
+        [AccessCardAction("print-access-cards", larpEvent, string.Empty, "api.printAccessCards"), .. EventActions(larpEvent)];
 
     private SirenAction[] EventActions(LarpEventSummary larpEvent)
     {

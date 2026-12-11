@@ -12,7 +12,7 @@ public sealed class NextCommitHook : DocumentSessionListenerBase
 {
     private (Func<object, bool> Matches, Action Act)? _armed;
 
-    private Func<object, bool>? _failing;
+    private (Func<object, bool> Matches, Exception Failure)? _failing;
 
     private (Func<object, bool> Matches, Func<Task> Act)? _beforeSave;
 
@@ -28,7 +28,9 @@ public sealed class NextCommitHook : DocumentSessionListenerBase
     /// Makes the next save that appends an event of type <c>T</c> throw before anything is written, as a failed
     /// append would (Marten "Listening for Document Store Events", <c>BeforeSaveChangesAsync</c>).
     /// </summary>
-    public void FailNextSaveOf<T>() => _failing = data => data is T;
+    /// <param name="failure">What the save throws; by default an <see cref="InvalidOperationException"/>.</param>
+    public void FailNextSaveOf<T>(Exception? failure = null) =>
+        _failing = (data => data is T, failure ?? new InvalidOperationException("The test made this save fail."));
 
     /// <summary>Drops actions that never ran, so they cannot fire in a later test.</summary>
     public void Disarm()
@@ -40,10 +42,10 @@ public sealed class NextCommitHook : DocumentSessionListenerBase
 
     public override async Task BeforeSaveChangesAsync(IDocumentSession session, CancellationToken token)
     {
-        if (_failing is { } matches && Appends(session, matches))
+        if (_failing is { } failing && Appends(session, failing.Matches))
         {
             _failing = null;
-            throw new InvalidOperationException("The test made this save fail.");
+            throw failing.Failure;
         }
 
         if (_beforeSave is { } beforeSave && Appends(session, beforeSave.Matches))

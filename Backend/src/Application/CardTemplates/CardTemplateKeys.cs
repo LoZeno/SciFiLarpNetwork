@@ -23,4 +23,7 @@ public static class CardTemplateKeys
 
     /// <summary>The datapad-card template, an <c>ICardTemplateService&lt;DatapadCardDocument&gt;</c>.</summary>
     public const string Datapad = "datapad";
+
+    /// <summary>The network access-card template, an <c>ICardTemplateService&lt;AccessCardDocument&gt;</c>.</summary>
+    public const string Access = "access";
 }

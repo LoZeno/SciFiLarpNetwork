@@ -12,12 +12,14 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Logging;
 using SciFiLarpNetwork.Backend.Application.Administration;
 using SciFiLarpNetwork.Backend.Application.Devices;
 using SciFiLarpNetwork.Backend.Domain.Events.DeviceEvents;
 using SciFiLarpNetwork.Backend.Domain.Events.RegistrationCodeEvents;
 using SciFiLarpNetwork.Backend.Infrastructure.Devices;
 using SciFiLarpNetwork.Backend.Infrastructure.Devices.DeviceDocuments;
+using SciFiLarpNetwork.Backend.Application.AccessCards;
 using SciFiLarpNetwork.Backend.Application.CardTemplates;
 using SciFiLarpNetwork.Backend.Application.CharacterCards;
 using SciFiLarpNetwork.Backend.Application.Conditions;
@@ -35,6 +37,7 @@ using SciFiLarpNetwork.Backend.Application.Skills;
 using SciFiLarpNetwork.Backend.Application.Substances;
 using SciFiLarpNetwork.Backend.Domain.Events.AdministratorEvents;
 using SciFiLarpNetwork.Backend.Domain.Events.CardFlagEvents;
+using SciFiLarpNetwork.Backend.Domain.Events.AccessCodeEvents;
 using SciFiLarpNetwork.Backend.Domain.Events.CardTemplateEvents;
 using SciFiLarpNetwork.Backend.Domain.Events.CharacterEvents;
 using SciFiLarpNetwork.Backend.Domain.Events.CharacterStatEvents;
@@ -58,6 +61,8 @@ using SciFiLarpNetwork.Backend.Domain.Events.SubstanceTypeEvents;
 using SciFiLarpNetwork.Backend.Domain.Events.TalentEvents;
 using SciFiLarpNetwork.Backend.Infrastructure.Administration;
 using SciFiLarpNetwork.Backend.Infrastructure.Administration.AdministratorDocuments;
+using SciFiLarpNetwork.Backend.Infrastructure.AccessCards;
+using SciFiLarpNetwork.Backend.Infrastructure.AccessCards.AccessCardDocuments;
 using SciFiLarpNetwork.Backend.Infrastructure.CardTemplates;
 using SciFiLarpNetwork.Backend.Infrastructure.CharacterCards;
 using SciFiLarpNetwork.Backend.Infrastructure.Conditions;
@@ -132,10 +137,19 @@ public static class DependencyInjection
             renderer => renderer.RenderAsync);
         AddCardTemplates<DatapadCardDocument, IDatapadCardRenderer>(services, CardTemplateKind.Datapad,
             renderer => renderer.RenderAsync);
+        AddCardTemplates<AccessCardDocument, IAccessCardRenderer>(services, CardTemplateKind.Access,
+            renderer => renderer.RenderAsync);
         services.AddSingleton<ILarpEventService, LarpEventService>();
         services.AddSingleton<ILarpEventDayService, LarpEventDayService>();
         services.AddSingleton<ILarpEventParticipantService, LarpEventParticipantService>();
         services.AddSingleton<ILarpEventCardService, LarpEventCardService>();
+        services.AddSingleton<IAccessCardPrintService>(provider => new AccessCardPrintService(
+            provider.GetRequiredService<AttributedSessionFactory>(),
+            provider.GetRequiredService<IAccessCardRenderer>(),
+            provider.GetRequiredKeyedService<ICardTemplateService<AccessCardDocument>>(CardTemplateKeys.Access),
+            provider.GetRequiredService<TimeProvider>(),
+            provider.GetRequiredService<ILogger<AccessCardPrintService>>()));
+        services.AddSingleton<IAccessCodeService, AccessCodeService>();
         services.AddSingleton<MessageSending>();
         services.AddSingleton<IMessageService, MessageService>();
         services.AddSingleton<IPlayerMessageService, PlayerMessageService>();
@@ -298,6 +312,15 @@ public static class DependencyInjection
 
             // Registering a device finds the code by the hash of its text.
             options.Schema.For<RegistrationCodeSecretDocument>()
+                .UniqueIndex(UniqueIndexType.Computed, secret => secret.CodeHash);
+
+            options.Events.AddEventType<AccessCodeIssued>();
+
+            // Printing fetches these streams for writing; finding a code's holder reads this document.
+            options.Projections.Add<AccessCodeProjection>(ProjectionLifecycle.Inline);
+
+            // Finding a code's holder looks the code up by the hash of its text.
+            options.Schema.For<AccessCodeSecretDocument>()
                 .UniqueIndex(UniqueIndexType.Computed, secret => secret.CodeHash);
 
             options.Events.AddEventType<RunningNumberIssued>();

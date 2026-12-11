@@ -1,0 +1,51 @@
+<Window
+    x:Class="SciFiLarpNetwork.Management.Views.LarpEvents.AccessCardPrintWindow"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:conv="using:SciFiLarpNetwork.Management.Views.Converters"
+    xmlns:vm="using:SciFiLarpNetwork.Management.ViewModels.LarpEvents"
+    x:DataType="vm:AccessCardPrintViewModel"
+    Title="{Binding Title}"
+    Width="640"
+    Height="600"
+    MinWidth="420"
+    MinHeight="360"
+    WindowStartupLocation="CenterOwner">
+  <DockPanel Margin="24">
+    <StackPanel DockPanel.Dock="Top" Spacing="10">
+      <TextBlock Classes="heading" Text="{Binding Title, Converter={x:Static conv:UpperCaseConverter.Instance}}" />
+      <TextBlock
+          AutomationProperties.LiveSetting="Polite"
+          Foreground="{DynamicResource SystemControlErrorTextForegroundBrush}"
+          Text="{Binding Warning}"
+          TextWrapping="Wrap" />
+      <WrapPanel>
+        <Button Margin="0,0,8,8" Command="{Binding ToggleAllCommand}" Content="{Binding ToggleAllLabel}" />
+      </WrapPanel>
+    </StackPanel>
+    <StackPanel Margin="0,12,0,0" DockPanel.Dock="Bottom" Spacing="10">
+      <TextBlock
+          AutomationProperties.LiveSetting="Assertive"
+          Foreground="{DynamicResource SystemControlErrorTextForegroundBrush}"
+          IsVisible="{Binding HasError}"
+          Text="{Binding ErrorMessage}"
+          TextWrapping="Wrap" />
+      <StackPanel HorizontalAlignment="Right" Orientation="Horizontal" Spacing="8">
+        <Button Command="{Binding SaveCommand}" Content="{Binding PrintLabel}" />
+        <Button Command="{Binding CancelCommand}" Content="{Binding CancelLabel}" IsCancel="True" />
+      </StackPanel>
+    </StackPanel>
+    <ScrollViewer>
+      <ItemsControl ItemsSource="{Binding Characters}">
+        <ItemsControl.ItemTemplate>
+          <DataTemplate x:DataType="vm:AccessCardChoice">
+            <CheckBox
+                AutomationProperties.Name="{Binding DisplayName}"
+                Content="{Binding DisplayName}"
+                IsChecked="{Binding IsSelected, Mode=TwoWay}" />
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+    </ScrollViewer>
+  </DockPanel>
+</Window>

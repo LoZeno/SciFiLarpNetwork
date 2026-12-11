@@ -196,6 +196,62 @@ public sealed class LarpEventWindowTests
         shown?.Close();
     });
 
+    [Fact]
+    public Task AccessCardPrintWindowShowsATickedCheckboxPerCharacter() => AvaloniaUi.Run(async () =>
+    {
+        var api = new FakeLarpEventApi();
+        var fort = api.AddEvent("Fort", true, FirstDay);
+        fort.Registrations[FakeLarpEventApi.KiraId] = [fort.Days[0].Id];
+        fort.Registrations[FakeLarpEventApi.OdoId] = [fort.Days[0].Id];
+        AccessCardPrintWindow? shown = null;
+        var dialogs = new FakeLarpEventDialogs
+        {
+            OnAccessCardPrint = editor =>
+            {
+                shown = new AccessCardPrintWindow(editor);
+                shown.Show();
+                Dispatcher.UIThread.RunJobs();
+                return Task.CompletedTask;
+            }
+        };
+        var screen = new LarpEventScreenViewModel(api, new JsonLocalizer(), dialogs, "http://localhost/api", "en", FakeLarpEventApi.EventsHref);
+        await screen.LoadAsync();
+        screen.SelectedEvent = screen.Events[0];
+
+        await screen.PrintAccessCardsCommand.ExecuteAsync();
+
+        Assert.Equal(2, shown!.GetVisualDescendants().OfType<CheckBox>().Count(box => box.IsEffectivelyVisible && box.IsChecked == true));
+        shown?.Close();
+    });
+
+    [Fact]
+    public Task AccessCardPrintWindowShowsTheWarning() => AvaloniaUi.Run(async () =>
+    {
+        var api = new FakeLarpEventApi();
+        var fort = api.AddEvent("Fort", true, FirstDay);
+        fort.Registrations[FakeLarpEventApi.KiraId] = [fort.Days[0].Id];
+        AccessCardPrintWindow? shown = null;
+        var dialogs = new FakeLarpEventDialogs
+        {
+            OnAccessCardPrint = editor =>
+            {
+                shown = new AccessCardPrintWindow(editor);
+                shown.Show();
+                Dispatcher.UIThread.RunJobs();
+                return Task.CompletedTask;
+            }
+        };
+        var screen = new LarpEventScreenViewModel(api, new JsonLocalizer(), dialogs, "http://localhost/api", "en", FakeLarpEventApi.EventsHref);
+        await screen.LoadAsync();
+        screen.SelectedEvent = screen.Events[0];
+
+        await screen.PrintAccessCardsCommand.ExecuteAsync();
+
+        Assert.Contains(shown!.GetVisualDescendants().OfType<TextBlock>(),
+            text => text.IsEffectivelyVisible && text.Text == new JsonLocalizer().Translate("events.accessCardsWarning", "en"));
+        shown?.Close();
+    });
+
     private static MainWindowViewModel CreateViewModel(FakeLarpEventApi api, FakeLarpEventDialogs dialogs) =>
         new(api, new NullSettingsStore(), new JsonLocalizer(), new FakeCatalogDialogs(), new FakeNetworkDialogs(), new FakePlayerDialogs(),
             new FakeCardTemplateDialogs(), dialogs, new FakeMessageDialogs(), new FakeNewsDialogs(), new SciFiLarpNetwork.Management.Tests.ViewModels.Items.FakeItemDialogs(), new SciFiLarpNetwork.Management.Tests.ViewModels.Substances.FakeSubstanceDialogs(), new SciFiLarpNetwork.Management.Tests.ViewModels.Datapads.FakeDatapadDialogs(), new SciFiLarpNetwork.Management.Tests.TestDoubles.FakeConditionDialogs(), new SciFiLarpNetwork.Management.Tests.TestDoubles.FakeEventPrintDialogs(), new SciFiLarpNetwork.Management.Tests.TestDoubles.FakeAdministratorAccountDialogs(), new SciFiLarpNetwork.Management.Tests.TestDoubles.FakeDeviceDialogs(), new ManagementSettings());

@@ -16,14 +16,15 @@ internal sealed class FakeCardTemplateApi : IManagementApiClient
 
     public bool CanWrite { get; init; } = true;
 
-    /// <summary>The templates in the order the API lists them: character, item, ingredient, substance, then datapad cards.</summary>
+    /// <summary>The templates in the order the API lists them: character, item, ingredient, substance, datapad, then access cards.</summary>
     public IReadOnlyList<FakeCardTemplate> Templates { get; } =
     [
         new("character", "Character cards", "default character template"u8.ToArray()),
         new("item", "Item cards", "default item template"u8.ToArray()),
         new("ingredient", "Ingredient cards", "default ingredient template"u8.ToArray()),
         new("substance", "Substance cards", "default substance template"u8.ToArray()),
-        new("datapad", "Datapad cards", "default datapad template"u8.ToArray())
+        new("datapad", "Datapad cards", "default datapad template"u8.ToArray()),
+        new("access", "Access cards", "default access template"u8.ToArray())
     ];
 
     /// <summary>Every submission or action download, with the kind of template it was sent to.</summary>
