@@ -1,9 +1,12 @@
 using System.Net;
 using System.Text.Json;
+using Marten;
 using Microsoft.Extensions.DependencyInjection;
 using SciFiLarpNetwork.Backend.Application.Devices;
 using SciFiLarpNetwork.Backend.Application.Networks;
 using SciFiLarpNetwork.Backend.Domain.Networks;
+using SciFiLarpNetwork.Backend.Infrastructure.Devices;
+using SciFiLarpNetwork.Backend.Infrastructure.Devices.DeviceDocuments;
 using SciFiLarpNetwork.Backend.Tests.Integration.Api;
 using SciFiLarpNetwork.Common.Siren;
 using static SciFiLarpNetwork.Backend.Tests.Integration.Devices.DeviceApi;
@@ -72,6 +75,37 @@ public sealed class RegisteredDevicesApiTests(AdministratorAuthenticationFactory
                 new DeviceRow("Zeta terminal", "local-admin", "Outer Rim:red:True")
             ],
             Rows(await ReadAsync(response)));
+    }
+
+    [Fact]
+    public async Task ADeviceStoredBeforeItsRegistrationWasListedGetsItBackOnStart()
+    {
+        using var client = CreateClient(factory);
+        var token = await AdministratorTokenAsync(factory, client);
+        await RegisterAsync(client, token, "Lab terminal", await CreateNetworkAsync("rim", "Outer Rim"));
+        var registered = Registration(await ListAsync(client, token));
+        await DropRegistrationFromStoredDevicesAsync();
+
+        await factory.Services.GetRequiredService<DeviceRegistrationBackfill>().StartAsync(Token);
+
+        Assert.Equal(registered, Registration(await ListAsync(client, token)));
+    }
+
+    [Fact]
+    public async Task AStoredDeviceWithoutEventsIsLeftAsItIsOnStart()
+    {
+        var store = factory.Services.GetRequiredService<IDocumentStore>();
+        var orphan = new DeviceDocument(Guid.NewGuid(), "Orphan", "orphan", [], default, null);
+        await using (var session = store.LightweightSession())
+        {
+            session.Store(orphan);
+            await session.SaveChangesAsync(Token);
+        }
+
+        await factory.Services.GetRequiredService<DeviceRegistrationBackfill>().StartAsync(Token);
+
+        await using var query = store.QuerySession();
+        Assert.Equal("Orphan", (await query.LoadAsync<DeviceDocument>(orphan.Id, Token))?.Name);
     }
 
     [Fact]
@@ -296,6 +330,29 @@ public sealed class RegisteredDevicesApiTests(AdministratorAuthenticationFactory
     }
 
     private static string DeviceUrl(Guid deviceId) => $"{DevicesPath}/{deviceId:D}";
+
+    private static async Task<SirenDocument> ListAsync(HttpClient client, string token)
+    {
+        using var response = await SendAsync(client, HttpMethod.Get, DevicesPath, token);
+        return await ReadAsync(response);
+    }
+
+    private static string Registration(SirenDocument document)
+    {
+        var properties = document.Entities().Single().GetProperty("properties");
+        return $"{properties.GetProperty("registeredAtUtc")}|{properties.GetProperty("registeredBy")}";
+    }
+
+    /// <summary>Leaves the stored devices as they were before the list showed when and by whom they were registered.</summary>
+    private async Task DropRegistrationFromStoredDevicesAsync()
+    {
+        var store = factory.Services.GetRequiredService<IDocumentStore>();
+        var table = store.Options.FindOrResolveDocumentType(typeof(DeviceDocument)).TableName.QualifiedName;
+        await using var session = store.LightweightSession();
+        session.QueueSqlCommand(
+            $"update {table} set data = data - 'registeredAtUtc' - 'RegisteredAtUtc' - 'registeredBy' - 'RegisteredBy'");
+        await session.SaveChangesAsync(Token);
+    }
 
     private static DeviceRow[] Rows(SirenDocument document) =>
     [

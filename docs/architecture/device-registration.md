@@ -5,7 +5,7 @@
 ## Storage
 
 - Each device is an event stream: `DeviceRegistered`, `DeviceNetworksChanged`, `DeviceUnregistered`. Events hold the device id, name, and network ids. `DeviceRegistered` is attributed to the administrator who issued the registration code; the other events to the signed-in administrator. They hold no secret and no hash.
-- `DeviceDocument` is the inline projection. A unique index on its normalized name keeps names unique, ignoring case and Unicode form. Unregistering deletes the document, so the name is free again.
+- `DeviceDocument` is the inline projection. A unique index on its normalized name keeps names unique, ignoring case and Unicode form. Unregistering deletes the document, so the name is free again. It also holds the registration time and the recorded actor (the code's issuer) for the Registered devices list. Devices stored before those fields existed lack them; on start, `DeviceRegistrationBackfill` rebuilds each such device from its events, so no manual rebuild is needed.
 - `DeviceSecretDocument` keeps the SHA-256 hash of the device secret, keyed by device id. It is a plain Marten document, not an event, saved and deleted in the same transaction as the device's events. A unique index on the hash finds the device.
 - The secret is 32 random bytes. It goes to the browser once, in a cookie, and nowhere else: not in events, logs, URLs, or API bodies.
 
@@ -15,7 +15,7 @@
 - `RegistrationCodeDocument` is the inline projection: networks, issuer, issue and expiry times, and state (unused, used, cancelled). Only unused codes that have not expired are listed.
 - `RegistrationCodeSecretDocument` keeps the SHA-256 hash of the code, keyed by code id, saved in the same transaction as `RegistrationCodeIssued`. It is kept after the code is used, cancelled or expired, so a later attempt is told why it is refused.
 - A code is 8 characters from `ABCDEFGHJKMNPQRSTUVWXYZ23456789` (no `0`, `O`, `1`, `I`, `L`), shown once as `ABCD-EFGH`. Entry is upper-cased and stripped of spaces and dashes before hashing. It lasts 10 minutes.
-- Registering opens a session as the code's issuer, then `FetchForWriting` on the code stream at the version read, appends `RegistrationCodeUsed`, starts the device stream, and stores the device secret in one transaction. Two devices racing for one code: the loser gets `ConcurrencyException` and is told the code was used. Networks of the code that were disabled or deleted since are dropped; with none left, the registration is refused with `errors.networkUnavailable`.
+- Registering opens a session as the code's issuer, then `FetchForWriting` on the code stream at the version read, appends `RegistrationCodeUsed`, starts the device stream, and stores the device secret in one transaction. Two devices racing for one code: the loser gets `ConcurrencyException` and is told the code was used. Networks of the code that were disabled or deleted since are dropped; with none left, the registration is refused with `errors.registrationCodeNetworksUnavailable`, which asks for a new code.
 - `POST /api/v1/device/registration` is limited per client address by the `device-registration` rate limit policy: 10 attempts a minute by default, set by `DeviceRegistration:RateLimit:PermitLimit` and `WindowSeconds`. Over the limit it answers 429 `errors.tooManyRegistrationAttempts` with `Retry-After`.
 
 ## Cookie
@@ -43,7 +43,7 @@ The cookie is a bearer secret. `HttpOnly` hides it from page scripts, not from t
 | `POST /api/v1/devices/registration-codes` | Administrators | `issue-registration-code`: `networkIds`; answers the code text once with its expiry |
 | `DELETE /api/v1/devices/registration-codes/{codeId}` | Administrators | `cancel-registration-code` |
 
-Write actions are advertised only to administrators; the server still authorizes every request. A code is refused with 400 `errors.registrationCodeUnknown`, or 409 `errors.registrationCodeUsed` (used or cancelled) or `errors.registrationCodeExpired`.
+Write actions are advertised only to administrators; the server still authorizes every request. A code is refused with 400 `errors.registrationCodeUnknown`, or 409 `errors.registrationCodeUsed` (used or cancelled), `errors.registrationCodeExpired` or `errors.registrationCodeNetworksUnavailable` (every network of the code was disabled or deleted).
 
 Player endpoints that open a network use the `[RequireDeviceNetwork]` filter. It reads the `networkId` route value and refuses the request unless that network is enabled and on the device's list. The action reads the opened network from the `DeviceNetworkAccess` request feature. Network ids from the client are never trusted.
 

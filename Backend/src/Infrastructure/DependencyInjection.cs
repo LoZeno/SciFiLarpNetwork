@@ -166,6 +166,8 @@ public static class DependencyInjection
         services.AddSingleton<IEventPrintListService, EventPrintListService>();
         services.AddSingleton<IEventPrintPartService, EventPrintPartService>();
         services.AddHostedService<EventStoreSchemaInitializer>();
+        services.AddSingleton<DeviceRegistrationBackfill>();
+        services.AddHostedService(provider => provider.GetRequiredService<DeviceRegistrationBackfill>());
         services.AddMarten(options =>
         {
             options.Connection(connectionString);
