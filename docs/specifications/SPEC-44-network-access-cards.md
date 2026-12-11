@@ -47,6 +47,23 @@ Approved with the user on 2026-12-06.
 - Access cards are a card kind of their own, with a default Typst template embedded in the backend and an uploadable template following the [SPEC-29](SPEC-29-card-templates.md) rules. The **Card templates** screen lists **Access cards** with the other kinds.
 - The card data and labels are documented for template authors, like the character card data.
 
+## Decisions
+
+Approved with the user on 2026-12-11:
+
+- **Choosing characters.** Under the participants list, administrators get **Print access cards…** (Italian: **Stampa tessere di accesso…**). It opens a dialog listing the characters shown (the selected day, or every day), all ticked, with one button that ticks or clears them all. The dialog shows the warning: "New access codes are made for these characters. The access cards already printed for them at this event stop working." (Italian: "Vengono creati nuovi codici di accesso per questi personaggi. Le tessere di accesso già stampate per loro a questo evento smettono di funzionare.")
+- **Saving.** **Print** asks where to save the PDF before any code changes; cancelling changes nothing.
+- **Preview.** **Preview access cards** (Italian: **Anteprima tessere di accesso**), for readers and administrators, opens the cards of the characters shown in the PDF viewer, with the sample code `XXXX-XXXX-XXXX`. The generator never issues that code.
+- **Event status.** Access cards can be printed for Open, Closed, and archived events, because sign-in ignores the event status (SPEC-43).
+- **Errors.** Unknown characters give `errors.unknownCharacters` with their identifiers, as for character cards; a character not registered for the event gives `errors.notRegistered`; an empty selection gives `errors.noCharactersSelected`; more than 200 cards give `errors.tooManyCharacters`; a rendering failure gives `errors.cardRenderingFailed`; a print racing another print for the same character gives `errors.concurrentChange`; a database failure gives `errors.accessCardsNotSaved`.
+- **Alphabet.** `23456789ABCDEFGHJKMNPQRSTUVWXYZ`, as for registration codes ([SPEC-42](SPEC-42-management-registered-devices.md)); it also leaves out `L`.
+- **QR content.** The code as printed, in upper case with hyphens.
+- **Order of work.** The backend makes the new codes, renders the PDF, and only then saves the codes. If rendering fails, nothing is saved and the cards already printed keep working.
+- **Code check.** The backend can find the character and event of a code for a given game day; the code must be the character's current code for that event, and the game day one of the event's days. Working out the current game day stays in SPEC-43.
+- **Hash.** SHA-256, as for registration codes; the code is not a real-world security control.
+- **Default card.** The event's name at the top; then the character's running number, title, and name; "Valid" (Italian: "Valida") with the first and last registered day; the QR code with the code under it in a fixed-width font, labelled "Access code" (Italian: "Codice di accesso").
+- **Template.** The **Card templates** screen lists **Access cards** (Italian: **Tessere di accesso**) after the other kinds. Reset asks: "Use the default access-card template again? The uploaded template is removed." (Italian: "Usare di nuovo il modello predefinito delle tessere di accesso? Il modello caricato viene rimosso."). The API kind is `access` at `/api/v1/card-templates/access`; the download is `access-cards.typ` and the preview `access-cards-preview.pdf`. Uploads are checked with four made-up cards: one with every field set, one with a very long title, name, and event name, one without a title, and one valid for a single day.
+
 ## Acceptance criteria
 
 - Administrators can print access cards for one day, a whole event, or chosen characters; each print makes new codes and voids the previous codes of those characters for that event, after a confirmation that says so.
