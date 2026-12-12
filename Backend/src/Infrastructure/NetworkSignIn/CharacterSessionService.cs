@@ -31,10 +31,17 @@ internal sealed class CharacterSessionService(AttributedSessionFactory sessions,
         var session = await query.Query<CharacterSessionDocument>()
             .Where(document => document.TokenHash == hash)
             .FirstOrDefaultAsync(cancellationToken);
-        if (session is null || session.DeviceId != deviceId || session.ExpiresAtUtc <= timeProvider.GetUtcNow() ||
+        if (session is null || session.DeviceId != deviceId)
+        {
+            return null;
+        }
+
+        if (session.ExpiresAtUtc <= timeProvider.GetUtcNow() ||
             await query.LoadAsync<CharacterDocument>(session.CharacterId, cancellationToken) is not { } character ||
             !await StillAllowedAsync(query, session, character, cancellationToken))
         {
+            // Ended for good, so undoing the change that refused it does not bring the session back.
+            await EndAsync(session, cancellationToken);
             return null;
         }
 

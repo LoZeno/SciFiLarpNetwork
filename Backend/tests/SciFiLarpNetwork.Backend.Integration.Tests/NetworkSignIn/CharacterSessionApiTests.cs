@@ -329,6 +329,41 @@ public sealed class CharacterSessionApiTests(AdministratorAuthenticationFactory 
     }
 
     [Fact]
+    public async Task RefusedSessionStaysEndedWhenItsCharacterIsActiveAgain()
+    {
+        var setup = await SetUpAsync();
+        var token = await SignedInTokenAsync(setup);
+        await data.ChangeAsync(setup.Character.Character, definition => definition with { Status = CharacterStatus.Retired });
+        (await GetSessionAsync(setup, token)).Dispose();
+        await data.ChangeAsync(setup.Character.Character, definition => definition with { Status = CharacterStatus.Active });
+
+        using var response = await GetSessionAsync(setup, token);
+
+        Assert.Equal(new ErrorSnapshot(HttpStatusCode.Unauthorized, "errors.characterSessionEnded"), await ErrorAsync(response));
+    }
+
+    [Fact]
+    public async Task RefusedSessionStaysEndedWhenItsNetworkIsEnabledAgain()
+    {
+        var setup = await SetUpAsync(extraDeviceNetwork: "group");
+        await data.ChangeAsync(setup.Character.Character, definition => definition with { NetworkIds = [setup.ExtraNetwork] });
+        string? token;
+        using (var signIn = await SignInAsync(setup, setup.Code, setup.ExtraNetwork))
+        {
+            token = SessionTokenOf(signIn);
+        }
+
+        var networks = factory.Services.GetRequiredService<INetworkService>();
+        await networks.DisableNetworkAsync(setup.ExtraNetwork, Token);
+        (await GetSessionAsync(setup, token)).Dispose();
+        await networks.EnableNetworkAsync(setup.ExtraNetwork, Token);
+
+        using var response = await GetSessionAsync(setup, token);
+
+        Assert.Equal(new ErrorSnapshot(HttpStatusCode.Unauthorized, "errors.characterSessionEnded"), await ErrorAsync(response));
+    }
+
+    [Fact]
     public async Task CharacterActionIsRefusedWhenTheCharacterIsRetired()
     {
         var setup = await SetUpAsync();
@@ -442,6 +477,24 @@ public sealed class CharacterSessionApiTests(AdministratorAuthenticationFactory 
         using var response = await SignInAsync(setup with { Client = client, Secret = otherSecret }, setup.Code);
 
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task EachDeviceOverTheSignInLimitIsLoggedByName()
+    {
+        var setup = await SetUpAsync();
+        var otherSecret = await RegisterAsync(setup.Client, setup.AdministratorToken, "Second terminal", setup.Network);
+        await using var limited = factory.WithWebHostBuilder(builder =>
+            builder.UseSetting("NetworkSignIn:RateLimit:PermitLimit", "1"));
+        using var client = limited.CreateClient(new WebApplicationFactoryClientOptions { HandleCookies = false });
+        foreach (var secret in new[] { setup.Secret, setup.Secret, otherSecret, otherSecret })
+        {
+            (await SignInAsync(setup with { Client = client, Secret = secret }, "ABCD-EFGH-JKMN")).Dispose();
+        }
+
+        Assert.Contains(
+            $"Too many network sign-in attempts from device \"Second terminal\" at 127.0.0.1 on {NetworkPath(setup.Network)}/sign-in; refusing them for up to 60 seconds.",
+            factory.LogMessages.Messages);
     }
 
     [Fact]

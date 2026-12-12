@@ -31,6 +31,11 @@ internal sealed class CharacterSessionFilter(
             : await deviceAccess.OpenNetworkAsync(secret, session.NetworkId, cancellationToken);
         if (session is null || access is not { Status: DeviceNetworkStatus.Allowed, Network: { } network })
         {
+            if (session is not null)
+            {
+                await characterSessions.EndDeviceSessionsAsync(device.DeviceId, cancellationToken);
+            }
+
             CharacterSessionCookie.Clear(httpContext);
             context.Result = DeviceErrorResults.Create(httpContext, NetworkSignInErrors.Ended());
             return;

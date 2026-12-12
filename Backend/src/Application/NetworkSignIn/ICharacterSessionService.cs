@@ -5,7 +5,8 @@ public interface ICharacterSessionService
 {
     /// <returns>The session the token belongs to, or <see langword="null"/> when the token is missing or unknown, the
     /// session ended or expired, it belongs to another device, the sign-in rules no longer let its character in, or
-    /// the character's access card was printed again.</returns>
+    /// the character's access card was printed again. A session of this device that expired or no longer passes
+    /// the rules or the card check is ended, so it stays refused.</returns>
     /// <remarks>It does not check that the device may still open the session's network. Character actions use the
     /// host's session check (<c>[RequireCharacterSession]</c>), which applies every session rule.</remarks>
     Task<CharacterSession?> FindAsync(string? token, Guid deviceId, CancellationToken cancellationToken = default);

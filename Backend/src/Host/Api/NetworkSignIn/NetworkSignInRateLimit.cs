@@ -3,6 +3,7 @@ using System.Text;
 using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.RateLimiting;
 using SciFiLarpNetwork.Backend.Api.Devices;
+using SciFiLarpNetwork.Backend.Application.Devices;
 
 namespace SciFiLarpNetwork.Backend.Api.NetworkSignIn;
 
@@ -26,8 +27,9 @@ public sealed class NetworkSignInRateLimit : IRateLimiterPolicy<string>
         var section = configuration.GetSection("NetworkSignIn:RateLimit");
         permitLimit = section.GetValue("PermitLimit", DefaultPermitLimit);
         window = TimeSpan.FromSeconds(section.GetValue("WindowSeconds", DefaultWindowSeconds));
-        OnRejected = (context, cancellationToken) => RateLimitRejections.WriteAsync(
-            context, window, "network sign-in", NetworkSignInErrors.TooManySignInAttempts, cancellationToken);
+        OnRejected = async (context, cancellationToken) => await RateLimitRejections.WriteAsync(
+            context, window, "network sign-in", NetworkSignInErrors.TooManySignInAttempts,
+            await SourceAsync(context.HttpContext, cancellationToken), cancellationToken);
     }
 
     public Func<OnRejectedContext, CancellationToken, ValueTask> OnRejected { get; }
@@ -36,6 +38,16 @@ public sealed class NetworkSignInRateLimit : IRateLimiterPolicy<string>
         RateLimitPartition.GetFixedWindowLimiter(
             PartitionKey(httpContext),
             _ => new FixedWindowRateLimiterOptions { PermitLimit = permitLimit, Window = window, QueueLimit = 0 });
+
+    /// <summary>Names the registered device in the warning, so an operator behind one venue address can tell which
+    /// terminal is guessing codes.</summary>
+    private static async Task<string> SourceAsync(HttpContext httpContext, CancellationToken cancellationToken)
+    {
+        var address = RateLimitRejections.ClientAddress(httpContext);
+        var device = await httpContext.RequestServices.GetRequiredService<IDeviceAccessService>()
+            .FindDeviceAsync(DeviceCookie.Read(httpContext.Request), cancellationToken);
+        return device is null ? address : $"device \"{device.Name}\" at {address}";
+    }
 
     /// <summary>The device secret is hashed, so the limiter never holds it.</summary>
     private static string PartitionKey(HttpContext httpContext) =>
