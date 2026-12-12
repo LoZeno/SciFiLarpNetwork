@@ -28,6 +28,18 @@ export interface TestServerOptions {
   readonly openNetworkError?: TestError;
   /** How many requests that open a network get `openNetworkError` before the rest succeed; all of them when absent. */
   readonly openNetworkFailures?: number;
+  /** Answers sign-in with this error instead of signing in. */
+  readonly signInError?: TestError;
+  /** The character session the device reads; none when absent, so reading it answers that it has ended. */
+  readonly session?: TestSession;
+  /** Answers reading the character session with this error instead. */
+  readonly sessionError?: TestError;
+}
+
+export interface TestSession {
+  readonly title: string | null;
+  readonly name: string;
+  readonly networkCode: string;
 }
 
 export interface RecordedRequest {
@@ -93,6 +105,74 @@ function deviceResource(networks: readonly TestNetwork[]) {
 }
 
 const networkPathPattern = /^\/api\/v1\/device\/networks\/([^/]+)$/;
+const signInPathPattern = /^\/api\/v1\/device\/networks\/([^/]+)\/sign-in$/;
+const sessionPath = '/api/v1/device/character-session';
+
+function networkResource(network: TestNetwork) {
+  const href = `/api/v1/device/networks/${network.networkId}`;
+  return {
+    class: ['device-network'],
+    properties: { name: network.name },
+    links: [
+      { rel: ['self'], href },
+      { rel: ['urn:scifilarnetwork:rels:character-session'], href: sessionPath },
+    ],
+    actions: [
+      {
+        name: 'sign-in',
+        href: `${href}/sign-in`,
+        method: 'POST',
+        type: 'application/json',
+        title: 'Sign in',
+        fields: [{ name: 'accessCode', type: 'text' }],
+      },
+      {
+        name: 'end-character-session',
+        href: sessionPath,
+        method: 'DELETE',
+        type: 'application/json',
+        title: 'End the character session',
+      },
+    ],
+  };
+}
+
+function sessionResource(session: TestSession) {
+  return { class: ['character-session'], properties: session };
+}
+
+function signIn(path: string, options: TestServerOptions): Response | null {
+  const networkId = signInPathPattern.exec(path)?.[1];
+  if (networkId === undefined) {
+    return null;
+  }
+  if (options.signInError) {
+    return error(options.signInError.status, options.signInError.code);
+  }
+  const network = (options.deviceNetworks ?? sampleNetworks).find(
+    (candidate) => candidate.networkId === networkId,
+  );
+  return siren(
+    sessionResource({
+      title: null,
+      name: 'Kira',
+      networkCode: network?.code ?? networkId,
+    }),
+    201,
+  );
+}
+
+function characterSession(method: string, options: TestServerOptions): Response {
+  if (method === 'DELETE') {
+    return new Response(null, { status: 204 });
+  }
+  if (options.sessionError) {
+    return error(options.sessionError.status, options.sessionError.code);
+  }
+  return options.session === undefined
+    ? error(401, 'errors.characterSessionEnded')
+    : siren(sessionResource(options.session));
+}
 
 function openNetwork(
   method: string,
@@ -100,6 +180,18 @@ function openNetwork(
   options: TestServerOptions,
   takeFailure: () => boolean,
 ): Response {
+  if (options.registered !== true) {
+    return error(403, 'errors.deviceNotRegistered');
+  }
+  if (method === 'POST') {
+    const signedIn = signIn(path, options);
+    if (signedIn !== null) {
+      return signedIn;
+    }
+  }
+  if (path === sessionPath) {
+    return characterSession(method, options);
+  }
   const networkId = networkPathPattern.exec(path)?.[1];
   if (method !== 'GET' || networkId === undefined) {
     return error(404, 'errors.notFound');
@@ -115,7 +207,7 @@ function openNetwork(
   );
   return network === undefined
     ? error(403, 'errors.deviceNetworkNotAllowed')
-    : siren({ class: ['device-network'], properties: { name: network.name } });
+    : siren(networkResource(network));
 }
 
 function registration(device: { readonly name: string } | null, networks: readonly TestNetwork[]) {

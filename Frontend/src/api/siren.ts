@@ -5,6 +5,7 @@ export const eventPrintsRelation = 'urn:scifilarnetwork:rels:event-prints';
 export const deviceRelation = 'urn:scifilarnetwork:rels:device';
 export const deviceRegistrationRelation = 'urn:scifilarnetwork:rels:device-registration';
 export const backgroundImageRelation = 'urn:scifilarnetwork:rels:background-image';
+export const characterSessionRelation = 'urn:scifilarnetwork:rels:character-session';
 
 export interface SirenLink {
   readonly rel: readonly string[];

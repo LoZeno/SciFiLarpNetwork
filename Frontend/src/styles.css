@@ -958,3 +958,39 @@ a {
 .network-sign-in-panel a {
   color: var(--theme-light);
 }
+
+.network-sign-in-panel .qr-capture {
+  width: 100%;
+}
+
+.network-sign-in-form {
+  display: flex;
+  width: 100%;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.network-sign-in-form .field {
+  flex: 1 1 220px;
+}
+
+.sign-in-refusal {
+  display: grid;
+  gap: 6px;
+  padding: 12px 14px;
+  border-left: 4px solid #ff6b6b;
+  border-radius: 6px;
+  background: rgb(120 20 20 / 55%);
+}
+
+.sign-in-refusal h2 {
+  margin: 0;
+  font-size: 1.1rem;
+  letter-spacing: 0.08em;
+}
+
+.character-name {
+  margin: 0;
+  font-size: 1.4rem;
+}

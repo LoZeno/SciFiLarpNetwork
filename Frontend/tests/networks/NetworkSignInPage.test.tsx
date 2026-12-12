@@ -1,9 +1,25 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AppRouter } from '../../src/app/AppRouter';
 import { LocaleProvider } from '../../src/i18n/LocaleProvider';
+import type { QrScanner } from '../../src/scanning/qrScanner';
 import { stubDeviceServer, type TestNetwork } from '../device/deviceTestServer';
+
+const scannedCode = 'K7QM-3XRP-W9TD';
+
+/** A camera that reads the access card's code as soon as it starts. */
+vi.mock('../../src/scanning/qrScanner', () => ({
+  createBrowserQrScanner: (): QrScanner => ({
+    getCameraAvailability: () => 'available',
+    listCameras: async () => [],
+    startCamera: async (_video, _deviceId, onDecoded) => {
+      queueMicrotask(() => onDecoded(scannedCode));
+      return { stop: () => undefined };
+    },
+    decodeImage: async () => scannedCode,
+  }),
+}));
 
 const publicNet: TestNetwork = {
   networkId: 'n-default',
@@ -17,6 +33,7 @@ const alphaGroup: TestNetwork = {
   name: 'Alpha Group',
   theme: 'red',
 };
+const signInPath = '/api/v1/device/networks/n-alpha/sign-in';
 
 function renderAt(path: string) {
   return render(
@@ -28,7 +45,23 @@ function renderAt(path: string) {
   );
 }
 
-describe('Network sign-in address before SPEC-43', () => {
+async function openAlpha(options: Parameters<typeof stubDeviceServer>[0] = {}) {
+  const requests = stubDeviceServer({
+    registered: true,
+    deviceNetworks: [publicNet, alphaGroup],
+    ...options,
+  });
+  renderAt('/networks/alpha/sign-in');
+  await screen.findByLabelText('Access code');
+  return requests;
+}
+
+function typeCodeAndSignIn(code: string) {
+  fireEvent.change(screen.getByLabelText('Access code'), { target: { value: code } });
+  fireEvent.click(screen.getByRole('button', { name: 'Sign in' }));
+}
+
+describe('Network sign-in screen', () => {
   beforeEach(() => {
     window.localStorage.clear();
   });
@@ -39,31 +72,172 @@ describe('Network sign-in address before SPEC-43', () => {
   });
 
   it("shows the network's name", async () => {
-    stubDeviceServer({ registered: true, deviceNetworks: [publicNet, alphaGroup] });
-    renderAt('/networks/alpha/sign-in');
+    await openAlpha();
 
-    expect(await screen.findByRole('heading', { name: 'Alpha Group' })).toBeDefined();
-  });
-
-  it('says sign-in is not ready yet', async () => {
-    stubDeviceServer({ registered: true, deviceNetworks: [publicNet, alphaGroup] });
-    renderAt('/networks/alpha/sign-in');
-
-    expect(await screen.findByText('Sign-in is not ready yet.')).toBeDefined();
+    expect(screen.getByRole('heading', { name: 'Alpha Group' })).toBeDefined();
   });
 
   it("runs the server's device check for the network", async () => {
-    const requests = stubDeviceServer({
-      registered: true,
-      deviceNetworks: [publicNet, alphaGroup],
-    });
-    renderAt('/networks/alpha/sign-in');
-    await screen.findByText('Sign-in is not ready yet.');
+    const requests = await openAlpha();
 
     expect(requests.map((request) => request.path)).toContain('/api/v1/device/networks/n-alpha');
   });
 
-  it('shows the refusal when the server refuses the network', async () => {
+  it("ends the device's character session when it opens", async () => {
+    const requests = await openAlpha();
+
+    expect(
+      requests.filter(
+        (request) =>
+          request.method === 'DELETE' && request.path === '/api/v1/device/character-session',
+      ),
+    ).toHaveLength(1);
+  });
+
+  it('signs in with a typed access code', async () => {
+    const requests = await openAlpha();
+
+    typeCodeAndSignIn('k7qm 3xrp w9td');
+
+    await waitFor(() =>
+      expect(requests.find((request) => request.path === signInPath)?.body).toEqual({
+        accessCode: 'k7qm 3xrp w9td',
+      }),
+    );
+  });
+
+  it('offers Sign in only once a code is typed', async () => {
+    await openAlpha();
+
+    expect(screen.getByRole('button', { name: 'Sign in' }).hasAttribute('disabled')).toBe(true);
+  });
+
+  it('does not start the camera before the player asks to scan', async () => {
+    await openAlpha();
+
+    expect(screen.queryByLabelText('QR scanner camera preview')).toBeNull();
+  });
+
+  it('signs in with a scanned access card', async () => {
+    const requests = await openAlpha();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Scan access card' }));
+
+    await waitFor(() =>
+      expect(requests.find((request) => request.path === signInPath)?.body).toEqual({
+        accessCode: scannedCode,
+      }),
+    );
+  });
+
+  it('opens the character home after signing in', async () => {
+    await openAlpha({ session: { title: 'Captain', name: 'Kira', networkCode: 'alpha' } });
+
+    typeCodeAndSignIn(scannedCode);
+
+    expect(await screen.findByRole('heading', { name: 'Captain Kira' })).toBeDefined();
+  });
+
+  it('shows the refusal heading when sign-in is refused', async () => {
+    await openAlpha({ signInError: { status: 401, code: 'errors.signInNotRecognised' } });
+
+    typeCodeAndSignIn(scannedCode);
+
+    expect(await screen.findByRole('heading', { name: 'CREDENTIALS: INVALID' })).toBeDefined();
+  });
+
+  it.each([
+    ['errors.signInNotRecognised', 401, 'This access code is not recognised.'],
+    ['errors.signInNetworkNotAllowed', 403, 'This character cannot use this network.'],
+    [
+      'errors.signInNotRegisteredToday',
+      403,
+      "This character is not registered for today's game day.",
+    ],
+    ['errors.signInNotActive', 403, 'This character or its player is not Active.'],
+  ])('gives the reason of %s under the heading', async (code, status, reason) => {
+    await openAlpha({ signInError: { status, code } });
+
+    typeCodeAndSignIn(scannedCode);
+
+    expect((await screen.findByRole('alert')).textContent).toBe(`CREDENTIALS: INVALID${reason}`);
+  });
+
+  it('shows other sign-in errors without the refusal heading', async () => {
+    await openAlpha({ signInError: { status: 429, code: 'errors.tooManySignInAttempts' } });
+
+    typeCodeAndSignIn(scannedCode);
+
+    expect((await screen.findByRole('alert')).textContent).toBe(
+      'Too many sign-in attempts from this device. Wait a minute and try again.',
+    );
+  });
+
+  it('clears the typed code after a refusal', async () => {
+    await openAlpha({ signInError: { status: 401, code: 'errors.signInNotRecognised' } });
+
+    typeCodeAndSignIn(scannedCode);
+    await screen.findByRole('alert');
+
+    expect((screen.getByLabelText('Access code') as HTMLInputElement).value).toBe('');
+  });
+
+  it('shows the refusal in Italian', async () => {
+    window.localStorage.setItem('scifi-larp-network.locale', 'it');
+    stubDeviceServer({
+      registered: true,
+      deviceNetworks: [publicNet, alphaGroup],
+      signInError: { status: 403, code: 'errors.signInNotActive' },
+    });
+    renderAt('/networks/alpha/sign-in');
+    fireEvent.change(await screen.findByLabelText('Codice di accesso'), {
+      target: { value: scannedCode },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Accedi' }));
+
+    expect((await screen.findByRole('alert')).textContent).toBe(
+      'CREDENZIALI: NON VALIDEQuesto personaggio o il suo giocatore non è attivo.',
+    );
+  });
+
+  it('sends a device unregistered meanwhile to the registration screen', async () => {
+    await openAlpha({ signInError: { status: 403, code: 'errors.deviceNotRegistered' } });
+
+    typeCodeAndSignIn(scannedCode);
+
+    expect(await screen.findByRole('heading', { name: 'Register this device' })).toBeDefined();
+  });
+
+  it('says the session has ended when the character home finds none', async () => {
+    stubDeviceServer({ registered: true, deviceNetworks: [publicNet, alphaGroup] });
+    renderAt('/networks/alpha/home');
+
+    expect(await screen.findByText('Your session has ended. Sign in again.')).toBeDefined();
+  });
+
+  it('says nothing about an ended session when opened directly', async () => {
+    await openAlpha();
+
+    expect(screen.queryByText('Your session has ended. Sign in again.')).toBeNull();
+  });
+
+  it("says a network not on the device's list is not found", async () => {
+    stubDeviceServer({ registered: true, deviceNetworks: [publicNet, alphaGroup] });
+    renderAt('/networks/beta/sign-in');
+
+    expect(await screen.findByRole('heading', { name: 'Network not found' })).toBeDefined();
+  });
+
+  it('links an unknown address back to network selection', async () => {
+    stubDeviceServer({ registered: true, deviceNetworks: [alphaGroup] });
+    renderAt('/networks/beta/sign-in');
+
+    expect(
+      (await screen.findByRole('link', { name: 'Choose another network' })).getAttribute('href'),
+    ).toBe('/networks');
+  });
+
+  it('shows the refusal when the server refuses a listed network', async () => {
     stubDeviceServer({
       registered: true,
       deviceNetworks: [publicNet, alphaGroup],
@@ -76,27 +250,13 @@ describe('Network sign-in address before SPEC-43', () => {
     );
   });
 
-  it("refuses a network code that is not on the device's list", async () => {
-    stubDeviceServer({ registered: true, deviceNetworks: [publicNet, alphaGroup] });
-    renderAt('/networks/beta/sign-in');
-
-    expect((await screen.findByRole('alert')).textContent).toContain(
-      'This device cannot open this network.',
-    );
-  });
-
-  it('links a single-network device on a wrong address back to network selection', async () => {
-    stubDeviceServer({ registered: true, deviceNetworks: [alphaGroup] });
-    renderAt('/networks/beta/sign-in');
-
-    expect(
-      (await screen.findByRole('link', { name: 'Choose another network' })).getAttribute('href'),
-    ).toBe('/networks');
-  });
-
   it('offers no Retry when the device cannot open the network', async () => {
-    stubDeviceServer({ registered: true, deviceNetworks: [publicNet, alphaGroup] });
-    renderAt('/networks/beta/sign-in');
+    stubDeviceServer({
+      registered: true,
+      deviceNetworks: [publicNet, alphaGroup],
+      openNetworkError: { status: 403, code: 'errors.deviceNetworkNotAllowed' },
+    });
+    renderAt('/networks/alpha/sign-in');
     await screen.findByRole('alert');
 
     expect(screen.queryByRole('button', { name: 'Retry' })).toBeNull();
@@ -132,23 +292,7 @@ describe('Network sign-in address before SPEC-43', () => {
     renderAt('/networks/alpha/sign-in');
     fireEvent.click(await screen.findByRole('button', { name: 'Retry' }));
 
-    expect(await screen.findByText('Sign-in is not ready yet.')).toBeDefined();
-  });
-
-  it('checks the network once more on Retry after a failed check', async () => {
-    const requests = stubDeviceServer({
-      registered: true,
-      deviceNetworks: [publicNet, alphaGroup],
-      openNetworkError: { status: 503, code: 'errors.serviceUnavailable' },
-      openNetworkFailures: 1,
-    });
-    renderAt('/networks/alpha/sign-in');
-    fireEvent.click(await screen.findByRole('button', { name: 'Retry' }));
-    await screen.findByText('Sign-in is not ready yet.');
-
-    expect(
-      requests.filter((request) => request.path === '/api/v1/device/networks/n-alpha'),
-    ).toHaveLength(2);
+    expect(await screen.findByLabelText('Access code')).toBeDefined();
   });
 
   it('sends an unregistered device to the registration screen', async () => {
@@ -159,32 +303,28 @@ describe('Network sign-in address before SPEC-43', () => {
   });
 
   it('links back to network selection on a device with several networks', async () => {
-    stubDeviceServer({ registered: true, deviceNetworks: [publicNet, alphaGroup] });
-    renderAt('/networks/alpha/sign-in');
+    await openAlpha();
 
-    expect(
-      (await screen.findByRole('link', { name: 'Choose another network' })).getAttribute('href'),
-    ).toBe('/networks');
+    expect(screen.getByRole('link', { name: 'Choose another network' }).getAttribute('href')).toBe(
+      '/networks',
+    );
   });
 
   it('offers no other network on a single-network device', async () => {
     stubDeviceServer({ registered: true, deviceNetworks: [alphaGroup] });
     renderAt('/networks/alpha/sign-in');
-    await screen.findByText('Sign-in is not ready yet.');
+    await screen.findByLabelText('Access code');
 
     expect(screen.queryByRole('link', { name: 'Choose another network' })).toBeNull();
   });
 
   it('shows the uploaded background image', async () => {
-    stubDeviceServer({
-      registered: true,
+    await openAlpha({
       deviceNetworks: [
         publicNet,
         { ...alphaGroup, backgroundImageUrl: '/api/v1/device/networks/n-alpha/background-image' },
       ],
     });
-    renderAt('/networks/alpha/sign-in');
-    await screen.findByText('Sign-in is not ready yet.');
 
     expect(screen.getByTestId('network-background').style.backgroundImage).toBe(
       'url("/api/v1/device/networks/n-alpha/background-image")',
@@ -192,18 +332,18 @@ describe('Network sign-in address before SPEC-43', () => {
   });
 
   it("shows the theme's background when there is no uploaded image", async () => {
-    stubDeviceServer({ registered: true, deviceNetworks: [publicNet, alphaGroup] });
-    renderAt('/networks/alpha/sign-in');
-    await screen.findByText('Sign-in is not ready yet.');
+    await openAlpha();
 
     expect(screen.getByTestId('network-background').style.backgroundImage).toMatch(/red\.svg/);
   });
 
-  it('says sign-in is not ready yet in Italian', async () => {
+  it('offers scanning in Italian', async () => {
     window.localStorage.setItem('scifi-larp-network.locale', 'it');
     stubDeviceServer({ registered: true, deviceNetworks: [publicNet, alphaGroup] });
     renderAt('/networks/alpha/sign-in');
 
-    expect(await screen.findByText("L'accesso non è ancora disponibile.")).toBeDefined();
+    expect(
+      await screen.findByRole('button', { name: 'Scansiona tessera di accesso' }),
+    ).toBeDefined();
   });
 });

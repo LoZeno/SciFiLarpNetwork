@@ -283,6 +283,28 @@ describe('QR capture', () => {
     expect(onScan.mock.calls).toEqual([]);
   });
 
+  it('hides its own code field when the screen has one', () => {
+    const { scanner } = createScanner();
+    render(
+      <LocaleProvider>
+        <QrCapture onScan={vi.fn()} scanner={scanner} showManualEntry={false} />
+      </LocaleProvider>,
+    );
+
+    expect(screen.queryByLabelText('Enter a code or use a keyboard-wedge scanner')).toBeNull();
+  });
+
+  it('starts the camera at once when asked to', async () => {
+    const { scanner } = createScanner();
+    render(
+      <LocaleProvider>
+        <QrCapture onScan={vi.fn()} scanner={scanner} startCameraOnMount />
+      </LocaleProvider>,
+    );
+
+    await waitFor(() => expect(vi.mocked(scanner.startCamera).mock.calls).toHaveLength(1));
+  });
+
   it('submits a manual code after explicit confirmation', () => {
     const onScan = vi.fn();
     const { scanner } = createScanner();
