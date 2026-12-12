@@ -2,7 +2,7 @@
 
 ## Approved requirement and review status
 
-The user approved 64-bit-only support on Windows, Linux, and macOS. The required runtime identifiers are `win-x64`, `win-arm64`, `linux-x64`, `linux-arm64`, `osx-x64`, and `osx-arm64`. Thirty-two-bit x86 is explicitly out of scope and must not be advertised or packaged as a supported product target.
+The user approved 64-bit-only support on Windows, Linux, and macOS. The required runtime identifiers are `win-x64`, `win-arm64`, `linux-x64`, `linux-arm64`, and `osx-arm64`. Thirty-two-bit x86 and `osx-x64` (Intel Macs) are explicitly out of scope and must not be advertised or packaged as supported product targets.
 
 Here, **x86 means 32-bit Intel**, distinct from **x64**, which includes Intel/AMD 64-bit processors. This distinction matters: current macOS and Linux .NET distributions provide x64 and ARM64 binaries, but not a 32-bit x86 .NET 10 runtime. The .NET 10 download matrix does list a Windows x86 SDK/runtime.
 
@@ -15,12 +15,12 @@ Here, **x86 means 32-bit Intel**, distinct from **x64**, which includes Intel/AM
 | Linux | x64 | Available | Tier 1 for Ubuntu 25.x and Debian 13; Fedora 43 | Approved target; distro, display-library, product build, and smoke-test evidence remain pending |
 | Linux | ARM64 | Available | Tier 1 for Ubuntu 25.x and Debian 13; Tier 2 on older listed Ubuntu/Debian versions | Approved target; distro, display-library, product build, and smoke-test evidence remain pending |
 | macOS | x86 (32-bit) | No official .NET 10 macOS x86 distribution; the published Intel target is x64 | Not listed | Explicitly out of scope by user approval |
-| macOS | x64 | Available for Intel Macs | Tier 1 on macOS 26; Tier 2 on macOS 14/15 | Approved target; product release build and smoke test remain pending |
+| macOS | x64 | Available for Intel Macs | Tier 1 on macOS 26; Tier 2 on macOS 14/15 | Dropped by user approval on 2026-12-12 |
 | macOS | ARM64 | Available for Apple silicon | Tier 1 on macOS 26; Tier 2 on macOS 14/15 | Approved target; product release build and smoke test remain pending |
 
-Approval resolves the 32-bit scope conflict and establishes the framework-level target matrix; it does not mean all targets have already been built, published, or smoke-tested. Product-level verification for all six RIDs, including native dependencies, packaging, database setup, and runtime behavior, is a release gate in the later Avalonia, deployment, and CI steps. Do not claim a target as shipped support before that evidence exists.
+Approval resolves the 32-bit scope conflict and establishes the framework-level target matrix; it does not mean all targets have already been built, published, or smoke-tested. Product-level verification for all five RIDs, including native dependencies, packaging, database setup, and runtime behavior, is a release gate in the later Avalonia, deployment, and CI steps. Do not claim a target as shipped support before that evidence exists.
 
-The CI job `card-printing-platforms` runs the character card API tests on a GitHub-hosted runner for each of the six RIDs (`ubuntu-latest`, `ubuntu-24.04-arm`, `windows-latest`, `windows-11-arm`, `macos-15-intel`, `macos-latest`). It checks that the bundled Typst downloads, runs, and renders cards on each target with PostgreSQL. It is backend evidence for one feature, not the full release smoke test.
+The CI job `card-printing-platforms` runs the character card API tests on a GitHub-hosted runner for each of the five RIDs (`ubuntu-latest`, `ubuntu-24.04-arm`, `windows-latest`, `windows-11-arm`, `macos-latest`). It checks that the bundled Typst downloads, runs, and renders cards on each target with PostgreSQL. It is backend evidence for one feature, not the full release smoke test.
 
 ## Upstream evidence reviewed
 
@@ -35,4 +35,10 @@ These are upstream framework matrices, not proof that this product's eventual de
 
 ## Scope decision
 
-The user approved a 64-bit-only platform matrix on 2026-10-31. Do not claim Linux/macOS 32-bit x86 support through .NET 10 or treat Avalonia's Windows x86 Tier 3 classification as ordinary open-source support. Keep the product build/publish/smoke-test release gate open until evidence for all six approved RIDs is recorded.
+The user approved a 64-bit-only platform matrix on 2026-10-31. Do not claim Linux/macOS 32-bit x86 support through .NET 10 or treat Avalonia's Windows x86 Tier 3 classification as ordinary open-source support. Keep the product build/publish/smoke-test release gate open until evidence for all five approved RIDs is recorded.
+
+The user dropped `osx-x64` on 2026-12-12. Reviewed that day:
+
+- Apple sells no Intel Macs. macOS 26 Tahoe is the last macOS for them; macOS 27 needs Apple silicon ([TechRadar](https://www.techradar.com/computing/mac-os/its-official-your-intel-mac-wont-get-macos-27-with-macos-tahoe-26-marking-the-end-of-an-era)).
+- GitHub's `macos-15-intel` is its last Intel macOS runner and retires in fall 2027 ([GitHub changelog](https://github.blog/changelog/2025-09-19-github-actions-macos-13-runner-image-is-closing-down/)).
+- Players on an Intel Mac still use the web client in a browser; only the backend and the Management application need a macOS build.

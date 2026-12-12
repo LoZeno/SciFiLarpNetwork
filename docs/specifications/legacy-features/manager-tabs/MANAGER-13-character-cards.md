@@ -60,7 +60,7 @@ Verified as required by [SPEC-21](../../SPEC-21-offline-intranet-operation.md) a
 
 | Dependency | Licence | Platforms | Offline use |
 |---|---|---|---|
-| Typst CLI `v0.15.1` | Apache-2.0 | Official release builds for `x86_64`/`aarch64` Windows (`pc-windows-msvc`), Linux (`unknown-linux-musl`, static), and macOS (`apple-darwin`), covering all six SPEC-07 RIDs | Runs locally with built-in fonts; no activation. Downloaded with a pinned SHA-256 at build time and bundled with the backend. |
+| Typst CLI `v0.15.1` | Apache-2.0 | Official release builds for `x86_64`/`aarch64` Windows (`pc-windows-msvc`) and Linux (`unknown-linux-musl`, static), and `aarch64` macOS (`apple-darwin`), covering all five SPEC-07 RIDs | Runs locally with built-in fonts; no activation. Downloaded with a pinned SHA-256 at build time and bundled with the backend. |
 | QRCoder | MIT | Managed .NET | No network use. |
 | PdfPig (tests only) | Apache-2.0 | Managed .NET | Not shipped. |
 
