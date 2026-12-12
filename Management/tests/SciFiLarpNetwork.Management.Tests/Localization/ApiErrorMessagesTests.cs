@@ -122,7 +122,9 @@ public sealed class ApiErrorMessagesTests
         "errors.datapadPrintIdInUse"
     ];
 
-    /// <summary>Codes only the player messaging and device endpoints send, which the Management app never calls.</summary>
+    /// <summary>
+    /// Codes only the player messaging, device and network sign-in endpoints send, which the Management app never calls.
+    /// </summary>
     private static readonly string[] CodesTheManagementAppNeverReceives =
     [
         "errors.invalidAddresses",
@@ -132,7 +134,12 @@ public sealed class ApiErrorMessagesTests
         "errors.deviceAlreadyRegistered",
         "errors.invalidDeviceName",
         "errors.deviceNameAlreadyUsed",
-        "errors.tooManyRegistrationAttempts"
+        "errors.tooManyRegistrationAttempts",
+        "errors.signInNotRecognised",
+        "errors.signInNotActive",
+        "errors.signInNotRegisteredToday",
+        "errors.signInNetworkNotAllowed",
+        "errors.characterSessionEnded"
     ];
 
     private static readonly string[] Locales = ["en", "it"];

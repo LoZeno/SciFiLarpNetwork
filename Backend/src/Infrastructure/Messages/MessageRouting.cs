@@ -3,6 +3,7 @@ using SciFiLarpNetwork.Backend.Application.Messages;
 using SciFiLarpNetwork.Backend.Domain.Inboxes;
 using SciFiLarpNetwork.Backend.Domain.Messages;
 using SciFiLarpNetwork.Backend.Infrastructure.Inboxes.InboxDocuments;
+using SciFiLarpNetwork.Backend.Infrastructure.Networks;
 using SciFiLarpNetwork.Backend.Infrastructure.Networks.NetworkDocuments;
 using SciFiLarpNetwork.Backend.Infrastructure.Players;
 using SciFiLarpNetwork.Backend.Infrastructure.Players.PlayerDocuments;
@@ -16,18 +17,8 @@ namespace SciFiLarpNetwork.Backend.Infrastructure.Messages;
 /// </summary>
 internal sealed class MessageRouting(IQuerySession session, Guid? defaultNetworkId)
 {
-    /// <summary>
-    /// Reads the default network from the inline network documents; the network-default stream's own snapshot is
-    /// projected asynchronously and can lag behind.
-    /// </summary>
-    public static async Task<MessageRouting> StartAsync(IQuerySession session, CancellationToken cancellationToken)
-    {
-        var defaultIds = await session.Query<NetworkDocument>()
-            .Where(network => network.IsDefault)
-            .Select(network => network.Id)
-            .ToListAsync(cancellationToken);
-        return new MessageRouting(session, defaultIds.Count == 0 ? null : defaultIds[0]);
-    }
+    public static async Task<MessageRouting> StartAsync(IQuerySession session, CancellationToken cancellationToken) =>
+        new(session, await session.LoadDefaultNetworkIdAsync(cancellationToken));
 
     /// <summary>The sender inbox must exist, be open, and belong to a character that is not archived.</summary>
     public async Task<MessageResult<RoutedSender>> SenderAsync(Guid inboxId, CancellationToken cancellationToken)

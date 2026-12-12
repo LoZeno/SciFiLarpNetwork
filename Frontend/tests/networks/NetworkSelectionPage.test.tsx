@@ -129,7 +129,7 @@ describe('Network selection', () => {
     stubDeviceServer({ registered: true, deviceNetworks: [alphaGroup] });
     renderAt('/networks');
 
-    expect(await screen.findByText('Sign-in is not ready yet.')).toBeDefined();
+    expect(await screen.findByLabelText('Access code')).toBeDefined();
   });
 
   it('says so when the device has no enabled networks left', async () => {

@@ -13,19 +13,34 @@ internal static class RateLimitRejections
     public static string ClientAddress(HttpContext context) =>
         context.Connection.RemoteIpAddress?.ToString() ?? string.Empty;
 
+    public static ValueTask WriteAsync(
+        OnRejectedContext context,
+        TimeSpan window,
+        string attempts,
+        string errorCode,
+        CancellationToken cancellationToken) =>
+        WriteAsync(context, window, attempts, errorCode, ClientAddress(context.HttpContext),
+            (_) => Task.FromResult(ClientAddress(context.HttpContext)), cancellationToken);
+
+    /// <param name="key">What the limit counts by; the warning is de-duplicated by it.</param>
+    /// <param name="source">Who made the attempts, for the log; called only when a warning is due.</param>
     public static async ValueTask WriteAsync(
         OnRejectedContext context,
         TimeSpan window,
         string attempts,
         string errorCode,
+        string key,
+        Func<CancellationToken, Task<string>> source,
         CancellationToken cancellationToken)
     {
         var httpContext = context.HttpContext;
-        httpContext.RequestServices.GetRequiredService<RateLimitRejectionLog>().Record(
+        await httpContext.RequestServices.GetRequiredService<RateLimitRejectionLog>().RecordAsync(
             attempts,
-            ClientAddress(httpContext),
+            key,
+            source,
             httpContext.Request.PathBase + httpContext.Request.Path,
-            window);
+            window,
+            cancellationToken);
         var retryAfter = context.Lease.TryGetMetadata(MetadataName.RetryAfter, out var remaining) ? remaining : window;
         httpContext.Response.StatusCode = StatusCodes.Status429TooManyRequests;
         httpContext.Response.Headers.RetryAfter =

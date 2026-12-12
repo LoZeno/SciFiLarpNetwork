@@ -78,7 +78,7 @@ public sealed class AccessCardPrintServiceTests(AdministratorAuthenticationFacto
 
         var holder = await data.FindAsync(code, AccessCardTestData.Day(1));
 
-        Assert.Equal(new AccessCodeHolder(kira.CharacterId, larpEvent.EventId), holder);
+        Assert.Equal(new AccessCodeHolder(kira.CharacterId, larpEvent.EventId, holder!.Card), holder);
     }
 
     [Theory]
@@ -180,7 +180,7 @@ public sealed class AccessCardPrintServiceTests(AdministratorAuthenticationFacto
 
         var holder = await data.FindAsync(firstCode, AccessCardTestData.Day(0));
 
-        Assert.Equal(new AccessCodeHolder(kira.CharacterId, first.EventId), holder);
+        Assert.Equal(new AccessCodeHolder(kira.CharacterId, first.EventId, holder!.Card), holder);
     }
 
     [Fact]

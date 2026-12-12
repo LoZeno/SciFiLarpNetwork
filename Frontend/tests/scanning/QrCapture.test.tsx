@@ -1,4 +1,5 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { StrictMode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { LocaleProvider } from '../../src/i18n/LocaleProvider';
 import { QrCapture } from '../../src/scanning/QrCapture';
@@ -48,6 +49,7 @@ function renderCapture(scanner: QrScanner, onScan: (value: string) => void = vi.
 describe('QR capture', () => {
   afterEach(() => {
     cleanup();
+    vi.unstubAllGlobals();
   });
 
   it('does not start the camera before an explicit request', () => {
@@ -283,6 +285,49 @@ describe('QR capture', () => {
     expect(onScan.mock.calls).toEqual([]);
   });
 
+  it('hides its own code field when the screen has one', () => {
+    const { scanner } = createScanner();
+    render(
+      <LocaleProvider>
+        <QrCapture onScan={vi.fn()} scanner={scanner} showManualEntry={false} />
+      </LocaleProvider>,
+    );
+
+    expect({
+      field: screen.queryByLabelText('Enter a code or use a keyboard-wedge scanner'),
+      description: screen.getByText(/Camera scanning is optional/).textContent,
+    }).toEqual({
+      field: null,
+      description: 'Camera scanning is optional. You can also decode a local image.',
+    });
+  });
+
+  it('starts the camera at once when asked to', async () => {
+    const { scanner } = createScanner();
+    render(
+      <LocaleProvider>
+        <QrCapture onScan={vi.fn()} scanner={scanner} startCameraOnMount />
+      </LocaleProvider>,
+    );
+
+    await waitFor(() => expect(vi.mocked(scanner.startCamera).mock.calls).toHaveLength(1));
+  });
+
+  it('starts the camera only once when React mounts it twice in strict mode', async () => {
+    const { scanner } = createScanner();
+    render(
+      <StrictMode>
+        <LocaleProvider>
+          <QrCapture onScan={vi.fn()} scanner={scanner} startCameraOnMount />
+        </LocaleProvider>
+      </StrictMode>,
+    );
+
+    await screen.findByRole('button', { name: 'Stop camera' });
+
+    expect(vi.mocked(scanner.startCamera).mock.calls).toHaveLength(1);
+  });
+
   it('submits a manual code after explicit confirmation', () => {
     const onScan = vi.fn();
     const { scanner } = createScanner();
@@ -293,6 +338,21 @@ describe('QR capture', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Use code' }));
 
     expect(onScan.mock.calls).toEqual([['manual-code']]);
+  });
+
+  it('masks a typed code without a password field, so shared terminals never offer to save it', () => {
+    vi.stubGlobal('CSS', { supports: () => true });
+    const { scanner } = createScanner();
+    renderCapture(scanner);
+    const field = screen.getByLabelText('Enter a code or use a keyboard-wedge scanner');
+
+    expect({
+      type: field.getAttribute('type'),
+      masked: field.classList.contains('masked-code'),
+    }).toEqual({
+      type: 'text',
+      masked: true,
+    });
   });
 
   it('rejects non-image files without passing them to the decoder', async () => {

@@ -33,6 +33,7 @@ internal sealed class AccessCodeService(AttributedSessionFactory sessions) : IAc
             return null;
         }
 
-        return new AccessCodeHolder(accessCode.CharacterId, accessCode.EventId);
+        return new AccessCodeHolder(accessCode.CharacterId, accessCode.EventId,
+            new PrintedAccessCard(accessCode.Id, accessCode.Version));
     }
 }

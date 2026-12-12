@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ChangeEvent } from 'react';
 import { useLocale } from '../i18n/LocaleProvider';
+import { maskedCodeInputProps } from './maskedCodeInput';
 import {
   createBrowserQrScanner,
   type CameraAvailability,
@@ -24,12 +25,21 @@ function cameraErrorKey(error: unknown): string {
   return 'scanner.cameraUnavailable';
 }
 
+/**
+ * @param showManualEntry Whether to offer its own field for typing the code; a screen with its own field turns it off.
+ * @param startCameraOnMount Whether the camera starts as soon as the scanner is shown, for a screen that shows the
+ * scanner only after the user asked to scan.
+ */
 export function QrCapture({
   onScan,
   scanner,
+  showManualEntry = true,
+  startCameraOnMount = false,
 }: {
   readonly onScan: (value: string) => void;
   readonly scanner?: QrScanner;
+  readonly showManualEntry?: boolean;
+  readonly startCameraOnMount?: boolean;
 }) {
   const { t } = useLocale();
   const [scannerAdapter] = useState(() => scanner ?? createBrowserQrScanner());
@@ -159,6 +169,19 @@ export function QrCapture({
     }
   }
 
+  const startCameraRef = useRef(startCamera);
+  startCameraRef.current = startCamera;
+  const startOnMountRef = useRef(startCameraOnMount);
+  useEffect(() => {
+    if (!startOnMountRef.current) {
+      return undefined;
+    }
+
+    // Deferred so that a mount React undoes at once (strict mode) never opens the camera twice.
+    const timer = window.setTimeout(() => void startCameraRef.current(), 0);
+    return () => window.clearTimeout(timer);
+  }, []);
+
   async function handleImageChange(event: ChangeEvent<HTMLInputElement>) {
     const file = event.currentTarget.files?.[0];
     event.currentTarget.value = '';
@@ -208,7 +231,9 @@ export function QrCapture({
   return (
     <section className="qr-capture" aria-labelledby="scanner-heading">
       <h2 id="scanner-heading">{t('scanner.heading')}</h2>
-      <p className="scanner-description">{t('scanner.description')}</p>
+      <p className="scanner-description">
+        {t(showManualEntry ? 'scanner.description' : 'scanner.descriptionWithoutManualEntry')}
+      </p>
 
       <div className="scanner-camera">
         <video
@@ -296,32 +321,34 @@ export function QrCapture({
         />
       </label>
 
-      <div className="scanner-manual-entry">
-        <label className="field">
-          <span>{t('scanner.manualLabel')}</span>
-          <input
-            type="password"
-            autoComplete="off"
-            spellCheck={false}
-            value={manualValue}
-            disabled={processingImage || captureState === 'captured'}
-            onChange={(event) => setManualValue(event.currentTarget.value)}
-            onKeyDown={(event) => {
-              if (event.key === 'Enter') {
-                event.preventDefault();
-              }
-            }}
-          />
-        </label>
-        <button
-          className="button button-primary"
-          type="button"
-          disabled={manualValue.trim().length === 0 || captureState === 'captured'}
-          onClick={useManualValue}
-        >
-          {t('scanner.useCode')}
-        </button>
-      </div>
+      {showManualEntry && (
+        <div className="scanner-manual-entry">
+          <label className="field">
+            <span>{t('scanner.manualLabel')}</span>
+            <input
+              {...maskedCodeInputProps()}
+              autoComplete="off"
+              spellCheck={false}
+              value={manualValue}
+              disabled={processingImage || captureState === 'captured'}
+              onChange={(event) => setManualValue(event.currentTarget.value)}
+              onKeyDown={(event) => {
+                if (event.key === 'Enter') {
+                  event.preventDefault();
+                }
+              }}
+            />
+          </label>
+          <button
+            className="button button-primary"
+            type="button"
+            disabled={manualValue.trim().length === 0 || captureState === 'captured'}
+            onClick={useManualValue}
+          >
+            {t('scanner.useCode')}
+          </button>
+        </div>
+      )}
     </section>
   );
 }

@@ -16,6 +16,10 @@ internal sealed class DeviceResources(IApplicationText text, string pathBase)
 
     public string NetworkPath(Guid networkId) => $"{DevicePath}/networks/{networkId:D}";
 
+    public string CharacterSessionPath => $"{DevicePath}/character-session";
+
+    private SirenLink CharacterSessionLink => new() { Rel = [SirenRelations.CharacterSession], Href = CharacterSessionPath };
+
     /// <summary>Default network first, then the others in name order.</summary>
     public static IEnumerable<NetworkSummary> InScreenOrder(IEnumerable<NetworkSummary> networks) =>
         networks.OrderByDescending(network => network.IsDefault).ThenBy(network => network.Name, StringComparer.CurrentCulture);
@@ -38,7 +42,8 @@ internal sealed class DeviceResources(IApplicationText text, string pathBase)
             Links =
             [
                 new SirenLink { Rel = ["self"], Href = DevicePath },
-                new SirenLink { Rel = ["up"], Href = $"{pathBase}/api/v1" }
+                new SirenLink { Rel = ["up"], Href = $"{pathBase}/api/v1" },
+                CharacterSessionLink
             ]
         };
 
@@ -51,7 +56,40 @@ internal sealed class DeviceResources(IApplicationText text, string pathBase)
             [
                 new SirenLink { Rel = ["self"], Href = NetworkPath(network.NetworkId) },
                 new SirenLink { Rel = [SirenRelations.Device], Href = DevicePath },
+                CharacterSessionLink,
                 .. BackgroundImageLinks(network) ?? []
+            ],
+            Actions = [SignInAction(network.NetworkId), EndCharacterSessionAction()]
+        };
+
+    /// <summary>Ends every character session of this device; the sign-in screen sends it when it opens.</summary>
+    private SirenAction EndCharacterSessionAction() =>
+        new()
+        {
+            Name = "end-character-session",
+            Href = CharacterSessionPath,
+            Method = "DELETE",
+            Type = JsonType,
+            Title = text.GetLocalizedText("networkSignIn.endSession")
+        };
+
+    /// <summary>Signs a character in to the network with its access card (SPEC-43).</summary>
+    private SirenAction SignInAction(Guid networkId) =>
+        new()
+        {
+            Name = "sign-in",
+            Href = $"{NetworkPath(networkId)}/sign-in",
+            Method = "POST",
+            Type = JsonType,
+            Title = text.GetLocalizedText("networkSignIn.signIn"),
+            Fields =
+            [
+                new SirenField
+                {
+                    Name = "accessCode",
+                    Type = "text",
+                    Title = text.GetLocalizedText("networkSignIn.accessCode")
+                }
             ]
         };
 

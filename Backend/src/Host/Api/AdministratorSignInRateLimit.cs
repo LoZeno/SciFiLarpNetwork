@@ -1,13 +1,15 @@
 using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.RateLimiting;
 using SciFiLarpNetwork.Backend.Api.Devices;
+using SciFiLarpNetwork.Backend.Api.NetworkSignIn;
 
 namespace SciFiLarpNetwork.Backend.Api;
 
 /// <summary>
 /// Limits administrator sign-in attempts per client address, so guesses from one device cannot go on without end. The
 /// limit is read from <c>AdministratorSignIn:RateLimit:PermitLimit</c> and <c>WindowSeconds</c>; the defaults allow 10
-/// attempts a minute. The same rate limiter also carries the policy of <see cref="DeviceRegistrationRateLimit"/>.
+/// attempts a minute. The same rate limiter also carries the policies of <see cref="DeviceRegistrationRateLimit"/> and
+/// <see cref="NetworkSignInRateLimit"/>.
 /// </summary>
 public static class AdministratorSignInRateLimit
 {
@@ -33,6 +35,7 @@ public static class AdministratorSignInRateLimit
                 options.OnRejected = (context, cancellationToken) => RateLimitRejections.WriteAsync(
                     context, window, "administrator sign-in", AdministratorErrors.TooManySignInAttempts, cancellationToken);
                 options.AddPolicy<string, DeviceRegistrationRateLimit>(DeviceRegistrationRateLimit.PolicyName);
+                options.AddPolicy<string, NetworkSignInRateLimit>(NetworkSignInRateLimit.PolicyName);
             });
         }
     }

@@ -1,7 +1,6 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ApiError } from '../api/client';
-import { createDeviceApiClient } from '../device/deviceApi';
-import { useLocale } from '../i18n/LocaleProvider';
+import { useDeviceApiClient } from '../device/useDeviceApiClient';
 import { loadDeviceNetworks, type DeviceNetwork } from './deviceNetworks';
 
 export type DeviceNetworksLoad =
@@ -15,10 +14,7 @@ export function errorCodeOf(error: unknown): string {
 
 /** Loads this device's networks, and loads them again whenever `attempt` changes. */
 export function useDeviceNetworks(attempt: number): DeviceNetworksLoad {
-  const { locale } = useLocale();
-  const localeRef = useRef(locale);
-  localeRef.current = locale;
-  const client = useMemo(() => createDeviceApiClient(() => localeRef.current), []);
+  const client = useDeviceApiClient();
   const [load, setLoad] = useState<DeviceNetworksLoad>({ state: 'loading' });
 
   useEffect(() => {

@@ -3,6 +3,7 @@ import { Navigate, Route, Routes } from 'react-router-dom';
 import { DeviceGate } from '../device/DeviceGate';
 import { DeviceRegistrationPage } from '../device/DeviceRegistrationPage';
 import { deviceRegistrationPath } from '../device/deviceApi';
+import { CharacterHomePage } from '../networks/CharacterHomePage';
 import { networkSelectionPath } from '../networks/deviceNetworks';
 import { NetworkSelectionPage } from '../networks/NetworkSelectionPage';
 import { NetworkSignInPage } from '../networks/NetworkSignInPage';
@@ -55,6 +56,7 @@ export function AppRouter() {
       <Route path={deviceRegistrationPath} element={<DeviceRegistrationPage />} />
       <Route path={networkSelectionPath} element={<NetworkSelectionPage />} />
       <Route path={`${networkSelectionPath}/:code/sign-in`} element={<NetworkSignInPage />} />
+      <Route path={`${networkSelectionPath}/:code/home`} element={<CharacterHomePage />} />
       <Route
         path={apiBrowserPath}
         element={
