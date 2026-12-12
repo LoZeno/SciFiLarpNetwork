@@ -27,9 +27,9 @@ public sealed class NetworkSignInRateLimit : IRateLimiterPolicy<string>
         var section = configuration.GetSection("NetworkSignIn:RateLimit");
         permitLimit = section.GetValue("PermitLimit", DefaultPermitLimit);
         window = TimeSpan.FromSeconds(section.GetValue("WindowSeconds", DefaultWindowSeconds));
-        OnRejected = async (context, cancellationToken) => await RateLimitRejections.WriteAsync(
+        OnRejected = (context, cancellationToken) => RateLimitRejections.WriteAsync(
             context, window, "network sign-in", NetworkSignInErrors.TooManySignInAttempts,
-            await SourceAsync(context.HttpContext, cancellationToken), cancellationToken);
+            PartitionKey(context.HttpContext), token => SourceAsync(context.HttpContext, token), cancellationToken);
     }
 
     public Func<OnRejectedContext, CancellationToken, ValueTask> OnRejected { get; }

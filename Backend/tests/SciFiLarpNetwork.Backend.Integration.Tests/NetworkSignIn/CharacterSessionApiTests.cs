@@ -644,6 +644,28 @@ public sealed class CharacterSessionApiTests(AdministratorAuthenticationFactory 
     }
 
     [Fact]
+    public async Task RefusedSignInsLookUpTheDeviceOnlyForTheWarning()
+    {
+        var setup = await SetUpAsync();
+        var lookups = new CountingDeviceAccess();
+        await using var limited = factory.WithWebHostBuilder(builder => builder
+            .UseSetting("NetworkSignIn:RateLimit:PermitLimit", "1")
+            .ConfigureTestServices(services => lookups.Decorate(services)));
+        using var client = limited.CreateClient(new WebApplicationFactoryClientOptions { HandleCookies = false });
+        var limitedSetup = setup with { Client = client };
+        (await SignInAsync(limitedSetup, "ABCD-EFGH-JKMN")).Dispose();
+        (await SignInAsync(limitedSetup, "ABCD-EFGH-JKMN")).Dispose();
+        var afterFirstRefusal = lookups.Finds;
+
+        for (var attempt = 0; attempt < 10; attempt++)
+        {
+            (await SignInAsync(limitedSetup, "ABCD-EFGH-JKMN")).Dispose();
+        }
+
+        Assert.Equal(afterFirstRefusal, lookups.Finds);
+    }
+
+    [Fact]
     public async Task InvalidGameDayEndHourStopsTheServer()
     {
         await using var misconfigured = factory.WithWebHostBuilder(builder =>
@@ -746,6 +768,37 @@ public sealed class CharacterSessionApiTests(AdministratorAuthenticationFactory 
 
     private static string? SessionCookieAttributes(HttpResponseMessage response) =>
         SessionSetCookie(response) is { } cookie ? string.Join(';', cookie.Split(';').Skip(1)).Trim() : null;
+
+    /// <summary>Counts device lookups made through <see cref="IDeviceAccessService"/>.</summary>
+    private sealed class CountingDeviceAccess
+    {
+        private int finds;
+
+        public int Finds => Volatile.Read(ref finds);
+
+        public void Decorate(IServiceCollection services)
+        {
+            var registered = services.Last(descriptor => descriptor.ServiceType == typeof(IDeviceAccessService));
+            services.Remove(registered);
+            services.AddSingleton<IDeviceAccessService>(provider => new Counter(
+                (IDeviceAccessService)ActivatorUtilities.CreateInstance(provider, registered.ImplementationType!), this));
+        }
+
+        private sealed class Counter(IDeviceAccessService inner, CountingDeviceAccess counts) : IDeviceAccessService
+        {
+            public Task<DeviceSummary?> FindDeviceAsync(string? secret, CancellationToken cancellationToken = default)
+            {
+                Interlocked.Increment(ref counts.finds);
+                return inner.FindDeviceAsync(secret, cancellationToken);
+            }
+
+            public Task<DeviceNetworkAccess> OpenNetworkAsync(
+                string? secret,
+                Guid networkId,
+                CancellationToken cancellationToken = default) =>
+                inner.OpenNetworkAsync(secret, networkId, cancellationToken);
+        }
+    }
 
     private sealed record SessionEnd(CharacterSessionEndReason Reason, SignInRefusal? Refusal);
 
