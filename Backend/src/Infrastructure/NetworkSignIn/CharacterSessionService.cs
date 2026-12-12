@@ -104,7 +104,10 @@ internal sealed partial class CharacterSessionService(
         new(session.Id, character.Id, character.Title, character.Name, session.NetworkId, session.GameDay,
             session.ExpiresAtUtc);
 
-    /// <summary>The end is attributed to the session's own character, the only actor the server knows for it.</summary>
+    /// <summary>
+    /// The end is attributed to the request's actor when there is one, such as an administrator unregistering the
+    /// device; otherwise, for the device itself and the server's session check, to the session's own character.
+    /// </summary>
     private async Task EndAsync(
         CharacterSessionDocument deviceSession,
         CharacterSessionEndReason reason,
@@ -120,9 +123,9 @@ internal sealed partial class CharacterSessionService(
 
         stream.AppendOne(new CharacterSessionEnded(deviceSession.Id, reason, refusal, timeProvider.GetUtcNow()));
 
-        // A concurrent end of the same session already achieved the same outcome.
-        await session.TrySaveChangesAsync(cancellationToken);
-        if (reason is not (CharacterSessionEndReason.SignedOut or CharacterSessionEndReason.SignInAttempt))
+        // A concurrent end of the same session already achieved the same outcome, and logged it.
+        if (await session.TrySaveChangesAsync(cancellationToken) &&
+            reason is not (CharacterSessionEndReason.SignedOut or CharacterSessionEndReason.SignInAttempt))
         {
             LogEndedByServer(deviceSession.Id, deviceSession.CharacterId, deviceSession.DeviceId,
                 refusal is null ? reason.ToString() : $"{reason} ({refusal})");

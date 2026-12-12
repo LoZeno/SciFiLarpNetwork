@@ -455,6 +455,46 @@ public sealed class CharacterSessionApiTests(AdministratorAuthenticationFactory 
     }
 
     [Fact]
+    public async Task UnregisteringThroughManagementAttributesTheEndToTheAdministrator()
+    {
+        var setup = await SetUpAsync();
+        await SignedInTokenAsync(setup);
+        var deviceId = (await factory.Services.GetRequiredService<IDeviceAccessService>().FindDeviceAsync(setup.Secret, Token))!.DeviceId;
+
+        (await SendAsync(setup.Client, HttpMethod.Delete, $"/local/api/v1/devices/{deviceId:D}", setup.AdministratorToken)).Dispose();
+
+        Assert.Equal([(await factory.LoadAccountDocumentsAsync()).Single().Id.ToString("D")], await SessionEndActorsAsync());
+    }
+
+    [Fact]
+    public async Task SigningOutAttributesTheEndToTheCharacter()
+    {
+        var setup = await SetUpAsync();
+        var token = await SignedInTokenAsync(setup);
+
+        (await SendWithCookiesAsync(setup.Client, HttpMethod.Delete, SessionPath, setup.Secret, token)).Dispose();
+
+        Assert.Equal([setup.Character.Character.CharacterId.ToString("D")], await SessionEndActorsAsync());
+    }
+
+    [Fact]
+    public async Task SessionEndedByParallelRequestsIsLoggedOnce()
+    {
+        var setup = await SetUpAsync();
+        var token = await SignedInTokenAsync(setup);
+        await data.Cards.PrintCodeAsync(setup.Character.Event, setup.Character.Character);
+
+        var responses = await Task.WhenAll(Enumerable.Range(0, 8).Select(_ => GetSessionAsync(setup, token)));
+        foreach (var response in responses)
+        {
+            response.Dispose();
+        }
+
+        Assert.Single(factory.LogMessages.Messages, message =>
+            message.Contains($"of character {setup.Character.Character.CharacterId:D}", StringComparison.Ordinal));
+    }
+
+    [Fact]
     public async Task SessionEndedByTheServerIsLogged()
     {
         var setup = await SetUpAsync();
@@ -647,6 +687,14 @@ public sealed class CharacterSessionApiTests(AdministratorAuthenticationFactory 
         await using var query = factory.Services.GetRequiredService<IDocumentStore>().QuerySession();
         return [.. (await query.Events.QueryRawEventDataOnly<CharacterSessionEnded>().ToListAsync(Token))
             .Select(ended => new SessionEnd(ended.Reason, ended.Refusal))];
+    }
+
+    private async Task<string?[]> SessionEndActorsAsync()
+    {
+        await using var query = factory.Services.GetRequiredService<IDocumentStore>().QuerySession();
+        return [.. (await query.Events.QueryAllRawEvents().ToListAsync(Token))
+            .Where(item => item.Data is CharacterSessionEnded)
+            .Select(item => item.UserName)];
     }
 
     private static Task<HttpResponseMessage> GetSessionAsync(Setup setup, string? token) =>
