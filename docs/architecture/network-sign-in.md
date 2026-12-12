@@ -29,7 +29,7 @@
 | `GET /api/v1/device/character-session` | The session: the character's title and name, the network id and code, the game day, and the expiry. 401 `errors.characterSessionEnded` when there is none; 403 `errors.deviceNotRegistered` for an unregistered device. |
 | `DELETE /api/v1/device/character-session` | `end-character-session`: ends every session of the device; 204 even when there is none. |
 
-When an address goes over the sign-in limit, the backend logs one warning per address and window, `Too many network sign-in attempts from {address} on {path}; refusing them for up to {seconds} seconds.`, without the code. Watch the backend log for it: it points at a device guessing access codes, and the cards that may need printing again ([SPEC-44](../specifications/SPEC-44-network-access-cards.md)).
+When an address goes over the sign-in limit, the backend logs one warning per address and window, `Too many network sign-in attempts from {address} on {path}; refusing them for up to {seconds} seconds.`, without the code. Watch the backend log for it: it points at a device guessing access codes, and the cards that may need printing again ([SPEC-44](../specifications/SPEC-44-network-access-cards.md)). Printing a card again stops new sign-ins with the old code; it does not end a session already open, because the rules are checked at sign-in. Such a session lasts until its game day ends, or until its device opens a sign-in screen, is unregistered, or loses the session's network.
 
 `GET /api/v1/device/networks/{networkId}` offers both actions and links the session with the `character-session` relation; `GET /api/v1/device` links it too.
 
