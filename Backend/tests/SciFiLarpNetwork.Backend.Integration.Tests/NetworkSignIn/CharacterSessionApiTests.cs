@@ -3,7 +3,9 @@ using System.Net;
 using System.Text;
 using System.Text.Json;
 using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Mvc.ApplicationParts;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using SciFiLarpNetwork.Backend.Application.Devices;
 using SciFiLarpNetwork.Backend.Application.Networks;
@@ -259,6 +261,62 @@ public sealed class CharacterSessionApiTests(AdministratorAuthenticationFactory 
     }
 
     [Fact]
+    public async Task CharacterActionReceivesTheSignedInCharacter()
+    {
+        var setup = await SetUpAsync();
+        var token = await SignedInTokenAsync(setup);
+        await using var probeHost = ProbeHost();
+
+        using var response = await SendWithCookiesAsync(probeHost.CreateClient(), HttpMethod.Post, CharacterActionPath,
+            setup.Secret, token);
+
+        Assert.Equal("Kira", (await ReadAsync(response)).Property("name").GetString());
+    }
+
+    [Fact]
+    public async Task CharacterActionIsRefusedWhenTheSessionNetworkIsDisabled()
+    {
+        var setup = await SetUpAsync(extraDeviceNetwork: "group");
+        await data.ChangeAsync(setup.Character.Character, definition => definition with { NetworkIds = [setup.ExtraNetwork] });
+        string? token;
+        using (var signIn = await SignInAsync(setup, setup.Code, setup.ExtraNetwork))
+        {
+            token = SessionTokenOf(signIn);
+        }
+
+        await factory.Services.GetRequiredService<INetworkService>().DisableNetworkAsync(setup.ExtraNetwork, Token);
+        await using var probeHost = ProbeHost();
+
+        using var response = await SendWithCookiesAsync(probeHost.CreateClient(), HttpMethod.Post, CharacterActionPath,
+            setup.Secret, token);
+
+        Assert.Equal(new ErrorSnapshot(HttpStatusCode.Unauthorized, "errors.characterSessionEnded"), await ErrorAsync(response));
+    }
+
+    [Fact]
+    public async Task CharacterActionIsRefusedWhenTheSessionNetworkLeavesTheDevice()
+    {
+        var setup = await SetUpAsync(extraDeviceNetwork: "group");
+        await data.ChangeAsync(setup.Character.Character, definition => definition with { NetworkIds = [setup.ExtraNetwork] });
+        string? token;
+        using (var signIn = await SignInAsync(setup, setup.Code, setup.ExtraNetwork))
+        {
+            token = SessionTokenOf(signIn);
+        }
+
+        var devices = factory.Services.GetRequiredService<IDeviceAccessService>();
+        var device = (await devices.FindDeviceAsync(setup.Secret, Token))!;
+        await factory.Services.GetRequiredService<IDeviceRegistrationService>()
+            .ChangeNetworksAsync(device.DeviceId, device.Version, [setup.Network], Token);
+        await using var probeHost = ProbeHost();
+
+        using var response = await SendWithCookiesAsync(probeHost.CreateClient(), HttpMethod.Post, CharacterActionPath,
+            setup.Secret, token);
+
+        Assert.Equal(new ErrorSnapshot(HttpStatusCode.Unauthorized, "errors.characterSessionEnded"), await ErrorAsync(response));
+    }
+
+    [Fact]
     public async Task UnregisteredDeviceCannotReadASession()
     {
         var setup = await SetUpAsync();
@@ -312,6 +370,14 @@ public sealed class CharacterSessionApiTests(AdministratorAuthenticationFactory 
     }
 
     private static string NetworkPath(Guid networkId) => $"{DevicePath}/networks/{networkId:D}";
+
+    private const string CharacterActionPath = "/local/api/v1/contract-test/character-action";
+
+    /// <summary>The server with <see cref="CharacterSessionProbeController"/>, a character action guarded by the session check.</summary>
+    private WebApplicationFactory<Program> ProbeHost() =>
+        factory.WithWebHostBuilder(builder => builder.ConfigureTestServices(services =>
+            services.AddControllers().PartManager.ApplicationParts.Add(
+                new AssemblyPart(typeof(CharacterSessionProbeController).Assembly))));
 
     private static Task<HttpResponseMessage> SignInAsync(Setup setup, string code, Guid? networkId = null,
         string? sessionToken = null) =>

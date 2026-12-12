@@ -17,7 +17,7 @@
 
 - Each session is an event stream: `CharacterSessionStarted` (session, SHA-256 hash of the token, character, network, device, game day, expiry) and `CharacterSessionEnded`. Both are attributed to the session's character. No access code or its hash is stored.
 - `CharacterSessionDocument` is the inline projection, with a unique index on the token hash and an index on the device; ending a session deletes it.
-- A session counts only while it has not expired, the request carries the same device's cookie, and the device check still allows its network.
+- A session counts only while it has not expired, the request carries the same device's cookie, and the device check still allows its network. `ICharacterSessionService.FindAsync` checks the first two; every character action carries `[RequireCharacterSession]`, which runs all three and passes the session, device and network to the action as the `CurrentCharacterSession` request feature.
 - Every sign-in attempt first ends every session of the device, so a refusal leaves none behind. A session on another device is left alone.
 - The token is 32 random bytes, sent once in the `character-session` cookie: `HttpOnly`, `Secure`, `SameSite=Strict`, path `{PathBase}/api`, expiring when the game day ends. Like the device cookie, it is a bearer secret.
 

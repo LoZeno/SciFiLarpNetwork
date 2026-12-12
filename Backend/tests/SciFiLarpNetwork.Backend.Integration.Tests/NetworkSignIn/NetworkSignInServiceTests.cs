@@ -1,5 +1,8 @@
 using System.Text.Json;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.DependencyInjection;
+using SciFiLarpNetwork.Backend.Application.NetworkSignIn;
 using SciFiLarpNetwork.Backend.Application.Players;
 using SciFiLarpNetwork.Backend.Domain.Characters;
 using SciFiLarpNetwork.Backend.Domain.NetworkSignIn;
@@ -323,4 +326,35 @@ public sealed class NetworkSignInServiceTests(AdministratorAuthenticationFactory
 
         Assert.Equal(AccessCards.AccessCardTestData.Day(0), data.GameDayClock.Current().Date);
     }
+
+    [Fact]
+    public async Task GameDayEndSkippedBySpringForwardMovesToTheFirstTimeAfterTheGap()
+    {
+        await using var host = HostWithGameDayEndingAt("02:30");
+        factory.Clock.LocalZone = TimeZoneInfo.FindSystemTimeZoneById("Europe/Rome");
+        factory.Clock.SetLocalNow(new DateTime(2026, 3, 28, 12, 0, 0));
+
+        var gameDay = host.Services.GetRequiredService<IGameDayClock>().Current();
+
+        Assert.Equal(
+            new GameDay(new DateOnly(2026, 3, 28), new DateTimeOffset(2026, 3, 29, 1, 0, 0, TimeSpan.Zero)),
+            gameDay);
+    }
+
+    [Fact]
+    public async Task GameDayEndRepeatedByFallBackIsTheLaterStandardTime()
+    {
+        await using var host = HostWithGameDayEndingAt("02:30");
+        factory.Clock.LocalZone = TimeZoneInfo.FindSystemTimeZoneById("Europe/Rome");
+        factory.Clock.SetLocalNow(new DateTime(2026, 10, 24, 12, 0, 0));
+
+        var gameDay = host.Services.GetRequiredService<IGameDayClock>().Current();
+
+        Assert.Equal(
+            new GameDay(new DateOnly(2026, 10, 24), new DateTimeOffset(2026, 10, 25, 1, 30, 0, TimeSpan.Zero)),
+            gameDay);
+    }
+
+    private WebApplicationFactory<Program> HostWithGameDayEndingAt(string endsAt) =>
+        factory.WithWebHostBuilder(builder => builder.UseSetting("Events:GameDayEndsAt", endsAt));
 }

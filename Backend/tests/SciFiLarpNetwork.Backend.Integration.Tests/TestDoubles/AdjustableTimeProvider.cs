@@ -16,6 +16,11 @@ public sealed class AdjustableTimeProvider : TimeProvider
     /// </summary>
     public Barrier? FirstReadBarrier { get; set; }
 
+    /// <summary>When set, replaces the machine's time zone as the local one.</summary>
+    public TimeZoneInfo? LocalZone { get; set; }
+
+    public override TimeZoneInfo LocalTimeZone => LocalZone ?? base.LocalTimeZone;
+
     public override DateTimeOffset GetUtcNow()
     {
         WaitFor(ReadBarrier);
@@ -48,6 +53,7 @@ public sealed class AdjustableTimeProvider : TimeProvider
     public void Reset()
     {
         _offset = TimeSpan.Zero;
+        LocalZone = null;
         ReadBarrier = null;
         FirstReadBarrier = null;
     }

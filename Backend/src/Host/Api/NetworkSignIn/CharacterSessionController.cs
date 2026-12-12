@@ -48,32 +48,12 @@ public sealed class CharacterSessionController(
     }
 
     [HttpGet("character-session")]
+    [RequireCharacterSession]
     [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
-    public async Task<ActionResult<SirenEntity<CharacterSessionProperties>>> GetSession(
-        CancellationToken cancellationToken)
+    public ActionResult<SirenEntity<CharacterSessionProperties>> GetSession()
     {
-        var secret = DeviceCookie.Read(Request);
-        var device = await deviceAccess.FindDeviceAsync(secret, cancellationToken);
-        if (device is null)
-        {
-            DeviceCookie.Clear(HttpContext);
-            CharacterSessionCookie.Clear(HttpContext);
-            return DeviceErrorResults.Create(HttpContext, DeviceErrors.NotRegistered());
-        }
-
-        DeviceCookie.Renew(HttpContext);
-        var session = await characterSessions.FindAsync(
-            CharacterSessionCookie.Read(Request), device.DeviceId, cancellationToken);
-        var access = session is null
-            ? null
-            : await deviceAccess.OpenNetworkAsync(secret, session.NetworkId, cancellationToken);
-        if (session is null || access is not { Status: DeviceNetworkStatus.Allowed, Network: { } network })
-        {
-            CharacterSessionCookie.Clear(HttpContext);
-            return DeviceErrorResults.Create(HttpContext, NetworkSignInErrors.Ended());
-        }
-
-        return Ok(Resource(session, network));
+        var current = HttpContext.Features.GetRequiredFeature<CurrentCharacterSession>();
+        return Ok(Resource(current.Session, current.Network));
     }
 
     /// <summary>Ends every character session of this device; succeeds when there is none.</summary>
