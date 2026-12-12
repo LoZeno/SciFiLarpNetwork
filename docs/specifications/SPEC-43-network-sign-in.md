@@ -72,6 +72,32 @@ Approved with the user on 2026-12-06.
 
 - The screen keeps a place for breaching the network. The breach itself is not part of this specification; it is added in Phase G following [CROSSCUT-03](CROSSCUT-03-server-authoritative-hacking-challenges.md) and the breach specifications.
 
+## Decisions
+
+Approved with the user on 2026-12-12:
+
+- **Layout.** The network's name on a bar at the top; below it an **Access code** field and a **Sign in** button. **Scan access card** (Italian: **Scansiona tessera di accesso**) opens the shared scanner of [CROSSCUT-01](CROSSCUT-01-qr-capture.md); the camera starts only then. A scanned code signs in at once.
+- **Refusal reasons.** Under the heading:
+  - "This access code is not recognised." (Italian: "Questo codice di accesso non è riconosciuto.")
+  - "This character cannot use this network." ("Questo personaggio non può usare questa rete.")
+  - "This character is not registered for today's game day." ("Questo personaggio non è registrato per la giornata di gioco di oggi.")
+  - "This character or its player is not Active." ("Questo personaggio o il suo giocatore non è attivo.")
+- **Order.** When several reasons apply, the first in this order is shown: not recognised, not Active, not registered today, wrong network.
+- **Old codes.** A replaced code, or a code of an event that has no game day today, is "not recognised".
+- **Archived.** An archived character or player counts as not Active.
+- **Character home.** Until [WEBFORM-38](legacy-features/webforms/WEBFORM-38-character-home.md) is delivered, `/networks/{code}/home` shows the network's look, the character's title and name, and says the home is not ready yet.
+- **Unknown address.** A code that is not one of the device's networks shows "Network not found" ("Rete non trovata") and "This device has no network with this address." ("Questo dispositivo non ha nessuna rete a questo indirizzo."), with a link to choose another network. It does not reveal networks the device cannot open.
+- **Ended session.** The character home without a valid session goes back to the sign-in screen, which says "Your session has ended. Sign in again." ("La sessione è terminata. Accedi di nuovo.")
+- **Attempts.** At most 10 sign-in attempts a minute per client address, changed by `NetworkSignIn:RateLimit:PermitLimit` and `WindowSeconds`. Over the limit: `errors.tooManySignInAttempts`, "Too many sign-in attempts. Wait a minute and try again." ("Troppi tentativi di accesso. Attendi un minuto e riprova.")
+- **Intrusion.** Nothing is shown for it before Phase G.
+- **Session cookie.** A `character-session` cookie, `HttpOnly`, `Secure`, `SameSite=Strict`, path `/api`, expiring when the game day ends. The server keeps only a SHA-256 hash of the random session token.
+- **Storage.** Sessions are event-sourced: `CharacterSessionStarted` (session, token hash, character, network, device, game day, expiry) and `CharacterSessionEnded`, attributed to the character. No access code or its hash is stored with them.
+- **Binding.** A session counts only while it has not expired, the request comes from the same registered device, and the device check still allows its network.
+- **Ending sessions.** Opening the sign-in screen sends `DELETE /api/v1/device/character-session`, which ends every session of the device and succeeds when there is none. Every sign-in attempt also ends them first.
+- **API.** `POST /api/v1/device/networks/{networkId}/sign-in` with `{ "accessCode": "…" }`, behind the device check, offered as the `sign-in` action of the device's network resource. `GET /api/v1/device/character-session` returns the current session. [SPEC-45](SPEC-45-sign-in-credentials.md) adds username and password fields to the same action.
+- **Error codes.** `errors.signInNotRecognised` (401); `errors.signInNotActive`, `errors.signInNotRegisteredToday`, `errors.signInNetworkNotAllowed` (403); `errors.characterSessionEnded` (401) for a missing or ended session.
+- **Game-day setting.** `Events:GameDayEndsAt` is `HH:mm`, `06:00` by default; an invalid value stops the server at start-up.
+
 ## Acceptance criteria
 
 - One sign-in screen serves every configured network through `/networks/{code}/sign-in`; an unknown code shows a clear not-found state.
