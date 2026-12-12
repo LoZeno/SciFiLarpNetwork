@@ -725,6 +725,7 @@ public sealed class AdministratorAuthenticationFactory : WebApplicationFactory<P
         // Every test signs in from the same loopback address, so the per-address sign-in and device registration limits would refuse later tests.
         builder.UseSetting("AdministratorSignIn:RateLimit:PermitLimit", "1000000");
         builder.UseSetting("DeviceRegistration:RateLimit:PermitLimit", "1000000");
+        builder.UseSetting("NetworkSignIn:RateLimit:PermitLimit", "1000000");
         builder.ConfigureLogging(logging =>
         {
             logging.ClearProviders();

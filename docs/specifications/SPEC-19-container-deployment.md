@@ -9,6 +9,7 @@ Docker-compatible redistributable images and/or Kubernetes deployment artifacts 
 - Publish versioned images for the frontend, backend, and database/event store where technically and legally supported, or document a combined deployment image/package where that is the supported approach.
 - Provide reproducible image build instructions and a deployment example with persistent database storage, configuration, health checks, and startup dependencies.
 - Provide Kubernetes manifests/Helm packaging only if Kubernetes is supported as a deployment target; document any operational requirements.
+- The deployment example sets the container's time zone to the venue's (for example `TZ`, with time-zone data in the image): the game day of network sign-in ([SPEC-43](SPEC-43-network-sign-in.md)) follows it, and containers default to UTC.
 - Image manifests and release workflows identify supported platforms/architectures and must not imply platform support where upstream images or dependencies do not provide it.
 - Document version upgrades, data persistence, backup/restore, secrets handling, and how to expose the service safely.
 - Container publishing is integrated with SPEC-16 and the required configuration documentation is included in the root README per SPEC-17.
