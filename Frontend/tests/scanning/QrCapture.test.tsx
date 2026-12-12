@@ -49,6 +49,7 @@ function renderCapture(scanner: QrScanner, onScan: (value: string) => void = vi.
 describe('QR capture', () => {
   afterEach(() => {
     cleanup();
+    vi.unstubAllGlobals();
   });
 
   it('does not start the camera before an explicit request', () => {
@@ -340,6 +341,7 @@ describe('QR capture', () => {
   });
 
   it('masks a typed code without a password field, so shared terminals never offer to save it', () => {
+    vi.stubGlobal('CSS', { supports: () => true });
     const { scanner } = createScanner();
     renderCapture(scanner);
     const field = screen.getByLabelText('Enter a code or use a keyboard-wedge scanner');

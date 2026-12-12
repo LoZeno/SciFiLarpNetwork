@@ -6,6 +6,7 @@ import { deviceNotRegisteredCode, deviceRegistrationPath } from '../device/devic
 import { useDeviceApiClient } from '../device/useDeviceApiClient';
 import { useLocale } from '../i18n/LocaleProvider';
 import { isMessageKey } from '../i18n/messages';
+import { maskedCodeInputProps } from '../scanning/maskedCodeInput';
 import { QrCapture } from '../scanning/QrCapture';
 import {
   characterHomePath,
@@ -232,8 +233,7 @@ function SignInPanel({
         <label className="field">
           <span>{t('networkSignIn.accessCode')}</span>
           <input
-            type="text"
-            className="masked-code"
+            {...maskedCodeInputProps()}
             autoComplete="off"
             autoCapitalize="characters"
             spellCheck={false}

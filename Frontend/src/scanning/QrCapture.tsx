@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ChangeEvent } from 'react';
 import { useLocale } from '../i18n/LocaleProvider';
+import { maskedCodeInputProps } from './maskedCodeInput';
 import {
   createBrowserQrScanner,
   type CameraAvailability,
@@ -325,8 +326,7 @@ export function QrCapture({
           <label className="field">
             <span>{t('scanner.manualLabel')}</span>
             <input
-              type="text"
-              className="masked-code"
+              {...maskedCodeInputProps()}
               autoComplete="off"
               spellCheck={false}
               value={manualValue}

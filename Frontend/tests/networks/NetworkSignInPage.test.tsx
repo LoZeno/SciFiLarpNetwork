@@ -113,6 +113,7 @@ describe('Network sign-in screen', () => {
   });
 
   it('masks the access code without a password field, so shared terminals never offer to save it', async () => {
+    vi.stubGlobal('CSS', { supports: () => true });
     await openAlpha();
     const field = screen.getByLabelText('Access code');
 
