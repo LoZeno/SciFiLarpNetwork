@@ -666,6 +666,40 @@ public sealed class CharacterSessionApiTests(AdministratorAuthenticationFactory 
     }
 
     [Fact]
+    public async Task ForgettingExpiredWarningsKeepsTheOthers()
+    {
+        var setup = await SetUpAsync();
+        var start = NetworkSignInTestData.On(0, 12);
+        var secrets = new Dictionary<string, string>
+        {
+            ["A"] = setup.Secret,
+            ["B"] = await RegisterAsync(setup.Client, setup.AdministratorToken, "Warned terminal B", setup.Network),
+            ["C"] = await RegisterAsync(setup.Client, setup.AdministratorToken, "Warned terminal C", setup.Network)
+        };
+        await using var limited = factory.WithWebHostBuilder(builder =>
+            builder.UseSetting("NetworkSignIn:RateLimit:PermitLimit", "1"));
+        using var client = limited.CreateClient(new WebApplicationFactoryClientOptions { HandleCookies = false });
+        async Task RefuseAsync(string device, int attempts)
+        {
+            for (var attempt = 0; attempt < attempts; attempt++)
+            {
+                (await SignInAsync(setup with { Client = client, Secret = secrets[device] }, "ABCD-EFGH-JKMN")).Dispose();
+            }
+        }
+
+        await RefuseAsync("A", 2);
+        data.SetLocalNow(start.AddSeconds(30));
+        await RefuseAsync("B", 2);
+        data.SetLocalNow(start.AddSeconds(70));
+        await RefuseAsync("C", 2);
+
+        await RefuseAsync("B", 1);
+
+        Assert.Single(factory.LogMessages.Messages, message =>
+            message.Contains("device \"Warned terminal B\"", StringComparison.Ordinal));
+    }
+
+    [Fact]
     public async Task InvalidGameDayEndHourStopsTheServer()
     {
         await using var misconfigured = factory.WithWebHostBuilder(builder =>

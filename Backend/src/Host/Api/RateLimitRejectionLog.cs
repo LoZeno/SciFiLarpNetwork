@@ -9,6 +9,7 @@ namespace SciFiLarpNetwork.Backend.Api;
 internal sealed partial class RateLimitRejectionLog(ILogger<RateLimitRejectionLog> logger, TimeProvider timeProvider)
 {
     private readonly ConcurrentDictionary<(string Attempts, string Key), DateTimeOffset> nextWarningAt = new();
+    private long nextSweepAtTicks;
 
     /// <summary>
     /// Writes the warning when one is due for <paramref name="key"/>. The source is worked out only then, so a flood of
@@ -34,9 +35,30 @@ internal sealed partial class RateLimitRejectionLog(ILogger<RateLimitRejectionLo
     private bool IsDue(string attempts, string key, TimeSpan window)
     {
         var now = timeProvider.GetUtcNow();
+        SweepExpired(now, window);
         var entry = (attempts, key);
         var due = nextWarningAt.GetOrAdd(entry, DateTimeOffset.MinValue);
         return now >= due && nextWarningAt.TryUpdate(entry, now + window, due);
+    }
+
+    /// <summary>
+    /// At most once a window, forgets keys whose warning is due again; a forgotten key behaves exactly like one never
+    /// seen. Keys can come from the client (any device cookie is hashed before the device check runs), so without this
+    /// the map would grow for as long as the server runs.
+    /// </summary>
+    private void SweepExpired(DateTimeOffset now, TimeSpan window)
+    {
+        var due = Interlocked.Read(ref nextSweepAtTicks);
+        if (now.UtcTicks < due || Interlocked.CompareExchange(ref nextSweepAtTicks, (now + window).UtcTicks, due) != due)
+        {
+            return;
+        }
+
+        foreach (var expired in nextWarningAt.Where(item => item.Value <= now))
+        {
+            // Removes the entry only if no warning was claimed for it meanwhile.
+            nextWarningAt.TryRemove(expired);
+        }
     }
 
     [LoggerMessage(
