@@ -38,6 +38,13 @@ public sealed class AdjustableTimeProvider : TimeProvider
 
     public void Advance(TimeSpan amount) => _offset += amount;
 
+    /// <summary>Moves the clock so the local wall-clock time is <paramref name="localNow"/>.</summary>
+    public void SetLocalNow(DateTime localNow)
+    {
+        var local = DateTime.SpecifyKind(localNow, DateTimeKind.Unspecified);
+        _offset = new DateTimeOffset(local, LocalTimeZone.GetUtcOffset(local)) - base.GetUtcNow();
+    }
+
     public void Reset()
     {
         _offset = TimeSpan.Zero;

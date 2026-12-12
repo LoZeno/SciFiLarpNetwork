@@ -1,0 +1,379 @@
+using System.Globalization;
+using System.Net;
+using System.Text;
+using System.Text.Json;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.Extensions.DependencyInjection;
+using SciFiLarpNetwork.Backend.Application.Devices;
+using SciFiLarpNetwork.Backend.Application.Networks;
+using SciFiLarpNetwork.Backend.Domain.Characters;
+using SciFiLarpNetwork.Backend.Tests.Integration.Api;
+using SciFiLarpNetwork.Backend.Tests.Integration.Devices;
+using SciFiLarpNetwork.Common.Siren;
+using static SciFiLarpNetwork.Backend.Tests.Integration.Devices.DeviceApi;
+
+namespace SciFiLarpNetwork.Backend.Tests.Integration.NetworkSignIn;
+
+/// <summary>Signing in through the API, the character-session cookie, and ending sessions (SPEC-43).</summary>
+[Collection("Backend database integration")]
+public sealed class CharacterSessionApiTests(AdministratorAuthenticationFactory factory) : IAsyncLifetime
+{
+    private const string SessionPath = "/local/api/v1/device/character-session";
+    private const string SessionCookiePrefix = "character-session=";
+
+    private readonly NetworkSignInTestData data = new(factory);
+
+    private static CancellationToken Token => TestContext.Current.CancellationToken;
+
+    public async ValueTask InitializeAsync() => await factory.ResetAsync();
+
+    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
+
+    [Fact]
+    public async Task NetworkResourceOffersSignInWithAnAccessCode()
+    {
+        var setup = await SetUpAsync();
+
+        using var response = await SendAsync(setup.Client, HttpMethod.Get, NetworkPath(setup.Network), null, setup.Secret);
+        var action = (await ReadAsync(response)).Root.GetProperty("actions")[0];
+
+        Assert.Equal(
+            $"sign-in:POST:{NetworkPath(setup.Network)}/sign-in:accessCode",
+            $"{action.GetProperty("name").GetString()}:{action.GetProperty("method").GetString()}:" +
+            $"{action.GetProperty("href").GetString()}:" +
+            string.Join(',', action.GetProperty("fields").EnumerateArray().Select(field => field.GetProperty("name").GetString())));
+    }
+
+    [Fact]
+    public async Task NetworkResourceOffersEndingTheDeviceCharacterSessions()
+    {
+        var setup = await SetUpAsync();
+
+        using var response = await SendAsync(setup.Client, HttpMethod.Get, NetworkPath(setup.Network), null, setup.Secret);
+        var action = (await ReadAsync(response)).Root.GetProperty("actions")[1];
+
+        Assert.Equal(
+            $"end-character-session:DELETE:{SessionPath}",
+            $"{action.GetProperty("name").GetString()}:{action.GetProperty("method").GetString()}:" +
+            action.GetProperty("href").GetString());
+    }
+
+    [Fact]
+    public async Task DeviceResourceLinksTheCharacterSession()
+    {
+        var setup = await SetUpAsync();
+
+        using var response = await SendAsync(setup.Client, HttpMethod.Get, DevicePath, null, setup.Secret);
+
+        Assert.Equal(SessionPath, (await ReadAsync(response)).LinkHref(SirenRelations.CharacterSession));
+    }
+
+    [Fact]
+    public async Task SigningInReturnsTheCharacterAndTheNetwork()
+    {
+        var setup = await SetUpAsync();
+
+        using var response = await SignInAsync(setup, setup.Code);
+        var document = await ReadAsync(response);
+
+        Assert.Equal((HttpStatusCode.Created, "Kira", "public"),
+            (response.StatusCode, document.Property("name").GetString(), document.Property("networkCode").GetString()));
+    }
+
+    [Fact]
+    public async Task SigningInSetsAProtectedCookieThatEndsWithTheGameDay()
+    {
+        var setup = await SetUpAsync();
+        var endsAt = new DateTimeOffset(NetworkSignInTestData.On(1, 6),
+            TimeZoneInfo.Local.GetUtcOffset(NetworkSignInTestData.On(1, 6)));
+
+        using var response = await SignInAsync(setup, setup.Code);
+
+        Assert.Equal(
+            $"expires={endsAt.UtcDateTime.ToString("R", CultureInfo.InvariantCulture)}; path=/local/api; secure; samesite=strict; httponly",
+            SessionCookieAttributes(response));
+    }
+
+    [Fact]
+    public async Task SignInResponseBodyHoldsNeitherTheCodeNorTheToken()
+    {
+        var setup = await SetUpAsync();
+
+        using var response = await SignInAsync(setup, setup.Code);
+        var body = await response.Content.ReadAsStringAsync(Token);
+
+        Assert.Equal((false, false),
+            (body.Contains(setup.Code, StringComparison.OrdinalIgnoreCase),
+                body.Contains(SessionTokenOf(response)!, StringComparison.OrdinalIgnoreCase)));
+    }
+
+    [Fact]
+    public async Task UnknownCodeIsRefusedAsNotRecognised()
+    {
+        var setup = await SetUpAsync();
+
+        using var response = await SignInAsync(setup, "ABCD-EFGH-JKMN");
+
+        Assert.Equal(new ErrorSnapshot(HttpStatusCode.Unauthorized, "errors.signInNotRecognised"), await ErrorAsync(response));
+    }
+
+    [Fact]
+    public async Task RetiredCharacterIsRefusedAsNotActive()
+    {
+        var setup = await SetUpAsync();
+        await data.ChangeAsync(setup.Character.Character, definition => definition with { Status = CharacterStatus.Retired });
+
+        using var response = await SignInAsync(setup, setup.Code);
+
+        Assert.Equal(new ErrorSnapshot(HttpStatusCode.Forbidden, "errors.signInNotActive"), await ErrorAsync(response));
+    }
+
+    [Fact]
+    public async Task CharacterNotRegisteredTodayIsRefused()
+    {
+        var setup = await SetUpAsync(dayIndexes: 1);
+
+        using var response = await SignInAsync(setup, setup.Code);
+
+        Assert.Equal(new ErrorSnapshot(HttpStatusCode.Forbidden, "errors.signInNotRegisteredToday"), await ErrorAsync(response));
+    }
+
+    [Fact]
+    public async Task CharacterWithoutTheNetworkIsRefused()
+    {
+        var setup = await SetUpAsync(extraDeviceNetwork: "group");
+
+        using var response = await SignInAsync(setup, setup.Code, setup.ExtraNetwork);
+
+        Assert.Equal(new ErrorSnapshot(HttpStatusCode.Forbidden, "errors.signInNetworkNotAllowed"), await ErrorAsync(response));
+    }
+
+    [Fact]
+    public async Task UnregisteredDeviceCannotSignIn()
+    {
+        var setup = await SetUpAsync();
+
+        using var response = await SendAsync(setup.Client, HttpMethod.Post, $"{NetworkPath(setup.Network)}/sign-in", null,
+            payload: new { accessCode = setup.Code });
+
+        Assert.Equal(new ErrorSnapshot(HttpStatusCode.Forbidden, "errors.deviceNotRegistered"), await ErrorAsync(response));
+    }
+
+    [Fact]
+    public async Task NetworkNotOnTheDeviceIsRefusedEvenForACharacterThatHasIt()
+    {
+        var setup = await SetUpAsync();
+        var group = await data.NetworkAsync("group");
+        await data.ChangeAsync(setup.Character.Character, definition => definition with { NetworkIds = [group] });
+
+        using var response = await SignInAsync(setup, setup.Code, group);
+
+        Assert.Equal(new ErrorSnapshot(HttpStatusCode.Forbidden, "errors.deviceNetworkNotAllowed"), await ErrorAsync(response));
+    }
+
+    [Fact]
+    public async Task RefusedSignInClearsTheSessionCookie()
+    {
+        var setup = await SetUpAsync();
+        var token = await SignedInTokenAsync(setup);
+
+        using var response = await SignInAsync(setup, "ABCD-EFGH-JKMN", sessionToken: token);
+
+        Assert.StartsWith("expires=Thu, 01 Jan 1970", SessionCookieAttributes(response), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task SignedInDeviceReadsItsSession()
+    {
+        var setup = await SetUpAsync();
+        var token = await SignedInTokenAsync(setup);
+
+        using var response = await GetSessionAsync(setup, token);
+
+        Assert.Equal("Kira", (await ReadAsync(response)).Property("name").GetString());
+    }
+
+    [Fact]
+    public async Task EndedSessionIsReportedAsEnded()
+    {
+        var setup = await SetUpAsync();
+        var token = await SignedInTokenAsync(setup);
+        using (await SendWithCookiesAsync(setup.Client, HttpMethod.Delete, SessionPath, setup.Secret, token))
+        {
+        }
+
+        using var response = await GetSessionAsync(setup, token);
+
+        Assert.Equal(new ErrorSnapshot(HttpStatusCode.Unauthorized, "errors.characterSessionEnded"), await ErrorAsync(response));
+    }
+
+    [Fact]
+    public async Task EndingSessionsWithoutOneSucceeds()
+    {
+        var setup = await SetUpAsync();
+
+        using var response = await SendWithCookiesAsync(setup.Client, HttpMethod.Delete, SessionPath, setup.Secret, null);
+
+        Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task SessionEndsWithItsGameDay()
+    {
+        var setup = await SetUpAsync();
+        var token = await SignedInTokenAsync(setup);
+        data.SetLocalNow(NetworkSignInTestData.On(1, 6));
+
+        using var response = await GetSessionAsync(setup, token);
+
+        Assert.Equal(new ErrorSnapshot(HttpStatusCode.Unauthorized, "errors.characterSessionEnded"), await ErrorAsync(response));
+    }
+
+    [Fact]
+    public async Task SessionTokenDoesNotWorkFromAnotherDevice()
+    {
+        var setup = await SetUpAsync();
+        var token = await SignedInTokenAsync(setup);
+        var otherSecret = await RegisterAsync(setup.Client, setup.AdministratorToken, "Second terminal", setup.Network);
+
+        using var response = await SendWithCookiesAsync(setup.Client, HttpMethod.Get, SessionPath, otherSecret, token);
+
+        Assert.Equal(new ErrorSnapshot(HttpStatusCode.Unauthorized, "errors.characterSessionEnded"), await ErrorAsync(response));
+    }
+
+    [Fact]
+    public async Task SessionEndsWhenItsNetworkIsDisabled()
+    {
+        var setup = await SetUpAsync(extraDeviceNetwork: "group");
+        await data.ChangeAsync(setup.Character.Character, definition => definition with { NetworkIds = [setup.ExtraNetwork] });
+        using (var signIn = await SignInAsync(setup, setup.Code, setup.ExtraNetwork))
+        {
+            var token = SessionTokenOf(signIn);
+            await factory.Services.GetRequiredService<INetworkService>().DisableNetworkAsync(setup.ExtraNetwork, Token);
+
+            using var response = await GetSessionAsync(setup, token);
+
+            Assert.Equal(new ErrorSnapshot(HttpStatusCode.Unauthorized, "errors.characterSessionEnded"), await ErrorAsync(response));
+        }
+    }
+
+    [Fact]
+    public async Task UnregisteredDeviceCannotReadASession()
+    {
+        var setup = await SetUpAsync();
+        var token = await SignedInTokenAsync(setup);
+        var deviceId = (await factory.Services.GetRequiredService<IDeviceAccessService>().FindDeviceAsync(setup.Secret, Token))!.DeviceId;
+        await factory.Services.GetRequiredService<IDeviceRegistrationService>().UnregisterAsync(deviceId, Token);
+
+        using var response = await GetSessionAsync(setup, token);
+
+        Assert.Equal(new ErrorSnapshot(HttpStatusCode.Forbidden, "errors.deviceNotRegistered"), await ErrorAsync(response));
+    }
+
+    [Fact]
+    public async Task SignInOverTheLimitIsRefused()
+    {
+        var setup = await SetUpAsync();
+        await using var limited = factory.WithWebHostBuilder(builder =>
+            builder.UseSetting("NetworkSignIn:RateLimit:PermitLimit", "1"));
+        using var client = limited.CreateClient(new WebApplicationFactoryClientOptions { HandleCookies = false });
+        using (await SignInAsync(setup with { Client = client }, "ABCD-EFGH-JKMN"))
+        {
+        }
+
+        using var response = await SignInAsync(setup with { Client = client }, setup.Code);
+
+        Assert.Equal(new ErrorSnapshot(HttpStatusCode.TooManyRequests, "errors.tooManySignInAttempts"), await ErrorAsync(response));
+    }
+
+    [Fact]
+    public async Task InvalidGameDayEndHourStopsTheServer()
+    {
+        await using var misconfigured = factory.WithWebHostBuilder(builder =>
+            builder.UseSetting("Events:GameDayEndsAt", "25:00"));
+
+        var exception = Record.Exception(() => misconfigured.CreateClient());
+
+        Assert.Contains("Events:GameDayEndsAt", exception?.ToString(), StringComparison.Ordinal);
+    }
+
+    private async Task<Setup> SetUpAsync(string? extraDeviceNetwork = null, params int[] dayIndexes)
+    {
+        var client = CreateClient(factory);
+        var administratorToken = await AdministratorTokenAsync(factory, client);
+        var network = await data.DefaultNetworkAsync();
+        var extra = extraDeviceNetwork is null ? Guid.Empty : await data.NetworkAsync(extraDeviceNetwork);
+        var secret = extraDeviceNetwork is null
+            ? await RegisterAsync(client, administratorToken, "Lab terminal", network)
+            : await RegisterAsync(client, administratorToken, "Lab terminal", network, extra);
+        var character = await data.SignedUpAsync("Kira", dayIndexes);
+        return new Setup(client, administratorToken, secret, network, extra, character, character.Code);
+    }
+
+    private static string NetworkPath(Guid networkId) => $"{DevicePath}/networks/{networkId:D}";
+
+    private static Task<HttpResponseMessage> SignInAsync(Setup setup, string code, Guid? networkId = null,
+        string? sessionToken = null) =>
+        SendWithCookiesAsync(setup.Client, HttpMethod.Post, $"{NetworkPath(networkId ?? setup.Network)}/sign-in",
+            setup.Secret, sessionToken, new { accessCode = code });
+
+    private static Task<HttpResponseMessage> GetSessionAsync(Setup setup, string? token) =>
+        SendWithCookiesAsync(setup.Client, HttpMethod.Get, SessionPath, setup.Secret, token);
+
+    private static async Task<string> SignedInTokenAsync(Setup setup)
+    {
+        using var response = await SignInAsync(setup, setup.Code);
+        return SessionTokenOf(response)!;
+    }
+
+    private static async Task<HttpResponseMessage> SendWithCookiesAsync(
+        HttpClient client,
+        HttpMethod method,
+        string path,
+        string? deviceSecret,
+        string? sessionToken,
+        object? payload = null)
+    {
+        using var request = new HttpRequestMessage(method, path);
+        request.Headers.Accept.ParseAdd(SirenMediaTypes.Json);
+        var cookies = new[]
+            {
+                deviceSecret is null ? null : $"device={deviceSecret}",
+                sessionToken is null ? null : $"{SessionCookiePrefix}{sessionToken}"
+            }
+            .OfType<string>()
+            .ToArray();
+        if (cookies.Length > 0)
+        {
+            request.Headers.Add("Cookie", string.Join("; ", cookies));
+        }
+
+        if (payload is not null)
+        {
+            request.Content = new StringContent(JsonSerializer.Serialize(payload), Encoding.UTF8, "application/json");
+        }
+
+        return await client.SendAsync(request, Token);
+    }
+
+    private static string? SessionSetCookie(HttpResponseMessage response) =>
+        response.Headers.TryGetValues("Set-Cookie", out var values)
+            ? values.SingleOrDefault(value => value.StartsWith(SessionCookiePrefix, StringComparison.Ordinal))
+            : null;
+
+    private static string? SessionTokenOf(HttpResponseMessage response) =>
+        SessionSetCookie(response)?.Split(';')[0][SessionCookiePrefix.Length..];
+
+    private static string? SessionCookieAttributes(HttpResponseMessage response) =>
+        SessionSetCookie(response) is { } cookie ? string.Join(';', cookie.Split(';').Skip(1)).Trim() : null;
+
+    private sealed record Setup(
+        HttpClient Client,
+        string AdministratorToken,
+        string Secret,
+        Guid Network,
+        Guid ExtraNetwork,
+        SignedUpCharacter Character,
+        string Code);
+}

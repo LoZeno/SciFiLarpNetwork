@@ -29,6 +29,7 @@ using SciFiLarpNetwork.Backend.Application.Copies;
 using SciFiLarpNetwork.Backend.Application.Items;
 using SciFiLarpNetwork.Backend.Application.LarpEvents;
 using SciFiLarpNetwork.Backend.Application.Messages;
+using SciFiLarpNetwork.Backend.Application.NetworkSignIn;
 using SciFiLarpNetwork.Backend.Application.Networks;
 using SciFiLarpNetwork.Backend.Application.Media;
 using SciFiLarpNetwork.Backend.Application.News;
@@ -40,6 +41,7 @@ using SciFiLarpNetwork.Backend.Domain.Events.CardFlagEvents;
 using SciFiLarpNetwork.Backend.Domain.Events.AccessCodeEvents;
 using SciFiLarpNetwork.Backend.Domain.Events.CardTemplateEvents;
 using SciFiLarpNetwork.Backend.Domain.Events.CharacterEvents;
+using SciFiLarpNetwork.Backend.Domain.Events.CharacterSessionEvents;
 using SciFiLarpNetwork.Backend.Domain.Events.CharacterStatEvents;
 using SciFiLarpNetwork.Backend.Domain.Events.ConditionEvents;
 using SciFiLarpNetwork.Backend.Domain.Events.EventPrintListEvents;
@@ -77,6 +79,8 @@ using SciFiLarpNetwork.Backend.Infrastructure.LarpEvents;
 using SciFiLarpNetwork.Backend.Infrastructure.LarpEvents.LarpEventDocuments;
 using SciFiLarpNetwork.Backend.Infrastructure.Media;
 using SciFiLarpNetwork.Backend.Infrastructure.Messages;
+using SciFiLarpNetwork.Backend.Infrastructure.NetworkSignIn;
+using SciFiLarpNetwork.Backend.Infrastructure.NetworkSignIn.CharacterSessionDocuments;
 using SciFiLarpNetwork.Backend.Infrastructure.Networks;
 using SciFiLarpNetwork.Backend.Infrastructure.Networks.NetworkDocuments;
 using SciFiLarpNetwork.Backend.Infrastructure.News;
@@ -150,6 +154,11 @@ public static class DependencyInjection
             provider.GetRequiredService<TimeProvider>(),
             provider.GetRequiredService<ILogger<AccessCardPrintService>>()));
         services.AddSingleton<IAccessCodeService, AccessCodeService>();
+        var gameDayEndsAt = GameDayClock.ReadEndsAt(configuration);
+        services.AddSingleton<IGameDayClock>(provider =>
+            new GameDayClock(provider.GetRequiredService<TimeProvider>(), gameDayEndsAt));
+        services.AddSingleton<ICharacterSessionService, CharacterSessionService>();
+        services.AddSingleton<INetworkSignInService, NetworkSignInService>();
         services.AddSingleton<MessageSending>();
         services.AddSingleton<IMessageService, MessageService>();
         services.AddSingleton<IPlayerMessageService, PlayerMessageService>();
@@ -322,6 +331,15 @@ public static class DependencyInjection
             // Finding a code's holder looks the code up by the hash of its text.
             options.Schema.For<AccessCodeSecretDocument>()
                 .UniqueIndex(UniqueIndexType.Computed, secret => secret.CodeHash);
+
+            options.Events.AddEventType<CharacterSessionStarted>();
+            options.Events.AddEventType<CharacterSessionEnded>();
+
+            // Every player request finds its session by token hash, and signing in finds the device's sessions to end them.
+            options.Projections.Add<CharacterSessionProjection>(ProjectionLifecycle.Inline);
+            options.Schema.For<CharacterSessionDocument>()
+                .UniqueIndex(UniqueIndexType.Computed, session => session.TokenHash)
+                .Index(session => session.DeviceId);
 
             options.Events.AddEventType<RunningNumberIssued>();
             options.Events.AddEventType<PlayerRegistered>();
