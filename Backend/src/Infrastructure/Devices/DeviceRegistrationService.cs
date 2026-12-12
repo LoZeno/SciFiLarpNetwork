@@ -3,6 +3,8 @@ using JasperFx.Events;
 using Marten;
 using Marten.Exceptions;
 using SciFiLarpNetwork.Backend.Application.Devices;
+using SciFiLarpNetwork.Backend.Application.NetworkSignIn;
+using SciFiLarpNetwork.Backend.Domain.Events.CharacterSessionEvents;
 using SciFiLarpNetwork.Backend.Domain.Events.DeviceEvents;
 using SciFiLarpNetwork.Backend.Domain.Events.RegistrationCodeEvents;
 using SciFiLarpNetwork.Backend.Domain.Skills;
@@ -18,8 +20,10 @@ namespace SciFiLarpNetwork.Backend.Infrastructure.Devices;
 /// device's events. A network disabled while a command runs is still refused when the device opens it, so commands do
 /// not lock the network streams.
 /// </summary>
-internal sealed class DeviceRegistrationService(AttributedSessionFactory sessions, TimeProvider timeProvider)
-    : IDeviceRegistrationService
+internal sealed class DeviceRegistrationService(
+    AttributedSessionFactory sessions,
+    ICharacterSessionService characterSessions,
+    TimeProvider timeProvider) : IDeviceRegistrationService
 {
     public async Task<DeviceRegistrationResult> RegisterAsync(
         string code,
@@ -167,9 +171,15 @@ internal sealed class DeviceRegistrationService(AttributedSessionFactory session
         session.Delete<DeviceSecretDocument>(deviceId);
 
         // A concurrent unregister or change of the same device won; either way the device is gone or must be retried.
-        return await session.TrySaveChangesAsync(cancellationToken)
-            ? DeviceOutcome.Succeeded
-            : (await LostOutcomeAsync(deviceId, cancellationToken)).Outcome;
+        if (!await session.TrySaveChangesAsync(cancellationToken))
+        {
+            return (await LostOutcomeAsync(deviceId, cancellationToken)).Outcome;
+        }
+
+        // Nothing finds a session of an unregistered device again, so it is ended now.
+        await characterSessions.EndDeviceSessionsAsync(deviceId, CharacterSessionEndReason.DeviceUnregistered,
+            cancellationToken);
+        return DeviceOutcome.Succeeded;
     }
 
     private async Task<DeviceResult> LostOutcomeAsync(Guid deviceId, CancellationToken cancellationToken)

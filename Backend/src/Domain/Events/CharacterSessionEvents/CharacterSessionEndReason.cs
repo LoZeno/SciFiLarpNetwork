@@ -19,5 +19,8 @@ public enum CharacterSessionEndReason
     CardPrintedAgain,
 
     /// <summary>The device check no longer opens the session's network.</summary>
-    NetworkClosed
+    NetworkClosed,
+
+    /// <summary>The session's device was unregistered.</summary>
+    DeviceUnregistered
 }

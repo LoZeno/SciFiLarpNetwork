@@ -443,6 +443,18 @@ public sealed class CharacterSessionApiTests(AdministratorAuthenticationFactory 
     }
 
     [Fact]
+    public async Task UnregisteringTheDeviceEndsItsSession()
+    {
+        var setup = await SetUpAsync();
+        await SignedInTokenAsync(setup);
+        var deviceId = (await factory.Services.GetRequiredService<IDeviceAccessService>().FindDeviceAsync(setup.Secret, Token))!.DeviceId;
+
+        await factory.Services.GetRequiredService<IDeviceRegistrationService>().UnregisterAsync(deviceId, Token);
+
+        Assert.Equal([new SessionEnd(CharacterSessionEndReason.DeviceUnregistered, null)], await SessionEndsAsync());
+    }
+
+    [Fact]
     public async Task SessionEndedByTheServerIsLogged()
     {
         var setup = await SetUpAsync();
