@@ -157,6 +157,11 @@ public static class DependencyInjection
         var gameDayEndsAt = GameDayClock.ReadEndsAt(configuration);
         services.AddSingleton<IGameDayClock>(provider =>
             new GameDayClock(provider.GetRequiredService<TimeProvider>(), gameDayEndsAt));
+        services.AddHostedService(provider => new GameDayStartupLog(
+            provider.GetRequiredService<IGameDayClock>(),
+            provider.GetRequiredService<TimeProvider>(),
+            gameDayEndsAt,
+            provider.GetRequiredService<ILogger<GameDayStartupLog>>()));
         services.AddSingleton<ICharacterSessionService, CharacterSessionService>();
         services.AddSingleton<INetworkSignInService, NetworkSignInService>();
         services.AddSingleton<MessageSending>();

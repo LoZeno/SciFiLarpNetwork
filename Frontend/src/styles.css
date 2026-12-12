@@ -963,6 +963,11 @@ a {
   width: 100%;
 }
 
+/* A text field drawn as dots: browsers offer to save only password fields, and these terminals are shared. */
+.masked-code {
+  -webkit-text-security: disc;
+}
+
 .network-sign-in-form {
   display: flex;
   width: 100%;

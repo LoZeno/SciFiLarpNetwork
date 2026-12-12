@@ -232,8 +232,10 @@ function SignInPanel({
         <label className="field">
           <span>{t('networkSignIn.accessCode')}</span>
           <input
-            type="password"
+            type="text"
+            className="masked-code"
             autoComplete="off"
+            autoCapitalize="characters"
             spellCheck={false}
             value={accessCode}
             disabled={submitting}

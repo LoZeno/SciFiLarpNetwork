@@ -339,6 +339,20 @@ describe('QR capture', () => {
     expect(onScan.mock.calls).toEqual([['manual-code']]);
   });
 
+  it('masks a typed code without a password field, so shared terminals never offer to save it', () => {
+    const { scanner } = createScanner();
+    renderCapture(scanner);
+    const field = screen.getByLabelText('Enter a code or use a keyboard-wedge scanner');
+
+    expect({
+      type: field.getAttribute('type'),
+      masked: field.classList.contains('masked-code'),
+    }).toEqual({
+      type: 'text',
+      masked: true,
+    });
+  });
+
   it('rejects non-image files without passing them to the decoder', async () => {
     const { scanner } = createScanner();
     renderCapture(scanner);

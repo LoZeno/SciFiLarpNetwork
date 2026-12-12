@@ -355,6 +355,22 @@ public sealed class NetworkSignInServiceTests(AdministratorAuthenticationFactory
             gameDay);
     }
 
+    [Fact]
+    public async Task StartUpLogsTheGameDayEndAndTheTimeZoneItUses()
+    {
+        factory.Clock.LocalZone = TimeZoneInfo.FindSystemTimeZoneById("Europe/Rome");
+        factory.Clock.SetLocalNow(new DateTime(2026, 7, 10, 12, 0, 0));
+        await using var host = HostWithGameDayEndingAt("05:30");
+
+        using (host.CreateClient())
+        {
+        }
+
+        Assert.Contains(
+            "Game days end at 05:30 in the time zone Europe/Rome; the current game day, 2026-07-10, ends at 2026-07-11T03:30:00.0000000+00:00.",
+            factory.LogMessages.Messages);
+    }
+
     private WebApplicationFactory<Program> HostWithGameDayEndingAt(string endsAt) =>
         factory.WithWebHostBuilder(builder => builder.UseSetting("Events:GameDayEndsAt", endsAt));
 }

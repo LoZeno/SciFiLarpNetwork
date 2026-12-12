@@ -325,7 +325,8 @@ export function QrCapture({
           <label className="field">
             <span>{t('scanner.manualLabel')}</span>
             <input
-              type="password"
+              type="text"
+              className="masked-code"
               autoComplete="off"
               spellCheck={false}
               value={manualValue}

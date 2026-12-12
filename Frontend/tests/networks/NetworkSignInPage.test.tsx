@@ -112,6 +112,19 @@ describe('Network sign-in screen', () => {
     expect(screen.getByRole('button', { name: 'Sign in' }).hasAttribute('disabled')).toBe(true);
   });
 
+  it('masks the access code without a password field, so shared terminals never offer to save it', async () => {
+    await openAlpha();
+    const field = screen.getByLabelText('Access code');
+
+    expect({
+      type: field.getAttribute('type'),
+      masked: field.classList.contains('masked-code'),
+    }).toEqual({
+      type: 'text',
+      masked: true,
+    });
+  });
+
   it('does not start the camera before the player asks to scan', async () => {
     await openAlpha();
 

@@ -11,7 +11,7 @@
 ## Game day
 
 - `GameDays` (Domain) works in local wall-clock time: before the end hour the game day is still the previous date, and a game day ends at the end hour of the next date.
-- `GameDayClock` reads `TimeProvider.LocalTimeZone`, so the server's local time zone decides. The end hour is `Events:GameDayEndsAt`, `HH:mm`, `06:00` by default; any other format stops the server at start-up. An end time skipped by a clock change moves to the first local time after the gap.
+- `GameDayClock` reads `TimeProvider.LocalTimeZone`, so the server's local time zone decides. The end hour is `Events:GameDayEndsAt`, `HH:mm`, `06:00` by default; any other format stops the server at start-up. An end time skipped by a clock change moves to the first local time after the gap; a repeated one is read as standard time. The host's time zone must be the venue's (a container defaults to UTC): at start-up, `GameDayStartupLog` logs `Game days end at {hour} in the time zone {zone}; the current game day, {date}, ends at {UTC time}.`
 
 ## Sessions
 
@@ -36,6 +36,6 @@ When an address goes over the sign-in limit, the backend logs one warning per ad
 ## Web client
 
 - `/networks/{code}/sign-in` opens the network (the device check), then submits `end-character-session`, because opening a sign-in screen signs the previous character out. A code that is not one of the device's networks shows **Network not found**.
-- The screen has an **Access code** field (`type="password"`, `autocomplete="off"`, like the scanner's own code field) and **Sign in**. **Scan access card** shows the shared scanner ([CROSSCUT-01](../specifications/CROSSCUT-01-qr-capture.md)) with `showManualEntry={false}` and `startCameraOnMount`; a scanned code signs in at once.
+- The screen has an **Access code** field and **Sign in**. The field, like the scanner's own code field, is a text field drawn as dots (`masked-code`, `-webkit-text-security: disc`), not `type="password"`: browsers offer to save only password fields, and a saved code on a shared terminal would sign the next person in as that character. Terminal browsers should also run with the password manager off (Chrome and Edge `PasswordManagerEnabled` = false, Firefox `PasswordManagerEnabled` = false), next to the developer-tools policy of [device registration](device-registration.md). **Scan access card** shows the shared scanner ([CROSSCUT-01](../specifications/CROSSCUT-01-qr-capture.md)) with `showManualEntry={false}` and `startCameraOnMount`; a scanned code signs in at once.
 - A refusal shows **CREDENTIALS: INVALID** with its reason; other errors show their own message.
 - Success opens `/networks/{code}/home`. Until [WEBFORM-38](../specifications/legacy-features/webforms/WEBFORM-38-character-home.md), it reads `GET /api/v1/device/character-session` and shows the character's title and name in the network's look. Without a session for that network it goes back to sign-in, which then says the session has ended.
