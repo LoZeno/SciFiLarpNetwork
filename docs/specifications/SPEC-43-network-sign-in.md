@@ -56,7 +56,7 @@ Approved with the user on 2026-12-06.
 ### Sessions
 
 - A character session belongs to one device and one network. Opening another network means signing in again.
-- The rules above are checked at sign-in. A session also ends when its game day ends.
+- The rules above are checked at sign-in and again on every request of the session. A session also ends when its game day ends, and when the character's access card is printed again.
 - After signing in, the character goes to the character home ([WEBFORM-38](legacy-features/webforms/WEBFORM-38-character-home.md)) in the network's look.
 
 ### Refusals
@@ -88,11 +88,12 @@ Approved with the user on 2026-12-12:
 - **Character home.** Until [WEBFORM-38](legacy-features/webforms/WEBFORM-38-character-home.md) is delivered, `/networks/{code}/home` shows the network's look, the character's title and name, and says the home is not ready yet.
 - **Unknown address.** A code that is not one of the device's networks shows "Network not found" ("Rete non trovata") and "This device has no network with this address." ("Questo dispositivo non ha nessuna rete a questo indirizzo."), with a link to choose another network. It does not reveal networks the device cannot open.
 - **Ended session.** The character home without a valid session goes back to the sign-in screen, which says "Your session has ended. Sign in again." ("La sessione è terminata. Accedi di nuovo.")
-- **Attempts.** At most 10 sign-in attempts a minute per client address, changed by `NetworkSignIn:RateLimit:PermitLimit` and `WindowSeconds`. Over the limit: `errors.tooManySignInAttempts`, the code administrator sign-in already uses: "Too many sign-in attempts from this device. Wait a minute and try again." ("Troppi tentativi di accesso da questo dispositivo. Attendi un minuto e riprova.")
+- **Attempts.** At most 10 sign-in attempts a minute per registered device (a request without a device cookie counts by client address), so terminals behind one venue address do not share a limit; changed by `NetworkSignIn:RateLimit:PermitLimit` and `WindowSeconds`. Over the limit: `errors.tooManySignInAttempts`, the code administrator sign-in already uses: "Too many sign-in attempts from this device. Wait a minute and try again." ("Troppi tentativi di accesso da questo dispositivo. Attendi un minuto e riprova.")
 - **Intrusion.** Nothing is shown for it before Phase G.
 - **Session cookie.** A `character-session` cookie, `HttpOnly`, `Secure`, `SameSite=Strict`, path `/api`, expiring when the game day ends. The server keeps only a SHA-256 hash of the random session token.
-- **Storage.** Sessions are event-sourced: `CharacterSessionStarted` (session, token hash, character, network, device, game day, expiry) and `CharacterSessionEnded`, attributed to the character. No access code or its hash is stored with them.
+- **Storage.** Sessions are event-sourced: `CharacterSessionStarted` (session, token hash, character, network, device, event, access-code stream id and version, game day, expiry) and `CharacterSessionEnded`, attributed to the character. No access code or its hash is stored with them.
 - **Binding.** A session counts only while it has not expired, the request comes from the same registered device, and the device check still allows its network.
+- **Re-check.** Every request of a session checks the sign-in rules again (character and player Active and not archived, registered for the session's game day, the character still has the network) and that the card used is still the character's current printing. Retiring a character or printing its card again ends its open sessions at once (approved 2026-12-12, PR #86 review).
 - **Ending sessions.** Opening the sign-in screen sends `DELETE /api/v1/device/character-session`, which ends every session of the device and succeeds when there is none. Every sign-in attempt also ends them first.
 - **API.** `POST /api/v1/device/networks/{networkId}/sign-in` with `{ "accessCode": "…" }`, behind the device check, offered as the `sign-in` action of the device's network resource. `GET /api/v1/device/character-session` returns the current session. [SPEC-45](SPEC-45-sign-in-credentials.md) adds username and password fields to the same action.
 - **Error codes.** `errors.signInNotRecognised` (401); `errors.signInNotActive`, `errors.signInNotRegisteredToday`, `errors.signInNetworkNotAllowed` (403); `errors.characterSessionEnded` (401) for a missing or ended session.

@@ -17,7 +17,8 @@ public partial class CharacterSessionProjection : SingleStreamProjection<Charact
         e.Data switch
         {
             CharacterSessionStarted started => new CharacterSessionDocument(started.SessionId, started.TokenHash,
-                started.CharacterId, started.NetworkId, started.DeviceId, started.GameDay, started.ExpiresAtUtc),
+                started.CharacterId, started.NetworkId, started.DeviceId, started.EventId, started.AccessCodeId,
+                started.AccessCodeVersion, started.GameDay, started.ExpiresAtUtc),
             CharacterSessionEnded => null,
             _ => snapshot
         };

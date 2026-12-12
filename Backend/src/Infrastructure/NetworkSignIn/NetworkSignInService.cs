@@ -1,15 +1,10 @@
 using Marten;
 using SciFiLarpNetwork.Backend.Application.AccessCards;
 using SciFiLarpNetwork.Backend.Application.NetworkSignIn;
-using SciFiLarpNetwork.Backend.Domain.Characters;
 using SciFiLarpNetwork.Backend.Domain.Events.CharacterSessionEvents;
 using SciFiLarpNetwork.Backend.Domain.NetworkSignIn;
-using SciFiLarpNetwork.Backend.Domain.Players;
-using SciFiLarpNetwork.Backend.Infrastructure.LarpEvents.LarpEventDocuments;
 using SciFiLarpNetwork.Backend.Infrastructure.NetworkSignIn.CharacterSessionDocuments;
-using SciFiLarpNetwork.Backend.Infrastructure.Networks;
 using SciFiLarpNetwork.Backend.Infrastructure.Persistence.EventStore;
-using SciFiLarpNetwork.Backend.Infrastructure.Players;
 using SciFiLarpNetwork.Backend.Infrastructure.Players.PlayerDocuments;
 using SciFiLarpNetwork.Backend.Infrastructure.Secrets;
 
@@ -39,7 +34,7 @@ internal sealed class NetworkSignInService(
             character = await query.LoadAsync<CharacterDocument>(holder.CharacterId, cancellationToken);
             candidate = character is null
                 ? null
-                : await CandidateAsync(query, character, holder.EventId, gameDay.Date, cancellationToken);
+                : await SignInCandidates.LoadAsync(query, character, holder.EventId, gameDay.Date, cancellationToken);
         }
 
         if (NetworkSignInRules.Check(candidate, networkId) is { } refusal)
@@ -47,36 +42,12 @@ internal sealed class NetworkSignInService(
             return NetworkSignInResult.Refused(refusal);
         }
 
-        return await StartAsync(character!, networkId, deviceId, gameDay, cancellationToken);
-    }
-
-    private static async Task<SignInCandidate> CandidateAsync(
-        IQuerySession query,
-        CharacterDocument character,
-        Guid eventId,
-        DateOnly gameDay,
-        CancellationToken cancellationToken)
-    {
-        var player = await query.LoadAsync<PlayerDocument>(character.PlayerId, cancellationToken);
-        var larpEvent = await query.LoadAsync<LarpEventDocument>(eventId, cancellationToken);
-        var defaultNetworkId = await query.LoadDefaultNetworkIdAsync(cancellationToken);
-        var networks = new CharacterNetworkSet(character.NetworkIds, character.HasDefaultNetwork).Held(defaultNetworkId);
-        return new SignInCandidate(
-            character is { Status: CharacterStatus.Active, IsArchived: false },
-            player is { Status: PlayerStatus.Active, IsArchived: false },
-            larpEvent is not null && IsRegisteredFor(larpEvent, character.Id, gameDay),
-            networks);
-    }
-
-    private static bool IsRegisteredFor(LarpEventDocument larpEvent, Guid characterId, DateOnly gameDay)
-    {
-        var dayIds = larpEvent.Days.Where(day => day.Date == gameDay).Select(day => day.DayId).ToHashSet();
-        return larpEvent.Participants.Any(participant =>
-            participant.CharacterId == characterId && participant.DayIds.Any(dayIds.Contains));
+        return await StartAsync(character!, holder!, networkId, deviceId, gameDay, cancellationToken);
     }
 
     private async Task<NetworkSignInResult> StartAsync(
         CharacterDocument character,
+        AccessCodeHolder holder,
         Guid networkId,
         Guid deviceId,
         GameDay gameDay,
@@ -85,7 +56,8 @@ internal sealed class NetworkSignInService(
         var sessionId = Guid.NewGuid();
         var token = SecretTokens.CreateRandomToken();
         var started = new CharacterSessionStarted(sessionId, SecretTokens.HashSecret(token), character.Id, networkId,
-            deviceId, gameDay.Date, gameDay.EndsAtUtc, timeProvider.GetUtcNow());
+            deviceId, holder.EventId, holder.Card.AccessCodeId, holder.Card.Version, gameDay.Date, gameDay.EndsAtUtc,
+            timeProvider.GetUtcNow());
 
         // Sign-in is anonymous at the HTTP level; the session is attributed to the character the code was checked for.
         await using var session = sessions.OpenSession(character.Id.ToString("D"));
@@ -93,7 +65,7 @@ internal sealed class NetworkSignInService(
         await session.SaveChangesAsync(cancellationToken);
 
         var document = new CharacterSessionDocument(sessionId, started.TokenHash, character.Id, networkId, deviceId,
-            gameDay.Date, gameDay.EndsAtUtc);
+            started.EventId, started.AccessCodeId, started.AccessCodeVersion, gameDay.Date, gameDay.EndsAtUtc);
         return new NetworkSignInResult(null, CharacterSessionService.ToSession(document, character), token);
     }
 }

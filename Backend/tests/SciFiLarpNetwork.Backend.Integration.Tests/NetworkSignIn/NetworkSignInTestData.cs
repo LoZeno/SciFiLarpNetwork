@@ -66,6 +66,10 @@ internal sealed class NetworkSignInTestData(AdministratorAuthenticationFactory f
             current.CharacterId, current.Version, change(CharacterDefinitions.From(current)), Token)).Value!;
     }
 
+    public Task UnregisterAsync(SignedUpCharacter signedUp, int dayIndex) =>
+        factory.Services.GetRequiredService<ILarpEventParticipantService>().UnregisterAsync(signedUp.Event.EventId,
+            signedUp.Character.CharacterId, [signedUp.Event.Days[dayIndex].DayId], Token);
+
     public Task<NetworkSignInResult> SignInAsync(Guid deviceId, Guid networkId, string code) =>
         SignIn.SignInWithAccessCodeAsync(deviceId, networkId, code, Token);
 }

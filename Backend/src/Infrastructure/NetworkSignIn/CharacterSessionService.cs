@@ -1,6 +1,8 @@
 using Marten;
 using SciFiLarpNetwork.Backend.Application.NetworkSignIn;
 using SciFiLarpNetwork.Backend.Domain.Events.CharacterSessionEvents;
+using SciFiLarpNetwork.Backend.Domain.NetworkSignIn;
+using SciFiLarpNetwork.Backend.Infrastructure.AccessCards.AccessCardDocuments;
 using SciFiLarpNetwork.Backend.Infrastructure.NetworkSignIn.CharacterSessionDocuments;
 using SciFiLarpNetwork.Backend.Infrastructure.Persistence.EventStore;
 using SciFiLarpNetwork.Backend.Infrastructure.Players.PlayerDocuments;
@@ -30,12 +32,31 @@ internal sealed class CharacterSessionService(AttributedSessionFactory sessions,
             .Where(document => document.TokenHash == hash)
             .FirstOrDefaultAsync(cancellationToken);
         if (session is null || session.DeviceId != deviceId || session.ExpiresAtUtc <= timeProvider.GetUtcNow() ||
-            await query.LoadAsync<CharacterDocument>(session.CharacterId, cancellationToken) is not { } character)
+            await query.LoadAsync<CharacterDocument>(session.CharacterId, cancellationToken) is not { } character ||
+            !await StillAllowedAsync(query, session, character, cancellationToken))
         {
             return null;
         }
 
         return ToSession(session, character);
+    }
+
+    /// <summary>The sign-in rules still let the character in, with the same printing of its access card.</summary>
+    private static async Task<bool> StillAllowedAsync(
+        IQuerySession query,
+        CharacterSessionDocument session,
+        CharacterDocument character,
+        CancellationToken cancellationToken)
+    {
+        var card = await query.LoadAsync<AccessCodeDocument>(session.AccessCodeId, cancellationToken);
+        if (card?.Version != session.AccessCodeVersion)
+        {
+            return false;
+        }
+
+        var candidate = await SignInCandidates.LoadAsync(query, character, session.EventId, session.GameDay,
+            cancellationToken);
+        return NetworkSignInRules.Check(candidate, session.NetworkId) is null;
     }
 
     public async Task EndDeviceSessionsAsync(Guid deviceId, CancellationToken cancellationToken = default)

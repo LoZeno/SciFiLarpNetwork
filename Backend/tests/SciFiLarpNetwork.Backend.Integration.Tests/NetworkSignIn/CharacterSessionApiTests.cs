@@ -9,6 +9,7 @@ using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using SciFiLarpNetwork.Backend.Application.Devices;
 using SciFiLarpNetwork.Backend.Application.Networks;
+using SciFiLarpNetwork.Backend.Application.Players;
 using SciFiLarpNetwork.Backend.Domain.Characters;
 using SciFiLarpNetwork.Backend.Tests.Integration.Api;
 using SciFiLarpNetwork.Backend.Tests.Integration.Devices;
@@ -261,6 +262,87 @@ public sealed class CharacterSessionApiTests(AdministratorAuthenticationFactory 
     }
 
     [Fact]
+    public async Task SessionEndsWhenItsCharacterIsRetired()
+    {
+        var setup = await SetUpAsync();
+        var token = await SignedInTokenAsync(setup);
+        await data.ChangeAsync(setup.Character.Character, definition => definition with { Status = CharacterStatus.Retired });
+
+        using var response = await GetSessionAsync(setup, token);
+
+        Assert.Equal(new ErrorSnapshot(HttpStatusCode.Unauthorized, "errors.characterSessionEnded"), await ErrorAsync(response));
+    }
+
+    [Fact]
+    public async Task SessionEndsWhenItsPlayerIsDeactivated()
+    {
+        var setup = await SetUpAsync();
+        var token = await SignedInTokenAsync(setup);
+        await factory.Services.GetRequiredService<IPlayerService>()
+            .DeactivatePlayerAsync(setup.Character.Character.PlayerId, Token);
+
+        using var response = await GetSessionAsync(setup, token);
+
+        Assert.Equal(new ErrorSnapshot(HttpStatusCode.Unauthorized, "errors.characterSessionEnded"), await ErrorAsync(response));
+    }
+
+    [Fact]
+    public async Task SessionEndsWhenItsCharacterIsUnregisteredFromTheGameDay()
+    {
+        var setup = await SetUpAsync();
+        var token = await SignedInTokenAsync(setup);
+        await data.UnregisterAsync(setup.Character, dayIndex: 0);
+
+        using var response = await GetSessionAsync(setup, token);
+
+        Assert.Equal(new ErrorSnapshot(HttpStatusCode.Unauthorized, "errors.characterSessionEnded"), await ErrorAsync(response));
+    }
+
+    [Fact]
+    public async Task SessionEndsWhenItsCharacterLosesTheNetwork()
+    {
+        var setup = await SetUpAsync(extraDeviceNetwork: "group");
+        await data.ChangeAsync(setup.Character.Character, definition => definition with { NetworkIds = [setup.ExtraNetwork] });
+        string? token;
+        using (var signIn = await SignInAsync(setup, setup.Code, setup.ExtraNetwork))
+        {
+            token = SessionTokenOf(signIn);
+        }
+
+        await data.ChangeAsync(setup.Character.Character, definition => definition with { NetworkIds = [] });
+
+        using var response = await GetSessionAsync(setup, token);
+
+        Assert.Equal(new ErrorSnapshot(HttpStatusCode.Unauthorized, "errors.characterSessionEnded"), await ErrorAsync(response));
+    }
+
+    [Fact]
+    public async Task SessionEndsWhenItsAccessCardIsPrintedAgain()
+    {
+        var setup = await SetUpAsync();
+        var token = await SignedInTokenAsync(setup);
+        await data.Cards.PrintCodeAsync(setup.Character.Event, setup.Character.Character);
+
+        using var response = await GetSessionAsync(setup, token);
+
+        Assert.Equal(new ErrorSnapshot(HttpStatusCode.Unauthorized, "errors.characterSessionEnded"), await ErrorAsync(response));
+    }
+
+    [Fact]
+    public async Task CharacterActionIsRefusedWhenTheCharacterIsRetired()
+    {
+        var setup = await SetUpAsync();
+        var token = await SignedInTokenAsync(setup);
+        await data.ChangeAsync(setup.Character.Character, definition => definition with { Status = CharacterStatus.Retired });
+        await using var probeHost = ProbeHost();
+
+        using var response = await SendWithCookiesAsync(probeHost.CreateClient(), HttpMethod.Post, CharacterActionPath,
+            setup.Secret, token);
+
+        Assert.Equal(new ErrorSnapshot(HttpStatusCode.Unauthorized, "errors.characterSessionEnded"), await ErrorAsync(response));
+    }
+
+    [Fact]
     public async Task CharacterActionReceivesTheSignedInCharacter()
     {
         var setup = await SetUpAsync();
@@ -343,6 +425,23 @@ public sealed class CharacterSessionApiTests(AdministratorAuthenticationFactory 
         using var response = await SignInAsync(setup with { Client = client }, setup.Code);
 
         Assert.Equal(new ErrorSnapshot(HttpStatusCode.TooManyRequests, "errors.tooManySignInAttempts"), await ErrorAsync(response));
+    }
+
+    [Fact]
+    public async Task SignInLimitCountsEachDeviceOnItsOwn()
+    {
+        var setup = await SetUpAsync();
+        var otherSecret = await RegisterAsync(setup.Client, setup.AdministratorToken, "Second terminal", setup.Network);
+        await using var limited = factory.WithWebHostBuilder(builder =>
+            builder.UseSetting("NetworkSignIn:RateLimit:PermitLimit", "1"));
+        using var client = limited.CreateClient(new WebApplicationFactoryClientOptions { HandleCookies = false });
+        using (await SignInAsync(setup with { Client = client }, "ABCD-EFGH-JKMN"))
+        {
+        }
+
+        using var response = await SignInAsync(setup with { Client = client, Secret = otherSecret }, setup.Code);
+
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
     }
 
     [Fact]

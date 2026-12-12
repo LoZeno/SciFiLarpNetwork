@@ -15,9 +15,9 @@
 
 ## Sessions
 
-- Each session is an event stream: `CharacterSessionStarted` (session, SHA-256 hash of the token, character, network, device, game day, expiry) and `CharacterSessionEnded`. Both are attributed to the session's character. No access code or its hash is stored.
+- Each session is an event stream: `CharacterSessionStarted` (session, SHA-256 hash of the token, character, network, device, event, access-code stream id and version, game day, expiry) and `CharacterSessionEnded`. Both are attributed to the session's character. No access code or its hash is stored.
 - `CharacterSessionDocument` is the inline projection, with a unique index on the token hash and an index on the device; ending a session deletes it.
-- A session counts only while it has not expired, the request carries the same device's cookie, and the device check still allows its network. `ICharacterSessionService.FindAsync` checks the first two; every character action carries `[RequireCharacterSession]`, which runs all three and passes the session, device and network to the action as the `CurrentCharacterSession` request feature.
+- A session counts only while it has not expired, the request carries the same device's cookie, the sign-in rules still let the character in (`SignInCandidates`, `NetworkSignInRules`, for the session's event and game day), the access-code stream is still at the version used, and the device check still allows its network. `ICharacterSessionService.FindAsync` checks all but the last; every character action carries `[RequireCharacterSession]`, which runs all of them and passes the session, device and network to the action as the `CurrentCharacterSession` request feature.
 - Every sign-in attempt first ends every session of the device, so a refusal leaves none behind. A session on another device is left alone.
 - The token is 32 random bytes, sent once in the `character-session` cookie: `HttpOnly`, `Secure`, `SameSite=Strict`, path `{PathBase}/api`, expiring when the game day ends. Like the device cookie, it is a bearer secret.
 
@@ -25,11 +25,11 @@
 
 | Request | Does |
 |---|---|
-| `POST /api/v1/device/networks/{networkId}/sign-in` | `sign-in`: `accessCode`. Device check, then the rules. 201 with the session and the cookie; 401 `errors.signInNotRecognised`, or 403 `errors.signInNotActive`, `errors.signInNotRegisteredToday`, `errors.signInNetworkNotAllowed`, each clearing the cookie. Rate limited per client address by the `network-sign-in` policy, 10 a minute by default (`NetworkSignIn:RateLimit:PermitLimit` and `WindowSeconds`); over it, 429 `errors.tooManySignInAttempts` with `Retry-After`. |
+| `POST /api/v1/device/networks/{networkId}/sign-in` | `sign-in`: `accessCode`. Device check, then the rules. 201 with the session and the cookie; 401 `errors.signInNotRecognised`, or 403 `errors.signInNotActive`, `errors.signInNotRegisteredToday`, `errors.signInNetworkNotAllowed`, each clearing the cookie. Rate limited per device (SHA-256 of the device cookie; by client address without one) by the `network-sign-in` policy, 10 a minute by default (`NetworkSignIn:RateLimit:PermitLimit` and `WindowSeconds`); over it, 429 `errors.tooManySignInAttempts` with `Retry-After`. |
 | `GET /api/v1/device/character-session` | The session: the character's title and name, the network id and code, the game day, and the expiry. 401 `errors.characterSessionEnded` when there is none; 403 `errors.deviceNotRegistered` for an unregistered device. |
 | `DELETE /api/v1/device/character-session` | `end-character-session`: ends every session of the device; 204 even when there is none. |
 
-When an address goes over the sign-in limit, the backend logs one warning per address and window, `Too many network sign-in attempts from {address} on {path}; refusing them for up to {seconds} seconds.`, without the code. Watch the backend log for it: it points at a device guessing access codes, and the cards that may need printing again ([SPEC-44](../specifications/SPEC-44-network-access-cards.md)). Printing a card again stops new sign-ins with the old code; it does not end a session already open, because the rules are checked at sign-in. Such a session lasts until its game day ends, or until its device opens a sign-in screen, is unregistered, or loses the session's network.
+When a device goes over the sign-in limit, the backend logs one warning per address and window, `Too many network sign-in attempts from {address} on {path}; refusing them for up to {seconds} seconds.`, without the code. Watch the backend log for it: it points at a device guessing access codes, and the cards that may need printing again ([SPEC-44](../specifications/SPEC-44-network-access-cards.md)). Printing a card again stops new sign-ins with the old code and ends any session opened with it at the next request. Retiring the character or its player, or unregistering it from the game day, does the same.
 
 `GET /api/v1/device/networks/{networkId}` offers both actions and links the session with the `character-session` relation; `GET /api/v1/device` links it too.
 

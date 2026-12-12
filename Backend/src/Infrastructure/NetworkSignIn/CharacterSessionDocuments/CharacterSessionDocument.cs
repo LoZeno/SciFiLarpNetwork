@@ -8,5 +8,8 @@ public sealed record CharacterSessionDocument(
     Guid CharacterId,
     Guid NetworkId,
     Guid DeviceId,
+    Guid EventId,
+    Guid AccessCodeId,
+    long AccessCodeVersion,
     DateOnly GameDay,
     DateTimeOffset ExpiresAtUtc);
