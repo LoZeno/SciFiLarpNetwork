@@ -172,9 +172,13 @@ export function QrCapture({
   startCameraRef.current = startCamera;
   const startOnMountRef = useRef(startCameraOnMount);
   useEffect(() => {
-    if (startOnMountRef.current) {
-      void startCameraRef.current();
+    if (!startOnMountRef.current) {
+      return undefined;
     }
+
+    // Deferred so that a mount React undoes at once (strict mode) never opens the camera twice.
+    const timer = window.setTimeout(() => void startCameraRef.current(), 0);
+    return () => window.clearTimeout(timer);
   }, []);
 
   async function handleImageChange(event: ChangeEvent<HTMLInputElement>) {
@@ -226,7 +230,9 @@ export function QrCapture({
   return (
     <section className="qr-capture" aria-labelledby="scanner-heading">
       <h2 id="scanner-heading">{t('scanner.heading')}</h2>
-      <p className="scanner-description">{t('scanner.description')}</p>
+      <p className="scanner-description">
+        {t(showManualEntry ? 'scanner.description' : 'scanner.descriptionWithoutManualEntry')}
+      </p>
 
       <div className="scanner-camera">
         <video

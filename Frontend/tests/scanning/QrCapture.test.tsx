@@ -1,4 +1,5 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { StrictMode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { LocaleProvider } from '../../src/i18n/LocaleProvider';
 import { QrCapture } from '../../src/scanning/QrCapture';
@@ -291,7 +292,13 @@ describe('QR capture', () => {
       </LocaleProvider>,
     );
 
-    expect(screen.queryByLabelText('Enter a code or use a keyboard-wedge scanner')).toBeNull();
+    expect({
+      field: screen.queryByLabelText('Enter a code or use a keyboard-wedge scanner'),
+      description: screen.getByText(/Camera scanning is optional/).textContent,
+    }).toEqual({
+      field: null,
+      description: 'Camera scanning is optional. You can also decode a local image.',
+    });
   });
 
   it('starts the camera at once when asked to', async () => {
@@ -303,6 +310,21 @@ describe('QR capture', () => {
     );
 
     await waitFor(() => expect(vi.mocked(scanner.startCamera).mock.calls).toHaveLength(1));
+  });
+
+  it('starts the camera only once when React mounts it twice in strict mode', async () => {
+    const { scanner } = createScanner();
+    render(
+      <StrictMode>
+        <LocaleProvider>
+          <QrCapture onScan={vi.fn()} scanner={scanner} startCameraOnMount />
+        </LocaleProvider>
+      </StrictMode>,
+    );
+
+    await screen.findByRole('button', { name: 'Stop camera' });
+
+    expect(vi.mocked(scanner.startCamera).mock.calls).toHaveLength(1);
   });
 
   it('submits a manual code after explicit confirmation', () => {

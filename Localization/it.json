@@ -65,6 +65,7 @@
   "actions.completed": "Azione completata.",
   "scanner.heading": "Scansiona un codice QR",
   "scanner.description": "La scansione con la fotocamera è facoltativa. Puoi decodificare un'immagine locale o inserire un codice manualmente.",
+  "scanner.descriptionWithoutManualEntry": "La scansione con la fotocamera è facoltativa. Puoi anche decodificare un'immagine locale.",
   "scanner.cameraPreview": "Anteprima della fotocamera per la scansione QR",
   "scanner.startCamera": "Avvia la fotocamera",
   "scanner.starting": "Avvio della fotocamera…",

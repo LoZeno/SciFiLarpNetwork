@@ -65,6 +65,7 @@
   "actions.completed": "Action completed.",
   "scanner.heading": "Scan a QR code",
   "scanner.description": "Camera scanning is optional. You can also decode a local image or enter a code manually.",
+  "scanner.descriptionWithoutManualEntry": "Camera scanning is optional. You can also decode a local image.",
   "scanner.cameraPreview": "QR scanner camera preview",
   "scanner.startCamera": "Start camera",
   "scanner.starting": "Starting camera…",
