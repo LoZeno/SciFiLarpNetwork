@@ -7,7 +7,7 @@ using SciFiLarpNetwork.Backend.Domain.NetworkSignIn;
 using SciFiLarpNetwork.Backend.Domain.Players;
 using SciFiLarpNetwork.Backend.Infrastructure.LarpEvents.LarpEventDocuments;
 using SciFiLarpNetwork.Backend.Infrastructure.NetworkSignIn.CharacterSessionDocuments;
-using SciFiLarpNetwork.Backend.Infrastructure.Networks.NetworkDocuments;
+using SciFiLarpNetwork.Backend.Infrastructure.Networks;
 using SciFiLarpNetwork.Backend.Infrastructure.Persistence.EventStore;
 using SciFiLarpNetwork.Backend.Infrastructure.Players;
 using SciFiLarpNetwork.Backend.Infrastructure.Players.PlayerDocuments;
@@ -59,15 +59,13 @@ internal sealed class NetworkSignInService(
     {
         var player = await query.LoadAsync<PlayerDocument>(character.PlayerId, cancellationToken);
         var larpEvent = await query.LoadAsync<LarpEventDocument>(eventId, cancellationToken);
-        var defaultNetworkIds = await query.Query<NetworkDocument>()
-            .Where(network => network.IsDefault)
-            .Select(network => network.Id)
-            .ToListAsync(cancellationToken);
+        var defaultNetworkId = await query.LoadDefaultNetworkIdAsync(cancellationToken);
+        var networks = new CharacterNetworkSet(character.NetworkIds, character.HasDefaultNetwork).Held(defaultNetworkId);
         return new SignInCandidate(
             character is { Status: CharacterStatus.Active, IsArchived: false },
             player is { Status: PlayerStatus.Active, IsArchived: false },
             larpEvent is not null && IsRegisteredFor(larpEvent, character.Id, gameDay),
-            new CharacterNetworkSet(character.NetworkIds, character.HasDefaultNetwork).Held(defaultNetworkIds.Count == 0 ? null : defaultNetworkIds[0]));
+            networks);
     }
 
     private static bool IsRegisteredFor(LarpEventDocument larpEvent, Guid characterId, DateOnly gameDay)

@@ -37,10 +37,7 @@ internal sealed class NetworkService(AttributedSessionFactory sessions, TimeProv
     public async Task<int> CountCharactersKeepingDefaultNetworkAsync(CancellationToken cancellationToken = default)
     {
         await using var query = sessions.QuerySession();
-        var defaultIds = await query.Query<NetworkDocument>()
-            .Where(network => network.IsDefault)
-            .Select(network => network.Id)
-            .ToListAsync(cancellationToken);
+        var defaultIds = await query.LoadDefaultNetworkIdsAsync(cancellationToken);
         var count = 0;
         foreach (var defaultId in defaultIds)
         {
