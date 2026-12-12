@@ -6,11 +6,14 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.ApplicationParts;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
+using Marten;
 using Microsoft.Extensions.DependencyInjection;
 using SciFiLarpNetwork.Backend.Application.Devices;
 using SciFiLarpNetwork.Backend.Application.Networks;
 using SciFiLarpNetwork.Backend.Application.Players;
 using SciFiLarpNetwork.Backend.Domain.Characters;
+using SciFiLarpNetwork.Backend.Domain.Events.CharacterSessionEvents;
+using SciFiLarpNetwork.Backend.Domain.NetworkSignIn;
 using SciFiLarpNetwork.Backend.Tests.Integration.Api;
 using SciFiLarpNetwork.Backend.Tests.Integration.Devices;
 using SciFiLarpNetwork.Common.Siren;
@@ -364,6 +367,97 @@ public sealed class CharacterSessionApiTests(AdministratorAuthenticationFactory 
     }
 
     [Fact]
+    public async Task SigningOutRecordsWhyTheSessionEnded()
+    {
+        var setup = await SetUpAsync();
+        var token = await SignedInTokenAsync(setup);
+
+        (await SendWithCookiesAsync(setup.Client, HttpMethod.Delete, SessionPath, setup.Secret, token)).Dispose();
+
+        Assert.Equal([new SessionEnd(CharacterSessionEndReason.SignedOut, null)], await SessionEndsAsync());
+    }
+
+    [Fact]
+    public async Task SigningInAgainRecordsWhyTheSessionEnded()
+    {
+        var setup = await SetUpAsync();
+        await SignedInTokenAsync(setup);
+
+        await SignedInTokenAsync(setup);
+
+        Assert.Equal([new SessionEnd(CharacterSessionEndReason.SignInAttempt, null)], await SessionEndsAsync());
+    }
+
+    [Fact]
+    public async Task ExpiredSessionRecordsWhyItEnded()
+    {
+        var setup = await SetUpAsync();
+        var token = await SignedInTokenAsync(setup);
+        data.SetLocalNow(NetworkSignInTestData.On(1, 6));
+
+        (await GetSessionAsync(setup, token)).Dispose();
+
+        Assert.Equal([new SessionEnd(CharacterSessionEndReason.Expired, null)], await SessionEndsAsync());
+    }
+
+    [Fact]
+    public async Task SessionOfARetiredCharacterRecordsTheRefusal()
+    {
+        var setup = await SetUpAsync();
+        var token = await SignedInTokenAsync(setup);
+        await data.ChangeAsync(setup.Character.Character, definition => definition with { Status = CharacterStatus.Retired });
+
+        (await GetSessionAsync(setup, token)).Dispose();
+
+        Assert.Equal([new SessionEnd(CharacterSessionEndReason.Refused, SignInRefusal.NotActive)], await SessionEndsAsync());
+    }
+
+    [Fact]
+    public async Task SessionOfAPrintedAgainCardRecordsWhyItEnded()
+    {
+        var setup = await SetUpAsync();
+        var token = await SignedInTokenAsync(setup);
+        await data.Cards.PrintCodeAsync(setup.Character.Event, setup.Character.Character);
+
+        (await GetSessionAsync(setup, token)).Dispose();
+
+        Assert.Equal([new SessionEnd(CharacterSessionEndReason.CardPrintedAgain, null)], await SessionEndsAsync());
+    }
+
+    [Fact]
+    public async Task SessionOnAClosedNetworkRecordsWhyItEnded()
+    {
+        var setup = await SetUpAsync(extraDeviceNetwork: "group");
+        await data.ChangeAsync(setup.Character.Character, definition => definition with { NetworkIds = [setup.ExtraNetwork] });
+        string? token;
+        using (var signIn = await SignInAsync(setup, setup.Code, setup.ExtraNetwork))
+        {
+            token = SessionTokenOf(signIn);
+        }
+
+        await factory.Services.GetRequiredService<INetworkService>().DisableNetworkAsync(setup.ExtraNetwork, Token);
+
+        (await GetSessionAsync(setup, token)).Dispose();
+
+        Assert.Equal([new SessionEnd(CharacterSessionEndReason.NetworkClosed, null)], await SessionEndsAsync());
+    }
+
+    [Fact]
+    public async Task SessionEndedByTheServerIsLogged()
+    {
+        var setup = await SetUpAsync();
+        var token = await SignedInTokenAsync(setup);
+        await data.Cards.PrintCodeAsync(setup.Character.Event, setup.Character.Character);
+
+        (await GetSessionAsync(setup, token)).Dispose();
+
+        Assert.Contains(factory.LogMessages.Messages, message => message.StartsWith(
+            "Ended character session ", StringComparison.Ordinal) && message.Contains(
+            $"of character {setup.Character.Character.CharacterId:D}", StringComparison.Ordinal) && message.EndsWith(
+            ": CardPrintedAgain.", StringComparison.Ordinal));
+    }
+
+    [Fact]
     public async Task CharacterActionIsRefusedWhenTheCharacterIsRetired()
     {
         var setup = await SetUpAsync();
@@ -536,6 +630,13 @@ public sealed class CharacterSessionApiTests(AdministratorAuthenticationFactory 
         SendWithCookiesAsync(setup.Client, HttpMethod.Post, $"{NetworkPath(networkId ?? setup.Network)}/sign-in",
             setup.Secret, sessionToken, new { accessCode = code });
 
+    private async Task<SessionEnd[]> SessionEndsAsync()
+    {
+        await using var query = factory.Services.GetRequiredService<IDocumentStore>().QuerySession();
+        return [.. (await query.Events.QueryRawEventDataOnly<CharacterSessionEnded>().ToListAsync(Token))
+            .Select(ended => new SessionEnd(ended.Reason, ended.Refusal))];
+    }
+
     private static Task<HttpResponseMessage> GetSessionAsync(Setup setup, string? token) =>
         SendWithCookiesAsync(setup.Client, HttpMethod.Get, SessionPath, setup.Secret, token);
 
@@ -585,6 +686,8 @@ public sealed class CharacterSessionApiTests(AdministratorAuthenticationFactory 
 
     private static string? SessionCookieAttributes(HttpResponseMessage response) =>
         SessionSetCookie(response) is { } cookie ? string.Join(';', cookie.Split(';').Skip(1)).Trim() : null;
+
+    private sealed record SessionEnd(CharacterSessionEndReason Reason, SignInRefusal? Refusal);
 
     private sealed record Setup(
         HttpClient Client,

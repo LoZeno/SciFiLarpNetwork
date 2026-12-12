@@ -5,6 +5,7 @@ using Microsoft.Extensions.DependencyInjection;
 using SciFiLarpNetwork.Backend.Application.NetworkSignIn;
 using SciFiLarpNetwork.Backend.Application.Players;
 using SciFiLarpNetwork.Backend.Domain.Characters;
+using SciFiLarpNetwork.Backend.Domain.Events.CharacterSessionEvents;
 using SciFiLarpNetwork.Backend.Domain.NetworkSignIn;
 using SciFiLarpNetwork.Backend.Tests.Integration.Api;
 
@@ -241,7 +242,7 @@ public sealed class NetworkSignInServiceTests(AdministratorAuthenticationFactory
         var signedUp = await data.SignedUpAsync();
         var result = await data.SignInAsync(device, network, signedUp.Code);
 
-        await data.Sessions.EndDeviceSessionsAsync(device, Token);
+        await data.Sessions.EndDeviceSessionsAsync(device, CharacterSessionEndReason.SignedOut, Token);
 
         Assert.Null(await data.Sessions.FindAsync(result.Token, device, Token));
     }
@@ -249,7 +250,7 @@ public sealed class NetworkSignInServiceTests(AdministratorAuthenticationFactory
     [Fact]
     public async Task EndingTheSessionsOfADeviceWithoutSessionsSucceeds()
     {
-        var exception = await Record.ExceptionAsync(() => data.Sessions.EndDeviceSessionsAsync(device, Token));
+        var exception = await Record.ExceptionAsync(() => data.Sessions.EndDeviceSessionsAsync(device, CharacterSessionEndReason.SignedOut, Token));
 
         Assert.Null(exception);
     }
@@ -308,7 +309,7 @@ public sealed class NetworkSignInServiceTests(AdministratorAuthenticationFactory
         var network = await data.DefaultNetworkAsync();
         var signedUp = await data.SignedUpAsync();
         var result = await data.SignInAsync(device, network, signedUp.Code);
-        await data.Sessions.EndDeviceSessionsAsync(device, Token);
+        await data.Sessions.EndDeviceSessionsAsync(device, CharacterSessionEndReason.SignedOut, Token);
 
         var payloads = string.Join('\n', (await factory.LoadStreamEventsAsync(result.Session!.SessionId))
             .Select(e => JsonSerializer.Serialize(e.Data)));

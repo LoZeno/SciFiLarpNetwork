@@ -23,7 +23,7 @@ internal sealed class NetworkSignInService(
         string accessCode,
         CancellationToken cancellationToken = default)
     {
-        await characterSessions.EndDeviceSessionsAsync(deviceId, cancellationToken);
+        await characterSessions.EndDeviceSessionsAsync(deviceId, CharacterSessionEndReason.SignInAttempt, cancellationToken);
         var gameDay = gameDayClock.Current();
         var holder = await accessCodes.FindAsync(accessCode, gameDay.Date, cancellationToken);
         CharacterDocument? character = null;

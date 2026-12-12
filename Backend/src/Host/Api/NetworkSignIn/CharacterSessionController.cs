@@ -6,6 +6,7 @@ using SciFiLarpNetwork.Backend.Api.Devices;
 using SciFiLarpNetwork.Backend.Application.Devices;
 using SciFiLarpNetwork.Backend.Application.Networks;
 using SciFiLarpNetwork.Backend.Application.NetworkSignIn;
+using SciFiLarpNetwork.Backend.Domain.Events.CharacterSessionEvents;
 using SciFiLarpNetwork.Backend.Localization.Text;
 using SciFiLarpNetwork.Common.Siren;
 
@@ -63,7 +64,8 @@ public sealed class CharacterSessionController(
         if (await deviceAccess.FindDeviceAsync(DeviceCookie.Read(Request), cancellationToken) is { } device)
         {
             DeviceCookie.Renew(HttpContext);
-            await characterSessions.EndDeviceSessionsAsync(device.DeviceId, cancellationToken);
+            await characterSessions.EndDeviceSessionsAsync(
+                device.DeviceId, CharacterSessionEndReason.SignedOut, cancellationToken);
         }
         else
         {

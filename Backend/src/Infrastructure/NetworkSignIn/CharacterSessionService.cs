@@ -1,4 +1,5 @@
 using Marten;
+using Microsoft.Extensions.Logging;
 using SciFiLarpNetwork.Backend.Application.NetworkSignIn;
 using SciFiLarpNetwork.Backend.Domain.Events.CharacterSessionEvents;
 using SciFiLarpNetwork.Backend.Domain.NetworkSignIn;
@@ -10,8 +11,10 @@ using SciFiLarpNetwork.Backend.Infrastructure.Secrets;
 
 namespace SciFiLarpNetwork.Backend.Infrastructure.NetworkSignIn;
 
-internal sealed class CharacterSessionService(AttributedSessionFactory sessions, TimeProvider timeProvider)
-    : ICharacterSessionService
+internal sealed partial class CharacterSessionService(
+    AttributedSessionFactory sessions,
+    TimeProvider timeProvider,
+    ILogger<CharacterSessionService> logger) : ICharacterSessionService
 {
     /// <summary>Longer than any token the server issues; longer input is not hashed.</summary>
     private const int MaximumTokenLength = 128;
@@ -36,37 +39,52 @@ internal sealed class CharacterSessionService(AttributedSessionFactory sessions,
             return null;
         }
 
-        if (session.ExpiresAtUtc <= timeProvider.GetUtcNow() ||
-            await query.LoadAsync<CharacterDocument>(session.CharacterId, cancellationToken) is not { } character ||
-            !await StillAllowedAsync(query, session, character, cancellationToken))
+        var character = await query.LoadAsync<CharacterDocument>(session.CharacterId, cancellationToken);
+        if (await EndCauseAsync(query, session, character, cancellationToken) is { } cause)
         {
             // Ended for good, so undoing the change that refused it does not bring the session back.
-            await EndAsync(session, cancellationToken);
+            await EndAsync(session, cause.Reason, cause.Refusal, cancellationToken);
             return null;
         }
 
-        return ToSession(session, character);
+        return ToSession(session, character!);
     }
 
-    /// <summary>The sign-in rules still let the character in, with the same printing of its access card.</summary>
-    private static async Task<bool> StillAllowedAsync(
+    /// <returns>Why the session can no longer be used, or <see langword="null"/> when it has not expired, its card is
+    /// still the current printing, and the sign-in rules still let the character in.</returns>
+    private async Task<(CharacterSessionEndReason Reason, SignInRefusal? Refusal)?> EndCauseAsync(
         IQuerySession query,
         CharacterSessionDocument session,
-        CharacterDocument character,
+        CharacterDocument? character,
         CancellationToken cancellationToken)
     {
+        if (session.ExpiresAtUtc <= timeProvider.GetUtcNow())
+        {
+            return (CharacterSessionEndReason.Expired, null);
+        }
+
+        if (character is null)
+        {
+            return (CharacterSessionEndReason.Refused, SignInRefusal.NotRecognised);
+        }
+
         var card = await query.LoadAsync<AccessCodeDocument>(session.AccessCodeId, cancellationToken);
         if (card?.Version != session.AccessCodeVersion)
         {
-            return false;
+            return (CharacterSessionEndReason.CardPrintedAgain, null);
         }
 
         var candidate = await SignInCandidates.LoadAsync(query, character, session.EventId, session.GameDay,
             cancellationToken);
-        return NetworkSignInRules.Check(candidate, session.NetworkId) is null;
+        return NetworkSignInRules.Check(candidate, session.NetworkId) is { } refusal
+            ? (CharacterSessionEndReason.Refused, refusal)
+            : null;
     }
 
-    public async Task EndDeviceSessionsAsync(Guid deviceId, CancellationToken cancellationToken = default)
+    public async Task EndDeviceSessionsAsync(
+        Guid deviceId,
+        CharacterSessionEndReason reason,
+        CancellationToken cancellationToken = default)
     {
         IReadOnlyList<CharacterSessionDocument> deviceSessions;
         await using (var query = sessions.QuerySession())
@@ -78,7 +96,7 @@ internal sealed class CharacterSessionService(AttributedSessionFactory sessions,
 
         foreach (var deviceSession in deviceSessions)
         {
-            await EndAsync(deviceSession, cancellationToken);
+            await EndAsync(deviceSession, reason, null, cancellationToken);
         }
     }
 
@@ -87,7 +105,11 @@ internal sealed class CharacterSessionService(AttributedSessionFactory sessions,
             session.ExpiresAtUtc);
 
     /// <summary>The end is attributed to the session's own character, the only actor the server knows for it.</summary>
-    private async Task EndAsync(CharacterSessionDocument deviceSession, CancellationToken cancellationToken)
+    private async Task EndAsync(
+        CharacterSessionDocument deviceSession,
+        CharacterSessionEndReason reason,
+        SignInRefusal? refusal,
+        CancellationToken cancellationToken)
     {
         await using var session = sessions.OpenSession(deviceSession.CharacterId.ToString("D"));
         var stream = await session.Events.FetchForWriting<CharacterSessionDocument>(deviceSession.Id, cancellationToken);
@@ -96,9 +118,20 @@ internal sealed class CharacterSessionService(AttributedSessionFactory sessions,
             return;
         }
 
-        stream.AppendOne(new CharacterSessionEnded(deviceSession.Id, timeProvider.GetUtcNow()));
+        stream.AppendOne(new CharacterSessionEnded(deviceSession.Id, reason, refusal, timeProvider.GetUtcNow()));
 
         // A concurrent end of the same session already achieved the same outcome.
         await session.TrySaveChangesAsync(cancellationToken);
+        if (reason is not (CharacterSessionEndReason.SignedOut or CharacterSessionEndReason.SignInAttempt))
+        {
+            LogEndedByServer(deviceSession.Id, deviceSession.CharacterId, deviceSession.DeviceId,
+                refusal is null ? reason.ToString() : $"{reason} ({refusal})");
+        }
     }
+
+    /// <summary>Never logs the token.</summary>
+    [LoggerMessage(
+        Level = LogLevel.Information,
+        Message = "Ended character session {SessionId} of character {CharacterId} on device {DeviceId}: {Reason}.")]
+    private partial void LogEndedByServer(Guid sessionId, Guid characterId, Guid deviceId, string reason);
 }

@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Mvc.Filters;
 using SciFiLarpNetwork.Backend.Api.Devices;
 using SciFiLarpNetwork.Backend.Application.Devices;
 using SciFiLarpNetwork.Backend.Application.NetworkSignIn;
+using SciFiLarpNetwork.Backend.Domain.Events.CharacterSessionEvents;
 
 namespace SciFiLarpNetwork.Backend.Api.NetworkSignIn;
 
@@ -33,7 +34,8 @@ internal sealed class CharacterSessionFilter(
         {
             if (session is not null)
             {
-                await characterSessions.EndDeviceSessionsAsync(device.DeviceId, cancellationToken);
+                await characterSessions.EndDeviceSessionsAsync(
+                    device.DeviceId, CharacterSessionEndReason.NetworkClosed, cancellationToken);
             }
 
             CharacterSessionCookie.Clear(httpContext);
