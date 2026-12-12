@@ -56,7 +56,7 @@ Each network of `GET /api/v1/device` and `GET /api/v1/device/networks/{networkId
 
 Network selection (`/networks`, also opened by `/` and unknown addresses) and the network sign-in address (`/networks/{code}/sign-in`) read `GET /api/v1/device` themselves. The API browser (`/api-browser`) first calls `GET /api/v1/device` (`DeviceGate`). On every one of them, the answer `errors.deviceNotRegistered` sends the browser to `/device-registration`. See [WEBFORM-39](../specifications/legacy-features/webforms/WEBFORM-39-network-selection.md).
 
-Network selection shows the device's enabled networks as tiles, in the server's order, each filled with its uploaded image or its theme's background. A device with one network goes straight to its sign-in address. Until [SPEC-43](../specifications/SPEC-43-network-sign-in.md), the sign-in address opens the network with `GET /api/v1/device/networks/{networkId}`, so the server's device check runs, and says sign-in is not ready yet. A code that is not on the device's list shows `errors.deviceNetworkNotAllowed`.
+Network selection shows the device's enabled networks as tiles, in the server's order, each filled with its uploaded image or its theme's background. A device with one network goes straight to its sign-in address. The sign-in screen is described in [network sign-in](network-sign-in.md).
 
 That screen never signs an administrator in, so administrator passwords are never typed on player devices. A new browser sees the registration code (`autocomplete="off"`) and device name fields; **Register** stays off until both are filled. A registered browser sees its name and networks, read-only, with **Continue**. If another tab registered the browser first, `errors.deviceAlreadyRegistered` reloads the screen.
 

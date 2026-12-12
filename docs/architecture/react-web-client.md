@@ -33,7 +33,8 @@ Every page except `/device-registration` and the test pages first checks that th
 | Address | Screen |
 |---|---|
 | `/networks` | Network selection; `/` and unknown addresses open it |
-| `/networks/{code}/sign-in` | One network's sign-in address (placeholder until SPEC-43) |
+| `/networks/{code}/sign-in` | One network's sign-in screen ([network sign-in](network-sign-in.md)) |
+| `/networks/{code}/home` | The signed-in character's home (placeholder until WEBFORM-38) |
 | `/device-registration` | Device registration |
 | `/api-browser` | The generic Siren API browser described above |
 | `/qr-capture-test`, `/theatrical-hacking-test`, `/theme-backgrounds-test` | Test pages |
