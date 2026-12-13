@@ -232,10 +232,9 @@ public sealed class ItemCatalogServiceTests(AdministratorAuthenticationFactory f
         for (var attempt = 0; attempt < 5; attempt++)
         {
             await factory.ResetAsync();
-            factory.Clock.FirstReadBarrier = new Barrier(2);
-            var results = await Task.WhenAll(
-                data.Rarities.CreateRarityAsync("Common", Token),
-                data.Rarities.CreateRarityAsync("Rare", Token));
+            var results = await factory.Clock.RaceAsync(
+                () => data.Rarities.CreateRarityAsync("Common", Token),
+                () => data.Rarities.CreateRarityAsync("Rare", Token));
             var created = results.Count(result => result.Outcome == ItemOutcome.Succeeded);
 
             Assert.Equal(created, (await data.Rarities.GetRaritiesAsync(true, Token)).Select(rarity => rarity.Position).Distinct().Count());

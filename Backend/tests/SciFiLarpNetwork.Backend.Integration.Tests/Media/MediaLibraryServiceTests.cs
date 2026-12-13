@@ -234,13 +234,12 @@ public sealed class MediaLibraryServiceTests(AdministratorAuthenticationFactory 
         var picture = await _data.UploadPictureAsync();
         var content = _data.Content(network, author, NewsTestData.Embed(picture));
 
-        factory.Clock.FirstReadBarrier = new Barrier(2);
-        var create = _data.Stories.CreateStoryAsync(Guid.NewGuid(), content, Token);
-        var remove = Media.RemoveMediaAsync(picture.MediaId, Token);
-        await Task.WhenAll(create, remove);
+        var (created, removed) = await factory.Clock.RaceBothAsync(
+            () => _data.Stories.CreateStoryAsync(Guid.NewGuid(), content, Token),
+            () => Media.RemoveMediaAsync(picture.MediaId, Token));
 
         Assert.Contains(
-            ((await create).Outcome, await remove),
+            (created.Outcome, removed),
             new[] { (NewsOutcome.Succeeded, MediaOutcome.ConcurrentChange), (NewsOutcome.ConcurrentChange, MediaOutcome.Succeeded) });
     }
 

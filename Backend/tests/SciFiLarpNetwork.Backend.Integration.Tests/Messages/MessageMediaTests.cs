@@ -145,13 +145,12 @@ public sealed class MessageMediaTests(AdministratorAuthenticationFactory factory
         var picture = await _data.UploadPictureAsync();
         var draft = MessageTestData.Draft(kira, kira) with { Body = NewsTestData.Embed(picture) };
 
-        factory.Clock.FirstReadBarrier = new Barrier(2);
-        var send = Messages.SendMessageAsync(draft, Token);
-        var remove = _data.Media.RemoveMediaAsync(picture.MediaId, Token);
-        await Task.WhenAll(send, remove);
+        var (sent, removed) = await factory.Clock.RaceBothAsync(
+            () => Messages.SendMessageAsync(draft, Token),
+            () => _data.Media.RemoveMediaAsync(picture.MediaId, Token));
 
         Assert.Contains(
-            ((await send).Outcome, await remove),
+            (sent.Outcome, removed),
             new[] { (MessageOutcome.Succeeded, MediaOutcome.ConcurrentChange), (MessageOutcome.UnknownMedia, MediaOutcome.Succeeded) });
     }
 
@@ -163,14 +162,13 @@ public sealed class MessageMediaTests(AdministratorAuthenticationFactory factory
         var firstDraft = MessageTestData.Draft(kira, kira) with { Body = NewsTestData.Embed(picture) };
         var secondDraft = MessageTestData.Draft(kira, kira) with { Body = NewsTestData.Embed(picture) };
 
-        factory.Clock.FirstReadBarrier = new Barrier(2);
-        var first = Messages.SendMessageAsync(firstDraft, Token);
-        var second = Messages.SendMessageAsync(secondDraft, Token);
-        await Task.WhenAll(first, second);
+        var results = await factory.Clock.RaceAsync(
+            () => Messages.SendMessageAsync(firstDraft, Token),
+            () => Messages.SendMessageAsync(secondDraft, Token));
 
         Assert.Equal(
             [(MessageOutcome.Succeeded, firstDraft.MessageId), (MessageOutcome.Succeeded, secondDraft.MessageId)],
-            new[] { await first, await second }.Select(result => (result.Outcome, result.Value?.MessageId ?? Guid.Empty)));
+            results.Select(result => (result.Outcome, result.Value?.MessageId ?? Guid.Empty)));
     }
 
     [Fact]
@@ -180,13 +178,12 @@ public sealed class MessageMediaTests(AdministratorAuthenticationFactory factory
         var picture = await _data.UploadPictureAsync();
         var draft = MessageTestData.Draft(kira, kira) with { Body = NewsTestData.Embed(picture) };
 
-        factory.Clock.FirstReadBarrier = new Barrier(2);
-        var first = Messages.SendMessageAsync(draft, Token);
-        var second = Messages.SendMessageAsync(draft, Token);
-        await Task.WhenAll(first, second);
+        var results = await factory.Clock.RaceAsync(
+            () => Messages.SendMessageAsync(draft, Token),
+            () => Messages.SendMessageAsync(draft, Token));
 
         Assert.Equal(
             [(MessageOutcome.Succeeded, draft.MessageId), (MessageOutcome.Succeeded, draft.MessageId)],
-            new[] { await first, await second }.Select(result => (result.Outcome, result.Value?.MessageId ?? Guid.Empty)));
+            results.Select(result => (result.Outcome, result.Value?.MessageId ?? Guid.Empty)));
     }
 }

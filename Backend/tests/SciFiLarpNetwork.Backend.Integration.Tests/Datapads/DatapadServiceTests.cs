@@ -76,10 +76,9 @@ public sealed class DatapadServiceTests(AdministratorAuthenticationFactory facto
     public async Task ConcurrentCopiesOfACreationBothReturnTheDatapad()
     {
         var datapadId = Guid.NewGuid();
-        factory.Clock.FirstReadBarrier = new Barrier(2);
-        var results = await Task.WhenAll(
-            Datapads.CreateDatapadAsync(datapadId, DatapadTestData.Definition(), Token),
-            Datapads.CreateDatapadAsync(datapadId, DatapadTestData.Definition(), Token));
+        var results = await factory.Clock.RaceAsync(
+            () => Datapads.CreateDatapadAsync(datapadId, DatapadTestData.Definition(), Token),
+            () => Datapads.CreateDatapadAsync(datapadId, DatapadTestData.Definition(), Token));
 
         Assert.Equal([(DatapadOutcome.Succeeded, (Guid?)datapadId), (DatapadOutcome.Succeeded, datapadId)],
             results.Select(result => (result.Outcome, result.Value?.DatapadId)));
@@ -124,10 +123,9 @@ public sealed class DatapadServiceTests(AdministratorAuthenticationFactory facto
     [Fact]
     public async Task ConcurrentCreationsWithTheSameNameLeaveOneDatapad()
     {
-        factory.Clock.FirstReadBarrier = new Barrier(2);
-        var results = await Task.WhenAll(
-            Datapads.CreateDatapadAsync(Guid.NewGuid(), DatapadTestData.Definition("Log", "AAA111"), Token),
-            Datapads.CreateDatapadAsync(Guid.NewGuid(), DatapadTestData.Definition("Log", "BBB222"), Token));
+        var results = await factory.Clock.RaceAsync(
+            () => Datapads.CreateDatapadAsync(Guid.NewGuid(), DatapadTestData.Definition("Log", "AAA111"), Token),
+            () => Datapads.CreateDatapadAsync(Guid.NewGuid(), DatapadTestData.Definition("Log", "BBB222"), Token));
 
         Assert.Equal([DatapadOutcome.Succeeded, DatapadOutcome.NameAlreadyUsed], results.Select(result => result.Outcome).Order());
     }
@@ -135,10 +133,9 @@ public sealed class DatapadServiceTests(AdministratorAuthenticationFactory facto
     [Fact]
     public async Task ConcurrentCreationsWithTheSameAccessCodeLeaveOneDatapad()
     {
-        factory.Clock.FirstReadBarrier = new Barrier(2);
-        var results = await Task.WhenAll(
-            Datapads.CreateDatapadAsync(Guid.NewGuid(), DatapadTestData.Definition("First", "AAA111"), Token),
-            Datapads.CreateDatapadAsync(Guid.NewGuid(), DatapadTestData.Definition("Second", "AAA111"), Token));
+        var results = await factory.Clock.RaceAsync(
+            () => Datapads.CreateDatapadAsync(Guid.NewGuid(), DatapadTestData.Definition("First", "AAA111"), Token),
+            () => Datapads.CreateDatapadAsync(Guid.NewGuid(), DatapadTestData.Definition("Second", "AAA111"), Token));
 
         Assert.Equal([DatapadOutcome.Succeeded, DatapadOutcome.AccessCodeAlreadyUsed],
             results.Select(result => result.Outcome).Order());

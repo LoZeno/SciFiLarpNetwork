@@ -269,8 +269,9 @@ public abstract class CardTemplateServiceTestsBase<TDocument>(AdministratorAuthe
     [Fact]
     public async Task ConcurrentFirstUploadsSaveExactlyOne()
     {
-        factory.Clock.FirstReadBarrier = new Barrier(2);
-        var results = await Task.WhenAll(UploadAsync(0, ValidTemplate), UploadAsync(0, OtherValidTemplate));
+        var results = await factory.Clock.RaceAsync(
+            () => UploadAsync(0, ValidTemplate),
+            () => UploadAsync(0, OtherValidTemplate));
 
         Assert.Equal(
             [CardTemplateOutcome.Succeeded, CardTemplateOutcome.StaleVersion],
@@ -283,8 +284,9 @@ public abstract class CardTemplateServiceTestsBase<TDocument>(AdministratorAuthe
     {
         await UploadAsync(0, ValidTemplate);
 
-        factory.Clock.FirstReadBarrier = new Barrier(2);
-        var results = await Task.WhenAll(UploadAsync(1, ValidTemplate), UploadAsync(1, OtherValidTemplate));
+        var results = await factory.Clock.RaceAsync(
+            () => UploadAsync(1, ValidTemplate),
+            () => UploadAsync(1, OtherValidTemplate));
 
         Assert.Equal(
             [CardTemplateOutcome.Succeeded, CardTemplateOutcome.StaleVersion],
@@ -297,9 +299,9 @@ public abstract class CardTemplateServiceTestsBase<TDocument>(AdministratorAuthe
     {
         await UploadAsync(0, ValidTemplate);
 
-        factory.Clock.FirstReadBarrier = new Barrier(2);
-        var results = await Task.WhenAll(UploadAsync(1, OtherValidTemplate),
-            Templates.ResetAsync(1, TestContext.Current.CancellationToken));
+        var results = await factory.Clock.RaceAsync(
+            () => UploadAsync(1, OtherValidTemplate),
+            () => Templates.ResetAsync(1, TestContext.Current.CancellationToken));
 
         Assert.Equal(
             [CardTemplateOutcome.Succeeded, CardTemplateOutcome.StaleVersion],

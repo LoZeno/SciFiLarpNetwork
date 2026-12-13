@@ -21,13 +21,41 @@ public sealed class AdjustableTimeProvider : TimeProvider
 
     public override TimeZoneInfo LocalTimeZone => LocalZone ?? base.LocalTimeZone;
 
+    /// <summary>
+    /// Runs <paramref name="commands"/> so they overlap: each waits at its first clock read until all have read it.
+    /// Each starts on its own thread, because a command that reaches the clock before its first real await would
+    /// otherwise hold the starting thread at the barrier, and the next command would never start.
+    /// </summary>
+    public Task<T[]> RaceAsync<T>(params Func<Task<T>>[] commands)
+    {
+        FirstReadBarrier = new Barrier(commands.Length);
+        return Task.WhenAll(commands.Select(Task.Run));
+    }
+
+    /// <inheritdoc cref="RaceAsync{T}"/>
+    public async Task<(T1 First, T2 Second)> RaceBothAsync<T1, T2>(Func<Task<T1>> first, Func<Task<T2>> second)
+    {
+        FirstReadBarrier = new Barrier(2);
+        var firstRun = Task.Run(first);
+        var secondRun = Task.Run(second);
+        await Task.WhenAll(firstRun, secondRun);
+        return (await firstRun, await secondRun);
+    }
+
     public override DateTimeOffset GetUtcNow()
     {
         WaitFor(ReadBarrier);
         if (FirstReadBarrier is { } first)
         {
-            WaitFor(first);
-            FirstReadBarrier = null;
+            try
+            {
+                WaitFor(first);
+            }
+            finally
+            {
+                // Cleared on a timeout too, so the other side does not wait its own full minute before the test fails.
+                FirstReadBarrier = null;
+            }
         }
 
         return base.GetUtcNow() + _offset;

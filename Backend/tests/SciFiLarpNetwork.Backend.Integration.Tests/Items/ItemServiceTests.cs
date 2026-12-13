@@ -535,11 +535,9 @@ public sealed class ItemServiceTests(AdministratorAuthenticationFactory factory)
             await factory.ResetAsync();
             var first = await data.ItemAsync("First");
             var second = await data.ItemAsync("Second");
-            factory.Clock.FirstReadBarrier = new Barrier(2);
-
-            var results = await Task.WhenAll(
-                Items.AddComponentAsync(first.ItemId, first.Version, second.ItemId, 1, Token),
-                Items.AddComponentAsync(second.ItemId, second.Version, first.ItemId, 1, Token));
+            var results = await factory.Clock.RaceAsync(
+                () => Items.AddComponentAsync(first.ItemId, first.Version, second.ItemId, 1, Token),
+                () => Items.AddComponentAsync(second.ItemId, second.Version, first.ItemId, 1, Token));
 
             Assert.True(results.Count(result => result.Outcome == ItemOutcome.Succeeded) <= 1);
         }
