@@ -11,6 +11,7 @@ namespace SciFiLarpNetwork.Backend.Tests.Integration.CardTemplates;
 /// Runs templates through the bundled Typst to show what the sandbox lets a template do: read the card data, and
 /// nothing else.
 /// </summary>
+[Trait("Category", "Typst")]
 public sealed class TemplateSandboxTests : IDisposable
 {
     private static readonly CharacterCardDocument Sample = new("en", new Dictionary<string, string>(), SampleCharacterCards.Cards);
@@ -20,7 +21,7 @@ public sealed class TemplateSandboxTests : IDisposable
     {
         var services = new ServiceCollection();
         services.AddLogging();
-        services.AddCardPrinting(new ConfigurationManager());
+        services.AddCardPrinting(new ConfigurationBuilder().AddEnvironmentVariables().Build());
         _provider = services.BuildServiceProvider();
     }
 

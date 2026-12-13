@@ -771,7 +771,16 @@ public sealed class AdministratorAuthenticationFactory : WebApplicationFactory<P
     /// <c>AdministratorSignIn:RateLimit</c>, until the next test. Production reads the limit once at start-up; the test
     /// adjusts that same object, as it would an options value.
     /// </summary>
-    public void LimitTo(string section, int permitLimit) => RateLimit(section).PermitLimit = permitLimit;
+    /// <remarks>
+    /// The limiter keeps each partition's limit from its first request, so later requests come from new client
+    /// addresses, whose partitions take the new limit. A network sign-in partition keyed by a device cookie the test
+    /// already used keeps its old limit: limit before signing in with that device.
+    /// </remarks>
+    public void LimitTo(string section, int permitLimit)
+    {
+        RateLimit(section).PermitLimit = permitLimit;
+        UseNextClientAddresses();
+    }
 
     /// <summary>Points card printing at a Typst that does not exist, until the next test.</summary>
     public void UseMissingTypst()

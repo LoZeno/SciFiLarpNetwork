@@ -74,6 +74,19 @@ public sealed class AdministratorSignInRateLimitTests(AdministratorAuthenticatio
     }
 
     [Fact]
+    public async Task LimitSetAfterASignInApplies()
+    {
+        using var client = factory.CreateClient(new WebApplicationFactoryClientOptions { BaseAddress = new Uri("https://localhost") });
+        await SignInAsync(client);
+        factory.LimitTo("AdministratorSignIn:RateLimit", 1);
+        await SignInAsync(client);
+
+        var outcome = await SignInAsync(client);
+
+        Assert.Equal(new Outcome(HttpStatusCode.TooManyRequests, "errors.tooManySignInAttempts"), outcome);
+    }
+
+    [Fact]
     public async Task SignInOverTheLimitIsRefused()
     {
         using var client = LimitedTo(2);
