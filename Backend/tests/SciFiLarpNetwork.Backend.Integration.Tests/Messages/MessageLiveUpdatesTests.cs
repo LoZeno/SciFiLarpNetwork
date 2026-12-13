@@ -1,7 +1,9 @@
 using System.Net;
 using System.Text.Json;
+using Marten.Events.Daemon.Coordination;
 using Microsoft.AspNetCore.Http.Connections;
 using Microsoft.AspNetCore.SignalR.Client;
+using Microsoft.Extensions.DependencyInjection;
 using SciFiLarpNetwork.Backend.Tests.Integration.Api;
 using SciFiLarpNetwork.Common.Siren;
 
@@ -16,11 +18,21 @@ public sealed class MessageLiveUpdatesTests(AdministratorAuthenticationFactory f
 {
     private const string MessagesPath = "/local/api/v1/messages";
     private const string LivePath = "/local/api/v1/messages/live";
+    private const string NotificationShard = "MessageNotifications:All";
     private static readonly TimeSpan Patience = TimeSpan.FromSeconds(30);
 
     private static CancellationToken Token => TestContext.Current.CancellationToken;
 
-    public async ValueTask InitializeAsync() => await factory.ResetAsync();
+    /// <remarks>
+    /// The reset restarts the subscription, and a busy machine can cancel that start; the daemon then starts it again
+    /// later, from the present. Waiting for it keeps a message sent in between from being skipped.
+    /// </remarks>
+    public async ValueTask InitializeAsync()
+    {
+        await factory.ResetAsync();
+        await factory.Services.GetRequiredService<IProjectionCoordinator>().DaemonForMainDatabase()
+            .WaitForShardToBeRunning(NotificationShard, Patience);
+    }
 
     public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 
