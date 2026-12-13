@@ -96,9 +96,8 @@ public sealed class CardTemplatesApiTests(AdministratorAuthenticationFactory fac
     [MemberData(nameof(Kinds))]
     public async Task UploadWhenTypstCannotRunReturnsItsStableCode(string kind)
     {
-        using var brokenFactory = factory.WithWebHostBuilder(builder =>
-            builder.UseSetting("CardPrinting:TypstPath", Path.Combine(Path.GetTempPath(), $"missing-{Guid.NewGuid():N}", "typst")));
-        using var client = brokenFactory.CreateClient();
+        factory.UseMissingTypst();
+        using var client = factory.CreateClient();
         await factory.BootstrapAdministratorAsync();
         var token = await AdministratorAuthenticationFactory.SignInAsync(client, "local-admin-password-1");
 
@@ -112,9 +111,8 @@ public sealed class CardTemplatesApiTests(AdministratorAuthenticationFactory fac
     [MemberData(nameof(Kinds))]
     public async Task PreviewWhenTypstCannotRunReturnsItsStableCode(string kind)
     {
-        using var brokenFactory = factory.WithWebHostBuilder(builder =>
-            builder.UseSetting("CardPrinting:TypstPath", Path.Combine(Path.GetTempPath(), $"missing-{Guid.NewGuid():N}", "typst")));
-        using var client = brokenFactory.CreateClient();
+        factory.UseMissingTypst();
+        using var client = factory.CreateClient();
         await factory.BootstrapAdministratorAsync();
         var token = await AdministratorAuthenticationFactory.SignInAsync(client, "local-admin-password-1");
 
@@ -172,6 +170,7 @@ public sealed class CardTemplatesApiTests(AdministratorAuthenticationFactory fac
         Assert.StartsWith(start, await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken), StringComparison.Ordinal);
     }
 
+    [Trait("Category", "Typst")]
     [Theory]
     [MemberData(nameof(Kinds))]
     public async Task DefaultTemplatePassesTheUploadCheck(string kind)
@@ -262,6 +261,7 @@ public sealed class CardTemplatesApiTests(AdministratorAuthenticationFactory fac
         Assert.Equal(["upload-card-template", "preview-card-template"], ActionNames(await JsonAsync(response)));
     }
 
+    [Trait("Category", "Typst")]
     [Theory]
     [MemberData(nameof(Kinds))]
     public async Task AdministratorCanResetAnUploadedTemplate(string kind)
@@ -274,6 +274,7 @@ public sealed class CardTemplatesApiTests(AdministratorAuthenticationFactory fac
         Assert.Equal(["upload-card-template", "preview-card-template", "reset-card-template"], ActionNames(await JsonAsync(response)));
     }
 
+    [Trait("Category", "Typst")]
     [Theory]
     [MemberData(nameof(Kinds))]
     public async Task ActionsTargetTheKindsOwnTemplate(string kind)
@@ -287,6 +288,7 @@ public sealed class CardTemplatesApiTests(AdministratorAuthenticationFactory fac
             (await JsonAsync(response)).GetProperty("actions").EnumerateArray().Select(action => action.GetProperty("href").GetString()));
     }
 
+    [Trait("Category", "Typst")]
     [Theory]
     [MemberData(nameof(Kinds))]
     public async Task UploadRecordsWhoUploaded(string kind)
@@ -299,6 +301,7 @@ public sealed class CardTemplatesApiTests(AdministratorAuthenticationFactory fac
         Assert.Equal("local-admin", (await JsonAsync(response)).GetProperty("properties").GetProperty("uploadedBy").GetString());
     }
 
+    [Trait("Category", "Typst")]
     [Theory]
     [MemberData(nameof(Kinds))]
     public async Task UploadedTemplateIsDownloaded(string kind)
@@ -312,6 +315,7 @@ public sealed class CardTemplatesApiTests(AdministratorAuthenticationFactory fac
         Assert.Equal(MarkerTemplate(kind), await response.Content.ReadAsByteArrayAsync(TestContext.Current.CancellationToken));
     }
 
+    [Trait("Category", "Typst")]
     [Fact]
     public async Task UploadedTemplatePrintsCharacterCards()
     {
@@ -324,6 +328,7 @@ public sealed class CardTemplatesApiTests(AdministratorAuthenticationFactory fac
         Assert.Equal(["UploadedMarker", "Kira"], await PdfWordsAsync(response));
     }
 
+    [Trait("Category", "Typst")]
     [Fact]
     public async Task ResetTemplatePrintsWithTheDefaultTemplateAgain()
     {
@@ -337,6 +342,7 @@ public sealed class CardTemplatesApiTests(AdministratorAuthenticationFactory fac
         Assert.DoesNotContain("UploadedMarker", await PdfWordsAsync(response));
     }
 
+    [Trait("Category", "Typst")]
     [Fact]
     public async Task UploadedTemplatePrintsItemCards()
     {
@@ -351,6 +357,7 @@ public sealed class CardTemplatesApiTests(AdministratorAuthenticationFactory fac
         Assert.Equal(["UploadedMarker", "Medkit"], await PdfWordsAsync(response));
     }
 
+    [Trait("Category", "Typst")]
     [Fact]
     public async Task UploadedTemplatePreviewsItemCards()
     {
@@ -365,6 +372,7 @@ public sealed class CardTemplatesApiTests(AdministratorAuthenticationFactory fac
         Assert.Equal(["UploadedMarker", "Medkit"], await PdfWordsAsync(response));
     }
 
+    [Trait("Category", "Typst")]
     [Fact]
     public async Task ResetItemTemplatePrintsWithTheDefaultTemplateAgain()
     {
@@ -378,6 +386,7 @@ public sealed class CardTemplatesApiTests(AdministratorAuthenticationFactory fac
         Assert.DoesNotContain("UploadedMarker", await PdfWordsAsync(response));
     }
 
+    [Trait("Category", "Typst")]
     [Fact]
     public async Task ItemUploadLeavesCharacterCardsOnTheDefaultTemplate()
     {
@@ -390,6 +399,7 @@ public sealed class CardTemplatesApiTests(AdministratorAuthenticationFactory fac
         Assert.DoesNotContain("UploadedMarker", await PdfWordsAsync(response));
     }
 
+    [Trait("Category", "Typst")]
     [Fact]
     public async Task CharacterUploadLeavesItemCardsOnTheDefaultTemplate()
     {
@@ -402,6 +412,7 @@ public sealed class CardTemplatesApiTests(AdministratorAuthenticationFactory fac
         Assert.DoesNotContain("UploadedMarker", await PdfWordsAsync(response));
     }
 
+    [Trait("Category", "Typst")]
     [Fact]
     public async Task ItemTemplateThatFailsOnRealCardsGivesTheRenderingError()
     {
@@ -415,6 +426,7 @@ public sealed class CardTemplatesApiTests(AdministratorAuthenticationFactory fac
             await ErrorAsync(response, _ => false));
     }
 
+    [Trait("Category", "Typst")]
     [Theory]
     [MemberData(nameof(SubstanceKinds))]
     public async Task UploadedTemplatePrintsTheKindsCards(string kind, string role)
@@ -428,6 +440,7 @@ public sealed class CardTemplatesApiTests(AdministratorAuthenticationFactory fac
         Assert.Equal(["UploadedMarker", "Sample"], await PdfWordsAsync(response));
     }
 
+    [Trait("Category", "Typst")]
     [Theory]
     [MemberData(nameof(SubstanceKinds))]
     public async Task UploadedTemplatePreviewsTheKindsCards(string kind, string role)
@@ -443,6 +456,7 @@ public sealed class CardTemplatesApiTests(AdministratorAuthenticationFactory fac
         Assert.Equal(["UploadedMarker", "Sample"], await PdfWordsAsync(response));
     }
 
+    [Trait("Category", "Typst")]
     [Theory]
     [MemberData(nameof(SubstanceKinds))]
     public async Task ResetTemplatePrintsTheKindsCardsWithTheDefaultTemplateAgain(string kind, string role)
@@ -457,6 +471,7 @@ public sealed class CardTemplatesApiTests(AdministratorAuthenticationFactory fac
         Assert.DoesNotContain("UploadedMarker", await PdfWordsAsync(response));
     }
 
+    [Trait("Category", "Typst")]
     [Theory]
     [InlineData("ingredient", "toxin")]
     [InlineData("substance", "ingredient")]
@@ -473,6 +488,7 @@ public sealed class CardTemplatesApiTests(AdministratorAuthenticationFactory fac
         Assert.DoesNotContain("UploadedMarker", await PdfWordsAsync(response));
     }
 
+    [Trait("Category", "Typst")]
     [Theory]
     [InlineData("ingredient")]
     [InlineData("substance")]
@@ -487,6 +503,7 @@ public sealed class CardTemplatesApiTests(AdministratorAuthenticationFactory fac
         Assert.DoesNotContain("UploadedMarker", await PdfWordsAsync(response));
     }
 
+    [Trait("Category", "Typst")]
     [Theory]
     [MemberData(nameof(SubstanceKinds))]
     public async Task TemplateThatFailsOnRealCardsOfTheKindGivesTheRenderingError(string kind, string role)
@@ -501,6 +518,7 @@ public sealed class CardTemplatesApiTests(AdministratorAuthenticationFactory fac
             await ErrorAsync(response, _ => false));
     }
 
+    [Trait("Category", "Typst")]
     [Theory]
     [InlineData("character", new[] { "UploadedMarker", "Nova", "Ardent" })]
     [InlineData("item", new[] { "UploadedMarker", "Field", "medkit" })]
@@ -518,6 +536,7 @@ public sealed class CardTemplatesApiTests(AdministratorAuthenticationFactory fac
         Assert.Equal(firstWords, (await PdfWordsAsync(response))[..3]);
     }
 
+    [Trait("Category", "Typst")]
     [Fact]
     public async Task ItemPreviewPrintsEveryItemSampleCard()
     {
@@ -532,6 +551,7 @@ public sealed class CardTemplatesApiTests(AdministratorAuthenticationFactory fac
             await PdfWordsAsync(response));
     }
 
+    [Trait("Category", "Typst")]
     [Fact]
     public async Task IngredientPreviewPrintsEveryIngredientSampleCard()
     {
@@ -546,6 +566,7 @@ public sealed class CardTemplatesApiTests(AdministratorAuthenticationFactory fac
             await PdfWordsAsync(response));
     }
 
+    [Trait("Category", "Typst")]
     [Fact]
     public async Task SubstancePreviewPrintsEverySubstanceSampleCard()
     {
@@ -560,6 +581,7 @@ public sealed class CardTemplatesApiTests(AdministratorAuthenticationFactory fac
             await PdfWordsAsync(response));
     }
 
+    [Trait("Category", "Typst")]
     [Fact]
     public async Task AccessPreviewPrintsEveryAccessSampleCard()
     {
@@ -572,6 +594,7 @@ public sealed class CardTemplatesApiTests(AdministratorAuthenticationFactory fac
         Assert.Equal(["K7QM-3XRP-W9TD", "ZZ9Y-8WXV-7UTS", "A2B3-C4D5-E6F7", "HJKM-NPQR-STUV"], await PdfWordsAsync(response));
     }
 
+    [Trait("Category", "Typst")]
     [Fact]
     public async Task DatapadPreviewPrintsEveryDatapadSampleCard()
     {
@@ -586,6 +609,7 @@ public sealed class CardTemplatesApiTests(AdministratorAuthenticationFactory fac
             await PdfWordsAsync(response));
     }
 
+    [Trait("Category", "Typst")]
     [Fact]
     public async Task UploadedTemplatePrintsDatapadCards()
     {
@@ -598,6 +622,7 @@ public sealed class CardTemplatesApiTests(AdministratorAuthenticationFactory fac
         Assert.Equal(["UploadedMarker", "Logbook"], await PdfWordsAsync(response));
     }
 
+    [Trait("Category", "Typst")]
     [Fact]
     public async Task UploadedTemplatePreviewsDatapadCards()
     {
@@ -612,6 +637,7 @@ public sealed class CardTemplatesApiTests(AdministratorAuthenticationFactory fac
         Assert.Equal(["UploadedMarker", "Logbook"], await PdfWordsAsync(response));
     }
 
+    [Trait("Category", "Typst")]
     [Fact]
     public async Task ResetDatapadTemplatePrintsWithTheDefaultTemplateAgain()
     {
@@ -625,6 +651,7 @@ public sealed class CardTemplatesApiTests(AdministratorAuthenticationFactory fac
         Assert.DoesNotContain("UploadedMarker", await PdfWordsAsync(response));
     }
 
+    [Trait("Category", "Typst")]
     [Fact]
     public async Task DatapadTemplateThatFailsOnRealCardsGivesTheRenderingError()
     {
@@ -638,6 +665,7 @@ public sealed class CardTemplatesApiTests(AdministratorAuthenticationFactory fac
             await ErrorAsync(response, _ => false));
     }
 
+    [Trait("Category", "Typst")]
     [Theory]
     [InlineData("character")]
     [InlineData("item")]
@@ -654,6 +682,7 @@ public sealed class CardTemplatesApiTests(AdministratorAuthenticationFactory fac
         Assert.DoesNotContain("UploadedMarker", await PdfWordsAsync(response));
     }
 
+    [Trait("Category", "Typst")]
     [Fact]
     public async Task DatapadUploadLeavesItemCardsOnTheDefaultTemplate()
     {
@@ -679,6 +708,7 @@ public sealed class CardTemplatesApiTests(AdministratorAuthenticationFactory fac
         Assert.True((await JsonAsync(response)).GetProperty("properties").GetProperty("isDefault").GetBoolean());
     }
 
+    [Trait("Category", "Typst")]
     [Theory]
     [MemberData(nameof(Kinds))]
     public async Task UploadWithAPackageImportIsRejectedWithTheTypstError(string kind)
@@ -693,6 +723,7 @@ public sealed class CardTemplatesApiTests(AdministratorAuthenticationFactory fac
             await ErrorAsync(response, detail => detail.Contains("@preview/cetz:0.3.0", StringComparison.Ordinal)));
     }
 
+    [Trait("Category", "Typst")]
     [Theory]
     [MemberData(nameof(Kinds))]
     public async Task PreviewThatReadsAnotherFileIsRejectedWithTheTypstError(string kind)
@@ -758,6 +789,7 @@ public sealed class CardTemplatesApiTests(AdministratorAuthenticationFactory fac
         Assert.Equal(new ErrorSnapshot(HttpStatusCode.BadRequest, "errors.cardTemplateTooLarge", false), await ErrorAsync(response, _ => false));
     }
 
+    [Trait("Category", "Typst")]
     [Theory]
     [MemberData(nameof(Kinds))]
     public async Task ResetOnAStaleVersionIsAConflict(string kind)

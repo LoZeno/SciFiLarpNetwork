@@ -223,6 +223,7 @@ public sealed class LarpEventsApiTests(AdministratorAuthenticationFactory factor
             .GetProperty("experienceChanges")[0].GetProperty("changedBy").GetString());
     }
 
+    [Trait("Category", "Typst")]
     [Fact]
     public async Task EventCardsPrintTheValidityDates()
     {

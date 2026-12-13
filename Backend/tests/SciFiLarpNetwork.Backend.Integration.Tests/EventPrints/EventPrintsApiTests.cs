@@ -112,6 +112,7 @@ public sealed class EventPrintsApiTests(AdministratorAuthenticationFactory facto
             (set.StatusCode, remove.StatusCode, print.StatusCode));
     }
 
+    [Trait("Category", "Typst")]
     [Fact]
     public async Task ReaderCanPreviewAsPdf()
     {
@@ -203,6 +204,7 @@ public sealed class EventPrintsApiTests(AdministratorAuthenticationFactory facto
         Assert.Equal(new ErrorSnapshot(HttpStatusCode.NotFound, "errors.notFound"), await ErrorAsync(response));
     }
 
+    [Trait("Category", "Typst")]
     [Fact]
     public async Task PrintReturnsAPdfAndMakesTheCopies()
     {
@@ -218,6 +220,7 @@ public sealed class EventPrintsApiTests(AdministratorAuthenticationFactory facto
             (response.Content.Headers.ContentType?.MediaType, (await data.Items.Copies.GetCopiesAsync(itemId, Token))!.Count));
     }
 
+    [Trait("Category", "Typst")]
     [Fact]
     public async Task PrintingThePartOfARunAgainMakesNoMoreCopies()
     {
@@ -234,6 +237,7 @@ public sealed class EventPrintsApiTests(AdministratorAuthenticationFactory facto
         Assert.Equal((HttpStatusCode.OK, 3), (again.StatusCode, (await data.Items.Copies.GetCopiesAsync(itemId, Token))!.Count));
     }
 
+    [Trait("Category", "Typst")]
     [Fact]
     public async Task PrintPrintsTheGroupOnItsOwnCatalog()
     {

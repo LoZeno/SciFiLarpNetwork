@@ -78,6 +78,7 @@ public sealed class AccessCardsApiTests(AdministratorAuthenticationFactory facto
         Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
     }
 
+    [Trait("Category", "Typst")]
     [Fact]
     public async Task ReaderPreviewShowsTheSampleCode()
     {
@@ -91,6 +92,7 @@ public sealed class AccessCardsApiTests(AdministratorAuthenticationFactory facto
         Assert.Equal([IAccessCardPrintService.SampleCode], AccessCardTestData.CodesIn(await PdfAsync(response)));
     }
 
+    [Trait("Category", "Typst")]
     [Fact]
     public async Task AdministratorPrintGivesAPdfThatIsNeverCached()
     {
@@ -111,6 +113,7 @@ public sealed class AccessCardsApiTests(AdministratorAuthenticationFactory facto
             });
     }
 
+    [Trait("Category", "Typst")]
     [Fact]
     public async Task PrintedCodeSignsInAsTheCharacter()
     {
@@ -126,6 +129,7 @@ public sealed class AccessCardsApiTests(AdministratorAuthenticationFactory facto
         Assert.Equal(kira.CharacterId, holder?.CharacterId);
     }
 
+    [Trait("Category", "Typst")]
     [Fact]
     public async Task PrintIsAttributedToTheAdministrator()
     {
@@ -141,6 +145,7 @@ public sealed class AccessCardsApiTests(AdministratorAuthenticationFactory facto
         Assert.Equal((await factory.LoadAccountDocumentsAsync()).Single().Id.ToString("D"), issued.UserName);
     }
 
+    [Trait("Category", "Typst")]
     [Fact]
     public async Task NoResponseAfterPrintingShowsTheCode()
     {
@@ -163,6 +168,7 @@ public sealed class AccessCardsApiTests(AdministratorAuthenticationFactory facto
             body.Contains(code.Replace("-", string.Empty, StringComparison.Ordinal), StringComparison.OrdinalIgnoreCase));
     }
 
+    [Trait("Category", "Typst")]
     [Fact]
     public async Task CardShowsTheCharacterTheEventAndTheValidity()
     {
@@ -178,6 +184,7 @@ public sealed class AccessCardsApiTests(AdministratorAuthenticationFactory facto
             new HashSet<string>(AccessCardTestData.Words(await PdfAsync(response))));
     }
 
+    [Trait("Category", "Typst")]
     [Theory]
     [InlineData("en", new[] { "NETWORK", "ACCESS", "CARD", "Valid:" })]
     [InlineData("it", new[] { "TESSERA", "DI", "ACCESSO", "Valida:", "CODICE" })]
@@ -194,6 +201,7 @@ public sealed class AccessCardsApiTests(AdministratorAuthenticationFactory facto
         Assert.Superset(new HashSet<string>(labels), new HashSet<string>(AccessCardTestData.Words(await PdfAsync(response))));
     }
 
+    [Trait("Category", "Typst")]
     [Fact]
     public async Task EightCardsFitOnAPage()
     {
@@ -239,6 +247,7 @@ public sealed class AccessCardsApiTests(AdministratorAuthenticationFactory facto
         Assert.Equal(HttpStatusCode.Conflict, (await ErrorAsync(response)).Status);
     }
 
+    [Trait("Category", "Typst")]
     [Fact]
     public async Task DatabaseFailureIsAServiceUnavailableError()
     {

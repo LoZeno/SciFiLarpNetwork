@@ -25,6 +25,7 @@ public sealed class CharacterCardsApiTests(AdministratorAuthenticationFactory fa
 
     public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 
+    [Trait("Category", "Typst")]
     [Fact]
     public async Task ReaderCanPrintCardsAsPdf()
     {
@@ -41,6 +42,7 @@ public sealed class CharacterCardsApiTests(AdministratorAuthenticationFactory fa
             new { Status = response.StatusCode, response.Content.Headers.ContentType?.MediaType });
     }
 
+    [Trait("Category", "Typst")]
     [Fact]
     public async Task CardPrintsTheFrontAndTheBack()
     {
@@ -54,6 +56,7 @@ public sealed class CharacterCardsApiTests(AdministratorAuthenticationFactory fa
         Assert.Empty(FrontAndBackWords.Except(await PdfWordsAsync(response)));
     }
 
+    [Trait("Category", "Typst")]
     [Fact]
     public async Task ArchivedCharacterCardSaysArchived()
     {
@@ -67,6 +70,7 @@ public sealed class CharacterCardsApiTests(AdministratorAuthenticationFactory fa
         Assert.Contains("ARCHIVED", await PdfWordsAsync(response));
     }
 
+    [Trait("Category", "Typst")]
     [Fact]
     public async Task LabelsUseTheRequestLanguage()
     {
@@ -79,6 +83,7 @@ public sealed class CharacterCardsApiTests(AdministratorAuthenticationFactory fa
         Assert.Contains("Giocatore", await PdfWordsAsync(response));
     }
 
+    [Trait("Category", "Typst")]
     [Fact]
     public async Task FourCardsFillAPageAndAFifthStartsTheNext()
     {
@@ -153,9 +158,8 @@ public sealed class CharacterCardsApiTests(AdministratorAuthenticationFactory fa
     [Fact]
     public async Task TypstFailureReturnsItsStableCode()
     {
-        using var brokenFactory = factory.WithWebHostBuilder(builder =>
-            builder.UseSetting("CardPrinting:TypstPath", Path.Combine(Path.GetTempPath(), $"missing-{Guid.NewGuid():N}", "typst")));
-        using var client = brokenFactory.CreateClient();
+        factory.UseMissingTypst();
+        using var client = factory.CreateClient();
         await factory.BootstrapAdministratorAsync();
         var token = await AdministratorAuthenticationFactory.SignInAsync(client, "local-admin-password-1");
         var characterId = await CreateCharacterAsync(client, token);

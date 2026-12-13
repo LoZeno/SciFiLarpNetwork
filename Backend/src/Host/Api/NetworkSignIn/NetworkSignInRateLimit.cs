@@ -11,33 +11,26 @@ namespace SciFiLarpNetwork.Backend.Api.NetworkSignIn;
 /// Limits network sign-in attempts per device, so access codes cannot be guessed without end, while terminals behind
 /// one venue address do not share a limit. A request without a device cookie is counted by client address. The limit
 /// is read from <c>NetworkSignIn:RateLimit:PermitLimit</c> and <c>WindowSeconds</c>; the defaults allow 10 attempts
-/// a minute.
+/// a minute. A changed setting applies to devices and addresses whose limit starts after the change.
 /// </summary>
 public sealed class NetworkSignInRateLimit : IRateLimiterPolicy<string>
 {
     public const string PolicyName = "network-sign-in";
-    private const int DefaultPermitLimit = 10;
-    private const int DefaultWindowSeconds = 60;
 
-    private readonly int permitLimit;
-    private readonly TimeSpan window;
+    private readonly RateLimitSettings settings;
 
     public NetworkSignInRateLimit(IConfiguration configuration)
     {
-        var section = configuration.GetSection("NetworkSignIn:RateLimit");
-        permitLimit = section.GetValue("PermitLimit", DefaultPermitLimit);
-        window = TimeSpan.FromSeconds(section.GetValue("WindowSeconds", DefaultWindowSeconds));
+        settings = new RateLimitSettings(configuration.GetSection("NetworkSignIn:RateLimit"));
         OnRejected = (context, cancellationToken) => RateLimitRejections.WriteAsync(
-            context, window, "network sign-in", NetworkSignInErrors.TooManySignInAttempts,
+            context, settings.Window, "network sign-in", NetworkSignInErrors.TooManySignInAttempts,
             PartitionKey(context.HttpContext), token => SourceAsync(context.HttpContext, token), cancellationToken);
     }
 
     public Func<OnRejectedContext, CancellationToken, ValueTask> OnRejected { get; }
 
     public RateLimitPartition<string> GetPartition(HttpContext httpContext) =>
-        RateLimitPartition.GetFixedWindowLimiter(
-            PartitionKey(httpContext),
-            _ => new FixedWindowRateLimiterOptions { PermitLimit = permitLimit, Window = window, QueueLimit = 0 });
+        RateLimitPartition.GetFixedWindowLimiter(PartitionKey(httpContext), _ => settings.FixedWindow());
 
     /// <summary>Names the registered device in the warning, so an operator behind one venue address can tell which
     /// terminal is guessing codes.</summary>

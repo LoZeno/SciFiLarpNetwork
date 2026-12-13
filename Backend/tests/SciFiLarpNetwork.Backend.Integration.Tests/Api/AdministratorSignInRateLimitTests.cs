@@ -23,8 +23,7 @@ public sealed class AdministratorSignInRateLimitTests(AdministratorAuthenticatio
     [Fact]
     public async Task SignInOverTheLimitIsRefused()
     {
-        await using var limited = LimitedTo(2);
-        using var client = CreateHttpsClient(limited);
+        using var client = LimitedTo(2);
         await SignInAsync(client);
         await SignInAsync(client);
 
@@ -36,8 +35,7 @@ public sealed class AdministratorSignInRateLimitTests(AdministratorAuthenticatio
     [Fact]
     public async Task RefusedSignInSaysWhenToTryAgain()
     {
-        await using var limited = LimitedTo(1);
-        using var client = CreateHttpsClient(limited);
+        using var client = LimitedTo(1);
         await SignInAsync(client);
 
         using var response = await PostSignInAsync(client);
@@ -48,8 +46,7 @@ public sealed class AdministratorSignInRateLimitTests(AdministratorAuthenticatio
     [Fact]
     public async Task AnotherAddressKeepsItsOwnLimit()
     {
-        await using var limited = LimitedTo(1);
-        using var client = CreateHttpsClient(limited);
+        using var client = LimitedTo(1);
         await SignInAsync(client);
 
         var outcome = await SignInAsync(client, fromAnotherAddress: true);
@@ -60,23 +57,21 @@ public sealed class AdministratorSignInRateLimitTests(AdministratorAuthenticatio
     [Fact]
     public async Task RefusedSignInsWriteOneWarningPerWindow()
     {
-        await using var limited = LimitedTo(1);
-        using var client = CreateHttpsClient(limited);
+        using var client = LimitedTo(1);
         await SignInAsync(client);
         await SignInAsync(client);
 
         await SignInAsync(client);
 
         Assert.Equal(
-            ["Too many administrator sign-in attempts from 127.0.0.1 on /local/api/v1/admin/session; refusing them for up to 60 seconds."],
+            [$"Too many administrator sign-in attempts from {factory.ClientAddress} on /local/api/v1/admin/session; refusing them for up to 60 seconds."],
             factory.LogMessages.Messages.Where(message => message.StartsWith(WarningStart, StringComparison.Ordinal)));
     }
 
     [Fact]
     public async Task RefusedSignInsWarnAgainInTheNextWindow()
     {
-        await using var limited = LimitedTo(1);
-        using var client = CreateHttpsClient(limited);
+        using var client = LimitedTo(1);
         await SignInAsync(client);
         await SignInAsync(client);
         factory.Clock.Advance(TimeSpan.FromSeconds(61));
@@ -86,12 +81,12 @@ public sealed class AdministratorSignInRateLimitTests(AdministratorAuthenticatio
         Assert.Equal(2, factory.LogMessages.Messages.Count(message => message.StartsWith(WarningStart, StringComparison.Ordinal)));
     }
 
-    private WebApplicationFactory<Program> LimitedTo(int permitLimit) =>
-        factory.WithWebHostBuilder(builder =>
-            builder.UseSetting("AdministratorSignIn:RateLimit:PermitLimit", permitLimit.ToString(System.Globalization.CultureInfo.InvariantCulture)));
-
-    private static HttpClient CreateHttpsClient(WebApplicationFactory<Program> host) =>
-        host.CreateClient(new WebApplicationFactoryClientOptions { BaseAddress = new Uri("https://localhost") });
+    private HttpClient LimitedTo(int permitLimit)
+    {
+        factory.Settings.Change("AdministratorSignIn:RateLimit:PermitLimit",
+            permitLimit.ToString(System.Globalization.CultureInfo.InvariantCulture));
+        return factory.CreateClient(new WebApplicationFactoryClientOptions { BaseAddress = new Uri("https://localhost") });
+    }
 
     private static async Task<HttpResponseMessage> PostSignInAsync(HttpClient client, bool fromAnotherAddress = false)
     {

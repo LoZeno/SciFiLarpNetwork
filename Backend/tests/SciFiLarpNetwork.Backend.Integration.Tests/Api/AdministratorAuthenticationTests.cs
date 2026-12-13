@@ -10,6 +10,7 @@ using Marten.Events;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Mvc.ApplicationParts;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
@@ -726,6 +727,7 @@ public sealed class AdministratorAuthenticationFactory : WebApplicationFactory<P
         builder.UseSetting("AdministratorSignIn:RateLimit:PermitLimit", "1000000");
         builder.UseSetting("DeviceRegistration:RateLimit:PermitLimit", "1000000");
         builder.UseSetting("NetworkSignIn:RateLimit:PermitLimit", "1000000");
+        builder.ConfigureAppConfiguration(configuration => configuration.Add(Settings));
         builder.ConfigureLogging(logging =>
         {
             logging.ClearProviders();
@@ -733,9 +735,12 @@ public sealed class AdministratorAuthenticationFactory : WebApplicationFactory<P
         });
         builder.ConfigureTestServices(services =>
         {
-            services.AddSingleton<IStartupFilter, LoopbackAddressStartupFilter>();
+            services.AddSingleton<IStartupFilter>(new LoopbackAddressStartupFilter(this));
             services.AddSingleton<TimeProvider>(Clock);
             services.ConfigureMarten(options => options.Listeners.Add(NextCommit));
+            services.AddControllers().PartManager.ApplicationParts.Add(new AssemblyPart(typeof(AdministratorAuthenticationFactory).Assembly));
+            DeviceLookups.Decorate(services);
+            AccessCardRenderer.Decorate(services);
         });
     }
 
@@ -743,17 +748,49 @@ public sealed class AdministratorAuthenticationFactory : WebApplicationFactory<P
 
     public AdjustableTimeProvider Clock { get; } = new();
 
+    /// <summary>Settings a test changes while the host runs; cleared before each test.</summary>
+    public RuntimeSettings Settings { get; } = new();
+
+    public CountingDeviceAccess DeviceLookups { get; } = new();
+
+    public RecordingAccessCardRenderer AccessCardRenderer { get; } = new();
+
+    /// <summary>Points card printing at a Typst that does not exist, until the next test.</summary>
+    public void UseMissingTypst() =>
+        Settings.Change("CardPrinting:TypstPath", Path.Combine(Path.GetTempPath(), $"missing-{Guid.NewGuid():N}", "typst"));
+
+    /// <summary>
+    /// The loopback address requests come from in this test. Each test gets its own, so a rate limit one test fills
+    /// never refuses the next.
+    /// </summary>
+    public IPAddress ClientAddress { get; private set; } = IPAddress.Loopback;
+
+    /// <summary>The non-loopback address requests marked <c>X-Test-Remote</c> come from in this test.</summary>
+    public IPAddress RemoteAddress { get; private set; } = IPAddress.Parse("192.0.2.1");
+
+    private int addressNumber;
+
     public async Task ResetAsync()
     {
         Clock.Reset();
         NextCommit.Disarm();
         LogMessages.Messages.Clear();
+        Settings.Clear();
+        UseNextClientAddresses();
         // Async projections are running, so the daemon must restart along with the data reset.
         await Services.ResetAllMartenDataAsync();
         if (Directory.Exists(MediaRootPath))
         {
             Directory.Delete(MediaRootPath, recursive: true);
         }
+    }
+
+    private void UseNextClientAddresses()
+    {
+        var number = Interlocked.Increment(ref addressNumber);
+        byte[] host = [(byte)(number >> 16), (byte)(number >> 8), (byte)number];
+        ClientAddress = new IPAddress([127, .. host]);
+        RemoteAddress = new IPAddress([10, .. host]);
     }
 
     // Only the grant and audit documents come from async projections; every other document is inline.
@@ -920,15 +957,15 @@ public sealed class AdministratorAuthenticationFactory : WebApplicationFactory<P
     }
 }
 
-internal sealed class LoopbackAddressStartupFilter : IStartupFilter
+internal sealed class LoopbackAddressStartupFilter(AdministratorAuthenticationFactory factory) : IStartupFilter
 {
     public Action<IApplicationBuilder> Configure(Action<IApplicationBuilder> next) => application =>
     {
         application.Use(async (context, nextRequest) =>
         {
             context.Connection.RemoteIpAddress = context.Request.Headers.ContainsKey("X-Test-Remote")
-                ? IPAddress.Parse("192.0.2.1")
-                : IPAddress.Loopback;
+                ? factory.RemoteAddress
+                : factory.ClientAddress;
             await nextRequest();
         });
         next(application);

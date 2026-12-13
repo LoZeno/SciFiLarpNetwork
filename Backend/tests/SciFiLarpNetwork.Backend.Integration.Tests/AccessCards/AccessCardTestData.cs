@@ -59,9 +59,10 @@ internal sealed partial class AccessCardTestData(AdministratorAuthenticationFact
     public Task<AccessCardPrintResult> PreviewAsync(Guid eventId, params Guid[] characterIds) =>
         Prints.PreviewAsync(Request(eventId, characterIds), Token);
 
-    /// <summary>Prints one character's card and reads its code back from the PDF.</summary>
+    /// <summary>Prints one character's card without rendering it and returns the code it would print.</summary>
     public async Task<string> PrintCodeAsync(LarpEventSummary larpEvent, CharacterSummary character) =>
-        CodesIn((await PrintAsync(larpEvent.EventId, character.CharacterId)).Pdf!).Single();
+        (await factory.AccessCardRenderer.CardsWithoutRenderingAsync(() =>
+            PrintAsync(larpEvent.EventId, character.CharacterId))).Single().AccessCode;
 
     public Task<AccessCodeHolder?> FindAsync(string code, DateOnly gameDay) => Codes.FindAsync(code, gameDay, Token);
 

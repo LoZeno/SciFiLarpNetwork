@@ -16,7 +16,7 @@ namespace SciFiLarpNetwork.Backend.Infrastructure.CharacterCards;
 /// so output does not depend on the host. Each card kind writes its own data shape.
 /// </summary>
 internal sealed partial class TypstRenderer(
-    IOptions<CardPrintingOptions> options,
+    IOptionsMonitor<CardPrintingOptions> options,
     ILogger<TypstRenderer> logger)
 {
     private const string DataFolderName = "data";
@@ -97,7 +97,8 @@ internal sealed partial class TypstRenderer(
         var errors = process.StandardError.ReadToEndAsync(cancellationToken);
         var output = process.StandardOutput.ReadToEndAsync(cancellationToken);
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-        timeout.CancelAfter(options.Value.Timeout);
+        var timeLimit = options.CurrentValue.Timeout;
+        timeout.CancelAfter(timeLimit);
         try
         {
             await process.WaitForExitAsync(timeout.Token);
@@ -107,7 +108,7 @@ internal sealed partial class TypstRenderer(
             await StopAsync(process);
             await input;
             cancellationToken.ThrowIfCancellationRequested();
-            throw new CardTemplateException($"Typst did not finish within {options.Value.Timeout}.");
+            throw new CardTemplateException($"Typst did not finish within {timeLimit}.");
         }
 
         await input;
@@ -206,9 +207,9 @@ internal sealed partial class TypstRenderer(
     }
 
     private string TypstPath() =>
-        string.IsNullOrWhiteSpace(options.Value.TypstPath)
-            ? Path.Combine(AppContext.BaseDirectory, "tools", "typst", OperatingSystem.IsWindows() ? "typst.exe" : "typst")
-            : options.Value.TypstPath;
+        options.CurrentValue.TypstPath is { } path && !string.IsNullOrWhiteSpace(path)
+            ? path
+            : Path.Combine(AppContext.BaseDirectory, "tools", "typst", OperatingSystem.IsWindows() ? "typst.exe" : "typst");
 
     private sealed record TypstWorkFolder(string Root)
     {

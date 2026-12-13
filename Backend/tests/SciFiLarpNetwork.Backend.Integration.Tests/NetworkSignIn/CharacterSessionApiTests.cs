@@ -515,9 +515,8 @@ public sealed class CharacterSessionApiTests(AdministratorAuthenticationFactory 
         var setup = await SetUpAsync();
         var token = await SignedInTokenAsync(setup);
         await data.ChangeAsync(setup.Character.Character, definition => definition with { Status = CharacterStatus.Retired });
-        await using var probeHost = ProbeHost();
 
-        using var response = await SendWithCookiesAsync(probeHost.CreateClient(), HttpMethod.Post, CharacterActionPath,
+        using var response = await SendWithCookiesAsync(setup.Client, HttpMethod.Post, CharacterActionPath,
             setup.Secret, token);
 
         Assert.Equal(new ErrorSnapshot(HttpStatusCode.Unauthorized, "errors.characterSessionEnded"), await ErrorAsync(response));
@@ -528,9 +527,8 @@ public sealed class CharacterSessionApiTests(AdministratorAuthenticationFactory 
     {
         var setup = await SetUpAsync();
         var token = await SignedInTokenAsync(setup);
-        await using var probeHost = ProbeHost();
 
-        using var response = await SendWithCookiesAsync(probeHost.CreateClient(), HttpMethod.Post, CharacterActionPath,
+        using var response = await SendWithCookiesAsync(setup.Client, HttpMethod.Post, CharacterActionPath,
             setup.Secret, token);
 
         Assert.Equal("Kira", (await ReadAsync(response)).Property("name").GetString());
@@ -548,9 +546,8 @@ public sealed class CharacterSessionApiTests(AdministratorAuthenticationFactory 
         }
 
         await factory.Services.GetRequiredService<INetworkService>().DisableNetworkAsync(setup.ExtraNetwork, Token);
-        await using var probeHost = ProbeHost();
 
-        using var response = await SendWithCookiesAsync(probeHost.CreateClient(), HttpMethod.Post, CharacterActionPath,
+        using var response = await SendWithCookiesAsync(setup.Client, HttpMethod.Post, CharacterActionPath,
             setup.Secret, token);
 
         Assert.Equal(new ErrorSnapshot(HttpStatusCode.Unauthorized, "errors.characterSessionEnded"), await ErrorAsync(response));
@@ -571,9 +568,8 @@ public sealed class CharacterSessionApiTests(AdministratorAuthenticationFactory 
         var device = (await devices.FindDeviceAsync(setup.Secret, Token))!;
         await factory.Services.GetRequiredService<IDeviceRegistrationService>()
             .ChangeNetworksAsync(device.DeviceId, device.Version, [setup.Network], Token);
-        await using var probeHost = ProbeHost();
 
-        using var response = await SendWithCookiesAsync(probeHost.CreateClient(), HttpMethod.Post, CharacterActionPath,
+        using var response = await SendWithCookiesAsync(setup.Client, HttpMethod.Post, CharacterActionPath,
             setup.Secret, token);
 
         Assert.Equal(new ErrorSnapshot(HttpStatusCode.Unauthorized, "errors.characterSessionEnded"), await ErrorAsync(response));
@@ -596,9 +592,7 @@ public sealed class CharacterSessionApiTests(AdministratorAuthenticationFactory 
     public async Task SignInOverTheLimitIsRefused()
     {
         var setup = await SetUpAsync();
-        await using var limited = factory.WithWebHostBuilder(builder =>
-            builder.UseSetting("NetworkSignIn:RateLimit:PermitLimit", "1"));
-        using var client = limited.CreateClient(new WebApplicationFactoryClientOptions { HandleCookies = false });
+        using var client = LimitedClient();
         using (await SignInAsync(setup with { Client = client }, "ABCD-EFGH-JKMN"))
         {
         }
@@ -613,9 +607,7 @@ public sealed class CharacterSessionApiTests(AdministratorAuthenticationFactory 
     {
         var setup = await SetUpAsync();
         var otherSecret = await RegisterAsync(setup.Client, setup.AdministratorToken, "Second terminal", setup.Network);
-        await using var limited = factory.WithWebHostBuilder(builder =>
-            builder.UseSetting("NetworkSignIn:RateLimit:PermitLimit", "1"));
-        using var client = limited.CreateClient(new WebApplicationFactoryClientOptions { HandleCookies = false });
+        using var client = LimitedClient();
         using (await SignInAsync(setup with { Client = client }, "ABCD-EFGH-JKMN"))
         {
         }
@@ -630,16 +622,14 @@ public sealed class CharacterSessionApiTests(AdministratorAuthenticationFactory 
     {
         var setup = await SetUpAsync();
         var otherSecret = await RegisterAsync(setup.Client, setup.AdministratorToken, "Second terminal", setup.Network);
-        await using var limited = factory.WithWebHostBuilder(builder =>
-            builder.UseSetting("NetworkSignIn:RateLimit:PermitLimit", "1"));
-        using var client = limited.CreateClient(new WebApplicationFactoryClientOptions { HandleCookies = false });
+        using var client = LimitedClient();
         foreach (var secret in new[] { setup.Secret, setup.Secret, otherSecret, otherSecret })
         {
             (await SignInAsync(setup with { Client = client, Secret = secret }, "ABCD-EFGH-JKMN")).Dispose();
         }
 
         Assert.Contains(
-            $"Too many network sign-in attempts from device \"Second terminal\" at 127.0.0.1 on {NetworkPath(setup.Network)}/sign-in; refusing them for up to 60 seconds.",
+            $"Too many network sign-in attempts from device \"Second terminal\" at {factory.ClientAddress} on {NetworkPath(setup.Network)}/sign-in; refusing them for up to 60 seconds.",
             factory.LogMessages.Messages);
     }
 
@@ -647,11 +637,8 @@ public sealed class CharacterSessionApiTests(AdministratorAuthenticationFactory 
     public async Task RefusedSignInsLookUpTheDeviceOnlyForTheWarning()
     {
         var setup = await SetUpAsync();
-        var lookups = new CountingDeviceAccess();
-        await using var limited = factory.WithWebHostBuilder(builder => builder
-            .UseSetting("NetworkSignIn:RateLimit:PermitLimit", "1")
-            .ConfigureTestServices(services => lookups.Decorate(services)));
-        using var client = limited.CreateClient(new WebApplicationFactoryClientOptions { HandleCookies = false });
+        var lookups = factory.DeviceLookups;
+        using var client = LimitedClient();
         var limitedSetup = setup with { Client = client };
         (await SignInAsync(limitedSetup, "ABCD-EFGH-JKMN")).Dispose();
         (await SignInAsync(limitedSetup, "ABCD-EFGH-JKMN")).Dispose();
@@ -676,9 +663,7 @@ public sealed class CharacterSessionApiTests(AdministratorAuthenticationFactory 
             ["B"] = await RegisterAsync(setup.Client, setup.AdministratorToken, "Warned terminal B", setup.Network),
             ["C"] = await RegisterAsync(setup.Client, setup.AdministratorToken, "Warned terminal C", setup.Network)
         };
-        await using var limited = factory.WithWebHostBuilder(builder =>
-            builder.UseSetting("NetworkSignIn:RateLimit:PermitLimit", "1"));
-        using var client = limited.CreateClient(new WebApplicationFactoryClientOptions { HandleCookies = false });
+        using var client = LimitedClient();
         async Task RefuseAsync(string device, int attempts)
         {
             for (var attempt = 0; attempt < attempts; attempt++)
@@ -727,11 +712,12 @@ public sealed class CharacterSessionApiTests(AdministratorAuthenticationFactory 
 
     private const string CharacterActionPath = "/local/api/v1/contract-test/character-action";
 
-    /// <summary>The server with <see cref="CharacterSessionProbeController"/>, a character action guarded by the session check.</summary>
-    private WebApplicationFactory<Program> ProbeHost() =>
-        factory.WithWebHostBuilder(builder => builder.ConfigureTestServices(services =>
-            services.AddControllers().PartManager.ApplicationParts.Add(
-                new AssemblyPart(typeof(CharacterSessionProbeController).Assembly))));
+    /// <summary>A client whose network sign-ins are limited to one attempt per device.</summary>
+    private HttpClient LimitedClient()
+    {
+        factory.Settings.Change("NetworkSignIn:RateLimit:PermitLimit", "1");
+        return factory.CreateClient(new WebApplicationFactoryClientOptions { HandleCookies = false });
+    }
 
     private static Task<HttpResponseMessage> SignInAsync(Setup setup, string code, Guid? networkId = null,
         string? sessionToken = null) =>
@@ -802,37 +788,6 @@ public sealed class CharacterSessionApiTests(AdministratorAuthenticationFactory 
 
     private static string? SessionCookieAttributes(HttpResponseMessage response) =>
         SessionSetCookie(response) is { } cookie ? string.Join(';', cookie.Split(';').Skip(1)).Trim() : null;
-
-    /// <summary>Counts device lookups made through <see cref="IDeviceAccessService"/>.</summary>
-    private sealed class CountingDeviceAccess
-    {
-        private int finds;
-
-        public int Finds => Volatile.Read(ref finds);
-
-        public void Decorate(IServiceCollection services)
-        {
-            var registered = services.Last(descriptor => descriptor.ServiceType == typeof(IDeviceAccessService));
-            services.Remove(registered);
-            services.AddSingleton<IDeviceAccessService>(provider => new Counter(
-                (IDeviceAccessService)ActivatorUtilities.CreateInstance(provider, registered.ImplementationType!), this));
-        }
-
-        private sealed class Counter(IDeviceAccessService inner, CountingDeviceAccess counts) : IDeviceAccessService
-        {
-            public Task<DeviceSummary?> FindDeviceAsync(string? secret, CancellationToken cancellationToken = default)
-            {
-                Interlocked.Increment(ref counts.finds);
-                return inner.FindDeviceAsync(secret, cancellationToken);
-            }
-
-            public Task<DeviceNetworkAccess> OpenNetworkAsync(
-                string? secret,
-                Guid networkId,
-                CancellationToken cancellationToken = default) =>
-                inner.OpenNetworkAsync(secret, networkId, cancellationToken);
-        }
-    }
 
     private sealed record SessionEnd(CharacterSessionEndReason Reason, SignInRefusal? Refusal);
 

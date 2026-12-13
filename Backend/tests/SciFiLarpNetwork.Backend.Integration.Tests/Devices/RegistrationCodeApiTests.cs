@@ -317,8 +317,7 @@ public sealed partial class RegistrationCodeApiTests(AdministratorAuthentication
     [Fact]
     public async Task RegistrationAttemptsOverTheLimitAreRefused()
     {
-        await using var limited = LimitedTo(2);
-        using var client = limited.CreateClient(new WebApplicationFactoryClientOptions { HandleCookies = false });
+        using var client = LimitedTo(2);
         (await RegisterWithCodeAsync(client, "ABCD-EFGH")).Dispose();
         (await RegisterWithCodeAsync(client, "ABCD-EFGH")).Dispose();
 
@@ -331,20 +330,21 @@ public sealed partial class RegistrationCodeApiTests(AdministratorAuthentication
     [Fact]
     public async Task RefusedRegistrationAttemptsAreLogged()
     {
-        await using var limited = LimitedTo(1);
-        using var client = limited.CreateClient(new WebApplicationFactoryClientOptions { HandleCookies = false });
+        using var client = LimitedTo(1);
         (await RegisterWithCodeAsync(client, "ABCD-EFGH")).Dispose();
 
         (await RegisterWithCodeAsync(client, "ABCD-EFGH")).Dispose();
 
         Assert.Contains(
-            "Too many device registration attempts from 127.0.0.1 on /local/api/v1/device/registration; refusing them for up to 60 seconds.",
+            $"Too many device registration attempts from {factory.ClientAddress} on /local/api/v1/device/registration; refusing them for up to 60 seconds.",
             factory.LogMessages.Messages);
     }
 
-    private WebApplicationFactory<Program> LimitedTo(int permitLimit) =>
-        factory.WithWebHostBuilder(builder =>
-            builder.UseSetting("DeviceRegistration:RateLimit:PermitLimit", permitLimit.ToString(CultureInfo.InvariantCulture)));
+    private HttpClient LimitedTo(int permitLimit)
+    {
+        factory.Settings.Change("DeviceRegistration:RateLimit:PermitLimit", permitLimit.ToString(CultureInfo.InvariantCulture));
+        return factory.CreateClient(new WebApplicationFactoryClientOptions { HandleCookies = false });
+    }
 
     private static Task<HttpResponseMessage> RegisterWithCodeAsync(HttpClient client, string code, string name = "Lab terminal") =>
         SendAsync(client, HttpMethod.Post, RegistrationPath, null, payload: new { code, name });

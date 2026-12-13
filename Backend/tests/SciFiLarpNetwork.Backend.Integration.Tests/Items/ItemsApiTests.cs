@@ -196,6 +196,7 @@ public sealed class ItemsApiTests(AdministratorAuthenticationFactory factory) : 
         Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
     }
 
+    [Trait("Category", "Typst")]
     [Fact]
     public async Task ReaderCanPreviewCardsAsPdf()
     {
@@ -207,6 +208,7 @@ public sealed class ItemsApiTests(AdministratorAuthenticationFactory factory) : 
         Assert.Equal((HttpStatusCode.OK, "application/pdf"), (response.StatusCode, response.Content.Headers.ContentType?.MediaType));
     }
 
+    [Trait("Category", "Typst")]
     [Fact]
     public async Task PrintedCardShowsTheFrontAndTheBack()
     {
@@ -219,6 +221,7 @@ public sealed class ItemsApiTests(AdministratorAuthenticationFactory factory) : 
         Assert.Empty(FrontAndBackWords.Except(await PdfWordsAsync(response)));
     }
 
+    [Trait("Category", "Typst")]
     [Fact]
     public async Task PrintedPdfHasOnePagePerFourCards()
     {
@@ -260,6 +263,7 @@ public sealed class ItemsApiTests(AdministratorAuthenticationFactory factory) : 
         Assert.False(Property(await JsonAsync(response), "isActive").GetBoolean());
     }
 
+    [Trait("Category", "Typst")]
     [Fact]
     public async Task WholePrintIsReprintedAsPdf()
     {

@@ -28,6 +28,7 @@ public sealed class AccessCardPrintServiceTests(AdministratorAuthenticationFacto
 
     public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 
+    [Trait("Category", "Typst")]
     [Fact]
     public async Task PrintedCodesUseOnlyTheAlphabetWithoutLookAlikes()
     {
@@ -44,6 +45,7 @@ public sealed class AccessCardPrintServiceTests(AdministratorAuthenticationFacto
             code => Assert.All(code.Replace("-", string.Empty, StringComparison.Ordinal), character => Assert.Contains(character, Alphabet)));
     }
 
+    [Trait("Category", "Typst")]
     [Fact]
     public async Task EveryPrintedCardHasAnAccessCodeInThreeGroupsOfFour()
     {
@@ -56,6 +58,7 @@ public sealed class AccessCardPrintServiceTests(AdministratorAuthenticationFacto
         Assert.Equal(2, AccessCardTestData.CodesIn(result.Pdf!).Length);
     }
 
+    [Trait("Category", "Typst")]
     [Fact]
     public async Task EachCharacterGetsItsOwnCode()
     {
@@ -256,6 +259,7 @@ public sealed class AccessCardPrintServiceTests(AdministratorAuthenticationFacto
             payload.Contains(Sha256(normalized), StringComparison.OrdinalIgnoreCase));
     }
 
+    [Trait("Category", "Typst")]
     [Fact]
     public async Task PreviewPrintsTheSampleCode()
     {
@@ -267,6 +271,7 @@ public sealed class AccessCardPrintServiceTests(AdministratorAuthenticationFacto
         Assert.Equal([IAccessCardPrintService.SampleCode], AccessCardTestData.CodesIn(result.Pdf!));
     }
 
+    [Trait("Category", "Typst")]
     [Fact]
     public async Task PreviewKeepsThePrintedCode()
     {
@@ -280,6 +285,7 @@ public sealed class AccessCardPrintServiceTests(AdministratorAuthenticationFacto
         Assert.Equal(kira.CharacterId, holder?.CharacterId);
     }
 
+    [Trait("Category", "Typst")]
     [Fact]
     public async Task PreviewRecordsNoEvent()
     {
@@ -357,6 +363,7 @@ public sealed class AccessCardPrintServiceTests(AdministratorAuthenticationFacto
         Assert.Equal(AccessCardOutcome.EventNotFound, result.Outcome);
     }
 
+    [Trait("Category", "Typst")]
     [Fact]
     public async Task RepeatedCharacterIsPrintedOnce()
     {
@@ -368,6 +375,7 @@ public sealed class AccessCardPrintServiceTests(AdministratorAuthenticationFacto
         Assert.Single(AccessCardTestData.CodesIn(result.Pdf!));
     }
 
+    [Trait("Category", "Typst")]
     [Fact]
     public async Task ClosedEventCanBePrinted()
     {
@@ -380,6 +388,7 @@ public sealed class AccessCardPrintServiceTests(AdministratorAuthenticationFacto
         Assert.Equal(AccessCardOutcome.Succeeded, result.Outcome);
     }
 
+    [Trait("Category", "Typst")]
     [Fact]
     public async Task FailedRenderKeepsThePreviousCode()
     {
@@ -393,6 +402,7 @@ public sealed class AccessCardPrintServiceTests(AdministratorAuthenticationFacto
         Assert.Equal(boom.CharacterId, (await data.FindAsync(code, AccessCardTestData.Day(0)))?.CharacterId);
     }
 
+    [Trait("Category", "Typst")]
     [Fact]
     public async Task FailedRenderIsReportedAsARenderingFailure()
     {
@@ -405,6 +415,7 @@ public sealed class AccessCardPrintServiceTests(AdministratorAuthenticationFacto
         Assert.IsAssignableFrom<CardRenderingException>(failure);
     }
 
+    [Trait("Category", "Typst")]
     [Fact]
     public async Task DatabaseFailureIsReportedAsNotSaved()
     {
@@ -417,6 +428,7 @@ public sealed class AccessCardPrintServiceTests(AdministratorAuthenticationFacto
         Assert.Equal(AccessCardOutcome.NotSaved, result.Outcome);
     }
 
+    [Trait("Category", "Typst")]
     [Fact]
     public async Task DatabaseFailureIsLoggedWithTheEventAndTheFailure()
     {
@@ -443,6 +455,7 @@ public sealed class AccessCardPrintServiceTests(AdministratorAuthenticationFacto
         Assert.Equal(kira.CharacterId, (await data.FindAsync(code, AccessCardTestData.Day(0)))?.CharacterId);
     }
 
+    [Trait("Category", "Typst")]
     [Fact]
     public async Task PrintThatLosesARaceForTheSameCharacterIsRefused()
     {
@@ -455,6 +468,7 @@ public sealed class AccessCardPrintServiceTests(AdministratorAuthenticationFacto
         Assert.Equal(AccessCardOutcome.ConcurrentChange, result.Outcome);
     }
 
+    [Trait("Category", "Typst")]
     [Fact]
     public async Task RaceAgainstAnEarlierPrintIsRefused()
     {
@@ -468,6 +482,7 @@ public sealed class AccessCardPrintServiceTests(AdministratorAuthenticationFacto
         Assert.Equal(AccessCardOutcome.ConcurrentChange, result.Outcome);
     }
 
+    [Trait("Category", "Typst")]
     [Fact]
     public async Task RaceWinnersCodeKeepsWorking()
     {

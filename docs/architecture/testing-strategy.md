@@ -18,6 +18,14 @@ docker compose up -d
 dotnet test SciFiLarpNetwork.slnx --configuration Release
 ```
 
+Tests that render cards with Typst carry the trait `Category=Typst`. They are the slowest integration tests, so a local run can leave them out; CI always runs them:
+
+```powershell
+dotnet test --project Backend/tests/SciFiLarpNetwork.Backend.Integration.Tests --configuration Release --filter-not-trait "Category=Typst"
+```
+
+Run them before pushing a change to card printing or card templates. A new test that renders a card needs the trait: run the integration tests with `CardPrinting__TypstPath` set to a missing file, and every test that fails needs it.
+
 Compose initializes separate `scifilarnetwork_dev` and `scifilarnetwork_tests` databases. The integration test fixture defaults to the test database; its connection can be overridden with `ConnectionStrings__EventStore`. Never point that setting at development or production data. Authentication tests create and remove a uniquely named schema and require permission to do so; database-backed test classes run serially to avoid competing projection daemons. The same Docker Compose commands work on Windows, Linux, and macOS, with Docker selecting the native x64 or ARM64 PostgreSQL image.
 
 Run the frontend's TypeScript tests and checks separately:
@@ -62,6 +70,9 @@ The command fails when combined line coverage is below 80%. It writes the combin
 - Use xUnit.net v3 on Microsoft Testing Platform for .NET unit, integration, and backend contract tests. Keep frontend tests in the frontend's TypeScript-compatible Vitest suite.
 - Integration tests own their data and service lifetime. Use the dedicated `scifilarnetwork_tests` database from the local Compose service (or an isolated test container), keep test data isolated from development and production, and never depend on credentials, DNS, or machine-specific paths beyond the documented prerequisites.
 - Do not share mutable test state across concurrently executing tests. Avoid timing assumptions, public network calls, real external services, and order-dependent fixtures.
+- Database-backed tests share one test host. Do not start a second host with `WithWebHostBuilder` to change a setting: it takes seconds and starts a second projection daemon on the same database. Change the setting with `factory.Settings` instead, which is cleared before each test, and make the production code read that setting when used rather than at start-up. Only tests of start-up itself build their own host.
+- Each test sends its requests from its own loopback address (`factory.ClientAddress`), so rate limits filled by one test never refuse the next.
+- Tests that need only printed access codes get them with `AccessCardTestData.PrintCodeAsync`, which skips Typst; only tests of the printed PDF render it.
 - Exercise the persisted event source, optimistic concurrency, MVC behavior, and contracts at appropriate integration boundaries when those implementations exist. Projection rebuilds are Marten's guarantee and are not tested here (see [event-sourced domain](event-sourced-domain.md)).
 - Event-sourcing test obligations are defined in [event-sourced domain](event-sourced-domain.md): PostgreSQL/Marten store and projection integration cases accompany backend persistence implementation, and aggregate transition cases accompany the relevant feature work. The provider decision is recorded in [datastore decision](datastore-assessment.md).
 - Keep test data generic and franchise-neutral. Distinguish Account, Player, and Character as defined in the domain glossary.
