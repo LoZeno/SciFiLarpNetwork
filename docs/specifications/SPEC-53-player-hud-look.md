@@ -30,7 +30,8 @@ The script checks every theme and fails when a pair falls short, so a theme such
 
 - **Text, at least 4.5:1:** each text colour (text, bright text, heading, muted text) against each fill it is drawn on (backdrop, panel, side panel, inset, button, hover, pressed), and white against base. The script lists the pairs it checks.
 - **Non-text, at least 3:1:** line, dim line, text-field edge, and the focus indicator against the fills next to them.
-- Worked example, measured against `#08121A`, a fill at the dark end of that range: the light colour reaches between 5.5:1 (Red) and 14.4:1 (Yellow) in every theme; Green reaches 12.6:1.
+- **Button states:** button, hover, and pressed differ by at least 0.04 OKLCH lightness, and the script checks it. Touch tablets have no hover, so a press is also shown without relying on lightness: on `:active` the outer line switches to the bright text colour.
+- Worked example: the worst case for text is the lightest fill, at L 0.25. With chroma 0.05 in the theme's hue, the light colour reaches 4.75:1 on Red (`#361715`), the tightest theme, 5.38:1 on Purple, 6.51:1 on Blue, and 8:1 or more on the others. At L 0.30, Red falls to 4.06:1 and Purple to 4.61:1, so the fills stay at or below 0.25. Unlike the Management application, whose hover and pressed fills reach about 0.33 and 0.44, all button states fit inside that band.
 
 ### Which colours a page uses
 
@@ -53,20 +54,24 @@ The first set of frames, all drawn in CSS:
 Circles, chevrons, and other shapes in the reference picture come later, only when a screen needs them.
 
 - A cut-corner frame is two layers: an outer shape in the line colour and an inner shape, 1 pixel smaller, in the fill colour. `clip-path` alone would cut off the border, and newer CSS such as `corner-shape` is not available on low-cost tablets.
-- Glow appears only on hover and keyboard focus, because a constant glow slows low-cost tablets. Keyboard focus is also shown by a focus indicator that meets the 3:1 check, not by glow alone.
+- `clip-path` also cuts away `outline` and `box-shadow`, so neither draws focus or glow on a cut-corner frame. On keyboard focus (`:focus-visible`) the outer layer switches to the focus colour and grows by 2 pixels inside the clip; this focus indicator meets the 3:1 check and needs no filter.
+- Glow is a `filter: drop-shadow` on an unclipped wrapper around the frame, used only on hover and keyboard focus, because a constant glow slows low-cost tablets. Glow is never the only sign of focus.
 - Every fill that holds text is fully opaque, so the contrast check holds over any background, including an uploaded image of any colour. Only decorations without text, such as trims, may let the background show through.
 - The network's background image ([SPEC-46](SPEC-46-theme-backgrounds-and-colours.md), or the uploaded image) stays behind the frames.
 
 ### Text and motion
 
 - No sci-fi font is added. Like the Management application, the web client uses the system font, with headings and buttons in upper case and with wider letter spacing.
-- The look adds hover and focus effects only, no slide or drop animations. With the device's reduced-motion setting on, nothing moves.
+- The look adds hover, focus, and press effects only, no slide or drop animations. With the device's reduced-motion setting on, nothing moves.
 
 ### Pages
 
 - Every existing player page moves to the new look: device registration ([SPEC-41](SPEC-41-device-registration.md)), network selection ([WEBFORM-39](legacy-features/webforms/WEBFORM-39-network-selection.md)), network sign-in ([SPEC-43](SPEC-43-network-sign-in.md)), the character home placeholder, and the player shell around them.
 - Every later row that adds a player page builds it with these frames and colours.
-- The stories of [SPEC-52](SPEC-52-storybook.md) show each frame and each page in all seven themes.
+- In [SPEC-52](SPEC-52-storybook.md) Storybook, the theme switcher goes through the same resolved-name path as the application, with no story-only override:
+  - frame stories set `data-theme` from `networkTheme()` of the chosen theme, and show each frame at rest, focused, and pressed;
+  - stories of network pages (sign-in, character home, and later pages) give their network the chosen theme in the fake API data, so the page resolves it as usual;
+  - pages pinned to Blue (device registration and the page around the network tiles) show Blue whatever the switcher says; the network selection stories include one tile in each of the seven themes.
 
 ## Acceptance criteria
 
@@ -78,7 +83,9 @@ Circles, chevrons, and other shapes in the reference picture come later, only wh
 - Theme colours come only from the generated blocks; no component sets them inline. A network whose theme name the client does not know shows the Blue shades.
 - Device registration and the page around the network tiles use Blue; each network tile uses its own theme.
 - Glow appears only on hover and focus, and nothing moves with reduced motion on.
-- Storybook has a story for each frame, and the existing page stories show the new look in every theme.
+- Button, hover, and pressed differ by at least 0.04 OKLCH lightness in every theme, and a pressed button also changes its line colour.
+- A focused cut-corner frame shows a focus indicator inside its clip, without relying on glow.
+- Storybook has a story for each frame at rest, focused, and pressed, in every theme. Network page stories show the new look in every theme; pages pinned to Blue show Blue.
 - The Management application is unchanged.
 - `react-web-client.md` describes the look, the colour roles, the frames, and how to add a theme colour.
 
@@ -86,6 +93,7 @@ Circles, chevrons, and other shapes in the reference picture come later, only wh
 
 - `npm run check` and the CI Frontend checks pass, including the palette check and the story render test.
 - Tests cover the theme chosen for each page (network theme, Blue before a network is chosen, each tile in its own theme), an unknown theme name rendering with the Blue shades, and a few derived shade values.
-- Mutation checks: changing a colour in `themes.json` without running the script fails `themes:check`; a text pair below 4.5:1 fails the contrast check; a line, field edge, or focus indicator below 3:1 fails it too.
-- The user checks every player page in Storybook in all seven themes and approves the look by eye before the row is marked done, as for other visual work.
+- Mutation checks: changing a colour in `themes.json` without running the script fails `themes:check`; the contrast check fails on a text pair below 4.5:1, on a line, field edge, or focus indicator below 3:1, and on button states closer than 0.04 lightness.
+- A test checks that a focused cut-corner frame's outer layer uses the focus colour.
+- The user checks the frames and network pages in Storybook in all seven themes, and the Blue pages in Blue, and approves the look by eye before the row is marked done, as for other visual work.
 - The wiki screenshots of the restyled player pages are taken again in English and Italian.
