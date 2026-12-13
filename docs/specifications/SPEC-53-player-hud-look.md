@@ -20,6 +20,8 @@ Approved with the user on 2026-12-13. The dark shades, the role of base, and the
 - The **base** colour keeps its [SPEC-46](SPEC-46-theme-backgrounds-and-colours.md) role: fills for the main action button and the network name bar, with white text (at least 4.59:1 in every theme).
 - Every shade is therefore a darker or lighter version of the theme's colour. The shades have the same roles as the Management application's palette (`HudResources.axaml`): backdrop, panel, side panel, inset, button, hover, pressed, line, dim line, text, bright text, heading, muted text, dot grid, and stripe.
 - Shades are not picked by hand. A script in `Themes/` reads `themes.json` and derives each theme's shades in OKLCH, keeping the theme's hue. It writes one block of CSS custom properties per theme, selected by a `data-theme` attribute. Like the backgrounds, its output is committed, and `npm run themes:check` fails when the output is out of date.
+- The generated blocks are the only source of theme colours in the web client. `--theme-base` and `--theme-light` move into them, and `NetworkBackground` stops setting them inline.
+- The `data-theme` value is always the name that `networkTheme()` has resolved, never the raw name from the API. A theme name the client does not know therefore gets the Blue shades, as [SPEC-46](SPEC-46-theme-backgrounds-and-colours.md) requires. The Blue block also applies at the root, so no element is ever left without theme colours.
 - Success, warning, and error colours are the same in every theme, so their meaning does not depend on the network.
 
 ### Contrast check
@@ -73,6 +75,7 @@ Circles, chevrons, and other shapes in the reference picture come later, only wh
 - The derived shades for all seven themes come from `themes.json` through the script, are committed, and are checked by `npm run themes:check`.
 - In every theme, the checked text pairs reach 4.5:1 and the checked non-text pairs reach 3:1.
 - Every fill that holds text is fully opaque.
+- Theme colours come only from the generated blocks; no component sets them inline. A network whose theme name the client does not know shows the Blue shades.
 - Device registration and the page around the network tiles use Blue; each network tile uses its own theme.
 - Glow appears only on hover and focus, and nothing moves with reduced motion on.
 - Storybook has a story for each frame, and the existing page stories show the new look in every theme.
@@ -82,7 +85,7 @@ Circles, chevrons, and other shapes in the reference picture come later, only wh
 ## Verification
 
 - `npm run check` and the CI Frontend checks pass, including the palette check and the story render test.
-- Tests cover the theme chosen for each page (network theme, Blue before a network is chosen, each tile in its own theme) and a few derived shade values.
+- Tests cover the theme chosen for each page (network theme, Blue before a network is chosen, each tile in its own theme), an unknown theme name rendering with the Blue shades, and a few derived shade values.
 - Mutation checks: changing a colour in `themes.json` without running the script fails `themes:check`; a text pair below 4.5:1 fails the contrast check; a line, field edge, or focus indicator below 3:1 fails it too.
 - The user checks every player page in Storybook in all seven themes and approves the look by eye before the row is marked done, as for other visual work.
 - The wiki screenshots of the restyled player pages are taken again in English and Italian.
