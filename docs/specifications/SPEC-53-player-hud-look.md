@@ -28,9 +28,10 @@ Approved with the user on 2026-12-13. The dark shades, the role of base, and the
 - Every base-filled frame (the main button, the network tiles' name bars, the network chips, and the network name bar) has its outer line in the bright text colour, not the light colour: the light colour on base reaches only 2.96:1 for Amber, while bright text on base and its darkened fills reaches at least 4.01:1 (Green) in every theme.
 - Every shade is therefore a darker or lighter version of the theme's colour. The shades have the same roles as the Management application's palette (`HudResources.axaml`): backdrop, panel, side panel, inset, button, hover, pressed, line, dim line, text, bright text, heading, muted text, dot grid, and stripe, plus a **focus** role with the bright text colour's value.
 - Shades are not picked by hand. A script in `Themes/` reads `themes.json` and derives each theme's shades in OKLCH as above. A colour outside sRGB is brought in by clamping each sRGB channel to [0, 1] after converting from OKLCH, not by reducing chroma; the measured values below assume this. Every check below measures the 8-bit hex values the script emits. It writes one block of CSS custom properties per theme, selected by a `data-theme` attribute. Like the backgrounds, its output is committed, and `npm run themes:check` fails when the output is out of date.
-- The generated blocks are the only source of theme colours in the web client. `--theme-base` and `--theme-light` move into them, and `NetworkBackground` stops setting them inline.
+- The generated blocks are the only source of theme colours in the web client. `--theme-base` and `--theme-light` move into them. `NetworkBackground` stops setting them inline and sets `data-theme={networkTheme(theme).name}` on its wrapper instead; that one place themes every network page, every network selection tile, and `/theme-backgrounds-test`.
 - The `data-theme` value is always the name that `networkTheme()` has resolved, never the raw name from the API. A theme name the client does not know therefore gets the Blue shades, as [SPEC-46](SPEC-46-theme-backgrounds-and-colours.md) requires. The Blue block also applies at the root, so no element is ever left without theme colours.
 - Success, warning, and error colours are the same in every theme, so their meaning does not depend on the network. A red error colour cannot stand apart from the Red theme's own red lines (the client's error accent `#ff6b6b` is only about 0.06 ΔE from Red's light colour), so every status message also carries an icon and a word such as "Error" or "Warning"; colour is never its only sign.
+- The status colours are success `#3DFFA8` and warning `#FF8A3D`, the Management application's `HudOk` and `HudWarn`, and error `#FF6B6B`, the client's current error accent. They are defined once, in a `status` entry of `themes.json`; the script emits them into the root block and checks those same values, so the CSS and the check cannot drift apart. Measured on every dark fill in every theme, the lowest is error at 5.67:1.
 
 ### Contrast check
 
@@ -38,7 +39,7 @@ The script checks every theme and fails when a pair falls short, so a theme such
 
 - **Text, at least 4.5:1:** each text colour (text, bright text, heading, muted text) against each fill it is drawn on (backdrop, panel, side panel, inset, button, hover, pressed), the success, warning, and error colours against each of those fills, and white against base and the main button's hover and pressed fills. The script lists the pairs it checks.
 - **Themes stay apart:** the panel fills (L 0.20) of any two themes differ by at least 0.025 in OKLab (ΔE), a little above the roughly 0.02 that people can just notice. Measured on the emitted hex values, the closest pairs are Green and Yellow (0.032), Yellow and Amber (0.033), and Red and Amber (0.033). The limit is checked at the panel only: at L 0.12, clipping leaves Red and Amber 0.015 apart, so backdrops may look alike, and the theme shows in the lines and headings instead. With a fixed chroma of 0.05, Grey's panel would be the same navy as Blue's.
-- **Non-text, at least 3:1:** line, dim line, text-field edge, and focus against each dark fill they touch, and each base-filled frame's line and focus against base and the main button's hover and pressed fills. A frame's line is measured against its own inner fill.
+- **Non-text, at least 3:1:** line, dim line, and focus against each dark fill they touch (a text field's edge is the dim line, and a focused field's edge is focus), and each base-filled frame's line and focus against base and the main button's hover and pressed fills. A frame's line is measured against its own inner fill.
 - **Button states:** button, hover, and pressed differ by at least 0.04 OKLCH lightness on the emitted hex, for the dark buttons and for the main button, and the script checks it. Touch tablets have no hover, so a press is also shown without relying on lightness: on `:active` the outer line switches to the bright text colour. The main button's line is already bright text, so its press shows as the 0.10 darker fill.
 - Worked example: the worst case for text is the lightest fill, at L 0.25. With the chroma rule above (0.05, except Grey at 0.009), the light colour reaches 4.75:1 on Red (`#361715`), the tightest theme, 5.38:1 on Purple, 6.51:1 on Blue, and 8:1 or more on the others; Grey's fill is a neutral `#1F2226`. On the same fills, the lowest muted text is Red's `#D4908C` at 6.33:1, the lowest text 11.1:1, and the lowest dim line Red's `#AB6D69` at 3.97:1. At L 0.30, Red falls to 4.06:1 and Purple to 4.61:1, so the fills stay at or below 0.25. Unlike the Management application, whose hover and pressed fills reach about 0.33 and 0.44, all button states fit inside that band.
 
@@ -48,7 +49,7 @@ The script checks every theme and fails when a pair falls short, so a theme such
 - Pages where no network has been chosen yet, such as device registration, use Blue, the fallback theme of SPEC-46.
 - On network selection each tile uses its own network's theme, and the page around the tiles uses Blue.
 - On the registered-device screen ([SPEC-41](SPEC-41-device-registration.md)) each network chip carries its own resolved `data-theme` and is filled with that theme's base colour, like the tiles, while the rest of the page stays Blue. The chips stop setting their colour inline.
-- `/api-browser` and the test pages (`/qr-capture-test`, `/theatrical-hacking-test`, `/theme-backgrounds-test`) pick up the Blue look through the shared styles, but no work is planned to restyle them.
+- `/api-browser`, `/qr-capture-test`, and `/theatrical-hacking-test` pick up the Blue look through the shared styles, but no work is planned to restyle them. `/theme-backgrounds-test` keeps showing the selected theme's background and colours through `NetworkBackground`'s `data-theme`.
 
 ### Frames
 
@@ -68,6 +69,7 @@ Circles, chevrons, and other shapes in the reference picture come later, only wh
 - A frame that is focused and pressed shows both: the 3-pixel focus ring and the pressed fill.
 - Glow is a `filter: drop-shadow` on an unclipped wrapper around the frame, used only on hover and keyboard focus, because a constant glow slows low-cost tablets. Glow is never the only sign of focus.
 - Every fill that holds text is fully opaque, so the contrast check holds over any background, including an uploaded image of any colour. Only decorations without text, such as trims, may let the background show through.
+- On a page with a background image (every network page and network selection), all text sits inside an opaque frame, never directly on the image. The backdrop colour holds text only where no image is shown.
 - The network's background image ([SPEC-46](SPEC-46-theme-backgrounds-and-colours.md), or the uploaded image) stays behind the frames.
 
 ### Text and motion
@@ -90,12 +92,13 @@ Circles, chevrons, and other shapes in the reference picture come later, only wh
 - Switching to a network with another theme changes only the colours: frames, sizes, and layout stay the same.
 - The derived shades for all seven themes come from `themes.json` through the script, are committed, and are checked by `npm run themes:check`.
 - In every theme, the checked text pairs reach 4.5:1 and the checked non-text pairs reach 3:1.
-- Every fill that holds text is fully opaque.
+- Every fill that holds text is fully opaque, and on pages with a background image all text sits inside a frame.
+- `NetworkBackground` sets the resolved `data-theme` and no inline colours; `/theme-backgrounds-test` still shows each theme's colours.
 - Theme colours come only from the generated blocks; no component sets them inline. A network whose theme name the client does not know shows the Blue shades.
 - Device registration and the page around the network tiles use Blue; each network tile and each network chip on the registered-device screen uses its own theme.
 - The dark shades use the base colour's hue with chroma min(0.05, the light colour's chroma), and the panel fill sits at L 0.20.
 - Measured on the emitted hex values, the panel fills of any two themes differ by at least 0.025 OKLab ΔE, and Grey's dark shades are neutral.
-- Success, warning, and error text reaches 4.5:1 on every fill in every theme, and every status message has an icon and a word as well as its colour.
+- The status colours are defined once in `themes.json`, success, warning, and error text reaches 4.5:1 on every fill in every theme, and every status message has an icon and a word as well as its colour.
 - The palette has a focus role. A focused frame shows a 3-pixel ring in the focus colour; focused and pressed together show the ring and the pressed fill.
 - The main button's hover and pressed fills darken base, and white text on them reaches 4.5:1 in every theme.
 - Glow appears only on hover and focus, and nothing moves with reduced motion on.
@@ -112,5 +115,7 @@ Circles, chevrons, and other shapes in the reference picture come later, only wh
 - Tests cover the theme chosen for each page (network theme, Blue before a network is chosen, each tile and each registered-device chip in its own theme), an unknown theme name rendering with the Blue shades, and a few derived shade values.
 - Mutation checks: changing a colour in `themes.json` without running the script fails `themes:check`; the contrast check fails on a text pair below 4.5:1, on a line, field edge, or focus indicator below 3:1, on button states closer than 0.04 lightness, and on two themes' panel fills closer than 0.025 ΔE (a fixed chroma of 0.05 for Grey fails it), and on a status colour below 4.5:1 on any fill.
 - The tests run in jsdom, which neither applies stylesheets nor draws `clip-path`, so a test reads the shared stylesheet text instead: each cut-corner frame's `:focus-visible` rule sets the outer layer to the focus custom property and grows it by 2 pixels. That focus is actually visible is checked by eye in the focused frame stories.
+- A test renders `NetworkBackground` and checks its resolved `data-theme` (an unknown name gives `blue`), replacing the current test of its inline colours.
+- A component test renders each network page and network selection and checks that every text element sits inside a frame element.
 - The user checks the frames and network pages in Storybook in all seven themes, and the Blue pages in Blue, and approves the look by eye before the row is marked done, as for other visual work.
 - The wiki screenshots of the restyled player pages are taken again in English and Italian.
