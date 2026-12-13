@@ -35,7 +35,17 @@ public sealed class AdministratorSignInRateLimitTests(AdministratorAuthenticatio
 
         var exception = Record.Exception(() => misconfigured.CreateClient());
 
-        Assert.Contains(key, exception?.ToString(), StringComparison.Ordinal);
+        Assert.Contains($"The setting {key} must be a positive whole number; it is '{value}'.", exception?.ToString(), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task RateLimitSettingWithSurroundingSpacesIsUsed()
+    {
+        await using var configured = WithLimit("NetworkSignIn:RateLimit", permitLimit: " 3\r", windowSeconds: "+120 ");
+
+        var limit = configured.Services.GetRequiredService<RateLimits>().For("NetworkSignIn:RateLimit");
+
+        Assert.Equal((3, 120), (limit.PermitLimit, limit.WindowSeconds));
     }
 
     [Theory]

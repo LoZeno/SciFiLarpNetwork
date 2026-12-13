@@ -21,25 +21,18 @@ public sealed class RateLimitOptions
 
     /// <summary>
     /// Reads the section; a missing value takes its default, and one that is not a positive whole number stops the
-    /// server.
+    /// server. Surrounding spaces and a leading plus sign are allowed, as the configuration binder allowed them.
     /// </summary>
     internal static RateLimitOptions Read(IConfiguration configuration, string section)
     {
         var options = new RateLimitOptions();
-        if (ReadPositive(configuration, section, nameof(PermitLimit), options.PermitLimit) is not { } permitLimit ||
-            ReadPositive(configuration, section, nameof(WindowSeconds), options.WindowSeconds) is not { } windowSeconds)
-        {
-            throw new InvalidOperationException(
-                $"{section}:PermitLimit and {section}:WindowSeconds must be positive whole numbers.");
-        }
-
-        options.PermitLimit = permitLimit;
-        options.WindowSeconds = windowSeconds;
+        options.PermitLimit = ReadPositive(configuration, $"{section}:{nameof(PermitLimit)}", options.PermitLimit);
+        options.WindowSeconds = ReadPositive(configuration, $"{section}:{nameof(WindowSeconds)}", options.WindowSeconds);
         return options;
     }
 
-    private static int? ReadPositive(IConfiguration configuration, string section, string key, int defaultValue) =>
-        configuration[$"{section}:{key}"] is not { } text ? defaultValue
-        : int.TryParse(text, NumberStyles.None, CultureInfo.InvariantCulture, out var value) && value > 0 ? value
-        : null;
+    private static int ReadPositive(IConfiguration configuration, string key, int defaultValue) =>
+        configuration[key] is not { } text ? defaultValue
+        : int.TryParse(text, NumberStyles.Integer, CultureInfo.InvariantCulture, out var value) && value > 0 ? value
+        : throw new InvalidOperationException($"The setting {key} must be a positive whole number; it is '{text}'.");
 }

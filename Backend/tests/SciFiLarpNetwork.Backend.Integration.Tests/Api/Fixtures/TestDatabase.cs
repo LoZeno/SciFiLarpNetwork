@@ -21,11 +21,7 @@ public sealed class TestDatabase
 
     public string ConnectionString { get; }
 
-    /// <summary>
-    /// A database no other test host of this run uses. Each host may hold <see cref="MaxConnections"/> connections, so
-    /// the hosts xunit.runner.json lets run at once (one collection per two cores, plus the Api collection's second
-    /// host) stay under PostgreSQL's default limit of 100 on machines with up to 28 cores.
-    /// </summary>
+    /// <summary>A database no other test host of this run uses, with a pool sized by <see cref="MaxConnections"/>.</summary>
     public static TestDatabase Next()
     {
         var builder = new NpgsqlConnectionStringBuilder(BaseConnectionString);
@@ -34,7 +30,23 @@ public sealed class TestDatabase
         return new TestDatabase(builder.ConnectionString);
     }
 
-    private const int MaxConnections = 6;
+    private const int ConnectionBudget = 90;
+
+    /// <summary>
+    /// Hosts that can run beside one host per collection: <c>ApiApplicationFactory</c> and a host a test builds with
+    /// <c>WithWebHostBuilder</c>, in the Api collection, and one such host in the NetworkSignIn collection.
+    /// </summary>
+    private const int ExtraHosts = 3;
+
+    /// <summary>Matches <c>maxParallelThreads: "0.5x"</c> in xunit.runner.json, rounded up.</summary>
+    private static readonly int ParallelCollections = (Environment.ProcessorCount + 1) / 2;
+
+    /// <summary>
+    /// Shares <see cref="ConnectionBudget"/>, under PostgreSQL's default limit of 100, among every host that can run at
+    /// once, whatever the core count: 6 each on up to 24 logical processors, fewer above, never below 3 (enough for a
+    /// host, as measured). Below 3, at more than 54 logical processors, lower <c>maxParallelThreads</c>.
+    /// </summary>
+    private static readonly int MaxConnections = Math.Clamp(ConnectionBudget / (ParallelCollections + ExtraHosts), 3, 6);
 
     /// <remarks>Creations run one at a time, because PostgreSQL refuses to copy its template database for two at once.</remarks>
     public async Task EnsureCreatedAsync()
