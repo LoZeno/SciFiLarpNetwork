@@ -19,26 +19,23 @@ public static class AdministratorSignInRateLimit
     {
         public IServiceCollection AddAdministratorSignInRateLimit(IConfiguration configuration)
         {
-            RateLimitOptions.Check(configuration, SettingsSection);
-            RateLimitOptions.Check(configuration, DeviceRegistrationRateLimit.SettingsSection);
-            RateLimitOptions.Check(configuration, NetworkSignInRateLimit.SettingsSection);
+            var limits = RateLimits.Read(configuration,
+                SettingsSection, DeviceRegistrationRateLimit.SettingsSection, NetworkSignInRateLimit.SettingsSection);
+            var settings = limits.For(SettingsSection);
 
-            services.AddSingleton<RateLimits>();
+            services.AddSingleton(limits);
             services.AddSingleton<RateLimitRejectionLog>();
             return services.AddRateLimiter(options =>
             {
                 options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
                 options.AddPolicy(PolicyName, context => RateLimitPartition.GetFixedWindowLimiter(
-                    RateLimitRejections.ClientAddress(context), _ => Settings(context).FixedWindow()));
+                    RateLimitRejections.ClientAddress(context), _ => settings.FixedWindow()));
                 options.OnRejected = (context, cancellationToken) => RateLimitRejections.WriteAsync(
-                    context, Settings(context.HttpContext).Window, "administrator sign-in",
-                    AdministratorErrors.TooManySignInAttempts, cancellationToken);
+                    context, settings.Window, "administrator sign-in", AdministratorErrors.TooManySignInAttempts,
+                    cancellationToken);
                 options.AddPolicy<string, DeviceRegistrationRateLimit>(DeviceRegistrationRateLimit.PolicyName);
                 options.AddPolicy<string, NetworkSignInRateLimit>(NetworkSignInRateLimit.PolicyName);
             });
         }
     }
-
-    private static RateLimitOptions Settings(HttpContext context) =>
-        context.RequestServices.GetRequiredService<RateLimits>().For(SettingsSection);
 }

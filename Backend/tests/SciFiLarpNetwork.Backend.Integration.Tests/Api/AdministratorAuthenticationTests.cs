@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using System.Globalization;
 using System.Net;
 using System.Net.Http.Headers;
 using System.Text;
@@ -16,9 +17,11 @@ using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
+using SciFiLarpNetwork.Backend.Api;
 using SciFiLarpNetwork.Backend.Application.Administration;
 using SciFiLarpNetwork.Backend.Domain.Events.AdministratorEvents;
 using SciFiLarpNetwork.Backend.Infrastructure.Administration.AdministratorDocuments;
+using SciFiLarpNetwork.Backend.Infrastructure.CharacterCards;
 using SciFiLarpNetwork.Backend.Tests.Integration.Api.Fixtures;
 using SciFiLarpNetwork.Backend.Tests.Integration.TestDoubles;
 
@@ -727,10 +730,11 @@ public sealed class AdministratorAuthenticationFactory : WebApplicationFactory<P
         builder.UseSetting("ConnectionStrings:EventStore", database.ConnectionString);
         builder.UseSetting("Media:RootPath", MediaRootPath);
         // A test may sign in and register devices more often than the production limits allow.
-        builder.UseSetting("AdministratorSignIn:RateLimit:PermitLimit", "1000000");
-        builder.UseSetting("DeviceRegistration:RateLimit:PermitLimit", "1000000");
-        builder.UseSetting("NetworkSignIn:RateLimit:PermitLimit", "1000000");
-        builder.ConfigureAppConfiguration(configuration => configuration.Add(Settings));
+        foreach (var section in RateLimitSections)
+        {
+            builder.UseSetting($"{section}:PermitLimit", UnlimitedAttempts.ToString(CultureInfo.InvariantCulture));
+        }
+
         builder.ConfigureLogging(logging =>
         {
             logging.ClearProviders();
@@ -751,16 +755,48 @@ public sealed class AdministratorAuthenticationFactory : WebApplicationFactory<P
 
     public AdjustableTimeProvider Clock { get; } = new();
 
-    /// <summary>Settings a test changes while the host runs; cleared before each test.</summary>
-    public RuntimeSettings Settings { get; } = new();
-
     public CountingDeviceAccess DeviceLookups { get; } = new();
 
     public RecordingAccessCardRenderer AccessCardRenderer { get; } = new();
 
+    private const int UnlimitedAttempts = 1_000_000;
+
+    private static readonly string[] RateLimitSections =
+        ["AdministratorSignIn:RateLimit", "DeviceRegistration:RateLimit", "NetworkSignIn:RateLimit"];
+
+    private string? configuredTypstPath;
+
+    /// <summary>
+    /// Allows <paramref name="permitLimit"/> attempts per window under a <c>RateLimit</c> section, such as
+    /// <c>AdministratorSignIn:RateLimit</c>, until the next test. Production reads the limit once at start-up; the test
+    /// adjusts that same object, as it would an options value.
+    /// </summary>
+    public void LimitTo(string section, int permitLimit) => RateLimit(section).PermitLimit = permitLimit;
+
     /// <summary>Points card printing at a Typst that does not exist, until the next test.</summary>
-    public void UseMissingTypst() =>
-        Settings.Change("CardPrinting:TypstPath", Path.Combine(Path.GetTempPath(), $"missing-{Guid.NewGuid():N}", "typst"));
+    public void UseMissingTypst()
+    {
+        var options = CardPrinting;
+        configuredTypstPath ??= options.TypstPath ?? string.Empty;
+        options.TypstPath = Path.Combine(Path.GetTempPath(), $"missing-{Guid.NewGuid():N}", "typst");
+    }
+
+    private CardPrintingOptions CardPrinting => Services.GetRequiredService<IOptions<CardPrintingOptions>>().Value;
+
+    private RateLimitOptions RateLimit(string section) => Services.GetRequiredService<RateLimits>().For(section);
+
+    private void RestoreSettings()
+    {
+        foreach (var section in RateLimitSections)
+        {
+            RateLimit(section).PermitLimit = UnlimitedAttempts;
+        }
+
+        if (configuredTypstPath is not null)
+        {
+            CardPrinting.TypstPath = configuredTypstPath.Length == 0 ? null : configuredTypstPath;
+        }
+    }
 
     /// <summary>
     /// The loopback address requests come from in this test. Each test gets its own, so a rate limit one test fills
@@ -778,7 +814,7 @@ public sealed class AdministratorAuthenticationFactory : WebApplicationFactory<P
         Clock.Reset();
         NextCommit.Disarm();
         LogMessages.Messages.Clear();
-        Settings.Clear();
+        RestoreSettings();
         UseNextClientAddresses();
         // Async projections are running, so the daemon must restart along with the data reset.
         await Services.ResetAllMartenDataAsync();

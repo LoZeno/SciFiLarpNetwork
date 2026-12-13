@@ -1,37 +1,17 @@
-using System.Collections.Concurrent;
-
 namespace SciFiLarpNetwork.Backend.Api;
 
 /// <summary>
-/// The rate limits in force, by settings section. Start-up refuses invalid values. A value changed while the server
-/// runs applies to limits that start after the change; a changed value that is not valid is logged once and ignored,
-/// so the previous limit stays in force instead of every new limit failing.
+/// The rate limits, by settings section, read once at start-up; an invalid value stops the server. Like an options
+/// value, each limit is one object for the life of the server, so a test host can adjust it.
 /// </summary>
-public sealed partial class RateLimits(IConfiguration configuration, ILogger<RateLimits> logger)
+public sealed class RateLimits
 {
-    private readonly ConcurrentDictionary<string, RateLimitOptions> lastValid = new();
-    private readonly ConcurrentDictionary<string, string> lastRefusal = new();
+    private readonly Dictionary<string, RateLimitOptions> limits;
 
-    /// <summary>The section's current limit, or its last valid one when the current values are not valid.</summary>
-    public RateLimitOptions For(string section)
-    {
-        if (RateLimitOptions.TryRead(configuration, section, out var refusal) is { } current)
-        {
-            lastValid[section] = current;
-            lastRefusal.TryRemove(section, out _);
-            return current;
-        }
+    private RateLimits(Dictionary<string, RateLimitOptions> limits) => this.limits = limits;
 
-        if (!lastRefusal.TryGetValue(section, out var known) || known != refusal)
-        {
-            lastRefusal[section] = refusal!;
-            LogChangeIgnored(section, refusal!);
-        }
+    public RateLimitOptions For(string section) => limits[section];
 
-        return lastValid.GetValueOrDefault(section) ?? new RateLimitOptions();
-    }
-
-    [LoggerMessage(Level = LogLevel.Warning,
-        Message = "Ignoring the changed {Section} settings, which are not valid: {Reason} The previous limit stays in force.")]
-    private partial void LogChangeIgnored(string section, string reason);
+    internal static RateLimits Read(IConfiguration configuration, params string[] sections) =>
+        new(sections.ToDictionary(section => section, section => RateLimitOptions.Read(configuration, section)));
 }

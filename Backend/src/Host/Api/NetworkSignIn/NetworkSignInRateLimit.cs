@@ -17,15 +17,15 @@ public sealed class NetworkSignInRateLimit(RateLimits limits) : IRateLimiterPoli
     public const string PolicyName = "network-sign-in";
     internal const string SettingsSection = "NetworkSignIn:RateLimit";
 
+    private readonly RateLimitOptions settings = limits.For(SettingsSection);
+
     public Func<OnRejectedContext, CancellationToken, ValueTask> OnRejected =>
         (context, cancellationToken) => RateLimitRejections.WriteAsync(
-            context, Settings.Window, "network sign-in", NetworkSignInErrors.TooManySignInAttempts,
+            context, settings.Window, "network sign-in", NetworkSignInErrors.TooManySignInAttempts,
             PartitionKey(context.HttpContext), token => SourceAsync(context.HttpContext, token), cancellationToken);
 
-    private RateLimitOptions Settings => limits.For(SettingsSection);
-
     public RateLimitPartition<string> GetPartition(HttpContext httpContext) =>
-        RateLimitPartition.GetFixedWindowLimiter(PartitionKey(httpContext), _ => Settings.FixedWindow());
+        RateLimitPartition.GetFixedWindowLimiter(PartitionKey(httpContext), _ => settings.FixedWindow());
 
     /// <summary>Names the registered device in the warning, so an operator behind one venue address can tell which
     /// terminal is guessing codes.</summary>

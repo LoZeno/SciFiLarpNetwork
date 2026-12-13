@@ -1,4 +1,3 @@
-using System.Globalization;
 using System.Net;
 using System.Text.RegularExpressions;
 using Microsoft.AspNetCore.Hosting;
@@ -342,7 +341,7 @@ public sealed partial class RegistrationCodeApiTests(AdministratorAuthentication
 
     private HttpClient LimitedTo(int permitLimit)
     {
-        factory.Settings.Change("DeviceRegistration:RateLimit:PermitLimit", permitLimit.ToString(CultureInfo.InvariantCulture));
+        factory.LimitTo("DeviceRegistration:RateLimit", permitLimit);
         return factory.CreateClient(new WebApplicationFactoryClientOptions { HandleCookies = false });
     }
 

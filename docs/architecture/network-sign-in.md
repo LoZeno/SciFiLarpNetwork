@@ -25,7 +25,7 @@
 
 | Request | Does |
 |---|---|
-| `POST /api/v1/device/networks/{networkId}/sign-in` | `sign-in`: `accessCode`. Device check, then the rules. 201 with the session and the cookie; 401 `errors.signInNotRecognised`, or 403 `errors.signInNotActive`, `errors.signInNotRegisteredToday`, `errors.signInNetworkNotAllowed`, each clearing the cookie. Rate limited per device (SHA-256 of the device cookie; by client address without one) by the `network-sign-in` policy, 10 a minute by default (`NetworkSignIn:RateLimit:PermitLimit` and `WindowSeconds`, checked and applied like [administrator sign-in's](administrator-authentication.md)); over it, 429 `errors.tooManySignInAttempts` with `Retry-After`. |
+| `POST /api/v1/device/networks/{networkId}/sign-in` | `sign-in`: `accessCode`. Device check, then the rules. 201 with the session and the cookie; 401 `errors.signInNotRecognised`, or 403 `errors.signInNotActive`, `errors.signInNotRegisteredToday`, `errors.signInNetworkNotAllowed`, each clearing the cookie. Rate limited per device (SHA-256 of the device cookie; by client address without one) by the `network-sign-in` policy, 10 a minute by default (`NetworkSignIn:RateLimit:PermitLimit` and `WindowSeconds`); over it, 429 `errors.tooManySignInAttempts` with `Retry-After`. |
 | `GET /api/v1/device/character-session` | The session: the character's title and name, the network id and code, the game day, and the expiry. 401 `errors.characterSessionEnded` when there is none; 403 `errors.deviceNotRegistered` for an unregistered device. |
 | `DELETE /api/v1/device/character-session` | `end-character-session`: ends every session of the device; 204 even when there is none. |
 

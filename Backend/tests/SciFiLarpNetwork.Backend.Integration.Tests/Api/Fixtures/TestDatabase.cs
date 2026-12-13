@@ -23,8 +23,8 @@ public sealed class TestDatabase
 
     /// <summary>
     /// A database no other test host of this run uses. Each host may hold <see cref="MaxConnections"/> connections, so
-    /// the hosts xunit.runner.json lets run at once (one per two cores) stay under PostgreSQL's default limit of 100 on
-    /// machines with up to 30 cores.
+    /// the hosts xunit.runner.json lets run at once (one collection per two cores, plus the Api collection's second
+    /// host) stay under PostgreSQL's default limit of 100 on machines with up to 28 cores.
     /// </summary>
     public static TestDatabase Next()
     {

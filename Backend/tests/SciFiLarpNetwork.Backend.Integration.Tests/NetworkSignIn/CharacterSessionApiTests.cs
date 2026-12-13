@@ -715,7 +715,7 @@ public sealed class CharacterSessionApiTests(AdministratorAuthenticationFactory 
     /// <summary>A client whose network sign-ins are limited to one attempt per device.</summary>
     private HttpClient LimitedClient()
     {
-        factory.Settings.Change("NetworkSignIn:RateLimit:PermitLimit", "1");
+        factory.LimitTo("NetworkSignIn:RateLimit", 1);
         return factory.CreateClient(new WebApplicationFactoryClientOptions { HandleCookies = false });
     }
 

@@ -3,7 +3,9 @@ using SciFiLarpNetwork.Backend.Tests.Integration.Api;
 namespace SciFiLarpNetwork.Backend.Tests.Integration;
 
 // Each collection has its own test host and database, so collections run side by side while the tests inside one
-// collection run one at a time. The class names follow xUnit's convention for collection definitions.
+// collection run one at a time. There is one collection per feature folder, except CardTemplates: its API tests render
+// with Typst and have their own collection, so the folder does not finish the run last. The class names follow xUnit's
+// convention for collection definitions.
 #pragma warning disable CA1711
 
 [CollectionDefinition("AccessCards database")]
