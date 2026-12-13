@@ -10,16 +10,25 @@ Only the player-facing React web client changes. The Management application stay
 
 ## Product model
 
-Approved with the user on 2026-12-13.
+Approved with the user on 2026-12-13. The dark shades, the role of base, and the contrast check were revised the same day after review on PR #88, also with the user's approval.
 
 ### Colours
 
 - Networks keep choosing one of the seven themes; there are still no free colours ([MANAGER-11](legacy-features/manager-tabs/MANAGER-11-networks.md)).
-- A theme's **light** colour plays the part of the Management application's cyan: frame lines, headings, and glow. Its **base** colour is the dark end of the scale. Every other shade is derived from these two.
-- The shades have the same roles as the Management application's palette (`HudResources.axaml`): backdrop, panel, side panel, inset, button, hover, pressed, line, dim line, text, bright text, heading, muted text, dot grid, and stripe.
-- Shades are not picked by hand. A script in `Themes/` reads `themes.json` and derives each theme's shades by stepping lightness in OKLCH while keeping the theme's hue. It writes one block of CSS custom properties per theme, selected by a `data-theme` attribute. Like the backgrounds, its output is committed, and `npm run themes:check` fails when the output is out of date.
+- A theme's **light** colour plays the part of the Management application's cyan: frame lines, headings, and glow.
+- The dark shades (backdrop, panel, side panel, inset, button, hover, pressed) take the theme's hue at fixed low OKLCH lightness, about 0.12–0.25, like the Management application's near-black `#03070C` to `#082232`. The base colour is not used as a backdrop: the base colours are mid-tones, and the light colour on base reaches only about 3:1 for Red, Green, Yellow, Amber, and Purple.
+- The **base** colour keeps its [SPEC-46](SPEC-46-theme-backgrounds-and-colours.md) role: fills for the main action button and the network name bar, with white text (at least 4.59:1 in every theme).
+- Every shade is therefore a darker or lighter version of the theme's colour. The shades have the same roles as the Management application's palette (`HudResources.axaml`): backdrop, panel, side panel, inset, button, hover, pressed, line, dim line, text, bright text, heading, muted text, dot grid, and stripe.
+- Shades are not picked by hand. A script in `Themes/` reads `themes.json` and derives each theme's shades in OKLCH, keeping the theme's hue. It writes one block of CSS custom properties per theme, selected by a `data-theme` attribute. Like the backgrounds, its output is committed, and `npm run themes:check` fails when the output is out of date.
 - Success, warning, and error colours are the same in every theme, so their meaning does not depend on the network.
-- Every text and background pair in every theme reaches a contrast ratio of at least 4.5:1. The script checks this and fails when a pair falls short, so a theme such as Grey (dull light colour), Green (neon light colour), or Yellow cannot ship hard to read.
+
+### Contrast check
+
+The script checks every theme and fails when a pair falls short, so a theme such as Grey (dull light colour), Green (neon light colour), or Yellow cannot ship hard to read.
+
+- **Text, at least 4.5:1:** each text colour (text, bright text, heading, muted text) against each fill it is drawn on (backdrop, panel, side panel, inset, button, hover, pressed), and white against base. The script lists the pairs it checks.
+- **Non-text, at least 3:1:** line, dim line, text-field edge, and the focus indicator against the fills next to them.
+- Worked example, measured against `#08121A`, a fill at the dark end of that range: the light colour reaches between 5.5:1 (Red) and 14.4:1 (Yellow) in every theme; Green reaches 12.6:1.
 
 ### Which colours a page uses
 
@@ -42,8 +51,8 @@ The first set of frames, all drawn in CSS:
 Circles, chevrons, and other shapes in the reference picture come later, only when a screen needs them.
 
 - A cut-corner frame is two layers: an outer shape in the line colour and an inner shape, 1 pixel smaller, in the fill colour. `clip-path` alone would cut off the border, and newer CSS such as `corner-shape` is not available on low-cost tablets.
-- Glow appears only on hover and keyboard focus, because a constant glow slows low-cost tablets.
-- Panel fills are dark and mostly opaque, so text stays readable over any background, including an uploaded image of any colour.
+- Glow appears only on hover and keyboard focus, because a constant glow slows low-cost tablets. Keyboard focus is also shown by a focus indicator that meets the 3:1 check, not by glow alone.
+- Every fill that holds text is fully opaque, so the contrast check holds over any background, including an uploaded image of any colour. Only decorations without text, such as trims, may let the background show through.
 - The network's background image ([SPEC-46](SPEC-46-theme-backgrounds-and-colours.md), or the uploaded image) stays behind the frames.
 
 ### Text and motion
@@ -62,7 +71,8 @@ Circles, chevrons, and other shapes in the reference picture come later, only wh
 - Every player page uses the HUD frames and the theme colours described above; no player page keeps the old flat teal look.
 - Switching to a network with another theme changes only the colours: frames, sizes, and layout stay the same.
 - The derived shades for all seven themes come from `themes.json` through the script, are committed, and are checked by `npm run themes:check`.
-- Every text and background pair reaches 4.5:1 contrast in every theme.
+- In every theme, the checked text pairs reach 4.5:1 and the checked non-text pairs reach 3:1.
+- Every fill that holds text is fully opaque.
 - Device registration and the page around the network tiles use Blue; each network tile uses its own theme.
 - Glow appears only on hover and focus, and nothing moves with reduced motion on.
 - Storybook has a story for each frame, and the existing page stories show the new look in every theme.
@@ -73,6 +83,6 @@ Circles, chevrons, and other shapes in the reference picture come later, only wh
 
 - `npm run check` and the CI Frontend checks pass, including the palette check and the story render test.
 - Tests cover the theme chosen for each page (network theme, Blue before a network is chosen, each tile in its own theme) and a few derived shade values.
-- Mutation checks: changing a colour in `themes.json` without running the script fails `themes:check`; a theme pair below 4.5:1 fails the contrast check.
+- Mutation checks: changing a colour in `themes.json` without running the script fails `themes:check`; a text pair below 4.5:1 fails the contrast check; a line, field edge, or focus indicator below 3:1 fails it too.
 - The user checks every player page in Storybook in all seven themes and approves the look by eye before the row is marked done, as for other visual work.
 - The wiki screenshots of the restyled player pages are taken again in English and Italian.
