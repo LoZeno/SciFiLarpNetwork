@@ -26,7 +26,7 @@ Development tooling only: no change to the backend, the API, or what players see
 
 - `npm run storybook` starts Storybook locally; `npm run build-storybook` builds it into a folder that is git-ignored and not part of `Frontend/dist`.
 - The stories listed above exist, and each one renders its screen state with no backend running.
-- Every story can be shown in English and Italian from the toolbar, and in each of the seven themes through the networks in its fake API data; no story overrides the theme in any other way.
+- Every story can be shown in English and Italian from the toolbar. Every story whose fake API data contains networks can be shown in each of the seven themes through those networks; no story overrides the theme in any other way. Stories with no network, and a story whose networks have fixed themes on purpose (such as one network selection tile in each theme), ignore the switcher.
 - A test renders every story (portable stories through the existing vitest setup) and fails if a story throws or logs an error. It runs in `npm run check`, so the existing Frontend checks in CI cover it.
 - The CI Frontend checks also build Storybook, so a broken story configuration fails the pull request.
 - Storybook telemetry is off, and building or running Storybook makes no request outside the machine.
