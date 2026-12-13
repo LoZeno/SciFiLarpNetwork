@@ -16,6 +16,8 @@ Requested by the user on 2026-12-06, during the backlog grooming after Phase D.
 
 ## Product model
 
+> **Changed by [SPEC-53](SPEC-53-player-hud-look.md) (2026-12-13):** `themes.json` gains a top-level `status` key with the success, warning, and error colours, beside the `themes` array. A second script in `Themes/` derives every theme's HUD shades from its base and light colours and writes them as CSS blocks for the web client; it fails when a theme breaks the contrast or theme-distance checks, so a changed theme colour must pass them. In the web client, `NetworkBackground` sets the resolved `data-theme` instead of inline colours. The rules below are kept as the original model.
+
 Approved with the user on 2026-12-06.
 
 ### Backgrounds

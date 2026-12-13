@@ -19,6 +19,8 @@ Requested by the user on 2026-12-06, during the backlog grooming after Phase D.
 
 ## Product model
 
+> **Changed by [SPEC-53](SPEC-53-player-hud-look.md) (2026-12-13):** the web client's device registration page uses the Blue HUD look. On the registered-device screen each network chip carries its own resolved `data-theme` instead of an inline colour, and is drawn with a bright text line.
+
 Approved with the user on 2026-12-06.
 
 ### Devices
