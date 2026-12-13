@@ -276,12 +276,9 @@ public sealed class PlayerServiceTests(AdministratorAuthenticationFactory factor
     public async Task OverlappingCreationsBothSucceedWithTheirOwnRunningNumbers()
     {
         await CreatePlayerAsync("Ann");
-        using var overlap = new Barrier(2);
-        factory.Clock.FirstReadBarrier = overlap;
-
-        var results = await Task.WhenAll(
-            Task.Run(() => Players.CreatePlayerAsync(Definition("Bob"), TestContext.Current.CancellationToken)),
-            Task.Run(() => Players.CreatePlayerAsync(Definition("Cai"), TestContext.Current.CancellationToken)));
+        var results = await factory.Clock.RaceAsync(
+            () => Players.CreatePlayerAsync(Definition("Bob"), TestContext.Current.CancellationToken),
+            () => Players.CreatePlayerAsync(Definition("Cai"), TestContext.Current.CancellationToken));
 
         Assert.Equal([2, 3], results.Select(result => result.Value?.Number).Order());
     }
@@ -289,12 +286,9 @@ public sealed class PlayerServiceTests(AdministratorAuthenticationFactory factor
     [Fact]
     public async Task FirstEverOverlappingCreationsBothSucceedWithTheirOwnRunningNumbers()
     {
-        using var overlap = new Barrier(2);
-        factory.Clock.FirstReadBarrier = overlap;
-
-        var results = await Task.WhenAll(
-            Task.Run(() => Players.CreatePlayerAsync(Definition("Ann"), TestContext.Current.CancellationToken)),
-            Task.Run(() => Players.CreatePlayerAsync(Definition("Bob"), TestContext.Current.CancellationToken)));
+        var results = await factory.Clock.RaceAsync(
+            () => Players.CreatePlayerAsync(Definition("Ann"), TestContext.Current.CancellationToken),
+            () => Players.CreatePlayerAsync(Definition("Bob"), TestContext.Current.CancellationToken));
 
         Assert.Equal([1, 2], results.Select(result => result.Value?.Number).Order());
     }
@@ -304,13 +298,10 @@ public sealed class PlayerServiceTests(AdministratorAuthenticationFactory factor
     {
         var player = await CreatePlayerAsync("Ann");
         await CreateCharacterAsync(player, "Kira");
-        using var overlap = new Barrier(2);
-        factory.Clock.FirstReadBarrier = overlap;
-
-        var results = await Task.WhenAll(
-            Task.Run(async () => (await Players.DeactivatePlayerAsync(player.PlayerId, TestContext.Current.CancellationToken)).Outcome),
-            Task.Run(async () => (await Characters.CreateCharacterAsync(player.PlayerId, CharacterDefinitions.Named("Vel"),
-                TestContext.Current.CancellationToken)).Outcome));
+        var results = await factory.Clock.RaceAsync(
+            async () => (await Players.DeactivatePlayerAsync(player.PlayerId, TestContext.Current.CancellationToken)).Outcome,
+            async () => (await Characters.CreateCharacterAsync(player.PlayerId, CharacterDefinitions.Named("Vel"),
+                TestContext.Current.CancellationToken)).Outcome);
 
         Assert.Contains(string.Join(',', results.Order()), (string[])["Succeeded,ConcurrentChange", "Succeeded,PlayerInactive"]);
     }

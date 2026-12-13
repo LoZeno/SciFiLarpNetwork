@@ -105,14 +105,11 @@ public sealed class CharacterSpeciesAndTypeTests(AdministratorAuthenticationFact
     {
         var first = await CreatePlayerAsync();
         var second = await CreatePlayerAsync();
-        using var overlap = new Barrier(2);
-        factory.Clock.FirstReadBarrier = overlap;
-
-        var created = await Task.WhenAll(
-            Task.Run(() => Characters.CreateCharacterAsync(first.PlayerId,
-                CharacterDefinitions.Named("Kira") with { Species = "Vulcan" }, TestContext.Current.CancellationToken)),
-            Task.Run(() => Characters.CreateCharacterAsync(second.PlayerId,
-                CharacterDefinitions.Named("Odo") with { Species = "VULCAN" }, TestContext.Current.CancellationToken)));
+        var created = await factory.Clock.RaceAsync(
+            () => Characters.CreateCharacterAsync(first.PlayerId,
+                CharacterDefinitions.Named("Kira") with { Species = "Vulcan" }, TestContext.Current.CancellationToken),
+            () => Characters.CreateCharacterAsync(second.PlayerId,
+                CharacterDefinitions.Named("Odo") with { Species = "VULCAN" }, TestContext.Current.CancellationToken));
         var entries = await Categories.GetEntriesAsync(Species, true, TestContext.Current.CancellationToken);
 
         Assert.Equal(
@@ -125,14 +122,11 @@ public sealed class CharacterSpeciesAndTypeTests(AdministratorAuthenticationFact
     {
         var kira = await CreateCharacterAsync();
         var odo = await CreateCharacterAsync();
-        using var overlap = new Barrier(2);
-        factory.Clock.FirstReadBarrier = overlap;
-
-        var outcomes = await Task.WhenAll(
-            Task.Run(async () => (await Characters.UpdateCharacterAsync(kira.CharacterId, kira.Version,
-                CharacterDefinitions.From(kira) with { Species = "Vulcan" }, TestContext.Current.CancellationToken)).Outcome),
-            Task.Run(async () => (await Characters.UpdateCharacterAsync(odo.CharacterId, odo.Version,
-                CharacterDefinitions.From(odo) with { Species = "VULCAN" }, TestContext.Current.CancellationToken)).Outcome));
+        var outcomes = await factory.Clock.RaceAsync(
+            async () => (await Characters.UpdateCharacterAsync(kira.CharacterId, kira.Version,
+                CharacterDefinitions.From(kira) with { Species = "Vulcan" }, TestContext.Current.CancellationToken)).Outcome,
+            async () => (await Characters.UpdateCharacterAsync(odo.CharacterId, odo.Version,
+                CharacterDefinitions.From(odo) with { Species = "VULCAN" }, TestContext.Current.CancellationToken)).Outcome);
 
         Assert.Equal(
             ($"{RosterOutcome.Succeeded},{RosterOutcome.ConcurrentChange}", 1),
