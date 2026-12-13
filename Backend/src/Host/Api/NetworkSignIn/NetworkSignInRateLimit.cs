@@ -2,7 +2,6 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.RateLimiting;
-using Microsoft.Extensions.Options;
 using SciFiLarpNetwork.Backend.Api.Devices;
 using SciFiLarpNetwork.Backend.Application.Devices;
 
@@ -11,26 +10,19 @@ namespace SciFiLarpNetwork.Backend.Api.NetworkSignIn;
 /// <summary>
 /// Limits network sign-in attempts per device, so access codes cannot be guessed without end, while terminals behind
 /// one venue address do not share a limit. A request without a device cookie is counted by client address. The limit
-/// is read from <c>NetworkSignIn:RateLimit</c> (see <see cref="RateLimitOptions"/>).
+/// is read from <c>NetworkSignIn:RateLimit</c> (see <see cref="RateLimits"/>).
 /// </summary>
-public sealed class NetworkSignInRateLimit : IRateLimiterPolicy<string>
+public sealed class NetworkSignInRateLimit(RateLimits limits) : IRateLimiterPolicy<string>
 {
     public const string PolicyName = "network-sign-in";
     internal const string SettingsSection = "NetworkSignIn:RateLimit";
 
-    private readonly IOptionsMonitor<RateLimitOptions> settings;
-
-    public NetworkSignInRateLimit(IOptionsMonitor<RateLimitOptions> settings)
-    {
-        this.settings = settings;
-        OnRejected = (context, cancellationToken) => RateLimitRejections.WriteAsync(
+    public Func<OnRejectedContext, CancellationToken, ValueTask> OnRejected =>
+        (context, cancellationToken) => RateLimitRejections.WriteAsync(
             context, Settings.Window, "network sign-in", NetworkSignInErrors.TooManySignInAttempts,
             PartitionKey(context.HttpContext), token => SourceAsync(context.HttpContext, token), cancellationToken);
-    }
 
-    public Func<OnRejectedContext, CancellationToken, ValueTask> OnRejected { get; }
-
-    private RateLimitOptions Settings => settings.Get(SettingsSection);
+    private RateLimitOptions Settings => limits.For(SettingsSection);
 
     public RateLimitPartition<string> GetPartition(HttpContext httpContext) =>
         RateLimitPartition.GetFixedWindowLimiter(PartitionKey(httpContext), _ => Settings.FixedWindow());

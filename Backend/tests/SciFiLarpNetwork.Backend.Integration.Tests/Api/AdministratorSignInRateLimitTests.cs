@@ -13,6 +13,7 @@ public sealed class AdministratorSignInRateLimitTests(AdministratorAuthenticatio
     private const string SessionPath = "/local/api/v1/admin/session";
     private const string RemoteHeader = "X-Test-Remote";
     private const string WarningStart = "Too many administrator sign-in attempts";
+    private const string PermitLimitKey = "AdministratorSignIn:RateLimit:PermitLimit";
 
     private sealed record Outcome(HttpStatusCode Status, string Code);
 
@@ -97,9 +98,39 @@ public sealed class AdministratorSignInRateLimitTests(AdministratorAuthenticatio
         Assert.Equal(2, factory.LogMessages.Messages.Count(message => message.StartsWith(WarningStart, StringComparison.Ordinal)));
     }
 
+    [Theory]
+    [InlineData("ten")]
+    [InlineData("0")]
+    public async Task InvalidChangeWhileRunningKeepsThePreviousLimit(string permitLimit)
+    {
+        using var client = LimitedTo(1);
+        await SignInAsync(client);
+        factory.Settings.Change(PermitLimitKey, permitLimit);
+        await SignInAsync(client, fromAnotherAddress: true);
+
+        var outcome = await SignInAsync(client, fromAnotherAddress: true);
+
+        Assert.Equal(new Outcome(HttpStatusCode.TooManyRequests, "errors.tooManySignInAttempts"), outcome);
+    }
+
+    [Fact]
+    public async Task InvalidChangeWhileRunningIsLoggedOnce()
+    {
+        using var client = LimitedTo(1);
+        await SignInAsync(client);
+        factory.Settings.Change(PermitLimitKey, "0");
+        await SignInAsync(client, fromAnotherAddress: true);
+
+        await SignInAsync(client, fromAnotherAddress: true);
+
+        Assert.Equal(
+            ["Ignoring the changed AdministratorSignIn:RateLimit settings, which are not valid: AdministratorSignIn:RateLimit:PermitLimit and AdministratorSignIn:RateLimit:WindowSeconds must be positive whole numbers. The previous limit stays in force."],
+            factory.LogMessages.Messages.Where(message => message.StartsWith("Ignoring the changed", StringComparison.Ordinal)));
+    }
+
     private HttpClient LimitedTo(int permitLimit)
     {
-        factory.Settings.Change("AdministratorSignIn:RateLimit:PermitLimit",
+        factory.Settings.Change(PermitLimitKey,
             permitLimit.ToString(System.Globalization.CultureInfo.InvariantCulture));
         return factory.CreateClient(new WebApplicationFactoryClientOptions { BaseAddress = new Uri("https://localhost") });
     }

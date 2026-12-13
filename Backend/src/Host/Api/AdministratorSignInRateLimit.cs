@@ -1,6 +1,5 @@
 using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.RateLimiting;
-using Microsoft.Extensions.Options;
 using SciFiLarpNetwork.Backend.Api.Devices;
 using SciFiLarpNetwork.Backend.Api.NetworkSignIn;
 
@@ -8,7 +7,7 @@ namespace SciFiLarpNetwork.Backend.Api;
 
 /// <summary>
 /// Limits administrator sign-in attempts per client address, so guesses from one device cannot go on without end. The
-/// limit is read from <c>AdministratorSignIn:RateLimit</c> (see <see cref="RateLimitOptions"/>). The same rate limiter
+/// limit is read from <c>AdministratorSignIn:RateLimit</c> (see <see cref="RateLimits"/>). The same rate limiter
 /// also carries the policies of <see cref="DeviceRegistrationRateLimit"/> and <see cref="NetworkSignInRateLimit"/>.
 /// </summary>
 public static class AdministratorSignInRateLimit
@@ -20,10 +19,11 @@ public static class AdministratorSignInRateLimit
     {
         public IServiceCollection AddAdministratorSignInRateLimit(IConfiguration configuration)
         {
-            RateLimitOptions.Register(services, configuration, SettingsSection);
-            RateLimitOptions.Register(services, configuration, DeviceRegistrationRateLimit.SettingsSection);
-            RateLimitOptions.Register(services, configuration, NetworkSignInRateLimit.SettingsSection);
+            RateLimitOptions.Check(configuration, SettingsSection);
+            RateLimitOptions.Check(configuration, DeviceRegistrationRateLimit.SettingsSection);
+            RateLimitOptions.Check(configuration, NetworkSignInRateLimit.SettingsSection);
 
+            services.AddSingleton<RateLimits>();
             services.AddSingleton<RateLimitRejectionLog>();
             return services.AddRateLimiter(options =>
             {
@@ -40,5 +40,5 @@ public static class AdministratorSignInRateLimit
     }
 
     private static RateLimitOptions Settings(HttpContext context) =>
-        context.RequestServices.GetRequiredService<IOptionsMonitor<RateLimitOptions>>().Get(SettingsSection);
+        context.RequestServices.GetRequiredService<RateLimits>().For(SettingsSection);
 }
