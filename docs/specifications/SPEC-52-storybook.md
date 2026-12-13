@@ -10,6 +10,8 @@ Development tooling only: no change to the backend, the API, or what players see
 
 ## Product model
 
+> **Changed by [SPEC-53](SPEC-53-player-hud-look.md) (2026-12-13):** the theme switcher goes through `networkTheme()`, the same resolved-name path as the application, with no story-only override: frame stories take the chosen theme, and network page stories give their network the chosen theme in the fake API data. Pages with no network chosen yet, such as device registration, are pinned to Blue and stay Blue whatever the switcher says; the seven-theme criterion and the user's theme check below apply to network pages, the network chips, and the network selection tiles. The rules below are kept as the original model.
+
 - Storybook uses the React and Vite framework, with the same Vite configuration, aliases and global styles as the application, so a story looks exactly like the running screen.
 - Screens load their data through the Siren API. Stories give them a fake API in the browser with [Mock Service Worker](https://mswjs.io/) (MSW): each story declares the Siren responses its state needs. Screens are not rewritten to receive data as props just for Storybook.
 - A theme switcher in the Storybook toolbar applies any of the seven themes, and the language switcher applies English or Italian, so each story can be checked in every theme and both languages.
