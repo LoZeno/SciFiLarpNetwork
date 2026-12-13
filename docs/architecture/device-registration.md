@@ -16,7 +16,7 @@
 - `RegistrationCodeSecretDocument` keeps the SHA-256 hash of the code, keyed by code id, saved in the same transaction as `RegistrationCodeIssued`. It is kept after the code is used, cancelled or expired, so a later attempt is told why it is refused.
 - A code is 8 characters from `ABCDEFGHJKMNPQRSTUVWXYZ23456789` (no `0`, `O`, `1`, `I`, `L`), shown once as `ABCD-EFGH`. Entry is upper-cased and stripped of spaces and dashes before hashing. It lasts 10 minutes.
 - Registering opens a session as the code's issuer, then `FetchForWriting` on the code stream at the version read, appends `RegistrationCodeUsed`, starts the device stream, and stores the device secret in one transaction. Two devices racing for one code: the loser gets `ConcurrencyException` and is told the code was used. Networks of the code that were disabled or deleted since are dropped; with none left, the registration is refused with `errors.registrationCodeNetworksUnavailable`, which asks for a new code.
-- `POST /api/v1/device/registration` is limited per client address by the `device-registration` rate limit policy: 10 attempts a minute by default, set by `DeviceRegistration:RateLimit:PermitLimit` and `WindowSeconds`. Over the limit it answers 429 `errors.tooManyRegistrationAttempts` with `Retry-After`.
+- `POST /api/v1/device/registration` is limited per client address by the `device-registration` rate limit policy: 10 attempts a minute by default, set by `DeviceRegistration:RateLimit:PermitLimit` and `WindowSeconds` (checked and applied like [administrator sign-in's](administrator-authentication.md)). Over the limit it answers 429 `errors.tooManyRegistrationAttempts` with `Retry-After`.
 
 ## Cookie
 

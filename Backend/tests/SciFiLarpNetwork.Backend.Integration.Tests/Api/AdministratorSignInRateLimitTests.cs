@@ -20,6 +20,22 @@ public sealed class AdministratorSignInRateLimitTests(AdministratorAuthenticatio
 
     public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 
+    [Theory]
+    [InlineData("AdministratorSignIn:RateLimit:PermitLimit", "ten")]
+    [InlineData("AdministratorSignIn:RateLimit:WindowSeconds", "0")]
+    [InlineData("DeviceRegistration:RateLimit:PermitLimit", "0")]
+    [InlineData("DeviceRegistration:RateLimit:WindowSeconds", "60s")]
+    [InlineData("NetworkSignIn:RateLimit:PermitLimit", "-1")]
+    [InlineData("NetworkSignIn:RateLimit:WindowSeconds", "ten")]
+    public async Task InvalidRateLimitSettingStopsTheServer(string key, string value)
+    {
+        await using var misconfigured = factory.WithWebHostBuilder(builder => builder.UseSetting(key, value));
+
+        var exception = Record.Exception(() => misconfigured.CreateClient());
+
+        Assert.Contains(key, exception?.ToString(), StringComparison.Ordinal);
+    }
+
     [Fact]
     public async Task SignInOverTheLimitIsRefused()
     {

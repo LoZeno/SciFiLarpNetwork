@@ -31,7 +31,7 @@ Decided with the user on 2026-12-10, from the review of [PR #82](https://github.
 - The device's registration screen asks for the registration code and the device name only. The server checks the code, registers the device for the code's networks, sets the device cookie (SPEC-41), and uses the code up in the same transaction. A network of the code that was disabled or deleted since it was issued is dropped; if none is left, the registration is refused.
 - A registered device's screen shows its name and networks, read-only.
 - Each code is attributed to the administrator who issued it, so the registration is recorded under that administrator's name.
-- The code is stored only as a hash, like the device secret, and never appears in events, logs or URLs. Attempts to use codes are limited per client address, like administrator sign-in (by default 10 a minute, configurable under `DeviceRegistration:RateLimit`).
+- The code is stored only as a hash, like the device secret, and never appears in events, logs or URLs. Attempts to use codes are limited per client address, like administrator sign-in (by default 10 a minute, configurable under `DeviceRegistration:RateLimit`; an invalid value stops the server, and a change applies without a restart to limits that start after it).
 - The screen lists unused, unexpired codes with their networks, who issued them, and when they expire. The code text cannot be shown again. Administrators can **Cancel** a code (Italian: **Annulla**); a cancelled code is refused like a used one.
 - The administrator sign-in on the device's registration screen is removed.
 
