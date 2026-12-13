@@ -5,7 +5,7 @@ using SciFiLarpNetwork.Common.Siren;
 
 namespace SciFiLarpNetwork.Backend.Tests.Integration.CharacterCategories;
 
-[Collection("Backend database integration")]
+[Collection("CharacterCategories database")]
 public sealed class CharacterCategoriesApiTests(AdministratorAuthenticationFactory factory) : IAsyncLifetime
 {
     private const string SpeciesPath = "/local/api/v1/species";

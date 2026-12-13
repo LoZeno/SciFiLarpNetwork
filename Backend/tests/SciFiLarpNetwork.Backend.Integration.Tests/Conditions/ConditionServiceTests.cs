@@ -9,7 +9,7 @@ using SciFiLarpNetwork.Backend.Tests.Integration.Api;
 
 namespace SciFiLarpNetwork.Backend.Tests.Integration.Conditions;
 
-[Collection("Backend database integration")]
+[Collection("Conditions database")]
 public sealed class ConditionServiceTests(AdministratorAuthenticationFactory factory) : IAsyncLifetime
 {
     private IConditionService Conditions => factory.Services.GetRequiredService<IConditionService>();

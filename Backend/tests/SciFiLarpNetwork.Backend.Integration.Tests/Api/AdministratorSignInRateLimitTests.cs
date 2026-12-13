@@ -7,7 +7,7 @@ using Microsoft.AspNetCore.Mvc.Testing;
 namespace SciFiLarpNetwork.Backend.Tests.Integration.Api;
 
 /// <summary>Sign-in attempts are limited per client address, so guesses from one device cannot go on without end.</summary>
-[Collection("Backend database integration")]
+[Collection("Api database")]
 public sealed class AdministratorSignInRateLimitTests(AdministratorAuthenticationFactory factory) : IAsyncLifetime
 {
     private const string SessionPath = "/local/api/v1/admin/session";

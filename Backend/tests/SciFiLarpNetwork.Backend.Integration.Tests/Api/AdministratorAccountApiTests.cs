@@ -7,7 +7,7 @@ using static SciFiLarpNetwork.Backend.Tests.Integration.Api.AdministratorAuthent
 namespace SciFiLarpNetwork.Backend.Tests.Integration.Api;
 
 /// <summary>The SPEC-28 account directory contract: the listing, the stable error codes, and lost races.</summary>
-[Collection("Backend database integration")]
+[Collection("Api database")]
 public sealed class AdministratorAccountApiTests(AdministratorAuthenticationFactory factory) : IAsyncLifetime
 {
     private const string AccountsPath = "/local/api/v1/admin/accounts";

@@ -15,7 +15,7 @@ using SciFiLarpNetwork.Backend.Tests.Integration.LarpEvents;
 
 namespace SciFiLarpNetwork.Backend.Tests.Integration.AccessCards;
 
-[Collection("Backend database integration")]
+[Collection("AccessCards database")]
 public sealed class AccessCardPrintServiceTests(AdministratorAuthenticationFactory factory) : IAsyncLifetime
 {
     private const string Alphabet = "23456789ABCDEFGHJKMNPQRSTUVWXYZ";

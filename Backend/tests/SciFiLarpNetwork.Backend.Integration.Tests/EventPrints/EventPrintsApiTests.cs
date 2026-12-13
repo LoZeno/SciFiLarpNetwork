@@ -9,7 +9,7 @@ using SciFiLarpNetwork.Common.Siren;
 
 namespace SciFiLarpNetwork.Backend.Tests.Integration.EventPrints;
 
-[Collection("Backend database integration")]
+[Collection("EventPrints database")]
 public sealed class EventPrintsApiTests(AdministratorAuthenticationFactory factory) : IAsyncLifetime
 {
     private const string EventsPath = "/local/api/v1/events";

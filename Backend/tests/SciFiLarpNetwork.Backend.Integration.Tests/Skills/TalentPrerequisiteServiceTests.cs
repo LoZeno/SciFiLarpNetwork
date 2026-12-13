@@ -6,7 +6,7 @@ using SciFiLarpNetwork.Backend.Tests.Integration.Api;
 
 namespace SciFiLarpNetwork.Backend.Tests.Integration.Skills;
 
-[Collection("Backend database integration")]
+[Collection("Skills database")]
 public sealed class TalentPrerequisiteServiceTests(AdministratorAuthenticationFactory factory) : IAsyncLifetime
 {
     private ITalentService Talents => factory.Services.GetRequiredService<ITalentService>();

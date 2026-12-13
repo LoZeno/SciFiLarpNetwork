@@ -14,7 +14,7 @@ using SciFiLarpNetwork.Backend.Tests.Integration.LarpEvents;
 
 namespace SciFiLarpNetwork.Backend.Tests.Integration.AccessCards;
 
-[Collection("Backend database integration")]
+[Collection("AccessCards database")]
 public sealed class AccessCardsApiTests(AdministratorAuthenticationFactory factory) : IAsyncLifetime
 {
     private const string EventsPath = "/local/api/v1/events";

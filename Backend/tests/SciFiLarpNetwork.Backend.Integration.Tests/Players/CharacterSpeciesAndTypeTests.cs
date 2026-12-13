@@ -11,7 +11,7 @@ using SciFiLarpNetwork.Backend.Tests.Integration.Api;
 
 namespace SciFiLarpNetwork.Backend.Tests.Integration.Players;
 
-[Collection("Backend database integration")]
+[Collection("Players database")]
 public sealed class CharacterSpeciesAndTypeTests(AdministratorAuthenticationFactory factory) : IAsyncLifetime
 {
     private const CharacterCategoryList Species = CharacterCategoryList.Species;

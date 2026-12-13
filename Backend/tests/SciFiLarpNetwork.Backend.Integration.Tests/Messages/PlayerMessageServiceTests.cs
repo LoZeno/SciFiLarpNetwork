@@ -3,7 +3,7 @@ using SciFiLarpNetwork.Backend.Tests.Integration.Api;
 
 namespace SciFiLarpNetwork.Backend.Tests.Integration.Messages;
 
-[Collection("Backend database integration")]
+[Collection("Messages database")]
 public sealed class PlayerMessageServiceTests(AdministratorAuthenticationFactory factory) : IAsyncLifetime
 {
     private readonly MessageTestData _data = new(factory);

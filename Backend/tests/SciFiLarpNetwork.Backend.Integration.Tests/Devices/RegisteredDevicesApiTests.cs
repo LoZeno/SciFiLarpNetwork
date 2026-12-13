@@ -14,7 +14,7 @@ using static SciFiLarpNetwork.Backend.Tests.Integration.Devices.DeviceApi;
 namespace SciFiLarpNetwork.Backend.Tests.Integration.Devices;
 
 /// <summary>The Management application's Registered devices resource: the list, network changes and unregistering.</summary>
-[Collection("Backend database integration")]
+[Collection("Devices database")]
 public sealed class RegisteredDevicesApiTests(AdministratorAuthenticationFactory factory) : IAsyncLifetime
 {
     private static CancellationToken Token => TestContext.Current.CancellationToken;

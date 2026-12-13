@@ -7,7 +7,7 @@ using SciFiLarpNetwork.Backend.Tests.Integration.Api;
 namespace SciFiLarpNetwork.Backend.Tests.Integration.Datapads;
 
 /// <summary>Which events each datapad command records on its stream, and that refused commands record none.</summary>
-[Collection("Backend database integration")]
+[Collection("Datapads database")]
 public sealed class DatapadEventTests(AdministratorAuthenticationFactory factory) : IAsyncLifetime
 {
     private readonly DatapadTestData data = new(factory);

@@ -7,7 +7,7 @@ using SciFiLarpNetwork.Backend.Tests.Integration.Api.Fixtures;
 
 namespace SciFiLarpNetwork.Backend.Tests.Integration.Api;
 
-[Collection("Backend database integration")]
+[Collection("Api database")]
 public sealed class ApiContractTests(ApiApplicationFactory factory) : IClassFixture<ApiApplicationFactory>
 {
     [Fact]

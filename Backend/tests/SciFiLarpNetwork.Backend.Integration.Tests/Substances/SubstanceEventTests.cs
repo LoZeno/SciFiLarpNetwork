@@ -10,7 +10,7 @@ using SciFiLarpNetwork.Backend.Tests.Integration.Items;
 namespace SciFiLarpNetwork.Backend.Tests.Integration.Substances;
 
 /// <summary>Which events each substance command records on its stream, and that refused commands record none.</summary>
-[Collection("Backend database integration")]
+[Collection("Substances database")]
 public sealed class SubstanceEventTests(AdministratorAuthenticationFactory factory) : IAsyncLifetime
 {
     private readonly SubstanceTestData data = new(factory);

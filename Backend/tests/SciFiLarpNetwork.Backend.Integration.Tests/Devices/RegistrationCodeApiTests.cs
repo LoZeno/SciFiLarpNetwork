@@ -12,7 +12,7 @@ using static SciFiLarpNetwork.Backend.Tests.Integration.Devices.DeviceApi;
 namespace SciFiLarpNetwork.Backend.Tests.Integration.Devices;
 
 /// <summary>Issuing, listing and cancelling registration codes, and registering a device with one.</summary>
-[Collection("Backend database integration")]
+[Collection("Devices database")]
 public sealed partial class RegistrationCodeApiTests(AdministratorAuthenticationFactory factory) : IAsyncLifetime
 {
     private static CancellationToken Token => TestContext.Current.CancellationToken;

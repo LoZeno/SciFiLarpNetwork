@@ -11,18 +11,19 @@ namespace SciFiLarpNetwork.Backend.Tests.Integration.Api.Fixtures;
 
 // xUnit creates this fixture through IClassFixture<ApiApplicationFactory>.
 // ReSharper disable once ClassNeverInstantiated.Global
-public sealed class ApiApplicationFactory : WebApplicationFactory<Program>
+public sealed class ApiApplicationFactory : WebApplicationFactory<Program>, IAsyncLifetime
 {
+    private readonly TestDatabase database = TestDatabase.Next();
+
+    public async ValueTask InitializeAsync() => await database.EnsureCreatedAsync();
+
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseSetting("PathBase", "/local");
         // Every test signs in from the same loopback address, so the per-address sign-in and device registration limits would refuse later tests.
         builder.UseSetting("AdministratorSignIn:RateLimit:PermitLimit", "1000000");
         builder.UseSetting("DeviceRegistration:RateLimit:PermitLimit", "1000000");
-        builder.UseSetting(
-            "ConnectionStrings:EventStore",
-            Environment.GetEnvironmentVariable("ConnectionStrings__EventStore") ??
-            "Host=localhost;Port=5432;Database=scifilarnetwork_tests;Username=postgres;Password=postgres"); // NOSONAR S2068: local throwaway test database default
+        builder.UseSetting("ConnectionStrings:EventStore", database.ConnectionString);
         builder.ConfigureTestServices(services =>
         {
             services

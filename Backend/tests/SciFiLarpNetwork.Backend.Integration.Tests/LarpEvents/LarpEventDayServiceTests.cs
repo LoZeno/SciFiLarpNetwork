@@ -3,7 +3,7 @@ using SciFiLarpNetwork.Backend.Tests.Integration.Api;
 
 namespace SciFiLarpNetwork.Backend.Tests.Integration.LarpEvents;
 
-[Collection("Backend database integration")]
+[Collection("LarpEvents database")]
 public sealed class LarpEventDayServiceTests(AdministratorAuthenticationFactory factory) : IAsyncLifetime
 {
     private readonly LarpEventTestData _data = new(factory);

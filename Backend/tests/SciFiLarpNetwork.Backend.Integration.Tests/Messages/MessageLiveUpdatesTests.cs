@@ -11,7 +11,7 @@ namespace SciFiLarpNetwork.Backend.Tests.Integration.Messages;
 /// Connects with the real SignalR client. The test server has no sockets, so these tests use long polling; the
 /// authorization header and the hub's messages are the same for every transport.
 /// </summary>
-[Collection("Backend database integration")]
+[Collection("Messages database")]
 public sealed class MessageLiveUpdatesTests(AdministratorAuthenticationFactory factory) : IAsyncLifetime
 {
     private const string MessagesPath = "/local/api/v1/messages";

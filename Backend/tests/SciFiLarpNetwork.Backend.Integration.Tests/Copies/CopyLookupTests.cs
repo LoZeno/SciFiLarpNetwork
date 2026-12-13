@@ -7,7 +7,7 @@ using SciFiLarpNetwork.Backend.Tests.Integration.Substances;
 
 namespace SciFiLarpNetwork.Backend.Tests.Integration.Copies;
 
-[Collection("Backend database integration")]
+[Collection("Copies database")]
 public sealed class CopyLookupTests(AdministratorAuthenticationFactory factory) : IAsyncLifetime
 {
     private readonly ItemTestData items = new(factory);

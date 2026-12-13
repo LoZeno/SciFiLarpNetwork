@@ -9,7 +9,7 @@ using UglyToad.PdfPig;
 
 namespace SciFiLarpNetwork.Backend.Tests.Integration.Substances;
 
-[Collection("Backend database integration")]
+[Collection("Substances database")]
 public sealed class SubstancesApiTests(AdministratorAuthenticationFactory factory) : IAsyncLifetime
 {
     private const string SubstancesPath = "/local/api/v1/substances";

@@ -22,7 +22,7 @@ using static SciFiLarpNetwork.Backend.Tests.Integration.Devices.DeviceApi;
 namespace SciFiLarpNetwork.Backend.Tests.Integration.NetworkSignIn;
 
 /// <summary>Signing in through the API, the character-session cookie, and ending sessions (SPEC-43).</summary>
-[Collection("Backend database integration")]
+[Collection("NetworkSignIn database")]
 public sealed class CharacterSessionApiTests(AdministratorAuthenticationFactory factory) : IAsyncLifetime
 {
     private const string SessionPath = "/local/api/v1/device/character-session";

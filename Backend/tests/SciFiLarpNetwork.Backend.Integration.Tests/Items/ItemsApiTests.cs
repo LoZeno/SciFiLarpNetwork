@@ -8,7 +8,7 @@ using UglyToad.PdfPig;
 
 namespace SciFiLarpNetwork.Backend.Tests.Integration.Items;
 
-[Collection("Backend database integration")]
+[Collection("Items database")]
 public sealed class ItemsApiTests(AdministratorAuthenticationFactory factory) : IAsyncLifetime
 {
     private const string ItemsPath = "/local/api/v1/items";

@@ -5,7 +5,7 @@ using SciFiLarpNetwork.Backend.Tests.Integration.Api;
 
 namespace SciFiLarpNetwork.Backend.Tests.Integration.News;
 
-[Collection("Backend database integration")]
+[Collection("News database")]
 public sealed class NewsStoryServiceTests(AdministratorAuthenticationFactory factory) : IAsyncLifetime
 {
     private readonly NewsTestData _data = new(factory);

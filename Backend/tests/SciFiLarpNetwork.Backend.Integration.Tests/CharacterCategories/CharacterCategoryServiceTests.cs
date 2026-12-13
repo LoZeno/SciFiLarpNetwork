@@ -8,7 +8,7 @@ using SciFiLarpNetwork.Backend.Tests.Integration.TestDoubles;
 
 namespace SciFiLarpNetwork.Backend.Tests.Integration.CharacterCategories;
 
-[Collection("Backend database integration")]
+[Collection("CharacterCategories database")]
 public sealed class CharacterCategoryServiceTests(AdministratorAuthenticationFactory factory) : IAsyncLifetime
 {
     private const CharacterCategoryList Species = CharacterCategoryList.Species;

@@ -4,7 +4,7 @@ using SciFiLarpNetwork.Backend.Tests.Integration.Api;
 
 namespace SciFiLarpNetwork.Backend.Tests.Integration.Substances;
 
-[Collection("Backend database integration")]
+[Collection("Substances database")]
 public sealed class SubstancePrintServiceTests(AdministratorAuthenticationFactory factory) : IAsyncLifetime
 {
     private readonly SubstanceTestData data = new(factory);

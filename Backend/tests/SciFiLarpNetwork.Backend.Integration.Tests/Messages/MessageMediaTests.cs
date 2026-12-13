@@ -5,7 +5,7 @@ using SciFiLarpNetwork.Backend.Tests.Integration.News;
 
 namespace SciFiLarpNetwork.Backend.Tests.Integration.Messages;
 
-[Collection("Backend database integration")]
+[Collection("Messages database")]
 public sealed class MessageMediaTests(AdministratorAuthenticationFactory factory) : IAsyncLifetime
 {
     private readonly MessageTestData _data = new(factory);

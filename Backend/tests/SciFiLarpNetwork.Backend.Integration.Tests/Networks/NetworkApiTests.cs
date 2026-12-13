@@ -8,7 +8,7 @@ using SciFiLarpNetwork.Common.Siren;
 
 namespace SciFiLarpNetwork.Backend.Tests.Integration.Networks;
 
-[Collection("Backend database integration")]
+[Collection("Networks database")]
 public sealed class NetworkApiTests(AdministratorAuthenticationFactory factory) : IAsyncLifetime
 {
     private const string NetworksPath = "/local/api/v1/networks";

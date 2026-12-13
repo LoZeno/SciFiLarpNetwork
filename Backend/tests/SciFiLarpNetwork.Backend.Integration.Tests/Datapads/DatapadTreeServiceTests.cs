@@ -6,7 +6,7 @@ using SciFiLarpNetwork.Backend.Tests.Integration.News;
 
 namespace SciFiLarpNetwork.Backend.Tests.Integration.Datapads;
 
-[Collection("Backend database integration")]
+[Collection("Datapads database")]
 public sealed class DatapadTreeServiceTests(AdministratorAuthenticationFactory factory) : IAsyncLifetime
 {
     private readonly DatapadTestData data = new(factory);

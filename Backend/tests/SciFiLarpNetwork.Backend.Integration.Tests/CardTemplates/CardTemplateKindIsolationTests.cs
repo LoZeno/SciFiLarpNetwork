@@ -12,7 +12,7 @@ using SciFiLarpNetwork.Backend.Tests.Integration.Api;
 namespace SciFiLarpNetwork.Backend.Tests.Integration.CardTemplates;
 
 /// <summary>Each card kind keeps its own template, so changing one never changes another.</summary>
-[Collection("Backend database integration")]
+[Collection("CardTemplates database")]
 public sealed class CardTemplateKindIsolationTests(AdministratorAuthenticationFactory factory) : IAsyncLifetime
 {
     private const string Character = CardTemplateKeys.Character;

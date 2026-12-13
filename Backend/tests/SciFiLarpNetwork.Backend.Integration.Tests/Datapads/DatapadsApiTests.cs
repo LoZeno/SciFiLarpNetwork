@@ -8,7 +8,7 @@ using UglyToad.PdfPig;
 
 namespace SciFiLarpNetwork.Backend.Tests.Integration.Datapads;
 
-[Collection("Backend database integration")]
+[Collection("Datapads database")]
 public sealed class DatapadsApiTests(AdministratorAuthenticationFactory factory) : IAsyncLifetime
 {
     private const string DatapadsPath = "/local/api/v1/datapads";

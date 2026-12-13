@@ -9,7 +9,7 @@ using UglyToad.PdfPig;
 
 namespace SciFiLarpNetwork.Backend.Tests.Integration.CardTemplates;
 
-[Collection("Backend database integration")]
+[Collection("CardTemplatesApi database")]
 public sealed class CardTemplatesApiTests(AdministratorAuthenticationFactory factory) : IAsyncLifetime
 {
     private const string TemplatesPath = "/local/api/v1/card-templates";

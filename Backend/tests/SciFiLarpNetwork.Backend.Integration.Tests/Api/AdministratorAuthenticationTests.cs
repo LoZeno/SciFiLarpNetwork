@@ -19,11 +19,12 @@ using Microsoft.Extensions.Options;
 using SciFiLarpNetwork.Backend.Application.Administration;
 using SciFiLarpNetwork.Backend.Domain.Events.AdministratorEvents;
 using SciFiLarpNetwork.Backend.Infrastructure.Administration.AdministratorDocuments;
+using SciFiLarpNetwork.Backend.Tests.Integration.Api.Fixtures;
 using SciFiLarpNetwork.Backend.Tests.Integration.TestDoubles;
 
 namespace SciFiLarpNetwork.Backend.Tests.Integration.Api;
 
-[Collection("Backend database integration")]
+[Collection("Api database")]
 public sealed class AdministratorAuthenticationTests(AdministratorAuthenticationFactory factory) : IAsyncLifetime
 {
     public async ValueTask InitializeAsync() => await factory.ResetAsync();
@@ -669,13 +670,15 @@ public sealed class AdministratorAuthenticationTests(AdministratorAuthentication
 
 public sealed class AdministratorAuthenticationFactory : WebApplicationFactory<Program>, IAsyncLifetime
 {
-    private static string BaseConnectionString =>
-        Environment.GetEnvironmentVariable("ConnectionStrings__EventStore") ??
-        "Host=localhost;Port=5432;Database=scifilarnetwork_tests;Username=postgres;Password=postgres"; // NOSONAR S2068: local throwaway test database default
+    private readonly TestDatabase database = TestDatabase.Next();
 
     public CapturingLoggerProvider LogMessages { get; } = new();
 
-    public async ValueTask InitializeAsync() => await Services.ResetAllMartenDataAsync();
+    public async ValueTask InitializeAsync()
+    {
+        await database.EnsureCreatedAsync();
+        await Services.ResetAllMartenDataAsync();
+    }
 
     public new async ValueTask DisposeAsync()
     {
@@ -721,9 +724,9 @@ public sealed class AdministratorAuthenticationFactory : WebApplicationFactory<P
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseSetting("PathBase", "/local");
-        builder.UseSetting("ConnectionStrings:EventStore", BaseConnectionString);
+        builder.UseSetting("ConnectionStrings:EventStore", database.ConnectionString);
         builder.UseSetting("Media:RootPath", MediaRootPath);
-        // Every test signs in from the same loopback address, so the per-address sign-in and device registration limits would refuse later tests.
+        // A test may sign in and register devices more often than the production limits allow.
         builder.UseSetting("AdministratorSignIn:RateLimit:PermitLimit", "1000000");
         builder.UseSetting("DeviceRegistration:RateLimit:PermitLimit", "1000000");
         builder.UseSetting("NetworkSignIn:RateLimit:PermitLimit", "1000000");

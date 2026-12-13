@@ -26,7 +26,11 @@ dotnet test --project Backend/tests/SciFiLarpNetwork.Backend.Integration.Tests -
 
 Run them before pushing a change to card printing or card templates. A new test that renders a card needs the trait: run the integration tests with `CardPrinting__TypstPath` set to a missing file, and every test that fails needs it.
 
-Compose initializes separate `scifilarnetwork_dev` and `scifilarnetwork_tests` databases. The integration test fixture defaults to the test database; its connection can be overridden with `ConnectionStrings__EventStore`. Never point that setting at development or production data. Authentication tests create and remove a uniquely named schema and require permission to do so; database-backed test classes run serially to avoid competing projection daemons. The same Docker Compose commands work on Windows, Linux, and macOS, with Docker selecting the native x64 or ARM64 PostgreSQL image.
+Compose initializes separate `scifilarnetwork_dev` and `scifilarnetwork_tests` databases. The integration test fixture defaults to the test database; its connection can be overridden with `ConnectionStrings__EventStore`. Never point that setting at development or production data.
+
+Database-backed test classes are grouped into one xUnit collection per feature folder (see `DatabaseCollections.cs`), and the collections run in parallel. Each collection's test host gets its own database, named after the test database with a number (`scifilarnetwork_tests_1`, `scifilarnetwork_tests_2`, …), so collections share neither data nor projection daemons. A missing database is created, which needs the `CREATEDB` permission; databases are kept between runs and emptied when a host starts. Each host may hold 6 connections and `xunit.runner.json` runs at most 8 collections at once, which keeps a run under PostgreSQL's default limit of 100 connections. A new database-backed test class joins its folder's collection; a new feature folder adds a collection.
+
+The same Docker Compose commands work on Windows, Linux, and macOS, with Docker selecting the native x64 or ARM64 PostgreSQL image.
 
 Run the frontend's TypeScript tests and checks separately:
 

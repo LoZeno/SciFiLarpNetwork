@@ -9,7 +9,7 @@ using SciFiLarpNetwork.Backend.Tests.Integration.Api;
 
 namespace SciFiLarpNetwork.Backend.Tests.Integration.Items;
 
-[Collection("Backend database integration")]
+[Collection("Items database")]
 public sealed class ItemServiceTests(AdministratorAuthenticationFactory factory) : IAsyncLifetime
 {
     private readonly ItemTestData data = new(factory);

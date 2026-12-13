@@ -7,7 +7,7 @@ using SciFiLarpNetwork.Backend.Tests.Integration.News;
 
 namespace SciFiLarpNetwork.Backend.Tests.Integration.Media;
 
-[Collection("Backend database integration")]
+[Collection("Media database")]
 public sealed class MediaLibraryServiceTests(AdministratorAuthenticationFactory factory) : IAsyncLifetime
 {
     private readonly NewsTestData _data = new(factory);

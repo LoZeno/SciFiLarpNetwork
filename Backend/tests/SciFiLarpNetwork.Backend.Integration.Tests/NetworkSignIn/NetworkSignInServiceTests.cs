@@ -12,7 +12,7 @@ using SciFiLarpNetwork.Backend.Tests.Integration.Api;
 namespace SciFiLarpNetwork.Backend.Tests.Integration.NetworkSignIn;
 
 /// <summary>Who may sign in, sessions and their end, through the public sign-in and session services (SPEC-43).</summary>
-[Collection("Backend database integration")]
+[Collection("NetworkSignIn database")]
 public sealed class NetworkSignInServiceTests(AdministratorAuthenticationFactory factory) : IAsyncLifetime
 {
     private readonly NetworkSignInTestData data = new(factory);

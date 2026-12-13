@@ -12,7 +12,7 @@ using static SciFiLarpNetwork.Backend.Tests.Integration.Devices.DeviceApi;
 namespace SciFiLarpNetwork.Backend.Tests.Integration.Devices;
 
 /// <summary>The device's own side: registering with a code, its cookie, and the device check.</summary>
-[Collection("Backend database integration")]
+[Collection("Devices database")]
 public sealed class DeviceApiTests(AdministratorAuthenticationFactory factory) : IAsyncLifetime
 {
     private const string CookieAttributesText = "max-age=34560000; path=/local/api; secure; samesite=strict; httponly";

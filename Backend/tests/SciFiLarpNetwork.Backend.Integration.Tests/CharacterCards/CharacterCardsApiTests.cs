@@ -12,7 +12,7 @@ using UglyToad.PdfPig;
 
 namespace SciFiLarpNetwork.Backend.Tests.Integration.CharacterCards;
 
-[Collection("Backend database integration")]
+[Collection("CharacterCards database")]
 public sealed class CharacterCardsApiTests(AdministratorAuthenticationFactory factory) : IAsyncLifetime
 {
     private const string PlayersPath = "/local/api/v1/players";
