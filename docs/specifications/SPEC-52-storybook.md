@@ -10,11 +10,10 @@ Development tooling only: no change to the backend, the API, or what players see
 
 ## Product model
 
-> **Changed by [SPEC-53](SPEC-53-player-hud-look.md) (2026-12-13):** the theme switcher goes through `networkTheme()`, the same resolved-name path as the application, with no story-only override: frame stories take the chosen theme, and network page stories give their network the chosen theme in the fake API data. Pages with no network chosen yet, such as device registration, are pinned to Blue and stay Blue whatever the switcher says; the seven-theme criterion and the user's theme check below apply to network pages, the network chips, and the network selection tiles. The rules below are kept as the original model.
-
 - Storybook uses the React and Vite framework, with the same Vite configuration, aliases and global styles as the application, so a story looks exactly like the running screen.
 - Screens load their data through the Siren API. Stories give them a fake API in the browser with [Mock Service Worker](https://mswjs.io/) (MSW): each story declares the Siren responses its state needs. Screens are not rewritten to receive data as props just for Storybook.
-- A theme switcher in the Storybook toolbar applies any of the seven themes, and the language switcher applies English or Italian, so each story can be checked in every theme and both languages.
+- A theme switcher in the Storybook toolbar picks any of the seven themes, and the language switcher applies English or Italian.
+- The theme switcher sets the theme of the networks in the story's fake API data, so the screen resolves it through `networkTheme()` exactly as the application does. There is no story-only theme override. Screens for one network (sign-in) take the chosen theme as a whole; on device registration and network selection the switcher changes the network chips and tiles, while the rest of the page keeps its own look, which is Blue once [SPEC-53](SPEC-53-player-hud-look.md) is built. The frame stories arrive with SPEC-53.
 - The first stories cover every state of:
   - device registration ([SPEC-41](SPEC-41-device-registration.md)): administrator sign-in, reader refused, new device, registered device, no default network, no networks enabled, a server error, registered;
   - network selection ([WEBFORM-39](legacy-features/webforms/WEBFORM-39-network-selection.md));
@@ -27,7 +26,7 @@ Development tooling only: no change to the backend, the API, or what players see
 
 - `npm run storybook` starts Storybook locally; `npm run build-storybook` builds it into a folder that is git-ignored and not part of `Frontend/dist`.
 - The stories listed above exist, and each one renders its screen state with no backend running.
-- Every story can be shown in each of the seven themes and in English and Italian from the toolbar.
+- Every story can be shown in English and Italian from the toolbar, and in each of the seven themes through the networks in its fake API data; no story overrides the theme in any other way.
 - A test renders every story (portable stories through the existing vitest setup) and fails if a story throws or logs an error. It runs in `npm run check`, so the existing Frontend checks in CI cover it.
 - The CI Frontend checks also build Storybook, so a broken story configuration fails the pull request.
 - Storybook telemetry is off, and building or running Storybook makes no request outside the machine.
@@ -37,4 +36,4 @@ Development tooling only: no change to the backend, the API, or what players see
 
 - `npm run check` and the CI Frontend checks pass, including the story render test and the Storybook build.
 - Mutation check: a story with a broken MSW response, or a screen that throws in one state, fails the story render test.
-- The user opens Storybook and checks the device registration stories in at least two themes and both languages before the row is marked done.
+- The user opens Storybook and checks the network sign-in and network selection stories in at least two themes, and the device registration stories in both languages, before the row is marked done.
