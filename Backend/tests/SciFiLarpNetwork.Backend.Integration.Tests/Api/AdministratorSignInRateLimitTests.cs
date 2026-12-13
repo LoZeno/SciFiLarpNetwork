@@ -3,6 +3,8 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.Extensions.DependencyInjection;
+using SciFiLarpNetwork.Backend.Api;
 
 namespace SciFiLarpNetwork.Backend.Tests.Integration.Api;
 
@@ -34,6 +36,31 @@ public sealed class AdministratorSignInRateLimitTests(AdministratorAuthenticatio
         var exception = Record.Exception(() => misconfigured.CreateClient());
 
         Assert.Contains(key, exception?.ToString(), StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("AdministratorSignIn:RateLimit")]
+    [InlineData("DeviceRegistration:RateLimit")]
+    [InlineData("NetworkSignIn:RateLimit")]
+    public async Task ConfiguredRateLimitIsUsed(string section)
+    {
+        await using var configured = WithLimit(section, permitLimit: "3", windowSeconds: "120");
+
+        var limit = configured.Services.GetRequiredService<RateLimits>().For(section);
+
+        Assert.Equal((3, 120), (limit.PermitLimit, limit.WindowSeconds));
+    }
+
+    [Fact]
+    public async Task ConfiguredWindowSetsWhenToTryAgain()
+    {
+        await using var configured = WithLimit("AdministratorSignIn:RateLimit", permitLimit: "1", windowSeconds: "120");
+        using var client = configured.CreateClient(new WebApplicationFactoryClientOptions { BaseAddress = new Uri("https://localhost") });
+        await SignInAsync(client);
+
+        using var response = await PostSignInAsync(client);
+
+        Assert.True(response.Headers.RetryAfter?.Delta > TimeSpan.FromSeconds(60));
     }
 
     [Fact]
@@ -96,6 +123,11 @@ public sealed class AdministratorSignInRateLimitTests(AdministratorAuthenticatio
 
         Assert.Equal(2, factory.LogMessages.Messages.Count(message => message.StartsWith(WarningStart, StringComparison.Ordinal)));
     }
+
+    private WebApplicationFactory<Program> WithLimit(string section, string permitLimit, string windowSeconds) =>
+        factory.WithWebHostBuilder(builder => builder
+            .UseSetting($"{section}:PermitLimit", permitLimit)
+            .UseSetting($"{section}:WindowSeconds", windowSeconds));
 
     private HttpClient LimitedTo(int permitLimit)
     {
