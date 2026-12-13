@@ -9,7 +9,7 @@ using SciFiLarpNetwork.Backend.Tests.Integration.Api;
 
 namespace SciFiLarpNetwork.Backend.Tests.Integration.Skills;
 
-[Collection("Backend database integration")]
+[Collection("Skills database")]
 public sealed class SkillServiceTests(AdministratorAuthenticationFactory factory) : IAsyncLifetime
 {
     private ISkillService Skills => factory.Services.GetRequiredService<ISkillService>();

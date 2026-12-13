@@ -11,7 +11,7 @@ using SciFiLarpNetwork.Backend.Tests.Integration.Api;
 
 namespace SciFiLarpNetwork.Backend.Tests.Integration.Networks;
 
-[Collection("Backend database integration")]
+[Collection("Networks database")]
 public sealed class NetworkServiceTests(AdministratorAuthenticationFactory factory) : IAsyncLifetime
 {
     private INetworkService Networks => factory.Services.GetRequiredService<INetworkService>();

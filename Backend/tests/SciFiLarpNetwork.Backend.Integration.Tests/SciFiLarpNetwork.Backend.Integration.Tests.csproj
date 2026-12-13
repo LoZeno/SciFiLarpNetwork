@@ -4,6 +4,11 @@
     <RootNamespace>SciFiLarpNetwork.Backend.Tests.Integration</RootNamespace>
     <OutputType>Exe</OutputType>
     <IsPackable>false</IsPackable>
+    <!--
+      Race tests hold thread-pool threads at clock barriers while test collections run side by side. On a 4-core CI
+      runner the pool grows too slowly for the other side of a race to arrive before the barrier gives up.
+    -->
+    <ThreadPoolMinThreads>64</ThreadPoolMinThreads>
     <TestingPlatformCommandLineArguments>--coverlet --coverlet-file-prefix $(AssemblyName) --results-directory $(MSBuildProjectDirectory)/TestResults/coverage</TestingPlatformCommandLineArguments>
   </PropertyGroup>
 
@@ -24,6 +29,7 @@
 
   <ItemGroup>
     <None Update="coverlet.mtp.appsettings.json" CopyToOutputDirectory="PreserveNewest" />
+    <None Update="xunit.runner.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
   <ItemGroup>

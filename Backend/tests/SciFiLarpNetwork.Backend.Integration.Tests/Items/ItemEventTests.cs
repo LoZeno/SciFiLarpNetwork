@@ -10,7 +10,7 @@ using SciFiLarpNetwork.Backend.Tests.Integration.Api;
 namespace SciFiLarpNetwork.Backend.Tests.Integration.Items;
 
 /// <summary>Which events each item command records on its stream, and that refused commands record none.</summary>
-[Collection("Backend database integration")]
+[Collection("Items database")]
 public sealed class ItemEventTests(AdministratorAuthenticationFactory factory) : IAsyncLifetime
 {
     private readonly ItemTestData data = new(factory);

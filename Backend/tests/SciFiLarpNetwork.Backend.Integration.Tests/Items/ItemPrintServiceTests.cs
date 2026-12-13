@@ -3,7 +3,7 @@ using SciFiLarpNetwork.Backend.Tests.Integration.Api;
 
 namespace SciFiLarpNetwork.Backend.Tests.Integration.Items;
 
-[Collection("Backend database integration")]
+[Collection("Items database")]
 public sealed class ItemPrintServiceTests(AdministratorAuthenticationFactory factory) : IAsyncLifetime
 {
     private readonly ItemTestData data = new(factory);
@@ -148,9 +148,9 @@ public sealed class ItemPrintServiceTests(AdministratorAuthenticationFactory fac
             await factory.ResetAsync();
             var medkit = await data.ItemAsync();
             var printId = Guid.NewGuid();
-            factory.Clock.FirstReadBarrier = new Barrier(2);
-
-            await Task.WhenAll(Prints.PrintAsync(printId, [medkit.ItemId], 2, Token), Prints.PrintAsync(printId, [medkit.ItemId], 2, Token));
+            await factory.Clock.RaceAsync(
+                () => Prints.PrintAsync(printId, [medkit.ItemId], 2, Token),
+                () => Prints.PrintAsync(printId, [medkit.ItemId], 2, Token));
 
             Assert.Equal(2, (await data.Copies.GetCopiesAsync(medkit.ItemId, Token))!.Count);
         }

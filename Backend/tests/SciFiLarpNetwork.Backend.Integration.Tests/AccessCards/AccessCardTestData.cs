@@ -59,9 +59,19 @@ internal sealed partial class AccessCardTestData(AdministratorAuthenticationFact
     public Task<AccessCardPrintResult> PreviewAsync(Guid eventId, params Guid[] characterIds) =>
         Prints.PreviewAsync(Request(eventId, characterIds), Token);
 
-    /// <summary>Prints one character's card and reads its code back from the PDF.</summary>
-    public async Task<string> PrintCodeAsync(LarpEventSummary larpEvent, CharacterSummary character) =>
-        CodesIn((await PrintAsync(larpEvent.EventId, character.CharacterId)).Pdf!).Single();
+    /// <summary>
+    /// Prints one character's card without rendering it and returns the code it printed. The print is checked, because
+    /// the card is drawn before it is saved: a print that was not saved still records a code that was never issued.
+    /// </summary>
+    public async Task<string> PrintCodeAsync(LarpEventSummary larpEvent, CharacterSummary character)
+    {
+        AccessCardPrintResult? result = null;
+        var cards = await factory.AccessCardRenderer.CardsWithoutRenderingAsync(async () =>
+            result = await PrintAsync(larpEvent.EventId, character.CharacterId));
+        return result?.Outcome == AccessCardOutcome.Succeeded
+            ? cards.Single().AccessCode
+            : throw new InvalidOperationException($"The setup print ended with {result?.Outcome}, so its code was not issued.");
+    }
 
     public Task<AccessCodeHolder?> FindAsync(string code, DateOnly gameDay) => Codes.FindAsync(code, gameDay, Token);
 

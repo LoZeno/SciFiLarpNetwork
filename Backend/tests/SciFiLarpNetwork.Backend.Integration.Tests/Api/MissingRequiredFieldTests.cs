@@ -3,7 +3,7 @@ using System.Text.Json;
 
 namespace SciFiLarpNetwork.Backend.Tests.Integration.Api;
 
-[Collection("Backend database integration")]
+[Collection("Api database")]
 public sealed class MissingRequiredFieldTests(AdministratorAuthenticationFactory factory) : IAsyncLifetime
 {
     private const string ApiPath = "/local/api/v1";

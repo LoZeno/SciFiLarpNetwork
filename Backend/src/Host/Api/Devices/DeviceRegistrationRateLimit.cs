@@ -5,31 +5,19 @@ namespace SciFiLarpNetwork.Backend.Api.Devices;
 
 /// <summary>
 /// Limits device registration attempts per client address, so registration codes cannot be guessed without end. The
-/// limit is read from <c>DeviceRegistration:RateLimit:PermitLimit</c> and <c>WindowSeconds</c>; the defaults allow 10
-/// attempts a minute.
+/// limit is read from <c>DeviceRegistration:RateLimit</c> (see <see cref="RateLimits"/>).
 /// </summary>
-public sealed class DeviceRegistrationRateLimit : IRateLimiterPolicy<string>
+public sealed class DeviceRegistrationRateLimit(RateLimits limits) : IRateLimiterPolicy<string>
 {
     public const string PolicyName = "device-registration";
-    private const int DefaultPermitLimit = 10;
-    private const int DefaultWindowSeconds = 60;
+    internal const string SettingsSection = "DeviceRegistration:RateLimit";
 
-    private readonly int permitLimit;
-    private readonly TimeSpan window;
+    private readonly RateLimitOptions settings = limits.For(SettingsSection);
 
-    public DeviceRegistrationRateLimit(IConfiguration configuration)
-    {
-        var section = configuration.GetSection("DeviceRegistration:RateLimit");
-        permitLimit = section.GetValue("PermitLimit", DefaultPermitLimit);
-        window = TimeSpan.FromSeconds(section.GetValue("WindowSeconds", DefaultWindowSeconds));
-        OnRejected = (context, cancellationToken) => RateLimitRejections.WriteAsync(
-            context, window, "device registration", DeviceErrors.TooManyRegistrationAttempts, cancellationToken);
-    }
-
-    public Func<OnRejectedContext, CancellationToken, ValueTask> OnRejected { get; }
+    public Func<OnRejectedContext, CancellationToken, ValueTask> OnRejected =>
+        (context, cancellationToken) => RateLimitRejections.WriteAsync(
+            context, settings.Window, "device registration", DeviceErrors.TooManyRegistrationAttempts, cancellationToken);
 
     public RateLimitPartition<string> GetPartition(HttpContext httpContext) =>
-        RateLimitPartition.GetFixedWindowLimiter(
-            RateLimitRejections.ClientAddress(httpContext),
-            _ => new FixedWindowRateLimiterOptions { PermitLimit = permitLimit, Window = window, QueueLimit = 0 });
+        RateLimitPartition.GetFixedWindowLimiter(RateLimitRejections.ClientAddress(httpContext), _ => settings.FixedWindow());
 }

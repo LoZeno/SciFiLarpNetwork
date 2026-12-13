@@ -7,7 +7,7 @@ using SciFiLarpNetwork.Backend.Tests.Integration.Api;
 namespace SciFiLarpNetwork.Backend.Tests.Integration.EventPrints;
 
 /// <summary>The catalogs print event parts with a number of copies for each subject.</summary>
-[Collection("Backend database integration")]
+[Collection("EventPrints database")]
 public sealed class LinePrintTests(AdministratorAuthenticationFactory factory) : IAsyncLifetime
 {
     private static readonly Guid EventId = Guid.NewGuid();

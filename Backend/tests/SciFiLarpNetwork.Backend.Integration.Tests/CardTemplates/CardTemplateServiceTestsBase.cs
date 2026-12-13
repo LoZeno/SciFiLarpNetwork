@@ -49,6 +49,7 @@ public abstract class CardTemplateServiceTestsBase<TDocument>(AdministratorAuthe
         Assert.StartsWith(DefaultTemplateStart, source, StringComparison.Ordinal);
     }
 
+    [Trait("Category", "Typst")]
     [Fact]
     public async Task UploadedSourceIsStoredUnchanged()
     {
@@ -57,6 +58,7 @@ public abstract class CardTemplateServiceTestsBase<TDocument>(AdministratorAuthe
         Assert.Equal(ValidTemplate, await Templates.GetSourceAsync(TestContext.Current.CancellationToken));
     }
 
+    [Trait("Category", "Typst")]
     [Fact]
     public async Task UploadRecordsWhen()
     {
@@ -66,6 +68,7 @@ public abstract class CardTemplateServiceTestsBase<TDocument>(AdministratorAuthe
         Assert.InRange(Microseconds(result.Value!.UploadedAtUtc!.Value), before, Microseconds(factory.Clock.GetUtcNow()));
     }
 
+    [Trait("Category", "Typst")]
     [Fact]
     public async Task UploadedTemplateIsNotTheDefault()
     {
@@ -74,6 +77,7 @@ public abstract class CardTemplateServiceTestsBase<TDocument>(AdministratorAuthe
         Assert.Equal(new { IsDefault = false, Version = 1L }, new { result.Value!.IsDefault, result.Value.Version });
     }
 
+    [Trait("Category", "Typst")]
     [Fact]
     public async Task ResetUsesTheDefaultTemplateAgain()
     {
@@ -84,6 +88,7 @@ public abstract class CardTemplateServiceTestsBase<TDocument>(AdministratorAuthe
             Encoding.UTF8.GetString(await Templates.GetSourceAsync(TestContext.Current.CancellationToken)), StringComparison.Ordinal);
     }
 
+    [Trait("Category", "Typst")]
     [Fact]
     public async Task ResetReportsTheDefaultTemplate()
     {
@@ -102,6 +107,7 @@ public abstract class CardTemplateServiceTestsBase<TDocument>(AdministratorAuthe
         Assert.Equal(new CardTemplateSummary(true, null, null, 0), result.Value);
     }
 
+    [Trait("Category", "Typst")]
     [Fact]
     public async Task UploadAndResetAreRecordedAsEvents()
     {
@@ -113,6 +119,7 @@ public abstract class CardTemplateServiceTestsBase<TDocument>(AdministratorAuthe
         Assert.Equal([typeof(CardTemplateUploaded), typeof(CardTemplateReset)], events.Select(e => e.EventType));
     }
 
+    [Trait("Category", "Typst")]
     [Fact]
     public async Task UploadEventRecordsTheSourceSize()
     {
@@ -123,6 +130,7 @@ public abstract class CardTemplateServiceTestsBase<TDocument>(AdministratorAuthe
         Assert.Equal(ValidTemplate.Length, ((CardTemplateUploaded)events.Single().Data).ByteCount);
     }
 
+    [Trait("Category", "Typst")]
     [Fact]
     public async Task UploadEventNamesTheCardKind()
     {
@@ -133,6 +141,7 @@ public abstract class CardTemplateServiceTestsBase<TDocument>(AdministratorAuthe
         Assert.Equal(CardKind, ((CardTemplateUploaded)events.Single().Data).CardKind);
     }
 
+    [Trait("Category", "Typst")]
     [Fact]
     public async Task TemplateAtTheSizeLimitIsAccepted()
     {
@@ -158,6 +167,7 @@ public abstract class CardTemplateServiceTestsBase<TDocument>(AdministratorAuthe
         Assert.Equal(CardTemplateOutcome.TemplateTooLarge, preview.Outcome);
     }
 
+    [Trait("Category", "Typst")]
     [Theory]
     [InlineData("#import \"@preview/cetz:0.3.0\": *")]
     [InlineData("#read(\"other.txt\")")]
@@ -170,6 +180,7 @@ public abstract class CardTemplateServiceTestsBase<TDocument>(AdministratorAuthe
         Assert.Equal(CardTemplateOutcome.InvalidTemplate, result.Outcome);
     }
 
+    [Trait("Category", "Typst")]
     [Fact]
     public async Task InvalidTemplateReportsTypstError()
     {
@@ -178,6 +189,7 @@ public abstract class CardTemplateServiceTestsBase<TDocument>(AdministratorAuthe
         Assert.Contains("file not found", result.TemplateError, StringComparison.Ordinal);
     }
 
+    [Trait("Category", "Typst")]
     [Fact]
     public async Task InvalidTemplateIsNotSaved()
     {
@@ -186,6 +198,7 @@ public abstract class CardTemplateServiceTestsBase<TDocument>(AdministratorAuthe
         Assert.Empty(await factory.LoadStreamEventsAsync(StreamId));
     }
 
+    [Trait("Category", "Typst")]
     [Fact]
     public async Task UploadOnAStaleVersionIsRejected()
     {
@@ -220,6 +233,7 @@ public abstract class CardTemplateServiceTestsBase<TDocument>(AdministratorAuthe
         Assert.Equal(CardTemplateOutcome.EmptyTemplate, preview.Outcome);
     }
 
+    [Trait("Category", "Typst")]
     [Fact]
     public async Task OneByteTemplateIsChecked()
     {
@@ -228,6 +242,7 @@ public abstract class CardTemplateServiceTestsBase<TDocument>(AdministratorAuthe
         Assert.Equal(CardTemplateOutcome.Succeeded, result.Outcome);
     }
 
+    [Trait("Category", "Typst")]
     [Fact]
     public async Task StaleUploadIsRejectedBeforeTypstChecksIt()
     {
@@ -238,6 +253,7 @@ public abstract class CardTemplateServiceTestsBase<TDocument>(AdministratorAuthe
         Assert.Equal(CardTemplateOutcome.StaleVersion, result.Outcome);
     }
 
+    [Trait("Category", "Typst")]
     [Fact]
     public async Task ResetOnAStaleVersionIsRejected()
     {
@@ -249,38 +265,43 @@ public abstract class CardTemplateServiceTestsBase<TDocument>(AdministratorAuthe
         Assert.Equal(CardTemplateOutcome.StaleVersion, result.Outcome);
     }
 
+    [Trait("Category", "Typst")]
     [Fact]
     public async Task ConcurrentFirstUploadsSaveExactlyOne()
     {
-        factory.Clock.FirstReadBarrier = new Barrier(2);
-        var results = await Task.WhenAll(UploadAsync(0, ValidTemplate), UploadAsync(0, OtherValidTemplate));
+        var results = await factory.Clock.RaceAsync(
+            () => UploadAsync(0, ValidTemplate),
+            () => UploadAsync(0, OtherValidTemplate));
 
         Assert.Equal(
             [CardTemplateOutcome.Succeeded, CardTemplateOutcome.StaleVersion],
             results.Select(result => result.Outcome).Order());
     }
 
+    [Trait("Category", "Typst")]
     [Fact]
     public async Task ConcurrentLaterUploadsSaveExactlyOne()
     {
         await UploadAsync(0, ValidTemplate);
 
-        factory.Clock.FirstReadBarrier = new Barrier(2);
-        var results = await Task.WhenAll(UploadAsync(1, ValidTemplate), UploadAsync(1, OtherValidTemplate));
+        var results = await factory.Clock.RaceAsync(
+            () => UploadAsync(1, ValidTemplate),
+            () => UploadAsync(1, OtherValidTemplate));
 
         Assert.Equal(
             [CardTemplateOutcome.Succeeded, CardTemplateOutcome.StaleVersion],
             results.Select(result => result.Outcome).Order());
     }
 
+    [Trait("Category", "Typst")]
     [Fact]
     public async Task ConcurrentUploadAndResetSaveExactlyOne()
     {
         await UploadAsync(0, ValidTemplate);
 
-        factory.Clock.FirstReadBarrier = new Barrier(2);
-        var results = await Task.WhenAll(UploadAsync(1, OtherValidTemplate),
-            Templates.ResetAsync(1, TestContext.Current.CancellationToken));
+        var results = await factory.Clock.RaceAsync(
+            () => UploadAsync(1, OtherValidTemplate),
+            () => Templates.ResetAsync(1, TestContext.Current.CancellationToken));
 
         Assert.Equal(
             [CardTemplateOutcome.Succeeded, CardTemplateOutcome.StaleVersion],

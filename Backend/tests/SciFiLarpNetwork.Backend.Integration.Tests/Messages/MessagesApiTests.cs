@@ -6,7 +6,7 @@ using SciFiLarpNetwork.Common.Siren;
 
 namespace SciFiLarpNetwork.Backend.Tests.Integration.Messages;
 
-[Collection("Backend database integration")]
+[Collection("Messages database")]
 public sealed class MessagesApiTests(AdministratorAuthenticationFactory factory) : IAsyncLifetime
 {
     private const string MessagesPath = "/local/api/v1/messages";

@@ -1,0 +1,73 @@
+using SciFiLarpNetwork.Backend.Tests.Integration.Api;
+
+namespace SciFiLarpNetwork.Backend.Tests.Integration;
+
+// Each collection has its own test host and database, so collections run side by side while the tests inside one
+// collection run one at a time. There is one collection per feature folder, except CardTemplates: its API tests render
+// with Typst and have their own collection, so the folder does not finish the run last. The class names follow xUnit's
+// convention for collection definitions.
+#pragma warning disable CA1711
+
+[CollectionDefinition("AccessCards database")]
+public sealed class AccessCardsDatabaseCollection : ICollectionFixture<AdministratorAuthenticationFactory>;
+
+[CollectionDefinition("Api database")]
+public sealed class ApiDatabaseCollection : ICollectionFixture<AdministratorAuthenticationFactory>;
+
+[CollectionDefinition("CardTemplates database")]
+public sealed class CardTemplatesDatabaseCollection : ICollectionFixture<AdministratorAuthenticationFactory>;
+
+[CollectionDefinition("CardTemplatesApi database")]
+public sealed class CardTemplatesApiDatabaseCollection : ICollectionFixture<AdministratorAuthenticationFactory>;
+
+[CollectionDefinition("CharacterCards database")]
+public sealed class CharacterCardsDatabaseCollection : ICollectionFixture<AdministratorAuthenticationFactory>;
+
+[CollectionDefinition("CharacterCategories database")]
+public sealed class CharacterCategoriesDatabaseCollection : ICollectionFixture<AdministratorAuthenticationFactory>;
+
+[CollectionDefinition("Conditions database")]
+public sealed class ConditionsDatabaseCollection : ICollectionFixture<AdministratorAuthenticationFactory>;
+
+[CollectionDefinition("Copies database")]
+public sealed class CopiesDatabaseCollection : ICollectionFixture<AdministratorAuthenticationFactory>;
+
+[CollectionDefinition("Datapads database")]
+public sealed class DatapadsDatabaseCollection : ICollectionFixture<AdministratorAuthenticationFactory>;
+
+[CollectionDefinition("Devices database")]
+public sealed class DevicesDatabaseCollection : ICollectionFixture<AdministratorAuthenticationFactory>;
+
+[CollectionDefinition("EventPrints database")]
+public sealed class EventPrintsDatabaseCollection : ICollectionFixture<AdministratorAuthenticationFactory>;
+
+[CollectionDefinition("Items database")]
+public sealed class ItemsDatabaseCollection : ICollectionFixture<AdministratorAuthenticationFactory>;
+
+[CollectionDefinition("LarpEvents database")]
+public sealed class LarpEventsDatabaseCollection : ICollectionFixture<AdministratorAuthenticationFactory>;
+
+[CollectionDefinition("Media database")]
+public sealed class MediaDatabaseCollection : ICollectionFixture<AdministratorAuthenticationFactory>;
+
+[CollectionDefinition("Messages database")]
+public sealed class MessagesDatabaseCollection : ICollectionFixture<AdministratorAuthenticationFactory>;
+
+[CollectionDefinition("NetworkSignIn database")]
+public sealed class NetworkSignInDatabaseCollection : ICollectionFixture<AdministratorAuthenticationFactory>;
+
+[CollectionDefinition("Networks database")]
+public sealed class NetworksDatabaseCollection : ICollectionFixture<AdministratorAuthenticationFactory>;
+
+[CollectionDefinition("News database")]
+public sealed class NewsDatabaseCollection : ICollectionFixture<AdministratorAuthenticationFactory>;
+
+[CollectionDefinition("Players database")]
+public sealed class PlayersDatabaseCollection : ICollectionFixture<AdministratorAuthenticationFactory>;
+
+[CollectionDefinition("Skills database")]
+public sealed class SkillsDatabaseCollection : ICollectionFixture<AdministratorAuthenticationFactory>;
+
+[CollectionDefinition("Substances database")]
+public sealed class SubstancesDatabaseCollection : ICollectionFixture<AdministratorAuthenticationFactory>;
+#pragma warning restore CA1711

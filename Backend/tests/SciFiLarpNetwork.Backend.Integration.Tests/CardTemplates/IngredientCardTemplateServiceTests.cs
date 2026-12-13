@@ -7,7 +7,7 @@ using SciFiLarpNetwork.Backend.Tests.Integration.Api;
 
 namespace SciFiLarpNetwork.Backend.Tests.Integration.CardTemplates;
 
-[Collection("Backend database integration")]
+[Collection("CardTemplates database")]
 public sealed class IngredientCardTemplateServiceTests(AdministratorAuthenticationFactory factory)
     : CardTemplateServiceTestsBase<SubstanceCardDocument>(factory)
 {

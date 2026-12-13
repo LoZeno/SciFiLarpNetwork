@@ -6,7 +6,7 @@ using SciFiLarpNetwork.Backend.Tests.Integration.Api;
 
 namespace SciFiLarpNetwork.Backend.Tests.Integration.EventPrints;
 
-[Collection("Backend database integration")]
+[Collection("EventPrints database")]
 public sealed class EventPrintListServiceTests(AdministratorAuthenticationFactory factory) : IAsyncLifetime
 {
     private readonly EventPrintTestData data = new(factory);

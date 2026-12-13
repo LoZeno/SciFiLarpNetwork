@@ -10,7 +10,7 @@ using SciFiLarpNetwork.Backend.Tests.Integration.Api;
 
 namespace SciFiLarpNetwork.Backend.Tests.Integration.Players;
 
-[Collection("Backend database integration")]
+[Collection("Players database")]
 public sealed class CharacterServiceTests(AdministratorAuthenticationFactory factory) : IAsyncLifetime
 {
     private IPlayerService Players => factory.Services.GetRequiredService<IPlayerService>();
@@ -592,14 +592,11 @@ public sealed class CharacterServiceTests(AdministratorAuthenticationFactory fac
     {
         var player = await CreatePlayerAsync("Ann");
         await CreateCharacterAsync(player, "Kira");
-        using var overlap = new Barrier(2);
-        factory.Clock.FirstReadBarrier = overlap;
-
-        var results = await Task.WhenAll(
-            Task.Run(() => Characters.CreateCharacterAsync(player.PlayerId, CharacterDefinitions.Named("Vel"),
-                TestContext.Current.CancellationToken)),
-            Task.Run(() => Characters.CreateCharacterAsync(player.PlayerId, CharacterDefinitions.Named("Zed"),
-                TestContext.Current.CancellationToken)));
+        var results = await factory.Clock.RaceAsync(
+            () => Characters.CreateCharacterAsync(player.PlayerId, CharacterDefinitions.Named("Vel"),
+                TestContext.Current.CancellationToken),
+            () => Characters.CreateCharacterAsync(player.PlayerId, CharacterDefinitions.Named("Zed"),
+                TestContext.Current.CancellationToken));
 
         Assert.Equal([2, 3], results.Select(result => result.Value?.Number).Order());
     }

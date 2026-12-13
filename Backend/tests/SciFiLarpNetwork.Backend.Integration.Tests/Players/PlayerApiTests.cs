@@ -7,7 +7,7 @@ using SciFiLarpNetwork.Common.Siren;
 
 namespace SciFiLarpNetwork.Backend.Tests.Integration.Players;
 
-[Collection("Backend database integration")]
+[Collection("Players database")]
 public sealed class PlayerApiTests(AdministratorAuthenticationFactory factory) : IAsyncLifetime
 {
     private const string PlayersPath = "/local/api/v1/players";

@@ -12,7 +12,7 @@ using SciFiLarpNetwork.Backend.Tests.Integration.Api;
 namespace SciFiLarpNetwork.Backend.Tests.Integration.CardTemplates;
 
 /// <summary>Each card kind keeps its own template, so changing one never changes another.</summary>
-[Collection("Backend database integration")]
+[Collection("CardTemplates database")]
 public sealed class CardTemplateKindIsolationTests(AdministratorAuthenticationFactory factory) : IAsyncLifetime
 {
     private const string Character = CardTemplateKeys.Character;
@@ -47,6 +47,7 @@ public sealed class CardTemplateKindIsolationTests(AdministratorAuthenticationFa
 
     public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 
+    [Trait("Category", "Typst")]
     [Theory]
     [MemberData(nameof(Kinds))]
     public async Task UploadChangesOnlyItsOwnKind(string kind)
@@ -56,6 +57,7 @@ public sealed class CardTemplateKindIsolationTests(AdministratorAuthenticationFa
         Assert.Equal(AllKinds.ToDictionary(other => other, other => other != kind), await KindsUseDefaultAsync());
     }
 
+    [Trait("Category", "Typst")]
     [Theory]
     [MemberData(nameof(Kinds))]
     public async Task ResetKeepsTheOtherKindsUploads(string kind)
@@ -70,6 +72,7 @@ public sealed class CardTemplateKindIsolationTests(AdministratorAuthenticationFa
         Assert.Equal(AllKinds.ToDictionary(other => other, other => other == kind), await KindsUseDefaultAsync());
     }
 
+    [Trait("Category", "Typst")]
     [Fact]
     public async Task EachKindKeepsItsOwnUpload()
     {

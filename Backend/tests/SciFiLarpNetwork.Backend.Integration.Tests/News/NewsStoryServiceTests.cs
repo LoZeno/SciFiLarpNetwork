@@ -5,7 +5,7 @@ using SciFiLarpNetwork.Backend.Tests.Integration.Api;
 
 namespace SciFiLarpNetwork.Backend.Tests.Integration.News;
 
-[Collection("Backend database integration")]
+[Collection("News database")]
 public sealed class NewsStoryServiceTests(AdministratorAuthenticationFactory factory) : IAsyncLifetime
 {
     private readonly NewsTestData _data = new(factory);
@@ -170,10 +170,9 @@ public sealed class NewsStoryServiceTests(AdministratorAuthenticationFactory fac
         var content = _data.Content(network, author, NewsTestData.Embed(picture));
         var storyId = Guid.NewGuid();
 
-        factory.Clock.FirstReadBarrier = new Barrier(2);
-        var results = await Task.WhenAll(
-            Stories.CreateStoryAsync(storyId, content, Token),
-            Stories.CreateStoryAsync(storyId, content, Token));
+        var results = await factory.Clock.RaceAsync(
+            () => Stories.CreateStoryAsync(storyId, content, Token),
+            () => Stories.CreateStoryAsync(storyId, content, Token));
 
         Assert.Equal(
             [(NewsOutcome.Succeeded, (Guid?)storyId), (NewsOutcome.Succeeded, storyId)],

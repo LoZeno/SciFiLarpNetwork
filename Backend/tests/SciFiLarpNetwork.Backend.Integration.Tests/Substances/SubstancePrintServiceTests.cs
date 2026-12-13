@@ -4,7 +4,7 @@ using SciFiLarpNetwork.Backend.Tests.Integration.Api;
 
 namespace SciFiLarpNetwork.Backend.Tests.Integration.Substances;
 
-[Collection("Backend database integration")]
+[Collection("Substances database")]
 public sealed class SubstancePrintServiceTests(AdministratorAuthenticationFactory factory) : IAsyncLifetime
 {
     private readonly SubstanceTestData data = new(factory);
@@ -179,10 +179,9 @@ public sealed class SubstancePrintServiceTests(AdministratorAuthenticationFactor
             await factory.ResetAsync();
             var antidote = await data.SubstanceAsync("Antidote");
             var printId = Guid.NewGuid();
-            factory.Clock.FirstReadBarrier = new Barrier(2);
-
-            await Task.WhenAll(Prints.PrintAsync(printId, [antidote.SubstanceId], 2, Token),
-                Prints.PrintAsync(printId, [antidote.SubstanceId], 2, Token));
+            await factory.Clock.RaceAsync(
+                () => Prints.PrintAsync(printId, [antidote.SubstanceId], 2, Token),
+                () => Prints.PrintAsync(printId, [antidote.SubstanceId], 2, Token));
 
             Assert.Equal(2, (await data.Copies.GetCopiesAsync(antidote.SubstanceId, Token))!.Count);
         }

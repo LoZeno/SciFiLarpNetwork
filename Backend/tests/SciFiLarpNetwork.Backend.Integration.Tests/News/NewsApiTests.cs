@@ -6,7 +6,7 @@ using SciFiLarpNetwork.Common.Siren;
 
 namespace SciFiLarpNetwork.Backend.Tests.Integration.News;
 
-[Collection("Backend database integration")]
+[Collection("News database")]
 public sealed class NewsApiTests(AdministratorAuthenticationFactory factory) : IAsyncLifetime
 {
     private const string NewsPath = "/local/api/v1/news";

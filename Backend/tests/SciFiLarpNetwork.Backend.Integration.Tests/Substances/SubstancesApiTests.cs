@@ -9,7 +9,7 @@ using UglyToad.PdfPig;
 
 namespace SciFiLarpNetwork.Backend.Tests.Integration.Substances;
 
-[Collection("Backend database integration")]
+[Collection("Substances database")]
 public sealed class SubstancesApiTests(AdministratorAuthenticationFactory factory) : IAsyncLifetime
 {
     private const string SubstancesPath = "/local/api/v1/substances";
@@ -247,6 +247,7 @@ public sealed class SubstancesApiTests(AdministratorAuthenticationFactory factor
         Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
     }
 
+    [Trait("Category", "Typst")]
     [Fact]
     public async Task ReaderCanPreviewCardsAsPdf()
     {
@@ -258,6 +259,7 @@ public sealed class SubstancesApiTests(AdministratorAuthenticationFactory factor
         Assert.Equal((HttpStatusCode.OK, "application/pdf"), (response.StatusCode, response.Content.Headers.ContentType?.MediaType));
     }
 
+    [Trait("Category", "Typst")]
     [Fact]
     public async Task IngredientCardShowsTheNameOnTheFrontAndTheDetailsOnTheBack()
     {
@@ -271,6 +273,7 @@ public sealed class SubstancesApiTests(AdministratorAuthenticationFactory factor
         Assert.Empty(IngredientCardWords.Except(await PdfWordsAsync(response)));
     }
 
+    [Trait("Category", "Typst")]
     [Fact]
     public async Task IngredientCardHasNoEffectOrEfficacy()
     {
@@ -284,6 +287,7 @@ public sealed class SubstancesApiTests(AdministratorAuthenticationFactory factor
         Assert.Empty(SubstanceOnlyLabels.Intersect(await PdfWordsAsync(response)));
     }
 
+    [Trait("Category", "Typst")]
     [Fact]
     public async Task SubstanceCardShowsTheNameOnlyOnTheBack()
     {
@@ -300,6 +304,7 @@ public sealed class SubstancesApiTests(AdministratorAuthenticationFactory factor
             (string.Join(' ', front), string.Join(' ', back)));
     }
 
+    [Trait("Category", "Typst")]
     [Fact]
     public async Task ItalianCardsUseItalianLabelsAndUseModes()
     {
@@ -313,6 +318,7 @@ public sealed class SubstancesApiTests(AdministratorAuthenticationFactory factor
         Assert.Empty(ItalianCardWords.Except(await PdfWordsAsync(response)));
     }
 
+    [Trait("Category", "Typst")]
     [Fact]
     public async Task PrintedPdfHasOnePagePerFourCards()
     {
@@ -327,6 +333,7 @@ public sealed class SubstancesApiTests(AdministratorAuthenticationFactory factor
         Assert.Equal(2, pdf.NumberOfPages);
     }
 
+    [Trait("Category", "Typst")]
     [Theory]
     [InlineData("ingredient", "ingredient-cards.pdf")]
     [InlineData("toxin", "substance-cards.pdf")]
@@ -385,6 +392,7 @@ public sealed class SubstancesApiTests(AdministratorAuthenticationFactory factor
         Assert.False(Property(await JsonAsync(response), "isActive").GetBoolean());
     }
 
+    [Trait("Category", "Typst")]
     [Fact]
     public async Task WholePrintIsReprintedAsPdf()
     {

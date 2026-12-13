@@ -12,7 +12,7 @@ using SciFiLarpNetwork.Backend.Tests.Integration.Api;
 
 namespace SciFiLarpNetwork.Backend.Tests.Integration.Devices;
 
-[Collection("Backend database integration")]
+[Collection("Devices database")]
 public sealed class DeviceServiceTests(AdministratorAuthenticationFactory factory) : IAsyncLifetime
 {
     private IDeviceRegistrationService Registrations => factory.Services.GetRequiredService<IDeviceRegistrationService>();

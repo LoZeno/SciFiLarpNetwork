@@ -5,7 +5,7 @@ using SciFiLarpNetwork.Backend.Tests.Integration.Networks;
 
 namespace SciFiLarpNetwork.Backend.Tests.Integration.Items;
 
-[Collection("Backend database integration")]
+[Collection("Items database")]
 public sealed class ItemImageServiceTests(AdministratorAuthenticationFactory factory) : IAsyncLifetime
 {
     private readonly ItemTestData data = new(factory);

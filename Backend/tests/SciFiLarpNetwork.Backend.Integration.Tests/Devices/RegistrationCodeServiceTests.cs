@@ -11,7 +11,7 @@ using SciFiLarpNetwork.Backend.Tests.Integration.Api;
 
 namespace SciFiLarpNetwork.Backend.Tests.Integration.Devices;
 
-[Collection("Backend database integration")]
+[Collection("Devices database")]
 public sealed class RegistrationCodeServiceTests(AdministratorAuthenticationFactory factory) : IAsyncLifetime
 {
     private IRegistrationCodeService Codes => factory.Services.GetRequiredService<IRegistrationCodeService>();

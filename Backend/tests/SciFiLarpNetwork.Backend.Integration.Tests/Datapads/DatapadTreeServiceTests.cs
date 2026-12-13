@@ -6,7 +6,7 @@ using SciFiLarpNetwork.Backend.Tests.Integration.News;
 
 namespace SciFiLarpNetwork.Backend.Tests.Integration.Datapads;
 
-[Collection("Backend database integration")]
+[Collection("Datapads database")]
 public sealed class DatapadTreeServiceTests(AdministratorAuthenticationFactory factory) : IAsyncLifetime
 {
     private readonly DatapadTestData data = new(factory);
@@ -157,10 +157,9 @@ public sealed class DatapadTreeServiceTests(AdministratorAuthenticationFactory f
         var datapad = await data.DatapadAsync();
         var fileId = Guid.NewGuid();
 
-        factory.Clock.FirstReadBarrier = new Barrier(2);
-        var results = await Task.WhenAll(
-            Tree.AddFileAsync(datapad.DatapadId, fileId, DatapadTestData.File(), Token),
-            Tree.AddFileAsync(datapad.DatapadId, fileId, DatapadTestData.File(), Token));
+        var results = await factory.Clock.RaceAsync(
+            () => Tree.AddFileAsync(datapad.DatapadId, fileId, DatapadTestData.File(), Token),
+            () => Tree.AddFileAsync(datapad.DatapadId, fileId, DatapadTestData.File(), Token));
 
         Assert.Equal([(DatapadOutcome.Succeeded, 1), (DatapadOutcome.Succeeded, 1)],
             results.Select(result => (result.Outcome, result.Value?.Files.Count ?? 0)));
@@ -171,10 +170,9 @@ public sealed class DatapadTreeServiceTests(AdministratorAuthenticationFactory f
     {
         var datapad = await data.DatapadAsync();
 
-        factory.Clock.FirstReadBarrier = new Barrier(2);
-        var results = await Task.WhenAll(
-            Tree.AddFileAsync(datapad.DatapadId, Guid.NewGuid(), DatapadTestData.File(), Token),
-            Tree.AddFileAsync(datapad.DatapadId, Guid.NewGuid(), DatapadTestData.File(), Token));
+        var results = await factory.Clock.RaceAsync(
+            () => Tree.AddFileAsync(datapad.DatapadId, Guid.NewGuid(), DatapadTestData.File(), Token),
+            () => Tree.AddFileAsync(datapad.DatapadId, Guid.NewGuid(), DatapadTestData.File(), Token));
 
         Assert.Equal([DatapadOutcome.Succeeded, DatapadOutcome.NameUsedInFolder], results.Select(result => result.Outcome).Order());
     }
@@ -186,11 +184,10 @@ public sealed class DatapadTreeServiceTests(AdministratorAuthenticationFactory f
         var (_, firstId) = await data.FileAsync(datapad, DatapadTestData.File(title: "First"));
         var (added, secondId) = await data.FileAsync(datapad, DatapadTestData.File(title: "Second"));
 
-        factory.Clock.FirstReadBarrier = new Barrier(2);
-        var results = await Task.WhenAll(
-            Tree.EditFileAsync(datapad.DatapadId, firstId, DatapadTestData.FileOf(added, firstId).Version,
+        var results = await factory.Clock.RaceAsync(
+            () => Tree.EditFileAsync(datapad.DatapadId, firstId, DatapadTestData.FileOf(added, firstId).Version,
                 DatapadTestData.File(title: "First", body: "New first text."), Token),
-            Tree.EditFileAsync(datapad.DatapadId, secondId, DatapadTestData.FileOf(added, secondId).Version,
+            () => Tree.EditFileAsync(datapad.DatapadId, secondId, DatapadTestData.FileOf(added, secondId).Version,
                 DatapadTestData.File(title: "Second", body: "New second text."), Token));
 
         Assert.Equal([DatapadOutcome.Succeeded, DatapadOutcome.Succeeded], results.Select(result => result.Outcome));
@@ -203,10 +200,9 @@ public sealed class DatapadTreeServiceTests(AdministratorAuthenticationFactory f
         var (added, fileId) = await data.FileAsync(datapad, DatapadTestData.File());
         var version = DatapadTestData.FileOf(added, fileId).Version;
 
-        factory.Clock.FirstReadBarrier = new Barrier(2);
-        var results = await Task.WhenAll(
-            Tree.EditFileAsync(datapad.DatapadId, fileId, version, DatapadTestData.File(body: "One text."), Token),
-            Tree.EditFileAsync(datapad.DatapadId, fileId, version, DatapadTestData.File(body: "Another text."), Token));
+        var results = await factory.Clock.RaceAsync(
+            () => Tree.EditFileAsync(datapad.DatapadId, fileId, version, DatapadTestData.File(body: "One text."), Token),
+            () => Tree.EditFileAsync(datapad.DatapadId, fileId, version, DatapadTestData.File(body: "Another text."), Token));
 
         Assert.Equal([DatapadOutcome.Succeeded, DatapadOutcome.ConcurrentChange], results.Select(result => result.Outcome).Order());
     }
@@ -511,13 +507,12 @@ public sealed class DatapadTreeServiceTests(AdministratorAuthenticationFactory f
         var datapad = await data.DatapadAsync();
         var picture = await data.UploadPictureAsync();
 
-        factory.Clock.FirstReadBarrier = new Barrier(2);
-        var add = Tree.AddFileAsync(datapad.DatapadId, Guid.NewGuid(), DatapadTestData.File(body: NewsTestData.Embed(picture)), Token);
-        var remove = data.Media.RemoveMediaAsync(picture.MediaId, Token);
-        await Task.WhenAll(add, remove);
+        var (added, removed) = await factory.Clock.RaceBothAsync(
+            () => Tree.AddFileAsync(datapad.DatapadId, Guid.NewGuid(), DatapadTestData.File(body: NewsTestData.Embed(picture)), Token),
+            () => data.Media.RemoveMediaAsync(picture.MediaId, Token));
 
         Assert.Contains(
-            ((await add).Outcome, await remove),
+            (added.Outcome, removed),
             new[] { (DatapadOutcome.Succeeded, MediaOutcome.ConcurrentChange), (DatapadOutcome.UnknownMedia, MediaOutcome.Succeeded) });
     }
 }

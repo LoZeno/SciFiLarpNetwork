@@ -129,6 +129,12 @@ Start PostgreSQL with the Compose instructions above before running the complete
 dotnet test SciFiLarpNetwork.slnx --configuration Release
 ```
 
+For a faster local run of the integration tests, leave out the card-rendering tests, which CI always runs (see the [testing strategy](docs/architecture/testing-strategy.md)):
+
+```text
+dotnet test --project Backend/tests/SciFiLarpNetwork.Backend.Integration.Tests --configuration Release --filter-not-trait "Category=Typst"
+```
+
 The .NET test projects use xUnit.net v3 with Microsoft Testing Platform, selected by `global.json`. The solution test command also collects Backend Integration and Management line coverage, enforces each project's 80% threshold, and writes Cobertura XML and JSON reports under their `TestResults/coverage/` directories.
 
 Run frontend checks separately from `Frontend`:

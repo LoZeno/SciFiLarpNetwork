@@ -8,7 +8,7 @@ using UglyToad.PdfPig;
 
 namespace SciFiLarpNetwork.Backend.Tests.Integration.Datapads;
 
-[Collection("Backend database integration")]
+[Collection("Datapads database")]
 public sealed class DatapadsApiTests(AdministratorAuthenticationFactory factory) : IAsyncLifetime
 {
     private const string DatapadsPath = "/local/api/v1/datapads";
@@ -234,6 +234,7 @@ public sealed class DatapadsApiTests(AdministratorAuthenticationFactory factory)
         Assert.Equal((HttpStatusCode.NotFound, "errors.notFound"), await ErrorAsync(response));
     }
 
+    [Trait("Category", "Typst")]
     [Fact]
     public async Task ReaderCanPreviewCardsAsPdf()
     {
@@ -246,6 +247,7 @@ public sealed class DatapadsApiTests(AdministratorAuthenticationFactory factory)
             (response.StatusCode, response.Content.Headers.ContentType?.MediaType, response.Content.Headers.ContentDisposition?.FileName));
     }
 
+    [Trait("Category", "Typst")]
     [Fact]
     public async Task CardShowsTheNameAndAccessCodeOnTheFrontAndTheDescriptionOnTheBack()
     {
@@ -260,6 +262,7 @@ public sealed class DatapadsApiTests(AdministratorAuthenticationFactory factory)
             await FrontAndBackAsync(response, ["DATAPAD", "Captain", "Access", "code:", "ABC123"], ["Description:", "battered"]));
     }
 
+    [Trait("Category", "Typst")]
     [Fact]
     public async Task ItalianCardsUseItalianLabels()
     {

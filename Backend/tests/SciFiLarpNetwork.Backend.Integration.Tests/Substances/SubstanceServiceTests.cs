@@ -10,7 +10,7 @@ using SciFiLarpNetwork.Backend.Tests.Integration.Items;
 
 namespace SciFiLarpNetwork.Backend.Tests.Integration.Substances;
 
-[Collection("Backend database integration")]
+[Collection("Substances database")]
 public sealed class SubstanceServiceTests(AdministratorAuthenticationFactory factory) : IAsyncLifetime
 {
     private readonly SubstanceTestData data = new(factory);
@@ -642,11 +642,9 @@ public sealed class SubstanceServiceTests(AdministratorAuthenticationFactory fac
             var salt = await data.IngredientAsync("Salt");
             var antidote = await data.SubstanceAsync("Antidote");
             var poison = await data.SubstanceAsync("Poison", SubstanceRole.Toxin);
-            factory.Clock.FirstReadBarrier = new Barrier(2);
-
-            var results = await Task.WhenAll(
-                Substances.AddIngredientAsync(antidote.SubstanceId, antidote.Version, salt.SubstanceId, 1, Token),
-                Substances.AddIngredientAsync(poison.SubstanceId, poison.Version, salt.SubstanceId, 1, Token));
+            var results = await factory.Clock.RaceAsync(
+                () => Substances.AddIngredientAsync(antidote.SubstanceId, antidote.Version, salt.SubstanceId, 1, Token),
+                () => Substances.AddIngredientAsync(poison.SubstanceId, poison.Version, salt.SubstanceId, 1, Token));
 
             Assert.Equal([SubstanceOutcome.Succeeded, SubstanceOutcome.DuplicateRecipe],
                 results.Select(result => result.Outcome).Order());

@@ -9,7 +9,7 @@ using SciFiLarpNetwork.Backend.Tests.Integration.Api;
 
 namespace SciFiLarpNetwork.Backend.Tests.Integration.Players;
 
-[Collection("Backend database integration")]
+[Collection("Players database")]
 public sealed class CharacterSkillServiceTests(AdministratorAuthenticationFactory factory) : IAsyncLifetime
 {
     private IPlayerService Players => factory.Services.GetRequiredService<IPlayerService>();

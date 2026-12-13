@@ -7,7 +7,7 @@ using SciFiLarpNetwork.Backend.Tests.Integration.Substances;
 namespace SciFiLarpNetwork.Backend.Tests.Integration.Copies;
 
 /// <summary>Items and substances share one store of copies and prints, and each catalog sees only its own.</summary>
-[Collection("Backend database integration")]
+[Collection("Copies database")]
 public sealed class SharedCopiesTests(AdministratorAuthenticationFactory factory) : IAsyncLifetime
 {
     private readonly ItemTestData items = new(factory);

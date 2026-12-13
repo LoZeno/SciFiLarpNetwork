@@ -7,7 +7,7 @@ using SciFiLarpNetwork.Common.Siren;
 
 namespace SciFiLarpNetwork.Backend.Tests.Integration.Skills;
 
-[Collection("Backend database integration")]
+[Collection("Skills database")]
 public sealed class SkillCatalogApiTests(AdministratorAuthenticationFactory factory) : IAsyncLifetime
 {
     private const string TalentsPath = "/local/api/v1/talents";

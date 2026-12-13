@@ -9,7 +9,7 @@ Use PostgreSQL 18 with Marten 9 for the durable event store and projections. Pos
 - Select a provider compatible with .NET 10 and record datastore and library redistribution licenses.
 - Establish that the database image supports the approved host CPU architectures and verify a native startup on the user's Windows ARM64 Docker host.
 - Define the event append/concurrency contract, projection lifecycles/freshness, offline image provisioning, and deployment risks before backend implementation.
-- Keep all six application RIDs and 32-bit x86 exclusion aligned with SPEC-07.
+- Keep all five application RIDs and 32-bit x86 exclusion aligned with SPEC-07.
 
 All four criteria are satisfied by the decision and evidence in [datastore decision](../architecture/datastore-assessment.md). The successful local PostgreSQL 18.6 smoke test ran on Docker's `linux/arm64` engine. This closes provider selection; it does not claim that later product implementation or release gates are complete.
 
@@ -20,5 +20,5 @@ These are product implementation and release gates, not evidence that the durabl
 - Store immutable, replayable events with stream identity/version, explicit event and schema types, timestamps, actor/correlation metadata, and payload; atomically append with expected-version concurrency.
 - Build rebuildable, idempotent projections. Specify inline/async/live consistency per use case, surface async checkpoints and errors, and support clean rebuild and failure recovery.
 - Test ordering, replay, concurrency conflicts, and schema evolution with xUnit and the selected PostgreSQL/Marten integration. Rebuild, duplicate delivery and failure recovery of projections are guaranteed by Marten's async daemon ([async daemon](https://martendb.io/events/projections/async-daemon.html), [rebuilding](https://martendb.io/events/projections/rebuilding.html)), so this project does not test Marten itself. Our part is to keep every projection a pure function of its events: no clock, no other documents, no services, so a rebuild gives the same state.
-- Document pinned image setup, offline import/start, secure configuration, persistence, backup/restore, and upgrade procedures. Later release work must test all six approved RIDs and outbound-blocked startup with locally available images.
+- Document pinned image setup, offline import/start, secure configuration, persistence, backup/restore, and upgrade procedures. Later release work must test all five approved RIDs and outbound-blocked startup with locally available images.
 - Uploaded pictures and videos are kept in the media folder (`Media:RootPath`), not in the database ([SPEC-30](SPEC-30-uploaded-file-storage-review.md)). Backup and restore cover the database and the media folder together, as one set. The restore test checks that every media item recorded in the database has its file.

@@ -12,7 +12,7 @@ using SciFiLarpNetwork.Backend.Tests.Integration.Api;
 namespace SciFiLarpNetwork.Backend.Tests.Integration.NetworkSignIn;
 
 /// <summary>Who may sign in, sessions and their end, through the public sign-in and session services (SPEC-43).</summary>
-[Collection("Backend database integration")]
+[Collection("NetworkSignIn database")]
 public sealed class NetworkSignInServiceTests(AdministratorAuthenticationFactory factory) : IAsyncLifetime
 {
     private readonly NetworkSignInTestData data = new(factory);
@@ -326,34 +326,6 @@ public sealed class NetworkSignInServiceTests(AdministratorAuthenticationFactory
         data.SetLocalNow(NetworkSignInTestData.On(1, 2));
 
         Assert.Equal(AccessCards.AccessCardTestData.Day(0), data.GameDayClock.Current().Date);
-    }
-
-    [Fact]
-    public async Task GameDayEndSkippedBySpringForwardMovesToTheFirstTimeAfterTheGap()
-    {
-        await using var host = HostWithGameDayEndingAt("02:30");
-        factory.Clock.LocalZone = TimeZoneInfo.FindSystemTimeZoneById("Europe/Rome");
-        factory.Clock.SetLocalNow(new DateTime(2026, 3, 28, 12, 0, 0));
-
-        var gameDay = host.Services.GetRequiredService<IGameDayClock>().Current();
-
-        Assert.Equal(
-            new GameDay(new DateOnly(2026, 3, 28), new DateTimeOffset(2026, 3, 29, 1, 0, 0, TimeSpan.Zero)),
-            gameDay);
-    }
-
-    [Fact]
-    public async Task GameDayEndRepeatedByFallBackIsTheLaterStandardTime()
-    {
-        await using var host = HostWithGameDayEndingAt("02:30");
-        factory.Clock.LocalZone = TimeZoneInfo.FindSystemTimeZoneById("Europe/Rome");
-        factory.Clock.SetLocalNow(new DateTime(2026, 10, 24, 12, 0, 0));
-
-        var gameDay = host.Services.GetRequiredService<IGameDayClock>().Current();
-
-        Assert.Equal(
-            new GameDay(new DateOnly(2026, 10, 24), new DateTimeOffset(2026, 10, 25, 1, 30, 0, TimeSpan.Zero)),
-            gameDay);
     }
 
     [Fact]

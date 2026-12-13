@@ -8,7 +8,7 @@ namespace SciFiLarpNetwork.Backend.Tests.Integration.Api;
 /// Forces two administrator commands to overlap: the test clock makes each wait for the other after loading and
 /// before saving, which is when a race between them can slip past the checks.
 /// </summary>
-[Collection("Backend database integration")]
+[Collection("Api database")]
 public sealed class AdministratorConcurrencyTests(AdministratorAuthenticationFactory factory) : IAsyncLifetime
 {
     private const string Password = "second-admin-password-1";

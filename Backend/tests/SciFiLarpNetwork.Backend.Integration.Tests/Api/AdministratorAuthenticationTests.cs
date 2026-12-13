@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using System.Globalization;
 using System.Net;
 using System.Net.Http.Headers;
 using System.Text;
@@ -10,19 +11,23 @@ using Marten.Events;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Mvc.ApplicationParts;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
+using SciFiLarpNetwork.Backend.Api;
 using SciFiLarpNetwork.Backend.Application.Administration;
 using SciFiLarpNetwork.Backend.Domain.Events.AdministratorEvents;
 using SciFiLarpNetwork.Backend.Infrastructure.Administration.AdministratorDocuments;
+using SciFiLarpNetwork.Backend.Infrastructure.CharacterCards;
+using SciFiLarpNetwork.Backend.Tests.Integration.Api.Fixtures;
 using SciFiLarpNetwork.Backend.Tests.Integration.TestDoubles;
 
 namespace SciFiLarpNetwork.Backend.Tests.Integration.Api;
 
-[Collection("Backend database integration")]
+[Collection("Api database")]
 public sealed class AdministratorAuthenticationTests(AdministratorAuthenticationFactory factory) : IAsyncLifetime
 {
     public async ValueTask InitializeAsync() => await factory.ResetAsync();
@@ -668,13 +673,15 @@ public sealed class AdministratorAuthenticationTests(AdministratorAuthentication
 
 public sealed class AdministratorAuthenticationFactory : WebApplicationFactory<Program>, IAsyncLifetime
 {
-    private static string BaseConnectionString =>
-        Environment.GetEnvironmentVariable("ConnectionStrings__EventStore") ??
-        "Host=localhost;Port=5432;Database=scifilarnetwork_tests;Username=postgres;Password=postgres"; // NOSONAR S2068: local throwaway test database default
+    private readonly TestDatabase database = TestDatabase.Next();
 
     public CapturingLoggerProvider LogMessages { get; } = new();
 
-    public async ValueTask InitializeAsync() => await Services.ResetAllMartenDataAsync();
+    public async ValueTask InitializeAsync()
+    {
+        await database.EnsureCreatedAsync();
+        await Services.ResetAllMartenDataAsync();
+    }
 
     public new async ValueTask DisposeAsync()
     {
@@ -720,12 +727,14 @@ public sealed class AdministratorAuthenticationFactory : WebApplicationFactory<P
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseSetting("PathBase", "/local");
-        builder.UseSetting("ConnectionStrings:EventStore", BaseConnectionString);
+        builder.UseSetting("ConnectionStrings:EventStore", database.ConnectionString);
         builder.UseSetting("Media:RootPath", MediaRootPath);
-        // Every test signs in from the same loopback address, so the per-address sign-in and device registration limits would refuse later tests.
-        builder.UseSetting("AdministratorSignIn:RateLimit:PermitLimit", "1000000");
-        builder.UseSetting("DeviceRegistration:RateLimit:PermitLimit", "1000000");
-        builder.UseSetting("NetworkSignIn:RateLimit:PermitLimit", "1000000");
+        // A test may sign in and register devices more often than the production limits allow.
+        foreach (var section in RateLimitSections)
+        {
+            builder.UseSetting($"{section}:PermitLimit", UnlimitedAttempts.ToString(CultureInfo.InvariantCulture));
+        }
+
         builder.ConfigureLogging(logging =>
         {
             logging.ClearProviders();
@@ -733,9 +742,12 @@ public sealed class AdministratorAuthenticationFactory : WebApplicationFactory<P
         });
         builder.ConfigureTestServices(services =>
         {
-            services.AddSingleton<IStartupFilter, LoopbackAddressStartupFilter>();
+            services.AddSingleton<IStartupFilter>(new LoopbackAddressStartupFilter(this));
             services.AddSingleton<TimeProvider>(Clock);
             services.ConfigureMarten(options => options.Listeners.Add(NextCommit));
+            services.AddControllers().PartManager.ApplicationParts.Add(new AssemblyPart(typeof(AdministratorAuthenticationFactory).Assembly));
+            DeviceLookups.Decorate(services);
+            AccessCardRenderer.Decorate(services);
         });
     }
 
@@ -743,17 +755,90 @@ public sealed class AdministratorAuthenticationFactory : WebApplicationFactory<P
 
     public AdjustableTimeProvider Clock { get; } = new();
 
+    public CountingDeviceAccess DeviceLookups { get; } = new();
+
+    public RecordingAccessCardRenderer AccessCardRenderer { get; } = new();
+
+    private const int UnlimitedAttempts = 1_000_000;
+
+    private static readonly string[] RateLimitSections =
+        ["AdministratorSignIn:RateLimit", "DeviceRegistration:RateLimit", "NetworkSignIn:RateLimit"];
+
+    private string? configuredTypstPath;
+
+    /// <summary>
+    /// Allows <paramref name="permitLimit"/> attempts per window under a <c>RateLimit</c> section, such as
+    /// <c>AdministratorSignIn:RateLimit</c>, until the next test. Production reads the limit once at start-up; the test
+    /// adjusts that same object, as it would an options value.
+    /// </summary>
+    /// <remarks>
+    /// The limiter keeps each partition's limit from its first request, so later requests come from new client
+    /// addresses, whose partitions take the new limit. A network sign-in partition keyed by a device cookie the test
+    /// already used keeps its old limit: limit before signing in with that device.
+    /// </remarks>
+    public void LimitTo(string section, int permitLimit)
+    {
+        RateLimit(section).PermitLimit = permitLimit;
+        UseNextClientAddresses();
+    }
+
+    /// <summary>Points card printing at a Typst that does not exist, until the next test.</summary>
+    public void UseMissingTypst()
+    {
+        var options = CardPrinting;
+        configuredTypstPath ??= options.TypstPath ?? string.Empty;
+        options.TypstPath = Path.Combine(Path.GetTempPath(), $"missing-{Guid.NewGuid():N}", "typst");
+    }
+
+    private CardPrintingOptions CardPrinting => Services.GetRequiredService<IOptions<CardPrintingOptions>>().Value;
+
+    private RateLimitOptions RateLimit(string section) => Services.GetRequiredService<RateLimits>().For(section);
+
+    private void RestoreSettings()
+    {
+        foreach (var section in RateLimitSections)
+        {
+            RateLimit(section).PermitLimit = UnlimitedAttempts;
+        }
+
+        if (configuredTypstPath is not null)
+        {
+            CardPrinting.TypstPath = configuredTypstPath.Length == 0 ? null : configuredTypstPath;
+        }
+    }
+
+    /// <summary>
+    /// The loopback address requests come from in this test. Each test gets its own, so a rate limit one test fills
+    /// never refuses the next.
+    /// </summary>
+    public IPAddress ClientAddress { get; private set; } = IPAddress.Loopback;
+
+    /// <summary>The non-loopback address requests marked <c>X-Test-Remote</c> come from in this test.</summary>
+    public IPAddress RemoteAddress { get; private set; } = IPAddress.Parse("192.0.2.1");
+
+    private int addressNumber;
+
     public async Task ResetAsync()
     {
         Clock.Reset();
         NextCommit.Disarm();
         LogMessages.Messages.Clear();
+        RestoreSettings();
+        UseNextClientAddresses();
         // Async projections are running, so the daemon must restart along with the data reset.
         await Services.ResetAllMartenDataAsync();
         if (Directory.Exists(MediaRootPath))
         {
             Directory.Delete(MediaRootPath, recursive: true);
         }
+    }
+
+    private void UseNextClientAddresses()
+    {
+        var number = Interlocked.Increment(ref addressNumber);
+        byte[] host = [(byte)(number >> 16), (byte)(number >> 8), (byte)number];
+        ClientAddress = new IPAddress([127, .. host]);
+        RemoteAddress = new IPAddress([10, .. host]);
     }
 
     // Only the grant and audit documents come from async projections; every other document is inline.
@@ -920,15 +1005,15 @@ public sealed class AdministratorAuthenticationFactory : WebApplicationFactory<P
     }
 }
 
-internal sealed class LoopbackAddressStartupFilter : IStartupFilter
+internal sealed class LoopbackAddressStartupFilter(AdministratorAuthenticationFactory factory) : IStartupFilter
 {
     public Action<IApplicationBuilder> Configure(Action<IApplicationBuilder> next) => application =>
     {
         application.Use(async (context, nextRequest) =>
         {
             context.Connection.RemoteIpAddress = context.Request.Headers.ContainsKey("X-Test-Remote")
-                ? IPAddress.Parse("192.0.2.1")
-                : IPAddress.Loopback;
+                ? factory.RemoteAddress
+                : factory.ClientAddress;
             await nextRequest();
         });
         next(application);

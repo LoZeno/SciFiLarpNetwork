@@ -7,7 +7,7 @@ using SciFiLarpNetwork.Backend.Tests.Integration.Api;
 
 namespace SciFiLarpNetwork.Backend.Tests.Integration.Networks;
 
-[Collection("Backend database integration")]
+[Collection("Networks database")]
 public sealed class NetworkBackgroundImageServiceTests(AdministratorAuthenticationFactory factory) : IAsyncLifetime
 {
     private INetworkService Networks => factory.Services.GetRequiredService<INetworkService>();
@@ -241,13 +241,9 @@ public sealed class NetworkBackgroundImageServiceTests(AdministratorAuthenticati
     public async Task UploadThatLosesARaceLeavesNoFile()
     {
         var network = await CreateNetworkAsync();
-        factory.Clock.FirstReadBarrier = new Barrier(2);
-
-        // Each upload starts on its own thread: an upload that reaches the clock before its first real await would
-        // otherwise hold the test thread at the barrier, and the second upload would never start.
-        await Task.WhenAll(
-            Task.Run(() => Images.SetBackgroundImageAsync(network.NetworkId, network.Version, NetworkTestImages.Png(size: 100), TestContext.Current.CancellationToken)),
-            Task.Run(() => Images.SetBackgroundImageAsync(network.NetworkId, network.Version, NetworkTestImages.Png(size: 100), TestContext.Current.CancellationToken)));
+        await factory.Clock.RaceAsync(
+            () => Images.SetBackgroundImageAsync(network.NetworkId, network.Version, NetworkTestImages.Png(size: 100), TestContext.Current.CancellationToken),
+            () => Images.SetBackgroundImageAsync(network.NetworkId, network.Version, NetworkTestImages.Png(size: 100), TestContext.Current.CancellationToken));
 
         Assert.Single(Directory.GetFiles(NetworkImagesFolder));
     }
