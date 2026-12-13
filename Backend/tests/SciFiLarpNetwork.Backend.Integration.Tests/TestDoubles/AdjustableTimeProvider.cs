@@ -33,9 +33,13 @@ public sealed class AdjustableTimeProvider : TimeProvider
         return base.GetUtcNow() + _offset;
     }
 
+    /// <remarks>
+    /// The wait is long because a busy CI runner, running test collections side by side, can take more than 10 seconds
+    /// to bring the other command to the clock; a race that never meets still fails, only later.
+    /// </remarks>
     private static void WaitFor(Barrier? barrier)
     {
-        if (barrier is not null && !barrier.SignalAndWait(TimeSpan.FromSeconds(10)))
+        if (barrier is not null && !barrier.SignalAndWait(TimeSpan.FromSeconds(60)))
         {
             throw new TimeoutException("Not every participant read the clock.");
         }
