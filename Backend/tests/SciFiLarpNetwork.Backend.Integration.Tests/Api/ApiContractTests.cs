@@ -3,6 +3,8 @@ using System.Net.Http.Headers;
 using System.Text;
 using System.Text.Json;
 using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.TestHost;
+using Microsoft.Extensions.DependencyInjection;
 using SciFiLarpNetwork.Backend.Tests.Integration.Api.Fixtures;
 
 namespace SciFiLarpNetwork.Backend.Tests.Integration.Api;
@@ -99,6 +101,22 @@ public sealed class ApiContractTests(ApiApplicationFactory factory) : IClassFixt
                 EventStore = body.RootElement.GetProperty("checks").GetProperty("event-store").GetProperty("status").GetString() ?? string.Empty,
                 ExposesPassword = body.RootElement.GetRawText().Contains("Password=", StringComparison.OrdinalIgnoreCase)
             });
+    }
+
+    [Fact]
+    public async Task ReadinessHidesTheErrorOfACheckThatThrows()
+    {
+        const string internalDetail = "Failed to connect to 10.0.0.5:5432";
+        await using var host = factory.WithWebHostBuilder(builder => builder.ConfigureTestServices(services =>
+            services.AddHealthChecks().AddCheck(
+                "throwing-probe",
+                () => throw new InvalidOperationException(internalDetail),
+                tags: ["ready"])));
+        using var client = host.CreateClient();
+
+        using var response = await client.GetAsync("/local/health/ready", TestContext.Current.CancellationToken);
+
+        Assert.DoesNotContain(internalDetail, await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
     }
 
     [Fact]

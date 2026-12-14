@@ -152,20 +152,7 @@ app.MapHealthChecks(
     new HealthCheckOptions
     {
         Predicate = check => check.Tags.Contains("ready"),
-        ResponseWriter = async (context, report) =>
-        {
-            context.Response.ContentType = "application/json";
-            await JsonSerializer.SerializeAsync(
-                context.Response.Body,
-                new
-                {
-                    status = report.Status.ToString(),
-                    checks = report.Entries.ToDictionary(
-                        entry => entry.Key,
-                        entry => new { status = entry.Value.Status.ToString(), description = entry.Value.Description })
-                },
-                cancellationToken: context.RequestAborted);
-        }
+        ResponseWriter = ReadinessResponse.WriteAsync
     }).AllowAnonymous();
 
 if (operatorCommand is not null)
