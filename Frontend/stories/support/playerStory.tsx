@@ -1,5 +1,7 @@
 import type { Decorator, Parameters, StoryContext } from '@storybook/react-vite';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
+import { FORCE_REMOUNT } from 'storybook/internal/core-events';
+import { addons } from 'storybook/preview-api';
 import { LocaleProvider } from '../../src/i18n/LocaleProvider';
 import { isLocale, translate, type Locale, type MessageKey } from '../../src/i18n/messages';
 import { defaultNetworkThemeName } from '../../src/themes/networkThemes';
@@ -58,9 +60,26 @@ function WentTo() {
   );
 }
 
+const shownGlobals = new Map<string, string>();
+
+/** Records the toolbar globals a story is shown with, and returns whether they differ from the last ones. */
+export function globalsChangedSince(storyId: string, globals: string): boolean {
+  const last = shownGlobals.get(storyId);
+  shownGlobals.set(storyId, globals);
+  return last !== undefined && last !== globals;
+}
+
 /**
- * Mounts the story at its route, in the toolbar's language. A new language or theme remounts the screen, so it
- * loads its data again through the fake API.
+ * Storybook only re-renders a story when the toolbar changes, without its play function, so a state reached
+ * through play would fall back to the empty screen. Remounting runs `beforeEach`, the render and play again.
+ */
+function replayStory(storyId: string): void {
+  queueMicrotask(() => addons.getChannel().emit(FORCE_REMOUNT, { storyId }));
+}
+
+/**
+ * Mounts the story at its route, in the toolbar's language. A new language or theme replays the story, so the
+ * screen loads its data again through the fake API and reaches its state again.
  */
 export const withPlayerStory: Decorator = (Story, context) => {
   const locale = storyLocale(context.globals);
@@ -69,9 +88,12 @@ export const withPlayerStory: Decorator = (Story, context) => {
     path: '/',
     url: '/',
   };
+  if (globalsChangedSince(context.id, `${locale}-${chosenTheme}`)) {
+    replayStory(context.id);
+  }
 
   return (
-    <LocaleProvider key={`${locale}-${chosenTheme}`} initialLocale={locale}>
+    <LocaleProvider initialLocale={locale}>
       <MemoryRouter initialEntries={[{ pathname: route.url, state: route.state }]}>
         <Routes>
           <Route path={route.path} element={<Story />} />
