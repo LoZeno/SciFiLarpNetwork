@@ -5,7 +5,9 @@ import process from 'node:process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const frontendDirectory = dirname(dirname(fileURLToPath(import.meta.url)));
-const assetDirectories = ['src', 'public'].map((directory) => join(frontendDirectory, directory));
+const assetDirectories = ['.storybook', 'public', 'src', 'stories'].map((directory) =>
+  join(frontendDirectory, directory),
+);
 const assetExtensions = new Set(['.css', '.htm', '.html', '.js', '.jsx', '.ts', '.tsx']);
 const resourceTagPattern = /<(?:script|img|source|video|audio|iframe|embed|object|link)\b[^>]*>/gi;
 const assetAttributePattern =

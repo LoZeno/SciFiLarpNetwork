@@ -1,0 +1,45 @@
+/** A refusal the fake API answers with: an HTTP status and the stable error code in a Siren error entity. */
+export interface FakeFailure {
+  readonly status: number;
+  readonly code: string;
+}
+
+/** An answer that never arrives, to show a loading state. */
+export const pending = 'pending';
+
+export type FakeAnswer<TSuccess> = TSuccess | FakeFailure | typeof pending;
+
+export interface FakeNetwork {
+  readonly code: string;
+  readonly name: string;
+  /** A theme kept on purpose; without one the network takes the theme chosen in the toolbar. */
+  readonly theme?: string;
+  /** Serves an uploaded background image for the network instead of its theme's background. */
+  readonly backgroundImage?: boolean;
+}
+
+/**
+ * The Siren API a story's screen talks to. Every part is optional; a missing part answers as a working server would.
+ */
+export interface FakeApiScenario {
+  /** The device resource: its enabled networks, or `notRegistered` when the browser is not a registered device. */
+  readonly device?: FakeAnswer<readonly FakeNetwork[] | 'notRegistered'>;
+  /** The registration resource: a new device, or the name of the registered device, which lists `device`'s networks. */
+  readonly registration?: FakeAnswer<'new' | { readonly deviceName: string }>;
+  /** Registering the device with a registration code. */
+  readonly register?: FakeAnswer<'registered'>;
+  /** The device name the registration shows after `register` is refused, as if another tab registered it meanwhile. */
+  readonly registeredMeanwhile?: string;
+  /** Opening one network, which runs the server's device check. */
+  readonly openNetwork?: FakeAnswer<'open'>;
+  /** Signing in to a network with an access code. */
+  readonly signIn?: FakeAnswer<'signedIn'>;
+}
+
+export function failure(status: number, code: string): FakeFailure {
+  return { status, code };
+}
+
+export function isFailure(answer: unknown): answer is FakeFailure {
+  return typeof answer === 'object' && answer !== null && 'status' in answer && 'code' in answer;
+}

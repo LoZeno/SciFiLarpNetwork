@@ -1,5 +1,21 @@
 import { vi } from 'vitest';
-import { sirenMediaType } from '../../src/api/siren';
+import {
+  apiRoot,
+  apiRootPath,
+  apiVersionPath,
+  characterSessionResource,
+  devicePath,
+  deviceResource,
+  errorResponse,
+  networkResource,
+  registrationPath,
+  registrationResource,
+  sessionPath,
+  sirenResponse,
+  versionRoot,
+  type SirenCharacterSession,
+  type SirenNetwork,
+} from '../../stories/fakeApi/sirenResources';
 
 export interface TestNetwork {
   readonly networkId: string;
@@ -36,11 +52,7 @@ export interface TestServerOptions {
   readonly sessionError?: TestError;
 }
 
-export interface TestSession {
-  readonly title: string | null;
-  readonly name: string;
-  readonly networkCode: string;
-}
+export type TestSession = SirenCharacterSession;
 
 export interface RecordedRequest {
   readonly method: string;
@@ -54,91 +66,23 @@ export const sampleNetworks: readonly TestNetwork[] = [
   { networkId: 'n-alpha', name: 'Alpha Group', theme: 'red' },
 ];
 
-function siren(body: unknown, status = 200): Response {
-  return new Response(JSON.stringify(body), {
-    status,
-    headers: { 'Content-Type': sirenMediaType },
-  });
-}
-
-function error(status: number, code: string): Response {
-  return siren({ class: ['error'], properties: { code } }, status);
-}
-
-const versionRoot = {
-  class: ['api', 'version'],
-  properties: { version: 'v1' },
-  links: [
-    { rel: ['self'], href: '/api/v1' },
-    { rel: ['urn:scifilarnetwork:rels:device'], href: '/api/v1/device' },
-    { rel: ['urn:scifilarnetwork:rels:device-registration'], href: '/api/v1/device/registration' },
-  ],
-};
-
-function deviceResource(networks: readonly TestNetwork[]) {
+function sirenNetwork(network: TestNetwork): SirenNetwork {
   return {
-    class: ['device'],
-    properties: { name: 'Lab terminal' },
-    entities: networks.map((network) => ({
-      rel: ['urn:scifilarnetwork:rels:network'],
-      class: ['device-network'],
-      href: `/api/v1/device/networks/${network.networkId}`,
-      properties: {
-        networkId: network.networkId,
-        code: network.code ?? network.networkId,
-        name: network.name,
-        theme: network.theme,
-        isDefault: false,
-      },
-      ...(network.backgroundImageUrl === undefined
-        ? {}
-        : {
-            links: [
-              {
-                rel: ['urn:scifilarnetwork:rels:background-image'],
-                href: network.backgroundImageUrl,
-              },
-            ],
-          }),
-    })),
+    networkId: network.networkId,
+    code: network.code ?? network.networkId,
+    name: network.name,
+    theme: network.theme,
+    ...(network.backgroundImageUrl === undefined
+      ? {}
+      : { backgroundImageHref: network.backgroundImageUrl }),
   };
 }
 
 const networkPathPattern = /^\/api\/v1\/device\/networks\/([^/]+)$/;
 const signInPathPattern = /^\/api\/v1\/device\/networks\/([^/]+)\/sign-in$/;
-const sessionPath = '/api/v1/device/character-session';
 
-function networkResource(network: TestNetwork) {
-  const href = `/api/v1/device/networks/${network.networkId}`;
-  return {
-    class: ['device-network'],
-    properties: { name: network.name },
-    links: [
-      { rel: ['self'], href },
-      { rel: ['urn:scifilarnetwork:rels:character-session'], href: sessionPath },
-    ],
-    actions: [
-      {
-        name: 'sign-in',
-        href: `${href}/sign-in`,
-        method: 'POST',
-        type: 'application/json',
-        title: 'Sign in',
-        fields: [{ name: 'accessCode', type: 'text' }],
-      },
-      {
-        name: 'end-character-session',
-        href: sessionPath,
-        method: 'DELETE',
-        type: 'application/json',
-        title: 'End the character session',
-      },
-    ],
-  };
-}
-
-function sessionResource(session: TestSession) {
-  return { class: ['character-session'], properties: session };
+function deviceNetworksOf(options: TestServerOptions): readonly TestNetwork[] {
+  return options.deviceNetworks ?? sampleNetworks;
 }
 
 function signIn(path: string, options: TestServerOptions): Response | null {
@@ -147,13 +91,11 @@ function signIn(path: string, options: TestServerOptions): Response | null {
     return null;
   }
   if (options.signInError) {
-    return error(options.signInError.status, options.signInError.code);
+    return errorResponse(options.signInError.status, options.signInError.code);
   }
-  const network = (options.deviceNetworks ?? sampleNetworks).find(
-    (candidate) => candidate.networkId === networkId,
-  );
-  return siren(
-    sessionResource({
+  const network = deviceNetworksOf(options).find((candidate) => candidate.networkId === networkId);
+  return sirenResponse(
+    characterSessionResource({
       title: null,
       name: 'Kira',
       networkCode: network?.code ?? networkId,
@@ -167,11 +109,11 @@ function characterSession(method: string, options: TestServerOptions): Response 
     return new Response(null, { status: 204 });
   }
   if (options.sessionError) {
-    return error(options.sessionError.status, options.sessionError.code);
+    return errorResponse(options.sessionError.status, options.sessionError.code);
   }
   return options.session === undefined
-    ? error(401, 'errors.characterSessionEnded')
-    : siren(sessionResource(options.session));
+    ? errorResponse(401, 'errors.characterSessionEnded')
+    : sirenResponse(characterSessionResource(options.session));
 }
 
 function openNetwork(
@@ -181,7 +123,7 @@ function openNetwork(
   takeFailure: () => boolean,
 ): Response {
   if (options.registered !== true) {
-    return error(403, 'errors.deviceNotRegistered');
+    return errorResponse(403, 'errors.deviceNotRegistered');
   }
   if (method === 'POST') {
     const signedIn = signIn(path, options);
@@ -194,61 +136,30 @@ function openNetwork(
   }
   const networkId = networkPathPattern.exec(path)?.[1];
   if (method !== 'GET' || networkId === undefined) {
-    return error(404, 'errors.notFound');
-  }
-  if (options.registered !== true) {
-    return error(403, 'errors.deviceNotRegistered');
+    return errorResponse(404, 'errors.notFound');
   }
   if (options.openNetworkError && takeFailure()) {
-    return error(options.openNetworkError.status, options.openNetworkError.code);
+    return errorResponse(options.openNetworkError.status, options.openNetworkError.code);
   }
-  const network = (options.deviceNetworks ?? sampleNetworks).find(
-    (candidate) => candidate.networkId === networkId,
-  );
+  const network = deviceNetworksOf(options).find((candidate) => candidate.networkId === networkId);
   return network === undefined
-    ? error(403, 'errors.deviceNetworkNotAllowed')
-    : siren(networkResource(network));
+    ? errorResponse(403, 'errors.deviceNetworkNotAllowed')
+    : sirenResponse(networkResource(network));
 }
 
-function registration(device: { readonly name: string } | null, networks: readonly TestNetwork[]) {
-  return {
-    class: ['device-registration'],
-    properties:
-      device === null
-        ? {}
-        : { device: { deviceId: 'd-1', name: device.name, networkIds: [], version: 1 } },
-    entities:
-      device === null
-        ? []
-        : networks.map((network) => ({
-            rel: ['urn:scifilarnetwork:rels:network'],
-            properties: {
-              networkId: network.networkId,
-              code: network.networkId,
-              name: network.name,
-              theme: network.theme,
-              isDefault: false,
-            },
-          })),
-    ...(device === null
-      ? {
-          actions: [
-            {
-              name: 'register-device',
-              href: '/api/v1/device/registration',
-              method: 'POST',
-              type: 'application/json',
-              title: 'Register',
-            },
-          ],
-        }
-      : {}),
-  };
+function readDevice(options: TestServerOptions): Response {
+  if (options.registered !== true) {
+    return errorResponse(403, 'errors.deviceNotRegistered');
+  }
+  return options.deviceError
+    ? errorResponse(options.deviceError.status, options.deviceError.code)
+    : sirenResponse(deviceResource(deviceNetworksOf(options).map(sirenNetwork)));
 }
 
 /** Stubs `fetch` with a small in-memory backend and records every request it receives. */
 export function stubDeviceServer(options: TestServerOptions = {}): RecordedRequest[] {
   const requests: RecordedRequest[] = [];
+  const registrationNetworks = (options.networks ?? sampleNetworks).map(sirenNetwork);
   let device = options.device ?? null;
   let openFailuresLeft = options.openNetworkFailures ?? Number.POSITIVE_INFINITY;
   const takeOpenFailure = () => {
@@ -273,30 +184,23 @@ export function stubDeviceServer(options: TestServerOptions = {}): RecordedReque
       });
 
       switch (`${method} ${url.pathname}`) {
-        case 'GET /api':
-          return siren({
-            class: ['api'],
-            links: [{ rel: ['urn:scifilarnetwork:rels:latest-version'], href: '/api/v1' }],
-          });
-        case 'GET /api/v1':
-          return siren(versionRoot);
-        case 'GET /api/v1/device':
-          return options.registered === true
-            ? options.deviceError
-              ? error(options.deviceError.status, options.deviceError.code)
-              : siren(deviceResource(options.deviceNetworks ?? sampleNetworks))
-            : error(403, 'errors.deviceNotRegistered');
-        case 'GET /api/v1/device/registration':
+        case `GET ${apiRootPath}`:
+          return sirenResponse(apiRoot);
+        case `GET ${apiVersionPath}`:
+          return sirenResponse(versionRoot);
+        case `GET ${devicePath}`:
+          return readDevice(options);
+        case `GET ${registrationPath}`:
           return options.registrationError
-            ? error(options.registrationError.status, options.registrationError.code)
-            : siren(registration(device, options.networks ?? sampleNetworks));
-        case 'POST /api/v1/device/registration':
+            ? errorResponse(options.registrationError.status, options.registrationError.code)
+            : sirenResponse(registrationResource(device, registrationNetworks));
+        case `POST ${registrationPath}`:
           if (options.submitError) {
             device = options.deviceAfterSubmitError ?? device;
-            return error(options.submitError.status, options.submitError.code);
+            return errorResponse(options.submitError.status, options.submitError.code);
           }
-          return siren(
-            registration({ name: 'Lab terminal' }, options.networks ?? sampleNetworks),
+          return sirenResponse(
+            registrationResource({ name: 'Lab terminal' }, registrationNetworks),
             201,
           );
         default:

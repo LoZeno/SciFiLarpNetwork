@@ -1,0 +1,128 @@
+import { http, HttpResponse, type HttpHandler } from 'msw/http';
+import { delay } from 'msw/utils/delay';
+import {
+  isFailure,
+  pending,
+  type FakeAnswer,
+  type FakeApiScenario,
+  type FakeNetwork,
+} from './FakeApiScenario';
+import {
+  apiRoot,
+  apiRootPath,
+  apiVersionPath,
+  characterSessionResource,
+  devicePath,
+  deviceResource,
+  errorResponse,
+  networkHref,
+  networkResource,
+  networksPath,
+  registrationPath,
+  registrationResource,
+  sessionPath,
+  sirenResponse,
+  versionRoot,
+  type SirenNetwork,
+} from './sirenResources';
+
+/** Answers `answer`: never for `pending`, with the refusal for a failure, otherwise with `succeed(answer)`. */
+async function respond<TSuccess>(
+  answer: FakeAnswer<TSuccess>,
+  succeed: (success: TSuccess) => Response,
+): Promise<Response> {
+  if (answer === pending) {
+    await delay('infinite');
+  }
+  return isFailure(answer)
+    ? errorResponse(answer.status, answer.code)
+    : succeed(answer as TSuccess);
+}
+
+/** A small coloured picture standing in for a network's uploaded background image. */
+const backgroundImage = `<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="900" viewBox="0 0 1600 900">
+<defs><linearGradient id="sky" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1b0f3a"/><stop offset="1" stop-color="#d9772b"/></linearGradient></defs>
+<rect width="1600" height="900" fill="url(#sky)"/><circle cx="1180" cy="560" r="210" fill="#f6c453" opacity="0.8"/></svg>`;
+
+function sirenNetwork(network: FakeNetwork, theme: string): SirenNetwork {
+  return {
+    networkId: network.code,
+    code: network.code,
+    name: network.name,
+    theme: network.theme ?? theme,
+    ...(network.backgroundImage === true
+      ? { backgroundImageHref: `${networkHref(network.code)}/background-image` }
+      : {}),
+  };
+}
+
+/** The networks most stories use: none keeps a theme, so they all follow the toolbar. */
+export const sampleNetworks: readonly FakeNetwork[] = [
+  { code: 'public', name: 'Public Net' },
+  { code: 'alpha', name: 'Alpha Group' },
+  { code: 'medbay', name: 'Medical Bay' },
+];
+
+/**
+ * Builds the Siren API of `scenario`.
+ * @param theme Returns the theme chosen in the toolbar when a request arrives, so switching it needs no new handlers.
+ */
+export function fakeApiHandlers(scenario: FakeApiScenario, theme: () => string): HttpHandler[] {
+  const device = scenario.device ?? sampleNetworks;
+  const deviceNetworks = Array.isArray(device) ? (device as readonly FakeNetwork[]) : [];
+  const sirenNetworks = () => deviceNetworks.map((network) => sirenNetwork(network, theme()));
+  const findNetwork = (code: unknown) =>
+    deviceNetworks.find((network) => network.code === code) ?? null;
+  let registration = scenario.registration ?? 'new';
+
+  return [
+    http.get(`*${apiRootPath}`, () => sirenResponse(apiRoot)),
+    http.get(`*${apiVersionPath}`, () => sirenResponse(versionRoot)),
+    http.get(`*${devicePath}`, () =>
+      respond(device, (networks) =>
+        networks === 'notRegistered'
+          ? errorResponse(403, 'errors.deviceNotRegistered')
+          : sirenResponse(deviceResource(sirenNetworks())),
+      ),
+    ),
+    http.get(`*${registrationPath}`, () =>
+      respond(registration, (answer) =>
+        sirenResponse(
+          registrationResource(
+            answer === 'new' ? null : { name: answer.deviceName },
+            sirenNetworks(),
+          ),
+        ),
+      ),
+    ),
+    http.post(`*${registrationPath}`, async () => {
+      const answer = scenario.register ?? 'registered';
+      if (isFailure(answer) && scenario.registeredMeanwhile !== undefined) {
+        registration = { deviceName: scenario.registeredMeanwhile };
+      }
+      return respond(answer, () =>
+        sirenResponse(registrationResource({ name: 'Lab terminal' }, sirenNetworks()), 201),
+      );
+    }),
+    http.get(`*${networksPath}/:code/background-image`, () =>
+      HttpResponse.text(backgroundImage, { headers: { 'Content-Type': 'image/svg+xml' } }),
+    ),
+    http.get(`*${networksPath}/:code`, ({ params }) => {
+      const network = findNetwork(params.code);
+      return network === null
+        ? errorResponse(403, 'errors.deviceNetworkNotAllowed')
+        : respond(scenario.openNetwork ?? 'open', () =>
+            sirenResponse(networkResource({ networkId: network.code, name: network.name })),
+          );
+    }),
+    http.post(`*${networksPath}/:code/sign-in`, ({ params }) =>
+      respond(scenario.signIn ?? 'signedIn', () =>
+        sirenResponse(
+          characterSessionResource({ title: null, name: 'Kira', networkCode: String(params.code) }),
+          201,
+        ),
+      ),
+    ),
+    http.delete(`*${sessionPath}`, () => new HttpResponse(null, { status: 204 })),
+  ];
+}
