@@ -65,7 +65,7 @@ export const NetworkRefused: Story = {
 - Assert text with `storyText(context, key)`, so the play function passes in both languages.
 - New request types go in `stories/fakeApi/fakeApiHandlers.ts`, with an optional part in `FakeApiScenario`.
 
-The render test, part of `npm run check`, runs every story through `composeStories` and fails when a story throws, its play function fails, or anything logs `console.error`. Every later row that adds or changes a player screen adds or updates its stories.
+The render test, part of `npm run check`, runs every story through `composeStories` and fails when a story has no play function, throws, its play function fails, or anything logs `console.error`. Every later row that adds or changes a player screen adds or updates its stories.
 
 ## Siren behavior
 

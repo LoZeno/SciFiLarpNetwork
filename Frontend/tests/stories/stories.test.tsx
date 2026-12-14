@@ -11,6 +11,7 @@ type StoryModule = Store_CSFExports;
 /** The part of a composed story the test uses. */
 interface RunnableStory {
   run(): Promise<void>;
+  readonly play?: unknown;
 }
 
 const storyModules = import.meta.glob<StoryModule>('../../stories/**/*.stories.tsx', {
@@ -35,14 +36,17 @@ afterEach(() => {
 afterAll(() => server.close());
 
 describe.each(Object.entries(storyModules))('%s', (_path, storyModule) => {
-  it.each(Object.entries(composeStories(storyModule)) as [string, RunnableStory][])(
-    '%s renders without errors',
-    async (_name, story) => {
-      const consoleError = vi.spyOn(console, 'error');
+  const stories = Object.entries(composeStories(storyModule)) as [string, RunnableStory][];
 
-      await story.run();
+  it.each(stories)('%s has a play function, so a wrong fake answer fails it', (_name, story) => {
+    expect(typeof story.play).toBe('function');
+  });
 
-      expect(consoleError.mock.calls).toEqual([]);
-    },
-  );
+  it.each(stories)('%s renders without errors', async (_name, story) => {
+    const consoleError = vi.spyOn(console, 'error');
+
+    await story.run();
+
+    expect(consoleError.mock.calls).toEqual([]);
+  });
 });
