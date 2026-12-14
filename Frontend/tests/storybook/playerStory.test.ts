@@ -12,15 +12,23 @@ describe('globalsChangedSince', () => {
     expect(globalsChangedSince('same-globals', 'en-blue')).toBe(false);
   });
 
-  it('reports a change when the toolbar globals differ from the last ones shown', () => {
+  it('reports a change when the toolbar globals change while the story is shown', () => {
     globalsChangedSince('new-language', 'en-blue');
 
     expect(globalsChangedSince('new-language', 'it-blue')).toBe(true);
   });
 
-  it('keeps the globals of each story apart', () => {
+  it('reports no change when another story opens with other globals', () => {
     globalsChangedSince('story-a', 'en-blue');
 
     expect(globalsChangedSince('story-b', 'it-red')).toBe(false);
+  });
+
+  it('reports no change when returning to a story after the toolbar changed on another', () => {
+    globalsChangedSince('story-c', 'en-blue');
+    globalsChangedSince('story-d', 'en-blue');
+    globalsChangedSince('story-d', 'it-blue');
+
+    expect(globalsChangedSince('story-c', 'it-blue')).toBe(false);
   });
 });

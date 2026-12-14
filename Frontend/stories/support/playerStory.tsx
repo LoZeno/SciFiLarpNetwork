@@ -60,13 +60,16 @@ function WentTo() {
   );
 }
 
-const shownGlobals = new Map<string, string>();
+let lastShown: { readonly storyId: string; readonly globals: string } | null = null;
 
-/** Records the toolbar globals a story is shown with, and returns whether they differ from the last ones. */
+/**
+ * Records the story and toolbar globals now shown, and returns whether the toolbar changed while that same story
+ * stayed open. Opening a story, even one last shown with other globals, renders it afresh and is no change.
+ */
 export function globalsChangedSince(storyId: string, globals: string): boolean {
-  const last = shownGlobals.get(storyId);
-  shownGlobals.set(storyId, globals);
-  return last !== undefined && last !== globals;
+  const changed = lastShown?.storyId === storyId && lastShown.globals !== globals;
+  lastShown = { storyId, globals };
+  return changed;
 }
 
 /**
