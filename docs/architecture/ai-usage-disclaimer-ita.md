@@ -29,7 +29,7 @@ L'ho usata per:
 - generare i file di "steering" per KiroCrew (lo strumento principale che uso per gestire gli agenti IA);
 - scrivere la documentazione della wiki del progetto (perché a nessun programmatore piace scrivere documentazione);
 - fare code review del codice generato, perché quando rileggo il mio codice i problemi non li vedo mai;
-- tradurre termini e testi da Italiano a Inglese e viceversa, perchè le due lingue le so ma è un lavoro noioso;
+- tradurre termini e testi da italiano a inglese e viceversa, perché le due lingue le so ma è un lavoro noioso;
 - implementare i suggerimenti delle code review, perché a volte, ecco, cheppalle.
 
 Significa che hanno fatto tutto Claude, Copilot & co? No: le scelte di architettura, il design delle features, le specifiche, il coordinamento del lavoro, la valutazione finale, sono miei. Leggo, e mi impegno a capire, ogni singola riga di codice, sia scritta da me sia generata dall'IA: per cui la responsabilità di ogni scelta è, alla fine dei conti, mia.

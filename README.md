@@ -157,3 +157,4 @@ See the [testing strategy](docs/architecture/testing-strategy.md) for test-proje
 - [Datastore decision](docs/architecture/datastore-assessment.md)
 - [Testing strategy](docs/architecture/testing-strategy.md)
 - [Specifications](docs/specifications/SPEC-22-implementation-order.md)
+- AI usage disclaimer: [English](docs/architecture/ai-usage-disclaimer-eng.md) · [Italiano](docs/architecture/ai-usage-disclaimer-ita.md)
