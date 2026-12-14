@@ -203,6 +203,11 @@ public static class DependencyInjection
             options.Events.MetadataConfig.EnableAll();
             options.Events.MetadataConfig.UserNameEnabled = true;
             options.Events.AppendMode = EventAppendMode.Rich;
+            // Most async projections fold one shared stream, so parking a failure would block every later write to
+            // it until someone replays it; at a LARP venue with no developer on hand, skipping keeps the game running.
+            // See SPEC-24.
+            options.Projections.Errors.ApplyErrors = ProjectionErrorAction.Skip;
+            options.Projections.Errors.SerializationErrors = ProjectionErrorAction.Skip;
 
             options.Events.AddEventType<AccountCreated>();
             options.Events.AddEventType<AccountPasswordChanged>();
@@ -569,7 +574,7 @@ public static class DependencyInjection
         services.TryAddSingleton<IEventActorContext, BackgroundEventActorContext>();
         services.AddHealthChecks()
             .AddCheck<EventStoreReadinessHealthCheck>("event-store", tags: ["ready"])
-            .AddCheck<ParkedProjectionsHealthCheck>("projections", tags: ["ready"]);
+            .AddCheck<ProjectionFailuresHealthCheck>("projections", tags: ["ready"]);
 
         return services;
     }
