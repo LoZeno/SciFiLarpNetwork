@@ -1,7 +1,8 @@
 import type { Meta, StoryContext, StoryObj } from '@storybook/react-vite';
 import { expect, userEvent, within } from 'storybook/test';
+import { deviceRegistrationPath } from '../../src/device/deviceApi';
 import type { MessageKey } from '../../src/i18n/messages';
-import type { SignInLocationState } from '../../src/networks/characterSession';
+import { characterHomePath, type SignInLocationState } from '../../src/networks/characterSession';
 import { networkSelectionPath, networkSignInPath } from '../../src/networks/deviceNetworks';
 import { NetworkSignInPage } from '../../src/networks/NetworkSignInPage';
 import {
@@ -45,6 +46,12 @@ async function expectSignInForm(context: StoryContext) {
     await within(context.canvasElement).findByLabelText(
       storyText(context, 'networkSignIn.accessCode'),
     ),
+  ).toBeVisible();
+}
+
+async function expectWentTo(context: StoryContext, path: string) {
+  await expect(
+    await within(context.canvasElement).findByText(path, { selector: 'code' }),
   ).toBeVisible();
 }
 
@@ -137,6 +144,39 @@ export const OtherError: Story = {
     await expect(await within(context.canvasElement).findByRole('alert')).toHaveTextContent(
       storyText(context, 'errors.requestFailed'),
     );
+  },
+};
+
+export const SigningIn: Story = {
+  parameters: at({ device: [publicNet], signIn: pending }),
+  play: async (context) => {
+    const canvas = within(context.canvasElement);
+    await signIn(context);
+    await expect(
+      canvas.getByLabelText(storyText(context, 'networkSignIn.accessCode')),
+    ).toBeDisabled();
+    await expect(
+      canvas.getByRole('button', { name: storyText(context, 'networkSignIn.signIn') }),
+    ).toBeDisabled();
+    await expect(
+      canvas.getByRole('button', { name: storyText(context, 'networkSignIn.scan') }),
+    ).toBeDisabled();
+  },
+};
+
+export const SignedIn: Story = {
+  parameters: at({ device: [publicNet] }),
+  play: async (context) => {
+    await signIn(context);
+    await expectWentTo(context, characterHomePath(publicNet.code));
+  },
+};
+
+export const DeviceUnregisteredOnSignIn: Story = {
+  parameters: at({ device: [publicNet], signIn: failure(403, 'errors.deviceNotRegistered') }),
+  play: async (context) => {
+    await signIn(context);
+    await expectWentTo(context, deviceRegistrationPath);
   },
 };
 

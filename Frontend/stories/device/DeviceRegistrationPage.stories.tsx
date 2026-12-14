@@ -110,6 +110,18 @@ export const ServerError: Story = {
   },
 };
 
+export const Registering: Story = {
+  parameters: at({ registration: 'new', register: pending }),
+  play: async (context) => {
+    await register(context);
+    await expect(
+      within(context.canvasElement).getByRole('button', {
+        name: storyText(context, 'deviceRegistration.register'),
+      }),
+    ).toBeDisabled();
+  },
+};
+
 export const Registered: Story = {
   parameters: at({ registration: 'new' }),
   play: async (context) => {
