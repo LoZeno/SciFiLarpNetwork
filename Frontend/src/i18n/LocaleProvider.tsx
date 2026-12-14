@@ -11,7 +11,7 @@ interface LocaleContextValue {
 
 const LocaleContext = createContext<LocaleContextValue | null>(null);
 
-function initialLocale(): Locale {
+function storedLocale(): Locale {
   try {
     const stored = window.localStorage.getItem(preferenceKey);
     if (isLocale(stored)) {
@@ -24,8 +24,15 @@ function initialLocale(): Locale {
   return 'en';
 }
 
-export function LocaleProvider({ children }: { readonly children: ReactNode }) {
-  const [locale, setLocale] = useState<Locale>(initialLocale);
+/** @param initialLocale The language to start in instead of the stored one, such as Storybook's language choice. */
+export function LocaleProvider({
+  initialLocale,
+  children,
+}: {
+  readonly initialLocale?: Locale;
+  readonly children: ReactNode;
+}) {
+  const [locale, setLocale] = useState<Locale>(() => initialLocale ?? storedLocale());
   const value = useMemo<LocaleContextValue>(
     () => ({ locale, setLocale, t: (key) => translate(locale, key) }),
     [locale],
