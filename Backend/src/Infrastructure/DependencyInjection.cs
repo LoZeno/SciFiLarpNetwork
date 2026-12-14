@@ -196,6 +196,7 @@ public static class DependencyInjection
         services.AddHostedService<EventStoreSchemaInitializer>();
         services.AddSingleton<DeviceRegistrationBackfill>();
         services.AddHostedService(provider => provider.GetRequiredService<DeviceRegistrationBackfill>());
+        services.AddHostedService<FailedEventSkipper>();
         services.AddMarten(options =>
         {
             options.Connection(connectionString);
@@ -203,9 +204,8 @@ public static class DependencyInjection
             options.Events.MetadataConfig.EnableAll();
             options.Events.MetadataConfig.UserNameEnabled = true;
             options.Events.AppendMode = EventAppendMode.Rich;
-            // Most async projections fold one shared stream, so parking a failure would block every later write to
-            // it until someone replays it; at a LARP venue with no developer on hand, skipping keeps the game running.
-            // See SPEC-24.
+            // Most async projections fold one shared stream, and a LARP venue has no developer on hand to replay a
+            // parked one. Skipping, with FailedEventSkipper marking the event skipped, keeps writes going. See SPEC-24.
             options.Projections.Errors.ApplyErrors = ProjectionErrorAction.Skip;
             options.Projections.Errors.SerializationErrors = ProjectionErrorAction.Skip;
 
