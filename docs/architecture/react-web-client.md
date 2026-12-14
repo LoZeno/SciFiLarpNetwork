@@ -35,7 +35,7 @@ Storybook stays offline: the npm scripts pass `--disable-telemetry` and `--no-ve
 |---|---|
 | `.storybook/main.ts`, `.storybook/preview.tsx` | Configuration, toolbar globals, decorators |
 | `stories/<area>/<Screen>.stories.tsx` | One file per screen, one story per state |
-| `stories/fakeApi/` | The fake Siren API: `FakeApiScenario`, the MSW handlers built from it, and the MSW backend (`msw/browser` in Storybook, `msw/node` in the render test) |
+| `stories/fakeApi/` | The fake Siren API: `FakeApiScenario`, the MSW handlers built from it, and the MSW backend (`msw/browser` in Storybook, `msw/node` in the render test). `sirenResources.ts` builds the player API's Siren resources for both the stories and the page tests' fetch stub (`tests/device/deviceTestServer.ts`), so a change to the API is made once |
 | `stories/support/playerStory.tsx` | `playerStory()` parameters, the router and language decorator, `storyText()` |
 | `tests/stories/stories.test.tsx` | Runs every story with its play function |
 
