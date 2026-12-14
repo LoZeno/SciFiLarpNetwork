@@ -34,7 +34,7 @@ Approved with the user on 2026-12-14, before implementation:
 - `LocaleProvider` takes an optional `initialLocale`, which the language switcher sets; a `MemoryRouter` decorator starts each story at the address it names.
 - Every story has a play function that waits for its state, so a broken fake response fails the render test. The test also fails on a thrown error or a `console.error`.
 - No autodocs and no docgen: Storybook's server-side docgen does not support TypeScript 7.
-- Telemetry is off through `core.disableTelemetry` and `STORYBOOK_DISABLE_TELEMETRY=1` in the npm scripts, because the boot event is sent before `main.ts` is read.
+- Telemetry is off through `core.disableTelemetry` and the `--disable-telemetry` flag in the npm scripts, because the boot event is sent before `main.ts` is read; the flag stops it like `STORYBOOK_DISABLE_TELEMETRY=1` and works in every shell. `--no-version-updates` stops the update check. Storybook's server also fetches its "What's New" post on every `storybook dev` start, and no setting turns that off, so `main.ts` makes the server's `fetch` refuse every address outside the machine.
 - `storybook-static/` is git-ignored.
 
 ## Acceptance criteria

@@ -16,6 +16,57 @@ Copy `.env.example` to `.env.local` and set `VITE_BACKEND_ORIGIN` to the local b
 
 `npm run dev` starts the development SPA. `npm run build` emits production assets under `Frontend/dist`; `npm run preview` serves that build locally and uses the same configured API proxy. For a non-root application mount, set `VITE_APP_BASE_PATH` to the deployment path ending in `/` and rebuild so Vite assets and client-side routes use the same base. All static resources are included locally in the build; the client has no CDN, remote font, telemetry, or external runtime dependency.
 
+## Storybook
+
+[Storybook](https://storybook.js.org/) shows every state of every player screen without a backend ([SPEC-52](../specifications/SPEC-52-storybook.md)). From `Frontend`:
+
+```powershell
+npm run storybook        # http://127.0.0.1:6006
+npm run build-storybook  # static build in storybook-static/, git-ignored
+```
+
+The toolbar has a **Theme** and a **Language** switcher. The theme switcher sets the theme of the networks in the story's fake API data, so a screen resolves it through `networkTheme()` exactly as the application does; networks with a fixed theme, and screens with no network, ignore it. A new theme or language remounts the screen, which loads its data again.
+
+Storybook stays offline: the npm scripts pass `--disable-telemetry` and `--no-version-updates`, and `.storybook/localOnlyFetch.ts` makes the Storybook server refuse every address outside the machine, because it otherwise fetches its "What's New" post from storybook.js.org on every start. Storybook is not part of `npm run build` or `Frontend/dist`.
+
+### Layout
+
+| Path | Contents |
+|---|---|
+| `.storybook/main.ts`, `.storybook/preview.tsx` | Configuration, toolbar globals, decorators |
+| `stories/<area>/<Screen>.stories.tsx` | One file per screen, one story per state |
+| `stories/fakeApi/` | The fake Siren API: `FakeApiScenario`, the MSW handlers built from it, and the MSW backend (`msw/browser` in Storybook, `msw/node` in the render test) |
+| `stories/support/playerStory.tsx` | `playerStory()` parameters, the router and language decorator, `storyText()` |
+| `tests/stories/stories.test.tsx` | Runs every story with its play function |
+
+### Writing a story
+
+A story names its start address and the fake API it talks to, and has a play function that waits for its state. The screen is not changed for Storybook: it loads its data through the Siren API as usual, and MSW answers.
+
+```tsx
+export const NetworkRefused: Story = {
+  parameters: playerStory({
+    route: { path: `${networkSelectionPath}/:code/sign-in`, url: networkSignInPath('public') },
+    fakeApi: { device: sampleNetworks, openNetwork: failure(403, 'errors.deviceNetworkNotAllowed') },
+  }),
+  play: async (context) => {
+    await expect(
+      await within(context.canvasElement).findByText(
+        storyText(context, 'errors.deviceNetworkNotAllowed'),
+      ),
+    ).toBeVisible();
+  },
+};
+```
+
+- Every part of `FakeApiScenario` is optional; a missing part answers like a working server. `pending` never answers, for loading states, and `failure(status, code)` answers with a Siren error entity.
+- A network without a `theme` follows the toolbar; give it a `theme` only when the story is about fixed themes.
+- When a screen moves to another address, the story shows a "Went to" panel naming it.
+- Assert text with `storyText(context, key)`, so the play function passes in both languages.
+- New request types go in `stories/fakeApi/fakeApiHandlers.ts`, with an optional part in `FakeApiScenario`.
+
+The render test, part of `npm run check`, runs every story through `composeStories` and fails when a story throws, its play function fails, or anything logs `console.error`. Every later row that adds or changes a player screen adds or updates its stories.
+
 ## Siren behavior
 
 The application starts from the configured API root, follows its advertised latest-version link, and renders navigation only from links with the Siren navigation relation. Selecting a destination routes within the SPA while the API client fetches the advertised `href`. Resource classes and properties remain resource data; they are not interpreted as React component names. Unknown properties are rendered as text, while unknown relations are ignored.
