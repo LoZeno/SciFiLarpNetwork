@@ -17,7 +17,7 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
-    "storybook": "storybook dev -p 6006 --disable-telemetry --no-version-updates",
+    "storybook": "storybook dev -p 6006 --host 127.0.0.1 --disable-telemetry --no-version-updates",
     "build-storybook": "storybook build --disable-telemetry"
   },
   "devDependencies": {
