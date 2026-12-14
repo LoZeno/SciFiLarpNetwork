@@ -568,7 +568,8 @@ public static class DependencyInjection
 
         services.TryAddSingleton<IEventActorContext, BackgroundEventActorContext>();
         services.AddHealthChecks()
-            .AddCheck<EventStoreReadinessHealthCheck>("event-store", tags: ["ready"]);
+            .AddCheck<EventStoreReadinessHealthCheck>("event-store", tags: ["ready"])
+            .AddCheck<ParkedProjectionsHealthCheck>("projections", tags: ["ready"]);
 
         return services;
     }
