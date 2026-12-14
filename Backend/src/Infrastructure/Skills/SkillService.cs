@@ -352,7 +352,7 @@ internal sealed class SkillService(AttributedSessionFactory sessions, TimeProvid
                 return CatalogResult<SkillSummary>.Failure(await LostRaceOutcomeAsync(skillId, editedVersion, cancellationToken));
             }
         }
-        catch (Marten.Exceptions.ExistingStreamIdCollisionException)
+        catch (ExistingStreamIdCollisionException)
         {
             // Two first-ever prerequisite changes both started the prerequisite-graph stream; the later one lost.
             return CatalogResult<SkillSummary>.Failure(CatalogOutcome.ConcurrentChange);

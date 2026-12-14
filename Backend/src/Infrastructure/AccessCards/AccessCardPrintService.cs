@@ -172,7 +172,7 @@ internal sealed partial class AccessCardPrintService(
             await session.SaveChangesAsync(cancellationToken);
             return null;
         }
-        catch (Exception exception) when (exception is ConcurrencyException or Marten.Exceptions.ExistingStreamIdCollisionException)
+        catch (Exception exception) when (exception is ConcurrencyException or ExistingStreamIdCollisionException)
         {
             return AccessCardOutcome.ConcurrentChange;
         }

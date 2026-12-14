@@ -2,7 +2,7 @@
 
 ## Decision
 
-Use **PostgreSQL 18 in the official multi-architecture Linux container image, with Marten 9 as the .NET event store and projection framework**. PostgreSQL event streams are the durable source of truth; Marten projections provide rebuildable read models. Do not add RavenDB or a second datastore.
+Use **PostgreSQL 18 in the official multi-architecture Linux container image, with Marten 10 as the .NET event store and projection framework**. PostgreSQL event streams are the durable source of truth; Marten projections provide rebuildable read models. Do not add RavenDB or a second datastore.
 
 The database runs in a container on the host. On Linux, use a compatible container engine; on Windows and macOS, use Docker Desktop or another compatible runtime. The product packages Compose configuration and setup guidance, not Docker Desktop itself. A venue can prepare/pull the image before going offline, or install it from a supplied offline image archive.
 

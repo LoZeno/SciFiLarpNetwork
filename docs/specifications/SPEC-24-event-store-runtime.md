@@ -2,7 +2,7 @@
 
 ## Purpose and prerequisites
 
-Configure the selected PostgreSQL 18 + Marten 9 event store for the .NET 10 backend and verify the Marten capabilities that later features rely on. SPEC-09 selected the provider; this specification delivers the runtime needed before the first event-sourced product feature. Follow [SPEC-08](SPEC-08-event-sourced-domain.md) and [the event-sourced domain architecture](../architecture/event-sourced-domain.md).
+Configure the selected PostgreSQL 18 + Marten 10 event store for the .NET 10 backend and verify the Marten capabilities that later features rely on. SPEC-09 selected the provider; this specification delivers the runtime needed before the first event-sourced product feature. Follow [SPEC-08](SPEC-08-event-sourced-domain.md) and [the event-sourced domain architecture](../architecture/event-sourced-domain.md).
 
 Marten is the event store, not an adapter behind a project-defined port. Do not wrap it in a provider-neutral stream-store abstraction or re-implement capabilities Marten already provides (event identity, stream versioning, optimistic concurrency, metadata, upcasting, projection checkpoints and rebuilds). Use the documented Marten APIs; [the Marten LLM documentation](../references/marten-llms.txt) is the reference.
 
@@ -10,7 +10,7 @@ This is a backend foundation, not a feature-specific aggregate or a substitute f
 
 ## Acceptance criteria
 
-- Register and configure Marten 9 with PostgreSQL 18 through `AddMarten` in the backend's normal dependency injection and configuration. Database connection details are supplied securely per deployment; no connection secret is committed or logged.
+- Register and configure Marten 10 with PostgreSQL 18 through `AddMarten` in the backend's normal dependency injection and configuration. Database connection details are supplied securely per deployment; no connection secret is committed or logged.
 - Apply the configured schema explicitly and repeatably (`IDocumentStore.Storage.ApplyAllConfiguredChangesToDatabaseAsync()`). Fail startup or readiness clearly when schema setup or database connectivity is unavailable; do not silently fall back to another store.
 - Use Guid stream identity and register every event type with `Events.AddEventType<T>()` so stored event type names do not depend on CLR namespaces or assemblies.
 - Enable the event metadata the domain needs (user name, correlation and causation ids). Commands attribute their events by setting `IDocumentSession.LastModifiedBy`: HTTP-originated sessions use the authenticated actor and never a client-supplied identity; system-originated work leaves it empty.

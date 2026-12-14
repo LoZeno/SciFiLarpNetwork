@@ -1,4 +1,5 @@
 using JasperFx;
+using JasperFx.Events;
 using Marten;
 using Microsoft.AspNetCore.Identity;
 using SciFiLarpNetwork.Backend.Application.Administration;
@@ -148,7 +149,7 @@ internal sealed class AdministratorAccountService(
                 ? AdministratorOperationResult.Succeeded
                 : AdministratorOperationResult.ConcurrentChange;
         }
-        catch (Marten.Exceptions.ExistingStreamIdCollisionException)
+        catch (ExistingStreamIdCollisionException)
         {
             // Two first-ever role changes both started the roster stream; the later one lost.
             return AdministratorOperationResult.ConcurrentChange;

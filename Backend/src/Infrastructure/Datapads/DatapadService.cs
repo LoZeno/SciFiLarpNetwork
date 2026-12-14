@@ -1,4 +1,5 @@
 using JasperFx;
+using JasperFx.Events;
 using Marten;
 using Marten.Pagination;
 using SciFiLarpNetwork.Backend.Application.Datapads;
@@ -9,7 +10,6 @@ using SciFiLarpNetwork.Backend.Domain.Skills;
 using SciFiLarpNetwork.Backend.Infrastructure.Datapads.DatapadDocuments;
 using SciFiLarpNetwork.Backend.Infrastructure.Items;
 using SciFiLarpNetwork.Backend.Infrastructure.Persistence.EventStore;
-using ExistingStreamIdCollisionException = Marten.Exceptions.ExistingStreamIdCollisionException;
 
 namespace SciFiLarpNetwork.Backend.Infrastructure.Datapads;
 

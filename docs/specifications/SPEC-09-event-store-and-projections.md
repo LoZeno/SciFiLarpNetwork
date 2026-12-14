@@ -2,7 +2,7 @@
 
 ## Decision
 
-Use PostgreSQL 18 with Marten 9 for the durable event store and projections. PostgreSQL event streams are the source of truth; read models are rebuildable. Run PostgreSQL in a Linux container with Docker Compose/operator-provided container runtime. The decision, license review, ARM64 host smoke test, projection strategy, and remaining release gates are recorded in [datastore decision](../architecture/datastore-assessment.md). Do not add RavenDB or a second datastore.
+Use PostgreSQL 18 with Marten 10 for the durable event store and projections. PostgreSQL event streams are the source of truth; read models are rebuildable. Run PostgreSQL in a Linux container with Docker Compose/operator-provided container runtime. The decision, license review, ARM64 host smoke test, projection strategy, and remaining release gates are recorded in [datastore decision](../architecture/datastore-assessment.md). Do not add RavenDB or a second datastore.
 
 ## Step 14 acceptance criteria — provider selection
 

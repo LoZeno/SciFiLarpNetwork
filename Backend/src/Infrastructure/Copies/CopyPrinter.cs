@@ -1,8 +1,8 @@
+using JasperFx.Events;
 using Marten;
 using SciFiLarpNetwork.Backend.Application.Copies;
 using SciFiLarpNetwork.Backend.Domain.Events.CopyEvents;
 using SciFiLarpNetwork.Backend.Infrastructure.Persistence.EventStore;
-using ExistingStreamIdCollisionException = Marten.Exceptions.ExistingStreamIdCollisionException;
 
 namespace SciFiLarpNetwork.Backend.Infrastructure.Copies;
 

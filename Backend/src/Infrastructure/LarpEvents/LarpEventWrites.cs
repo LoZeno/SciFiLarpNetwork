@@ -61,7 +61,7 @@ internal static class LarpEventWrites
                     ? LarpEventOutcome.Succeeded
                     : await lostRace();
             }
-            catch (Marten.Exceptions.ExistingStreamIdCollisionException)
+            catch (ExistingStreamIdCollisionException)
             {
                 // Two first-ever creations both started the event running-number sequence; the later one lost.
                 return LarpEventOutcome.ConcurrentChange;

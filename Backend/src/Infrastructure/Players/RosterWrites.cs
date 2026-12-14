@@ -56,7 +56,7 @@ internal static class RosterWrites
                     ? RosterOutcome.Succeeded
                     : await lostRace();
             }
-            catch (Marten.Exceptions.ExistingStreamIdCollisionException)
+            catch (ExistingStreamIdCollisionException)
             {
                 // Two first-ever writes both started the same shared stream (a running-number sequence); the later one lost.
                 return RosterOutcome.ConcurrentChange;
