@@ -16,17 +16,22 @@
     "check": "npm run format:check && npm run lint && npm run typecheck && npm run test:coverage && npm run locales:check && npm run offline:check && npm run themes:check",
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "storybook": "storybook dev -p 6006 --disable-telemetry --no-version-updates",
+    "build-storybook": "storybook build --disable-telemetry"
   },
   "devDependencies": {
+    "@storybook/react-vite": "^11.0.5",
     "@testing-library/react": "^16.3.3",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.1",
     "@vitest/coverage-v8": "^5.1.2",
     "jsdom": "^31.2.0",
+    "msw": "^3.0.10",
     "oxlint": "^1.97.0",
     "prettier": "^3.10.2",
+    "storybook": "^11.0.5",
     "typescript": "^7.0.2",
     "vite": "^8.4.2",
     "vitest": "^5.0.5"

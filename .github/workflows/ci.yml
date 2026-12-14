@@ -171,9 +171,11 @@ jobs:
           node-version: 26.13.0
           cache: npm
           cache-dependency-path: Frontend/package-lock.json
-      # The only locked package with an install script is fsevents (optional, macOS-only), which never installs on this Linux runner.
+      # Locked packages with install scripts: fsevents (optional, macOS-only), which never installs on this Linux runner,
+      # and esbuild (Storybook), whose script only downloads its platform binary when npm did not install it as an optional dependency.
       - run: npm ci --ignore-scripts
       - run: npm run check
+      - run: npm run build-storybook
       - name: Upload TypeScript coverage reports
         if: always()
         uses: actions/upload-artifact@v7

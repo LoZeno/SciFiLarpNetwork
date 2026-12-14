@@ -7,7 +7,7 @@
   "env": {
     "builtin": true
   },
-  "ignorePatterns": ["coverage/**", "dist/**", "node_modules/**"],
+  "ignorePatterns": ["coverage/**", "dist/**", "node_modules/**", "storybook-static/**"],
   "rules": {
     "constructor-super": "error",
     "for-direction": "error",
