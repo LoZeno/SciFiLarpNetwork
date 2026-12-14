@@ -46,12 +46,15 @@ public sealed class ProjectionFailureTests(ApiApplicationFactory factory) : ICla
     {
         var database = TestDatabase.Next();
         await database.EnsureCreatedAsync();
-        return factory.WithWebHostBuilder(builder =>
+        var host = factory.WithWebHostBuilder(builder =>
         {
             builder.UseSetting("ConnectionStrings:EventStore", database.ConnectionString);
             builder.ConfigureTestServices(services => services.ConfigureMarten(options =>
                 options.Projections.Add<ProbeProjection>(ProjectionLifecycle.Async)));
         });
+        // A past run may have left dead letters in this database, which would make readiness Degraded already.
+        await host.Services.ResetAllMartenDataAsync();
+        return host;
     }
 
     private static async Task<Guid> AppendFailingThenRecoveringEventsAsync(WebApplicationFactory<Program> host)

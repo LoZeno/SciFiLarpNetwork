@@ -683,8 +683,8 @@ public sealed class AdministratorAuthenticationFactory : WebApplicationFactory<P
         await Services.ResetAllMartenDataAsync();
     }
 
-    // The database is kept and InitializeAsync empties it on the next run. Cleaning it here raced the still-running
-    // async daemon and deadlocked (40P01).
+    // Every host that takes a TestDatabase empties it in InitializeAsync, so nothing is cleaned here. Cleaning here
+    // raced the still-running async daemon and deadlocked (40P01).
     public new async ValueTask DisposeAsync()
     {
         await base.DisposeAsync();
