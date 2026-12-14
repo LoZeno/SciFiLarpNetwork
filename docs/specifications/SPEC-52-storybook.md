@@ -15,12 +15,27 @@ Development tooling only: no change to the backend, the API, or what players see
 - A theme switcher in the Storybook toolbar picks any of the seven themes, and the language switcher applies English or Italian.
 - The theme switcher sets the theme of the networks in the story's fake API data, so the screen resolves it through `networkTheme()` exactly as the application does. There is no story-only theme override. Screens for one network (sign-in) take the chosen theme in every state rendered inside `NetworkScreen`; on device registration and network selection the switcher changes the network chips and tiles, while the rest of the page keeps its own look, which is Blue once [SPEC-53](SPEC-53-player-hud-look.md) is built. The frame stories arrive with SPEC-53.
 - The first stories cover every state of:
-  - device registration ([SPEC-41](SPEC-41-device-registration.md)): administrator sign-in, reader refused, new device, registered device, no default network, no networks enabled, a server error, registered;
-  - network selection ([WEBFORM-39](legacy-features/webforms/WEBFORM-39-network-selection.md));
-  - network sign-in ([SPEC-43](SPEC-43-network-sign-in.md)).
+  - device registration ([SPEC-41](SPEC-41-device-registration.md), as changed by [SPEC-42](SPEC-42-management-registered-devices.md)): loading, new device (the registration code form), each refused code (unknown, used, expired, networks disabled, device name taken), already registered (the page reloads to the device), registered device, a server error, registered;
+  - network selection ([WEBFORM-39](legacy-features/webforms/WEBFORM-39-network-selection.md)): loading, load failed, no networks, several networks, one tile in each theme, an uploaded background image, one network (opens its sign-in), device not registered (opens registration);
+  - network sign-in ([SPEC-43](SPEC-43-network-sign-in.md)): device check loading, network list failed, network not found, no networks, opening failed, network refused, the sign-in form for one network and for several, session ended, each sign-in refusal, another error, an uploaded background image, the scanner open.
+- A story whose page moves to another address shows a small panel naming the address it went to.
+- The toolbar starts on Blue and English.
 - [SPEC-22](SPEC-22-implementation-order.md) step 6 gains a rule: every later row that adds or changes a web client screen adds or updates its stories.
 - Storybook is never part of the production build or the installed application. It runs offline: telemetry is turned off and it loads nothing from the internet, like the application ([React web client](../architecture/react-web-client.md)).
 - The three existing test pages (`/qr-capture-test`, `/theatrical-hacking-test`, `/theme-backgrounds-test`) stay as they are; moving them into Storybook is out of scope.
+
+### Technical decisions
+
+Approved with the user on 2026-12-14, before implementation:
+
+- Storybook 11 with `@storybook/react-vite`, and MSW 3. `msw-storybook-addon` is not used, because its version 3 dropped Node support and the story render test runs in Node. A small helper in `Frontend/stories` starts `msw/browser` in Storybook and `msw/node` in Vitest; each story declares a fake API scenario, which the helper turns into Siren handlers using the toolbar theme.
+- MSW's `msw/vite` plugin serves the worker script in Storybook only; nothing is added to `public/`, so nothing reaches the production build.
+- Storybook configuration lives in `Frontend/.storybook/`, stories and the fake API in `Frontend/stories/`, so coverage stays on production code.
+- `LocaleProvider` takes an optional `initialLocale`, which the language switcher sets; a `MemoryRouter` decorator starts each story at the address it names.
+- Every story has a play function that waits for its state, so a broken fake response fails the render test. The test also fails on a thrown error or a `console.error`.
+- No autodocs and no docgen: Storybook's server-side docgen does not support TypeScript 7.
+- Telemetry is off through `core.disableTelemetry` and `STORYBOOK_DISABLE_TELEMETRY=1` in the npm scripts, because the boot event is sent before `main.ts` is read.
+- `storybook-static/` is git-ignored.
 
 ## Acceptance criteria
 
