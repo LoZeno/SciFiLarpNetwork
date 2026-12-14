@@ -683,14 +683,10 @@ public sealed class AdministratorAuthenticationFactory : WebApplicationFactory<P
         await Services.ResetAllMartenDataAsync();
     }
 
+    // The database is kept and InitializeAsync empties it on the next run. Cleaning it here raced the still-running
+    // async daemon and deadlocked (40P01).
     public new async ValueTask DisposeAsync()
     {
-        var store = Services.GetRequiredService<IDocumentStore>();
-        await store.Advanced.Clean.DeleteAllEventDataAsync();
-        await store.Advanced.Clean.DeleteDocumentsByTypeAsync(typeof(AdministratorAccountDocument));
-        await store.Advanced.Clean.DeleteDocumentsByTypeAsync(typeof(AdministratorSessionDocument));
-        await store.Advanced.Clean.DeleteDocumentsByTypeAsync(typeof(AdministratorGrantDocument));
-        await store.Advanced.Clean.DeleteDocumentsByTypeAsync(typeof(AdministratorAuditDocument));
         await base.DisposeAsync();
         if (Directory.Exists(MediaRootPath))
         {
