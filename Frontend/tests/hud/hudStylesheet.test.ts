@@ -99,6 +99,12 @@ describe('HUD stylesheet', () => {
     );
   });
 
+  it('marks an error with a striped edge in the error colour, so it stands out in the red theme too', () => {
+    const stripe = rulesOf(hud).find((rule) => rule.selector === '.hud-status-error::after');
+
+    expect(stripe?.body).toMatch(/repeating-linear-gradient\([^)]*var\(--status-error\)/);
+  });
+
   it('moves nothing, so reduced motion has nothing to stop', () => {
     expect(hud).not.toMatch(/transition|animation/);
   });

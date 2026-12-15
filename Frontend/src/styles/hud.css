@@ -313,6 +313,20 @@
 
 .hud-status-error {
   --status-colour: var(--status-error);
+
+  padding-top: 22px;
+}
+
+/* A shape cue as well as a colour, because the error colour is close to the Red theme's own colour. */
+.hud-status-error::after {
+  position: absolute;
+  top: var(--edge);
+  right: var(--edge);
+  left: var(--edge);
+  height: 6px;
+  background: repeating-linear-gradient(-45deg, var(--status-error) 0 4px, transparent 4px 9px);
+  content: '';
+  pointer-events: none;
 }
 
 .hud-status-warning {
