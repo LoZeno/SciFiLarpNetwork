@@ -3,7 +3,10 @@ import { LanguageSelector } from '../app/LanguageSelector';
 import { NetworkBackground } from '../themes/NetworkBackground';
 import type { DeviceNetwork } from './deviceNetworks';
 
-/** A screen in a network's look: its background, a bar with its name and the language choice, then the content. */
+/**
+ * A screen in a network's look: its background and theme, a base-filled bar with its name and the language choice,
+ * then the content. Every state of a known network's page, loading and failures included, renders inside it.
+ */
 export function NetworkScreen({
   network,
   children,
@@ -18,11 +21,12 @@ export function NetworkScreen({
         ? {}
         : { imageUrl: network.backgroundImageUrl })}
     >
-      <div className="network-sign-in">
-        <header className="network-sign-in-bar">
-          <h1 className="network-sign-in-name">{network.name}</h1>
+      <div className="network-screen">
+        <header className="network-bar hud-main-frame hud-cut hud-frame">
+          <h1>{network.name}</h1>
           <LanguageSelector />
         </header>
+        <div className="hud-ticks" aria-hidden="true" />
         {children}
       </div>
     </NetworkBackground>

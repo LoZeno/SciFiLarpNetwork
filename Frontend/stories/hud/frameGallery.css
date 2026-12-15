@@ -1,0 +1,31 @@
+.frame-gallery {
+  display: grid;
+  min-height: 100vh;
+  align-content: start;
+  gap: 24px;
+  padding: 32px;
+  background:
+    radial-gradient(circle, var(--hud-dot-grid) 1px, transparent 1.5px) 0 0 / 22px 22px,
+    var(--hud-backdrop);
+  color: var(--hud-text);
+}
+
+.frame-gallery-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 20px;
+}
+
+.frame-gallery-item {
+  width: min(100%, 420px);
+}
+
+.frame-gallery .hud-brackets {
+  display: block;
+  width: 320px;
+}
+
+.frame-gallery .hud-brackets .hud-panel {
+  min-height: 120px;
+}

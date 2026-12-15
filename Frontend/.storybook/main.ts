@@ -7,6 +7,7 @@ keepFetchLocal();
 export default defineMain({
   framework: '@storybook/react-vite',
   stories: ['../stories/**/*.stories.tsx'],
+  addons: ['storybook-addon-pseudo-states'],
   core: { disableTelemetry: true },
   typescript: { reactDocgen: false },
   viteFinal: (config) => ({

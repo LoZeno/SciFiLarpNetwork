@@ -34,6 +34,13 @@ export interface FakeApiScenario {
   readonly openNetwork?: FakeAnswer<'open'>;
   /** Signing in to a network with an access code. */
   readonly signIn?: FakeAnswer<'signedIn'>;
+  /** The device's character session, which belongs to the first of `device`'s networks. */
+  readonly session?: FakeAnswer<FakeCharacter>;
+}
+
+export interface FakeCharacter {
+  readonly title: string | null;
+  readonly name: string;
 }
 
 export function failure(status: number, code: string): FakeFailure {

@@ -2,9 +2,13 @@ import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ApiError, type ApiClient } from '../api/client';
 import { deviceRegistrationRelation, type SirenAction, type SirenEntity } from '../api/siren';
-import { LanguageSelector } from '../app/LanguageSelector';
+import { HudButton } from '../hud/HudButton';
+import { HudField } from '../hud/HudField';
+import { StatusMessage } from '../hud/StatusMessage';
+import { TitledPanel } from '../hud/TitledPanel';
 import { useLocale } from '../i18n/LocaleProvider';
 import { isMessageKey } from '../i18n/messages';
+import { LoadingPanel, PlayerShell } from '../networks/PlayerShell';
 import { networkTheme } from '../themes/networkThemes';
 import { createDeviceApiClient, linkHref } from './deviceApi';
 
@@ -138,34 +142,18 @@ export function DeviceRegistrationPage() {
   }
 
   return (
-    <div className="application-shell device-registration">
-      <header className="top-bar">
-        <span className="brand">
-          <span className="brand-mark" aria-hidden="true">
-            S
-          </span>
-          <span>{t('app.name')}</span>
-        </span>
-        <LanguageSelector />
-      </header>
-      <main className="main-content device-registration-content">
-        <h1>{t('deviceRegistration.title')}</h1>
+    <PlayerShell className="device-registration">
+      <TitledPanel title={t('deviceRegistration.title')} headingLevel={1}>
         {messageKey !== null && (
-          <p className="form-message" role="alert">
-            {t(isMessageKey(messageKey) ? messageKey : 'errors.requestFailed')}
-          </p>
+          <StatusMessage kind="error">
+            <p>{t(isMessageKey(messageKey) ? messageKey : 'errors.requestFailed')}</p>
+          </StatusMessage>
         )}
-        {step === 'loading' && (
-          <div className="loading-panel" role="status" aria-live="polite">
-            <span className="loading-indicator" aria-hidden="true" />
-            <span>{t('common.loading')}</span>
-          </div>
-        )}
+        {step === 'loading' && <LoadingPanel />}
         {step === 'ready' && registration?.kind === 'new' && (
-          <form className="action-form device-registration-form" onSubmit={submit}>
+          <form className="device-registration-form hud-stack" onSubmit={submit}>
             <p>{t('deviceRegistration.codeIntro')}</p>
-            <label className="field">
-              <span>{t('deviceRegistration.code')}</span>
+            <HudField label={t('deviceRegistration.code')}>
               <input
                 name="code"
                 className="registration-code-input"
@@ -176,24 +164,23 @@ export function DeviceRegistrationPage() {
                 value={code}
                 onChange={(event) => setCode(event.currentTarget.value)}
               />
-            </label>
-            <label className="field">
-              <span>{t('deviceRegistration.deviceName')}</span>
+            </HudField>
+            <HudField label={t('deviceRegistration.deviceName')}>
               <input
                 name="deviceName"
                 maxLength={64}
                 value={deviceName}
                 onChange={(event) => setDeviceName(event.currentTarget.value)}
               />
-            </label>
+            </HudField>
             <div className="form-buttons">
-              <button
-                className="button button-primary"
+              <HudButton
+                variant="main"
                 type="submit"
                 disabled={busy || code.trim() === '' || deviceName.trim() === ''}
               >
                 {t('deviceRegistration.register')}
-              </button>
+              </HudButton>
             </div>
           </form>
         )}
@@ -201,21 +188,19 @@ export function DeviceRegistrationPage() {
           <RegisteredDevice registration={registration} onContinue={() => navigate('/')} />
         )}
         {step === 'done' && (
-          <section className="welcome-panel" role="status">
-            <span className="status-indicator" aria-hidden="true" />
-            <div className="done-panel">
-              <h2>{t('deviceRegistration.registered')}</h2>
-              <button className="button button-primary" type="button" onClick={() => navigate('/')}>
-                {t('deviceRegistration.continue')}
-              </button>
-            </div>
-          </section>
+          <StatusMessage kind="success">
+            <h2>{t('deviceRegistration.registered')}</h2>
+            <HudButton variant="main" onClick={() => navigate('/')}>
+              {t('deviceRegistration.continue')}
+            </HudButton>
+          </StatusMessage>
         )}
-      </main>
-    </div>
+      </TitledPanel>
+    </PlayerShell>
   );
 }
 
+/** Each network chip carries its own resolved theme and is filled with that theme's base colour (SPEC-53). */
 function RegisteredDevice({
   registration,
   onContinue,
@@ -225,17 +210,17 @@ function RegisteredDevice({
 }) {
   const { t } = useLocale();
   return (
-    <section className="action-form device-registration-form">
+    <div className="device-registration-form hud-stack">
       <p className="device-name">
         {t('deviceRegistration.registeredAs').replace('{0}', registration.deviceName)}
       </p>
       <h2>{t('deviceRegistration.networks')}</h2>
-      <ul className="network-choices device-networks">
+      <ul className="device-networks">
         {registration.networks.map((network) => (
           <li
             key={network.networkId}
-            className="network-choice network-choice-selected"
-            style={{ backgroundColor: networkTheme(network.theme).base }}
+            className="network-chip hud-main-frame hud-cut hud-frame"
+            data-theme={networkTheme(network.theme).name}
           >
             {network.name}
           </li>
@@ -243,10 +228,10 @@ function RegisteredDevice({
       </ul>
       <p className="device-hint">{t('deviceRegistration.changeInManagement')}</p>
       <div className="form-buttons">
-        <button className="button button-primary" type="button" onClick={onContinue}>
+        <HudButton variant="main" onClick={onContinue}>
           {t('deviceRegistration.continue')}
-        </button>
+        </HudButton>
       </div>
-    </section>
+    </div>
   );
 }

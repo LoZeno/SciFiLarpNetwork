@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState, type ChangeEvent } from 'react';
+import { HudButton } from '../hud/HudButton';
+import { HudField } from '../hud/HudField';
 import { useLocale } from '../i18n/LocaleProvider';
 import { maskedCodeInputProps } from './maskedCodeInput';
 import {
@@ -229,7 +231,7 @@ export function QrCapture({
   }
 
   return (
-    <section className="qr-capture" aria-labelledby="scanner-heading">
+    <section className="qr-capture hud-inset hud-cut hud-frame" aria-labelledby="scanner-heading">
       <h2 id="scanner-heading">{t('scanner.heading')}</h2>
       <p className="scanner-description">
         {t(showManualEntry ? 'scanner.description' : 'scanner.descriptionWithoutManualEntry')}
@@ -245,14 +247,12 @@ export function QrCapture({
           hidden={captureState !== 'scanning' && captureState !== 'starting'}
         />
         {captureState === 'idle' && (
-          <button
-            className="button button-secondary"
-            type="button"
+          <HudButton
             disabled={availability !== 'available' || processingImage}
             onClick={() => void startCamera(selectedCameraId || undefined)}
           >
             {t('scanner.startCamera')}
-          </button>
+          </HudButton>
         )}
         {(captureState === 'starting' || processingImage) && (
           <p role="status">
@@ -262,8 +262,7 @@ export function QrCapture({
         {captureState === 'scanning' && (
           <div className="scanner-controls">
             {cameras.length > 1 && (
-              <label className="field">
-                <span>{t('scanner.selectCamera')}</span>
+              <HudField label={t('scanner.selectCamera')}>
                 <select
                   aria-label={t('scanner.selectCamera')}
                   value={selectedCameraId}
@@ -279,17 +278,13 @@ export function QrCapture({
                     </option>
                   ))}
                 </select>
-              </label>
+              </HudField>
             )}
-            <button className="button button-secondary" type="button" onClick={stopCamera}>
-              {t('scanner.stopCamera')}
-            </button>
+            <HudButton onClick={stopCamera}>{t('scanner.stopCamera')}</HudButton>
           </div>
         )}
         {captureState === 'captured' && (
-          <button
-            className="button button-secondary"
-            type="button"
+          <HudButton
             onClick={() => {
               decodedRef.current = false;
               setStatusKey(null);
@@ -297,7 +292,7 @@ export function QrCapture({
             }}
           >
             {t('scanner.rescan')}
-          </button>
+          </HudButton>
         )}
       </div>
 
@@ -323,8 +318,7 @@ export function QrCapture({
 
       {showManualEntry && (
         <div className="scanner-manual-entry">
-          <label className="field">
-            <span>{t('scanner.manualLabel')}</span>
+          <HudField label={t('scanner.manualLabel')}>
             <input
               {...maskedCodeInputProps()}
               autoComplete="off"
@@ -338,15 +332,14 @@ export function QrCapture({
                 }
               }}
             />
-          </label>
-          <button
-            className="button button-primary"
-            type="button"
+          </HudField>
+          <HudButton
+            variant="main"
             disabled={manualValue.trim().length === 0 || captureState === 'captured'}
             onClick={useManualValue}
           >
             {t('scanner.useCode')}
-          </button>
+          </HudButton>
         </div>
       )}
     </section>

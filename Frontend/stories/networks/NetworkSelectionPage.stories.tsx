@@ -81,13 +81,25 @@ const everyTheme = networkThemes.map((theme) => ({
 }));
 
 /** Keeps one tile in each theme, whatever the toolbar says. */
+const expectEveryThemeTiles = (context: StoryContext) =>
+  expectTiles(
+    context,
+    everyTheme.map((network) => network.name),
+  );
+
 export const EveryTheme: Story = {
   parameters: at({ device: everyTheme }),
-  play: (context) =>
-    expectTiles(
-      context,
-      everyTheme.map((network) => network.name),
-    ),
+  play: expectEveryThemeTiles,
+};
+
+export const EveryThemeFocused: Story = {
+  parameters: { ...at({ device: everyTheme }), pseudo: { focusVisible: ['.network-tile'] } },
+  play: expectEveryThemeTiles,
+};
+
+export const EveryThemePressed: Story = {
+  parameters: { ...at({ device: everyTheme }), pseudo: { active: ['.network-tile'] } },
+  play: expectEveryThemeTiles,
 };
 
 export const UploadedBackground: Story = {

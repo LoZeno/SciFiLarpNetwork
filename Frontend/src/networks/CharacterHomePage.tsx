@@ -4,6 +4,7 @@ import { ApiError, type ApiClient } from '../api/client';
 import { characterSessionRelation } from '../api/siren';
 import { deviceNotRegisteredCode, deviceRegistrationPath, linkHref } from '../device/deviceApi';
 import { useDeviceApiClient } from '../device/useDeviceApiClient';
+import { TitledPanel } from '../hud/TitledPanel';
 import { useLocale } from '../i18n/LocaleProvider';
 import {
   characterSessionEndedCode,
@@ -100,22 +101,15 @@ export function CharacterHomePage() {
     return <Navigate to={networkSignInPath(code)} replace state={state} />;
   }
 
-  if (failedCode !== null) {
+  if (networks.state === 'failed') {
     return (
       <PlayerShell>
-        <LoadFailure
-          code={failedCode}
-          onRetry={() =>
-            networks.state === 'failed'
-              ? setLoadAttempt((count) => count + 1)
-              : setSessionAttempt((count) => count + 1)
-          }
-        />
+        <LoadFailure code={networks.code} onRetry={() => setLoadAttempt((count) => count + 1)} />
       </PlayerShell>
     );
   }
 
-  if (network === undefined || session.state !== 'loaded') {
+  if (network === undefined) {
     return (
       <PlayerShell>
         <LoadingPanel />
@@ -125,7 +119,11 @@ export function CharacterHomePage() {
 
   return (
     <NetworkScreen network={network}>
-      <CharacterPanel character={session.character} />
+      {session.state === 'loading' && <LoadingPanel />}
+      {session.state === 'failed' && (
+        <LoadFailure code={session.code} onRetry={() => setSessionAttempt((count) => count + 1)} />
+      )}
+      {session.state === 'loaded' && <CharacterPanel character={session.character} />}
     </NetworkScreen>
   );
 }
@@ -133,11 +131,11 @@ export function CharacterHomePage() {
 function CharacterPanel({ character }: { readonly character: SignedInCharacter }) {
   const { t } = useLocale();
   return (
-    <section className="network-sign-in-panel">
-      <h2 className="character-name">
-        {character.title === null ? character.name : `${character.title} ${character.name}`}
-      </h2>
+    <TitledPanel
+      title={character.title === null ? character.name : `${character.title} ${character.name}`}
+      className="network-panel"
+    >
       <p role="status">{t('characterHome.notReady')}</p>
-    </section>
+    </TitledPanel>
   );
 }
