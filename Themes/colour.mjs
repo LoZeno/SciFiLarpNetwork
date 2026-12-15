@@ -9,7 +9,7 @@ export function isHex(value) {
 }
 
 function hexToRgb(hex) {
-  return [1, 3, 5].map((index) => parseInt(hex.slice(index, index + 2), 16) / 255);
+  return [1, 3, 5].map((index) => Number.parseInt(hex.slice(index, index + 2), 16) / 255);
 }
 
 function rgbToHex(rgb) {
