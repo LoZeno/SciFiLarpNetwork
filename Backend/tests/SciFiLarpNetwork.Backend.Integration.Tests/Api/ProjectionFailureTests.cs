@@ -44,6 +44,21 @@ public sealed class ProjectionFailureTests(ApiApplicationFactory factory) : ICla
     }
 
     [Fact]
+    public async Task ReadinessCountsEachSkippedEventAndShowsTheNewestSoANewFailureIsVisible()
+    {
+        await using var host = await HostWithProbeProjectionAsync();
+        using var client = host.CreateClient();
+        var store = host.Services.GetRequiredService<IDocumentStore>();
+        await AppendFailingThenRecoveringEventsAsync(host);
+        await AppendFailingThenRecoveringEventsAsync(host);
+        await WaitUntilAsync(async () => await ProbeDeadLetterCountAsync(store) == 2, "two probe dead letters");
+
+        var (_, _, description) = await ReadinessAsync(client);
+
+        Assert.Matches(@": ProbeDocument \(2 skipped, newest \d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}Z\)\.$", description);
+    }
+
+    [Fact]
     public async Task ReadinessIsHealthyAgainOnceTheProjectionsDeadLettersAreCleared()
     {
         await using var host = await HostWithProbeProjectionAsync();
@@ -78,11 +93,14 @@ public sealed class ProjectionFailureTests(ApiApplicationFactory factory) : ICla
         Assert.Equal(ProbeProjection.FailureMessage, error?.GetBaseException().Message);
     }
 
-    private static async Task<bool> ProbeDeadLetterExistsAsync(IDocumentStore store)
+    private static async Task<bool> ProbeDeadLetterExistsAsync(IDocumentStore store) =>
+        await ProbeDeadLetterCountAsync(store) > 0;
+
+    private static async Task<int> ProbeDeadLetterCountAsync(IDocumentStore store)
     {
         await using var session = store.QuerySession();
         return await session.Query<DeadLetterEvent>()
-            .AnyAsync(deadLetter => deadLetter.ProjectionName == nameof(ProbeDocument), Token);
+            .CountAsync(deadLetter => deadLetter.ProjectionName == nameof(ProbeDocument), Token);
     }
 
     private static async Task WaitUntilAsync(Func<Task<bool>> condition, string awaited)
