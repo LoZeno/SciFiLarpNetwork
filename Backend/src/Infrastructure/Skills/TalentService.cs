@@ -1,4 +1,5 @@
 using JasperFx;
+using JasperFx.Events;
 using Marten;
 using SciFiLarpNetwork.Backend.Application.Skills;
 using SciFiLarpNetwork.Backend.Domain.CharacterCategories;
@@ -230,7 +231,7 @@ internal sealed class TalentService(AttributedSessionFactory sessions, TimeProvi
                         : CatalogOutcome.ConcurrentChange);
             }
         }
-        catch (Marten.Exceptions.ExistingStreamIdCollisionException)
+        catch (ExistingStreamIdCollisionException)
         {
             // Two first-ever talent prerequisite changes both started the prerequisite-graph stream; the later one lost.
             return CatalogResult<TalentSummary>.Failure(CatalogOutcome.ConcurrentChange);

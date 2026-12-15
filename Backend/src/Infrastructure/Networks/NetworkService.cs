@@ -1,5 +1,5 @@
+using JasperFx.Events;
 using Marten;
-using Marten.Exceptions;
 using SciFiLarpNetwork.Backend.Application.Networks;
 using SciFiLarpNetwork.Backend.Domain.Events.CharacterEvents;
 using SciFiLarpNetwork.Backend.Domain.Events.NetworkEvents;

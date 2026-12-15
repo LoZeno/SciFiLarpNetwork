@@ -1,10 +1,10 @@
 using JasperFx;
+using JasperFx.Events;
 using Marten;
 using SciFiLarpNetwork.Backend.Application.Items;
 using SciFiLarpNetwork.Backend.Infrastructure.Catalogs;
 using SciFiLarpNetwork.Backend.Infrastructure.Items.ItemDocuments;
 using SciFiLarpNetwork.Backend.Infrastructure.Persistence.EventStore;
-using ExistingStreamIdCollisionException = Marten.Exceptions.ExistingStreamIdCollisionException;
 
 namespace SciFiLarpNetwork.Backend.Infrastructure.Items;
 

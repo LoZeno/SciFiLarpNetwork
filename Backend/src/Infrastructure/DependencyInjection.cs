@@ -7,6 +7,7 @@ using JasperFx.Events;
 using JasperFx.Events.Daemon;
 using JasperFx.Events.Projections;
 using Marten;
+using Marten.Events.Daemon;
 using Marten.Schema;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.Configuration;
@@ -568,7 +569,10 @@ public static class DependencyInjection
 
         services.TryAddSingleton<IEventActorContext, BackgroundEventActorContext>();
         services.AddHealthChecks()
-            .AddCheck<EventStoreReadinessHealthCheck>("event-store", tags: ["ready"]);
+            .AddCheck<EventStoreReadinessHealthCheck>("event-store")
+            .AddCheck<ProjectionFailuresHealthCheck>("projections")
+            .AddCheck<PausedProjectionsHealthCheck>("paused-projections")
+            .AddMartenParkedIdentitiesHealthCheck();
 
         return services;
     }

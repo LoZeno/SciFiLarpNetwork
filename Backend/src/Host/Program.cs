@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using JasperFx;
 using Marten;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authorization;
@@ -27,7 +28,13 @@ var operatorCommand = args.SingleOrDefault(argument => argument is "--bootstrap-
 var hostArguments = operatorCommand is null
     ? args
     : args.Where(argument => !string.Equals(argument, operatorCommand, StringComparison.Ordinal)).ToArray();
+// Only a command word such as "projections" reaches Marten's command line, so a normal start never depends on it.
+var isMartenCommand = operatorCommand is null && args.Length > 0 && !args[0].StartsWith('-');
 var builder = WebApplication.CreateBuilder(hostArguments);
+if (isMartenCommand)
+{
+    builder.Host.ApplyJasperFxExtensions();
+}
 
 builder.Services
     .AddControllers(options =>
@@ -151,21 +158,7 @@ app.MapHealthChecks(
     "/health/ready",
     new HealthCheckOptions
     {
-        Predicate = check => check.Tags.Contains("ready"),
-        ResponseWriter = async (context, report) =>
-        {
-            context.Response.ContentType = "application/json";
-            await JsonSerializer.SerializeAsync(
-                context.Response.Body,
-                new
-                {
-                    status = report.Status.ToString(),
-                    checks = report.Entries.ToDictionary(
-                        entry => entry.Key,
-                        entry => new { status = entry.Value.Status.ToString(), description = entry.Value.Description })
-                },
-                cancellationToken: context.RequestAborted);
-        }
+        ResponseWriter = ReadinessResponse.WriteAsync
     }).AllowAnonymous();
 
 if (operatorCommand is not null)
@@ -227,10 +220,16 @@ if (operatorCommand is not null)
         await app.DisposeAsync();
     }
 
-    return;
+    return 0;
+}
+
+if (isMartenCommand)
+{
+    return await app.RunJasperFxCommands(args);
 }
 
 await app.RunAsync();
+return 0;
 
 static string ReadOperatorPassword(string prompt)
 {

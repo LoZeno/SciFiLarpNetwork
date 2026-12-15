@@ -156,7 +156,7 @@ internal sealed class CardTemplateStore(AttributedSessionFactory sessions, TimeP
                 return CardTemplateResult.Failure(CardTemplateOutcome.StaleVersion);
             }
         }
-        catch (Marten.Exceptions.ExistingStreamIdCollisionException)
+        catch (ExistingStreamIdCollisionException)
         {
             return CardTemplateResult.Failure(CardTemplateOutcome.StaleVersion);
         }
