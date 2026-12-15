@@ -35,7 +35,7 @@ The frontend package and its strict TypeScript, lint, formatting, and test-runne
 
 Shared English and Italian localization resources live under `Localization`; see [localization conventions](localization.md).
 
-The network theme colours (`Themes/themes.json`) and the seven theme backgrounds (`Themes/backgrounds/*.svg`) are shared by the web client and the Management application ([SPEC-46](../specifications/SPEC-46-theme-backgrounds-and-colours.md)). The backgrounds are generated: edit `Themes/background-art.mjs`, `Themes/emblems.mjs`, or `themes.json`, then run `node Themes/build-backgrounds.mjs`. The frontend's `npm run check` fails when the files are out of date.
+The network theme colours (`Themes/themes.json`) and the seven theme backgrounds (`Themes/backgrounds/*.svg`) are shared by the web client and the Management application ([SPEC-46](../specifications/SPEC-46-theme-backgrounds-and-colours.md)). The backgrounds are generated: edit `Themes/background-art.mjs`, `Themes/emblems.mjs`, or `themes.json`, then run `node Themes/build-backgrounds.mjs`. The web client's HUD colours (`Themes/palette.css`) are generated from `themes.json` too: run `node Themes/build-palette.mjs` ([SPEC-53](../specifications/SPEC-53-player-hud-look.md)). The frontend's `npm run check` fails when either is out of date.
 
 The .NET xUnit projects, test commands, and test-isolation conventions are described in [testing strategy](testing-strategy.md).
 
