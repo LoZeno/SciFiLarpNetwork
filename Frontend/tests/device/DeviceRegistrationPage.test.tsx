@@ -3,7 +3,6 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DeviceRegistrationPage } from '../../src/device/DeviceRegistrationPage';
 import { LocaleProvider } from '../../src/i18n/LocaleProvider';
-import { networkTheme } from '../../src/themes/networkThemes';
 import { stubDeviceServer, type RecordedRequest, type TestServerOptions } from './deviceTestServer';
 
 function renderPage() {
@@ -204,13 +203,10 @@ describe('Device registration screen', () => {
     open({ device: { name: 'Lab terminal' } });
     await screen.findByText('This device is registered as Lab terminal.');
 
-    expect(screen.getAllByRole('listitem').map((item) => item.style.backgroundColor)).toEqual(
-      ['blue', 'red'].map((theme) => {
-        const probe = document.createElement('span');
-        probe.style.backgroundColor = networkTheme(theme).base;
-        return probe.style.backgroundColor;
-      }),
-    );
+    expect(screen.getAllByRole('listitem').map((item) => item.dataset.theme)).toEqual([
+      'blue',
+      'red',
+    ]);
   });
 
   it('says a registered device changes networks only in the Management app', async () => {

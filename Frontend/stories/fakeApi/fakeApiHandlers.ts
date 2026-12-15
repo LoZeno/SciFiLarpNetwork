@@ -123,6 +123,16 @@ export function fakeApiHandlers(scenario: FakeApiScenario, theme: () => string):
         ),
       ),
     ),
+    http.get(`*${sessionPath}`, () =>
+      respond(scenario.session ?? { title: 'Captain', name: 'Kira' }, (character) =>
+        sirenResponse(
+          characterSessionResource({
+            ...character,
+            networkCode: deviceNetworks[0]?.code ?? '',
+          }),
+        ),
+      ),
+    ),
     http.delete(`*${sessionPath}`, () => new HttpResponse(null, { status: 204 })),
   ];
 }

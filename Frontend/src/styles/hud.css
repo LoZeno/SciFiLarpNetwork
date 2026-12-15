@@ -1,0 +1,374 @@
+/*
+ * SPEC-53 HUD frames. Every colour comes from the generated Themes/palette.css through the --hud-* properties,
+ * so a frame takes the theme of its nearest data-theme ancestor.
+ *
+ * A cut-corner frame is two layers: the frame itself is filled with its line colour and clipped, and its ::before
+ * layer, inset by the edge width and clipped the same way, holds the fill. clip-path cuts away outline and
+ * box-shadow, so focus thickens the edge inside the clip instead.
+ */
+
+.hud-frame {
+  color: var(--hud-text);
+}
+
+.hud-cut,
+.button {
+  --cut: 12px;
+  --edge: 1px;
+  --frame-line: var(--hud-line);
+  --frame-fill: var(--hud-panel);
+  /* 0.586 = 2 - √2 keeps the diagonal edge as thick as the straight edges. */
+  --inner-cut: calc(var(--cut) - var(--edge) * 0.586);
+
+  position: relative;
+  isolation: isolate;
+  background: var(--frame-line);
+  clip-path: polygon(
+    var(--cut) 0,
+    100% 0,
+    100% calc(100% - var(--cut)),
+    calc(100% - var(--cut)) 100%,
+    0 100%,
+    0 var(--cut)
+  );
+}
+
+.hud-cut::before,
+.button::before {
+  position: absolute;
+  z-index: -1;
+  inset: var(--edge);
+  background: var(--frame-fill);
+  clip-path: polygon(
+    var(--inner-cut) 0,
+    100% 0,
+    100% calc(100% - var(--inner-cut)),
+    calc(100% - var(--inner-cut)) 100%,
+    0 100%,
+    0 var(--inner-cut)
+  );
+  content: '';
+}
+
+.hud-panel {
+  display: grid;
+  justify-items: start;
+  align-content: start;
+  gap: 16px;
+  padding: 20px 22px;
+}
+
+.hud-panel > :is(p, h2) {
+  margin: 0;
+  line-height: 1.6;
+}
+
+.hud-stack {
+  display: grid;
+  width: 100%;
+  justify-items: start;
+  gap: 16px;
+}
+
+.hud-stack > :is(p, h2) {
+  margin: 0;
+  line-height: 1.6;
+}
+
+.hud-frame :is(h1, h2, h3) {
+  color: var(--hud-heading);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.hud-main-frame :is(h1, h2, h3) {
+  color: inherit;
+}
+
+.hud-inset {
+  --frame-line: var(--hud-dim-line);
+  --frame-fill: var(--hud-inset);
+}
+
+.hud-main-frame {
+  --frame-line: var(--hud-main-line);
+  --frame-fill: var(--hud-main);
+
+  color: var(--hud-on-main);
+}
+
+/* A title tab above a panel: only its top-right corner is cut. */
+.hud-tab-panel {
+  display: grid;
+}
+
+.hud-tab-row {
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+}
+
+.hud-tab {
+  --cut: 10px;
+  --frame-fill: var(--hud-side-panel);
+
+  margin: 0 0 -1px;
+  padding: 8px 26px 7px 16px;
+  color: var(--hud-heading);
+  font-size: 0.95rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  clip-path: polygon(0 0, calc(100% - var(--cut)) 0, 100% var(--cut), 100% 100%, 0 100%);
+}
+
+.hud-tab::before {
+  clip-path: polygon(
+    0 0,
+    calc(100% - var(--inner-cut)) 0,
+    100% var(--inner-cut),
+    100% 100%,
+    0 100%
+  );
+}
+
+.hud-tab-panel > .hud-panel {
+  clip-path: polygon(
+    0 0,
+    100% 0,
+    100% calc(100% - var(--cut)),
+    calc(100% - var(--cut)) 100%,
+    0 100%
+  );
+}
+
+.hud-tab-panel > .hud-panel::before {
+  clip-path: polygon(
+    0 0,
+    100% 0,
+    100% calc(100% - var(--inner-cut)),
+    calc(100% - var(--inner-cut)) 100%,
+    0 100%
+  );
+}
+
+/* Corner brackets: four L-shaped marks drawn as backgrounds over an opaque fill. */
+.hud-brackets {
+  --bracket: 16px;
+  --bracket-width: 2px;
+  --bracket-colour: var(--hud-line);
+
+  padding: 6px;
+  background:
+    linear-gradient(var(--bracket-colour), var(--bracket-colour)) top left / var(--bracket)
+      var(--bracket-width),
+    linear-gradient(var(--bracket-colour), var(--bracket-colour)) top left / var(--bracket-width)
+      var(--bracket),
+    linear-gradient(var(--bracket-colour), var(--bracket-colour)) top right / var(--bracket)
+      var(--bracket-width),
+    linear-gradient(var(--bracket-colour), var(--bracket-colour)) top right / var(--bracket-width)
+      var(--bracket),
+    linear-gradient(var(--bracket-colour), var(--bracket-colour)) bottom left / var(--bracket)
+      var(--bracket-width),
+    linear-gradient(var(--bracket-colour), var(--bracket-colour)) bottom left / var(--bracket-width)
+      var(--bracket),
+    linear-gradient(var(--bracket-colour), var(--bracket-colour)) bottom right / var(--bracket)
+      var(--bracket-width),
+    linear-gradient(var(--bracket-colour), var(--bracket-colour)) bottom right /
+      var(--bracket-width) var(--bracket),
+    var(--hud-backdrop);
+  background-repeat: no-repeat;
+}
+
+/* Decorations without text: they may let the background show through. */
+.hud-ticks {
+  height: 6px;
+  background: repeating-linear-gradient(90deg, var(--hud-dim-line) 0 1px, transparent 1px 10px);
+}
+
+.hud-stripes {
+  min-width: 40px;
+  height: 10px;
+  flex: 1;
+  background: repeating-linear-gradient(-45deg, var(--hud-stripe) 0 4px, transparent 4px 9px);
+}
+
+/* Glow follows the clipped frame's shape; only on hover and keyboard focus, because a constant glow is slow. */
+.hud-glow {
+  display: inline-flex;
+}
+
+.hud-glow:has(> :not(:disabled):hover),
+.hud-glow:focus-visible,
+.hud-glow:has(:focus-visible) {
+  filter: drop-shadow(0 0 6px var(--hud-line));
+}
+
+.button {
+  --cut: 7px;
+  --frame-line: var(--hud-line);
+  --frame-fill: var(--hud-button);
+
+  min-height: 40px;
+  padding: 0 18px;
+  border: 0;
+  color: var(--hud-heading);
+  cursor: pointer;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.button:not(:disabled):hover {
+  --frame-fill: var(--hud-hover);
+
+  color: var(--hud-bright-text);
+}
+
+/* Touch tablets have no hover, so a press also switches the line to bright text. */
+.button:not(:disabled):active {
+  --frame-fill: var(--hud-pressed);
+  --frame-line: var(--hud-bright-text);
+}
+
+.button-primary {
+  --frame-line: var(--hud-main-line);
+  --frame-fill: var(--hud-main);
+
+  color: var(--hud-on-main);
+}
+
+.button-primary:not(:disabled):hover {
+  --frame-fill: var(--hud-main-hover);
+
+  color: var(--hud-on-main);
+}
+
+/* The main button's line is already bright text, so its press shows as the darker fill alone. */
+.button-primary:not(:disabled):active {
+  --frame-fill: var(--hud-main-pressed);
+}
+
+.button:focus-visible,
+.hud-field:focus-within {
+  --frame-line: var(--hud-focus);
+  --edge: 3px;
+
+  outline: none;
+}
+
+.button:disabled {
+  --frame-line: var(--hud-disabled-line);
+  --frame-fill: var(--hud-disabled-fill);
+
+  color: var(--hud-disabled-text);
+  cursor: not-allowed;
+}
+
+/* A text field or select: the frame carries the edge, the control inside is transparent. */
+.hud-field {
+  --cut: 5px;
+  --frame-line: var(--hud-dim-line);
+  --frame-fill: var(--hud-inset);
+
+  display: flex;
+  min-height: 40px;
+}
+
+.hud-field:has(:disabled) {
+  --frame-line: var(--hud-disabled-line);
+  --frame-fill: var(--hud-disabled-fill);
+}
+
+.hud-field input,
+.hud-field select {
+  width: 100%;
+  min-height: 40px;
+  padding: 8px 12px;
+  border: 0;
+  color: var(--hud-text);
+  background: transparent;
+  outline: none;
+}
+
+.hud-field select option {
+  color: var(--hud-text);
+  background: var(--hud-inset);
+}
+
+.hud-field :disabled {
+  color: var(--hud-disabled-text);
+  cursor: not-allowed;
+}
+
+.hud-status {
+  --frame-line: var(--status-colour);
+
+  display: flex;
+  align-items: flex-start;
+  justify-self: stretch;
+  gap: 12px;
+  padding: 14px 18px;
+}
+
+.hud-status-error {
+  --status-colour: var(--status-error);
+
+  padding-top: 22px;
+}
+
+/* A shape cue as well as a colour, because the error colour is close to the Red theme's own colour. */
+.hud-status-error::after {
+  position: absolute;
+  top: var(--edge);
+  right: var(--edge);
+  left: var(--edge);
+  height: 6px;
+  background: repeating-linear-gradient(-45deg, var(--status-error) 0 4px, transparent 4px 9px);
+  content: '';
+  pointer-events: none;
+}
+
+.hud-status-warning {
+  --status-colour: var(--status-warning);
+}
+
+.hud-status-success {
+  --status-colour: var(--status-success);
+}
+
+.hud-status-icon {
+  flex: 0 0 auto;
+  width: 22px;
+  height: 22px;
+  color: var(--status-colour);
+}
+
+.hud-status-body {
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+  line-height: 1.5;
+}
+
+.hud-status-body > * {
+  margin: 0;
+}
+
+/* Outranks `.hud-frame :is(h1, h2, h3)`, so a refusal heading used as the word keeps the status colour. */
+.hud-status .hud-status-word {
+  color: var(--status-colour);
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.hud-link {
+  color: var(--hud-heading);
+  text-underline-offset: 3px;
+}
+
+.hud-link:focus-visible {
+  outline: 2px solid var(--hud-focus);
+  outline-offset: 3px;
+}

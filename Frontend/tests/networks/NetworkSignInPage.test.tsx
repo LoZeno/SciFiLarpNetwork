@@ -183,7 +183,7 @@ describe('Network sign-in screen', () => {
     typeCodeAndSignIn(scannedCode);
 
     expect((await screen.findByRole('alert')).textContent).toBe(
-      'Too many sign-in attempts from this device. Wait a minute and try again.',
+      'ErrorToo many sign-in attempts from this device. Wait a minute and try again.',
     );
   });
 

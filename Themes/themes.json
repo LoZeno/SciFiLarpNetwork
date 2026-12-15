@@ -7,5 +7,6 @@
     { "name": "amber", "base": "#8A5A12", "light": "#F2A93B", "emblem": "star" },
     { "name": "grey", "base": "#4A5058", "light": "#C8CDD2", "emblem": "star" },
     { "name": "purple", "base": "#5A2A78", "light": "#B47BE8", "emblem": "star" }
-  ]
+  ],
+  "status": { "success": "#3DFFA8", "warning": "#FF8A3D", "error": "#FF6B6B" }
 }

@@ -4,6 +4,10 @@ import type { ApiClient } from '../api/client';
 import type { SirenEntity } from '../api/siren';
 import { deviceNotRegisteredCode, deviceRegistrationPath } from '../device/deviceApi';
 import { useDeviceApiClient } from '../device/useDeviceApiClient';
+import { HudButton } from '../hud/HudButton';
+import { HudField } from '../hud/HudField';
+import { StatusMessage } from '../hud/StatusMessage';
+import { TitledPanel } from '../hud/TitledPanel';
 import { useLocale } from '../i18n/LocaleProvider';
 import { isMessageKey } from '../i18n/messages';
 import { maskedCodeInputProps } from '../scanning/maskedCodeInput';
@@ -86,33 +90,18 @@ export function NetworkSignInPage() {
   const networks = load.state === 'loaded' ? load.networks : [];
   const network = networks.find((candidate) => candidate.code === code);
   const opening = useNetworkOpening(network, openAttempt);
-  const retry = () =>
-    load.state === 'failed'
-      ? setLoadAttempt((count) => count + 1)
-      : setOpenAttempt((count) => count + 1);
 
-  const failedCode =
-    load.state === 'failed' ? load.code : opening.state === 'failed' ? opening.code : null;
-
-  if (failedCode === deviceNotRegisteredCode) {
-    return <Navigate to={deviceRegistrationPath} replace />;
-  }
-
-  if (load.state === 'loaded' && network === undefined) {
-    return (
-      <PlayerShell>{networks.length === 0 ? <NoNetworks /> : <NetworkNotFound />}</PlayerShell>
-    );
-  }
-
-  if (failedCode !== null) {
-    return (
+  if (load.state === 'failed') {
+    return load.code === deviceNotRegisteredCode ? (
+      <Navigate to={deviceRegistrationPath} replace />
+    ) : (
       <PlayerShell>
-        <OpeningFailure code={failedCode} networkCount={networks.length} onRetry={retry} />
+        <LoadFailure code={load.code} onRetry={() => setLoadAttempt((count) => count + 1)} />
       </PlayerShell>
     );
   }
 
-  if (network === undefined || opening.state !== 'open') {
+  if (load.state === 'loading') {
     return (
       <PlayerShell>
         <LoadingPanel />
@@ -120,14 +109,34 @@ export function NetworkSignInPage() {
     );
   }
 
+  if (network === undefined) {
+    return (
+      <PlayerShell>{networks.length === 0 ? <NoNetworks /> : <NetworkNotFound />}</PlayerShell>
+    );
+  }
+
+  if (opening.state === 'failed' && opening.code === deviceNotRegisteredCode) {
+    return <Navigate to={deviceRegistrationPath} replace />;
+  }
+
   return (
     <NetworkScreen network={network}>
-      <SignInPanel
-        network={network}
-        entity={opening.entity}
-        canChooseAnother={networks.length > 1}
-        sessionEnded={isSessionEndedState(location.state)}
-      />
+      {opening.state === 'opening' && <LoadingPanel />}
+      {opening.state === 'failed' && (
+        <OpeningFailure
+          code={opening.code}
+          networkCount={networks.length}
+          onRetry={() => setOpenAttempt((count) => count + 1)}
+        />
+      )}
+      {opening.state === 'open' && (
+        <SignInPanel
+          network={network}
+          entity={opening.entity}
+          canChooseAnother={networks.length > 1}
+          sessionEnded={isSessionEndedState(location.state)}
+        />
+      )}
     </NetworkScreen>
   );
 }
@@ -136,11 +145,11 @@ export function NetworkSignInPage() {
 function NetworkNotFound() {
   const { t } = useLocale();
   return (
-    <section className="error-panel" role="alert">
+    <StatusMessage kind="error">
       <h2>{t('networkSignIn.notFoundTitle')}</h2>
       <p>{t('networkSignIn.notFound')}</p>
       <OtherNetworkLink />
-    </section>
+    </StatusMessage>
   );
 }
 
@@ -160,18 +169,17 @@ function OpeningFailure({
   const { t } = useLocale();
   if (code !== networkNotAllowedCode) {
     return (
-      <>
-        <LoadFailure code={code} onRetry={onRetry} />
+      <LoadFailure code={code} onRetry={onRetry}>
         {networkCount > 0 && <OtherNetworkLink />}
-      </>
+      </LoadFailure>
     );
   }
 
   return (
-    <section className="error-panel" role="alert">
+    <StatusMessage kind="error">
       <p>{t(networkNotAllowedCode)}</p>
       <OtherNetworkLink />
-    </section>
+    </StatusMessage>
   );
 }
 
@@ -220,8 +228,12 @@ function SignInPanel({
   }
 
   return (
-    <section className="network-sign-in-panel">
-      {sessionEnded && failure === null && <p role="status">{t(characterSessionEndedCode)}</p>}
+    <TitledPanel title={t('networkSignIn.signIn')} className="network-panel">
+      {sessionEnded && failure === null && (
+        <StatusMessage kind="warning">
+          <p>{t(characterSessionEndedCode)}</p>
+        </StatusMessage>
+      )}
       {failure !== null && <SignInFailure code={failure} />}
       <form
         className="network-sign-in-form"
@@ -230,8 +242,7 @@ function SignInPanel({
           void submit(accessCode);
         }}
       >
-        <label className="field">
-          <span>{t('networkSignIn.accessCode')}</span>
+        <HudField label={t('networkSignIn.accessCode')}>
           <input
             {...maskedCodeInputProps()}
             autoComplete="off"
@@ -241,14 +252,14 @@ function SignInPanel({
             disabled={submitting}
             onChange={(event) => setAccessCode(event.currentTarget.value)}
           />
-        </label>
-        <button
-          className="button button-primary"
+        </HudField>
+        <HudButton
+          variant="main"
           type="submit"
           disabled={signIn === null || submitting || accessCode.trim().length === 0}
         >
           {t('networkSignIn.signIn')}
-        </button>
+        </HudButton>
       </form>
       {scanning ? (
         <QrCapture
@@ -257,36 +268,38 @@ function SignInPanel({
           startCameraOnMount
         />
       ) : (
-        <button
-          className="button button-secondary"
-          type="button"
-          disabled={signIn === null || submitting}
-          onClick={() => setScanning(true)}
-        >
+        <HudButton disabled={signIn === null || submitting} onClick={() => setScanning(true)}>
           {t('networkSignIn.scan')}
-        </button>
+        </HudButton>
       )}
       {canChooseAnother && <OtherNetworkLink />}
-    </section>
+    </TitledPanel>
   );
 }
 
-/** Refusals share one heading and say why underneath, so organizers can help at the venue. */
+/** Refusals share one heading, which is also the status word, and say why underneath, so organizers can help. */
 function SignInFailure({ code }: { readonly code: string }) {
   const { t } = useLocale();
   if (!isSignInRefusal(code)) {
-    return <p role="alert">{t(isMessageKey(code) ? code : 'errors.requestFailed')}</p>;
+    return (
+      <StatusMessage kind="error">
+        <p>{t(isMessageKey(code) ? code : 'errors.requestFailed')}</p>
+      </StatusMessage>
+    );
   }
 
   return (
-    <div className="sign-in-refusal" role="alert">
-      <h2>{t('networkSignIn.refused')}</h2>
+    <StatusMessage kind="error" word={t('networkSignIn.refused')}>
       <p>{t(code)}</p>
-    </div>
+    </StatusMessage>
   );
 }
 
 function OtherNetworkLink() {
   const { t } = useLocale();
-  return <Link to={networkSelectionPath}>{t('networkSignIn.otherNetwork')}</Link>;
+  return (
+    <Link className="hud-link" to={networkSelectionPath}>
+      {t('networkSignIn.otherNetwork')}
+    </Link>
+  );
 }

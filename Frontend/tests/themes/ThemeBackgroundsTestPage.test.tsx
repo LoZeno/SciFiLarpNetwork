@@ -32,14 +32,22 @@ describe('network background', () => {
     );
   });
 
-  it('gives its content the theme colours', () => {
+  it('gives its content the theme through data-theme', () => {
     render(<NetworkBackground theme="purple" />);
-    const style = screen.getByTestId('network-background').style;
 
-    expect({
-      base: style.getPropertyValue('--theme-base'),
-      light: style.getPropertyValue('--theme-light'),
-    }).toEqual({ base: '#5A2A78', light: '#B47BE8' });
+    expect(screen.getByTestId('network-background').dataset.theme).toBe('purple');
+  });
+
+  it('gives an unknown theme name the Blue theme', () => {
+    render(<NetworkBackground theme="unknown" />);
+
+    expect(screen.getByTestId('network-background').dataset.theme).toBe('blue');
+  });
+
+  it('sets no colours inline', () => {
+    render(<NetworkBackground theme="purple" />);
+
+    expect(screen.getByTestId('network-background').getAttribute('style')).not.toMatch(/--|color/);
   });
 });
 
@@ -61,5 +69,11 @@ describe('theme backgrounds test page', () => {
     });
 
     expect(screen.getByTestId('network-background').style.backgroundImage).toMatch(/yellow\.svg/);
+  });
+
+  it('shows the sample as the main button, so it keeps the theme colour on hover and press', async () => {
+    renderTestPage();
+
+    expect((await screen.findByRole('button')).classList.contains('button-primary')).toBe(true);
   });
 });

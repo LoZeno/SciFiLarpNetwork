@@ -1,22 +1,33 @@
 import type { ReactNode } from 'react';
 import { LanguageSelector } from '../app/LanguageSelector';
+import { HudButton } from '../hud/HudButton';
+import { StatusMessage } from '../hud/StatusMessage';
 import { useLocale } from '../i18n/LocaleProvider';
 import { isMessageKey } from '../i18n/messages';
 
-/** The frame of the player screens before sign-in: product name, language choice, content. */
-export function PlayerShell({ children }: { readonly children: ReactNode }) {
+/** The frame of the player screens before a network is known, in Blue: product name, language choice, content. */
+export function PlayerShell({
+  className,
+  children,
+}: {
+  readonly className?: string;
+  readonly children: ReactNode;
+}) {
   const { t } = useLocale();
   return (
-    <div className="application-shell player-shell">
-      <header className="top-bar">
+    <div
+      className={`application-shell player-shell${className === undefined ? '' : ` ${className}`}`}
+    >
+      <header className="top-bar hud-frame">
         <span className="brand">
-          <span className="brand-mark" aria-hidden="true">
+          <span className="brand-mark hud-cut" aria-hidden="true">
             S
           </span>
           <span>{t('app.name')}</span>
         </span>
         <LanguageSelector />
       </header>
+      <div className="hud-ticks" aria-hidden="true" />
       <main className="main-content player-content">{children}</main>
     </div>
   );
@@ -25,27 +36,31 @@ export function PlayerShell({ children }: { readonly children: ReactNode }) {
 export function LoadingPanel() {
   const { t } = useLocale();
   return (
-    <div className="loading-panel" role="status" aria-live="polite">
+    <div className="loading-panel hud-cut hud-frame" role="status" aria-live="polite">
       <span className="loading-indicator" aria-hidden="true" />
       <span>{t('common.loading')}</span>
     </div>
   );
 }
 
+/** A failed load with a Retry button; `children` follow it inside the same message, such as a way elsewhere. */
 export function LoadFailure({
   code,
   onRetry,
+  children,
 }: {
   readonly code: string;
   readonly onRetry: () => void;
+  readonly children?: ReactNode;
 }) {
   const { t } = useLocale();
   return (
-    <section className="error-panel" role="alert">
+    <StatusMessage kind="error">
       <p>{t(isMessageKey(code) ? code : 'errors.requestFailed')}</p>
-      <button className="button button-primary" type="button" onClick={onRetry}>
+      <HudButton variant="main" onClick={onRetry}>
         {t('common.retry')}
-      </button>
-    </section>
+      </HudButton>
+      {children}
+    </StatusMessage>
   );
 }

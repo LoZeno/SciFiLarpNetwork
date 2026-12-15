@@ -115,14 +115,30 @@ describe('Network selection', () => {
     expect(background?.style.backgroundImage).toBe('url("/api/v1/pictures/alpha")');
   });
 
-  it("writes the network's name on a bar in its theme colour", async () => {
+  it("gives each tile's link its own network's theme", async () => {
+    stubDeviceServer({ registered: true, deviceNetworks: [publicNet, alphaGroup] });
+    renderAt('/networks');
+    await screen.findByText('Alpha Group');
+
+    expect(screen.getAllByRole('link').map((link) => link.dataset.theme)).toEqual(['blue', 'red']);
+  });
+
+  it('gives a tile whose theme the client does not know the Blue theme', async () => {
+    stubDeviceServer({
+      registered: true,
+      deviceNetworks: [publicNet, { ...alphaGroup, theme: 'teal' }],
+    });
+    renderAt('/networks');
+
+    expect((await tileOf('Alpha Group')).dataset.theme).toBe('blue');
+  });
+
+  it('keeps the page around the tiles in Blue', async () => {
     stubDeviceServer({ registered: true, deviceNetworks: [publicNet, alphaGroup] });
     renderAt('/networks');
 
-    const background = (await tileOf('Alpha Group')).querySelector<HTMLElement>(
-      '[data-testid="network-background"]',
-    );
-    expect(background?.style.getPropertyValue('--theme-base')).toBe('#761C1C');
+    const tile = await tileOf('Alpha Group');
+    expect(tile.parentElement?.closest('[data-theme]')).toBeNull();
   });
 
   it('opens the only network of a single-network device directly', async () => {

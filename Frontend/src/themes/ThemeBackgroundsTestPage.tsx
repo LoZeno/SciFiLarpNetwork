@@ -21,7 +21,7 @@ export function ThemeBackgroundsTestPage() {
           </select>
         </label>
         <p className="theme-backgrounds-test-name">{t('themes.sampleNetworkName')}</p>
-        <button className="button theme-button" type="button">
+        <button className="button button-primary" type="button">
           {t('themes.sampleButton')}
         </button>
       </main>
