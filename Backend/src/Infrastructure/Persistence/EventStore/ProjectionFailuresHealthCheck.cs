@@ -6,8 +6,8 @@ using Microsoft.Extensions.Diagnostics.HealthChecks;
 namespace SciFiLarpNetwork.Backend.Infrastructure.Persistence.EventStore;
 
 /// <summary>
-/// Reports Degraded once an async projection has skipped an event: the daemon records each skipped event as a
-/// <see cref="DeadLetterEvent"/>, and that projection's documents no longer reflect it.
+/// Reports Degraded while a projection has a <see cref="DeadLetterEvent"/>: an event its documents miss. Marten 10
+/// parks a failing document instead, so these come from Marten 9 or from discarding a parked document.
 /// </summary>
 internal sealed class ProjectionFailuresHealthCheck(IDocumentStore documentStore) : IHealthCheck
 {
@@ -35,8 +35,8 @@ internal sealed class ProjectionFailuresHealthCheck(IDocumentStore documentStore
     private static string SkippedDescription(IEnumerable<string> projectionSummaries) =>
         $"These projections skipped an event that failed, so their read models miss it: {string.Join(", ", projectionSummaries)}.";
 
-    // The count and the newest time change with every new failure, so it stands out from dead letters left by an
-    // earlier game or by Marten 9 that nobody has cleared yet.
+    // The count and the newest time change with every new dead letter, so it stands out from old ones nobody has
+    // cleared yet.
     private static string ProjectionSummary(string projection, int skipped, DateTimeOffset newest) =>
         string.Create(CultureInfo.InvariantCulture, $"{projection} ({skipped} skipped, newest {newest.UtcDateTime:u})");
 }

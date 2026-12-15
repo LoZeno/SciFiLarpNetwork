@@ -110,8 +110,7 @@ public sealed class ApiContractTests(ApiApplicationFactory factory) : IClassFixt
         await using var host = await factory.HostOnItsOwnDatabaseAsync(services =>
             services.AddHealthChecks().AddCheck(
                 "throwing-probe",
-                () => throw new InvalidOperationException(internalDetail),
-                tags: ["ready"]));
+                () => throw new InvalidOperationException(internalDetail)));
         using var client = host.CreateClient();
 
         using var response = await client.GetAsync("/local/health/ready", TestContext.Current.CancellationToken);

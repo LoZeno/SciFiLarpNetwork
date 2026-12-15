@@ -7,6 +7,7 @@ using JasperFx.Events;
 using JasperFx.Events.Daemon;
 using JasperFx.Events.Projections;
 using Marten;
+using Marten.Events.Daemon;
 using Marten.Schema;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.Configuration;
@@ -203,10 +204,6 @@ public static class DependencyInjection
             options.Events.MetadataConfig.EnableAll();
             options.Events.MetadataConfig.UserNameEnabled = true;
             options.Events.AppendMode = EventAppendMode.Rich;
-            // As in Marten 9: a failing event is dead-lettered and the read model moves on. Parking would hold the
-            // identity back until someone replays it, and a LARP venue has no developer on hand. See SPEC-24.
-            options.Projections.Errors.ApplyErrors = ProjectionErrorAction.Skip;
-            options.Projections.Errors.SerializationErrors = ProjectionErrorAction.Skip;
 
             options.Events.AddEventType<AccountCreated>();
             options.Events.AddEventType<AccountPasswordChanged>();
@@ -572,8 +569,9 @@ public static class DependencyInjection
 
         services.TryAddSingleton<IEventActorContext, BackgroundEventActorContext>();
         services.AddHealthChecks()
-            .AddCheck<EventStoreReadinessHealthCheck>("event-store", tags: ["ready"])
-            .AddCheck<ProjectionFailuresHealthCheck>("projections", tags: ["ready"]);
+            .AddCheck<EventStoreReadinessHealthCheck>("event-store")
+            .AddCheck<ProjectionFailuresHealthCheck>("projections")
+            .AddMartenParkedIdentitiesHealthCheck();
 
         return services;
     }

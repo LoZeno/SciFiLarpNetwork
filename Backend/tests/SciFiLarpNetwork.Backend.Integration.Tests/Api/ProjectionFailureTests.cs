@@ -10,21 +10,79 @@ using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using SciFiLarpNetwork.Backend.Tests.Integration.Api.Fixtures;
+using IProjectionCoordinator = Marten.Events.Daemon.Coordination.IProjectionCoordinator;
 
 namespace SciFiLarpNetwork.Backend.Tests.Integration.Api;
 
 [Collection("Api database")]
 public sealed class ProjectionFailureTests(ApiApplicationFactory factory) : IClassFixture<ApiApplicationFactory>
 {
+    private const string ParkedCheck = "ParkedIdentitiesHealthCheck";
+    private const string DeadLetterCheck = "projections";
+
     private static readonly TimeSpan DaemonTimeout = TimeSpan.FromSeconds(30);
 
     private static CancellationToken Token => TestContext.Current.CancellationToken;
 
     [Fact]
-    public async Task AFailingEventIsSkippedAndLaterEventsStillApply()
+    public async Task AFailingEventParksItsDocumentAndOtherDocumentsStillApply()
     {
-        await using var host = await HostWithProbeProjectionAsync();
-        var streamId = await AppendFailingThenRecoveringEventsAsync(host);
+        await using var host = await HostWithProbeProjectionAsync(new ProbeProjection());
+        var store = host.Services.GetRequiredService<IDocumentStore>();
+        var failingStreamId = await StartParkedStreamAsync(host);
+        var healthyStreamId = Guid.NewGuid();
+
+        await AppendAsync(store, session => session.Events.StartStream<ProbeDocument>(healthyStreamId, new ProbeRecovered()));
+
+        Assert.Equal(
+            new { Healthy = (ProbeDocument?)new ProbeDocument(healthyStreamId, "recovered"), StillParked = true },
+            new
+            {
+                Healthy = await ProbeDocumentOnceAppliedAsync(store, healthyStreamId),
+                StillParked = await IsParkedAsync(host, failingStreamId)
+            });
+    }
+
+    [Fact]
+    public async Task ReadinessIsDegradedAndNamesTheProjectionWithAParkedDocument()
+    {
+        await using var host = await HostWithProbeProjectionAsync(new ProbeProjection());
+        using var client = host.CreateClient();
+        await StartParkedStreamAsync(host);
+
+        var (overall, parked, description) = await ReadinessAsync(client, ParkedCheck);
+
+        Assert.Equal(
+            new { Overall = "Degraded", Parked = "Degraded", NamesProjection = true },
+            new
+            {
+                Overall = overall,
+                Parked = parked,
+                NamesProjection = description.Contains(nameof(ProbeDocument), StringComparison.Ordinal)
+            });
+    }
+
+    [Fact]
+    public async Task AWriteThroughFetchForWritingFailsWhileTheDocumentIsParked()
+    {
+        await using var host = await HostWithProbeProjectionAsync(new ProbeProjection());
+        var streamId = await StartParkedStreamAsync(host);
+
+        var error = await Record.ExceptionAsync(() =>
+            WriteThroughFetchForWritingAsync(host.Services.GetRequiredService<IDocumentStore>(), streamId));
+
+        Assert.Equal(ProbeProjection.FailureMessage, error?.GetBaseException().Message);
+    }
+
+    [Fact]
+    public async Task ReplayingAParkedDocumentAfterTheFixAppliesEveryHeldEvent()
+    {
+        var projection = new ProbeProjection();
+        await using var host = await HostWithProbeProjectionAsync(projection);
+        var streamId = await StartParkedStreamAsync(host);
+
+        projection.IsFixed = true;
+        await MainDaemon(host).ReplayParkedIdentityAsync(nameof(ProbeDocument), null, streamId, Token);
 
         Assert.Equal(
             new ProbeDocument(streamId, "recovered"),
@@ -32,33 +90,33 @@ public sealed class ProjectionFailureTests(ApiApplicationFactory factory) : ICla
     }
 
     [Fact]
-    public async Task ReadinessIsDegradedAndNamesTheProjectionThatSkippedAnEvent()
+    public async Task ReadinessIsHealthyAgainOnceTheParkedDocumentIsReplayed()
     {
-        await using var host = await HostWithProbeProjectionAsync();
+        var projection = new ProbeProjection();
+        await using var host = await HostWithProbeProjectionAsync(projection);
         using var client = host.CreateClient();
-        await AppendFailingThenRecoveringEventsAsync(host);
+        var streamId = await StartParkedStreamAsync(host);
 
-        Assert.Equal(
-            new { Overall = "Degraded", Projections = "Degraded", NamesProjection = true },
-            await ReadinessOncePastHealthyAsync(client));
+        projection.IsFixed = true;
+        await MainDaemon(host).ReplayParkedIdentityAsync(nameof(ProbeDocument), null, streamId, Token);
+
+        Assert.Equal("Healthy", await StatusOnceHealthyAsync(client, ParkedCheck));
     }
 
     [Fact]
-    public async Task ReadinessCountsEachSkippedEventAndShowsTheNewestSoANewFailureIsVisible()
+    public async Task ReadinessCountsEachDeadLetterAndShowsTheNewestSoANewFailureIsVisible()
     {
-        await using var host = await HostWithProbeProjectionAsync();
+        await using var host = await HostWithProbeProjectionAsync(new ProbeProjection());
         using var client = host.CreateClient();
         var store = host.Services.GetRequiredService<IDocumentStore>();
-        await AppendFailingThenRecoveringEventsAsync(host);
-        await WaitUntilAsync(() => ProbeDeadLetterExistsAsync(store), "the first probe dead letter");
+        await DeadLetterAnEventAsync(host);
         // Readiness shows whole seconds, so the two failures must not share one.
         await Task.Delay(TimeSpan.FromSeconds(1.1), Token);
-        await AppendFailingThenRecoveringEventsAsync(host);
+        await DeadLetterAnEventAsync(host);
         await WaitUntilAsync(async () => await ProbeDeadLetterCountAsync(store) == 2, "two probe dead letters");
-
         var newest = await NewestProbeDeadLetterTimeAsync(store);
 
-        var (_, _, description) = await ReadinessAsync(client);
+        var (_, _, description) = await ReadinessAsync(client, DeadLetterCheck);
 
         Assert.EndsWith($": ProbeDocument (2 skipped, newest {newest.UtcDateTime:u}).", description, StringComparison.Ordinal);
     }
@@ -66,40 +124,43 @@ public sealed class ProjectionFailureTests(ApiApplicationFactory factory) : ICla
     [Fact]
     public async Task ReadinessIsHealthyAgainOnceTheProjectionsDeadLettersAreCleared()
     {
-        await using var host = await HostWithProbeProjectionAsync();
+        await using var host = await HostWithProbeProjectionAsync(new ProbeProjection());
         using var client = host.CreateClient();
-        var store = host.Services.GetRequiredService<IDocumentStore>();
-        await AppendFailingThenRecoveringEventsAsync(host);
-        await WaitUntilAsync(() => ProbeDeadLetterExistsAsync(store), "the probe projection's dead letter");
+        await DeadLetterAnEventAsync(host);
         await WaitUntilAsync(
-            async () => (await ReadinessAsync(client)).Projections == "Degraded",
+            async () => (await ReadinessAsync(client, DeadLetterCheck)).Status == "Degraded",
             "a Degraded projections readiness");
 
-        await ClearDeadLettersAsync(store, nameof(ProbeDocument));
+        await ClearDeadLettersAsync(host.Services.GetRequiredService<IDocumentStore>(), nameof(ProbeDocument));
 
-        Assert.Equal("Healthy", await ProjectionsReadinessOnceHealthyAsync(client));
+        Assert.Equal("Healthy", await StatusOnceHealthyAsync(client, DeadLetterCheck));
     }
 
-    [Fact]
-    public async Task AWriteThroughFetchForWritingFailsOnceTheProjectionSkippedAnEvent()
+    private static IProjectionDaemon MainDaemon(WebApplicationFactory<Program> host) =>
+        host.Services.GetRequiredService<IProjectionCoordinator>().DaemonForMainDatabase();
+
+    private static async Task<bool> IsParkedAsync(WebApplicationFactory<Program> host, Guid streamId)
     {
-        await using var host = await HostWithProbeProjectionAsync();
-        var store = host.Services.GetRequiredService<IDocumentStore>();
-        var streamId = Guid.NewGuid();
-        await AppendAsync(store, session => session.Events.StartStream<ProbeDocument>(streamId, new ProbeRecovered()));
-        await AppendAsync(store, session => session.Events.Append(streamId, new ProbeFailed()));
-        await WaitUntilAsync(() => ProbeDeadLetterExistsAsync(store), "the probe projection's dead letter");
-        await WaitUntilAsync(
-            async () => await ProbeDocumentOnceAppliedAsync(store, streamId) is not null,
-            "the probe projection's snapshot");
-
-        var error = await Record.ExceptionAsync(() => WriteThroughFetchForWritingAsync(store, streamId));
-
-        Assert.Equal(ProbeProjection.FailureMessage, error?.GetBaseException().Message);
+        var parked = await MainDaemon(host).FetchParkedIdentitiesAsync(nameof(ProbeDocument), null, Token);
+        return parked.Any(identity => identity.IdentityText == streamId.ToString("D"));
     }
 
-    private static async Task<bool> ProbeDeadLetterExistsAsync(IDocumentStore store) =>
-        await ProbeDeadLetterCountAsync(store) > 0;
+    private static async Task<Guid> StartParkedStreamAsync(WebApplicationFactory<Program> host)
+    {
+        var streamId = Guid.NewGuid();
+        await AppendAsync(
+            host.Services.GetRequiredService<IDocumentStore>(),
+            session => session.Events.StartStream<ProbeDocument>(streamId, new ProbeFailed(), new ProbeRecovered()));
+        await WaitUntilAsync(() => IsParkedAsync(host, streamId), "the probe document to be parked");
+        return streamId;
+    }
+
+    /// <summary>Discarding a parked document dead-letters the event that still fails, as Marten 9 did by itself.</summary>
+    private static async Task DeadLetterAnEventAsync(WebApplicationFactory<Program> host)
+    {
+        var streamId = await StartParkedStreamAsync(host);
+        await MainDaemon(host).DiscardParkedIdentityAsync(nameof(ProbeDocument), null, streamId, Token);
+    }
 
     private static async Task<int> ProbeDeadLetterCountAsync(IDocumentStore store)
     {
@@ -144,24 +205,24 @@ public sealed class ProjectionFailureTests(ApiApplicationFactory factory) : ICla
         await session.SaveChangesAsync(Token);
     }
 
-    private static async Task<string> ProjectionsReadinessOnceHealthyAsync(HttpClient client)
+    private static async Task<string> StatusOnceHealthyAsync(HttpClient client, string checkName)
     {
         var waited = Stopwatch.StartNew();
         while (true)
         {
-            var (_, projections, _) = await ReadinessAsync(client);
-            if (projections == "Healthy" || waited.Elapsed > DaemonTimeout)
+            var (_, status, _) = await ReadinessAsync(client, checkName);
+            if (status == "Healthy" || waited.Elapsed > DaemonTimeout)
             {
-                return projections;
+                return status;
             }
 
             await Task.Delay(TimeSpan.FromMilliseconds(250), Token);
         }
     }
 
-    private Task<WebApplicationFactory<Program>> HostWithProbeProjectionAsync() =>
+    private Task<WebApplicationFactory<Program>> HostWithProbeProjectionAsync(ProbeProjection projection) =>
         factory.HostOnItsOwnDatabaseAsync(services => services.ConfigureMarten(options =>
-            options.Projections.Add<ProbeProjection>(ProjectionLifecycle.Async)));
+            options.Projections.Add(projection, ProjectionLifecycle.Async)));
 
     private static async Task<DateTimeOffset> NewestProbeDeadLetterTimeAsync(IDocumentStore store)
     {
@@ -170,15 +231,6 @@ public sealed class ProjectionFailureTests(ApiApplicationFactory factory) : ICla
             .Where(deadLetter => deadLetter.ProjectionName == nameof(ProbeDocument))
             .ToListAsync(Token);
         return deadLetters.Max(deadLetter => deadLetter.Timestamp);
-    }
-
-    private static async Task<Guid> AppendFailingThenRecoveringEventsAsync(WebApplicationFactory<Program> host)
-    {
-        var streamId = Guid.NewGuid();
-        await using var session = host.Services.GetRequiredService<IDocumentStore>().LightweightSession();
-        session.Events.StartStream<ProbeDocument>(streamId, new ProbeFailed(), new ProbeRecovered());
-        await session.SaveChangesAsync(Token);
-        return streamId;
     }
 
     private static async Task<ProbeDocument?> ProbeDocumentOnceAppliedAsync(IDocumentStore store, Guid streamId)
@@ -197,31 +249,13 @@ public sealed class ProjectionFailureTests(ApiApplicationFactory factory) : ICla
         }
     }
 
-    private static async Task<object> ReadinessOncePastHealthyAsync(HttpClient client)
-    {
-        var waited = Stopwatch.StartNew();
-        while (true)
-        {
-            var (overall, projections, description) = await ReadinessAsync(client);
-            if (projections != "Healthy" || waited.Elapsed > DaemonTimeout)
-            {
-                return new
-                {
-                    Overall = overall,
-                    Projections = projections,
-                    NamesProjection = description.Contains(nameof(ProbeDocument), StringComparison.Ordinal)
-                };
-            }
-
-            await Task.Delay(TimeSpan.FromMilliseconds(250), Token);
-        }
-    }
-
-    private static async Task<(string Overall, string Projections, string Description)> ReadinessAsync(HttpClient client)
+    private static async Task<(string Overall, string Status, string Description)> ReadinessAsync(
+        HttpClient client,
+        string checkName)
     {
         using var response = await client.GetAsync("/local/health/ready", Token);
         using var body = await JsonDocument.ParseAsync(await response.Content.ReadAsStreamAsync(Token), cancellationToken: Token);
-        var check = body.RootElement.GetProperty("checks").GetProperty("projections");
+        var check = body.RootElement.GetProperty("checks").GetProperty(checkName);
         return (
             body.RootElement.GetProperty("status").GetString() ?? string.Empty,
             check.GetProperty("status").GetString() ?? string.Empty,
@@ -239,6 +273,13 @@ public partial class ProbeProjection : SingleStreamProjection<ProbeDocument, Gui
 {
     public const string FailureMessage = "The probe projection fails on this event on purpose.";
 
+    private volatile bool isFixed;
+
+    public bool IsFixed
+    {
+        set => isFixed = value;
+    }
+
     public ProbeProjection()
     {
         IncludeType<ProbeFailed>();
@@ -248,7 +289,7 @@ public partial class ProbeProjection : SingleStreamProjection<ProbeDocument, Gui
     public override ProbeDocument? Evolve(ProbeDocument? snapshot, Guid id, IEvent e) =>
         e.Data switch
         {
-            ProbeFailed => throw new InvalidOperationException(FailureMessage),
+            ProbeFailed when !isFixed => throw new InvalidOperationException(FailureMessage),
             ProbeRecovered => new ProbeDocument(id, "recovered"),
             _ => snapshot
         };
