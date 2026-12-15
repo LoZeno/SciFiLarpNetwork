@@ -50,12 +50,17 @@ public sealed class ProjectionFailureTests(ApiApplicationFactory factory) : ICla
         using var client = host.CreateClient();
         var store = host.Services.GetRequiredService<IDocumentStore>();
         await AppendFailingThenRecoveringEventsAsync(host);
+        await WaitUntilAsync(() => ProbeDeadLetterExistsAsync(store), "the first probe dead letter");
+        // Readiness shows whole seconds, so the two failures must not share one.
+        await Task.Delay(TimeSpan.FromSeconds(1.1), Token);
         await AppendFailingThenRecoveringEventsAsync(host);
         await WaitUntilAsync(async () => await ProbeDeadLetterCountAsync(store) == 2, "two probe dead letters");
 
+        var newest = await NewestProbeDeadLetterTimeAsync(store);
+
         var (_, _, description) = await ReadinessAsync(client);
 
-        Assert.Matches(@": ProbeDocument \(2 skipped, newest \d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}Z\)\.$", description);
+        Assert.EndsWith($": ProbeDocument (2 skipped, newest {newest.UtcDateTime:u}).", description, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -154,19 +159,17 @@ public sealed class ProjectionFailureTests(ApiApplicationFactory factory) : ICla
         }
     }
 
-    private async Task<WebApplicationFactory<Program>> HostWithProbeProjectionAsync()
+    private Task<WebApplicationFactory<Program>> HostWithProbeProjectionAsync() =>
+        factory.HostOnItsOwnDatabaseAsync(services => services.ConfigureMarten(options =>
+            options.Projections.Add<ProbeProjection>(ProjectionLifecycle.Async)));
+
+    private static async Task<DateTimeOffset> NewestProbeDeadLetterTimeAsync(IDocumentStore store)
     {
-        var database = TestDatabase.Next();
-        await database.EnsureCreatedAsync();
-        var host = factory.WithWebHostBuilder(builder =>
-        {
-            builder.UseSetting("ConnectionStrings:EventStore", database.ConnectionString);
-            builder.ConfigureTestServices(services => services.ConfigureMarten(options =>
-                options.Projections.Add<ProbeProjection>(ProjectionLifecycle.Async)));
-        });
-        // A past run may have left dead letters in this database, which would make readiness Degraded already.
-        await host.Services.ResetAllMartenDataAsync();
-        return host;
+        await using var session = store.QuerySession();
+        var deadLetters = await session.Query<DeadLetterEvent>()
+            .Where(deadLetter => deadLetter.ProjectionName == nameof(ProbeDocument))
+            .ToListAsync(Token);
+        return deadLetters.Max(deadLetter => deadLetter.Timestamp);
     }
 
     private static async Task<Guid> AppendFailingThenRecoveringEventsAsync(WebApplicationFactory<Program> host)

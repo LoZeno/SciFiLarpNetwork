@@ -23,6 +23,23 @@ public sealed class ApiApplicationFactory : WebApplicationFactory<Program>, IAsy
         await Services.ResetAllMartenDataAsync();
     }
 
+    /// <summary>
+    /// Builds a second host for a test that must register a service at start-up. It has its own emptied database, so
+    /// its projection daemon never shares this fixture's and no past run's data is left in it.
+    /// </summary>
+    public async Task<WebApplicationFactory<Program>> HostOnItsOwnDatabaseAsync(Action<IServiceCollection> configureServices)
+    {
+        var ownDatabase = TestDatabase.Next();
+        await ownDatabase.EnsureCreatedAsync();
+        var host = WithWebHostBuilder(builder =>
+        {
+            builder.UseSetting("ConnectionStrings:EventStore", ownDatabase.ConnectionString);
+            builder.ConfigureTestServices(configureServices);
+        });
+        await host.Services.ResetAllMartenDataAsync();
+        return host;
+    }
+
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseSetting("PathBase", "/local");

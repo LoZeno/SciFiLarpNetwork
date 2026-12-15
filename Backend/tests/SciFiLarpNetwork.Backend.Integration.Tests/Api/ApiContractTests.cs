@@ -107,17 +107,11 @@ public sealed class ApiContractTests(ApiApplicationFactory factory) : IClassFixt
     public async Task ReadinessHidesTheErrorOfACheckThatThrows()
     {
         const string internalDetail = "Failed to connect to 10.0.0.5:5432";
-        var database = TestDatabase.Next();
-        await database.EnsureCreatedAsync();
-        await using var host = factory.WithWebHostBuilder(builder =>
-        {
-            builder.UseSetting("ConnectionStrings:EventStore", database.ConnectionString);
-            builder.ConfigureTestServices(services =>
-                services.AddHealthChecks().AddCheck(
-                    "throwing-probe",
-                    () => throw new InvalidOperationException(internalDetail),
-                    tags: ["ready"]));
-        });
+        await using var host = await factory.HostOnItsOwnDatabaseAsync(services =>
+            services.AddHealthChecks().AddCheck(
+                "throwing-probe",
+                () => throw new InvalidOperationException(internalDetail),
+                tags: ["ready"]));
         using var client = host.CreateClient();
 
         using var response = await client.GetAsync("/local/health/ready", TestContext.Current.CancellationToken);
