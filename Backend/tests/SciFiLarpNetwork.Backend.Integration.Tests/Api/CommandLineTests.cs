@@ -30,11 +30,14 @@ public sealed class CommandLineTests
             testOutput.FullName, "..", "..", "..", "..", "..", "src", "Host", "bin", testOutput.Parent!.Name, testOutput.Name));
     }
 
+    private static string HostProgram() =>
+        Path.Combine(HostFolder(), OperatingSystem.IsWindows() ? "SciFiLarpNetwork.Backend.exe" : "SciFiLarpNetwork.Backend");
+
     private static async Task<(int ExitCode, string Output)> RunHostAsync(params string[] arguments)
     {
         var database = TestDatabase.Next();
         await database.EnsureCreatedAsync();
-        var start = new ProcessStartInfo("dotnet", ["SciFiLarpNetwork.Backend.dll", .. arguments])
+        var start = new ProcessStartInfo(HostProgram(), arguments)
         {
             WorkingDirectory = HostFolder(),
             RedirectStandardOutput = true,
