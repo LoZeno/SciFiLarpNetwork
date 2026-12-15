@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.Text.Json;
 using JasperFx.Events;
+using JasperFx.Events.Daemon;
 using JasperFx.Events.Projections;
 using Marten;
 using Marten.Events.Aggregation;
@@ -40,6 +41,41 @@ public sealed class ProjectionFailureTests(ApiApplicationFactory factory) : ICla
         Assert.Equal(
             new { Overall = "Degraded", Projections = "Degraded", NamesProjection = true },
             await ReadinessOncePastHealthyAsync(client));
+    }
+
+    [Fact]
+    public async Task ReadinessIsHealthyAgainOnceTheProjectionsDeadLettersAreCleared()
+    {
+        await using var host = await HostWithProbeProjectionAsync();
+        using var client = host.CreateClient();
+        await AppendFailingThenRecoveringEventsAsync(host);
+        await ReadinessOncePastHealthyAsync(client);
+
+        await ClearDeadLettersAsync(host.Services.GetRequiredService<IDocumentStore>(), nameof(ProbeDocument));
+
+        Assert.Equal("Healthy", await ProjectionsReadinessOnceHealthyAsync(client));
+    }
+
+    private static async Task ClearDeadLettersAsync(IDocumentStore store, string projectionName)
+    {
+        await using var session = store.LightweightSession();
+        session.DeleteWhere<DeadLetterEvent>(deadLetter => deadLetter.ProjectionName == projectionName);
+        await session.SaveChangesAsync(Token);
+    }
+
+    private static async Task<string> ProjectionsReadinessOnceHealthyAsync(HttpClient client)
+    {
+        var waited = Stopwatch.StartNew();
+        while (true)
+        {
+            var (_, projections, _) = await ReadinessAsync(client);
+            if (projections == "Healthy" || waited.Elapsed > DaemonTimeout)
+            {
+                return projections;
+            }
+
+            await Task.Delay(TimeSpan.FromMilliseconds(250), Token);
+        }
     }
 
     private async Task<WebApplicationFactory<Program>> HostWithProbeProjectionAsync()
