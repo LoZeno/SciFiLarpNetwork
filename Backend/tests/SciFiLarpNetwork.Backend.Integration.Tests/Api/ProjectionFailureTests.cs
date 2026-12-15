@@ -56,6 +56,37 @@ public sealed class ProjectionFailureTests(ApiApplicationFactory factory) : ICla
         Assert.Equal("Healthy", await ProjectionsReadinessOnceHealthyAsync(client));
     }
 
+    [Fact]
+    public async Task AWriteThroughFetchForWritingFailsOnceTheProjectionSkippedAnEvent()
+    {
+        await using var host = await HostWithProbeProjectionAsync();
+        using var client = host.CreateClient();
+        var store = host.Services.GetRequiredService<IDocumentStore>();
+        var streamId = Guid.NewGuid();
+        await AppendAsync(store, session => session.Events.StartStream<ProbeDocument>(streamId, new ProbeRecovered()));
+        await AppendAsync(store, session => session.Events.Append(streamId, new ProbeFailed()));
+        await ReadinessOncePastHealthyAsync(client);
+
+        var error = await Record.ExceptionAsync(() => WriteThroughFetchForWritingAsync(store, streamId));
+
+        Assert.Equal(ProbeProjection.FailureMessage, error?.GetBaseException().Message);
+    }
+
+    private static async Task AppendAsync(IDocumentStore store, Action<IDocumentSession> append)
+    {
+        await using var session = store.LightweightSession();
+        append(session);
+        await session.SaveChangesAsync(Token);
+    }
+
+    private static async Task WriteThroughFetchForWritingAsync(IDocumentStore store, Guid streamId)
+    {
+        await using var session = store.LightweightSession();
+        var stream = await session.Events.FetchForWriting<ProbeDocument>(streamId, Token);
+        stream.AppendOne(new ProbeRecovered());
+        await session.SaveChangesAsync(Token);
+    }
+
     private static async Task ClearDeadLettersAsync(IDocumentStore store, string projectionName)
     {
         await using var session = store.LightweightSession();
@@ -158,6 +189,8 @@ public sealed record ProbeDocument(Guid Id, string State);
 
 public partial class ProbeProjection : SingleStreamProjection<ProbeDocument, Guid>
 {
+    public const string FailureMessage = "The probe projection fails on this event on purpose.";
+
     public ProbeProjection()
     {
         IncludeType<ProbeFailed>();
@@ -167,7 +200,7 @@ public partial class ProbeProjection : SingleStreamProjection<ProbeDocument, Gui
     public override ProbeDocument? Evolve(ProbeDocument? snapshot, Guid id, IEvent e) =>
         e.Data switch
         {
-            ProbeFailed => throw new InvalidOperationException("The probe projection fails on this event on purpose."),
+            ProbeFailed => throw new InvalidOperationException(FailureMessage),
             ProbeRecovered => new ProbeDocument(id, "recovered"),
             _ => snapshot
         };
