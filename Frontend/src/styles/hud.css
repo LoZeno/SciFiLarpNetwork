@@ -199,6 +199,7 @@
 }
 
 .hud-glow:has(> :not(:disabled):hover),
+.hud-glow:focus-visible,
 .hud-glow:has(:focus-visible) {
   filter: drop-shadow(0 0 6px var(--hud-line));
 }
@@ -340,7 +341,8 @@
   margin: 0;
 }
 
-.hud-status-word {
+/* Outranks `.hud-frame :is(h1, h2, h3)`, so a refusal heading used as the word keeps the status colour. */
+.hud-status .hud-status-word {
   color: var(--status-colour);
   font-weight: 700;
   letter-spacing: 0.1em;

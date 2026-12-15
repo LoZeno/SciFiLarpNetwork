@@ -22,6 +22,23 @@ function rulesOf(css: string): Rule[] {
 
 const allRules = stylesheets.flatMap(rulesOf);
 
+/**
+ * Class-level specificity of one simple selector list, as a single number (classes and pseudo-classes count 10,
+ * element names 1). `:is()` counts its most specific argument, as browsers do.
+ */
+function specificity(selector: string): number {
+  const withoutIs = selector.replace(/:is\(([^)]*)\)/g, (_, list: string) => {
+    const strongest = list
+      .split(',')
+      .map((part) => part.trim())
+      .reduce((best, part) => (specificity(part) > specificity(best) ? part : best), '');
+    return ` ${strongest}`;
+  });
+  const classes = withoutIs.match(/[.:][\w-]+/g)?.length ?? 0;
+  const elements = withoutIs.match(/(^|[\s>+~])[a-z][\w-]*/gi)?.length ?? 0;
+  return classes * 10 + elements;
+}
+
 describe('HUD stylesheet', () => {
   it('draws keyboard focus on cut-corner buttons with the focus colour', () => {
     const focus = rulesOf(hud).find((rule) => rule.selector.includes('.button:focus-visible'));
@@ -59,6 +76,33 @@ describe('HUD stylesheet', () => {
       .filter((selector) => !/:hover|:focus-visible/.test(selector));
 
     expect(glowing).toEqual([]);
+  });
+
+  it('glows a focused link that is its own glow wrapper, such as a network tile', () => {
+    const glowing = rulesOf(hud)
+      .filter((rule) => /filter:\s*drop-shadow/.test(rule.body))
+      .flatMap((rule) => rule.selector.split(',').map((selector) => selector.trim()));
+
+    expect(glowing).toContain('.hud-glow:focus-visible');
+  });
+
+  it("fills the theme test page's sample button with the theme base through the frame fill", () => {
+    const sample = allRules.find((rule) => rule.selector === '.theme-button');
+
+    expect(sample?.body).toMatch(/--frame-fill:\s*var\(--hud-main\)/);
+  });
+
+  it('colours a status word heading with a rule that outranks the frame heading rule', () => {
+    const headingRule = rulesOf(hud).find((rule) => rule.selector === '.hud-frame :is(h1, h2, h3)');
+    const wordRule = rulesOf(hud).find(
+      (rule) =>
+        rule.selector.includes('.hud-status-word') &&
+        /color:\s*var\(--status-colour\)/.test(rule.body),
+    );
+
+    expect(specificity(wordRule?.selector ?? '')).toBeGreaterThan(
+      specificity(headingRule?.selector ?? ''),
+    );
   });
 
   it('moves nothing, so reduced motion has nothing to stop', () => {
