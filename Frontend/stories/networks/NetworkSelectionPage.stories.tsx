@@ -80,23 +80,25 @@ const everyTheme = networkThemes.map((theme) => ({
   theme: theme.name,
 }));
 
-/** Keeps one tile in each theme, whatever the toolbar says. */
 const expectEveryThemeTiles = (context: StoryContext) =>
   expectTiles(
     context,
     everyTheme.map((network) => network.name),
   );
 
+/** Keeps one tile in each theme, whatever the toolbar says. */
 export const EveryTheme: Story = {
   parameters: at({ device: everyTheme }),
   play: expectEveryThemeTiles,
 };
 
+/** Every theme's tile with keyboard focus, whatever the toolbar says. */
 export const EveryThemeFocused: Story = {
   parameters: { ...at({ device: everyTheme }), pseudo: { focusVisible: ['.network-tile'] } },
   play: expectEveryThemeTiles,
 };
 
+/** Every theme's tile pressed, whatever the toolbar says. */
 export const EveryThemePressed: Story = {
   parameters: { ...at({ device: everyTheme }), pseudo: { active: ['.network-tile'] } },
   play: expectEveryThemeTiles,
