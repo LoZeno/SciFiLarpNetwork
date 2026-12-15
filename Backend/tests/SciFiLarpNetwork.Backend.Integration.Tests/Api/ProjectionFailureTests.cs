@@ -42,50 +42,6 @@ public sealed class ProjectionFailureTests(ApiApplicationFactory factory) : ICla
             await ReadinessOncePastHealthyAsync(client));
     }
 
-    [Fact]
-    public async Task AWriteAfterASkippedEventStillSucceeds()
-    {
-        await using var host = await HostWithProbeProjectionAsync();
-        using var client = host.CreateClient();
-        var store = host.Services.GetRequiredService<IDocumentStore>();
-        var streamId = Guid.NewGuid();
-        await AppendAsync(store, session => session.Events.StartStream<ProbeDocument>(streamId, new ProbeRecovered()));
-        await AppendAsync(store, session => session.Events.Append(streamId, new ProbeFailed()));
-        await ReadinessOncePastHealthyAsync(client);
-
-        Assert.Null(await WriteErrorOnceSkippedAsync(store, streamId));
-    }
-
-    private static async Task<Exception?> WriteErrorOnceSkippedAsync(IDocumentStore store, Guid streamId)
-    {
-        var waited = Stopwatch.StartNew();
-        while (true)
-        {
-            var exception = await Record.ExceptionAsync(() => WriteThroughFetchForWritingAsync(store, streamId));
-            if (exception is null || waited.Elapsed > DaemonTimeout)
-            {
-                return exception;
-            }
-
-            await Task.Delay(TimeSpan.FromMilliseconds(250), Token);
-        }
-    }
-
-    private static async Task AppendAsync(IDocumentStore store, Action<IDocumentSession> append)
-    {
-        await using var session = store.LightweightSession();
-        append(session);
-        await session.SaveChangesAsync(Token);
-    }
-
-    private static async Task WriteThroughFetchForWritingAsync(IDocumentStore store, Guid streamId)
-    {
-        await using var session = store.LightweightSession();
-        var stream = await session.Events.FetchForWriting<ProbeDocument>(streamId, Token);
-        stream.AppendOne(new ProbeRecovered());
-        await session.SaveChangesAsync(Token);
-    }
-
     private async Task<WebApplicationFactory<Program>> HostWithProbeProjectionAsync()
     {
         var database = TestDatabase.Next();

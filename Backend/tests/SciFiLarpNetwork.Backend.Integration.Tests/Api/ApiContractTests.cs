@@ -115,8 +115,16 @@ public sealed class ApiContractTests(ApiApplicationFactory factory) : IClassFixt
         using var client = host.CreateClient();
 
         using var response = await client.GetAsync("/local/health/ready", TestContext.Current.CancellationToken);
+        using var body = await JsonDocument.ParseAsync(await response.Content.ReadAsStreamAsync(TestContext.Current.CancellationToken), cancellationToken: TestContext.Current.CancellationToken);
+        var probe = body.RootElement.GetProperty("checks").GetProperty("throwing-probe");
 
-        Assert.DoesNotContain(internalDetail, await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
+        Assert.Equal(
+            new { Status = "Unhealthy", Description = "The check failed." },
+            new
+            {
+                Status = probe.GetProperty("status").GetString() ?? string.Empty,
+                Description = probe.GetProperty("description").GetString() ?? string.Empty
+            });
     }
 
     [Fact]
