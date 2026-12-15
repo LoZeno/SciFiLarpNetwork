@@ -5,6 +5,7 @@ using JasperFx.Events.Daemon;
 using JasperFx.Events.Projections;
 using Marten;
 using Marten.Events.Aggregation;
+using Marten.Subscriptions;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
@@ -19,6 +20,7 @@ public sealed class ProjectionFailureTests(ApiApplicationFactory factory) : ICla
 {
     private const string ParkedCheck = "ParkedIdentitiesHealthCheck";
     private const string DeadLetterCheck = "projections";
+    private const string PausedCheck = "paused-projections";
 
     private static readonly TimeSpan DaemonTimeout = TimeSpan.FromSeconds(30);
 
@@ -136,6 +138,61 @@ public sealed class ProjectionFailureTests(ApiApplicationFactory factory) : ICla
         Assert.Equal("Healthy", await StatusOnceHealthyAsync(client, DeadLetterCheck));
     }
 
+    [Fact]
+    public async Task ReadinessNamesAPausedSubscriptionAndItsFailureCategoryButNotTheErrorText()
+    {
+        await using var host = await HostWithProbeSubscriptionAsync(new ProbeSubscription());
+        using var client = host.CreateClient();
+        await PauseProbeSubscriptionAsync(host);
+
+        Assert.Equal(
+            ("Degraded", "Degraded", "These projections or subscriptions are paused: ProbeSubscription:All (Other)."),
+            await ReadinessOnceAsync(client, PausedCheck, "Degraded"));
+    }
+
+    [Fact]
+    public async Task ReadinessIsHealthyAgainOnceThePausedSubscriptionRuns()
+    {
+        var subscription = new ProbeSubscription();
+        await using var host = await HostWithProbeSubscriptionAsync(subscription);
+        using var client = host.CreateClient();
+        await PauseProbeSubscriptionAsync(host);
+        await ReadinessOnceAsync(client, PausedCheck, "Degraded");
+
+        subscription.IsFixed = true;
+        await WaitUntilAsync(() => Task.FromResult(subscription.HasProcessed), "the subscription to process the event");
+
+        Assert.Equal("Healthy", await StatusOnceHealthyAsync(client, PausedCheck));
+    }
+
+    private Task<WebApplicationFactory<Program>> HostWithProbeSubscriptionAsync(ProbeSubscription subscription) =>
+        factory.HostOnItsOwnDatabaseAsync(services => services.ConfigureMarten(options =>
+            options.Events.Subscribe(subscription)));
+
+    private static Task PauseProbeSubscriptionAsync(WebApplicationFactory<Program> host) =>
+        AppendAsync(
+            host.Services.GetRequiredService<IDocumentStore>(),
+            session => session.Events.StartStream(Guid.NewGuid(), new ProbeFailed()));
+
+    /// <summary>Polls, because Marten restarts a paused shard every few seconds and clears its failure as it does.</summary>
+    private static async Task<(string Overall, string Status, string Description)> ReadinessOnceAsync(
+        HttpClient client,
+        string checkName,
+        string awaitedStatus)
+    {
+        var waited = Stopwatch.StartNew();
+        while (true)
+        {
+            var readiness = await ReadinessAsync(client, checkName);
+            if (readiness.Status == awaitedStatus || waited.Elapsed > DaemonTimeout)
+            {
+                return readiness;
+            }
+
+            await Task.Delay(TimeSpan.FromMilliseconds(250), Token);
+        }
+    }
+
     private static IProjectionDaemon MainDaemon(WebApplicationFactory<Program> host) =>
         host.Services.GetRequiredService<IProjectionCoordinator>().DaemonForMainDatabase();
 
@@ -205,20 +262,8 @@ public sealed class ProjectionFailureTests(ApiApplicationFactory factory) : ICla
         await session.SaveChangesAsync(Token);
     }
 
-    private static async Task<string> StatusOnceHealthyAsync(HttpClient client, string checkName)
-    {
-        var waited = Stopwatch.StartNew();
-        while (true)
-        {
-            var (_, status, _) = await ReadinessAsync(client, checkName);
-            if (status == "Healthy" || waited.Elapsed > DaemonTimeout)
-            {
-                return status;
-            }
-
-            await Task.Delay(TimeSpan.FromMilliseconds(250), Token);
-        }
-    }
+    private static async Task<string> StatusOnceHealthyAsync(HttpClient client, string checkName) =>
+        (await ReadinessOnceAsync(client, checkName, "Healthy")).Status;
 
     private Task<WebApplicationFactory<Program>> HostWithProbeProjectionAsync(ProbeProjection projection) =>
         factory.HostOnItsOwnDatabaseAsync(services => services.ConfigureMarten(options =>
@@ -268,6 +313,40 @@ public sealed record ProbeFailed;
 public sealed record ProbeRecovered;
 
 public sealed record ProbeDocument(Guid Id, string State);
+
+public sealed class ProbeSubscription : SubscriptionBase
+{
+    private volatile bool isFixed;
+    private volatile bool hasProcessed;
+
+    public bool IsFixed
+    {
+        set => isFixed = value;
+    }
+
+    public bool HasProcessed => hasProcessed;
+
+    public ProbeSubscription()
+    {
+        Name = nameof(ProbeSubscription);
+        IncludeType<ProbeFailed>();
+    }
+
+    public override Task<IChangeListener> ProcessEventsAsync(
+        EventRange page,
+        ISubscriptionController controller,
+        IDocumentOperations operations,
+        CancellationToken cancellationToken)
+    {
+        if (!isFixed)
+        {
+            throw new InvalidOperationException("The probe subscription fails on this event on purpose.");
+        }
+
+        hasProcessed = true;
+        return Task.FromResult(NullChangeListener.Instance);
+    }
+}
 
 public partial class ProbeProjection : SingleStreamProjection<ProbeDocument, Guid>
 {

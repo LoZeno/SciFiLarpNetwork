@@ -1,11 +1,13 @@
 using System.Diagnostics;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
 using SciFiLarpNetwork.Backend.Tests.Integration.Api.Fixtures;
 
 namespace SciFiLarpNetwork.Backend.Tests.Integration.Api;
 
 /// <summary>Runs the built host as an operator does, because a test server never reaches the command line.</summary>
 [Collection("Api database")]
-public sealed class CommandLineTests
+public sealed class CommandLineTests(ApiApplicationFactory factory) : IClassFixture<ApiApplicationFactory>
 {
     private static CancellationToken Token => TestContext.Current.CancellationToken;
 
@@ -33,17 +35,17 @@ public sealed class CommandLineTests
     private static string HostProgram() =>
         Path.Combine(HostFolder(), OperatingSystem.IsWindows() ? "SciFiLarpNetwork.Backend.exe" : "SciFiLarpNetwork.Backend");
 
-    private static async Task<(int ExitCode, string Output)> RunHostAsync(params string[] arguments)
+    /// <summary>Runs beside the fixture's backend, on the database the fixture emptied, as an operator would.</summary>
+    private async Task<(int ExitCode, string Output)> RunHostAsync(params string[] arguments)
     {
-        var database = TestDatabase.Next();
-        await database.EnsureCreatedAsync();
         var start = new ProcessStartInfo(HostProgram(), arguments)
         {
             WorkingDirectory = HostFolder(),
             RedirectStandardOutput = true,
             RedirectStandardError = true
         };
-        start.Environment["ConnectionStrings__EventStore"] = database.ConnectionString;
+        start.Environment["ConnectionStrings__EventStore"] =
+            factory.Services.GetRequiredService<IConfiguration>().GetConnectionString("EventStore");
         using var process = Process.Start(start)!;
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(Token);
         timeout.CancelAfter(TimeSpan.FromSeconds(60));

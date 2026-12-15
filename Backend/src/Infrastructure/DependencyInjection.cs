@@ -571,6 +571,7 @@ public static class DependencyInjection
         services.AddHealthChecks()
             .AddCheck<EventStoreReadinessHealthCheck>("event-store")
             .AddCheck<ProjectionFailuresHealthCheck>("projections")
+            .AddCheck<PausedProjectionsHealthCheck>("paused-projections")
             .AddMartenParkedIdentitiesHealthCheck();
 
         return services;
