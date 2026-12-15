@@ -48,10 +48,14 @@ public sealed class ProjectionFailureTests(ApiApplicationFactory factory) : ICla
     {
         await using var host = await HostWithProbeProjectionAsync();
         using var client = host.CreateClient();
+        var store = host.Services.GetRequiredService<IDocumentStore>();
         await AppendFailingThenRecoveringEventsAsync(host);
-        await ReadinessOncePastHealthyAsync(client);
+        await WaitUntilAsync(() => ProbeDeadLetterExistsAsync(store), "the probe projection's dead letter");
+        await WaitUntilAsync(
+            async () => (await ReadinessAsync(client)).Projections == "Degraded",
+            "a Degraded projections readiness");
 
-        await ClearDeadLettersAsync(host.Services.GetRequiredService<IDocumentStore>(), nameof(ProbeDocument));
+        await ClearDeadLettersAsync(store, nameof(ProbeDocument));
 
         Assert.Equal("Healthy", await ProjectionsReadinessOnceHealthyAsync(client));
     }
@@ -60,16 +64,39 @@ public sealed class ProjectionFailureTests(ApiApplicationFactory factory) : ICla
     public async Task AWriteThroughFetchForWritingFailsOnceTheProjectionSkippedAnEvent()
     {
         await using var host = await HostWithProbeProjectionAsync();
-        using var client = host.CreateClient();
         var store = host.Services.GetRequiredService<IDocumentStore>();
         var streamId = Guid.NewGuid();
         await AppendAsync(store, session => session.Events.StartStream<ProbeDocument>(streamId, new ProbeRecovered()));
         await AppendAsync(store, session => session.Events.Append(streamId, new ProbeFailed()));
-        await ReadinessOncePastHealthyAsync(client);
+        await WaitUntilAsync(() => ProbeDeadLetterExistsAsync(store), "the probe projection's dead letter");
+        await WaitUntilAsync(
+            async () => await ProbeDocumentOnceAppliedAsync(store, streamId) is not null,
+            "the probe projection's snapshot");
 
         var error = await Record.ExceptionAsync(() => WriteThroughFetchForWritingAsync(store, streamId));
 
         Assert.Equal(ProbeProjection.FailureMessage, error?.GetBaseException().Message);
+    }
+
+    private static async Task<bool> ProbeDeadLetterExistsAsync(IDocumentStore store)
+    {
+        await using var session = store.QuerySession();
+        return await session.Query<DeadLetterEvent>()
+            .AnyAsync(deadLetter => deadLetter.ProjectionName == nameof(ProbeDocument), Token);
+    }
+
+    private static async Task WaitUntilAsync(Func<Task<bool>> condition, string awaited)
+    {
+        var waited = Stopwatch.StartNew();
+        while (!await condition())
+        {
+            if (waited.Elapsed > DaemonTimeout)
+            {
+                throw new TimeoutException($"Gave up waiting for {awaited} after {DaemonTimeout}.");
+            }
+
+            await Task.Delay(TimeSpan.FromMilliseconds(250), Token);
+        }
     }
 
     private static async Task AppendAsync(IDocumentStore store, Action<IDocumentSession> append)
