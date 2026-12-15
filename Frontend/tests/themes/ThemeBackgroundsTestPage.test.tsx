@@ -70,4 +70,10 @@ describe('theme backgrounds test page', () => {
 
     expect(screen.getByTestId('network-background').style.backgroundImage).toMatch(/yellow\.svg/);
   });
+
+  it('shows the sample as the main button, so it keeps the theme colour on hover and press', async () => {
+    renderTestPage();
+
+    expect((await screen.findByRole('button')).classList.contains('button-primary')).toBe(true);
+  });
 });

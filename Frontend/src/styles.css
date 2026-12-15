@@ -736,12 +736,6 @@ a {
   background-size: cover;
 }
 
-.theme-button {
-  --frame-fill: var(--hud-main);
-  --frame-line: var(--hud-main-line);
-  color: var(--hud-on-main);
-}
-
 .theme-backgrounds-test {
   display: grid;
   justify-items: start;

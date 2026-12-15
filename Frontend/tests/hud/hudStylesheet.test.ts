@@ -86,12 +86,6 @@ describe('HUD stylesheet', () => {
     expect(glowing).toContain('.hud-glow:focus-visible');
   });
 
-  it("fills the theme test page's sample button with the theme base through the frame fill", () => {
-    const sample = allRules.find((rule) => rule.selector === '.theme-button');
-
-    expect(sample?.body).toMatch(/--frame-fill:\s*var\(--hud-main\)/);
-  });
-
   it('colours a status word heading with a rule that outranks the frame heading rule', () => {
     const headingRule = rulesOf(hud).find((rule) => rule.selector === '.hud-frame :is(h1, h2, h3)');
     const wordRule = rulesOf(hud).find(
