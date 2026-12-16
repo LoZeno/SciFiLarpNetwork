@@ -9,6 +9,7 @@
     "lint": "oxlint .",
     "typecheck": "tsc --noEmit",
     "test": "vitest run --passWithNoTests",
+    "test:stories:browser:install": "playwright install chromium",
     "test:stories:browser": "vitest run --config vitest.browser.config.ts",
     "test:coverage": "vitest run --coverage --passWithNoTests",
     "locales:check": "node ../Localization/validate.mjs",

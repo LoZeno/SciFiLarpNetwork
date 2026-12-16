@@ -176,7 +176,7 @@ jobs:
       - run: npm ci --ignore-scripts
       - run: npm run check
       - name: Install Chromium for the story browser test
-        run: npx playwright install --with-deps chromium
+        run: npm run test:stories:browser:install -- --with-deps
       - run: npm run test:stories:browser
       - run: npm run build-storybook
       - name: Upload TypeScript coverage reports

@@ -75,8 +75,8 @@ The render test, part of `npm run check`, runs every story through `composeStori
 jsdom is not a browser, so a story can pass the render test and still fail where people open it ([SPEC-54](../specifications/SPEC-54-storybook-in-a-real-browser.md)). The browser test runs every story's play function in headless Chromium, through `@storybook/addon-vitest`. From `Frontend`:
 
 ```powershell
-npx playwright install chromium  # once, and again after a Playwright update; needs the internet
-npm run test:stories:browser     # offline
+npm run test:stories:browser:install  # once, and again after a Playwright update; needs the internet
+npm run test:stories:browser          # offline
 ```
 
 It fails when a story throws, its play function fails, or anything logs `console.error`. Every story runs twice:
