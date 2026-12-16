@@ -2,8 +2,11 @@ import type { Preview } from '@storybook/react-vite';
 import { defaultNetworkThemeName, networkThemes } from '../src/themes/networkThemes';
 import { fakeApiHandlers } from '../stories/fakeApi/fakeApiHandlers';
 import { fakeBackend } from '../stories/fakeApi/fakeBackend';
+import { sendFocusEventsWithoutWindowFocus } from '../stories/support/focusWithoutWindowFocus';
 import { currentStoryTheme, scenarioOf, withPlayerStory } from '../stories/support/playerStory';
 import '../src/styles.css';
+
+sendFocusEventsWithoutWindowFocus();
 
 const preview: Preview = {
   globalTypes: {

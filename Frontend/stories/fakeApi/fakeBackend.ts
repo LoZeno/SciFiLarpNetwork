@@ -26,5 +26,18 @@ async function startServiceWorker(): Promise<FakeBackend> {
     onUnhandledFrame: 'bypass',
     quiet: true,
   });
+  if (navigator.serviceWorker.controller === null) {
+    return reloadUnderServiceWorker();
+  }
   return worker;
+}
+
+/**
+ * Opening a story from the sidebar right after a story at its own address can load the page while MSW's previous
+ * worker is being removed. The browser then keeps the worker but leaves this page outside it, so requests would
+ * reach the real server. A page gets its worker when it loads, so load it again.
+ */
+function reloadUnderServiceWorker(): Promise<never> {
+  location.reload();
+  return new Promise<never>(() => undefined);
 }
