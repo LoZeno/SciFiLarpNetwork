@@ -144,6 +144,21 @@ npm ci
 npm run check
 ```
 
+`npm run check` also runs every [Storybook](https://storybook.js.org/) story without a browser. To run every story in a real browser, as CI does, install Chromium once (this needs the internet), then run the browser test from `Frontend`:
+
+```text
+npm run test:stories:browser:install
+npm run test:stories:browser
+```
+
+To check the stories by eye, start Storybook from `Frontend` and open `http://127.0.0.1:6006`. It needs no backend, and its toolbar switches the theme and the language:
+
+```text
+npm run storybook
+```
+
+See the [React web client guide](docs/architecture/react-web-client.md#storybook) for how the stories work and how to write one.
+
 See the [testing strategy](docs/architecture/testing-strategy.md) for test-project organization, database isolation, and coverage details.
 
 ## Further documentation

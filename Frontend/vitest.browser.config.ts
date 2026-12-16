@@ -1,0 +1,46 @@
+import { storybookTest } from '@storybook/addon-vitest/vitest-plugin';
+import { playwright } from '@vitest/browser-playwright';
+import { defineConfig, type TestProjectInlineConfiguration } from 'vitest/config';
+
+interface StoryRun {
+  readonly name: string;
+  readonly globals: { readonly theme: string; readonly language: string };
+  readonly setupFiles: string[];
+}
+
+const failOnConsoleError = './tests/storiesBrowser/failOnConsoleError.ts';
+const windowWithoutFocus = './tests/storiesBrowser/windowWithoutFocus.ts';
+
+function storyRun({ name, globals, setupFiles }: StoryRun): TestProjectInlineConfiguration {
+  return {
+    plugins: [storybookTest({ configDir: '.storybook', initialGlobals: globals })],
+    test: {
+      name,
+      setupFiles,
+      browser: {
+        enabled: true,
+        headless: true,
+        provider: playwright(),
+        instances: [{ browser: 'chromium' }],
+        screenshotFailures: false,
+      },
+    },
+  };
+}
+
+export default defineConfig({
+  test: {
+    projects: [
+      storyRun({
+        name: 'English, Blue',
+        globals: { theme: 'blue', language: 'en' },
+        setupFiles: [failOnConsoleError],
+      }),
+      storyRun({
+        name: 'Italian, Red, window without focus',
+        globals: { theme: 'red', language: 'it' },
+        setupFiles: [failOnConsoleError, windowWithoutFocus],
+      }),
+    ],
+  },
+});

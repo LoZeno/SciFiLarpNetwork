@@ -24,6 +24,7 @@
     "stories/**/*.ts",
     "stories/**/*.tsx",
     "tests/**/*.ts",
-    "tests/**/*.tsx"
+    "tests/**/*.tsx",
+    "vitest.browser.config.ts"
   ]
 }

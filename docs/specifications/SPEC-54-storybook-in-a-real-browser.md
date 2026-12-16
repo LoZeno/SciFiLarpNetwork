@@ -11,11 +11,16 @@ This happened. While taking the wiki screenshots for [SPEC-53](SPEC-53-player-hu
 - the screens are not at fault: a real key press, or setting the value through the native setter and sending an `input` event, updates the screen and the button turns on;
 - the same stories pass in the jsdom render test.
 
-Not yet checked: whether it also happens in a normal (headed) browser window, in Chrome or Firefox, and whether the toolbar replay (`FORCE_REMOUNT` in `stories/support/playerStory.tsx`) or a second mount is involved.
-
 This specification finds and fixes the cause, and adds a check that runs every story in a real browser in CI, so this kind of failure cannot come back unseen.
 
 Requested by the user on 2026-12-15, after SPEC-53. Development tooling only: no change to the backend, the API, or what players see.
+
+### Confirmed causes
+
+Found on 2026-12-16:
+
+- **Typing.** A browser moves the focus but sends no `focus` event while its window is visible without having the focus. `userEvent` prepares a field when it hears that event; without it, the typed text shows in the field but React is never told. `userEvent` itself covers only a hidden page. It happens in Edge and Chromium, for a story opened directly or from the sidebar. Playwright hides it, because it always pretends its window has the focus.
+- **Service worker.** In Chromium and Edge, opening a story from the sidebar right after a story at its own address could leave the page with no service worker controlling it, so its requests reached the real server and failed. The likely reason, from reading MSW's code, is that MSW's previous worker is still being removed while the page loads.
 
 ## Product model
 
@@ -29,13 +34,15 @@ Requested by the user on 2026-12-15, after SPEC-53. Development tooling only: no
 
 - **The Storybook docs addon (`@storybook/addon-docs`).** Its main value, a props table per component, needs docgen, which does not support TypeScript 7 (SPEC-52). Without it, a docs page only puts a component's stories on one page. The player stories cannot share a page, because they share one fake API and one router per story. The HUD parts are few and already documented in [React web client](../architecture/react-web-client.md) and shown in the `HUD/Frames` stories. Revisit when docgen supports TypeScript 7, or when the shared HUD parts grow.
 
-### Technical proposals
+### Technical decisions
 
-To approve with the user before implementation:
+Approved by the user on 2026-12-16, except where a date is given:
 
-- Find the cause first: reproduce in a headed browser, then compare a story opened directly, opened from the sidebar, and replayed by a toolbar change. Fix the cause, not the symptom: the play functions keep using `userEvent` as a person would type.
-- The browser test uses Storybook's Vitest addon (`@storybook/addon-vitest`) with Vitest browser mode and Playwright's Chromium, as a second Vitest project next to the jsdom project. A new npm script, `test:stories:browser`, runs it.
-- CI installs Chromium with `npx playwright install --with-deps chromium` in the Frontend job, then runs the browser test after `npm run check`.
+- The play functions keep using `userEvent` as a person would type. `stories/support/focusWithoutWindowFocus.ts` sends the focus and blur events when the browser does not.
+- The fake backend loads the page again when no service worker controls it.
+- The browser test uses Storybook's Vitest addon (`@storybook/addon-vitest`) with Vitest browser mode and Playwright's Chromium. It has its own `vitest.browser.config.ts`, not a second project in `vitest.config.ts`, so `npm run check` needs no browser.
+- Every story runs twice: in English and Blue, and in Italian and Red with the browser's own focus events dropped. The second run shows the stories what a window without the focus shows them; without it, the test would miss the typing failure.
+- `npm run test:stories:browser:install` installs Chromium with the locked Playwright version, and `npm run test:stories:browser` runs the test. The CI Frontend job runs both after `npm run check`.
 - The browser test is a separate script, not part of `npm run check`, so `check` still runs with no browser installed. Approved with the user on 2026-12-15.
 
 ## Acceptance criteria

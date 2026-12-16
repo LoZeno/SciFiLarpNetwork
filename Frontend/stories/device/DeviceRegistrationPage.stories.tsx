@@ -31,9 +31,11 @@ async function register(context: StoryContext) {
     canvas.getByLabelText(storyText(context, 'deviceRegistration.deviceName')),
     'Lab terminal',
   );
-  await userEvent.click(
-    canvas.getByRole('button', { name: storyText(context, 'deviceRegistration.register') }),
-  );
+  const registerButton = canvas.getByRole('button', {
+    name: storyText(context, 'deviceRegistration.register'),
+  });
+  await expect(registerButton).toBeEnabled();
+  await userEvent.click(registerButton);
 }
 
 function refusedCode(status: number, code: MessageKey): Story {

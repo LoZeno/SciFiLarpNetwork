@@ -21,8 +21,9 @@ Copy `.env.example` to `.env.local` and set `VITE_BACKEND_ORIGIN` to the local b
 [Storybook](https://storybook.js.org/) shows every state of every player screen without a backend ([SPEC-52](../specifications/SPEC-52-storybook.md)). From `Frontend`:
 
 ```powershell
-npm run storybook        # http://127.0.0.1:6006
-npm run build-storybook  # static build in storybook-static/, git-ignored
+npm run storybook             # http://127.0.0.1:6006
+npm run build-storybook       # static build in storybook-static/, git-ignored
+npm run test:stories:browser  # every story in Chromium, see "Browser test"
 ```
 
 The toolbar has a **Theme** and a **Language** switcher. The theme switcher sets the theme of the networks in the story's fake API data, so a screen resolves it through `networkTheme()` exactly as the application does; networks with a fixed theme, and screens with no network, ignore it. A new theme or language replays the story: the screen is remounted, loads its data again through the fake API, and the play function runs again, so a state reached through play (a refused code, the scanner) is shown again in the new theme or language.
@@ -37,7 +38,9 @@ Storybook stays offline and local: the dev server listens on `127.0.0.1` only (`
 | `stories/<area>/<Screen>.stories.tsx` | One file per screen, one story per state |
 | `stories/fakeApi/` | The fake Siren API: `FakeApiScenario`, the MSW handlers built from it, and the MSW backend (`msw/browser` in Storybook, `msw/node` in the render test). `sirenResources.ts` builds the player API's Siren resources for both the stories and the page tests' fetch stub (`tests/device/deviceTestServer.ts`), so a change to the API is made once |
 | `stories/support/playerStory.tsx` | `playerStory()` parameters, the router and language decorator, `storyText()` |
-| `tests/stories/stories.test.tsx` | Runs every story with its play function |
+| `stories/support/focusWithoutWindowFocus.ts` | Sends the focus events a browser leaves out while its window has no focus |
+| `tests/stories/stories.test.tsx` | Runs every story with its play function in jsdom |
+| `vitest.browser.config.ts`, `tests/storiesBrowser/` | Runs every story with its play function in Chromium |
 
 ### Writing a story
 
@@ -66,6 +69,26 @@ export const NetworkRefused: Story = {
 - New request types go in `stories/fakeApi/fakeApiHandlers.ts`, with an optional part in `FakeApiScenario`.
 
 The render test, part of `npm run check`, runs every story through `composeStories` and fails when a story has no play function, throws, its play function fails, or anything logs `console.error`. Every later row that adds or changes a player screen adds or updates its stories.
+
+### Browser test
+
+jsdom is not a browser, so a story can pass the render test and still fail where people open it ([SPEC-54](../specifications/SPEC-54-storybook-in-a-real-browser.md)). The browser test runs every story's play function in headless Chromium, through `@storybook/addon-vitest`. From `Frontend`:
+
+```powershell
+npm run test:stories:browser:install  # once, and again after a Playwright update; needs the internet
+npm run test:stories:browser          # offline
+```
+
+It fails when a story throws, its play function fails, or anything logs `console.error`. Every story runs twice:
+
+| Run | Language | Theme | Window |
+|---|---|---|---|
+| 1 | English | Blue | Has the focus |
+| 2 | Italian | Red | Does not have the focus |
+
+Playwright always pretends its window has the focus, so the second run drops the browser's own focus events (`tests/storiesBrowser/windowWithoutFocus.ts`). Without those events `userEvent.type` fills a field but React is never told; `focusWithoutWindowFocus.ts` sends them instead.
+
+Run it after adding or changing a story, a play function, the fake API, or Storybook's configuration, and after updating Storybook, MSW, Vitest or Playwright. It is not part of `npm run check`, which needs no browser. CI runs both on every pull request.
 
 ## Sci-fi HUD look
 

@@ -40,7 +40,16 @@ npm ci
 npm run check
 ```
 
-The GitHub Actions workflow runs both command paths on pull requests and pushes to `master`. Add tests alongside domain, event persistence/projections, MVC endpoints, UI workflows, and shared API contracts as those features are implemented.
+Run every Storybook story in a real browser, also from `Frontend`:
+
+```powershell
+npm run test:stories:browser:install  # once, and again after a Playwright update; needs the internet
+npm run test:stories:browser
+```
+
+This browser test is separate from `npm run check`, which needs no browser. Run it after changing a story, the fake API, or Storybook's configuration; see [Browser test](react-web-client.md#browser-test).
+
+The GitHub Actions workflow runs the .NET tests, `npm run check`, and the browser test on pull requests and pushes to `master`. Add tests alongside domain, event persistence/projections, MVC endpoints, UI workflows, and shared API contracts as those features are implemented.
 
 ## Coverage gates
 
