@@ -32,6 +32,7 @@ public sealed class PlayerRosterViewModel : ScreenViewModel
     private SirenEntity? _players;
     private SirenEntity? _selectedPlayerResource;
     private SirenEntity? _characterResults;
+    private string? _foundByQrHref;
     private SirenEntity? _characterPage;
     private string? _characterPagePlayerHref;
     private PlayerListItem? _selectedPlayer;
@@ -411,7 +412,10 @@ public sealed class PlayerRosterViewModel : ScreenViewModel
         await LoadCharactersCoreAsync();
     }
 
-    /// <summary>Reloads the character list: the active search results, or else the selected player's characters.</summary>
+    /// <summary>
+    /// Reloads the character list: the active search results, the character found by QR identifier, or else the
+    /// selected player's characters.
+    /// </summary>
     private async Task LoadCharactersCoreAsync()
     {
         if (IsCharacterSearchActive)
@@ -419,6 +423,10 @@ public sealed class PlayerRosterViewModel : ScreenViewModel
             if (_characterResults?.FindLinkHref("self") is { } self)
             {
                 await ShowCharacterResultsAsync(self);
+            }
+            else if (_foundByQrHref is { } found)
+            {
+                await ShowCharacterFoundByQrAsync(found);
             }
 
             return;
@@ -519,6 +527,7 @@ public sealed class PlayerRosterViewModel : ScreenViewModel
     {
         IsCharacterSearchActive = false;
         _characterResults = null;
+        _foundByQrHref = null;
         CharacterSearch = string.Empty;
         QrIdentifierSearch = string.Empty;
         await LoadCharactersCoreAsync();
@@ -527,10 +536,25 @@ public sealed class PlayerRosterViewModel : ScreenViewModel
     private async Task FindByQrAsync()
     {
         var find = (_players ?? throw MissingAction()).FindAction("find-character-by-qr") ?? throw MissingAction();
-        var character = await GetAsync(find.ToQueryHref(new Dictionary<string, string?> { ["identifier"] = QrIdentifierSearch }));
-        ++_characterLoadGeneration;
+        await ShowCharacterFoundByQrAsync(
+            find.ToQueryHref(new Dictionary<string, string?> { ["identifier"] = QrIdentifierSearch }));
+    }
+
+    /// <summary>
+    /// Keeps the character's own link for later reloads: its QR identifier, which the search used, can be replaced.
+    /// </summary>
+    private async Task ShowCharacterFoundByQrAsync(string href)
+    {
+        var generation = ++_characterLoadGeneration;
+        var character = await GetAsync(href);
+        if (generation != _characterLoadGeneration)
+        {
+            return;
+        }
+
         IsCharacterSearchActive = true;
         _characterResults = null;
+        _foundByQrHref = character.FindLinkHref("self");
         _characterPagePlayerHref = null;
         ShowCharacters(
             [new SirenSubEntity { Rel = ["item"], Href = character.FindLinkHref("self"), Properties = character.Properties }],

@@ -161,6 +161,39 @@ public sealed class CharacterSignInCredentialsTests
         Assert.False(roster.Characters[0].HasSignInUserName);
     }
 
+    [Fact]
+    public async Task UserNameOfACharacterFoundByQrDisappearsAfterTheRemoval()
+    {
+        var api = new FakePlayerApi();
+        var roster = await RosterFoundByQrAsync(api);
+
+        await roster.RemoveCredentialsCommand.ExecuteAsync();
+
+        Assert.False(roster.Characters.Single().HasSignInUserName);
+    }
+
+    [Fact]
+    public async Task UserNameOfACharacterFoundByQrDisappearsWhenItWasRemovedElsewhere()
+    {
+        var api = new FakePlayerApi();
+        var roster = await RosterFoundByQrAsync(api);
+        api.Characters.Single(character => character.Name == "Kira").SignInUserName = null;
+
+        await roster.RemoveCredentialsCommand.ExecuteAsync();
+
+        Assert.False(roster.Characters.Single().HasSignInUserName);
+    }
+
+    [Fact]
+    public async Task CharacterFoundByQrStaysSelectedAfterTheRemoval()
+    {
+        var roster = await RosterFoundByQrAsync(new FakePlayerApi());
+
+        await roster.RemoveCredentialsCommand.ExecuteAsync();
+
+        Assert.Same(roster.Characters.Single(), roster.SelectedCharacter);
+    }
+
     [Theory]
     [InlineData(0, true)]
     [InlineData(1, false)]
@@ -187,6 +220,16 @@ public sealed class CharacterSignInCredentialsTests
 
         Assert.Equal(expected, isShown);
     });
+
+    /// <returns>A roster whose character list shows only Kira, found by QR identifier and selected.</returns>
+    private static async Task<PlayerRosterViewModel> RosterFoundByQrAsync(FakePlayerApi api)
+    {
+        var roster = await RosterAsync(api);
+        roster.QrIdentifierSearch = api.Characters.Single(character => character.Name == "Kira").QrIdentifier;
+        await roster.FindByQrCommand.ExecuteAsync();
+        roster.SelectedCharacter = roster.Characters.Single();
+        return roster;
+    }
 
     /// <returns>A roster with Kira, who has credentials, selected, and Vel, who has none.</returns>
     private static async Task<PlayerRosterViewModel> RosterAsync(
