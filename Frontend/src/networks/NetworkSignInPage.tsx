@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, Navigate, useLocation, useNavigate, useParams } from 'react-router-dom';
 import type { ApiClient } from '../api/client';
 import type { SirenEntity } from '../api/siren';
@@ -204,7 +204,15 @@ function SignInPanel({
   const [typingCode, setTypingCode] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
+  const codeFieldRef = useRef<HTMLInputElement>(null);
   const signIn = findAction(entity, signInActionName);
+
+  // The field replaces the button that opened it, so without this the keyboard focus would be lost.
+  useEffect(() => {
+    if (typingCode) {
+      codeFieldRef.current?.focus();
+    }
+  }, [typingCode]);
 
   async function submit(value: string) {
     if (signIn === null || value.trim().length === 0 || submitting) {
@@ -263,7 +271,7 @@ function SignInPanel({
         >
           <HudField label={t('networkSignIn.accessCode')}>
             <input
-              autoFocus
+              ref={codeFieldRef}
               {...maskedCodeInputProps()}
               autoComplete="off"
               autoCapitalize="characters"
