@@ -41,12 +41,17 @@ async function expectText(context: StoryContext, key: MessageKey) {
   ).toBeVisible();
 }
 
-async function expectSignInForm(context: StoryContext) {
-  await expect(
-    await within(context.canvasElement).findByLabelText(
-      storyText(context, 'networkSignIn.accessCode'),
-    ),
-  ).toBeVisible();
+async function expectSignInChoices(context: StoryContext) {
+  await expectText(context, 'networkSignIn.scan');
+  await expectText(context, 'networkSignIn.typeCode');
+}
+
+async function showCodeEntry(context: StoryContext) {
+  await userEvent.click(
+    await within(context.canvasElement).findByRole('button', {
+      name: storyText(context, 'networkSignIn.typeCode'),
+    }),
+  );
 }
 
 async function expectWentTo(context: StoryContext, path: string) {
@@ -57,6 +62,7 @@ async function expectWentTo(context: StoryContext, path: string) {
 
 async function signIn(context: StoryContext) {
   const canvas = within(context.canvasElement);
+  await showCodeEntry(context);
   await userEvent.type(
     await canvas.findByLabelText(storyText(context, 'networkSignIn.accessCode')),
     'QX7-41P',
@@ -119,7 +125,7 @@ export const NetworkRefused: Story = {
 
 export const OneNetwork: Story = {
   parameters: at({ device: [publicNet] }),
-  play: expectSignInForm,
+  play: expectSignInChoices,
 };
 
 export const SeveralNetworks: Story = {
@@ -182,7 +188,17 @@ export const DeviceUnregisteredOnSignIn: Story = {
 
 export const UploadedBackground: Story = {
   parameters: at({ device: [{ ...publicNet, backgroundImage: true }] }),
-  play: expectSignInForm,
+  play: expectSignInChoices,
+};
+
+export const CodeEntryOpen: Story = {
+  parameters: at({ device: [publicNet] }),
+  play: async (context) => {
+    await showCodeEntry(context);
+    await expect(
+      within(context.canvasElement).getByLabelText(storyText(context, 'networkSignIn.accessCode')),
+    ).toBeVisible();
+  },
 };
 
 export const ScannerOpen: Story = {

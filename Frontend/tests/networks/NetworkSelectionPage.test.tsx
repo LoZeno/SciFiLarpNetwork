@@ -145,7 +145,7 @@ describe('Network selection', () => {
     stubDeviceServer({ registered: true, deviceNetworks: [alphaGroup] });
     renderAt('/networks');
 
-    expect(await screen.findByLabelText('Access code')).toBeDefined();
+    expect(await screen.findByRole('button', { name: 'Scan access card' })).toBeDefined();
   });
 
   it('says so when the device has no enabled networks left', async () => {

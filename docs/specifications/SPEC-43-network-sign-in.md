@@ -78,7 +78,7 @@ Approved with the user on 2026-12-06.
 
 Approved with the user on 2026-12-12:
 
-- **Layout.** The network's name on a bar at the top; below it an **Access code** field and a **Sign in** button. **Scan access card** (Italian: **Scansiona tessera di accesso**) opens the shared scanner of [CROSSCUT-01](CROSSCUT-01-qr-capture.md); the camera starts only then. A scanned code signs in at once.
+- **Layout** (changed on 2026-12-17, scanning first). The network's name on a bar at the top; below it **Scan access card** (Italian: **Scansiona tessera di accesso**) as the main button, and under it **Type access code** (Italian: **Digita codice di accesso**), which is replaced by an **Access code** field and a **Sign in** button when clicked. **Scan access card** opens the shared scanner of [CROSSCUT-01](CROSSCUT-01-qr-capture.md); the camera starts only then. A scanned code signs in at once.
 - **Refusal reasons.** Under the heading:
   - "This access code is not recognised." (Italian: "Questo codice di accesso non è riconosciuto.")
   - "This character cannot use this network." ("Questo personaggio non può usare questa rete.")
