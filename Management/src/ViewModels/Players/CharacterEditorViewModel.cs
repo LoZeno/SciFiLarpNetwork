@@ -29,6 +29,7 @@ public sealed class CharacterEditorViewModel : CatalogEditorViewModel
     private RosterChoice? _selectedKind;
     private DateTimeOffset? _deathDate;
     private string _qrIdentifier = string.Empty;
+    private string? _signInUserName;
     private bool _showArchivedStats;
     private Func<Task>? _manageSkills;
     private string? _affectedNames;
@@ -135,6 +136,8 @@ public sealed class CharacterEditorViewModel : CatalogEditorViewModel
     public string ManyInboxesWarning => Translate("characters.manyInboxesWarning");
 
     public string QrIdentifierLabel => Translate("characters.qrIdentifier");
+
+    public string SignInUserNameLabel => Translate("characters.signInUserName");
 
     public string StatsLabel => Translate("characters.stats");
 
@@ -260,6 +263,20 @@ public sealed class CharacterEditorViewModel : CatalogEditorViewModel
         private set => SetField(ref _qrIdentifier, value);
     }
 
+    /// <summary>The username of the character's sign-in credentials, when it has them.</summary>
+    public string? SignInUserName
+    {
+        get => _signInUserName;
+        private set
+        {
+            _signInUserName = value;
+            OnPropertyChanged();
+            OnPropertyChanged(nameof(HasSignInUserName));
+        }
+    }
+
+    public bool HasSignInUserName => SignInUserName is not null;
+
     public bool ShowArchivedStats
     {
         get => _showArchivedStats;
@@ -337,6 +354,7 @@ public sealed class CharacterEditorViewModel : CatalogEditorViewModel
             ? new DateTimeOffset(date.ToDateTime(TimeOnly.MinValue), TimeSpan.Zero)
             : null;
         QrIdentifier = character.QrIdentifier;
+        SignInUserName = character.SignInUserName;
         NewStats.Clear();
         SetStats(character.Stats);
     }

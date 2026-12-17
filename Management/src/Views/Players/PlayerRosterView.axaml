@@ -36,11 +36,11 @@
             <TextBlock VerticalAlignment="Center" Text="{Binding PlayerPage}" TextWrapping="Wrap" />
             <Button Command="{Binding NextPlayersCommand}" Content="{Binding NextLabel}" />
           </WrapPanel>
-          <WrapPanel IsVisible="{Binding CanWrite}">
-            <Button Margin="0,0,8,8" Command="{Binding NewPlayerCommand}" Content="{Binding NewPlayerLabel}" />
-            <Button Margin="0,0,8,8" Command="{Binding EditPlayerCommand}" Content="{Binding EditLabel}" />
-            <Button Margin="0,0,8,8" Command="{Binding TogglePlayerActiveCommand}" Content="{Binding TogglePlayerActiveLabel}" />
-            <Button Margin="0,0,8,8" Command="{Binding TogglePlayerArchivedCommand}" Content="{Binding TogglePlayerArchivedLabel}" />
+          <WrapPanel IsVisible="{Binding CanWrite}" ItemSpacing="8" LineSpacing="8">
+            <Button Command="{Binding NewPlayerCommand}" Content="{Binding NewPlayerLabel}" />
+            <Button Command="{Binding EditPlayerCommand}" Content="{Binding EditLabel}" />
+            <Button Command="{Binding TogglePlayerActiveCommand}" Content="{Binding TogglePlayerActiveLabel}" />
+            <Button Command="{Binding TogglePlayerArchivedCommand}" Content="{Binding TogglePlayerArchivedLabel}" />
           </WrapPanel>
           <Button Command="{Binding ManageStatsCommand}" Content="{Binding StatsLabel}" />
         </StackPanel>
@@ -100,15 +100,16 @@
             <TextBlock VerticalAlignment="Center" Text="{Binding CharacterPage}" TextWrapping="Wrap" />
             <Button Command="{Binding NextCharactersCommand}" Content="{Binding NextLabel}" />
           </WrapPanel>
-          <WrapPanel IsVisible="{Binding CanWrite}">
-            <Button Margin="0,0,8,8" Command="{Binding NewCharacterCommand}" Content="{Binding NewCharacterLabel}" />
-            <Button Margin="0,0,8,8" Command="{Binding EditCharacterCommand}" Content="{Binding EditLabel}" />
-            <Button Margin="0,0,8,8" Command="{Binding ToggleCharacterArchivedCommand}" Content="{Binding ToggleCharacterArchivedLabel}" />
-            <Button Margin="0,0,8,8" Command="{Binding RegenerateQrCommand}" Content="{Binding RegenerateQrLabel}" />
+          <WrapPanel IsVisible="{Binding CanWrite}" ItemSpacing="8" LineSpacing="8">
+            <Button Command="{Binding NewCharacterCommand}" Content="{Binding NewCharacterLabel}" />
+            <Button Command="{Binding EditCharacterCommand}" Content="{Binding EditLabel}" />
+            <Button Command="{Binding ToggleCharacterArchivedCommand}" Content="{Binding ToggleCharacterArchivedLabel}" />
+            <Button Command="{Binding RegenerateQrCommand}" Content="{Binding RegenerateQrLabel}" />
+            <Button Command="{Binding RemoveCredentialsCommand}" Content="{Binding RemoveCredentialsLabel}" />
           </WrapPanel>
-          <WrapPanel>
-            <Button Margin="0,0,8,8" Command="{Binding PreviewCardsCommand}" Content="{Binding PreviewCardsLabel}" />
-            <Button Margin="0,0,8,8" Command="{Binding ExportCardsCommand}" Content="{Binding ExportCardsLabel}" />
+          <WrapPanel ItemSpacing="8" LineSpacing="8">
+            <Button Command="{Binding PreviewCardsCommand}" Content="{Binding PreviewCardsLabel}" />
+            <Button Command="{Binding ExportCardsCommand}" Content="{Binding ExportCardsLabel}" />
           </WrapPanel>
         </StackPanel>
         <TextBlock
@@ -126,7 +127,10 @@
             SelectedItem="{Binding SelectedCharacter, Mode=TwoWay}">
           <ListBox.ItemTemplate>
             <DataTemplate x:DataType="vm:CharacterListItem">
-              <TextBlock Text="{Binding DisplayName}" TextWrapping="Wrap" />
+              <StackPanel>
+                <TextBlock Text="{Binding DisplayName}" TextWrapping="Wrap" />
+                <TextBlock IsVisible="{Binding HasSignInUserName}" Text="{Binding SignInUserNameText}" TextWrapping="Wrap" />
+              </StackPanel>
             </DataTemplate>
           </ListBox.ItemTemplate>
         </ListBox>

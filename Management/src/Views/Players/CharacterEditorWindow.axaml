@@ -102,6 +102,10 @@
           </StackPanel>
           <TextBlock Text="{Binding QrIdentifierLabel}" />
           <SelectableTextBlock FontFamily="Consolas, Menlo, monospace" Text="{Binding QrIdentifier}" />
+          <StackPanel IsVisible="{Binding HasSignInUserName}" Spacing="6">
+            <TextBlock Text="{Binding SignInUserNameLabel}" />
+            <SelectableTextBlock Text="{Binding SignInUserName}" TextWrapping="Wrap" />
+          </StackPanel>
         </StackPanel>
         <TextBlock FontWeight="SemiBold" Text="{Binding NetworksLabel}" />
         <TextBlock IsVisible="{Binding Networks.HasNoDefaultNetwork}" Text="{Binding NoDefaultNetworkNote}" TextWrapping="Wrap" />

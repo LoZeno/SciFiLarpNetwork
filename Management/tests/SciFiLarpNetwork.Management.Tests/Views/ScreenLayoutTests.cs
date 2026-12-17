@@ -248,7 +248,7 @@ public sealed class ScreenLayoutTests
     private static FakePlayerApi PlayerRosterApi()
     {
         var api = new FakePlayerApi();
-        api.AddCharacter(api.AddPlayer("Ann"), "Kira");
+        api.AddCharacter(api.AddPlayer("Ann"), "Kira").SignInUserName = "commander-kira-of-the-blue-fleet";
         return api;
     }
 

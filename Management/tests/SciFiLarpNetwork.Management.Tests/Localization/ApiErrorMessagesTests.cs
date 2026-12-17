@@ -137,6 +137,11 @@ public sealed class ApiErrorMessagesTests
         "errors.tooManyRegistrationAttempts",
         "errors.signInNotRecognised",
         "errors.signInNotActive",
+        "errors.signInPasswordNotRecognised",
+        "errors.invalidSignInUserName",
+        "errors.invalidSignInPassword",
+        "errors.signInUserNameAlreadyUsed",
+        "errors.signInCredentialsNotSaved",
         "errors.signInNotRegisteredToday",
         "errors.signInNetworkNotAllowed",
         "errors.characterSessionEnded"

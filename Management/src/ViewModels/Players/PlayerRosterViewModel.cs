@@ -101,6 +101,10 @@ public sealed class PlayerRosterViewModel : ScreenViewModel
             HandleUnexpectedFailure,
             () => CanChangeCharacter() && SelectedCharacter is { IsArchived: true } or { IsActive: false });
         RegenerateQrCommand = new AsyncCommand(() => RunAsync(RegenerateQrAsync), HandleUnexpectedFailure, CanChangeCharacter);
+        RemoveCredentialsCommand = new AsyncCommand(
+            () => RunAsync(RemoveCredentialsAsync),
+            HandleUnexpectedFailure,
+            () => CanChangeCharacter() && SelectedCharacter is { HasSignInUserName: true });
         ManageStatsCommand = new AsyncCommand(() => RunAsync(ManageStatsAsync), HandleUnexpectedFailure,
             () => !IsBusy && _players is not null);
         PreviewCardsCommand = new AsyncCommand(() => RunAsync(PreviewCardsAsync), HandleUnexpectedFailure, CanPrintCards);
@@ -139,6 +143,8 @@ public sealed class PlayerRosterViewModel : ScreenViewModel
     public AsyncCommand ToggleCharacterArchivedCommand { get; }
 
     public AsyncCommand RegenerateQrCommand { get; }
+
+    public AsyncCommand RemoveCredentialsCommand { get; }
 
     public AsyncCommand ManageStatsCommand { get; }
 
@@ -303,6 +309,8 @@ public sealed class PlayerRosterViewModel : ScreenViewModel
 
     public string RegenerateQrLabel => Translate("players.regenerateQr");
 
+    public string RemoveCredentialsLabel => Translate("characters.removeCredentials");
+
     public string PreviewCardsLabel => Translate("players.previewCards");
 
     public string ExportCardsLabel => Translate("players.exportCards");
@@ -343,7 +351,8 @@ public sealed class PlayerRosterViewModel : ScreenViewModel
                      nameof(QrIdentifierLabel), nameof(SearchLabel), nameof(ClearSearchLabel), nameof(FindByQrLabel),
                      nameof(ShowArchivedPlayersLabel), nameof(ShowArchivedCharactersLabel), nameof(PreviousLabel), nameof(NextLabel),
                      nameof(NewPlayerLabel), nameof(NewCharacterLabel), nameof(EditLabel),
-                     nameof(StatsLabel), nameof(RegenerateQrLabel), nameof(PreviewCardsLabel), nameof(ExportCardsLabel),
+                     nameof(StatsLabel), nameof(RegenerateQrLabel), nameof(RemoveCredentialsLabel),
+                     nameof(PreviewCardsLabel), nameof(ExportCardsLabel),
                      nameof(TogglePlayerActiveLabel),
                      nameof(TogglePlayerArchivedLabel), nameof(ToggleCharacterArchivedLabel)
                  })
@@ -362,6 +371,7 @@ public sealed class PlayerRosterViewModel : ScreenViewModel
                      TogglePlayerActiveCommand, TogglePlayerArchivedCommand, SearchCharactersCommand,
                      ClearCharacterSearchCommand, FindByQrCommand, PreviousCharactersCommand, NextCharactersCommand,
                      NewCharacterCommand, EditCharacterCommand, ToggleCharacterArchivedCommand, RegenerateQrCommand,
+                     RemoveCredentialsCommand,
                      ManageStatsCommand, PreviewCardsCommand, ExportCardsCommand
                  })
         {
@@ -627,6 +637,14 @@ public sealed class PlayerRosterViewModel : ScreenViewModel
         var character = SelectedCharacter ?? throw MissingAction();
         return ConfirmAndSubmitAsync(
             character.Href, "regenerate-qr-identifier", "characters.confirmRegenerateQr", "players.regenerateQr", character.Name);
+    }
+
+    private Task RemoveCredentialsAsync()
+    {
+        var character = SelectedCharacter ?? throw MissingAction();
+        return ConfirmAndSubmitAsync(
+            character.Href, "remove-credentials", "characters.confirmRemoveCredentials", "characters.removeCredentials",
+            character.Name);
     }
 
     private async Task ConfirmAndSubmitAsync(string href, string actionName, string messageKey, string confirmKey, string name)
@@ -906,7 +924,8 @@ public sealed class PlayerRosterViewModel : ScreenViewModel
             character.Status == ActiveStatus,
             character.IsArchived,
             entity.Href ?? throw MissingAction(),
-            string.Join(' ', [name, .. tags]));
+            string.Join(' ', [name, .. tags]),
+            character.SignInUserName is { } userName ? $"{Translate("characters.signInUserName")}: {userName}" : null);
     }
 
     private bool CanChangePlayer() => CanWrite && !IsBusy && SelectedPlayer is not null;
