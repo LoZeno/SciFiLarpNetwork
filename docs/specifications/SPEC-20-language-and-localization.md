@@ -14,7 +14,7 @@ English is the default language and source language for all applications: the Re
 - Translatable UI strings are externalized from application logic. Adding a language requires adding translation resources and validation, not changing feature/domain code.
 - Missing translations are detected in development/CI and fall back to English without displaying raw keys or blank controls.
 - Character, player, event, news, and other user-authored content is not automatically translated; it is displayed as entered, with Unicode and Italian diacritics preserved.
-- Language preference persists across refreshes and application restarts as appropriate, and can be changed without losing unsaved work.
+- Language preference persists across refreshes and application restarts as appropriate, and can be changed without losing unsaved work. The web client's player screens offer the change only before sign-in ([SPEC-43](SPEC-43-network-sign-in.md)).
 - Tests cover locale selection, English fallback, Italian text rendering, localized validation/error messages, and locale-sensitive formatting.
 - README documents supported languages, default-language behavior, and how to configure/change the language.
 

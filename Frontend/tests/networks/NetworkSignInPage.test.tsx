@@ -82,6 +82,20 @@ describe('Network sign-in screen', () => {
     expect(screen.getByRole('heading', { name: 'Alpha Group' })).toBeDefined();
   });
 
+  it('offers the language choice', async () => {
+    await openAlpha();
+
+    expect(screen.queryByRole('combobox', { name: 'Language' })).not.toBeNull();
+  });
+
+  it('offers the language choice when the network is not found', async () => {
+    stubDeviceServer({ registered: true, deviceNetworks: [publicNet, alphaGroup] });
+    renderAt('/networks/unknown/sign-in');
+    await screen.findByText('This device has no network with this address.');
+
+    expect(screen.queryByRole('combobox', { name: 'Language' })).not.toBeNull();
+  });
+
   it("runs the server's device check for the network", async () => {
     const requests = await openAlpha();
 

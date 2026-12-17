@@ -142,7 +142,7 @@ export function DeviceRegistrationPage() {
   }
 
   return (
-    <PlayerShell className="device-registration">
+    <PlayerShell className="device-registration" offersLanguageChoice>
       <TitledPanel title={t('deviceRegistration.title')} headingLevel={1}>
         {messageKey !== null && (
           <StatusMessage kind="error">

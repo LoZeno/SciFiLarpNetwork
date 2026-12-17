@@ -36,6 +36,7 @@ Approved with the user on 2026-12-06.
 - Network selection (WEBFORM-39) leads to it. When the device is registered for exactly one enabled network, the web client skips network selection and opens that network's sign-in directly.
 - The screen shows the network's name on its uploaded background image, or on its theme's background image when it has none.
 - Opening a sign-in screen ends any character session on that device.
+- Of the player screens, only device registration, network selection, and sign-in offer the language selector (decided with the user on 2026-12-17). After sign-in the language is fixed: character home and every later player page has no selector. Sign-in keeps it because a device with one network skips network selection.
 
 ### Signing in with an access card
 
@@ -110,6 +111,7 @@ Approved with the user on 2026-12-12:
 - The server refuses sign-in unless the device check passes, the character and player are Active, the character is registered for the current game day, and the network accepts the character; client-provided network or character identifiers are never trusted.
 - The game day ends at `Events:GameDayEndsAt` (default 06:00) the next morning, and sessions end with their game day.
 - Opening a sign-in screen ends the previous character session on that device; a session is bound to one device and one network.
+- The language selector is on device registration, network selection, and sign-in, and on no player page after sign-in.
 - Every refusal shows **CREDENTIALS: INVALID** with its reason, in English and Italian, and leaves no context behind.
 - Success leads to the character home in the network's look.
 - No simulated intrusion is offered before Phase G.

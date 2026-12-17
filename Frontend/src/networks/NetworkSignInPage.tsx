@@ -95,7 +95,7 @@ export function NetworkSignInPage() {
     return load.code === deviceNotRegisteredCode ? (
       <Navigate to={deviceRegistrationPath} replace />
     ) : (
-      <PlayerShell>
+      <PlayerShell offersLanguageChoice>
         <LoadFailure code={load.code} onRetry={() => setLoadAttempt((count) => count + 1)} />
       </PlayerShell>
     );
@@ -103,7 +103,7 @@ export function NetworkSignInPage() {
 
   if (load.state === 'loading') {
     return (
-      <PlayerShell>
+      <PlayerShell offersLanguageChoice>
         <LoadingPanel />
       </PlayerShell>
     );
@@ -111,7 +111,9 @@ export function NetworkSignInPage() {
 
   if (network === undefined) {
     return (
-      <PlayerShell>{networks.length === 0 ? <NoNetworks /> : <NetworkNotFound />}</PlayerShell>
+      <PlayerShell offersLanguageChoice>
+        {networks.length === 0 ? <NoNetworks /> : <NetworkNotFound />}
+      </PlayerShell>
     );
   }
 
@@ -120,7 +122,7 @@ export function NetworkSignInPage() {
   }
 
   return (
-    <NetworkScreen network={network}>
+    <NetworkScreen network={network} offersLanguageChoice>
       {opening.state === 'opening' && <LoadingPanel />}
       {opening.state === 'failed' && (
         <OpeningFailure

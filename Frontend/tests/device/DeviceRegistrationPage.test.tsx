@@ -62,6 +62,13 @@ describe('Device registration screen', () => {
     expect(await screen.findByLabelText('Codice di registrazione')).toBeDefined();
   });
 
+  it('offers the language choice', async () => {
+    open();
+    await screen.findByLabelText('Registration code');
+
+    expect(screen.queryByRole('combobox', { name: 'Language' })).not.toBeNull();
+  });
+
   it('does not ask for an administrator sign-in', async () => {
     open();
     await screen.findByLabelText('Registration code');

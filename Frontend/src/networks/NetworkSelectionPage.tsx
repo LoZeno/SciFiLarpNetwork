@@ -26,7 +26,7 @@ export function NetworkSelectionPage() {
   }
 
   return (
-    <PlayerShell>
+    <PlayerShell offersLanguageChoice>
       <TitledPanel title={t('networkSelection.title')} headingLevel={1}>
         {load.state === 'loading' && <LoadingPanel />}
         {load.state === 'failed' && (
