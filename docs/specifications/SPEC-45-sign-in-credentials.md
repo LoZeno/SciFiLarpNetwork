@@ -58,7 +58,7 @@ Approved with the user on 2026-12-17:
 - **Attempts.** Creating credentials and signing in share the SPEC-43 limit per device.
 - **Open sessions.** Replacing or removing credentials ends the sessions opened with them at their next request; sessions opened with an access card stay. Printing the access card again ends only the sessions opened with the card (this changes the SPEC-43 rule).
 - **No card needed.** Credentials work at any event whose current game day the character is registered for, even when no access card was printed for it.
-- **Management.** The username is shown in the character's details when it has one. **Remove credentials** (**Rimuovi credenziali**) asks "Remove the sign-in credentials of "{0}"? Its username and password stop working at once." ("Rimuovere le credenziali di accesso di "{0}"? Il nome utente e la password smettono subito di funzionare.") It also works for archived characters.
+- **Management.** The username is shown in the character's details when it has one, and under its name in the character list, because readers cannot open the details. **Remove credentials** (**Rimuovi credenziali**) asks "Remove the sign-in credentials of "{0}"? Its username and password stop working at once." ("Rimuovere le credenziali di accesso di "{0}"? Il nome utente e la password smettono subito di funzionare.") It also works for archived characters.
 - **Stolen cards.** Whoever holds a valid card can create credentials with it, and printing a new card does not stop them: an administrator must also remove the credentials. The wiki says so.
 
 ## Acceptance criteria
