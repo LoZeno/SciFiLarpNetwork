@@ -20,6 +20,8 @@ export type SessionLoad =
       readonly character: SignedInCharacter;
       readonly endSession: SirenAction | null;
     }
+  /** The device's character is signed in to another network; a device has one session at a time. */
+  | { readonly state: 'elsewhere'; readonly networkCode: string }
   | { readonly state: 'failed'; readonly code: string };
 
 /** Opens the session's network. A session cannot be used on a network closed to this device, so it counts as ended. */
@@ -47,7 +49,7 @@ async function loadSession(client: ApiClient, network: DeviceNetwork): Promise<S
   }
 
   if (character.networkCode !== network.code) {
-    throw new ApiError(401, characterSessionEndedCode);
+    return { state: 'elsewhere', networkCode: character.networkCode };
   }
 
   return {

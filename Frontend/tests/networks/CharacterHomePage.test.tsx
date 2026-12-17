@@ -85,15 +85,16 @@ describe('Character home before WEBFORM-38', () => {
     ).toBeDefined();
   });
 
-  it('goes back to sign-in when the session belongs to another network', async () => {
+  it('opens the home of the network the character is signed in to', async () => {
     stubDeviceServer({
       registered: true,
-      deviceNetworks: [alphaGroup],
+      deviceNetworks: [alphaGroup, publicNet],
       session: { ...signedIn, networkCode: 'public' },
     });
     renderAt('/networks/alpha/home');
+    await screen.findByRole('heading', { name: 'Captain Kira' });
 
-    expect(await screen.findByText('Your session has ended. Sign in again.')).toBeDefined();
+    expect(screen.getByRole('heading', { name: 'Public Net' })).toBeDefined();
   });
 
   it('offers no language choice after sign-in', async () => {
@@ -308,6 +309,36 @@ describe('Coming back to the character home (WEBFORM-26)', () => {
     comeBack();
 
     expect(await screen.findByRole('heading', { name: 'Network not found' })).toBeDefined();
+  });
+
+  describe('after the character signed in to another network', () => {
+    async function comeBackAfterMoving(comeBack: () => void) {
+      await openHome();
+      const requests = stubDeviceServer({
+        registered: true,
+        deviceNetworks: [alphaGroup, publicNet],
+        session: { ...signedIn, networkCode: 'public' },
+      });
+      comeBack();
+      await screen.findByRole('heading', { name: 'Public Net' });
+      await screen.findByRole('heading', { name: 'Captain Kira' });
+      return requests;
+    }
+
+    it.each([
+      ['is restored from memory', restoreFromMemory],
+      ['becomes visible', becomeVisible],
+    ])("opens that network's home when the page %s", async (_, comeBack) => {
+      await comeBackAfterMoving(comeBack);
+
+      expect(screen.getByRole('button', { name: 'Sign out' })).toBeDefined();
+    });
+
+    it('does not end that session', async () => {
+      const requests = await comeBackAfterMoving(becomeVisible);
+
+      expect(requests.filter((request) => request.method === 'DELETE')).toEqual([]);
+    });
   });
 
   it('keeps the content of a visible tab while it checks', async () => {

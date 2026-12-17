@@ -7,6 +7,7 @@ import { HudButton } from '../hud/HudButton';
 import { StatusMessage } from '../hud/StatusMessage';
 import { useLocale } from '../i18n/LocaleProvider';
 import {
+  characterHomePath,
   characterSessionEndedCode,
   type SignedInCharacter,
   type SignInArrival,
@@ -21,6 +22,8 @@ import { useDeviceNetworks } from './useDeviceNetworks';
 function arrivalState(arrival: SignInArrival): SignInLocationState {
   return { arrival };
 }
+
+type SignedInContent = (character: SignedInCharacter) => ReactNode;
 
 type SignOut = 'none' | 'sending' | 'failed';
 
@@ -49,15 +52,26 @@ function useSignOut(code: string) {
 /**
  * A page of the signed-in character in the network of the address: it reads the character's session, shows loading
  * and failures, and then `children` in the network's look, with **Sign out** in the bar. Without a valid session it
- * goes back to sign-in. From the moment the character signs out, `children` are no longer shown, even when signing
- * out fails.
+ * goes back to sign-in; with one on another network it opens that network's character home, because opening a
+ * sign-in screen would end it. From the moment the character signs out, `children` are no longer shown, even when
+ * signing out fails.
  */
-export function SignedInPage({
+export function SignedInPage({ children }: { readonly children: SignedInContent }) {
+  const { code = '' } = useParams();
+  return (
+    <SignedInNetworkPage key={code} code={code}>
+      {children}
+    </SignedInNetworkPage>
+  );
+}
+
+function SignedInNetworkPage({
+  code,
   children,
 }: {
-  readonly children: (character: SignedInCharacter) => ReactNode;
+  readonly code: string;
+  readonly children: SignedInContent;
 }) {
-  const { code = '' } = useParams();
   const [loadAttempt, setLoadAttempt] = useState(0);
   const [sessionAttempt, setSessionAttempt] = useState(0);
   const networks = useDeviceNetworks(loadAttempt);
@@ -87,6 +101,10 @@ export function SignedInPage({
     (networks.state === 'loaded' && network === undefined)
   ) {
     return <Navigate to={networkSignInPath(code)} replace state={arrivalState('sessionEnded')} />;
+  }
+
+  if (session.state === 'elsewhere') {
+    return <Navigate to={characterHomePath(session.networkCode)} replace />;
   }
 
   if (networks.state === 'failed') {
