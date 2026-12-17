@@ -53,7 +53,7 @@ The character home ([WEBFORM-38](../specifications/legacy-features/webforms/WEBF
 - `ICharacterGameFlagService` reads the flags on every request from all the skills the character owns: bought, species baseline, and archived ones it still has. A skill change counts from the next request.
 - The menu grants nothing. Each endpoint of a feature carries `[RequireCharacterSession]` and, when it needs a skill, `[RequireGameFlag]` with the same flag. That filter always runs after the session check and refuses with 403 `errors.characterSkillRequired`.
 - A feature and `[RequireGameFlag]` need an access or gives flag. An improvement flag counts only with its access flag, so both refuse it when they are created.
-- An integration test (`EveryFeatureEndpointChecksTheSessionAndTheFeaturesSkill`) reads every registered feature and the endpoints at or under its path. Each must carry the session check and, for a feature that needs a skill, `[RequireGameFlag]` with the same flag; a path without an endpoint fails too.
+- An integration test (`EveryFeatureEndpointChecksTheSessionAndTheFeaturesSkill`) reads every registered feature and the endpoints at or under its path. Each must carry the session check and, for a feature that needs a skill, `[RequireGameFlag]` with the same flag; a path without an endpoint fails too. `EveryFeatureHasItsName` fails when a feature's title key is missing, which would otherwise make sign-in and the session read fail with 500.
 
 To add a feature: register a `CharacterFeature` singleton, guard its endpoints, add its name to both localization files, and add its relation and page to `characterFeatureRoutes` (`Frontend/src/networks/characterFeatures.ts`) and its page to the routes.
 

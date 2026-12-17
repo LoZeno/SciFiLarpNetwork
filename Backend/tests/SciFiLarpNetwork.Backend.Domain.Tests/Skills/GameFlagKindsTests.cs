@@ -4,28 +4,12 @@ namespace SciFiLarpNetwork.Backend.Tests.Domain.Skills;
 
 public sealed class GameFlagKindsTests
 {
-    [Theory]
-    [InlineData(GameFlag.ImprovesHacking)]
-    [InlineData(GameFlag.ImprovesCybersecurity)]
-    [InlineData(GameFlag.ImprovesMedicalChemistry)]
-    [InlineData(GameFlag.ImprovesBiochemistry)]
-    [InlineData(GameFlag.ImprovesItemCreation)]
-    public void ImprovesFlagsAreImprovements(GameFlag flag)
-    {
-        Assert.True(flag.IsImprovement);
-    }
+    public static TheoryData<GameFlag> EveryFlag => [.. Enum.GetValues<GameFlag>()];
 
     [Theory]
-    [InlineData(GameFlag.AccessHacking)]
-    [InlineData(GameFlag.AccessCybersecurity)]
-    [InlineData(GameFlag.AccessMedicalChemistryLab)]
-    [InlineData(GameFlag.AccessBiochemistryLab)]
-    [InlineData(GameFlag.AccessTechnicalWorkbench)]
-    [InlineData(GameFlag.GivesChemicalIdentification)]
-    [InlineData(GameFlag.GivesToxinIdentification)]
-    [InlineData(GameFlag.GivesExtraTalent)]
-    public void AccessAndGivesFlagsAreNotImprovements(GameFlag flag)
+    [MemberData(nameof(EveryFlag))]
+    public void FlagIsAnImprovementExactlyWhenItsNameSaysSo(GameFlag flag)
     {
-        Assert.False(flag.IsImprovement);
+        Assert.Equal(flag.ToString().StartsWith("Improves", StringComparison.Ordinal), flag.IsImprovement);
     }
 }

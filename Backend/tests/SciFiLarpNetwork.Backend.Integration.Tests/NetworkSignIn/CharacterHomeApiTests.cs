@@ -12,6 +12,7 @@ using SciFiLarpNetwork.Backend.Domain.CharacterSkills;
 using SciFiLarpNetwork.Backend.Domain.Skills;
 using SciFiLarpNetwork.Backend.Tests.Integration.Api;
 using SciFiLarpNetwork.Backend.Tests.Integration.Devices;
+using SciFiLarpNetwork.Common.Localization;
 using static SciFiLarpNetwork.Backend.Tests.Integration.Devices.DeviceApi;
 
 namespace SciFiLarpNetwork.Backend.Tests.Integration.NetworkSignIn;
@@ -184,6 +185,16 @@ public sealed class CharacterHomeApiTests(AdministratorAuthenticationFactory fac
 
         Assert.Empty(factory.Services.GetServices<CharacterFeature>()
             .SelectMany(feature => GuardProblems(feature, endpoints)));
+    }
+
+    [Fact]
+    public void EveryFeatureHasItsName()
+    {
+        var catalog = new LocalizationCatalog();
+
+        Assert.Empty(factory.Services.GetServices<CharacterFeature>()
+            .Where(feature => !catalog.TryGetText(feature.TitleKey, "en", out _))
+            .Select(feature => feature.TitleKey));
     }
 
     private static IEnumerable<string> GuardProblems(CharacterFeature feature, RouteEndpoint[] endpoints)
