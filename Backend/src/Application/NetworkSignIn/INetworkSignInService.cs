@@ -12,4 +12,12 @@ public interface INetworkSignInService
         Guid networkId,
         string accessCode,
         CancellationToken cancellationToken = default);
+
+    /// <summary>Signs in with the character's own credentials (SPEC-45), at any event it is registered for today.</summary>
+    Task<NetworkSignInResult> SignInWithPasswordAsync(
+        Guid deviceId,
+        Guid networkId,
+        string userName,
+        string password,
+        CancellationToken cancellationToken = default);
 }

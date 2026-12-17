@@ -28,4 +28,8 @@ public sealed record CharacterSummary(
     string QrIdentifier,
     IReadOnlyList<CharacterStatValueSummary> Stats,
     bool IsArchived,
-    long Version);
+    long Version)
+{
+    /// <summary>The username of the character's sign-in credentials, or <see langword="null"/> when it has none.</summary>
+    public string? SignInUserName { get; init; }
+}

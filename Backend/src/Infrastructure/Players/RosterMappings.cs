@@ -71,7 +71,10 @@ internal static class RosterMappings
                 character.QrIdentifier,
                 stats.Select(stat => ToValueSummary(stat, values.GetValueOrDefault(stat.Id) ?? stat.DefaultValue())).ToArray(),
                 character.IsArchived,
-                character.Version);
+                character.Version)
+            {
+                SignInUserName = character.Credentials?.UserName
+            };
         }
     }
 

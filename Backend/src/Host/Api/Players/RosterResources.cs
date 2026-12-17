@@ -452,6 +452,18 @@ internal sealed class RosterResources(IApplicationText text, string pathBase, bo
             SimpleAction("regenerate-qr-identifier", $"{path}/regenerate-qr-identifier", "api.regenerateQrIdentifier")
         };
 
+        if (character.SignInUserName is not null)
+        {
+            actions.Add(new SirenAction
+            {
+                Name = "remove-credentials",
+                Href = $"{path}/credentials",
+                Method = "DELETE",
+                Type = JsonType,
+                Title = text.GetLocalizedText("api.removeCredentials")
+            });
+        }
+
         if (character.IsArchived)
         {
             actions.Add(SimpleAction("unarchive-character", $"{path}/unarchive", "api.unarchiveCharacter"));

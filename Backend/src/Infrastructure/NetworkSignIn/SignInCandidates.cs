@@ -15,12 +15,12 @@ internal static class SignInCandidates
     public static async Task<SignInCandidate> LoadAsync(
         IQuerySession query,
         CharacterDocument character,
-        Guid eventId,
+        Guid? eventId,
         DateOnly gameDay,
         CancellationToken cancellationToken)
     {
         var player = await query.LoadAsync<PlayerDocument>(character.PlayerId, cancellationToken);
-        var larpEvent = await query.LoadAsync<LarpEventDocument>(eventId, cancellationToken);
+        var larpEvent = eventId is { } id ? await query.LoadAsync<LarpEventDocument>(id, cancellationToken) : null;
         var defaultNetworkId = await query.LoadDefaultNetworkIdAsync(cancellationToken);
         var networks = new CharacterNetworkSet(character.NetworkIds, character.HasDefaultNetwork).Held(defaultNetworkId);
         return new SignInCandidate(
@@ -28,6 +28,20 @@ internal static class SignInCandidates
             player is { Status: PlayerStatus.Active, IsArchived: false },
             larpEvent is not null && IsRegisteredFor(larpEvent, character.Id, gameDay),
             networks);
+    }
+
+    /// <returns>The first event, by number, that the character is registered for on <paramref name="gameDay"/>.</returns>
+    public static async Task<Guid?> FindRegisteredEventIdAsync(
+        IQuerySession query,
+        Guid characterId,
+        DateOnly gameDay,
+        CancellationToken cancellationToken)
+    {
+        var larpEvents = await query.Query<LarpEventDocument>()
+            .Where(larpEvent => larpEvent.Participants.Any(participant => participant.CharacterId == characterId))
+            .OrderBy(larpEvent => larpEvent.Number)
+            .ToListAsync(cancellationToken);
+        return larpEvents.FirstOrDefault(larpEvent => IsRegisteredFor(larpEvent, characterId, gameDay))?.Id;
     }
 
     private static bool IsRegisteredFor(LarpEventDocument larpEvent, Guid characterId, DateOnly gameDay)
