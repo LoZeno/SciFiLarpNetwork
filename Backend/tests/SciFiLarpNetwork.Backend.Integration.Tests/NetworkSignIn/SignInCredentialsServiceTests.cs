@@ -13,7 +13,7 @@ namespace SciFiLarpNetwork.Backend.Tests.Integration.NetworkSignIn;
 [Collection("NetworkSignIn database")]
 public sealed class SignInCredentialsServiceTests(AdministratorAuthenticationFactory factory) : IAsyncLifetime
 {
-    private const string Password = "stardust-7";
+    private const string Password = "stardust-7"; // NOSONAR S2068: made-up password of a test character
 
     private readonly NetworkSignInTestData data = new(factory);
     private readonly Guid device = Guid.NewGuid();

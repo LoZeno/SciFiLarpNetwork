@@ -15,7 +15,7 @@ namespace SciFiLarpNetwork.Backend.Tests.Integration.NetworkSignIn;
 [Collection("NetworkSignIn database")]
 public sealed class SignInCredentialsApiTests(AdministratorAuthenticationFactory factory) : IAsyncLifetime
 {
-    private const string Password = "stardust-7";
+    private const string Password = "stardust-7"; // NOSONAR S2068: made-up password of a test character
     private const string SessionCookiePrefix = "character-session=";
 
     private readonly NetworkSignInTestData data = new(factory);
