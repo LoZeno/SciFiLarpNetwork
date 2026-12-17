@@ -70,6 +70,23 @@ internal sealed class NetworkSignInTestData(AdministratorAuthenticationFactory f
         factory.Services.GetRequiredService<ILarpEventParticipantService>().UnregisterAsync(signedUp.Event.EventId,
             signedUp.Character.CharacterId, [signedUp.Event.Days[dayIndex].DayId], Token);
 
+    /// <summary>Registers the character for another event, without printing its card; the clock stands at that event's
+    /// day.</summary>
+    public async Task OpenLaterEventAsync(CharacterSummary character)
+    {
+        const int laterDay = 20;
+        var larpEvent = await Cards.EventAsync("Later weekend", dayCount: 0);
+        larpEvent = (await factory.Services.GetRequiredService<ILarpEventDayService>()
+            .AddDayAsync(larpEvent.EventId, AccessCardTestData.Day(laterDay), null, Token)).Value!;
+        await Cards.RegisterAsync(larpEvent, character);
+        SetLocalNow(On(laterDay, 12));
+    }
+
+    public Task<SignInCredentialsResult> CreateCredentialsAsync(
+        Guid deviceId, Guid networkId, string code, string userName, string password) =>
+        factory.Services.GetRequiredService<ISignInCredentialsService>()
+            .CreateAsync(deviceId, networkId, new NewSignInCredentials(code, userName, password), Token);
+
     public Task<NetworkSignInResult> SignInAsync(Guid deviceId, Guid networkId, string code) =>
         SignIn.SignInWithAccessCodeAsync(deviceId, networkId, code, Token);
 }
