@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { commitFrom, versionFrom } from '../scripts/app-version.mjs';
+import { commitFrom, gitDirectoryPointer, versionFrom } from '../scripts/app-version.mjs';
 
 const buildProps = '<Project><PropertyGroup><Version>0.1.0</Version></PropertyGroup></Project>';
 
@@ -52,6 +52,16 @@ describe('commitFrom', () => {
 
   it('is unknown without Git', () => {
     expect(commitFrom(gitFiles({}))).toBeNull();
+  });
+
+  it.each([
+    ['gitdir: ../.git/worktrees/one\n', '../.git/worktrees/one'],
+    ['gitdir:C:/repo/.git/worktrees/one', 'C:/repo/.git/worktrees/one'],
+    ['gitdir:   /repo/.git/worktrees/a b  \r\n', '/repo/.git/worktrees/a b'],
+    ['not a pointer', null],
+    ['gitdir:   \n', null],
+  ])("reads the Git directory a worktree's .git file %j names", (text, directory) => {
+    expect(gitDirectoryPointer(text)).toBe(directory);
   });
 
   it('is unknown for a branch with no commit yet', () => {

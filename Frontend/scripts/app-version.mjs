@@ -49,6 +49,14 @@ export function commitFrom(read) {
   return packed?.[0] ?? null;
 }
 
+/** The Git directory a worktree's `.git` file names on its `gitdir:` line, or `null` when it names none. */
+export function gitDirectoryPointer(text) {
+  const prefix = 'gitdir:';
+  const line = text.split('\n').find((candidate) => candidate.startsWith(prefix));
+  const directory = line?.slice(prefix.length).trim();
+  return directory ? directory : null;
+}
+
 function readText(path) {
   try {
     return readFileSync(path, 'utf8');
@@ -66,8 +74,8 @@ function gitFileReader(root) {
   let gitDirectory = dotGit;
   try {
     if (statSync(dotGit).isFile()) {
-      const pointer = /^gitdir:\s*(.+)$/m.exec(readText(dotGit) ?? '')?.[1];
-      gitDirectory = pointer === undefined ? dotGit : resolve(root, pointer.trim());
+      const pointer = gitDirectoryPointer(readText(dotGit) ?? '');
+      gitDirectory = pointer === null ? dotGit : resolve(root, pointer);
     }
   } catch {
     return () => null;
