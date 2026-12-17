@@ -1,6 +1,5 @@
-import { execFileSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { readFileSync, statSync } from 'node:fs';
+import { join, resolve } from 'node:path';
 import { fileURLToPath, URL } from 'node:url';
 
 const shortCommitLength = 7;
@@ -23,21 +22,67 @@ export function versionFrom(buildProps, commit) {
   return shortCommit === '' ? version : `${version}+${shortCommit}`;
 }
 
-function currentCommit(root) {
+/**
+ * The commit `HEAD` names, read from Git's own files rather than by running `git`, which would be looked up on
+ * `PATH`. `read` returns a file inside the Git directory by its relative path, or `null` when it is missing.
+ */
+export function commitFrom(read) {
+  const head = read('HEAD')?.trim();
+  if (!head) {
+    return null;
+  }
+
+  const ref = /^ref:\s*(\S+)$/.exec(head)?.[1];
+  if (ref === undefined) {
+    return head;
+  }
+
+  const loose = read(ref)?.trim();
+  if (loose) {
+    return loose;
+  }
+
+  const packed = read('packed-refs')
+    ?.split('\n')
+    .map((line) => line.trim().split(' '))
+    .find(([, name]) => name === ref);
+  return packed?.[0] ?? null;
+}
+
+function readText(path) {
   try {
-    return execFileSync('git', ['rev-parse', 'HEAD'], {
-      cwd: root,
-      encoding: 'utf8',
-      stdio: ['ignore', 'pipe', 'ignore'],
-    });
+    return readFileSync(path, 'utf8');
   } catch {
     return null;
   }
+}
+
+/**
+ * Reads Git's files from the repository's Git directory. In a worktree `.git` is a file naming that directory,
+ * whose `commondir` holds the branches it shares with the main checkout.
+ */
+function gitFileReader(root) {
+  const dotGit = join(root, '.git');
+  let gitDirectory = dotGit;
+  try {
+    if (statSync(dotGit).isFile()) {
+      const pointer = /^gitdir:\s*(.+)$/m.exec(readText(dotGit) ?? '')?.[1];
+      gitDirectory = pointer === undefined ? dotGit : resolve(root, pointer.trim());
+    }
+  } catch {
+    return () => null;
+  }
+
+  const common = readText(join(gitDirectory, 'commondir'))?.trim();
+  const commonDirectory = common ? resolve(gitDirectory, common) : gitDirectory;
+  return (path) => readText(join(gitDirectory, path)) ?? readText(join(commonDirectory, path));
 }
 
 /** Vite's `define` entry that bakes the web client's version into the build as `__APP_VERSION__`. */
 export function appVersionDefine() {
   const root = repositoryRoot();
   const buildProps = readFileSync(join(root, 'Directory.Build.props'), 'utf8');
-  return { __APP_VERSION__: JSON.stringify(versionFrom(buildProps, currentCommit(root))) };
+  return {
+    __APP_VERSION__: JSON.stringify(versionFrom(buildProps, commitFrom(gitFileReader(root)))),
+  };
 }

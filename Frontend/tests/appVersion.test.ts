@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { versionFrom } from '../scripts/app-version.mjs';
+import { commitFrom, versionFrom } from '../scripts/app-version.mjs';
 
 const buildProps = '<Project><PropertyGroup><Version>0.1.0</Version></PropertyGroup></Project>';
 
@@ -18,5 +18,43 @@ describe('versionFrom', () => {
     expect(() => versionFrom('<Project />', null)).toThrow(
       'Directory.Build.props has no <Version>.',
     );
+  });
+});
+
+const commit = 'cb688009e2446120308cf0724be1e242ea9531db';
+
+/** Reads Git's files from a map of their paths inside the Git directory, as `commitFrom` asks for them. */
+function gitFiles(files: Readonly<Record<string, string>>) {
+  return (path: string) => files[path] ?? null;
+}
+
+describe('commitFrom', () => {
+  it('reads a detached HEAD, as CI checks out a commit', () => {
+    expect(commitFrom(gitFiles({ HEAD: `${commit}\n` }))).toBe(commit);
+  });
+
+  it("reads the branch's own file", () => {
+    expect(
+      commitFrom(gitFiles({ HEAD: 'ref: refs/heads/main\n', 'refs/heads/main': `${commit}\n` })),
+    ).toBe(commit);
+  });
+
+  it('reads a branch Git packed into packed-refs', () => {
+    expect(
+      commitFrom(
+        gitFiles({
+          HEAD: 'ref: refs/heads/main\n',
+          'packed-refs': `# pack-refs with: peeled fully-peeled sorted\n0000000000000000000000000000000000000000 refs/heads/other\n${commit} refs/heads/main\n`,
+        }),
+      ),
+    ).toBe(commit);
+  });
+
+  it('is unknown without Git', () => {
+    expect(commitFrom(gitFiles({}))).toBeNull();
+  });
+
+  it('is unknown for a branch with no commit yet', () => {
+    expect(commitFrom(gitFiles({ HEAD: 'ref: refs/heads/main\n' }))).toBeNull();
   });
 });
