@@ -24,7 +24,9 @@ function at(fakeApi: FakeApiScenario) {
 }
 
 async function expectTiles(context: StoryContext, names: readonly string[]) {
-  const tiles = await within(context.canvasElement).findAllByRole('link');
+  const tiles = await within(await within(context.canvasElement).findByRole('main')).findAllByRole(
+    'link',
+  );
   await expect(tiles.map((link) => link.textContent)).toEqual(names);
 }
 

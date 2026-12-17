@@ -8,6 +8,8 @@ import {
   type FakeNetwork,
 } from './FakeApiScenario';
 import {
+  aboutApiPath,
+  aboutResource,
   apiRoot,
   apiRootPath,
   apiVersionPath,
@@ -20,6 +22,8 @@ import {
   networksPath,
   registrationPath,
   registrationResource,
+  requestLocale,
+  sampleServerVersion,
   sessionPath,
   signInCredentialsResource,
   sirenResponse,
@@ -144,6 +148,13 @@ export function fakeApiHandlers(scenario: FakeApiScenario, theme: () => string):
     ),
     http.delete(`*${sessionPath}`, () =>
       respond(scenario.endSession ?? 'ended', () => new HttpResponse(null, { status: 204 })),
+    ),
+    http.get(`*${aboutApiPath}`, ({ request }) =>
+      respond(scenario.about ?? { serverVersion: sampleServerVersion }, ({ serverVersion }) =>
+        sirenResponse(
+          aboutResource(serverVersion, requestLocale(request.headers.get('Accept-Language'))),
+        ),
+      ),
     ),
   ];
 }

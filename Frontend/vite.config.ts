@@ -1,5 +1,6 @@
 import { defineConfig, loadEnv } from 'vite';
 import react from '@vitejs/plugin-react';
+import { appVersionDefine } from './scripts/app-version.mjs';
 
 export default defineConfig(({ mode }) => {
   const environment = loadEnv(mode, process.cwd(), '');
@@ -16,6 +17,7 @@ export default defineConfig(({ mode }) => {
   return {
     base: appBasePath,
     plugins: [react()],
+    define: appVersionDefine(),
     server: {
       proxy: apiProxy,
     },

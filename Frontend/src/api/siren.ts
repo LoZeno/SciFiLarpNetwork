@@ -6,6 +6,10 @@ export const deviceRelation = 'urn:scifilarnetwork:rels:device';
 export const deviceRegistrationRelation = 'urn:scifilarnetwork:rels:device-registration';
 export const backgroundImageRelation = 'urn:scifilarnetwork:rels:background-image';
 export const characterSessionRelation = 'urn:scifilarnetwork:rels:character-session';
+export const aboutRelation = 'urn:scifilarnetwork:rels:about';
+export const sourceCodeRelation = 'urn:scifilarnetwork:rels:source-code';
+export const helpRelation = 'help';
+export const licenseRelation = 'license';
 
 export interface SirenLink {
   readonly rel: readonly string[];

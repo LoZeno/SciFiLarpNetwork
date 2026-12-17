@@ -1,4 +1,4 @@
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AppRouter } from '../../src/app/AppRouter';
@@ -71,7 +71,11 @@ async function openHomeWithPages(session: Partial<TestSession>, code = 'alpha') 
 }
 
 function featureLinks() {
-  return screen.queryAllByRole('link').map((link) => [link.textContent, link.getAttribute('href')]);
+  const menu = screen.queryByRole('navigation', { name: 'Features' });
+  return (menu === null ? [] : within(menu).getAllByRole('link')).map((link) => [
+    link.textContent,
+    link.getAttribute('href'),
+  ]);
 }
 
 describe('Character home (WEBFORM-38)', () => {

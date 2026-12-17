@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AppRouter } from '../../src/app/AppRouter';
@@ -47,10 +47,11 @@ describe('Network selection', () => {
     renderAt('/networks');
     await screen.findByText('Alpha Group');
 
-    expect(screen.getAllByRole('link').map((link) => link.textContent)).toEqual([
-      'Public Net',
-      'Alpha Group',
-    ]);
+    expect(
+      within(screen.getByRole('main'))
+        .getAllByRole('link')
+        .map((link) => link.textContent),
+    ).toEqual(['Public Net', 'Alpha Group']);
   });
 
   it('offers the language choice', async () => {
@@ -128,7 +129,11 @@ describe('Network selection', () => {
     renderAt('/networks');
     await screen.findByText('Alpha Group');
 
-    expect(screen.getAllByRole('link').map((link) => link.dataset.theme)).toEqual(['blue', 'red']);
+    expect(
+      within(screen.getByRole('main'))
+        .getAllByRole('link')
+        .map((link) => link.dataset.theme),
+    ).toEqual(['blue', 'red']);
   });
 
   it('gives a tile whose theme the client does not know the Blue theme', async () => {

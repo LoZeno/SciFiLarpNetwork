@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { AboutLink } from '../about/AboutLink';
 import { LanguageSelector } from '../app/LanguageSelector';
 import { HudButton } from '../hud/HudButton';
 import { useLocale } from '../i18n/LocaleProvider';
@@ -34,10 +35,13 @@ export function NetworkScreen({
       <div className="network-screen">
         <header className="network-bar hud-main-frame hud-cut hud-frame">
           <h1>{network.name}</h1>
-          {offersLanguageChoice && <LanguageSelector />}
-          {onSignOut !== undefined && (
-            <HudButton onClick={onSignOut}>{t('networkSignIn.signOut')}</HudButton>
-          )}
+          <div className="bar-actions">
+            {offersLanguageChoice && <LanguageSelector />}
+            <AboutLink />
+            {onSignOut !== undefined && (
+              <HudButton onClick={onSignOut}>{t('networkSignIn.signOut')}</HudButton>
+            )}
+          </div>
         </header>
         <div className="hud-ticks" aria-hidden="true" />
         {children}

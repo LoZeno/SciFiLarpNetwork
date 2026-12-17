@@ -1,5 +1,7 @@
 import { vi } from 'vitest';
 import {
+  aboutApiPath,
+  aboutResource,
   apiRoot,
   apiRootPath,
   apiVersionPath,
@@ -59,6 +61,10 @@ export interface TestServerOptions {
   readonly endSessionError?: TestError;
   /** How many requests that end the session get `endSessionError` before the rest succeed; all of them when absent. */
   readonly endSessionFailures?: number;
+  /** The version the server reports on the About page; the sample one when absent. */
+  readonly serverVersion?: string;
+  /** Answers reading the server's About resource with this error instead. */
+  readonly aboutError?: TestError;
 }
 
 export type TestSession = SirenCharacterSession;
@@ -237,6 +243,10 @@ export function stubDeviceServer(options: TestServerOptions = {}): RecordedReque
           return sirenResponse(versionRoot);
         case `GET ${devicePath}`:
           return readDevice(options);
+        case `GET ${aboutApiPath}`:
+          return options.aboutError
+            ? errorResponse(options.aboutError.status, options.aboutError.code)
+            : sirenResponse(aboutResource(options.serverVersion));
         case `GET ${registrationPath}`:
           return options.registrationError
             ? errorResponse(options.registrationError.status, options.registrationError.code)
