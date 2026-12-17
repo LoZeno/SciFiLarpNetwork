@@ -743,6 +743,7 @@ public sealed class AdministratorAuthenticationFactory : WebApplicationFactory<P
             services.ConfigureMarten(options => options.Listeners.Add(NextCommit));
             services.AddControllers().PartManager.ApplicationParts.Add(new AssemblyPart(typeof(AdministratorAuthenticationFactory).Assembly));
             DeviceLookups.Decorate(services);
+            PasswordChecks.Decorate(services);
             AccessCardRenderer.Decorate(services);
         });
     }
@@ -752,6 +753,8 @@ public sealed class AdministratorAuthenticationFactory : WebApplicationFactory<P
     public AdjustableTimeProvider Clock { get; } = new();
 
     public CountingDeviceAccess DeviceLookups { get; } = new();
+
+    public CountingPasswordHasher PasswordChecks { get; } = new();
 
     public RecordingAccessCardRenderer AccessCardRenderer { get; } = new();
 

@@ -24,6 +24,20 @@ public sealed class SignInCredentialRulesTests
     [InlineData("ki\0ra")]
     [InlineData("ki\u200Bra")]
     [InlineData("ki\u2028ra")]
+    [InlineData("ki\u034Fra")]
+    [InlineData("ki\u115Fra")]
+    [InlineData("ki\u1160ra")]
+    [InlineData("ki\u17B4ra")]
+    [InlineData("ki\u17B5ra")]
+    [InlineData("ki\u180Bra")]
+    [InlineData("ki\u180Fra")]
+    [InlineData("ki\u2800ra")]
+    [InlineData("ki\u3164ra")]
+    [InlineData("ki\uFE00ra")]
+    [InlineData("ki\uFE0Fra")]
+    [InlineData("ki\uFFA0ra")]
+    [InlineData("ki\U000E0100ra")]
+    [InlineData("ki\U000E01EFra")]
     public void UserNameOfTheWrongLengthOrWithAnInvisibleCharacterIsInvalid(string? userName)
     {
         Assert.False(SignInCredentialRules.IsValidUserName(userName));

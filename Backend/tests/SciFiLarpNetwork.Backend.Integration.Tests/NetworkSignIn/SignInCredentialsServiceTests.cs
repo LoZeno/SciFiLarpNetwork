@@ -71,6 +71,21 @@ public sealed class SignInCredentialsServiceTests(AdministratorAuthenticationFac
         Assert.Equal(SignInRefusal.NotRecognised, (await SignInAsync(network, userName, password)).Refusal);
     }
 
+    /// <summary>The password check is the slow part, so skipping it would show by the time taken which usernames exist.</summary>
+    [Theory]
+    [InlineData("kira")]
+    [InlineData("vos")]
+    public async Task KnownAndUnknownUserNamesBothTakeOnePasswordCheck(string userName)
+    {
+        var (network, kira) = await SetUpAsync();
+        await CreateAsync(network, kira.Code, "kira");
+        var before = factory.PasswordChecks.Verifications;
+
+        await SignInAsync(network, userName, "wrong-password");
+
+        Assert.Equal(1, factory.PasswordChecks.Verifications - before);
+    }
+
     [Fact]
     public async Task PublicQrIdentifierIsNotAnAccessCode()
     {

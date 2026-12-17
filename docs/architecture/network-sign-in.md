@@ -16,9 +16,9 @@
 
 ## Sign-in credentials
 
-- `SignInCredentialRules` (Domain): usernames have 3–32 characters after trimming, with no control or invisible character, and are compared trimmed, in Unicode form KC, and without case; passwords have 8–128 characters.
+- `SignInCredentialRules` (Domain): usernames have 3–32 characters after trimming, with no control or invisible character (including the letters, marks and symbols that show nothing, such as variation selectors and Hangul fillers), and are compared trimmed, in Unicode form KC, and without case; passwords have 8–128 characters.
 - `ISignInCredentialsService.CreateAsync` checks the access code like a sign-in, then appends `CharacterCredentialsCreated` (credentials id and username) to the character's stream, attributed to the character, and stores a `CharacterPasswordDocument` in the same transaction: the character id, the credentials id, the normalized username under a unique index, and the salted verifier of `PasswordHasher<T>`. Creating them again overwrites that document, so the old username and password stop working at once. The verifier is never in an event, a log, or a response. The card's stream is checked in the same commit, so printing the card again at that moment makes the creation fail with `errors.concurrentChange`.
-- The access code is checked before the username, so only somebody holding a valid card can learn which usernames are taken.
+- The access code is checked before the username, so only somebody holding a valid card can learn which usernames are taken. Signing in with an unknown username checks the password against a verifier nobody has, so the time it takes does not tell either.
 - `ICharacterService.RemoveCredentialsAsync` appends `CharacterCredentialsRemoved` and deletes the document; it works for an archived character too.
 - Whoever holds a valid card can create credentials with it. Printing the card again stops the old code but not those credentials: after a card is stolen, an administrator must also remove the credentials.
 

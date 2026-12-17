@@ -21,6 +21,12 @@ internal sealed class NetworkSignInService(
 {
     private readonly object passwordSubject = new();
 
+    /// <summary>
+    /// Checked when nobody has the username, so that the time an answer takes does not tell which usernames exist.
+    /// </summary>
+    private readonly string unknownUserPasswordHash =
+        passwordHasher.HashPassword(new object(), SecretTokens.CreateRandomToken());
+
     public Task<NetworkSignInResult> SignInWithAccessCodeAsync(
         Guid deviceId,
         Guid networkId,
@@ -90,8 +96,9 @@ internal sealed class NetworkSignInService(
         var secret = await query.Query<CharacterPasswordDocument>()
             .Where(document => document.NormalizedUserName == normalizedUserName)
             .FirstOrDefaultAsync(cancellationToken);
-        if (secret is null || passwordHasher.VerifyHashedPassword(passwordSubject, secret.PasswordHash, password) ==
-            PasswordVerificationResult.Failed)
+        var verification = passwordHasher.VerifyHashedPassword(
+            passwordSubject, secret?.PasswordHash ?? unknownUserPasswordHash, password);
+        if (secret is null || verification == PasswordVerificationResult.Failed)
         {
             return null;
         }

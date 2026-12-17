@@ -21,7 +21,6 @@ The software is a configurable in-game information network and event-management 
 | **Network access card** | A printed in-game identity card a character uses to sign in to its networks. It carries the character's **access code**, as a QR code and as text. |
 | **Access code** | A random sign-in code for one character at one event. Printing a new access card replaces it. It is never the character's public QR identifier. |
 | **Sign-in credentials** | A username and password a character creates with its access code, to sign in without scanning its card. A character has at most one pair; creating them again replaces it. |
-| **Sign-in credentials** | A character's own username and password, created with a valid access code, for signing in without a scanner. |
 | **Registered device** | One browser on one device, registered by an administrator for one or more networks; it can open only those networks. Not the legacy device-network control entities, which remain out of scope. |
 | **Group** | A configurable in-game organization or affiliation. Use “faction” only as setting-configured display terminology, not a universal domain primitive. |
 | **Event** | A scheduled LARP gathering, with configurable dates/days and character participation. |

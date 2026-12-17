@@ -30,5 +30,14 @@ public static class SignInCredentialRules
     private static bool IsVisible(Rune rune) =>
         rune != Rune.ReplacementChar &&
         Rune.GetUnicodeCategory(rune) is not (UnicodeCategory.Control or UnicodeCategory.Format or
-            UnicodeCategory.LineSeparator or UnicodeCategory.ParagraphSeparator or UnicodeCategory.OtherNotAssigned);
+            UnicodeCategory.LineSeparator or UnicodeCategory.ParagraphSeparator or UnicodeCategory.OtherNotAssigned) &&
+        !IsDrawnAsNothing(rune);
+
+    /// <summary>
+    /// The characters that Unicode files under letters, marks or symbols although they show nothing: its
+    /// Default_Ignorable_Code_Point list outside the categories above, and the blank Braille pattern.
+    /// </summary>
+    private static bool IsDrawnAsNothing(Rune rune) =>
+        rune.Value is 0x034F or 0x115F or 0x1160 or 0x17B4 or 0x17B5 or (>= 0x180B and <= 0x180F) or 0x2800 or 0x3164 or
+            (>= 0xFE00 and <= 0xFE0F) or 0xFFA0 or (>= 0xE0100 and <= 0xE01EF);
 }
