@@ -4,10 +4,8 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
 using SciFiLarpNetwork.Backend.Api.Devices;
 using SciFiLarpNetwork.Backend.Application.Devices;
-using SciFiLarpNetwork.Backend.Application.Networks;
 using SciFiLarpNetwork.Backend.Application.NetworkSignIn;
 using SciFiLarpNetwork.Backend.Domain.Events.CharacterSessionEvents;
-using SciFiLarpNetwork.Backend.Localization.Text;
 using SciFiLarpNetwork.Common.Siren;
 
 namespace SciFiLarpNetwork.Backend.Api.NetworkSignIn;
@@ -25,7 +23,7 @@ public sealed class CharacterSessionController(
     INetworkSignInService signIn,
     ICharacterSessionService characterSessions,
     IDeviceAccessService deviceAccess,
-    IApplicationText text) : ControllerBase
+    CharacterSessionResources resources) : ControllerBase
 {
     [HttpPost("networks/{networkId:guid}/sign-in")]
     [RequireDeviceNetwork]
@@ -51,16 +49,18 @@ public sealed class CharacterSessionController(
         }
 
         CharacterSessionCookie.Write(HttpContext, result.Token!, result.Session!.ExpiresAtUtc);
-        return StatusCode(StatusCodes.Status201Created, Resource(result.Session, network));
+        return StatusCode(StatusCodes.Status201Created,
+            await resources.CreateAsync(result.Session, network, Request.PathBase, cancellationToken));
     }
 
     [HttpGet("character-session")]
     [RequireCharacterSession]
     [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
-    public ActionResult<SirenEntity<CharacterSessionProperties>> GetSession()
+    public async Task<ActionResult<SirenEntity<CharacterSessionProperties>>> GetSession(
+        CancellationToken cancellationToken)
     {
         var current = HttpContext.Features.GetRequiredFeature<CurrentCharacterSession>();
-        return Ok(Resource(current.Session, current.Network));
+        return Ok(await resources.CreateAsync(current.Session, current.Network, Request.PathBase, cancellationToken));
     }
 
     /// <summary>Ends every character session of this device; succeeds when there is none.</summary>
@@ -80,23 +80,5 @@ public sealed class CharacterSessionController(
 
         CharacterSessionCookie.Clear(HttpContext);
         return NoContent();
-    }
-
-    private SirenEntity<CharacterSessionProperties> Resource(CharacterSession session, NetworkSummary network)
-    {
-        var resources = new DeviceResources(text, Request.PathBase);
-        return new SirenEntity<CharacterSessionProperties>
-        {
-            Class = ["character-session"],
-            Properties = new CharacterSessionProperties(session.SessionId, session.Title, session.Name, network.NetworkId,
-                network.Code, session.GameDay, session.ExpiresAtUtc),
-            Links =
-            [
-                new SirenLink { Rel = ["self"], Href = resources.CharacterSessionPath },
-                new SirenLink { Rel = [SirenRelations.Network], Href = resources.NetworkPath(network.NetworkId) },
-                new SirenLink { Rel = [SirenRelations.Device], Href = resources.DevicePath }
-            ],
-            Actions = [resources.EndCharacterSessionAction()]
-        };
     }
 }

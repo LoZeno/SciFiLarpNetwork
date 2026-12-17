@@ -1426,6 +1426,7 @@
   "errors.signInNotRegisteredToday": "This character is not registered for today's game day.",
   "errors.signInNetworkNotAllowed": "This character cannot use this network.",
   "errors.characterSessionEnded": "Your session has ended. Sign in again.",
+  "errors.characterSkillRequired": "This character does not have the skill this needs.",
   "networkSignIn.signIn": "Sign in",
   "networkSignIn.accessCode": "Access code",
   "networkSignIn.endSession": "End the character session",
@@ -1444,6 +1445,8 @@
   "networkSignIn.refused": "CREDENTIALS: INVALID",
   "networkSignIn.notFoundTitle": "Network not found",
   "networkSignIn.notFound": "This device has no network with this address.",
-  "characterHome.notReady": "The character home is not ready yet.",
+  "characterHome.noFeatures": "No features are available yet.",
+  "characterHome.features": "Features",
+  "characterHome.inboxAddress": "Inbox address",
   "networkSignIn.otherNetwork": "Choose another network"
 }

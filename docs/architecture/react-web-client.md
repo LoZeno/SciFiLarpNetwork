@@ -120,7 +120,7 @@ Every page except `/device-registration` and the test pages first checks that th
 | `/networks` | Network selection; `/` and unknown addresses open it |
 | `/networks/{code}/sign-in` | One network's sign-in screen ([network sign-in](network-sign-in.md)) |
 | `/networks/{code}/create-credentials` | Creates a character's username and password with its access code ([network sign-in](network-sign-in.md)) |
-| `/networks/{code}/home` | The signed-in character's home (placeholder until WEBFORM-38) |
+| `/networks/{code}/home` | The signed-in character's home, with a tile for each [feature](network-sign-in.md#character-features) it may open |
 | `/device-registration` | Device registration |
 | `/api-browser` | The generic Siren API browser described above |
 | `/qr-capture-test`, `/theatrical-hacking-test`, `/theme-backgrounds-test` | Test pages |

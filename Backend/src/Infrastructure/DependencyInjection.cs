@@ -129,6 +129,8 @@ public static class DependencyInjection
         services.AddSingleton<ICharacterService, CharacterService>();
         services.AddSingleton<ICharacterStatService, CharacterStatService>();
         services.AddSingleton<ICharacterSkillService, CharacterSkillService>();
+        services.AddSingleton<ICharacterGameFlagService, CharacterGameFlagService>();
+        services.AddSingleton<ICharacterInboxService, CharacterInboxService>();
         services.AddSingleton<IConditionService, ConditionService>();
         services.AddSingleton<ICharacterConditionService, CharacterConditionService>();
         services.AddSingleton<ICharacterCardService, CharacterCardService>();

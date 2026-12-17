@@ -36,7 +36,15 @@ export interface SirenCharacterSession {
   readonly sessionId?: string;
   readonly title: string | null;
   readonly name: string;
+  readonly inboxAddress?: string;
   readonly networkCode: string;
+  /** The features the character may open; none when absent. */
+  readonly features?: readonly SirenFeature[];
+}
+
+export interface SirenFeature {
+  readonly relation: string;
+  readonly title: string;
 }
 
 export function sirenResponse(body: unknown, status = 200): Response {
@@ -187,10 +195,18 @@ export function signInCredentialsResource(signInRefusal: string | null) {
   return { class: ['sign-in-credentials'], properties: { userName: 'kira', signInRefusal } };
 }
 
-export function characterSessionResource(session: SirenCharacterSession) {
+export function characterSessionResource({ features = [], ...session }: SirenCharacterSession) {
   return {
     class: ['character-session'],
     properties: { sessionId: 's-1', ...session },
+    links: [
+      { rel: ['self'], href: sessionPath },
+      ...features.map(({ relation, title }) => ({
+        rel: [relation],
+        href: '/api/v1/sample',
+        title,
+      })),
+    ],
     actions: [endCharacterSessionAction],
   };
 }

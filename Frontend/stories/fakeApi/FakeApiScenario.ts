@@ -1,3 +1,5 @@
+import type { SirenFeature } from './sirenResources';
+
 /** A refusal the fake API answers with: an HTTP status and the stable error code in a Siren error entity. */
 export interface FakeFailure {
   readonly status: number;
@@ -45,6 +47,9 @@ export interface FakeApiScenario {
 export interface FakeCharacter {
   readonly title: string | null;
   readonly name: string;
+  readonly inboxAddress?: string;
+  /** The features the character may open; none when absent. */
+  readonly features?: readonly SirenFeature[];
 }
 
 export function failure(status: number, code: string): FakeFailure {
