@@ -45,7 +45,7 @@ export type PaletteRole =
 export type Palette = Readonly<Record<PaletteRole, string>>;
 
 export interface PaletteCheck {
-  readonly kind: 'text' | 'non-text' | 'lightness step' | 'theme distance';
+  readonly kind: 'text' | 'see-through text' | 'non-text' | 'lightness step' | 'theme distance';
   readonly subject: string;
   readonly value: number;
   readonly minimum: number;

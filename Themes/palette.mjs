@@ -1,4 +1,4 @@
-import { contrastRatio, fromOklch, isHex, oklabDistance, oklch } from "./colour.mjs";
+import { blendOver, contrastRatio, fromOklch, isHex, oklabDistance, oklch } from "./colour.mjs";
 
 export const defaultThemeName = "blue";
 
@@ -12,6 +12,11 @@ const minimumTextContrast = 4.5;
 const minimumNonTextContrast = 3;
 const minimumLightnessStep = 0.04;
 const minimumThemeDistance = 0.025;
+
+/** The opacity of boxes in the web client's hud.css, and the lightest silver of the standard backgrounds. */
+const boxOpacity = 0.75;
+const lightestBackground = "#D9D9D9";
+const headingLightnessStep = 0.01;
 
 const darkLightness = {
   backdrop: 0.12,
@@ -58,6 +63,21 @@ function statusProblems(status) {
     .map((name) => `status.${name} is not a hex colour`);
 }
 
+const seeThroughPanel = (panel) => blendOver(panel, boxOpacity, lightestBackground);
+
+/** The light colour, made lighter only as far as needed to read on a see-through panel over a light background. */
+function headingColour(lightHex, panel) {
+  const light = oklch(lightHex);
+  const fill = seeThroughPanel(panel);
+  let heading = lightHex.toUpperCase();
+  let lightness = light.lightness;
+  while (contrastRatio(heading, fill) < minimumTextContrast && lightness < 1) {
+    lightness += headingLightnessStep;
+    heading = fromOklch(lightness, light.chroma, light.hue);
+  }
+  return heading;
+}
+
 /** Derives every colour role of one theme from its base and light colours (SPEC-53). */
 export function derivePalette(theme) {
   const base = oklch(theme.base);
@@ -72,12 +92,13 @@ export function derivePalette(theme) {
   );
   const dimLine = lightSide(0.6, Math.min(0.08, light.chroma));
   const inset = dark(darkLightness.inset);
+  const panel = dark(darkLightness.panel);
 
   return {
     base: theme.base.toUpperCase(),
     light: theme.light.toUpperCase(),
     backdrop: dark(darkLightness.backdrop),
-    panel: dark(darkLightness.panel),
+    panel,
     sidePanel: dark(darkLightness.sidePanel),
     inset,
     button: dark(darkLightness.button),
@@ -88,7 +109,7 @@ export function derivePalette(theme) {
     dimLine,
     text: lightSide(0.88, Math.min(0.04, light.chroma)),
     brightText,
-    heading: theme.light.toUpperCase(),
+    heading: headingColour(theme.light, panel),
     mutedText,
     focus: brightText,
     disabledFill: inset,
@@ -143,6 +164,12 @@ function themeChecks(themeName, palette, status) {
     ...text(roles(palette, ["text", "brightText", "heading", "mutedText"]), darkFills),
     ...text(statusColours(status), darkFills),
     ...text(roles(palette, ["onMain"]), mainFills),
+    {
+      kind: "see-through text",
+      subject: `${themeName}: heading on panel over the lightest standard background`,
+      value: contrastRatio(palette.heading, seeThroughPanel(palette.panel)),
+      minimum: minimumTextContrast,
+    },
     ...nonText(roles(palette, ["line", "dimLine", "focus"]), darkFills),
     ...nonText(roles(palette, ["mainLine", "focus"]), mainFills),
     step("hover", "button"),
@@ -165,7 +192,8 @@ function distanceChecks(palettes) {
 }
 
 /**
- * Measures every SPEC-53 rule on the emitted hex colours: text contrast, non-text contrast, button lightness steps,
+ * Measures every SPEC-53 rule on the emitted hex colours: text contrast, heading contrast on a see-through panel,
+ * non-text contrast, button lightness steps,
  * and the distance between themes' panels. Each check reports its value, its minimum, and whether it passed.
  */
 export function checkPalettes(palettes, status) {

@@ -68,8 +68,22 @@ describe('derivePalette', () => {
     ['red', 'dimLine', '#AB6D69'],
     ['grey', 'pressed', '#1F2226'],
     ['green', 'mainHover', '#007824'],
+    ['blue', 'heading', '#6EBDF7'],
+    ['red', 'heading', '#FF928E'],
+    ['purple', 'heading', '#D79EFF'],
   ] as const)('gives %s the %s colour %s', (themeName, role, colour) => {
     expect(paletteOf(themeName)[role]).toBe(colour);
+  });
+
+  it.each(['green', 'yellow', 'amber', 'grey'])(
+    'keeps the light colour for %s headings, which already read well',
+    (themeName) => {
+      expect(paletteOf(themeName).heading).toBe(paletteOf(themeName).light);
+    },
+  );
+
+  it('keeps the light colour for lines when the heading is lighter', () => {
+    expect(paletteOf('red').line).toBe('#E55F5E');
   });
 
   it('keeps Grey’s dark shades neutral', () => {
@@ -106,6 +120,7 @@ describe('checkPalettes', () => {
     ['non-text', 'red', 'dimLine', '#5A3A38'],
     ['non-text', 'blue', 'focus', '#1E3A4F'],
     ['non-text', 'amber', 'mainLine', '#F2A93B'],
+    ['see-through text', 'red', 'heading', '#E55F5E'],
     ['lightness step', 'blue', 'hover', '#000F20'],
     ['lightness step', 'green', 'mainPressed', '#00731D'],
   ] as const)('fails a %s check when %s’s %s is %s', (kind, themeName, role, colour) => {

@@ -2,9 +2,10 @@
  * SPEC-53 HUD frames. Every colour comes from the generated Themes/palette.css through the --hud-* properties,
  * so a frame takes the theme of its nearest data-theme ancestor.
  *
- * A cut-corner frame is two layers: the frame itself is filled with its line colour and clipped, and its ::before
- * layer, inset by the edge width and clipped the same way, holds the fill. clip-path cuts away outline and
- * box-shadow, so focus thickens the edge inside the clip instead.
+ * A cut-corner frame is two layers: the frame itself holds the fill and is clipped, and its ::before layer is the
+ * edge, a hollow ring in the line colour. The ring is hollow because boxes are 75% opaque: a solid line layer under
+ * the fill would show through it. clip-path cuts away outline and box-shadow, so focus thickens the ring inside the
+ * clip instead.
  */
 
 .hud-frame {
@@ -16,13 +17,15 @@
   --cut: 12px;
   --edge: 1px;
   --frame-line: var(--hud-line);
-  --frame-fill: var(--hud-panel);
-  /* 0.586 = 2 - √2 keeps the diagonal edge as thick as the straight edges. */
-  --inner-cut: calc(var(--cut) - var(--edge) * 0.586);
+  --frame-fill: color-mix(in srgb, var(--hud-panel) 75%, transparent);
+  --ring-far: calc(100% - var(--edge));
+  /* 0.414 = √2 - 1 keeps the diagonal edge as thick as the straight edges. */
+  --ring-cut: calc(var(--cut) + var(--edge) * 0.414);
+  --ring-far-cut: calc(100% - var(--ring-cut));
 
   position: relative;
   isolation: isolate;
-  background: var(--frame-line);
+  background: var(--frame-fill);
   clip-path: polygon(
     var(--cut) 0,
     100% 0,
@@ -37,15 +40,24 @@
 .button::before {
   position: absolute;
   z-index: -1;
-  inset: var(--edge);
-  background: var(--frame-fill);
+  inset: 0;
+  background: var(--frame-line);
   clip-path: polygon(
-    var(--inner-cut) 0,
+    evenodd,
+    var(--cut) 0,
     100% 0,
-    100% calc(100% - var(--inner-cut)),
-    calc(100% - var(--inner-cut)) 100%,
+    100% calc(100% - var(--cut)),
+    calc(100% - var(--cut)) 100%,
     0 100%,
-    0 var(--inner-cut)
+    0 var(--cut),
+    var(--cut) 0,
+    var(--ring-cut) var(--edge),
+    var(--ring-far) var(--edge),
+    var(--ring-far) var(--ring-far-cut),
+    var(--ring-far-cut) var(--ring-far),
+    var(--edge) var(--ring-far),
+    var(--edge) var(--ring-cut),
+    var(--ring-cut) var(--edge)
   );
   content: '';
 }
@@ -87,7 +99,7 @@
 
 .hud-inset {
   --frame-line: var(--hud-dim-line);
-  --frame-fill: var(--hud-inset);
+  --frame-fill: color-mix(in srgb, var(--hud-inset) 75%, transparent);
 }
 
 .hud-main-frame {
@@ -110,7 +122,7 @@
 
 .hud-tab {
   --cut: 10px;
-  --frame-fill: var(--hud-side-panel);
+  --frame-fill: color-mix(in srgb, var(--hud-side-panel) 75%, transparent);
 
   margin: 0 0 -1px;
   padding: 8px 26px 7px 16px;
@@ -124,11 +136,19 @@
 
 .hud-tab::before {
   clip-path: polygon(
+    evenodd,
     0 0,
-    calc(100% - var(--inner-cut)) 0,
-    100% var(--inner-cut),
+    calc(100% - var(--cut)) 0,
+    100% var(--cut),
     100% 100%,
-    0 100%
+    0 100%,
+    0 0,
+    var(--edge) var(--edge),
+    var(--ring-far-cut) var(--edge),
+    var(--ring-far) var(--ring-cut),
+    var(--ring-far) var(--ring-far),
+    var(--edge) var(--ring-far),
+    var(--edge) var(--edge)
   );
 }
 
@@ -144,11 +164,19 @@
 
 .hud-tab-panel > .hud-panel::before {
   clip-path: polygon(
+    evenodd,
     0 0,
     100% 0,
-    100% calc(100% - var(--inner-cut)),
-    calc(100% - var(--inner-cut)) 100%,
-    0 100%
+    100% calc(100% - var(--cut)),
+    calc(100% - var(--cut)) 100%,
+    0 100%,
+    0 0,
+    var(--edge) var(--edge),
+    var(--ring-far) var(--edge),
+    var(--ring-far) var(--ring-far-cut),
+    var(--ring-far-cut) var(--ring-far),
+    var(--edge) var(--ring-far),
+    var(--edge) var(--edge)
   );
 }
 

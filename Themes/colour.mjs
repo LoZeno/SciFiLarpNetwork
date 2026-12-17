@@ -56,6 +56,14 @@ export function fromOklch(lightness, chroma, hue) {
   );
 }
 
+/** The colour seen when a fill of the given opacity (0 to 1) lies over another colour. */
+export function blendOver(fill, opacity, behind) {
+  const back = hexToRgb(behind);
+  return rgbToHex(
+    hexToRgb(fill).map((channel, index) => channel * opacity + back[index] * (1 - opacity)),
+  );
+}
+
 function relativeLuminance(hex) {
   const [r, g, b] = hexToRgb(hex).map(toLinear);
   return 0.2126 * r + 0.7152 * g + 0.0722 * b;

@@ -55,10 +55,34 @@ describe('HUD stylesheet', () => {
     expect(edges).toEqual(['1px', '3px']);
   });
 
-  it('insets the fill layer by the edge width inside the clip', () => {
-    const fill = rulesOf(hud).find((rule) => rule.selector.includes('.button::before'));
+  it('draws every edge as a hollow ring, so a see-through fill shows the page and not the edge colour', () => {
+    const solidEdges = rulesOf(hud).filter(
+      (rule) => rule.selector.includes('::before') && !/polygon\(\s*evenodd/.test(rule.body),
+    );
 
-    expect(fill?.body).toMatch(/inset:\s*var\(--edge\)/);
+    expect(solidEdges).toEqual([]);
+  });
+
+  it('takes the ring thickness from the edge width', () => {
+    const frame = rulesOf(hud).find((rule) => rule.selector.startsWith('.hud-cut,'));
+
+    expect(frame?.body).toMatch(/--ring-far:\s*calc\(100% - var\(--edge\)\)/);
+  });
+
+  it.each([
+    ['panel', /^\.hud-cut,\s*\.button$/, '--hud-panel'],
+    ['title tab', /^\.hud-tab$/, '--hud-side-panel'],
+    ['inset', /^\.hud-inset$/, '--hud-inset'],
+  ])('fills the %s box at 75% opacity', (_name, selector, role) => {
+    const box = rulesOf(hud).find((rule) => selector.test(rule.selector));
+
+    expect(box?.body).toContain(`--frame-fill: color-mix(in srgb, var(${role}) 75%, transparent)`);
+  });
+
+  it.each(['.button', '.hud-field'])('keeps the %s fill opaque', (selector) => {
+    const control = rulesOf(hud).find((rule) => rule.selector === selector);
+
+    expect(control?.body).toMatch(/--frame-fill:\s*var\(--hud-/);
   });
 
   it('never fades a disabled control with opacity', () => {
