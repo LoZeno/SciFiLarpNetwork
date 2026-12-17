@@ -59,7 +59,12 @@ internal sealed class DeviceResources(IApplicationText text, string pathBase)
                 CharacterSessionLink,
                 .. BackgroundImageLinks(network) ?? []
             ],
-            Actions = [SignInAction(network.NetworkId), EndCharacterSessionAction()]
+            Actions =
+            [
+                SignInAction(network.NetworkId),
+                EndCharacterSessionAction(),
+                CreateCredentialsAction(network.NetworkId)
+            ]
         };
 
     /// <summary>Ends every character session of this device; the sign-in screen sends it when it opens.</summary>
@@ -73,7 +78,7 @@ internal sealed class DeviceResources(IApplicationText text, string pathBase)
             Title = text.GetLocalizedText("networkSignIn.endSession")
         };
 
-    /// <summary>Signs a character in to the network with its access card (SPEC-43).</summary>
+    /// <summary>Signs a character in with its access code (SPEC-43), or its username and password (SPEC-45).</summary>
     private SirenAction SignInAction(Guid networkId) =>
         new()
         {
@@ -82,16 +87,27 @@ internal sealed class DeviceResources(IApplicationText text, string pathBase)
             Method = "POST",
             Type = JsonType,
             Title = text.GetLocalizedText("networkSignIn.signIn"),
-            Fields =
-            [
-                new SirenField
-                {
-                    Name = "accessCode",
-                    Type = "text",
-                    Title = text.GetLocalizedText("networkSignIn.accessCode")
-                }
-            ]
+            Fields = CredentialFields()
         };
+
+    /// <summary>Creates or replaces a character's username and password with its access code (SPEC-45).</summary>
+    private SirenAction CreateCredentialsAction(Guid networkId) =>
+        new()
+        {
+            Name = "create-credentials",
+            Href = $"{NetworkPath(networkId)}/credentials",
+            Method = "POST",
+            Type = JsonType,
+            Title = text.GetLocalizedText("networkSignIn.createCredentials"),
+            Fields = CredentialFields()
+        };
+
+    private SirenField[] CredentialFields() =>
+    [
+        new SirenField { Name = "accessCode", Type = "text", Title = text.GetLocalizedText("networkSignIn.accessCode") },
+        new SirenField { Name = "userName", Type = "text", Title = text.GetLocalizedText("networkSignIn.userName") },
+        new SirenField { Name = "password", Type = "password", Title = text.GetLocalizedText("networkSignIn.password") }
+    ];
 
     private SirenLink[]? BackgroundImageLinks(NetworkSummary network) =>
         network.BackgroundImage is { } image

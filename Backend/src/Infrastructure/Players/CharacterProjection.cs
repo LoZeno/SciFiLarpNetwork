@@ -26,6 +26,8 @@ public partial class CharacterProjection : SingleStreamProjection<CharacterDocum
         IncludeType<CharacterConditionAssigned>();
         IncludeType<CharacterConditionRemoved>();
         IncludeType<CharacterQrIdentifierRegenerated>();
+        IncludeType<CharacterCredentialsCreated>();
+        IncludeType<CharacterCredentialsRemoved>();
         IncludeType<CharacterArchived>();
         IncludeType<CharacterUnarchived>();
     }
@@ -103,6 +105,11 @@ public partial class CharacterProjection : SingleStreamProjection<CharacterDocum
                 Conditions = [.. snapshot.Conditions.Where(condition => condition.ConditionId != removed.ConditionId)]
             },
             CharacterQrIdentifierRegenerated qr when snapshot is not null => snapshot with { QrIdentifier = qr.QrIdentifier },
+            CharacterCredentialsCreated credentials when snapshot is not null => snapshot with
+            {
+                Credentials = new CharacterCredentials(credentials.CredentialsId, credentials.UserName)
+            },
+            CharacterCredentialsRemoved when snapshot is not null => snapshot with { Credentials = null },
             CharacterArchived when snapshot is not null => snapshot with { IsArchived = true },
             CharacterUnarchived when snapshot is not null => snapshot with { IsArchived = false },
             _ => snapshot

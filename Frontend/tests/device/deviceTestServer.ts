@@ -11,6 +11,7 @@ import {
   registrationPath,
   registrationResource,
   sessionPath,
+  signInCredentialsResource,
   sirenResponse,
   versionRoot,
   type SirenCharacterSession,
@@ -46,6 +47,10 @@ export interface TestServerOptions {
   readonly openNetworkFailures?: number;
   /** Answers sign-in with this error instead of signing in. */
   readonly signInError?: TestError;
+  /** Answers creating credentials with this error instead of saving them. */
+  readonly createCredentialsError?: TestError;
+  /** The refusal to sign the character in with the credentials it just created; none when absent. */
+  readonly createdSignInRefusal?: string;
   /** The character session the device reads; none when absent, so reading it answers that it has ended. */
   readonly session?: TestSession;
   /** Answers reading the character session with this error instead. */
@@ -80,6 +85,14 @@ function sirenNetwork(network: TestNetwork): SirenNetwork {
 
 const networkPathPattern = /^\/api\/v1\/device\/networks\/([^/]+)$/;
 const signInPathPattern = /^\/api\/v1\/device\/networks\/([^/]+)\/sign-in$/;
+
+const credentialsPathPattern = /^\/api\/v1\/device\/networks\/[^/]+\/credentials$/;
+
+function createCredentials(options: TestServerOptions): Response {
+  return options.createCredentialsError
+    ? errorResponse(options.createCredentialsError.status, options.createCredentialsError.code)
+    : sirenResponse(signInCredentialsResource(options.createdSignInRefusal ?? null), 201);
+}
 
 function deviceNetworksOf(options: TestServerOptions): readonly TestNetwork[] {
   return options.deviceNetworks ?? sampleNetworks;
@@ -124,6 +137,9 @@ function openNetwork(
 ): Response {
   if (options.registered !== true) {
     return errorResponse(403, 'errors.deviceNotRegistered');
+  }
+  if (method === 'POST' && credentialsPathPattern.test(path)) {
+    return createCredentials(options);
   }
   if (method === 'POST') {
     const signedIn = signIn(path, options);

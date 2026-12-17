@@ -42,6 +42,13 @@ public interface ICharacterService
     Task<RosterResult<CharacterSummary>> RegenerateQrIdentifierAsync(Guid characterId,
         CancellationToken cancellationToken = default);
 
+    /// <summary>
+    /// Removes the character's sign-in credentials, archived characters included; a character without any is left
+    /// unchanged. Its username and password, and the sessions opened with them, stop working at once.
+    /// </summary>
+    Task<RosterResult<CharacterSummary>> RemoveCredentialsAsync(Guid characterId,
+        CancellationToken cancellationToken = default);
+
     /// <summary>Archives a Retired or Dead character.</summary>
     Task<RosterResult<CharacterSummary>> ArchiveCharacterAsync(Guid characterId,
         CancellationToken cancellationToken = default);

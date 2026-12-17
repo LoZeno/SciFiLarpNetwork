@@ -15,8 +15,11 @@ public enum CharacterSessionEndReason
     /// <summary>The sign-in rules no longer let the character in; the event names the refusal.</summary>
     Refused,
 
-    /// <summary>The character's access card was printed again after the session started.</summary>
+    /// <summary>The access card the session was opened with was printed again.</summary>
     CardPrintedAgain,
+
+    /// <summary>The credentials the session was opened with were replaced or removed.</summary>
+    CredentialsChanged,
 
     /// <summary>The device check no longer opens the session's network.</summary>
     NetworkClosed,

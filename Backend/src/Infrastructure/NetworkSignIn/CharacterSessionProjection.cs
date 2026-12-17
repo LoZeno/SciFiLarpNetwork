@@ -16,10 +16,13 @@ public partial class CharacterSessionProjection : SingleStreamProjection<Charact
     public override CharacterSessionDocument? Evolve(CharacterSessionDocument? snapshot, Guid id, IEvent e) =>
         e.Data switch
         {
-            CharacterSessionStarted started => new CharacterSessionDocument(started.SessionId, started.TokenHash,
-                started.CharacterId, started.NetworkId, started.DeviceId, started.EventId, started.AccessCodeId,
-                started.AccessCodeVersion, started.GameDay, started.ExpiresAtUtc),
+            CharacterSessionStarted started => ToDocument(started),
             CharacterSessionEnded => null,
             _ => snapshot
         };
+
+    internal static CharacterSessionDocument ToDocument(CharacterSessionStarted started) =>
+        new(started.SessionId, started.TokenHash, started.CharacterId, started.NetworkId, started.DeviceId,
+            started.EventId, started.AccessCodeId, started.AccessCodeVersion, started.CredentialsId, started.GameDay,
+            started.ExpiresAtUtc);
 }

@@ -276,6 +276,10 @@ internal sealed class FakePlayerApi : IManagementApiClient
                 var regenerated = FindCharacter(segments[3]);
                 regenerated.QrIdentifier = Guid.NewGuid().ToString("N");
                 return CharacterEntity(regenerated);
+            case "remove-credentials":
+                var withoutCredentials = FindCharacter(segments[3]);
+                withoutCredentials.SignInUserName = null;
+                return CharacterEntity(withoutCredentials);
             case "save-character-skills":
                 var skillOwner = FindCharacter(segments[3]);
                 RequireVersion(body!.Value, skillOwner.Version);
@@ -485,6 +489,11 @@ internal sealed class FakePlayerApi : IManagementApiClient
             Action("update-character", path, "PUT"),
             Action("regenerate-qr-identifier", $"{path}/regenerate-qr-identifier", "POST")
         };
+        if (character.SignInUserName is not null)
+        {
+            actions.Add(Action("remove-credentials", $"{path}/credentials", "DELETE"));
+        }
+
         if (character.IsArchived)
         {
             actions.Add(Action("unarchive-character", $"{path}/unarchive", "POST"));
@@ -760,6 +769,7 @@ internal sealed class FakePlayerApi : IManagementApiClient
                 isOpen = inbox.IsOpen
             }).ToArray(),
             qrIdentifier = character.QrIdentifier,
+            signInUserName = character.SignInUserName,
             stats = Stats.Select(stat => new
             {
                 statId = stat.Id,
@@ -854,6 +864,8 @@ internal sealed class FakeCharacter(Guid id, int number, Guid playerId, string n
     public List<FakeInbox> Inboxes { get; } = [];
 
     public string QrIdentifier { get; set; } = Guid.NewGuid().ToString("N");
+
+    public string? SignInUserName { get; set; }
 
     public Dictionary<Guid, int> Numbers { get; } = [];
 

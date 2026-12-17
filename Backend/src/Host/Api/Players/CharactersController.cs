@@ -57,6 +57,13 @@ public sealed class CharactersController(ICharacterService characterService, IAp
             await characterService.RegenerateQrIdentifierAsync(characterId, cancellationToken))));
 
     [Authorize(Policy = AdministratorAuthorizationPolicies.Write)]
+    [HttpDelete("{characterId:guid}/credentials")]
+    public async Task<ActionResult<SirenEntity<CharacterSummary>>> RemoveCredentials(Guid characterId,
+        CancellationToken cancellationToken) =>
+        Ok(Resources.Character(RosterErrors.Unwrap(
+            await characterService.RemoveCredentialsAsync(characterId, cancellationToken))));
+
+    [Authorize(Policy = AdministratorAuthorizationPolicies.Write)]
     [HttpPost("{characterId:guid}/archive")]
     public async Task<ActionResult<SirenEntity<CharacterSummary>>> ArchiveCharacter(Guid characterId,
         CancellationToken cancellationToken) =>

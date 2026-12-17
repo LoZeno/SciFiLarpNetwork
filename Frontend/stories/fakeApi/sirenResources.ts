@@ -94,7 +94,7 @@ export function deviceResource(networks: readonly SirenNetwork[]) {
   };
 }
 
-/** One network opened on this device: the sign-in action and the action ending the device's character session. */
+/** One network opened on this device, with the actions a player may take before signing in. */
 export function networkResource(network: Pick<SirenNetwork, 'networkId' | 'name'>) {
   const href = networkHref(network.networkId);
   return {
@@ -111,7 +111,11 @@ export function networkResource(network: Pick<SirenNetwork, 'networkId' | 'name'
         method: 'POST',
         type: 'application/json',
         title: 'Sign in',
-        fields: [{ name: 'accessCode', type: 'text' }],
+        fields: [
+          { name: 'accessCode', type: 'password' },
+          { name: 'userName', type: 'text' },
+          { name: 'password', type: 'password' },
+        ],
       },
       {
         name: 'end-character-session',
@@ -119,6 +123,18 @@ export function networkResource(network: Pick<SirenNetwork, 'networkId' | 'name'
         method: 'DELETE',
         type: 'application/json',
         title: 'End the character session',
+      },
+      {
+        name: 'create-credentials',
+        href: `${href}/credentials`,
+        method: 'POST',
+        type: 'application/json',
+        title: 'Create sign-in credentials',
+        fields: [
+          { name: 'accessCode', type: 'password' },
+          { name: 'userName', type: 'text' },
+          { name: 'password', type: 'password' },
+        ],
       },
     ],
   };
@@ -160,6 +176,11 @@ export function registrationResource(
         },
         entities: networks.map(networkEntity),
       };
+}
+
+/** Saved credentials; `signInRefusal` is the stable code saying why they did not sign the character in, if they did not. */
+export function signInCredentialsResource(signInRefusal: string | null) {
+  return { class: ['sign-in-credentials'], properties: { userName: 'kira', signInRefusal } };
 }
 
 export function characterSessionResource(session: SirenCharacterSession) {

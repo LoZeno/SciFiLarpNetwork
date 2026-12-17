@@ -273,6 +273,26 @@ internal sealed class CharacterService(AttributedSessionFactory sessions, TimePr
         return await SaveAsync(session, characterId, editedVersion: null, definition: null, cancellationToken);
     }
 
+    public async Task<RosterResult<CharacterSummary>> RemoveCredentialsAsync(Guid characterId,
+        CancellationToken cancellationToken = default)
+    {
+        await using var session = sessions.OpenSession();
+        var stream = await session.Events.FetchForWriting<CharacterDocument>(characterId, cancellationToken);
+        if (stream.Aggregate is not { } current)
+        {
+            return RosterResult<CharacterSummary>.Failure(RosterOutcome.NotFound);
+        }
+
+        if (current.Credentials is not { } credentials)
+        {
+            return RosterResult<CharacterSummary>.Success(await ToSummaryAsync(session, current, cancellationToken));
+        }
+
+        stream.AppendOne(new CharacterCredentialsRemoved(characterId, credentials.CredentialsId, timeProvider.GetUtcNow()));
+        session.Delete<CharacterPasswordDocument>(characterId);
+        return await SaveAsync(session, characterId, editedVersion: null, definition: null, cancellationToken);
+    }
+
     public async Task<RosterResult<CharacterSummary>> ArchiveCharacterAsync(Guid characterId,
         CancellationToken cancellationToken = default)
     {

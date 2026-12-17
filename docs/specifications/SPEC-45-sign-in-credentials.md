@@ -44,6 +44,23 @@ Approved with the user on 2026-12-06.
 - The Characters screen shows the character's username, when it has one.
 - Administrators can **Remove credentials** after a confirmation, for example when a login was stolen. The character can then create new credentials with a valid access code. Readers see the username only.
 
+## Decisions
+
+Approved with the user on 2026-12-17:
+
+- **Sign-in screen.** A third button, **Use username and password** (Italian: **Usa nome utente e password**), is replaced by the **Username** and **Password** fields and **Sign in** when clicked. The **Create sign-in credentials** link is below.
+- **Wrong login.** "This username or password is not recognised." (Italian: "Nome utente o password non riconosciuti."), under the SPEC-43 refusal heading.
+- **Create screen.** `/networks/{code}/create-credentials`, one form: the access code (scanned or typed), the username, and the password twice.
+- **Replacing.** The form always says "If this character already has credentials, these replace them." ("Se questo personaggio ha già delle credenziali, queste le sostituiscono.")
+- **After an error** on the create screen, only the wrong field is cleared. The sign-in screen clears the password at every attempt and when the player switches to the access code, and keeps the username, so that nobody can use a password left on a shared device (changed in review on 2026-12-17).
+- **Usernames** allow every visible character and spaces; control and invisible characters are refused.
+- **Password fields** on the web client are text fields drawn as dots, like the access code, so browsers do not offer to save them.
+- **Attempts.** Creating credentials and signing in share the SPEC-43 limit per device.
+- **Open sessions.** Replacing or removing credentials ends the sessions opened with them at their next request; sessions opened with an access card stay. Printing the access card again ends only the sessions opened with the card (this changes the SPEC-43 rule).
+- **No card needed.** Credentials work at any event whose current game day the character is registered for, even when no access card was printed for it.
+- **Management.** The username is shown in the character's details when it has one, and under its name in the character list, because readers cannot open the details. **Remove credentials** (**Rimuovi credenziali**) asks "Remove the sign-in credentials of "{0}"? Its username and password stop working at once." ("Rimuovere le credenziali di accesso di "{0}"? Il nome utente e la password smettono subito di funzionare.") It also works for archived characters. The button is on for any one selected character, because a player may have created credentials after the list was loaded; when there are none, the list is reloaded and the screen says "This character has no sign-in credentials." ("Questo personaggio non ha credenziali di accesso.") (changed in review on 2026-12-17).
+- **Stolen cards.** Whoever holds a valid card can create credentials with it, and printing a new card does not stop them: an administrator must also remove the credentials. The wiki says so.
+
 ## Acceptance criteria
 
 - A character with a valid access code can create credentials on any registered device, by scanning or typing the code, and is signed in when SPEC-43 allows it.

@@ -15,7 +15,7 @@ namespace SciFiLarpNetwork.Backend.Api.NetworkSignIn;
 /// <summary>
 /// Signs characters in to the networks of this registered device, and shows and ends the device's character session
 /// (SPEC-43). The device and the network come from the device cookie and the device check; the character comes from
-/// the checked access code. No identifier sent by the client is trusted on its own.
+/// the checked access code, or username and password (SPEC-45). No identifier sent by the client is trusted on its own.
 /// </summary>
 [ApiController]
 [Route("api/v1/device")]
@@ -36,16 +36,22 @@ public sealed class CharacterSessionController(
         CancellationToken cancellationToken)
     {
         var access = HttpContext.Features.GetRequiredFeature<DeviceNetworkAccess>();
-        var result = await signIn.SignInWithAccessCodeAsync(
-            access.Device!.DeviceId, access.Network!.NetworkId, request.AccessCode, cancellationToken);
+        var (deviceId, network) = (access.Device!.DeviceId, access.Network!);
+        var result = request.UsesAccessCode
+            ? await signIn.SignInWithAccessCodeAsync(
+                deviceId, network.NetworkId, request.AccessCode, cancellationToken)
+            : await signIn.SignInWithPasswordAsync(
+                deviceId, network.NetworkId, request.UserName!, request.Password!, cancellationToken);
         if (result.Refusal is { } refusal)
         {
             CharacterSessionCookie.Clear(HttpContext);
-            return DeviceErrorResults.Create(HttpContext, NetworkSignInErrors.ToApiException(refusal));
+            return DeviceErrorResults.Create(HttpContext, request.UsesAccessCode
+                ? NetworkSignInErrors.ToApiException(refusal)
+                : NetworkSignInErrors.ToPasswordApiException(refusal));
         }
 
         CharacterSessionCookie.Write(HttpContext, result.Token!, result.Session!.ExpiresAtUtc);
-        return StatusCode(StatusCodes.Status201Created, Resource(result.Session, access.Network));
+        return StatusCode(StatusCodes.Status201Created, Resource(result.Session, network));
     }
 
     [HttpGet("character-session")]

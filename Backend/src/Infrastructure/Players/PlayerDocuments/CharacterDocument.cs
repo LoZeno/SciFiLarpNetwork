@@ -37,6 +37,9 @@ public sealed record CharacterDocument(
 
     public SkillPurchase[] SkillPurchases { get; init; } = [];
 
+    /// <summary>The character's sign-in credentials, or <see langword="null"/> when it has none.</summary>
+    public CharacterCredentials? Credentials { get; init; }
+
     /// <summary>The character's conditions, in the order they were assigned.</summary>
     public ConditionAssignment[] Conditions { get; init; } = [];
 }

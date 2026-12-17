@@ -20,6 +20,10 @@ export function networkSignInPath(code: string): string {
   return `${networkSelectionPath}/${encodeURIComponent(code)}/sign-in`;
 }
 
+export function createCredentialsPath(code: string): string {
+  return `${networkSelectionPath}/${encodeURIComponent(code)}/create-credentials`;
+}
+
 function stringProperty(entity: SirenEntity, name: string): string | null {
   const value = entity.properties?.[name];
   return typeof value === 'string' ? value : null;

@@ -21,6 +21,7 @@ import {
   registrationPath,
   registrationResource,
   sessionPath,
+  signInCredentialsResource,
   sirenResponse,
   versionRoot,
   type SirenNetwork,
@@ -119,6 +120,14 @@ export function fakeApiHandlers(scenario: FakeApiScenario, theme: () => string):
       respond(scenario.signIn ?? 'signedIn', () =>
         sirenResponse(
           characterSessionResource({ title: null, name: 'Kira', networkCode: String(params.code) }),
+          201,
+        ),
+      ),
+    ),
+    http.post(`*${networksPath}/:code/credentials`, () =>
+      respond(scenario.createCredentials ?? 'signedIn', (answer) =>
+        sirenResponse(
+          signInCredentialsResource(answer === 'signedIn' ? null : answer.savedOnly),
           201,
         ),
       ),

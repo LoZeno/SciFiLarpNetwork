@@ -268,6 +268,21 @@ public sealed class PlayerRosterViewModelTests
     }
 
     [Fact]
+    public async Task CharacterFoundByQrIsReloadedAfterItsIdentifierIsReplaced()
+    {
+        var api = new FakePlayerApi();
+        var kira = api.AddCharacter(api.AddPlayer("Ann"), "Kira");
+        var roster = await LoadedRosterAsync(api);
+        roster.QrIdentifierSearch = kira.QrIdentifier;
+        await roster.FindByQrCommand.ExecuteAsync();
+        roster.SelectedCharacter = roster.Characters.Single();
+
+        await roster.RegenerateQrCommand.ExecuteAsync();
+
+        Assert.Equal("Action completed.", roster.StatusMessage);
+    }
+
+    [Fact]
     public async Task QrLookupShowsTheCharacter()
     {
         var api = new FakePlayerApi();

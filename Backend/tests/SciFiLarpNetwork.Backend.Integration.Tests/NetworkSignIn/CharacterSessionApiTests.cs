@@ -37,7 +37,7 @@ public sealed class CharacterSessionApiTests(AdministratorAuthenticationFactory 
     public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 
     [Fact]
-    public async Task NetworkResourceOffersSignInWithAnAccessCode()
+    public async Task NetworkResourceOffersSignInWithACodeOrAUserNameAndPassword()
     {
         var setup = await SetUpAsync();
 
@@ -45,7 +45,7 @@ public sealed class CharacterSessionApiTests(AdministratorAuthenticationFactory 
         var action = (await ReadAsync(response)).Root.GetProperty("actions")[0];
 
         Assert.Equal(
-            $"sign-in:POST:{NetworkPath(setup.Network)}/sign-in:accessCode",
+            $"sign-in:POST:{NetworkPath(setup.Network)}/sign-in:accessCode,userName,password",
             $"{action.GetProperty("name").GetString()}:{action.GetProperty("method").GetString()}:" +
             $"{action.GetProperty("href").GetString()}:" +
             string.Join(',', action.GetProperty("fields").EnumerateArray().Select(field => field.GetProperty("name").GetString())));

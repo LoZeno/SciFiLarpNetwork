@@ -18,6 +18,7 @@ internal sealed record CharacterProperties(
     IReadOnlyList<Guid> NetworkIds,
     IReadOnlyList<InboxProperties> Inboxes,
     string QrIdentifier,
+    string? SignInUserName,
     IReadOnlyList<CharacterStatValueProperties> Stats,
     bool IsArchived,
     long Version);

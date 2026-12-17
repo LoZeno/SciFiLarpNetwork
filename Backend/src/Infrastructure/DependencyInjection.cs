@@ -165,6 +165,7 @@ public static class DependencyInjection
             provider.GetRequiredService<ILogger<GameDayStartupLog>>()));
         services.AddSingleton<ICharacterSessionService, CharacterSessionService>();
         services.AddSingleton<INetworkSignInService, NetworkSignInService>();
+        services.AddSingleton<ISignInCredentialsService, SignInCredentialsService>();
         services.AddSingleton<MessageSending>();
         services.AddSingleton<IMessageService, MessageService>();
         services.AddSingleton<IPlayerMessageService, PlayerMessageService>();
@@ -370,6 +371,8 @@ public static class DependencyInjection
             options.Events.AddEventType<CharacterConditionAssigned>();
             options.Events.AddEventType<CharacterConditionRemoved>();
             options.Events.AddEventType<CharacterQrIdentifierRegenerated>();
+            options.Events.AddEventType<CharacterCredentialsCreated>();
+            options.Events.AddEventType<CharacterCredentialsRemoved>();
             options.Events.AddEventType<CharacterArchived>();
             options.Events.AddEventType<CharacterUnarchived>();
             options.Events.AddEventType<CharacterStatDefined>();
@@ -393,6 +396,10 @@ public static class DependencyInjection
                 .UniqueIndex(UniqueIndexType.Computed, character => character.QrIdentifier);
             options.Schema.For<CharacterStatDocument>()
                 .UniqueIndex(UniqueIndexType.Computed, stat => stat.NormalizedName);
+
+            // Signing in finds the credentials by username, which is unique among all characters.
+            options.Schema.For<CharacterPasswordDocument>()
+                .UniqueIndex(UniqueIndexType.Computed, secret => secret.NormalizedUserName);
 
             options.Events.AddEventType<InboxOpened>();
             options.Events.AddEventType<InboxClosed>();

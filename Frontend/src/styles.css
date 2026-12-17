@@ -913,3 +913,14 @@ a {
 .network-sign-in-form .field {
   flex: 1 1 220px;
 }
+
+.network-credentials-form {
+  display: grid;
+  width: 100%;
+  justify-items: start;
+  gap: 12px;
+}
+
+.network-credentials-form .field {
+  width: 100%;
+}

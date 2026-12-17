@@ -50,8 +50,8 @@ internal sealed partial class CharacterSessionService(
         return ToSession(session, character!);
     }
 
-    /// <returns>Why the session can no longer be used, or <see langword="null"/> when it has not expired, its card is
-    /// still the current printing, and the sign-in rules still let the character in.</returns>
+    /// <returns>Why the session can no longer be used, or <see langword="null"/> when it has not expired, the card
+    /// or credentials it was opened with are still the current ones, and the sign-in rules still let the character in.</returns>
     private async Task<(CharacterSessionEndReason Reason, SignInRefusal? Refusal)?> EndCauseAsync(
         IQuerySession query,
         CharacterSessionDocument session,
@@ -68,10 +68,17 @@ internal sealed partial class CharacterSessionService(
             return (CharacterSessionEndReason.Refused, SignInRefusal.NotRecognised);
         }
 
-        var card = await query.LoadAsync<AccessCodeDocument>(session.AccessCodeId, cancellationToken);
-        if (card?.Version != session.AccessCodeVersion)
+        if (session.AccessCodeId is { } accessCodeId)
         {
-            return (CharacterSessionEndReason.CardPrintedAgain, null);
+            var card = await query.LoadAsync<AccessCodeDocument>(accessCodeId, cancellationToken);
+            if (card?.Version != session.AccessCodeVersion)
+            {
+                return (CharacterSessionEndReason.CardPrintedAgain, null);
+            }
+        }
+        else if (character.Credentials?.CredentialsId != session.CredentialsId)
+        {
+            return (CharacterSessionEndReason.CredentialsChanged, null);
         }
 
         var candidate = await SignInCandidates.LoadAsync(query, character, session.EventId, session.GameDay,
