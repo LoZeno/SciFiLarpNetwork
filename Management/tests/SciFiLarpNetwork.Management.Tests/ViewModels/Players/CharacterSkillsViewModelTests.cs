@@ -55,6 +55,76 @@ public sealed class CharacterSkillsViewModelTests
     }
 
     [Fact]
+    public async Task SkillOnOfferMissesItsRequirementsUntilOneOfEachGroupIsAdded()
+    {
+        var (api, _) = CharacterWithFlying(experiencePoints: 30);
+        var pilot = api.Talents[0];
+        var hacking = api.AddSkill("Hacking I", 5, pilot);
+        var spoofing = api.AddSkill("Spoofing", 5, pilot);
+        api.AddSkill("Hacking II", 5, pilot).PrerequisiteGroups = [[api.Skills[0].Id], [hacking.Id, spoofing.Id]];
+        var skills = await OpenSkillsAsync(api);
+        var before = UnmetSkills(skills);
+
+        skills.SelectedNewSkill = skills.AvailableSkills.Single(offer => offer.SkillId == hacking.Id);
+        skills.AddSkillCommand.Execute(null);
+        var added = UnmetSkills(skills);
+        skills.Skills.Single(row => row.SkillId == hacking.Id).RemoveCommand.Execute(null);
+
+        Assert.Equal(
+            ("Hacking II — Pilot (5 points)", "", "Hacking II — Pilot (5 points)"),
+            (before, added, UnmetSkills(skills)));
+    }
+
+    [Fact]
+    public async Task BaselineSkillsMeetTheRequirementsOfSkillsOnOffer()
+    {
+        var (api, kira) = CharacterWithFlying(experiencePoints: 30);
+        var logic = api.AddSkill("Logic", 5, api.AddTalent("Vulcan"));
+        api.AddSkill("Deduction", 5, api.Talents[0]).PrerequisiteGroups = [[logic.Id]];
+        kira.Baselines = [new FakeBaseline("species", "Vulcan", null, null, [new FakeBaselineSkill(logic.Id, 1)], [new FakeBaselineSkill(logic.Id, 1)])];
+
+        var skills = await OpenSkillsAsync(api);
+
+        Assert.Equal(("Deduction — Pilot (5 points)", ""), (string.Join(',', skills.AvailableSkills.Select(offer => offer.Title)), UnmetSkills(skills)));
+    }
+
+    [Fact]
+    public async Task TalentOnOfferMissesItsRequirementsUntilTheNeededTalentIsAdded()
+    {
+        var (api, _) = CharacterWithFlying(experiencePoints: 30);
+        var medic = api.AddTalent("Medic");
+        api.AddTalent("Surgeon").PrerequisiteGroups = [[api.Talents[0].Id], [medic.Id]];
+        var skills = await OpenSkillsAsync(api);
+        var before = UnmetTalents(skills);
+
+        skills.SelectedNewTalent = skills.AvailableTalents.Single(talent => talent.TalentId == medic.Id);
+        skills.AddTalentCommand.Execute(null);
+
+        Assert.Equal(("Surgeon", ""), (before, UnmetTalents(skills)));
+    }
+
+    [Theory]
+    [InlineData(true, "Klingon only,Smuggler only")]
+    [InlineData(false, "Klingon only,Officer only,Smuggler only,Vulcan only")]
+    public async Task TalentsOnOfferAreCheckedAgainstTheSpeciesAndCharacterType(bool hasSpeciesAndType, string expected)
+    {
+        var (api, kira) = CharacterWithFlying(experiencePoints: 30);
+        var vulcan = new FakeRosterCategory(Guid.NewGuid(), "Vulcan", false);
+        var officer = new FakeRosterCategory(Guid.NewGuid(), "Officer", false);
+        kira.Species = hasSpeciesAndType ? vulcan : null;
+        kira.CharacterType = hasSpeciesAndType ? officer : null;
+        api.AddTalent("Vulcan only").SpeciesIds = [vulcan.Id];
+        api.AddTalent("Klingon only").SpeciesIds = [Guid.NewGuid()];
+        api.AddTalent("Officer only").CharacterTypeIds = [officer.Id];
+        api.AddTalent("Smuggler only").CharacterTypeIds = [Guid.NewGuid()];
+        api.AddTalent("Anyone");
+
+        var skills = await OpenSkillsAsync(api);
+
+        Assert.Equal(expected, UnmetTalents(skills));
+    }
+
+    [Fact]
     public async Task BuyingASkillLowersTheFreePoints()
     {
         var (api, _) = CharacterWithFlying(experiencePoints: 30);
@@ -643,6 +713,12 @@ public sealed class CharacterSkillsViewModelTests
         var update = JsonDocument.Parse(api.Submissions.Single(submission => submission.ActionName == "update-character").Body!).RootElement;
         Assert.Equal(2L, update.GetProperty("version").GetInt64());
     }
+
+    private static string UnmetSkills(CharacterSkillsViewModel skills) =>
+        string.Join(',', skills.AvailableSkills.Where(offer => offer.MissesRequirements).Select(offer => offer.Title));
+
+    private static string UnmetTalents(CharacterSkillsViewModel skills) =>
+        string.Join(',', skills.AvailableTalents.Where(talent => talent.MissesRequirements).Select(talent => talent.Title));
 
     private static ManagementApiException Refusal(params AffectedEntry[] entries) =>
         new("errors.prerequisitesNotMet", HttpStatusCode.Conflict, affectedEntries: entries);

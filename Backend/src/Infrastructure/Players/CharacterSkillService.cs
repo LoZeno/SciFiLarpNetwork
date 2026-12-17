@@ -163,6 +163,8 @@ internal sealed class CharacterSkillService(AttributedSessionFactory sessions, T
                     owned.Skill.IsArchived,
                     owned.Skill.GameFlags.Contains(GameFlag.GivesExtraTalent)))
                 .ToArray(),
+            state.SpeciesId,
+            state.CharacterTypeId,
             character.Version);
     }
 

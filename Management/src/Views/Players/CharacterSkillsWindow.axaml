@@ -88,7 +88,7 @@
               SelectedItem="{Binding SelectedNewTalent, Mode=TwoWay}">
             <ComboBox.ItemTemplate>
               <DataTemplate x:DataType="vm:TalentChoice">
-                <TextBlock Text="{Binding Title}" />
+                <TextBlock Classes.unmet="{Binding MissesRequirements}" Text="{Binding Title}" />
               </DataTemplate>
             </ComboBox.ItemTemplate>
           </ComboBox>
@@ -162,7 +162,7 @@
               SelectedItem="{Binding SelectedNewSkill, Mode=TwoWay}">
             <ComboBox.ItemTemplate>
               <DataTemplate x:DataType="vm:SkillOffer">
-                <TextBlock Text="{Binding Title}" />
+                <TextBlock Classes.unmet="{Binding MissesRequirements}" Text="{Binding Title}" />
               </DataTemplate>
             </ComboBox.ItemTemplate>
           </ComboBox>

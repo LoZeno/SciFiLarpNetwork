@@ -17,6 +17,9 @@ namespace SciFiLarpNetwork.Backend.Application.Players;
 /// now or gave them when they were stored.</param>
 /// <param name="BaselineSkills">The baseline skills stored on the character from its species, in name order.</param>
 /// <param name="Skills">The character's bought skills, in name order.</param>
+/// <param name="SpeciesId">The character's species, which talents can require; <see langword="null"/> when it has none.</param>
+/// <param name="CharacterTypeId">The character's character type, which talents can require; <see langword="null"/> when it
+/// has none.</param>
 /// <param name="Version">The character version; saving talents and skills changes it.</param>
 public sealed record CharacterSkillsSummary(
     Guid CharacterId,
@@ -30,6 +33,8 @@ public sealed record CharacterSkillsSummary(
     IReadOnlyList<CharacterBaselineSummary> Baselines,
     IReadOnlyList<BaselineSkillSummary> BaselineSkills,
     IReadOnlyList<CharacterSkillPurchaseSummary> Skills,
+    Guid? SpeciesId,
+    Guid? CharacterTypeId,
     long Version)
 {
     /// <summary>Whether the character has more counted talents than its limit plus extra talents allow.</summary>

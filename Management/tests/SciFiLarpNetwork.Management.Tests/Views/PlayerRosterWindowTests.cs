@@ -111,10 +111,57 @@ public sealed class PlayerRosterWindowTests
 
         var redRows = shown!.GetVisualDescendants().OfType<Border>()
             .Where(border => border.Classes.Contains("entry") &&
-                             border.BorderBrush is ISolidColorBrush { Color: { A: 255, R: > 150, G: < 100, B: < 100 } })
+                             IsRed(border.BorderBrush))
             .Select(border => (border.DataContext as CharacterSkillRowViewModel)?.Title);
         Assert.Equal(["Aces"], redRows);
         shown!.Close();
+    });
+
+    [Fact]
+    public Task SkillsWindowDropdownsWriteOnlyUnmetNamesInRed() => AvaloniaUi.Run(async () =>
+    {
+        var api = new FakePlayerApi();
+        var kira = api.AddCharacter(api.AddPlayer("Ann"), "Kira");
+        var pilot = api.AddTalent("Pilot");
+        var medic = api.AddTalent("Medic");
+        api.AddTalent("Surgeon").PrerequisiteGroups = [[medic.Id]];
+        var hacking = api.AddSkill("Hacking I", 0, pilot);
+        api.AddSkill("Hacking II", 0, pilot).PrerequisiteGroups = [[hacking.Id]];
+        kira.TalentIds = [pilot.Id];
+        List<string?> open = [];
+        List<string?> closed = [];
+        var dialogs = new FakePlayerDialogs
+        {
+            OnCharacterEditor = editor => editor.ManageSkillsCommand.ExecuteAsync(),
+            OnCharacterSkills = skills =>
+            {
+                var window = new CharacterSkillsWindow(skills);
+                window.Show();
+                Dispatcher.UIThread.RunJobs();
+                foreach (var dropdown in window.GetVisualDescendants().OfType<ComboBox>().ToList())
+                {
+                    dropdown.IsDropDownOpen = true;
+                    Dispatcher.UIThread.RunJobs();
+                    open.AddRange(dropdown.GetRealizedContainers().SelectMany(RedTexts));
+                    dropdown.IsDropDownOpen = false;
+                    dropdown.SelectedIndex = 1;
+                    Dispatcher.UIThread.RunJobs();
+                    closed.AddRange(RedTexts(dropdown));
+                }
+
+                window.Close();
+                return Task.CompletedTask;
+            }
+        };
+        var roster = new PlayerRosterViewModel(api, new JsonLocalizer(), dialogs, "http://localhost/api", "en", FakePlayerApi.PlayersHref);
+        await roster.LoadAsync();
+        roster.SelectedPlayer = roster.Players[0];
+        roster.SelectedCharacter = roster.Characters[0];
+
+        await roster.EditCharacterCommand.ExecuteAsync();
+
+        string[] unmet = ["Surgeon", "Hacking II — Pilot (0 points)"];
+        Assert.Equal((string.Join('|', unmet), string.Join('|', unmet)), (string.Join('|', open), string.Join('|', closed)));
     });
 
     [Fact]
@@ -211,4 +258,10 @@ public sealed class PlayerRosterWindowTests
         Assert.Equal(roster.Characters, roster.SelectedCharacters);
         window.Close();
     });
+
+    private static IEnumerable<string?> RedTexts(Control control) =>
+        control.GetVisualDescendants().OfType<TextBlock>().Where(block => IsRed(block.Foreground)).Select(block => block.Text);
+
+    private static bool IsRed(IBrush? brush) =>
+        brush is ISolidColorBrush { Color: { A: 255, R: > 150, G: < 100, B: < 100 } };
 }

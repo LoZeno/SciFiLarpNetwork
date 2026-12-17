@@ -651,6 +651,18 @@ public sealed class CharacterSpeciesAndTypeTests(AdministratorAuthenticationFact
     }
 
     [Fact]
+    public async Task SummaryNamesTheSpeciesAndCharacterTypeTalentsCanRequire()
+    {
+        var vulcan = await CreateEntryAsync(Species, "Vulcan");
+        var pilot = await CreateEntryAsync(CharacterType, "Pilot");
+        var character = await CreateCharacterAsync(species: "Vulcan", characterType: "Pilot");
+
+        var skills = await SkillsOfAsync(character);
+
+        Assert.Equal(((Guid?)vulcan.EntryId, (Guid?)pilot.EntryId), (skills.SpeciesId, skills.CharacterTypeId));
+    }
+
+    [Fact]
     public async Task SummaryReportsACharacterOverItsLimit()
     {
         var pilot = await CreateEntryAsync(CharacterType, "Pilot", talentLimit: 2);

@@ -32,6 +32,8 @@ public sealed class CharacterSkillsViewModel : ScreenViewModel
     private string? _affectedNames;
     private HashSet<Guid> _affectedIds = [];
     private int? _talentLimit;
+    private Guid? _speciesId;
+    private Guid? _characterTypeId;
     private CharacterBaselineProperties[] _baselines = [];
     private BaselineSkillProperties[] _baselineSkills = [];
     private bool _updateBaselines;
@@ -277,6 +279,8 @@ public sealed class CharacterSkillsViewModel : ScreenViewModel
         _characterName = saved.CharacterName;
         _experiencePoints = saved.ExperiencePoints;
         _talentLimit = saved.TalentLimit;
+        _speciesId = saved.SpeciesId;
+        _characterTypeId = saved.CharacterTypeId;
         _baselines = [.. saved.Baselines];
         _updateBaselines = false;
         ClearRefusal();
@@ -440,6 +444,7 @@ public sealed class CharacterSkillsViewModel : ScreenViewModel
     /// <summary>
     /// Rebuilds the talents and skills on offer, and each skill's talent choices: the character's talents, picked or
     /// baseline, the skill belongs to, plus the talent it is bought through even when the character no longer has it.
+    /// Offers are checked against the rows shown, saved or not, so adding a prerequisite clears the mark on what needs it.
     /// </summary>
     private void RefreshChoices()
     {
@@ -450,6 +455,7 @@ public sealed class CharacterSkillsViewModel : ScreenViewModel
                 .Where(skill => !skill.IsMultiPurchase && baselineSkills.Contains(skill.SkillId))
                 .Select(skill => skill.SkillId))
             .ToHashSet();
+        var skillsForPrerequisites = Skills.Select(skill => skill.SkillId).Concat(baselineSkills).ToHashSet();
         foreach (var row in Skills)
         {
             var current = row.SelectedTalent?.TalentId;
@@ -463,11 +469,11 @@ public sealed class CharacterSkillsViewModel : ScreenViewModel
         ReplaceAll(AvailableTalents, _talentCatalog.Values
             .Where(talent => !talent.IsArchived && !ownedTalents.Contains(talent.TalentId))
             .OrderBy(talent => talent.Name, StringComparer.CurrentCultureIgnoreCase)
-            .Select(talent => new TalentChoice(talent.TalentId, talent.Name)));
+            .Select(talent => new TalentChoice(talent.TalentId, talent.Name, !MeetsRequirements(talent, ownedTalents))));
         ReplaceAll(AvailableSkills, Talents
             .SelectMany(talent => _skillCatalog.Values
                 .Where(skill => !skill.IsArchived && !ownedSkills.Contains(skill.SkillId) && skill.TalentIds.Contains(talent.TalentId))
-                .Select(skill => Offer(skill, talent.TalentId)))
+                .Select(skill => Offer(skill, talent.TalentId, !AreMet(skill.PrerequisiteGroups, skillsForPrerequisites))))
             .OrderBy(offer => offer.Title, StringComparer.CurrentCultureIgnoreCase));
         SelectedNewTalent = AvailableTalents.FirstOrDefault();
         SelectedNewSkill = AvailableSkills.FirstOrDefault();
@@ -488,9 +494,22 @@ public sealed class CharacterSkillsViewModel : ScreenViewModel
         return new TalentChoice(talentId, Tagged(name, talent?.IsArchived ?? false));
     }
 
-    private SkillOffer Offer(SkillProperties skill, Guid talentId) =>
+    private bool MeetsRequirements(TalentProperties talent, HashSet<Guid> ownedTalents) =>
+        IsAllowed(talent.SpeciesIds, _speciesId) &&
+        IsAllowed(talent.CharacterTypeIds, _characterTypeId) &&
+        AreMet(talent.PrerequisiteGroups, ownedTalents);
+
+    /// <summary>An empty list sets no requirement.</summary>
+    private static bool IsAllowed(IReadOnlyList<Guid> allowed, Guid? entryId) =>
+        allowed.Count == 0 || (entryId is { } id && allowed.Contains(id));
+
+    /// <summary>Every group is needed; any one of its entries meets a group.</summary>
+    private static bool AreMet(IReadOnlyList<IReadOnlyList<Guid>> groups, HashSet<Guid> owned) =>
+        groups.All(group => group.Any(owned.Contains));
+
+    private SkillOffer Offer(SkillProperties skill, Guid talentId, bool missesRequirements) =>
         new(skill.SkillId, talentId, string.Format(CultureInfo.CurrentCulture, Translate("characterSkills.offer"),
-            skill.Name, _talentCatalog[talentId].Name, skill.Cost));
+            skill.Name, _talentCatalog[talentId].Name, skill.Cost), missesRequirements);
 
     private string Tagged(string name, bool isArchived) =>
         isArchived ? $"{name} {Translate("skills.archivedTag")}" : name;

@@ -1,3 +1,4 @@
 namespace SciFiLarpNetwork.Management.ViewModels.Players;
 
-public sealed record TalentChoice(Guid TalentId, string Title);
+/// <param name="MissesRequirements">Whether the character, as shown in the window, does not meet what the talent needs.</param>
+public sealed record TalentChoice(Guid TalentId, string Title, bool MissesRequirements = false);
