@@ -85,10 +85,21 @@ describe('HUD stylesheet', () => {
     expect(box?.body).toContain(`--frame-fill: var(${role});`);
   });
 
-  it.each(['.button', '.hud-field'])('keeps the %s fill opaque', (selector) => {
+  it.each([
+    ['.button', '--hud-button'],
+    ['.button:not(:disabled):hover', '--hud-hover'],
+    ['.button:not(:disabled):active', '--hud-pressed'],
+    ['.button:disabled', '--hud-disabled-fill'],
+    ['.button-primary', '--hud-main'],
+    ['.button-primary:not(:disabled):hover', '--hud-main-hover'],
+    ['.button-primary:not(:disabled):active', '--hud-main-pressed'],
+    ['.hud-field', '--hud-inset'],
+    ['.hud-field:has(:disabled)', '--hud-disabled-fill'],
+    ['.hud-main-frame', '--hud-main'],
+  ])('keeps the %s fill opaque', (selector, role) => {
     const control = rulesOf(hud).find((rule) => rule.selector === selector);
 
-    expect(control?.body).toMatch(/--frame-fill:\s*var\(--hud-/);
+    expect(control?.body).toContain(`--frame-fill: var(${role});`);
   });
 
   it('mixes no colours in the browser, because old tablet browsers would draw no fill at all', () => {
