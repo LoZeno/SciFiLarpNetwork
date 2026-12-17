@@ -5,12 +5,18 @@ import { StatusMessage } from '../hud/StatusMessage';
 import { useLocale } from '../i18n/LocaleProvider';
 import { isMessageKey } from '../i18n/messages';
 
-/** The frame of the player screens before a network is known, in Blue: product name, language choice, content. */
+/**
+ * The frame of the player screens before a network is known, in Blue: product name, then content.
+ *
+ * @param offersLanguageChoice Set only on screens before sign-in; the language is fixed afterwards (SPEC-43).
+ */
 export function PlayerShell({
   className,
+  offersLanguageChoice = false,
   children,
 }: {
   readonly className?: string;
+  readonly offersLanguageChoice?: boolean;
   readonly children: ReactNode;
 }) {
   const { t } = useLocale();
@@ -25,7 +31,7 @@ export function PlayerShell({
           </span>
           <span>{t('app.name')}</span>
         </span>
-        <LanguageSelector />
+        {offersLanguageChoice && <LanguageSelector />}
       </header>
       <div className="hud-ticks" aria-hidden="true" />
       <main className="main-content player-content">{children}</main>

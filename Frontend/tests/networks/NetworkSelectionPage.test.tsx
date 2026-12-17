@@ -53,6 +53,14 @@ describe('Network selection', () => {
     ]);
   });
 
+  it('offers the language choice', async () => {
+    stubDeviceServer({ registered: true, deviceNetworks: [publicNet, alphaGroup] });
+    renderAt('/networks');
+    await screen.findByText('Alpha Group');
+
+    expect(screen.queryByRole('combobox', { name: 'Language' })).not.toBeNull();
+  });
+
   it("links each network to its sign-in address, by the network's code", async () => {
     stubDeviceServer({ registered: true, deviceNetworks: [publicNet, alphaGroup] });
     renderAt('/networks');
@@ -145,7 +153,7 @@ describe('Network selection', () => {
     stubDeviceServer({ registered: true, deviceNetworks: [alphaGroup] });
     renderAt('/networks');
 
-    expect(await screen.findByLabelText('Access code')).toBeDefined();
+    expect(await screen.findByRole('button', { name: 'Scan access card' })).toBeDefined();
   });
 
   it('says so when the device has no enabled networks left', async () => {

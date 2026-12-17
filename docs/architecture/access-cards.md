@@ -49,10 +49,11 @@ Each card:
 
 ## Layout of the default template
 
-An A4 page holds eight cards in a 4 × 2 grid, 105 × 74.25 mm each, with thin cut lines. Front only.
+An A4 page holds four cards; each row is one card, front on the left and back on the right, 105 × 74.25 mm per side, with thin cut lines.
 
-- **Left:** the QR code, then "ACCESS CODE" and the code in a fixed-width font (DejaVu Sans Mono; if the sandbox lacks it, Typst falls back to another font).
-- **Right, from the top:** "NETWORK ACCESS CARD", the event's name, the running number and title, the name in bold, and "Valid: from – to".
+- **Front, left:** the QR code.
+- **Front, right, from the top:** "NETWORK ACCESS CARD", the event's name, the running number and title, the name in bold, and "Valid: from – to".
+- **Back:** "ACCESS CODE" and the code in a fixed-width font (DejaVu Sans Mono; if the sandbox lacks it, Typst falls back to another font). It is on the back so that nobody can read it while the player holds the QR code up to a webcam.
 
 Text that does not fit shrinks, then is cut with "…".
 

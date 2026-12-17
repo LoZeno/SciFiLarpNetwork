@@ -23,7 +23,7 @@
   --hud-dim-line: #5386AC;
   --hud-text: #C1DBF0;
   --hud-bright-text: #DEF2FF;
-  --hud-heading: #5EADE6;
+  --hud-heading: #6EBDF7;
   --hud-muted-text: #86AAC6;
   --hud-focus: #DEF2FF;
   --hud-disabled-fill: #000D1D;
@@ -34,6 +34,10 @@
   --hud-main-pressed: #00253D;
   --hud-main-line: #DEF2FF;
   --hud-on-main: #FFFFFF;
+  --hud-panel-box: rgb(0 25 41 / 75%);
+  --hud-side-panel-box: rgb(0 20 36 / 75%);
+  --hud-inset-box: rgb(0 13 29 / 75%);
+  --hud-message-box: rgb(0 25 41 / 85%);
 }
 
 [data-theme='red'] {
@@ -51,7 +55,7 @@
   --hud-dim-line: #AB6D69;
   --hud-text: #F1CECB;
   --hud-bright-text: #FFE7E5;
-  --hud-heading: #E55F5E;
+  --hud-heading: #FF928E;
   --hud-muted-text: #D4908C;
   --hud-focus: #FFE7E5;
   --hud-disabled-fill: #1C0202;
@@ -62,6 +66,10 @@
   --hud-main-pressed: #560002;
   --hud-main-line: #FFE7E5;
   --hud-on-main: #FFFFFF;
+  --hud-panel-box: rgb(41 11 10 / 75%);
+  --hud-side-panel-box: rgb(36 7 6 / 75%);
+  --hud-inset-box: rgb(28 2 2 / 75%);
+  --hud-message-box: rgb(41 11 10 / 85%);
 }
 
 [data-theme='green'] {
@@ -90,6 +98,10 @@
   --hud-main-pressed: #006913;
   --hud-main-line: #E3F4E2;
   --hud-on-main: #FFFFFF;
+  --hud-panel-box: rgb(4 28 7 / 75%);
+  --hud-side-panel-box: rgb(2 23 4 / 75%);
+  --hud-inset-box: rgb(0 16 1 / 75%);
+  --hud-message-box: rgb(4 28 7 / 85%);
 }
 
 [data-theme='yellow'] {
@@ -118,6 +130,10 @@
   --hud-main-pressed: #5B5900;
   --hud-main-line: #F0F1DA;
   --hud-on-main: #FFFFFF;
+  --hud-panel-box: rgb(24 23 0 / 75%);
+  --hud-side-panel-box: rgb(20 19 0 / 75%);
+  --hud-inset-box: rgb(13 12 0 / 75%);
+  --hud-message-box: rgb(24 23 0 / 85%);
 }
 
 [data-theme='amber'] {
@@ -146,6 +162,10 @@
   --hud-main-pressed: #6C3E00;
   --hud-main-line: #FBECD9;
   --hud-on-main: #FFFFFF;
+  --hud-panel-box: rgb(36 17 0 / 75%);
+  --hud-side-panel-box: rgb(31 12 0 / 75%);
+  --hud-inset-box: rgb(24 6 0 / 75%);
+  --hud-message-box: rgb(36 17 0 / 85%);
 }
 
 [data-theme='grey'] {
@@ -174,6 +194,10 @@
   --hud-main-pressed: #30363D;
   --hud-main-line: #EAEFF4;
   --hud-on-main: #FFFFFF;
+  --hud-panel-box: rgb(19 22 26 / 75%);
+  --hud-side-panel-box: rgb(15 18 22 / 75%);
+  --hud-inset-box: rgb(9 11 15 / 75%);
+  --hud-message-box: rgb(19 22 26 / 85%);
 }
 
 [data-theme='purple'] {
@@ -191,7 +215,7 @@
   --hud-dim-line: #8D74A6;
   --hud-text: #DED1ED;
   --hud-bright-text: #F4EAFF;
-  --hud-heading: #B47BE8;
+  --hud-heading: #D79EFF;
   --hud-muted-text: #B297CD;
   --hud-focus: #F4EAFF;
   --hud-disabled-fill: #12051A;
@@ -202,4 +226,8 @@
   --hud-main-pressed: #3F0A5A;
   --hud-main-line: #F4EAFF;
   --hud-on-main: #FFFFFF;
+  --hud-panel-box: rgb(29 15 39 / 75%);
+  --hud-side-panel-box: rgb(24 10 34 / 75%);
+  --hud-inset-box: rgb(18 5 26 / 75%);
+  --hud-message-box: rgb(29 15 39 / 85%);
 }

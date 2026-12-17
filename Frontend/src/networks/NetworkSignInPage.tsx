@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, Navigate, useLocation, useNavigate, useParams } from 'react-router-dom';
 import type { ApiClient } from '../api/client';
 import type { SirenEntity } from '../api/siren';
@@ -80,7 +80,7 @@ function useNetworkOpening(network: DeviceNetwork | undefined, attempt: number):
   return opening;
 }
 
-/** The sign-in screen of one network (SPEC-43): an access code, typed or scanned from the network access card. */
+/** The sign-in screen of one network (SPEC-43): an access code, scanned from the network access card or typed. */
 export function NetworkSignInPage() {
   const { code } = useParams();
   const location = useLocation();
@@ -95,7 +95,7 @@ export function NetworkSignInPage() {
     return load.code === deviceNotRegisteredCode ? (
       <Navigate to={deviceRegistrationPath} replace />
     ) : (
-      <PlayerShell>
+      <PlayerShell offersLanguageChoice>
         <LoadFailure code={load.code} onRetry={() => setLoadAttempt((count) => count + 1)} />
       </PlayerShell>
     );
@@ -103,7 +103,7 @@ export function NetworkSignInPage() {
 
   if (load.state === 'loading') {
     return (
-      <PlayerShell>
+      <PlayerShell offersLanguageChoice>
         <LoadingPanel />
       </PlayerShell>
     );
@@ -111,7 +111,9 @@ export function NetworkSignInPage() {
 
   if (network === undefined) {
     return (
-      <PlayerShell>{networks.length === 0 ? <NoNetworks /> : <NetworkNotFound />}</PlayerShell>
+      <PlayerShell offersLanguageChoice>
+        {networks.length === 0 ? <NoNetworks /> : <NetworkNotFound />}
+      </PlayerShell>
     );
   }
 
@@ -120,7 +122,7 @@ export function NetworkSignInPage() {
   }
 
   return (
-    <NetworkScreen network={network}>
+    <NetworkScreen network={network} offersLanguageChoice>
       {opening.state === 'opening' && <LoadingPanel />}
       {opening.state === 'failed' && (
         <OpeningFailure
@@ -199,9 +201,18 @@ function SignInPanel({
   const navigate = useNavigate();
   const [accessCode, setAccessCode] = useState('');
   const [scanning, setScanning] = useState(false);
+  const [typingCode, setTypingCode] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
+  const codeFieldRef = useRef<HTMLInputElement>(null);
   const signIn = findAction(entity, signInActionName);
+
+  // The field replaces the button that opened it, so without this the keyboard focus would be lost.
+  useEffect(() => {
+    if (typingCode) {
+      codeFieldRef.current?.focus();
+    }
+  }, [typingCode]);
 
   async function submit(value: string) {
     if (signIn === null || value.trim().length === 0 || submitting) {
@@ -235,32 +246,6 @@ function SignInPanel({
         </StatusMessage>
       )}
       {failure !== null && <SignInFailure code={failure} />}
-      <form
-        className="network-sign-in-form"
-        onSubmit={(event) => {
-          event.preventDefault();
-          void submit(accessCode);
-        }}
-      >
-        <HudField label={t('networkSignIn.accessCode')}>
-          <input
-            {...maskedCodeInputProps()}
-            autoComplete="off"
-            autoCapitalize="characters"
-            spellCheck={false}
-            value={accessCode}
-            disabled={submitting}
-            onChange={(event) => setAccessCode(event.currentTarget.value)}
-          />
-        </HudField>
-        <HudButton
-          variant="main"
-          type="submit"
-          disabled={signIn === null || submitting || accessCode.trim().length === 0}
-        >
-          {t('networkSignIn.signIn')}
-        </HudButton>
-      </form>
       {scanning ? (
         <QrCapture
           onScan={(value) => void submit(value)}
@@ -268,8 +253,45 @@ function SignInPanel({
           startCameraOnMount
         />
       ) : (
-        <HudButton disabled={signIn === null || submitting} onClick={() => setScanning(true)}>
+        <HudButton
+          variant="main"
+          disabled={signIn === null || submitting}
+          onClick={() => setScanning(true)}
+        >
           {t('networkSignIn.scan')}
+        </HudButton>
+      )}
+      {typingCode ? (
+        <form
+          className="network-sign-in-form"
+          onSubmit={(event) => {
+            event.preventDefault();
+            void submit(accessCode);
+          }}
+        >
+          <HudField label={t('networkSignIn.accessCode')}>
+            <input
+              ref={codeFieldRef}
+              {...maskedCodeInputProps()}
+              autoComplete="off"
+              autoCapitalize="characters"
+              spellCheck={false}
+              value={accessCode}
+              disabled={submitting}
+              onChange={(event) => setAccessCode(event.currentTarget.value)}
+            />
+          </HudField>
+          <HudButton
+            variant="main"
+            type="submit"
+            disabled={signIn === null || submitting || accessCode.trim().length === 0}
+          >
+            {t('networkSignIn.signIn')}
+          </HudButton>
+        </form>
+      ) : (
+        <HudButton disabled={signIn === null || submitting} onClick={() => setTypingCode(true)}>
+          {t('networkSignIn.typeCode')}
         </HudButton>
       )}
       {canChooseAnother && <OtherNetworkLink />}

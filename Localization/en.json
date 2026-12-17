@@ -1420,6 +1420,7 @@
   "networkSignIn.accessCode": "Access code",
   "networkSignIn.endSession": "End the character session",
   "networkSignIn.scan": "Scan access card",
+  "networkSignIn.typeCode": "Type access code",
   "networkSignIn.refused": "CREDENTIALS: INVALID",
   "networkSignIn.notFoundTitle": "Network not found",
   "networkSignIn.notFound": "This device has no network with this address.",

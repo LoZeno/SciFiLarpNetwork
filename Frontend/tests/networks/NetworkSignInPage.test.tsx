@@ -52,11 +52,16 @@ async function openAlpha(options: Parameters<typeof stubDeviceServer>[0] = {}) {
     ...options,
   });
   renderAt('/networks/alpha/sign-in');
-  await screen.findByLabelText('Access code');
+  await screen.findByRole('button', { name: 'Scan access card' });
   return requests;
 }
 
+function showCodeEntry() {
+  fireEvent.click(screen.getByRole('button', { name: 'Type access code' }));
+}
+
 function typeCodeAndSignIn(code: string) {
+  showCodeEntry();
   fireEvent.change(screen.getByLabelText('Access code'), { target: { value: code } });
   fireEvent.click(screen.getByRole('button', { name: 'Sign in' }));
 }
@@ -75,6 +80,20 @@ describe('Network sign-in screen', () => {
     await openAlpha();
 
     expect(screen.getByRole('heading', { name: 'Alpha Group' })).toBeDefined();
+  });
+
+  it('offers the language choice', async () => {
+    await openAlpha();
+
+    expect(screen.queryByRole('combobox', { name: 'Language' })).not.toBeNull();
+  });
+
+  it('offers the language choice when the network is not found', async () => {
+    stubDeviceServer({ registered: true, deviceNetworks: [publicNet, alphaGroup] });
+    renderAt('/networks/unknown/sign-in');
+    await screen.findByText('This device has no network with this address.');
+
+    expect(screen.queryByRole('combobox', { name: 'Language' })).not.toBeNull();
   });
 
   it("runs the server's device check for the network", async () => {
@@ -106,8 +125,32 @@ describe('Network sign-in screen', () => {
     );
   });
 
-  it('offers Sign in only once a code is typed', async () => {
+  it('offers scanning first and typing the code second', async () => {
     await openAlpha();
+
+    expect(screen.getAllByRole('button').map((button) => button.textContent)).toEqual([
+      'Scan access card',
+      'Type access code',
+    ]);
+  });
+
+  it('hides the access code field until the player asks to type', async () => {
+    await openAlpha();
+
+    expect(screen.queryByLabelText('Access code')).toBeNull();
+  });
+
+  it('puts the cursor in the access code field when the player asks to type', async () => {
+    await openAlpha();
+
+    showCodeEntry();
+
+    expect(document.activeElement).toBe(screen.getByLabelText('Access code'));
+  });
+
+  it('keeps Sign in disabled until a code is typed', async () => {
+    await openAlpha();
+    showCodeEntry();
 
     expect(screen.getByRole('button', { name: 'Sign in' }).hasAttribute('disabled')).toBe(true);
   });
@@ -115,6 +158,7 @@ describe('Network sign-in screen', () => {
   it('masks the access code without a password field, so shared terminals never offer to save it', async () => {
     vi.stubGlobal('CSS', { supports: () => true });
     await openAlpha();
+    showCodeEntry();
     const field = screen.getByLabelText('Access code');
 
     expect({
@@ -204,7 +248,8 @@ describe('Network sign-in screen', () => {
       signInError: { status: 403, code: 'errors.signInNotActive' },
     });
     renderAt('/networks/alpha/sign-in');
-    fireEvent.change(await screen.findByLabelText('Codice di accesso'), {
+    fireEvent.click(await screen.findByRole('button', { name: 'Digita codice di accesso' }));
+    fireEvent.change(screen.getByLabelText('Codice di accesso'), {
       target: { value: scannedCode },
     });
     fireEvent.click(screen.getByRole('button', { name: 'Accedi' }));
@@ -306,7 +351,7 @@ describe('Network sign-in screen', () => {
     renderAt('/networks/alpha/sign-in');
     fireEvent.click(await screen.findByRole('button', { name: 'Retry' }));
 
-    expect(await screen.findByLabelText('Access code')).toBeDefined();
+    expect(await screen.findByRole('button', { name: 'Scan access card' })).toBeDefined();
   });
 
   it('sends an unregistered device to the registration screen', async () => {
@@ -327,7 +372,7 @@ describe('Network sign-in screen', () => {
   it('offers no other network on a single-network device', async () => {
     stubDeviceServer({ registered: true, deviceNetworks: [alphaGroup] });
     renderAt('/networks/alpha/sign-in');
-    await screen.findByLabelText('Access code');
+    await screen.findByRole('button', { name: 'Scan access card' });
 
     expect(screen.queryByRole('link', { name: 'Choose another network' })).toBeNull();
   });

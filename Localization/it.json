@@ -1420,6 +1420,7 @@
   "networkSignIn.accessCode": "Codice di accesso",
   "networkSignIn.endSession": "Termina la sessione del personaggio",
   "networkSignIn.scan": "Scansiona tessera di accesso",
+  "networkSignIn.typeCode": "Digita codice di accesso",
   "networkSignIn.refused": "CREDENZIALI: NON VALIDE",
   "networkSignIn.notFoundTitle": "Rete non trovata",
   "networkSignIn.notFound": "Questo dispositivo non ha nessuna rete a questo indirizzo.",

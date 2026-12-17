@@ -36,10 +36,11 @@ Approved with the user on 2026-12-06.
 - Network selection (WEBFORM-39) leads to it. When the device is registered for exactly one enabled network, the web client skips network selection and opens that network's sign-in directly.
 - The screen shows the network's name on its uploaded background image, or on its theme's background image when it has none.
 - Opening a sign-in screen ends any character session on that device.
+- Of the player screens, only device registration, network selection, and sign-in offer the language selector (decided with the user on 2026-12-17). After sign-in the language is fixed: character home and every later player page has no selector. Sign-in keeps it because a device with one network skips network selection.
 
 ### Signing in with an access card
 
-- The character scans the QR code of its network access card ([SPEC-44](SPEC-44-network-access-cards.md)) with [CROSSCUT-01](CROSSCUT-01-qr-capture.md), or types the code printed under it. Typing is always offered, so a missing or failing camera never blocks sign-in.
+- The character scans the QR code of its network access card ([SPEC-44](SPEC-44-network-access-cards.md)) with [CROSSCUT-01](CROSSCUT-01-qr-capture.md), or types the code printed on its back. Typing is always offered, so a missing or failing camera never blocks sign-in.
 - The code identifies the character. It must be the character's current code for the event of the current game day.
 - The code is never put in a URL, a log, or rendered HTML, and camera frames are not kept.
 
@@ -78,7 +79,7 @@ Approved with the user on 2026-12-06.
 
 Approved with the user on 2026-12-12:
 
-- **Layout.** The network's name on a bar at the top; below it an **Access code** field and a **Sign in** button. **Scan access card** (Italian: **Scansiona tessera di accesso**) opens the shared scanner of [CROSSCUT-01](CROSSCUT-01-qr-capture.md); the camera starts only then. A scanned code signs in at once.
+- **Layout** (changed on 2026-12-17, scanning first). The network's name on a bar at the top; below it **Scan access card** (Italian: **Scansiona tessera di accesso**) as the main button, and under it **Type access code** (Italian: **Digita codice di accesso**), which is replaced by an **Access code** field and a **Sign in** button when clicked. **Scan access card** opens the shared scanner of [CROSSCUT-01](CROSSCUT-01-qr-capture.md); the camera starts only then. A scanned code signs in at once.
 - **Refusal reasons.** Under the heading:
   - "This access code is not recognised." (Italian: "Questo codice di accesso non è riconosciuto.")
   - "This character cannot use this network." ("Questo personaggio non può usare questa rete.")
@@ -110,6 +111,7 @@ Approved with the user on 2026-12-12:
 - The server refuses sign-in unless the device check passes, the character and player are Active, the character is registered for the current game day, and the network accepts the character; client-provided network or character identifiers are never trusted.
 - The game day ends at `Events:GameDayEndsAt` (default 06:00) the next morning, and sessions end with their game day.
 - Opening a sign-in screen ends the previous character session on that device; a session is bound to one device and one network.
+- The language selector is on device registration, network selection, and sign-in, and on no player page after sign-in.
 - Every refusal shows **CREDENTIALS: INVALID** with its reason, in English and Italian, and leaves no context behind.
 - Success leads to the character home in the network's look.
 - No simulated intrusion is offered before Phase G.

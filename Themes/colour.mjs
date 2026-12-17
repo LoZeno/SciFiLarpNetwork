@@ -56,6 +56,20 @@ export function fromOklch(lightness, chroma, hue) {
   );
 }
 
+/** The colour seen when a fill of the given opacity (0 to 1) lies over another colour. */
+export function blendOver(fill, opacity, behind) {
+  const back = hexToRgb(behind);
+  return rgbToHex(
+    hexToRgb(fill).map((channel, index) => channel * opacity + back[index] * (1 - opacity)),
+  );
+}
+
+/** The CSS colour of a fill at the given opacity (0 to 1), written so that browsers without color-mix() know it. */
+export function seeThroughCss(hex, opacity) {
+  const channels = hexToRgb(hex).map((channel) => Math.round(channel * 255));
+  return `rgb(${channels.join(" ")} / ${Math.round(opacity * 100)}%)`;
+}
+
 function relativeLuminance(hex) {
   const [r, g, b] = hexToRgb(hex).map(toLinear);
   return 0.2126 * r + 0.7152 * g + 0.0722 * b;

@@ -86,6 +86,25 @@ describe('Character home before WEBFORM-38', () => {
     expect(await screen.findByText('Your session has ended. Sign in again.')).toBeDefined();
   });
 
+  it('offers no language choice after sign-in', async () => {
+    stubDeviceServer({ registered: true, deviceNetworks: [alphaGroup], session: signedIn });
+    renderAt('/networks/alpha/home');
+    await screen.findByRole('heading', { name: 'Captain Kira' });
+
+    expect(screen.queryByRole('combobox', { name: 'Language' })).toBeNull();
+  });
+
+  it('offers no language choice when the networks could not be read', async () => {
+    stubDeviceServer({
+      registered: true,
+      deviceError: { status: 503, code: 'errors.serviceUnavailable' },
+    });
+    renderAt('/networks/alpha/home');
+    await screen.findByRole('button', { name: 'Retry' });
+
+    expect(screen.queryByRole('combobox', { name: 'Language' })).toBeNull();
+  });
+
   it('sends an unregistered device to the registration screen', async () => {
     stubDeviceServer({ registered: false });
     renderAt('/networks/alpha/home');

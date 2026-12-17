@@ -55,10 +55,55 @@ describe('HUD stylesheet', () => {
     expect(edges).toEqual(['1px', '3px']);
   });
 
-  it('insets the fill layer by the edge width inside the clip', () => {
-    const fill = rulesOf(hud).find((rule) => rule.selector.includes('.button::before'));
+  it('draws every edge as a hollow ring, so a see-through fill shows the page and not the edge colour', () => {
+    const solidEdges = rulesOf(hud).filter(
+      (rule) => rule.selector.includes('::before') && !/polygon\(\s*evenodd/.test(rule.body),
+    );
 
-    expect(fill?.body).toMatch(/inset:\s*var\(--edge\)/);
+    expect(solidEdges).toEqual([]);
+  });
+
+  it('takes the ring thickness from the edge width', () => {
+    const frame = rulesOf(hud).find((rule) => rule.selector.startsWith('.hud-cut,'));
+
+    expect(frame?.body).toMatch(/--ring-far:\s*calc\(100% - var\(--edge\)\)/);
+  });
+
+  it.each([
+    ['panel', /^\.hud-cut,\s*\.button$/, '--hud-panel-box'],
+    ['title tab', /^\.hud-tab$/, '--hud-side-panel-box'],
+    ['inset', /^\.hud-inset$/, '--hud-inset-box'],
+    ['loose message', /^\.hud-status,\s*\.loading-panel$/, '--hud-message-box'],
+    [
+      'message inside a panel',
+      /^\.hud-panel :is\(\.hud-status, \.loading-panel\)$/,
+      '--hud-panel-box',
+    ],
+  ])('fills the %s with its see-through palette colour', (_name, selector, role) => {
+    const box = rulesOf(hud).find((rule) => selector.test(rule.selector));
+
+    expect(box?.body).toContain(`--frame-fill: var(${role});`);
+  });
+
+  it.each([
+    ['.button', '--hud-button'],
+    ['.button:not(:disabled):hover', '--hud-hover'],
+    ['.button:not(:disabled):active', '--hud-pressed'],
+    ['.button:disabled', '--hud-disabled-fill'],
+    ['.button-primary', '--hud-main'],
+    ['.button-primary:not(:disabled):hover', '--hud-main-hover'],
+    ['.button-primary:not(:disabled):active', '--hud-main-pressed'],
+    ['.hud-field', '--hud-inset'],
+    ['.hud-field:has(:disabled)', '--hud-disabled-fill'],
+    ['.hud-main-frame', '--hud-main'],
+  ])('keeps the %s fill opaque', (selector, role) => {
+    const control = rulesOf(hud).find((rule) => rule.selector === selector);
+
+    expect(control?.body).toContain(`--frame-fill: var(${role});`);
+  });
+
+  it('mixes no colours in the browser, because old tablet browsers would draw no fill at all', () => {
+    expect(allRules.filter((rule) => rule.body.includes('color-mix'))).toEqual([]);
   });
 
   it('never fades a disabled control with opacity', () => {

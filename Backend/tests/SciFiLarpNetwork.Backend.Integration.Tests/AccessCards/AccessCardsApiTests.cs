@@ -185,6 +185,20 @@ public sealed class AccessCardsApiTests(AdministratorAuthenticationFactory facto
     }
 
     [Trait("Category", "Typst")]
+    [Fact]
+    public async Task AccessCodeIsPrintedOnlyOnTheBack()
+    {
+        using var client = factory.CreateClient();
+        var token = await AdministratorTokenAsync(client);
+        var larpEvent = await data.EventAsync();
+        var kira = await data.RegisteredAsync(larpEvent);
+
+        using var response = await PrintAsync(client, token, larpEvent, "/preview", kira.CharacterId);
+
+        Assert.Equal((Front: 0, Back: 1), AccessCardTestData.CodesPerSide(await PdfAsync(response)));
+    }
+
+    [Trait("Category", "Typst")]
     [Theory]
     [InlineData("en", new[] { "NETWORK", "ACCESS", "CARD", "Valid:" })]
     [InlineData("it", new[] { "TESSERA", "DI", "ACCESSO", "Valida:", "CODICE" })]
@@ -203,13 +217,13 @@ public sealed class AccessCardsApiTests(AdministratorAuthenticationFactory facto
 
     [Trait("Category", "Typst")]
     [Fact]
-    public async Task EightCardsFitOnAPage()
+    public async Task FourCardsFitOnAPage()
     {
         using var client = factory.CreateClient();
         var token = await AdministratorTokenAsync(client);
         var larpEvent = await data.EventAsync();
         List<Guid> characterIds = [];
-        for (var index = 0; index < 9; index++)
+        for (var index = 0; index < 5; index++)
         {
             characterIds.Add((await data.RegisteredAsync(larpEvent, $"Pilot {index}")).CharacterId);
         }
