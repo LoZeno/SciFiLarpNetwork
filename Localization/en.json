@@ -458,6 +458,7 @@
   "characters.confirmRegenerateQr": "Give \"{0}\" a new QR identifier? The old one stops working, so printed cards must be printed again.",
   "characters.confirmRemoveCredentials": "Remove the sign-in credentials of \"{0}\"? Its username and password stop working at once.",
   "characters.removeCredentials": "Remove credentials",
+  "characters.noSignInCredentials": "This character has no sign-in credentials.",
   "characters.signInUserName": "Sign-in username",
   "stats.stats": "Character stats",
   "stats.help": "New stats are added in the character dialog. Renaming a stat keeps every character's value.",

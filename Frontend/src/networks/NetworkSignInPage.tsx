@@ -22,8 +22,6 @@ import { OtherNetworkLink } from './OtherNetworkLink';
 import { SignInFailure } from './SignInFailure';
 import { errorCodeOf } from './useDeviceNetworks';
 
-const passwordNotRecognisedCode = 'errors.signInPasswordNotRecognised';
-
 /** What the player chose to type; its fields take the place of the button that opened them. */
 type TypedSignIn = 'none' | 'accessCode' | 'password';
 
@@ -67,6 +65,17 @@ function SignInPanel({
     }
   }, [typed]);
 
+  /** On a shared device, the next person must not find a code or password that still works. */
+  function forgetSecrets() {
+    setAccessCode('');
+    setPassword('');
+  }
+
+  function showFields(choice: TypedSignIn) {
+    forgetSecrets();
+    setTyped(choice);
+  }
+
   async function submit(values: Readonly<Record<string, string>>) {
     if (unavailable || Object.values(values).some((value) => value.trim().length === 0)) {
       return;
@@ -75,7 +84,7 @@ function SignInPanel({
     setSubmitting(true);
     setFailure(null);
     setScanning(false);
-    setAccessCode('');
+    forgetSecrets();
     try {
       await client.submitAction(signIn, values);
       navigate(characterHomePath(network.code));
@@ -84,10 +93,6 @@ function SignInPanel({
       if (code === deviceNotRegisteredCode) {
         navigate(deviceRegistrationPath, { replace: true });
         return;
-      }
-
-      if (code === passwordNotRecognisedCode) {
-        setPassword('');
       }
 
       setFailure(code);
@@ -143,7 +148,7 @@ function SignInPanel({
           </HudButton>
         </form>
       ) : (
-        <HudButton disabled={unavailable} onClick={() => setTyped('accessCode')}>
+        <HudButton disabled={unavailable} onClick={() => showFields('accessCode')}>
           {t('networkSignIn.typeCode')}
         </HudButton>
       )}
@@ -187,7 +192,7 @@ function SignInPanel({
           </HudButton>
         </form>
       ) : (
-        <HudButton disabled={unavailable} onClick={() => setTyped('password')}>
+        <HudButton disabled={unavailable} onClick={() => showFields('password')}>
           {t('networkSignIn.usePassword')}
         </HudButton>
       )}

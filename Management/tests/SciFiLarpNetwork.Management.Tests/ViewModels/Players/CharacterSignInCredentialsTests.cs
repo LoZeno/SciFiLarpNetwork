@@ -49,13 +49,63 @@ public sealed class CharacterSignInCredentialsTests
     }
 
     [Fact]
-    public async Task CharacterWithoutCredentialsHasNoneToRemove()
+    public async Task RemovalIsOfferedWhenTheListShowsNoCredentials()
     {
         var roster = await RosterAsync(new FakePlayerApi());
 
         roster.SelectedCharacter = roster.Characters[1];
 
-        Assert.False(roster.RemoveCredentialsCommand.CanExecute(null));
+        Assert.True(roster.RemoveCredentialsCommand.CanExecute(null));
+    }
+
+    [Fact]
+    public async Task CredentialsCreatedAfterTheListWasLoadedCanBeRemoved()
+    {
+        var api = new FakePlayerApi();
+        var roster = await RosterAsync(api);
+        roster.SelectedCharacter = roster.Characters[1];
+        api.Characters.Single(character => character.Name == "Vel").SignInUserName = "thief";
+
+        await roster.RemoveCredentialsCommand.ExecuteAsync();
+
+        Assert.Equal("remove-credentials", api.Submissions.Single().ActionName);
+    }
+
+    [Fact]
+    public async Task CharacterWithoutCredentialsAsksForNoConfirmation()
+    {
+        var dialogs = new FakePlayerDialogs();
+        var roster = await RosterAsync(new FakePlayerApi(), dialogs);
+        roster.SelectedCharacter = roster.Characters[1];
+
+        await roster.RemoveCredentialsCommand.ExecuteAsync();
+
+        Assert.Null(dialogs.LastConfirmation);
+    }
+
+    [Theory]
+    [InlineData("en", "This character has no sign-in credentials.")]
+    [InlineData("it", "Questo personaggio non ha credenziali di accesso.")]
+    public async Task CharacterWithoutCredentialsIsReported(string locale, string expected)
+    {
+        var roster = await RosterAsync(new FakePlayerApi(), locale: locale);
+        roster.SelectedCharacter = roster.Characters[1];
+
+        await roster.RemoveCredentialsCommand.ExecuteAsync();
+
+        Assert.Equal(expected, roster.StatusMessage);
+    }
+
+    [Fact]
+    public async Task UserNameOfCredentialsAlreadyRemovedElsewhereDisappears()
+    {
+        var api = new FakePlayerApi();
+        var roster = await RosterAsync(api);
+        api.Characters.Single(character => character.Name == "Kira").SignInUserName = null;
+
+        await roster.RemoveCredentialsCommand.ExecuteAsync();
+
+        Assert.False(roster.Characters[0].HasSignInUserName);
     }
 
     [Fact]

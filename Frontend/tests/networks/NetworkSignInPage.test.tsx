@@ -240,13 +240,31 @@ describe('Network sign-in screen', () => {
     expect(screen.getByLabelText('Password').getAttribute('type')).toBe('text');
   });
 
-  it('clears only the password when the login is not recognised', async () => {
-    await openAlpha({ signInError: { status: 401, code: 'errors.signInPasswordNotRecognised' } });
+  it.each([
+    ['errors.signInPasswordNotRecognised', 401],
+    ['errors.signInNotActive', 403],
+    ['errors.signInNotRegisteredToday', 403],
+    ['errors.signInNetworkNotAllowed', 403],
+    ['errors.tooManySignInAttempts', 429],
+    ['errors.internalServerError', 500],
+  ])('keeps the username but not the password after %s', async (code, status) => {
+    await openAlpha({ signInError: { status, code } });
 
     typePasswordAndSignIn();
     await screen.findByRole('alert');
 
     expect([fieldValue('Username'), fieldValue('Password')]).toEqual(['kira', '']);
+  });
+
+  it('forgets the typed password when the player chooses the access code', async () => {
+    await openAlpha();
+    showPasswordEntry();
+    fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'stardust-7' } });
+
+    showCodeEntry();
+    showPasswordEntry();
+
+    expect(fieldValue('Password')).toBe('');
   });
 
   it('links to creating credentials', async () => {

@@ -458,6 +458,7 @@
   "characters.confirmRegenerateQr": "Dare a \"{0}\" un nuovo identificativo QR? Quello vecchio smette di funzionare, quindi le schede stampate vanno ristampate.",
   "characters.confirmRemoveCredentials": "Rimuovere le credenziali di accesso di \"{0}\"? Il nome utente e la password smettono subito di funzionare.",
   "characters.removeCredentials": "Rimuovi credenziali",
+  "characters.noSignInCredentials": "Questo personaggio non ha credenziali di accesso.",
   "characters.signInUserName": "Nome utente di accesso",
   "stats.stats": "Statistiche dei personaggi",
   "stats.help": "Le nuove statistiche si aggiungono nella finestra del personaggio. Rinominare una statistica mantiene i valori di ogni personaggio.",

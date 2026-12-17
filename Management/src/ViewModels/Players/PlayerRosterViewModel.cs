@@ -101,10 +101,7 @@ public sealed class PlayerRosterViewModel : ScreenViewModel
             HandleUnexpectedFailure,
             () => CanChangeCharacter() && SelectedCharacter is { IsArchived: true } or { IsActive: false });
         RegenerateQrCommand = new AsyncCommand(() => RunAsync(RegenerateQrAsync), HandleUnexpectedFailure, CanChangeCharacter);
-        RemoveCredentialsCommand = new AsyncCommand(
-            () => RunAsync(RemoveCredentialsAsync),
-            HandleUnexpectedFailure,
-            () => CanChangeCharacter() && SelectedCharacter is { HasSignInUserName: true });
+        RemoveCredentialsCommand = new AsyncCommand(() => RunAsync(RemoveCredentialsAsync), HandleUnexpectedFailure, CanChangeCharacter);
         ManageStatsCommand = new AsyncCommand(() => RunAsync(ManageStatsAsync), HandleUnexpectedFailure,
             () => !IsBusy && _players is not null);
         PreviewCardsCommand = new AsyncCommand(() => RunAsync(PreviewCardsAsync), HandleUnexpectedFailure, CanPrintCards);
@@ -639,18 +636,32 @@ public sealed class PlayerRosterViewModel : ScreenViewModel
             character.Href, "regenerate-qr-identifier", "characters.confirmRegenerateQr", "players.regenerateQr", character.Name);
     }
 
-    private Task RemoveCredentialsAsync()
+    /// <summary>
+    /// Players create credentials at any time, so the character is read again: the list may not show them yet.
+    /// </summary>
+    private async Task RemoveCredentialsAsync()
     {
         var character = SelectedCharacter ?? throw MissingAction();
-        return ConfirmAndSubmitAsync(
-            character.Href, "remove-credentials", "characters.confirmRemoveCredentials", "characters.removeCredentials",
-            character.Name);
+        var resource = await GetAsync(character.Href);
+        if (resource.FindAction("remove-credentials") is not { } action)
+        {
+            await LoadPlayersCoreAsync(_players?.FindLinkHref("self"));
+            StatusMessage = Translate("characters.noSignInCredentials");
+            return;
+        }
+
+        await ConfirmAndSubmitAsync(
+            action, "characters.confirmRemoveCredentials", "characters.removeCredentials", character.Name);
     }
 
     private async Task ConfirmAndSubmitAsync(string href, string actionName, string messageKey, string confirmKey, string name)
     {
         var resource = await GetAsync(href);
-        var action = resource.FindAction(actionName) ?? throw MissingAction();
+        await ConfirmAndSubmitAsync(resource.FindAction(actionName) ?? throw MissingAction(), messageKey, confirmKey, name);
+    }
+
+    private async Task ConfirmAndSubmitAsync(SirenAction action, string messageKey, string confirmKey, string name)
+    {
         var confirmed = await _dialogs.ConfirmAsync(new ConfirmationRequest(
             Translate("skills.confirmTitle"),
             string.Format(CultureInfo.CurrentCulture, Translate(messageKey), name),
