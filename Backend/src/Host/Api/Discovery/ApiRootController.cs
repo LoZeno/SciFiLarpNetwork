@@ -73,6 +73,12 @@ public sealed class ApiRootController(IApplicationText text) : ControllerBase
             Href = ApiPath("/api/v1/device/registration"),
             Title = text.GetLocalizedText("api.deviceRegistration")
         });
+        links.Add(new SirenLink
+        {
+            Rel = [SirenRelations.About],
+            Href = ApiPath("/api/v1/about"),
+            Title = text.GetLocalizedText("api.about")
+        });
 
         if (User.IsInRole(AdministratorRoles.Reader) || User.IsInRole(AdministratorRoles.Administrator))
         {

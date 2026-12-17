@@ -1448,5 +1448,19 @@
   "characterHome.noFeatures": "No features are available yet.",
   "characterHome.features": "Features",
   "characterHome.inboxAddress": "Inbox address",
-  "networkSignIn.otherNetwork": "Choose another network"
+  "networkSignIn.otherNetwork": "Choose another network",
+  "api.about": "About",
+  "api.sourceCode": "Source code",
+  "api.userGuide": "User guide",
+  "api.licenceText": "Licence text",
+  "about.title": "About",
+  "about.product": "Product",
+  "about.clientVersion": "Web client version",
+  "about.serverVersion": "Server version",
+  "about.versionMismatch": "The web client and the server come from different releases. Some screens may not work.",
+  "about.copyright": "Copyright",
+  "about.licence": "Licence",
+  "about.links": "Links",
+  "about.linksNeedInternet": "These links open pages on the internet.",
+  "about.serverUnavailable": "The server's information could not be loaded."
 }
