@@ -66,6 +66,21 @@ function typeCodeAndSignIn(code: string) {
   fireEvent.click(screen.getByRole('button', { name: 'Sign in' }));
 }
 
+function showPasswordEntry() {
+  fireEvent.click(screen.getByRole('button', { name: 'Use username and password' }));
+}
+
+function typePasswordAndSignIn() {
+  showPasswordEntry();
+  fireEvent.change(screen.getByLabelText('Username'), { target: { value: 'kira' } });
+  fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'stardust-7' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Sign in' }));
+}
+
+function fieldValue(label: string) {
+  return (screen.getByLabelText(label) as HTMLInputElement).value;
+}
+
 describe('Network sign-in screen', () => {
   beforeEach(() => {
     window.localStorage.clear();
@@ -125,12 +140,13 @@ describe('Network sign-in screen', () => {
     );
   });
 
-  it('offers scanning first and typing the code second', async () => {
+  it('offers scanning first, then typing the code, then the username and password', async () => {
     await openAlpha();
 
     expect(screen.getAllByRole('button').map((button) => button.textContent)).toEqual([
       'Scan access card',
       'Type access code',
+      'Use username and password',
     ]);
   });
 
@@ -170,6 +186,77 @@ describe('Network sign-in screen', () => {
     });
   });
 
+  it('signs in with a username and password', async () => {
+    const requests = await openAlpha();
+
+    typePasswordAndSignIn();
+
+    await waitFor(() =>
+      expect(requests.find((request) => request.path === signInPath)?.body).toEqual({
+        userName: 'kira',
+        password: 'stardust-7',
+      }),
+    );
+  });
+
+  it('opens the character home after signing in with a password', async () => {
+    await openAlpha({ session: { title: 'Captain', name: 'Kira', networkCode: 'alpha' } });
+
+    typePasswordAndSignIn();
+
+    expect(await screen.findByRole('heading', { name: 'Captain Kira' })).toBeDefined();
+  });
+
+  it('puts the cursor in the username field when the player asks for it', async () => {
+    await openAlpha();
+
+    showPasswordEntry();
+
+    expect(document.activeElement).toBe(screen.getByLabelText('Username'));
+  });
+
+  it('closes the access code field when the player chooses the username and password', async () => {
+    await openAlpha();
+    showCodeEntry();
+
+    showPasswordEntry();
+
+    expect(screen.queryByLabelText('Access code')).toBeNull();
+  });
+
+  it('keeps Sign in disabled until both the username and the password are typed', async () => {
+    await openAlpha();
+    showPasswordEntry();
+    fireEvent.change(screen.getByLabelText('Username'), { target: { value: 'kira' } });
+
+    expect(screen.getByRole('button', { name: 'Sign in' }).hasAttribute('disabled')).toBe(true);
+  });
+
+  it('masks the password without a password field', async () => {
+    vi.stubGlobal('CSS', { supports: () => true });
+    await openAlpha();
+    showPasswordEntry();
+
+    expect(screen.getByLabelText('Password').getAttribute('type')).toBe('text');
+  });
+
+  it('clears only the password when the login is not recognised', async () => {
+    await openAlpha({ signInError: { status: 401, code: 'errors.signInPasswordNotRecognised' } });
+
+    typePasswordAndSignIn();
+    await screen.findByRole('alert');
+
+    expect([fieldValue('Username'), fieldValue('Password')]).toEqual(['kira', '']);
+  });
+
+  it('links to creating credentials', async () => {
+    await openAlpha();
+
+    expect(
+      screen.getByRole('link', { name: 'Create sign-in credentials' }).getAttribute('href'),
+    ).toBe('/networks/alpha/create-credentials');
+  });
+
   it('does not start the camera before the player asks to scan', async () => {
     await openAlpha();
 
@@ -206,6 +293,7 @@ describe('Network sign-in screen', () => {
 
   it.each([
     ['errors.signInNotRecognised', 401, 'This access code is not recognised.'],
+    ['errors.signInPasswordNotRecognised', 401, 'This username or password is not recognised.'],
     ['errors.signInNetworkNotAllowed', 403, 'This character cannot use this network.'],
     [
       'errors.signInNotRegisteredToday',

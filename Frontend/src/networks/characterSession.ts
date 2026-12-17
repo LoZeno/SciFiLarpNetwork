@@ -2,12 +2,14 @@ import type { SirenAction, SirenEntity } from '../api/siren';
 import { networkSelectionPath } from './deviceNetworks';
 
 export const signInActionName = 'sign-in';
+export const createCredentialsActionName = 'create-credentials';
 export const endCharacterSessionActionName = 'end-character-session';
 export const characterSessionEndedCode = 'errors.characterSessionEnded';
 
 /** The refusals shown under the CREDENTIALS: INVALID heading (SPEC-43). */
 const signInRefusalCodes: readonly string[] = [
   'errors.signInNotRecognised',
+  'errors.signInPasswordNotRecognised',
   'errors.signInNotActive',
   'errors.signInNotRegisteredToday',
   'errors.signInNetworkNotAllowed',

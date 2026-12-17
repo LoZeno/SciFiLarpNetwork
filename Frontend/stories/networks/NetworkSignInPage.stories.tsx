@@ -44,6 +44,7 @@ async function expectText(context: StoryContext, key: MessageKey) {
 async function expectSignInChoices(context: StoryContext) {
   await expectText(context, 'networkSignIn.scan');
   await expectText(context, 'networkSignIn.typeCode');
+  await expectText(context, 'networkSignIn.usePassword');
 }
 
 async function showCodeEntry(context: StoryContext) {
@@ -66,6 +67,27 @@ async function signIn(context: StoryContext) {
   await userEvent.type(
     await canvas.findByLabelText(storyText(context, 'networkSignIn.accessCode')),
     'QX7-41P',
+  );
+  await userEvent.click(
+    canvas.getByRole('button', { name: storyText(context, 'networkSignIn.signIn') }),
+  );
+}
+
+async function showPasswordEntry(context: StoryContext) {
+  await userEvent.click(
+    await within(context.canvasElement).findByRole('button', {
+      name: storyText(context, 'networkSignIn.usePassword'),
+    }),
+  );
+}
+
+async function signInWithPassword(context: StoryContext) {
+  const canvas = within(context.canvasElement);
+  await showPasswordEntry(context);
+  await userEvent.type(canvas.getByLabelText(storyText(context, 'networkSignIn.userName')), 'kira');
+  await userEvent.type(
+    canvas.getByLabelText(storyText(context, 'networkSignIn.password')),
+    'stardust-7',
   );
   await userEvent.click(
     canvas.getByRole('button', { name: storyText(context, 'networkSignIn.signIn') }),
@@ -198,6 +220,35 @@ export const CodeEntryOpen: Story = {
     await expect(
       within(context.canvasElement).getByLabelText(storyText(context, 'networkSignIn.accessCode')),
     ).toBeVisible();
+  },
+};
+
+export const PasswordEntryOpen: Story = {
+  parameters: at({ device: [publicNet] }),
+  play: async (context) => {
+    await showPasswordEntry(context);
+    await expect(
+      within(context.canvasElement).getByLabelText(storyText(context, 'networkSignIn.password')),
+    ).toBeVisible();
+  },
+};
+
+export const PasswordNotRecognised: Story = {
+  parameters: at({
+    device: [publicNet],
+    signIn: failure(401, 'errors.signInPasswordNotRecognised'),
+  }),
+  play: async (context) => {
+    await signInWithPassword(context);
+    await expectText(context, 'errors.signInPasswordNotRecognised');
+  },
+};
+
+export const SignedInWithPassword: Story = {
+  parameters: at({ device: [publicNet] }),
+  play: async (context) => {
+    await signInWithPassword(context);
+    await expectWentTo(context, characterHomePath(publicNet.code));
   },
 };
 

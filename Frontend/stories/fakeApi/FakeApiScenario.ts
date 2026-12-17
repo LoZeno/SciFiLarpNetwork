@@ -32,8 +32,10 @@ export interface FakeApiScenario {
   readonly registeredMeanwhile?: string;
   /** Opening one network, which runs the server's device check. */
   readonly openNetwork?: FakeAnswer<'open'>;
-  /** Signing in to a network with an access code. */
+  /** Signing in to a network with an access code, or with a username and password. */
   readonly signIn?: FakeAnswer<'signedIn'>;
+  /** Creating sign-in credentials; `savedOnly` is the code of the refusal to sign the character in with them. */
+  readonly createCredentials?: FakeAnswer<'signedIn' | { readonly savedOnly: string }>;
   /** The device's character session, which belongs to the first of `device`'s networks. */
   readonly session?: FakeAnswer<FakeCharacter>;
 }
