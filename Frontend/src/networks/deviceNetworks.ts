@@ -15,6 +15,8 @@ export interface DeviceNetwork {
 }
 
 export const networkSelectionPath = '/networks';
+/** The device check refuses the network: it was disabled or taken off this device. */
+export const networkNotAllowedCode = 'errors.deviceNetworkNotAllowed';
 
 export function networkSignInPath(code: string): string {
   return `${networkSelectionPath}/${encodeURIComponent(code)}/sign-in`;

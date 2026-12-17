@@ -38,6 +38,8 @@ export interface FakeApiScenario {
   readonly createCredentials?: FakeAnswer<'signedIn' | { readonly savedOnly: string }>;
   /** The device's character session, which belongs to the first of `device`'s networks. */
   readonly session?: FakeAnswer<FakeCharacter>;
+  /** Ending the device's character session, when a sign-in screen opens or the character signs out. */
+  readonly endSession?: FakeAnswer<'ended'>;
 }
 
 export interface FakeCharacter {

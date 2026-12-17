@@ -156,8 +156,15 @@ export const SeveralNetworks: Story = {
 };
 
 export const SessionEnded: Story = {
-  parameters: at({ device: [publicNet] }, publicNet.code, { sessionEnded: true }),
+  parameters: at({ device: [publicNet] }, publicNet.code, {
+    arrival: 'sessionEnded',
+  }),
   play: (context) => expectText(context, 'errors.characterSessionEnded'),
+};
+
+export const SignedOut: Story = {
+  parameters: at({ device: [publicNet] }, publicNet.code, { arrival: 'signedOut' }),
+  play: (context) => expectText(context, 'networkSignIn.signedOut'),
 };
 
 export const NotRecognised = refused('errors.signInNotRecognised');

@@ -1,5 +1,5 @@
 import type { Meta, StoryContext, StoryObj } from '@storybook/react-vite';
-import { expect, within } from 'storybook/test';
+import { expect, userEvent, within } from 'storybook/test';
 import type { MessageKey } from '../../src/i18n/messages';
 import { CharacterHomePage } from '../../src/networks/CharacterHomePage';
 import { characterHomePath, characterSessionEndedCode } from '../../src/networks/characterSession';
@@ -59,6 +59,42 @@ export const SignedIn: Story = {
   play: async (context) => {
     await expect(
       await within(context.canvasElement).findByRole('heading', { name: 'Captain Kira' }),
+    ).toBeVisible();
+  },
+};
+
+async function signOut(context: StoryContext) {
+  await userEvent.click(
+    await within(context.canvasElement).findByRole('button', {
+      name: storyText(context, 'networkSignIn.signOut'),
+    }),
+  );
+}
+
+export const SigningOut: Story = {
+  parameters: at({ endSession: pending }),
+  play: async (context) => {
+    await signOut(context);
+    await expectText(context, 'common.loading');
+  },
+};
+
+export const SignOutFailed: Story = {
+  parameters: at({ endSession: failure(500, 'errors.requestFailed') }),
+  play: async (context) => {
+    await signOut(context);
+    await expectText(context, 'networkSignIn.signOutFailed');
+  },
+};
+
+export const SignedOut: Story = {
+  parameters: at({}),
+  play: async (context) => {
+    await signOut(context);
+    await expect(
+      await within(context.canvasElement).findByText(networkSignInPath(publicNet.code), {
+        selector: 'code',
+      }),
     ).toBeVisible();
   },
 };

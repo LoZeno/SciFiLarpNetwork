@@ -201,6 +201,79 @@ public sealed class CharacterSessionApiTests(AdministratorAuthenticationFactory 
     }
 
     [Fact]
+    public async Task SessionKeepsItsIdWhenReadAgain()
+    {
+        var setup = await SetUpAsync();
+        var token = await SignedInTokenAsync(setup);
+
+        var first = await ReadSessionIdAsync(setup, token);
+
+        Assert.Equal(first, await ReadSessionIdAsync(setup, token));
+    }
+
+    [Fact]
+    public async Task SigningInAgainGivesTheSessionAnotherId()
+    {
+        var setup = await SetUpAsync();
+        var first = await ReadSessionIdAsync(setup, await SignedInTokenAsync(setup));
+
+        var second = await ReadSessionIdAsync(setup, await SignedInTokenAsync(setup));
+
+        Assert.NotEqual(first, second);
+    }
+
+    [Fact]
+    public async Task SessionResourceOffersSigningOut()
+    {
+        var setup = await SetUpAsync();
+        var token = await SignedInTokenAsync(setup);
+
+        using var response = await GetSessionAsync(setup, token);
+        var action = Assert.Single((await ReadAsync(response)).Root.GetProperty("actions").EnumerateArray());
+
+        Assert.Equal(
+            $"end-character-session:DELETE:{SessionPath}",
+            $"{action.GetProperty("name").GetString()}:{action.GetProperty("method").GetString()}:" +
+            action.GetProperty("href").GetString());
+    }
+
+    [Fact]
+    public async Task SigningOutClearsTheSessionCookie()
+    {
+        var setup = await SetUpAsync();
+        var token = await SignedInTokenAsync(setup);
+
+        using var response = await SendWithCookiesAsync(setup.Client, HttpMethod.Delete, SessionPath, setup.Secret, token);
+
+        Assert.StartsWith("expires=Thu, 01 Jan 1970", SessionCookieAttributes(response), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task SigningOutKeepsTheSessionOfAnotherDevice()
+    {
+        var setup = await SetUpAsync();
+        var otherSecret = await RegisterAsync(setup.Client, setup.AdministratorToken, "Second terminal", setup.Network);
+        var token = await SignedInTokenAsync(setup);
+
+        (await SendWithCookiesAsync(setup.Client, HttpMethod.Delete, SessionPath, otherSecret, null)).Dispose();
+
+        using var response = await GetSessionAsync(setup, token);
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task SigningOutOfAnExpiredSessionSucceeds()
+    {
+        var setup = await SetUpAsync();
+        var token = await SignedInTokenAsync(setup);
+        data.SetLocalNow(NetworkSignInTestData.On(1, 6));
+
+        using var response = await SendWithCookiesAsync(setup.Client, HttpMethod.Delete, SessionPath, setup.Secret, token);
+
+        Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
+    }
+
+    [Fact]
     public async Task EndedSessionIsReportedAsEnded()
     {
         var setup = await SetUpAsync();
@@ -741,6 +814,12 @@ public sealed class CharacterSessionApiTests(AdministratorAuthenticationFactory 
 
     private static Task<HttpResponseMessage> GetSessionAsync(Setup setup, string? token) =>
         SendWithCookiesAsync(setup.Client, HttpMethod.Get, SessionPath, setup.Secret, token);
+
+    private static async Task<Guid> ReadSessionIdAsync(Setup setup, string token)
+    {
+        using var response = await GetSessionAsync(setup, token);
+        return (await ReadAsync(response)).Property("sessionId").GetGuid();
+    }
 
     private static async Task<string> SignedInTokenAsync(Setup setup)
     {

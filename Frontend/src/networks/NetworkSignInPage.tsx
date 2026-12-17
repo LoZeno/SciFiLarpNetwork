@@ -13,8 +13,9 @@ import {
   characterHomePath,
   characterSessionEndedCode,
   findAction,
-  isSessionEndedState,
+  readSignInArrival,
   signInActionName,
+  type SignInArrival,
 } from './characterSession';
 import { createCredentialsPath } from './deviceNetworks';
 import { OpenNetworkPage, type OpenedNetwork } from './OpenNetworkPage';
@@ -33,7 +34,7 @@ export function NetworkSignInPage() {
   const location = useLocation();
   return (
     <OpenNetworkPage>
-      {(opened) => <SignInPanel {...opened} sessionEnded={isSessionEndedState(location.state)} />}
+      {(opened) => <SignInPanel {...opened} arrival={readSignInArrival(location.state)} />}
     </OpenNetworkPage>
   );
 }
@@ -42,8 +43,8 @@ function SignInPanel({
   network,
   entity,
   canChooseAnother,
-  sessionEnded,
-}: OpenedNetwork & { readonly sessionEnded: boolean }) {
+  arrival,
+}: OpenedNetwork & { readonly arrival: SignInArrival | null }) {
   const { t } = useLocale();
   const client = useDeviceApiClient();
   const navigate = useNavigate();
@@ -102,9 +103,14 @@ function SignInPanel({
 
   return (
     <TitledPanel title={t('networkSignIn.signIn')} className="network-panel">
-      {sessionEnded && failure === null && (
+      {arrival === 'sessionEnded' && failure === null && (
         <StatusMessage kind="warning">
           <p>{t(characterSessionEndedCode)}</p>
+        </StatusMessage>
+      )}
+      {arrival === 'signedOut' && failure === null && (
+        <StatusMessage kind="success">
+          <p>{t('networkSignIn.signedOut')}</p>
         </StatusMessage>
       )}
       {failure !== null && <SignInFailure code={failure} />}
