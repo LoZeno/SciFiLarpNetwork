@@ -129,7 +129,7 @@ public static class CharacterSkillRules
         Dictionary<Guid, SkillPurchase> current)
     {
         var owned = change.Requested.OwnedSkillIds;
-        var removed = change.Current.OwnedSkillIds.Where(skillId => !owned.Contains(skillId)).ToHashSet();
+        var removed = change.Current.SkillIdsLostIn(change.Requested);
         return ForSkills(CharacterSkillProblem.RequiredByOtherSkills, change.Requested.Purchases
             .Where(purchase => current.ContainsKey(purchase.SkillId))
             .Where(purchase => PrerequisiteGroups.NeedAnyOf(change.Skills[purchase.SkillId].PrerequisiteGroups, removed, owned))
@@ -147,7 +147,7 @@ public static class CharacterSkillRules
     private static CharacterSkillFinding FindDependentTalents(CharacterSkillChange change)
     {
         var owned = change.Requested.OwnedTalentIds;
-        var removed = change.Current.OwnedTalentIds.Where(talentId => !owned.Contains(talentId)).ToHashSet();
+        var removed = change.Current.TalentIdsLostIn(change.Requested);
         return ForTalents(CharacterSkillProblem.RequiredByOtherTalents, KeptCountedTalents(change)
             .Where(talentId => PrerequisiteGroups.NeedAnyOf(PrerequisitesOf(change, talentId).TalentGroups, removed, owned))
             .ToArray());

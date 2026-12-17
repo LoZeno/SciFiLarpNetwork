@@ -79,6 +79,37 @@ public sealed class PlayerRosterWindowTests
     });
 
     [Fact]
+    public Task CharacterDialogKeepsRoomForItsFieldsUnderALongRefusal() => AvaloniaUi.Run(async () =>
+    {
+        var api = new FakePlayerApi();
+        api.AddCharacter(api.AddPlayer("Ann"), "Kira");
+        api.SubmitFailures["update-character"] = new ManagementApiException("errors.talentPrerequisitesLost", HttpStatusCode.Conflict,
+            affectedEntries: [.. Enumerable.Range(1, 40).Select(number => new AffectedEntry(Guid.NewGuid(), $"Talent {number}", [new UnmetRequirement("talent", ["Logic"])]))]);
+        CharacterEditorWindow? shown = null;
+        var dialogs = new FakePlayerDialogs
+        {
+            OnCharacterEditor = async editor =>
+            {
+                shown = new CharacterEditorWindow(editor);
+                shown.Height = shown.MinHeight;
+                shown.Show();
+                await editor.SaveCommand.ExecuteAsync();
+                Dispatcher.UIThread.RunJobs();
+            }
+        };
+        var roster = new PlayerRosterViewModel(api, new JsonLocalizer(), dialogs, "http://localhost/api", "en", FakePlayerApi.PlayersHref);
+        await roster.LoadAsync();
+        roster.SelectedPlayer = roster.Players[0];
+        roster.SelectedCharacter = roster.Characters[0];
+
+        await roster.EditCharacterCommand.ExecuteAsync();
+
+        var fields = shown!.GetVisualDescendants().OfType<ScrollViewer>().Single(viewer => viewer.Parent == shown!.Content);
+        Assert.InRange(fields.Bounds.Height, 150, 520);
+        shown!.Close();
+    });
+
+    [Fact]
     public Task SkillsWindowGivesOnlyTheRefusedSkillARedBorder() => AvaloniaUi.Run(async () =>
     {
         var api = new FakePlayerApi();

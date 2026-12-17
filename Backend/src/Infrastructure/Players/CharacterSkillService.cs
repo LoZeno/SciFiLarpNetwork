@@ -72,7 +72,7 @@ internal sealed class CharacterSkillService(AttributedSessionFactory sessions, T
         if (finding.Problem != CharacterSkillProblem.None)
         {
             return Failure(CharacterSkillOutcomes.ToOutcome(finding.Problem),
-                await CharacterSkillRefusal.DescribeAsync(session, catalog, finding, requested, cancellationToken));
+                await CharacterSkillRefusal.DescribeAsync(session, catalog, finding, before, requested, cancellationToken));
         }
 
         var now = timeProvider.GetUtcNow();

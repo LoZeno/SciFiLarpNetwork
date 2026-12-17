@@ -551,6 +551,28 @@ public sealed class CharacterSpeciesAndTypeTests(AdministratorAuthenticationFact
     }
 
     [Fact]
+    public async Task RefusedTalentRemovalLeavesOutPrerequisitesThatWereAlreadyUnmet()
+    {
+        var vulcan = await CreateEntryAsync(Species, "Vulcan");
+        var logic = await CreateTalentAsync("Logic");
+        var focus = await CreateTalentAsync("Focus");
+        var meld = await CreateTalentAsync("Mind meld", groups: [[logic.TalentId]]);
+        var character = await CreateCharacterAsync();
+        await SaveSkillsAsync(character, [logic.TalentId, meld.TalentId], []);
+        await Talents.UpdateTalentAsync(meld.TalentId, meld.Version,
+            new TalentDefinition("Mind meld", null, [vulcan.EntryId], [], [[logic.TalentId], [focus.TalentId]]),
+            TestContext.Current.CancellationToken);
+
+        var result = await SaveSkillsAsync(await ReloadAsync(character), [meld.TalentId], []);
+
+        Assert.Equivalent(
+            new CharacterSkillsResult(RosterOutcome.RequiredByOtherTalents, null,
+                [new AffectedEntry(RefusalEntryKind.Talent, meld.TalentId, "Mind meld", [new UnmetRequirement(RefusalEntryKind.Talent, ["Logic"])])]),
+            result,
+            strict: true);
+    }
+
+    [Fact]
     public async Task OnlyTheCharacterTypeSetsTheLimit()
     {
         await CreateEntryAsync(Species, "Vulcan");

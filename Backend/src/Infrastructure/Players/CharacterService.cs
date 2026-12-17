@@ -466,7 +466,7 @@ internal sealed class CharacterService(AttributedSessionFactory sessions, TimePr
         return finding.Problem == CharacterSkillProblem.None
             ? null
             : new RosterResult<CharacterSummary>(CharacterSkillOutcomes.ToOutcome(finding.Problem), null,
-                await CharacterSkillRefusal.DescribeAsync(session, catalog, finding, after, cancellationToken));
+                await CharacterSkillRefusal.DescribeAsync(session, catalog, finding, before, after, cancellationToken));
     }
 
     private static void AppendCategoryChanges(

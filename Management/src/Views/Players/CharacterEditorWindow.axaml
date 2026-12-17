@@ -19,7 +19,9 @@
           IsVisible="{Binding HasError}"
           Text="{Binding ErrorMessage}"
           TextWrapping="Wrap" />
-      <TextBlock IsVisible="{Binding HasAffectedNames}" Text="{Binding AffectedNames}" TextWrapping="Wrap" />
+      <ScrollViewer MaxHeight="160" IsVisible="{Binding HasAffectedNames}">
+        <TextBlock Margin="0,0,12,0" Text="{Binding AffectedNames}" TextWrapping="Wrap" />
+      </ScrollViewer>
       <StackPanel HorizontalAlignment="Right" Orientation="Horizontal" Spacing="8">
         <Button Command="{Binding SaveCommand}" Content="{Binding SaveLabel}" IsDefault="True" />
         <Button Command="{Binding CancelCommand}" Content="{Binding CancelLabel}" IsCancel="True" />

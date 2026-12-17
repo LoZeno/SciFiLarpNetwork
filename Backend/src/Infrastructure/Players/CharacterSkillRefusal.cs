@@ -11,21 +11,22 @@ namespace SciFiLarpNetwork.Backend.Infrastructure.Players;
 internal static class CharacterSkillRefusal
 {
     /// <summary>The entries of a finding, in name order; an entry that does not exist is named by its identifier.</summary>
+    /// <param name="before">The stored state, which shows what the change removes.</param>
     /// <param name="requested">The refused state, which the prerequisites are checked against.</param>
     public static async Task<IReadOnlyList<AffectedEntry>> DescribeAsync(
         IQuerySession session,
         CharacterSkillCatalog catalog,
         CharacterSkillFinding finding,
+        CharacterSkillState before,
         CharacterSkillState requested,
         CancellationToken cancellationToken)
     {
-        var isAboutPrerequisites = IsAboutPrerequisites(finding.Problem);
         var skills = finding.SkillIds.ToDictionary(
             skillId => skillId,
-            skillId => isAboutPrerequisites ? UnmetOfSkill(catalog, requested, skillId) : []);
+            skillId => MissedBySkill(catalog, finding.Problem, before, requested, skillId));
         var talents = finding.TalentIds.ToDictionary(
             talentId => talentId,
-            talentId => isAboutPrerequisites ? UnmetOfTalent(catalog, requested, talentId) : []);
+            talentId => MissedByTalent(catalog, finding.Problem, before, requested, talentId));
         var names = await LoadNamesAsync(session, skills, talents, cancellationToken);
         return
         [
@@ -35,18 +36,46 @@ internal static class CharacterSkillRefusal
         ];
     }
 
-    private static bool IsAboutPrerequisites(CharacterSkillProblem problem) =>
-        problem is CharacterSkillProblem.PrerequisitesNotMet
-            or CharacterSkillProblem.RequiredByOtherSkills
-            or CharacterSkillProblem.TalentPrerequisitesNotMet
-            or CharacterSkillProblem.RequiredByOtherTalents
-            or CharacterSkillProblem.TalentPrerequisitesLost;
+    /// <summary>
+    /// A refused removal lists only the prerequisites it breaks: the character may keep a skill whose other
+    /// prerequisites were added to the catalog later.
+    /// </summary>
+    private static UnmetGroup[] MissedBySkill(
+        CharacterSkillCatalog catalog,
+        CharacterSkillProblem problem,
+        CharacterSkillState before,
+        CharacterSkillState requested,
+        Guid skillId) =>
+        problem switch
+        {
+            CharacterSkillProblem.PrerequisitesNotMet =>
+                GroupsOf(RefusalEntryKind.Skill, PrerequisiteGroups.Unmet(
+                    catalog.Skills[skillId].PrerequisiteGroups, requested.OwnedSkillIds)),
+            CharacterSkillProblem.RequiredByOtherSkills =>
+                GroupsOf(RefusalEntryKind.Skill, PrerequisiteGroups.BrokenByRemoving(
+                    catalog.Skills[skillId].PrerequisiteGroups, before.SkillIdsLostIn(requested), requested.OwnedSkillIds)),
+            _ => []
+        };
 
-    private static UnmetGroup[] UnmetOfSkill(CharacterSkillCatalog catalog, CharacterSkillState requested, Guid skillId) =>
-    [
-        .. PrerequisiteGroups.Unmet(catalog.Skills[skillId].PrerequisiteGroups, requested.OwnedSkillIds)
-            .Select(group => new UnmetGroup(RefusalEntryKind.Skill, group))
-    ];
+    /// <summary>As for skills, a refused removal lists only the talents whose removal breaks a prerequisite.</summary>
+    private static UnmetGroup[] MissedByTalent(
+        CharacterSkillCatalog catalog,
+        CharacterSkillProblem problem,
+        CharacterSkillState before,
+        CharacterSkillState requested,
+        Guid talentId) =>
+        problem switch
+        {
+            CharacterSkillProblem.TalentPrerequisitesNotMet or CharacterSkillProblem.TalentPrerequisitesLost =>
+                UnmetOfTalent(catalog, requested, talentId),
+            CharacterSkillProblem.RequiredByOtherTalents =>
+                GroupsOf(RefusalEntryKind.Talent, PrerequisiteGroups.BrokenByRemoving(
+                    catalog.Talents[talentId].PrerequisiteGroups, before.TalentIdsLostIn(requested), requested.OwnedTalentIds)),
+            _ => []
+        };
+
+    private static UnmetGroup[] GroupsOf(RefusalEntryKind kind, IReadOnlyList<IReadOnlyList<Guid>> groups) =>
+        [.. groups.Select(group => new UnmetGroup(kind, group))];
 
     private static UnmetGroup[] UnmetOfTalent(CharacterSkillCatalog catalog, CharacterSkillState requested, Guid talentId)
     {
@@ -60,7 +89,7 @@ internal static class CharacterSkillRefusal
                 new UnmetGroup(RefusalEntryKind.Species, unmet.SpeciesIds),
                 new UnmetGroup(RefusalEntryKind.CharacterType, unmet.CharacterTypeIds)
             }.Where(group => group.EntryIds.Count > 0),
-            .. unmet.TalentGroups.Select(group => new UnmetGroup(RefusalEntryKind.Talent, group))
+            .. GroupsOf(RefusalEntryKind.Talent, unmet.TalentGroups)
         ];
     }
 

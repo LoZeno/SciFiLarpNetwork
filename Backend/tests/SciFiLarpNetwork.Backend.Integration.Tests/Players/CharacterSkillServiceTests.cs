@@ -154,6 +154,30 @@ public sealed class CharacterSkillServiceTests(AdministratorAuthenticationFactor
     }
 
     [Fact]
+    public async Task RefusedSkillRemovalLeavesOutPrerequisitesThatWereAlreadyUnmet()
+    {
+        var character = await CreateCharacterAsync(experiencePoints: 100);
+        var pilot = await CreateTalentAsync("Pilot");
+        var flying = await CreateSkillAsync("Flying", 10, [pilot.TalentId]);
+        var gunnery = await CreateSkillAsync("Gunnery", 10, [pilot.TalentId]);
+        var aces = await CreateSkillAsync("Aces", 10, [pilot.TalentId], prerequisites: [[flying.SkillId]]);
+        var keptAces = new SkillPurchase(aces.SkillId, pilot.TalentId, 1, null);
+        var owned = await SaveAsync(character, [pilot.TalentId], [new SkillPurchase(flying.SkillId, pilot.TalentId, 1, null), keptAces]);
+        await Skills.UpdateSkillAsync(aces.SkillId, aces.Version,
+            SkillDefinitionFor("Aces", 10, [pilot.TalentId], prerequisites: [[flying.SkillId], [gunnery.SkillId]]),
+            TestContext.Current.CancellationToken);
+
+        var result = await CharacterSkills.SaveCharacterSkillsAsync(character.CharacterId, owned.Value!.Version,
+            new CharacterSkillsDefinition([pilot.TalentId], [keptAces]), TestContext.Current.CancellationToken);
+
+        Assert.Equivalent(
+            new CharacterSkillsResult(RosterOutcome.RequiredByOtherSkills, null,
+                [new AffectedEntry(RefusalEntryKind.Skill, aces.SkillId, "Aces", [new UnmetRequirement(RefusalEntryKind.Skill, ["Flying"])])]),
+            result,
+            strict: true);
+    }
+
+    [Fact]
     public async Task SkillWithUnmetPrerequisitesListsOnlyTheUnmetGroups()
     {
         var character = await CreateCharacterAsync(experiencePoints: 100);
