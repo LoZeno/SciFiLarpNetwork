@@ -32,6 +32,8 @@ export interface SirenNetwork {
 }
 
 export interface SirenCharacterSession {
+  /** The session's own id; every session has the same one when absent. */
+  readonly sessionId?: string;
   readonly title: string | null;
   readonly name: string;
   readonly networkCode: string;
@@ -188,7 +190,7 @@ export function signInCredentialsResource(signInRefusal: string | null) {
 export function characterSessionResource(session: SirenCharacterSession) {
   return {
     class: ['character-session'],
-    properties: session,
+    properties: { sessionId: 's-1', ...session },
     actions: [endCharacterSessionAction],
   };
 }

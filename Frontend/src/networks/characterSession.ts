@@ -40,18 +40,24 @@ export function readSignInArrival(state: unknown): SignInArrival | null {
 }
 
 export interface SignedInCharacter {
+  /** Tells this session from the next one on the same device. */
+  readonly sessionId: string;
   readonly title: string | null;
   readonly name: string;
   readonly networkCode: string;
 }
 
 export function readSignedInCharacter(entity: SirenEntity): SignedInCharacter | null {
-  const { title, name, networkCode } = entity.properties ?? {};
-  if (typeof name !== 'string' || typeof networkCode !== 'string') {
+  const { sessionId, title, name, networkCode } = entity.properties ?? {};
+  if (
+    typeof sessionId !== 'string' ||
+    typeof name !== 'string' ||
+    typeof networkCode !== 'string'
+  ) {
     return null;
   }
 
-  return { title: typeof title === 'string' ? title : null, name, networkCode };
+  return { sessionId, title: typeof title === 'string' ? title : null, name, networkCode };
 }
 
 export function findAction(entity: SirenEntity, name: string): SirenAction | null {

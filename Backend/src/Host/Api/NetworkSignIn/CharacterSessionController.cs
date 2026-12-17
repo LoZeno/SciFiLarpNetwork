@@ -88,8 +88,8 @@ public sealed class CharacterSessionController(
         return new SirenEntity<CharacterSessionProperties>
         {
             Class = ["character-session"],
-            Properties = new CharacterSessionProperties(session.Title, session.Name, network.NetworkId, network.Code,
-                session.GameDay, session.ExpiresAtUtc),
+            Properties = new CharacterSessionProperties(session.SessionId, session.Title, session.Name, network.NetworkId,
+                network.Code, session.GameDay, session.ExpiresAtUtc),
             Links =
             [
                 new SirenLink { Rel = ["self"], Href = resources.CharacterSessionPath },

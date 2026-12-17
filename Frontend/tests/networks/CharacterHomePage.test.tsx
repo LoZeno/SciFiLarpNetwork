@@ -1,10 +1,12 @@
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { MemoryRouter } from 'react-router-dom';
+import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AppRouter } from '../../src/app/AppRouter';
 import { LocaleProvider } from '../../src/i18n/LocaleProvider';
+import { SignedInPage } from '../../src/networks/SignedInPage';
 import {
   stubDeviceServer,
+  type RecordedRequest,
   type TestNetwork,
   type TestServerOptions,
 } from '../device/deviceTestServer';
@@ -265,6 +267,50 @@ function becomeVisible() {
   });
 }
 
+/** Waits until the session was read `count` times and the page shows the last answer. */
+async function settleSessionReads(requests: readonly RecordedRequest[], count: number) {
+  await vi.waitFor(() =>
+    expect(
+      requests.filter((request) => request.method === 'GET' && request.path === sessionPath),
+    ).toHaveLength(count),
+  );
+  await act(async () => {
+    await new Promise((resolve) => setTimeout(resolve, 0));
+  });
+}
+
+/** Opens a signed-in page with a text box, and types in it. */
+async function openTypingPage() {
+  const requests = stubDeviceServer({
+    registered: true,
+    deviceNetworks: [alphaGroup],
+    session: signedIn,
+  });
+  render(
+    <LocaleProvider>
+      <MemoryRouter initialEntries={['/networks/alpha/notes']}>
+        <Routes>
+          <Route
+            path="/networks/:code/notes"
+            element={
+              <SignedInPage>
+                {(character) => (
+                  <>
+                    <h1>{character.name}</h1>
+                    <input type="text" aria-label="Notes" />
+                  </>
+                )}
+              </SignedInPage>
+            }
+          />
+        </Routes>
+      </MemoryRouter>
+    </LocaleProvider>,
+  );
+  fireEvent.change(await screen.findByRole('textbox'), { target: { value: 'half a message' } });
+  return requests;
+}
+
 describe('Coming back to the character home (WEBFORM-26)', () => {
   beforeEach(() => {
     window.localStorage.clear();
@@ -339,6 +385,63 @@ describe('Coming back to the character home (WEBFORM-26)', () => {
 
       expect(requests.filter((request) => request.method === 'DELETE')).toEqual([]);
     });
+  });
+
+  describe('after another character signed in to the same network', () => {
+    const otherSession = { ...signedIn, sessionId: 's-other', title: null, name: 'Rin' };
+
+    function signInAnotherCharacter() {
+      stubDeviceServer({
+        registered: true,
+        deviceNetworks: [alphaGroup],
+        session: otherSession,
+      });
+    }
+
+    it.each([
+      ['is restored from memory', restoreFromMemory],
+      ['becomes visible', becomeVisible],
+    ])('forgets a failed sign-out when the page %s', async (_, comeBack) => {
+      await openHome({ endSessionError: { status: 503, code: 'errors.serviceUnavailable' } });
+      signOut();
+      await screen.findByText('Sign-out failed. You are still signed in.');
+      signInAnotherCharacter();
+      comeBack();
+
+      expect(await screen.findByRole('heading', { name: 'Rin' })).toBeDefined();
+    });
+
+    it('clears what the previous character typed', async () => {
+      await openTypingPage();
+      signInAnotherCharacter();
+      becomeVisible();
+      await screen.findByRole('heading', { name: 'Rin' });
+
+      expect(screen.getByRole('textbox')).toHaveProperty('value', '');
+    });
+  });
+
+  it.each([
+    ['is restored from memory', restoreFromMemory],
+    ['becomes visible', becomeVisible],
+  ])('still says a sign-out failed when the page %s in the same session', async (_, comeBack) => {
+    const requests = await openHome({
+      endSessionError: { status: 503, code: 'errors.serviceUnavailable' },
+    });
+    signOut();
+    await screen.findByText('Sign-out failed. You are still signed in.');
+    comeBack();
+    await settleSessionReads(requests, 2);
+
+    expect(screen.getByText('Sign-out failed. You are still signed in.')).toBeDefined();
+  });
+
+  it('keeps typed text when a visible tab finds the same session', async () => {
+    const requests = await openTypingPage();
+    becomeVisible();
+    await settleSessionReads(requests, 2);
+
+    expect(screen.getByRole('textbox')).toHaveProperty('value', 'half a message');
   });
 
   it('keeps the content of a visible tab while it checks', async () => {

@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { Fragment, useState, type ReactNode } from 'react';
 import { Navigate, useNavigate, useParams } from 'react-router-dom';
 import type { SirenAction } from '../api/siren';
 import { deviceNotRegisteredCode, deviceRegistrationPath } from '../device/deviceApi';
@@ -25,7 +25,11 @@ function arrivalState(arrival: SignInArrival): SignInLocationState {
 
 type SignedInContent = (character: SignedInCharacter) => ReactNode;
 
-type SignOut = 'none' | 'sending' | 'failed';
+type SignOut =
+  | { readonly state: 'none' }
+  | { readonly state: 'sending' }
+  /** Only the session that could not be ended stays hidden, not a later one on the same device. */
+  | { readonly state: 'failed'; readonly sessionId: string };
 
 /**
  * Signs the character out of this device, then opens the network's sign-in screen in place of the page, so going
@@ -34,15 +38,15 @@ type SignOut = 'none' | 'sending' | 'failed';
 function useSignOut(code: string) {
   const client = useDeviceApiClient();
   const navigate = useNavigate();
-  const [signOut, setSignOut] = useState<SignOut>('none');
+  const [signOut, setSignOut] = useState<SignOut>({ state: 'none' });
 
-  async function send(endSession: SirenAction) {
-    setSignOut('sending');
+  async function send(endSession: SirenAction, sessionId: string) {
+    setSignOut({ state: 'sending' });
     try {
       await client.submitAction(endSession, {});
       navigate(networkSignInPath(code), { replace: true, state: arrivalState('signedOut') });
     } catch {
-      setSignOut('failed');
+      setSignOut({ state: 'failed', sessionId });
     }
   }
 
@@ -54,7 +58,8 @@ function useSignOut(code: string) {
  * and failures, and then `children` in the network's look, with **Sign out** in the bar. Without a valid session it
  * goes back to sign-in; with one on another network it opens that network's character home, because opening a
  * sign-in screen would end it. From the moment the character signs out, `children` are no longer shown, even when
- * signing out fails.
+ * signing out fails. A new session on the same network starts with fresh `children`, without what the previous
+ * character typed.
  */
 export function SignedInPage({ children }: { readonly children: SignedInContent }) {
   const { code = '' } = useParams();
@@ -84,7 +89,7 @@ function SignedInNetworkPage({
   const failedCode =
     networks.state === 'failed' ? networks.code : session.state === 'failed' ? session.code : null;
 
-  if (network !== undefined && signOut === 'sending') {
+  if (network !== undefined && signOut.state === 'sending') {
     return (
       <NetworkScreen network={network}>
         <LoadingPanel />
@@ -139,8 +144,9 @@ function SignedInNetworkPage({
   }
 
   const { character, endSession } = session;
-  const startSignOut = endSession === null ? undefined : () => void send(endSession);
-  if (signOut === 'failed') {
+  const startSignOut =
+    endSession === null ? undefined : () => void send(endSession, character.sessionId);
+  if (signOut.state === 'failed' && signOut.sessionId === character.sessionId) {
     return (
       <NetworkScreen network={network}>
         <SignOutFailure onRetry={startSignOut} />
@@ -150,7 +156,7 @@ function SignedInNetworkPage({
 
   return (
     <NetworkScreen network={network} onSignOut={startSignOut}>
-      {children(character)}
+      <Fragment key={character.sessionId}>{children(character)}</Fragment>
     </NetworkScreen>
   );
 }
