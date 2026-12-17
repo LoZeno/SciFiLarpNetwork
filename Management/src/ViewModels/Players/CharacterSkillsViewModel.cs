@@ -469,7 +469,7 @@ public sealed class CharacterSkillsViewModel : ScreenViewModel
         ReplaceAll(AvailableTalents, _talentCatalog.Values
             .Where(talent => !talent.IsArchived && !ownedTalents.Contains(talent.TalentId))
             .OrderBy(talent => talent.Name, StringComparer.CurrentCultureIgnoreCase)
-            .Select(talent => new TalentChoice(talent.TalentId, talent.Name, !MeetsRequirements(talent, ownedTalents))));
+            .Select(talent => NewTalentOffer(talent, missesRequirements: !MeetsRequirements(talent, ownedTalents))));
         ReplaceAll(AvailableSkills, Talents
             .SelectMany(talent => _skillCatalog.Values
                 .Where(skill => !skill.IsArchived && !ownedSkills.Contains(skill.SkillId) && skill.TalentIds.Contains(talent.TalentId))
@@ -507,9 +507,19 @@ public sealed class CharacterSkillsViewModel : ScreenViewModel
     private static bool AreMet(IReadOnlyList<IReadOnlyList<Guid>> groups, HashSet<Guid> owned) =>
         groups.All(group => group.Any(owned.Contains));
 
-    private SkillOffer Offer(SkillProperties skill, Guid talentId, bool missesRequirements) =>
-        new(skill.SkillId, talentId, string.Format(CultureInfo.CurrentCulture, Translate("characterSkills.offer"),
-            skill.Name, _talentCatalog[talentId].Name, skill.Cost), missesRequirements);
+    private TalentChoice NewTalentOffer(TalentProperties talent, bool missesRequirements) =>
+        new(talent.TalentId, OfferTitle(talent.Name, missesRequirements), missesRequirements);
+
+    private SkillOffer Offer(SkillProperties skill, Guid talentId, bool missesRequirements)
+    {
+        var name = string.Format(CultureInfo.CurrentCulture, Translate("characterSkills.offer"),
+            skill.Name, _talentCatalog[talentId].Name, skill.Cost);
+        return new SkillOffer(skill.SkillId, talentId, OfferTitle(name, missesRequirements), missesRequirements);
+    }
+
+    /// <summary>Says in words what the red colour shows, for people who cannot see it.</summary>
+    private string OfferTitle(string name, bool missesRequirements) =>
+        missesRequirements ? $"{name} {Translate("characterSkills.requirementsNotMetTag")}" : name;
 
     private string Tagged(string name, bool isArchived) =>
         isArchived ? $"{name} {Translate("skills.archivedTag")}" : name;

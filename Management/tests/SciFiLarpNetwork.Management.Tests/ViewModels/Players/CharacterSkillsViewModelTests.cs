@@ -71,8 +71,34 @@ public sealed class CharacterSkillsViewModelTests
         skills.Skills.Single(row => row.SkillId == hacking.Id).RemoveCommand.Execute(null);
 
         Assert.Equal(
-            ("Hacking II — Pilot (5 points)", "", "Hacking II — Pilot (5 points)"),
+            ("Hacking II — Pilot (5 points) (requirements not met)", "", "Hacking II — Pilot (5 points) (requirements not met)"),
             (before, added, UnmetSkills(skills)));
+    }
+
+    [Theory]
+    [InlineData("en", "(requirements not met)")]
+    [InlineData("it", "(requisiti non soddisfatti)")]
+    public async Task OnlyTheOffersMissingTheirRequirementsSaySoAfterTheName(string locale, string tag)
+    {
+        var (api, _) = CharacterWithFlying(experiencePoints: 30);
+        var medic = api.AddTalent("Medic");
+        api.AddTalent("Surgeon").PrerequisiteGroups = [[medic.Id]];
+
+        var skills = await OpenSkillsAsync(api, locale);
+
+        Assert.Equal(["Medic", $"Surgeon {tag}"], skills.AvailableTalents.Select(talent => talent.Title));
+    }
+
+    [Fact]
+    public async Task AddedTalentMissingItsRequirementsKeepsItsPlainName()
+    {
+        var (api, _) = CharacterWithFlying(experiencePoints: 30);
+        api.AddTalent("Surgeon").SpeciesIds = [Guid.NewGuid()];
+        var skills = await OpenSkillsAsync(api);
+
+        skills.AddTalentCommand.Execute(null);
+
+        Assert.Equal(["Pilot", "Surgeon"], skills.Talents.Select(talent => talent.Title));
     }
 
     [Fact]
@@ -100,12 +126,12 @@ public sealed class CharacterSkillsViewModelTests
         skills.SelectedNewTalent = skills.AvailableTalents.Single(talent => talent.TalentId == medic.Id);
         skills.AddTalentCommand.Execute(null);
 
-        Assert.Equal(("Surgeon", ""), (before, UnmetTalents(skills)));
+        Assert.Equal(("Surgeon (requirements not met)", ""), (before, UnmetTalents(skills)));
     }
 
     [Theory]
-    [InlineData(true, "Klingon only,Smuggler only")]
-    [InlineData(false, "Klingon only,Officer only,Smuggler only,Vulcan only")]
+    [InlineData(true, "Klingon only|Smuggler only")]
+    [InlineData(false, "Klingon only|Officer only|Smuggler only|Vulcan only")]
     public async Task TalentsOnOfferAreCheckedAgainstTheSpeciesAndCharacterType(bool hasSpeciesAndType, string expected)
     {
         var (api, kira) = CharacterWithFlying(experiencePoints: 30);
@@ -121,7 +147,7 @@ public sealed class CharacterSkillsViewModelTests
 
         var skills = await OpenSkillsAsync(api);
 
-        Assert.Equal(expected, UnmetTalents(skills));
+        Assert.Equal(string.Join(',', expected.Split('|').Select(name => $"{name} (requirements not met)")), UnmetTalents(skills));
     }
 
     [Fact]

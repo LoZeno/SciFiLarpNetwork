@@ -191,7 +191,7 @@ public sealed class PlayerRosterWindowTests
 
         await roster.EditCharacterCommand.ExecuteAsync();
 
-        string[] unmet = ["Surgeon", "Hacking II — Pilot (0 points)"];
+        string[] unmet = ["Surgeon (requirements not met)", "Hacking II — Pilot (0 points) (requirements not met)"];
         Assert.Equal((string.Join('|', unmet), string.Join('|', unmet)), (string.Join('|', open), string.Join('|', closed)));
     });
 

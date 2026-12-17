@@ -510,6 +510,7 @@
   "characterSkills.extraTalents": "Include {0} attitudini extra dalle abilità",
   "characterSkills.overTalentLimit": "Questo personaggio ha più attitudini del suo limite. Rimuovi delle attitudini prima di sceglierne di nuove.",
   "characterSkills.baselineTag": "(Di base)",
+  "characterSkills.requirementsNotMetTag": "(requisiti non soddisfatti)",
   "characterSkills.speciesNowGives": "La specie ora dà: {0}",
   "characterSkills.speciesNowGivesNone": "La specie ora non dà alcuna abilità di base",
   "characterSkills.baselineSkillCount": "{0} ×{1}",

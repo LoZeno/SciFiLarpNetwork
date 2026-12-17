@@ -510,6 +510,7 @@
   "characterSkills.extraTalents": "Includes {0} extra talents from skills",
   "characterSkills.overTalentLimit": "This character has more talents than its limit. Remove talents before picking new ones.",
   "characterSkills.baselineTag": "(Baseline)",
+  "characterSkills.requirementsNotMetTag": "(requirements not met)",
   "characterSkills.speciesNowGives": "Species now gives: {0}",
   "characterSkills.speciesNowGivesNone": "Species now gives no baseline skills",
   "characterSkills.baselineSkillCount": "{0} ×{1}",
