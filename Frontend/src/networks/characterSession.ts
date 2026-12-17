@@ -23,13 +23,20 @@ export function characterHomePath(code: string): string {
   return `${networkSelectionPath}/${encodeURIComponent(code)}/home`;
 }
 
-/** The navigation state that tells the sign-in screen the character's session has ended. */
+/** Why a signed-in character's page sent the player to the sign-in screen, which says so. */
+export type SignInArrival = 'sessionEnded' | 'signedOut';
+
+/** The navigation state a signed-in character's page opens the sign-in screen with. */
 export interface SignInLocationState {
-  readonly sessionEnded: true;
+  readonly arrival: SignInArrival;
 }
 
-export function isSessionEndedState(state: unknown): boolean {
-  return typeof state === 'object' && state !== null && 'sessionEnded' in state;
+export function readSignInArrival(state: unknown): SignInArrival | null {
+  if (typeof state !== 'object' || state === null || !('arrival' in state)) {
+    return null;
+  }
+
+  return state.arrival === 'sessionEnded' || state.arrival === 'signedOut' ? state.arrival : null;
 }
 
 export interface SignedInCharacter {

@@ -94,6 +94,14 @@ export function deviceResource(networks: readonly SirenNetwork[]) {
   };
 }
 
+const endCharacterSessionAction = {
+  name: 'end-character-session',
+  href: sessionPath,
+  method: 'DELETE',
+  type: 'application/json',
+  title: 'End the character session',
+};
+
 /** One network opened on this device, with the actions a player may take before signing in. */
 export function networkResource(network: Pick<SirenNetwork, 'networkId' | 'name'>) {
   const href = networkHref(network.networkId);
@@ -117,13 +125,7 @@ export function networkResource(network: Pick<SirenNetwork, 'networkId' | 'name'
           { name: 'password', type: 'password' },
         ],
       },
-      {
-        name: 'end-character-session',
-        href: sessionPath,
-        method: 'DELETE',
-        type: 'application/json',
-        title: 'End the character session',
-      },
+      endCharacterSessionAction,
       {
         name: 'create-credentials',
         href: `${href}/credentials`,
@@ -184,5 +186,9 @@ export function signInCredentialsResource(signInRefusal: string | null) {
 }
 
 export function characterSessionResource(session: SirenCharacterSession) {
-  return { class: ['character-session'], properties: session };
+  return {
+    class: ['character-session'],
+    properties: session,
+    actions: [endCharacterSessionAction],
+  };
 }

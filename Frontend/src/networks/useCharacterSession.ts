@@ -1,0 +1,122 @@
+import { useEffect, useState } from 'react';
+import { ApiError, type ApiClient } from '../api/client';
+import { characterSessionRelation, type SirenAction } from '../api/siren';
+import { linkHref } from '../device/deviceApi';
+import { useDeviceApiClient } from '../device/useDeviceApiClient';
+import {
+  characterSessionEndedCode,
+  endCharacterSessionActionName,
+  findAction,
+  readSignedInCharacter,
+  type SignedInCharacter,
+} from './characterSession';
+import type { DeviceNetwork } from './deviceNetworks';
+import { errorCodeOf } from './useDeviceNetworks';
+
+export type SessionLoad =
+  | { readonly state: 'loading' }
+  | {
+      readonly state: 'loaded';
+      readonly character: SignedInCharacter;
+      readonly endSession: SirenAction | null;
+    }
+  | { readonly state: 'failed'; readonly code: string };
+
+/** Reads this device's character session from the server; the browser keeps no copy of it. */
+async function loadSession(client: ApiClient, network: DeviceNetwork): Promise<SessionLoad> {
+  const sessionHref = linkHref(await client.getResource(network.href), characterSessionRelation);
+  if (sessionHref === null) {
+    throw new ApiError(500, 'errors.requestFailed');
+  }
+
+  const session = await client.getResource(sessionHref);
+  const character = readSignedInCharacter(session);
+  if (character === null) {
+    throw new ApiError(500, 'errors.requestFailed');
+  }
+
+  if (character.networkCode !== network.code) {
+    throw new ApiError(401, characterSessionEndedCode);
+  }
+
+  return {
+    state: 'loaded',
+    character,
+    endSession: findAction(session, endCharacterSessionActionName),
+  };
+}
+
+function isRefusal(error: unknown): boolean {
+  return error instanceof ApiError && (error.status === 401 || error.status === 403);
+}
+
+/**
+ * The character session of this device on `network`, read again whenever `attempt` changes.
+ *
+ * It is also checked again when the player comes back to the page, because the session may have ended meanwhile, for
+ * example in another tab (WEBFORM-26). A page the browser restores from memory shows nothing until the answer; a tab
+ * that becomes visible keeps its content, and keeps it too when the server cannot be reached, so typed text is not lost.
+ */
+export function useCharacterSession(
+  network: DeviceNetwork | undefined,
+  attempt: number,
+): SessionLoad {
+  const client = useDeviceApiClient();
+  const [load, setLoad] = useState<SessionLoad>({ state: 'loading' });
+
+  useEffect(() => {
+    if (network === undefined) {
+      return undefined;
+    }
+
+    let latestRead = 0;
+
+    const read = async () => {
+      const thisRead = ++latestRead;
+      const settle = (next: (shown: SessionLoad) => SessionLoad) => {
+        if (thisRead === latestRead) {
+          setLoad(next);
+        }
+      };
+
+      try {
+        const loaded = await loadSession(client, network);
+        settle(() => loaded);
+      } catch (error: unknown) {
+        settle((shown) =>
+          shown.state === 'loaded' && !isRefusal(error)
+            ? shown
+            : { state: 'failed', code: errorCodeOf(error) },
+        );
+      }
+    };
+
+    const readFromStart = () => {
+      setLoad({ state: 'loading' });
+      void read();
+    };
+
+    const readWhenRestored = (event: PageTransitionEvent) => {
+      if (event.persisted) {
+        readFromStart();
+      }
+    };
+    const checkWhenVisible = () => {
+      if (document.visibilityState === 'visible') {
+        void read();
+      }
+    };
+
+    readFromStart();
+    window.addEventListener('pageshow', readWhenRestored);
+    document.addEventListener('visibilitychange', checkWhenVisible);
+
+    return () => {
+      latestRead += 1;
+      window.removeEventListener('pageshow', readWhenRestored);
+      document.removeEventListener('visibilitychange', checkWhenVisible);
+    };
+  }, [attempt, client, network]);
+
+  return load;
+}

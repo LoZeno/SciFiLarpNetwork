@@ -55,6 +55,10 @@ export interface TestServerOptions {
   readonly session?: TestSession;
   /** Answers reading the character session with this error instead. */
   readonly sessionError?: TestError;
+  /** Answers ending the character session with this error instead. */
+  readonly endSessionError?: TestError;
+  /** How many requests that end the session get `endSessionError` before the rest succeed; all of them when absent. */
+  readonly endSessionFailures?: number;
 }
 
 export type TestSession = SirenCharacterSession;
@@ -117,14 +121,33 @@ function signIn(path: string, options: TestServerOptions): Response | null {
   );
 }
 
-function characterSession(method: string, options: TestServerOptions): Response {
+/** Ending the session is remembered until the next sign-in, as the server does. */
+interface SessionMemory {
+  ended: boolean;
+  endFailuresLeft: number;
+}
+
+function endSession(options: TestServerOptions, memory: SessionMemory): Response {
+  if (options.endSessionError && memory.endFailuresLeft > 0) {
+    memory.endFailuresLeft -= 1;
+    return errorResponse(options.endSessionError.status, options.endSessionError.code);
+  }
+  memory.ended = true;
+  return new Response(null, { status: 204 });
+}
+
+function characterSession(
+  method: string,
+  options: TestServerOptions,
+  memory: SessionMemory,
+): Response {
   if (method === 'DELETE') {
-    return new Response(null, { status: 204 });
+    return endSession(options, memory);
   }
   if (options.sessionError) {
     return errorResponse(options.sessionError.status, options.sessionError.code);
   }
-  return options.session === undefined
+  return options.session === undefined || memory.ended
     ? errorResponse(401, 'errors.characterSessionEnded')
     : sirenResponse(characterSessionResource(options.session));
 }
@@ -134,9 +157,13 @@ function openNetwork(
   path: string,
   options: TestServerOptions,
   takeFailure: () => boolean,
+  memory: SessionMemory,
 ): Response {
   if (options.registered !== true) {
     return errorResponse(403, 'errors.deviceNotRegistered');
+  }
+  if (method === 'POST') {
+    memory.ended = false;
   }
   if (method === 'POST' && credentialsPathPattern.test(path)) {
     return createCredentials(options);
@@ -148,7 +175,7 @@ function openNetwork(
     }
   }
   if (path === sessionPath) {
-    return characterSession(method, options);
+    return characterSession(method, options, memory);
   }
   const networkId = networkPathPattern.exec(path)?.[1];
   if (method !== 'GET' || networkId === undefined) {
@@ -177,6 +204,10 @@ export function stubDeviceServer(options: TestServerOptions = {}): RecordedReque
   const requests: RecordedRequest[] = [];
   const registrationNetworks = (options.networks ?? sampleNetworks).map(sirenNetwork);
   let device = options.device ?? null;
+  const memory: SessionMemory = {
+    ended: false,
+    endFailuresLeft: options.endSessionFailures ?? Number.POSITIVE_INFINITY,
+  };
   let openFailuresLeft = options.openNetworkFailures ?? Number.POSITIVE_INFINITY;
   const takeOpenFailure = () => {
     if (openFailuresLeft <= 0) {
@@ -220,7 +251,7 @@ export function stubDeviceServer(options: TestServerOptions = {}): RecordedReque
             201,
           );
         default:
-          return openNetwork(method, url.pathname, options, takeOpenFailure);
+          return openNetwork(method, url.pathname, options, takeOpenFailure, memory);
       }
     }),
   );

@@ -1,9 +1,13 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AppRouter } from '../../src/app/AppRouter';
 import { LocaleProvider } from '../../src/i18n/LocaleProvider';
-import { stubDeviceServer, type TestNetwork } from '../device/deviceTestServer';
+import {
+  stubDeviceServer,
+  type TestNetwork,
+  type TestServerOptions,
+} from '../device/deviceTestServer';
 
 const alphaGroup: TestNetwork = {
   networkId: 'n-alpha',
@@ -136,5 +140,176 @@ describe('Character home before WEBFORM-38', () => {
     expect(
       requests.filter((request) => request.path === '/api/v1/device/character-session'),
     ).toHaveLength(2);
+  });
+});
+
+const sessionPath = '/api/v1/device/character-session';
+
+async function openHome(options: TestServerOptions = {}) {
+  const requests = stubDeviceServer({
+    registered: true,
+    deviceNetworks: [alphaGroup],
+    session: signedIn,
+    ...options,
+  });
+  renderAt('/networks/alpha/home');
+  await screen.findByRole('heading', { name: 'Captain Kira' });
+  return requests;
+}
+
+function signOut() {
+  fireEvent.click(screen.getByRole('button', { name: 'Sign out' }));
+}
+
+describe('Signing out (WEBFORM-26)', () => {
+  beforeEach(() => {
+    window.localStorage.clear();
+  });
+
+  afterEach(() => {
+    cleanup();
+    vi.unstubAllGlobals();
+  });
+
+  it('ends the session on the server before it opens the sign-in screen', async () => {
+    const requests = await openHome();
+    const before = requests.length;
+    signOut();
+    await screen.findByRole('button', { name: 'Scan access card' });
+
+    expect(requests[before]).toMatchObject({ method: 'DELETE', path: sessionPath });
+  });
+
+  it("opens the same network's sign-in screen, which says so", async () => {
+    await openHome();
+    signOut();
+
+    expect(await screen.findByText('You have signed out.')).toBeDefined();
+  });
+
+  it('says so in Italian', async () => {
+    window.localStorage.setItem('scifi-larp-network.locale', 'it');
+    await openHome();
+    fireEvent.click(screen.getByRole('button', { name: 'Esci' }));
+
+    expect(await screen.findByText('Hai effettuato la disconnessione.')).toBeDefined();
+  });
+
+  it('hides the character at once', async () => {
+    await openHome();
+    signOut();
+
+    expect(screen.queryByRole('heading', { name: 'Captain Kira' })).toBeNull();
+  });
+
+  it('says the character is still signed in when it fails', async () => {
+    await openHome({ endSessionError: { status: 503, code: 'errors.serviceUnavailable' } });
+    signOut();
+
+    expect(await screen.findByText('Sign-out failed. You are still signed in.')).toBeDefined();
+  });
+
+  it('keeps the character hidden when it fails', async () => {
+    await openHome({ endSessionError: { status: 503, code: 'errors.serviceUnavailable' } });
+    signOut();
+    await screen.findByRole('button', { name: 'Retry' });
+
+    expect(screen.queryByRole('heading', { name: 'Captain Kira' })).toBeNull();
+  });
+
+  it('signs out on Retry', async () => {
+    await openHome({
+      endSessionError: { status: 503, code: 'errors.serviceUnavailable' },
+      endSessionFailures: 1,
+    });
+    signOut();
+    fireEvent.click(await screen.findByRole('button', { name: 'Retry' }));
+
+    expect(await screen.findByText('You have signed out.')).toBeDefined();
+  });
+
+  it('is not offered while the session could not be read', async () => {
+    stubDeviceServer({
+      registered: true,
+      deviceNetworks: [alphaGroup],
+      sessionError: { status: 503, code: 'errors.serviceUnavailable' },
+    });
+    renderAt('/networks/alpha/home');
+    await screen.findByRole('button', { name: 'Retry' });
+
+    expect(screen.queryByRole('button', { name: 'Sign out' })).toBeNull();
+  });
+});
+
+/** Ends the session as another tab of the same browser would. */
+async function signOutInAnotherTab() {
+  await fetch(`http://localhost${sessionPath}`, { method: 'DELETE' });
+}
+
+function restoreFromMemory() {
+  act(() => {
+    window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true }));
+  });
+}
+
+function becomeVisible() {
+  act(() => {
+    document.dispatchEvent(new Event('visibilitychange'));
+  });
+}
+
+describe('Coming back to the character home (WEBFORM-26)', () => {
+  beforeEach(() => {
+    window.localStorage.clear();
+  });
+
+  afterEach(() => {
+    cleanup();
+    vi.unstubAllGlobals();
+  });
+
+  it('hides a page restored from memory until the server answers', async () => {
+    await openHome();
+    restoreFromMemory();
+
+    expect(screen.queryByRole('heading', { name: 'Captain Kira' })).toBeNull();
+  });
+
+  it('shows a restored page again while the session lasts', async () => {
+    await openHome();
+    restoreFromMemory();
+
+    expect(await screen.findByRole('heading', { name: 'Captain Kira' })).toBeDefined();
+  });
+
+  it.each([
+    ['is restored from memory', restoreFromMemory],
+    ['becomes visible', becomeVisible],
+  ])('goes to sign-in when the page %s after the session ended', async (_, comeBack) => {
+    await openHome();
+    await signOutInAnotherTab();
+    comeBack();
+
+    expect(await screen.findByText('Your session has ended. Sign in again.')).toBeDefined();
+  });
+
+  it('keeps the content of a visible tab while it checks', async () => {
+    await openHome();
+    becomeVisible();
+
+    expect(screen.getByRole('heading', { name: 'Captain Kira' })).toBeDefined();
+  });
+
+  it('keeps the content of a visible tab when the server cannot be reached', async () => {
+    await openHome();
+    const unreachable = vi.fn<typeof fetch>().mockRejectedValue(new TypeError('Failed to fetch'));
+    vi.stubGlobal('fetch', unreachable);
+    becomeVisible();
+    await vi.waitFor(() => expect(unreachable).toHaveBeenCalled());
+    await act(async () => {
+      await Promise.resolve();
+    });
+
+    expect(screen.getByRole('heading', { name: 'Captain Kira' })).toBeDefined();
   });
 });

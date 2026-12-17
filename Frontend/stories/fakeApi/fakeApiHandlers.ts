@@ -142,6 +142,8 @@ export function fakeApiHandlers(scenario: FakeApiScenario, theme: () => string):
         ),
       ),
     ),
-    http.delete(`*${sessionPath}`, () => new HttpResponse(null, { status: 204 })),
+    http.delete(`*${sessionPath}`, () =>
+      respond(scenario.endSession ?? 'ended', () => new HttpResponse(null, { status: 204 })),
+    ),
   ];
 }
