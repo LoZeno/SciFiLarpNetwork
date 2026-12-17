@@ -30,14 +30,7 @@
   }
 })
 
-#let code-block(card) = {
-  set align(center)
-  image(bytes(card.qrSvg), format: "svg", width: 30mm)
-  v(1mm)
-  text(size: 6pt, upper(labels.accessCode))
-  linebreak()
-  text(font: "DejaVu Sans Mono", size: 8.5pt, weight: "bold", card.accessCode)
-}
+#let qr-code(card) = align(center, image(bytes(card.qrSvg), format: "svg", width: 30mm))
 
 #let details(card) = fit-to-box({
   text(size: 0.6em, upper(labels.card))
@@ -52,15 +45,25 @@
   text(size: 0.8em)[*#labels.validity:* #card.validity.from – #card.validity.to]
 })
 
-#let card-cell(card) = block(width: 100%, height: 100%, inset: card-padding,
-  grid(columns: (qr-column, 1fr), column-gutter: 4mm, rows: 100%, align(horizon, code-block(card)), details(card)))
+#let front(card) = grid(
+  columns: (qr-column, 1fr), column-gutter: 4mm, rows: 100%, align(horizon, qr-code(card)), details(card),
+)
 
-#for (index, page-cards) in data.cards.chunks(8).enumerate() {
+// The typed code is on the back, so nobody can read it while the player holds the QR code up to a camera.
+#let back(card) = align(center + horizon, {
+  text(size: 8pt, upper(labels.accessCode))
+  parbreak()
+  text(font: "DejaVu Sans Mono", size: 14pt, weight: "bold", card.accessCode)
+})
+
+#let card-cell(body) = block(width: 100%, height: 100%, inset: card-padding, body)
+
+#for (index, page-cards) in data.cards.chunks(4).enumerate() {
   if index > 0 { pagebreak() }
   grid(
     columns: (card-width, card-width),
     rows: card-height,
     stroke: 0.3pt + luma(160),
-    ..page-cards.map(card-cell),
+    ..page-cards.map(card => (card-cell(front(card)), card-cell(back(card)))).flatten(),
   )
 }

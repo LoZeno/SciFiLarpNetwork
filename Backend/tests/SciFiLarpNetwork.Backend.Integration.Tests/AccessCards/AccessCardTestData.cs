@@ -78,6 +78,16 @@ internal sealed partial class AccessCardTestData(AdministratorAuthenticationFact
     /// <summary>Every word of the PDF that looks like a printed access code, in print order.</summary>
     public static string[] CodesIn(byte[] pdf) => [.. Words(pdf).Where(word => PrintedCode().IsMatch(word))];
 
+    /// <summary>How many access codes the first page shows on card fronts (left half) and on card backs (right half).</summary>
+    public static (int Front, int Back) CodesPerSide(byte[] pdf)
+    {
+        using var document = PdfDocument.Open(pdf);
+        var page = document.GetPage(1);
+        var codes = page.GetWords().Where(word => PrintedCode().IsMatch(word.Text)).ToArray();
+        var onFront = codes.Count(word => word.BoundingBox.Left < page.Width / 2);
+        return (onFront, codes.Length - onFront);
+    }
+
     public static string[] Words(byte[] pdf)
     {
         using var document = PdfDocument.Open(pdf);

@@ -38,8 +38,9 @@ Approved with the user on 2026-12-06.
 
 ### Card content and layout
 
-- Front only: the character's running number, title, and name; the event's name; the validity dates (the character's first and last registered day of the event); the access code as a QR image; and the access code as text under it.
-- The card has the character card's size (105 × 74.25 mm). An A4 page holds eight cards in a 4 × 2 grid, with thin cut lines.
+- Front: the character's running number, title, and name; the event's name; the validity dates (the character's first and last registered day of the event); and the access code as a QR image.
+- Back: the access code as text, so that nobody can read it while the player holds the QR code up to a webcam (changed on 2026-12-17; it was on the front, under the QR code).
+- The card has the character card's size (105 × 74.25 mm). An A4 page holds four cards, one per row, front on the left and back on the right, with thin cut lines.
 - Text that does not fit shrinks, then is cut with "…", as on character cards. Labels are localized in the requested language; user content is printed as entered.
 
 ### Template
@@ -61,7 +62,7 @@ Approved with the user on 2026-12-11:
 - **Order of work.** The backend makes the new codes, renders the PDF, and only then saves the codes. If rendering fails, nothing is saved and the cards already printed keep working.
 - **Code check.** The backend can find the character and event of a code for a given game day; the code must be the character's current code for that event, and the game day one of the event's days. Working out the current game day stays in SPEC-43.
 - **Hash.** SHA-256, as for registration codes; the code is not a real-world security control.
-- **Default card.** The event's name at the top; then the character's running number, title, and name; "Valid" (Italian: "Valida") with the first and last registered day; the QR code with the code under it in a fixed-width font, labelled "Access code" (Italian: "Codice di accesso").
+- **Default card.** The event's name at the top; then the character's running number, title, and name; "Valid" (Italian: "Valida") with the first and last registered day; the QR code; and on the back the code in a fixed-width font, labelled "Access code" (Italian: "Codice di accesso").
 - **Template.** The **Card templates** screen lists **Access cards** (Italian: **Tessere di accesso**) after the other kinds. Reset asks: "Use the default access-card template again? The uploaded template is removed." (Italian: "Usare di nuovo il modello predefinito delle tessere di accesso? Il modello caricato viene rimosso."). The API kind is `access` at `/api/v1/card-templates/access`; the download is `access-cards.typ` and the preview `access-cards-preview.pdf`. Uploads are checked with four made-up cards: one with every field set, one with a very long title, name, and event name, one without a title, and one valid for a single day.
 
 ## Acceptance criteria

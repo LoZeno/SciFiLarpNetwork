@@ -39,7 +39,7 @@ Approved with the user on 2026-12-06.
 
 ### Signing in with an access card
 
-- The character scans the QR code of its network access card ([SPEC-44](SPEC-44-network-access-cards.md)) with [CROSSCUT-01](CROSSCUT-01-qr-capture.md), or types the code printed under it. Typing is always offered, so a missing or failing camera never blocks sign-in.
+- The character scans the QR code of its network access card ([SPEC-44](SPEC-44-network-access-cards.md)) with [CROSSCUT-01](CROSSCUT-01-qr-capture.md), or types the code printed on its back. Typing is always offered, so a missing or failing camera never blocks sign-in.
 - The code identifies the character. It must be the character's current code for the event of the current game day.
 - The code is never put in a URL, a log, or rendered HTML, and camera frames are not kept.
 
