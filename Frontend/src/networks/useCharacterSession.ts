@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { ApiError, type ApiClient } from '../api/client';
-import { characterSessionRelation, type SirenAction } from '../api/siren';
+import { characterSessionRelation, type SirenAction, type SirenEntity } from '../api/siren';
 import { linkHref } from '../device/deviceApi';
 import { useDeviceApiClient } from '../device/useDeviceApiClient';
 import {
@@ -10,7 +10,7 @@ import {
   readSignedInCharacter,
   type SignedInCharacter,
 } from './characterSession';
-import type { DeviceNetwork } from './deviceNetworks';
+import { networkNotAllowedCode, type DeviceNetwork } from './deviceNetworks';
 import { errorCodeOf } from './useDeviceNetworks';
 
 export type SessionLoad =
@@ -22,9 +22,20 @@ export type SessionLoad =
     }
   | { readonly state: 'failed'; readonly code: string };
 
+/** Opens the session's network. A session cannot be used on a network closed to this device, so it counts as ended. */
+async function openSessionNetwork(client: ApiClient, network: DeviceNetwork): Promise<SirenEntity> {
+  try {
+    return await client.getResource(network.href);
+  } catch (error: unknown) {
+    throw error instanceof ApiError && error.code === networkNotAllowedCode
+      ? new ApiError(error.status, characterSessionEndedCode)
+      : error;
+  }
+}
+
 /** Reads this device's character session from the server; the browser keeps no copy of it. */
 async function loadSession(client: ApiClient, network: DeviceNetwork): Promise<SessionLoad> {
-  const sessionHref = linkHref(await client.getResource(network.href), characterSessionRelation);
+  const sessionHref = linkHref(await openSessionNetwork(client, network), characterSessionRelation);
   if (sessionHref === null) {
     throw new ApiError(500, 'errors.requestFailed');
   }

@@ -15,6 +15,12 @@ const alphaGroup: TestNetwork = {
   name: 'Alpha Group',
   theme: 'red',
 };
+const publicNet: TestNetwork = {
+  networkId: 'n-public',
+  code: 'public',
+  name: 'Public Net',
+  theme: 'blue',
+};
 const signedIn = { title: 'Captain', name: 'Kira', networkCode: 'alpha' };
 
 function renderAt(path: string) {
@@ -291,6 +297,17 @@ describe('Coming back to the character home (WEBFORM-26)', () => {
     comeBack();
 
     expect(await screen.findByText('Your session has ended. Sign in again.')).toBeDefined();
+  });
+
+  it.each([
+    ['is restored from memory', restoreFromMemory],
+    ['becomes visible', becomeVisible],
+  ])('goes to sign-in when the page %s after its network was closed', async (_, comeBack) => {
+    await openHome();
+    stubDeviceServer({ registered: true, deviceNetworks: [publicNet], session: signedIn });
+    comeBack();
+
+    expect(await screen.findByRole('heading', { name: 'Network not found' })).toBeDefined();
   });
 
   it('keeps the content of a visible tab while it checks', async () => {

@@ -7,14 +7,12 @@ import { useDeviceApiClient } from '../device/useDeviceApiClient';
 import { StatusMessage } from '../hud/StatusMessage';
 import { useLocale } from '../i18n/LocaleProvider';
 import { endCharacterSessionActionName, findAction } from './characterSession';
-import type { DeviceNetwork } from './deviceNetworks';
+import { networkNotAllowedCode, type DeviceNetwork } from './deviceNetworks';
 import { NetworkScreen } from './NetworkScreen';
 import { NoNetworks } from './NoNetworks';
 import { OtherNetworkLink } from './OtherNetworkLink';
 import { LoadFailure, LoadingPanel, PlayerShell } from './PlayerShell';
 import { errorCodeOf, useDeviceNetworks } from './useDeviceNetworks';
-
-const networkNotAllowedCode = 'errors.deviceNetworkNotAllowed';
 
 type Opening =
   | { readonly state: 'opening' }
