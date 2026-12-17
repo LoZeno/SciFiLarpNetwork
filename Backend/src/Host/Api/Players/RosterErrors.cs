@@ -1,5 +1,6 @@
 using SciFiLarpNetwork.Backend.Api.Skills;
 using SciFiLarpNetwork.Backend.Application.Players;
+using SciFiLarpNetwork.Backend.Application.Players.Refusals;
 
 namespace SciFiLarpNetwork.Backend.Api.Players;
 
@@ -127,28 +128,29 @@ public static class RosterErrors
 
     /// <summary>
     /// Returns the result, or throws the error; an error about particular skills or talents lists their names under
-    /// <see cref="AffectedErrorKey"/>.
+    /// <see cref="AffectedErrorKey"/>, and the entries with the prerequisites they miss.
     /// </summary>
     public static T Unwrap<T>(RosterResult<T> result)
         where T : class =>
         result.Outcome == RosterOutcome.Succeeded && result.Value is { } value
             ? value
-            : throw WithNames(ToApiException(result.Outcome), result.AffectedNames ?? []);
+            : throw WithAffected(ToApiException(result.Outcome), result.Affected ?? []);
 
     /// <summary>
     /// Returns the saved talents and skills, or throws the error; an error about particular skills or talents lists
-    /// their names under <see cref="AffectedErrorKey"/>.
+    /// their names under <see cref="AffectedErrorKey"/>, and the entries with the prerequisites they miss.
     /// </summary>
     public static CharacterSkillsSummary Unwrap(CharacterSkillsResult result) =>
         result.Outcome == RosterOutcome.Succeeded && result.Value is { } value
             ? value
-            : throw WithNames(ToApiException(result.Outcome), result.AffectedNames);
+            : throw WithAffected(ToApiException(result.Outcome), result.Affected);
 
-    private static ApiException WithNames(ApiException error, IReadOnlyList<string> names) =>
-        names.Count == 0
+    private static ApiException WithAffected(ApiException error, IReadOnlyList<AffectedEntry> affected) =>
+        affected.Count == 0
             ? error
             : new ApiException(error.StatusCode, error.Code, error.MessageKey,
-                new Dictionary<string, IReadOnlyList<string>> { [AffectedErrorKey] = names });
+                new Dictionary<string, IReadOnlyList<string>> { [AffectedErrorKey] = [.. affected.Select(entry => entry.Name)] },
+                affected);
 
     private static ApiException Create(int statusCode, string code) => new(statusCode, code, code);
 }

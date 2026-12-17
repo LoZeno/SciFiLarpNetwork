@@ -1,6 +1,7 @@
 using System.Net;
 using System.Text.Json;
 using SciFiLarpNetwork.Management.Api;
+using SciFiLarpNetwork.Management.Api.Players.Refusals;
 using SciFiLarpNetwork.Management.Localization;
 using SciFiLarpNetwork.Management.Tests.ViewModels.Skills;
 using SciFiLarpNetwork.Management.ViewModels.Players;
@@ -538,6 +539,73 @@ public sealed class CharacterSkillsViewModelTests
             new { Error = skills.StatusMessage, Names = skills.AffectedNames });
     }
 
+    [Theory]
+    [InlineData("en", "Aces — requirements not met: skill Flying or Gunnery; skill Stunts",
+        "Mind meld — requirements not met: species Vulcan; character type Monk; talent Logic")]
+    [InlineData("it", "Aces — requisiti non soddisfatti: abilità Flying o Gunnery; abilità Stunts",
+        "Mind meld — requisiti non soddisfatti: specie Vulcan; tipo di personaggio Monk; attitudine Logic")]
+    public async Task RefusedSaveListsTheRequirementsEachEntryMisses(string locale, string skillLine, string talentLine)
+    {
+        var (api, _) = CharacterWithFlying(experiencePoints: 30);
+        api.SubmitFailures["save-character-skills"] = Refusal(
+            new AffectedEntry(Guid.NewGuid(), "Aces",
+                [new UnmetRequirement("skill", ["Flying", "Gunnery"]), new UnmetRequirement("skill", ["Stunts"])]),
+            new AffectedEntry(Guid.NewGuid(), "Mind meld",
+            [
+                new UnmetRequirement("species", ["Vulcan"]),
+                new UnmetRequirement("characterType", ["Monk"]),
+                new UnmetRequirement("talent", ["Logic"])
+            ]));
+        var skills = await OpenSkillsAsync(api, locale);
+
+        await skills.SaveCommand.ExecuteAsync();
+
+        Assert.Equal(string.Join(Environment.NewLine, skillLine, talentLine), skills.AffectedNames);
+    }
+
+    [Fact]
+    public async Task RefusedSaveMarksOnlyTheAffectedSkills()
+    {
+        var (api, kira) = CharacterWithFlying(experiencePoints: 30);
+        var pilot = api.Talents[0];
+        var aces = api.AddSkill("Aces", 5, pilot);
+        kira.Purchases = [.. kira.Purchases, new FakePurchase(aces.Id, pilot.Id, 1, null)];
+        api.SubmitFailures["save-character-skills"] = Refusal(new AffectedEntry(aces.Id, "Aces", []));
+        var skills = await OpenSkillsAsync(api);
+
+        await skills.SaveCommand.ExecuteAsync();
+
+        Assert.Equal(["Aces"], skills.Skills.Where(skill => skill.IsAffected).Select(skill => skill.Title));
+    }
+
+    [Fact]
+    public async Task RefusedSaveMarksOnlyTheAffectedTalents()
+    {
+        var (api, kira) = CharacterWithFlying(experiencePoints: 30);
+        var medic = api.AddTalent("Medic");
+        kira.TalentIds = [.. kira.TalentIds, medic.Id];
+        api.SubmitFailures["save-character-skills"] = Refusal(new AffectedEntry(medic.Id, "Medic", []));
+        var skills = await OpenSkillsAsync(api);
+
+        await skills.SaveCommand.ExecuteAsync();
+
+        Assert.Equal(["Medic"], skills.Talents.Where(talent => talent.IsAffected).Select(talent => talent.Title));
+    }
+
+    [Fact]
+    public async Task SavingAgainClearsTheMarks()
+    {
+        var (api, _) = CharacterWithFlying(experiencePoints: 30);
+        api.SubmitFailures["save-character-skills"] = Refusal(new AffectedEntry(api.Skills[0].Id, "Flying", []));
+        var skills = await OpenSkillsAsync(api);
+        await skills.SaveCommand.ExecuteAsync();
+        skills.Skills[0].Count = "0";
+
+        await skills.SaveCommand.ExecuteAsync();
+
+        Assert.DoesNotContain(skills.Skills, skill => skill.IsAffected);
+    }
+
     [Fact]
     public async Task NewCharacterDialogCannotOpenTalentsAndSkills()
     {
@@ -575,6 +643,9 @@ public sealed class CharacterSkillsViewModelTests
         var update = JsonDocument.Parse(api.Submissions.Single(submission => submission.ActionName == "update-character").Body!).RootElement;
         Assert.Equal(2L, update.GetProperty("version").GetInt64());
     }
+
+    private static ManagementApiException Refusal(params AffectedEntry[] entries) =>
+        new("errors.prerequisitesNotMet", HttpStatusCode.Conflict, affectedEntries: entries);
 
     private static (FakePlayerApi Api, FakeCharacter Kira) CharacterWithFlying(int experiencePoints)
     {

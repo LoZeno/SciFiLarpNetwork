@@ -20,7 +20,7 @@ Approved with the user on 2026-12-06.
 ### PC and NPC
 
 - A character is a **PC** (playing character; Italian **PG**, personaggio giocante) or an **NPC** (non-playing character; Italian **PNG**, personaggio non giocante). The character dialog shows it as **PC or NPC** (Italian **PG o PNG**). It is separate from the free-text Type field and from the player's type.
-- A new character is a PC, or an NPC when its player's type is Non-player. Administrators can change it.
+- A new character is a PC when its player's type is Player, and an NPC for every other type: Non-player, Game master, and Senior (changed on 2026-12-17; before, only Non-player gave an NPC). Administrators can change it.
 
 ### Networks of a character
 

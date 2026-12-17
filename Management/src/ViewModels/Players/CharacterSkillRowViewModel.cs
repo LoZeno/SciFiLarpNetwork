@@ -13,6 +13,7 @@ public sealed class CharacterSkillRowViewModel : ObservableViewModel
     private TalentChoice? _selectedTalent;
     private string _count;
     private string _specifics;
+    private bool _isAffected;
 
     internal CharacterSkillRowViewModel(
         Guid skillId,
@@ -90,6 +91,22 @@ public sealed class CharacterSkillRowViewModel : ObservableViewModel
             }
 
             _specifics = value;
+            OnPropertyChanged();
+        }
+    }
+
+    /// <summary>Whether the last refused save is about this skill.</summary>
+    public bool IsAffected
+    {
+        get => _isAffected;
+        internal set
+        {
+            if (_isAffected == value)
+            {
+                return;
+            }
+
+            _isAffected = value;
             OnPropertyChanged();
         }
     }

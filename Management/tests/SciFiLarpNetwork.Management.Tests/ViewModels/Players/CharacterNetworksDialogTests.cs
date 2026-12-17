@@ -16,11 +16,14 @@ public sealed class CharacterNetworksDialogTests
         Assert.Equal(["Core (Default): inbox"], Rows(editor));
     }
 
-    [Fact]
-    public async Task NewCharacterOfANonPlayerIsAnNpc()
+    [Theory]
+    [InlineData("nonPlayer")]
+    [InlineData("gameMaster")]
+    [InlineData("senior")]
+    public async Task NewCharacterOfAnyOtherPlayerTypeIsAnNpc(string playerType)
     {
         var api = ApiWithNetworks();
-        api.AddPlayer("Ann").Type = "nonPlayer";
+        api.AddPlayer("Ann").Type = playerType;
 
         var editor = await NewCharacterEditorAsync(api);
 

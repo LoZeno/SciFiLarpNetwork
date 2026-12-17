@@ -30,6 +30,7 @@ public sealed class CharacterSkillsViewModel : ScreenViewModel
     private TalentChoice? _selectedNewTalent;
     private SkillOffer? _selectedNewSkill;
     private string? _affectedNames;
+    private HashSet<Guid> _affectedIds = [];
     private int? _talentLimit;
     private CharacterBaselineProperties[] _baselines = [];
     private BaselineSkillProperties[] _baselineSkills = [];
@@ -179,7 +180,9 @@ public sealed class CharacterSkillsViewModel : ScreenViewModel
 
     public string NegativeFreePointsText => Translate("characterSkills.negativeFreePoints");
 
-    /// <summary>The skills or talents the last save error is about, or <see langword="null"/>.</summary>
+    /// <summary>
+    /// The skills or talents the last save error is about, with the prerequisites they miss, or <see langword="null"/>.
+    /// </summary>
     public string? AffectedNames
     {
         get => _affectedNames;
@@ -276,7 +279,7 @@ public sealed class CharacterSkillsViewModel : ScreenViewModel
         _talentLimit = saved.TalentLimit;
         _baselines = [.. saved.Baselines];
         _updateBaselines = false;
-        AffectedNames = null;
+        ClearRefusal();
         ReplaceAll(Talents, saved.Talents.Select(talent =>
             NewTalentRow(talent.TalentId, talent.Name, talent.IsArchived, talent.IsPicked, talent.IsBaseline)));
         ShowBaselineSkills([.. saved.BaselineSkills ?? []]);
@@ -294,7 +297,10 @@ public sealed class CharacterSkillsViewModel : ScreenViewModel
             isPicked,
             isBaseline,
             RemoveTalent,
-            row => CanEdit() && Skills.All(skill => skill.SelectedTalent?.TalentId != row.TalentId));
+            row => CanEdit() && Skills.All(skill => skill.SelectedTalent?.TalentId != row.TalentId))
+        {
+            IsAffected = _affectedIds.Contains(talentId)
+        };
 
     private CharacterTalentRowViewModel CatalogTalentRow(Guid talentId, bool isPicked, bool isBaseline) =>
         _talentCatalog.TryGetValue(talentId, out var talent)
@@ -383,7 +389,10 @@ public sealed class CharacterSkillsViewModel : ScreenViewModel
             count,
             canChangeCount,
             specifics,
-            RemoveSkill);
+            RemoveSkill)
+        {
+            IsAffected = _affectedIds.Contains(skillId)
+        };
         row.SetTalentChoices([Choice(talentId)]);
         row.PropertyChanged += OnSkillRowChanged;
         return row;
@@ -509,9 +518,35 @@ public sealed class CharacterSkillsViewModel : ScreenViewModel
         AddTalentCommand.NotifyCanExecuteChanged();
     }
 
-    private async Task SaveAsync()
+    private void ClearRefusal()
     {
         AffectedNames = null;
+        MarkAffected([]);
+    }
+
+    private void ShowRefusal(ManagementApiException failure)
+    {
+        AffectedNames = ChangeRefusal.AffectedNames(failure, Translate);
+        MarkAffected([.. failure.AffectedEntries.Select(entry => entry.EntryId)]);
+    }
+
+    private void MarkAffected(HashSet<Guid> entryIds)
+    {
+        _affectedIds = entryIds;
+        foreach (var skill in Skills)
+        {
+            skill.IsAffected = entryIds.Contains(skill.SkillId);
+        }
+
+        foreach (var talent in Talents)
+        {
+            talent.IsAffected = entryIds.Contains(talent.TalentId);
+        }
+    }
+
+    private async Task SaveAsync()
+    {
+        ClearRefusal();
         if (Skills.Any(skill => skill.ParsedCount is null))
         {
             StatusMessage = Localizer.TranslateApiError("errors.invalidPurchaseCount", Locale);
@@ -526,7 +561,7 @@ public sealed class CharacterSkillsViewModel : ScreenViewModel
         }
         catch (ManagementApiException failure)
         {
-            AffectedNames = ChangeRefusal.AffectedNames(failure, Translate);
+            ShowRefusal(failure);
             throw;
         }
 

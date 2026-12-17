@@ -1,9 +1,13 @@
 using SciFiLarpNetwork.Management.Tests.ViewModels.News;
 using SciFiLarpNetwork.Management.Tests.ViewModels.CardTemplates;
 using SciFiLarpNetwork.Management.Tests.ViewModels.LarpEvents;
+using System.Net;
 using Avalonia.Controls;
+using Avalonia.Media;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
+using SciFiLarpNetwork.Management.Api;
+using SciFiLarpNetwork.Management.Api.Players.Refusals;
 using SciFiLarpNetwork.Management.Localization;
 using SciFiLarpNetwork.Management.Settings;
 using SciFiLarpNetwork.Management.Tests.ViewModels.Messages;
@@ -71,6 +75,45 @@ public sealed class PlayerRosterWindowTests
 
         var statusLabel = shown!.GetVisualDescendants().OfType<TextBlock>().Single(block => block.Text == "Status");
         Assert.False(statusLabel.IsEffectivelyVisible);
+        shown!.Close();
+    });
+
+    [Fact]
+    public Task SkillsWindowGivesOnlyTheRefusedSkillARedBorder() => AvaloniaUi.Run(async () =>
+    {
+        var api = new FakePlayerApi();
+        var kira = api.AddCharacter(api.AddPlayer("Ann"), "Kira");
+        var pilot = api.AddTalent("Pilot");
+        var flying = api.AddSkill("Flying", 0, pilot);
+        var aces = api.AddSkill("Aces", 0, pilot);
+        kira.TalentIds = [pilot.Id];
+        kira.Purchases = [new FakePurchase(flying.Id, pilot.Id, 1, null), new FakePurchase(aces.Id, pilot.Id, 1, null)];
+        api.SubmitFailures["save-character-skills"] = new ManagementApiException(
+            "errors.prerequisitesNotMet", HttpStatusCode.Conflict, affectedEntries: [new AffectedEntry(aces.Id, "Aces", [])]);
+        CharacterSkillsWindow? shown = null;
+        var dialogs = new FakePlayerDialogs
+        {
+            OnCharacterEditor = editor => editor.ManageSkillsCommand.ExecuteAsync(),
+            OnCharacterSkills = async skills =>
+            {
+                shown = new CharacterSkillsWindow(skills);
+                shown.Show();
+                await skills.SaveCommand.ExecuteAsync();
+                Dispatcher.UIThread.RunJobs();
+            }
+        };
+        var roster = new PlayerRosterViewModel(api, new JsonLocalizer(), dialogs, "http://localhost/api", "en", FakePlayerApi.PlayersHref);
+        await roster.LoadAsync();
+        roster.SelectedPlayer = roster.Players[0];
+        roster.SelectedCharacter = roster.Characters[0];
+
+        await roster.EditCharacterCommand.ExecuteAsync();
+
+        var redRows = shown!.GetVisualDescendants().OfType<Border>()
+            .Where(border => border.Classes.Contains("entry") &&
+                             border.BorderBrush is ISolidColorBrush { Color: { A: 255, R: > 150, G: < 100, B: < 100 } })
+            .Select(border => (border.DataContext as CharacterSkillRowViewModel)?.Title);
+        Assert.Equal(["Aces"], redRows);
         shown!.Close();
     });
 

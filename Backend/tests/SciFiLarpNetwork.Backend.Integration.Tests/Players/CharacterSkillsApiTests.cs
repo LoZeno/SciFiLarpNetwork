@@ -143,7 +143,7 @@ public sealed class CharacterSkillsApiTests(AdministratorAuthenticationFactory f
     }
 
     [Fact]
-    public async Task BrokenSkillRuleListsTheSkillNames()
+    public async Task BrokenSkillRuleListsTheSkillsAndTheirUnmetRequirements()
     {
         using var client = factory.CreateClient();
         var token = await AdministratorTokenAsync(client);
@@ -162,12 +162,19 @@ public sealed class CharacterSkillsApiTests(AdministratorAuthenticationFactory f
 
         var error = await ReadAsync(response);
         Assert.Equal(
-            new { Status = HttpStatusCode.Conflict, Code = (string?)"errors.prerequisitesNotMet", Affected = "Aces" },
+            new
+            {
+                Status = HttpStatusCode.Conflict,
+                Code = (string?)"errors.prerequisitesNotMet",
+                Affected = "Aces",
+                Entries = $$"""[{"kind":"skill","entryId":"{{aces.Value!.SkillId}}","name":"Aces","unmetRequirements":[{"kind":"skill","anyOf":["Flying"]}]}]"""
+            },
             new
             {
                 Status = response.StatusCode,
                 Code = error.Property("code").GetString(),
-                Affected = string.Join(',', error.Property("errors").GetProperty("affected").EnumerateArray().Select(name => name.GetString()))
+                Affected = string.Join(',', error.Property("errors").GetProperty("affected").EnumerateArray().Select(name => name.GetString())),
+                Entries = error.Property("affectedEntries").GetRawText()
             });
     }
 

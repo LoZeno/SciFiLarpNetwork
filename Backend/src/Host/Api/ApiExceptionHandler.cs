@@ -55,7 +55,8 @@ public sealed class ApiExceptionHandler(
 
         httpContext.Response.StatusCode = statusCode;
         httpContext.Response.ContentType = SirenMediaTypes.Json;
-        var response = responseFactory.Create(httpContext, statusCode, code, messageKey, errors);
+        var response = responseFactory.Create(httpContext, statusCode, code, messageKey, errors,
+            (exception as ApiException)?.AffectedEntries);
         await SirenJson.SerializeAsync(httpContext.Response.Body, response, cancellationToken);
 
         return true;

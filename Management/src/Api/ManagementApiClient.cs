@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.SignalR.Client;
 using SciFiLarpNetwork.Common.ApiLinkPolicy;
 using SciFiLarpNetwork.Common.Siren;
 using SciFiLarpNetwork.Management.Api.Messages;
+using SciFiLarpNetwork.Management.Api.Players.Refusals;
 
 namespace SciFiLarpNetwork.Management.Api;
 
@@ -441,11 +442,10 @@ public sealed class ManagementApiClient(HttpClient httpClient) : IManagementApiC
             ClearSession();
         }
 
-        var (errorCode, errors) = await ReadErrorAsync(response, cancellationToken);
-        throw new ManagementApiException(errorCode, response.StatusCode, errors);
+        throw await ReadErrorAsync(response, cancellationToken);
     }
 
-    private static async Task<(string Code, IReadOnlyDictionary<string, IReadOnlyList<string>>? Errors)> ReadErrorAsync(
+    private static async Task<ManagementApiException> ReadErrorAsync(
         HttpResponseMessage response,
         CancellationToken cancellationToken)
     {
@@ -460,7 +460,8 @@ public sealed class ManagementApiClient(HttpClient httpClient) : IManagementApiC
                 code.ValueKind == JsonValueKind.String &&
                 !string.IsNullOrWhiteSpace(code.GetString()))
             {
-                return (code.GetString()!, ReadErrorDetails(properties));
+                return new ManagementApiException(
+                    code.GetString()!, response.StatusCode, ReadErrorDetails(properties), ReadAffectedEntries(properties));
             }
         }
         catch (JsonException)
@@ -468,8 +469,13 @@ public sealed class ManagementApiClient(HttpClient httpClient) : IManagementApiC
             // Non-Siren error responses are represented by their HTTP status instead.
         }
 
-        return ($"http.{(int)response.StatusCode}", null);
+        return new ManagementApiException($"http.{(int)response.StatusCode}", response.StatusCode);
     }
+
+    private static AffectedEntry[]? ReadAffectedEntries(JsonElement properties) =>
+        properties.TryGetProperty("affectedEntries", out var entries) && entries.ValueKind == JsonValueKind.Array
+            ? entries.Deserialize<AffectedEntry[]>(JsonOptions)
+            : null;
 
     /// <summary>Reads the error properties' <c>errors</c> object, keeping only lists of strings.</summary>
     private static Dictionary<string, IReadOnlyList<string>>? ReadErrorDetails(JsonElement properties)

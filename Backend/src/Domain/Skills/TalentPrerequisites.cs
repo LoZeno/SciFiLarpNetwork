@@ -18,6 +18,12 @@ public sealed record TalentPrerequisites(
         IsAllowed(CharacterTypeIds, characterTypeId) &&
         PrerequisiteGroups.AreMet(TalentGroups, talentIds);
 
+    /// <summary>Only the prerequisites the character does not meet; the met ones are empty.</summary>
+    public TalentPrerequisites UnmetBy(Guid? speciesId, Guid? characterTypeId, IReadOnlySet<Guid> talentIds) =>
+        new(IsAllowed(SpeciesIds, speciesId) ? [] : SpeciesIds,
+            IsAllowed(CharacterTypeIds, characterTypeId) ? [] : CharacterTypeIds,
+            PrerequisiteGroups.Unmet(TalentGroups, talentIds));
+
     private static bool IsAllowed(IReadOnlyList<Guid> allowed, Guid? entryId) =>
         allowed.Count == 0 || (entryId is { } id && allowed.Contains(id));
 }

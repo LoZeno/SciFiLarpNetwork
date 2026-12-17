@@ -102,14 +102,6 @@ internal sealed record CharacterSkillCatalog(
             Talents.Values.ToDictionary(talent => talent.Id, ToFacts),
             Skills.Values.ToDictionary(skill => skill.Id, ToFacts)));
 
-    /// <summary>The names a finding is about, in name order; a talent or skill that does not exist is named by its identifier.</summary>
-    public IReadOnlyList<string> NamesOf(CharacterSkillFinding finding) =>
-        finding.SkillIds.Select(skillId => Skills.TryGetValue(skillId, out var skill) ? skill.Name : skillId.ToString("D"))
-            .Concat(finding.TalentIds.Select(talentId =>
-                Talents.TryGetValue(talentId, out var talent) ? talent.Name : talentId.ToString("D")))
-            .Order(StringComparer.CurrentCulture)
-            .ToArray();
-
     private bool GivesExtraTalent(Guid skillId) =>
         Skills.TryGetValue(skillId, out var skill) && skill.GameFlags.Contains(GameFlag.GivesExtraTalent);
 

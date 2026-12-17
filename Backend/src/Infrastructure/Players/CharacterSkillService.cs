@@ -1,6 +1,7 @@
 using Marten;
 using SciFiLarpNetwork.Backend.Application.CharacterCategories;
 using SciFiLarpNetwork.Backend.Application.Players;
+using SciFiLarpNetwork.Backend.Application.Players.Refusals;
 using SciFiLarpNetwork.Backend.Domain.CharacterCategories;
 using SciFiLarpNetwork.Backend.Domain.Characters;
 using SciFiLarpNetwork.Backend.Domain.CharacterSkills;
@@ -70,7 +71,8 @@ internal sealed class CharacterSkillService(AttributedSessionFactory sessions, T
         var finding = catalog.Check(current.ExperiencePoints, before, requested);
         if (finding.Problem != CharacterSkillProblem.None)
         {
-            return Failure(CharacterSkillOutcomes.ToOutcome(finding.Problem), catalog.NamesOf(finding));
+            return Failure(CharacterSkillOutcomes.ToOutcome(finding.Problem),
+                await CharacterSkillRefusal.DescribeAsync(session, catalog, finding, requested, cancellationToken));
         }
 
         var now = timeProvider.GetUtcNow();
@@ -117,8 +119,8 @@ internal sealed class CharacterSkillService(AttributedSessionFactory sessions, T
     private static CharacterSkillsResult Success(CharacterSkillsSummary summary) =>
         new(RosterOutcome.Succeeded, summary, []);
 
-    private static CharacterSkillsResult Failure(RosterOutcome outcome, IReadOnlyList<string>? names = null) =>
-        new(outcome, null, names ?? []);
+    private static CharacterSkillsResult Failure(RosterOutcome outcome, IReadOnlyList<AffectedEntry>? affected = null) =>
+        new(outcome, null, affected ?? []);
 
     /// <param name="catalog">Loaded for at least the character's stored state.</param>
     private static CharacterSkillsSummary ToSummary(CharacterDocument character, CharacterSkillCatalog catalog)

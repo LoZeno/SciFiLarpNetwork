@@ -109,7 +109,7 @@ Later catalog changes never remove a talent or a purchase, as in MANAGER-12:
 Details approved with the user on 2026-12-08, while implementing:
 
 - The screen goes right after **Talents** in the navigation. The character dialog labels the field **Character type** (Italian **Tipo di personaggio**).
-- The character dialog lists, under a refused save's error, the skills or talents the server names.
+- The character dialog lists, under a refused save's error, the skills or talents the server names, each with the prerequisites it misses (added on 2026-12-17).
 - The talent dialog offers species and character types that are not archived; archived ones already set stay, with a warning. The skills window's talent picker lists every talent that is not archived, and the server rejects unmet prerequisites, naming the talents.
 - Out-of-date baseline values are listed at the top of the window, one line per source: "Character type now gives: X" or "Character type now gives no baseline talent", and "Species now gives: X, Y ×2" or "Species now gives no baseline skills". **Update baseline talents and skills** changes only the window's lists; **Save** stores them.
 - The limit reads "Talents: {counted} of {limit with extra talents}", with the line "Includes N extra talents from skills" when there are any. Over the limit, the warning reads "This character has more talents than its limit. Remove talents before picking new ones."

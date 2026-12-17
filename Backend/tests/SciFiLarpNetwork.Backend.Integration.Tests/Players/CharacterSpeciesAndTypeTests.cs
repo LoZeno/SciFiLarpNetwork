@@ -1,6 +1,7 @@
 using Microsoft.Extensions.DependencyInjection;
 using SciFiLarpNetwork.Backend.Application.CharacterCategories;
 using SciFiLarpNetwork.Backend.Application.Players;
+using SciFiLarpNetwork.Backend.Application.Players.Refusals;
 using SciFiLarpNetwork.Backend.Application.Skills;
 using SciFiLarpNetwork.Backend.Domain.CharacterCategories;
 using SciFiLarpNetwork.Backend.Domain.CharacterSkills;
@@ -494,6 +495,33 @@ public sealed class CharacterSpeciesAndTypeTests(AdministratorAuthenticationFact
         var result = await SaveSkillsAsync(character, [meld.TalentId], []);
 
         Assert.Equivalent((RosterOutcome.TalentPrerequisitesNotMet, (IReadOnlyList<string>?)["Mind meld"]), (result.Outcome, result.AffectedNames));
+    }
+
+    [Fact]
+    public async Task RefusedTalentListsEveryKindOfUnmetRequirement()
+    {
+        var vulcan = await CreateEntryAsync(Species, "Vulcan");
+        var monk = await CreateEntryAsync(CharacterType, "Monk");
+        var logic = await CreateTalentAsync("Logic");
+        var meld = (await Talents.CreateTalentAsync(
+            new TalentDefinition("Mind meld", null, [vulcan.EntryId], [monk.EntryId], [[logic.TalentId]]),
+            TestContext.Current.CancellationToken)).Value!;
+        var character = await CreateCharacterAsync();
+
+        var result = await SaveSkillsAsync(character, [meld.TalentId], []);
+
+        Assert.Equivalent(
+            new CharacterSkillsResult(RosterOutcome.TalentPrerequisitesNotMet, null,
+            [
+                new AffectedEntry(RefusalEntryKind.Talent, meld.TalentId, "Mind meld",
+                [
+                    new UnmetRequirement(RefusalEntryKind.Species, ["Vulcan"]),
+                    new UnmetRequirement(RefusalEntryKind.CharacterType, ["Monk"]),
+                    new UnmetRequirement(RefusalEntryKind.Talent, ["Logic"])
+                ])
+            ]),
+            result,
+            strict: true);
     }
 
     [Fact]
