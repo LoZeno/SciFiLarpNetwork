@@ -7,6 +7,7 @@ namespace SciFiLarpNetwork.Backend.Api.CharacterFeatures;
 /// <summary>
 /// Refuses a character action unless the signed-in character owns a skill with the game flag. Use it together with
 /// <see cref="RequireCharacterSessionAttribute"/>, which always runs first; without that attribute every request fails.
+/// An improvement flag is refused.
 /// </summary>
 [AttributeUsage(AttributeTargets.Method | AttributeTargets.Class)]
 public sealed class RequireGameFlagAttribute : TypeFilterAttribute
@@ -16,7 +17,7 @@ public sealed class RequireGameFlagAttribute : TypeFilterAttribute
     public RequireGameFlagAttribute(GameFlag gameFlag)
         : base(typeof(GameFlagFilter))
     {
-        GameFlag = gameFlag;
+        GameFlag = FeatureGameFlags.Checked(gameFlag, nameof(gameFlag));
         Arguments = [gameFlag];
         Order = AfterTheSessionCheck;
     }

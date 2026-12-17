@@ -12,9 +12,12 @@ namespace SciFiLarpNetwork.Backend.Api.CharacterFeatures;
 /// <param name="Path">The address of its resource, without the path base.</param>
 /// <param name="TitleKey">The localization key of its name.</param>
 /// <param name="RequiredFlag">The game flag a character needs; <see langword="null"/> when every character may open
-/// it.</param>
+/// it. An improvement flag is refused.</param>
 public sealed record CharacterFeature(string Relation, string Path, string TitleKey, GameFlag? RequiredFlag = null)
 {
+    public GameFlag? RequiredFlag { get; } =
+        RequiredFlag is { } flag ? FeatureGameFlags.Checked(flag, nameof(RequiredFlag)) : null;
+
     public bool IsOpenTo(IReadOnlySet<GameFlag> gameFlags) =>
         RequiredFlag is not { } requiredFlag || gameFlags.Contains(requiredFlag);
 }

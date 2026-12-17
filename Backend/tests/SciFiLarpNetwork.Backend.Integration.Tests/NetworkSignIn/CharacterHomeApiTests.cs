@@ -1,6 +1,9 @@
 using System.Net;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
 using SciFiLarpNetwork.Backend.Api.CharacterFeatures;
+using SciFiLarpNetwork.Backend.Api.NetworkSignIn;
 using SciFiLarpNetwork.Backend.Application.CharacterCategories;
 using SciFiLarpNetwork.Backend.Application.Players;
 using SciFiLarpNetwork.Backend.Application.Skills;
@@ -173,6 +176,45 @@ public sealed class CharacterHomeApiTests(AdministratorAuthenticationFactory fac
         Assert.Equal(new ErrorSnapshot(HttpStatusCode.Unauthorized, "errors.characterSessionEnded"), await ErrorAsync(response));
     }
 
+    [Fact]
+    public void EveryFeatureEndpointChecksTheSessionAndTheFeaturesSkill()
+    {
+        var endpoints = factory.Services.GetRequiredService<EndpointDataSource>().Endpoints.OfType<RouteEndpoint>()
+            .ToArray();
+
+        Assert.Empty(factory.Services.GetServices<CharacterFeature>()
+            .SelectMany(feature => GuardProblems(feature, endpoints)));
+    }
+
+    private static IEnumerable<string> GuardProblems(CharacterFeature feature, RouteEndpoint[] endpoints)
+    {
+        var guarded = endpoints.Where(endpoint => IsUnder(endpoint, feature.Path)).ToArray();
+        if (guarded.Length == 0)
+        {
+            yield return $"{feature.Relation}: no endpoint at {feature.Path}";
+        }
+
+        foreach (var endpoint in guarded)
+        {
+            if (endpoint.Metadata.GetMetadata<RequireCharacterSessionAttribute>() is null)
+            {
+                yield return $"{endpoint.DisplayName}: no character session check";
+            }
+
+            if (feature.RequiredFlag is { } flag
+                && !endpoint.Metadata.GetOrderedMetadata<RequireGameFlagAttribute>().Any(guard => guard.GameFlag == flag))
+            {
+                yield return $"{endpoint.DisplayName}: no check for {flag}";
+            }
+        }
+    }
+
+    private static bool IsUnder(RouteEndpoint endpoint, string path)
+    {
+        var route = $"/{endpoint.RoutePattern.RawText?.TrimStart('/')}";
+        return route == path || route.StartsWith($"{path}/", StringComparison.Ordinal);
+    }
+
     private async Task<Setup> SignedInAsync()
     {
         var client = CreateClient(factory);
@@ -191,6 +233,7 @@ public sealed class CharacterHomeApiTests(AdministratorAuthenticationFactory fac
     private static async Task<SirenDocument> ReadSessionAsync(Setup setup)
     {
         using var response = await SendAsync(setup.Client, HttpMethod.Get, SessionPath, null, header: ("Cookie", setup.Cookies));
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         return await ReadAsync(response);
     }
 
