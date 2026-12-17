@@ -3,12 +3,14 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AppRouter } from '../../src/app/AppRouter';
 import { LocaleProvider } from '../../src/i18n/LocaleProvider';
+import { CharacterHomePage } from '../../src/networks/CharacterHomePage';
 import { SignedInPage } from '../../src/networks/SignedInPage';
 import {
   stubDeviceServer,
   type RecordedRequest,
   type TestNetwork,
   type TestServerOptions,
+  type TestSession,
 } from '../device/deviceTestServer';
 
 const alphaGroup: TestNetwork = {
@@ -35,7 +37,44 @@ function renderAt(path: string) {
   );
 }
 
-describe('Character home before WEBFORM-38', () => {
+const contacts = { relation: 'urn:scifilarnetwork:rels:sample-contacts', title: 'Contacts' };
+const lab = { relation: 'urn:scifilarnetwork:rels:sample-lab', title: 'Lab' };
+const unknown = { relation: 'urn:scifilarnetwork:rels:sample-unknown', title: 'Unknown' };
+
+/** Opens the home with pages for the Contacts and Lab samples, whatever features the client has. */
+async function openHomeWithPages(session: Partial<TestSession>, code = 'alpha') {
+  stubDeviceServer({
+    registered: true,
+    deviceNetworks: [{ ...alphaGroup, code }],
+    session: { ...signedIn, networkCode: code, ...session },
+  });
+  render(
+    <LocaleProvider>
+      <MemoryRouter initialEntries={[`/networks/${encodeURIComponent(code)}/home`]}>
+        <Routes>
+          <Route
+            path="/networks/:code/home"
+            element={
+              <CharacterHomePage
+                featureRoutes={[
+                  { relation: lab.relation, path: 'lab' },
+                  { relation: contacts.relation, path: 'contacts' },
+                ]}
+              />
+            }
+          />
+        </Routes>
+      </MemoryRouter>
+    </LocaleProvider>,
+  );
+  await screen.findByRole('heading', { name: 'Captain Kira' });
+}
+
+function featureLinks() {
+  return screen.queryAllByRole('link').map((link) => [link.textContent, link.getAttribute('href')]);
+}
+
+describe('Character home (WEBFORM-38)', () => {
   beforeEach(() => {
     window.localStorage.clear();
   });
@@ -70,21 +109,79 @@ describe('Character home before WEBFORM-38', () => {
     expect(await screen.findByRole('heading', { name: 'Alpha Group' })).toBeDefined();
   });
 
-  it('says the home is not ready yet', async () => {
-    stubDeviceServer({ registered: true, deviceNetworks: [alphaGroup], session: signedIn });
-    renderAt('/networks/alpha/home');
+  it.each([
+    ['en', 'Inbox address: #kira@alpha'],
+    ['it', 'Indirizzo della casella: #kira@alpha'],
+  ])("shows the character's inbox address (%s)", async (locale, text) => {
+    window.localStorage.setItem('scifi-larp-network.locale', locale);
+    await openHomeWithPages({ inboxAddress: '#kira@alpha' });
 
-    expect(await screen.findByText('The character home is not ready yet.')).toBeDefined();
+    expect(screen.getByText('#kira@alpha').parentElement?.textContent).toBe(text);
   });
 
-  it('says the home is not ready yet in Italian', async () => {
-    window.localStorage.setItem('scifi-larp-network.locale', 'it');
-    stubDeviceServer({ registered: true, deviceNetworks: [alphaGroup], session: signedIn });
-    renderAt('/networks/alpha/home');
+  it('shows no inbox address without an open inbox', async () => {
+    await openHomeWithPages({});
 
-    expect(
-      await screen.findByText('La home del personaggio non è ancora disponibile.'),
-    ).toBeDefined();
+    expect(screen.queryByText(/Inbox address/)).toBeNull();
+  });
+
+  it("lists the features the server offers, in the server's order", async () => {
+    await openHomeWithPages({ features: [contacts, lab] });
+
+    expect(featureLinks()).toEqual([
+      ['Contacts', '/networks/alpha/contacts'],
+      ['Lab', '/networks/alpha/lab'],
+    ]);
+  });
+
+  it('does not list a feature the server does not offer', async () => {
+    await openHomeWithPages({ features: [contacts] });
+
+    expect(featureLinks()).toEqual([['Contacts', '/networks/alpha/contacts']]);
+  });
+
+  it('leaves out a feature this client has no page for', async () => {
+    await openHomeWithPages({ features: [unknown, lab] });
+
+    expect(featureLinks()).toEqual([['Lab', '/networks/alpha/lab']]);
+  });
+
+  it('encodes the network code in the addresses', async () => {
+    await openHomeWithPages({ features: [lab] }, 'a b');
+
+    expect(featureLinks()).toEqual([['Lab', '/networks/a%20b/lab']]);
+  });
+
+  it.each([
+    ['en', 'Features'],
+    ['it', 'Funzioni'],
+  ])('names the menu for screen readers (%s)', async (locale, name) => {
+    window.localStorage.setItem('scifi-larp-network.locale', locale);
+    await openHomeWithPages({ features: [lab] });
+
+    expect(screen.getByRole('navigation', { name })).toBeDefined();
+  });
+
+  it.each([
+    ['en', 'No features are available yet.'],
+    ['it', 'Nessuna funzione è ancora disponibile.'],
+  ])('says so when there are no features (%s)', async (locale, text) => {
+    window.localStorage.setItem('scifi-larp-network.locale', locale);
+    await openHomeWithPages({});
+
+    expect(screen.getByText(text)).toBeDefined();
+  });
+
+  it('updates the features when the player comes back to the tab', async () => {
+    await openHomeWithPages({ features: [contacts] });
+    stubDeviceServer({
+      registered: true,
+      deviceNetworks: [alphaGroup],
+      session: { ...signedIn, features: [contacts, lab] },
+    });
+    becomeVisible();
+
+    expect(await screen.findByRole('link', { name: 'Lab' })).toBeDefined();
   });
 
   it('opens the home of the network the character is signed in to', async () => {

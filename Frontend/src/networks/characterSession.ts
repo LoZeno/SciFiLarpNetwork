@@ -1,4 +1,4 @@
-import type { SirenAction, SirenEntity } from '../api/siren';
+import type { SirenAction, SirenEntity, SirenLink } from '../api/siren';
 import { networkSelectionPath } from './deviceNetworks';
 
 export const signInActionName = 'sign-in';
@@ -44,11 +44,15 @@ export interface SignedInCharacter {
   readonly sessionId: string;
   readonly title: string | null;
   readonly name: string;
+  /** Where the character receives messages in this network; `null` without an open inbox. */
+  readonly inboxAddress: string | null;
   readonly networkCode: string;
+  /** The session's links, with one for each feature the character may open now. */
+  readonly links: readonly SirenLink[];
 }
 
 export function readSignedInCharacter(entity: SirenEntity): SignedInCharacter | null {
-  const { sessionId, title, name, networkCode } = entity.properties ?? {};
+  const { sessionId, title, name, inboxAddress, networkCode } = entity.properties ?? {};
   if (
     typeof sessionId !== 'string' ||
     typeof name !== 'string' ||
@@ -57,7 +61,14 @@ export function readSignedInCharacter(entity: SirenEntity): SignedInCharacter | 
     return null;
   }
 
-  return { sessionId, title: typeof title === 'string' ? title : null, name, networkCode };
+  return {
+    sessionId,
+    title: typeof title === 'string' ? title : null,
+    name,
+    inboxAddress: typeof inboxAddress === 'string' ? inboxAddress : null,
+    networkCode,
+    links: entity.links ?? [],
+  };
 }
 
 export function findAction(entity: SirenEntity, name: string): SirenAction | null {

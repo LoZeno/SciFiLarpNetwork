@@ -1446,6 +1446,7 @@
   "networkSignIn.notFoundTitle": "Rete non trovata",
   "networkSignIn.notFound": "Questo dispositivo non ha nessuna rete a questo indirizzo.",
   "characterHome.noFeatures": "Nessuna funzione è ancora disponibile.",
-  "characterHome.notReady": "La home del personaggio non è ancora disponibile.",
+  "characterHome.features": "Funzioni",
+  "characterHome.inboxAddress": "Indirizzo della casella",
   "networkSignIn.otherNetwork": "Scegli un'altra rete"
 }

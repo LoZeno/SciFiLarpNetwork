@@ -60,6 +60,56 @@ export const SignedIn: Story = {
     await expect(
       await within(context.canvasElement).findByRole('heading', { name: 'Captain Kira' }),
     ).toBeVisible();
+    await expectText(context, 'characterHome.noFeatures');
+  },
+};
+
+/** Made-up features, so these stories show the menu's look whatever features the client has. */
+const sampleFeatures = ['Alpha', 'Beta', 'Gamma', 'Delta with a much longer name', 'Epsilon'].map(
+  (title, index) => ({
+    title,
+    relation: `urn:scifilarnetwork:rels:sample-${index + 1}`,
+    path: `sample-${index + 1}`,
+  }),
+);
+
+const withFeatures = {
+  args: { featureRoutes: sampleFeatures },
+  parameters: at({
+    session: {
+      title: 'Captain',
+      name: 'Kira',
+      inboxAddress: '#kira@public',
+      features: sampleFeatures,
+    },
+  }),
+  play: async (context) => {
+    await expect(
+      await within(context.canvasElement).findByRole('link', { name: 'Alpha' }),
+    ).toBeVisible();
+  },
+} satisfies Story;
+
+export const WithFeatures: Story = withFeatures;
+
+export const FeaturesFocused: Story = {
+  ...withFeatures,
+  parameters: { ...withFeatures.parameters, pseudo: { focusVisible: ['.feature-tile'] } },
+};
+
+export const FeaturesPressed: Story = {
+  ...withFeatures,
+  parameters: { ...withFeatures.parameters, pseudo: { active: ['.feature-tile'] } },
+};
+
+export const FeatureOpened: Story = {
+  ...withFeatures,
+  play: async (context) => {
+    const canvas = within(context.canvasElement);
+    await userEvent.click(await canvas.findByRole('link', { name: 'Alpha' }));
+    await expect(
+      await canvas.findByText('/networks/public/sample-1', { selector: 'code' }),
+    ).toBeVisible();
   },
 };
 

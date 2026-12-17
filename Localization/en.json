@@ -1446,6 +1446,7 @@
   "networkSignIn.notFoundTitle": "Network not found",
   "networkSignIn.notFound": "This device has no network with this address.",
   "characterHome.noFeatures": "No features are available yet.",
-  "characterHome.notReady": "The character home is not ready yet.",
+  "characterHome.features": "Features",
+  "characterHome.inboxAddress": "Inbox address",
   "networkSignIn.otherNetwork": "Choose another network"
 }
