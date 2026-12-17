@@ -6,6 +6,26 @@
 
 Looks up the default network title and, when a character is present in session, displays that character's name. Other application navigation is provided by the page master.
 
+## Dependencies
+
+- The character session of [SPEC-43](../../SPEC-43-network-sign-in.md) and the signed-in page with **Sign out** of [WEBFORM-26](WEBFORM-26-end-session.md).
+- The game flags of [MANAGER-02](../manager-tabs/MANAGER-02-skills.md), and owned skills as in [MANAGER-12](../manager-tabs/MANAGER-12-character-skills.md) and [SPEC-51](../../SPEC-51-talent-prerequisites-species-types.md).
+
+## Decisions
+
+Approved with the user on 2026-12-17:
+
+- **Features.** Home lists only features that work, with no "coming soon" entries. Each later row adds its own.
+- **Empty menu.** Until the first feature ([WEBFORM-34](WEBFORM-34-contacts.md)), or when the character may open none, home says "No features are available yet." ("Nessuna funzione è ancora disponibile.")
+- **Missing skill.** A feature the character lacks the skill for is hidden, not shown locked.
+- **Identity.** Home shows the character's title and name, and its inbox address (`#<inbox name>@<network code>`) when it has an open inbox on this network.
+- **Look.** Features are a grid of HUD tiles, in one column on phones.
+- **Way back.** Every other page of a signed-in character has a **Home** button in the network's bar. It is built with the first such page (WEBFORM-34).
+- **Settings.** Home adds no settings: the network's name, theme and background are already configured per LARP.
+- **The address `/`** still opens network selection, also while a character is signed in. On a device with one network it goes on to sign-in, which signs the character out; opening home instead would show the previous player's character to the next one.
+- **The server builds the menu.** The session resource carries one link for each feature the character may open. Game flags are read on every request, from all owned skills: bought, species baseline, and archived ones the character still has.
+- **Direct access.** An endpoint that needs a game flag checks it itself, after the session check, and refuses with `errors.characterSkillRequired`.
+
 ## Acceptance criteria
 
 - Authenticated users see their active character identity and only the routes/actions allowed for that character.
@@ -13,3 +33,8 @@ Looks up the default network title and, when a character is present in session, 
 - Home content and navigation are responsive, accessible, and generic/configurable per LARP setting.
 - The route does not trust a stale character cookie as authorization; identity is revalidated against the server-side session.
 - Available features reflect the character's configured permissions while direct endpoint access is independently authorized.
+
+## Verification
+
+- API tests, with sample features, verify the links with and without the skill, for bought, species and archived skills, after a skill change, the inbox address for an open, closed and missing inbox, and that an endpoint refuses a character without the game flag or without a session.
+- Web client tests, with sample features, cover the identity, the inbox address, the tiles and where they lead, features the client does not know, the empty menu, and English and Italian texts.
