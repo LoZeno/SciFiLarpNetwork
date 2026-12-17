@@ -3,7 +3,7 @@ namespace SciFiLarpNetwork.Backend.Domain.Events.CharacterSessionEvents;
 /// <summary>Why a character session ended.</summary>
 public enum CharacterSessionEndReason
 {
-    /// <summary>The device opened a sign-in screen, which signs the previous character out.</summary>
+    /// <summary>The character signed out, or the device opened a sign-in screen, which signs the previous character out.</summary>
     SignedOut,
 
     /// <summary>The device attempted a sign-in, which first ends its sessions.</summary>

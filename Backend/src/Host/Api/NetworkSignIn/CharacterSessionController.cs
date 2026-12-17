@@ -95,7 +95,8 @@ public sealed class CharacterSessionController(
                 new SirenLink { Rel = ["self"], Href = resources.CharacterSessionPath },
                 new SirenLink { Rel = [SirenRelations.Network], Href = resources.NetworkPath(network.NetworkId) },
                 new SirenLink { Rel = [SirenRelations.Device], Href = resources.DevicePath }
-            ]
+            ],
+            Actions = [resources.EndCharacterSessionAction()]
         };
     }
 }

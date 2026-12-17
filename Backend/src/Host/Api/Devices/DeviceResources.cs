@@ -67,8 +67,11 @@ internal sealed class DeviceResources(IApplicationText text, string pathBase)
             ]
         };
 
-    /// <summary>Ends every character session of this device; the sign-in screen sends it when it opens.</summary>
-    private SirenAction EndCharacterSessionAction() =>
+    /// <summary>
+    /// Ends every character session of this device; the sign-in screen sends it when it opens, and a signed-in
+    /// character's pages when the character signs out (WEBFORM-26).
+    /// </summary>
+    public SirenAction EndCharacterSessionAction() =>
         new()
         {
             Name = "end-character-session",
