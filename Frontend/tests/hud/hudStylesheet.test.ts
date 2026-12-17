@@ -70,19 +70,29 @@ describe('HUD stylesheet', () => {
   });
 
   it.each([
-    ['panel', /^\.hud-cut,\s*\.button$/, '--hud-panel'],
-    ['title tab', /^\.hud-tab$/, '--hud-side-panel'],
-    ['inset', /^\.hud-inset$/, '--hud-inset'],
-  ])('fills the %s box at 75% opacity', (_name, selector, role) => {
+    ['panel', /^\.hud-cut,\s*\.button$/, '--hud-panel-box'],
+    ['title tab', /^\.hud-tab$/, '--hud-side-panel-box'],
+    ['inset', /^\.hud-inset$/, '--hud-inset-box'],
+    ['loose message', /^\.hud-status,\s*\.loading-panel$/, '--hud-message-box'],
+    [
+      'message inside a panel',
+      /^\.hud-panel :is\(\.hud-status, \.loading-panel\)$/,
+      '--hud-panel-box',
+    ],
+  ])('fills the %s with its see-through palette colour', (_name, selector, role) => {
     const box = rulesOf(hud).find((rule) => selector.test(rule.selector));
 
-    expect(box?.body).toContain(`--frame-fill: color-mix(in srgb, var(${role}) 75%, transparent)`);
+    expect(box?.body).toContain(`--frame-fill: var(${role});`);
   });
 
   it.each(['.button', '.hud-field'])('keeps the %s fill opaque', (selector) => {
     const control = rulesOf(hud).find((rule) => rule.selector === selector);
 
     expect(control?.body).toMatch(/--frame-fill:\s*var\(--hud-/);
+  });
+
+  it('mixes no colours in the browser, because old tablet browsers would draw no fill at all', () => {
+    expect(allRules.filter((rule) => rule.body.includes('color-mix'))).toEqual([]);
   });
 
   it('never fades a disabled control with opacity', () => {

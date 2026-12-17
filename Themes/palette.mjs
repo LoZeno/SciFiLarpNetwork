@@ -1,4 +1,12 @@
-import { blendOver, contrastRatio, fromOklch, isHex, oklabDistance, oklch } from "./colour.mjs";
+import {
+  blendOver,
+  contrastRatio,
+  fromOklch,
+  isHex,
+  oklabDistance,
+  oklch,
+  seeThroughCss,
+} from "./colour.mjs";
 
 export const defaultThemeName = "blue";
 
@@ -13,9 +21,19 @@ const minimumNonTextContrast = 3;
 const minimumLightnessStep = 0.04;
 const minimumThemeDistance = 0.025;
 
-/** The opacity of boxes in the web client's hud.css, and the lightest silver of the standard backgrounds. */
-const boxOpacity = 0.75;
-const lightestBackground = "#D9D9D9";
+/**
+ * The see-through fills of boxes: the dark fill each one uses and its opacity. A message lying directly on a network's
+ * background is more opaque than a panel, because it holds status colours and muted text.
+ */
+const boxFills = {
+  panelBox: { fill: "panel", opacity: 0.75 },
+  sidePanelBox: { fill: "sidePanel", opacity: 0.75 },
+  insetBox: { fill: "inset", opacity: 0.75 },
+  messageBox: { fill: "panel", opacity: 0.85 },
+};
+
+/** The lightest tone of the main plate in the standard backgrounds; their small highlights are lighter. */
+const lightPlate = "#D9D9D9";
 const headingLightnessStep = 0.01;
 
 const darkLightness = {
@@ -63,12 +81,13 @@ function statusProblems(status) {
     .map((name) => `status.${name} is not a hex colour`);
 }
 
-const seeThroughPanel = (panel) => blendOver(panel, boxOpacity, lightestBackground);
+/** The colour a box shows over the light plate, given the dark fill it uses. */
+const boxOverPlate = (box, fill) => blendOver(fill, boxFills[box].opacity, lightPlate);
 
 /** The light colour, made lighter only as far as needed to read on a see-through panel over a light background. */
 function headingColour(lightHex, panel) {
   const light = oklch(lightHex);
-  const fill = seeThroughPanel(panel);
+  const fill = boxOverPlate("panelBox", panel);
   let heading = lightHex.toUpperCase();
   let lightness = light.lightness;
   while (contrastRatio(heading, fill) < minimumTextContrast && lightness < 1) {
@@ -160,16 +179,21 @@ function themeChecks(themeName, palette, status) {
   const nonText = (foregrounds, backgrounds) =>
     contrastChecks("non-text", minimumNonTextContrast, themeName, palette, foregrounds, backgrounds);
 
+  const onBox = (box, foregrounds) =>
+    foregrounds.map(([foreground, colour]) => ({
+      kind: "see-through text",
+      subject: `${themeName}: ${foreground} on ${box} over the light plate`,
+      value: contrastRatio(colour, boxOverPlate(box, palette[boxFills[box].fill])),
+      minimum: minimumTextContrast,
+    }));
+
   return [
     ...text(roles(palette, ["text", "brightText", "heading", "mutedText"]), darkFills),
     ...text(statusColours(status), darkFills),
     ...text(roles(palette, ["onMain"]), mainFills),
-    {
-      kind: "see-through text",
-      subject: `${themeName}: heading on panel over the lightest standard background`,
-      value: contrastRatio(palette.heading, seeThroughPanel(palette.panel)),
-      minimum: minimumTextContrast,
-    },
+    ...onBox("panelBox", roles(palette, ["text", "brightText", "heading"])),
+    ...onBox("messageBox", roles(palette, ["text", "brightText", "heading", "mutedText"])),
+    ...onBox("messageBox", statusColours(status)),
     ...nonText(roles(palette, ["line", "dimLine", "focus"]), darkFills),
     ...nonText(roles(palette, ["mainLine", "focus"]), mainFills),
     step("hover", "button"),
@@ -192,9 +216,8 @@ function distanceChecks(palettes) {
 }
 
 /**
- * Measures every SPEC-53 rule on the emitted hex colours: text contrast, heading contrast on a see-through panel,
- * non-text contrast, button lightness steps,
- * and the distance between themes' panels. Each check reports its value, its minimum, and whether it passed.
+ * Measures every SPEC-53 rule on the emitted hex colours: text contrast, also on see-through boxes, non-text
+ * contrast, button lightness steps, and the distance between themes' panels. Each check reports its value, its minimum, and whether it passed.
  */
 export function checkPalettes(palettes, status) {
   return [
@@ -211,6 +234,10 @@ function declarations(palette) {
     `  --theme-base: ${base};`,
     `  --theme-light: ${light};`,
     ...Object.entries(hudRoles).map(([role, colour]) => `  --hud-${kebab(role)}: ${colour};`),
+    ...Object.entries(boxFills).map(
+      ([box, { fill, opacity }]) =>
+        `  --hud-${kebab(box)}: ${seeThroughCss(palette[fill], opacity)};`,
+    ),
   ];
 }
 

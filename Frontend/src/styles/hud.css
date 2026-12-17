@@ -3,7 +3,7 @@
  * so a frame takes the theme of its nearest data-theme ancestor.
  *
  * A cut-corner frame is two layers: the frame itself holds the fill and is clipped, and its ::before layer is the
- * edge, a hollow ring in the line colour. The ring is hollow because boxes are 75% opaque: a solid line layer under
+ * edge, a hollow ring in the line colour. The ring is hollow because boxes are see-through: a solid line layer under
  * the fill would show through it. clip-path cuts away outline and box-shadow, so focus thickens the ring inside the
  * clip instead.
  */
@@ -17,7 +17,7 @@
   --cut: 12px;
   --edge: 1px;
   --frame-line: var(--hud-line);
-  --frame-fill: color-mix(in srgb, var(--hud-panel) 75%, transparent);
+  --frame-fill: var(--hud-panel-box);
   --ring-far: calc(100% - var(--edge));
   /* 0.414 = √2 - 1 keeps the diagonal edge as thick as the straight edges. */
   --ring-cut: calc(var(--cut) + var(--edge) * 0.414);
@@ -99,7 +99,7 @@
 
 .hud-inset {
   --frame-line: var(--hud-dim-line);
-  --frame-fill: color-mix(in srgb, var(--hud-inset) 75%, transparent);
+  --frame-fill: var(--hud-inset-box);
 }
 
 .hud-main-frame {
@@ -122,7 +122,7 @@
 
 .hud-tab {
   --cut: 10px;
-  --frame-fill: color-mix(in srgb, var(--hud-side-panel) 75%, transparent);
+  --frame-fill: var(--hud-side-panel-box);
 
   margin: 0 0 -1px;
   padding: 8px 26px 7px 16px;
@@ -327,6 +327,16 @@
 .hud-field :disabled {
   color: var(--hud-disabled-text);
   cursor: not-allowed;
+}
+
+/* Directly on a network's background a message needs a more opaque fill; inside a panel the panel already darkens it. */
+.hud-status,
+.loading-panel {
+  --frame-fill: var(--hud-message-box);
+}
+
+.hud-panel :is(.hud-status, .loading-panel) {
+  --frame-fill: var(--hud-panel-box);
 }
 
 .hud-status {
