@@ -144,7 +144,8 @@ public sealed class ApiErrorMessagesTests
         "errors.signInCredentialsNotSaved",
         "errors.signInNotRegisteredToday",
         "errors.signInNetworkNotAllowed",
-        "errors.characterSessionEnded"
+        "errors.characterSessionEnded",
+        "errors.characterSkillRequired"
     ];
 
     private static readonly string[] Locales = ["en", "it"];

@@ -24,6 +24,7 @@ using SciFiLarpNetwork.Backend.Infrastructure.Administration.AdministratorDocume
 using SciFiLarpNetwork.Backend.Infrastructure.CharacterCards;
 using SciFiLarpNetwork.Backend.Tests.Integration.Api.Fixtures;
 using SciFiLarpNetwork.Backend.Tests.Integration.TestDoubles;
+using SciFiLarpNetwork.Backend.Tests.Integration.NetworkSignIn;
 
 namespace SciFiLarpNetwork.Backend.Tests.Integration.Api;
 
@@ -742,6 +743,8 @@ public sealed class AdministratorAuthenticationFactory : WebApplicationFactory<P
             services.AddSingleton<TimeProvider>(Clock);
             services.ConfigureMarten(options => options.Listeners.Add(NextCommit));
             services.AddControllers().PartManager.ApplicationParts.Add(new AssemblyPart(typeof(AdministratorAuthenticationFactory).Assembly));
+            services.AddSingleton(SampleCharacterFeatures.OpenToEveryone);
+            services.AddSingleton(SampleCharacterFeatures.NeedsASkill);
             DeviceLookups.Decorate(services);
             PasswordChecks.Decorate(services);
             AccessCardRenderer.Decorate(services);

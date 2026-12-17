@@ -1,0 +1,62 @@
+using SciFiLarpNetwork.Backend.Api.CharacterFeatures;
+using SciFiLarpNetwork.Backend.Api.Devices;
+using SciFiLarpNetwork.Backend.Application.Networks;
+using SciFiLarpNetwork.Backend.Application.NetworkSignIn;
+using SciFiLarpNetwork.Backend.Application.Players;
+using SciFiLarpNetwork.Backend.Domain.Inboxes;
+using SciFiLarpNetwork.Backend.Localization.Text;
+using SciFiLarpNetwork.Common.Siren;
+
+namespace SciFiLarpNetwork.Backend.Api.NetworkSignIn;
+
+/// <summary>
+/// Builds the representation of a character session: who is signed in, and a link for each feature the character may
+/// open now (WEBFORM-38).
+/// </summary>
+public sealed class CharacterSessionResources(
+    IEnumerable<CharacterFeature> features,
+    ICharacterGameFlagService characterGameFlags,
+    ICharacterInboxService inboxes,
+    IApplicationText text)
+{
+    public async Task<SirenEntity<CharacterSessionProperties>> CreateAsync(
+        CharacterSession session,
+        NetworkSummary network,
+        string pathBase,
+        CancellationToken cancellationToken)
+    {
+        var resources = new DeviceResources(text, pathBase);
+        var inboxName = await inboxes.FindOpenInboxNameAsync(session.CharacterId, network.NetworkId, cancellationToken);
+        return new SirenEntity<CharacterSessionProperties>
+        {
+            Class = ["character-session"],
+            Properties = new CharacterSessionProperties(session.SessionId, session.Title, session.Name,
+                inboxName is null ? null : InboxAddresses.Format(inboxName, network.Code), network.NetworkId,
+                network.Code, session.GameDay, session.ExpiresAtUtc),
+            Links =
+            [
+                new SirenLink { Rel = ["self"], Href = resources.CharacterSessionPath },
+                new SirenLink { Rel = [SirenRelations.Network], Href = resources.NetworkPath(network.NetworkId) },
+                new SirenLink { Rel = [SirenRelations.Device], Href = resources.DevicePath },
+                .. await FeatureLinksAsync(session.CharacterId, pathBase, cancellationToken)
+            ],
+            Actions = [resources.EndCharacterSessionAction()]
+        };
+    }
+
+    private async Task<IEnumerable<SirenLink>> FeatureLinksAsync(
+        Guid characterId,
+        string pathBase,
+        CancellationToken cancellationToken)
+    {
+        var gameFlags = await characterGameFlags.GetGameFlagsAsync(characterId, cancellationToken);
+        return features
+            .Where(feature => feature.IsOpenTo(gameFlags))
+            .Select(feature => new SirenLink
+            {
+                Rel = [feature.Relation],
+                Href = $"{pathBase}{feature.Path}",
+                Title = text.GetLocalizedText(feature.TitleKey)
+            });
+    }
+}

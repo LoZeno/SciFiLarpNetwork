@@ -15,6 +15,7 @@ using SciFiLarpNetwork.Backend.Api;
 using SciFiLarpNetwork.Backend.Api.Devices;
 using SciFiLarpNetwork.Backend.Api.ErrorResponses;
 using SciFiLarpNetwork.Backend.Api.Messages;
+using SciFiLarpNetwork.Backend.Api.NetworkSignIn;
 using SciFiLarpNetwork.Backend.Application.Administration;
 using SciFiLarpNetwork.Backend.Application.EventSourcing;
 using SciFiLarpNetwork.Backend.Application.Messages;
@@ -72,6 +73,7 @@ builder.Services.Configure<MvcOptions>(options =>
 
 builder.Services.AddSingleton<IApplicationText, ApplicationText>();
 builder.Services.AddSingleton<EventPrintCatalogs>();
+builder.Services.AddSingleton<CharacterSessionResources>();
 builder.Services.AddSingleton<IApiErrorResponseFactory, ApiErrorResponseFactory>();
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddSingleton<IEventActorContext, HttpEventActorContext>();

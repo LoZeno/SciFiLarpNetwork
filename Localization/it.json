@@ -1426,6 +1426,7 @@
   "errors.signInNotRegisteredToday": "Questo personaggio non è registrato per la giornata di gioco di oggi.",
   "errors.signInNetworkNotAllowed": "Questo personaggio non può usare questa rete.",
   "errors.characterSessionEnded": "La sessione è terminata. Accedi di nuovo.",
+  "errors.characterSkillRequired": "Questo personaggio non ha l'abilità necessaria.",
   "networkSignIn.signIn": "Accedi",
   "networkSignIn.accessCode": "Codice di accesso",
   "networkSignIn.endSession": "Termina la sessione del personaggio",
@@ -1444,6 +1445,7 @@
   "networkSignIn.refused": "CREDENZIALI: NON VALIDE",
   "networkSignIn.notFoundTitle": "Rete non trovata",
   "networkSignIn.notFound": "Questo dispositivo non ha nessuna rete a questo indirizzo.",
+  "characterHome.noFeatures": "Nessuna funzione è ancora disponibile.",
   "characterHome.notReady": "La home del personaggio non è ancora disponibile.",
   "networkSignIn.otherNetwork": "Scegli un'altra rete"
 }
