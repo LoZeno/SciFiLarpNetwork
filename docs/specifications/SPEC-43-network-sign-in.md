@@ -60,6 +60,7 @@ Approved with the user on 2026-12-06.
 
 - A character session belongs to one device and one network. Opening another network means signing in again.
 - The rules above are checked at sign-in and again on every request of the session. A session also ends when its game day ends, and when the access card or sign-in credentials ([SPEC-45](SPEC-45-sign-in-credentials.md)) it was opened with are replaced or removed.
+- A signed-in character can sign out with **Sign out** ([WEBFORM-26](legacy-features/webforms/WEBFORM-26-end-session.md)).
 - After signing in, the character goes to the character home ([WEBFORM-38](legacy-features/webforms/WEBFORM-38-character-home.md)) in the network's look.
 
 ### Refusals
