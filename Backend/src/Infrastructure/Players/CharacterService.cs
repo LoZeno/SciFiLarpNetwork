@@ -127,7 +127,7 @@ internal sealed class CharacterService(AttributedSessionFactory sessions, TimePr
                 return RosterResult<CharacterSummary>.Failure(RosterOutcome.PlayerInactive);
         }
 
-        var kind = definition.Kind ?? (player.Aggregate.Type == PlayerType.NonPlayer ? CharacterKind.Npc : CharacterKind.Pc);
+        var kind = definition.Kind ?? (player.Aggregate.Type == PlayerType.Player ? CharacterKind.Pc : CharacterKind.Npc);
         if (kind == CharacterKind.Pc && !definition.HasDefaultNetwork)
         {
             return RosterResult<CharacterSummary>.Failure(RosterOutcome.DefaultNetworkRequired);
@@ -466,7 +466,7 @@ internal sealed class CharacterService(AttributedSessionFactory sessions, TimePr
         return finding.Problem == CharacterSkillProblem.None
             ? null
             : new RosterResult<CharacterSummary>(CharacterSkillOutcomes.ToOutcome(finding.Problem), null,
-                catalog.NamesOf(finding));
+                await CharacterSkillRefusal.DescribeAsync(session, catalog, finding, before, after, cancellationToken));
     }
 
     private static void AppendCategoryChanges(

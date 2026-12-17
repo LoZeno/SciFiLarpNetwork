@@ -56,6 +56,8 @@ Rules are checked when a skill is bought or its purchase count is raised: raisin
 ### Saving
 
 - Talents and skills are saved together, as the full list for one character, against the character's version. Every rule is checked on the list being saved, so a skill and its prerequisite can be bought in the same save.
+- When a save is refused because of particular skills or talents, the window marks their rows with a red border until the next save or reload, and the error lists each of them with the prerequisites it misses, for example "Aces — requirements not met: skill Flying or Gunnery". When a removal is refused, only the prerequisites the removal breaks are listed, not others that were already unmet (added on 2026-12-17).
+- The dropdowns that add a talent or a skill write in red the names of those whose prerequisites the character does not meet, followed by "(requirements not met)", so the colour is not the only sign. The check uses the lists shown in the window, saved or not, plus the baselines: adding Hacking I turns Hacking II back to the normal colour and removes the text. Names in red can still be added, the dropdown does not say which prerequisites they miss, and saving checks every rule (added on 2026-12-17).
 - Talents and skills can be changed on characters of any status, archived or not, like the other character details (MANAGER-01).
 - A talent archived after being picked still counts toward the limit of 5.
 

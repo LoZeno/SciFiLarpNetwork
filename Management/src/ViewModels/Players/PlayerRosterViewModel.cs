@@ -18,7 +18,7 @@ namespace SciFiLarpNetwork.Management.ViewModels.Players;
 public sealed class PlayerRosterViewModel : ScreenViewModel
 {
     private const string ActiveStatus = "active";
-    private const string NonPlayerType = "nonPlayer";
+    private const string PlayerType = "player";
     private const string PcKind = "pc";
     private const string NpcKind = "npc";
     private const string PrintCardsAction = "print-character-cards";
@@ -780,9 +780,9 @@ public sealed class PlayerRosterViewModel : ScreenViewModel
         editor.SetNetworks(choices, character, newCharacterKind);
     }
 
-    /// <summary>A new character is an NPC when its player is a Non-player, and a PC otherwise.</summary>
+    /// <summary>A new character is a PC when its player's type is Player, and an NPC for every other type.</summary>
     private static string NewCharacterKind(SirenEntity player) =>
-        SirenProperties.Read<PlayerProperties>(player.Properties).Type == NonPlayerType ? NpcKind : PcKind;
+        SirenProperties.Read<PlayerProperties>(player.Properties).Type == PlayerType ? PcKind : NpcKind;
 
     private string NetworkTitle(NetworkProperties network) =>
         network.IsDefault ? $"{network.Name} {Translate("networks.defaultTag")}"

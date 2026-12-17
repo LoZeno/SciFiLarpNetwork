@@ -1,5 +1,5 @@
 <!--
-  The HUD palette (black-blue backdrop, cyan lines, green for success, orange for warnings) and the button look:
+  The HUD palette (black-blue backdrop, cyan lines, green for success, orange for warnings, red for errors) and the button look:
   cut corners, a cyan edge, and a glow on hover. Merged into App.Resources, so these keys win over the Fluent ones.
 -->
 <ResourceDictionary xmlns="https://github.com/avaloniaui"
@@ -24,6 +24,7 @@
   <SolidColorBrush x:Key="HudMutedBrush" Color="#7AA9BF" />
   <SolidColorBrush x:Key="HudOkBrush" Color="#3DFFA8" />
   <SolidColorBrush x:Key="HudWarnBrush" Color="#FF8A3D" />
+  <SolidColorBrush x:Key="HudErrorBrush" Color="#FF3B4E" />
   <SolidColorBrush x:Key="HudDotBrush" Color="#16384B" />
   <SolidColorBrush x:Key="HudStripeBrush" Color="#0AFFFFFF" />
   <LinearGradientBrush x:Key="HudFieldEdgeBrush" StartPoint="0%,0%" EndPoint="0%,100%">

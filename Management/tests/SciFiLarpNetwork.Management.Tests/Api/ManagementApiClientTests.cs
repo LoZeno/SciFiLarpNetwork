@@ -4,6 +4,7 @@ using System.Text.Json;
 using SciFiLarpNetwork.Common.ApiLinkPolicy;
 using SciFiLarpNetwork.Common.Siren;
 using SciFiLarpNetwork.Management.Api;
+using SciFiLarpNetwork.Management.Api.Players.Refusals;
 
 namespace SciFiLarpNetwork.Management.Tests.Api;
 
@@ -129,6 +130,23 @@ public sealed class ManagementApiClientTests : IDisposable
             client.GetResourceAsync("http://localhost/api", "/api/v1/characters", "en", TestContext.Current.CancellationToken));
 
         Assert.Equal(["Aces", "Stunts"], Assert.IsType<ManagementApiException>(exception).Errors["skills"]);
+    }
+
+    [Fact]
+    public async Task AffectedEntriesFromSirenErrorAreKept()
+    {
+        var client = CreateClient(_ =>
+            SirenResponse(
+                """{"class":["error"],"properties":{"code":"errors.prerequisitesNotMet","affectedEntries":[{"kind":"skill","entryId":"0b7e4a52-6f0c-4d3e-9a55-1c2d3e4f5a6b","name":"Aces","unmetRequirements":[{"kind":"skill","anyOf":["Flying","Gunnery"]}]}]}}""",
+                HttpStatusCode.Conflict));
+
+        var exception = await Record.ExceptionAsync(() =>
+            client.GetResourceAsync("http://localhost/api", "/api/v1/characters", "en", TestContext.Current.CancellationToken));
+
+        Assert.Equivalent(
+            new[] { new AffectedEntry(Guid.Parse("0b7e4a52-6f0c-4d3e-9a55-1c2d3e4f5a6b"), "Aces", [new UnmetRequirement("skill", ["Flying", "Gunnery"])]) },
+            Assert.IsType<ManagementApiException>(exception).AffectedEntries,
+            strict: true);
     }
 
     [Fact]

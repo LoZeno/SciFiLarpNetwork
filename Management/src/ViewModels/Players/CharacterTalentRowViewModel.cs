@@ -4,8 +4,10 @@ namespace SciFiLarpNetwork.Management.ViewModels.Players;
 /// One of the character's talents. A baseline talent comes from the character type and cannot be removed;
 /// a picked talent can be removed only while no skill is bought through it.
 /// </summary>
-public sealed class CharacterTalentRowViewModel
+public sealed class CharacterTalentRowViewModel : ObservableViewModel
 {
+    private bool _isAffected;
+
     internal CharacterTalentRowViewModel(
         Guid talentId,
         string title,
@@ -31,6 +33,22 @@ public sealed class CharacterTalentRowViewModel
     public bool IsBaseline { get; }
 
     public bool CanRemove => !IsBaseline;
+
+    /// <summary>Whether the last refused save is about this talent.</summary>
+    public bool IsAffected
+    {
+        get => _isAffected;
+        internal set
+        {
+            if (_isAffected == value)
+            {
+                return;
+            }
+
+            _isAffected = value;
+            OnPropertyChanged();
+        }
+    }
 
     public DelegateCommand RemoveCommand { get; }
 }

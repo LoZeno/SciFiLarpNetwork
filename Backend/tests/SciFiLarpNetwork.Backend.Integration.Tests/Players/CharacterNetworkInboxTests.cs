@@ -23,10 +23,13 @@ public sealed class CharacterNetworkInboxTests(AdministratorAuthenticationFactor
 
     public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 
-    [Fact]
-    public async Task NewCharacterOfANonPlayerIsAnNpc()
+    [Theory]
+    [InlineData(PlayerType.NonPlayer)]
+    [InlineData(PlayerType.GameMaster)]
+    [InlineData(PlayerType.Senior)]
+    public async Task NewCharacterOfAnyOtherPlayerTypeIsAnNpc(PlayerType type)
     {
-        var player = await CreatePlayerAsync(PlayerType.NonPlayer);
+        var player = await CreatePlayerAsync(type);
 
         var character = await CreateAsync(player, CharacterDefinitions.Named("Kira"));
 

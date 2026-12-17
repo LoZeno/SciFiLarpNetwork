@@ -5,8 +5,8 @@ namespace SciFiLarpNetwork.Backend.Application.Players;
 /// <param name="Species">The species name: an existing entry, or a new name that creates one.</param>
 /// <param name="CharacterType">The character type name: an existing entry, or a new name that creates one.</param>
 /// <param name="DeathDate">Required when <paramref name="Status"/> is Dead; ignored otherwise.</param>
-/// <param name="Kind">PC or NPC. <see langword="null"/> keeps the current kind; on creation it picks NPC for a
-/// Non-player's character and PC otherwise.</param>
+/// <param name="Kind">PC or NPC. <see langword="null"/> keeps the current kind; on creation it picks PC when
+/// the player's type is Player and NPC otherwise.</param>
 /// <param name="HasDefaultNetwork">Whether the character has the default network. Only an NPC can be without it.</param>
 /// <param name="NetworkIds">The non-default networks. The current default network is never stored on a character.</param>
 /// <param name="Inboxes">The wanted inboxes, at most one per network.</param>

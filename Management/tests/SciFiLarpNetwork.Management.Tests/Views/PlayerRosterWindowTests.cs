@@ -1,9 +1,13 @@
 using SciFiLarpNetwork.Management.Tests.ViewModels.News;
 using SciFiLarpNetwork.Management.Tests.ViewModels.CardTemplates;
 using SciFiLarpNetwork.Management.Tests.ViewModels.LarpEvents;
+using System.Net;
 using Avalonia.Controls;
+using Avalonia.Media;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
+using SciFiLarpNetwork.Management.Api;
+using SciFiLarpNetwork.Management.Api.Players.Refusals;
 using SciFiLarpNetwork.Management.Localization;
 using SciFiLarpNetwork.Management.Settings;
 using SciFiLarpNetwork.Management.Tests.ViewModels.Messages;
@@ -72,6 +76,123 @@ public sealed class PlayerRosterWindowTests
         var statusLabel = shown!.GetVisualDescendants().OfType<TextBlock>().Single(block => block.Text == "Status");
         Assert.False(statusLabel.IsEffectivelyVisible);
         shown!.Close();
+    });
+
+    [Fact]
+    public Task CharacterDialogKeepsRoomForItsFieldsUnderALongRefusal() => AvaloniaUi.Run(async () =>
+    {
+        var api = new FakePlayerApi();
+        api.AddCharacter(api.AddPlayer("Ann"), "Kira");
+        api.SubmitFailures["update-character"] = new ManagementApiException("errors.talentPrerequisitesLost", HttpStatusCode.Conflict,
+            affectedEntries: [.. Enumerable.Range(1, 40).Select(number => new AffectedEntry(Guid.NewGuid(), $"Talent {number}", [new UnmetRequirement("talent", ["Logic"])]))]);
+        CharacterEditorWindow? shown = null;
+        var dialogs = new FakePlayerDialogs
+        {
+            OnCharacterEditor = async editor =>
+            {
+                shown = new CharacterEditorWindow(editor);
+                shown.Height = shown.MinHeight;
+                shown.Show();
+                await editor.SaveCommand.ExecuteAsync();
+                Dispatcher.UIThread.RunJobs();
+            }
+        };
+        var roster = new PlayerRosterViewModel(api, new JsonLocalizer(), dialogs, "http://localhost/api", "en", FakePlayerApi.PlayersHref);
+        await roster.LoadAsync();
+        roster.SelectedPlayer = roster.Players[0];
+        roster.SelectedCharacter = roster.Characters[0];
+
+        await roster.EditCharacterCommand.ExecuteAsync();
+
+        var fields = shown!.GetVisualDescendants().OfType<ScrollViewer>().Single(viewer => viewer.Parent == shown!.Content);
+        Assert.InRange(fields.Bounds.Height, 150, 520);
+        shown!.Close();
+    });
+
+    [Fact]
+    public Task SkillsWindowGivesOnlyTheRefusedSkillARedBorder() => AvaloniaUi.Run(async () =>
+    {
+        var api = new FakePlayerApi();
+        var kira = api.AddCharacter(api.AddPlayer("Ann"), "Kira");
+        var pilot = api.AddTalent("Pilot");
+        var flying = api.AddSkill("Flying", 0, pilot);
+        var aces = api.AddSkill("Aces", 0, pilot);
+        kira.TalentIds = [pilot.Id];
+        kira.Purchases = [new FakePurchase(flying.Id, pilot.Id, 1, null), new FakePurchase(aces.Id, pilot.Id, 1, null)];
+        api.SubmitFailures["save-character-skills"] = new ManagementApiException(
+            "errors.prerequisitesNotMet", HttpStatusCode.Conflict, affectedEntries: [new AffectedEntry(aces.Id, "Aces", [])]);
+        CharacterSkillsWindow? shown = null;
+        var dialogs = new FakePlayerDialogs
+        {
+            OnCharacterEditor = editor => editor.ManageSkillsCommand.ExecuteAsync(),
+            OnCharacterSkills = async skills =>
+            {
+                shown = new CharacterSkillsWindow(skills);
+                shown.Show();
+                await skills.SaveCommand.ExecuteAsync();
+                Dispatcher.UIThread.RunJobs();
+            }
+        };
+        var roster = new PlayerRosterViewModel(api, new JsonLocalizer(), dialogs, "http://localhost/api", "en", FakePlayerApi.PlayersHref);
+        await roster.LoadAsync();
+        roster.SelectedPlayer = roster.Players[0];
+        roster.SelectedCharacter = roster.Characters[0];
+
+        await roster.EditCharacterCommand.ExecuteAsync();
+
+        var redRows = shown!.GetVisualDescendants().OfType<Border>()
+            .Where(border => border.Classes.Contains("entry") &&
+                             IsRed(border.BorderBrush))
+            .Select(border => (border.DataContext as CharacterSkillRowViewModel)?.Title);
+        Assert.Equal(["Aces"], redRows);
+        shown!.Close();
+    });
+
+    [Fact]
+    public Task SkillsWindowDropdownsWriteOnlyUnmetNamesInRed() => AvaloniaUi.Run(async () =>
+    {
+        var api = new FakePlayerApi();
+        var kira = api.AddCharacter(api.AddPlayer("Ann"), "Kira");
+        var pilot = api.AddTalent("Pilot");
+        var medic = api.AddTalent("Medic");
+        api.AddTalent("Surgeon").PrerequisiteGroups = [[medic.Id]];
+        var hacking = api.AddSkill("Hacking I", 0, pilot);
+        api.AddSkill("Hacking II", 0, pilot).PrerequisiteGroups = [[hacking.Id]];
+        kira.TalentIds = [pilot.Id];
+        List<string?> open = [];
+        List<string?> closed = [];
+        var dialogs = new FakePlayerDialogs
+        {
+            OnCharacterEditor = editor => editor.ManageSkillsCommand.ExecuteAsync(),
+            OnCharacterSkills = skills =>
+            {
+                var window = new CharacterSkillsWindow(skills);
+                window.Show();
+                Dispatcher.UIThread.RunJobs();
+                foreach (var dropdown in window.GetVisualDescendants().OfType<ComboBox>().ToList())
+                {
+                    dropdown.IsDropDownOpen = true;
+                    Dispatcher.UIThread.RunJobs();
+                    open.AddRange(dropdown.GetRealizedContainers().SelectMany(RedTexts));
+                    dropdown.IsDropDownOpen = false;
+                    dropdown.SelectedIndex = 1;
+                    Dispatcher.UIThread.RunJobs();
+                    closed.AddRange(RedTexts(dropdown));
+                }
+
+                window.Close();
+                return Task.CompletedTask;
+            }
+        };
+        var roster = new PlayerRosterViewModel(api, new JsonLocalizer(), dialogs, "http://localhost/api", "en", FakePlayerApi.PlayersHref);
+        await roster.LoadAsync();
+        roster.SelectedPlayer = roster.Players[0];
+        roster.SelectedCharacter = roster.Characters[0];
+
+        await roster.EditCharacterCommand.ExecuteAsync();
+
+        string[] unmet = ["Surgeon (requirements not met)", "Hacking II — Pilot (0 points) (requirements not met)"];
+        Assert.Equal((string.Join('|', unmet), string.Join('|', unmet)), (string.Join('|', open), string.Join('|', closed)));
     });
 
     [Fact]
@@ -168,4 +289,10 @@ public sealed class PlayerRosterWindowTests
         Assert.Equal(roster.Characters, roster.SelectedCharacters);
         window.Close();
     });
+
+    private static IEnumerable<string?> RedTexts(Control control) =>
+        control.GetVisualDescendants().OfType<TextBlock>().Where(block => IsRed(block.Foreground)).Select(block => block.Text);
+
+    private static bool IsRed(IBrush? brush) =>
+        brush is ISolidColorBrush { Color: { A: 255, R: > 150, G: < 100, B: < 100 } };
 }

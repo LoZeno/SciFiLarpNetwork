@@ -35,7 +35,13 @@ public static class PrerequisiteGroups
         groups.SelectMany(group => group).ToHashSet();
 
     public static bool AreMet(IReadOnlyList<IReadOnlyList<Guid>> groups, IReadOnlySet<Guid> owned) =>
-        groups.All(group => group.Any(owned.Contains));
+        Unmet(groups, owned).Count == 0;
+
+    /// <summary>The groups with no entry in <paramref name="owned"/>.</summary>
+    public static IReadOnlyList<IReadOnlyList<Guid>> Unmet(
+        IReadOnlyList<IReadOnlyList<Guid>> groups,
+        IReadOnlySet<Guid> owned) =>
+        [.. groups.Where(group => !group.Any(owned.Contains))];
 
     /// <summary>
     /// Whether removing <paramref name="removed"/> breaks the groups: one of them lists a removed entry and has no
@@ -45,7 +51,17 @@ public static class PrerequisiteGroups
         IReadOnlyList<IReadOnlyList<Guid>> groups,
         IReadOnlySet<Guid> removed,
         IReadOnlySet<Guid> owned) =>
-        groups.Any(group => group.Any(removed.Contains) && !group.Any(owned.Contains));
+        BrokenByRemoving(groups, removed, owned).Count > 0;
+
+    /// <summary>
+    /// The groups that list an entry of <paramref name="removed"/> and have no entry left in
+    /// <paramref name="owned"/>; groups that were unmet before the removal are left out.
+    /// </summary>
+    public static IReadOnlyList<IReadOnlyList<Guid>> BrokenByRemoving(
+        IReadOnlyList<IReadOnlyList<Guid>> groups,
+        IReadOnlySet<Guid> removed,
+        IReadOnlySet<Guid> owned) =>
+        [.. Unmet(groups, owned).Where(group => group.Any(removed.Contains))];
 
     /// <summary>
     /// Reports whether giving <paramref name="ownerId"/> the <paramref name="groups"/> would make it require

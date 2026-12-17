@@ -1,6 +1,7 @@
 using System.Net;
 using System.Text.Json;
 using SciFiLarpNetwork.Management.Api;
+using SciFiLarpNetwork.Management.Api.Players.Refusals;
 using SciFiLarpNetwork.Management.Localization;
 using SciFiLarpNetwork.Management.Tests.ViewModels.Skills;
 using SciFiLarpNetwork.Management.ViewModels.Players;
@@ -51,6 +52,102 @@ public sealed class CharacterSkillsViewModelTests
         var skills = await OpenSkillsAsync(api);
 
         Assert.Equal(["Gunnery — Pilot (15 points)"], skills.AvailableSkills.Select(offer => offer.Title));
+    }
+
+    [Fact]
+    public async Task SkillOnOfferMissesItsRequirementsUntilOneOfEachGroupIsAdded()
+    {
+        var (api, _) = CharacterWithFlying(experiencePoints: 30);
+        var pilot = api.Talents[0];
+        var hacking = api.AddSkill("Hacking I", 5, pilot);
+        var spoofing = api.AddSkill("Spoofing", 5, pilot);
+        api.AddSkill("Hacking II", 5, pilot).PrerequisiteGroups = [[api.Skills[0].Id], [hacking.Id, spoofing.Id]];
+        var skills = await OpenSkillsAsync(api);
+        var before = UnmetSkills(skills);
+
+        skills.SelectedNewSkill = skills.AvailableSkills.Single(offer => offer.SkillId == hacking.Id);
+        skills.AddSkillCommand.Execute(null);
+        var added = UnmetSkills(skills);
+        skills.Skills.Single(row => row.SkillId == hacking.Id).RemoveCommand.Execute(null);
+
+        Assert.Equal(
+            ("Hacking II — Pilot (5 points) (requirements not met)", "", "Hacking II — Pilot (5 points) (requirements not met)"),
+            (before, added, UnmetSkills(skills)));
+    }
+
+    [Theory]
+    [InlineData("en", "(requirements not met)")]
+    [InlineData("it", "(requisiti non soddisfatti)")]
+    public async Task OnlyTheOffersMissingTheirRequirementsSaySoAfterTheName(string locale, string tag)
+    {
+        var (api, _) = CharacterWithFlying(experiencePoints: 30);
+        var medic = api.AddTalent("Medic");
+        api.AddTalent("Surgeon").PrerequisiteGroups = [[medic.Id]];
+
+        var skills = await OpenSkillsAsync(api, locale);
+
+        Assert.Equal(["Medic", $"Surgeon {tag}"], skills.AvailableTalents.Select(talent => talent.Title));
+    }
+
+    [Fact]
+    public async Task AddedTalentMissingItsRequirementsKeepsItsPlainName()
+    {
+        var (api, _) = CharacterWithFlying(experiencePoints: 30);
+        api.AddTalent("Surgeon").SpeciesIds = [Guid.NewGuid()];
+        var skills = await OpenSkillsAsync(api);
+
+        skills.AddTalentCommand.Execute(null);
+
+        Assert.Equal(["Pilot", "Surgeon"], skills.Talents.Select(talent => talent.Title));
+    }
+
+    [Fact]
+    public async Task BaselineSkillsMeetTheRequirementsOfSkillsOnOffer()
+    {
+        var (api, kira) = CharacterWithFlying(experiencePoints: 30);
+        var logic = api.AddSkill("Logic", 5, api.AddTalent("Vulcan"));
+        api.AddSkill("Deduction", 5, api.Talents[0]).PrerequisiteGroups = [[logic.Id]];
+        kira.Baselines = [new FakeBaseline("species", "Vulcan", null, null, [new FakeBaselineSkill(logic.Id, 1)], [new FakeBaselineSkill(logic.Id, 1)])];
+
+        var skills = await OpenSkillsAsync(api);
+
+        Assert.Equal(("Deduction — Pilot (5 points)", ""), (string.Join(',', skills.AvailableSkills.Select(offer => offer.Title)), UnmetSkills(skills)));
+    }
+
+    [Fact]
+    public async Task TalentOnOfferMissesItsRequirementsUntilTheNeededTalentIsAdded()
+    {
+        var (api, _) = CharacterWithFlying(experiencePoints: 30);
+        var medic = api.AddTalent("Medic");
+        api.AddTalent("Surgeon").PrerequisiteGroups = [[api.Talents[0].Id], [medic.Id]];
+        var skills = await OpenSkillsAsync(api);
+        var before = UnmetTalents(skills);
+
+        skills.SelectedNewTalent = skills.AvailableTalents.Single(talent => talent.TalentId == medic.Id);
+        skills.AddTalentCommand.Execute(null);
+
+        Assert.Equal(("Surgeon (requirements not met)", ""), (before, UnmetTalents(skills)));
+    }
+
+    [Theory]
+    [InlineData(true, "Klingon only|Smuggler only")]
+    [InlineData(false, "Klingon only|Officer only|Smuggler only|Vulcan only")]
+    public async Task TalentsOnOfferAreCheckedAgainstTheSpeciesAndCharacterType(bool hasSpeciesAndType, string expected)
+    {
+        var (api, kira) = CharacterWithFlying(experiencePoints: 30);
+        var vulcan = new FakeRosterCategory(Guid.NewGuid(), "Vulcan", false);
+        var officer = new FakeRosterCategory(Guid.NewGuid(), "Officer", false);
+        kira.Species = hasSpeciesAndType ? vulcan : null;
+        kira.CharacterType = hasSpeciesAndType ? officer : null;
+        api.AddTalent("Vulcan only").SpeciesIds = [vulcan.Id];
+        api.AddTalent("Klingon only").SpeciesIds = [Guid.NewGuid()];
+        api.AddTalent("Officer only").CharacterTypeIds = [officer.Id];
+        api.AddTalent("Smuggler only").CharacterTypeIds = [Guid.NewGuid()];
+        api.AddTalent("Anyone");
+
+        var skills = await OpenSkillsAsync(api);
+
+        Assert.Equal(string.Join(',', expected.Split('|').Select(name => $"{name} (requirements not met)")), UnmetTalents(skills));
     }
 
     [Fact]
@@ -538,6 +635,73 @@ public sealed class CharacterSkillsViewModelTests
             new { Error = skills.StatusMessage, Names = skills.AffectedNames });
     }
 
+    [Theory]
+    [InlineData("en", "Aces — requirements not met: skill Flying or Gunnery; skill Stunts",
+        "Mind meld — requirements not met: species Vulcan; character type Monk; talent Logic")]
+    [InlineData("it", "Aces — requisiti non soddisfatti: abilità Flying o Gunnery; abilità Stunts",
+        "Mind meld — requisiti non soddisfatti: specie Vulcan; tipo di personaggio Monk; attitudine Logic")]
+    public async Task RefusedSaveListsTheRequirementsEachEntryMisses(string locale, string skillLine, string talentLine)
+    {
+        var (api, _) = CharacterWithFlying(experiencePoints: 30);
+        api.SubmitFailures["save-character-skills"] = Refusal(
+            new AffectedEntry(Guid.NewGuid(), "Aces",
+                [new UnmetRequirement("skill", ["Flying", "Gunnery"]), new UnmetRequirement("skill", ["Stunts"])]),
+            new AffectedEntry(Guid.NewGuid(), "Mind meld",
+            [
+                new UnmetRequirement("species", ["Vulcan"]),
+                new UnmetRequirement("characterType", ["Monk"]),
+                new UnmetRequirement("talent", ["Logic"])
+            ]));
+        var skills = await OpenSkillsAsync(api, locale);
+
+        await skills.SaveCommand.ExecuteAsync();
+
+        Assert.Equal(string.Join(Environment.NewLine, skillLine, talentLine), skills.AffectedNames);
+    }
+
+    [Fact]
+    public async Task RefusedSaveMarksOnlyTheAffectedSkills()
+    {
+        var (api, kira) = CharacterWithFlying(experiencePoints: 30);
+        var pilot = api.Talents[0];
+        var aces = api.AddSkill("Aces", 5, pilot);
+        kira.Purchases = [.. kira.Purchases, new FakePurchase(aces.Id, pilot.Id, 1, null)];
+        api.SubmitFailures["save-character-skills"] = Refusal(new AffectedEntry(aces.Id, "Aces", []));
+        var skills = await OpenSkillsAsync(api);
+
+        await skills.SaveCommand.ExecuteAsync();
+
+        Assert.Equal(["Aces"], skills.Skills.Where(skill => skill.IsAffected).Select(skill => skill.Title));
+    }
+
+    [Fact]
+    public async Task RefusedSaveMarksOnlyTheAffectedTalents()
+    {
+        var (api, kira) = CharacterWithFlying(experiencePoints: 30);
+        var medic = api.AddTalent("Medic");
+        kira.TalentIds = [.. kira.TalentIds, medic.Id];
+        api.SubmitFailures["save-character-skills"] = Refusal(new AffectedEntry(medic.Id, "Medic", []));
+        var skills = await OpenSkillsAsync(api);
+
+        await skills.SaveCommand.ExecuteAsync();
+
+        Assert.Equal(["Medic"], skills.Talents.Where(talent => talent.IsAffected).Select(talent => talent.Title));
+    }
+
+    [Fact]
+    public async Task SavingAgainClearsTheMarks()
+    {
+        var (api, _) = CharacterWithFlying(experiencePoints: 30);
+        api.SubmitFailures["save-character-skills"] = Refusal(new AffectedEntry(api.Skills[0].Id, "Flying", []));
+        var skills = await OpenSkillsAsync(api);
+        await skills.SaveCommand.ExecuteAsync();
+        skills.Skills[0].Count = "0";
+
+        await skills.SaveCommand.ExecuteAsync();
+
+        Assert.DoesNotContain(skills.Skills, skill => skill.IsAffected);
+    }
+
     [Fact]
     public async Task NewCharacterDialogCannotOpenTalentsAndSkills()
     {
@@ -575,6 +739,15 @@ public sealed class CharacterSkillsViewModelTests
         var update = JsonDocument.Parse(api.Submissions.Single(submission => submission.ActionName == "update-character").Body!).RootElement;
         Assert.Equal(2L, update.GetProperty("version").GetInt64());
     }
+
+    private static string UnmetSkills(CharacterSkillsViewModel skills) =>
+        string.Join(',', skills.AvailableSkills.Where(offer => offer.MissesRequirements).Select(offer => offer.Title));
+
+    private static string UnmetTalents(CharacterSkillsViewModel skills) =>
+        string.Join(',', skills.AvailableTalents.Where(talent => talent.MissesRequirements).Select(talent => talent.Title));
+
+    private static ManagementApiException Refusal(params AffectedEntry[] entries) =>
+        new("errors.prerequisitesNotMet", HttpStatusCode.Conflict, affectedEntries: entries);
 
     private static (FakePlayerApi Api, FakeCharacter Kira) CharacterWithFlying(int experiencePoints)
     {

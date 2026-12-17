@@ -571,6 +571,8 @@ internal sealed class FakePlayerApi : IManagementApiClient
                         isArchived = skill.IsArchived
                     };
                 }),
+                speciesId = character.Species?.Id,
+                characterTypeId = character.CharacterType?.Id,
                 version = character.Version
             }),
             Links =
@@ -636,7 +638,17 @@ internal sealed class FakePlayerApi : IManagementApiClient
         };
 
     private static JsonElement TalentProperties(FakeRosterTalent talent) =>
-        Json(new { talentId = talent.Id, name = talent.Name, description = (string?)null, isArchived = talent.IsArchived, version = 1 });
+        Json(new
+        {
+            talentId = talent.Id,
+            name = talent.Name,
+            description = (string?)null,
+            speciesIds = talent.SpeciesIds,
+            characterTypeIds = talent.CharacterTypeIds,
+            prerequisiteGroups = talent.PrerequisiteGroups,
+            isArchived = talent.IsArchived,
+            version = 1
+        });
 
     private static JsonElement SkillProperties(FakeRosterSkill skill) =>
         Json(new
@@ -650,7 +662,7 @@ internal sealed class FakePlayerApi : IManagementApiClient
             talentIds = new[] { skill.TalentId },
             gameFlags = skill.GivesExtraTalent ? ExtraTalentFlags : [],
             cardFlagIds = Array.Empty<Guid>(),
-            prerequisiteGroups = Array.Empty<Guid[]>(),
+            prerequisiteGroups = skill.PrerequisiteGroups,
             isArchived = skill.IsArchived,
             version = 1
         });
@@ -882,7 +894,14 @@ internal sealed class FakeStat(Guid id, string name, string type)
 
 internal sealed record FakeRosterNetwork(Guid Id, string Name, bool IsEnabled, bool IsDefault);
 
-internal sealed record FakeRosterTalent(Guid Id, string Name, bool IsArchived);
+internal sealed record FakeRosterTalent(Guid Id, string Name, bool IsArchived)
+{
+    public Guid[] SpeciesIds { get; set; } = [];
+
+    public Guid[] CharacterTypeIds { get; set; } = [];
+
+    public Guid[][] PrerequisiteGroups { get; set; } = [];
+}
 
 internal sealed record FakeRosterSkill(
     Guid Id,
@@ -891,7 +910,10 @@ internal sealed record FakeRosterSkill(
     Guid TalentId,
     bool IsMultiPurchase,
     bool IsArchived,
-    bool GivesExtraTalent);
+    bool GivesExtraTalent)
+{
+    public Guid[][] PrerequisiteGroups { get; set; } = [];
+}
 
 internal sealed record FakeRosterCategory(Guid Id, string Name, bool IsArchived);
 

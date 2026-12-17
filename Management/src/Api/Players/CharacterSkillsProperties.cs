@@ -8,6 +8,8 @@ namespace SciFiLarpNetwork.Management.Api.Players;
 /// <param name="CountedTalents">Picked talents that are not baseline talents.</param>
 /// <param name="BaselineSkills">The baseline skills stored on the character from its species.</param>
 /// <param name="Skills">The bought skills.</param>
+/// <param name="SpeciesId"><see langword="null"/> when the character has no species.</param>
+/// <param name="CharacterTypeId"><see langword="null"/> when the character has no character type.</param>
 internal sealed record CharacterSkillsProperties(
     Guid CharacterId,
     string CharacterName,
@@ -20,4 +22,6 @@ internal sealed record CharacterSkillsProperties(
     IReadOnlyList<CharacterBaselineProperties> Baselines,
     IReadOnlyList<BaselineSkillProperties>? BaselineSkills,
     IReadOnlyList<CharacterSkillPurchaseProperties> Skills,
+    Guid? SpeciesId,
+    Guid? CharacterTypeId,
     long Version);

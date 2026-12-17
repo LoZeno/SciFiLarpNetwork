@@ -6,7 +6,7 @@ using SciFiLarpNetwork.Backend.Domain.Characters;
 namespace SciFiLarpNetwork.Backend.Api.Players;
 
 /// <summary>A new character is always Active.</summary>
-/// <param name="Kind">PC or NPC; omitted, it is NPC for a Non-player's character and PC otherwise.</param>
+/// <param name="Kind">PC or NPC; omitted, it is PC when the player's type is Player and NPC otherwise.</param>
 /// <param name="HasDefaultNetwork">Whether the character has the default network; only an NPC can be without it.</param>
 /// <param name="NetworkIds">The non-default networks.</param>
 /// <param name="Species">A species name; a new name creates the species.</param>

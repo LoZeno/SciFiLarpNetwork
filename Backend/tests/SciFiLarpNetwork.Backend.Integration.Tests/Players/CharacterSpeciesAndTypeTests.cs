@@ -1,6 +1,7 @@
 using Microsoft.Extensions.DependencyInjection;
 using SciFiLarpNetwork.Backend.Application.CharacterCategories;
 using SciFiLarpNetwork.Backend.Application.Players;
+using SciFiLarpNetwork.Backend.Application.Players.Refusals;
 using SciFiLarpNetwork.Backend.Application.Skills;
 using SciFiLarpNetwork.Backend.Domain.CharacterCategories;
 using SciFiLarpNetwork.Backend.Domain.CharacterSkills;
@@ -497,6 +498,33 @@ public sealed class CharacterSpeciesAndTypeTests(AdministratorAuthenticationFact
     }
 
     [Fact]
+    public async Task RefusedTalentListsEveryKindOfUnmetRequirement()
+    {
+        var vulcan = await CreateEntryAsync(Species, "Vulcan");
+        var monk = await CreateEntryAsync(CharacterType, "Monk");
+        var logic = await CreateTalentAsync("Logic");
+        var meld = (await Talents.CreateTalentAsync(
+            new TalentDefinition("Mind meld", null, [vulcan.EntryId], [monk.EntryId], [[logic.TalentId]]),
+            TestContext.Current.CancellationToken)).Value!;
+        var character = await CreateCharacterAsync();
+
+        var result = await SaveSkillsAsync(character, [meld.TalentId], []);
+
+        Assert.Equivalent(
+            new CharacterSkillsResult(RosterOutcome.TalentPrerequisitesNotMet, null,
+            [
+                new AffectedEntry(RefusalEntryKind.Talent, meld.TalentId, "Mind meld",
+                [
+                    new UnmetRequirement(RefusalEntryKind.Species, ["Vulcan"]),
+                    new UnmetRequirement(RefusalEntryKind.CharacterType, ["Monk"]),
+                    new UnmetRequirement(RefusalEntryKind.Talent, ["Logic"])
+                ])
+            ]),
+            result,
+            strict: true);
+    }
+
+    [Fact]
     public async Task BaselineTalentMeetsATalentPrerequisite()
     {
         var logic = await CreateTalentAsync("Logic");
@@ -520,6 +548,28 @@ public sealed class CharacterSpeciesAndTypeTests(AdministratorAuthenticationFact
         var result = await SaveSkillsAsync(await ReloadAsync(character), [meld.TalentId], []);
 
         Assert.Equivalent((RosterOutcome.RequiredByOtherTalents, (IReadOnlyList<string>?)["Mind meld"]), (result.Outcome, result.AffectedNames));
+    }
+
+    [Fact]
+    public async Task RefusedTalentRemovalLeavesOutPrerequisitesThatWereAlreadyUnmet()
+    {
+        var vulcan = await CreateEntryAsync(Species, "Vulcan");
+        var logic = await CreateTalentAsync("Logic");
+        var focus = await CreateTalentAsync("Focus");
+        var meld = await CreateTalentAsync("Mind meld", groups: [[logic.TalentId]]);
+        var character = await CreateCharacterAsync();
+        await SaveSkillsAsync(character, [logic.TalentId, meld.TalentId], []);
+        await Talents.UpdateTalentAsync(meld.TalentId, meld.Version,
+            new TalentDefinition("Mind meld", null, [vulcan.EntryId], [], [[logic.TalentId], [focus.TalentId]]),
+            TestContext.Current.CancellationToken);
+
+        var result = await SaveSkillsAsync(await ReloadAsync(character), [meld.TalentId], []);
+
+        Assert.Equivalent(
+            new CharacterSkillsResult(RosterOutcome.RequiredByOtherTalents, null,
+                [new AffectedEntry(RefusalEntryKind.Talent, meld.TalentId, "Mind meld", [new UnmetRequirement(RefusalEntryKind.Talent, ["Logic"])])]),
+            result,
+            strict: true);
     }
 
     [Fact]
@@ -620,6 +670,18 @@ public sealed class CharacterSpeciesAndTypeTests(AdministratorAuthenticationFact
         };
 
         Assert.Equal([RosterOutcome.TalentLimitExceeded, RosterOutcome.Succeeded], outcomes);
+    }
+
+    [Fact]
+    public async Task SummaryNamesTheSpeciesAndCharacterTypeTalentsCanRequire()
+    {
+        var vulcan = await CreateEntryAsync(Species, "Vulcan");
+        var pilot = await CreateEntryAsync(CharacterType, "Pilot");
+        var character = await CreateCharacterAsync(species: "Vulcan", characterType: "Pilot");
+
+        var skills = await SkillsOfAsync(character);
+
+        Assert.Equal(((Guid?)vulcan.EntryId, (Guid?)pilot.EntryId), (skills.SpeciesId, skills.CharacterTypeId));
     }
 
     [Fact]

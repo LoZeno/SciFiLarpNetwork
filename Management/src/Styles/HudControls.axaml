@@ -59,9 +59,22 @@
   <Style Selector="TextBlock.warning">
     <Setter Property="Foreground" Value="{DynamicResource HudWarnBrush}" />
   </Style>
+  <Style Selector="TextBlock.unmet">
+    <Setter Property="Foreground" Value="{DynamicResource HudErrorBrush}" />
+  </Style>
   <Style Selector="Border.rule">
     <Setter Property="Height" Value="1" />
     <Setter Property="Background" Value="{DynamicResource HudLineDimBrush}" />
+  </Style>
+  <!-- A row of an edited list; the edge is always there, so marking the row in red does not move it. -->
+  <Style Selector="Border.entry">
+    <Setter Property="Margin" Value="0,2" />
+    <Setter Property="Padding" Value="4,2" />
+    <Setter Property="BorderThickness" Value="2" />
+    <Setter Property="BorderBrush" Value="Transparent" />
+  </Style>
+  <Style Selector="Border.entry.affected">
+    <Setter Property="BorderBrush" Value="{DynamicResource HudErrorBrush}" />
   </Style>
 
   <Style Selector="TextBox">

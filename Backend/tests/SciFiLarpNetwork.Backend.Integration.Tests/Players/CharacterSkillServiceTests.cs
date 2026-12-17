@@ -1,6 +1,7 @@
 using Marten;
 using Microsoft.Extensions.DependencyInjection;
 using SciFiLarpNetwork.Backend.Application.Players;
+using SciFiLarpNetwork.Backend.Application.Players.Refusals;
 using SciFiLarpNetwork.Backend.Application.Skills;
 using SciFiLarpNetwork.Backend.Domain.CharacterSkills;
 using SciFiLarpNetwork.Backend.Domain.Events.CharacterEvents;
@@ -34,7 +35,7 @@ public sealed class CharacterSkillServiceTests(AdministratorAuthenticationFactor
         var skills = await CharacterSkills.GetCharacterSkillsAsync(character.CharacterId, TestContext.Current.CancellationToken);
 
         Assert.Equivalent(
-            new CharacterSkillsSummary(character.CharacterId, "Kira", 30, 30, null, 0, 0, [], [], [], [], character.Version),
+            new CharacterSkillsSummary(character.CharacterId, "Kira", 30, 30, null, 0, 0, [], [], [], [], null, null, character.Version),
             skills,
             strict: true);
     }
@@ -67,6 +68,8 @@ public sealed class CharacterSkillServiceTests(AdministratorAuthenticationFactor
                     new CharacterSkillPurchaseSummary(flying.SkillId, "Flying", pilot.TalentId, 1, "Shuttles", 10, false, false, false),
                     new CharacterSkillPurchaseSummary(stamina.SkillId, "Stamina", medic.TalentId, 2, null, 5, true, false, false)
                 ],
+                null,
+                null,
                 character.Version + 1),
             await CharacterSkills.GetCharacterSkillsAsync(character.CharacterId, TestContext.Current.CancellationToken),
             strict: true);
@@ -141,7 +144,78 @@ public sealed class CharacterSkillServiceTests(AdministratorAuthenticationFactor
             TestContext.Current.CancellationToken);
 
         Assert.Equivalent(
-            new { Outcome = RosterOutcome.RequiredByOtherSkills, Value = (CharacterSkillsSummary?)null, AffectedNames = (string[])["Aces", "Stunts"] },
+            new CharacterSkillsResult(RosterOutcome.RequiredByOtherSkills, null,
+            [
+                new AffectedEntry(RefusalEntryKind.Skill, aces.SkillId, "Aces", [new UnmetRequirement(RefusalEntryKind.Skill, ["Flying"])]),
+                new AffectedEntry(RefusalEntryKind.Skill, stunts.SkillId, "Stunts", [new UnmetRequirement(RefusalEntryKind.Skill, ["Flying"])])
+            ]),
+            result,
+            strict: true);
+    }
+
+    [Fact]
+    public async Task RefusedSkillRemovalLeavesOutPrerequisitesThatWereAlreadyUnmet()
+    {
+        var character = await CreateCharacterAsync(experiencePoints: 100);
+        var pilot = await CreateTalentAsync("Pilot");
+        var flying = await CreateSkillAsync("Flying", 10, [pilot.TalentId]);
+        var gunnery = await CreateSkillAsync("Gunnery", 10, [pilot.TalentId]);
+        var aces = await CreateSkillAsync("Aces", 10, [pilot.TalentId], prerequisites: [[flying.SkillId]]);
+        var keptAces = new SkillPurchase(aces.SkillId, pilot.TalentId, 1, null);
+        var owned = await SaveAsync(character, [pilot.TalentId], [new SkillPurchase(flying.SkillId, pilot.TalentId, 1, null), keptAces]);
+        await Skills.UpdateSkillAsync(aces.SkillId, aces.Version,
+            SkillDefinitionFor("Aces", 10, [pilot.TalentId], prerequisites: [[flying.SkillId], [gunnery.SkillId]]),
+            TestContext.Current.CancellationToken);
+
+        var result = await CharacterSkills.SaveCharacterSkillsAsync(character.CharacterId, owned.Value!.Version,
+            new CharacterSkillsDefinition([pilot.TalentId], [keptAces]), TestContext.Current.CancellationToken);
+
+        Assert.Equivalent(
+            new CharacterSkillsResult(RosterOutcome.RequiredByOtherSkills, null,
+                [new AffectedEntry(RefusalEntryKind.Skill, aces.SkillId, "Aces", [new UnmetRequirement(RefusalEntryKind.Skill, ["Flying"])])]),
+            result,
+            strict: true);
+    }
+
+    [Fact]
+    public async Task SkillWithUnmetPrerequisitesListsOnlyTheUnmetGroups()
+    {
+        var character = await CreateCharacterAsync(experiencePoints: 100);
+        var pilot = await CreateTalentAsync("Pilot");
+        var flying = await CreateSkillAsync("Flying", 10, [pilot.TalentId]);
+        var gunnery = await CreateSkillAsync("Gunnery", 10, [pilot.TalentId]);
+        var drills = await CreateSkillAsync("Drills", 10, [pilot.TalentId]);
+        var aces = await CreateSkillAsync("Aces", 10, [pilot.TalentId],
+            prerequisites: [[flying.SkillId], [gunnery.SkillId, drills.SkillId]]);
+
+        var result = await SaveAsync(character, [pilot.TalentId],
+        [
+            new SkillPurchase(flying.SkillId, pilot.TalentId, 1, null),
+            new SkillPurchase(aces.SkillId, pilot.TalentId, 1, null)
+        ]);
+
+        Assert.Equivalent(
+            new CharacterSkillsResult(RosterOutcome.PrerequisitesNotMet, null,
+            [
+                new AffectedEntry(RefusalEntryKind.Skill, aces.SkillId, "Aces",
+                    [new UnmetRequirement(RefusalEntryKind.Skill, ["Drills", "Gunnery"])])
+            ]),
+            result,
+            strict: true);
+    }
+
+    [Fact]
+    public async Task RefusalForAnotherReasonListsNoRequirements()
+    {
+        var character = await CreateCharacterAsync(experiencePoints: 5);
+        var pilot = await CreateTalentAsync("Pilot");
+        var flying = await CreateSkillAsync("Flying", 10, [pilot.TalentId]);
+
+        var result = await SaveAsync(character, [pilot.TalentId], [new SkillPurchase(flying.SkillId, pilot.TalentId, 1, null)]);
+
+        Assert.Equivalent(
+            new CharacterSkillsResult(RosterOutcome.InsufficientFreePoints, null,
+                [new AffectedEntry(RefusalEntryKind.Skill, flying.SkillId, "Flying", [])]),
             result,
             strict: true);
     }

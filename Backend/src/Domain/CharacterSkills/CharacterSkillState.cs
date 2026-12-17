@@ -23,4 +23,10 @@ public sealed record CharacterSkillState(
     /// <summary>Bought and baseline skills: the skills that meet other skills' prerequisites.</summary>
     public IReadOnlySet<Guid> OwnedSkillIds =>
         Purchases.Select(purchase => purchase.SkillId).Concat(BaselineSkills.Select(skill => skill.SkillId)).ToHashSet();
+
+    public IReadOnlySet<Guid> TalentIdsLostIn(CharacterSkillState requested) =>
+        OwnedTalentIds.Except(requested.OwnedTalentIds).ToHashSet();
+
+    public IReadOnlySet<Guid> SkillIdsLostIn(CharacterSkillState requested) =>
+        OwnedSkillIds.Except(requested.OwnedSkillIds).ToHashSet();
 }

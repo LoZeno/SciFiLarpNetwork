@@ -216,6 +216,8 @@ public sealed class CharacterCardComposerTests
             [],
             baselineSkills ?? [],
             purchases ?? [],
+            null,
+            null,
             1);
 
     private static BaselineSkillSummary Given(SkillSummary skill, int count = 1) =>

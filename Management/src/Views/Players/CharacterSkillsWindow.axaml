@@ -28,7 +28,9 @@
           IsVisible="{Binding HasStatusMessage}"
           Text="{Binding StatusMessage}"
           TextWrapping="Wrap" />
-      <TextBlock IsVisible="{Binding HasAffectedNames}" Text="{Binding AffectedNames}" TextWrapping="Wrap" />
+      <ScrollViewer MaxHeight="160" IsVisible="{Binding HasAffectedNames}">
+        <TextBlock Margin="0,0,12,0" Text="{Binding AffectedNames}" TextWrapping="Wrap" />
+      </ScrollViewer>
       <StackPanel HorizontalAlignment="Right" Orientation="Horizontal" Spacing="8">
         <Button Command="{Binding SaveCommand}" Content="{Binding SaveLabel}" IsDefault="True" IsVisible="{Binding CanWrite}" />
         <Button Command="{Binding ReloadCommand}" Content="{Binding ReloadLabel}" />
@@ -64,14 +66,16 @@
           <ItemsControl.ItemTemplate>
             <DataTemplate x:DataType="vm:CharacterTalentRowViewModel">
               <!-- Baseline talents have no Remove button; the minimum height keeps their rows as tall as the others. -->
-              <Grid Margin="0,2" MinHeight="32" ColumnDefinitions="*,Auto" ColumnSpacing="8">
-                <TextBlock Grid.Column="0" VerticalAlignment="Center" Text="{Binding Title}" TextWrapping="Wrap" />
-                <Button
-                    Grid.Column="1"
-                    Command="{Binding RemoveCommand}"
-                    Content="{Binding $parent[ItemsControl].((vm:CharacterSkillsViewModel)DataContext).RemoveLabel}"
-                    IsVisible="{Binding CanRemove}" />
-              </Grid>
+              <Border Classes="entry" Classes.affected="{Binding IsAffected}">
+                <Grid MinHeight="32" ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                  <TextBlock Grid.Column="0" VerticalAlignment="Center" Text="{Binding Title}" TextWrapping="Wrap" />
+                  <Button
+                      Grid.Column="1"
+                      Command="{Binding RemoveCommand}"
+                      Content="{Binding $parent[ItemsControl].((vm:CharacterSkillsViewModel)DataContext).RemoveLabel}"
+                      IsVisible="{Binding CanRemove}" />
+                </Grid>
+              </Border>
             </DataTemplate>
           </ItemsControl.ItemTemplate>
         </ItemsControl>
@@ -84,7 +88,7 @@
               SelectedItem="{Binding SelectedNewTalent, Mode=TwoWay}">
             <ComboBox.ItemTemplate>
               <DataTemplate x:DataType="vm:TalentChoice">
-                <TextBlock Text="{Binding Title}" />
+                <TextBlock Classes.unmet="{Binding MissesRequirements}" Text="{Binding Title}" />
               </DataTemplate>
             </ComboBox.ItemTemplate>
           </ComboBox>
@@ -102,7 +106,7 @@
             </ItemsControl.ItemTemplate>
           </ItemsControl>
         </StackPanel>
-        <Grid ColumnDefinitions="3*,2*,Auto,3*,Auto" ColumnSpacing="8">
+        <Grid Margin="6,0" ColumnDefinitions="3*,2*,Auto,3*,Auto" ColumnSpacing="8">
           <TextBlock Grid.Column="1" FontSize="12" Text="{Binding BoughtThroughLabel}" />
           <TextBlock Grid.Column="2" FontSize="12" Text="{Binding CountLabel}" />
           <TextBlock Grid.Column="3" FontSize="12" Text="{Binding SpecificsLabel}" />
@@ -110,40 +114,42 @@
         <ItemsControl ItemsSource="{Binding Skills}">
           <ItemsControl.ItemTemplate>
             <DataTemplate x:DataType="vm:CharacterSkillRowViewModel">
-              <Grid Margin="0,2" ColumnDefinitions="3*,2*,Auto,3*,Auto" ColumnSpacing="8">
-                <StackPanel Grid.Column="0" VerticalAlignment="Center">
-                  <TextBlock Text="{Binding Title}" TextWrapping="Wrap" />
-                  <TextBlock FontSize="12" Text="{Binding CostText}" />
-                </StackPanel>
-                <ComboBox
-                    Grid.Column="1"
-                    HorizontalAlignment="Stretch"
-                    AutomationProperties.Name="{Binding $parent[ItemsControl].((vm:CharacterSkillsViewModel)DataContext).BoughtThroughLabel}"
-                    ItemsSource="{Binding TalentChoices}"
-                    SelectedItem="{Binding SelectedTalent, Mode=TwoWay}">
-                  <ComboBox.ItemTemplate>
-                    <DataTemplate x:DataType="vm:TalentChoice">
-                      <TextBlock Text="{Binding Title}" />
-                    </DataTemplate>
-                  </ComboBox.ItemTemplate>
-                </ComboBox>
-                <TextBox
-                    Grid.Column="2"
-                    Width="70"
-                    AutomationProperties.Name="{Binding $parent[ItemsControl].((vm:CharacterSkillsViewModel)DataContext).CountLabel}"
-                    IsEnabled="{Binding CanChangeCount}"
-                    MaxLength="3"
-                    Text="{Binding Count, Mode=TwoWay}" />
-                <TextBox
-                    Grid.Column="3"
-                    AutomationProperties.Name="{Binding $parent[ItemsControl].((vm:CharacterSkillsViewModel)DataContext).SpecificsLabel}"
-                    MaxLength="64"
-                    Text="{Binding Specifics, Mode=TwoWay}" />
-                <Button
-                    Grid.Column="4"
-                    Command="{Binding RemoveCommand}"
-                    Content="{Binding $parent[ItemsControl].((vm:CharacterSkillsViewModel)DataContext).RemoveLabel}" />
-              </Grid>
+              <Border Classes="entry" Classes.affected="{Binding IsAffected}">
+                <Grid ColumnDefinitions="3*,2*,Auto,3*,Auto" ColumnSpacing="8">
+                  <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                    <TextBlock Text="{Binding Title}" TextWrapping="Wrap" />
+                    <TextBlock FontSize="12" Text="{Binding CostText}" />
+                  </StackPanel>
+                  <ComboBox
+                      Grid.Column="1"
+                      HorizontalAlignment="Stretch"
+                      AutomationProperties.Name="{Binding $parent[ItemsControl].((vm:CharacterSkillsViewModel)DataContext).BoughtThroughLabel}"
+                      ItemsSource="{Binding TalentChoices}"
+                      SelectedItem="{Binding SelectedTalent, Mode=TwoWay}">
+                    <ComboBox.ItemTemplate>
+                      <DataTemplate x:DataType="vm:TalentChoice">
+                        <TextBlock Text="{Binding Title}" />
+                      </DataTemplate>
+                    </ComboBox.ItemTemplate>
+                  </ComboBox>
+                  <TextBox
+                      Grid.Column="2"
+                      Width="70"
+                      AutomationProperties.Name="{Binding $parent[ItemsControl].((vm:CharacterSkillsViewModel)DataContext).CountLabel}"
+                      IsEnabled="{Binding CanChangeCount}"
+                      MaxLength="3"
+                      Text="{Binding Count, Mode=TwoWay}" />
+                  <TextBox
+                      Grid.Column="3"
+                      AutomationProperties.Name="{Binding $parent[ItemsControl].((vm:CharacterSkillsViewModel)DataContext).SpecificsLabel}"
+                      MaxLength="64"
+                      Text="{Binding Specifics, Mode=TwoWay}" />
+                  <Button
+                      Grid.Column="4"
+                      Command="{Binding RemoveCommand}"
+                      Content="{Binding $parent[ItemsControl].((vm:CharacterSkillsViewModel)DataContext).RemoveLabel}" />
+                </Grid>
+              </Border>
             </DataTemplate>
           </ItemsControl.ItemTemplate>
         </ItemsControl>
@@ -156,7 +162,7 @@
               SelectedItem="{Binding SelectedNewSkill, Mode=TwoWay}">
             <ComboBox.ItemTemplate>
               <DataTemplate x:DataType="vm:SkillOffer">
-                <TextBlock Text="{Binding Title}" />
+                <TextBlock Classes.unmet="{Binding MissesRequirements}" Text="{Binding Title}" />
               </DataTemplate>
             </ComboBox.ItemTemplate>
           </ComboBox>
