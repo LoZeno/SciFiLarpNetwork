@@ -6,6 +6,19 @@
 
 Loads active news for the current network and current time, then displays stories sequentially with previous/next navigation, author/date/title/body, and a randomly selected reporter image.
 
+## Decisions
+
+Approved with the user on 2026-12-18, during the backlog grooming before Phase F.
+
+- The feed is a list of headlines, newest start first. Tapping one opens the full story, with **Previous** and **Next** inside it.
+- It shows the stories active now on the signed-in network, using the active-stories query of [MANAGER-05](../manager-tabs/MANAGER-05-news.md). The server decides the network and the time.
+- A story shows its title, author, start time, and body rendered with the content Markdown renderer of [WEBFORM-34](WEBFORM-34-contacts.md), with its pictures and videos.
+- The author is shown by the character's name.
+- The legacy random reporter picture is dropped; stories carry their own pictures.
+- New stories appear without reloading.
+- Every signed-in character can read the feed; it needs no skill, and its tile is always on home.
+- A story's hacking difficulty is ignored here: it guards editing in Phase G ([WEBFORM-14](WEBFORM-14-hacked-news.md)), not reading.
+
 ## Acceptance criteria
 
 - The feed displays only stories active for the selected network and configured current time, ordered consistently and deterministically.
