@@ -1,5 +1,7 @@
 # Web feature: Legacy contacts list
 
+> **Retired on 2026-12-18.** The legacy page was a reduced copy of the contacts page. The web client has no legacy page addresses, so a redirect has nothing to catch, and the scope guide forbids a second contacts screen. Contacts are [WEBFORM-34](WEBFORM-34-contacts.md). This page is kept as a record of the legacy behaviour; its acceptance criteria no longer apply.
+
 **Legacy route:** `Messaggi\Rubrica.aspx`.
 
 ## Observed behavior
