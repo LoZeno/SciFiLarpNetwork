@@ -66,8 +66,27 @@ function readText(path) {
 }
 
 /**
- * Reads Git's files from the repository's Git directory. In a worktree `.git` is a file naming that directory,
- * whose `commondir` holds the branches it shares with the main checkout.
+ * The commit the build bakes in: `null` only when there is no Git checkout (`read` is `null`). A checkout whose
+ * commit this script cannot read, such as reftable ref storage, stops the build: a bare version would make the
+ * About page warn about different releases although the server was built from the same commit.
+ */
+export function buildCommit(read) {
+  if (read === null) {
+    return null;
+  }
+
+  const commit = commitFrom(read);
+  if (commit === null) {
+    throw new Error(
+      'The web client cannot read the commit of this Git checkout from HEAD, the branch file or packed-refs.',
+    );
+  }
+  return commit;
+}
+
+/**
+ * Reads Git's files from the repository's Git directory, or is `null` without one. In a worktree `.git` is a file
+ * naming that directory, whose `commondir` holds the branches it shares with the main checkout.
  */
 function gitFileReader(root) {
   const dotGit = join(root, '.git');
@@ -78,7 +97,7 @@ function gitFileReader(root) {
       gitDirectory = pointer === null ? dotGit : resolve(root, pointer);
     }
   } catch {
-    return () => null;
+    return null;
   }
 
   const common = readText(join(gitDirectory, 'commondir'))?.trim();
@@ -91,6 +110,6 @@ export function appVersionDefine() {
   const root = repositoryRoot();
   const buildProps = readFileSync(join(root, 'Directory.Build.props'), 'utf8');
   return {
-    __APP_VERSION__: JSON.stringify(versionFrom(buildProps, commitFrom(gitFileReader(root)))),
+    __APP_VERSION__: JSON.stringify(versionFrom(buildProps, buildCommit(gitFileReader(root)))),
   };
 }

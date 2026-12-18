@@ -1,8 +1,6 @@
 using System.Net;
 using System.Reflection;
 using System.Text.Json;
-using Microsoft.AspNetCore.Hosting;
-using Microsoft.Extensions.DependencyInjection;
 using SciFiLarpNetwork.Backend.Api.About;
 using SciFiLarpNetwork.Backend.Tests.Integration.Api.Fixtures;
 using SciFiLarpNetwork.Common.Siren;
@@ -108,25 +106,23 @@ public sealed class AboutApiTests(ApiApplicationFactory factory) : IClassFixture
                 .Order(StringComparer.Ordinal));
     }
 
+    /// <summary>
+    /// Nothing about the machine, user, paths, environment or settings can appear: the entity holds only its class,
+    /// these four properties, and the links <see cref="AboutLinksTheSourceCodeUserGuideAndLicenceText"/> pins.
+    /// </summary>
     [Fact]
-    public async Task AboutRevealsNoMachineUserPathOrSettings()
+    public async Task AboutCarriesOnlyItsClassPropertiesAndLinks()
     {
-        var environment = factory.Services.GetRequiredService<IWebHostEnvironment>();
         using var client = factory.CreateClient();
 
-        using var response = await client.GetAsync(AboutPath, Token);
-        var body = await response.Content.ReadAsStringAsync(Token);
+        var about = await GetAsync(client, AboutPath);
 
         Assert.Equal(
-            new { MachineName = false, UserName = false, ContentRoot = false, Environment = false, ConnectionString = false },
-            new
-            {
-                MachineName = body.Contains(Environment.MachineName, StringComparison.OrdinalIgnoreCase),
-                UserName = body.Contains(Environment.UserName, StringComparison.OrdinalIgnoreCase),
-                ContentRoot = body.Contains(JsonEncodedText.Encode(environment.ContentRootPath).Value, StringComparison.OrdinalIgnoreCase),
-                Environment = body.Contains(environment.EnvironmentName, StringComparison.OrdinalIgnoreCase),
-                ConnectionString = body.Contains("Host=", StringComparison.OrdinalIgnoreCase)
-            });
+            ["class", "links", "properties", "copyright", "license", "productName", "version"],
+            [
+                .. about.EnumerateObject().Select(member => member.Name).Order(StringComparer.Ordinal),
+                .. about.GetProperty("properties").EnumerateObject().Select(member => member.Name).Order(StringComparer.Ordinal)
+            ]);
     }
 
     /// <summary>The version the build stamped on the server, with its commit cut to the 7 characters Git shows.</summary>

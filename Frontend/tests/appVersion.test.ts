@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { commitFrom, gitDirectoryPointer, versionFrom } from '../scripts/app-version.mjs';
+import {
+  buildCommit,
+  commitFrom,
+  gitDirectoryPointer,
+  versionFrom,
+} from '../scripts/app-version.mjs';
 
 const buildProps = '<Project><PropertyGroup><Version>0.1.0</Version></PropertyGroup></Project>';
 
@@ -66,5 +71,21 @@ describe('commitFrom', () => {
 
   it('is unknown for a branch with no commit yet', () => {
     expect(commitFrom(gitFiles({ HEAD: 'ref: refs/heads/main\n' }))).toBeNull();
+  });
+});
+
+describe('buildCommit', () => {
+  it('is unknown when the build has no Git checkout', () => {
+    expect(buildCommit(null)).toBeNull();
+  });
+
+  it("is the checkout's commit", () => {
+    expect(buildCommit(gitFiles({ HEAD: `${commit}\n` }))).toBe(commit);
+  });
+
+  it('stops the build when a Git checkout names no commit it can read', () => {
+    expect(() => buildCommit(gitFiles({ HEAD: 'ref: refs/heads/.invalid\n' }))).toThrow(
+      'The web client cannot read the commit of this Git checkout',
+    );
   });
 });
