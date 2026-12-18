@@ -39,7 +39,7 @@ Approved with the user on 2026-12-18, during the backlog grooming before Phase F
 
 - A file has a title and a body in content Markdown, written with the editor of [WEBFORM-34](WEBFORM-34-contacts.md). The body follows the message body rules: required, up to 10,000 characters.
 - Players cannot upload pictures or videos.
-- A copy of a message or a datapad file keeps the pictures and videos placed in it by game masters. Copies are editable; existing pictures and videos stay, and no new ones can be added.
+- A copy of a message or a datapad file keeps the pictures and videos placed in it by game masters. Copies are editable; existing pictures and videos stay, and no new ones can be added: the server refuses a player-written file body that places any picture or video the file did not already have, with `errors.playerMediaNotAllowed`.
 - Personal files take part in the media in-use check of [SPEC-35](../../SPEC-35-shared-media-library.md): a picture or video placed in a personal file that is not removed cannot be removed from the library. A removed personal file no longer counts as using its media.
 - The owner can edit title and body, move, and remove files and folders by the shared tree rules; removing asks for confirmation and the history keeps the item.
 
@@ -63,5 +63,6 @@ Approved with the user on 2026-12-18, during the backlog grooming before Phase F
 - File display handles empty/long content and renders user-authored text safely, without interpreting it as HTML or script.
 - The owner always sees their own files whatever their levels. Locked gates and decryption by other characters are Phase G ([WEBFORM-11](WEBFORM-11-hacked-files.md)), not this row.
 - Media placed in a personal file that is not removed cannot be removed from the library; removing the file frees it.
+- A file body that places a picture or video the file did not already have is refused with `errors.playerMediaNotAllowed`.
 - Save, retry, and error states do not lose the user's draft or create duplicate files after repeated submission.
 - Players upload no media. If player uploads are added later, they are stored in their own subfolder of the media folder and use the shared media library, as decided in [SPEC-30](../../SPEC-30-uploaded-file-storage-review.md).

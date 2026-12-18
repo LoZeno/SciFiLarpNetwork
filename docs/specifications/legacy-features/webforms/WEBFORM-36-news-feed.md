@@ -13,9 +13,9 @@ Approved with the user on 2026-12-18, during the backlog grooming before Phase F
 - The feed is a list of headlines, newest start first. Tapping one opens the full story, with **Previous** and **Next** inside it.
 - It shows the stories active now on the signed-in network, using the active-stories query of [MANAGER-05](../manager-tabs/MANAGER-05-news.md). The server decides the network and the time.
 - A story shows its title, author, start time, and body rendered with the content Markdown renderer of [WEBFORM-34](WEBFORM-34-contacts.md), with its pictures and videos.
-- The author is shown by the character's name.
+- The feed shows each story's display author: the author character's name, or the story's byline when it has one ([SPEC-56](../../SPEC-56-planting-fake-news.md), Phase G). The story read model carries the display author, so planted stories need no feed change.
 - The legacy random reporter picture is dropped; stories carry their own pictures.
-- New stories appear without reloading.
+- New stories appear without reloading, by the player live-update contract of [WEBFORM-33](WEBFORM-33-messages.md): the signal is “feed changed” for the signed-in network. A scheduled story becomes visible at its start time with no write, so the server also signals at the next start or end time of a story on that network, and the client reloads the feed then.
 - Every signed-in character can read the feed; it needs no skill, and its tile is always on home.
 - A story's hacking difficulty is ignored here: it guards editing in Phase G ([WEBFORM-14](WEBFORM-14-hacked-news.md)), not reading.
 

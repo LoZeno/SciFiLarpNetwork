@@ -12,8 +12,8 @@ The decisions of [WEBFORM-20](WEBFORM-20-identify-substance.md) (approved 2026-1
 
 ## Acceptance criteria
 
-- The user's permission/skill is checked server-side on every identification.
-- Supported configured toxin/drug/ingredient classes display approved name, description/effect, type, expiry, cost, efficacy, usage, and optional image.
+- The **Gives Toxin Identification** flag, or its **Open to everyone** switch ([SPEC-55](../../SPEC-55-game-settings.md)), and the substance's role are checked server-side on every identification.
+- Ingredients, toxins and drugs show the fields of [WEBFORM-20](WEBFORM-20-identify-substance.md); cost, rarity, recipe and copies are never sent.
 - Unknown, malformed, and wrong-category labels have distinct recoverable states and clear stale results.
 - Identification is a fictional game-information function and does not present itself as real-world toxicology advice.
 - Provide retry and camera-independent fallback per CROSSCUT-01; validate QR payloads server-side.

@@ -34,7 +34,7 @@ Approved with the user on 2026-12-18, during the backlog grooming before Phase F
 
 ### Notes in content Markdown
 
-- Notes use the shared content Markdown of [SPEC-35](../../SPEC-35-shared-media-library.md), as news, datapad files and messages: raw HTML and links are shown as text. Pictures and videos are **not** allowed in notes.
+- Notes use the shared content Markdown of [SPEC-35](../../SPEC-35-shared-media-library.md), as news, datapad files and messages: raw HTML and links are shown as text. Pictures and videos are **not** allowed in notes: the server refuses notes containing any `media:` picture or video with `errors.playerMediaNotAllowed`.
 - The contact's details render the notes as HTML by those rules.
 - This row builds the web client's first content Markdown renderer and editor. The mailbox (row 68) and personal files (row 66) reuse them. The renderer is a bundled npm package with a permissive licence, with no network access ([SPEC-21](../../SPEC-21-offline-intranet-operation.md)).
 - The editor has a toolbar with bold, italic, heading, bullet list and numbered list, like the Management editor without pictures. The preview sits beside the editor on wide screens, and behind **Write** and **Preview** tabs on phones.

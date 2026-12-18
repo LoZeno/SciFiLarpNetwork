@@ -16,7 +16,7 @@ Approved with the user on 2026-12-18, during the backlog grooming before Phase F
 
 - The mailbox shows the inbox of the signed-in network (SPEC-49), in two views, **Inbox** and **Sent**, newest first, 20 per page.
 - Opening a received message marks it read for that inbox. Home's mailbox tile shows the unread count.
-- New messages appear without reloading, as the Management live updates do.
+- New messages appear without reloading. The player live-update contract (found in review on 2026-12-18): the connection authenticates with the character session and closes on sign-out; it carries only events for the signed-in character's own inbox and network; each event is a bare “inbox changed” or “feed changed” signal with no message, sender or recipient identifiers, and the client reloads through the normal authorized query. It is not the administrator hub.
 - The Sent view shows the addresses as typed, with no delivery information (fire and forget).
 - **Hide** removes a message from this inbox's Inbox or Sent view only, after a confirmation, with no undo. The message itself never changes; administrators still see it.
 - A received message offers **Add to contacts** on its sender, which opens the contact form of [WEBFORM-34](WEBFORM-34-contacts.md) with the name and address filled in. The contact keeps the sender's inbox.
@@ -24,7 +24,7 @@ Approved with the user on 2026-12-18, during the backlog grooming before Phase F
 ### Compose and reply
 
 - Recipients are typed as addresses or picked from the inbox's contacts, up to 200 (SPEC-49).
-- The body is written with the content Markdown editor of WEBFORM-34. Players place no pictures or videos.
+- The body is written with the content Markdown editor of WEBFORM-34. Players place no pictures or videos: the server refuses a player-written body containing any `media:` picture or video with `errors.playerMediaNotAllowed`, whatever the editor shows.
 - Received and sent messages render the body as HTML, as the news feed does, with the content Markdown rules (SPEC-38).
 - **Reply** fills in the sender as recipient and `Re: <title>`, all editable. There is no reply-all.
 - An unsent draft is kept while the character stays signed in and is wiped on sign-out, so the next player on a shared device never sees it.
@@ -34,6 +34,7 @@ Approved with the user on 2026-12-18, during the backlog grooming before Phase F
 Approved with the user on 2026-12-18. The legacy page had **Cripta e invia** (Encrypt and send), with the same encryption control as personal files.
 
 - Compose offers **Encrypt and send** beside **Send**. It opens the helper pop-over of [WEBFORM-08](WEBFORM-08-personal-files.md): helper credentials or access card, the same helper rules (including the attempt limit, sign-in reasons, cleared password and recorded failures), the typing minigame, then the send.
+- A successful helper check returns a server-issued proof: single-use, valid for 5 minutes, bound to the owner, the inbox and the device, and holding the level the server computed. **Encrypt and send** consumes it; the server never reads a level from the client, and a replayed, expired or foreign proof is refused.
 - The message's encryption level is the helper's encryption level, fixed for good, because messages never change. `MessageSent` records it; development databases are recreated (SPEC-08 pre-release rule).
 - It covers the title, the body and the attachments, not the sender, the recipients or the time. It protects against hackers reading an outbox or inbox in Phase G ([WEBFORM-12](WEBFORM-12-hacked-inbox.md), [WEBFORM-15](WEBFORM-15-hacked-outbox.md)); real recipients and the sender always read it.
 - The sender and recipients see a lock mark with the level. The Management application shows the level in the message details; administrators cannot set it when they send.
@@ -58,6 +59,8 @@ Approved with the user on 2026-12-18. The legacy page had **Cripta e invia** (En
 - **Encrypt and send** checks the helper with the rules of WEBFORM-08 (attempt limit, sign-in reasons, password cleared, failures recorded) and stores the message's level; sender and recipients see the lock mark.
 - Up to 5 Storage files can be attached; the message keeps copies made at send time; attaching an encrypted file to a message sent without encryption shows the warning; recipients read attachments and can save them to Storage.
 - Reply pre-fills the source sender and subject context but remains editable before send.
+- A player-written body with a `media:` picture or video is refused with `errors.playerMediaNotAllowed`; a replayed, expired or foreign helper proof and a client-supplied level are refused.
+- Live updates authenticate with the character session, carry only bare signals for the own inbox and network, and stop at sign-out.
 - **Save to Storage** creates one owned copy at level 0; **Hide** affects only the current inbox's view, asks for confirmation, and gives clear success/error feedback.
 - Sending, replying, saving, and deleting are idempotent on retry, and all operations enforce ownership and recipient rules server-side.
 - Message body is rendered safely; encrypted display is explicitly fictional unless independently secured cryptography is implemented.

@@ -29,6 +29,10 @@ Approved with the user on 2026-12-18.
 - A hacker can have one live planted story per network at a time, and a planted story has a short maximum life, a game setting of SPEC-55.
 - Players see a planted story in the feed like any other story.
 
+### Story model
+
+- A news story gets an optional **byline**. When a story has one, players see it instead of the author; the real author stays on the story for game masters only. This amends the author rules of [MANAGER-05](legacy-features/manager-tabs/MANAGER-05-news.md) for planted stories, whose real author is the hacker character, and the display author of [WEBFORM-36](legacy-features/webforms/WEBFORM-36-news-feed.md).
+
 ### Game master control
 
 - The Management News screen marks planted stories and shows the real author (the hacker character), the time, and the challenge.
@@ -52,9 +56,9 @@ To settle in the grooming before Phase G:
 ## Acceptance criteria
 
 - Only a hacker who passes the level check and a server-side challenge can plant a story; the client cannot set the difficulty, the outcome, the network, or the real author.
-- A planted story appears in the target network's feed with its byline and never reveals the real author to players.
+- A planted story appears in the target network's feed with its byline. The feed never shows players the real author; whether a successful flag reveals the hacker is settled in the open decisions.
 - Game masters see every planted story with its real author and can end it.
-- Cybersecurity characters can flag a story as fake by the rules settled above.
+- Cybersecurity characters can flag a story as fake, by the rules settled in the open decisions before this row starts.
 - The limits on live stories and story life are enforced on the server.
 - All labels and messages are in English and Italian.
 

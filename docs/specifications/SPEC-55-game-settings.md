@@ -67,7 +67,7 @@ Each of these features has an **Open to everyone** switch, off by default:
 
 ### Storage
 
-- The settings are server-side game data. Each section has its own event-sourced settings stream with a fixed, deterministic identifier ([SPEC-24](SPEC-24-event-store-runtime.md)): one for the wait times, the failure switches and the Open to everyone switches of this specification, and one for the hacking rules of SPEC-26, which keeps its stream version, its Restore defaults and the version every challenge copies. A wait-time edit therefore never changes the hacking stream version or conflicts with a hacking edit. With no event, the defaults are in force; no bootstrap event is needed.
+- The settings are server-side game data. Each of the four sections has its own event-sourced settings stream with a fixed, deterministic identifier ([SPEC-24](SPEC-24-event-store-runtime.md)): **Wait times**, **Failure uses up the inputs**, **Open to everyone**, and **Hacking**, the SPEC-26 stream, which keeps its stream version, its Restore defaults and the version every challenge copies. A save appends the complete values of its own section only, so editing one section never changes another section's version or conflicts with an edit to another section. With no event, the defaults are in force; no bootstrap event is needed.
 - Every save is an authorized, validated, auditable command with optimistic concurrency on its section's stream: a save from an older version is refused with `errors.concurrentChange`.
 - The player client never reads or writes the settings; it sees only their effects (a tile, a wait).
 

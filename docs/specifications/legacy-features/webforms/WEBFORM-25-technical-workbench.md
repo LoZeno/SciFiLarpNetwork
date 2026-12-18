@@ -12,9 +12,10 @@ The workbench decisions of [WEBFORM-23](WEBFORM-23-biochemistry-lab.md) (approve
 
 ## Acceptance criteria
 
-- Only characters with a configured qualifying technical skill can use the workbench; authorization is checked server-side.
+- Only characters with **Access Technical Workbench**, or every character when its **Open to everyone** switch ([SPEC-55](../../SPEC-55-game-settings.md)) is on, can use the workbench; authorization is checked server-side.
+- The acceptance criteria of [WEBFORM-23](WEBFORM-23-biochemistry-lab.md) on inputs, recipe level, atomic use-up, the failure switch and products apply.
 - Users can add valid component identifiers, review/remove them, reset the selection, and start an assembly attempt.
 - Server-side recipe rules determine the assembled item; clients cannot change component identity, quantity, or outcome by editing hidden fields.
-- A valid result shows approved item name, description/effect, type, charges, cost, and optional image; invalid recipes produce a clear retryable outcome.
+- A valid result shows the item's name, type, description, effect, charges, expiry and optional picture (cost and rarity stay hidden, as in identification); invalid recipes produce a clear retryable outcome.
 - Processing time is configurable, cancellation is supported, and repeated submit/network retry is idempotent.
 - QR scanning uses CROSSCUT-01 and the feature is strictly an in-game simulation.

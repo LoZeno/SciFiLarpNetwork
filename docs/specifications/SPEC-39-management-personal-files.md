@@ -33,7 +33,8 @@ Approved with the user on 2026-12-02:
 
 ## Acceptance criteria
 
-- Readers and administrators can open the personal files of any character and browse the tree, sort it, and read every file.
+- Readers and administrators can open the personal files of any character, choose one of its Storages (chosen at once when there is one, closed ones marked), and browse the tree, sort it, and read every file.
+- An encrypted folder or file shows its encryption history: helper, time and level, newest first.
 - The view changes nothing and offers no edit action.
 - Empty trees, missing or removed files, very long bodies, and load failures are shown clearly, without stale details from another character.
 - The backend exposes the view as authorized, read-only MVC/Siren resources under the character; each request is authenticated and authorized independently.
@@ -42,5 +43,5 @@ Approved with the user on 2026-12-02:
 
 ## Verification
 
-- API tests cover discovery, authorization for readers and administrators, a missing character, removed items, and that no write action is offered.
-- Management-client tests cover opening the view from the Characters screen, the tree (expand, collapse, both sorts, level and gate marks), file display, empty and error states, switching characters, and English and Italian labels.
+- API tests cover discovery, authorization for readers and administrators, a missing character, the Storages of a character (open and closed), removed items, the encryption history, and that no write action is offered.
+- Management-client tests cover opening the view from the Characters screen, the tree (expand, collapse, both sorts, level and gate marks), the Storage choice, file display with the encryption history, empty and error states, switching characters, and English and Italian labels.
