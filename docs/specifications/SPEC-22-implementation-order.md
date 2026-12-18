@@ -119,7 +119,7 @@ Theme backgrounds and colours, the character network model, and messages between
 
 |   # | Status | Specification                                                                                              | Implementation gate                                                                         |
 | --: | :----: | ---------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
-|  64 |  [ ]   | [WEBFORM-34 Contacts](legacy-features/webforms/WEBFORM-34-contacts.md)                                     | Establish contacts per inbox, and the web client's content Markdown renderer and editor, before message recipient selection. |
+|  64 |  [ ]   | [WEBFORM-34 Contacts](legacy-features/webforms/WEBFORM-34-contacts.md)                                     | Establish contacts per inbox, and the web client's content Markdown display (parsed on the server) and editor, before message recipient selection. |
 |  65 |  [x]   | [WEBFORM-35 Legacy contacts list](legacy-features/webforms/WEBFORM-35-contacts-legacy.md)                  | Retired: contacts are WEBFORM-34 only; no legacy route or redirect.                         |
 |  66 |  [ ]   | [WEBFORM-08 Personal files](legacy-features/webforms/WEBFORM-08-personal-files.md)                         | Implement personal files in a Storage per network, with helper encryption, before messaging adds Save to Storage. |
 |  67 |  [ ]   | [SPEC-39 Personal files in the Management application](SPEC-39-management-personal-files.md) | Let administrators browse and read a character's personal-file tree, read-only. |

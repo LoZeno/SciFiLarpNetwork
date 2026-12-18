@@ -25,7 +25,7 @@ Approved with the user on 2026-12-18, during the backlog grooming before Phase F
 
 - Recipients are typed as addresses or picked from the inbox's contacts, up to 200 (SPEC-49).
 - The body is written with the content Markdown editor of WEBFORM-34. Players place no pictures or videos: the server refuses a player-written body containing any `media:` picture or video with `errors.playerMediaNotAllowed`, whatever the editor shows.
-- Received and sent messages render the body as HTML, as the news feed does, with the content Markdown rules (SPEC-38).
+- Received and sent messages show the formatted body, as the news feed does, drawn from the server-parsed content of WEBFORM-34 with the content Markdown rules (SPEC-38).
 - **Reply** fills in the sender as recipient and `Re: <title>`, all editable. There is no reply-all.
 - An unsent draft is kept while the character stays signed in and is wiped on sign-out, so the next player on a shared device never sees it.
 
