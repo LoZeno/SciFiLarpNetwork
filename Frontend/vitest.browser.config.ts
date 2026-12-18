@@ -15,7 +15,7 @@ const windowWithoutFocus = './tests/storiesBrowser/windowWithoutFocus.ts';
 function storyRun({ name, globals, setupFiles }: StoryRun): TestProjectInlineConfiguration {
   return {
     plugins: [storybookTest({ configDir: '.storybook', initialGlobals: globals })],
-    define: appVersionDefine(),
+    define: appVersionDefine({ requireCommit: false }),
     test: {
       name,
       setupFiles,

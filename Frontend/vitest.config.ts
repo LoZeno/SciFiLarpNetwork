@@ -4,7 +4,7 @@ import { appVersionDefine } from './scripts/app-version.mjs';
 
 export default defineConfig({
   plugins: [react()],
-  define: appVersionDefine(),
+  define: appVersionDefine({ requireCommit: false }),
   test: {
     environment: 'jsdom',
     coverage: {

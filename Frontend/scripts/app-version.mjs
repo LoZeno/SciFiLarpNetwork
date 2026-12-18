@@ -1,5 +1,6 @@
 import { readFileSync, statSync } from 'node:fs';
 import { join, resolve } from 'node:path';
+import process from 'node:process';
 import { fileURLToPath, URL } from 'node:url';
 
 const shortCommitLength = 7;
@@ -66,19 +67,25 @@ function readText(path) {
 }
 
 /**
- * The commit the build bakes in: `null` only when there is no Git checkout (`read` is `null`). A checkout whose
- * commit this script cannot read, such as reftable ref storage, stops the build: a bare version would make the
- * About page warn about different releases although the server was built from the same commit.
+ * The commit the build bakes in: `sourceCommit` when it is set, otherwise the checkout's, and `null` when there is
+ * no Git checkout (`read` is `null`). A checkout whose commit this script cannot read, such as reftable ref storage,
+ * stops a production build (`requireCommit`): a bare version would make the About page warn about different releases
+ * although the server was built from the same commit. Tests and the development server go on with the bare version.
  */
-export function buildCommit(read) {
+export function buildCommit(read, { requireCommit, sourceCommit }) {
+  const givenCommit = sourceCommit?.trim();
+  if (givenCommit) {
+    return givenCommit;
+  }
+
   if (read === null) {
     return null;
   }
 
   const commit = commitFrom(read);
-  if (commit === null) {
+  if (commit === null && requireCommit) {
     throw new Error(
-      'The web client cannot read the commit of this Git checkout from HEAD, the branch file or packed-refs.',
+      'The web client cannot read the commit of this Git checkout from HEAD, the branch file or packed-refs. Set SOURCE_COMMIT to the commit the server was built from.',
     );
   }
   return commit;
@@ -105,11 +112,17 @@ function gitFileReader(root) {
   return (path) => readText(join(gitDirectory, path)) ?? readText(join(commonDirectory, path));
 }
 
-/** Vite's `define` entry that bakes the web client's version into the build as `__APP_VERSION__`. */
-export function appVersionDefine() {
+/**
+ * Vite's `define` entry that bakes the web client's version into the build as `__APP_VERSION__`. `requireCommit`
+ * makes a Git checkout whose commit cannot be read stop the build; the `SOURCE_COMMIT` environment variable names
+ * the commit instead of the checkout.
+ */
+export function appVersionDefine({ requireCommit }) {
   const root = repositoryRoot();
   const buildProps = readFileSync(join(root, 'Directory.Build.props'), 'utf8');
-  return {
-    __APP_VERSION__: JSON.stringify(versionFrom(buildProps, buildCommit(gitFileReader(root)))),
-  };
+  const commit = buildCommit(gitFileReader(root), {
+    requireCommit,
+    sourceCommit: process.env.SOURCE_COMMIT,
+  });
+  return { __APP_VERSION__: JSON.stringify(versionFrom(buildProps, commit)) };
 }

@@ -75,17 +75,49 @@ describe('commitFrom', () => {
 });
 
 describe('buildCommit', () => {
+  const productionBuild = { requireCommit: true };
+  const reftableCheckout = gitFiles({ HEAD: 'ref: refs/heads/.invalid\n' });
+  const sourceCommit = '0123456789abcdef0123456789abcdef01234567';
+
   it('is unknown when the build has no Git checkout', () => {
-    expect(buildCommit(null)).toBeNull();
+    expect(buildCommit(null, productionBuild)).toBeNull();
   });
 
   it("is the checkout's commit", () => {
-    expect(buildCommit(gitFiles({ HEAD: `${commit}\n` }))).toBe(commit);
+    expect(buildCommit(gitFiles({ HEAD: `${commit}\n` }), productionBuild)).toBe(commit);
   });
 
-  it('stops the build when a Git checkout names no commit it can read', () => {
-    expect(() => buildCommit(gitFiles({ HEAD: 'ref: refs/heads/.invalid\n' }))).toThrow(
+  it('stops a production build when a Git checkout names no commit it can read', () => {
+    expect(() => buildCommit(reftableCheckout, productionBuild)).toThrow(
       'The web client cannot read the commit of this Git checkout',
     );
+  });
+
+  it('names SOURCE_COMMIT as the way through when it stops a production build', () => {
+    expect(() => buildCommit(reftableCheckout, productionBuild)).toThrow('SOURCE_COMMIT');
+  });
+
+  it('lets tests, Storybook and the development server run on a checkout it cannot read', () => {
+    expect(buildCommit(reftableCheckout, { requireCommit: false })).toBeNull();
+  });
+
+  it('takes SOURCE_COMMIT before the checkout', () => {
+    expect(
+      buildCommit(gitFiles({ HEAD: `${commit}\n` }), { ...productionBuild, sourceCommit }),
+    ).toBe(sourceCommit);
+  });
+
+  it('takes SOURCE_COMMIT when the checkout cannot be read', () => {
+    expect(buildCommit(reftableCheckout, { ...productionBuild, sourceCommit })).toBe(sourceCommit);
+  });
+
+  it('takes SOURCE_COMMIT without a Git checkout', () => {
+    expect(buildCommit(null, { ...productionBuild, sourceCommit })).toBe(sourceCommit);
+  });
+
+  it('ignores a blank SOURCE_COMMIT', () => {
+    expect(
+      buildCommit(gitFiles({ HEAD: `${commit}\n` }), { ...productionBuild, sourceCommit: ' ' }),
+    ).toBe(commit);
   });
 });
