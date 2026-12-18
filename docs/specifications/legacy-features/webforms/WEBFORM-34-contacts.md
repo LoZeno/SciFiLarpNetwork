@@ -53,7 +53,7 @@ Approved with the user on 2026-12-18, during the backlog grooming before Phase F
 - The preview sends no request while the player is typing and never more than one at a time, and a late answer never replaces a newer preview, with web client tests.
 - A character can list, search, add, rename, and remove only their own contacts, in the inbox of the signed-in network.
 - Adding a contact never reveals whether its address exists; a duplicate address in the same inbox's contacts is refused. A contact added by hand looks the same after an inbox with its address is created, renamed or closed, with an API test.
-- Changing the address of a contact added from a received message drops its inbox link, and a message to it goes to the new address, with an API test.
+- Changing the address of a contact added from a received message drops its inbox link, and a message to it goes to the new address, with an API test (built with row 68, WEBFORM-33).
 - Deletion is confirmed and removes only the contact association, never the target character.
-- Message composition can select a contact: one added from a received message sends to its inbox (shown by its current name), one added by hand sends to its address as typed. Neither reveals whether the address exists.
+- Message composition can select a contact: one added from a received message sends to its inbox (shown by its current name), one added by hand sends to its address as typed. Neither reveals whether the address exists (built with row 68, WEBFORM-33).
 - Invalid addresses, empty names, notes that break the content Markdown rules, the limit, and persistence failures have actionable feedback.
