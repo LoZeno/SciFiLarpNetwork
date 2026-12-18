@@ -6,6 +6,17 @@
 
 Requires the legacy identification skill (ID 1), scans a substance QR code, and displays metadata for substance types 0 or 1. Other categories are rejected with an explanatory message.
 
+## Decisions
+
+Approved with the user on 2026-12-18, during the backlog grooming before Phase F. They apply to both substance identifications; [WEBFORM-21](WEBFORM-21-identify-toxin.md) refers here.
+
+- There is one **Identify substance** screen. The roles it reads come from the character's game flags ([MANAGER-02](../manager-tabs/MANAGER-02-skills.md), [MANAGER-07](../manager-tabs/MANAGER-07-substances-ingredients.md)): **Gives Chemical Identification** reads ingredients and medicines; **Gives Toxin Identification** reads ingredients, toxins and drugs. This row builds the screen for the first flag; row 75 adds the second.
+- The tile shows on home when the character has either flag; the server checks the flag and the role on every request.
+- It scans a substance card's QR code ([CROSSCUT-01](../../CROSSCUT-01-qr-capture.md)); without a camera, the player types the card's 32-character code.
+- It shows the substance's name, type, role, description, effect, use mode, efficacy, expiry and picture. Cost, rarity, recipe and copies are not shown: they are administrator data, and the recipe is the workbench's secret.
+- A substance of a role the character cannot read answers "You can't identify this substance." and says nothing more. A card of another kind answers "This is not a substance." An unknown code answers that the code is not recognized.
+- A deactivated copy is still identified, with a **Used up** mark.
+
 ## Acceptance criteria
 
 - The user's permission/skill is checked server-side before each identification request.
