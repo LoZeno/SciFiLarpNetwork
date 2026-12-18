@@ -46,7 +46,9 @@ Approved with the user on 2026-12-18. The legacy page had **Cripta e invia** (En
 ### Attachments
 
 - A message can carry up to 5 files from the sender's Storage on this network (WEBFORM-08). Folders cannot be attached.
-- The message keeps a copy of each file made at send time; later edits or removal of the original change nothing.
+- The message keeps a copy of each file made at send time; later edits or removal of the original change nothing. Until then a draft only points to the file, so the file is sent as it is at send time.
+- When an attached file was removed before the send, the whole send is refused with `errors.attachmentNotFound`: “An attached file no longer exists. Remove it and send again.” (Italian “Un file allegato non esiste più. Rimuovilo e invia di nuovo.”). The draft stays, with that file marked (review round 21, 2026-12-18).
+- A retry is recognised by its request id before any attachment is read, with or without encryption. Attachments are compared by file identifier, not by their current content, so editing or removing the original after a successful send never refuses the retry or sends twice (review round 21, 2026-12-18).
 - Pictures and videos in an attached file are kept, and like message media can then never be removed from the library (SPEC-38). `MessageSent` records the distinct media of the body and of every attachment, and the in-use check covers both (review round 13, 2026-12-18).
 - An attached copy carries no encryption level of its own: the message's encryption covers it. Attaching a file whose effective level (the highest level on its path: its own and every folder above it) is above 0 to a message sent without encryption, or at a lower level than that, shows a warning that hackers could read it more easily. This warning leaves out the account's own protection level of Phase G on purpose: with it, a protected character would be warned about every file they attach (review round 19, 2026-12-18).
 - Received and sent messages list their attachments. A recipient reads each one and can **Save to Storage**.
@@ -74,6 +76,7 @@ Approved with the user on 2026-12-18. The legacy page had **Cripta e invia** (En
 - Drafts are held only in memory and are gone after every way a session ends (sign-out, ended-session screen, opening sign-in, expiry, refused session check), each covered by a client test.
 - **Save to Storage** creates one owned copy at level 0 by the WEBFORM-08 copy rules; saving an encrypted message or attachment warns and needs confirmation; **Hide** affects only the current inbox's view, takes an unread message out of the unread count (with an API test), asks for confirmation, and gives clear success/error feedback.
 - An approved request sends nothing until the sender confirms the level shown; closing the pop-over sends nothing and keeps the draft. A web client test covers an attachment above the approved level.
+- A send with a removed attachment is refused with `errors.attachmentNotFound`, sends nothing and keeps the draft. Repeating a successful send after the original file was edited or removed returns the first result. Each has an API test.
 - Repeating a successful **Encrypt and send** with the same request id returns the first result and sends nothing more, with an API test.
 - Sending, replying, saving, and hiding are idempotent per request (a retry of the same request changes nothing more), and all operations enforce ownership and recipient rules server-side.
 - Message body is rendered safely; encrypted display is explicitly fictional unless independently secured cryptography is implemented.
