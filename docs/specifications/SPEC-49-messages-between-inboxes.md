@@ -30,6 +30,7 @@ Approved with the user on 2026-12-06.
 ### Messages
 
 - A message has a sender inbox, one or more recipients, a title, a body, the time it was sent, and, for a reply, the message it replies to. A sent message never changes and is never deleted, as before.
+- A player who receives a message never sees its other recipients or their number ([WEBFORM-33](legacy-features/webforms/WEBFORM-33-messages.md), 2026-12-18).
 - Each recipient keeps the address as given and the inbox it reached, if any. A message holds at most 200 recipients; a recipient given twice is kept once.
 - The sender inbox must be open, and its character must not be archived, as before. Otherwise character status does not matter: an administrator can send from a character that is Retired, Dead, or not registered for any event.
 

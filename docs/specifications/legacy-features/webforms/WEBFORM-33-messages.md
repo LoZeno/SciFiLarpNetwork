@@ -21,6 +21,7 @@ Approved with the user on 2026-12-18, during the backlog grooming before Phase F
 - The Sent view shows each address as typed, or as the picked contact showed it, when the message was sent. It never follows a rename and gives no delivery information (fire and forget) (review round 18, 2026-12-18).
 - **Hide** removes a message from this inbox's Inbox or Sent view only, after a confirmation, with no undo. The message itself never changes; administrators still see it.
 - A received message shows its sender only as the inbox's current address. The player API never sends the sender's character name in mailbox or contact responses, so a double agent keeps a separate name in each network (SPEC-48) (review round 13, 2026-12-18).
+- A received message never shows its other recipients, or how many there were; only the Sent view lists recipients. Who else was written to could expose a double agent or a plot, and the legacy page showed recipients on sent messages only (review round 19, 2026-12-18).
 - A received message offers **Add to contacts** on its sender, which opens the contact form of [WEBFORM-34](WEBFORM-34-contacts.md) with the address filled in, and the inbox name (for example `shadow`) as the name. The contact keeps the sender's inbox unless the player changes the address (WEBFORM-34).
 
 ### Compose and reply
@@ -47,7 +48,7 @@ Approved with the user on 2026-12-18. The legacy page had **Cripta e invia** (En
 - A message can carry up to 5 files from the sender's Storage on this network (WEBFORM-08). Folders cannot be attached.
 - The message keeps a copy of each file made at send time; later edits or removal of the original change nothing.
 - Pictures and videos in an attached file are kept, and like message media can then never be removed from the library (SPEC-38). `MessageSent` records the distinct media of the body and of every attachment, and the in-use check covers both (review round 13, 2026-12-18).
-- An attached copy carries no encryption level of its own: the message's encryption covers it. Attaching a file whose effective level (the highest level on its path: its own and every folder above it) is above 0 to a message sent without encryption, or at a lower level than that, shows a warning that hackers could read it more easily.
+- An attached copy carries no encryption level of its own: the message's encryption covers it. Attaching a file whose effective level (the highest level on its path: its own and every folder above it) is above 0 to a message sent without encryption, or at a lower level than that, shows a warning that hackers could read it more easily. This warning leaves out the account's own protection level of Phase G on purpose: with it, a protected character would be warned about every file they attach (review round 19, 2026-12-18).
 - Received and sent messages list their attachments. A recipient reads each one and can **Save to Storage**.
 - Administrators cannot attach files. The Management application shows attachments in the message details, read-only.
 
@@ -59,7 +60,7 @@ Approved with the user on 2026-12-18. The legacy page had **Cripta e invia** (En
 ## Acceptance criteria
 
 - Every criterion below about encryption is built with row 82, not row 68: **Encrypt and send**, its request, confirmation, retry and `errors.encryptionProofInvalid`, the lock mark, the attachment level warning, and the warning when saving an encrypted message. Until then every message and attachment has level 0 (review round 16, 2026-12-18).
-- An authenticated character can switch between inbox and sent messages, page results, and read a selected message with accurate sender/recipient/time/read state.
+- An authenticated character can switch between inbox and sent messages, page results, and read a selected message with accurate sender, time and read state, and its recipients in the Sent view only. The player API never sends a recipient the other recipients or their number, with an API test that sends one message to two recipients.
 - After a reached inbox is renamed or closed, the sender's Sent list and message details are unchanged, and no player response holds the reached inbox or its delivery state, with an API test.
 - Compose supports one or more validated recipients (including contact selection), a title, and a content Markdown body; sending follows the SPEC-49 delivery and fire-and-forget rules.
 - **Encrypt and send** sends only with a request approved by a helper on their own Computer screen, or by the sender with **Approve it myself** (WEBFORM-08, WEBFORM-22), and stores the message's level; a test covers a sender with Access Cybersecurity doing it all on one device; sender and recipients see the lock mark.

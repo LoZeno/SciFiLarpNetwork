@@ -18,5 +18,6 @@ The decisions of [WEBFORM-17](WEBFORM-17-manual-datapad-reader.md) (approved 202
 - File selection shows the correct file and a return action restores the selected datapad's tree, with its open folders and sort.
 - The datapad's folders and files are shown as a tree that expands and collapses and sorts by name or by creation date, by the rules of [MANAGER-08](../manager-tabs/MANAGER-08-datapads-files.md); returning from a file keeps the open folders and the sort. Locked gates follow [SPEC-37](../../SPEC-37-datapad-hacking.md).
 - The user can retry, switch to manual code entry, and continue without camera access using CROSSCUT-01. A card's QR code entered through the **Type access code** field opens the same datapad as a scan, with an API test and a web client test.
+- A deactivated card's QR code answers “This datapad no longer works.”; an archived datapad opens by QR code; an opening by QR code also records the card. Each has an API test (review round 19, 2026-12-18).
 - Authorization is evaluated for the current character and datapad at both list and file-read time.
 - QR payloads are validated server-side and do not directly encode file contents or sensitive identifiers.

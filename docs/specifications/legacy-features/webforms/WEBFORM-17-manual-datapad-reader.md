@@ -29,7 +29,7 @@ Approved with the user on 2026-12-18, during the backlog grooming before Phase F
 - Access checks occur server-side and are auditable where game rules require it.
 - The manual code path remains available as a fallback if QR capture is unavailable.
 - A protected datapad shows its name and **Protected**, with no tree; a locked gate shows its name and a lock, and nothing inside it is sent.
-- A deactivated card's QR code answers “This datapad no longer works.”; the access code still opens the datapad until an administrator changes it; the deactivate confirmation says so.
-- An archived datapad opens by QR code and by access code, with an API test for each.
+- A deactivated card's QR code answers “This datapad no longer works.”; the access code still opens the datapad until an administrator changes it; the deactivate confirmation says so. The QR code's answer is built with row 72.
+- An archived datapad opens by access code, with an API test, and by QR code (built with row 72, [WEBFORM-18](WEBFORM-18-qr-datapad-reader.md)).
 - **Save to Storage** copies an open file to the top folder of the signed-in network's Storage at level 0, with its pictures and videos, by the WEBFORM-08 copy rules (numbered title suffix, `errors.storageFull`); files behind locked gates cannot be copied.
-- Every opening is recorded with the character, the datapad, the card when scanned, and the time.
+- Every opening is recorded with the character, the datapad and the time; the card, when scanned, is added with row 72.
