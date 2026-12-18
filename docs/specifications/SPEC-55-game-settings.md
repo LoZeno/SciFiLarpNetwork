@@ -33,6 +33,10 @@ Approved with the user on 2026-12-18.
 - An attempt keeps the wait time in force when it started; editing the setting never changes an attempt already running.
 - Leaving the screen cancels the attempt; nothing is used up.
 
+### Failure uses up the inputs
+
+- Each workbench (medical chemistry lab, biochemistry lab, technical workbench) has a **Failure uses up the inputs** switch, off by default. When it is on, a failed attempt at that workbench uses up every scanned card, as a success does ([WEBFORM-23](legacy-features/webforms/WEBFORM-23-biochemistry-lab.md)). An attempt keeps the switch in force when it started.
+
 ### Open to everyone
 
 Each of these features has an **Open to everyone** switch, off by default:
@@ -58,7 +62,7 @@ Each of these features has an **Open to everyone** switch, off by default:
 ### Screen
 
 - The Management navigation gets **Game settings**, visible to readers and administrators. Readers see every value and change nothing.
-- The screen groups the settings in sections: **Wait times**, **Open to everyone**, and later **Hacking**.
+- The screen groups the settings in sections: **Wait times**, **Failure uses up the inputs**, **Open to everyone**, and later **Hacking**.
 - Each setting shows its label, its default, and its validation message. The screen offers **Restore defaults**, **Save** and **Discard changes**. Saving asks for confirmation.
 
 ### Storage
@@ -69,7 +73,7 @@ Each of these features has an **Open to everyone** switch, off by default:
 
 ## Acceptance criteria
 
-- Administrators can view and change the wait times and the switches; readers can only view them. Changes are validated, authorized, auditable and concurrency-safe.
+- Administrators can view and change the wait times and all switches; readers can only view them. Changes are validated, authorized, auditable and concurrency-safe.
 - The defaults are in force on a new installation.
 - A switch that is on lets every signed-in character use its feature, on home and on every server request; a switch that is off restores the flag rule at once.
 - A changed wait time applies only to attempts started afterwards.

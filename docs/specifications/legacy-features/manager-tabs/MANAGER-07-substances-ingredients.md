@@ -81,6 +81,7 @@ Effects, durations and costs are written as text in the effect field and the eff
 - Two substances cannot have the same ingredients with the same quantities, so a workbench never has two answers. Empty recipes are exempt.
 - Because ingredients have no recipe, a substance can never contain itself.
 - Removing an ingredient from a recipe asks for confirmation.
+- A medicine, toxin or drug has a **Recipe level**, a whole number from 0 to 99, default 0: the level a character needs at the workbench to make it. The substance dialog shows it only when the recipe is not empty. Added on 2026-12-18 and built with the first workbench row ([WEBFORM-23](../webforms/WEBFORM-23-biochemistry-lab.md)).
 
 ### Clone
 

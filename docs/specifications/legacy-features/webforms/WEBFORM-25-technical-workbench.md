@@ -6,6 +6,10 @@
 
 Requires one of legacy skills 13, 66, or 132. Scans object/component QR labels, displays the selected components, waits 45 seconds, and resolves a configured item recipe. A match displays item details; incompatible components return an error and allow reset.
 
+## Decisions
+
+The workbench decisions of [WEBFORM-23](WEBFORM-23-biochemistry-lab.md) (approved 2026-12-18) apply. This workbench takes item cards and makes items with components, needs **Access Technical Workbench** (replacing the legacy skills 13, 66 and 132), and uses **Improves Item Creation** for the recipe level. It adds its products to the **Workbench products** screen built by WEBFORM-23; item products print on item cards.
+
 ## Acceptance criteria
 
 - Only characters with a configured qualifying technical skill can use the workbench; authorization is checked server-side.

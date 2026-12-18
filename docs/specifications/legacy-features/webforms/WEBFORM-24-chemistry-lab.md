@@ -6,6 +6,10 @@
 
 Requires legacy skill ID 1. Scans substance ingredient labels, lists chosen components, waits 45 seconds after submission, and resolves a configured recipe. The legacy UI accepts types 0 or 1 and resets after invalid combinations.
 
+## Decisions
+
+The workbench decisions of [WEBFORM-23](WEBFORM-23-biochemistry-lab.md) (approved 2026-12-18) apply. This workbench is the **Medical chemistry lab**: it takes ingredient cards and makes medicines, needs **Access Medical Chemistry Lab**, and uses **Improves Medical Chemistry** for the recipe level. It adds its products to the **Workbench products** screen built by WEBFORM-23. A failed mix keeps the list, to fix and retry.
+
 ## Acceptance criteria
 
 - Access requires the configured chemistry skill/permission, checked on every server request.
