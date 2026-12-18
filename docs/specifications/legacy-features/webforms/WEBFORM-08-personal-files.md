@@ -33,7 +33,7 @@ Approved with the user on 2026-12-18, during the backlog grooming before Phase F
 
 - Personal files belong to a **Storage** (Italian: **Archivio**), not to the character directly. A character has one Storage in each network it has, so a double agent keeps each cover's files apart, and a breach of one network never reaches another network's files.
 - A Storage exists for every network the character has, with no checkbox; it has no name or address. Losing a network closes its Storage and keeps its files; regaining the network reopens the same Storage.
-- A Storage exists even where the character has no inbox. Until Phase G decides otherwise, no breach reaches such a Storage, because breaches target inboxes (WEBFORM-11 lists it as an open decision).
+- Storage and inbox are independent (decided with the user on 2026-12-18). A character has a Storage on every network it has, but an inbox only where the Management application sets one. A hack can reach a Storage on a network where the character has no inbox; Phase G ([WEBFORM-11](WEBFORM-11-hacked-files.md)) defines how such a target is chosen.
 - A Storage opens only on its own network: a character signed in to a network sees only that network's Storage. Copies of messages (WEBFORM-33) go to the Storage of the network the message was read on.
 
 ### Content
