@@ -20,26 +20,44 @@ const inChosenTheme: Decorator = (Story, context) => (
 interface FakeScannerOptions {
   readonly availability?: CameraAvailability;
   readonly cameras?: readonly QrCamera[];
+  /** The camera list fails to load after the camera starts. */
+  readonly cameraListFails?: boolean;
+  /** The camera never finishes starting. */
+  readonly cameraStartPending?: boolean;
   /** The camera fails to start with this error. */
   readonly cameraError?: Error;
   /** The camera reads this code as soon as it starts; without one it keeps scanning. */
   readonly cameraCode?: string;
+  /** A chosen image is never finished decoding. */
+  readonly imageDecodePending?: boolean;
   /** The code read from a chosen image; without one the image is unreadable. */
   readonly imageCode?: string;
 }
+
+const never = <T,>() => new Promise<T>(() => undefined);
 
 /** A scanner with no real camera or decoder, so every state shows the same in every browser and in tests. */
 function fakeScanner({
   availability = 'available',
   cameras = [],
+  cameraListFails = false,
+  cameraStartPending = false,
   cameraError,
   cameraCode,
+  imageDecodePending = false,
   imageCode,
 }: FakeScannerOptions = {}): QrScanner {
   return {
     getCameraAvailability: () => availability,
-    listCameras: () => Promise.resolve(cameras),
+    listCameras: () =>
+      cameraListFails
+        ? Promise.reject(new Error('Camera list unavailable'))
+        : Promise.resolve(cameras),
     startCamera: (_video, _deviceId, onDecoded) => {
+      if (cameraStartPending) {
+        return never();
+      }
+
       if (cameraError !== undefined) {
         return Promise.reject(cameraError);
       }
@@ -50,10 +68,15 @@ function fakeScanner({
 
       return Promise.resolve({ stop: () => undefined });
     },
-    decodeImage: () =>
-      imageCode === undefined
+    decodeImage: () => {
+      if (imageDecodePending) {
+        return never();
+      }
+
+      return imageCode === undefined
         ? Promise.reject(new Error('No QR code in the image'))
-        : Promise.resolve(imageCode),
+        : Promise.resolve(imageCode);
+    },
   };
 }
 
@@ -81,11 +104,18 @@ async function startCamera(context: StoryContext) {
   );
 }
 
-async function chooseImage(context: StoryContext) {
-  await userEvent.upload(
-    await within(context.canvasElement).findByLabelText(storyText(context, 'scanner.imageLabel')),
-    new File(['image'], 'card.png', { type: 'image/png' }),
-  );
+async function chooseFile(context: StoryContext, file: File) {
+  // Some file pickers let any file through, so the picker's image filter is skipped to reach the component's own check.
+  await userEvent
+    .setup({ applyAccept: false })
+    .upload(
+      await within(context.canvasElement).findByLabelText(storyText(context, 'scanner.imageLabel')),
+      file,
+    );
+}
+
+function chooseImage(context: StoryContext) {
+  return chooseFile(context, new File(['image'], 'card.png', { type: 'image/png' }));
 }
 
 export const Ready: Story = {
@@ -166,6 +196,42 @@ export const UnreadableImage: Story = {
   play: async (context) => {
     await chooseImage(context);
     await expectText(context, 'scanner.unreadable');
+  },
+};
+
+export const StartingCamera: Story = {
+  args: { scanner: fakeScanner({ cameraStartPending: true }) },
+  play: async (context) => {
+    await startCamera(context);
+    await expectText(context, 'scanner.starting');
+  },
+};
+
+export const StartsCameraOnMount: Story = {
+  args: { startCameraOnMount: true },
+  play: (context) => expectText(context, 'scanner.stopCamera'),
+};
+
+export const CameraListUnavailable: Story = {
+  args: { scanner: fakeScanner({ cameraListFails: true }) },
+  play: async (context) => {
+    await startCamera(context);
+    await expectText(context, 'scanner.cameraListUnavailable');
+  },
+};
+
+export const DecodingImage: Story = {
+  args: { scanner: fakeScanner({ imageDecodePending: true }) },
+  play: async (context) => {
+    await chooseImage(context);
+    await expectText(context, 'scanner.decodingImage');
+  },
+};
+
+export const NotAnImage: Story = {
+  play: async (context) => {
+    await chooseFile(context, new File(['text'], 'notes.txt', { type: 'text/plain' }));
+    await expectText(context, 'scanner.invalidImage');
   },
 };
 
