@@ -30,4 +30,6 @@ Approved with the user on 2026-12-18, during the backlog grooming before Phase F
 - Unauthorized users cannot invoke the analysis endpoint by bypassing the UI.
 - Recognized and unrecognized codes produce distinct, understandable results; results are based on configured sample/catalog data, not client-supplied diagnosis text.
 - The generic product supports configurable medical-condition names and descriptions and makes no real-world medical diagnosis claim.
-- The legacy manual enzyme-code path is either retained as an explicit fallback or replaced by the QR sample flow in WEBFORM-07; do not silently omit both.
+- The manual sample-code path is kept beside the QR scan of WEBFORM-07, on one **Medical analysis** screen.
+- Administrators add and remove sample codes in the MANAGER-09 **Condition catalog** dialog; codes are 3–16 letters and digits, unique across all conditions, and not case-sensitive, and an archived condition's codes still answer.
+- The flag or its **Open to everyone** switch is checked on every request, and the result comes only after the server-controlled wait time.

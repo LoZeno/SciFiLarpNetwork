@@ -27,3 +27,7 @@ Approved with the user on 2026-12-18, during the backlog grooming before Phase F
 - Selecting a file displays its title and content safely; returning to the list preserves the selected datapad.
 - Access checks occur server-side and are auditable where game rules require it.
 - The manual code path remains available as a fallback if QR capture is unavailable.
+- A protected datapad shows its name and **Protected**, with no tree; a locked gate shows its name and a lock, and nothing inside it is sent.
+- A deactivated card's QR code answers “This datapad no longer works.”; the access code still opens the datapad.
+- **Save to Storage** copies an open file to the top folder of the signed-in network's Storage at level 0, with its pictures and videos; files behind locked gates cannot be copied.
+- Every opening is recorded with the character, the datapad, the card when scanned, and the time.

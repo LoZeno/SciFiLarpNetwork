@@ -44,7 +44,7 @@ Approved with the user on 2026-12-18. The legacy page had **Cripta e invia** (En
 - A message can carry up to 5 files from the sender's Storage on this network (WEBFORM-08). Folders cannot be attached.
 - The message keeps a copy of each file made at send time; later edits or removal of the original change nothing.
 - Pictures and videos in an attached file are kept, and like message media can then never be removed from the library (SPEC-38).
-- An attached copy carries no encryption level of its own: the message's encryption covers it. Attaching a file whose level is above 0 to a message sent without encryption shows a warning that hackers could read it.
+- An attached copy carries no encryption level of its own: the message's encryption covers it. Attaching a file whose level is above 0 to a message sent without encryption, or at a lower level than the file's, shows a warning that hackers could read it more easily.
 - Received and sent messages list their attachments. A recipient reads each one and can **Save to Storage**.
 - Administrators cannot attach files. The Management application shows attachments in the message details, read-only.
 
@@ -57,11 +57,11 @@ Approved with the user on 2026-12-18. The legacy page had **Cripta e invia** (En
 - An authenticated character can switch between inbox and sent messages, page results, and read a selected message with accurate sender/recipient/time/read state.
 - Compose supports one or more validated recipients (including contact selection), a title, and a content Markdown body; sending follows the SPEC-49 delivery and fire-and-forget rules.
 - **Encrypt and send** checks the helper with the rules of WEBFORM-08 (attempt limit, sign-in reasons, password cleared, failures recorded) and stores the message's level; sender and recipients see the lock mark.
-- Up to 5 Storage files can be attached; the message keeps copies made at send time; attaching an encrypted file to a message sent without encryption shows the warning; recipients read attachments and can save them to Storage.
+- Up to 5 Storage files can be attached; the message keeps copies made at send time; attaching an encrypted file to a message sent without encryption or at a lower level shows the warning; recipients read attachments and can save them to Storage.
 - Reply pre-fills the source sender and subject context but remains editable before send.
 - A player-written body with a `media:` picture or video is refused with `errors.playerMediaNotAllowed`; a replayed, expired or foreign helper proof and a client-supplied level are refused.
 - Live updates authenticate with the character session, carry only bare signals for the own inbox and network, and stop at sign-out.
 - **Save to Storage** creates one owned copy at level 0; **Hide** affects only the current inbox's view, asks for confirmation, and gives clear success/error feedback.
-- Sending, replying, saving, and deleting are idempotent on retry, and all operations enforce ownership and recipient rules server-side.
+- Sending, replying, saving, and hiding are idempotent on retry, and all operations enforce ownership and recipient rules server-side.
 - Message body is rendered safely; encrypted display is explicitly fictional unless independently secured cryptography is implemented.
 - Inbox/outbox empty states, invalid recipients, long messages, refresh, and navigation are accessible and preserve unsent drafts.
