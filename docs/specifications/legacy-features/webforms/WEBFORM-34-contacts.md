@@ -38,7 +38,7 @@ Approved with the user on 2026-12-18, during the backlog grooming before Phase F
 - The contact's details show the formatted notes by those rules.
 - This row builds the web client's first content Markdown display and editor. The mailbox (row 68), personal files (row 66) and the news feed (row 70) reuse them.
 - There is one parser (changed in review on 2026-12-18; before, a bundled npm package was planned). The backend parses content Markdown with the shared Markdig pipeline of `SciFiLarpNetwork.ContentMarkdown`, the same one its checks use, and sends the web client a constrained block tree. This row moves the block model and its builder from the Management application into the shared `SciFiLarpNetwork.ContentMarkdown` project (leaving out the Management-only media lookup and translation), so the Management preview and the player tree come from one builder with one set of tree tests. The web client draws that tree with its own components and never parses Markdown or inserts an HTML string, so nothing the checks never saw can appear. Raw HTML and links come as text; pictures and videos come only as media library identifiers, loaded from the backend's media endpoint.
-- The editor's preview asks the backend for the tree of the text being written, through an authorized preview action that saves nothing.
+- The editor's preview asks the backend for the tree of the text being written, through an authorized preview action that saves nothing. It asks 400 ms after typing stops, keeps one request in flight, and drops an answer for text that has since changed, so the preview always ends on the latest text (found in review on 2026-12-18).
 - The editor has a toolbar with bold, italic, heading, bullet list and numbered list, like the Management editor without pictures. The preview sits beside the editor on wide screens, and behind **Write** and **Preview** tabs on phones.
 
 ### Who sees contacts
@@ -50,6 +50,7 @@ Approved with the user on 2026-12-18, during the backlog grooming before Phase F
 
 ## Acceptance criteria
 
+- The preview sends no request while the player is typing and never more than one at a time, and a late answer never replaces a newer preview, with web client tests.
 - A character can list, search, add, rename, and remove only their own contacts, in the inbox of the signed-in network.
 - Adding a contact never reveals whether its address exists; a duplicate address in the same inbox's contacts is refused.
 - Deletion is confirmed and removes only the contact association, never the target character.

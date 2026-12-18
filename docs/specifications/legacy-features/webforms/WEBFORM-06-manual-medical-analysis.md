@@ -23,6 +23,7 @@ Approved with the user on 2026-12-18, during the backlog grooming before Phase F
 - **Sample codes** are short codes that game masters put on props, such as a vial labelled `XK42`. Each code points to one condition. A condition has zero or more codes, edited in the **Condition catalog** dialog of [MANAGER-09](../manager-tabs/MANAGER-09-infections.md), which this row extends. Codes are 3–16 letters and digits, unique across all conditions, and not case-sensitive. An archived condition's codes still answer.
 - A known code shows its condition's name and description. An unknown code answers “Sample not recognized.”
 - The wait time is the **Medical analysis** wait time of SPEC-55 (default 30 seconds). The server starts the clock when the analysis starts and gives the result only after the time has passed; a client timer cannot hurry it. Leaving the screen cancels the attempt.
+- A character has one running analysis at a time: starting a new one, by code or by scan, cancels the old one. A character can start at most 10 analyses a minute, so codes cannot be guessed by trying them all, even with the wait time at 0. Over the limit, the server answers `errors.tooManyAnalysisAttempts`: "Too many analyses. Wait a minute and try again." / "Troppe analisi. Attendi un minuto e riprova." (found in review on 2026-12-18).
 
 ## Acceptance criteria
 
@@ -33,3 +34,4 @@ Approved with the user on 2026-12-18, during the backlog grooming before Phase F
 - The manual sample-code path is kept beside the QR scan of WEBFORM-07, on one **Medical analysis** screen.
 - Administrators add and remove sample codes in the MANAGER-09 **Condition catalog** dialog; codes are 3–16 letters and digits, unique across all conditions, and not case-sensitive, and an archived condition's codes still answer.
 - The flag or its **Open to everyone** switch is checked on every request, and the result comes only after the server-controlled wait time. Changing the wait time during a running analysis leaves that analysis's wait unchanged, with a test.
+- A new analysis cancels the character's running one, and an eleventh start within a minute is refused with `errors.tooManyAnalysisAttempts`, both with API tests, including a wait time of 0.
