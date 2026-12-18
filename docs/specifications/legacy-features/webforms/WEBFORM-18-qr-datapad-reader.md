@@ -10,11 +10,13 @@ Scans a QR GUID, resolves it to a datapad, lists files with paging, and displays
 
 The decisions of [WEBFORM-17](WEBFORM-17-manual-datapad-reader.md) (approved 2026-12-18) apply: this row adds scanning to the one **Datapads** screen that WEBFORM-17 builds, and a deactivated card's QR code answers "This datapad no longer works."
 
+- The **Type access code** field accepts both codes of a datapad card, so a keyboard-wedge scanner can type the QR code into it, and the shared scanner shows no field of its own. The server tells them apart by length: a QR code has 32 hexadecimal digits, an access code 6–16 letters and digits ([MANAGER-08](../manager-tabs/MANAGER-08-datapads-files.md)). A QR code entered there follows the rules of a scanned one, a deactivated card included (review round 17, 2026-12-18).
+
 ## Acceptance criteria
 
 - Scanning a valid datapad code loads only that datapad's files; invalid or non-datapad codes show a recoverable error.
 - File selection shows the correct file and a return action restores the selected datapad's tree, with its open folders and sort.
 - The datapad's folders and files are shown as a tree that expands and collapses and sorts by name or by creation date, by the rules of [MANAGER-08](../manager-tabs/MANAGER-08-datapads-files.md); returning from a file keeps the open folders and the sort. Locked gates follow [SPEC-37](../../SPEC-37-datapad-hacking.md).
-- The user can retry, switch to manual code entry, and continue without camera access using CROSSCUT-01.
+- The user can retry, switch to manual code entry, and continue without camera access using CROSSCUT-01. A card's QR code entered through the **Type access code** field opens the same datapad as a scan, with an API test and a web client test.
 - Authorization is evaluated for the current character and datapad at both list and file-read time.
 - QR payloads are validated server-side and do not directly encode file contents or sensitive identifiers.
