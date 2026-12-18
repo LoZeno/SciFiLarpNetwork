@@ -38,7 +38,7 @@ Approved with the user on 2026-12-18, during the backlog grooming before Phase F
 
 - **Make** starts an attempt. The wait time is the workbench's wait time of SPEC-55 (default 45 seconds); improvement flags do not shorten it. The server starts the clock and gives the result only after the time has passed; a client timer cannot hurry it.
 - Cancelling or leaving the screen uses up nothing.
-- On success, every scanned card is used up (its copy is deactivated), so the same physical card cannot be used twice. Completion deactivates all input copies atomically with optimistic concurrency; if another attempt used any of them up during the wait, this attempt fails with “This card is used up.” and makes no product (found in review on 2026-12-18).
+- On success, every scanned card is used up (its copy is deactivated), so the same physical card cannot be used twice. Completion deactivates all input copies atomically with optimistic concurrency; if another attempt used any of them up during the wait, this attempt fails with “This card is used up.”, makes no product, and uses up nothing else, whatever the failure switch says (found in review on 2026-12-18).
 - On failure, the workbench answers “These parts don't make anything.” and keeps the list, to fix and retry. By default nothing is used up; the workbench's **Failure uses up the inputs** switch of SPEC-55 makes a failure use up every scanned card.
 - Every attempt records the character, the workbench, the cards, the time and the outcome; a success also records the product.
 
@@ -58,7 +58,7 @@ Approved with the user on 2026-12-18, during the backlog grooming before Phase F
 - The server resolves the submitted card copies against configured recipes, quantities and recipe levels; client-supplied names or hidden IDs cannot fabricate a recipe.
 - A success shows the product's name, type, role, description, effect, use mode, efficacy, expiry and picture (cost and rarity stay hidden, as in identification), uses up every input card, and adds a pending product with a pickup code; a mix beyond the character's level and a mix that makes nothing give their own clear outcomes.
 - Completion deactivates every input copy atomically with optimistic concurrency: if another attempt used up any of them meanwhile, the attempt fails with “This card is used up.” and makes no product. Two simultaneous attempts on the same cards make exactly one product.
-- A failure uses up nothing unless the workbench's **Failure uses up the inputs** switch is on.
+- A failure uses up nothing unless the workbench's **Failure uses up the inputs** switch is on; a mix beyond the character's level and a used-up card conflict use up nothing even with the switch on, tested with the switch on.
 - Every attempt is recorded with the character, the workbench, the cards, the time and the outcome; a success also records the product.
 - Simulated processing duration is configurable and server-controlled, and cancellation/reset prevents stale attempts from overwriting a newer one.
 - The **Workbench products** screen lists, prints and hands over products, checking the pickup code; the **My products** list shows the character's products.

@@ -35,7 +35,7 @@ Approved with the user on 2026-12-18.
 
 ### Failure uses up the inputs
 
-- Each workbench (medical chemistry lab, biochemistry lab, technical workbench) has a **Failure uses up the inputs** switch, off by default. When it is on, a failed attempt at that workbench uses up every scanned card, as a success does ([WEBFORM-23](legacy-features/webforms/WEBFORM-23-biochemistry-lab.md)). An attempt keeps the switch in force when it started.
+- Each workbench (medical chemistry lab, biochemistry lab, technical workbench) has a **Failure uses up the inputs** switch, off by default. When it is on, a failed attempt at that workbench uses up every scanned card, as a success does ([WEBFORM-23](legacy-features/webforms/WEBFORM-23-biochemistry-lab.md)). An attempt keeps the switch in force when it started. A mix beyond the character's level, and an attempt that fails because another attempt used up one of its cards, use up nothing whatever the switch says.
 
 ### Open to everyone
 
@@ -57,7 +57,7 @@ Each of these features has an **Open to everyone** switch, off by default:
 
 ### Hacking settings (Phase G)
 
-- SPEC-26 adds its hacking rules to this screen as a **Hacking** section, instead of a separate “Hacking settings” entry. It keeps its own settings stream (see Storage); its rules, defaults, validation, preview and storage are unchanged. SPEC-50 adds the remote difficulty bonus there too, and [SPEC-56](SPEC-56-planting-fake-news.md) adds the fake-news settings (minimum planting level, planting bonus, maximum life).
+- SPEC-26 adds its hacking rules to this screen as a **Hacking** section, instead of a separate “Hacking settings” entry. It keeps its own settings stream (see Persistence); its rules, defaults, validation, preview and persistence are unchanged. SPEC-50 adds the remote difficulty bonus there too, and [SPEC-56](SPEC-56-planting-fake-news.md) adds the fake-news settings (minimum planting level, planting bonus, maximum life).
 
 ### Screen
 
@@ -65,7 +65,7 @@ Each of these features has an **Open to everyone** switch, off by default:
 - The screen groups the settings in sections: **Wait times**, **Failure uses up the inputs**, **Open to everyone**, and later **Hacking**.
 - Each setting shows its label, its default, and its validation message. Each section offers its own **Restore defaults**, **Save** and **Discard changes**, so restoring or saving one section never touches another. Saving asks for confirmation.
 
-### Storage
+### Persistence
 
 - The settings are server-side game data. Each of the four sections has its own event-sourced settings stream with a fixed, deterministic identifier ([SPEC-24](SPEC-24-event-store-runtime.md)): **Wait times**, **Failure uses up the inputs**, **Open to everyone**, and **Hacking**, the SPEC-26 stream, which keeps its stream version, its Restore defaults and the version every challenge copies. A save appends the complete values of its own section only, so editing one section never changes another section's version or conflicts with an edit to another section. With no event, the defaults are in force; no bootstrap event is needed.
 - Every save is an authorized, validated, auditable command with optimistic concurrency on its section's stream: a save from an older version is refused with `errors.concurrentChange`.

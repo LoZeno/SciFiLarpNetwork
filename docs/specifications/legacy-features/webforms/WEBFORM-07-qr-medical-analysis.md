@@ -12,6 +12,7 @@ The decisions of [WEBFORM-06](WEBFORM-06-manual-medical-analysis.md) (approved 2
 
 - Scanning a character's card QR code ([MANAGER-13](../manager-tabs/MANAGER-13-character-cards.md)) analyses a blood sample of that character. The result lists the character's current conditions with name and description, or says the subject is healthy. It never shows the character's name or other data.
 - Any other code answers “This is not a blood sample.”
+- A character card's code is printed only as a QR code, so it cannot be typed: **Type sample code** accepts only sample codes. Without a camera, a blood sample is read with the still-image or keyboard-wedge scanner fallback of [CROSSCUT-01](../../CROSSCUT-01-qr-capture.md) (found in review on 2026-12-18).
 
 ## Acceptance criteria
 
@@ -19,5 +20,5 @@ The decisions of [WEBFORM-06](WEBFORM-06-manual-medical-analysis.md) (approved 2
 - The decoded opaque identifier is validated server-side and resolves only an eligible sample/character within the configured setting.
 - Results distinguish a valid healthy sample, one or more configured conditions, invalid/non-sample identifiers, and unavailable data without exposing unrelated character records.
 - Access is checked on every request; a crafted request cannot bypass the character skill/permission requirement.
-- The scan works with camera permission denied/unavailable through the QR fallback in CROSSCUT-01 and allows restarting without stale results.
+- The scan works with camera permission denied/unavailable through the still-image or keyboard-wedge fallback of CROSSCUT-01 (the typed field accepts only sample codes) and allows restarting without stale results.
 - Simulated delay is configurable and server-controlled; client timer completion alone cannot manufacture a successful result.

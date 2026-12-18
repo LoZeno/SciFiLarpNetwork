@@ -1,5 +1,7 @@
 # Web feature: Compromised personal files
 
+> **Changed by [WEBFORM-08 Personal files](WEBFORM-08-personal-files.md) on 2026-12-18:** personal files belong to one **Storage** per network. A breach reaches only the target's Storage on the breached network, never the target's Storages on other networks. A stolen copy goes to the top folder of the hacker's Storage on the network the hacker is signed in to, and follows the WEBFORM-08 copy rules (level 0, numbered title suffix, `errors.storageFull`, kept pictures and videos). Which Storage receives a copy taken through a SPEC-50 bridge is an open decision for the Phase G grooming.
+
 **Legacy route:** `Hacking\HackedFiles.aspx`.
 
 ## Observed behavior
