@@ -62,4 +62,4 @@ Approved with the user on 2026-12-18, during the backlog grooming before Phase F
 - Every attempt is recorded with the character, the workbench, the cards, the time and the outcome; a success also records the product.
 - Simulated processing duration is configurable and server-controlled, and cancellation/reset prevents stale attempts from overwriting a newer one.
 - The **Workbench products** screen lists, prints and hands over products, checking the pickup code; the **My products** list shows the character's products.
-- QR capture and non-camera fallback follow CROSSCUT-01; all content remains fictional game data.
+- QR capture follows CROSSCUT-01, with only its still-image or keyboard-wedge fallback (there is no typed code); all content remains fictional game data.

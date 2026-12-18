@@ -14,6 +14,7 @@ Like every hacking feature, this is a game-only simulation that changes only in-
 
 - The hacking rules, plugs and server-authoritative challenge: [SPEC-26](SPEC-26-hacking-game-settings.md), [SPEC-27](SPEC-27-hacking-plugs.md), [CROSSCUT-03](CROSSCUT-03-server-authoritative-hacking-challenges.md), presented with [CROSSCUT-02](CROSSCUT-02-cinematic-hacking.md).
 - The game settings of [SPEC-55](SPEC-55-game-settings.md), the news of [MANAGER-05](legacy-features/manager-tabs/MANAGER-05-news.md) and the feed of [WEBFORM-36](legacy-features/webforms/WEBFORM-36-news-feed.md), and the breached news of [WEBFORM-14](legacy-features/webforms/WEBFORM-14-hacked-news.md).
+- The **Computer** screen of [WEBFORM-22](legacy-features/webforms/WEBFORM-22-computer-console.md) (row 82), where planting starts.
 - The game flags of [MANAGER-02](legacy-features/manager-tabs/MANAGER-02-skills.md): Access Hacking and Improves Hacking for planting; Access Cybersecurity and Improves Cybersecurity for flagging.
 
 ## Product model
@@ -23,7 +24,7 @@ Approved with the user on 2026-12-18.
 ### Planting a story
 
 - A hacker plants a story only after a successful CROSSCUT-03 challenge against the target network's news service.
-- The challenge difficulty is the target network's news difficulty plus a **planting bonus**, a game setting of SPEC-55.
+- The challenge difficulty is a news difficulty (per network or per story, see Open decisions) plus a **planting bonus**, a game setting of SPEC-55.
 - Only hackers whose hacking level reaches a **minimum planting level**, a game setting of SPEC-55, can try.
 - The story has a title, a content Markdown body without pictures or videos, and a **byline**: free text chosen by the hacker. The byline is never linked to a character record, but its text can match a real character's name (see the open decisions).
 - A hacker can have one live planted story per network at a time, and a planted story has a short maximum life, a game setting of SPEC-55.

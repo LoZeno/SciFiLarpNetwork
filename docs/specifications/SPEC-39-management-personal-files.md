@@ -27,14 +27,14 @@ Approved with the user on 2026-12-02:
 - Selecting a folder shows its name, level and gate state. Selecting a file shows its title, level, gate state, and body as the character sees it, with its pictures and videos from the shared media library.
 - Administrators see every folder and file, including what sits behind gates. Removed folders and files are not shown.
 - Personal files live in one **Storage** per network of the character (WEBFORM-08, decided 2026-12-18). The view first chooses the Storage by network; a character with one Storage has it chosen at once, and a closed Storage is marked "(closed)".
-- Selecting an encrypted folder or file also shows its encryption history: helper, time and level, newest first.
+- Selecting an encrypted folder or file also shows its encryption history: helper, time and level, newest first. Encryption arrives with row 82 (WEBFORM-22), which adds the history to this view with its tests; row 67 builds the view without it.
 - The view is read-only: administrators cannot create, edit, move or remove personal files here.
 
 
 ## Acceptance criteria
 
 - Readers and administrators can open the personal files of any character, choose one of its Storages (chosen at once when there is one, closed ones marked), and browse the tree, sort it, and read every file.
-- An encrypted folder or file shows its encryption history: helper, time and level, newest first.
+- An encrypted folder or file shows its encryption history: helper, time and level, newest first (built with row 82).
 - The view changes nothing and offers no edit action.
 - Empty trees, missing or removed files, very long bodies, and load failures are shown clearly, without stale details from another character.
 - The backend exposes the view as authorized, read-only MVC/Siren resources under the character; each request is authenticated and authorized independently.

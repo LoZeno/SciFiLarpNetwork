@@ -14,7 +14,7 @@ The workbench decisions of [WEBFORM-23](WEBFORM-23-biochemistry-lab.md) (approve
 
 - Access requires **Access Medical Chemistry Lab** or its **Open to everyone** switch ([SPEC-55](../../SPEC-55-game-settings.md)), checked on every server request.
 - The acceptance criteria of [WEBFORM-23](WEBFORM-23-biochemistry-lab.md) on inputs, recipe level, atomic use-up, the failure switch and products apply.
-- Users can scan or otherwise select valid component identifiers, inspect/remove selected components, and reset the attempt.
+- Users can scan valid input cards, or read them with the CROSSCUT-01 still-image or keyboard-wedge fallback (there is no typed code), inspect/remove selected components, and reset the attempt.
 - Only a server-defined valid recipe can produce a result; the client cannot declare a product or alter component identities.
 - A valid result displays approved substance metadata; an unknown/incompatible composition returns a clear recoverable result and retains or clears components according to a documented UX rule.
 - Processing delay is configurable and server-controlled, and duplicate submissions do not create duplicate outcomes.

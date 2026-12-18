@@ -67,4 +67,4 @@ Approved with the user on 2026-12-18. The legacy page had **Cripta e invia** (En
 - **Save to Storage** creates one owned copy at level 0 by the WEBFORM-08 copy rules; saving an encrypted message or attachment warns and needs confirmation; **Hide** affects only the current inbox's view, asks for confirmation, and gives clear success/error feedback.
 - Sending, replying, saving, and hiding are idempotent per request (a retry of the same request changes nothing more), and all operations enforce ownership and recipient rules server-side.
 - Message body is rendered safely; encrypted display is explicitly fictional unless independently secured cryptography is implemented.
-- Inbox/outbox empty states, invalid recipients, long messages, refresh, and navigation are accessible and preserve unsent drafts while the session lasts.
+- Inbox/outbox empty states, invalid recipients, long messages, refresh, and navigation are accessible; live reloads and in-app navigation preserve unsent drafts while the session lasts, and a browser reload discards them, with a client test that a browser reload leaves no draft.
