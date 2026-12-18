@@ -8,6 +8,13 @@
 
 Displays paged incoming/outgoing message lists, marks a selected message read, shows sender/title/date/body and sent-message recipients, supports composing to saved contacts or entered names/IDs, replying to an incoming message, saving to personal files, soft-deleting a mailbox copy, and sending with optional fictional encryption.
 
+## Decisions
+
+Approved with the user on 2026-12-18, during the backlog grooming before Phase F.
+
+- A received message offers **Add to contacts** on its sender, which opens the contact form of [WEBFORM-34](WEBFORM-34-contacts.md) with the name and address filled in. The contact keeps the sender's inbox.
+- Message bodies are shown with the web client's content Markdown renderer built in WEBFORM-34.
+
 ## Acceptance criteria
 
 - An authenticated character can switch between inbox and sent messages, page results, and read a selected message with accurate sender/recipient/time/read state.

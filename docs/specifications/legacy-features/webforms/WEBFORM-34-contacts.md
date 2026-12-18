@@ -8,10 +8,48 @@
 
 Lists a character's contacts with paging, supports adding a contact by character number and display name, and deleting selected entries.
 
+## Decisions
+
+Approved with the user on 2026-12-18, during the backlog grooming before Phase F.
+
+### Adding contacts
+
+- A player adds a contact by hand on the Contacts screen: a name, an address and notes.
+- A player can also add the sender of a received message with **Add to contacts**, which fills in the name and the address. The mailbox ([WEBFORM-33](WEBFORM-33-messages.md), row 68) adds this button; this row builds only the by-hand path.
+- A contact added from a received message keeps the inbox it came from, so a later rename shows the new name (SPEC-49).
+- Adding a contact never reveals whether the address exists. The legacy rule that a target must be a valid character is dropped, because it would leak that.
+
+### Rules
+
+| Field or rule | Decision |
+|---|---|
+| Name | Required, 1–64 characters after trimming, any text, such as an alias. |
+| Address | Required, `#<inbox name>@<network code>`, with the same format check and automatic `#` as the mailbox address field (SPEC-49). |
+| Notes | Optional, content Markdown (below), up to 2,000 characters. |
+| Same address twice | Refused: "This address is already in your contacts." The player edits the existing contact instead. It checks only the player's own list, so it reveals nothing. |
+| Same name twice | Allowed. |
+| Limit | 200 contacts per inbox. |
+| List | Sorted by name, with a search on name, address and notes. No paging. Each row shows the first line of the notes as plain text. |
+| Remove | Asks for confirmation, and removes only the contact. |
+
+### Notes in content Markdown
+
+- Notes use the shared content Markdown of [SPEC-35](../../SPEC-35-shared-media-library.md), as news, datapad files and messages: raw HTML and links are shown as text. Pictures and videos are **not** allowed in notes.
+- The contact's details render the notes as HTML by those rules.
+- This row builds the web client's first content Markdown renderer and editor. The mailbox (row 68) and personal files (row 66) reuse them. The renderer is a bundled npm package with a permissive licence, with no network access ([SPEC-21](../../SPEC-21-offline-intranet-operation.md)).
+- The editor has a toolbar with bold, italic, heading, bullet list and numbered list, like the Management editor without pictures. The preview sits beside the editor on wide screens, and behind **Write** and **Preview** tabs on phones.
+
+### Who sees contacts
+
+- Contacts belong to an inbox (SPEC-49). Home shows the **Contacts** tile only when the character has an open inbox on the signed-in network.
+- A closed inbox keeps its contacts; they come back when it reopens.
+- The Management application has no contacts view.
+- Breached contacts stay omitted ([domain language](../../../architecture/domain-language-and-scope.md)).
+
 ## Acceptance criteria
 
-- A character can list, search/page, add, rename, and remove only their own contacts.
-- New contact targets must resolve to valid characters according to configured visibility rules; duplicate targets are prevented or handled explicitly.
+- A character can list, search, add, rename, and remove only their own contacts, in the inbox of the signed-in network.
+- Adding a contact never reveals whether its address exists; a duplicate address in the same inbox's contacts is refused.
 - Deletion is confirmed and removes only the contact association, never the target character.
 - Message composition can select a contact and resolves to its current character identity.
-- Invalid identifiers, empty names, stale target records, and persistence failures have actionable feedback.
+- Invalid addresses, empty names, notes that break the content Markdown rules, the limit, and persistence failures have actionable feedback.
