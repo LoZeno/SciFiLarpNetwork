@@ -1,5 +1,7 @@
 # Web feature: In-character computer console
 
+> **Retired on 2026-12-18.** The legacy console grouped four parts, each now elsewhere: encryption is the **Encrypt** action on personal files and messages ([WEBFORM-08](WEBFORM-08-personal-files.md), [WEBFORM-33](WEBFORM-33-messages.md)); hacking a network is Phase G ([WEBFORM-16](WEBFORM-16-network-account-list.md), [WEBFORM-13](WEBFORM-13-hack-network-account.md)), with the protection level; publishing news is a game master tool ([MANAGER-05](../manager-tabs/MANAGER-05-news.md)), and hackers planting fake stories is [SPEC-56](../../SPEC-56-planting-fake-news.md). The legacy page published to any network with skill 177. This page is kept as a record of the legacy behaviour; its acceptance criteria no longer apply.
+
 **Legacy route:** `Informatica\Informatica.aspx`.
 
 ## Observed behavior

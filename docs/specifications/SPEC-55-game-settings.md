@@ -57,7 +57,7 @@ Each of these features has an **Open to everyone** switch, off by default:
 
 ### Hacking settings (Phase G)
 
-- SPEC-26 adds its hacking rules to this screen as a **Hacking** section, and to the same settings store, instead of a separate “Hacking settings” entry. Its rules, defaults, validation and preview are unchanged. SPEC-50 adds the remote difficulty bonus there too.
+- SPEC-26 adds its hacking rules to this screen as a **Hacking** section, and to the same settings store, instead of a separate “Hacking settings” entry. Its rules, defaults, validation and preview are unchanged. SPEC-50 adds the remote difficulty bonus there too, and [SPEC-56](SPEC-56-planting-fake-news.md) adds the fake-news settings (minimum planting level, planting bonus, maximum life).
 
 ### Screen
 
