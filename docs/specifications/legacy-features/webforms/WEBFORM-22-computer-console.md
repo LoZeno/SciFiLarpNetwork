@@ -1,6 +1,6 @@
-# Web feature: In-character computer console
+# Web feature: Computer
 
-> **Retired on 2026-12-18.** The legacy console grouped four parts, each now elsewhere: encryption is the **Encrypt** action on personal files and messages ([WEBFORM-08](WEBFORM-08-personal-files.md), [WEBFORM-33](WEBFORM-33-messages.md)); hacking a network is Phase G ([WEBFORM-16](WEBFORM-16-network-account-list.md), [WEBFORM-13](WEBFORM-13-hack-network-account.md)), with the protection level; publishing news is a game master tool ([MANAGER-05](../manager-tabs/MANAGER-05-news.md)), and hackers planting fake stories is [SPEC-56](../../SPEC-56-planting-fake-news.md). The legacy page published to any network with skill 177. This page is kept as a record of the legacy behaviour; its acceptance criteria no longer apply.
+> **Brought back on 2026-12-18.** Retired earlier the same day, it returns as the **Computer** screen, the one place where characters skilled with computers work, as the legacy console was. Phase F builds it with **Encryption requests**, so a helper approves an encryption on their own device and never types a password or scans an access card on another player's device (found in review on 2026-12-18). Phase G adds hacking a network ([WEBFORM-16](WEBFORM-16-network-account-list.md), [WEBFORM-13](WEBFORM-13-hack-network-account.md)) and planting fake news ([SPEC-56](../../SPEC-56-planting-fake-news.md)). Publishing news stays a game master tool ([MANAGER-05](../manager-tabs/MANAGER-05-news.md)).
 
 **Legacy route:** `Informatica\Informatica.aspx`.
 
@@ -8,11 +8,32 @@
 
 Displays the signed-in character and protection level. It has views for encryption, hacking a selected network, and publishing a news story with a future expiry. Legacy skill checks gate publication and hacking UI; encryption/decryption callbacks are incomplete, and successful network intrusion opens an embedded account-browsing screen.
 
+## Decisions
+
+Approved with the user on 2026-12-18, during the backlog grooming before Phase F.
+
+### Screen
+
+- The **Computer** screen (Italian: **Computer**) shows on home when the character owns a skill with **Access Cybersecurity**. Phase G also shows it for **Access Hacking**. The server checks the flag on every request ([WEBFORM-38](WEBFORM-38-character-home.md)).
+- Each section shows only when the character has its flag: **Encryption requests** needs Access Cybersecurity; the Phase G sections need Access Hacking.
+
+### Encryption requests
+
+- **Encrypt** on a personal folder or file ([WEBFORM-08](WEBFORM-08-personal-files.md)) and **Encrypt and send** on a message ([WEBFORM-33](WEBFORM-33-messages.md)) create an **encryption request** and show its **request code**: 6 letters and digits, also shown as a QR code. A request is bound to the owner, the item or the message being written, and the owner's device. It lasts 5 minutes and can be approved once.
+- The helper, signed in on their own device or a venue device on the same network, opens **Encryption requests**, then types the code or scans it ([CROSSCUT-01](../../CROSSCUT-01-qr-capture.md)). Being signed in on that network already passes the [SPEC-43](../../SPEC-43-network-sign-in.md) sign-in rules. The owner can be the helper, from their own Computer screen.
+- The screen shows the owner's character name and whether the request is for a file, a folder or a message, never the content, and the level the helper would give.
+- The helper's level is their **encryption level**: 1 plus the number of their skills with **Improves Cybersecurity** (each additional purchase of a multi-purchase skill counts).
+- The helper then plays the typing minigame with the theatrical presentation of [CROSSCUT-02](../../CROSSCUT-02-cinematic-hacking.md): they type until they hit as many hidden keys as the level. It is for show and immersion only and decides nothing.
+- Approving saves nothing on the item: the server records the helper's level on the request. The owner's pop-over shows the result and the owner confirms, by the rules of WEBFORM-08 and WEBFORM-33.
+- An unknown code answers “This request code is not recognised.” (`errors.encryptionRequestNotFound`, Italian “Questo codice di richiesta non è riconosciuto.”). An expired, used, cancelled or foreign request answers `errors.encryptionProofInvalid` (WEBFORM-08).
+- Every approval is recorded with the helper, the owner, the request and the time.
+
 ## Acceptance criteria
 
-- The page is available only to an authenticated character and shows that character's current configured protection/status.
-- In-character actions (fictional encryption, simulated network access, and publication) are shown only when the character is authorized; every command is independently authorized server-side.
-- Publishing validates title, body, network, and expiry, attributes the story to the character, and records the action as an event.
-- Encryption is labeled and implemented as either a real security feature or explicitly as fictional display metadata; simulated actions never substitute for actual data security.
-- The console may mount the fictional presentation in CROSSCUT-02, but it does not initiate a production challenge until CROSSCUT-03 is implemented in Phase G. No route can issue shell commands, scan networks, or access infrastructure.
-- Unknown network selection, failed attempts, and cancellation leave the client in a safe, understandable state; the former iframe flow becomes a normal SPA route/view.
+- The Computer tile shows only for a character with Access Cybersecurity (and, from Phase G, Access Hacking); the server checks the flag on every request.
+- A helper approves a request by typing or scanning its code on their own session; the helper's password and access card never reach the owner's device.
+- The screen shows the owner's name, the kind of item and the level, never the content.
+- The helper's level is computed on the server from their skills; the minigame decides nothing; the approval saves no level on the item.
+- Unknown codes, and expired, used, cancelled or foreign requests, give their own error codes with English and Italian text.
+- Every approval is recorded.
+- No route issues shell commands, scans networks or reaches infrastructure.

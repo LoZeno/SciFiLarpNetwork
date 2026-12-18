@@ -34,8 +34,8 @@ Approved with the user on 2026-12-18, during the backlog grooming before Phase F
 
 Approved with the user on 2026-12-18. The legacy page had **Cripta e invia** (Encrypt and send), with the same encryption control as personal files.
 
-- Compose offers **Encrypt and send** beside **Send**. It opens the helper pop-over of [WEBFORM-08](WEBFORM-08-personal-files.md): helper credentials or access card, the same helper rules (including the attempt limit, sign-in reasons, cleared password and recorded failures), the typing minigame, then the send.
-- A successful helper check returns a server-issued proof: single-use, valid for 5 minutes, bound to the owner, the inbox and the device, and holding the level the server computed. **Encrypt and send** consumes it; the server never reads a level from the client, and a replayed, expired or foreign proof is refused with `errors.encryptionProofInvalid` (WEBFORM-08).
+- Compose offers **Encrypt and send** beside **Send**. It opens the encryption request pop-over of [WEBFORM-08](WEBFORM-08-personal-files.md); a helper approves the request on their own **Computer** screen ([WEBFORM-22](WEBFORM-22-computer-console.md)), then the message is sent. Built with row 82; row 68 builds messages without **Encrypt and send**.
+- The approved request holds the level the server computed and is bound to the owner, the inbox and the device for 5 minutes. **Encrypt and send** uses it up; the server never reads a level from the client, and an expired, used, cancelled or foreign request is refused with `errors.encryptionProofInvalid` (WEBFORM-08).
 - The message's encryption level is the helper's encryption level, fixed for good, because messages never change. `MessageSent` records it; development databases are recreated (SPEC-08 pre-release rule).
 - It covers the title, the body and the attachments, not the sender, the recipients or the time. It protects against hackers reading an outbox or inbox in Phase G ([WEBFORM-12](WEBFORM-12-hacked-inbox.md), [WEBFORM-15](WEBFORM-15-hacked-outbox.md)); real recipients and the sender always read it.
 - The sender and recipients see a lock mark with the level. The Management application shows the level in the message details; administrators cannot set it when they send.
@@ -58,10 +58,10 @@ Approved with the user on 2026-12-18. The legacy page had **Cripta e invia** (En
 
 - An authenticated character can switch between inbox and sent messages, page results, and read a selected message with accurate sender/recipient/time/read state.
 - Compose supports one or more validated recipients (including contact selection), a title, and a content Markdown body; sending follows the SPEC-49 delivery and fire-and-forget rules.
-- **Encrypt and send** checks the helper with the rules of WEBFORM-08 (attempt limit, sign-in reasons, password cleared, failures recorded) and stores the message's level; sender and recipients see the lock mark.
+- **Encrypt and send** sends only with a request approved by a helper on their own Computer screen (WEBFORM-22) and stores the message's level; sender and recipients see the lock mark.
 - Up to 5 Storage files can be attached; the message keeps copies made at send time; attaching a file whose effective level (its own or any folder above it) is above the message's level shows the warning, including a level-0 file from an encrypted folder; recipients read attachments and can save them to Storage.
 - Reply pre-fills the source sender and subject context but remains editable before send.
-- A player-written body with a `media:` picture or video is refused with `errors.playerMediaNotAllowed`; a replayed, expired or foreign helper proof is refused with `errors.encryptionProofInvalid`, and a client-supplied level is refused.
+- A player-written body with a `media:` picture or video is refused with `errors.playerMediaNotAllowed`; an expired, used, cancelled or foreign encryption request is refused with `errors.encryptionProofInvalid`, and a client-supplied level is refused.
 - Live updates authenticate with the character session, carry only bare signals for the own inbox and network, and stop at sign-out; a reload keeps the view, page and open message with its details, proved by a UI-level test that reloads while a message is open.
 - Drafts are held only in memory and are gone after every way a session ends (sign-out, ended-session screen, opening sign-in, expiry, refused session check), each covered by a client test.
 - **Save to Storage** creates one owned copy at level 0 by the WEBFORM-08 copy rules; saving an encrypted message or attachment warns and needs confirmation; **Hide** affects only the current inbox's view, asks for confirmation, and gives clear success/error feedback.

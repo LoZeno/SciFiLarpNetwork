@@ -4,7 +4,7 @@
 
 Publishing news is a game master tool ([MANAGER-05](legacy-features/manager-tabs/MANAGER-05-news.md)). This specification lets high-level hackers break into a network's news service and **plant** a fake story under a made-up byline, such as propaganda in an enemy network, false orders, or a rumour that starts a panic. Cybersecurity characters can then **flag** a story as fake.
 
-It replaces the news publishing part of the legacy computer console ([WEBFORM-22](legacy-features/webforms/WEBFORM-22-computer-console.md), retired). [WEBFORM-14](legacy-features/webforms/WEBFORM-14-hacked-news.md) edits existing stories after a breach; this specification adds new ones.
+It replaces the news publishing part of the legacy computer console, and is started from the **Computer** screen ([WEBFORM-22](legacy-features/webforms/WEBFORM-22-computer-console.md)). [WEBFORM-14](legacy-features/webforms/WEBFORM-14-hacked-news.md) edits existing stories after a breach; this specification adds new ones.
 
 Requested by the user on 2026-12-18, during the backlog grooming before Phase F. This is an outline: the decisions below are approved, and the open decisions are settled in the grooming before Phase G.
 
