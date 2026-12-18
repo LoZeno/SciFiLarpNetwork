@@ -15,7 +15,8 @@ Approved with the user on 2026-12-18, during the backlog grooming before Phase F
 - A story shows its title, author, start time, and body drawn from the server-parsed content of [WEBFORM-34](WEBFORM-34-contacts.md), with its pictures and videos.
 - The feed shows each story's display author: the author character's name, or the story's byline when it has one ([SPEC-56](../../SPEC-56-planting-fake-news.md), Phase G). The story read model carries the display author, so planted stories need no feed change.
 - The legacy random reporter picture is dropped; stories carry their own pictures.
-- New stories appear without reloading, by the player live-update contract of [WEBFORM-33](WEBFORM-33-messages.md): the signal is “feed changed” for the signed-in network. A scheduled story becomes visible, and an ended one disappears, at its time with no write, so the feed response carries the next start or end time of a story on that network, and the client reloads the feed then. The server keeps no timer, so restarts and edited story times need nothing more.
+- New stories appear without reloading, by the player live-update contract of [WEBFORM-33](WEBFORM-33-messages.md): the signal is “feed changed” for the signed-in network. A scheduled story becomes visible, and an ended one disappears, at its time with no write, so the feed response carries the number of seconds, computed by the server, until the next start or end of a story on that network, and the client reloads the feed after that delay, waiting at least 5 seconds between reloads. Device clocks are never used, because venue devices may not match the server (found in review on 2026-12-18). The server keeps no timer, so restarts and edited story times need nothing more.
+- A reload keeps the open story and its **Previous**/**Next** position. A story that ends while open stays readable with an **Ended** notice until the player closes it.
 - Every signed-in character can read the feed; it needs no skill, and its tile is always on home.
 - A story's hacking difficulty is ignored here: it guards editing in Phase G ([WEBFORM-14](WEBFORM-14-hacked-news.md)), not reading.
 
@@ -24,6 +25,7 @@ Approved with the user on 2026-12-18, during the backlog grooming before Phase F
 - The feed displays only stories active for the selected network and configured current time, ordered consistently and deterministically.
 - The feed is a headline list, newest start first; a story opens in full with previous/next inside it, never moving outside the available range; no-news and single-story states are clear.
 - Each story shows its display author (the author character's name, or its byline when it has one), start time, title, body and media, with accessible text alternatives.
-- New, scheduled and ended stories appear or disappear without reloading: live updates are bare “feed changed” signals for the signed-in network only, and the client reloads at the next start or end time the feed response gives.
+- New, scheduled and ended stories appear or disappear without reloading: live updates are bare “feed changed” signals for the signed-in network only, and the client reloads after the server-computed delay to the next start or end, at least 5 seconds apart; web client tests cover a device clock ahead of and behind the server.
+- A reload keeps the open story and its Previous/Next position; a story that ends while open stays readable with an **Ended** notice; a UI-level test reloads while a story is open.
 - Refreshing does not unexpectedly reorder the feed.
 - Story content is rendered safely and network scope is checked server-side.

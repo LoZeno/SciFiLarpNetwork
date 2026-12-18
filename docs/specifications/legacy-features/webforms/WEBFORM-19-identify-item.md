@@ -18,6 +18,8 @@ Approved with the user on 2026-12-18, during the backlog grooming before Phase F
 
 ## Acceptance criteria
 
+- Every signed-in character can use the screen with no skill or flag, and its tile is always on home.
+- A deactivated copy is still identified and shows a **Used up** mark.
 - A decoded item code resolves to the item's approved public/character-visible information and never exposes administrative-only fields.
 - Invalid, unknown, and wrong-category codes show distinct, recoverable outcomes and clear stale item data.
 - Optional image URLs are validated/served safely; missing images do not break the result.

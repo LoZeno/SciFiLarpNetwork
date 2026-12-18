@@ -16,7 +16,7 @@ Approved with the user on 2026-12-18, during the backlog grooming before Phase F
 - A protected datapad (hacking difficulty above 0) shows its name and **Protected**, with no tree. Phase G ([SPEC-37](../../SPEC-37-datapad-hacking.md)) adds the challenge.
 - A locked gate folder or file shows its name and a lock; nothing inside it is sent to the client.
 - A deactivated card's QR code answers "This datapad no longer works." The access code still opens the datapad, because it belongs to the datapad, not to a card.
-- Each open file offers **Save to Storage**, which copies its title and body to the top folder of the Storage of the signed-in network ([WEBFORM-08](WEBFORM-08-personal-files.md)). The copy keeps its pictures and videos and starts at encryption level 0. Files behind locked gates cannot be copied until Phase G.
+- Each open file offers **Save to Storage**, which copies its title and body to the top folder of the Storage of the signed-in network ([WEBFORM-08](WEBFORM-08-personal-files.md)). The copy keeps its pictures and videos and starts at encryption level 0; title clashes, long bodies and a full Storage follow the WEBFORM-08 copy rules. Files behind locked gates cannot be copied until Phase G.
 - Each opening of a datapad is recorded with the character, the datapad, the card when scanned, and the time. A Management view of these records is not part of these rows.
 
 ## Acceptance criteria
@@ -29,5 +29,5 @@ Approved with the user on 2026-12-18, during the backlog grooming before Phase F
 - The manual code path remains available as a fallback if QR capture is unavailable.
 - A protected datapad shows its name and **Protected**, with no tree; a locked gate shows its name and a lock, and nothing inside it is sent.
 - A deactivated card's QR code answers “This datapad no longer works.”; the access code still opens the datapad.
-- **Save to Storage** copies an open file to the top folder of the signed-in network's Storage at level 0, with its pictures and videos; files behind locked gates cannot be copied.
+- **Save to Storage** copies an open file to the top folder of the signed-in network's Storage at level 0, with its pictures and videos, by the WEBFORM-08 copy rules (numbered title suffix, bodies up to 20,000 characters, `errors.storageFull`); files behind locked gates cannot be copied.
 - Every opening is recorded with the character, the datapad, the card when scanned, and the time.

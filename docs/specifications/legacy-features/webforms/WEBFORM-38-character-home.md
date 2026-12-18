@@ -25,6 +25,7 @@ Approved with the user on 2026-12-17:
 - **The address `/`** still opens network selection, also while a character is signed in. On a device with one network it goes on to sign-in, which signs the character out; opening home instead would show the previous player's character to the next one.
 - **The server builds the menu.** The session resource carries one link for each feature the character may open. Game flags are read on every request, from all owned skills: bought, species baseline, and archived ones the character still has.
 - **Direct access.** An endpoint that needs a game flag checks it itself, after the session check, and refuses with `errors.characterSkillRequired`.
+- **Open to everyone** (changed by [SPEC-55](../../SPEC-55-game-settings.md) on 2026-12-18). A feature whose **Open to everyone** switch is on is linked and allowed for every character, as if the character had its access flag; the endpoint checks the flag or the switch.
 
 ## Acceptance criteria
 

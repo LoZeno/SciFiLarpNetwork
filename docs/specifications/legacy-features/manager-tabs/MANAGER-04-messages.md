@@ -1,6 +1,8 @@
 # Manager tab: Messages
 
 > **Changed by [SPEC-49 Messages between inboxes](../../SPEC-49-messages-between-inboxes.md) on 2026-12-06:** messages go from an inbox to inboxes, fire and forget, and only between characters that share a network. Where this page differs, SPEC-49 applies.
+>
+> **Changed by [WEBFORM-33 Mailbox and messaging](../webforms/WEBFORM-33-messages.md) on 2026-12-18:** players **Hide** messages from their own views instead of deleting them, and **Save to Storage** copies them to personal files. The message details here show the message's encryption level and its attachments, read-only; administrators cannot set a level or attach files. Built with row 68.
 
 **Legacy entry:** `HolonetManager` → “Messaggi” (`HolonetWinControls\Messaggi\ControlMessaggi`).
 
@@ -10,7 +12,7 @@ Lists messages in pages of 50. The administrator can show all messages or choose
 
 ## Product model
 
-Approved 2026-11-23. Characters are defined by [MANAGER-01](MANAGER-01-players-characters.md). Per-character mailbox state (read, deleted, saved to personal files) and fictional encryption are added by [WEBFORM-33](../webforms/WEBFORM-33-messages.md); this tab does not create them.
+Approved 2026-11-23. Characters are defined by [MANAGER-01](MANAGER-01-players-characters.md). Per-inbox mailbox state (read, hidden), Save to Storage, attachments and fictional encryption are added by [WEBFORM-33](../webforms/WEBFORM-33-messages.md); this tab does not create them.
 
 ### Messages
 

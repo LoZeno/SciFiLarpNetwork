@@ -21,6 +21,7 @@ Approved with the user on 2026-12-18, during the backlog grooming before Phase F
 
 - The access flag, or its **Open to everyone** switch ([SPEC-55](../../SPEC-55-game-settings.md)), and the substance's role are checked server-side before each identification request.
 - Readable substances show name, type, role, description, effect, use mode, efficacy, expiry and optional picture; cost, rarity, recipe and copies are never sent.
+- A deactivated copy is still identified and shows a **Used up** mark.
 - Unknown labels, invalid codes, and labels of unsupported categories produce distinct safe results without retaining details from a prior scan.
 - Category membership and displayed fields are configured domain rules, not client-controlled filters.
 - Retry and manual fallback are available if camera access is denied or unavailable, as specified by CROSSCUT-01.

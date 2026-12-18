@@ -59,6 +59,7 @@ Approved with the user on 2026-12-18, during the backlog grooming before Phase F
 - A success shows the product's name, type, role, description, effect, use mode, efficacy, expiry and picture (cost and rarity stay hidden, as in identification), uses up every input card, and adds a pending product with a pickup code; a mix beyond the character's level and a mix that makes nothing give their own clear outcomes.
 - Completion deactivates every input copy atomically with optimistic concurrency: if another attempt used up any of them meanwhile, the attempt fails with “This card is used up.” and makes no product. Two simultaneous attempts on the same cards make exactly one product.
 - A failure uses up nothing unless the workbench's **Failure uses up the inputs** switch is on.
+- Every attempt is recorded with the character, the workbench, the cards, the time and the outcome; a success also records the product.
 - Simulated processing duration is configurable and server-controlled, and cancellation/reset prevents stale attempts from overwriting a newer one.
 - The **Workbench products** screen lists, prints and hands over products, checking the pickup code; the **My products** list shows the character's products.
 - QR capture and non-camera fallback follow CROSSCUT-01; all content remains fictional game data.

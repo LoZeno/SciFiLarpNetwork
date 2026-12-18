@@ -17,6 +17,7 @@ Approved with the user on 2026-12-18, during the backlog grooming before Phase F
 - The mailbox shows the inbox of the signed-in network (SPEC-49), in two views, **Inbox** and **Sent**, newest first, 20 per page.
 - Opening a received message marks it read for that inbox. Home's mailbox tile shows the unread count.
 - New messages appear without reloading. The player live-update contract (found in review on 2026-12-18): the connection authenticates with the character session and closes on sign-out; it carries only events for the signed-in character's own inbox and network; each event is a bare “inbox changed” or “feed changed” signal with no message, sender or recipient identifiers, and the client reloads through the normal authorized query. It is not the administrator hub.
+- A reload keeps the current view, page, open message and its details, as in MANAGER-04; it never closes the message being read (found in review on 2026-12-18).
 - The Sent view shows the addresses as typed, with no delivery information (fire and forget).
 - **Hide** removes a message from this inbox's Inbox or Sent view only, after a confirmation, with no undo. The message itself never changes; administrators still see it.
 - A received message offers **Add to contacts** on its sender, which opens the contact form of [WEBFORM-34](WEBFORM-34-contacts.md) with the name and address filled in. The contact keeps the sender's inbox.
@@ -27,7 +28,7 @@ Approved with the user on 2026-12-18, during the backlog grooming before Phase F
 - The body is written with the content Markdown editor of WEBFORM-34. Players place no pictures or videos: the server refuses a player-written body containing any `media:` picture or video with `errors.playerMediaNotAllowed`, whatever the editor shows.
 - Received and sent messages show the formatted body, as the news feed does, drawn from the server-parsed content of WEBFORM-34 with the content Markdown rules (SPEC-38).
 - **Reply** fills in the sender as recipient and `Re: <title>`, all editable. There is no reply-all.
-- An unsent draft is kept while the character stays signed in and is wiped on sign-out, so the next player on a shared device never sees it.
+- An unsent draft is kept while the character stays signed in, so the next player on a shared device never sees it. Drafts live only in the page's memory, never in browser storage, and are wiped whenever the character session ends for any reason: sign-out, the ended-session screen, opening sign-in, end of the game day, or a refused session check (found in review on 2026-12-18).
 
 ### Encryption
 
@@ -50,7 +51,8 @@ Approved with the user on 2026-12-18. The legacy page had **Cripta e invia** (En
 
 ### Save to Storage
 
-- **Save to Storage** copies a message's title and body, or an attachment, to the top folder of the Storage of the signed-in network. The copy starts at encryption level 0 and keeps its pictures and videos (WEBFORM-08).
+- **Save to Storage** copies a message's title and body, or an attachment, to the top folder of the Storage of the signed-in network. The copy starts at encryption level 0 and keeps its pictures and videos, by the copy rules of WEBFORM-08: a numbered title suffix on a clash, and `errors.storageFull` when the Storage is full.
+- Saving an encrypted message, or one of its attachments, first warns that hackers could read the copy more easily, and asks for confirmation (found in review on 2026-12-18).
 
 ## Acceptance criteria
 
@@ -60,8 +62,9 @@ Approved with the user on 2026-12-18. The legacy page had **Cripta e invia** (En
 - Up to 5 Storage files can be attached; the message keeps copies made at send time; attaching an encrypted file to a message sent without encryption or at a lower level shows the warning; recipients read attachments and can save them to Storage.
 - Reply pre-fills the source sender and subject context but remains editable before send.
 - A player-written body with a `media:` picture or video is refused with `errors.playerMediaNotAllowed`; a replayed, expired or foreign helper proof and a client-supplied level are refused.
-- Live updates authenticate with the character session, carry only bare signals for the own inbox and network, and stop at sign-out.
-- **Save to Storage** creates one owned copy at level 0; **Hide** affects only the current inbox's view, asks for confirmation, and gives clear success/error feedback.
+- Live updates authenticate with the character session, carry only bare signals for the own inbox and network, and stop at sign-out; a reload keeps the view, page and open message with its details, proved by a UI-level test that reloads while a message is open.
+- Drafts are held only in memory and are gone after every way a session ends (sign-out, ended-session screen, opening sign-in, expiry, refused session check), each covered by a client test.
+- **Save to Storage** creates one owned copy at level 0 by the WEBFORM-08 copy rules; saving an encrypted message or attachment warns and needs confirmation; **Hide** affects only the current inbox's view, asks for confirmation, and gives clear success/error feedback.
 - Sending, replying, saving, and hiding are idempotent on retry, and all operations enforce ownership and recipient rules server-side.
 - Message body is rendered safely; encrypted display is explicitly fictional unless independently secured cryptography is implemented.
-- Inbox/outbox empty states, invalid recipients, long messages, refresh, and navigation are accessible and preserve unsent drafts.
+- Inbox/outbox empty states, invalid recipients, long messages, refresh, and navigation are accessible and preserve unsent drafts while the session lasts.
