@@ -1,14 +1,17 @@
 import type { Decorator } from '@storybook/react-vite';
 import { networkTheme } from '../../src/themes/networkThemes';
 import { storyThemeName } from './playerStory';
-import '../hud/frameGallery.css';
+import './inChosenTheme.css';
 
 /**
- * Shows a shared component that has no network in the toolbar's theme, resolved as the application resolves a
- * network's theme.
+ * Shows a shared component that has no network on the HUD backdrop of the toolbar's theme, resolved as the
+ * application resolves a network's theme. It sets no layout, so the component keeps its own.
  */
 export const inChosenTheme: Decorator = (Story, context) => (
-  <div className="frame-gallery" data-theme={networkTheme(storyThemeName(context.globals)).name}>
+  <div
+    className="story-theme-backdrop"
+    data-theme={networkTheme(storyThemeName(context.globals)).name}
+  >
     <Story />
   </div>
 );

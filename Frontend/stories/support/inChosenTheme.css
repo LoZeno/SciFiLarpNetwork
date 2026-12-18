@@ -1,0 +1,8 @@
+.story-theme-backdrop {
+  min-height: 100vh;
+  padding: 32px;
+  background:
+    radial-gradient(circle, var(--hud-dot-grid) 1px, transparent 1.5px) 0 0 / 22px 22px,
+    var(--hud-backdrop);
+  color: var(--hud-text);
+}

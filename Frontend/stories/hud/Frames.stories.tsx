@@ -1,14 +1,21 @@
-import type { Meta, StoryContext, StoryObj } from '@storybook/react-vite';
+import type { Decorator, Meta, StoryContext, StoryObj } from '@storybook/react-vite';
 import { expect, within } from 'storybook/test';
 import { HudButton } from '../../src/hud/HudButton';
 import { HudField } from '../../src/hud/HudField';
 import { StatusMessage } from '../../src/hud/StatusMessage';
 import { TitledPanel } from '../../src/hud/TitledPanel';
 import { inChosenTheme } from '../support/inChosenTheme';
+import './frameGallery.css';
+
+const inGallery: Decorator = (Story) => (
+  <div className="frame-gallery">
+    <Story />
+  </div>
+);
 
 const meta = {
   title: 'HUD/Frames',
-  decorators: [inChosenTheme],
+  decorators: [inGallery, inChosenTheme],
 } satisfies Meta;
 
 export default meta;
