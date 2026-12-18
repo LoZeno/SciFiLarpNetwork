@@ -26,10 +26,11 @@ Approved with the user on 2026-12-06.
 
 ### Breach targets (all breaches)
 
-> **Changed by [WEBFORM-08 Personal files](legacy-features/webforms/WEBFORM-08-personal-files.md) on 2026-12-18:** Storage and inbox are independent, so a personal-file breach ([WEBFORM-11](legacy-features/webforms/WEBFORM-11-hacked-files.md)) targets a character's Storage on a network (a character and a network), not only an inbox. Decided with the user on 2026-12-18: a Storage is one more choice in the same target list as inboxes, its character must be Active and registered for the current game day, and its top follows the same protection rule as an inbox.
+> **Changed by [WEBFORM-08 Personal files](legacy-features/webforms/WEBFORM-08-personal-files.md) on 2026-12-18:** Storage and inbox are independent, so a personal-file breach ([WEBFORM-11](legacy-features/webforms/WEBFORM-11-hacked-files.md)) targets a character's Storage on a network (a character and a network), not only an inbox. Decided with the user on 2026-12-18: a character's inbox and Storage on a network are one target in the target list, its character must be Active and registered for the current game day, and its top follows the same protection rule as an inbox.
 
-- A breach reaches **inboxes** and **Storages**, not characters. The breachable accounts of a network are the open inboxes and the Storages in that network whose character is **Active** and is registered for the current game day ([SPEC-43](SPEC-43-network-sign-in.md)).
-- The target list never shows a character's name, and the player API never sends it to the hacker: an inbox and a Storage are both shown by the character's inbox name on that network, so a breach cannot give away a double agent. How a Storage is shown where the character has no inbox is an open decision below (review round 14, 2026-12-18).
+- A breach reaches an **account**: what one character has on one network, its Storage and, when it has one, its open inbox. They are one target, never two. The breachable accounts of a network are those whose character is **Active** and is registered for the current game day ([SPEC-43](SPEC-43-network-sign-in.md)).
+- The target list never shows a character's name, and the player API never sends it to the hacker: a target is shown by the address of its open inbox (`#<inbox name>@<network code>`), so a breach cannot give away a double agent (review round 14, 2026-12-18). A target with no open inbox there is shown by the character's running number, as `#<number>@<network code>`, for example `#12@core-planets` (decided with the user on 2026-12-18). This is only a label: the server identifies the target by its own identifier, so an inbox named `123` and character number 123 stay separate targets.
+- One successful breach opens the account at its protection level. The hacker can then try both its messages and its personal files. The gates of [SPEC-37](SPEC-37-datapad-hacking.md) stay: a message, folder or file with a higher level than the account needs its own challenge at its own level (decided with the user on 2026-12-18).
 - So a character that is not at the event, such as an off-world high command NPC, cannot be breached; the messages it sent can still be found in the inboxes that received them.
 - A breached account's incoming messages ([WEBFORM-12](legacy-features/webforms/WEBFORM-12-hacked-inbox.md)) are those delivered to that inbox; its outgoing messages ([WEBFORM-15](legacy-features/webforms/WEBFORM-15-hacked-outbox.md)) are those sent from it.
 
@@ -41,7 +42,7 @@ Approved with the user on 2026-12-06.
 
 - A network A is a **bridge** to another enabled network B when at least one registered device ([SPEC-41](SPEC-41-device-registration.md)) is registered for both A and B. Organizers create and remove bridges through device registrations.
 - After breaching network A, a hacker with the flag chooses a target network: A itself, or one of the networks A bridges to. A hacker without the flag goes straight to A, as before.
-- Through a bridge to B, the hacker reaches the breachable accounts of B (open inboxes and Storages in B, Active, registered for the current game day), and everything a breach of B would reach: messages, personal files, and news.
+- Through a bridge to B, the hacker reaches the breachable accounts of B (Active characters registered for the current game day, by the rule above), and everything a breach of B would reach: messages, personal files, and news.
 - The bridge is checked again whenever a challenge starts. If it no longer exists, the challenge is refused with a stable, localized error.
 
 ### Harder through a bridge
@@ -52,7 +53,8 @@ Approved with the user on 2026-12-06.
 
 ## Acceptance criteria
 
-- Breachable accounts are the open inboxes and the Storages in the target network of Active characters registered for the current game day, in local and remote breaches alike.
+- Breachable accounts are those of Active characters with that network registered for the current game day, in local and remote breaches alike. A character with an open inbox and a Storage is one target, shown by its inbox address; one with no open inbox is shown as `#<number>@<network code>`.
+- One breach of an account gives access to both its messages and its personal files, except each message, folder or file with a higher level, which needs its own challenge.
 - No target list, breached-account screen or API answer to a hacker holds the target character's name, with an API test for a character whose inbox name differs from it and for one with a Storage and no inbox.
 - Breached incoming and outgoing messages are those of the breached inbox only.
 - Only hackers whose skills give both Access Hacking and Gives Remote Hacking are offered bridged networks, and only networks that a registered device shares with the breached network.
@@ -63,12 +65,11 @@ Approved with the user on 2026-12-06.
 
 ## Verification
 
-- xUnit tests cover the breachable-account rule (inbox, Storage, a character with a Storage and no inbox, Active, game day), locally and through a bridge, the flag with and without Access Hacking, bridge detection from device registrations, the target network choice, the difficulty bonus in required hits and cooldown, and the bridge check at challenge start.
+- xUnit tests cover the breachable-account rule (one target for inbox and Storage, a character with a Storage and no inbox, both labels, higher-level gates after the breach, Active, game day), locally and through a bridge, the flag with and without Access Hacking, bridge detection from device registrations, the target network choice, the difficulty bonus in required hits and cooldown, and the bridge check at challenge start.
 - API tests verify that bridged networks are offered only to flagged hackers, that a client cannot pick a network without a bridge or lower the bonus, and that the bonus is copied into the initiation event.
 - Management-client tests cover the new flag in the skill dialog and the new setting in the Hacking section of the Game settings screen.
 - A recorded playtest sets the default bonus.
 
-## Open decisions
+## Open decision
 
-- **A Storage without an inbox.** It has no inbox name to show, and it must not show the character's name. Its neutral label, and whether a character with both an inbox and a Storage is one target or two in the list, are decided in the Phase G grooming, before the breach rows start (review round 14, 2026-12-18).
 - **A network's own protection.** No specification gives a network a hacking difficulty of its own yet; [SPEC-43](SPEC-43-network-sign-in.md) only keeps a place on the sign-in screen for breaching the network. The network breach that comes before choosing a target (local or bridged) needs one, decided before the Phase G breach rows start.
