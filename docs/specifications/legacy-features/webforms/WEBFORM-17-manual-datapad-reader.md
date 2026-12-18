@@ -29,5 +29,5 @@ Approved with the user on 2026-12-18, during the backlog grooming before Phase F
 - The manual code path remains available as a fallback if QR capture is unavailable.
 - A protected datapad shows its name and **Protected**, with no tree; a locked gate shows its name and a lock, and nothing inside it is sent.
 - A deactivated card's QR code answers “This datapad no longer works.”; the access code still opens the datapad.
-- **Save to Storage** copies an open file to the top folder of the signed-in network's Storage at level 0, with its pictures and videos, by the WEBFORM-08 copy rules (numbered title suffix, bodies up to 20,000 characters, `errors.storageFull`); files behind locked gates cannot be copied.
+- **Save to Storage** copies an open file to the top folder of the signed-in network's Storage at level 0, with its pictures and videos, by the WEBFORM-08 copy rules (numbered title suffix, `errors.storageFull`); files behind locked gates cannot be copied.
 - Every opening is recorded with the character, the datapad, the card when scanned, and the time.
