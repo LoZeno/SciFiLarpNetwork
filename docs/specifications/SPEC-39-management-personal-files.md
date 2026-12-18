@@ -26,6 +26,8 @@ Approved with the user on 2026-12-02:
 - Each folder and file shows its encryption level when it is not 0, and a gate mark when it is a gate by the SPEC-37 rule.
 - Selecting a folder shows its name, level and gate state. Selecting a file shows its title, level, gate state, and body as the character sees it, with its pictures and videos from the shared media library.
 - Administrators see every folder and file, including what sits behind gates. Removed folders and files are not shown.
+- Personal files live in one **Storage** per network of the character (WEBFORM-08, decided 2026-12-18). The view first chooses the Storage by network; a character with one Storage has it chosen at once, and a closed Storage is marked "(closed)".
+- Selecting an encrypted folder or file also shows its encryption history: helper, time and level, newest first.
 - The view is read-only: administrators cannot create, edit, move or remove personal files here.
 
 

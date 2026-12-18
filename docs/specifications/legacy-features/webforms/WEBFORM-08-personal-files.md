@@ -17,12 +17,48 @@ Approved with the user on 2026-12-02. Personal files work like datapad files ([M
 - Folders and files have an encryption level that works as a gate from the parent down, by the rule of [SPEC-37](../../SPEC-37-datapad-hacking.md). The owner always sees their own files; gates apply to other characters, after a breach. The top of the tree inherits the level of the breached account ([WEBFORM-13](WEBFORM-13-hack-network-account.md)), and [WEBFORM-11](WEBFORM-11-hacked-files.md) applies the gates.
 - Administrators read them in the Management application through [SPEC-39](../../SPEC-39-management-personal-files.md).
 
+## Legacy encryption
+
+Analysed in the Holonet3 repository on 2026-12-18 (`Informatica\Criptazione.ascx.cs`, `Informatica\Decriptazione.ascx.cs`, `Utilities\Encryption.cs`, `CartellaPersonale\FilePersonali.aspx.cs`):
+
+- The new-file form had an **Encrypt** box. It asked for a character number and that character's password, so another character could encrypt the file. That character needed the skill CRITTOGRAFIA I; the level was 2 with it, 3 with CRITTOGRAFIA II as well, and 4 with CRITTOGRAFIA III as well. There was no choice of level.
+- A fake progress bar (33 %, 66 %, 99 %) ran before the file was saved with that level, faster at higher levels.
+- On a hacked account, an encrypted body showed as random capital letters of the same length. A decrypter with CRITTOGRAFIA II or III had a chance of `10 + 20 × decrypter level − 10 × file level` percent, at least 1 %. Success on files was never implemented.
+
+## Decisions
+
+Approved with the user on 2026-12-18, during the backlog grooming before Phase F.
+
+### Storage
+
+- Personal files belong to a **Storage** (Italian: **Archivio**), not to the character directly. A character has one Storage in each network it has, so a double agent keeps each cover's files apart, and a breach of one network never reaches another network's files.
+- A Storage exists for every network the character has, with no checkbox; it has no name or address. Losing a network closes its Storage and keeps its files; regaining the network reopens the same Storage.
+- A Storage opens only on its own network: a character signed in to a network sees only that network's Storage. Copies of messages (WEBFORM-33) go to the Storage of the network the message was read on.
+
+### Content
+
+- A file has a title and a body in content Markdown, written with the editor of [WEBFORM-34](WEBFORM-34-contacts.md). The body follows the message body rules: required, up to 10,000 characters.
+- Players cannot upload pictures or videos.
+- A copy of a message or a datapad file keeps the pictures and videos placed in it by game masters. Copies are editable; existing pictures and videos stay, and no new ones can be added.
+- The owner can edit title and body, move, and remove files and folders by the shared tree rules; removing asks for confirmation and the history keeps the item.
+
+### Encryption
+
+- **Encrypt** on a folder or a file opens a pop-over. A helper character proves who they are with their username and password ([SPEC-45](../../SPEC-45-sign-in-credentials.md)) or by scanning their network access card ([SPEC-44](../../SPEC-44-network-access-cards.md)). This does not change who is signed in. The owner can be the helper.
+- The helper must be a character the network sign-in ([SPEC-43](../../SPEC-43-network-sign-in.md)) would accept on this network: Active, registered for the current game day, and having this network. The helper must own a skill with **Access Cybersecurity**.
+- The new level is the helper's **encryption level**: 1 plus the number of the helper's skills with **Improves Cybersecurity** (each additional purchase of a multi-purchase skill counts). The new level replaces the old one. There is no decrypt button: a level is lowered or removed only by encrypting again with another helper.
+- After the check, a typing minigame runs with the theatrical presentation of [CROSSCUT-02](../../CROSSCUT-02-cinematic-hacking.md): the helper types until they hit as many hidden keys as the new level. It is for show and immersion only; it replaces the legacy progress bar and decides nothing. The server sets the level when the helper is checked, never from the client's minigame.
+- The usual gate rule applies. When the new level is not higher than the level the item inherits, the pop-over warns before the minigame that it will have no effect.
+- Every encryption records the helper, the time and the level. The Management view ([SPEC-39](../../SPEC-39-management-personal-files.md)) shows it.
+- This lets a cybersecurity expert play a real role for their group. The levels make gates only for hackers, in Phase G; the owner always sees everything.
+
 ## Acceptance criteria
 
-- A character can list, create, and read only their own personal files; file ownership is enforced server-side for every operation.
+- A character can list, create, and read only the personal files in their Storage on the signed-in network; Storage ownership is enforced server-side for every operation.
 - A character can create, rename, move and remove folders, and move files between them, by the shared tree rules above.
-- Creation validates title/content, preserves formatted text safely, and records optional fictional encryption metadata without claiming cryptographic protection unless real encryption is implemented.
+- Creation validates title/content, preserves formatted text safely, and records fictional encryption levels without claiming cryptographic protection.
+- Encryption checks the helper's credentials or access card, the sign-in rules and the cybersecurity skills on the server, and refuses with a clear message otherwise.
 - File display handles empty/long content and renders user-authored text safely, without interpreting it as HTML or script.
 - If encryption/decryption gameplay is retained, unauthorized users see a clear locked state; the successful-decryption behavior is fully specified and tested rather than a stub.
 - Save, retry, and error states do not lose the user's draft or create duplicate files after repeated submission.
-- If personal files carry pictures or videos, they are stored in their own subfolder of the media folder and use the shared media library, as decided in [SPEC-30](../../SPEC-30-uploaded-file-storage-review.md).
+- Players upload no media. If player uploads are added later, they are stored in their own subfolder of the media folder and use the shared media library, as decided in [SPEC-30](../../SPEC-30-uploaded-file-storage-review.md).
