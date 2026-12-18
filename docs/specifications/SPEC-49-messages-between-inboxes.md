@@ -25,7 +25,7 @@ Approved with the user on 2026-12-06.
 - Players see and type an inbox as `#<inbox name>@<network code>`, for example `#vex-tarn@core-republic`. The `#` sets galactic messages apart from planet-bound email.
 - An address field adds the `#` on the first key press, never doubles it when pasted text already starts with one, and shows the placeholder `#account@network` (Italian `#account@rete`). Input is not case-sensitive.
 - The Management application shows an inbox as `<running number> - <character name> [<address>]`, for example `12 - Vex Tarn [#vex-tarn@core-planets]`, followed by the archived tag when the character is archived (decided 2026-12-08).
-- Messages store inboxes, not names, so renaming an inbox changes every place it is shown.
+- Messages store inboxes, not names, so renaming an inbox changes the sender shown on a received message and every place in the Management application. A player's Sent view keeps each address as it was when the message was sent, because following a rename would reveal that the address exists (review round 18, 2026-12-18).
 
 ### Messages
 
@@ -69,7 +69,7 @@ Approved with the user on 2026-12-06.
 - Messages are sent from an open inbox to addresses or inboxes, with delivery decided at send time by the rules above, and stored with each recipient's address and reached inbox.
 - Players are never told whether an address exists or was reached; only malformed addresses are refused.
 - In the Management application, administrators pick inboxes, see unreached recipients and their reasons before sending, see **Not delivered** addresses, and can filter messages with undelivered addresses.
-- Renaming an inbox changes how existing messages show it.
+- Renaming an inbox changes how existing messages show it in the Management application and as the sender of a received message, never in a player's Sent view.
 - Live updates, replies, and repeated submissions keep working as in MANAGER-04.
 - All labels and messages are in English and Italian.
 
