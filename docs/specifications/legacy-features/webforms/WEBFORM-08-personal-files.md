@@ -40,14 +40,16 @@ Approved with the user on 2026-12-18, during the backlog grooming before Phase F
 - A file has a title and a body in content Markdown, written with the editor of [WEBFORM-34](WEBFORM-34-contacts.md). The body follows the message body rules: required, up to 10,000 characters.
 - Players cannot upload pictures or videos.
 - A copy of a message or a datapad file keeps the pictures and videos placed in it by game masters. Copies are editable; existing pictures and videos stay, and no new ones can be added.
+- Personal files take part in the media in-use check of [SPEC-35](../../SPEC-35-shared-media-library.md): a picture or video placed in a personal file that is not removed cannot be removed from the library. A removed personal file no longer counts as using its media.
 - The owner can edit title and body, move, and remove files and folders by the shared tree rules; removing asks for confirmation and the history keeps the item.
 
 ### Encryption
 
 - **Encrypt** on a folder or a file opens a pop-over. A helper character proves who they are with their username and password ([SPEC-45](../../SPEC-45-sign-in-credentials.md)) or by scanning their network access card ([SPEC-44](../../SPEC-44-network-access-cards.md)). This does not change who is signed in. The owner can be the helper.
 - The helper must be a character the network sign-in ([SPEC-43](../../SPEC-43-network-sign-in.md)) would accept on this network: Active, registered for the current game day, and having this network. The helper must own a skill with **Access Cybersecurity**.
-- The new level is the helper's **encryption level**: 1 plus the number of the helper's skills with **Improves Cybersecurity** (each additional purchase of a multi-purchase skill counts). The new level replaces the old one. There is no decrypt button: a level is lowered or removed only by encrypting again with another helper.
+- The new level is the helper's **encryption level**: 1 plus the number of the helper's skills with **Improves Cybersecurity** (each additional purchase of a multi-purchase skill counts). The new level replaces the old one. There is no decrypt button: a level is lowered only by encrypting again with another helper, and never below 1, the lowest helper level; once encrypted, an item is not set back to 0.
 - After the check, a typing minigame runs with the theatrical presentation of [CROSSCUT-02](../../CROSSCUT-02-cinematic-hacking.md): the helper types until they hit as many hidden keys as the new level. It is for show and immersion only; it replaces the legacy progress bar and decides nothing. The server sets the level when the helper is checked, never from the client's minigame.
+- The helper check must never help guess another player's password (found in review on 2026-12-18). It shares the SPEC-43 limit of sign-in attempts per device (`errors.tooManySignInAttempts`), but does not end the owner's session. Its refusals use the SPEC-43 reasons in the SPEC-43 order and the SPEC-45 wording ("This username or password is not recognised."), so it reveals nothing more than sign-in does. The pop-over clears the password after every attempt and when it closes, and never keeps it on the device. Every failed check is recorded with the owner, the helper name tried, the device and the time.
 - The usual gate rule applies. When the new level is not higher than the level the item inherits, the pop-over warns before the minigame that it will have no effect.
 - Every encryption records the helper, the time and the level. The Management view ([SPEC-39](../../SPEC-39-management-personal-files.md)) shows it.
 - This lets a cybersecurity expert play a real role for their group. The levels make gates only for hackers, in Phase G; the owner always sees everything.
@@ -57,8 +59,9 @@ Approved with the user on 2026-12-18, during the backlog grooming before Phase F
 - A character can list, create, and read only the personal files in their Storage on the signed-in network; Storage ownership is enforced server-side for every operation.
 - A character can create, rename, move and remove folders, and move files between them, by the shared tree rules above.
 - Creation validates title/content, preserves formatted text safely, and records fictional encryption levels without claiming cryptographic protection.
-- Encryption checks the helper's credentials or access card, the sign-in rules and the cybersecurity skills on the server, and refuses with a clear message otherwise.
+- Encryption checks the helper's credentials or access card, the sign-in rules and the cybersecurity skills on the server, and refuses with the sign-in reasons otherwise; the check shares the per-device attempt limit, clears the password after every attempt, and records every failure.
 - File display handles empty/long content and renders user-authored text safely, without interpreting it as HTML or script.
-- If encryption/decryption gameplay is retained, unauthorized users see a clear locked state; the successful-decryption behavior is fully specified and tested rather than a stub.
+- The owner always sees their own files whatever their levels. Locked gates and decryption by other characters are Phase G ([WEBFORM-11](WEBFORM-11-hacked-files.md)), not this row.
+- Media placed in a personal file that is not removed cannot be removed from the library; removing the file frees it.
 - Save, retry, and error states do not lose the user's draft or create duplicate files after repeated submission.
 - Players upload no media. If player uploads are added later, they are stored in their own subfolder of the media folder and use the shared media library, as decided in [SPEC-30](../../SPEC-30-uploaded-file-storage-review.md).

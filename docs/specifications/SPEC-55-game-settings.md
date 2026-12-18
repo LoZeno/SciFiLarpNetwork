@@ -11,7 +11,7 @@ Requested by the user on 2026-12-18, during the backlog grooming before Phase F.
 ## Dependencies
 
 - Durable events ([SPEC-24](SPEC-24-event-store-runtime.md)) and administrator authorization ([SPEC-25](SPEC-25-administrator-authentication-authorization.md)).
-- The game flags of [MANAGER-02](legacy-features/manager-tabs/MANAGER-02-skills.md), including **Gives Medical Analysis** ([WEBFORM-06](legacy-features/webforms/WEBFORM-06-manual-medical-analysis.md)).
+- The game flags of [MANAGER-02](legacy-features/manager-tabs/MANAGER-02-skills.md). This row adds the access flag **Gives Medical Analysis** (decided for [WEBFORM-06](legacy-features/webforms/WEBFORM-06-manual-medical-analysis.md)) to the backend and the skill dialog, so its switch can be built and tested here; WEBFORM-06 only uses it.
 - The character feature registry and the flag check of [WEBFORM-38](legacy-features/webforms/WEBFORM-38-character-home.md).
 - Consumers: [WEBFORM-20](legacy-features/webforms/WEBFORM-20-identify-substance.md), [WEBFORM-21](legacy-features/webforms/WEBFORM-21-identify-toxin.md), [WEBFORM-06](legacy-features/webforms/WEBFORM-06-manual-medical-analysis.md), [WEBFORM-07](legacy-features/webforms/WEBFORM-07-qr-medical-analysis.md), [WEBFORM-23](legacy-features/webforms/WEBFORM-23-biochemistry-lab.md), [WEBFORM-24](legacy-features/webforms/WEBFORM-24-chemistry-lab.md), [WEBFORM-25](legacy-features/webforms/WEBFORM-25-technical-workbench.md), and in Phase G [SPEC-26](SPEC-26-hacking-game-settings.md) and [SPEC-50](SPEC-50-remote-hacking-bridges.md).
 
@@ -57,24 +57,25 @@ Each of these features has an **Open to everyone** switch, off by default:
 
 ### Hacking settings (Phase G)
 
-- SPEC-26 adds its hacking rules to this screen as a **Hacking** section, and to the same settings store, instead of a separate “Hacking settings” entry. Its rules, defaults, validation and preview are unchanged. SPEC-50 adds the remote difficulty bonus there too, and [SPEC-56](SPEC-56-planting-fake-news.md) adds the fake-news settings (minimum planting level, planting bonus, maximum life).
+- SPEC-26 adds its hacking rules to this screen as a **Hacking** section, instead of a separate “Hacking settings” entry. It keeps its own settings stream (see Storage); its rules, defaults, validation, preview and storage are unchanged. SPEC-50 adds the remote difficulty bonus there too, and [SPEC-56](SPEC-56-planting-fake-news.md) adds the fake-news settings (minimum planting level, planting bonus, maximum life).
 
 ### Screen
 
 - The Management navigation gets **Game settings**, visible to readers and administrators. Readers see every value and change nothing.
 - The screen groups the settings in sections: **Wait times**, **Failure uses up the inputs**, **Open to everyone**, and later **Hacking**.
-- Each setting shows its label, its default, and its validation message. The screen offers **Restore defaults**, **Save** and **Discard changes**. Saving asks for confirmation.
+- Each setting shows its label, its default, and its validation message. Each section offers its own **Restore defaults**, **Save** and **Discard changes**, so restoring or saving one section never touches another. Saving asks for confirmation.
 
 ### Storage
 
-- The settings are server-side game data in one event-sourced settings stream with a fixed, deterministic identifier ([SPEC-24](SPEC-24-event-store-runtime.md)). With no event, the defaults are in force; no bootstrap event is needed.
-- Every save is an authorized, validated, auditable command with optimistic concurrency: a save from an older version is refused with `errors.concurrentChange`.
+- The settings are server-side game data. Each section has its own event-sourced settings stream with a fixed, deterministic identifier ([SPEC-24](SPEC-24-event-store-runtime.md)): one for the wait times, the failure switches and the Open to everyone switches of this specification, and one for the hacking rules of SPEC-26, which keeps its stream version, its Restore defaults and the version every challenge copies. A wait-time edit therefore never changes the hacking stream version or conflicts with a hacking edit. With no event, the defaults are in force; no bootstrap event is needed.
+- Every save is an authorized, validated, auditable command with optimistic concurrency on its section's stream: a save from an older version is refused with `errors.concurrentChange`.
 - The player client never reads or writes the settings; it sees only their effects (a tile, a wait).
 
 ## Acceptance criteria
 
 - Administrators can view and change the wait times and all switches; readers can only view them. Changes are validated, authorized, auditable and concurrency-safe.
 - The defaults are in force on a new installation.
+- The **Gives Medical Analysis** flag exists in the backend and the skill dialog.
 - A switch that is on lets every signed-in character use its feature, on home and on every server request; a switch that is off restores the flag rule at once.
 - A changed wait time applies only to attempts started afterwards.
 - All labels and messages are in English and Italian.

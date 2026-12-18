@@ -53,7 +53,7 @@ Approved with the user on 2026-12-06.
 - Breached incoming and outgoing messages are those of the breached inbox only.
 - Only hackers whose skills give both Access Hacking and Gives Remote Hacking are offered bridged networks, and only networks that a registered device shares with the breached network.
 - Every challenge through a bridge adds the remote difficulty bonus, copied into its initiation event; a bridge that disappears refuses new challenges.
-- Administrators can set the remote difficulty bonus in the Hacking settings screen, with the SPEC-26 rules for validation, history, and preview.
+- Administrators can set the remote difficulty bonus in the Hacking section of the Game settings screen ([SPEC-55](SPEC-55-game-settings.md)), with the SPEC-26 rules for validation, history, and preview.
 - The playtested default is recorded before the row is marked done.
 - All labels and errors are in English and Italian.
 
@@ -61,7 +61,7 @@ Approved with the user on 2026-12-06.
 
 - xUnit tests cover the breachable-account rule (inbox, Active, game day), the flag with and without Access Hacking, bridge detection from device registrations, the target network choice, the difficulty bonus in required hits and cooldown, and the bridge check at challenge start.
 - API tests verify that bridged networks are offered only to flagged hackers, that a client cannot pick a network without a bridge or lower the bonus, and that the bonus is copied into the initiation event.
-- Management-client tests cover the new flag in the skill dialog and the new setting in the Hacking settings screen.
+- Management-client tests cover the new flag in the skill dialog and the new setting in the Hacking section of the Game settings screen.
 - A recorded playtest sets the default bonus.
 
 ## Open decision

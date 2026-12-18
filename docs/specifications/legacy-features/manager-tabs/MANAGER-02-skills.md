@@ -50,7 +50,7 @@ A skill can carry any of these fixed game flags. They are product-defined, local
 - “Improves Hacking” supplies the attacker hacking level used by [CROSSCUT-03](../../CROSSCUT-03-server-authoritative-hacking-challenges.md); “Improves Cybersecurity” supplies the level used to raise the difficulty of challenges against a character's account. The consuming features define how each level is applied.
 - [SPEC-50](../../SPEC-50-remote-hacking-bridges.md) adds the flag **Gives Remote Hacking** to the Simulated hacking area, with the same rule as the improvement flags: it counts only with Access Hacking.
 - [SPEC-51](../../SPEC-51-talent-prerequisites-species-types.md) adds the flag **Gives Extra Talent** in a new Talents area. It needs no access flag.
-- [WEBFORM-06](../webforms/WEBFORM-06-manual-medical-analysis.md) adds the access flag **Gives Medical Analysis** in a new Medical analysis area, with no improvement flag (approved 2026-12-18).
+- The access flag **Gives Medical Analysis**, in a new Medical analysis area with no improvement flag, is used by [WEBFORM-06](../webforms/WEBFORM-06-manual-medical-analysis.md) (approved 2026-12-18) and added with [SPEC-55](../../SPEC-55-game-settings.md).
 - [SPEC-55](../../SPEC-55-game-settings.md) lets administrators open the identification, medical analysis and workbench features to every character, without their access flag.
 - This specification stores the flags on skills. The player-facing effects are implemented by the consuming feature specifications.
 

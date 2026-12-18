@@ -25,7 +25,7 @@ Approved with the user on 2026-12-18.
 - A hacker plants a story only after a successful CROSSCUT-03 challenge against the target network's news service.
 - The challenge difficulty is the target network's news difficulty plus a **planting bonus**, a game setting of SPEC-55.
 - Only hackers whose hacking level reaches a **minimum planting level**, a game setting of SPEC-55, can try.
-- The story has a title, a content Markdown body without pictures or videos, and a **byline**: free text chosen by the hacker. The byline is never linked to a character, so no player's character is impersonated.
+- The story has a title, a content Markdown body without pictures or videos, and a **byline**: free text chosen by the hacker. The byline is never linked to a character record, but its text can match a real character's name (see the open decisions).
 - A hacker can have one live planted story per network at a time, and a planted story has a short maximum life, a game setting of SPEC-55.
 - Players see a planted story in the feed like any other story.
 
@@ -45,6 +45,7 @@ To settle in the grooming before Phase G:
 
 - The default values of the minimum planting level, the planting bonus and the maximum life, and whether the news difficulty is per network or per story.
 - Flagging: whether it needs its own challenge (for example at the planter's hacking level against the flagger's cybersecurity level), whether a wrong flag on a real story is allowed and what it costs, what readers see on a flagged story (a mark, the flagger's name, or the story hidden), and whether a successful flag reveals the hacker.
+- A byline that matches a real character's name looks like a real story by that character: allow it as intended play, refuse bylines that match an active character's name, or give planted bylines a different look.
 - Whether game masters are notified of new planted stories and flags as they happen.
 - Whether a planted story can be planted through a bridge ([SPEC-50](SPEC-50-remote-hacking-bridges.md)).
 

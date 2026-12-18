@@ -33,7 +33,7 @@ Approved with the user on 2026-12-18, during the backlog grooming before Phase F
 
 Approved with the user on 2026-12-18. The legacy page had **Cripta e invia** (Encrypt and send), with the same encryption control as personal files.
 
-- Compose offers **Encrypt and send** beside **Send**. It opens the helper pop-over of [WEBFORM-08](WEBFORM-08-personal-files.md): helper credentials or access card, the same helper rules, the typing minigame, then the send.
+- Compose offers **Encrypt and send** beside **Send**. It opens the helper pop-over of [WEBFORM-08](WEBFORM-08-personal-files.md): helper credentials or access card, the same helper rules (including the attempt limit, sign-in reasons, cleared password and recorded failures), the typing minigame, then the send.
 - The message's encryption level is the helper's encryption level, fixed for good, because messages never change. `MessageSent` records it; development databases are recreated (SPEC-08 pre-release rule).
 - It covers the title, the body and the attachments, not the sender, the recipients or the time. It protects against hackers reading an outbox or inbox in Phase G ([WEBFORM-12](WEBFORM-12-hacked-inbox.md), [WEBFORM-15](WEBFORM-15-hacked-outbox.md)); real recipients and the sender always read it.
 - The sender and recipients see a lock mark with the level. The Management application shows the level in the message details; administrators cannot set it when they send.
@@ -54,9 +54,11 @@ Approved with the user on 2026-12-18. The legacy page had **Cripta e invia** (En
 ## Acceptance criteria
 
 - An authenticated character can switch between inbox and sent messages, page results, and read a selected message with accurate sender/recipient/time/read state.
-- Compose supports one or more validated recipients (including contact selection), a title, body, and optional in-game encryption metadata; the sender receives an outgoing record and each recipient receives an incoming record.
+- Compose supports one or more validated recipients (including contact selection), a title, and a content Markdown body; sending follows the SPEC-49 delivery and fire-and-forget rules.
+- **Encrypt and send** checks the helper with the rules of WEBFORM-08 (attempt limit, sign-in reasons, password cleared, failures recorded) and stores the message's level; sender and recipients see the lock mark.
+- Up to 5 Storage files can be attached; the message keeps copies made at send time; attaching an encrypted file to a message sent without encryption shows the warning; recipients read attachments and can save them to Storage.
 - Reply pre-fills the source sender and subject context but remains editable before send.
-- Save-to-files creates one owned copy; soft delete affects only the current mailbox entry and requires clear success/error feedback.
+- **Save to Storage** creates one owned copy at level 0; **Hide** affects only the current inbox's view, asks for confirmation, and gives clear success/error feedback.
 - Sending, replying, saving, and deleting are idempotent on retry, and all operations enforce ownership and recipient rules server-side.
 - Message body is rendered safely; encrypted display is explicitly fictional unless independently secured cryptography is implemented.
 - Inbox/outbox empty states, invalid recipients, long messages, refresh, and navigation are accessible and preserve unsent drafts.
