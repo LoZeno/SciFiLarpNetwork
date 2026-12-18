@@ -130,6 +130,33 @@ describe('About page', () => {
     expect(screen.queryByText(/come from different releases/)).toBeNull();
   });
 
+  it('shows the version of a server older than the About page as unknown', async () => {
+    stubDeviceServer({ registered: true, serverBeforeAbout: true });
+    renderAt('/about');
+    await screen.findByText('Server version');
+
+    expect(valueOf('Server version')).toBe('Unknown');
+  });
+
+  it('warns that not all features may work with a server older than the About page', async () => {
+    stubDeviceServer({ registered: true, serverBeforeAbout: true });
+    renderAt('/about');
+
+    expect(
+      await screen.findByText(
+        'The server comes from an older release than this web client. Not all features may work as expected.',
+      ),
+    ).not.toBeNull();
+  });
+
+  it('does not offer Retry for a server older than the About page, since it is reachable', async () => {
+    stubDeviceServer({ registered: true, serverBeforeAbout: true });
+    renderAt('/about');
+    await screen.findByText('Server version');
+
+    expect(screen.queryByRole('button', { name: 'Retry' })).toBeNull();
+  });
+
   it("says when the server's information cannot be loaded", async () => {
     stubDeviceServer({
       registered: true,

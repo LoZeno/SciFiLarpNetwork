@@ -14,6 +14,7 @@ import { loadServerAbout, type ServerAbout } from './serverAbout';
 type ServerAboutLoad =
   | { readonly state: 'loading' }
   | { readonly state: 'loaded'; readonly about: ServerAbout }
+  | { readonly state: 'beforeAbout' }
   | { readonly state: 'failed'; readonly code: string };
 
 function useServerAbout(attempt: number): ServerAboutLoad {
@@ -26,7 +27,7 @@ function useServerAbout(attempt: number): ServerAboutLoad {
     void loadServerAbout(client)
       .then((about) => {
         if (active) {
-          setLoad({ state: 'loaded', about });
+          setLoad(about === null ? { state: 'beforeAbout' } : { state: 'loaded', about });
         }
       })
       .catch((error: unknown) => {
@@ -80,6 +81,9 @@ export function AboutPage({
           <Fact term={t('about.product')} value={about?.productName || t('app.name')} />
           <Fact term={t('about.clientVersion')} value={clientVersion} />
           {about !== null && <ServerFacts about={about} />}
+          {load.state === 'beforeAbout' && (
+            <Fact term={t('about.serverVersion')} value={t('about.serverVersionUnknown')} />
+          )}
         </dl>
         {load.state === 'loading' && <LoadingPanel />}
         {load.state === 'failed' && (
@@ -91,6 +95,11 @@ export function AboutPage({
         {about !== null && about.version !== clientVersion && (
           <StatusMessage kind="warning">
             <p>{t('about.versionMismatch')}</p>
+          </StatusMessage>
+        )}
+        {load.state === 'beforeAbout' && (
+          <StatusMessage kind="warning">
+            <p>{t('about.serverOlder')}</p>
           </StatusMessage>
         )}
         {about !== null && about.links.length > 0 && <AboutLinks about={about} />}

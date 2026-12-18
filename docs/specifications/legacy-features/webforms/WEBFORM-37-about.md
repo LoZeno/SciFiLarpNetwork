@@ -15,6 +15,7 @@ Approved with the user on 2026-12-17:
 - **Server.** `GET /api/v1/about`, linked from `/api/v1` for every caller, open to anyone. It carries product name, version, copyright and licence, and links to the source code, the user guide (the wiki) and the licence text.
 - **Page.** `/about`, in the blue player frame, open to anyone: no registered device or sign-in needed. It shows product, web client version, server version, copyright, licence and the links, saying they open pages on the internet. Links open in a new tab.
 - **Different releases.** When the two versions differ, a warning says some screens may not work.
+- **Server older than the About page.** A server whose `/api/v1` has no About link answers but predates this row. Approved on 2026-12-18: the page shows the server version as **Unknown** and warns that the server comes from an older release and not all features may work as expected. It offers no **Retry**.
 - **Server not reachable.** The page still shows the web client's version, says the server's information could not be loaded, and offers **Retry**.
 - **Way in and out.** Every player screen's bar has an **About** link (Italian: **Informazioni**), before and after sign-in. **Back** returns to the screen that opened the page, or to network selection when it was opened directly. The page has no language selector, since the language is fixed after sign-in.
 - **Kept out.** No machine name, user, path, environment name or setting.
@@ -29,5 +30,5 @@ Approved with the user on 2026-12-17:
 ## Verification
 
 - API tests check the link from `/api/v1`, anonymous access, the values against the built assembly, the short commit, the links and their Italian titles, and that no machine, user, path, environment or connection string appears.
-- Web client tests cover each value, the links and how they open, an unregistered device, both release cases, a server failure and **Retry**, **Back** both ways, the **About** link in both bars, unsafe links left out, and the version script.
-- Storybook stories show loading, the same and different releases, the server failure, focused links, and **Back**.
+- Web client tests cover each value, the links and how they open, an unregistered device, both release cases, a server older than the About page, a server failure and **Retry**, **Back** both ways, the **About** link in both bars, unsafe links left out, and the version script.
+- Storybook stories show loading, the same and different releases, an older server, the server failure, focused links, and **Back**.

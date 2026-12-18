@@ -43,6 +43,11 @@ export const DifferentReleases: Story = {
   play: (context) => expectText(context, 'about.versionMismatch'),
 };
 
+export const OlderServer: Story = {
+  parameters: at({ about: 'beforeAbout' }),
+  play: (context) => expectText(context, 'about.serverOlder'),
+};
+
 export const ServerUnavailable: Story = {
   parameters: at({ about: failure(500, 'errors.requestFailed') }),
   play: (context) => expectText(context, 'about.serverUnavailable'),

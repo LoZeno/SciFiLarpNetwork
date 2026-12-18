@@ -91,6 +91,12 @@ export const versionRoot = {
   ],
 };
 
+/** The version root of a server built before the About page (WEBFORM-37), which has no About link. */
+export const versionRootBeforeAbout = {
+  ...versionRoot,
+  links: versionRoot.links.filter((link) => !link.rel.includes(aboutRelation)),
+};
+
 /** What the server reports about itself, with its links titled in `locale`, as the server titles them. */
 export function aboutResource(version: string = sampleServerVersion, locale: Locale = 'en') {
   const title = (key: MessageKey) => translate(locale, key);

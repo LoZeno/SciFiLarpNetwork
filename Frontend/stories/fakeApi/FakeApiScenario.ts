@@ -42,8 +42,11 @@ export interface FakeApiScenario {
   readonly session?: FakeAnswer<FakeCharacter>;
   /** Ending the device's character session, when a sign-in screen opens or the character signs out. */
   readonly endSession?: FakeAnswer<'ended'>;
-  /** What the server reports about itself on the About page: the version it says it runs. */
-  readonly about?: FakeAnswer<{ readonly serverVersion: string }>;
+  /**
+   * What the server reports about itself on the About page: the version it says it runs, or `beforeAbout` for a
+   * server built before the About page, whose version root has no About link.
+   */
+  readonly about?: FakeAnswer<{ readonly serverVersion: string }> | 'beforeAbout';
 }
 
 export interface FakeCharacter {

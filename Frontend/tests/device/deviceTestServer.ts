@@ -16,6 +16,7 @@ import {
   signInCredentialsResource,
   sirenResponse,
   versionRoot,
+  versionRootBeforeAbout,
   type SirenCharacterSession,
   type SirenNetwork,
 } from '../../stories/fakeApi/sirenResources';
@@ -65,6 +66,8 @@ export interface TestServerOptions {
   readonly serverVersion?: string;
   /** Answers reading the server's About resource with this error instead. */
   readonly aboutError?: TestError;
+  /** Answers as a server built before the About page, whose version root has no About link. */
+  readonly serverBeforeAbout?: boolean;
 }
 
 export type TestSession = SirenCharacterSession;
@@ -240,7 +243,7 @@ export function stubDeviceServer(options: TestServerOptions = {}): RecordedReque
         case `GET ${apiRootPath}`:
           return sirenResponse(apiRoot);
         case `GET ${apiVersionPath}`:
-          return sirenResponse(versionRoot);
+          return sirenResponse(options.serverBeforeAbout ? versionRootBeforeAbout : versionRoot);
         case `GET ${devicePath}`:
           return readDevice(options);
         case `GET ${aboutApiPath}`:

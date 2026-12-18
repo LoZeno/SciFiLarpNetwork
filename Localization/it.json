@@ -1458,6 +1458,8 @@
   "about.clientVersion": "Versione del client web",
   "about.serverVersion": "Versione del server",
   "about.versionMismatch": "Il client web e il server vengono da versioni diverse. Alcune schermate potrebbero non funzionare.",
+  "about.serverVersionUnknown": "Sconosciuta",
+  "about.serverOlder": "Il server viene da una versione precedente a questo client web. Non tutte le funzionalità potrebbero funzionare come previsto.",
   "about.copyright": "Copyright",
   "about.licence": "Licenza",
   "about.links": "Collegamenti",

@@ -1,4 +1,4 @@
-import { ApiError, type ApiClient } from '../api/client';
+import type { ApiClient } from '../api/client';
 import {
   aboutRelation,
   helpRelation,
@@ -61,12 +61,11 @@ export function readServerAbout(entity: SirenEntity): ServerAbout {
   };
 }
 
-/** Loads what the server reports about itself; it needs neither a registered device nor a signed-in character. */
-export async function loadServerAbout(client: ApiClient): Promise<ServerAbout> {
+/**
+ * Loads what the server reports about itself; it needs neither a registered device nor a signed-in character.
+ * `null` means the server answers but was built before the About page, so it reports nothing about itself.
+ */
+export async function loadServerAbout(client: ApiClient): Promise<ServerAbout | null> {
   const aboutHref = linkHref(await client.discover(), aboutRelation);
-  if (aboutHref === null) {
-    throw new ApiError(500, 'errors.requestFailed');
-  }
-
-  return readServerAbout(await client.getResource(aboutHref));
+  return aboutHref === null ? null : readServerAbout(await client.getResource(aboutHref));
 }
