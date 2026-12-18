@@ -16,7 +16,7 @@ Analysed in the Holonet3 repository on 2026-12-18 (`AnalisiMedica\AnalisiMedica.
 
 ## Decisions
 
-Approved with the user on 2026-12-18, during the backlog grooming before Phase F. They apply to both medical analyses; [WEBFORM-07](WEBFORM-07-qr-medical-analysis.md) refers here.
+Approved with the user on 2026-12-18, during the backlog grooming before Phase F. The user also approved, on the same day, the changes marked “found in review”. They apply to both medical analyses; [WEBFORM-07](WEBFORM-07-qr-medical-analysis.md) refers here.
 
 - [MANAGER-02](../manager-tabs/MANAGER-02-skills.md) gets a new access flag, **Gives Medical Analysis** (Italian: **Consente analisi medica**), in a new **Medical analysis** area with no improvement flag. [SPEC-55](../../SPEC-55-game-settings.md) (row 74) adds it to the backend and the skill dialog; this row uses it. The flag can be waived by the **Open to everyone** setting of [SPEC-55](../../SPEC-55-game-settings.md).
 - There is one **Medical analysis** screen, scan first, with **Type sample code** below. This row builds it with sample codes; row 78 adds the scan.

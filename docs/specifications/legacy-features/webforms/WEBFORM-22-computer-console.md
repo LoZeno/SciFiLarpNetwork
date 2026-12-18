@@ -10,7 +10,7 @@ Displays the signed-in character and protection level. It has views for encrypti
 
 ## Decisions
 
-Approved with the user on 2026-12-18, during the backlog grooming before Phase F.
+Approved with the user on 2026-12-18, during the backlog grooming before Phase F. The user also approved, on the same day, the changes marked “found in review”.
 
 ### Screen
 
@@ -25,7 +25,7 @@ Approved with the user on 2026-12-18, during the backlog grooming before Phase F
 - The helper's level is their **encryption level**: 1 plus the number of their skills with **Improves Cybersecurity** (each additional purchase of a multi-purchase skill counts).
 - The helper then plays the typing minigame with the theatrical presentation of [CROSSCUT-02](../../CROSSCUT-02-cinematic-hacking.md): they type until they hit as many hidden keys as the level. It is for show and immersion only and decides nothing. In this show-only use, the server sends only the number of keys (the level); the client picks the hidden keys itself, shows no deadline, and the helper cannot fail. When the keys are hit, the client sends the approval and shows **ENCRYPTED** (Italian **CIFRATO**) instead of the hacking texts (found in review on 2026-12-18).
 - Approving saves nothing on the item: the server records the helper's level on the request. The owner's pop-over shows the result and the owner confirms, by the rules of WEBFORM-08 and WEBFORM-33.
-- An unknown code answers “This request code is not recognised.” (`errors.encryptionRequestNotFound`, Italian “Questo codice di richiesta non è riconosciuto.”). An expired, used, cancelled or foreign request answers `errors.encryptionProofInvalid` (WEBFORM-08).
+- An unknown code answers “This request code is not recognised.” (`errors.encryptionRequestNotFound`, Italian “Questo codice di richiesta non è riconosciuto.”). An expired, used or cancelled request, or one from another network, answers the helper with `errors.encryptionRequestExpired`: “This request is no longer valid. Ask for a new code.” (Italian “Questa richiesta non è più valida. Chiedi un nuovo codice.”). `errors.encryptionProofInvalid` (WEBFORM-08) is only for the owner's confirmation or send (review round 12, 2026-12-18).
 - Every approval is recorded with the helper, the owner, the request and the time.
 
 ## Acceptance criteria

@@ -8,7 +8,7 @@ Accepts a manually entered datapad access code, lists files on the matching disk
 
 ## Decisions
 
-Approved with the user on 2026-12-18, during the backlog grooming before Phase F. They apply to both datapad readers; [WEBFORM-18](WEBFORM-18-qr-datapad-reader.md) refers here.
+Approved with the user on 2026-12-18, during the backlog grooming before Phase F. The user also approved, on the same day, the changes marked “found in review”. They apply to both datapad readers; [WEBFORM-18](WEBFORM-18-qr-datapad-reader.md) refers here.
 
 - There is one **Datapads** screen (Italian: **Datapad**), scan first, with **Type access code** below, as on network sign-in. This row builds it with the access code; row 72 adds the scan.
 - Every signed-in character can use it; it needs no skill, and its tile is always on home.

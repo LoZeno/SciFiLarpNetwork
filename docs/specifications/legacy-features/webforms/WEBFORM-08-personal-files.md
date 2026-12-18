@@ -27,7 +27,7 @@ Analysed in the Holonet3 repository on 2026-12-18 (`Informatica\Criptazione.ascx
 
 ## Decisions
 
-Approved with the user on 2026-12-18, during the backlog grooming before Phase F.
+Approved with the user on 2026-12-18, during the backlog grooming before Phase F. The user also approved, on the same day, the changes marked “found in review”.
 
 ### Storage
 
@@ -76,7 +76,7 @@ Found in review on 2026-12-18. **Save to Storage** on a message, an attachment (
 - Creation validates title/content, preserves formatted text safely, and records fictional encryption levels without claiming cryptographic protection.
 - **Encrypt** creates an encryption request that a helper with Access Cybersecurity approves on their own session (WEBFORM-22); no helper password or access card is entered on the owner's device. An owner with Access Cybersecurity approves their own request with **Approve it myself** on the same device, tested.
 - The approval saves nothing; the level is saved only when the owner confirms an approved, unexpired request. Lowering a level and a level with no effect are announced and need confirmation; an expired, used, cancelled or foreign request is refused with `errors.encryptionProofInvalid`.
-- Make default keeps the old default network for a character with files in its Storage there and no inbox, and counts that character in the confirmation; a character with neither loses the network as before. Both are tested, with a concurrent first file.
+- Make default keeps the old default network for a character whose Storage there holds at least one folder or file that is not removed, even with no inbox, and counts that character in the confirmation; a character with an empty Storage and no inbox loses the network as before. Tests cover a Storage with only a folder, one with a file, an empty one, and a concurrent first item.
 - File display handles empty/long content and renders user-authored text safely, without interpreting it as HTML or script.
 - The owner always sees their own files whatever their levels. Locked gates and decryption by other characters are Phase G ([WEBFORM-11](WEBFORM-11-hacked-files.md)), not this row.
 - Media placed in a personal file that is not removed cannot be removed from the library; removing the file frees it.

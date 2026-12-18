@@ -10,13 +10,13 @@ Lists a character's contacts with paging, supports adding a contact by character
 
 ## Decisions
 
-Approved with the user on 2026-12-18, during the backlog grooming before Phase F.
+Approved with the user on 2026-12-18, during the backlog grooming before Phase F. The user also approved, on the same day, the changes marked “found in review”.
 
 ### Adding contacts
 
 - A player adds a contact by hand on the Contacts screen: a name, an address and notes.
 - A player can also add the sender of a received message with **Add to contacts**, which fills in the name and the address. The mailbox ([WEBFORM-33](WEBFORM-33-messages.md), row 68) adds this button; this row builds only the by-hand path.
-- A contact added from a received message keeps the inbox it came from, so a later rename shows the new name (SPEC-49).
+- A contact added from a received message keeps the inbox it came from, so a later rename shows the new name (SPEC-49). The server takes that inbox from the received message, never from the client. Changing the address, before or after saving, drops the link: the contact becomes one added by hand and sends to the address as typed. Changing only the name or notes keeps the link (review round 12, 2026-12-18).
 - Adding a contact never reveals whether the address exists. The legacy rule that a target must be a valid character is dropped, because it would leak that.
 
 ### Rules
@@ -53,6 +53,7 @@ Approved with the user on 2026-12-18, during the backlog grooming before Phase F
 - The preview sends no request while the player is typing and never more than one at a time, and a late answer never replaces a newer preview, with web client tests.
 - A character can list, search, add, rename, and remove only their own contacts, in the inbox of the signed-in network.
 - Adding a contact never reveals whether its address exists; a duplicate address in the same inbox's contacts is refused. A contact added by hand looks the same after an inbox with its address is created, renamed or closed, with an API test.
+- Changing the address of a contact added from a received message drops its inbox link, and a message to it goes to the new address, with an API test.
 - Deletion is confirmed and removes only the contact association, never the target character.
 - Message composition can select a contact: one added from a received message sends to its inbox (shown by its current name), one added by hand sends to its address as typed. Neither reveals whether the address exists.
 - Invalid addresses, empty names, notes that break the content Markdown rules, the limit, and persistence failures have actionable feedback.

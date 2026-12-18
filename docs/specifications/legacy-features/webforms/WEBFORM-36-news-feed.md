@@ -8,7 +8,7 @@ Loads active news for the current network and current time, then displays storie
 
 ## Decisions
 
-Approved with the user on 2026-12-18, during the backlog grooming before Phase F.
+Approved with the user on 2026-12-18, during the backlog grooming before Phase F. The user also approved, on the same day, the changes marked “found in review”.
 
 - The feed is a list of headlines, newest start first. Tapping one opens the full story, with **Previous** and **Next** inside it.
 - It shows the stories active now on the signed-in network, using the active-stories query of [MANAGER-05](../manager-tabs/MANAGER-05-news.md). The server decides the network and the time.

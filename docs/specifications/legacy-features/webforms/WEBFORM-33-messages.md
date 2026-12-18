@@ -10,7 +10,7 @@ Displays paged incoming/outgoing message lists, marks a selected message read, s
 
 ## Decisions
 
-Approved with the user on 2026-12-18, during the backlog grooming before Phase F.
+Approved with the user on 2026-12-18, during the backlog grooming before Phase F. The user also approved, on the same day, the changes marked “found in review”.
 
 ### Mailbox
 
@@ -20,7 +20,7 @@ Approved with the user on 2026-12-18, during the backlog grooming before Phase F
 - A reload keeps the current view, page, open message and its details, as in MANAGER-04; it never closes the message being read (found in review on 2026-12-18).
 - The Sent view shows the addresses as typed, with no delivery information (fire and forget).
 - **Hide** removes a message from this inbox's Inbox or Sent view only, after a confirmation, with no undo. The message itself never changes; administrators still see it.
-- A received message offers **Add to contacts** on its sender, which opens the contact form of [WEBFORM-34](WEBFORM-34-contacts.md) with the name and address filled in. The contact keeps the sender's inbox.
+- A received message offers **Add to contacts** on its sender, which opens the contact form of [WEBFORM-34](WEBFORM-34-contacts.md) with the name and address filled in. The contact keeps the sender's inbox unless the player changes the address (WEBFORM-34).
 
 ### Compose and reply
 
@@ -34,7 +34,7 @@ Approved with the user on 2026-12-18, during the backlog grooming before Phase F
 
 Approved with the user on 2026-12-18. The legacy page had **Cripta e invia** (Encrypt and send), with the same encryption control as personal files.
 
-- Compose offers **Encrypt and send** beside **Send**. It opens the encryption request pop-over of [WEBFORM-08](WEBFORM-08-personal-files.md); a helper approves the request on their own **Computer** screen ([WEBFORM-22](WEBFORM-22-computer-console.md)), then the message is sent. Built with row 82; row 68 builds messages without **Encrypt and send**.
+- Compose offers **Encrypt and send** beside **Send**. It opens the encryption request pop-over of [WEBFORM-08](WEBFORM-08-personal-files.md); a helper approves the request on their own **Computer** screen ([WEBFORM-22](WEBFORM-22-computer-console.md)). Once approved, the pop-over shows the message's level and names every attachment whose effective level is higher, and the message is sent only when the sender confirms. Closing the pop-over cancels the request and keeps the draft (review round 12, 2026-12-18). Built with row 82; row 68 builds messages without **Encrypt and send**.
 - The approved request holds the level the server computed and is bound to the owner, the inbox and the device for 5 minutes. **Encrypt and send** uses it up; the server never reads a level from the client, and an expired, used, cancelled or foreign request is refused with `errors.encryptionProofInvalid` (WEBFORM-08).
 - A retry is recognised before the encryption request is checked: the same client request id with the same content returns the first result, so a lost reply never shows `errors.encryptionProofInvalid` for a message that was sent. Only a different send is refused as used (found in review on 2026-12-18).
 - The message's encryption level is the helper's encryption level, fixed for good, because messages never change. `MessageSent` records it; development databases are recreated (SPEC-08 pre-release rule).
@@ -66,6 +66,7 @@ Approved with the user on 2026-12-18. The legacy page had **Cripta e invia** (En
 - Live updates authenticate with the character session, carry only bare signals for the own inbox and network, and stop at sign-out; a reload keeps the view, page and open message with its details, proved by a UI-level test that reloads while a message is open.
 - Drafts are held only in memory and are gone after every way a session ends (sign-out, ended-session screen, opening sign-in, expiry, refused session check), each covered by a client test.
 - **Save to Storage** creates one owned copy at level 0 by the WEBFORM-08 copy rules; saving an encrypted message or attachment warns and needs confirmation; **Hide** affects only the current inbox's view, asks for confirmation, and gives clear success/error feedback.
+- An approved request sends nothing until the sender confirms the level shown; closing the pop-over sends nothing and keeps the draft. A web client test covers an attachment above the approved level.
 - Repeating a successful **Encrypt and send** with the same request id returns the first result and sends nothing more, with an API test.
 - Sending, replying, saving, and hiding are idempotent per request (a retry of the same request changes nothing more), and all operations enforce ownership and recipient rules server-side.
 - Message body is rendered safely; encrypted display is explicitly fictional unless independently secured cryptography is implemented.
