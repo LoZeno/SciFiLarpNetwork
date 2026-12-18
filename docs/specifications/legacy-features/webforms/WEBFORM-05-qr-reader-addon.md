@@ -1,5 +1,7 @@
 # Web feature: Standalone QR reader add-on
 
+> **Retired on 2026-12-18.** The legacy page was a decode prototype with no workflow. Scanning is the reusable `QrCapture` component ([QR capture](../../CROSSCUT-01-qr-capture.md)), used by network sign-in and by every later page that reads a code, so no standalone reader is built. This page is kept as a record of the legacy behaviour; its acceptance criteria no longer apply.
+
 **Legacy route:** `AddOn\QRCodeReader\Default.aspx`.
 
 ## Observed behavior

@@ -113,7 +113,7 @@ Theme backgrounds and colours, the character network model, and messages between
 |  60 |  [x]   | [WEBFORM-26 End session](legacy-features/webforms/WEBFORM-26-end-session.md)                                                   | Invalidate authentication, character, and breach context.                                   |
 |  61 |  [x]   | [WEBFORM-38 Character home](legacy-features/webforms/WEBFORM-38-character-home.md)                                             | Deliver the authenticated character landing view and permission-aware navigation.           |
 |  62 |  [x]   | [WEBFORM-37 About and version](legacy-features/webforms/WEBFORM-37-about.md)                                                   | Display product/version metadata from the built application.                                |
-|  63 |  [ ]   | [WEBFORM-05 Standalone QR reader add-on](legacy-features/webforms/WEBFORM-05-qr-reader-addon.md)                               | Complete as a useful scanner utility or retire with an explicit replacement/route decision. |
+|  63 |  [x]   | [WEBFORM-05 Standalone QR reader add-on](legacy-features/webforms/WEBFORM-05-qr-reader-addon.md)                               | Retired: scanning is the reusable `QrCapture` component (CROSSCUT-01); no standalone reader route. |
 
 ### Phase F — Web Forms-derived player-facing domain features
 
