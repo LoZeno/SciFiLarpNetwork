@@ -35,7 +35,7 @@ Approved with the user on 2026-12-18, during the backlog grooming before Phase F
 ### Notes in content Markdown
 
 - Notes use the shared content Markdown of [SPEC-35](../../SPEC-35-shared-media-library.md), as news, datapad files and messages: raw HTML and links are shown as text. Pictures and videos are **not** allowed in notes: the server refuses notes containing any `media:` picture or video with `errors.playerMediaNotAllowed`.
-- The contact's details render the notes as HTML by those rules.
+- The contact's details show the formatted notes by those rules.
 - This row builds the web client's first content Markdown display and editor. The mailbox (row 68), personal files (row 66) and the news feed (row 70) reuse them.
 - There is one parser (changed in review on 2026-12-18; before, a bundled npm package was planned). The backend parses content Markdown with the shared Markdig pipeline of `SciFiLarpNetwork.ContentMarkdown`, the same one its checks use, and sends the web client a constrained block tree, as the Management application's preview builder does. The web client draws that tree with its own components and never parses Markdown or inserts an HTML string, so nothing the checks never saw can appear. Raw HTML and links come as text; pictures and videos come only as media library identifiers, loaded from the backend's media endpoint.
 - The editor's preview asks the backend for the tree of the text being written, through an authorized preview action that saves nothing.
