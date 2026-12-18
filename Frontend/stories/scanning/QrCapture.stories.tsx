@@ -3,17 +3,13 @@ import { expect, fn, userEvent, within } from 'storybook/test';
 import type { MessageKey } from '../../src/i18n/messages';
 import { QrCapture } from '../../src/scanning/QrCapture';
 import type { CameraAvailability, QrCamera, QrScanner } from '../../src/scanning/qrScanner';
-import { networkTheme } from '../../src/themes/networkThemes';
-import { storyText, storyThemeName } from '../support/playerStory';
-import '../hud/frameGallery.css';
+import { inChosenTheme } from '../support/inChosenTheme';
+import { storyText } from '../support/playerStory';
 import './qrCaptureStory.css';
 
-/** The scanner has no network, so it is shown in the toolbar's theme, resolved as the application resolves one. */
-const inChosenTheme: Decorator = (Story, context) => (
-  <div className="frame-gallery" data-theme={networkTheme(storyThemeName(context.globals)).name}>
-    <div className="qr-capture-story">
-      <Story />
-    </div>
+const atScannerWidth: Decorator = (Story) => (
+  <div className="qr-capture-story">
+    <Story />
   </div>
 );
 
@@ -83,7 +79,7 @@ function fakeScanner({
 const meta = {
   title: 'Scanning/QR capture',
   component: QrCapture,
-  decorators: [inChosenTheme],
+  decorators: [atScannerWidth, inChosenTheme],
   args: { onScan: fn(), scanner: fakeScanner() },
 } satisfies Meta<typeof QrCapture>;
 

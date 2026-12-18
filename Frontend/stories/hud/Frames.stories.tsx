@@ -1,19 +1,10 @@
-import type { Decorator, Meta, StoryContext, StoryObj } from '@storybook/react-vite';
+import type { Meta, StoryContext, StoryObj } from '@storybook/react-vite';
 import { expect, within } from 'storybook/test';
 import { HudButton } from '../../src/hud/HudButton';
 import { HudField } from '../../src/hud/HudField';
 import { StatusMessage } from '../../src/hud/StatusMessage';
 import { TitledPanel } from '../../src/hud/TitledPanel';
-import { networkTheme } from '../../src/themes/networkThemes';
-import { storyThemeName } from '../support/playerStory';
-import './frameGallery.css';
-
-/** Shows the frames in the toolbar's theme, resolved as the application resolves a network's theme. */
-const inChosenTheme: Decorator = (Story, context) => (
-  <div className="frame-gallery" data-theme={networkTheme(storyThemeName(context.globals)).name}>
-    <Story />
-  </div>
-);
+import { inChosenTheme } from '../support/inChosenTheme';
 
 const meta = {
   title: 'HUD/Frames',
