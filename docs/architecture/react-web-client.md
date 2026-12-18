@@ -109,9 +109,13 @@ Resource/action targets must remain on the configured same-origin API path. The 
 
 The current backend exposes only API discovery roots, so the shell displays the connection state and an empty navigation message until feature endpoints advertise destinations. This task builds the frontend independently; integration of the production asset directory into the self-hosted application is part of the later deployment specification.
 
+## Version
+
+The web client's version is baked in at build time by `scripts/app-version.mjs`, which Vite, Vitest and Storybook load: the `<Version>` of `Directory.Build.props`, then `+` and the first 7 characters of the commit, the same form the server reports. Change the version only in `Directory.Build.props`. The script does not run `git`: it reads the commit from Git's own files, `HEAD` and then the branch file or `packed-refs`, following a worktree's `.git` file and `commondir`. The `SOURCE_COMMIT` environment variable, when set, names the commit instead; set it to the commit the server was built from. A build without a `.git` gets the bare version. A checkout whose commit it cannot read this way, such as one with reftable ref storage, stops `vite build` and `storybook build` with an error rather than bake a version that would not match the server's; set `SOURCE_COMMIT` to build from such a checkout. Tests and the development servers go on with the bare version.
+
 ## Device registration
 
-Every page except `/device-registration` and the test pages first checks that this browser is a registered device, and sends it to `/device-registration` when it is not. See [device registration](device-registration.md).
+Every page except `/device-registration`, `/about` and the test pages first checks that this browser is a registered device, and sends it to `/device-registration` when it is not. See [device registration](device-registration.md).
 
 ## Routes
 
@@ -122,5 +126,6 @@ Every page except `/device-registration` and the test pages first checks that th
 | `/networks/{code}/create-credentials` | Creates a character's username and password with its access code ([network sign-in](network-sign-in.md)) |
 | `/networks/{code}/home` | The signed-in character's home, with a tile for each [feature](network-sign-in.md#character-features) it may open |
 | `/device-registration` | Device registration |
+| `/about` | Product name, web client and server versions, copyright, licence and links ([WEBFORM-37](../specifications/legacy-features/webforms/WEBFORM-37-about.md)); every player screen's bar links to it |
 | `/api-browser` | The generic Siren API browser described above |
 | `/qr-capture-test`, `/theatrical-hacking-test`, `/theme-backgrounds-test` | Test pages |

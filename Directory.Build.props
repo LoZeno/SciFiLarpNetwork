@@ -8,4 +8,17 @@
     <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
   </PropertyGroup>
+
+  <!-- The product information the About page shows (WEBFORM-37); the web client reads the same version. -->
+  <PropertyGroup>
+    <Version>0.1.0</Version>
+    <Product>Sci-Fi LARP Network</Product>
+    <Copyright>© 2026 Luca "Lo Zeno" Zenari</Copyright>
+    <RepositoryUrl>https://github.com/LoZeno/SciFiLarpNetwork</RepositoryUrl>
+    <PackageLicenseExpression>GPL-3.0-or-later</PackageLicenseExpression>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <AssemblyMetadata Include="License" Value="$(PackageLicenseExpression)" />
+  </ItemGroup>
 </Project>

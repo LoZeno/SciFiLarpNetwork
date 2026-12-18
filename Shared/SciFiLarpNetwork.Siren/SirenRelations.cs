@@ -58,6 +58,10 @@ public static class SirenRelations
     public const string DatapadFile = "urn:scifilarnetwork:rels:datapad-file";
     public const string Conditions = "urn:scifilarnetwork:rels:conditions";
     public const string CharacterConditions = "urn:scifilarnetwork:rels:character-conditions";
+    public const string About = "urn:scifilarnetwork:rels:about";
+    public const string SourceCode = "urn:scifilarnetwork:rels:source-code";
+    public const string License = "license";
+    public const string Help = "help";
     public const string First = "first";
     public const string Previous = "prev";
     public const string Next = "next";

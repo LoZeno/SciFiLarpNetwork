@@ -1448,5 +1448,21 @@
   "characterHome.noFeatures": "Nessuna funzione è ancora disponibile.",
   "characterHome.features": "Funzioni",
   "characterHome.inboxAddress": "Indirizzo della casella",
-  "networkSignIn.otherNetwork": "Scegli un'altra rete"
+  "networkSignIn.otherNetwork": "Scegli un'altra rete",
+  "api.about": "Informazioni",
+  "api.sourceCode": "Codice sorgente",
+  "api.userGuide": "Guida utente",
+  "api.licenceText": "Testo della licenza",
+  "about.title": "Informazioni",
+  "about.product": "Prodotto",
+  "about.clientVersion": "Versione del client web",
+  "about.serverVersion": "Versione del server",
+  "about.versionMismatch": "Il client web e il server vengono da versioni diverse. Alcune schermate potrebbero non funzionare.",
+  "about.serverVersionUnknown": "Sconosciuta",
+  "about.serverOlder": "Il server viene da una versione precedente a questo client web. Non tutte le funzionalità potrebbero funzionare come previsto.",
+  "about.copyright": "Copyright",
+  "about.licence": "Licenza",
+  "about.links": "Collegamenti",
+  "about.linksNeedInternet": "Questi collegamenti aprono pagine su internet.",
+  "about.serverUnavailable": "Non è stato possibile caricare le informazioni del server."
 }

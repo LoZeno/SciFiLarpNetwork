@@ -1,6 +1,7 @@
 import { http, HttpResponse, type HttpHandler } from 'msw/http';
 import { delay } from 'msw/utils/delay';
 import {
+  failure,
   isFailure,
   pending,
   type FakeAnswer,
@@ -8,6 +9,8 @@ import {
   type FakeNetwork,
 } from './FakeApiScenario';
 import {
+  aboutApiPath,
+  aboutResource,
   apiRoot,
   apiRootPath,
   apiVersionPath,
@@ -20,10 +23,13 @@ import {
   networksPath,
   registrationPath,
   registrationResource,
+  requestLocale,
+  sampleServerVersion,
   sessionPath,
   signInCredentialsResource,
   sirenResponse,
   versionRoot,
+  versionRootBeforeAbout,
   type SirenNetwork,
 } from './sirenResources';
 
@@ -38,6 +44,16 @@ async function respond<TSuccess>(
   return isFailure(answer)
     ? errorResponse(answer.status, answer.code)
     : succeed(answer as TSuccess);
+}
+
+/** The About resource's answer; a server built before the About page has none. */
+function aboutAnswer(
+  about: FakeApiScenario['about'],
+): FakeAnswer<{ readonly serverVersion: string }> {
+  if (about === 'beforeAbout') {
+    return failure(404, 'errors.notFound');
+  }
+  return about ?? { serverVersion: sampleServerVersion };
 }
 
 /** A small coloured picture standing in for a network's uploaded background image. */
@@ -78,7 +94,9 @@ export function fakeApiHandlers(scenario: FakeApiScenario, theme: () => string):
 
   return [
     http.get(`*${apiRootPath}`, () => sirenResponse(apiRoot)),
-    http.get(`*${apiVersionPath}`, () => sirenResponse(versionRoot)),
+    http.get(`*${apiVersionPath}`, () =>
+      sirenResponse(scenario.about === 'beforeAbout' ? versionRootBeforeAbout : versionRoot),
+    ),
     http.get(`*${devicePath}`, () =>
       respond(device, (networks) =>
         networks === 'notRegistered'
@@ -144,6 +162,13 @@ export function fakeApiHandlers(scenario: FakeApiScenario, theme: () => string):
     ),
     http.delete(`*${sessionPath}`, () =>
       respond(scenario.endSession ?? 'ended', () => new HttpResponse(null, { status: 204 })),
+    ),
+    http.get(`*${aboutApiPath}`, ({ request }) =>
+      respond(aboutAnswer(scenario.about), ({ serverVersion }) =>
+        sirenResponse(
+          aboutResource(serverVersion, requestLocale(request.headers.get('Accept-Language'))),
+        ),
+      ),
     ),
   ];
 }

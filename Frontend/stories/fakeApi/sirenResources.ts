@@ -1,11 +1,22 @@
 import {
+  aboutRelation,
   backgroundImageRelation,
   characterSessionRelation,
   deviceRegistrationRelation,
   deviceRelation,
+  helpRelation,
   latestVersionRelation,
+  licenseRelation,
   sirenMediaType,
+  sourceCodeRelation,
 } from '../../src/api/siren';
+import { isLocale, translate, type Locale, type MessageKey } from '../../src/i18n/messages';
+
+/** The language a request asks for, as the server reads `Accept-Language`; English when it asks for neither. */
+export function requestLocale(acceptLanguage: string | null): Locale {
+  const language = acceptLanguage?.split(/[-,;]/, 1)[0]?.trim();
+  return isLocale(language) ? language : 'en';
+}
 
 /**
  * The player API's Siren resources as the backend sends them, shared by the stories' MSW handlers and the page
@@ -21,6 +32,11 @@ export const devicePath = '/api/v1/device';
 export const registrationPath = '/api/v1/device/registration';
 export const networksPath = '/api/v1/device/networks';
 export const sessionPath = '/api/v1/device/character-session';
+export const aboutApiPath = '/api/v1/about';
+
+/** The sample release the fake server reports; stories and tests pass another web client version to show a mismatch. */
+export const sampleServerVersion = '0.1.0+cb68800';
+const repositoryUrl = 'https://github.com/LoZeno/SciFiLarpNetwork';
 
 export interface SirenNetwork {
   readonly networkId: string;
@@ -71,8 +87,40 @@ export const versionRoot = {
     { rel: ['self'], href: apiVersionPath },
     { rel: [deviceRelation], href: devicePath },
     { rel: [deviceRegistrationRelation], href: registrationPath },
+    { rel: [aboutRelation], href: aboutApiPath },
   ],
 };
+
+/** The version root of a server built before the About page (WEBFORM-37), which has no About link. */
+export const versionRootBeforeAbout = {
+  ...versionRoot,
+  links: versionRoot.links.filter((link) => !link.rel.includes(aboutRelation)),
+};
+
+/** What the server reports about itself, with its links titled in `locale`, as the server titles them. */
+export function aboutResource(version: string = sampleServerVersion, locale: Locale = 'en') {
+  const title = (key: MessageKey) => translate(locale, key);
+  return {
+    class: ['about'],
+    properties: {
+      productName: 'Sci-Fi LARP Network',
+      version,
+      copyright: '© 2026 Luca "Lo Zeno" Zenari',
+      license: 'GPL-3.0-or-later',
+    },
+    links: [
+      { rel: ['self'], href: aboutApiPath },
+      { rel: ['up'], href: apiVersionPath },
+      { rel: [sourceCodeRelation], href: repositoryUrl, title: title('api.sourceCode') },
+      { rel: [helpRelation], href: `${repositoryUrl}/wiki`, title: title('api.userGuide') },
+      {
+        rel: [licenseRelation],
+        href: `${repositoryUrl}/blob/master/LICENSE`,
+        title: title('api.licenceText'),
+      },
+    ],
+  };
+}
 
 export function networkHref(networkId: string): string {
   return `${networksPath}/${networkId}`;

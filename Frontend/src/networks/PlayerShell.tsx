@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { AboutLink } from '../about/AboutLink';
 import { LanguageSelector } from '../app/LanguageSelector';
 import { HudButton } from '../hud/HudButton';
 import { StatusMessage } from '../hud/StatusMessage';
@@ -9,14 +10,17 @@ import { isMessageKey } from '../i18n/messages';
  * The frame of the player screens before a network is known, in Blue: product name, then content.
  *
  * @param offersLanguageChoice Set only on screens before sign-in; the language is fixed afterwards (SPEC-43).
+ * @param offersAbout Cleared only on the About page itself (WEBFORM-37).
  */
 export function PlayerShell({
   className,
   offersLanguageChoice = false,
+  offersAbout = true,
   children,
 }: {
   readonly className?: string;
   readonly offersLanguageChoice?: boolean;
+  readonly offersAbout?: boolean;
   readonly children: ReactNode;
 }) {
   const { t } = useLocale();
@@ -31,7 +35,10 @@ export function PlayerShell({
           </span>
           <span>{t('app.name')}</span>
         </span>
-        {offersLanguageChoice && <LanguageSelector />}
+        <div className="bar-actions">
+          {offersLanguageChoice && <LanguageSelector />}
+          {offersAbout && <AboutLink />}
+        </div>
       </header>
       <div className="hud-ticks" aria-hidden="true" />
       <main className="main-content player-content">{children}</main>
