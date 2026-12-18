@@ -74,7 +74,7 @@ To settle with the user when this row starts:
 - How long a success lasts: for this reading session, until sign-out, or for the rest of the event.
 - Whether a success is per character or per copy of the datapad card.
 - Whether a character needs a skill to try, and which hacking level counts.
-- Whether a decrypted file can be copied to the character's personal files ([WEBFORM-08](legacy-features/webforms/WEBFORM-08-personal-files.md)).
+- Whether a decrypted file can be copied to the character's personal files ([WEBFORM-08](legacy-features/webforms/WEBFORM-08-personal-files.md)). On 2026-12-18 the user said they want players to copy datapad files to their Storage and send them on as message attachments ([WEBFORM-33](legacy-features/webforms/WEBFORM-33-messages.md)); the datapad readers (rows 71 and 72) settle the copy of files that are not protected.
 
 
 ## Verification
