@@ -6,6 +6,19 @@
 
 Accepts a manually entered datapad access code, lists files on the matching disk, and displays the selected file. The legacy query assumes the code resolves to a disk and does not provide a robust invalid-code result.
 
+## Decisions
+
+Approved with the user on 2026-12-18, during the backlog grooming before Phase F. They apply to both datapad readers; [WEBFORM-18](WEBFORM-18-qr-datapad-reader.md) refers here.
+
+- There is one **Datapads** screen (Italian: **Datapad**), scan first, with **Type access code** below, as on network sign-in. This row builds it with the access code; row 72 adds the scan.
+- Every signed-in character can use it; it needs no skill, and its tile is always on home.
+- The tree follows [MANAGER-08](../manager-tabs/MANAGER-08-datapads-files.md): expand, collapse, sort by name or by creation date. Returning from a file keeps the open folders and the sort.
+- A protected datapad (hacking difficulty above 0) shows its name and **Protected**, with no tree. Phase G ([SPEC-37](../../SPEC-37-datapad-hacking.md)) adds the challenge.
+- A locked gate folder or file shows its name and a lock; nothing inside it is sent to the client.
+- A deactivated card's QR code answers "This datapad no longer works." The access code still opens the datapad, because it belongs to the datapad, not to a card.
+- Each open file offers **Save to Storage**, which copies its title and body to the top folder of the Storage of the signed-in network ([WEBFORM-08](WEBFORM-08-personal-files.md)). The copy keeps its pictures and videos and starts at encryption level 0. Files behind locked gates cannot be copied until Phase G.
+- Each opening of a datapad is recorded with the character, the datapad, the card when scanned, and the time. A Management view of these records is not part of these rows.
+
 ## Acceptance criteria
 
 - Users can enter a datapad code and view only files permitted by its configured access rules.

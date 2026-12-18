@@ -6,6 +6,10 @@
 
 Scans a QR GUID, resolves it to a datapad, lists files with paging, and displays a selected file with a return-to-list action.
 
+## Decisions
+
+The decisions of [WEBFORM-17](WEBFORM-17-manual-datapad-reader.md) (approved 2026-12-18) apply: this row adds scanning to the one **Datapads** screen that WEBFORM-17 builds, and a deactivated card's QR code answers "This datapad no longer works."
+
 ## Acceptance criteria
 
 - Scanning a valid datapad code loads only that datapad's files; invalid or non-datapad codes show a recoverable error.
