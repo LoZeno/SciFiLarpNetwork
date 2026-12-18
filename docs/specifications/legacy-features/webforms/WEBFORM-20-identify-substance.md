@@ -24,4 +24,4 @@ Approved with the user on 2026-12-18, during the backlog grooming before Phase F
 - A deactivated copy is still identified and shows a **Used up** mark.
 - Unknown labels, invalid codes, and labels of unsupported categories produce distinct safe results without retaining details from a prior scan.
 - Category membership and displayed fields are configured domain rules, not client-controlled filters.
-- Retry and manual fallback are available if camera access is denied or unavailable, as specified by CROSSCUT-01.
+- Retry and the CROSSCUT-01 still-image or keyboard-wedge fallback are available if camera access is denied or unavailable; there is no typed code.

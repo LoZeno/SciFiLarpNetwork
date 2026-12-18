@@ -14,7 +14,7 @@ Approved with the user on 2026-12-02. Personal files work like datapad files ([M
 
 - A character's personal files can be organized in folders, with the MANAGER-08 rules for names, uniqueness within a folder, moving, removing only empty folders, and the 200-item limit (per Storage, as MANAGER-08 sets it per datapad), and no limit on depth.
 - They are shown as a tree that expands and collapses and sorts by name or by creation date, folders first, with the MANAGER-08 defaults.
-- Folders and files have an encryption level that works as a gate from the parent down, by the rule of [SPEC-37](../../SPEC-37-datapad-hacking.md). The owner always sees their own files; gates apply to other characters, after a breach. The top of the tree inherits the level of the breached account ([WEBFORM-13](WEBFORM-13-hack-network-account.md)), and [WEBFORM-11](WEBFORM-11-hacked-files.md) applies the gates.
+- Folders and files have an encryption level that works as a gate from the parent down, by the rule of [SPEC-37](../../SPEC-37-datapad-hacking.md). The owner always sees their own files; gates apply to other characters, after a breach. The top of the tree inherits the level of the breached account ([WEBFORM-13](WEBFORM-13-hack-network-account.md)) when the character has an inbox on that network; the level for a Storage on a network with no inbox is an open decision for the Phase G grooming (WEBFORM-11), and [WEBFORM-11](WEBFORM-11-hacked-files.md) applies the gates.
 - Administrators read them in the Management application through [SPEC-39](../../SPEC-39-management-personal-files.md).
 
 ## Legacy encryption

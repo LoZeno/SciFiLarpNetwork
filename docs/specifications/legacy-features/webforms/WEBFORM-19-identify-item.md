@@ -23,5 +23,5 @@ Approved with the user on 2026-12-18, during the backlog grooming before Phase F
 - A decoded item code resolves to the item's approved public/character-visible information and never exposes administrative-only fields.
 - Invalid, unknown, and wrong-category codes show distinct, recoverable outcomes and clear stale item data.
 - Optional image URLs are validated/served safely; missing images do not break the result.
-- Users can scan again or use the camera-independent/manual fallback from CROSSCUT-01.
+- Users can scan again or use the CROSSCUT-01 still-image or keyboard-wedge fallback; there is no typed code.
 - Text is safely rendered and locale-aware dates/numbers are used.

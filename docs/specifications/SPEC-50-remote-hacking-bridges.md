@@ -26,6 +26,8 @@ Approved with the user on 2026-12-06.
 
 ### Breach targets (all breaches)
 
+> **Changed by [WEBFORM-08 Personal files](legacy-features/webforms/WEBFORM-08-personal-files.md) on 2026-12-18:** Storage and inbox are independent, so a personal-file breach ([WEBFORM-11](legacy-features/webforms/WEBFORM-11-hacked-files.md)) targets a character's Storage on a network (a character and a network), not only an inbox. Whether the Active and current-game-day rule applies to Storage targets, and how such a target is picked, are open decisions for the Phase G grooming.
+
 - A breach reaches **inboxes**, not characters. The breachable accounts of a network are the open inboxes in that network whose character is **Active** and is registered for the current game day ([SPEC-43](SPEC-43-network-sign-in.md)).
 - So a character that is not at the event, such as an off-world high command NPC, cannot be breached; the messages it sent can still be found in the inboxes that received them.
 - A breached account's incoming messages ([WEBFORM-12](legacy-features/webforms/WEBFORM-12-hacked-inbox.md)) are those delivered to that inbox; its outgoing messages ([WEBFORM-15](legacy-features/webforms/WEBFORM-15-hacked-outbox.md)) are those sent from it.
