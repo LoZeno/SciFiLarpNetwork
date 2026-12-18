@@ -2,7 +2,7 @@
 
 > **Changed by [SPEC-49 Messages between inboxes](../../SPEC-49-messages-between-inboxes.md) on 2026-12-06:** messages go from an inbox to inboxes, fire and forget, and only between characters that share a network. Where this page differs, SPEC-49 applies.
 >
-> **Changed by [WEBFORM-33 Mailbox and messaging](../webforms/WEBFORM-33-messages.md) on 2026-12-18:** players **Hide** messages from their own views instead of deleting them, and **Save to Storage** copies them to personal files. The message details here show the message's encryption level and its attachments, read-only; administrators cannot set a level or attach files. Built with row 68.
+> **Changed by [WEBFORM-33 Mailbox and messaging](../webforms/WEBFORM-33-messages.md) on 2026-12-18:** players **Hide** messages from their own views instead of deleting them, and **Save to Storage** copies them to personal files. The message details here show the message's encryption level and its attachments, read-only; administrators cannot set a level or attach files. Attachments are built with row 68 and the encryption level with row 82 (review round 16, 2026-12-18).
 
 **Legacy entry:** `HolonetManager` → “Messaggi” (`HolonetWinControls\Messaggi\ControlMessaggi`).
 

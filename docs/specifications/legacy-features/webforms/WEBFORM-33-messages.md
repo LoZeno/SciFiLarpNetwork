@@ -58,6 +58,7 @@ Approved with the user on 2026-12-18. The legacy page had **Cripta e invia** (En
 
 ## Acceptance criteria
 
+- Every criterion below about encryption is built with row 82, not row 68: **Encrypt and send**, its request, confirmation, retry and `errors.encryptionProofInvalid`, the lock mark, the attachment level warning, and the warning when saving an encrypted message. Until then every message and attachment has level 0 (review round 16, 2026-12-18).
 - An authenticated character can switch between inbox and sent messages, page results, and read a selected message with accurate sender/recipient/time/read state.
 - Compose supports one or more validated recipients (including contact selection), a title, and a content Markdown body; sending follows the SPEC-49 delivery and fire-and-forget rules.
 - **Encrypt and send** sends only with a request approved by a helper on their own Computer screen (WEBFORM-22) and stores the message's level; sender and recipients see the lock mark.

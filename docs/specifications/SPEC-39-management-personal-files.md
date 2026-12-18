@@ -27,7 +27,7 @@ Approved with the user on 2026-12-02:
 - Selecting a folder shows its name, level and gate state. Selecting a file shows its title, level, gate state, and body as the character sees it, with its pictures and videos from the shared media library.
 - Administrators see every folder and file, including what sits behind gates. Removed folders and files are not shown.
 - Personal files live in one **Storage** per network of the character (WEBFORM-08, decided 2026-12-18). The view first chooses the Storage by network; a character with one Storage has it chosen at once, and a closed Storage is marked "(closed)".
-- Each Storage shows its label, `#<guid>@<network code>`, the one hackers see for an account with no open inbox ([SPEC-50](SPEC-50-remote-hacking-bridges.md)). The Characters search also finds a character by that label or by the GUID alone, so a game master can tell whose account a player means. Row 87 ([WEBFORM-16](legacy-features/webforms/WEBFORM-16-network-account-list.md)), which first shows the label to hackers, adds both with their tests; row 67 builds the view without them (review round 15, 2026-12-18).
+- Each Storage shows its label, `#<guid>@<network code>`, the one hackers see for an account with no open inbox ([SPEC-50](SPEC-50-remote-hacking-bridges.md)). The Characters search also finds a character by that label or by the GUID alone, so a game master can tell whose account a player means. Row 87 ([WEBFORM-16](legacy-features/webforms/WEBFORM-16-network-account-list.md)), which first shows the label to hackers, adds both with their tests; row 67 builds the view without them (review round 15, 2026-12-18). A Storage that nobody has used has no GUID yet (WEBFORM-08): it shows **Not used yet** (Italian: **Non ancora usato**) instead, as no hacker can have seen a label for it. Opening this view never creates one (review round 16, 2026-12-18).
 - Selecting an encrypted folder or file also shows its encryption history: helper, time and level, newest first. Encryption arrives with row 82 (WEBFORM-22), which adds the history to this view with its tests; row 67 builds the view without it.
 - The view is read-only: administrators cannot create, edit, move or remove personal files here.
 
@@ -36,7 +36,7 @@ Approved with the user on 2026-12-02:
 
 - Readers and administrators can open the personal files of any character, choose one of its Storages (chosen at once when there is one, closed ones marked), and browse the tree, sort it, and read every file.
 - An encrypted folder or file shows its encryption history: helper, time and level, newest first (built with row 82).
-- Each Storage shows its `#<guid>@<network code>` label, and the Characters search finds its character by it (built with row 87, with Management and API tests).
+- Each Storage that has a GUID shows its `#<guid>@<network code>` label, and the Characters search finds its character by it; one without a GUID shows **Not used yet**, and opening the view stores nothing (built with row 87, with Management and API tests).
 - The view changes nothing and offers no edit action.
 - Empty trees, missing or removed files, very long bodies, and load failures are shown clearly, without stale details from another character.
 - The backend exposes the view as authorized, read-only MVC/Siren resources under the character; each request is authenticated and authorized independently.

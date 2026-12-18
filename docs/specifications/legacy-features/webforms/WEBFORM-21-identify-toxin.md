@@ -16,4 +16,4 @@ The decisions of [WEBFORM-20](WEBFORM-20-identify-substance.md) (approved 2026-1
 - Ingredients, toxins and drugs show the fields of [WEBFORM-20](WEBFORM-20-identify-substance.md); cost, rarity, recipe and copies are never sent.
 - Unknown, malformed, and wrong-category labels have distinct recoverable states and clear stale results.
 - Identification is a fictional game-information function and does not present itself as real-world toxicology advice.
-- Provide retry and the CROSSCUT-01 still-image or keyboard-wedge fallback (there is no typed code); validate QR payloads server-side.
+- Provide retry and the CROSSCUT-01 still-image or keyboard-wedge fallback (the **Scanner input** field; cards print no readable code); validate QR payloads server-side.

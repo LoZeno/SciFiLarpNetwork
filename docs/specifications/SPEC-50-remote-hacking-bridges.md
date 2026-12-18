@@ -70,6 +70,7 @@ Approved with the user on 2026-12-06.
 - Management-client tests cover the new flag in the skill dialog and the new setting in the Hacking section of the Game settings screen.
 - A recorded playtest sets the default bonus.
 
-## Open decision
+## Open decisions
 
+- **An account at level 0.** An account's protection is 0 unless raised through Cybersecurity ([WEBFORM-11](legacy-features/webforms/WEBFORM-11-hacked-files.md)), but a [SPEC-26](SPEC-26-hacking-game-settings.md) challenge needs a difficulty of at least 1. Either such an account opens without a challenge once the network is breached, as an unprotected datapad does (SPEC-37), or the lowest account difficulty is 1. Decided in the Phase G grooming, before row 87 (review round 16, 2026-12-18).
 - **A network's own protection.** No specification gives a network a hacking difficulty of its own yet; [SPEC-43](SPEC-43-network-sign-in.md) only keeps a place on the sign-in screen for breaching the network. The network breach that comes before choosing a target (local or bridged) needs one, decided before the Phase G breach rows start.

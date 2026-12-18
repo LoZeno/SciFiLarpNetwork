@@ -27,4 +27,4 @@ Approved with the user on 2026-12-18, during the backlog grooming before Phase F
 - A card of an archived substance is identified as usual, with an API test.
 - Unknown labels, invalid codes, and labels of unsupported categories produce distinct safe results without retaining details from a prior scan.
 - Category membership and displayed fields are configured domain rules, not client-controlled filters.
-- Retry and the CROSSCUT-01 still-image or keyboard-wedge fallback are available if camera access is denied or unavailable; there is no typed code.
+- Retry and the CROSSCUT-01 still-image or keyboard-wedge fallback are available if camera access is denied or unavailable (the **Scanner input** field); cards print no readable code, so players are never asked to type one.

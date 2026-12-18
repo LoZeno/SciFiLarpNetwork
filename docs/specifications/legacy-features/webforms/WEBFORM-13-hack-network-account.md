@@ -12,6 +12,7 @@ Lists living characters in the selected network/faction and accepts a target cha
 
 ## Acceptance criteria
 
+- This row (88) starts the account challenge, also for the list of [WEBFORM-16](WEBFORM-16-network-account-list.md) (row 87) (review round 16, 2026-12-18).
 - This row defines the protection level of an account and adds it to the comparison in the Encrypt pop-over ([WEBFORM-08](WEBFORM-08-personal-files.md)), which until then counts the top of a Storage as 0.
 - The user sees only eligible targets on the active network and cannot breach a character outside that network by changing a submitted identifier.
 - Target selection supports search/list selection and validates that the target still exists and remains eligible when the challenge starts.

@@ -72,6 +72,7 @@ Found in review on 2026-12-18. **Save to Storage** on a message, an attachment (
 
 ## Acceptance criteria
 
+- Every criterion below about encryption is built with row 82, not row 66: **Encrypt**, its request, approval, confirmation and retry, and the warning when copying a source above level 0. Until then every folder and file has level 0 (review round 16, 2026-12-18).
 - A character can list, create, and read only the personal files in their Storage on the signed-in network; Storage ownership is enforced server-side for every operation.
 - Every Storage has its own random GUID, different for one character's Storages on two networks and unchanged when a network is lost and regained. It is stored at first use and never changes after, with tests for a PC's Storage on the default network, for one after Make default, and for two first uses at the same time.
 - A character can create, rename, move and remove folders, and move files between them, by the shared tree rules above.

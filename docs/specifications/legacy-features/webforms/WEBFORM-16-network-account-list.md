@@ -12,6 +12,7 @@ Lists available accounts for the current hacking network, supports paging and ac
 
 ## Acceptance criteria
 
+- Row 87 builds the list. The criteria below about starting a challenge, its outcome and its presentation are built with row 88 ([WEBFORM-13](WEBFORM-13-hack-network-account.md)), which defines the account's protection level (review round 16, 2026-12-18).
 - This row adds the Storage label to the Management view of personal files, and the Characters search by it ([SPEC-39](../../SPEC-39-management-personal-files.md)) (review round 15, 2026-12-18).
 - The paged account list is scoped to the active network and displays only fields allowed by game rules.
 - Selecting an account starts a challenge with server-derived protection and a stable target identity; paging/reload preserves network scope.

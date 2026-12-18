@@ -59,7 +59,7 @@ Approved with the user on 2026-12-18, during the backlog grooming before Phase F
 ## Acceptance criteria
 
 - Only authorized characters can use the workbench, enforced server-side.
-- Users can scan valid input cards (or read them with the CROSSCUT-01 still-image or keyboard-wedge fallback; there is no typed code), see each input with its count, remove/reset entries, and submit an explicit attempt; repeated, used-up and wrong-kind cards are refused. A card past its expiry date is accepted, with an API test.
+- Users can scan valid input cards (or read them with the CROSSCUT-01 still-image or keyboard-wedge fallback, the **Scanner input** field; cards print no readable code), see each input with its count, remove/reset entries, and submit an explicit attempt; repeated, used-up and wrong-kind cards are refused. A card past its expiry date is accepted, with an API test.
 - The server resolves the submitted card copies against configured recipes, quantities and recipe levels; client-supplied names or hidden IDs cannot fabricate a recipe.
 - A success shows the product's name, type, role, description, effect, use mode, efficacy, expiry and picture (cost and rarity stay hidden, as in identification), uses up every input card, and adds a pending product with a pickup code; a mix beyond the character's level and a mix that makes nothing give their own clear outcomes.
 - Completion deactivates every input copy atomically with optimistic concurrency: if another attempt used up any of them meanwhile, the attempt fails with “This card is used up.” and makes no product. Two simultaneous attempts on the same cards make exactly one product.
@@ -72,4 +72,4 @@ Approved with the user on 2026-12-18, during the backlog grooming before Phase F
 - Every attempt is recorded with the character, the workbench, the cards, the time and the outcome; a success also records the product.
 - Simulated processing duration is configurable and server-controlled, and cancellation/reset prevents stale attempts from overwriting a newer one.
 - The **Workbench products** screen lists, prints and hands over products, checking the pickup code (SPEC-44 alphabet, any case, unique among products not yet handed over); the pickup code search finds a Printed product while the list shows only Waiting ones, with a test; the **My products** list shows the character's products.
-- QR capture follows CROSSCUT-01, with only its still-image or keyboard-wedge fallback (there is no typed code); all content remains fictional game data.
+- QR capture follows CROSSCUT-01, with only its still-image or keyboard-wedge fallback (the **Scanner input** field; cards print no readable code); all content remains fictional game data.
