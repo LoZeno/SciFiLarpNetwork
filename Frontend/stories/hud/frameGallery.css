@@ -1,13 +1,7 @@
 .frame-gallery {
   display: grid;
-  min-height: 100vh;
   align-content: start;
   gap: 24px;
-  padding: 32px;
-  background:
-    radial-gradient(circle, var(--hud-dot-grid) 1px, transparent 1.5px) 0 0 / 22px 22px,
-    var(--hud-backdrop);
-  color: var(--hud-text);
 }
 
 .frame-gallery-row {

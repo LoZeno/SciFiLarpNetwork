@@ -10,7 +10,7 @@ These specifications were derived from the active `.aspx` files and code-behind 
 | `Account\ChangePasswordSuccess.aspx` | [02](webforms/WEBFORM-02-password-changed.md), retired (see [SPEC-45](../SPEC-45-sign-in-credentials.md)) |
 | `Account\Login.aspx` | [03](webforms/WEBFORM-03-membership-login.md), replaced by [SPEC-43](../SPEC-43-network-sign-in.md) and [SPEC-45](../SPEC-45-sign-in-credentials.md) |
 | `Account\Register.aspx` | [04](webforms/WEBFORM-04-registration.md), replaced by [SPEC-45](../SPEC-45-sign-in-credentials.md) |
-| `AddOn\QRCodeReader\Default.aspx` | [05](webforms/WEBFORM-05-qr-reader-addon.md) |
+| `AddOn\QRCodeReader\Default.aspx` | [05](webforms/WEBFORM-05-qr-reader-addon.md), retired (see [CROSSCUT-01](../CROSSCUT-01-qr-capture.md)) |
 | `AnalisiMedica\AnalisiMedica.aspx` | [06](webforms/WEBFORM-06-manual-medical-analysis.md) |
 | `AnalisiMedica\NewAnalisiMedica.aspx` | [07](webforms/WEBFORM-07-qr-medical-analysis.md) |
 | `CartellaPersonale\FilePersonali.aspx` | [08](webforms/WEBFORM-08-personal-files.md) |

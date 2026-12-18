@@ -54,7 +54,7 @@ The script checks every theme and fails when a pair falls short, so a theme such
 - Pages where no network has been chosen yet, such as device registration, use Blue, the fallback theme of SPEC-46.
 - On network selection each tile uses its own network's theme, and the page around the tiles uses Blue.
 - On the registered-device screen ([SPEC-41](SPEC-41-device-registration.md)) each network chip carries its own resolved `data-theme` and is filled with that theme's base colour, like the tiles, while the rest of the page stays Blue. The chips stop setting their colour inline.
-- `/api-browser`, `/qr-capture-test`, and `/theatrical-hacking-test` pick up the Blue look through the shared styles, but no work is planned to restyle them. `/theme-backgrounds-test` keeps showing the selected theme's background and colours through `NetworkBackground`'s `data-theme`.
+- `/api-browser` and `/theatrical-hacking-test` pick up the Blue look through the shared styles, but no work is planned to restyle them. `/theme-backgrounds-test` keeps showing the selected theme's background and colours through `NetworkBackground`'s `data-theme`.
 
 ### Frames
 

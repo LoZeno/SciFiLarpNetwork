@@ -13,11 +13,6 @@ import { NetworkSignInPage } from '../networks/NetworkSignInPage';
 import { apiBrowserPath } from './apiBrowserPath';
 import { App } from './App';
 
-const QrCaptureTestPage = lazy(() =>
-  import('../scanning/QrCaptureTestPage').then((module) => ({
-    default: module.QrCaptureTestPage,
-  })),
-);
 const TheatricalHackingTestPage = lazy(() =>
   import('../hacking/TheatricalHackingTestPage').then((module) => ({
     default: module.TheatricalHackingTestPage,
@@ -32,14 +27,6 @@ const ThemeBackgroundsTestPage = lazy(() =>
 export function AppRouter() {
   return (
     <Routes>
-      <Route
-        path="/qr-capture-test"
-        element={
-          <Suspense fallback={null}>
-            <QrCaptureTestPage />
-          </Suspense>
-        }
-      />
       <Route
         path="/theatrical-hacking-test"
         element={

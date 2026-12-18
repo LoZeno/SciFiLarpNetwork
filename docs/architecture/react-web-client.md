@@ -26,7 +26,7 @@ npm run build-storybook       # static build in storybook-static/, git-ignored
 npm run test:stories:browser  # every story in Chromium, see "Browser test"
 ```
 
-The toolbar has a **Theme** and a **Language** switcher. The theme switcher sets the theme of the networks in the story's fake API data, so a screen resolves it through `networkTheme()` exactly as the application does; networks with a fixed theme, and screens with no network, ignore it. A new theme or language replays the story: the screen is remounted, loads its data again through the fake API, and the play function runs again, so a state reached through play (a refused code, the scanner) is shown again in the new theme or language.
+The toolbar has a **Theme** and a **Language** switcher. The theme switcher sets the theme of the networks in the story's fake API data, so a screen resolves it through `networkTheme()` exactly as the application does; networks with a fixed theme, and screens with no network, ignore it. The exceptions are stories of shared components shown without a network (`HUD/Frames`, `Scanning/QR capture`): they take the chosen theme through `stories/support/inChosenTheme.tsx`, which sets only the themed backdrop and no layout ([SPEC-52](../specifications/SPEC-52-storybook.md)). A new theme or language replays the story: the screen is remounted, loads its data again through the fake API, and the play function runs again, so a state reached through play (a refused code, the scanner) is shown again in the new theme or language.
 
 Storybook stays offline and local: the dev server listens on `127.0.0.1` only (`--host 127.0.0.1`, which is also Storybook 11's default), the npm scripts pass `--disable-telemetry` and `--no-version-updates`, and `.storybook/localOnlyFetch.ts` makes the Storybook server refuse every address outside the machine, because it otherwise fetches its "What's New" post from storybook.js.org on every start. Storybook is not part of `npm run build` or `Frontend/dist`.
 
@@ -128,4 +128,4 @@ Every page except `/device-registration`, `/about` and the test pages first chec
 | `/device-registration` | Device registration |
 | `/about` | Product name, web client and server versions, copyright, licence and links ([WEBFORM-37](../specifications/legacy-features/webforms/WEBFORM-37-about.md)); every player screen's bar links to it |
 | `/api-browser` | The generic Siren API browser described above |
-| `/qr-capture-test`, `/theatrical-hacking-test`, `/theme-backgrounds-test` | Test pages |
+| `/theatrical-hacking-test`, `/theme-backgrounds-test` | Test pages; the QR scanner's states are the Storybook `Scanning/QR capture` stories |

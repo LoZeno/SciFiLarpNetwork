@@ -4,20 +4,18 @@ import { HudButton } from '../../src/hud/HudButton';
 import { HudField } from '../../src/hud/HudField';
 import { StatusMessage } from '../../src/hud/StatusMessage';
 import { TitledPanel } from '../../src/hud/TitledPanel';
-import { networkTheme } from '../../src/themes/networkThemes';
-import { storyThemeName } from '../support/playerStory';
+import { inChosenTheme } from '../support/inChosenTheme';
 import './frameGallery.css';
 
-/** Shows the frames in the toolbar's theme, resolved as the application resolves a network's theme. */
-const inChosenTheme: Decorator = (Story, context) => (
-  <div className="frame-gallery" data-theme={networkTheme(storyThemeName(context.globals)).name}>
+const inGallery: Decorator = (Story) => (
+  <div className="frame-gallery">
     <Story />
   </div>
 );
 
 const meta = {
   title: 'HUD/Frames',
-  decorators: [inChosenTheme],
+  decorators: [inGallery, inChosenTheme],
 } satisfies Meta;
 
 export default meta;
