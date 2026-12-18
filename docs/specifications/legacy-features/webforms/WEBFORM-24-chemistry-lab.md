@@ -8,7 +8,7 @@ Requires legacy skill ID 1. Scans substance ingredient labels, lists chosen comp
 
 ## Decisions
 
-The workbench decisions of [WEBFORM-23](WEBFORM-23-biochemistry-lab.md) (approved 2026-12-18) apply. This workbench is the **Medical chemistry lab**: it takes ingredient cards and makes medicines, needs **Access Medical Chemistry Lab**, and uses **Improves Medical Chemistry** for the recipe level. It adds its products to the **Workbench products** screen built by WEBFORM-23. A failed mix keeps the list, to fix and retry.
+The workbench decisions of [WEBFORM-23](WEBFORM-23-biochemistry-lab.md) (approved 2026-12-18) apply. This workbench is the **Medical chemistry lab**: it takes ingredient cards and makes medicines, needs **Access Medical Chemistry Lab**, and uses **Improves Medical Chemistry** for the recipe level. It adds its products to the **Workbench products** screen built by WEBFORM-23. A failed mix follows the WEBFORM-23 failure rule, including the Failure uses up the inputs switch.
 
 ## Acceptance criteria
 
