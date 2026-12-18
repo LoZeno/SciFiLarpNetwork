@@ -31,7 +31,7 @@
 
 ### Sample codes
 
-Sample codes that map to conditions (the legacy enzyme codes) are not part of this specification. [WEBFORM-06](../webforms/WEBFORM-06-manual-medical-analysis.md) defines them when the medical analysis is built.
+Sample codes that map to conditions (the legacy enzyme codes) are not part of this specification. [WEBFORM-06](../webforms/WEBFORM-06-manual-medical-analysis.md) defines them when the medical analysis is built: on 2026-12-18 the user approved adding zero or more codes to each condition in the **Condition catalog** dialog.
 
 ## Decisions
 

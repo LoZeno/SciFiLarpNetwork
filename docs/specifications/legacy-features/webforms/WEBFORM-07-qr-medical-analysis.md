@@ -6,6 +6,13 @@
 
 Requires the medical-analysis skill (legacy ID 3). Scans a QR GUID for a character/sample, shows a 30-second in-game processing state, then lists that character's conditions or reports an unknown/non-blood sample. Includes a reset-to-scan action.
 
+## Decisions
+
+The decisions of [WEBFORM-06](WEBFORM-06-manual-medical-analysis.md) (approved 2026-12-18) apply. This row adds the scan to the one **Medical analysis** screen:
+
+- Scanning a character's card QR code ([MANAGER-13](../manager-tabs/MANAGER-13-character-cards.md)) analyses a blood sample of that character. The result lists the character's current conditions with name and description, or says the subject is healthy. It never shows the character's name or other data.
+- Any other code answers “This is not a blood sample.”
+
 ## Acceptance criteria
 
 - Authorized users can start a scan, cancel/reset it, and see an accessible processing state and result.

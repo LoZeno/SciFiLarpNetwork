@@ -10,6 +10,20 @@ Requires the legacy medical-analysis ability (skill ID 3), accepts a manually en
 
 The legacy enzyme codes (a code mapped to one condition) were entered directly in the database. [MANAGER-09](../manager-tabs/MANAGER-09-infections.md) defines the condition catalog but not these sample codes, so this specification must define how sample codes are stored and administered before it is implemented.
 
+## Legacy check
+
+Analysed in the Holonet3 repository on 2026-12-18 (`AnalisiMedica\AnalisiMedica.aspx.cs`, `AnalisiMedica\NewAnalisiMedica.aspx.cs`): the manual page needed skill 3, looked the typed code up in the enzyme table (`EnzimaInfezione`), waited 30 seconds, and showed that one condition or “Impossibile identificare l'enzima.” The QR page scanned a character's card code as a blood sample, waited 30 seconds, and listed all that character's conditions, “healthy”, or “not blood”; it checked no skill.
+
+## Decisions
+
+Approved with the user on 2026-12-18, during the backlog grooming before Phase F. They apply to both medical analyses; [WEBFORM-07](WEBFORM-07-qr-medical-analysis.md) refers here.
+
+- [MANAGER-02](../manager-tabs/MANAGER-02-skills.md) gets a new access flag, **Gives Medical Analysis** (Italian: **Consente analisi medica**), in a new **Medical analysis** area with no improvement flag. This row adds it to the backend and the skill dialog. The flag can be waived by the **Open to everyone** setting of [SPEC-55](../../SPEC-55-game-settings.md).
+- There is one **Medical analysis** screen, scan first, with **Type sample code** below. This row builds it with sample codes; row 78 adds the scan.
+- **Sample codes** are short codes that game masters put on props, such as a vial labelled `XK-42`. Each code points to one condition. A condition has zero or more codes, edited in the **Condition catalog** dialog of [MANAGER-09](../manager-tabs/MANAGER-09-infections.md), which this row extends. Codes are 3–16 letters and digits, unique across all conditions, and not case-sensitive. An archived condition's codes still answer.
+- A known code shows its condition's name and description. An unknown code answers “Sample not recognized.”
+- The wait time is the **Medical analysis** wait time of SPEC-55 (default 30 seconds). The server starts the clock when the analysis starts and gives the result only after the time has passed; a client timer cannot hurry it. Leaving the screen cancels the attempt.
+
 ## Acceptance criteria
 
 - Authorized medical characters can enter or scan a supported sample identifier and receive an analysis result after a configurable in-game delay.

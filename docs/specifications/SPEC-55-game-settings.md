@@ -1,0 +1,83 @@
+# SPEC-55: Game settings
+
+## Purpose and scope
+
+The medical analysis and the workbenches make players wait while a fictional analysis runs, and the identification, medical analysis and workbench screens each need a skill with a game flag. Game masters need to tune those waits during an event, and some rules systems let every character use a feature, for example sample analysis by characters who are not medically trained.
+
+This specification adds a **Game settings** screen (Italian: **Impostazioni di gioco**) to the Management application, with one server-side, event-sourced store of game settings. It holds the wait times and an **Open to everyone** switch for each identification, medical analysis and workbench feature. The hacking rules of [SPEC-26](SPEC-26-hacking-game-settings.md) are added to the same screen and store in Phase G.
+
+Requested by the user on 2026-12-18, during the backlog grooming before Phase F.
+
+## Dependencies
+
+- Durable events ([SPEC-24](SPEC-24-event-store-runtime.md)) and administrator authorization ([SPEC-25](SPEC-25-administrator-authentication-authorization.md)).
+- The game flags of [MANAGER-02](legacy-features/manager-tabs/MANAGER-02-skills.md), including **Gives Medical Analysis** ([WEBFORM-06](legacy-features/webforms/WEBFORM-06-manual-medical-analysis.md)).
+- The character feature registry and the flag check of [WEBFORM-38](legacy-features/webforms/WEBFORM-38-character-home.md).
+- Consumers: [WEBFORM-20](legacy-features/webforms/WEBFORM-20-identify-substance.md), [WEBFORM-21](legacy-features/webforms/WEBFORM-21-identify-toxin.md), [WEBFORM-06](legacy-features/webforms/WEBFORM-06-manual-medical-analysis.md), [WEBFORM-07](legacy-features/webforms/WEBFORM-07-qr-medical-analysis.md), [WEBFORM-23](legacy-features/webforms/WEBFORM-23-biochemistry-lab.md), [WEBFORM-24](legacy-features/webforms/WEBFORM-24-chemistry-lab.md), [WEBFORM-25](legacy-features/webforms/WEBFORM-25-technical-workbench.md), and in Phase G [SPEC-26](SPEC-26-hacking-game-settings.md) and [SPEC-50](SPEC-50-remote-hacking-bridges.md).
+
+## Product model
+
+Approved with the user on 2026-12-18.
+
+### Wait times
+
+| Setting | Default | Range |
+|---|---:|---|
+| Medical analysis | 30 s | 0–600 s |
+| Medical chemistry lab | 45 s | 0–600 s |
+| Biochemistry lab | 45 s | 0–600 s |
+| Technical workbench | 45 s | 0–600 s |
+
+- The defaults are the legacy waits.
+- The server starts the clock when an analysis or assembly starts, and gives the result only after the wait time has passed. A client timer cannot hurry it.
+- An attempt keeps the wait time in force when it started; editing the setting never changes an attempt already running.
+- Leaving the screen cancels the attempt; nothing is used up.
+
+### Open to everyone
+
+Each of these features has an **Open to everyone** switch, off by default:
+
+| Feature | Access flag it waives |
+|---|---|
+| Substance identification | Gives Chemical Identification |
+| Toxin identification | Gives Toxin Identification |
+| Medical analysis | Gives Medical Analysis |
+| Medical chemistry lab | Access Medical Chemistry Lab |
+| Biochemistry lab | Access Biochemistry Lab |
+| Technical workbench | Access Technical Workbench |
+
+- When a switch is on, every signed-in character may use the feature as if it owned the access flag: the home tile shows, and the server check of WEBFORM-38 lets the character through.
+- The feature's improvement flag then counts without the access flag (MANAGER-02 counts an improvement flag only with its access flag).
+- Item identification ([WEBFORM-19](legacy-features/webforms/WEBFORM-19-identify-item.md)), the news feed and the datapad readers need no flag, so they have no switch. Hacking and cybersecurity have no switch.
+- The switches are read on every request, like the game flags, so a change applies at once.
+
+### Hacking settings (Phase G)
+
+- SPEC-26 adds its hacking rules to this screen as a **Hacking** section, and to the same settings store, instead of a separate “Hacking settings” entry. Its rules, defaults, validation and preview are unchanged. SPEC-50 adds the remote difficulty bonus there too.
+
+### Screen
+
+- The Management navigation gets **Game settings**, visible to readers and administrators. Readers see every value and change nothing.
+- The screen groups the settings in sections: **Wait times**, **Open to everyone**, and later **Hacking**.
+- Each setting shows its label, its default, and its validation message. The screen offers **Restore defaults**, **Save** and **Discard changes**. Saving asks for confirmation.
+
+### Storage
+
+- The settings are server-side game data in one event-sourced settings stream with a fixed, deterministic identifier ([SPEC-24](SPEC-24-event-store-runtime.md)). With no event, the defaults are in force; no bootstrap event is needed.
+- Every save is an authorized, validated, auditable command with optimistic concurrency: a save from an older version is refused with `errors.concurrentChange`.
+- The player client never reads or writes the settings; it sees only their effects (a tile, a wait).
+
+## Acceptance criteria
+
+- Administrators can view and change the wait times and the switches; readers can only view them. Changes are validated, authorized, auditable and concurrency-safe.
+- The defaults are in force on a new installation.
+- A switch that is on lets every signed-in character use its feature, on home and on every server request; a switch that is off restores the flag rule at once.
+- A changed wait time applies only to attempts started afterwards.
+- All labels and messages are in English and Italian.
+
+## Verification
+
+- xUnit tests cover the defaults with no event, validation of the ranges, saving, restore defaults, concurrency conflicts, authorization, and the flag check with each switch on and off, including improvement flags counting without the access flag.
+- API tests verify discovery, the actions offered to readers and administrators, stable error codes, and that the player API exposes no settings.
+- Management-client tests cover the screen, validation messages, restore defaults, discard, the save confirmation, conflict handling, read-only mode, and English and Italian labels.
+- Web client tests in the consuming rows cover a feature opened by its switch.
