@@ -64,7 +64,7 @@ Approved 2026-11-24. Networks are defined by [MANAGER-11](MANAGER-11-networks.md
 - Each row shows the title, author, start, and end, and is marked **Scheduled**, **Active**, or **Expired** compared with the current time.
 - The details show the title, author, network, start, end, hacking difficulty, body as players will see it, and who last saved the story and when. Characters are shown with their running number and current name; archived characters are marked, and one that cannot be found is shown as unknown.
 - Readers and administrators can list and view stories and the media library. Only administrators can create and edit stories and upload or remove media. Views are not recorded.
-- The backend's query for stories active on a network at a time is the one the player feed will use; the player screen and its access to media are delivered with WEBFORM-36.
+- The backend's query for stories active on a network at a time is the one the player feed will use; the player screen is delivered with WEBFORM-36, and player access to media earlier, with [WEBFORM-08](../webforms/WEBFORM-08-personal-files.md) (row 66).
 
 ## Acceptance criteria
 

@@ -28,7 +28,7 @@ A datapad is a definition, like an item ([MANAGER-06](MANAGER-06-items-component
 - The description is up to 4,000 characters after trimming, without U+0000. Line breaks are kept. Blank means not set.
 - The hacking difficulty is a whole number of 0 or more, with no maximum, and defaults to 0. 0 means the datapad is not protected. This tab only stores it and shows the gates it makes (see [Gates](#gates)); [SPEC-37](../../SPEC-37-datapad-hacking.md) makes it a game rule.
 - Names and descriptions are user content and are not translated.
-- Datapads can be archived and unarchived. Nothing is deleted. An archived datapad cannot be printed and keeps its files and copies.
+- Datapads can be archived and unarchived. Nothing is deleted. An archived datapad cannot be printed and keeps its files and copies. Its cards and access code still open it for players ([WEBFORM-17](../webforms/WEBFORM-17-manual-datapad-reader.md), 2026-12-18).
 
 ### Access code
 

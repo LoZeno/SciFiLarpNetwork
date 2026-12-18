@@ -14,6 +14,7 @@ Approved with the user on 2026-12-18, during the backlog grooming before Phase F
 - The tile shows on home when the character has either flag, or when the flag's **Open to everyone** switch of [SPEC-55](../../SPEC-55-game-settings.md) is on; the server checks the flag or switch and the role on every request.
 - It scans a substance card's QR code ([CROSSCUT-01](../../CROSSCUT-01-qr-capture.md)); without a camera, the card is read with the still-image or keyboard-wedge scanner fallback of CROSSCUT-01. Substance cards print only the QR code, so the code cannot be typed (found in review on 2026-12-18).
 - It shows the substance's name, type, role, description, effect, use mode, efficacy, expiry and picture. Cost, rarity, recipe and copies are not shown: they are administrator data, and the recipe is the workbench's secret.
+- The picture comes from a read-only player route that this row adds, by the same rule as item pictures in [WEBFORM-19](WEBFORM-19-identify-item.md) (found in review on 2026-12-18).
 - A substance of a role the character cannot read answers "You can't identify this substance." and says nothing more. A card of another kind answers "This is not a substance." An unknown code answers that the code is not recognized.
 - A deactivated copy is still identified, with a **Used up** mark.
 

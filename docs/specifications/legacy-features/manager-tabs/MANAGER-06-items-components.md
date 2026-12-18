@@ -43,7 +43,7 @@ An item is a definition, like a class: it says what a kind of object is. The phy
 - Charges, when set, are a whole number from 1 to 999.
 - The expiry is a date without a time. Any date is allowed, past ones included.
 - Names, descriptions and effects are user content and are not translated.
-- Items can be archived and unarchived. Nothing is deleted. An archived item cannot be printed, cannot be added as a component, and keeps its components and copies.
+- Items can be archived and unarchived. Nothing is deleted. An archived item cannot be printed, cannot be added as a component, and keeps its components and copies. At the workbenches it cannot be made, but its cards still work as inputs and a pending product can still be printed ([WEBFORM-23](../webforms/WEBFORM-23-biochemistry-lab.md), 2026-12-18).
 
 ### Image
 

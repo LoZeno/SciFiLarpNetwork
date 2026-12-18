@@ -16,6 +16,7 @@ Approved with the user on 2026-12-18, during the backlog grooming before Phase F
 - A protected datapad (hacking difficulty above 0) shows its name and **Protected**, with no tree. Phase G ([SPEC-37](../../SPEC-37-datapad-hacking.md)) adds the challenge.
 - A locked gate folder or file shows its name and a lock; nothing inside it is sent to the client.
 - A deactivated card's QR code answers "This datapad no longer works." The access code still opens the datapad, because it belongs to the datapad, not to a card. Deactivating a card stops only its QR code; the access code is printed on every card, so the MANAGER-08 deactivate confirmation reminds game masters to change the datapad's access code to cut off all its cards (found in review on 2026-12-18; built with row 71).
+- An archived datapad still opens, by QR code and by access code: archiving only stops printing new cards ([MANAGER-08](../manager-tabs/MANAGER-08-datapads-files.md)), as an archived condition's sample codes still answer. To take a datapad out of play, game masters deactivate its cards and change its access code (found in review on 2026-12-18).
 - Each open file offers **Save to Storage**, which copies its title and body to the top folder of the Storage of the signed-in network ([WEBFORM-08](WEBFORM-08-personal-files.md)). The copy keeps its pictures and videos and starts at encryption level 0; title clashes and a full Storage follow the WEBFORM-08 copy rules. Files behind locked gates cannot be copied until Phase G.
 - Each opening of a datapad is recorded with the character, the datapad, the card when scanned, and the time. A Management view of these records is not part of these rows.
 
@@ -29,5 +30,6 @@ Approved with the user on 2026-12-18, during the backlog grooming before Phase F
 - The manual code path remains available as a fallback if QR capture is unavailable.
 - A protected datapad shows its name and **Protected**, with no tree; a locked gate shows its name and a lock, and nothing inside it is sent.
 - A deactivated card's QR code answers “This datapad no longer works.”; the access code still opens the datapad until an administrator changes it; the deactivate confirmation says so.
+- An archived datapad opens by QR code and by access code, with an API test for each.
 - **Save to Storage** copies an open file to the top folder of the signed-in network's Storage at level 0, with its pictures and videos, by the WEBFORM-08 copy rules (numbered title suffix, `errors.storageFull`); files behind locked gates cannot be copied.
 - Every opening is recorded with the character, the datapad, the card when scanned, and the time.
