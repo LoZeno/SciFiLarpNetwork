@@ -23,7 +23,7 @@ Approved with the user on 2026-12-18, during the backlog grooming before Phase F
 
 ### Inputs
 
-- The player scans each card ([CROSSCUT-01](../../CROSSCUT-01-qr-capture.md)) or types its 32-character code. Each card is one unit: three scans of the same ingredient give a quantity of 3, matched against the recipe quantities of [MANAGER-07](../manager-tabs/MANAGER-07-substances-ingredients.md) and [MANAGER-06](../manager-tabs/MANAGER-06-items-components.md).
+- The player scans each card ([CROSSCUT-01](../../CROSSCUT-01-qr-capture.md)) or, without a camera, reads it with the still-image or keyboard-wedge scanner fallback; cards print only the QR code, so the code cannot be typed (found in review on 2026-12-18). Each card is one unit: three scans of the same ingredient give a quantity of 3, matched against the recipe quantities of [MANAGER-07](../manager-tabs/MANAGER-07-substances-ingredients.md) and [MANAGER-06](../manager-tabs/MANAGER-06-items-components.md).
 - Scanning the same card twice is refused: “This card is already on the bench.” A deactivated card is refused: “This card is used up.” A card of the wrong kind is refused.
 - The list shows each input with its count. The player can remove one, or **Reset** all.
 
@@ -58,7 +58,7 @@ Approved with the user on 2026-12-18, during the backlog grooming before Phase F
 - The server resolves the submitted card copies against configured recipes, quantities and recipe levels; client-supplied names or hidden IDs cannot fabricate a recipe.
 - A success shows the product's name, type, role, description, effect, use mode, efficacy, expiry and picture (cost and rarity stay hidden, as in identification), uses up every input card, and adds a pending product with a pickup code; a mix beyond the character's level and a mix that makes nothing give their own clear outcomes.
 - Completion deactivates every input copy atomically with optimistic concurrency: if another attempt used up any of them meanwhile, the attempt fails with “This card is used up.” and makes no product. Two simultaneous attempts on the same cards make exactly one product.
-- A failure uses up nothing unless the workbench's **Failure uses up the inputs** switch is on; a mix beyond the character's level and a used-up card conflict use up nothing even with the switch on, tested with the switch on.
+- A failure uses up nothing unless the workbench's **Failure uses up the inputs** switch is on; a mix beyond the character's level and a used-up card conflict use up nothing even with the switch on, tested with the switch on. Changing the wait time or the failure switch during a running attempt leaves that attempt unchanged, with a test.
 - Every attempt is recorded with the character, the workbench, the cards, the time and the outcome; a success also records the product.
 - Simulated processing duration is configurable and server-controlled, and cancellation/reset prevents stale attempts from overwriting a newer one.
 - The **Workbench products** screen lists, prints and hands over products, checking the pickup code; the **My products** list shows the character's products.

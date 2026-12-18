@@ -32,4 +32,4 @@ Approved with the user on 2026-12-18, during the backlog grooming before Phase F
 - The generic product supports configurable medical-condition names and descriptions and makes no real-world medical diagnosis claim.
 - The manual sample-code path is kept beside the QR scan of WEBFORM-07, on one **Medical analysis** screen.
 - Administrators add and remove sample codes in the MANAGER-09 **Condition catalog** dialog; codes are 3–16 letters and digits, unique across all conditions, and not case-sensitive, and an archived condition's codes still answer.
-- The flag or its **Open to everyone** switch is checked on every request, and the result comes only after the server-controlled wait time.
+- The flag or its **Open to everyone** switch is checked on every request, and the result comes only after the server-controlled wait time. Changing the wait time during a running analysis leaves that analysis's wait unchanged, with a test.

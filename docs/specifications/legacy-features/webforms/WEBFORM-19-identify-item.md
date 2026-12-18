@@ -11,7 +11,7 @@ Scans a QR GUID and displays the matching item's name, description, effect, type
 Approved with the user on 2026-12-18, during the backlog grooming before Phase F.
 
 - The **Identify item** screen is open to every signed-in character; it needs no skill, as in the legacy page, and its tile is always on home.
-- It scans an item card's QR code ([CROSSCUT-01](../../CROSSCUT-01-qr-capture.md)); without a camera, the player types the card's 32-character code.
+- It scans an item card's QR code ([CROSSCUT-01](../../CROSSCUT-01-qr-capture.md)); without a camera, the card is read with the still-image or keyboard-wedge scanner fallback of CROSSCUT-01. Item cards print only the QR code, so the code cannot be typed (found in review on 2026-12-18).
 - It shows the item's name, type, description, effect, charges, expiry and picture ([MANAGER-06](../manager-tabs/MANAGER-06-items-components.md)). Cost, rarity, components and copies are not shown: they are administrator data, and the components are the technical workbench's secret.
 - A card of another kind answers "This is not an item." An unknown code answers that the code is not recognized.
 - A deactivated copy is still identified, with a **Used up** mark.

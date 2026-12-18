@@ -77,7 +77,7 @@ Each of these features has an **Open to everyone** switch, off by default:
 - The defaults are in force on a new installation.
 - The **Gives Medical Analysis** flag exists in the backend and the skill dialog.
 - A switch that is on lets every signed-in character use its feature, on home and on every server request; a switch that is off restores the flag rule at once.
-- A changed wait time applies only to attempts started afterwards.
+- A changed wait time or failure switch applies only to attempts started afterwards; the rows that build attempts (WEBFORM-06, WEBFORM-23 and the workbenches that follow it) test it.
 - All labels and messages are in English and Italian.
 
 ## Verification
@@ -86,3 +86,4 @@ Each of these features has an **Open to everyone** switch, off by default:
 - API tests verify discovery, the actions offered to readers and administrators, stable error codes, and that the player API exposes no settings.
 - Management-client tests cover the screen, validation messages, restore defaults, discard, the save confirmation, conflict handling, read-only mode, and English and Italian labels.
 - Web client tests in the consuming rows cover a feature opened by its switch.
+- Tests in the rows that build attempts (WEBFORM-06, WEBFORM-23, -24, -25) change the wait time or the failure switch during a running attempt and check that the attempt keeps the values in force when it started.
