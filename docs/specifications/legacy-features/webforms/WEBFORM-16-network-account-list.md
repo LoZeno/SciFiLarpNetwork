@@ -2,7 +2,7 @@
 
 > **Changed by [SPEC-50 Remote hacking through bridges](../../SPEC-50-remote-hacking-bridges.md) on 2026-12-06:** breachable accounts are open inboxes in the target network of Active characters registered for the current game day, and a breach may reach a bridged network. Where this page differs, SPEC-50 applies.
 >
-> **Changed by [WEBFORM-08 Personal files](WEBFORM-08-personal-files.md) on 2026-12-18:** the target list also holds the **Storages** of Active characters registered for the current game day, even where the character has no inbox.
+> **Changed by [WEBFORM-08 Personal files](WEBFORM-08-personal-files.md) on 2026-12-18:** the target list also holds the **Storages** of Active characters registered for the current game day, even where the character has no inbox. No target shows its character's name (SPEC-50).
 
 **Legacy route:** `Hacking\NewHackedNetwork.aspx`.
 

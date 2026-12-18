@@ -29,6 +29,7 @@ Approved with the user on 2026-12-06.
 > **Changed by [WEBFORM-08 Personal files](legacy-features/webforms/WEBFORM-08-personal-files.md) on 2026-12-18:** Storage and inbox are independent, so a personal-file breach ([WEBFORM-11](legacy-features/webforms/WEBFORM-11-hacked-files.md)) targets a character's Storage on a network (a character and a network), not only an inbox. Decided with the user on 2026-12-18: a Storage is one more choice in the same target list as inboxes, its character must be Active and registered for the current game day, and its top follows the same protection rule as an inbox.
 
 - A breach reaches **inboxes** and **Storages**, not characters. The breachable accounts of a network are the open inboxes and the Storages in that network whose character is **Active** and is registered for the current game day ([SPEC-43](SPEC-43-network-sign-in.md)).
+- The target list never shows a character's name, and the player API never sends it to the hacker: an inbox and a Storage are both shown by the character's inbox name on that network, so a breach cannot give away a double agent. How a Storage is shown where the character has no inbox is an open decision below (review round 14, 2026-12-18).
 - So a character that is not at the event, such as an off-world high command NPC, cannot be breached; the messages it sent can still be found in the inboxes that received them.
 - A breached account's incoming messages ([WEBFORM-12](legacy-features/webforms/WEBFORM-12-hacked-inbox.md)) are those delivered to that inbox; its outgoing messages ([WEBFORM-15](legacy-features/webforms/WEBFORM-15-hacked-outbox.md)) are those sent from it.
 
@@ -52,6 +53,7 @@ Approved with the user on 2026-12-06.
 ## Acceptance criteria
 
 - Breachable accounts are the open inboxes and the Storages in the target network of Active characters registered for the current game day, in local and remote breaches alike.
+- No target list, breached-account screen or API answer to a hacker holds the target character's name, with an API test for a character whose inbox name differs from it and for one with a Storage and no inbox.
 - Breached incoming and outgoing messages are those of the breached inbox only.
 - Only hackers whose skills give both Access Hacking and Gives Remote Hacking are offered bridged networks, and only networks that a registered device shares with the breached network.
 - Every challenge through a bridge adds the remote difficulty bonus, copied into its initiation event; a bridge that disappears refuses new challenges.
@@ -66,6 +68,7 @@ Approved with the user on 2026-12-06.
 - Management-client tests cover the new flag in the skill dialog and the new setting in the Hacking section of the Game settings screen.
 - A recorded playtest sets the default bonus.
 
-## Open decision
+## Open decisions
 
+- **A Storage without an inbox.** It has no inbox name to show, and it must not show the character's name. Its neutral label, and whether a character with both an inbox and a Storage is one target or two in the list, are decided in the Phase G grooming, before the breach rows start (review round 14, 2026-12-18).
 - **A network's own protection.** No specification gives a network a hacking difficulty of its own yet; [SPEC-43](SPEC-43-network-sign-in.md) only keeps a place on the sign-in screen for breaching the network. The network breach that comes before choosing a target (local or bridged) needs one, decided before the Phase G breach rows start.

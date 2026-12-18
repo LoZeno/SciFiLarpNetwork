@@ -25,6 +25,7 @@ Approved with the user on 2026-12-18, during the backlog grooming before Phase F
 
 - The player scans each card ([CROSSCUT-01](../../CROSSCUT-01-qr-capture.md)) or, without a camera, reads it with the still-image or keyboard-wedge scanner fallback; cards print only the QR code, so the code cannot be typed (found in review on 2026-12-18). Each card is one unit: three scans of the same ingredient give a quantity of 3, matched against the recipe quantities of [MANAGER-07](../manager-tabs/MANAGER-07-substances-ingredients.md) and [MANAGER-06](../manager-tabs/MANAGER-06-items-components.md).
 - Scanning the same card twice is refused: “This card is already on the bench.” A deactivated card is refused: “This card is used up.” A card of the wrong kind is refused.
+- The expiry date of an item or substance is information for the players and game masters only: a card past its date still works as an input, because MANAGER-06 and MANAGER-07 allow any date, past ones included. A game master who wants a card to stop working deactivates it (review round 14, 2026-12-18).
 - The list shows each input with its count. The player can remove one, or **Reset** all.
 
 ### Recipe level
@@ -58,7 +59,7 @@ Approved with the user on 2026-12-18, during the backlog grooming before Phase F
 ## Acceptance criteria
 
 - Only authorized characters can use the workbench, enforced server-side.
-- Users can scan valid input cards (or read them with the CROSSCUT-01 still-image or keyboard-wedge fallback; there is no typed code), see each input with its count, remove/reset entries, and submit an explicit attempt; repeated, used-up and wrong-kind cards are refused.
+- Users can scan valid input cards (or read them with the CROSSCUT-01 still-image or keyboard-wedge fallback; there is no typed code), see each input with its count, remove/reset entries, and submit an explicit attempt; repeated, used-up and wrong-kind cards are refused. A card past its expiry date is accepted, with an API test.
 - The server resolves the submitted card copies against configured recipes, quantities and recipe levels; client-supplied names or hidden IDs cannot fabricate a recipe.
 - A success shows the product's name, type, role, description, effect, use mode, efficacy, expiry and picture (cost and rarity stay hidden, as in identification), uses up every input card, and adds a pending product with a pickup code; a mix beyond the character's level and a mix that makes nothing give their own clear outcomes.
 - Completion deactivates every input copy atomically with optimistic concurrency: if another attempt used up any of them meanwhile, the attempt fails with “This card is used up.” and makes no product. Two simultaneous attempts on the same cards make exactly one product.
