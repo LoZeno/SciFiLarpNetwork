@@ -1,6 +1,8 @@
 # Web feature: Select a network account to breach
 
 > **Changed by [SPEC-50 Remote hacking through bridges](../../SPEC-50-remote-hacking-bridges.md) on 2026-12-06:** breachable accounts are open inboxes in the target network of Active characters registered for the current game day, and a breach may reach a bridged network. Where this page differs, SPEC-50 applies.
+>
+> **Changed by [WEBFORM-08 Personal files](WEBFORM-08-personal-files.md) on 2026-12-18:** the target list also holds the **Storages** of Active characters registered for the current game day, even where the character has no inbox.
 
 **Legacy route:** `Hacking\HackedNetwork.aspx`.
 
@@ -10,6 +12,7 @@ Lists living characters in the selected network/faction and accepts a target cha
 
 ## Acceptance criteria
 
+- This row defines the protection level of an account and adds it to the comparison in the Encrypt pop-over ([WEBFORM-08](WEBFORM-08-personal-files.md)), which until then counts the top of a Storage as 0.
 - The user sees only eligible targets on the active network and cannot breach a character outside that network by changing a submitted identifier.
 - Target selection supports search/list selection and validates that the target still exists and remains eligible when the challenge starts.
 - Protection and character hacking level come from authoritative server-side data; failed attempts show a safe result and apply configured cooldowns.

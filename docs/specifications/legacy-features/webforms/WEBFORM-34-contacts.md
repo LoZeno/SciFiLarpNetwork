@@ -10,12 +10,12 @@ Lists a character's contacts with paging, supports adding a contact by character
 
 ## Decisions
 
-Approved with the user on 2026-12-18, during the backlog grooming before Phase F. The user also approved, on the same day, the changes marked “found in review”.
+Approved with the user on 2026-12-18, during the backlog grooming before Phase F. The user also approved, on the same day, the changes marked “found in review” or “review round 12”.
 
 ### Adding contacts
 
 - A player adds a contact by hand on the Contacts screen: a name, an address and notes.
-- A player can also add the sender of a received message with **Add to contacts**, which fills in the name and the address. The mailbox ([WEBFORM-33](WEBFORM-33-messages.md), row 68) adds this button; this row builds only the by-hand path.
+- A player can also add the sender of a received message with **Add to contacts**, which fills in the address, and the inbox name as the name, never the character's name. The mailbox ([WEBFORM-33](WEBFORM-33-messages.md), row 68) adds this button; this row builds only the by-hand path.
 - A contact added from a received message keeps the inbox it came from, so a later rename shows the new name (SPEC-49). The server takes that inbox from the received message, never from the client. Changing the address, before or after saving, drops the link: the contact becomes one added by hand and sends to the address as typed. Changing only the name or notes keeps the link (review round 12, 2026-12-18).
 - Adding a contact never reveals whether the address exists. The legacy rule that a target must be a valid character is dropped, because it would leak that.
 

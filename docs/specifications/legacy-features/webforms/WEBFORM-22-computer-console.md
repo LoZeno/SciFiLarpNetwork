@@ -10,7 +10,7 @@ Displays the signed-in character and protection level. It has views for encrypti
 
 ## Decisions
 
-Approved with the user on 2026-12-18, during the backlog grooming before Phase F. The user also approved, on the same day, the changes marked “found in review”.
+Approved with the user on 2026-12-18, during the backlog grooming before Phase F. The user also approved, on the same day, the changes marked “found in review” or “review round 12”.
 
 ### Screen
 

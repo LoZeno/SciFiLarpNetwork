@@ -28,7 +28,7 @@ Approved with the user on 2026-12-06.
 
 > **Changed by [WEBFORM-08 Personal files](legacy-features/webforms/WEBFORM-08-personal-files.md) on 2026-12-18:** Storage and inbox are independent, so a personal-file breach ([WEBFORM-11](legacy-features/webforms/WEBFORM-11-hacked-files.md)) targets a character's Storage on a network (a character and a network), not only an inbox. Decided with the user on 2026-12-18: a Storage is one more choice in the same target list as inboxes, its character must be Active and registered for the current game day, and its top follows the same protection rule as an inbox.
 
-- A breach reaches **inboxes**, not characters. The breachable accounts of a network are the open inboxes in that network whose character is **Active** and is registered for the current game day ([SPEC-43](SPEC-43-network-sign-in.md)).
+- A breach reaches **inboxes** and **Storages**, not characters. The breachable accounts of a network are the open inboxes and the Storages in that network whose character is **Active** and is registered for the current game day ([SPEC-43](SPEC-43-network-sign-in.md)).
 - So a character that is not at the event, such as an off-world high command NPC, cannot be breached; the messages it sent can still be found in the inboxes that received them.
 - A breached account's incoming messages ([WEBFORM-12](legacy-features/webforms/WEBFORM-12-hacked-inbox.md)) are those delivered to that inbox; its outgoing messages ([WEBFORM-15](legacy-features/webforms/WEBFORM-15-hacked-outbox.md)) are those sent from it.
 
@@ -40,7 +40,7 @@ Approved with the user on 2026-12-06.
 
 - A network A is a **bridge** to another enabled network B when at least one registered device ([SPEC-41](SPEC-41-device-registration.md)) is registered for both A and B. Organizers create and remove bridges through device registrations.
 - After breaching network A, a hacker with the flag chooses a target network: A itself, or one of the networks A bridges to. A hacker without the flag goes straight to A, as before.
-- Through a bridge to B, the hacker reaches the breachable accounts of B (open inboxes in B, Active, registered for the current game day), and everything a breach of B would reach: messages, personal files, and news.
+- Through a bridge to B, the hacker reaches the breachable accounts of B (open inboxes and Storages in B, Active, registered for the current game day), and everything a breach of B would reach: messages, personal files, and news.
 - The bridge is checked again whenever a challenge starts. If it no longer exists, the challenge is refused with a stable, localized error.
 
 ### Harder through a bridge
@@ -51,7 +51,7 @@ Approved with the user on 2026-12-06.
 
 ## Acceptance criteria
 
-- Breachable accounts are the open inboxes in the target network of Active characters registered for the current game day, in local and remote breaches alike.
+- Breachable accounts are the open inboxes and the Storages in the target network of Active characters registered for the current game day, in local and remote breaches alike.
 - Breached incoming and outgoing messages are those of the breached inbox only.
 - Only hackers whose skills give both Access Hacking and Gives Remote Hacking are offered bridged networks, and only networks that a registered device shares with the breached network.
 - Every challenge through a bridge adds the remote difficulty bonus, copied into its initiation event; a bridge that disappears refuses new challenges.
@@ -61,7 +61,7 @@ Approved with the user on 2026-12-06.
 
 ## Verification
 
-- xUnit tests cover the breachable-account rule (inbox, Active, game day), the flag with and without Access Hacking, bridge detection from device registrations, the target network choice, the difficulty bonus in required hits and cooldown, and the bridge check at challenge start.
+- xUnit tests cover the breachable-account rule (inbox, Storage, a character with a Storage and no inbox, Active, game day), locally and through a bridge, the flag with and without Access Hacking, bridge detection from device registrations, the target network choice, the difficulty bonus in required hits and cooldown, and the bridge check at challenge start.
 - API tests verify that bridged networks are offered only to flagged hackers, that a client cannot pick a network without a bridge or lower the bonus, and that the bonus is copied into the initiation event.
 - Management-client tests cover the new flag in the skill dialog and the new setting in the Hacking section of the Game settings screen.
 - A recorded playtest sets the default bonus.

@@ -10,7 +10,7 @@ Displays paged incoming/outgoing message lists, marks a selected message read, s
 
 ## Decisions
 
-Approved with the user on 2026-12-18, during the backlog grooming before Phase F. The user also approved, on the same day, the changes marked “found in review”.
+Approved with the user on 2026-12-18, during the backlog grooming before Phase F. The user also approved, on the same day, the changes marked “found in review” or “review round 12”.
 
 ### Mailbox
 
@@ -20,14 +20,15 @@ Approved with the user on 2026-12-18, during the backlog grooming before Phase F
 - A reload keeps the current view, page, open message and its details, as in MANAGER-04; it never closes the message being read (found in review on 2026-12-18).
 - The Sent view shows the addresses as typed, with no delivery information (fire and forget).
 - **Hide** removes a message from this inbox's Inbox or Sent view only, after a confirmation, with no undo. The message itself never changes; administrators still see it.
-- A received message offers **Add to contacts** on its sender, which opens the contact form of [WEBFORM-34](WEBFORM-34-contacts.md) with the name and address filled in. The contact keeps the sender's inbox unless the player changes the address (WEBFORM-34).
+- A received message shows its sender only as the inbox's current address. The player API never sends the sender's character name in mailbox or contact responses, so a double agent keeps a separate name in each network (SPEC-48) (review round 13, 2026-12-18).
+- A received message offers **Add to contacts** on its sender, which opens the contact form of [WEBFORM-34](WEBFORM-34-contacts.md) with the address filled in, and the inbox name (for example `shadow`) as the name. The contact keeps the sender's inbox unless the player changes the address (WEBFORM-34).
 
 ### Compose and reply
 
 - Recipients are typed as addresses or picked from the inbox's contacts, up to 200 (SPEC-49).
 - The body is written with the content Markdown editor of WEBFORM-34. Players place no pictures or videos: the server refuses a player-written body containing any `media:` picture or video with `errors.playerMediaNotAllowed`, whatever the editor shows.
 - Received and sent messages show the formatted body, as the news feed does, drawn from the server-parsed content of WEBFORM-34 with the content Markdown rules (SPEC-38).
-- **Reply** fills in the sender as recipient and `Re: <title>`, all editable. There is no reply-all.
+- **Reply** fills in the sender as recipient and `Re: <title>`, all editable. As in the Management application, the prefix is left out when the title already starts with it, ignoring case, and the result is cut to 128 characters. There is no reply-all.
 - An unsent draft is kept while the character stays signed in, so the next player on a shared device never sees it. Drafts live only in the page's memory, never in browser storage, and are wiped whenever the character session ends for any reason: sign-out, the ended-session screen, opening sign-in, end of the game day, or a refused session check (found in review on 2026-12-18).
 
 ### Encryption
@@ -45,7 +46,7 @@ Approved with the user on 2026-12-18. The legacy page had **Cripta e invia** (En
 
 - A message can carry up to 5 files from the sender's Storage on this network (WEBFORM-08). Folders cannot be attached.
 - The message keeps a copy of each file made at send time; later edits or removal of the original change nothing.
-- Pictures and videos in an attached file are kept, and like message media can then never be removed from the library (SPEC-38).
+- Pictures and videos in an attached file are kept, and like message media can then never be removed from the library (SPEC-38). `MessageSent` records the distinct media of the body and of every attachment, and the in-use check covers both (review round 13, 2026-12-18).
 - An attached copy carries no encryption level of its own: the message's encryption covers it. Attaching a file whose effective level (the highest level on its path: its own and every folder above it) is above 0 to a message sent without encryption, or at a lower level than that, shows a warning that hackers could read it more easily.
 - Received and sent messages list their attachments. A recipient reads each one and can **Save to Storage**.
 - Administrators cannot attach files. The Management application shows attachments in the message details, read-only.
@@ -61,7 +62,9 @@ Approved with the user on 2026-12-18. The legacy page had **Cripta e invia** (En
 - Compose supports one or more validated recipients (including contact selection), a title, and a content Markdown body; sending follows the SPEC-49 delivery and fire-and-forget rules.
 - **Encrypt and send** sends only with a request approved by a helper on their own Computer screen (WEBFORM-22) and stores the message's level; sender and recipients see the lock mark.
 - Up to 5 Storage files can be attached; the message keeps copies made at send time; attaching a file whose effective level (its own or any folder above it) is above the message's level shows the warning, including a level-0 file from an encrypted folder; recipients read attachments and can save them to Storage.
-- Reply pre-fills the source sender and subject context but remains editable before send.
+- A picture that only a message attachment still uses cannot be removed from the library (`errors.mediaInUse`), with an integration test that removes the original Storage file first.
+- Reply pre-fills the source sender and the title, editable before send. A title that already starts with `Re: ` gets no second prefix, and a 128-character title is cut to fit, with web client tests.
+- No mailbox or contact response contains the sender's character name, with an API test where the inbox name differs from it.
 - A player-written body with a `media:` picture or video is refused with `errors.playerMediaNotAllowed`; an expired, used, cancelled or foreign encryption request is refused with `errors.encryptionProofInvalid`, and a client-supplied level is refused.
 - Live updates authenticate with the character session, carry only bare signals for the own inbox and network, and stop at sign-out; a reload keeps the view, page and open message with its details, proved by a UI-level test that reloads while a message is open.
 - Drafts are held only in memory and are gone after every way a session ends (sign-out, ended-session screen, opening sign-in, expiry, refused session check), each covered by a client test.

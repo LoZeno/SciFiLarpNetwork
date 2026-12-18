@@ -8,7 +8,7 @@ Requires the legacy identification skill (ID 1), scans a substance QR code, and 
 
 ## Decisions
 
-Approved with the user on 2026-12-18, during the backlog grooming before Phase F. The user also approved, on the same day, the changes marked “found in review”. They apply to both substance identifications; [WEBFORM-21](WEBFORM-21-identify-toxin.md) refers here.
+Approved with the user on 2026-12-18, during the backlog grooming before Phase F. The user also approved, on the same day, the changes marked “found in review” or “review round 12”. They apply to both substance identifications; [WEBFORM-21](WEBFORM-21-identify-toxin.md) refers here.
 
 - There is one **Identify substance** screen. The roles it reads come from the character's game flags ([MANAGER-02](../manager-tabs/MANAGER-02-skills.md), [MANAGER-07](../manager-tabs/MANAGER-07-substances-ingredients.md)): **Gives Chemical Identification** reads ingredients and medicines; **Gives Toxin Identification** reads ingredients, toxins and drugs. This row builds the screen for the first flag; row 76 adds the second.
 - The tile shows on home when the character has either flag, or when the flag's **Open to everyone** switch of [SPEC-55](../../SPEC-55-game-settings.md) is on; the server checks the flag or switch and the role on every request.

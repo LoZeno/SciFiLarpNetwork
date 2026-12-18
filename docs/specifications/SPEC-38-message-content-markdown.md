@@ -1,5 +1,7 @@
 # SPEC-38: Message bodies in content Markdown
 
+> **Changed by [WEBFORM-33 Mailbox and messaging](legacy-features/webforms/WEBFORM-33-messages.md) on 2026-12-18 (built with row 68):** `MediaIds` also holds the media of every attachment, so the in-use check and its handling of a removal at the same moment cover attachments too.
+
 
 ## Purpose and scope
 

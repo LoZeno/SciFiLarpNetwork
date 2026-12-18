@@ -8,7 +8,7 @@ Scans a QR GUID and displays the matching item's name, description, effect, type
 
 ## Decisions
 
-Approved with the user on 2026-12-18, during the backlog grooming before Phase F. The user also approved, on the same day, the changes marked “found in review”.
+Approved with the user on 2026-12-18, during the backlog grooming before Phase F. The user also approved, on the same day, the changes marked “found in review” or “review round 12”.
 
 - The **Identify item** screen is open to every signed-in character; it needs no skill, as in the legacy page, and its tile is always on home.
 - It scans an item card's QR code ([CROSSCUT-01](../../CROSSCUT-01-qr-capture.md)); without a camera, the card is read with the still-image or keyboard-wedge scanner fallback of CROSSCUT-01. Item cards print only the QR code, so the code cannot be typed (found in review on 2026-12-18).
