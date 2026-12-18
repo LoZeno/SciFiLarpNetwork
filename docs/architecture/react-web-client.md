@@ -128,4 +128,4 @@ Every page except `/device-registration`, `/about` and the test pages first chec
 | `/device-registration` | Device registration |
 | `/about` | Product name, web client and server versions, copyright, licence and links ([WEBFORM-37](../specifications/legacy-features/webforms/WEBFORM-37-about.md)); every player screen's bar links to it |
 | `/api-browser` | The generic Siren API browser described above |
-| `/qr-capture-test`, `/theatrical-hacking-test`, `/theme-backgrounds-test` | Test pages |
+| `/theatrical-hacking-test`, `/theme-backgrounds-test` | Test pages; the QR scanner's states are the Storybook `Scanning/QR capture` stories |

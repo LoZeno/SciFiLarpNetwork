@@ -22,7 +22,7 @@ Development tooling only: no change to the backend, the API, or what players see
 - The toolbar starts on Blue and English.
 - [SPEC-22](SPEC-22-implementation-order.md) step 6 gains a rule: every later row that adds or changes a web client screen adds or updates its stories.
 - Storybook is never part of the production build or the installed application. It runs offline: telemetry is turned off and it loads nothing from the internet, like the application ([React web client](../architecture/react-web-client.md)).
-- The three existing test pages (`/qr-capture-test`, `/theatrical-hacking-test`, `/theme-backgrounds-test`) stay as they are; moving them into Storybook is out of scope.
+- The existing test pages (`/theatrical-hacking-test`, `/theme-backgrounds-test`) stay as they are; moving them into Storybook is out of scope. `/qr-capture-test` was removed on 2026-12-18 with the retirement of [WEBFORM-05](legacy-features/webforms/WEBFORM-05-qr-reader-addon.md); the `Scanning/QR capture` stories show every scanner state with a fake scanner.
 
 ### Technical decisions
 
