@@ -32,8 +32,10 @@ Transport, authentication, persistence-provider APIs, and projection storage do 
   - An id belongs to one character, or one administrator account, and one action. The same id sent by someone else is a different request and never returns the first one's result.
   - The id is looked up before the version and every other rule of the command, but after authentication and authorization.
   - The same id with different content is refused with `errors.requestIdInUse`, as a message identifier is.
-  - Ids are kept at least until the end of the game day after the one they were used on.
+  - The saved first result holds only the outcome, the identifier of the record and its version; the fingerprint cannot be read back. Names, addresses, notes and bodies are never saved there, so a removed text stays only in the event history. A repeat is answered from these and, where the answer shows the record, from its current data.
+  - Ids are kept for 7 days, during an event or not, and then deleted by the server at start-up and once a day.
   - An edit still carries the expected version: a request with a new id and an old version is refused as stale.
+  - The client keeps the id and the content of a request until it has an answer. After a lost reply it first repeats that exact request, also when the user has changed the text meanwhile, and only then sends anything else. If the first request had succeeded, a changed edit continues from the returned version with a new id, so the user's own change never makes it stale; a changed message is not sent by itself, as the screen says that the first version was sent and keeps the new text as a draft.
 
 Aggregate boundaries are chosen with each capability's invariants, not fixed prematurely for all features. Candidate areas include Account, Player, Character, Network, configurable Group and Skill catalogs, Event and its days/participation, messages and per-inbox mailbox state, news stories, personal files/datapads, and item/substance catalogs. Their final boundaries are established alongside the corresponding feature specifications. Cross-references use stable identifiers; they do not merge the glossary's distinct Account, Player, and Character concepts.
 
