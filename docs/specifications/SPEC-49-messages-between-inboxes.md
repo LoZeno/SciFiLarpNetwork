@@ -25,7 +25,7 @@ Approved with the user on 2026-12-06.
 - Players see and type an inbox as `#<inbox name>@<network code>`, for example `#vex-tarn@core-republic`. The `#` sets galactic messages apart from planet-bound email.
 - An address field adds the `#` on the first key press, never doubles it when pasted text already starts with one, and shows the placeholder `#account@network` (Italian `#account@rete`). Input is not case-sensitive.
 - The Management application shows an inbox as `<running number> - <character name> [<address>]`, for example `12 - Vex Tarn [#vex-tarn@core-planets]`, followed by the archived tag when the character is archived (decided 2026-12-08).
-- Messages store inboxes, not names, so renaming an inbox changes the sender shown on a received message and every place in the Management application. A player's Sent view keeps each address as it was when the message was sent, because following a rename would reveal that the address exists (review round 18, 2026-12-18).
+- Messages store inboxes, not names, so renaming an inbox changes the sender shown on a received message and every place in the Management application. A player's Sent view keeps each address as it was when the message was sent, because following a rename would reveal that the address exists.
 
 ### Messages
 
@@ -80,3 +80,10 @@ Approved with the user on 2026-12-06.
 - Service tests verify that player sends reveal nothing about delivery and refuse only malformed addresses; API tests verify that administrators get the reasons and the undelivered filter. API tests for the player route belong to WEBFORM-33.
 - Management-client tests cover choosing inboxes, the pre-send warnings, **Not delivered** marks, the undelivered filter, the inbox filter, replies, and English and Italian labels.
 - Web client tests for the address field (the automatic `#`, the placeholder, pasting) belong to WEBFORM-33 and WEBFORM-34.
+
+## Not yet approved by the user
+
+Chosen during the review of the Phase F grooming (PR #103), after the user last approved the review changes. Each point names a rule stated above.
+
+- A player's Sent view keeps each address as it was at send time.
+- A player who receives a message never sees its other recipients or their number.

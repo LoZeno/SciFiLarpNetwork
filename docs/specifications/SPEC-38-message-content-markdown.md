@@ -50,3 +50,9 @@ Approved by the user on 2026-12-03.
 - Integration tests cover sending a message with media, a reply with media, a refused body, and a refused media removal; the existing message tests still pass.
 - Management-client tests cover the message and reply dialogs with the toolbar, media insertion and preview, the details with pictures and videos, and English and Italian labels.
 - Tests prove each new test fails when the behaviour is switched off.
+
+## Not yet approved by the user
+
+Chosen during the review of the Phase F grooming (PR #103), after the user last approved the review changes. Each point names a rule stated above.
+
+- Saves placing the same media conflict only with its removal, so the limit of 5 tries covers only the other races.

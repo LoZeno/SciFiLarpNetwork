@@ -12,12 +12,19 @@ Lists available accounts for the current hacking network, supports paging and ac
 
 ## Acceptance criteria
 
-- Row 87 builds the list. The criteria below about starting a challenge, its outcome and its presentation are built with row 88 ([WEBFORM-13](WEBFORM-13-hack-network-account.md)), which defines the account's protection level (review round 16, 2026-12-18).
-- This row adds the Storage label to the Management view of personal files, and the Characters search by it ([SPEC-39](../../SPEC-39-management-personal-files.md)) (review round 15, 2026-12-18).
-- This row starts only after the open decisions of [SPEC-50](../../SPEC-50-remote-hacking-bridges.md) are settled: accounts at level 0, where a network breach starts, and a network's own protection (review round 29, 2026-12-19). The decision on where a network breach starts also names the row that builds the network breach, which comes before this list and is in neither row 87 nor row 88 (review round 39, 2026-12-19).
+- Row 87 builds the list. The criteria below about starting a challenge, its outcome and its presentation are built with row 88 ([WEBFORM-13](WEBFORM-13-hack-network-account.md)), which defines the account's protection level.
+- This row adds the Storage label to the Management view of personal files, and the Characters search by it ([SPEC-39](../../SPEC-39-management-personal-files.md)).
+- This row starts only after the open decisions of [SPEC-50](../../SPEC-50-remote-hacking-bridges.md) are settled: accounts at level 0, where a network breach starts, and a network's own protection. The decision on where a network breach starts also names the row that builds the network breach, which comes before this list and is in neither row 87 nor row 88.
 - The paged account list is scoped to the active network and displays only fields allowed by game rules.
 - Selecting an account starts a challenge with server-derived protection and a stable target identity; paging/reload preserves network scope.
 - Successful and failed attempts are recorded against the correct actor/target and cannot be replayed as a new success.
 - A successful breach opens WEBFORM-09 or its successor; failure returns to the list with a clear status and respects cooldowns.
 - Network-specific labels/themes are configuration-driven and generic, not hard-coded franchise faction names.
 - Challenge presentation follows CROSSCUT-02 and remains strictly an in-game visual simulation.
+
+## Not yet approved by the user
+
+Chosen during the review of the Phase F grooming (PR #103), after the user last approved the review changes. Each point names a rule stated above.
+
+- Row 87 builds the list and the Storage label, and row 88 builds the challenge.
+- Row 87 waits for the SPEC-50 open decisions, one of which also names the row that builds the network breach.

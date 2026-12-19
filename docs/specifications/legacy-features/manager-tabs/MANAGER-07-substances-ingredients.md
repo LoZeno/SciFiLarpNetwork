@@ -81,7 +81,7 @@ Effects, durations and costs are written as text in the effect field and the eff
 - Two substances cannot have the same ingredients with the same quantities, so a workbench never has two answers. Empty recipes are exempt.
 - Because ingredients have no recipe, a substance can never contain itself.
 - Removing an ingredient from a recipe asks for confirmation.
-- A medicine, toxin or drug has a **Recipe level**, a whole number from 0 to 99, default 0: the level a character needs at the workbench to make it. The substance dialog shows it only when the recipe is not empty. Emptying the recipe sets the level back to 0, so a hidden level never returns with a new recipe. A clone copies the level. A value outside 0 to 99 is refused with `errors.invalidRecipeLevel` (review round 22, 2026-12-19). Added on 2026-12-18 and built with the first workbench row ([WEBFORM-23](../webforms/WEBFORM-23-biochemistry-lab.md)).
+- A medicine, toxin or drug has a **Recipe level**, a whole number from 0 to 99, default 0: the level a character needs at the workbench to make it. The substance dialog shows it only when the recipe is not empty. Emptying the recipe sets the level back to 0, so a hidden level never returns with a new recipe. A clone copies the level. A value outside 0 to 99 is refused with `errors.invalidRecipeLevel`. Added on 2026-12-18 and built with the first workbench row ([WEBFORM-23](../webforms/WEBFORM-23-biochemistry-lab.md)).
 
 ### Clone
 
@@ -150,3 +150,9 @@ Approved with the user on 2026-11-30:
 - Integration tests render real PDFs of both cards with the bundled Typst and check their text and page count, and cover image upload, replacement and serving.
 - API tests verify discovery, the actions offered to readers and administrators, and stable error codes.
 - Management-client tests cover the filters, search, paging and selection, the substance dialog (create, edit, clone, image), the recipe and copy actions with their confirmations, the substance type list with roles, printing and preview, and English and Italian labels.
+
+## Not yet approved by the user
+
+Chosen during the review of the Phase F grooming (PR #103), after the user last approved the review changes. Each point names a rule stated above.
+
+- Emptying the recipe sets the recipe level back to 0, a clone copies the level, and `errors.invalidRecipeLevel`.

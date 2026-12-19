@@ -35,7 +35,10 @@ Approved with the user on 2026-12-18.
 
 ### Failure uses up the inputs
 
-- Each workbench (medical chemistry lab, biochemistry lab, technical workbench) has a **Failure uses up the inputs** switch, off by default. When it is on, a failed attempt at that workbench uses up every scanned card, as a success does ([WEBFORM-23](legacy-features/webforms/WEBFORM-23-biochemistry-lab.md)). An attempt keeps the switch in force when it started. A mix beyond the character's level, an attempt that fails because another attempt used up one of its cards, and a product archived during the wait use up nothing whatever the switch says. The WEBFORM-23 attempt rules are the full list of exceptions (review round 22, 2026-12-19).
+- Each workbench (medical chemistry lab, biochemistry lab, technical workbench) has a **Failure uses up the inputs** switch, off by default.
+  - When it is on, a failed attempt at that workbench uses up every scanned card, as a success does ([WEBFORM-23](legacy-features/webforms/WEBFORM-23-biochemistry-lab.md)).
+  - An attempt keeps the switch in force when it started.
+  - A mix beyond the character's level, an attempt that fails because another attempt used up one of its cards, and a product archived during the wait use up nothing whatever the switch says. The WEBFORM-23 attempt rules are the full list of exceptions.
 
 ### Open to everyone
 
@@ -68,14 +71,17 @@ Each of these features has an **Open to everyone** switch, off by default:
 ### Persistence
 
 - The settings are server-side game data. Each of the four sections has its own event-sourced settings stream with a fixed, deterministic identifier ([SPEC-24](SPEC-24-event-store-runtime.md)): **Wait times**, **Failure uses up the inputs**, **Open to everyone**, and **Hacking**, the SPEC-26 stream, which keeps its stream version, its Restore defaults and the version every challenge copies. A save appends the complete values of its own section only, so editing one section never changes another section's version or conflicts with an edit to another section. With no event, the defaults are in force; no bootstrap event is needed.
-- Every save is an authorized, validated, auditable command with optimistic concurrency on its section's stream: a save from an older version is refused with `errors.staleVersion`, because the section itself changed. The screen then reloads that section and shows the saved values, so the administrator sees the other change before saving again; nothing is overwritten unseen (review round 33, 2026-12-19). A wait time outside 0 to 600 is refused with `errors.invalidWaitTime`: “Use a whole number from 0 to 600 seconds.” (Italian “Usa un numero intero da 0 a 600 secondi.”) (review round 34, 2026-12-19).
+- Every save is an authorized, validated, auditable command with optimistic concurrency on its section's stream: a save from an older version is refused with `errors.staleVersion`, because the section itself changed.
+  - The screen then reloads that section and shows the saved values, so the administrator sees the other change before saving again; nothing is overwritten unseen.
+  - A wait time outside 0 to 600 is refused with `errors.invalidWaitTime`: “Use a whole number from 0 to 600 seconds.” (Italian “Usa un numero intero da 0 a 600 secondi.”).
 - The player client never reads or writes the settings; it sees only their effects (a tile, a wait).
 
 ## Acceptance criteria
 
-- Administrators can view and change the wait times and all switches; readers can only view them. Changes are validated, authorized, auditable and concurrency-safe. When two administrators change different wait times, the second save is refused with `errors.staleVersion` and the screen shows the first change, with an API test and a Management-client test (review round 33, 2026-12-19).
-- A wait time of 601 or -1 is refused with `errors.invalidWaitTime` and saves nothing, with an API test and a Management-client test of the text (review round 34, 2026-12-19).
-- Every error code the Management API can return has an English and an Italian text, with a test that fails when one is missing; this row adds it if no such test exists yet, because it is the first Phase F row with new codes of its own for that application (review round 34, 2026-12-19).
+- Administrators can view and change the wait times and all switches; readers can only view them. Changes are validated, authorized, auditable and concurrency-safe.
+- When two administrators change different wait times, the second save is refused with `errors.staleVersion` and the screen shows the first change, with an API test and a Management-client test.
+- A wait time of 601 or -1 is refused with `errors.invalidWaitTime` and saves nothing, with an API test and a Management-client test of the text.
+- Every error code the Management API can return has an English and an Italian text, with a test that fails when one is missing; this row adds it if no such test exists yet, because it is the first Phase F row with new codes of its own for that application.
 - The defaults are in force on a new installation.
 - The **Gives Medical Analysis** flag exists in the backend and the skill dialog.
 - A switch that is on lets every signed-in character use its feature, on home and on every server request; a switch that is off restores the flag rule at once.
@@ -89,3 +95,12 @@ Each of these features has an **Open to everyone** switch, off by default:
 - Management-client tests cover the screen, validation messages, restore defaults, discard, the save confirmation, conflict handling, read-only mode, and English and Italian labels.
 - Web client tests in the consuming rows cover a feature opened by its switch.
 - Tests in the rows that build attempts (WEBFORM-06, WEBFORM-23, -24, -25) change the wait time or the failure switch during a running attempt and check that the attempt keeps the values in force when it started.
+
+## Not yet approved by the user
+
+Chosen during the review of the Phase F grooming (PR #103), after the user last approved the review changes. Each point names a rule stated above.
+
+- A product archived during the wait uses up nothing, whatever the failure switch says.
+- A save from an older version answers `errors.staleVersion` and reloads the section.
+- `errors.invalidWaitTime` and its texts.
+- A test that every Management API error code has an English and an Italian text.

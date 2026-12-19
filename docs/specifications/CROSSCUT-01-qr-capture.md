@@ -1,6 +1,6 @@
 # Cross-cutting specification: QR capture and identity/code scanning
 
-> **Changed on 2026-12-18 (Phase F grooming, review round 16):** some screens read cards that print only a QR code (WEBFORM-07, WEBFORM-19, WEBFORM-20, WEBFORM-21, WEBFORM-23, WEBFORM-24 and WEBFORM-25). There the scanner keeps its text field, because a keyboard-wedge scanner types into it, but labels it **Scanner input** (Italian: **Codice dal lettore**) instead of asking players to type a code. **Use code** and server-side validation stay the same. The first of these rows to be built adds this mode to the shared scanner, with a test that enters a code through the field. The **Datapads** screen ([WEBFORM-18](legacy-features/webforms/WEBFORM-18-qr-datapad-reader.md)) is different: its one **Type access code** field also takes the QR code from a keyboard-wedge scanner (review round 17, 2026-12-18).
+> **Changed on 2026-12-18:** some screens read cards that print only a QR code (WEBFORM-07, WEBFORM-19, WEBFORM-20, WEBFORM-21, WEBFORM-23, WEBFORM-24 and WEBFORM-25). There the scanner keeps its text field, because a keyboard-wedge scanner types into it, but labels it **Scanner input** (Italian: **Codice dal lettore**) instead of asking players to type a code. **Use code** and server-side validation stay the same. The first of these rows to be built adds this mode to the shared scanner, with a test that enters a code through the field. The **Datapads** screen ([WEBFORM-18](legacy-features/webforms/WEBFORM-18-qr-datapad-reader.md)) is different: its one **Type access code** field also takes the QR code from a keyboard-wedge scanner.
 
 ## Legacy behavior
 
@@ -46,3 +46,10 @@ Create a small React/TypeScript scanner adapter with a stable application-facing
 - [`html5-qrcode`](https://github.com/mebjas/html5-qrcode) upstream maintenance-status notice.
 
 The upstream documentation and npm metadata were checked on 2026-11-01; reassess project health before upgrading the dependency.
+
+## Not yet approved by the user
+
+Chosen during the review of the Phase F grooming (PR #103), after the user last approved the review changes. Each point names a rule stated above.
+
+- The **Scanner input** field on screens whose cards print only a QR code.
+- The **Type access code** field of the Datapads screen also takes a QR code from a keyboard-wedge scanner.

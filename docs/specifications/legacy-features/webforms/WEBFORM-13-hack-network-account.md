@@ -12,11 +12,18 @@ Lists living characters in the selected network/faction and accepts a target cha
 
 ## Acceptance criteria
 
-- This row (88) starts the account challenge, also for the list of [WEBFORM-16](WEBFORM-16-network-account-list.md) (row 87) (review round 16, 2026-12-18).
-- This row defines the protection level of an account and adds it to the comparisons of the Encrypt pop-over and the move warning ([WEBFORM-08](WEBFORM-08-personal-files.md)), which until then count the top of a Storage as 0. A test moves a file out of a folder whose level is below the account's and expects no warning (review round 19, 2026-12-18).
+- This row (88) starts the account challenge, also for the list of [WEBFORM-16](WEBFORM-16-network-account-list.md) (row 87).
+- This row defines the protection level of an account and adds it to the comparisons of the Encrypt pop-over and the move warning ([WEBFORM-08](WEBFORM-08-personal-files.md)), which until then count the top of a Storage as 0. A test moves a file out of a folder whose level is below the account's and expects no warning.
 - The user sees only eligible targets on the active network and cannot breach a character outside that network by changing a submitted identifier.
 - Target selection supports search/list selection and validates that the target still exists and remains eligible when the challenge starts. A Storage with no open inbox that was emptied after the list was shown is no longer eligible, with an API test.
 - Protection and character hacking level come from authoritative server-side data; failed attempts show a safe result and apply configured cooldowns.
 - A successful attempt creates a scoped breach session and records actor, target, network, time, and outcome; expiration/logout invalidates the session.
 - No password or secret override value is exposed in the URL, client logs, or displayed fake terminal text.
 - The challenge uses the fictional-only experience in CROSSCUT-02, not actual hacking functions.
+
+## Not yet approved by the user
+
+Chosen during the review of the Phase F grooming (PR #103), after the user last approved the review changes. Each point names a rule stated above.
+
+- Row 88 starts the account challenge and adds the account level to the Encrypt pop-over and the move warning.
+- A Storage emptied after the list was shown is no longer a target.

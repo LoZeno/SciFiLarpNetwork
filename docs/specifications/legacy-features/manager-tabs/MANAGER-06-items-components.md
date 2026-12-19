@@ -60,7 +60,7 @@ An item is a definition, like a class: it says what a kind of object is. The phy
 - Adding an item that is already a component is refused; change its quantity instead.
 - Two items cannot have the same components with the same quantities, so the technical workbench never has two answers. Items without components are exempt.
 - Removing a component asks for confirmation.
-- An item with components has a **Recipe level**, a whole number from 0 to 99, default 0: the level a character needs at the technical workbench to make it. The item dialog shows it only when the item has components. Emptying the recipe sets the level back to 0, so a hidden level never returns with a new recipe. A clone copies the level. A value outside 0 to 99 is refused with `errors.invalidRecipeLevel` (review round 22, 2026-12-19). Added on 2026-12-18 and built with the first workbench row ([WEBFORM-23](../webforms/WEBFORM-23-biochemistry-lab.md)), with the shared workbench model; the technical workbench ([WEBFORM-25](../webforms/WEBFORM-25-technical-workbench.md)) uses it.
+- An item with components has a **Recipe level**, a whole number from 0 to 99, default 0: the level a character needs at the technical workbench to make it. The item dialog shows it only when the item has components. Emptying the recipe sets the level back to 0, so a hidden level never returns with a new recipe. A clone copies the level. A value outside 0 to 99 is refused with `errors.invalidRecipeLevel`. Added on 2026-12-18 and built with the first workbench row ([WEBFORM-23](../webforms/WEBFORM-23-biochemistry-lab.md)), with the shared workbench model; the technical workbench ([WEBFORM-25](../webforms/WEBFORM-25-technical-workbench.md)) uses it.
 
 ### Clone
 
@@ -107,3 +107,9 @@ An item is a definition, like a class: it says what a kind of object is. The phy
 - Integration tests render a real PDF with the bundled Typst and check its text and page count, and cover image upload, replacement and serving.
 - API tests verify discovery, the actions offered to readers and administrators, and stable error codes.
 - Management-client tests cover the filters, search, paging and selection, the item dialog (create, edit, clone, image), the component and copy actions with their confirmations, the item type and rarity lists, printing and preview, and English and Italian labels.
+
+## Not yet approved by the user
+
+Chosen during the review of the Phase F grooming (PR #103), after the user last approved the review changes. Each point names a rule stated above.
+
+- Emptying the recipe sets the recipe level back to 0, a clone copies the level, and `errors.invalidRecipeLevel`.
