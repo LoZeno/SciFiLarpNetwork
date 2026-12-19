@@ -63,7 +63,7 @@ Approved with the user on 2026-12-06.
 
 - An inbox opens only on its own network: a character signed in to a network sees, and sends from, its inbox in that network only. Without an inbox there, the mailbox says so.
 - Contacts belong to an inbox, so a double agent keeps separate contact lists in each network.
-- A contact has a name (any text the player chooses, such as an alias), an address, and notes. Adding a contact never reveals whether the address exists. A contact added from a received message shows that inbox's current name after a rename. A contact added by hand always stays the address as typed, because following a rename would reveal that the address exists (changed by [WEBFORM-34](legacy-features/webforms/WEBFORM-34-contacts.md) on 2026-12-18).
+- A contact has a name (any text the player chooses, such as an alias), an address, and notes. Adding a contact never reveals whether the address exists. A contact added from a received message shows that inbox's current name after a rename. A contact added by hand stays the address as typed, unless the player links it to the sender of a received message with **Add to contacts**, whose address the player already has; without a link, following a rename would reveal that the address exists (changed by [WEBFORM-34](legacy-features/webforms/WEBFORM-34-contacts.md) on 2026-12-18).
 
 ## Acceptance criteria
 

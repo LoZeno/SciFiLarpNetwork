@@ -46,7 +46,7 @@ Approved with the user on 2026-12-18, during the backlog grooming before Phase F
 
 ### Who sees contacts
 
-- Contacts belong to an inbox (SPEC-49). Home shows the **Contacts** tile only when the character has an open inbox on the signed-in network.
+- Contacts belong to an inbox (SPEC-49). Home shows the **Contacts** tile only when the character has an open inbox on the signed-in network. With no open inbox there, or when an administrator closes it during the session, every contact request is refused with the existing `errors.noSenderInbox` (“This character has no inbox on this network.”), and the screen shows that text (review round 34, 2026-12-19).
 - A closed inbox keeps its contacts; they come back when it reopens.
 - The Management application has no contacts view.
 - Breached contacts stay omitted ([domain language](../../../architecture/domain-language-and-scope.md)).
@@ -54,7 +54,7 @@ Approved with the user on 2026-12-18, during the backlog grooming before Phase F
 ## Acceptance criteria
 
 - The preview sends no request while the player is typing and never more than one at a time, and a late answer never replaces a newer preview, with web client tests.
-- A character can list, search, add, rename, and remove only their own contacts, in the inbox of the signed-in network.
+- A character can list, search, add, rename, and remove only their own contacts, in the inbox of the signed-in network. With no open inbox there, every contact request answers `errors.noSenderInbox`, with API tests for a character with no inbox and for one closed during the session, and a web client test of the text (review round 34, 2026-12-19).
 - Adding a contact never reveals whether its address exists; a duplicate address in the same inbox's contacts is refused. A contact added by hand looks the same after an inbox with its address is created, renamed or closed, with an API test.
 - Changing the address of a contact added from a received message drops its inbox link, and a message to it goes to the new address, with an API test (built with row 68, WEBFORM-33).
 - Renaming the inbox between opening a linked contact, or the **Add to contacts** form, and saving it without touching the address keeps the link, with an API test for each (built with row 68, WEBFORM-33).
