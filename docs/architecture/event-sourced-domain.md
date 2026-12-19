@@ -27,6 +27,13 @@ Transport, authentication, persistence-provider APIs, and projection storage do 
 - Work that cannot be completed inside one session (for example, a step that waits for another actor or an external system) is not an implicit transaction. Make its consistency model and failure recovery explicit; use an idempotent process/workflow and compensating domain events where appropriate.
 - Retrying a command after a concurrency conflict means reloading state and rerunning authorization and domain decisions.
 - Marten does not deduplicate commands, and a commit is not idempotent: replaying one appends its events again. Make retries safe the way Marten documents: give creation commands a deterministic stream id so a repeat fails with `JasperFx.Events.ExistingStreamIdCollisionException` (Marten 10 throws the shared JasperFx type, not `Marten.Exceptions`), and let updates carry the expected stream version so a repeat fails with `JasperFx.ConcurrencyException`.
+- **Client request ids** (added 2026-12-19; built by SPEC-22 row 64 and shared by every later row that names a request id). Where a specification asks for a retry to return the first result, failing the repeat is not enough, because the user would be told that someone else made their own change. These rules apply there:
+  - The request id, a fingerprint of the content and the first result are saved in the same transaction as the change, so there is never one without the other. Of two copies of one request at the same moment, one makes the change and both return its result.
+  - An id belongs to one character, or one administrator account, and one action. The same id sent by someone else is a different request and never returns the first one's result.
+  - The id is looked up before the version and every other rule of the command, but after authentication and authorization.
+  - The same id with different content is refused with `errors.requestIdInUse`, as a message identifier is.
+  - Ids are kept at least until the end of the game day after the one they were used on.
+  - An edit still carries the expected version: a request with a new id and an old version is refused as stale.
 
 Aggregate boundaries are chosen with each capability's invariants, not fixed prematurely for all features. Candidate areas include Account, Player, Character, Network, configurable Group and Skill catalogs, Event and its days/participation, messages and per-inbox mailbox state, news stories, personal files/datapads, and item/substance catalogs. Their final boundaries are established alongside the corresponding feature specifications. Cross-references use stable identifiers; they do not merge the glossary's distinct Account, Player, and Character concepts.
 
