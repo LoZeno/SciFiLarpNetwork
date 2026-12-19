@@ -12,7 +12,7 @@ The decisions of [WEBFORM-06](WEBFORM-06-manual-medical-analysis.md) (approved 2
 
 - Scanning a character's card QR code ([MANAGER-13](../manager-tabs/MANAGER-13-character-cards.md)) analyses a blood sample of that character. The result lists the conditions the character had when the analysis started (WEBFORM-06) with name and description, or says the subject is healthy. It never shows the character's name or other data.
 - The character can have any status (Active, Retired or Dead) and can be archived, so a medic can examine a dead character: game masters assign conditions to characters of any status ([MANAGER-09](../manager-tabs/MANAGER-09-infections.md)). Only the current QR identifier counts (review round 14, 2026-12-18).
-- Any other code, a replaced QR identifier included, answers “This is not a blood sample.”
+- Any other code, a replaced QR identifier included, answers “This is not a blood sample.” (Italian “Questo non è un campione di sangue.”). This is a normal result after the wait, not an error (review round 31, 2026-12-19).
 - A character card's code is printed only as a QR code, so it cannot be typed: **Type sample code** accepts only sample codes. Without a camera, a blood sample is read with the still-image or keyboard-wedge scanner fallback of [CROSSCUT-01](../../CROSSCUT-01-qr-capture.md) (found in review on 2026-12-18).
 
 ## Acceptance criteria

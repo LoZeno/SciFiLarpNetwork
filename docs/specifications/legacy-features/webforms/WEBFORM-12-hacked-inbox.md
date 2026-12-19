@@ -15,6 +15,7 @@ Lists target inbox entries, including recently deleted entries from the prior si
 - One breach opens the account, messages included. Only a message with a higher encryption level than the account needs its own challenge, at its own level ([SPEC-50](../../SPEC-50-remote-hacking-bridges.md)) (review round 15, 2026-12-18).
 - Whether hidden or deleted messages keep extra protection, as in the legacy pages, is an open decision for the Phase G grooming (review round 15, 2026-12-18).
 - A breached account's incoming message list is target-scoped and filtered according to configurable retention/deletion rules.
+- Senders and recipients are shown by the rule of [SPEC-50](../../SPEC-50-remote-hacking-bridges.md): the sender only by inbox address, no other recipients, and no character names, in the copy too (review round 31, 2026-12-19).
 - Deleted-message status and any additional protection are applied by the domain service; client parameters cannot lower difficulty.
 - Message details are not revealed until required decryption/gameplay rules pass; successful decryption has a complete, tested outcome.
 - A successful copy records the message in the hacker's personal files and appends an auditable event; failure does not expose content.

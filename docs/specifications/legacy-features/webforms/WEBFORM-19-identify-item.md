@@ -14,7 +14,7 @@ Approved with the user on 2026-12-18, during the backlog grooming before Phase F
 - It scans an item card's QR code ([CROSSCUT-01](../../CROSSCUT-01-qr-capture.md)); without a camera, the card is read with the still-image or keyboard-wedge scanner fallback of CROSSCUT-01. Item cards print only the QR code, so the code cannot be typed (found in review on 2026-12-18).
 - It shows the item's name, type, description, effect, charges, expiry and picture ([MANAGER-06](../manager-tabs/MANAGER-06-items-components.md)). Cost, rarity, components and copies are not shown: they are administrator data, and the components are the technical workbench's secret.
 - The picture comes from a read-only player route that this row adds, by the player media access rule of [WEBFORM-08](WEBFORM-08-personal-files.md): a character session is needed, and the identifier is sent only with an item the character has identified or made. The administrator picture endpoint does not change (found in review on 2026-12-18).
-- A card of another kind answers "This is not an item." An unknown code answers that the code is not recognized.
+- A card of another kind answers `errors.notAnItem`: “This is not an item.” (Italian “Questo non è un oggetto.”). An unknown code answers `errors.codeNotRecognized` ([WEBFORM-17](WEBFORM-17-manual-datapad-reader.md)) (review round 31, 2026-12-19).
 - A deactivated copy is still identified, with a **Used up** mark.
 - Cards of an archived item are identified as usual, because archiving only stops new cards (review round 12, 2026-12-18).
 
@@ -24,7 +24,7 @@ Approved with the user on 2026-12-18, during the backlog grooming before Phase F
 - A deactivated copy is still identified and shows a **Used up** mark.
 - A card of an archived item is identified as usual, with an API test.
 - A decoded item code resolves to the item's approved public/character-visible information and never exposes administrative-only fields.
-- Invalid, unknown, and wrong-category codes show distinct, recoverable outcomes and clear stale item data.
+- Invalid, unknown, and wrong-category codes show distinct, recoverable outcomes and clear stale item data. The codes are `errors.codeNotRecognized` and `errors.notAnItem`, with API tests (review round 31, 2026-12-19).
 - Optional image URLs are validated/served safely; missing images do not break the result.
 - Users can scan again or use the CROSSCUT-01 still-image or keyboard-wedge fallback (its **Scanner input** field); cards print no readable code, so players are never asked to type one.
 - Text is safely rendered and locale-aware dates/numbers are used.

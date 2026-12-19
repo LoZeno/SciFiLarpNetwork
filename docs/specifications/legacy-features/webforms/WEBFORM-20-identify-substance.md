@@ -15,7 +15,7 @@ Approved with the user on 2026-12-18, during the backlog grooming before Phase F
 - It scans a substance card's QR code ([CROSSCUT-01](../../CROSSCUT-01-qr-capture.md)); without a camera, the card is read with the still-image or keyboard-wedge scanner fallback of CROSSCUT-01. Substance cards print only the QR code, so the code cannot be typed (found in review on 2026-12-18).
 - It shows the substance's name, type, role, description, effect, use mode, efficacy, expiry and picture. Cost, rarity, recipe and copies are not shown: they are administrator data, and the recipe is the workbench's secret.
 - The picture comes from a read-only player route that this row adds, by the same rule as item pictures in [WEBFORM-19](WEBFORM-19-identify-item.md) (found in review on 2026-12-18).
-- A substance of a role the character cannot read answers "You can't identify this substance." and says nothing more. A card of another kind answers "This is not a substance." An unknown code answers that the code is not recognized.
+- A substance of a role the character cannot read answers `errors.substanceNotIdentifiable`: “You can't identify this substance.” (Italian “Non puoi identificare questa sostanza.”) and says nothing more. A card of another kind answers `errors.notASubstance`: “This is not a substance.” (Italian “Questa non è una sostanza.”). An unknown code answers `errors.codeNotRecognized` ([WEBFORM-17](WEBFORM-17-manual-datapad-reader.md)) (review round 31, 2026-12-19).
 - A deactivated copy is still identified, with a **Used up** mark.
 - Cards of an archived substance are identified as usual, because archiving only stops new cards (review round 12, 2026-12-18).
 
@@ -25,6 +25,6 @@ Approved with the user on 2026-12-18, during the backlog grooming before Phase F
 - Readable substances show name, type, role, description, effect, use mode, efficacy, expiry and optional picture; cost, rarity, recipe and copies are never sent.
 - A deactivated copy is still identified and shows a **Used up** mark.
 - A card of an archived substance is identified as usual, with an API test.
-- Unknown labels, invalid codes, and labels of unsupported categories produce distinct safe results without retaining details from a prior scan.
+- Unknown labels, invalid codes, and labels of unsupported categories produce distinct safe results without retaining details from a prior scan. The codes are `errors.codeNotRecognized`, `errors.notASubstance` and `errors.substanceNotIdentifiable`, with API tests (review round 31, 2026-12-19).
 - Category membership and displayed fields are configured domain rules, not client-controlled filters.
 - Retry and the CROSSCUT-01 still-image or keyboard-wedge fallback are available if camera access is denied or unavailable (the **Scanner input** field); cards print no readable code, so players are never asked to type one.

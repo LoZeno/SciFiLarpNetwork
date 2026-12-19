@@ -28,9 +28,9 @@ Approved with the user on 2026-12-18, during the backlog grooming before Phase F
 | Name | Required, 1–64 characters after trimming, any text, such as an alias. |
 | Address | Required, `#<inbox name>@<network code>`, with the same format check and automatic `#` as the mailbox address field (SPEC-49). |
 | Notes | Optional, content Markdown (below), up to 2,000 characters. |
-| Same address twice | Refused: "This address is already in your contacts." The player edits the existing contact instead. It checks only the player's own list, so it reveals nothing. |
+| Same address twice | Refused with `errors.contactAlreadyExists`: “This address is already in your contacts.” (Italian “Questo indirizzo è già tra i tuoi contatti.”). The player edits the existing contact instead. It checks only the player's own list, so it reveals nothing. |
 | Same name twice | Allowed. |
-| Limit | 200 contacts per inbox. |
+| Limit | 200 contacts per inbox. One more is refused with `errors.tooManyContacts`: “You already have 200 contacts. Remove one to add another.” (Italian “Hai già 200 contatti. Eliminane uno per aggiungerne un altro.”). |
 | List | Sorted by name, with a search on name, address and notes. No paging. Each row shows the first line of the notes as plain text. |
 | Remove | Asks for confirmation, and removes only the contact. |
 
@@ -61,4 +61,4 @@ Approved with the user on 2026-12-18, during the backlog grooming before Phase F
 - Message composition can select a contact: one added from a received message sends to its inbox (shown by its current name), one added by hand sends to its address as typed. Neither reveals whether the address exists (built with row 68, WEBFORM-33).
 - A stale edit or removal of a contact is refused with `errors.changedOnAnotherDevice`, overwrites nothing and keeps the typed values, with an API test and a web client test that checks the exact text.
 - Repeating a successful add, edit or removal with the same request id returns the first result and changes nothing more, with an API test for each (review round 25, 2026-12-19).
-- Invalid addresses, empty names, notes that break the content Markdown rules, the limit, and persistence failures have actionable feedback.
+- Invalid addresses, empty names, notes that break the content Markdown rules, the limit, and persistence failures have actionable feedback. A duplicate address answers `errors.contactAlreadyExists` and the limit `errors.tooManyContacts`, each with an API test (review round 31, 2026-12-19).

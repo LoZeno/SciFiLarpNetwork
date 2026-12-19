@@ -15,7 +15,7 @@ Lists the target's outgoing messages (including recently deleted entries from th
 - One breach opens the account, messages included. Only a message with a higher encryption level than the account needs its own challenge, at its own level ([SPEC-50](../../SPEC-50-remote-hacking-bridges.md)) (review round 15, 2026-12-18).
 - Whether hidden or deleted messages keep extra protection, as in the legacy pages, is an open decision for the Phase G grooming (review round 15, 2026-12-18).
 - The list is limited to the breached target's outgoing messages and applies configured retention/deletion rules.
-- The user can inspect recipients and message content only after configured decryption/access checks.
+- The user can inspect recipients and message content only after configured decryption/access checks. Senders and recipients are shown by the rule of [SPEC-50](../../SPEC-50-remote-hacking-bridges.md): addresses as in the Sent view, no delivery state, and no character names, in the copy too (review round 31, 2026-12-19).
 - Any copy operation is explicit, creates an attributed copy in the hacker's files, and records a durable event.
 - Failed access leaves message state unchanged, records the configured result, and presents no message contents.
 - Replace every unsupported legacy callback with defined behavior or remove the unsupported action.
