@@ -87,6 +87,7 @@ Approved with the user on 2026-12-18. The legacy page had **Cripta e invia** (En
 - A file encrypted after it was attached is not sent by **Send**, nor by an **Encrypt and send** with a lower level, until the sender confirms the new warning; the approval stays usable. Each has an API test (review round 25, 2026-12-19).
 - A send with a removed attachment is refused with `errors.attachmentNotFound`, sends nothing and keeps the draft. Repeating a successful send after the original file was edited or removed returns the first result. Each has an API test.
 - When 30 characters send a message with the same picture in an attachment at the same moment, all 30 are sent, with an integration test (WEBFORM-08) (review round 25, 2026-12-19).
+- The Management message details list each attachment with its title and formatted body, pictures and videos included, read-only for readers and administrators (row 68), and show the encryption level (row 82). Sending from the Management application offers neither. API and Management-client tests cover both, in English and Italian (review round 30, 2026-12-19).
 - Repeating a successful **Encrypt and send** with the same request id returns the first result and sends nothing more, with an API test.
 - Sending, replying, saving, and hiding are idempotent per request (a retry of the same request changes nothing more), and all operations enforce ownership and recipient rules server-side.
 - Message body is rendered safely; encrypted display is explicitly fictional unless independently secured cryptography is implemented.

@@ -117,6 +117,8 @@ Theme backgrounds and colours, the character network model, and messages between
 
 ### Phase F — Web Forms-derived player-facing domain features
 
+Before row 64 starts, a separate documentation pull request tidies the Phase F specifications without changing any rule: one rule per bullet, no review-round notes (Git and PR #103 keep that history), and one owning specification, linked by the others, for each shared rule (retries, stale edits, copies and workbench attempts).
+
 |   # | Status | Specification                                                                                              | Implementation gate                                                                         |
 | --: | :----: | ---------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
 |  64 |  [ ]   | [WEBFORM-34 Contacts](legacy-features/webforms/WEBFORM-34-contacts.md)                                     | Establish contacts per inbox, and the web client's content Markdown display (parsed on the server) and editor, before message recipient selection. |
