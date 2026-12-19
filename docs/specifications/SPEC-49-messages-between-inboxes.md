@@ -25,7 +25,7 @@ Approved with the user on 2026-12-06.
 - Players see and type an inbox as `#<inbox name>@<network code>`, for example `#vex-tarn@core-republic`. The `#` sets galactic messages apart from planet-bound email.
 - An address field adds the `#` on the first key press, never doubles it when pasted text already starts with one, and shows the placeholder `#account@network` (Italian `#account@rete`). Input is not case-sensitive.
 - The Management application shows an inbox as `<running number> - <character name> [<address>]`, for example `12 - Vex Tarn [#vex-tarn@core-planets]`, followed by the archived tag when the character is archived (decided 2026-12-08).
-- Messages store inboxes, not names, so renaming an inbox changes the sender shown on a received message and every place in the Management application. A player's Sent view keeps each address as it was when the message was sent, because following a rename would reveal that the address exists (review round 18, 2026-12-18).
+- Messages store inboxes, not names, so renaming an inbox changes the sender shown on a received message and every place in the Management application. A player's Sent view keeps each address as it was when the message was sent, because following a rename would reveal that the address exists.
 
 ### Messages
 
