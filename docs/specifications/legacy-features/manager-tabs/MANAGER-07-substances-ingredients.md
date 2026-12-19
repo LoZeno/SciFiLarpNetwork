@@ -150,9 +150,3 @@ Approved with the user on 2026-11-30:
 - Integration tests render real PDFs of both cards with the bundled Typst and check their text and page count, and cover image upload, replacement and serving.
 - API tests verify discovery, the actions offered to readers and administrators, and stable error codes.
 - Management-client tests cover the filters, search, paging and selection, the substance dialog (create, edit, clone, image), the recipe and copy actions with their confirmations, the substance type list with roles, printing and preview, and English and Italian labels.
-
-## Not yet approved by the user
-
-Chosen during the review of the Phase F grooming (PR #103), after the user last approved the review changes. Each point names a rule stated above.
-
-- Emptying the recipe sets the recipe level back to 0, a clone copies the level, and `errors.invalidRecipeLevel`.

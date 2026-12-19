@@ -70,9 +70,3 @@ These rules replace the numeric identifiers, the faction label, the unused param
 - xUnit tests cover name and code rules and uniqueness, theme validation, image format and size checks, the default-network invariants, disabling with existing references, authorization, event emission, and concurrency conflicts.
 - API tests verify discovery links and actions for readers and administrators, validation and conflict errors, image upload, download and removal, and that readers cannot change anything.
 - Management-client tests cover listing, searching and filtering, the create/edit dialog, image upload and preview, enable/disable and default changes, and error display.
-
-## Not yet approved by the user
-
-Chosen during the review of the Phase F grooming (PR #103), after the user last approved the review changes. Each point names a rule stated above.
-
-- Only characters that still have the old default network when **Make default** runs keep it.

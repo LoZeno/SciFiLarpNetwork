@@ -19,9 +19,3 @@ The workbench decisions of [WEBFORM-23](WEBFORM-23-biochemistry-lab.md) (approve
 - A valid result displays approved substance metadata; an unknown/incompatible composition returns a clear recoverable result and retains or clears components according to a documented UX rule.
 - Processing delay is configurable and server-controlled, and duplicate submissions do not create duplicate outcomes.
 - Camera denial/unavailability is supported through CROSSCUT-01; this is fictional gameplay, not real chemistry advice.
-
-## Not yet approved by the user
-
-Chosen during the review of the Phase F grooming (PR #103), after the user last approved the review changes. Each point names a rule stated above.
-
-- The attempt limit and the one running attempt are shared with the other workbenches, with tests.

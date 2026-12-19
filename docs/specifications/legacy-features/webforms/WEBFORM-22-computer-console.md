@@ -10,7 +10,7 @@ Displays the signed-in character and protection level. It has views for encrypti
 
 ## Decisions
 
-Approved with the user on 2026-12-18, during the backlog grooming before Phase F. Everything here is approved, except the rules under **Not yet approved by the user**.
+Approved with the user on 2026-12-18, during the backlog grooming before Phase F. The user approved the changes made during its review on 2026-12-18 and 2026-12-19.
 
 ### Screen
 
@@ -61,13 +61,3 @@ Approved with the user on 2026-12-18, during the backlog grooming before Phase F
 - Repeating a successful approval with the same request id returns the first result, records nothing more and leaves the 5 minutes as they are, also after the owner's confirmation; another helper is refused with `errors.encryptionRequestExpired`. Each has an API test, and one covers **Approve it myself**.
 - **Try again** after an approval with no answer shows **ENCRYPTED** without a new minigame, both when the first approval had arrived and when it had not, with a web client test for each.
 - No route issues shell commands, scans networks or reaches infrastructure.
-
-## Not yet approved by the user
-
-Chosen during the review of the Phase F grooming (PR #103), after the user last approved the review changes. Each point names a rule stated above.
-
-- The 5 minutes of a request start again once when a helper opens it, and once when it is approved.
-- **ENCRYPTED** shows only after the server accepts the approval.
-- After no answer the finished minigame stays, with **Try again**.
-- The text of `errors.encryptionRequestExpired` covers a request from another network too.
-- The approval carries a client request id.

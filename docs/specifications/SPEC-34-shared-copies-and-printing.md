@@ -46,9 +46,3 @@ Approved with the user on 2026-12-01:
 - The existing item and substance copy, print, reprint and preview tests pass unchanged, apart from renamed internal types.
 - New tests show that a QR code is unique across items and substances, that the lookup finds a copy of each kind, and that a print never mixes subject kinds.
 - Concurrency tests for prints and copy changes run several times, as for MANAGER-06.
-
-## Not yet approved by the user
-
-Chosen during the review of the Phase F grooming (PR #103), after the user last approved the review changes. Each point names a rule stated above.
-
-- A print of workbench products records the product identifiers, and each product gets its own card.

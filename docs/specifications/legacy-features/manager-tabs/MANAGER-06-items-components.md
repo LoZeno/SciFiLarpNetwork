@@ -107,9 +107,3 @@ An item is a definition, like a class: it says what a kind of object is. The phy
 - Integration tests render a real PDF with the bundled Typst and check its text and page count, and cover image upload, replacement and serving.
 - API tests verify discovery, the actions offered to readers and administrators, and stable error codes.
 - Management-client tests cover the filters, search, paging and selection, the item dialog (create, edit, clone, image), the component and copy actions with their confirmations, the item type and rarity lists, printing and preview, and English and Italian labels.
-
-## Not yet approved by the user
-
-Chosen during the review of the Phase F grooming (PR #103), after the user last approved the review changes. Each point names a rule stated above.
-
-- Emptying the recipe sets the recipe level back to 0, a clone copies the level, and `errors.invalidRecipeLevel`.

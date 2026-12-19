@@ -29,7 +29,7 @@ Analysed in the Holonet3 repository on 2026-12-18 (`Informatica\Criptazione.ascx
 
 ## Decisions
 
-Approved with the user on 2026-12-18, during the backlog grooming before Phase F. Everything here is approved, except the rules under **Not yet approved by the user**.
+Approved with the user on 2026-12-18, during the backlog grooming before Phase F. The user approved the changes made during its review on 2026-12-18 and 2026-12-19.
 
 ### Storage
 
@@ -157,22 +157,3 @@ Approved with the user on 2026-12-18, during the backlog grooming before Phase F
 - A copy into a top folder that already has its title takes the first free numbered suffix within 128 characters; every Storage file body, written or copied, holds up to 20,000 characters; copying a source above level 0 warns and needs confirmation; a Storage with 200 items refuses new files, folders and copies with `errors.storageFull`.
 - Save, retry, and error states do not lose the user's draft or create duplicate files after repeated submission: every create, copy, edit, move, removal and level confirmation is idempotent per request id, with API tests that repeat a successful edit, move, removal and confirmation.
 - Players upload no media. If player uploads are added later, they are stored in their own subfolder of the media folder and use the shared media library, as decided in [SPEC-30](../../SPEC-30-uploaded-file-storage-review.md).
-
-## Not yet approved by the user
-
-Chosen during the review of the Phase F grooming (PR #103), after the user last approved the review changes. Each point names a rule stated above.
-
-- When the Storage GUID is created, and that listing targets never creates one.
-- Files in a closed Storage never bring back a removed network.
-- First items on the default network conflict only with **Make default**, never with each other.
-- Saves placing the same media conflict only with its removal.
-- Personal files use media but are never an upload origin.
-- A removed file keeps no body and no media in the current data.
-- A move that lowers the effective level shows both levels and must be confirmed, and is checked again on the server.
-- `errors.changedOnAnotherDevice`, its texts and the **Reload** button.
-- Client request ids on edits, moves and removals.
-- A second tap on **Save to Storage** makes a new copy after an answered save, and repeats the request after one with no answer.
-- The Encrypt pop-over compares effective levels, and compares again when the item or the levels changed.
-- A removed item answers `errors.notFound` and cancels its encryption request.
-- An expired code offers **New code**.
-- The top of the Storage counts as level 0 until Phase G.

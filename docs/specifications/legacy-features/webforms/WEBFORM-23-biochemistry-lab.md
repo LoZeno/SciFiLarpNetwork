@@ -8,7 +8,7 @@ Requires legacy skill ID 2. Scans substance labels as ingredients, appends them 
 
 ## Decisions
 
-Approved with the user on 2026-12-18, during the backlog grooming before Phase F. Everything here is approved, except the rules under **Not yet approved by the user**. These decisions apply to all three workbenches: this row (the first), the chemistry workbench ([WEBFORM-24](WEBFORM-24-chemistry-lab.md)) and the technical workbench ([WEBFORM-25](WEBFORM-25-technical-workbench.md)) refer here.
+Approved with the user on 2026-12-18, during the backlog grooming before Phase F. The user approved the changes made during its review on 2026-12-18 and 2026-12-19. These decisions apply to all three workbenches: this row (the first), the chemistry workbench ([WEBFORM-24](WEBFORM-24-chemistry-lab.md)) and the technical workbench ([WEBFORM-25](WEBFORM-25-technical-workbench.md)) refer here.
 
 ### Workbenches
 
@@ -155,21 +155,3 @@ Approved with the user on 2026-12-18, during the backlog grooming before Phase F
 - A product made while the Management list is open appears without reloading by hand, with a Management-client test.
 - When another administrator prints a selected product, or a new product moves a selected one to the next page, it leaves the selection with a note and the rest still prints, each with a Management-client test.
 - QR capture follows CROSSCUT-01, with only its still-image or keyboard-wedge fallback (the **Scanner input** field; cards print no readable code); all content remains fictional game data.
-
-## Not yet approved by the user
-
-Chosen during the review of the Phase F grooming (PR #103), after the user last approved the review changes. Each point names a rule stated above.
-
-- The codes and Italian texts for refused cards.
-- **Make** carries a client request id, and answers carry the seconds left.
-- The mix, the recipe and the level are fixed when **Make** starts the attempt.
-- `errors.workbenchAttemptStopped` and its texts.
-- A product archived during the wait uses up nothing and keeps the list, whatever the failure switch says.
-- `errors.benchCardUsedUp` and its texts, naming the used-up cards, and **Make** refuses a list that has one.
-- The outcomes of a finished attempt are normal results, with their Italian texts.
-- The **My products** list covers all workbenches, 20 per page, and needs no access flag.
-- The Management list shows 50 per page, updates live and selects only on the page shown.
-- A print is all or nothing (`errors.productAlreadyPrinted`), and records which card belongs to which product.
-- `errors.wrongPickupCode` and `errors.productAlreadyHandedOver`, with their texts, and a client request id on the hand-over.
-- Details of **Cancel product**: it is final, the parts stay used up, its texts, `errors.productCancelled`, and how it meets a print or a hand-over at the same moment.
-- The text of `errors.invalidRecipeLevel`.

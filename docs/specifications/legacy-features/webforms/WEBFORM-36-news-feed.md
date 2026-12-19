@@ -8,7 +8,7 @@ Loads active news for the current network and current time, then displays storie
 
 ## Decisions
 
-Approved with the user on 2026-12-18, during the backlog grooming before Phase F. Everything here is approved, except the rules under **Not yet approved by the user**.
+Approved with the user on 2026-12-18, during the backlog grooming before Phase F. The user approved the changes made during its review on 2026-12-18 and 2026-12-19.
 
 - The feed is a list of headlines, newest start first. Tapping one opens the full story, with **Previous** and **Next** inside it.
 - It shows the stories active now on the signed-in network, using the active-stories query of [MANAGER-05](../manager-tabs/MANAGER-05-news.md). The server decides the network and the time.
@@ -34,9 +34,3 @@ Approved with the user on 2026-12-18, during the backlog grooming before Phase F
 - A reload keeps the open story and its Previous/Next position; a story that ends while open stays readable with an **Ended** notice; a UI-level test reloads while a story is open.
 - Refreshing does not unexpectedly reorder the feed.
 - Story content is rendered safely and network scope is checked server-side.
-
-## Not yet approved by the user
-
-Chosen during the review of the Phase F grooming (PR #103), after the user last approved the review changes. Each point names a rule stated above.
-
-- The feed is reloaded once after every reconnect, and every story change that can alter the feed sends the signal.

@@ -117,7 +117,7 @@ Theme backgrounds and colours, the character network model, and messages between
 
 ### Phase F — Web Forms-derived player-facing domain features
 
-A rule under **Not yet approved by the user** in a Phase F specification, or in a document it links, needs the user's yes before the row that builds it starts. The list is then removed.
+The user approved every rule of the Phase F specifications on 2026-12-19, the ones chosen during the review of PR #103 included.
 
 |   # | Status | Specification                                                                                              | Implementation gate                                                                         |
 | --: | :----: | ---------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |

@@ -50,9 +50,3 @@ Approved with the user on 2026-12-02:
 
 - API tests cover discovery, authorization for readers and administrators, a missing character, the Storages of a character (open and closed), removed items, the encryption history, and that no write action is offered.
 - Management-client tests cover opening the view from the Characters screen, the tree (expand, collapse, both sorts, level and gate marks), the Storage choice, file display with the encryption history, empty and error states, switching characters, and English and Italian labels.
-
-## Not yet approved by the user
-
-Chosen during the review of the Phase F grooming (PR #103), after the user last approved the review changes. Each point names a rule stated above.
-
-- The Storage label in the view, the Characters search by it, and **Not used yet** for a Storage with no GUID.

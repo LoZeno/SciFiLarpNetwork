@@ -55,9 +55,3 @@ Approved with the user on 2026-12-01 when this row started:
 - The removal-against-first-use race test still never lets both succeed; it runs several times.
 - Management-client tests cover the origin filter, uploading from the News screen with the News origin, and English and Italian labels.
 - Tests prove each new test fails when the behaviour is switched off.
-
-## Not yet approved by the user
-
-Chosen during the review of the Phase F grooming (PR #103), after the user last approved the review changes. Each point names a rule stated above.
-
-- The features that use media are a list of their own, apart from the upload origins.

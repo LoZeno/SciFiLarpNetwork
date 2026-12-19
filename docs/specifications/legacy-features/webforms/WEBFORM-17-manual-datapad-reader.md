@@ -8,7 +8,7 @@ Accepts a manually entered datapad access code, lists files on the matching disk
 
 ## Decisions
 
-Approved with the user on 2026-12-18, during the backlog grooming before Phase F. Everything here is approved, except the rules under **Not yet approved by the user**. These decisions apply to both datapad readers; [WEBFORM-18](WEBFORM-18-qr-datapad-reader.md) refers here.
+Approved with the user on 2026-12-18, during the backlog grooming before Phase F. The user approved the changes made during its review on 2026-12-18 and 2026-12-19. These decisions apply to both datapad readers; [WEBFORM-18](WEBFORM-18-qr-datapad-reader.md) refers here.
 
 - There is one **Datapads** screen (Italian: **Datapad**), scan first, with **Type access code** below, as on network sign-in. This row builds it with the access code; row 72 adds the scan.
 - Every signed-in character can use it; it needs no skill, and its tile is always on home.
@@ -49,12 +49,3 @@ Approved with the user on 2026-12-18, during the backlog grooming before Phase F
   - Each has an API test; row 72 adds one for a card deactivated after it was scanned.
 - **Save to Storage** copies an open file to the top folder of the signed-in network's Storage at level 0, with its pictures and videos, by the WEBFORM-08 copy rules (numbered title suffix, `errors.storageFull`); files behind locked gates cannot be copied.
 - Every opening is recorded with the character, the datapad and the time; the card, when scanned, is added with row 72.
-
-## Not yet approved by the user
-
-Chosen during the review of the Phase F grooming (PR #103), after the user last approved the review changes. Each point names a rule stated above.
-
-- The wait after wrong codes also refuses right ones, known codes never count, QR codes are never limited, and `errors.tooManyAccessCodeAttempts` with its texts.
-- The deactivate confirmation also says that other active cards still open the datapad by QR code.
-- An opening belongs to the session that made it, and every later request checks it.
-- `errors.datapadNoLongerWorks` and `errors.codeNotRecognized`, with their texts.

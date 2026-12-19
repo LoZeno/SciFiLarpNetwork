@@ -98,9 +98,3 @@ Rebuild, duplicate delivery and failure recovery of projections are guaranteed b
 - Tests that corrections append compensating facts and do not mutate prior history.
 
 These tests verify this application's aggregates, projections, and Marten configuration; they do not re-test Marten's own storage guarantees. Aggregate and feature-invariant tests are added with their domain capabilities; this avoids introducing placeholder game behavior before its feature specification is reached.
-
-## Not yet approved by the user
-
-Chosen during the review of the Phase F grooming (PR #103), after the user last approved the review changes. Each point names a rule stated above.
-
-- **Client request ids:** every rule of that list: how an id is saved, matched, refused, kept for 7 days and deleted, and when the client repeats or closes a request.

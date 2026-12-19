@@ -19,9 +19,3 @@ The workbench decisions of [WEBFORM-23](WEBFORM-23-biochemistry-lab.md) (approve
 - A valid result shows the item's name, type, description, effect, charges, expiry and optional picture (cost and rarity stay hidden, as in identification); invalid recipes produce a clear retryable outcome.
 - Processing time is configurable, cancellation is supported, and repeated submit/network retry is idempotent.
 - QR scanning uses CROSSCUT-01 and the feature is strictly an in-game simulation.
-
-## Not yet approved by the user
-
-Chosen during the review of the Phase F grooming (PR #103), after the user last approved the review changes. Each point names a rule stated above.
-
-- The attempt limit and the one running attempt are shared with the other workbenches, with tests.

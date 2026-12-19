@@ -10,7 +10,7 @@ Lists a character's contacts with paging, supports adding a contact by character
 
 ## Decisions
 
-Approved with the user on 2026-12-18, during the backlog grooming before Phase F. Everything here is approved, except the rules under **Not yet approved by the user**.
+Approved with the user on 2026-12-18, during the backlog grooming before Phase F. The user approved the changes made during its review on 2026-12-18 and 2026-12-19.
 
 ### Adding contacts
 
@@ -90,17 +90,3 @@ Approved with the user on 2026-12-18, during the backlog grooming before Phase F
 - A removed contact keeps no name, address or notes in the current data, only in the event history, with an integration test.
 - Invalid addresses, empty names, notes that break the content Markdown rules, the limit, and persistence failures have actionable feedback. A duplicate address answers `errors.contactAlreadyExists` and the limit `errors.tooManyContacts`, each with an API test.
 - After a rename makes a linked contact and one added by hand show the same address, the name and the notes of both can still be edited, with an API test. **Add to contacts** on a message from an address already added by hand links that contact and keeps its name and notes, with an API test. Both are built with row 68.
-
-## Not yet approved by the user
-
-Chosen during the review of the Phase F grooming (PR #103), after the user last approved the review changes. Each point names a rule stated above.
-
-- **Add to contacts** fills in the inbox name, never the character's name.
-- An address counts as changed only when the player edited it.
-- A contact linked by **Add to contacts** keeps its name and notes.
-- A stale edit or removal answers `errors.changedOnAnotherDevice`.
-- Client request ids on contacts, and the texts of `errors.requestIdInUse`.
-- `errors.contactAlreadyExists` and `errors.tooManyContacts`, with their texts, and the duplicate check only when an address is added or edited.
-- Each media block of the content tree carries its kind and its video options.
-- With no open inbox every contact request answers `errors.noSenderInbox`.
-- A removed contact keeps no text in the current data.

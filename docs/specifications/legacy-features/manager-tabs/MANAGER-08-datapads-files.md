@@ -156,9 +156,3 @@ Build choices approved with the user on 2026-12-02:
 - Integration tests render real datapad-card PDFs with the bundled Typst and check their text and page count, and cover media uploaded with the Datapads origin and the media-in-use check for datapad files.
 - API tests verify discovery, the actions offered to readers and administrators, and stable error codes.
 - Management-client tests cover search, paging and selection, the file tree (expand, collapse, both sorts, kept open state, level and gate marks), the datapad, folder and file dialogs (create, edit, move, remove, media insertion, preview), the copy actions with their confirmations, printing and preview, and English and Italian labels.
-
-## Not yet approved by the user
-
-Chosen during the review of the Phase F grooming (PR #103), after the user last approved the review changes. Each point names a rule stated above.
-
-- The deactivate confirmation also says that other active cards still open the datapad by QR code.

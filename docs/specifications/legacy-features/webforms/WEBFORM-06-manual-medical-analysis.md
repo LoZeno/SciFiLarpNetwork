@@ -16,7 +16,7 @@ Analysed in the Holonet3 repository on 2026-12-18 (`AnalisiMedica\AnalisiMedica.
 
 ## Decisions
 
-Approved with the user on 2026-12-18, during the backlog grooming before Phase F. Everything here is approved, except the rules under **Not yet approved by the user**. These decisions apply to both medical analyses; [WEBFORM-07](WEBFORM-07-qr-medical-analysis.md) refers here.
+Approved with the user on 2026-12-18, during the backlog grooming before Phase F. The user approved the changes made during its review on 2026-12-18 and 2026-12-19. These decisions apply to both medical analyses; [WEBFORM-07](WEBFORM-07-qr-medical-analysis.md) refers here.
 
 - [MANAGER-02](../manager-tabs/MANAGER-02-skills.md) gets a new access flag, **Gives Medical Analysis** (Italian: **Consente analisi medica**), in a new **Medical analysis** area with no improvement flag. [SPEC-55](../../SPEC-55-game-settings.md) (row 74) adds it to the backend and the skill dialog; this row uses it. The flag can be waived by the **Open to everyone** setting of [SPEC-55](../../SPEC-55-game-settings.md).
 - There is one **Medical analysis** screen, scan first, with **Type sample code** below. This row builds it with sample codes; row 78 adds the scan.
@@ -57,13 +57,3 @@ Approved with the user on 2026-12-18, during the backlog grooming before Phase F
 - Asking for the result of a cancelled analysis answers `errors.analysisStopped`, with an API test and a web client test of the text.
 - Removing a condition's sample code, or editing the condition, during the wait leaves the running analysis's result unchanged; asking twice for a completed result gives the same answer; repeating a start with the same request id returns the same analysis and start time and uses up no start. Each has an API test.
 - Asking for a result too early returns the seconds left and changes nothing, with an API test; a device clock ahead of or behind the server still asks on time, with web client tests.
-
-## Not yet approved by the user
-
-Chosen during the review of the Phase F grooming (PR #103), after the user last approved the review changes. Each point names a rule stated above.
-
-- `errors.invalidSampleCode` and `errors.sampleCodeAlreadyUsed`, with their texts, and two saves of one code never both succeed.
-- An unknown code is a normal result after the wait, not an error.
-- Asking again for a completed analysis returns the same result until another one starts or the session ends.
-- Starting an analysis carries a client request id, and answers carry the seconds left.
-- `errors.analysisStopped` and its texts.

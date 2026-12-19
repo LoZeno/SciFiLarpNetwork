@@ -46,10 +46,3 @@ Create a small React/TypeScript scanner adapter with a stable application-facing
 - [`html5-qrcode`](https://github.com/mebjas/html5-qrcode) upstream maintenance-status notice.
 
 The upstream documentation and npm metadata were checked on 2026-11-01; reassess project health before upgrading the dependency.
-
-## Not yet approved by the user
-
-Chosen during the review of the Phase F grooming (PR #103), after the user last approved the review changes. Each point names a rule stated above.
-
-- The **Scanner input** field on screens whose cards print only a QR code.
-- The **Type access code** field of the Datapads screen also takes a QR code from a keyboard-wedge scanner.

@@ -14,9 +14,3 @@ After an account is breached, displays the target owner and offers categories fo
 - Unimplemented categories are either completed with their own acceptance criteria or hidden/disabled with a clear status; an empty button must not imply a functioning feature.
 - Leaving the breached-account flow clears target context and returns the user safely to their own account.
 - The interaction follows CROSSCUT-02 and performs no real-world intrusion, command execution, or network scanning.
-
-## Not yet approved by the user
-
-Chosen during the review of the Phase F grooming (PR #103), after the user last approved the review changes. Each point names a rule stated above.
-
-- The account breach opens messages and personal files, with no challenge for the category itself.

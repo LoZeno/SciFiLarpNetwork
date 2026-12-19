@@ -8,7 +8,7 @@ Requires the legacy identification skill (ID 1), scans a substance QR code, and 
 
 ## Decisions
 
-Approved with the user on 2026-12-18, during the backlog grooming before Phase F. Everything here is approved, except the rules under **Not yet approved by the user**. These decisions apply to both substance identifications; [WEBFORM-21](WEBFORM-21-identify-toxin.md) refers here.
+Approved with the user on 2026-12-18, during the backlog grooming before Phase F. The user approved the changes made during its review on 2026-12-18 and 2026-12-19. These decisions apply to both substance identifications; [WEBFORM-21](WEBFORM-21-identify-toxin.md) refers here.
 
 - There is one **Identify substance** screen.
   - The roles it reads come from the character's game flags ([MANAGER-02](../manager-tabs/MANAGER-02-skills.md), [MANAGER-07](../manager-tabs/MANAGER-07-substances-ingredients.md)): **Gives Chemical Identification** reads ingredients and medicines; **Gives Toxin Identification** reads ingredients, toxins and drugs.
@@ -32,9 +32,3 @@ Approved with the user on 2026-12-18, during the backlog grooming before Phase F
 - Unknown labels, invalid codes, and labels of unsupported categories produce distinct safe results without retaining details from a prior scan. The codes are `errors.codeNotRecognized`, `errors.notASubstance` and `errors.substanceNotIdentifiable`, with API tests.
 - Category membership and displayed fields are configured domain rules, not client-controlled filters.
 - Retry and the CROSSCUT-01 still-image or keyboard-wedge fallback are available if camera access is denied or unavailable (the **Scanner input** field); cards print no readable code, so players are never asked to type one.
-
-## Not yet approved by the user
-
-Chosen during the review of the Phase F grooming (PR #103), after the user last approved the review changes. Each point names a rule stated above.
-
-- `errors.substanceNotIdentifiable` and `errors.notASubstance`, their Italian texts, and `errors.codeNotRecognized` for an unknown code.

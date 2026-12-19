@@ -8,7 +8,7 @@ Scans a QR GUID and displays the matching item's name, description, effect, type
 
 ## Decisions
 
-Approved with the user on 2026-12-18, during the backlog grooming before Phase F. Everything here is approved, except the rules under **Not yet approved by the user**.
+Approved with the user on 2026-12-18, during the backlog grooming before Phase F. The user approved the changes made during its review on 2026-12-18 and 2026-12-19.
 
 - The **Identify item** screen is open to every signed-in character; it needs no skill, as in the legacy page, and its tile is always on home.
 - It scans an item card's QR code ([CROSSCUT-01](../../CROSSCUT-01-qr-capture.md)); without a camera, the card is read with the still-image or keyboard-wedge scanner fallback of CROSSCUT-01. Item cards print only the QR code, so the code cannot be typed.
@@ -29,9 +29,3 @@ Approved with the user on 2026-12-18, during the backlog grooming before Phase F
 - Optional image URLs are validated/served safely; missing images do not break the result.
 - Users can scan again or use the CROSSCUT-01 still-image or keyboard-wedge fallback (its **Scanner input** field); cards print no readable code, so players are never asked to type one.
 - Text is safely rendered and locale-aware dates/numbers are used.
-
-## Not yet approved by the user
-
-Chosen during the review of the Phase F grooming (PR #103), after the user last approved the review changes. Each point names a rule stated above.
-
-- `errors.notAnItem`, its Italian text, and `errors.codeNotRecognized` for an unknown code.

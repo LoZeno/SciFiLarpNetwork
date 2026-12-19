@@ -10,7 +10,7 @@ Displays paged incoming/outgoing message lists, marks a selected message read, s
 
 ## Decisions
 
-Approved with the user on 2026-12-18, during the backlog grooming before Phase F. Everything here is approved, except the rules under **Not yet approved by the user**.
+Approved with the user on 2026-12-18, during the backlog grooming before Phase F. The user approved the changes made during its review on 2026-12-18 and 2026-12-19.
 
 ### Mailbox
 
@@ -162,25 +162,3 @@ Approved with the user on 2026-12-18. The legacy page had **Cripta e invia** (En
 - Sending, replying, saving, and hiding are idempotent per request (a retry of the same request changes nothing more), and all operations enforce ownership and recipient rules server-side.
 - Message body is rendered safely; encrypted display is explicitly fictional unless independently secured cryptography is implemented.
 - Inbox/outbox empty states, invalid recipients, long messages, refresh, and navigation are accessible; live reloads and in-app navigation preserve unsent drafts while the session lasts, and a browser reload discards them, with a client test that a browser reload leaves no draft.
-
-## Not yet approved by the user
-
-Chosen during the review of the Phase F grooming (PR #103), after the user last approved the review changes. Each point names a rule stated above.
-
-- With no open inbox every mailbox request answers `errors.noSenderInbox`, and an unsent draft stays.
-- The unread count leaves out hidden messages.
-- The live connection closes when the session ends for any reason, checks at least once a minute, and reloads once after a reconnect.
-- The Sent view never follows a rename.
-- The player API never sends the sender's character name.
-- A received message never shows its other recipients or their number.
-- One message can mix typed addresses, contacts and a reply's recipient, and reaches each inbox once.
-- `errors.contactNotFound`, its texts, and the link version of a contact.
-- Player sends use the shared client request ids, and after a send with no answer the next one closes the old id first.
-- “Sent” means only that the server accepted the request.
-- **Encrypt and send** after no answer, and an approved request that survives a refused send.
-- The server checks the message before it creates an encryption request.
-- `Re: ` is not doubled, the title is cut to 128 characters, and an unedited reply follows the sender's inbox.
-- `errors.attachmentNotFound` and its texts, and attachments compared by file identifier.
-- The in-use check covers the media of attachments.
-- The attachment warning leaves out the account's own level, and attachment levels are checked again at send time.
-- The Management message details show the attachments and the level.
