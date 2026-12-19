@@ -24,6 +24,7 @@ Approved with the user on 2026-12-18, during the backlog grooming before Phase F
 - A known code shows its condition's name and description. An unknown code answers “Sample not recognized.”
 - The wait time is the **Medical analysis** wait time of SPEC-55 (default 30 seconds). The server starts the clock when the analysis starts and gives the result only after the time has passed; a client timer cannot hurry it. Leaving the screen cancels the attempt.
 - A character has one running analysis at a time: starting a new one, by code or by scan, cancels the old one. A character can start at most 10 analyses a minute, so codes cannot be guessed by trying them all, even with the wait time at 0. Over the limit, the server answers `errors.tooManyAnalysisAttempts`: "Too many analyses. Wait a minute and try again." / "Troppe analisi. Attendi un minuto e riprova." (found in review on 2026-12-18).
+- Asking for the result of a cancelled analysis answers `errors.analysisStopped`: “This analysis was stopped. Start it again.” (Italian “Questa analisi è stata interrotta. Avviala di nuovo.”), never “Sample not recognized.” This happens, for example, when the character starts another analysis on a second device (review round 27, 2026-12-19).
 
 ## Acceptance criteria
 
@@ -35,3 +36,4 @@ Approved with the user on 2026-12-18, during the backlog grooming before Phase F
 - Administrators add and remove sample codes in the MANAGER-09 **Condition catalog** dialog; codes are 3–16 letters and digits, unique across all conditions, and not case-sensitive, and an archived condition's codes still answer.
 - The flag or its **Open to everyone** switch is checked on every request, and the result comes only after the server-controlled wait time. Changing the wait time during a running analysis leaves that analysis's wait unchanged, with a test.
 - A new analysis cancels the character's running one, and an eleventh start within a minute is refused with `errors.tooManyAnalysisAttempts`, both with API tests, including a wait time of 0.
+- Asking for the result of a cancelled analysis answers `errors.analysisStopped`, with an API test and a web client test of the text (review round 27, 2026-12-19).
