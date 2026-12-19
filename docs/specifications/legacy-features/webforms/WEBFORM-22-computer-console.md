@@ -27,6 +27,7 @@ Approved with the user on 2026-12-18, during the backlog grooming before Phase F
 - Approving saves nothing on the item: the server records the helper's level on the request. The owner's pop-over shows the result and the owner confirms, by the rules of WEBFORM-08 and WEBFORM-33.
 - An unknown code answers “This request code is not recognised.” (`errors.encryptionRequestNotFound`, Italian “Questo codice di richiesta non è riconosciuto.”). An expired, used or cancelled request, or one from another network, answers the helper with `errors.encryptionRequestExpired`: “This request is no longer valid, or it was made on another network. Sign in to the owner's network or ask for a new code.” (Italian “Questa richiesta non è più valida, oppure è stata creata su un'altra rete. Accedi alla rete del proprietario o chiedi un nuovo codice.”). The text covers both cases without saying which one applies (review round 14, 2026-12-18). `errors.encryptionProofInvalid` (WEBFORM-08) is only for the owner's confirmation or send (review round 12, 2026-12-18).
 - Every approval is recorded with the helper, the owner, the request and the time.
+- The approval carries a client request id, recognised before the state of the request is checked. When the same helper repeats it after a lost reply, the answer is the first result and the screen shows **ENCRYPTED**, also when the request has meanwhile been used or has expired. The repeat records no second approval and does not start the 5 minutes again. Any other approval of that request is still refused. **Approve it myself** follows the same rule (review round 26, 2026-12-19).
 
 ## Acceptance criteria
 
@@ -37,4 +38,5 @@ Approved with the user on 2026-12-18, during the backlog grooming before Phase F
 - Request codes use the SPEC-44 alphabet, are matched without regard to case, and are unique among live requests; a message request is bound to the sending inbox, not to the draft.
 - Unknown codes, and expired, used, cancelled or foreign requests, give their own error codes with English and Italian text. A request from another network stays valid after the refusal, with an API test.
 - Every approval is recorded.
+- Repeating a successful approval with the same request id returns the first result, records nothing more and leaves the 5 minutes as they are, also after the owner's confirmation; another helper is refused with `errors.encryptionRequestExpired`. Each has an API test, and one covers **Approve it myself** (review round 26, 2026-12-19).
 - No route issues shell commands, scans networks or reaches infrastructure.
