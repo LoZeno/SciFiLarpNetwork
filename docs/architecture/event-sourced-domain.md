@@ -31,7 +31,7 @@ Transport, authentication, persistence-provider APIs, and projection storage do 
   - The request id, a fingerprint of the content and the first result are saved in the same transaction as the change, so there is never one without the other. Of two copies of one request at the same moment, one makes the change and both return its result.
   - An id belongs to one character, or one administrator account, and one action. The same id sent by someone else is a different request and never returns the first one's result.
   - The id is looked up before the version and every other rule of the command, but after authentication and authorization.
-  - The same id with different content is refused with `errors.requestIdInUse`, as a message identifier is.
+  - The same id with different content is refused with `errors.requestIdInUse`. Management message sends keep their own rule: the client-chosen message identifier and `errors.messageIdInUse` ([Siren API profile](siren-api-profile.md)).
   - The saved first result holds only the outcome, the identifier of the record and its version; the fingerprint cannot be read back. Names, addresses, notes and bodies are never saved there, so a removed text stays only in the event history. A repeat is answered from these and, where the answer shows the record, from its current data.
   - Ids are kept for 7 days, during an event or not, and then deleted by the server at start-up and once a day.
   - An edit still carries the expected version: a request with a new id and an old version is refused as stale.
