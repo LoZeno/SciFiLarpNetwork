@@ -55,7 +55,7 @@ Approved with the user on 2026-12-18, during the backlog grooming before Phase F
 
 - A file has a title and a body in content Markdown, written with the editor of [WEBFORM-34](WEBFORM-34-contacts.md). The body follows the datapad file body rules of [MANAGER-08](../manager-tabs/MANAGER-08-datapads-files.md): required, up to 20,000 characters, so every datapad file and message fits in a Storage file (decided with the user on 2026-12-18).
 - Players cannot upload pictures or videos.
-- A copy of a message or a datapad file keeps the pictures and videos placed in it by game masters.
+- A copy keeps the pictures and videos placed in its source by game masters (**Copies** below).
   - Copies are editable; existing pictures and videos stay, and no new ones can be added: the server refuses a player-written file body that places any picture or video the file did not already have, with `errors.playerMediaNotAllowed`.
 - Personal files take part in the media in-use check of [SPEC-35](../../SPEC-35-shared-media-library.md): a picture or video placed in a personal file that is not removed cannot be removed from the library.
   - A removed personal file no longer counts as using its media.
@@ -87,6 +87,7 @@ Approved with the user on 2026-12-18, during the backlog grooming before Phase F
   - Each save carries a client request id ([event-sourced domain](../../../architecture/event-sourced-domain.md)). A tap after an answered save is a new request and makes a new copy, so saving the same thing twice on purpose makes two copies.
   - A tap on the same source after a save with no answer repeats that request with its id and returns the first copy.
 - The copy starts at encryption level 0. When the source has a level above 0 (an encrypted message or its attachment), the player is first warned that hackers could read the copy more easily, and must confirm.
+- The copy keeps the pictures and videos of its source: a message, an attachment or a datapad file.
 - A full Storage refuses the copy with `errors.storageFull`.
 
 ### Encryption
@@ -154,6 +155,6 @@ Approved with the user on 2026-12-18, during the backlog grooming before Phase F
 - The player media route serves a library item to a signed-in character, refuses anonymous requests, and offers no list; a character session is still refused by the administrator media endpoint. Each is an API test.
 - A video placed without options reaches the web client as a video, and a picture as a picture, by the content tree of [WEBFORM-34](WEBFORM-34-contacts.md), with an API test and a web client test.
 - A file body that places a picture or video the file did not already have is refused with `errors.playerMediaNotAllowed`.
-- A copy into a top folder that already has its title takes the first free numbered suffix within 128 characters; every Storage file body, written or copied, holds up to 20,000 characters; copying a source above level 0 warns and needs confirmation; a Storage with 200 items refuses new files, folders and copies with `errors.storageFull`.
+- A copy into a top folder that already has its title takes the first free numbered suffix within 128 characters; every Storage file body, written or copied, holds up to 20,000 characters; a copy of a message, of an attachment and of a datapad file keeps its pictures and videos, each with an API test; copying a source above level 0 warns and needs confirmation; a Storage with 200 items refuses new files, folders and copies with `errors.storageFull`.
 - Save, retry, and error states do not lose the user's draft or create duplicate files after repeated submission: every create, copy, edit, move, removal and level confirmation is idempotent per request id, with API tests that repeat a successful edit, move, removal and confirmation.
 - Players upload no media. If player uploads are added later, they are stored in their own subfolder of the media folder and use the shared media library, as decided in [SPEC-30](../../SPEC-30-uploaded-file-storage-review.md).

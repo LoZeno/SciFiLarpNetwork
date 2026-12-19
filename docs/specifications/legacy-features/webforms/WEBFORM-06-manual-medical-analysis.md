@@ -35,7 +35,7 @@ Approved with the user on 2026-12-18, during the backlog grooming before Phase F
 - The result is fixed when the analysis starts, like the mix at a workbench ([WEBFORM-23](WEBFORM-23-biochemistry-lab.md)): it shows the conditions, names and descriptions of that moment, for a sample code and for a blood sample, and a change during the wait shows only in the next analysis.
   - The server still sends nothing of it before the wait ends.
   - Asking again for a completed analysis returns the same result until the character starts another one or the session ends.
-- Starting an analysis carries a client request id, recognised before the running analysis and the limit of starts are checked.
+- Starting an analysis carries a client request id, recognised before the running analysis and the limit of starts are checked, by the client request id rules of the [event-sourced domain](../../../architecture/event-sourced-domain.md) document.
   - A retry after a lost reply returns the same analysis, by the **Make** rule of [WEBFORM-23](WEBFORM-23-biochemistry-lab.md).
   - Every answer about a running analysis carries the seconds left, worked out by the server, and asking for the result too early returns them and changes nothing, as in WEBFORM-23.
 - A character has one running analysis at a time: starting a new one, by code or by scan, cancels the old one.

@@ -42,7 +42,7 @@ Approved with the user on 2026-12-18, during the backlog grooming before Phase F
 - An expired, used or cancelled request, or one from another network, answers the helper with `errors.encryptionRequestExpired`: “This request is no longer valid, or it was made on another network. Sign in to the owner's network or ask for a new code.” (Italian “Questa richiesta non è più valida, oppure è stata creata su un'altra rete. Accedi alla rete del proprietario o chiedi un nuovo codice.”). The text covers both cases without saying which one applies.
 - `errors.encryptionProofInvalid` (WEBFORM-08) is only for the owner's confirmation or send.
 - Every approval is recorded with the helper, the owner, the request and the time.
-- The approval carries a client request id, recognised before the state of the request is checked.
+- The approval carries a client request id, recognised before the state of the request is checked, by the client request id rules of the [event-sourced domain](../../../architecture/event-sourced-domain.md) document.
   - When the same helper repeats it after a lost reply, the answer is the first result and the screen shows **ENCRYPTED**, also when the request has meanwhile been used or has expired. The repeat records no second approval and does not start the 5 minutes again.
   - Any other approval of that request is still refused.
   - **Approve it myself** follows the same rule.

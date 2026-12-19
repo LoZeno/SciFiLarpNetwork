@@ -49,7 +49,7 @@ Approved with the user on 2026-12-18, during the backlog grooming before Phase F
 
 - **Make** starts an attempt. The wait time is the workbench's wait time of SPEC-55 (default 45 seconds); improvement flags do not shorten it.
   - The server starts the clock and gives the result only after the time has passed; a client timer cannot hurry it.
-  - **Make** carries a client request id, recognised before the running attempt and the limit of starts are checked. A retry after a lost reply returns the same attempt with its first start time, cancels nothing and does not count as a start.
+  - **Make** carries a client request id, recognised before the running attempt and the limit of starts are checked, by the client request id rules of the [event-sourced domain](../../../architecture/event-sourced-domain.md) document. A retry after a lost reply returns the same attempt with its first start time, cancels nothing and does not count as a start.
   - Every answer about a running attempt carries the seconds left, worked out by the server, because the clock of a venue device can be wrong ([WEBFORM-36](WEBFORM-36-news-feed.md)).
   - Asking for the result too early returns the running attempt with the seconds left and changes nothing.
 - The mix is matched when **Make** starts the attempt.
@@ -105,7 +105,7 @@ Approved with the user on 2026-12-18, during the backlog grooming before Phase F
 - **Hand over** asks for the pickup code the player shows; a wrong code is refused with `errors.wrongPickupCode`: “This pickup code does not match.” (Italian “Questo codice di ritiro non corrisponde.”).
   - The product becomes **Handed over**.
   - Only a **Printed** product can be handed over: for a **Waiting** one the search offers **Print cards** instead, and the server refuses the hand-over with `errors.productNotPrinted`: “Print the card before handing it over.” (Italian “Stampa il cartellino prima di consegnarlo.”).
-  - A hand-over carries a client request id, recognised before the state and the code are checked, so a retry after a lost reply returns the first result.
+  - A hand-over carries a client request id (event-sourced domain), recognised before the state and the code are checked, so a retry after a lost reply returns the first result.
   - Any other hand-over of the same product is refused with `errors.productAlreadyHandedOver`: “This product was already handed over.” (Italian “Questo prodotto è già stato consegnato.”).
 - **Cancel product** (Italian: **Annulla prodotto**) closes one Waiting or Printed product that nobody collects (approved by the user on 2026-12-19). An administrator does it by hand, after a confirmation; nothing cancels a product by itself.
   - The product becomes **Cancelled**, which is final, and its pickup code is free again.
