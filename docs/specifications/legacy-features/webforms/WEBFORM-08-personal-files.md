@@ -97,6 +97,7 @@ Found in review on 2026-12-18. **Save to Storage** on a message, an attachment (
 - A first use by a personal file is recorded as personal files; an upload that names personal files as its origin is refused, and the list of origins does not offer it, each with an API test (review round 30, 2026-12-19).
 - After a removal the current record of the file holds no body and no media identifiers, with an integration test (review round 35, 2026-12-19).
 - The saved request data of a removed file holds none of its title or body, with an integration test (review round 36, 2026-12-19).
+- A new file whose reply is lost, then saved with a changed title and body, ends as one file with the changed text, with a web client test (review round 37, 2026-12-19).
 - When 30 characters save a copy with the same picture at the same moment, all 30 copies are saved, with an integration test; the existing race test of a removal against a first use still passes (review round 25, 2026-12-19).
 - The player media route serves a library item to a signed-in character, refuses anonymous requests, and offers no list; a character session is still refused by the administrator media endpoint. Each is an API test.
 - A video placed without options reaches the web client as a video, and a picture as a picture, by the content tree of [WEBFORM-34](WEBFORM-34-contacts.md), with an API test and a web client test (review round 26, 2026-12-19).
