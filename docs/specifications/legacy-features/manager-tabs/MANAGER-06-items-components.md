@@ -43,7 +43,7 @@ An item is a definition, like a class: it says what a kind of object is. The phy
 - Charges, when set, are a whole number from 1 to 999.
 - The expiry is a date without a time. Any date is allowed, past ones included.
 - Names, descriptions and effects are user content and are not translated.
-- Items can be archived and unarchived. Nothing is deleted. An archived item cannot be printed, cannot be added as a component, and keeps its components and copies.
+- Items can be archived and unarchived. Nothing is deleted. An archived item cannot be printed, cannot be added as a component, and keeps its components and copies. At the workbenches it cannot be made, but its cards still work as inputs and a pending product can still be printed ([WEBFORM-23](../webforms/WEBFORM-23-biochemistry-lab.md), 2026-12-18).
 
 ### Image
 
@@ -60,6 +60,7 @@ An item is a definition, like a class: it says what a kind of object is. The phy
 - Adding an item that is already a component is refused; change its quantity instead.
 - Two items cannot have the same components with the same quantities, so the technical workbench never has two answers. Items without components are exempt.
 - Removing a component asks for confirmation.
+- An item with components has a **Recipe level**, a whole number from 0 to 99, default 0: the level a character needs at the technical workbench to make it. The item dialog shows it only when the item has components. Emptying the recipe sets the level back to 0, so a hidden level never returns with a new recipe. A clone copies the level. A value outside 0 to 99 is refused with `errors.invalidRecipeLevel` (review round 22, 2026-12-19). Added on 2026-12-18 and built with the first workbench row ([WEBFORM-23](../webforms/WEBFORM-23-biochemistry-lab.md)), with the shared workbench model; the technical workbench ([WEBFORM-25](../webforms/WEBFORM-25-technical-workbench.md)) uses it.
 
 ### Clone
 

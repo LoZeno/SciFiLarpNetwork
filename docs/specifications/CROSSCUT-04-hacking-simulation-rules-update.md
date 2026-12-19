@@ -1,5 +1,7 @@
 # Cross-cutting specification: Hacking interaction rules update
 
+> **Changed by [WEBFORM-22 Computer](legacy-features/webforms/WEBFORM-22-computer-console.md) on 2026-12-18:** the component's **show-only profile** (see the change note in [CROSSCUT-02](CROSSCUT-02-cinematic-hacking.md)) must keep working. It has no deadline, penalties or failure; the target still changes after every accepted attempt, and the keystroke cap does not apply to it.
+
 ## Purpose and prerequisites
 
 Update the reusable theatrical hacking component and the local demonstration page delivered by [CROSSCUT-02](CROSSCUT-02-cinematic-hacking.md) to the rules in [SPEC-26](SPEC-26-hacking-game-settings.md). CROSSCUT-02 stays the reference for the safety boundary, the inert code display, focus, accessibility, and localization. Where this specification and CROSSCUT-02 disagree about the demonstration profile or penalty handling, this specification governs.
@@ -33,9 +35,11 @@ The page stays unlinked and direct-route-only (`/theatrical-hacking-test`), loca
 - Hints, penalty lists, and demo controls remain absent from the reusable production presentation.
 - The demonstration page's formulas match the SPEC-26 test vectors, level 0 and below cannot start, and difficulty, level, penalties, and cap have no upper limit in the code.
 - The apostrophe handling, focus behavior, keypad, timer, accessibility, localization, and inert-code requirements of CROSSCUT-02 still pass.
+- The show-only profile of the Computer screen still shows no deadline or penalties, cannot fail, and ends with “ENCRYPTED”.
 
 ## Verification
 
 - Update the existing component and demonstration page tests. Replace the tests that assume exactly four penalties, a 60-second duration, penalty rotation only on progress changes, and the minimum-hits input.
 - Add tests for the keystroke cap (keyboard and keypad), the throttle cue, any number of penalties, rotation and hint clearing after each attempt, the formula test vectors, and the level-below-1 refusal.
+- Keep the show-only profile's component tests and the Computer screen's tests passing.
 - Keep the TypeScript coverage gate, localized strings in English and Italian, and all existing accessibility checks.

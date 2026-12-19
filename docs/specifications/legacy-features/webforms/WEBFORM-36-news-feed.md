@@ -6,10 +6,26 @@
 
 Loads active news for the current network and current time, then displays stories sequentially with previous/next navigation, author/date/title/body, and a randomly selected reporter image.
 
+## Decisions
+
+Approved with the user on 2026-12-18, during the backlog grooming before Phase F. The user also approved, on the same day, the changes marked “found in review”.
+
+- The feed is a list of headlines, newest start first. Tapping one opens the full story, with **Previous** and **Next** inside it.
+- It shows the stories active now on the signed-in network, using the active-stories query of [MANAGER-05](../manager-tabs/MANAGER-05-news.md). The server decides the network and the time.
+- A story shows its title, author, start time, and body drawn from the server-parsed content of [WEBFORM-34](WEBFORM-34-contacts.md), with its pictures and videos.
+- The feed shows each story's display author: the author character's name, or the story's byline when it has one ([SPEC-56](../../SPEC-56-planting-fake-news.md), Phase G). The story read model carries the display author, so planted stories need no feed change.
+- The legacy random reporter picture is dropped; stories carry their own pictures.
+- New stories appear without reloading, by the player live-update contract of [WEBFORM-33](WEBFORM-33-messages.md): the signal is “feed changed” for the signed-in network, and the feed is reloaded once after every reconnect. Every saved story change that can alter the active stories or the next start or end on a network sends it, also for a story that has not started yet; a story moved to another network signals both (review round 20, 2026-12-18). A scheduled story becomes visible, and an ended one disappears, at its time with no write, so the feed response carries the number of seconds, computed by the server, until the next start or end of a story on that network, and the client reloads the feed after that delay, waiting at least 5 seconds between reloads. The server caps the delay at 1 hour and leaves it out when no start or end is coming, so a story scheduled weeks ahead cannot overflow a browser timer (found in review on 2026-12-18). Device clocks are never used, because venue devices may not match the server (found in review on 2026-12-18). The server keeps no timer, so restarts and edited story times need nothing more.
+- A reload keeps the open story and its **Previous**/**Next** position. A story that ends while open stays readable with an **Ended** notice until the player closes it.
+- Every signed-in character can read the feed; it needs no skill, and its tile is always on home.
+- A story's hacking difficulty is ignored here: it guards editing in Phase G ([WEBFORM-14](WEBFORM-14-hacked-news.md)), not reading.
+
 ## Acceptance criteria
 
 - The feed displays only stories active for the selected network and configured current time, ordered consistently and deterministically.
-- A user can navigate previous/next without moving outside the available story range; no-news and single-story states are clear.
-- Author, publication date, title, body, and optional generic setting-specific media are shown with accessible text alternatives.
-- Refreshing or paging does not unexpectedly reorder the feed; seeded randomness is not used for content identity or authorization.
+- The feed is a headline list, newest start first; a story opens in full with previous/next inside it, never moving outside the available range; no-news and single-story states are clear.
+- Each story shows its display author (the author character's name, or its byline when it has one), start time, title, body and media, with accessible text alternatives.
+- New, scheduled and ended stories appear or disappear without reloading: live updates are bare “feed changed” signals for the signed-in network only, and the client reloads after the server-computed delay to the next start or end, at least 5 seconds apart and at most 1 hour, with no reload scheduled when nothing is coming; web client tests cover a device clock ahead of and behind the server, a story scheduled beyond the browser timer limit, no upcoming change, and a story published while the connection is down, which appears after the reconnect. Another test schedules a story while a feed with nothing coming is open, and checks that it appears at its start time.
+- A reload keeps the open story and its Previous/Next position; a story that ends while open stays readable with an **Ended** notice; a UI-level test reloads while a story is open.
+- Refreshing does not unexpectedly reorder the feed.
 - Story content is rendered safely and network scope is checked server-side.

@@ -25,11 +25,12 @@ Approved with the user on 2026-12-06.
 - Players see and type an inbox as `#<inbox name>@<network code>`, for example `#vex-tarn@core-republic`. The `#` sets galactic messages apart from planet-bound email.
 - An address field adds the `#` on the first key press, never doubles it when pasted text already starts with one, and shows the placeholder `#account@network` (Italian `#account@rete`). Input is not case-sensitive.
 - The Management application shows an inbox as `<running number> - <character name> [<address>]`, for example `12 - Vex Tarn [#vex-tarn@core-planets]`, followed by the archived tag when the character is archived (decided 2026-12-08).
-- Messages store inboxes, not names, so renaming an inbox changes every place it is shown.
+- Messages store inboxes, not names, so renaming an inbox changes the sender shown on a received message and every place in the Management application. A player's Sent view keeps each address as it was when the message was sent, because following a rename would reveal that the address exists (review round 18, 2026-12-18).
 
 ### Messages
 
 - A message has a sender inbox, one or more recipients, a title, a body, the time it was sent, and, for a reply, the message it replies to. A sent message never changes and is never deleted, as before.
+- A player who receives a message never sees its other recipients or their number ([WEBFORM-33](legacy-features/webforms/WEBFORM-33-messages.md), 2026-12-18).
 - Each recipient keeps the address as given and the inbox it reached, if any. A message holds at most 200 recipients; a recipient given twice is kept once.
 - The sender inbox must be open, and its character must not be archived, as before. Otherwise character status does not matter: an administrator can send from a character that is Retired, Dead, or not registered for any event.
 
@@ -62,14 +63,14 @@ Approved with the user on 2026-12-06.
 
 - An inbox opens only on its own network: a character signed in to a network sees, and sends from, its inbox in that network only. Without an inbox there, the mailbox says so.
 - Contacts belong to an inbox, so a double agent keeps separate contact lists in each network.
-- A contact has a name (any text the player chooses, such as an alias), an address, and notes. Adding a contact never reveals whether the address exists. A contact added from a received message, or one whose address reached an inbox, shows that inbox's current name after a rename.
+- A contact has a name (any text the player chooses, such as an alias), an address, and notes. Adding a contact never reveals whether the address exists. A contact added from a received message shows that inbox's current name after a rename. A contact added by hand stays the address as typed, unless the player links it to the sender of a received message with **Add to contacts**, whose address the player already has; without a link, following a rename would reveal that the address exists (changed by [WEBFORM-34](legacy-features/webforms/WEBFORM-34-contacts.md) on 2026-12-18).
 
 ## Acceptance criteria
 
 - Messages are sent from an open inbox to addresses or inboxes, with delivery decided at send time by the rules above, and stored with each recipient's address and reached inbox.
 - Players are never told whether an address exists or was reached; only malformed addresses are refused.
 - In the Management application, administrators pick inboxes, see unreached recipients and their reasons before sending, see **Not delivered** addresses, and can filter messages with undelivered addresses.
-- Renaming an inbox changes how existing messages show it.
+- Renaming an inbox changes how existing messages show it in the Management application and as the sender of a received message, never in a player's Sent view.
 - Live updates, replies, and repeated submissions keep working as in MANAGER-04.
 - All labels and messages are in English and Italian.
 

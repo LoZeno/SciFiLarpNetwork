@@ -9,8 +9,8 @@ After an account is breached, displays the target owner and offers categories fo
 ## Acceptance criteria
 
 - A successful simulated breach opens a target-scoped menu listing only the categories the game configuration permits the character to access.
-- The UI displays target identity and category names without exposing data until the category authorization/challenge succeeds.
-- Per-category protection, optional game override item/code rules, and access outcome are computed and validated server-side.
+- The UI displays the target as the target list does, never by the character's name ([SPEC-50](../../SPEC-50-remote-hacking-bridges.md)), and shows category names without exposing data the hacker has not opened. The account breach opens both its messages, when it has an open inbox, and its personal files, with no challenge for the category itself. Only a message, folder or file with a higher level than the account needs its own challenge (review round 15, 2026-12-18).
+- The protection of higher-level items, optional game override item/code rules, and access outcome are computed and validated server-side.
 - Unimplemented categories are either completed with their own acceptance criteria or hidden/disabled with a clear status; an empty button must not imply a functioning feature.
 - Leaving the breached-account flow clears target context and returns the user safely to their own account.
 - The interaction follows CROSSCUT-02 and performs no real-world intrusion, command execution, or network scanning.

@@ -1,6 +1,8 @@
 # Manager tab: Messages
 
 > **Changed by [SPEC-49 Messages between inboxes](../../SPEC-49-messages-between-inboxes.md) on 2026-12-06:** messages go from an inbox to inboxes, fire and forget, and only between characters that share a network. Where this page differs, SPEC-49 applies.
+>
+> **Changed by [WEBFORM-33 Mailbox and messaging](../webforms/WEBFORM-33-messages.md) on 2026-12-18:** players **Hide** messages from their own views instead of deleting them, and **Save to Storage** copies them to personal files. The message details here show the message's encryption level and its attachments, read-only; administrators cannot set a level or attach files. Attachments are built with row 68 and the encryption level with row 82 (review round 16, 2026-12-18).
 
 **Legacy entry:** `HolonetManager` → “Messaggi” (`HolonetWinControls\Messaggi\ControlMessaggi`).
 
@@ -10,7 +12,7 @@ Lists messages in pages of 50. The administrator can show all messages or choose
 
 ## Product model
 
-Approved 2026-11-23. Characters are defined by [MANAGER-01](MANAGER-01-players-characters.md). Per-character mailbox state (read, deleted, saved to personal files) and fictional encryption are added by [WEBFORM-33](../webforms/WEBFORM-33-messages.md); this tab does not create them.
+Approved 2026-11-23. Characters are defined by [MANAGER-01](MANAGER-01-players-characters.md). Per-inbox mailbox state (read, hidden), Save to Storage, attachments and fictional encryption are added by [WEBFORM-33](../webforms/WEBFORM-33-messages.md); this tab does not create them.
 
 ### Messages
 
@@ -53,3 +55,4 @@ Approved 2026-11-23. Characters are defined by [MANAGER-01](MANAGER-01-players-c
 - API tests verify discovery, the actions offered to readers and administrators, stable error codes, the sending administrator, and that readers cannot send.
 - Integration tests cover the live updates: the collection's link, a reader receiving each sent message with its recipients only, an anonymous connection being refused, and the connection closing when the session expires. Management-client tests cover reloading the page shown for every message or only for the listed character, keeping the page and the open message, reloading after a reconnect, the interrupted and unavailable notes, listening again after the connection stopped for good, a live update during a page change, the reconnect delays and when they stop, stopping on leaving the screen or signing out, and the note when live updates are unavailable.
 - Management-client tests cover listing, paging, the character filter, the empty list, the details view with archived and unknown characters, the message and reply dialogs, error display, and Italian labels.
+- API and Management-client tests cover the attachments in the message details, read-only, with their pictures and videos (row 68), and the encryption level (row 82), in English and Italian ([WEBFORM-33](../webforms/WEBFORM-33-messages.md), added 2026-12-19).

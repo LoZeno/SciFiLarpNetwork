@@ -1,5 +1,7 @@
 # Cross-cutting specification: QR capture and identity/code scanning
 
+> **Changed on 2026-12-18 (Phase F grooming, review round 16):** some screens read cards that print only a QR code (WEBFORM-07, WEBFORM-19, WEBFORM-20, WEBFORM-21, WEBFORM-23, WEBFORM-24 and WEBFORM-25). There the scanner keeps its text field, because a keyboard-wedge scanner types into it, but labels it **Scanner input** (Italian: **Codice dal lettore**) instead of asking players to type a code. **Use code** and server-side validation stay the same. The first of these rows to be built adds this mode to the shared scanner, with a test that enters a code through the field. The **Datapads** screen ([WEBFORM-18](legacy-features/webforms/WEBFORM-18-qr-datapad-reader.md)) is different: its one **Type access code** field also takes the QR code from a keyboard-wedge scanner (review round 17, 2026-12-18).
+
 ## Legacy behavior
 
 The Web Forms QR control initializes a jQuery `WebcamQRCode` plugin, reads from a webcam, writes decoded content to a hidden field, and submits a synthetic postback. QR scans are used for character login, character/sample analysis, item and substance identification, ingredient/component selection, and datapad lookup. A standalone add-on route is only a decode prototype.

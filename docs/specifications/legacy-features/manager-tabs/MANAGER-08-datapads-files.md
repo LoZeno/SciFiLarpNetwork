@@ -28,7 +28,7 @@ A datapad is a definition, like an item ([MANAGER-06](MANAGER-06-items-component
 - The description is up to 4,000 characters after trimming, without U+0000. Line breaks are kept. Blank means not set.
 - The hacking difficulty is a whole number of 0 or more, with no maximum, and defaults to 0. 0 means the datapad is not protected. This tab only stores it and shows the gates it makes (see [Gates](#gates)); [SPEC-37](../../SPEC-37-datapad-hacking.md) makes it a game rule.
 - Names and descriptions are user content and are not translated.
-- Datapads can be archived and unarchived. Nothing is deleted. An archived datapad cannot be printed and keeps its files and copies.
+- Datapads can be archived and unarchived. Nothing is deleted. An archived datapad cannot be printed and keeps its files and copies. Its cards and access code still open it for players ([WEBFORM-17](../webforms/WEBFORM-17-manual-datapad-reader.md), 2026-12-18).
 
 ### Access code
 
@@ -87,7 +87,7 @@ The datapad's hacking difficulty and the folders' and files' encryption levels f
 ### Copies and QR codes
 
 - Copies use the shared copies part of [SPEC-34](../../SPEC-34-shared-copies-and-printing.md), with the subject kind `Datapad`. Every copy rule of MANAGER-06 applies: a datapad gets no QR code when it is created; each printed card is a new copy with a new random QR code of 32 lower-case hexadecimal digits, which is the copy's public identifier and never an authentication credential.
-- A copy records its datapad, the print it belongs to, who printed it and when, and whether it is active or deactivated. Administrators can deactivate a copy and turn it back on, with a confirmation.
+- A copy records its datapad, the print it belongs to, who printed it and when, and whether it is active or deactivated. Administrators can deactivate a copy and turn it back on, with a confirmation. Since [WEBFORM-17](../webforms/WEBFORM-17-manual-datapad-reader.md) (2026-12-18), deactivation stops only the copy's QR code, and the confirmation says that the access code printed on the card still opens the datapad until the access code is changed, and that other active cards still open it by QR code until each one is deactivated. Row 71 builds this confirmation text.
 - A copy always shows its datapad's current files, not what was there when its card was printed.
 - Copies are never deleted.
 

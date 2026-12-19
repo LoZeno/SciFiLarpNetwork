@@ -63,7 +63,7 @@ Effects, durations and costs are written as text in the effect field and the eff
 - The use mode is required and is one of a fixed list with localized labels: Inert (Inerte), Contact (Contatto), Ingestion (Ingestione), Inhalation (Inalazione), Injection (Iniezione).
 - The efficacy is required and is a whole number from 0 to 999.
 - Names, descriptions and effects are user content and are not translated.
-- Substances can be archived and unarchived. Nothing is deleted. An archived substance cannot be printed, cannot be added to a recipe, and keeps its recipe and copies.
+- Substances can be archived and unarchived. Nothing is deleted. An archived substance cannot be printed, cannot be added to a recipe, and keeps its recipe and copies. At the workbenches it cannot be made, but its cards still work as inputs and a pending product can still be printed ([WEBFORM-23](../webforms/WEBFORM-23-biochemistry-lab.md), 2026-12-18).
 
 ### Image
 
@@ -81,6 +81,7 @@ Effects, durations and costs are written as text in the effect field and the eff
 - Two substances cannot have the same ingredients with the same quantities, so a workbench never has two answers. Empty recipes are exempt.
 - Because ingredients have no recipe, a substance can never contain itself.
 - Removing an ingredient from a recipe asks for confirmation.
+- A medicine, toxin or drug has a **Recipe level**, a whole number from 0 to 99, default 0: the level a character needs at the workbench to make it. The substance dialog shows it only when the recipe is not empty. Emptying the recipe sets the level back to 0, so a hidden level never returns with a new recipe. A clone copies the level. A value outside 0 to 99 is refused with `errors.invalidRecipeLevel` (review round 22, 2026-12-19). Added on 2026-12-18 and built with the first workbench row ([WEBFORM-23](../webforms/WEBFORM-23-biochemistry-lab.md)).
 
 ### Clone
 

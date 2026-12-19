@@ -124,7 +124,7 @@ The challenge alphabet is the one configured under CROSSCUT-03 (32 characters by
 
 ## Management application
 
-- Add a “Hacking settings” entry to the management navigation, visible to administrators who can read settings and editable only by administrators who can write.
+- Add a **Hacking** section to the **Game settings** screen and settings store of [SPEC-55](SPEC-55-game-settings.md) (changed on 2026-12-18; before, this was a separate “Hacking settings” entry), visible to administrators who can read settings and editable only by administrators who can write.
 - Show every setting with its label, default, and validation message. Provide “Restore defaults”, “Save”, and “Discard changes”. Confirm before saving changes and surface conflict, validation, and persistence errors clearly.
 - Show a preview table of required hits and cooldown per difficulty and duration per effective level (1 to 8 by default) for the values being edited, including unsaved values. The backend computes the preview, so the client holds no copy of the rules.
 - All text is localized in English and Italian ([SPEC-20](SPEC-20-language-and-localization.md)).

@@ -6,10 +6,15 @@
 
 Requires legacy skill ID 1. Scans substance ingredient labels, lists chosen components, waits 45 seconds after submission, and resolves a configured recipe. The legacy UI accepts types 0 or 1 and resets after invalid combinations.
 
+## Decisions
+
+The workbench decisions of [WEBFORM-23](WEBFORM-23-biochemistry-lab.md) (approved 2026-12-18) apply. This workbench is the **Medical chemistry lab**: it takes ingredient cards and makes medicines, needs **Access Medical Chemistry Lab**, and uses **Improves Medical Chemistry** for the recipe level. It adds its products to the **Workbench products** screen built by WEBFORM-23. A failed mix follows the WEBFORM-23 failure rule, including the Failure uses up the inputs switch.
+
 ## Acceptance criteria
 
-- Access requires the configured chemistry skill/permission, checked on every server request.
-- Users can scan or otherwise select valid component identifiers, inspect/remove selected components, and reset the attempt.
+- Access requires **Access Medical Chemistry Lab** or its **Open to everyone** switch ([SPEC-55](../../SPEC-55-game-settings.md)), checked on every server request.
+- The acceptance criteria of [WEBFORM-23](WEBFORM-23-biochemistry-lab.md) on inputs, recipe level, attempts (one at a time across all workbenches, the limit of starts, a repeated **Make**, and cancelled, expired and abandoned attempts), atomic use-up, the failure switch and products apply. API tests that start attempts at the medical chemistry lab show that the limit and the one running attempt are shared with the other workbenches, and that a repeated **Make** returns the same attempt (review round 29, 2026-12-19).
+- Users can scan valid input cards, or read them with the CROSSCUT-01 still-image or keyboard-wedge fallback (the **Scanner input** field; cards print no readable code), inspect/remove selected components, and reset the attempt.
 - Only a server-defined valid recipe can produce a result; the client cannot declare a product or alter component identities.
 - A valid result displays approved substance metadata; an unknown/incompatible composition returns a clear recoverable result and retains or clears components according to a documented UX rule.
 - Processing delay is configurable and server-controlled, and duplicate submissions do not create duplicate outcomes.

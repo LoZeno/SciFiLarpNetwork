@@ -1,5 +1,7 @@
 # Web feature: Legacy mailbox
 
+> **Retired on 2026-12-18.** The legacy page was an older copy of the mailbox. The web client has no legacy page addresses, so a redirect has nothing to catch, and the scope guide forbids a second mailbox. The mailbox is [WEBFORM-33](WEBFORM-33-messages.md). This page is kept as a record of the legacy behaviour; its acceptance criteria no longer apply.
+
 **Legacy route:** `Messaggi\Messaggi.aspx`.
 
 ## Observed behavior

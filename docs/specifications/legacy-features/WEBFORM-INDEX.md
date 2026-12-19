@@ -27,7 +27,7 @@ These specifications were derived from the active `.aspx` files and code-behind 
 | `IdentificaOggetti\NewIdentificaOggetti.aspx` | [19](webforms/WEBFORM-19-identify-item.md) |
 | `IdentificazioneSostanze\NewIdentificazioneSostanze.aspx` | [20](webforms/WEBFORM-20-identify-substance.md) |
 | `IdentificazioneTossine\NewIdentificazioneTossine.aspx` | [21](webforms/WEBFORM-21-identify-toxin.md) |
-| `Informatica\Informatica.aspx` | [22](webforms/WEBFORM-22-computer-console.md) |
+| `Informatica\Informatica.aspx` | [22](webforms/WEBFORM-22-computer-console.md) Computer (encryption requests; hacking and [SPEC-56](../SPEC-56-planting-fake-news.md) in Phase G) |
 | `LaboratorioBiochimico\NewLaboratorioBiochimico.aspx` | [23](webforms/WEBFORM-23-biochemistry-lab.md) |
 | `LaboratorioChimico\NewLaboratorioChimico.aspx` | [24](webforms/WEBFORM-24-chemistry-lab.md) |
 | `LaboratorioTecnico\NewCreazioneOggetti.aspx` | [25](webforms/WEBFORM-25-technical-workbench.md) |
@@ -37,10 +37,10 @@ These specifications were derived from the active `.aspx` files and code-behind 
 | `Login\LoginImpero.aspx` | [29](webforms/WEBFORM-29-faction-login-empire.md), replaced by [SPEC-43](../SPEC-43-network-sign-in.md) |
 | `Login\LoginRepubblica.aspx` | [30](webforms/WEBFORM-30-faction-login-republic.md), replaced by [SPEC-43](../SPEC-43-network-sign-in.md) |
 | `Login\NewLogin.aspx` | [31](webforms/WEBFORM-31-qr-login-prototype.md), replaced by [SPEC-43](../SPEC-43-network-sign-in.md) and [SPEC-44](../SPEC-44-network-access-cards.md) |
-| `Messaggi\Messaggi.aspx` | [32](webforms/WEBFORM-32-messages-legacy.md) |
+| `Messaggi\Messaggi.aspx` | [32](webforms/WEBFORM-32-messages-legacy.md), retired (see [WEBFORM-33](webforms/WEBFORM-33-messages.md)) |
 | `Messaggi\NewMessaggi.aspx` | [33](webforms/WEBFORM-33-messages.md) |
 | `Messaggi\NewRubrica.aspx` | [34](webforms/WEBFORM-34-contacts.md) |
-| `Messaggi\Rubrica.aspx` | [35](webforms/WEBFORM-35-contacts-legacy.md) |
+| `Messaggi\Rubrica.aspx` | [35](webforms/WEBFORM-35-contacts-legacy.md), retired (see [WEBFORM-34](webforms/WEBFORM-34-contacts.md)) |
 | `Notizie\Notizie.aspx` | [36](webforms/WEBFORM-36-news-feed.md) |
 | `About.aspx` | [37](webforms/WEBFORM-37-about.md) |
 | `Default.aspx` | [38](webforms/WEBFORM-38-character-home.md) |

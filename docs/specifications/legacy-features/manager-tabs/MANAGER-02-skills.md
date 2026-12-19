@@ -41,14 +41,17 @@ A skill can carry any of these fixed game flags. They are product-defined, local
 | Technical workbench | Access Technical Workbench | Improves Item Creation |
 | Substance identification | Gives Chemical Identification | — |
 | Toxin identification | Gives Toxin Identification | — |
+| Medical analysis ([WEBFORM-06](../webforms/WEBFORM-06-manual-medical-analysis.md)) | Gives Medical Analysis | — |
 | Talents ([SPEC-51](../../SPEC-51-talent-prerequisites-species-types.md)) | Gives Extra Talent | — |
 
 - An access or “gives” flag lets a character use the matching screen or ability.
 - An improvement flag adds to the character's level in that area: each owned skill with the flag adds 1, and each additional purchase of a multi-purchase skill adds 1 more.
-- An improvement flag counts only when the character also owns at least one skill with the matching access flag. For example, skills that improve hacking have no hacking effect on a character with no skill carrying “Access Hacking”.
+- An improvement flag counts only when the character also owns at least one skill with the matching access flag. For example, skills that improve hacking have no hacking effect on a character with no skill carrying “Access Hacking”. The one exception is a feature opened to everyone under [SPEC-55](../../SPEC-55-game-settings.md): there its improvement flag counts without the access flag.
 - “Improves Hacking” supplies the attacker hacking level used by [CROSSCUT-03](../../CROSSCUT-03-server-authoritative-hacking-challenges.md); “Improves Cybersecurity” supplies the level used to raise the difficulty of challenges against a character's account. The consuming features define how each level is applied.
 - [SPEC-50](../../SPEC-50-remote-hacking-bridges.md) adds the flag **Gives Remote Hacking** to the Simulated hacking area, with the same rule as the improvement flags: it counts only with Access Hacking.
 - [SPEC-51](../../SPEC-51-talent-prerequisites-species-types.md) adds the flag **Gives Extra Talent** in a new Talents area. It needs no access flag.
+- The access flag **Gives Medical Analysis**, in a new Medical analysis area with no improvement flag, is used by [WEBFORM-06](../webforms/WEBFORM-06-manual-medical-analysis.md) (approved 2026-12-18) and added with [SPEC-55](../../SPEC-55-game-settings.md).
+- [SPEC-55](../../SPEC-55-game-settings.md) lets administrators open the identification, medical analysis and workbench features to every character, without their access flag; for those features the improvement flags then count without the access flag (changed by SPEC-55 on 2026-12-18).
 - This specification stores the flags on skills. The player-facing effects are implemented by the consuming feature specifications.
 
 ### Card flags
