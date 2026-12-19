@@ -117,7 +117,7 @@ Theme backgrounds and colours, the character network model, and messages between
 
 ### Phase F — Web Forms-derived player-facing domain features
 
-The user approved every rule of the Phase F specifications on 2026-12-19, the ones chosen during the review of PR #103 included.
+The user approved the rules chosen during the review of the Phase F grooming (PR #103) on 2026-12-18 and 2026-12-19, in every document that pull request changed, the Phase G specifications included. The open decisions of those specifications stay open.
 
 |   # | Status | Specification                                                                                              | Implementation gate                                                                         |
 | --: | :----: | ---------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |

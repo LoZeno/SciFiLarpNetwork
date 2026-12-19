@@ -22,7 +22,7 @@ The legacy breach listed the living characters whose faction matched the breache
 
 ## Product model
 
-Approved with the user on 2026-12-06.
+Approved with the user on 2026-12-06. The user approved the changes made during the review of the Phase F grooming on 2026-12-18 and 2026-12-19.
 
 ### Breach targets (all breaches)
 
