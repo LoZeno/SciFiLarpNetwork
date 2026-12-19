@@ -35,7 +35,7 @@ Approved with the user on 2026-12-18.
 
 ### Failure uses up the inputs
 
-- Each workbench (medical chemistry lab, biochemistry lab, technical workbench) has a **Failure uses up the inputs** switch, off by default. When it is on, a failed attempt at that workbench uses up every scanned card, as a success does ([WEBFORM-23](legacy-features/webforms/WEBFORM-23-biochemistry-lab.md)). An attempt keeps the switch in force when it started. A mix beyond the character's level, and an attempt that fails because another attempt used up one of its cards, use up nothing whatever the switch says.
+- Each workbench (medical chemistry lab, biochemistry lab, technical workbench) has a **Failure uses up the inputs** switch, off by default. When it is on, a failed attempt at that workbench uses up every scanned card, as a success does ([WEBFORM-23](legacy-features/webforms/WEBFORM-23-biochemistry-lab.md)). An attempt keeps the switch in force when it started. A mix beyond the character's level, an attempt that fails because another attempt used up one of its cards, and a product archived during the wait use up nothing whatever the switch says. The WEBFORM-23 attempt rules are the full list of exceptions (review round 22, 2026-12-19).
 
 ### Open to everyone
 

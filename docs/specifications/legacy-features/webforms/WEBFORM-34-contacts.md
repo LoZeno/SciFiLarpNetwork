@@ -17,6 +17,7 @@ Approved with the user on 2026-12-18, during the backlog grooming before Phase F
 - A player adds a contact by hand on the Contacts screen: a name, an address and notes.
 - A player can also add the sender of a received message with **Add to contacts**, which fills in the address, and the inbox name as the name, never the character's name. The mailbox ([WEBFORM-33](WEBFORM-33-messages.md), row 68) adds this button; this row builds only the by-hand path.
 - A contact added from a received message keeps the inbox it came from, so a later rename shows the new name (SPEC-49). The server takes that inbox from the received message, never from the client. Changing the address, before or after saving, drops the link: the contact becomes one added by hand and sends to the address as typed. Changing only the name or notes keeps the link (review round 12, 2026-12-18).
+- An edit or removal of a contact that changed since it was read, for example on another device, is refused with `errors.concurrentChange` and the text of [WEBFORM-08](WEBFORM-08-personal-files.md). It overwrites nothing and keeps the typed values. This row, the first to need it, adds the text (review round 22, 2026-12-19).
 - Adding a contact never reveals whether the address exists. The legacy rule that a target must be a valid character is dropped, because it would leak that.
 
 ### Rules
@@ -56,4 +57,5 @@ Approved with the user on 2026-12-18, during the backlog grooming before Phase F
 - Changing the address of a contact added from a received message drops its inbox link, and a message to it goes to the new address, with an API test (built with row 68, WEBFORM-33).
 - Deletion is confirmed and removes only the contact association, never the target character.
 - Message composition can select a contact: one added from a received message sends to its inbox (shown by its current name), one added by hand sends to its address as typed. Neither reveals whether the address exists (built with row 68, WEBFORM-33).
+- A stale edit or removal of a contact is refused with `errors.concurrentChange`, overwrites nothing and keeps the typed values, with an API test and a web client test.
 - Invalid addresses, empty names, notes that break the content Markdown rules, the limit, and persistence failures have actionable feedback.

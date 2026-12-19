@@ -12,6 +12,7 @@ Approved with the user on 2026-12-18, during the backlog grooming before Phase F
 
 - There is one **Datapads** screen (Italian: **Datapad**), scan first, with **Type access code** below, as on network sign-in. This row builds it with the access code; row 72 adds the scan.
 - Every signed-in character can use it; it needs no skill, and its tile is always on home.
+- After 10 unknown access codes within a minute, the server refuses every typed access code from that character until the minute has passed, right ones included, so short codes chosen by game masters cannot be guessed with a word list. It answers `errors.tooManyAccessCodeAttempts`: “Too many wrong codes. Wait a minute and try again.” (Italian “Troppi codici errati. Attendi un minuto e riprova.”). Known codes never count, and QR codes are never limited (review round 22, 2026-12-19).
 - The tree follows [MANAGER-08](../manager-tabs/MANAGER-08-datapads-files.md): expand, collapse, sort by name or by creation date. Returning from a file keeps the open folders and the sort.
 - A protected datapad (hacking difficulty above 0) shows its name and **Protected**, with no tree. Phase G ([SPEC-37](../../SPEC-37-datapad-hacking.md)) adds the challenge.
 - A locked gate folder or file shows its name and a lock; nothing inside it is sent to the client.
@@ -27,6 +28,7 @@ Approved with the user on 2026-12-18, during the backlog grooming before Phase F
 - Unknown, malformed, expired, or unauthorized codes produce a clear generic result and never an unhandled server error.
 - Selecting a file displays its title and content safely; returning to the list preserves the selected datapad.
 - Access checks occur server-side and are auditable where game rules require it.
+- After 10 unknown access codes within a minute, the next typed code is refused with `errors.tooManyAccessCodeAttempts`, even a right one, while opening known codes is never limited, with API tests.
 - The manual code path remains available as a fallback if QR capture is unavailable.
 - A protected datapad shows its name and **Protected**, with no tree; a locked gate shows its name and a lock, and nothing inside it is sent.
 - A deactivated card's QR code answers “This datapad no longer works.”; the access code still opens the datapad until an administrator changes it; the deactivate confirmation says so. The QR code's answer is built with row 72.

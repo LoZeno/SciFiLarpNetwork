@@ -30,7 +30,7 @@ Approved with the user on 2026-12-18, during the backlog grooming before Phase F
 
 ### Recipe level
 
-- Medicines, toxins, drugs and items with components get a **Recipe level** (MANAGER-06, MANAGER-07), a whole number from 0 to 99, default 0.
+- Medicines, toxins, drugs and items with components get a **Recipe level** (Italian: **Livello ricetta**) (MANAGER-06, MANAGER-07), a whole number from 0 to 99, default 0.
 - The character's level at a workbench is the number of its skills with the workbench's improvement flag, counted by the MANAGER-02 rule; the flag counts when the character has the access flag or the workbench is open to everyone (SPEC-55).
 - A product is made only when the character's level is equal to or greater than the recipe level. A rules system that does not use levels leaves every recipe at 0, so every character with access can make every recipe.
 - When the mix matches a recipe but the level is too low, the workbench answers “These parts make something beyond your skill.” without naming the product, and uses up nothing.
@@ -38,6 +38,7 @@ Approved with the user on 2026-12-18, during the backlog grooming before Phase F
 ### Attempt
 
 - **Make** starts an attempt. The wait time is the workbench's wait time of SPEC-55 (default 45 seconds); improvement flags do not shorten it. The server starts the clock and gives the result only after the time has passed; a client timer cannot hurry it.
+- The mix is matched when **Make** starts the attempt. The recipe, its quantities, its level and the character's level are the ones in force then; an edit during the wait changes nothing for that attempt. Two things are still checked at the end: whether the product was archived, and whether the cards are still active (review round 22, 2026-12-19).
 - A character has one running attempt at a time, across all workbenches: starting a new one cancels the old one, which uses up nothing. A character can start at most 10 attempts a minute, so a script cannot test every mix of the same cards. Over the limit, the server answers `errors.tooManyWorkbenchAttempts`: “Too many attempts. Wait a minute and try again.” (Italian “Troppi tentativi. Attendi un minuto e riprova.”) (review round 12, 2026-12-18).
 - Cancelling or leaving the screen uses up nothing.
 - An attempt completes only when the client asks for its result after the wait; the server completes nothing by itself. An attempt whose result is not asked for within 5 minutes after the wait expires and uses up nothing, so a closed tab or a lost connection costs no cards. Asking again for a completed attempt returns the recorded outcome and changes nothing more (found in review on 2026-12-18).
@@ -69,6 +70,8 @@ Approved with the user on 2026-12-18, during the backlog grooming before Phase F
 - Handing over a Waiting product is refused with `errors.productNotPrinted`, with an API test.
 - An abandoned attempt expires and uses up nothing, and a repeated request for a completed attempt returns the same outcome, each with an API test.
 - An archived product cannot be made; one archived during the wait uses up nothing, keeps the list and never says the parts were used up, tested with the failure switch on; a pending product archived later can still be printed; cards of archived inputs work. Each case is tested.
+- Editing a recipe's quantities or level during the wait changes nothing for a running attempt, tested with the failure switch on.
+- Administrators set the **Recipe level** in the item and substance dialogs, shown only with a recipe, and readers only see it. A value outside 0 to 99 is refused with `errors.invalidRecipeLevel`, a clone copies the level, and emptying the recipe resets it to 0. API and Management-client tests cover both dialogs, in English and Italian.
 - Every attempt is recorded with the character, the workbench, the cards, the time and the outcome; a success also records the product.
 - Simulated processing duration is configurable and server-controlled, and cancellation/reset prevents stale attempts from overwriting a newer one.
 - The **Workbench products** screen lists, prints and hands over products, checking the pickup code (SPEC-44 alphabet, any case, unique among products not yet handed over); the pickup code search finds a Printed product while the list shows only Waiting ones, with a test; the **My products** list shows the character's products.
