@@ -36,7 +36,8 @@ internal sealed class ContactResources(IApplicationText text, string pathBase)
                     Class = ["contact"],
                     Href = ContactPath(contact.ContactId),
                     Properties = SirenJson.ToElement(new ContactSummaryProperties(
-                        contact.ContactId, contact.Name, contact.Address, contact.NotesText, contact.Version))
+                        contact.ContactId, contact.Name, contact.Address, contact.NotesText, contact.NotesFirstLine,
+                        contact.Version))
                 })
             ],
             Links =

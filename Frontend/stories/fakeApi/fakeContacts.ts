@@ -269,9 +269,8 @@ function listResource(contacts: readonly FakeContact[]) {
           name,
           address,
           version,
-          notesText: fakeBlocks(notes)
-            .map(({ inlines }) => inlines.map((inline) => inline.text).join(''))
-            .join('\n'),
+          notesText: fakePlainText(notes),
+          notesFirstLine: fakePlainText(notes.trimStart().split('\n')[0] ?? ''),
         },
       })),
     links: [{ rel: ['self'], href: contactsPath }],
@@ -305,10 +304,31 @@ function savedResource({ contactId, version }: { contactId: string; version: num
   };
 }
 
-/** A stand-in for the server's parser that knows only the toolbar's Markdown, one block per line. */
+function fakePlainText(notes: string): string {
+  return fakeBlocks(notes)
+    .map(({ inlines }) => inlines.map((inline) => inline.text).join(''))
+    .join('\n');
+}
+
+/** A plain line goes on with the text above it, as on the server. */
+function joinedLines(body: string): readonly string[] {
+  const lines: string[] = [];
+  let goesOn = false;
+  for (const line of body.split('\n')) {
+    const isBlank = line.trim() === '';
+    if (goesOn && !isBlank && !/^(## |- |\d+\. )/.test(line)) {
+      lines.push(`${lines.pop() ?? ''} ${line}`);
+    } else {
+      lines.push(line);
+    }
+    goesOn = !isBlank && !line.startsWith('## ');
+  }
+  return lines;
+}
+
+/** A stand-in for the server's parser that knows only the toolbar's Markdown. */
 export function fakeBlocks(body: string) {
-  return body
-    .split('\n')
+  return joinedLines(body)
     .filter((line) => line.trim() !== '')
     .map((line) => {
       const [, prefix = '', rest = ''] = /^(## |- |\d+\. )?(.*)$/.exec(line) ?? [];

@@ -125,7 +125,7 @@ public sealed class ContentBlockBuilder(Func<Guid, ContentMediaKind?> findKind)
                 runs.Add(new ContentInline(code.Content, isBold, isItalic, IsCode: true));
                 break;
             case LineBreakInline lineBreak:
-                runs.Add(new ContentInline(lineBreak.IsHard ? "\n" : " ", isBold, isItalic));
+                runs.Add(new ContentInline(lineBreak.IsHard ? "\n" : " ", isBold, isItalic, IsLineBreak: true));
                 break;
             case HtmlEntityInline entity:
                 runs.Add(new ContentInline(entity.Transcoded.ToString(), isBold, isItalic));

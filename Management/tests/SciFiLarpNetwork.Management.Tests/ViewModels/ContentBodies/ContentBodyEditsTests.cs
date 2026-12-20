@@ -16,6 +16,36 @@ public sealed class ContentBodyEditsTests
     public void WrapAcceptsASelectionMadeBackwards() =>
         Assert.Equal("a *bc* d", ContentBodyEdits.Wrap("a bc d", 4, 2, "*").Text);
 
+    [Theory]
+    [InlineData("Owes me 200", 5, 8, "Owes **me** 200", "me")]
+    [InlineData("Owes me 200", 4, 7, "Owes **me** 200", "me")]
+    [InlineData("one\n\ntwo", 0, 8, "**one**\n\n**two**", "one**\n\n**two")]
+    [InlineData("one\r\ntwo", 0, 8, "**one**\r\n**two**", "one**\r\n**two")]
+    [InlineData("- one\n2. two", 0, 12, "- **one**\n2. **two**", "one**\n2. **two")]
+    [InlineData("200 - 5", 4, 7, "200 **- 5**", "- 5")]
+    [InlineData("a b", 1, 2, "a ****b", "")]
+    public void WrapMarksOnlyTheWordsOfEachLine(string text, int start, int end, string expected, string selected)
+    {
+        var edit = ContentBodyEdits.Wrap(text, start, end, "**");
+
+        Assert.Equal((expected, selected), (edit.Text, edit.Text[edit.SelectionStart..edit.SelectionEnd]));
+    }
+
+    [Theory]
+    [InlineData("", 0, 2)]
+    [InlineData("Owes me\nPays", 12, 14)]
+    [InlineData("Pays", 2, 4)]
+    public void PrefixLinesKeepsTheCaretInItsPlace(string text, int caret, int expected)
+    {
+        var edit = ContentBodyEdits.PrefixLines(text, caret, caret, _ => "- ");
+
+        Assert.Equal((expected, expected), (edit.SelectionStart, edit.SelectionEnd));
+    }
+
+    [Fact]
+    public void PrefixLinesKeepsTheSelectedLinesSelected() =>
+        Assert.Equal(new ContentBodyEdit("- one\n- two", 0, 11), ContentBodyEdits.PrefixLines("one\ntwo", 1, 5, _ => "- "));
+
     [Fact]
     public void PrefixLinesStartsEveryTouchedLine() =>
         Assert.Equal("intro\n- one\n- two\nend", ContentBodyEdits.PrefixLines("intro\none\ntwo\nend", 7, 11, _ => "- ").Text);

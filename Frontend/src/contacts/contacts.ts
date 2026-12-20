@@ -13,6 +13,7 @@ export interface ContactSummary {
   readonly address: string;
   /** The notes as plain text. */
   readonly notesText: string;
+  readonly notesFirstLine: string;
 }
 
 export interface ContactList {
@@ -132,7 +133,7 @@ export function typedAddress(typed: string): string {
 }
 
 function readSummary(entity: SirenEntity): readonly ContactSummary[] {
-  const { contactId, name, address, notesText } = entity.properties ?? {};
+  const { contactId, name, address, notesText, notesFirstLine } = entity.properties ?? {};
   return typeof contactId === 'string' &&
     typeof name === 'string' &&
     typeof address === 'string' &&
@@ -144,6 +145,7 @@ function readSummary(entity: SirenEntity): readonly ContactSummary[] {
           name,
           address,
           notesText: typeof notesText === 'string' ? notesText : '',
+          notesFirstLine: typeof notesFirstLine === 'string' ? notesFirstLine : '',
         },
       ]
     : [];

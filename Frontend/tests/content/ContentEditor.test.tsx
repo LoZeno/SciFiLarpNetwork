@@ -228,6 +228,42 @@ describe('ContentEditor toolbar', () => {
     expect(notes().value).toBe(expected);
   });
 
+  it.each([
+    ['a word with the space after it', 'Owes me 200', 5, 8, 'Owes **me** 200', 'me'],
+    ['a word with the space before it', 'Owes me 200', 4, 7, 'Owes **me** 200', 'me'],
+    ['two paragraphs', 'one\n\ntwo', 0, 8, '**one**\n\n**two**', 'one**\n\n**two'],
+    ['list items', '- one\n2. two', 0, 12, '- **one**\n2. **two**', 'one**\n2. **two'],
+    ['text after a dash', '200 - 5', 4, 7, '200 **- 5**', '- 5'],
+    ['only a space', 'a b', 1, 2, 'a ****b', ''],
+  ])('Bold marks %s', (_case, text, start, end, expected, selected) => {
+    open(text);
+    notes().setSelectionRange(start, end);
+    fireEvent.click(screen.getByRole('button', { name: 'Bold' }));
+    const { value, selectionStart, selectionEnd } = notes();
+
+    expect([value, value.slice(selectionStart, selectionEnd)]).toEqual([expected, selected]);
+  });
+
+  it.each([
+    ['an empty text', '', 0, 2],
+    ['the end of a line', 'Owes me\nPays', 12, 14],
+    ['the middle of a line', 'Pays', 2, 4],
+  ])('keeps the caret in its place when a list starts at %s', (_case, text, caret, expected) => {
+    open(text);
+    notes().setSelectionRange(caret, caret);
+    fireEvent.click(screen.getByRole('button', { name: 'Bulleted list' }));
+
+    expect([notes().selectionStart, notes().selectionEnd]).toEqual([expected, expected]);
+  });
+
+  it('keeps the selected lines selected when they become a list', () => {
+    open('one\ntwo');
+    notes().setSelectionRange(1, 5);
+    fireEvent.click(screen.getByRole('button', { name: 'Bulleted list' }));
+
+    expect([notes().selectionStart, notes().selectionEnd]).toEqual([0, 11]);
+  });
+
   it('puts the caret between the markers when nothing is selected', () => {
     open('');
     fireEvent.click(screen.getByRole('button', { name: 'Bold' }));

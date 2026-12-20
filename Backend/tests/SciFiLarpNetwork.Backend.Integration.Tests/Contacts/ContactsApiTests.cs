@@ -39,6 +39,20 @@ public sealed class ContactsApiTests(AdministratorAuthenticationFactory factory)
             await data.ListAsync(kira));
     }
 
+    [Theory]
+    [InlineData("**Owes** me\nSince spring", "Owes me")]
+    [InlineData("**Owes\nme**", "Owes")]
+    [InlineData("1. > Ask Zed\n2. Call Vex", "Ask Zed")]
+    [InlineData("```\n\nOwes me\n200\n```", "Owes me")]
+    [InlineData("", "")]
+    public async Task ListShowsTheFirstLineOfTheNotes(string notes, string expected)
+    {
+        var kira = await data.SignedInAsync();
+        await data.AddedAsync(kira, "#vex@public", "Vex", notes);
+
+        Assert.Equal(expected, await data.OnlyFirstLineAsync(kira));
+    }
+
     [Fact]
     public async Task ContactShowsItsNotesAsTypedAndAsBlocks()
     {

@@ -102,6 +102,12 @@ internal sealed class ContactsTestData(AdministratorAuthenticationFactory factor
         ];
     }
 
+    public async Task<string> OnlyFirstLineAsync(SignedInCharacter character)
+    {
+        using var response = await SendAsync(character, HttpMethod.Get, ContactsPath);
+        return Text(Assert.Single((await ReadAsync(response)).Entities()).GetProperty("properties"), "notesFirstLine");
+    }
+
     private static string Text(JsonElement contact, string name) => contact.GetProperty(name).GetString()!;
 }
 

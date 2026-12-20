@@ -23,8 +23,9 @@ internal sealed class ContactListService(AttributedSessionFactory sessions, ICon
                      .OrderBy(contact => contact.Name, StringComparer.CurrentCultureIgnoreCase)
                      .ThenBy(contact => contact.Address, StringComparer.Ordinal))
         {
-            var notes = PlainText(await BlocksAsync(contact.Notes, cancellationToken));
-            summaries.Add(new ContactSummary(contact.ContactId, contact.Name, contact.Address, notes, contact.Version));
+            var notes = await BlocksAsync(contact.Notes, cancellationToken);
+            summaries.Add(new ContactSummary(contact.ContactId, contact.Name, contact.Address, PlainText(notes),
+                FirstLine(notes), contact.Version));
         }
 
         return new ContactResult<IReadOnlyList<ContactSummary>>(ContactOutcome.Succeeded, summaries);
@@ -75,4 +76,9 @@ internal sealed class ContactListService(AttributedSessionFactory sessions, ICon
 
     private static string PlainText(IEnumerable<ContentBlock> blocks) =>
         string.Join('\n', blocks.OfType<ContentTextBlock>().Select(text => text.PlainText));
+
+    private static string FirstLine(IEnumerable<ContentBlock> blocks) =>
+        blocks.OfType<ContentTextBlock>()
+            .SelectMany(text => string.Concat(text.Inlines.Select(run => run.IsLineBreak ? "\n" : run.Text)).Split('\n'))
+            .FirstOrDefault(line => !string.IsNullOrWhiteSpace(line)) ?? string.Empty;
 }

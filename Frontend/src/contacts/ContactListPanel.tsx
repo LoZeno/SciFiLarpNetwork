@@ -59,7 +59,7 @@ export function ContactListPanel({
                 >
                   <span className="contact-row-name">{contact.name}</span>
                   <span className="contact-row-address">{contact.address}</span>
-                  <span className="contact-row-notes">{firstLine(contact.notesText)}</span>
+                  <span className="contact-row-notes">{contact.notesFirstLine}</span>
                 </button>
               </li>
             ))}
@@ -69,8 +69,4 @@ export function ContactListPanel({
       {homeLink}
     </TitledPanel>
   );
-}
-
-function firstLine(text: string): string {
-  return text.split('\n').find((line) => line.trim() !== '') ?? '';
 }
