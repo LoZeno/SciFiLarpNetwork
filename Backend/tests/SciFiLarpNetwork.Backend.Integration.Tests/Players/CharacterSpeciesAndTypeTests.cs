@@ -123,15 +123,17 @@ public sealed class CharacterSpeciesAndTypeTests(AdministratorAuthenticationFact
     {
         var kira = await CreateCharacterAsync();
         var odo = await CreateCharacterAsync();
-        var outcomes = await factory.Clock.RaceAsync(
-            async () => (await Characters.UpdateCharacterAsync(kira.CharacterId, kira.Version,
-                CharacterDefinitions.From(kira) with { Species = "Vulcan" }, TestContext.Current.CancellationToken)).Outcome,
-            async () => (await Characters.UpdateCharacterAsync(odo.CharacterId, odo.Version,
-                CharacterDefinitions.From(odo) with { Species = "VULCAN" }, TestContext.Current.CancellationToken)).Outcome);
+        RosterOutcome? odoOutcome = null;
+        factory.NextCommit.ArmBeforeSaveOf<CharacterSpeciesChanged>(async () =>
+            odoOutcome = (await Characters.UpdateCharacterAsync(odo.CharacterId, odo.Version,
+                CharacterDefinitions.From(odo) with { Species = "VULCAN" }, CancellationToken.None)).Outcome);
+
+        var kiraResult = await Characters.UpdateCharacterAsync(kira.CharacterId, kira.Version,
+            CharacterDefinitions.From(kira) with { Species = "Vulcan" }, TestContext.Current.CancellationToken);
 
         Assert.Equal(
-            ($"{RosterOutcome.Succeeded},{RosterOutcome.ConcurrentChange}", 1),
-            (string.Join(',', outcomes.Order()), (await Categories.GetEntriesAsync(Species, true, TestContext.Current.CancellationToken)).Count));
+            (RosterOutcome.ConcurrentChange, RosterOutcome.Succeeded, 1),
+            (kiraResult.Outcome, odoOutcome, (await Categories.GetEntriesAsync(Species, true, TestContext.Current.CancellationToken)).Count));
     }
 
     [Fact]
