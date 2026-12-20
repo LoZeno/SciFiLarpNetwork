@@ -4224,7 +4224,7 @@ var MarkdownActions = (() => {
     StrongEmphasis: "**"
   };
   var lastText = null;
-  var lastMarks = { phrases: [], untouchable: [], pictures: [] };
+  var lastMarks = { phrases: [], untouchable: [], pictures: [], code: [] };
   function marksOf(text) {
     if (text !== lastText) {
       lastMarks = readMarks(text);
@@ -4236,6 +4236,7 @@ var MarkdownActions = (() => {
     const phrases = [];
     const untouchable = [];
     const pictures = [];
+    const code = [];
     parser.parse(text).iterate({
       enter: (node) => {
         const range = { start: node.from, end: node.to };
@@ -4251,11 +4252,14 @@ var MarkdownActions = (() => {
         } else if (node.name === "Image") {
           pictures.push(range);
           return false;
+        } else if (node.name === "InlineCode") {
+          code.push(range);
+          return false;
         }
         return void 0;
       }
     });
-    return { phrases, untouchable, pictures };
+    return { phrases, untouchable, pictures, code };
   }
   function asteriskPhrase(text, node, marker) {
     const open = node.firstChild;
@@ -4278,7 +4282,11 @@ var MarkdownActions = (() => {
   var listMarkers = /^((?:\s*> ?)*)(\s*)((?:(?:[-*+]|#{1,6}|\d{1,9}[.)]) (?:(?:[-*+]|#{1,6}) )*)?)/;
   var asteriskRuns = /(?<![\\*])\*+/g;
   var phraseParts = /\\[^\p{L}\p{N}]|!\[[^\]]*\](?:\([^)]*\)|\[[^\]]*\])|[\p{L}\p{N}*`]/gu;
-  function wrap({ text, start, end }, marker) {
+  function wrap(selection, marker) {
+    const { text } = selection;
+    const outside = outsideCode(selection);
+    const { start } = outside;
+    let { end } = outside;
     const selected = selectedWords({ text, start, end });
     if (selected.length === 0 && text.slice(start, end).trim() !== "") {
       return { text, start, end };
@@ -4310,6 +4318,10 @@ var MarkdownActions = (() => {
       copied = edges.end;
     }
     return { text: changed + text.slice(copied), start: newStart ?? start, end };
+  }
+  function outsideCode({ text, start, end }) {
+    const code = start === end ? marksOf(text).code.find((span) => span.start < end && end < span.end) : void 0;
+    return code === void 0 ? { start, end } : { start: code.end, end: code.end };
   }
   function emphasised(text, ranges, marker) {
     const words = ranges.map((range) => withEmphasis(text, range, marker));
@@ -4542,8 +4554,14 @@ var MarkdownActions = (() => {
       const selected = text.slice(from, Math.max(from, Math.min(end, line.end)));
       const words = selected.trim();
       const wordsStart = from + selected.length - selected.trimStart().length;
-      return words === "" ? [] : [{ start: wordsStart, end: wordsStart + words.length }];
+      return words === "" ? [] : [withWholeCode(text, { start: wordsStart, end: wordsStart + words.length })];
     });
+  }
+  function withWholeCode(text, words) {
+    const { code } = marksOf(text);
+    const first = code.find((span) => span.start < words.start && words.start < span.end);
+    const last = code.find((span) => span.start < words.end && words.end < span.end);
+    return { start: first?.start ?? words.start, end: last?.end ?? words.end };
   }
   function isOnlyPicture(text, line) {
     const words = text.slice(line.start, line.end);

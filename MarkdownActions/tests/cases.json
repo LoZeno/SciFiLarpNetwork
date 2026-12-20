@@ -1589,5 +1589,66 @@
     "expected": {
       "text": "## one\n## two"
     }
+  },
+  {
+    "name": "bold on letters inside a code span marks the whole span: \"c\" in \"run `c` now\"",
+    "button": "bold",
+    "text": "run `c` now",
+    "start": 5,
+    "end": 6,
+    "wellFormed": true,
+    "expected": {
+      "text": "run **`c`** now",
+      "start": 6,
+      "end": 9
+    }
+  },
+  {
+    "name": "italic on the opening backtick of a code span marks the whole span: \"`\" of \"`c`\"",
+    "button": "italic",
+    "text": "`c`",
+    "start": 0,
+    "end": 1,
+    "expected": {
+      "text": "*`c`*",
+      "start": 1,
+      "end": 4
+    }
+  },
+  {
+    "name": "bold across the end of a code span takes in the whole span: \"cd` now\" in \"say `ab cd` now\"",
+    "button": "bold",
+    "text": "say `ab cd` now",
+    "start": 8,
+    "end": 15,
+    "expected": {
+      "text": "say **`ab cd` now**",
+      "start": 6,
+      "end": 17
+    }
+  },
+  {
+    "name": "bold on letters inside a bold code span takes the bold away: \"c\" in \"**`c`**\"",
+    "button": "bold",
+    "text": "**`c`**",
+    "start": 3,
+    "end": 4,
+    "expected": {
+      "text": "`c`",
+      "start": 0,
+      "end": 3
+    }
+  },
+  {
+    "name": "bold with the caret inside a code span puts the marks after the span: \"run `co|de` now\"",
+    "button": "bold",
+    "text": "run `code` now",
+    "start": 7,
+    "end": 7,
+    "expected": {
+      "text": "run `code`**** now",
+      "start": 12,
+      "end": 12
+    }
   }
 ]

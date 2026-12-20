@@ -19,6 +19,8 @@ export interface MarkdownMarks {
   /** Code blocks, dividers and the underlines of headings, whose lines the toolbar leaves alone. */
   readonly untouchable: readonly Range[];
   readonly pictures: readonly Range[];
+  /** Inline code with its backticks, where an asterisk would show as itself. */
+  readonly code: readonly Range[];
 }
 
 const untouchableBlocks = new Set(['FencedCode', 'CodeBlock', 'HorizontalRule']);
@@ -28,7 +30,7 @@ const emphasisMarkers: Readonly<Record<string, '*' | '**'>> = {
 };
 
 let lastText: string | null = null;
-let lastMarks: MarkdownMarks = { phrases: [], untouchable: [], pictures: [] };
+let lastMarks: MarkdownMarks = { phrases: [], untouchable: [], pictures: [], code: [] };
 
 /** The marks of a text, read with `@lezer/markdown`; a button press asks for those of the same text many times. */
 export function marksOf(text: string): MarkdownMarks {
@@ -43,6 +45,7 @@ function readMarks(text: string): MarkdownMarks {
   const phrases: EmphasisPhrase[] = [];
   const untouchable: Range[] = [];
   const pictures: Range[] = [];
+  const code: Range[] = [];
   parser.parse(text).iterate({
     enter: (node) => {
       const range = { start: node.from, end: node.to };
@@ -58,11 +61,14 @@ function readMarks(text: string): MarkdownMarks {
       } else if (node.name === 'Image') {
         pictures.push(range);
         return false;
+      } else if (node.name === 'InlineCode') {
+        code.push(range);
+        return false;
       }
       return undefined;
     },
   });
-  return { phrases, untouchable, pictures };
+  return { phrases, untouchable, pictures, code };
 }
 
 function asteriskPhrase(text: string, node: SyntaxNode, marker: '*' | '**'): EmphasisPhrase | null {

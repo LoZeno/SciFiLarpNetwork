@@ -40,9 +40,14 @@ interface Edges extends Range {
  * the words go. With nothing but spaces selected
  * the caret ends up between the two markers, ready for typing, and pressed again after the typed words it goes past the
  * second one. Markdown reads no emphasis around outer spaces, across paragraphs or around a list marker, so each line is
- * marked by itself and those stay outside. Pictures, dividers and code blocks stay as they are.
+ * marked by itself and those stay outside. Pictures, dividers and code blocks stay as they are, and inline code is marked
+ * whole, from outside its backticks.
  */
-export function wrap({ text, start, end }: TextSelection, marker: '*' | '**'): TextSelection {
+export function wrap(selection: TextSelection, marker: '*' | '**'): TextSelection {
+  const { text } = selection;
+  const outside = outsideCode(selection);
+  const { start } = outside;
+  let { end } = outside;
   const selected = selectedWords({ text, start, end });
   if (selected.length === 0 && text.slice(start, end).trim() !== '') {
     return { text, start, end };
@@ -77,6 +82,15 @@ export function wrap({ text, start, end }: TextSelection, marker: '*' | '**'): T
     copied = edges.end;
   }
   return { text: changed + text.slice(copied), start: newStart ?? start, end };
+}
+
+/** Moves a caret inside inline code to just after it; Markdown would show asterisks put there as they are. */
+function outsideCode({ text, start, end }: TextSelection): Range {
+  const code =
+    start === end
+      ? marksOf(text).code.find((span) => span.start < end && end < span.end)
+      : undefined;
+  return code === undefined ? { start, end } : { start: code.end, end: code.end };
 }
 
 /** The words of each range with the asterisks around them, and how each would lose the marker, or null if it has none. */
@@ -415,8 +429,18 @@ function selectedWords({ text, start, end }: TextSelection): readonly Range[] {
     const selected = text.slice(from, Math.max(from, Math.min(end, line.end)));
     const words = selected.trim();
     const wordsStart = from + selected.length - selected.trimStart().length;
-    return words === '' ? [] : [{ start: wordsStart, end: wordsStart + words.length }];
+    return words === ''
+      ? []
+      : [withWholeCode(text, { start: wordsStart, end: wordsStart + words.length })];
   });
+}
+
+/** Widens the words to take in all of any inline code they start or end inside. */
+function withWholeCode(text: string, words: Range): Range {
+  const { code } = marksOf(text);
+  const first = code.find((span) => span.start < words.start && words.start < span.end);
+  const last = code.find((span) => span.start < words.end && words.end < span.end);
+  return { start: first?.start ?? words.start, end: last?.end ?? words.end };
 }
 
 function isOnlyPicture(text: string, line: Range): boolean {
