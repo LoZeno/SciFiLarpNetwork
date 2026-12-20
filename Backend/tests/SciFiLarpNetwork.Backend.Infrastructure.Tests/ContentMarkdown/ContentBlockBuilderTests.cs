@@ -50,6 +50,42 @@ public sealed class ContentBlockBuilderTests
         Assert.Equal(expected, string.Join('|', Builder.Build(body).OfType<ContentTextBlock>().Select(text => text.PlainText)));
 
     [Fact]
+    public void LabelledLineUncoveredByTheOneAboveItIsKept() =>
+        Assert.Equal(
+            ["text:[Boss]: Zed", "text:[Last]: Zed"],
+            Builder.Build("[Boss]: Zed\n- \n[Last]: Zed").Select(Describe));
+
+    [Theory]
+    [InlineData("[draft")]
+    [InlineData("![x")]
+    [InlineData("Dock 4 [level 2, [left")]
+    [InlineData("**[bold**", "[bold")]
+    public void UnclosedBracketIsKept(string body, string? expected = null) =>
+        Assert.Equal(expected ?? body, ((ContentTextBlock)Builder.Build(body).Single()).PlainText);
+
+    [Fact]
+    public void PictureAfterAnUnclosedBracketIsShown() =>
+        Assert.Equal(
+            ["text:[see", "picture:Harbour"],
+            Builder.Build($"[see ![Harbour](media:{PictureId:D})").Select(Describe));
+
+    [Theory]
+    [InlineData("[Boss]: Zed\n[pic]: media:{0}\n\n![Harbour][pic]")]
+    [InlineData("> [Boss]: Zed\n> [pic]: media:{0}\n\n![Harbour][pic]")]
+    [InlineData("- [Boss]: Zed\n  [pic]: media:{0}\n\n![Harbour][pic]")]
+    [InlineData("[Boss]: Zed\n[pic]: media:{0}\n\n![Harbour][pic]\n\n```\nopen")]
+    public void LabelledLineAboveAPictureReferenceKeepsBoth(string body) =>
+        Assert.Equal(
+            ["text:[Boss]: Zed", "picture:Harbour"],
+            Builder.Build(body.Replace("{0}", PictureId.ToString("D"), StringComparison.Ordinal)).Select(Describe).Take(2));
+
+    [Fact]
+    public void LabelledLineAboveALinkReferenceKeepsBoth() =>
+        Assert.Equal(
+            ["text:[old]: http://a", "text:see the dock"],
+            Builder.Build("[old]: http://a\n[d]: http://b\n\nsee [the dock][d]").Select(Describe));
+
+    [Fact]
     public void AddressOfAReferenceLinkStaysHidden() =>
         Assert.Equal("see the dock", ((ContentTextBlock)Builder.Build("see [the dock][d]\n\n[d]: http://example.com").Single()).PlainText);
 

@@ -112,7 +112,7 @@ internal sealed class ContactCommandService(
         var decision = decide(new ContactList(listId, inboxId, stream?.Aggregate?.Contacts ?? []));
         if (decision.Saved is not { } saved)
         {
-            return Failure(decision.Outcome);
+            return await RefuseAsync(session, request, decision.Outcome, cancellationToken);
         }
 
         if (decision.Change is { } change)
@@ -122,6 +122,20 @@ internal sealed class ContactCommandService(
 
         requests.SaveResult(session, request, new SavedClientRequest(saved.ContactId, saved.Version));
         return await TrySaveAsync(session, cancellationToken) ? Success(saved) : null;
+    }
+
+    /// <summary>
+    /// Another copy of the request may have been saved after its id was looked up, and the command is then refused because
+    /// of its own change. The id is saved with that change, so looking it up again tells.
+    /// </summary>
+    private static async Task<ContactResult<SavedContact>> RefuseAsync(
+        IQuerySession session,
+        ClientRequest request,
+        ContactOutcome refusal,
+        CancellationToken cancellationToken)
+    {
+        var (match, first) = await ClientRequestStore.FindAsync(session, request, cancellationToken);
+        return match == ClientRequestMatch.New ? Failure(refusal) : Known(match, first);
     }
 
     private static void Append(IDocumentSession session, IEventStream<ContactListDocument>? stream, Guid listId, object change)

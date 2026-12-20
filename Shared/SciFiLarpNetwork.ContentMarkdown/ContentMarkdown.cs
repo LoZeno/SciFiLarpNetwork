@@ -13,18 +13,19 @@ public static class ContentMarkdown
 {
     public static MarkdownPipeline Pipeline { get; } = new MarkdownPipelineBuilder().DisableHtml().Build();
 
+    /// <summary>Keeps a body made to need a pass for every line from costing the square of its length.</summary>
+    private const int MostPasses = 10;
+
     /// <summary>
     /// Never refuses a body. Markdown nested too deeply to parse is read as plain text, and a line such as
     /// <c>[Label]: value</c>, which CommonMark hides as the address of a link, stays text unless a picture or a
-    /// <c>[text][label]</c> link uses it.
+    /// <c>[text][label]</c> link uses it. A bracket that is never closed stays text too.
     /// </summary>
     public static MarkdownDocument Parse(string body)
     {
         try
         {
-            var document = Markdown.Parse(body, Pipeline);
-            var hidden = HiddenLabels(document);
-            return hidden.Length == 0 ? document : Markdown.Parse(Escape(body, hidden), Pipeline);
+            return KeepOpenBrackets(ParseLabelledLines(body));
         }
         catch (ArgumentException exception) when (exception is not ArgumentNullException)
         {
@@ -33,31 +34,70 @@ public static class ContentMarkdown
         }
     }
 
-    /// <returns>Where the labelled lines that nothing uses start, in document order.</returns>
-    private static int[] HiddenLabels(MarkdownDocument document)
+    /// <summary>
+    /// Showing one line can make the parser read the lines below it as definitions, so this repeats until none is hidden.
+    /// </summary>
+    private static MarkdownDocument ParseLabelledLines(string body)
     {
-        var used = document.Descendants<LinkInline>()
-            .Where(link => link.IsImage || !link.IsShortcut)
-            .Select(link => link.Reference)
-            .ToHashSet();
-        return
-        [
-            .. document.Descendants<LinkReferenceDefinition>()
-                .Where(definition => !used.Contains(definition))
-                .Select(definition => definition.Span.Start)
-                .Order()
-        ];
-    }
-
-    private static string Escape(string body, int[] positions)
-    {
-        var escaped = new StringBuilder(body);
-        foreach (var position in positions.Reverse())
+        var shown = body;
+        for (var pass = 0; pass < MostPasses; pass++)
         {
-            escaped.Insert(position, '\\');
+            var document = Markdown.Parse(shown, Pipeline);
+            var used = document.Descendants<LinkInline>()
+                .Where(link => link.IsImage || !link.IsShortcut)
+                .Select(link => link.Reference)
+                .ToHashSet();
+            var definitions = document.Descendants<LinkReferenceDefinition>().ToLookup(used.Contains);
+            if (!definitions[false].Any())
+            {
+                return document;
+            }
+
+            shown = ShowUnused(shown, [.. definitions[true]], [.. definitions[false]]);
         }
 
-        return escaped.ToString();
+        return PlainText(body);
+    }
+
+    /// <summary>
+    /// Escapes the unused definitions, which makes them paragraphs. A definition cannot follow a paragraph's line, so the
+    /// used ones move to the top, where nothing in the body can come before them.
+    /// </summary>
+    private static string ShowUnused(string body, LinkReferenceDefinition[] used, LinkReferenceDefinition[] unused)
+    {
+        var shown = new StringBuilder(body);
+        foreach (var definition in used.Concat(unused).OrderByDescending(definition => definition.Span.Start))
+        {
+            if (used.Contains(definition))
+            {
+                shown.Remove(definition.Span.Start, definition.Span.Length);
+            }
+            else
+            {
+                shown.Insert(definition.Span.Start, '\\');
+            }
+        }
+
+        foreach (var definition in used)
+        {
+            shown.Insert(0, $"[{Escape(definition.Label, "\\[]")}]: <{Escape(definition.Url, "\\<>")}>\n\n");
+        }
+
+        return shown.ToString();
+    }
+
+    private static string Escape(string? text, string special) =>
+        string.Concat((text ?? "").Select(character => special.Contains(character) ? $"\\{character}" : $"{character}"));
+
+    /// <summary>Markdig leaves an unclosed <c>[</c> or <c>![</c> as a parent of the text after it, not as text.</summary>
+    private static MarkdownDocument KeepOpenBrackets(MarkdownDocument document)
+    {
+        foreach (var bracket in document.Descendants<LinkDelimiterInline>().ToArray())
+        {
+            bracket.ReplaceBy(new LiteralInline(bracket.ToLiteral()));
+        }
+
+        return document;
     }
 
     private static MarkdownDocument PlainText(string body)

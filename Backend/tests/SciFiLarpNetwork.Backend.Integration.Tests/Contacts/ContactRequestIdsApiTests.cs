@@ -1,6 +1,9 @@
 using System.Net;
+using Marten;
+using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
 using SciFiLarpNetwork.Backend.Domain.Events.ContactEvents;
+using SciFiLarpNetwork.Backend.Infrastructure.Contacts.ContactDocuments;
 using SciFiLarpNetwork.Backend.Tests.Integration.Api;
 using SciFiLarpNetwork.Backend.Tests.Integration.Devices;
 using static SciFiLarpNetwork.Backend.Tests.Integration.Contacts.ContactsTestData;
@@ -50,6 +53,36 @@ public sealed class ContactRequestIdsApiTests(AdministratorAuthenticationFactory
 
         Assert.Equal(copy, first);
     }
+
+    [Fact]
+    public async Task AddWhoseCopyIsSavedJustAfterTheIdLookupReturnsTheSameResult()
+    {
+        var kira = await data.SignedInAsync();
+        SavedContactSnapshot? copy = null;
+        ArmBeforeTheContactsAreRead(async () => copy = await data.AddedAsync(kira, requestId: RequestId));
+
+        var first = await data.AddedAsync(kira, requestId: RequestId);
+
+        Assert.Equal(copy, first);
+    }
+
+    [Fact]
+    public async Task EditWhoseCopyIsSavedJustAfterTheIdLookupReturnsTheSameResult()
+    {
+        var kira = await data.SignedInAsync();
+        var contact = await data.AddedAsync(kira);
+        ArmBeforeTheContactsAreRead(async () =>
+        {
+            using var copy = await data.EditAsync(kira, contact, "Vexis", requestId: RequestId);
+        });
+
+        using var response = await data.EditAsync(kira, contact, "Vexis", requestId: RequestId);
+
+        Assert.Equal(contact with { Version = 2 }, await SavedAsync(response));
+    }
+
+    private void ArmBeforeTheContactsAreRead(Func<Task> act) =>
+        factory.NextRead.ArmBeforeReadOf<ContactListDocument>(factory.Services.GetRequiredService<IDocumentStore>(), act);
 
     [Fact]
     public async Task RequestClosedWhileItIsBeingSavedIsRefused()

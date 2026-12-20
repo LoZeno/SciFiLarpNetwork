@@ -741,7 +741,11 @@ public sealed class AdministratorAuthenticationFactory : WebApplicationFactory<P
         {
             services.AddSingleton<IStartupFilter>(new LoopbackAddressStartupFilter(this));
             services.AddSingleton<TimeProvider>(Clock);
-            services.ConfigureMarten(options => options.Listeners.Add(NextCommit));
+            services.ConfigureMarten(options =>
+            {
+                options.Listeners.Add(NextCommit);
+                options.Logger(NextRead);
+            });
             services.AddControllers().PartManager.ApplicationParts.Add(new AssemblyPart(typeof(AdministratorAuthenticationFactory).Assembly));
             services.AddSingleton(SampleCharacterFeatures.OpenToEveryone);
             services.AddSingleton(SampleCharacterFeatures.NeedsASkill);
@@ -752,6 +756,8 @@ public sealed class AdministratorAuthenticationFactory : WebApplicationFactory<P
     }
 
     public Fixtures.NextCommitHook NextCommit { get; } = new();
+
+    public Fixtures.NextReadHook NextRead { get; } = new();
 
     public AdjustableTimeProvider Clock { get; } = new();
 
@@ -824,6 +830,7 @@ public sealed class AdministratorAuthenticationFactory : WebApplicationFactory<P
     {
         Clock.Reset();
         NextCommit.Disarm();
+        NextRead.Disarm();
         LogMessages.Messages.Clear();
         RestoreSettings();
         UseNextClientAddresses();
