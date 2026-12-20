@@ -38,7 +38,7 @@ public sealed class CharacterSessionResources(
                 new SirenLink { Rel = ["self"], Href = resources.CharacterSessionPath },
                 new SirenLink { Rel = [SirenRelations.Network], Href = resources.NetworkPath(network.NetworkId) },
                 new SirenLink { Rel = [SirenRelations.Device], Href = resources.DevicePath },
-                .. await FeatureLinksAsync(session.CharacterId, pathBase, cancellationToken)
+                .. await FeatureLinksAsync(session.CharacterId, inboxName is not null, pathBase, cancellationToken)
             ],
             Actions = [resources.EndCharacterSessionAction()]
         };
@@ -46,12 +46,13 @@ public sealed class CharacterSessionResources(
 
     private async Task<IEnumerable<SirenLink>> FeatureLinksAsync(
         Guid characterId,
+        bool hasOpenInbox,
         string pathBase,
         CancellationToken cancellationToken)
     {
         var gameFlags = await characterGameFlags.GetGameFlagsAsync(characterId, cancellationToken);
         return features
-            .Where(feature => feature.IsOpenTo(gameFlags))
+            .Where(feature => feature.IsOpenTo(gameFlags, hasOpenInbox))
             .Select(feature => new SirenLink
             {
                 Rel = [feature.Relation],

@@ -20,6 +20,7 @@ import {
   type SirenCharacterSession,
   type SirenNetwork,
 } from '../../stories/fakeApi/sirenResources';
+import { contactsPath, type FakeContacts } from '../../stories/fakeApi/fakeContacts';
 
 export interface TestNetwork {
   readonly networkId: string;
@@ -62,6 +63,8 @@ export interface TestServerOptions {
   readonly endSessionError?: TestError;
   /** How many requests that end the session get `endSessionError` before the rest succeed; all of them when absent. */
   readonly endSessionFailures?: number;
+  /** The contacts of the signed-in character. */
+  readonly contacts?: FakeContacts;
   /** The version the server reports on the About page; the sample one when absent. */
   readonly serverVersion?: string;
   /** Answers reading the server's About resource with this error instead. */
@@ -238,6 +241,10 @@ export function stubDeviceServer(options: TestServerOptions = {}): RecordedReque
         authorization: headers.get('Authorization'),
         body,
       });
+
+      if (options.contacts !== undefined && url.pathname.startsWith(contactsPath)) {
+        return options.contacts.answer(method, url.pathname, body);
+      }
 
       switch (`${method} ${url.pathname}`) {
         case `GET ${apiRootPath}`:

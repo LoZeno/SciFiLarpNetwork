@@ -2,6 +2,7 @@ using Microsoft.Extensions.DependencyInjection;
 using SciFiLarpNetwork.Backend.Application.CharacterCategories;
 using SciFiLarpNetwork.Backend.Application.Skills;
 using SciFiLarpNetwork.Backend.Domain.CharacterCategories;
+using SciFiLarpNetwork.Backend.Domain.Events.TalentEvents;
 using SciFiLarpNetwork.Backend.Tests.Integration.Api;
 
 namespace SciFiLarpNetwork.Backend.Tests.Integration.Skills;
@@ -191,15 +192,13 @@ public sealed class TalentPrerequisiteServiceTests(AdministratorAuthenticationFa
     {
         var first = await CreateAsync("Logic");
         var second = await CreateAsync("Focus");
-        using var overlap = new Barrier(2);
-        factory.Clock.ReadBarrier = overlap;
+        CatalogOutcome? secondOutcome = null;
+        factory.NextCommit.ArmBeforeSaveOf<TalentPrerequisitesChanged>(async () =>
+            secondOutcome = (await UpdateAsync(second, [[first.TalentId]])).Outcome);
 
-        var results = await Task.WhenAll(
-            Task.Run(() => UpdateAsync(first, [[second.TalentId]])),
-            Task.Run(() => UpdateAsync(second, [[first.TalentId]])));
-        factory.Clock.ReadBarrier = null;
+        var firstResult = await UpdateAsync(first, [[second.TalentId]]);
 
-        Assert.Equal([CatalogOutcome.Succeeded, CatalogOutcome.ConcurrentChange], results.Select(result => result.Outcome).Order());
+        Assert.Equal((CatalogOutcome.ConcurrentChange, CatalogOutcome.Succeeded), (firstResult.Outcome, secondOutcome));
     }
 
     [Fact]

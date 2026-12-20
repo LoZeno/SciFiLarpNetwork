@@ -30,6 +30,7 @@ public static class SirenRelations
     public const string EventPrintList = "urn:scifilarnetwork:rels:event-print-list";
     public const string EventPrints = "urn:scifilarnetwork:rels:event-prints";
     public const string Messages = "urn:scifilarnetwork:rels:messages";
+    public const string Contacts = "urn:scifilarnetwork:rels:contacts";
     public const string ReplySource = "urn:scifilarnetwork:rels:reply-source";
     public const string LiveUpdates = "urn:scifilarnetwork:rels:live-updates";
     public const string News = "urn:scifilarnetwork:rels:news";

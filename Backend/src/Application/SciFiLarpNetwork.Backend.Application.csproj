@@ -6,6 +6,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\Domain\SciFiLarpNetwork.Backend.Domain.csproj" />
+    <ProjectReference Include="..\..\..\Shared\SciFiLarpNetwork.ContentMarkdown\SciFiLarpNetwork.ContentMarkdown.csproj" />
   </ItemGroup>
 
 </Project>

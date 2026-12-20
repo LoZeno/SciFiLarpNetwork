@@ -55,6 +55,13 @@ public static class ContentBodyMedia
         return problem is null ? new ContentBodyCheck(scan.Embeds, null) : new ContentBodyCheck([], problem);
     }
 
+    /// <summary>Whether the body places any picture or video, from the library or not.</summary>
+    public static bool HasImages(string body) => Images(ContentMarkdown.Parse(body)).Any();
+
+    /// <summary>The distinct library media a parsed body names, whether or not the library still has them.</summary>
+    public static Guid[] MediaIds(MarkdownDocument document) =>
+        [.. Images(document).Select(Read).OfType<ContentMediaEmbed>().Select(embed => embed.MediaId).Distinct()];
+
     /// <summary>The images of a parsed body, in document order.</summary>
     public static IEnumerable<LinkInline> Images(MarkdownDocument document) =>
         document.Descendants<LinkInline>().Where(link => link.IsImage);

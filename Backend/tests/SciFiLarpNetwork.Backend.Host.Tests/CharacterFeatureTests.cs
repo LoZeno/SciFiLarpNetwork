@@ -20,6 +20,16 @@ public sealed class CharacterFeatureTests
             new CharacterFeature("urn:sample", "/api/v1/sample", "sample.title", GameFlag.ImprovesHacking));
     }
 
+    [Theory]
+    [InlineData(true, true)]
+    [InlineData(false, false)]
+    public void FeatureThatNeedsAnInboxOpensOnlyWithOne(bool hasOpenInbox, bool isOpen)
+    {
+        var feature = new CharacterFeature("urn:sample", "/api/v1/sample", "sample.title", RequiresInbox: true);
+
+        Assert.Equal(isOpen, feature.IsOpenTo(new HashSet<GameFlag>(), hasOpenInbox));
+    }
+
     [Fact]
     public void ActionCannotNeedAnImprovementFlag()
     {

@@ -109,6 +109,22 @@ Resource/action targets must remain on the configured same-origin API path. The 
 
 The current backend exposes only API discovery roots, so the shell displays the connection state and an empty navigation message until feature endpoints advertise destinations. This task builds the frontend independently; integration of the production asset directory into the self-hosted application is part of the later deployment specification.
 
+## Formatted texts
+
+`src/content/` shows and edits content Markdown; every player screen with such a text reuses it ([WEBFORM-34](../specifications/legacy-features/webforms/WEBFORM-34-contacts.md)).
+
+- The server parses the text and sends a block tree ([Siren API profile](siren-api-profile.md)). `ContentDisplay` draws it with React elements. Never parse Markdown or insert HTML in the client.
+- `ContentEditor` takes the text and a `requestPreview` function that calls the screen's own preview action. `useContentPreview` asks 400 ms after typing stops, keeps one request in flight and drops late answers.
+- Pictures and videos show only their text until player media access is built ([WEBFORM-08](../specifications/legacy-features/webforms/WEBFORM-08-personal-files.md)).
+
+## Client request ids
+
+`ClientRequests` (`src/api/clientRequests.ts`) keeps the client's side of the request id rules in the [event-sourced domain](event-sourced-domain.md) document. Keep one per screen, so that it remembers a request whose answer never arrived.
+
+- Call `settle(command)` first, then `send(command)`. `settle` closes an unanswered request that the new command does not repeat, and returns what it had done; change the command to fit before sending it. `src/contacts/contactCommands.ts` shows how.
+- Only a 4xx answer counts as a refusal. After a 5xx, an unreadable answer or no answer, the change may have been saved, so the id is kept.
+- It never sends anything by itself.
+
 ## Version
 
 The web client's version is baked in at build time by `scripts/app-version.mjs`, which Vite, Vitest and Storybook load: the `<Version>` of `Directory.Build.props`, then `+` and the first 7 characters of the commit, the same form the server reports. Change the version only in `Directory.Build.props`. The script does not run `git`: it reads the commit from Git's own files, `HEAD` and then the branch file or `packed-refs`, following a worktree's `.git` file and `commondir`. The `SOURCE_COMMIT` environment variable, when set, names the commit instead; set it to the commit the server was built from. A build without a `.git` gets the bare version. A checkout whose commit it cannot read this way, such as one with reftable ref storage, stops `vite build` and `storybook build` with an error rather than bake a version that would not match the server's; set `SOURCE_COMMIT` to build from such a checkout. Tests and the development servers go on with the bare version.
@@ -125,6 +141,7 @@ Every page except `/device-registration`, `/about` and the test pages first chec
 | `/networks/{code}/sign-in` | One network's sign-in screen ([network sign-in](network-sign-in.md)) |
 | `/networks/{code}/create-credentials` | Creates a character's username and password with its access code ([network sign-in](network-sign-in.md)) |
 | `/networks/{code}/home` | The signed-in character's home, with a tile for each [feature](network-sign-in.md#character-features) it may open |
+| `/networks/{code}/contacts` | The character's contacts: list, search, details, form and removal ([WEBFORM-34](../specifications/legacy-features/webforms/WEBFORM-34-contacts.md)) |
 | `/device-registration` | Device registration |
 | `/about` | Product name, web client and server versions, copyright, licence and links ([WEBFORM-37](../specifications/legacy-features/webforms/WEBFORM-37-about.md)); every player screen's bar links to it |
 | `/api-browser` | The generic Siren API browser described above |

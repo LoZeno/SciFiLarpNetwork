@@ -119,6 +119,14 @@ internal sealed class AdministratorAccountService(
             return AdministratorOperationResult.Succeeded;
         }
 
+        // Every role change appends to the single roster stream, so concurrent role changes conflict there and
+        // cannot together remove the last administrator. The roster is read before the administrators are counted:
+        // a change saved between the two would otherwise be missing from the count and still not conflict. The
+        // actor's own stream gets an authority event (unless it is the target), so a concurrent demotion of the
+        // actor conflicts too.
+        var roster =
+            await session.Events.FetchForWriting<AdministratorRosterDocument>(AdministratorRosterDocument.StreamId,
+                cancellationToken);
         if (previousRole == AdministratorRoles.Administrator &&
             role == AdministratorRoles.Reader &&
             await CountAdministratorsAsync(session, cancellationToken) <= 1)
@@ -126,13 +134,7 @@ internal sealed class AdministratorAccountService(
             return AdministratorOperationResult.LastAdministrator;
         }
 
-        // Every role change appends to the single roster stream, so concurrent role changes conflict there and
-        // cannot together remove the last administrator. The actor's own stream gets an authority event (unless it
-        // is the target), so a concurrent demotion of the actor conflicts too.
         var now = timeProvider.GetUtcNow();
-        var roster =
-            await session.Events.FetchForWriting<AdministratorRosterDocument>(AdministratorRosterDocument.StreamId,
-                cancellationToken);
         roster.AppendOne(new AdministratorRosterChanged(actorAccountId, targetAccountId, now));
         if (actor != target)
         {

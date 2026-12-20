@@ -1,4 +1,5 @@
 using SciFiLarpNetwork.Management.ViewModels.ContentBodies.Preview;
+using SciFiLarpNetwork.Common.ContentMarkdown.Blocks;
 
 namespace SciFiLarpNetwork.Management.Tests.ViewModels.News;
 
@@ -201,9 +202,9 @@ public sealed class NewsScreenViewModelTests
     private static string[] Titles(Management.ViewModels.News.NewsScreenViewModel screen) =>
         [.. screen.Stories.Select(story => story.DisplayName.Split(" · ")[1])];
 
-    private static string Describe(ContentPreviewBlock block) => block switch
+    private static string Describe(ContentBlock block) => block switch
     {
-        ContentPreviewText text => $"text:{text.PlainText}",
+        ContentTextBlock text => $"text:{text.PlainText}",
         ContentPreviewPicture picture => $"picture:{picture.Text}:{picture.Content?.Length} bytes",
         ContentPreviewVideo video => $"video:{video.Text}:{video.Description}",
         ContentPreviewProblem problem => $"problem:{problem.Message}",

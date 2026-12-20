@@ -12,9 +12,9 @@ Lists available accounts for the current hacking network, supports paging and ac
 
 ## Acceptance criteria
 
-- Row 87 builds the list. The criteria below about starting a challenge, its outcome and its presentation are built with row 88 ([WEBFORM-13](WEBFORM-13-hack-network-account.md)), which defines the account's protection level.
+- Row 89 builds the list. The criteria below about starting a challenge, its outcome and its presentation are built with row 90 ([WEBFORM-13](WEBFORM-13-hack-network-account.md)), which defines the account's protection level.
 - This row adds the Storage label to the Management view of personal files, and the Characters search by it ([SPEC-39](../../SPEC-39-management-personal-files.md)).
-- This row starts only after the open decisions of [SPEC-50](../../SPEC-50-remote-hacking-bridges.md) are settled: accounts at level 0, where a network breach starts, and a network's own protection. The decision on where a network breach starts also names the row that builds the network breach, which comes before this list and is in neither row 87 nor row 88.
+- This row starts only after the open decisions of [SPEC-50](../../SPEC-50-remote-hacking-bridges.md) are settled: accounts at level 0, where a network breach starts, and a network's own protection. The decision on where a network breach starts also names the row that builds the network breach, which comes before this list and is in neither row 89 nor row 90.
 - The paged account list is scoped to the active network and displays only fields allowed by game rules.
 - Selecting an account starts a challenge with server-derived protection and a stable target identity; paging/reload preserves network scope.
 - Successful and failed attempts are recorded against the correct actor/target and cannot be replayed as a new success.

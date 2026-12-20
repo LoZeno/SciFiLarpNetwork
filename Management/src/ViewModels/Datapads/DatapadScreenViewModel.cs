@@ -10,6 +10,7 @@ using SciFiLarpNetwork.Management.ViewModels.ContentTrees;
 using SciFiLarpNetwork.Management.ViewModels.Items;
 using SciFiLarpNetwork.Management.ViewModels.Media;
 using SciFiLarpNetwork.Management.ViewModels.ContentBodies.Preview;
+using SciFiLarpNetwork.Common.ContentMarkdown.Blocks;
 
 namespace SciFiLarpNetwork.Management.ViewModels.Datapads;
 
@@ -339,7 +340,7 @@ public sealed class DatapadScreenViewModel : ScreenViewModel
     public string NodeGateText => Translate("datapads.gateText");
 
     /// <summary>The selected file as players will read it; empty for a folder.</summary>
-    public IReadOnlyList<ContentPreviewBlock> NodePreview { get; private set; } = [];
+    public IReadOnlyList<ContentBlock> NodePreview { get; private set; } = [];
 
     public bool HasNodePreview => SelectedNode is { IsFolder: false } && _fileDetails is not null;
 

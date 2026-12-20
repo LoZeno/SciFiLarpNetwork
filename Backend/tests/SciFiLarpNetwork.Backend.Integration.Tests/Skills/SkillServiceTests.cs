@@ -366,23 +366,8 @@ public sealed class SkillServiceTests(AdministratorAuthenticationFactory factory
     {
         var first = await CreateSkillAsync(Definition("Hacking I"));
         var second = await CreateSkillAsync(Definition("Hacking II"));
-        using var overlap = new Barrier(2);
-        factory.Clock.ReadBarrier = overlap;
 
-        var results = await Task.WhenAll(
-            Task.Run(() => Skills.UpdateSkillAsync(
-                first.SkillId,
-                first.Version,
-                Definition("Hacking I") with { PrerequisiteGroups = [[second.SkillId]] },
-                TestContext.Current.CancellationToken)),
-            Task.Run(() => Skills.UpdateSkillAsync(
-                second.SkillId,
-                second.Version,
-                Definition("Hacking II") with { PrerequisiteGroups = [[first.SkillId]] },
-                TestContext.Current.CancellationToken)));
-        factory.Clock.ReadBarrier = null;
-
-        Assert.Equal([CatalogOutcome.Succeeded, CatalogOutcome.ConcurrentChange], results.Select(result => result.Outcome).Order());
+        Assert.Equal((CatalogOutcome.ConcurrentChange, CatalogOutcome.Succeeded), await CloseLoopTogetherAsync(first, second));
     }
 
     [Fact]
@@ -394,24 +379,22 @@ public sealed class SkillServiceTests(AdministratorAuthenticationFactory factory
         var third = (await Skills.UpdateSkillAsync(
             first.SkillId, first.Version, Definition("Hacking I") with { PrerequisiteGroups = [[tinkering.SkillId]] },
             TestContext.Current.CancellationToken)).Value!;
-        using var overlap = new Barrier(2);
-        factory.Clock.ReadBarrier = overlap;
 
-        var results = await Task.WhenAll(
-            Task.Run(() => Skills.UpdateSkillAsync(
-                third.SkillId,
-                third.Version,
-                Definition("Hacking I") with { PrerequisiteGroups = [[second.SkillId]] },
-                TestContext.Current.CancellationToken)),
-            Task.Run(() => Skills.UpdateSkillAsync(
-                second.SkillId,
-                second.Version,
-                Definition("Hacking II") with { PrerequisiteGroups = [[first.SkillId]] },
-                TestContext.Current.CancellationToken)));
-        factory.Clock.ReadBarrier = null;
-
-        Assert.Equal([CatalogOutcome.Succeeded, CatalogOutcome.ConcurrentChange], results.Select(result => result.Outcome).Order());
+        Assert.Equal((CatalogOutcome.ConcurrentChange, CatalogOutcome.Succeeded), await CloseLoopTogetherAsync(third, second));
     }
+
+    /// <summary>Makes each skill require the other; the second edit saves after the first has read and before it saves.</summary>
+    private async Task<(CatalogOutcome First, CatalogOutcome? Second)> CloseLoopTogetherAsync(SkillSummary first, SkillSummary second)
+    {
+        CatalogOutcome? secondOutcome = null;
+        factory.NextCommit.ArmBeforeSaveOf<SkillPrerequisitesChanged>(async () =>
+            secondOutcome = (await RequireAsync(second, first)).Outcome);
+        return ((await RequireAsync(first, second)).Outcome, secondOutcome);
+    }
+
+    private Task<CatalogResult<SkillSummary>> RequireAsync(SkillSummary skill, SkillSummary prerequisite) =>
+        Skills.UpdateSkillAsync(skill.SkillId, skill.Version,
+            Definition(skill.Name) with { PrerequisiteGroups = [[prerequisite.SkillId]] }, TestContext.Current.CancellationToken);
 
     private static SkillDefinition Definition(
         string name,

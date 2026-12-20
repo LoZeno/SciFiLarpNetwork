@@ -10,7 +10,7 @@ Accepts a manually entered datapad access code, lists files on the matching disk
 
 Approved with the user on 2026-12-18, during the backlog grooming before Phase F. The user approved the changes made during its review on 2026-12-18 and 2026-12-19. These decisions apply to both datapad readers; [WEBFORM-18](WEBFORM-18-qr-datapad-reader.md) refers here.
 
-- There is one **Datapads** screen (Italian: **Datapad**), scan first, with **Type access code** below, as on network sign-in. This row builds it with the access code; row 72 adds the scan.
+- There is one **Datapads** screen (Italian: **Datapad**), scan first, with **Type access code** below, as on network sign-in. This row builds it with the access code; row 74 adds the scan.
 - Every signed-in character can use it; it needs no skill, and its tile is always on home.
 - After 10 unknown access codes within a minute, the server refuses every typed access code from that character until the minute has passed, right ones included, so short codes chosen by game masters cannot be guessed with a word list.
   - It answers `errors.tooManyAccessCodeAttempts`: “Too many wrong codes. Wait a minute and try again.” (Italian “Troppi codici errati. Attendi un minuto e riprova.”).
@@ -20,7 +20,7 @@ Approved with the user on 2026-12-18, during the backlog grooming before Phase F
 - A locked gate folder or file shows its name and a lock; nothing inside it is sent to the client.
 - A deactivated card's QR code answers "This datapad no longer works."
   - The access code still opens the datapad, because it belongs to the datapad, not to a card.
-  - Deactivating a card stops only its QR code; the access code is printed on every card, so the MANAGER-08 deactivate confirmation reminds game masters to change the datapad's access code to stop the code printed on its cards, and that every other active card still opens the datapad by QR code until it is deactivated too (built with row 71).
+  - Deactivating a card stops only its QR code; the access code is printed on every card, so the MANAGER-08 deactivate confirmation reminds game masters to change the datapad's access code to stop the code printed on its cards, and that every other active card still opens the datapad by QR code until it is deactivated too (built with row 73).
 - An archived datapad still opens, by QR code and by access code: archiving only stops printing new cards ([MANAGER-08](../manager-tabs/MANAGER-08-datapads-files.md)), as an archived condition's sample codes still answer. To take a datapad out of play, game masters deactivate its cards and change its access code.
 - An opening belongs to the character session that made it, and keeps the card or the access code it used.
   - Every later request for the tree, a file or **Save to Storage** names the opening, and the server checks that it belongs to this session and that its card is still active, or its access code is still the datapad's current one.
@@ -42,10 +42,10 @@ Approved with the user on 2026-12-18, during the backlog grooming before Phase F
 - After 10 unknown access codes within a minute, the next typed code is refused with `errors.tooManyAccessCodeAttempts`, even a right one, while opening known codes is never limited, with API tests.
 - The manual code path remains available as a fallback if QR capture is unavailable.
 - A protected datapad shows its name and **Protected**, with no tree; a locked gate shows its name and a lock, and nothing inside it is sent.
-- A deactivated card's QR code answers “This datapad no longer works.”; the access code still opens the datapad until an administrator changes it; the deactivate confirmation says so. The QR code's answer is built with row 72.
-- An archived datapad opens by access code, with an API test, and by QR code (built with row 72, [WEBFORM-18](WEBFORM-18-qr-datapad-reader.md)).
+- A deactivated card's QR code answers “This datapad no longer works.”; the access code still opens the datapad until an administrator changes it; the deactivate confirmation says so. The QR code's answer is built with row 74.
+- An archived datapad opens by access code, with an API test, and by QR code (built with row 74, [WEBFORM-18](WEBFORM-18-qr-datapad-reader.md)).
 - After the access code changes, an opening made with the old code lists nothing, reads nothing and copies nothing, and answers “This datapad no longer works.”
   - The same requests are refused without an opening, or with one from another session.
-  - Each has an API test; row 72 adds one for a card deactivated after it was scanned.
+  - Each has an API test; row 74 adds one for a card deactivated after it was scanned.
 - **Save to Storage** copies an open file to the top folder of the signed-in network's Storage at level 0, with its pictures and videos, by the WEBFORM-08 copy rules (numbered title suffix, `errors.storageFull`); files behind locked gates cannot be copied.
-- Every opening is recorded with the character, the datapad and the time; the card, when scanned, is added with row 72.
+- Every opening is recorded with the character, the datapad and the time; the card, when scanned, is added with row 74.

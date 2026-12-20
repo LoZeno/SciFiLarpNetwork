@@ -18,8 +18,8 @@ Analysed in the Holonet3 repository on 2026-12-18 (`AnalisiMedica\AnalisiMedica.
 
 Approved with the user on 2026-12-18, during the backlog grooming before Phase F. The user approved the changes made during its review on 2026-12-18 and 2026-12-19. These decisions apply to both medical analyses; [WEBFORM-07](WEBFORM-07-qr-medical-analysis.md) refers here.
 
-- [MANAGER-02](../manager-tabs/MANAGER-02-skills.md) gets a new access flag, **Gives Medical Analysis** (Italian: **Consente analisi medica**), in a new **Medical analysis** area with no improvement flag. [SPEC-55](../../SPEC-55-game-settings.md) (row 74) adds it to the backend and the skill dialog; this row uses it. The flag can be waived by the **Open to everyone** setting of [SPEC-55](../../SPEC-55-game-settings.md).
-- There is one **Medical analysis** screen, scan first, with **Type sample code** below. This row builds it with sample codes; row 78 adds the scan.
+- [MANAGER-02](../manager-tabs/MANAGER-02-skills.md) gets a new access flag, **Gives Medical Analysis** (Italian: **Consente analisi medica**), in a new **Medical analysis** area with no improvement flag. [SPEC-55](../../SPEC-55-game-settings.md) (row 76) adds it to the backend and the skill dialog; this row uses it. The flag can be waived by the **Open to everyone** setting of [SPEC-55](../../SPEC-55-game-settings.md).
+- There is one **Medical analysis** screen, scan first, with **Type sample code** below. This row builds it with sample codes; row 80 adds the scan.
 - **Sample codes** are short codes that game masters put on props, such as a vial labelled `XK42`. Each code points to one condition.
   - A condition has zero or more codes, edited in the **Condition catalog** dialog of [MANAGER-09](../manager-tabs/MANAGER-09-infections.md), which this row extends.
   - Codes are 3–16 letters and digits, unique across all conditions, and not case-sensitive.
@@ -44,7 +44,7 @@ Approved with the user on 2026-12-18, during the backlog grooming before Phase F
 
 ## Acceptance criteria
 
-- Authorized medical characters can type a sample code and receive an analysis result after a configurable in-game delay. Scanning comes with row 78 ([WEBFORM-07](WEBFORM-07-qr-medical-analysis.md)).
+- Authorized medical characters can type a sample code and receive an analysis result after a configurable in-game delay. Scanning comes with row 80 ([WEBFORM-07](WEBFORM-07-qr-medical-analysis.md)).
 - Unauthorized users cannot invoke the analysis endpoint by bypassing the UI.
 - Recognized and unrecognized codes produce distinct, understandable results; results are based on configured sample/catalog data, not client-supplied diagnosis text.
 - The generic product supports configurable medical-condition names and descriptions and makes no real-world medical diagnosis claim.

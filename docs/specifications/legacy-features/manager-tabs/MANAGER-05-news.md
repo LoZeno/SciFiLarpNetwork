@@ -1,6 +1,6 @@
 # Manager tab: News
 
-> **Changed on 2026-12-18:** the story read model carries a **display author**, the author character's name or the story's byline, used by the player feed ([WEBFORM-36](../webforms/WEBFORM-36-news-feed.md), row 70). [SPEC-56](../../SPEC-56-planting-fake-news.md) adds the optional byline and the real author of planted stories in Phase G; until then the display author is always the author's name.
+> **Changed on 2026-12-18:** the story read model carries a **display author**, the author character's name or the story's byline, used by the player feed ([WEBFORM-36](../webforms/WEBFORM-36-news-feed.md), row 72). [SPEC-56](../../SPEC-56-planting-fake-news.md) adds the optional byline and the real author of planted stories in Phase G; until then the display author is always the author's name.
 
 **Legacy entry:** `HolonetManager` → “Notizie” (`HolonetWinControls\Notizie\ControlNotizie`).
 
@@ -64,7 +64,7 @@ Approved 2026-11-24. Networks are defined by [MANAGER-11](MANAGER-11-networks.md
 - Each row shows the title, author, start, and end, and is marked **Scheduled**, **Active**, or **Expired** compared with the current time.
 - The details show the title, author, network, start, end, hacking difficulty, body as players will see it, and who last saved the story and when. Characters are shown with their running number and current name; archived characters are marked, and one that cannot be found is shown as unknown.
 - Readers and administrators can list and view stories and the media library. Only administrators can create and edit stories and upload or remove media. Views are not recorded.
-- The backend's query for stories active on a network at a time is the one the player feed will use; the player screen is delivered with WEBFORM-36, and player access to media earlier, with [WEBFORM-08](../webforms/WEBFORM-08-personal-files.md) (row 66).
+- The backend's query for stories active on a network at a time is the one the player feed will use; the player screen is delivered with WEBFORM-36, and player access to media earlier, with [WEBFORM-08](../webforms/WEBFORM-08-personal-files.md) (row 68).
 
 ## Acceptance criteria
 

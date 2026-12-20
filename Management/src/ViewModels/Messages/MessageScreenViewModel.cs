@@ -10,6 +10,7 @@ using SciFiLarpNetwork.Management.Api.Players;
 using SciFiLarpNetwork.Management.Api.Skills;
 using SciFiLarpNetwork.Management.Localization;
 using SciFiLarpNetwork.Management.ViewModels.ContentBodies.Preview;
+using SciFiLarpNetwork.Common.ContentMarkdown.Blocks;
 using SciFiLarpNetwork.Management.ViewModels.Media;
 
 namespace SciFiLarpNetwork.Management.ViewModels.Messages;
@@ -299,7 +300,7 @@ public sealed class MessageScreenViewModel : ScreenViewModel, IDisposable
     public IReadOnlyList<MessageRecipientLine> DetailRecipients { get; private set; } = [];
 
     /// <summary>The body as players will see it.</summary>
-    public IReadOnlyList<ContentPreviewBlock> DetailPreview { get; private set; } = [];
+    public IReadOnlyList<ContentBlock> DetailPreview { get; private set; } = [];
 
     public string MessagesHeading => Translate("api.messages");
 

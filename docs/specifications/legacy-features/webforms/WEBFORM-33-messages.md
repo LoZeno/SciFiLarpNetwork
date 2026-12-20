@@ -42,7 +42,7 @@ Approved with the user on 2026-12-18, during the backlog grooming before Phase F
   - When a contact sent this way was removed, or lost its inbox link, before the send, the whole send is refused with `errors.contactNotFound`: “A chosen contact has changed or no longer exists. Remove it and choose again.” (Italian “Un contatto scelto è cambiato o non esiste più. Rimuovilo e scegli di nuovo.”). The draft stays, with that contact marked.
 - A retry is recognised by its request id before any recipient is resolved.
   - Recipients are compared as the client sent them: the typed address, the contact, or “the sender of the answered message”, never the address an inbox has now. So a rename, or a contact removed after a successful send, never refuses the retry.
-- Row 68 moves player sends to the shared client request ids.
+- Row 70 moves player sends to the shared client request ids.
   - The client chooses only the request id, and the server chooses the message identifier.
   - The send and the closing of its id use the same saved record, each in one transaction, so a late copy can never pass after its id was closed.
   - This replaces today's check in the player send service, which recognises a repeat by a client-chosen message identifier and compares the stored addresses.
@@ -63,7 +63,7 @@ Approved with the user on 2026-12-18, during the backlog grooming before Phase F
   - If the first message had not arrived, the approval stays valid until it expires and confirms the draft as it is now.
   - If it was sent, the screen asks first; on yes, **Encrypt and send** starts a new encryption request.
   - The draft is never sent without encryption unless the player presses **Send**.
-  - Built with row 82.
+  - Built with row 84.
 - The body is written with the content Markdown editor of WEBFORM-34. Players place no pictures or videos: the server refuses a player-written body containing any `media:` picture or video with `errors.playerMediaNotAllowed`, whatever the editor shows.
 - Received and sent messages show the formatted body, as the news feed does, drawn from the server-parsed content of WEBFORM-34 with the content Markdown rules (SPEC-38).
 - **Reply** fills in the sender as recipient and `Re: <title>`, all editable.
@@ -72,7 +72,7 @@ Approved with the user on 2026-12-18, during the backlog grooming before Phase F
   - While the player has not edited the filled-in recipient, the client sends no address for it, and the server takes the sender's inbox from the message being answered. So a reply still arrives when that inbox was renamed meanwhile, and never reaches another inbox that took the old name.
   - An edited recipient goes to the address as typed.
   - The Sent view keeps the address that inbox had when the reply was sent; this reveals nothing, as the received message already shows its current name.
-  - Row 68 extends the player send service for this.
+  - Row 70 extends the player send service for this.
 - An unsent draft is kept while the character stays signed in, so the next player on a shared device never sees it.
   - Drafts live only in the page's memory, never in browser storage, and are wiped whenever the character session ends for any reason: sign-out, the ended-session screen, opening sign-in, end of the game day, or a refused session check.
 
@@ -84,7 +84,7 @@ Approved with the user on 2026-12-18. The legacy page had **Cripta e invia** (En
   - It opens the encryption request pop-over of [WEBFORM-08](WEBFORM-08-personal-files.md); a helper approves the request on their own **Computer** screen ([WEBFORM-22](WEBFORM-22-computer-console.md)), or a sender with Access Cybersecurity approves it in the pop-over with **Approve it myself**.
   - Once approved, the pop-over shows the message's level and names every attachment whose effective level is higher, and the message is sent only when the sender confirms.
   - Closing the pop-over cancels the request and keeps the draft.
-  - Built with row 82; row 68 builds messages without **Encrypt and send**.
+  - Built with row 84; row 70 builds messages without **Encrypt and send**.
 - Before it creates the request, the server checks the recipients' format, the title, the body and the attachments.
   - It stores none of them, and refuses with the normal send errors, so no helper works on a message that cannot be sent.
   - Addresses are checked for format only, never for whether they exist.
@@ -113,7 +113,7 @@ Approved with the user on 2026-12-18. The legacy page had **Cripta e invia** (En
   - When a level is now higher than both the message's level and the level shown, nothing is sent, the draft and any approval stay, and the warning is shown again with the new levels to confirm.
   - The levels the client sends are only compared.
   - A repeated request is recognised first.
-  - Built with row 82.
+  - Built with row 84.
 - Received and sent messages list their attachments. A recipient reads each one and can **Save to Storage**.
 - Administrators cannot attach files. The Management application shows attachments in the message details, read-only.
 
@@ -125,7 +125,7 @@ Approved with the user on 2026-12-18. The legacy page had **Cripta e invia** (En
 
 ## Acceptance criteria
 
-- Every criterion below about encryption is built with row 82, not row 68: **Encrypt and send**, its request, confirmation, retry and `errors.encryptionProofInvalid`, the lock mark, the attachment level warning, and the warning when saving an encrypted message. Until then every message and attachment has level 0.
+- Every criterion below about encryption is built with row 84, not row 70: **Encrypt and send**, its request, confirmation, retry and `errors.encryptionProofInvalid`, the lock mark, the attachment level warning, and the warning when saving an encrypted message. Until then every message and attachment has level 0.
 - An authenticated character can switch between inbox and sent messages, page results, and read a selected message with accurate sender, time and read state, and its recipients in the Sent view only.
 - With no open inbox on that network the tile is hidden and every mailbox request answers `errors.noSenderInbox`, with API tests for a character with no inbox and for one closed during the session, and a web client test that the draft stays.
 - The player API never sends a recipient the other recipients or their number, with an API test that sends one message to two recipients.
@@ -148,14 +148,14 @@ Approved with the user on 2026-12-18. The legacy page had **Cripta e invia** (En
 - A file encrypted after it was attached is not sent by **Send**, nor by an **Encrypt and send** with a lower level, until the sender confirms the new warning; the approval stays usable. Each has an API test.
 - A send with a removed attachment is refused with `errors.attachmentNotFound`, sends nothing and keeps the draft. Repeating a successful send after the original file was edited or removed returns the first result. Each has an API test.
 - When 30 characters send a message with the same picture in an attachment at the same moment, all 30 are sent, with an integration test (WEBFORM-08).
-- The Management message details list each attachment with its title and formatted body, pictures and videos included, read-only for readers and administrators (row 68), and show the encryption level (row 82).
+- The Management message details list each attachment with its title and formatted body, pictures and videos included, read-only for readers and administrators (row 70), and show the encryption level (row 84).
   - Sending from the Management application offers neither.
   - API and Management-client tests cover both, in English and Italian.
 - Repeating a successful **Encrypt and send** with the same request id returns the first result and sends nothing more, with an API test.
 - After a send with no answer, the next **Send** asks when the first message had been sent, and sends the draft once, as it is now, when it had never arrived.
   - Web client tests cover both outcomes with an unchanged draft, a changed text, an edited attached file and an edited contact address; in the last case a new send is refused until the player chooses the contact again.
   - A first request that arrives after its id was cancelled is refused, and of a late first request and a cancellation at the same moment exactly one succeeds, each with an API test.
-- After an **Encrypt and send** confirmation with no answer: when the first message had never arrived, the same approval confirms the draft as it is now; when it had been sent, the screen asks and then needs a new approval. Each has a web client test, built with row 82.
+- After an **Encrypt and send** confirmation with no answer: when the first message had never arrived, the same approval confirms the draft as it is now; when it had been sent, the screen asks and then needs a new approval. Each has a web client test, built with row 84.
 - A send that names a contact since linked to another inbox, with the old link version, is refused with `errors.contactNotFound` and reaches nobody; after an inbox rename alone it is sent. Each has an API test.
 - A send, its repeat and the closing of its request id answer the same for an address that exists, one that does not and one whose inbox is closed, with an API test.
 - A **Hide** that never arrived is not repeated when the player does something else with the message, with a web client test.

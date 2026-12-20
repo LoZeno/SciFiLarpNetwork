@@ -1,3 +1,4 @@
+import type { FakeContact, Interruption } from './fakeContacts';
 import type { SirenFeature } from './sirenResources';
 
 /** A refusal the fake API answers with: an HTTP status and the stable error code in a Siren error entity. */
@@ -42,11 +43,23 @@ export interface FakeApiScenario {
   readonly session?: FakeAnswer<FakeCharacter>;
   /** Ending the device's character session, when a sign-in screen opens or the character signs out. */
   readonly endSession?: FakeAnswer<'ended'>;
+  /** The contacts of the character's inbox; none when absent. Each time the story opens they start like this again. */
+  readonly contacts?: FakeContactsScenario;
   /**
    * What the server reports about itself on the About page: the version it says it runs, or `beforeAbout` for a
    * server built before the About page, whose version root has no About link.
    */
   readonly about?: FakeAnswer<{ readonly serverVersion: string }> | 'beforeAbout';
+}
+
+export interface FakeContactsScenario {
+  readonly stored?: readonly FakeContact[];
+  /** The contacts as the story finds them when it opens one: changed on another device since the list was read. */
+  readonly changedOnceOpened?: boolean;
+  /** Keeps the list loading. */
+  readonly pending?: boolean;
+  /** What happens to requests, by method and path after the contacts address, such as `POST` or `DELETE /:id`. */
+  readonly interruptions?: Readonly<Record<string, Interruption>>;
 }
 
 export interface FakeCharacter {
