@@ -158,6 +158,32 @@ jobs:
           dotnet Backend/tests/SciFiLarpNetwork.Backend.Integration.Tests/bin/Release/net10.0/SciFiLarpNetwork.Backend.Integration.Tests.dll
           -class "SciFiLarpNetwork.Backend.Tests.Integration.CharacterCards.CharacterCardsApiTests"
 
+  # The toolbar library shared by the web client and the Management application (SPEC-57): its tests, its 80% coverage
+  # gate, and the check that the committed bundle matches its source.
+  markdown-actions-checks:
+    name: Markdown actions checks
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: MarkdownActions
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26.13.0
+          cache: npm
+          cache-dependency-path: MarkdownActions/package-lock.json
+      # esbuild's install script only downloads its platform binary when npm did not install it as an optional dependency.
+      - run: npm ci --ignore-scripts
+      - run: npm run check
+      - name: Upload Markdown actions coverage reports
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: markdown-actions-coverage
+          path: MarkdownActions/coverage/
+          if-no-files-found: error
+
   frontend-checks:
     name: Frontend checks
     runs-on: ubuntu-latest

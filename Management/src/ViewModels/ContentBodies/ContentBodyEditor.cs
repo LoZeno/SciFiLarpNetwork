@@ -39,12 +39,11 @@ public sealed class ContentBodyEditor : ObservableViewModel
         _chooseMedia = chooseMedia;
         _loadPictures = loadPictures;
         _previewBuilder = new ContentPreviewBuilder(findMedia, translate);
-        BoldCommand = new DelegateCommand(() => Apply(ContentBodyEdits.Wrap(Body, SelectionStart, SelectionEnd, "**")));
-        ItalicCommand = new DelegateCommand(() => Apply(ContentBodyEdits.Wrap(Body, SelectionStart, SelectionEnd, "*")));
-        HeadingCommand = new DelegateCommand(() => Apply(ContentBodyEdits.PrefixLines(Body, SelectionStart, SelectionEnd, _ => "## ")));
-        BulletedListCommand = new DelegateCommand(() => Apply(ContentBodyEdits.PrefixLines(Body, SelectionStart, SelectionEnd, _ => "- ")));
-        NumberedListCommand = new DelegateCommand(() =>
-            Apply(ContentBodyEdits.PrefixLines(Body, SelectionStart, SelectionEnd, number => $"{number}. ")));
+        BoldCommand = PressCommand(ToolbarButton.Bold);
+        ItalicCommand = PressCommand(ToolbarButton.Italic);
+        HeadingCommand = PressCommand(ToolbarButton.Heading);
+        BulletedListCommand = PressCommand(ToolbarButton.BulletedList);
+        NumberedListCommand = PressCommand(ToolbarButton.NumberedList);
         InsertMediaCommand = new AsyncCommand(InsertMediaAsync, onFailure);
         _loadPreviewPicturesCommand = new AsyncCommand(LoadPreviewPicturesAsync, onFailure);
     }
@@ -145,6 +144,9 @@ public sealed class ContentBodyEditor : ObservableViewModel
             OnPropertyChanged();
         }
     }
+
+    private DelegateCommand PressCommand(ToolbarButton button) =>
+        new(() => Apply(ContentBodyEdits.Press(button, Body, SelectionStart, SelectionEnd)));
 
     private void Apply(ContentBodyEdit edit)
     {

@@ -4,38 +4,21 @@ namespace SciFiLarpNetwork.Management.ViewModels.ContentBodies;
 public static class ContentBodyEdits
 {
     /// <summary>
-    /// Puts <paramref name="marker"/>, <c>**</c> for bold or <c>*</c> for italic, on both sides of the selected words, or
-    /// takes it away, by the rules of the toolbar library shared with the web client (SPEC-57).
+    /// Presses a toolbar button on the text and its selection, by the rules of the toolbar library shared with the web
+    /// client (SPEC-57). The selection may be given backwards.
     /// </summary>
-    public static ContentBodyEdit Wrap(string text, int selectionStart, int selectionEnd, string marker) =>
-        MarkdownToolbarScript.Press(
-            marker switch
-            {
-                "**" => "bold",
-                "*" => "italic",
-                _ => throw new ArgumentOutOfRangeException(nameof(marker), marker, "Only ** and * are toolbar markers."),
-            },
-            text,
-            selectionStart,
-            selectionEnd);
+    public static ContentBodyEdit Press(ToolbarButton button, string text, int selectionStart, int selectionEnd) =>
+        MarkdownToolbarScript.Press(ButtonName(button), text, selectionStart, selectionEnd);
 
-    /// <summary>
-    /// Starts every line the selection touches with <paramref name="prefix"/>, <c>## </c> for a heading, <c>- </c> for a
-    /// bulleted list or the line's number for a numbered one, or takes it away, by the rules of the toolbar library
-    /// shared with the web client (SPEC-57).
-    /// </summary>
-    public static ContentBodyEdit PrefixLines(string text, int selectionStart, int selectionEnd, Func<int, string> prefix) =>
-        MarkdownToolbarScript.Press(
-            prefix(1) switch
-            {
-                "## " => "heading",
-                "- " => "bulletedList",
-                "1. " => "numberedList",
-                var other => throw new ArgumentOutOfRangeException(nameof(prefix), other, "Only ## , - and numbers are toolbar prefixes."),
-            },
-            text,
-            selectionStart,
-            selectionEnd);
+    private static string ButtonName(ToolbarButton button) => button switch
+    {
+        ToolbarButton.Bold => "bold",
+        ToolbarButton.Italic => "italic",
+        ToolbarButton.Heading => "heading",
+        ToolbarButton.BulletedList => "bulletedList",
+        ToolbarButton.NumberedList => "numberedList",
+        _ => throw new ArgumentOutOfRangeException(nameof(button), button, "Not a toolbar button."),
+    };
 
     /// <summary>Replaces the selection with <paramref name="block"/> as a paragraph of its own, and puts the caret after it.</summary>
     public static ContentBodyEdit InsertBlock(string text, int selectionStart, int selectionEnd, string block)
