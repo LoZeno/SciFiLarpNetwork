@@ -310,7 +310,7 @@ public static partial class ContentBodyEdits
         var endsAfterLine = end > start && text[end - 1] == '\n';
         var lastLineEnd = text.IndexOf('\n', endsAfterLine ? end - 1 : end) is var after && after >= 0 ? after : text.Length;
         var isOneLine = !text[firstLine..lastLineEnd].Contains('\n');
-        (int Start, int Indent, string Markers)[] lines =
+        (int Start, int Quotes, int Indent, string Markers)[] lines =
         [
             .. WordLines(text)
                 .Where(line => line.End >= firstLine && line.End <= lastLineEnd)
@@ -330,7 +330,7 @@ public static partial class ContentBodyEdits
         foreach (var (index, line) in lines.Index())
         {
             var isSameKind = MarkerKind(line.Markers) == kind;
-            var markersStart = line.Markers.Length == 0 ? line.Start : line.Start + line.Indent;
+            var markersStart = line.Start + line.Quotes + (line.Markers.Length == 0 ? 0 : line.Indent);
             changed.Append(text[copied..markersStart]).Append(removes ? string.Empty : prefix(index + 1));
             copied = markersStart + (isSameKind ? FirstMarker(line.Markers).Length : line.Markers.Length);
         }
@@ -345,10 +345,10 @@ public static partial class ContentBodyEdits
 
     private static int LineStart(string text, int position) => position == 0 ? 0 : text.LastIndexOf('\n', position - 1) + 1;
 
-    private static (int Start, int Indent, string Markers) WithMarkers(string text, int start, int end)
+    private static (int Start, int Quotes, int Indent, string Markers) WithMarkers(string text, int start, int end)
     {
         var match = ListMarkers().Match(text[start..end]);
-        return (start, match.Groups["indent"].Length, match.Groups["markers"].Value);
+        return (start, match.Groups["quotes"].Length, match.Groups["indent"].Length, match.Groups["markers"].Value);
     }
 
     private static string FirstMarker(string markers) => markers[..(markers.IndexOf(' ') + 1)];
@@ -421,8 +421,11 @@ public static partial class ContentBodyEdits
     [GeneratedRegex(@"^\s*(?:(?:[-*+>]|#{1,6}|[0-9]{1,9}[.)]) )*")]
     private static partial Regex LineMarkers();
 
-    /// <summary>The spaces before a line's list and heading markers, and those markers; a number after another marker is text.</summary>
-    [GeneratedRegex(@"^(?<indent>\s*)(?<markers>(?:(?:[-*+]|#{1,6}|[0-9]{1,9}[.)]) (?:(?:[-*+]|#{1,6}) )*)?)")]
+    /// <summary>
+    /// A line's quote markers, which stay first, the spaces after them, and its list and heading markers; a number after
+    /// another marker is text.
+    /// </summary>
+    [GeneratedRegex(@"^(?<quotes>(?:\s*> ?)*)(?<indent>\s*)(?<markers>(?:(?:[-*+]|#{1,6}|[0-9]{1,9}[.)]) (?:(?:[-*+]|#{1,6}) )*)?)")]
     private static partial Regex ListMarkers();
 
     [GeneratedRegex(@"\*+")]

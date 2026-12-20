@@ -396,6 +396,11 @@ describe('ContentEditor toolbar', () => {
     ['Heading', '- 12. Meet Zed', '## 12. Meet Zed'],
     ['Bulleted list', 'one\n- - -\ntwo', '- one\n- - -\n- two'],
     ['Bulleted list', 'one\n```\n# a\n```\ntwo', '- one\n```\n# a\n```\n- two'],
+    ['Heading', '> Ask Zed', '> ## Ask Zed'],
+    ['Heading', '> > Ask Zed', '> > ## Ask Zed'],
+    ['Bulleted list', '> Ask Zed', '> - Ask Zed'],
+    ['Numbered list', '> ## Ask Zed', '> 1. Ask Zed'],
+    ['Heading', '> ## Ask Zed', '> Ask Zed'],
   ])('%s leaves one marker on each line of %j', (name, text, expected) => {
     open(text);
     notes().setSelectionRange(0, text.length);

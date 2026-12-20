@@ -147,6 +147,11 @@ public sealed class ContentBodyEditsTests
     [InlineData("## ", "- 12. Meet Zed", "## 12. Meet Zed")]
     [InlineData("- ", "one\n- - -\ntwo", "- one\n- - -\n- two")]
     [InlineData("- ", "one\n```\n# a\n```\ntwo", "- one\n```\n# a\n```\n- two")]
+    [InlineData("## ", "> Ask Zed", "> ## Ask Zed")]
+    [InlineData("## ", "> > Ask Zed", "> > ## Ask Zed")]
+    [InlineData("- ", "> Ask Zed", "> - Ask Zed")]
+    [InlineData("1. ", "> ## Ask Zed", "> 1. Ask Zed")]
+    [InlineData("## ", "> ## Ask Zed", "> Ask Zed")]
     public void PrefixLinesLeavesOneMarkerOnEachLine(string prefix, string text, string expected) =>
         Assert.Equal(expected, ContentBodyEdits.PrefixLines(text, 0, text.Length, PrefixAt(prefix)).Text);
 

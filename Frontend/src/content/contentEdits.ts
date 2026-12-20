@@ -9,8 +9,11 @@ type Range = Omit<TextSelection, 'text'>;
 
 /** The list, quote and heading markers at the start of a line. */
 const lineMarkers = /^\s*(?:(?:[-*+>]|#{1,6}|\d{1,9}[.)]) )*/;
-/** The spaces before a line's list and heading markers, and those markers; a number after another marker is text. */
-const listMarkers = /^(\s*)((?:(?:[-*+]|#{1,6}|\d{1,9}[.)]) (?:(?:[-*+]|#{1,6}) )*)?)/;
+/**
+ * A line's quote markers, which stay first, the spaces after them, and its list and heading markers; a number after
+ * another marker is text.
+ */
+const listMarkers = /^((?:\s*> ?)*)(\s*)((?:(?:[-*+]|#{1,6}|\d{1,9}[.)]) (?:(?:[-*+]|#{1,6}) )*)?)/;
 /** The asterisks that stand together, without those written as text with a backslash. */
 const asteriskRuns = /(?<![\\*])\*+/g;
 /** What a phrase can start or end with: letters, digits, pictures, code and other markers, or text after a backslash. */
@@ -423,7 +426,7 @@ export function prefixLines(
   lines.forEach((line, index) => {
     const isSameKind = markerKind(line.markers) === kind;
     const replaced = isSameKind ? line.markers.indexOf(' ') + 1 : line.markers.length;
-    const markersStart = line.markers === '' ? line.start : line.start + line.indent;
+    const markersStart = line.start + line.quotes + (line.markers === '' ? 0 : line.indent);
     changed += text.slice(copied, markersStart) + (removes ? '' : prefix(index + 1));
     copied = markersStart + replaced;
   });
@@ -437,14 +440,15 @@ export function prefixLines(
 }
 
 interface MarkedLine extends Range {
+  readonly quotes: number;
   readonly indent: number;
   readonly markers: string;
 }
 
 function markedLine(text: string, end: number): MarkedLine {
   const start = startOfLine(text, end);
-  const [, indent = '', markers = ''] = listMarkers.exec(text.slice(start, end)) ?? [];
-  return { start, end, indent: indent.length, markers };
+  const [, quotes = '', indent = '', markers = ''] = listMarkers.exec(text.slice(start, end)) ?? [];
+  return { start, end, quotes: quotes.length, indent: indent.length, markers };
 }
 
 /** The same text for every bullet and for every number, so `* ` counts as the `- ` of the bulleted list button. */
