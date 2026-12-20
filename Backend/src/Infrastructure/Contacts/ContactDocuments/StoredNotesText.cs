@@ -1,17 +1,19 @@
+using SciFiLarpNetwork.Common.ContentMarkdown;
 using SciFiLarpNetwork.Common.ContentMarkdown.Blocks;
 
 namespace SciFiLarpNetwork.Backend.Infrastructure.Contacts.ContactDocuments;
 
 /// <summary>
 /// A contact's notes as plain text. It is kept with the contact because parsing some notes is slow, and a list shows up to
-/// 200 of them.
+/// 200 of them. A change to what <see cref="ContentMarkdown.Parse"/> reads as text leaves this text as it was until the
+/// contact list projection is rebuilt.
 /// </summary>
 /// <param name="FirstLine">The first line that has text; empty when there is none.</param>
 public sealed record StoredNotesText(string Text, string FirstLine)
 {
     public static StoredNotesText Empty { get; } = new(string.Empty, string.Empty);
 
-    /// <param name="notes">Notes in Markdown. They hold no pictures, so nothing else can change their text later.</param>
+    /// <param name="notes">Notes in Markdown, which hold no pictures.</param>
     public static StoredNotesText From(string? notes)
     {
         if (string.IsNullOrWhiteSpace(notes))

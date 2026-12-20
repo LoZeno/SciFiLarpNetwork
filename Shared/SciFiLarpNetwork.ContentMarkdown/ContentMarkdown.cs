@@ -21,18 +21,11 @@ public static class ContentMarkdown
     /// <c>[Label]: value</c>, which CommonMark hides as the address of a link, stays text unless a picture or a
     /// <c>[text][label]</c> link uses it. A bracket that is never closed stays text too.
     /// </summary>
-    public static MarkdownDocument Parse(string body)
-    {
-        try
-        {
-            return KeepOpenBrackets(ParseLabelledLines(body));
-        }
-        catch (ArgumentException exception) when (exception is not ArgumentNullException)
-        {
-            // Markdig has no exception of its own for its nesting limit.
-            return PlainText(body);
-        }
-    }
+    /// <remarks>
+    /// The backend stores the plain text of contact notes when they are saved. A change to the text this reads from a body
+    /// needs the backend's contact list projection rebuilt, or the list and its search keep the old text.
+    /// </remarks>
+    public static MarkdownDocument Parse(string body) => KeepOpenBrackets(ParseLabelledLines(body));
 
     /// <summary>
     /// Showing one line can make the parser read the lines below it as definitions, so this repeats until none is hidden.
@@ -42,7 +35,11 @@ public static class ContentMarkdown
         var shown = body;
         for (var pass = 0; pass < MostPasses; pass++)
         {
-            var document = Markdown.Parse(shown, Pipeline);
+            if (ParseWithinNestingLimit(shown) is not { } document)
+            {
+                return PlainText(body);
+            }
+
             var used = document.Descendants<LinkInline>()
                 .Where(link => link.IsImage || !link.IsShortcut)
                 .Select(link => link.Reference)
@@ -57,6 +54,20 @@ public static class ContentMarkdown
         }
 
         return PlainText(body);
+    }
+
+    /// <returns><see langword="null"/> when the text is nested more deeply than Markdig allows.</returns>
+    private static MarkdownDocument? ParseWithinNestingLimit(string text)
+    {
+        try
+        {
+            return Markdown.Parse(text, Pipeline);
+        }
+        catch (ArgumentException exception) when (exception is not ArgumentNullException)
+        {
+            // Markdig has no exception of its own for its nesting limit.
+            return null;
+        }
     }
 
     /// <summary>

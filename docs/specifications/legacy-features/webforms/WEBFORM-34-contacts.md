@@ -43,7 +43,7 @@ Approved with the user on 2026-12-18, during the backlog grooming before Phase F
 | Same address twice | Refused with `errors.contactAlreadyExists`: “This address is already in your contacts.” (Italian “Questo indirizzo è già tra i tuoi contatti.”). The player edits the existing contact instead. It checks only the player's own list, so it reveals nothing. The check compares the addresses the contacts show now. It runs only when an address is added or edited, so a change to the name or the notes is never refused. |
 | Same name twice | Allowed. |
 | Limit | 200 contacts per inbox. One more is refused with `errors.tooManyContacts`: “You already have 200 contacts. Remove one to add another.” (Italian “Hai già 200 contatti. Eliminane uno per aggiungerne un altro.”). |
-| List | Sorted by name, with a search on name, address and notes. No paging. Each row shows the first line of the notes as plain text. |
+| List | Sorted by name, with a search on name, address and notes. No paging. Each row shows the first line of the notes as plain text. The plain text is worked out when a contact is saved and kept with it, so a change to how the shared parser reads text needs the contact list projection rebuilt. |
 | Remove | Asks for confirmation, and removes only the contact. |
 
 ### Notes in content Markdown
