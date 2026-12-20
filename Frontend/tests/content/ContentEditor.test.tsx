@@ -312,6 +312,10 @@ describe('ContentEditor toolbar', () => {
     ['Bold', '', 0, 0],
     ['Bold', 'Vex **owes** me **200**', 6, 21],
     ['Italic', '*one* and *two*', 1, 14],
+    ['Italic', 'Vex (**owes**) me', 0, 17],
+    ['Bold', 'Vex (**owes**) me', 0, 17],
+    ['Italic', '2*50 credits', 0, 12],
+    ['Bold', '2*50 credits', 0, 12],
     ['Heading', 'Debts', 0, 5],
     ['Bulleted list', 'one\n\ntwo', 0, 8],
     ['Bulleted list', '  one', 2, 2],
@@ -336,6 +340,13 @@ describe('ContentEditor toolbar', () => {
     ['Bold', '**one** and **two**', 0, 19, '****one** and **two****'],
     ['Bold', 'Vex **owes** me **200**', 6, 21, 'Vex ****owes** me **200****'],
     ['Italic', '*one* and *two*', 1, 14, '**one* and *two**'],
+    ['Bold', '**Owes me 200**', 7, 9, '**Owes** me **200**'],
+    ['Bold', '**Owes me 200**', 2, 6, 'Owes **me 200**'],
+    ['Bold', '**Owes me 200**', 10, 13, '**Owes me** 200'],
+    ['Italic', '***Owes me 200***', 8, 10, '***Owes* me *200***'],
+    ['Italic', '**Owes me 200**', 7, 9, '**Owes *me* 200**'],
+    ['Italic', '2 * 3 and 4 * 5', 4, 11, '2 * *3 and 4* * 5'],
+    ['Bold', '**one**two**three**', 0, 19, '****one**two**three****'],
   ])('%s changes only its own emphasis in %j', (name, text, start, end, expected) => {
     open(text);
     notes().setSelectionRange(start, end);

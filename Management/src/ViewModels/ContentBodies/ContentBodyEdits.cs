@@ -8,10 +8,10 @@ public static partial class ContentBodyEdits
 {
     /// <summary>
     /// Puts <paramref name="marker"/> on both sides of the selected words, <c>**</c> for bold or <c>*</c> for italic, or
-    /// takes it away when all of them have it; with nothing but spaces selected the caret ends up between the two markers,
-    /// ready for typing, and pressed again after the typed words it goes past the second one. Markdown reads no emphasis
-    /// around outer spaces, across paragraphs or around a list marker, so each line is marked by itself and those stay
-    /// outside. Pictures, dividers and code blocks stay as they are.
+    /// takes it away when all of them have it, also when the marked phrase is longer; with nothing but spaces selected the
+    /// caret ends up between the two markers, ready for typing, and pressed again after the typed words it goes past the
+    /// second one. Markdown reads no emphasis around outer spaces, across paragraphs or around a list marker, so each line
+    /// is marked by itself and those stay outside. Pictures, dividers and code blocks stay as they are.
     /// </summary>
     public static ContentBodyEdit Wrap(string text, int selectionStart, int selectionEnd, string marker)
     {
@@ -33,24 +33,69 @@ public static partial class ContentBodyEdits
         }
 
         (int Start, int End, int Asterisks)[] words = [.. selected.Select(range => WithEmphasis(text, range.Start, range.End))];
-        var removes = words.All(range => HasMarker(range.Asterisks, marker));
+        var removes = words.All(IsMarked);
         var changed = new StringBuilder();
         var copied = 0;
         int? newStart = null;
         var newEnd = 0;
         foreach (var range in words)
         {
-            var added = removes || HasMarker(range.Asterisks, marker) ? string.Empty : marker;
-            var removed = removes ? marker.Length : 0;
-            changed.Append(text[copied..(range.Start - removed)]).Append(added);
+            var added = IsMarked(range) ? string.Empty : marker;
+            var edges = removes
+                ? EdgesWithout(text, range.Start, range.End, marker)
+                : (range.Start, Open: added, Close: added, range.End);
+            changed.Append(text[copied..edges.Start]).Append(edges.Open);
             newStart ??= changed.Length;
             changed.Append(text[range.Start..range.End]);
             newEnd = changed.Length;
-            changed.Append(added);
-            copied = range.End + removed;
+            changed.Append(edges.Close);
+            copied = edges.End;
         }
 
         return new ContentBodyEdit(changed.Append(text[copied..]).ToString(), newStart ?? start, newEnd);
+
+        bool IsMarked((int Start, int End, int Asterisks) range) =>
+            HasMarker(range.Asterisks, marker) || IsInsideEmphasis(text, range.Start, range.End, marker);
+    }
+
+    /// <summary>
+    /// Takes the marker away beside the words, or ends the longer phrase before them and starts it again after them: the
+    /// new text <c>Open</c> goes from <c>Start</c> up to the words, and <c>Close</c> from the words up to <c>End</c>.
+    /// </summary>
+    private static (int Start, string Open, string Close, int End) EdgesWithout(string text, int start, int end, string marker)
+    {
+        var before = text[..start].TrimEnd();
+        var after = text[end..].TrimStart();
+        var afterStart = text.Length - after.Length;
+        var startsPhrase = HasMarker(AsterisksAtEnd(before), marker);
+        var endsPhrase = HasMarker(AsterisksAtStart(after), marker);
+        return (
+            before.Length - (startsPhrase ? marker.Length : 0),
+            (startsPhrase ? string.Empty : marker) + text[before.Length..start],
+            text[end..afterStart] + (endsPhrase ? string.Empty : marker),
+            afterStart + (endsPhrase ? marker.Length : 0));
+    }
+
+    /// <summary>Whether the words are part of a longer phrase with this marker, which starts and ends on their line.</summary>
+    private static bool IsInsideEmphasis(string text, int start, int end, string marker)
+    {
+        var lineStart = LineStart(text, start);
+        var lineEnd = text.IndexOf('\n', end) is var next && next >= 0 ? next : text.Length;
+        var wordsStart = lineStart + LineMarkers().Match(text[lineStart..lineEnd]).Length;
+        (int Start, int End)[] runs =
+        [
+            .. UnescapedAsteriskRuns().Matches(text[wordsStart..lineEnd])
+                .Where(run => HasMarker(run.Length, marker))
+                .Select(run => (wordsStart + run.Index, wordsStart + run.Index + run.Length)),
+        ];
+        (int Start, int End)[] before = [.. runs.Where(run => run.End <= start)];
+        (int Start, int End)[] after = [.. runs.Where(run => run.Start >= end)];
+        return start < end
+            && before.Length % 2 == 1
+            && after.Length % 2 == 1
+            && before.Length + after.Length == runs.Length
+            && !char.IsWhiteSpace(text[before[^1].End])
+            && !char.IsWhiteSpace(text[after[0].Start - 1]);
     }
 
     /// <summary>Takes a caret at the end of emphasised words past their closing marker, with the spaces typed after them.</summary>
@@ -93,9 +138,21 @@ public static partial class ContentBodyEdits
         return cutsTwoPairs ? WithEmphasis(text, start - outside, end + outside) : (start, end, outside);
     }
 
-    /// <summary>Whether the asterisks around the text belong together, unlike those of <c>**one** and **two**</c>.</summary>
-    private static bool IsOnePair(string core) =>
-        core.IndexOf('*') is var next && (next < 0 || char.IsWhiteSpace(core[next - 1]));
+    /// <summary>
+    /// Whether the asterisks around the text belong together, unlike those of <c>**one** and **two**</c>: the first ones
+    /// inside it start another phrase, or stand alone between two letters or digits.
+    /// </summary>
+    private static bool IsOnePair(string core)
+    {
+        if (AsteriskRuns().Matches(core).ToArray() is not [var first, .. var others])
+        {
+            return true;
+        }
+
+        var before = core[first.Index - 1];
+        var isBeforeWord = char.IsLetterOrDigit(core[first.Index + first.Length]);
+        return char.IsWhiteSpace(before) || (isBeforeWord && (!char.IsLetterOrDigit(before) || others.Length % 2 == 0));
+    }
 
     private static int AsterisksAround(string text, int start, int end) =>
         Math.Min(AsterisksAtEnd(text[..start]), AsterisksAtStart(text[end..]));
@@ -234,6 +291,10 @@ public static partial class ContentBodyEdits
 
     [GeneratedRegex(@"\*+")]
     private static partial Regex AsteriskRuns();
+
+    /// <summary>The asterisks that stand together, without those written as text with a backslash.</summary>
+    [GeneratedRegex(@"(?<![\\*])\*+")]
+    private static partial Regex UnescapedAsteriskRuns();
 
     [GeneratedRegex("^(?:[-*_=] *){3,}$")]
     private static partial Regex Divider();
