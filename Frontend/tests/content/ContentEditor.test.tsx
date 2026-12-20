@@ -303,6 +303,38 @@ describe('ContentEditor toolbar', () => {
     expect(document.activeElement).toBe(notes());
   });
 
+  it.each([
+    ['Italic', 'Owes me 200', 5, 7],
+    ['Bold', 'Owes me 200', 5, 7],
+    ['Italic', 'Owes **me** 200', 7, 9],
+    ['Bold', '**one** and **two**', 0, 19],
+    ['Bold', '- one\n\n- two', 0, 12],
+    ['Bold', '', 0, 0],
+  ])('%s pressed twice restores %j', (name, text, start, end) => {
+    open(text);
+    notes().setSelectionRange(start, end);
+    fireEvent.click(screen.getByRole('button', { name }));
+    fireEvent.click(screen.getByRole('button', { name }));
+
+    expect(notes().value).toBe(text);
+  });
+
+  it.each([
+    ['Bold', '**me**', 0, 6, 'me'],
+    ['Italic', '**me**', 2, 4, '***me***'],
+    ['Italic', '***me***', 3, 5, '**me**'],
+    ['Bold', '***me***', 0, 8, '*me*'],
+    ['Bold', '**a *b* c**', 0, 11, 'a *b* c'],
+    ['Bold', '**one**\ntwo', 0, 11, '**one**\n**two**'],
+    ['Bold', '**one** and **two**', 0, 19, '****one** and **two****'],
+  ])('%s changes only its own emphasis in %j', (name, text, start, end, expected) => {
+    open(text);
+    notes().setSelectionRange(start, end);
+    fireEvent.click(screen.getByRole('button', { name }));
+
+    expect(notes().value).toBe(expected);
+  });
+
   it('leaves the caret alone when typing goes on after a button that changed nothing', () => {
     open('![Dock](media:1)');
     notes().setSelectionRange(0, 16);

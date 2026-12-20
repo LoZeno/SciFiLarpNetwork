@@ -13,32 +13,85 @@ const divider = /^(?:[-*_=] *){3,}$/;
 const onlyPicture = /^!\[[^\]]*\](?:\([^)]*\)|\[[^\]]*\])$/;
 const codeFence = /^(?:`{3}(?=`*[^`]*$)|~{3})/;
 
+/** Words and the number of asterisks on each side of them: 1 is italic, 2 is bold, 3 is both. */
+interface EmphasisedWords extends Range {
+  readonly asterisks: number;
+}
+
 /**
- * Puts `marker` on both sides of the selected words, such as `**` for bold; with nothing but spaces selected the caret
- * ends up between the two markers, ready for typing. Markdown reads no emphasis around outer spaces, across paragraphs
- * or around a list marker, so each line is marked by itself and those stay outside. Pictures, dividers and code blocks
- * stay as they are.
+ * Puts `marker` on both sides of the selected words, `**` for bold or `*` for italic, or takes it away when all of them
+ * have it; with nothing but spaces selected the caret ends up between the two markers, ready for typing. Markdown reads
+ * no emphasis around outer spaces, across paragraphs or around a list marker, so each line is marked by itself and those
+ * stay outside. Pictures, dividers and code blocks stay as they are.
  */
-export function wrap({ text, start, end }: TextSelection, marker: string): TextSelection {
-  const words = selectedWords({ text, start, end });
-  if (words.length === 0 && text.slice(start, end).trim() !== '') {
+export function wrap({ text, start, end }: TextSelection, marker: '*' | '**'): TextSelection {
+  const selected = selectedWords({ text, start, end });
+  if (selected.length === 0 && text.slice(start, end).trim() !== '') {
     return { text, start, end };
   }
-  const ranges = words.length > 0 ? words : [{ start: end, end }];
-  const marked = ranges.reduceRight(
-    (body, range) =>
-      body.slice(0, range.start) +
-      marker +
-      body.slice(range.start, range.end) +
-      marker +
-      body.slice(range.end),
-    text,
-  );
+  const ranges = selected.length > 0 ? selected : [{ start: end, end }];
+  const words = ranges.map((range) => withEmphasis(text, range));
+  const removes = words.every(({ asterisks }) => hasMarker(asterisks, marker));
+  let changed = '';
+  let copied = 0;
+  let newStart: number | null = null;
+  for (const range of words) {
+    const isKept = !removes && hasMarker(range.asterisks, marker);
+    const added = removes || isKept ? '' : marker;
+    const removed = removes ? marker.length : 0;
+    changed += text.slice(copied, range.start - removed) + added;
+    newStart ??= changed.length;
+    changed += text.slice(range.start, range.end);
+    end = changed.length;
+    changed += added;
+    copied = range.end + removed;
+  }
+  return { text: changed + text.slice(copied), start: newStart ?? start, end };
+}
+
+function hasMarker(asterisks: number, marker: '*' | '**'): boolean {
+  return marker === '*' ? asterisks % 2 === 1 : asterisks >= 2;
+}
+
+/** The words without the asterisks around them, which may be inside the selection, outside it, or on both sides. */
+function withEmphasis(text: string, { start, end }: Range): EmphasisedWords {
+  const outside = Math.min(asterisksAtEnd(text.slice(0, start)), asterisksAtStart(text.slice(end)));
+  const selected = text.slice(start, end);
+  const coreStart = start + asterisksAtStart(selected);
+  const coreEnd = end - asterisksAtEnd(selected);
+  if (coreStart >= coreEnd || !isOnePair(text.slice(coreStart, coreEnd))) {
+    return { start, end, asterisks: outside };
+  }
   return {
-    text: marked,
-    start: (ranges[0]?.start ?? end) + marker.length,
-    end: (ranges.at(-1)?.end ?? end) + marker.length * (2 * ranges.length - 1),
+    start: coreStart,
+    end: coreEnd,
+    asterisks: Math.min(
+      asterisksAtEnd(text.slice(0, coreStart)),
+      asterisksAtStart(text.slice(coreEnd)),
+    ),
   };
+}
+
+/** Whether the asterisks around `core` belong together, unlike those of `**one** and **two**`. */
+function isOnePair(core: string): boolean {
+  const next = core.indexOf('*');
+  return next < 0 || core.charAt(next - 1).trim() === '';
+}
+
+function asterisksAtStart(text: string): number {
+  let count = 0;
+  while (text[count] === '*') {
+    count += 1;
+  }
+  return count;
+}
+
+function asterisksAtEnd(text: string): number {
+  let count = 0;
+  while (text[text.length - 1 - count] === '*') {
+    count += 1;
+  }
+  return count;
 }
 
 /** The selected words of every line that can be emphasised, without the spaces around them. */

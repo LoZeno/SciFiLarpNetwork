@@ -1,3 +1,4 @@
+using System.Text;
 using System.Text.RegularExpressions;
 
 namespace SciFiLarpNetwork.Management.ViewModels.ContentBodies;
@@ -6,30 +7,73 @@ namespace SciFiLarpNetwork.Management.ViewModels.ContentBodies;
 public static partial class ContentBodyEdits
 {
     /// <summary>
-    /// Puts <paramref name="marker"/> on both sides of the selected words, such as <c>**</c> for bold; with nothing but
-    /// spaces selected the caret ends up between the two markers, ready for typing. Markdown reads no emphasis around
-    /// outer spaces, across paragraphs or around a list marker, so each line is marked by itself and those stay outside.
-    /// Pictures, dividers and code blocks stay as they are.
+    /// Puts <paramref name="marker"/> on both sides of the selected words, <c>**</c> for bold or <c>*</c> for italic, or
+    /// takes it away when all of them have it; with nothing but spaces selected the caret ends up between the two markers,
+    /// ready for typing. Markdown reads no emphasis around outer spaces, across paragraphs or around a list marker, so
+    /// each line is marked by itself and those stay outside. Pictures, dividers and code blocks stay as they are.
     /// </summary>
     public static ContentBodyEdit Wrap(string text, int selectionStart, int selectionEnd, string marker)
     {
         var (start, end) = Order(text, selectionStart, selectionEnd);
-        (int Start, int End)[] words = [.. SelectedWords(text, start, end)];
-        if (words.Length == 0)
+        (int Start, int End)[] selected = [.. SelectedWords(text, start, end)];
+        if (selected.Length == 0)
         {
             if (!string.IsNullOrWhiteSpace(text[start..end]))
             {
                 return new ContentBodyEdit(text, start, end);
             }
 
-            words = [(end, end)];
+            selected = [(end, end)];
         }
 
-        var wrapped = Enumerable.Reverse(words).Aggregate(text, (body, range) =>
-            $"{body[..range.Start]}{marker}{body[range.Start..range.End]}{marker}{body[range.End..]}");
-        return new ContentBodyEdit(wrapped, words[0].Start + marker.Length,
-            words[^1].End + marker.Length * (2 * words.Length - 1));
+        (int Start, int End, int Asterisks)[] words = [.. selected.Select(range => WithEmphasis(text, range.Start, range.End))];
+        var removes = words.All(range => HasMarker(range.Asterisks, marker));
+        var changed = new StringBuilder();
+        var copied = 0;
+        int? newStart = null;
+        var newEnd = 0;
+        foreach (var range in words)
+        {
+            var added = removes || HasMarker(range.Asterisks, marker) ? string.Empty : marker;
+            var removed = removes ? marker.Length : 0;
+            changed.Append(text[copied..(range.Start - removed)]).Append(added);
+            newStart ??= changed.Length;
+            changed.Append(text[range.Start..range.End]);
+            newEnd = changed.Length;
+            changed.Append(added);
+            copied = range.End + removed;
+        }
+
+        return new ContentBodyEdit(changed.Append(text[copied..]).ToString(), newStart ?? start, newEnd);
     }
+
+    /// <summary>One asterisk on each side is italic, two are bold, three are both.</summary>
+    private static bool HasMarker(int asterisks, string marker) => marker == "*" ? asterisks % 2 == 1 : asterisks >= 2;
+
+    /// <summary>
+    /// The words without the asterisks around them, which may be inside the selection, outside it, or on both sides, and
+    /// how many there are on each side.
+    /// </summary>
+    private static (int Start, int End, int Asterisks) WithEmphasis(string text, int start, int end)
+    {
+        var selected = text[start..end];
+        var coreStart = start + AsterisksAtStart(selected);
+        var coreEnd = end - AsterisksAtEnd(selected);
+        return coreStart < coreEnd && IsOnePair(text[coreStart..coreEnd])
+            ? (coreStart, coreEnd, AsterisksAround(text, coreStart, coreEnd))
+            : (start, end, AsterisksAround(text, start, end));
+    }
+
+    /// <summary>Whether the asterisks around the text belong together, unlike those of <c>**one** and **two**</c>.</summary>
+    private static bool IsOnePair(string core) =>
+        core.IndexOf('*') is var next && (next < 0 || char.IsWhiteSpace(core[next - 1]));
+
+    private static int AsterisksAround(string text, int start, int end) =>
+        Math.Min(AsterisksAtEnd(text[..start]), AsterisksAtStart(text[end..]));
+
+    private static int AsterisksAtStart(string text) => text.Length - text.TrimStart('*').Length;
+
+    private static int AsterisksAtEnd(string text) => text.Length - text.TrimEnd('*').Length;
 
     /// <summary>
     /// Starts every line the selection touches with the prefix for its position, counting from 1, such as <c>- </c>

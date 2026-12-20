@@ -36,6 +36,31 @@ public sealed class ContentBodyEditsTests
     }
 
     [Theory]
+    [InlineData("Owes me 200", 5, 7, "*")]
+    [InlineData("Owes me 200", 5, 7, "**")]
+    [InlineData("Owes **me** 200", 7, 9, "*")]
+    [InlineData("**one** and **two**", 0, 19, "**")]
+    [InlineData("- one\n\n- two", 0, 12, "**")]
+    [InlineData("", 0, 0, "**")]
+    public void WrapPressedTwiceRestoresTheText(string text, int start, int end, string marker)
+    {
+        var first = ContentBodyEdits.Wrap(text, start, end, marker);
+
+        Assert.Equal(text, ContentBodyEdits.Wrap(first.Text, first.SelectionStart, first.SelectionEnd, marker).Text);
+    }
+
+    [Theory]
+    [InlineData("**me**", 0, 6, "**", "me")]
+    [InlineData("**me**", 2, 4, "*", "***me***")]
+    [InlineData("***me***", 3, 5, "*", "**me**")]
+    [InlineData("***me***", 0, 8, "**", "*me*")]
+    [InlineData("**a *b* c**", 0, 11, "**", "a *b* c")]
+    [InlineData("**one**\ntwo", 0, 11, "**", "**one**\n**two**")]
+    [InlineData("**one** and **two**", 0, 19, "**", "****one** and **two****")]
+    public void WrapChangesOnlyItsOwnEmphasis(string text, int start, int end, string marker, string expected) =>
+        Assert.Equal(expected, ContentBodyEdits.Wrap(text, start, end, marker).Text);
+
+    [Theory]
     [InlineData("", 0, 2)]
     [InlineData("Owes me\nPays", 12, 14)]
     [InlineData("Pays", 2, 4)]

@@ -12,8 +12,9 @@ internal sealed class ContentBlockService(AttributedSessionFactory sessions) : I
 {
     public async Task<IReadOnlyList<ContentBlock>> BuildAsync(string body, CancellationToken cancellationToken = default)
     {
-        var kinds = await KindsAsync(ContentBodyMedia.MediaIds(body), cancellationToken);
-        return new ContentBlockBuilder(id => kinds.TryGetValue(id, out var kind) ? kind : null).Build(body);
+        var document = ContentMarkdown.Parse(body);
+        var kinds = await KindsAsync(ContentBodyMedia.MediaIds(document), cancellationToken);
+        return new ContentBlockBuilder(id => kinds.TryGetValue(id, out var kind) ? kind : null).Build(document);
     }
 
     private async Task<Dictionary<Guid, ContentMediaKind>> KindsAsync(Guid[] mediaIds, CancellationToken cancellationToken)

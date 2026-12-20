@@ -58,9 +58,9 @@ public static class ContentBodyMedia
     /// <summary>Whether the body places any picture or video, from the library or not.</summary>
     public static bool HasImages(string body) => Images(ContentMarkdown.Parse(body)).Any();
 
-    /// <summary>The distinct library media the body names, whether or not the library still has them.</summary>
-    public static Guid[] MediaIds(string body) =>
-        [.. Images(ContentMarkdown.Parse(body)).Select(Read).OfType<ContentMediaEmbed>().Select(embed => embed.MediaId).Distinct()];
+    /// <summary>The distinct library media a parsed body names, whether or not the library still has them.</summary>
+    public static Guid[] MediaIds(MarkdownDocument document) =>
+        [.. Images(document).Select(Read).OfType<ContentMediaEmbed>().Select(embed => embed.MediaId).Distinct()];
 
     /// <summary>The images of a parsed body, in document order.</summary>
     public static IEnumerable<LinkInline> Images(MarkdownDocument document) =>

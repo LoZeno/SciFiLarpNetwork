@@ -11,10 +11,13 @@ namespace SciFiLarpNetwork.Common.ContentMarkdown.Blocks;
 /// <param name="findKind">What a library entry is, or <see langword="null"/> when it is not in the library.</param>
 public sealed class ContentBlockBuilder(Func<Guid, ContentMediaKind?> findKind)
 {
-    public IReadOnlyList<ContentBlock> Build(string body)
+    public IReadOnlyList<ContentBlock> Build(string body) => Build(ContentMarkdown.Parse(body));
+
+    /// <param name="document">A body parsed with <see cref="ContentMarkdown.Parse"/>.</param>
+    public IReadOnlyList<ContentBlock> Build(MarkdownDocument document)
     {
         var blocks = new List<ContentBlock>();
-        AddBlocks(blocks, ContentMarkdown.Parse(body), indent: 0);
+        AddBlocks(blocks, document, indent: 0);
         return blocks;
     }
 
