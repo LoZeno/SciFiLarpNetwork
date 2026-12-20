@@ -24,6 +24,10 @@ public sealed class ContentBodyEditsTests
     [InlineData("- one\n2. two", 0, 12, "- **one**\n2. **two**", "one**\n2. **two")]
     [InlineData("200 - 5", 4, 7, "200 **- 5**", "- 5")]
     [InlineData("a b", 1, 2, "a ****b", "")]
+    [InlineData("one\n\n![Dock](media:1)\n\ntwo", 0, 26, "**one**\n\n![Dock](media:1)\n\n**two**", "one**\n\n![Dock](media:1)\n\n**two")]
+    [InlineData("one\n\n---\n\ntwo", 0, 13, "**one**\n\n---\n\n**two**", "one**\n\n---\n\n**two")]
+    [InlineData("one\n```\na - b\n```\ntwo", 0, 21, "**one**\n```\na - b\n```\n**two**", "one**\n```\na - b\n```\n**two")]
+    [InlineData("![Dock](media:1)", 0, 16, "![Dock](media:1)", "![Dock](media:1)")]
     public void WrapMarksOnlyTheWordsOfEachLine(string text, int start, int end, string expected, string selected)
     {
         var edit = ContentBodyEdits.Wrap(text, start, end, "**");
@@ -49,6 +53,13 @@ public sealed class ContentBodyEditsTests
     [Fact]
     public void PrefixLinesStartsEveryTouchedLine() =>
         Assert.Equal("intro\n- one\n- two\nend", ContentBodyEdits.PrefixLines("intro\none\ntwo\nend", 7, 11, _ => "- ").Text);
+
+    [Theory]
+    [InlineData("one\ntwo\nthree", 0, 4, "1. one\ntwo\nthree")]
+    [InlineData("one\n\ntwo", 0, 8, "1. one\n\n2. two")]
+    [InlineData("one\r\n\r\ntwo", 0, 10, "1. one\r\n\r\n2. two")]
+    public void PrefixLinesLeavesOutBlankAndUnselectedLines(string text, int start, int end, string expected) =>
+        Assert.Equal(expected, ContentBodyEdits.PrefixLines(text, start, end, number => $"{number}. ").Text);
 
     [Fact]
     public void PrefixLinesNumbersTheLines() =>

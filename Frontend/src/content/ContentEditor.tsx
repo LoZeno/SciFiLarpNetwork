@@ -60,6 +60,10 @@ export function ContentEditor({
   function use(tool: Tool) {
     const { selectionStart = text.length, selectionEnd = text.length } = textArea.current ?? {};
     const edited = tool.apply({ text, start: selectionStart, end: selectionEnd });
+    if (edited.text === text) {
+      textArea.current?.focus();
+      return;
+    }
     toSelect.current = edited;
     onChange(edited.text);
   }

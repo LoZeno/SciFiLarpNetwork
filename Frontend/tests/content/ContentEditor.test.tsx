@@ -235,6 +235,31 @@ describe('ContentEditor toolbar', () => {
     ['list items', '- one\n2. two', 0, 12, '- **one**\n2. **two**', 'one**\n2. **two'],
     ['text after a dash', '200 - 5', 4, 7, '200 **- 5**', '- 5'],
     ['only a space', 'a b', 1, 2, 'a ****b', ''],
+    [
+      'the text around a picture',
+      'one\n\n![Dock](media:1)\n\ntwo',
+      0,
+      26,
+      '**one**\n\n![Dock](media:1)\n\n**two**',
+      'one**\n\n![Dock](media:1)\n\n**two',
+    ],
+    [
+      'the text around a divider',
+      'one\n\n---\n\ntwo',
+      0,
+      13,
+      '**one**\n\n---\n\n**two**',
+      'one**\n\n---\n\n**two',
+    ],
+    [
+      'the text around a code block',
+      'one\n```\na - b\n```\ntwo',
+      0,
+      21,
+      '**one**\n```\na - b\n```\n**two**',
+      'one**\n```\na - b\n```\n**two',
+    ],
+    ['nothing of a picture', '![Dock](media:1)', 0, 16, '![Dock](media:1)', '![Dock](media:1)'],
   ])('Bold marks %s', (_case, text, start, end, expected, selected) => {
     open(text);
     notes().setSelectionRange(start, end);
@@ -276,6 +301,26 @@ describe('ContentEditor toolbar', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Bold' }));
 
     expect(document.activeElement).toBe(notes());
+  });
+
+  it('leaves the caret alone when typing goes on after a button that changed nothing', () => {
+    open('![Dock](media:1)');
+    notes().setSelectionRange(0, 16);
+    fireEvent.click(screen.getByRole('button', { name: 'Bold' }));
+    type('Vex');
+
+    expect(notes().selectionStart).toBe(3);
+  });
+
+  it.each([
+    ['the line after the selection', 'one\ntwo\nthree', 4, '1. one\ntwo\nthree'],
+    ['a blank line', 'one\n\ntwo', 8, '1. one\n\n2. two'],
+  ])('does not number %s', (_case, text, end, expected) => {
+    open(text);
+    notes().setSelectionRange(0, end);
+    fireEvent.click(screen.getByRole('button', { name: 'Numbered list' }));
+
+    expect(notes().value).toBe(expected);
   });
 
   it('numbers every selected line', () => {

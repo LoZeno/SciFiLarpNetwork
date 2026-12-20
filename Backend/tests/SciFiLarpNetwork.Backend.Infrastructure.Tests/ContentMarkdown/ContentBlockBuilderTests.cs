@@ -123,6 +123,15 @@ public sealed class ContentBlockBuilderTests
             ["text:Before", "picture:Harbour at dawn", "text:after"],
             Builder.Build($"Before ![Harbour at dawn](media:{PictureId:D}) after").Select(Describe));
 
+    [Theory]
+    [InlineData("**![Harbour](media:{0})**", "picture:Harbour")]
+    [InlineData("*Before ![Harbour](media:{0}) after*", "text:Before|picture:Harbour|text:after")]
+    [InlineData("[![Harbour](media:{0})](http://a)", "picture:Harbour")]
+    public void PictureInsideOtherFormattingIsShown(string body, string expected) =>
+        Assert.Equal(
+            expected,
+            string.Join('|', Builder.Build(body.Replace("{0}", PictureId.ToString("D"), StringComparison.Ordinal)).Select(Describe)));
+
     [Fact]
     public void ThematicBreakIsARule() =>
         Assert.IsType<ContentRuleBlock>(Builder.Build("---").Single());

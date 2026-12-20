@@ -99,25 +99,28 @@ public sealed class ContentBlockBuilder(Func<Guid, ContentMediaKind?> findKind)
             runs.Clear();
         }
 
+        void AddMedia(LinkInline image)
+        {
+            Flush();
+            blocks.Add(MediaBlock(image, indent));
+        }
+
         foreach (var inline in container ?? [])
         {
-            if (inline is LinkInline { IsImage: true } image)
-            {
-                Flush();
-                blocks.Add(MediaBlock(image, indent));
-                continue;
-            }
-
-            AddRuns(runs, inline, isBold: false, isItalic: false);
+            AddRuns(runs, inline, AddMedia, isBold: false, isItalic: false);
         }
 
         Flush();
     }
 
-    private static void AddRuns(List<ContentInline> runs, Inline inline, bool isBold, bool isItalic)
+    private static void AddRuns(List<ContentInline> runs, Inline inline, Action<LinkInline> addMedia, bool isBold,
+        bool isItalic)
     {
         switch (inline)
         {
+            case LinkInline { IsImage: true } image:
+                addMedia(image);
+                break;
             case LiteralInline literal:
                 runs.Add(new ContentInline(literal.Content.ToString(), isBold, isItalic));
                 break;
@@ -136,14 +139,15 @@ public sealed class ContentBlockBuilder(Func<Guid, ContentMediaKind?> findKind)
             case EmphasisInline emphasis:
                 foreach (var child in emphasis)
                 {
-                    AddRuns(runs, child, isBold || emphasis.DelimiterCount >= 2, isItalic || emphasis.DelimiterCount % 2 == 1);
+                    AddRuns(runs, child, addMedia, isBold || emphasis.DelimiterCount >= 2,
+                        isItalic || emphasis.DelimiterCount % 2 == 1);
                 }
 
                 break;
             case ContainerInline other:
                 foreach (var child in other)
                 {
-                    AddRuns(runs, child, isBold, isItalic);
+                    AddRuns(runs, child, addMedia, isBold, isItalic);
                 }
 
                 break;
