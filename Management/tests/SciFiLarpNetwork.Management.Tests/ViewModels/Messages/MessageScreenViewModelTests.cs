@@ -3,6 +3,7 @@ using System.Text.Json;
 using SciFiLarpNetwork.Management.Api;
 using SciFiLarpNetwork.Management.Localization;
 using SciFiLarpNetwork.Management.ViewModels.ContentBodies.Preview;
+using SciFiLarpNetwork.Common.ContentMarkdown.Blocks;
 using SciFiLarpNetwork.Management.ViewModels.Media;
 using SciFiLarpNetwork.Management.ViewModels.Messages;
 
@@ -976,9 +977,9 @@ public sealed class MessageScreenViewModelTests
         return Task.CompletedTask;
     }
 
-    private static string Describe(ContentPreviewBlock block) => block switch
+    private static string Describe(ContentBlock block) => block switch
     {
-        ContentPreviewText text => $"text:{text.PlainText}",
+        ContentTextBlock text => $"text:{text.PlainText}",
         ContentPreviewPicture picture => $"picture:{picture.Text}:{picture.Content?.Length} bytes",
         ContentPreviewVideo video => $"video:{video.Text}:{video.Description}",
         _ => block.GetType().Name

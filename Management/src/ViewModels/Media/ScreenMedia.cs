@@ -2,6 +2,7 @@ using SciFiLarpNetwork.Common.Siren;
 using SciFiLarpNetwork.Management.Api;
 using SciFiLarpNetwork.Management.Localization;
 using SciFiLarpNetwork.Management.ViewModels.ContentBodies.Preview;
+using SciFiLarpNetwork.Common.ContentMarkdown.Blocks;
 
 namespace SciFiLarpNetwork.Management.ViewModels.Media;
 
@@ -29,7 +30,7 @@ internal sealed class ScreenMedia(
     public Task<bool> LoadPicturesAsync(IEnumerable<Guid> mediaIds, string locale) => _cache.LoadPicturesAsync(mediaIds, locale);
 
     /// <summary>The body as players will see it, with the pictures downloaded so far.</summary>
-    public IReadOnlyList<ContentPreviewBlock> Preview(string body, Func<string, string> translate) =>
+    public IReadOnlyList<ContentBlock> Preview(string body, Func<string, string> translate) =>
         new ContentPreviewBuilder(Find, translate).Build(body);
 
     /// <summary>Opens the media library to look at, upload, and remove media.</summary>

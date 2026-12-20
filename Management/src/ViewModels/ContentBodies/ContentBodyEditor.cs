@@ -1,6 +1,7 @@
 using SciFiLarpNetwork.Common.ContentMarkdown;
 using SciFiLarpNetwork.Management.ViewModels.Media;
 using SciFiLarpNetwork.Management.ViewModels.ContentBodies.Preview;
+using SciFiLarpNetwork.Common.ContentMarkdown.Blocks;
 
 namespace SciFiLarpNetwork.Management.ViewModels.ContentBodies;
 
@@ -19,7 +20,7 @@ public sealed class ContentBodyEditor : ObservableViewModel
     private string _body = string.Empty;
     private int _selectionStart;
     private int _selectionEnd;
-    private IReadOnlyList<ContentPreviewBlock> _preview = [];
+    private IReadOnlyList<ContentBlock> _preview = [];
 
     /// <param name="translate">Translates a localization key into the dialog's language.</param>
     /// <param name="onFailure">Shows an unexpected failure of a toolbar command in the dialog.</param>
@@ -64,7 +65,7 @@ public sealed class ContentBodyEditor : ObservableViewModel
 
     public AsyncCommand InsertMediaCommand { get; }
 
-    public IReadOnlyList<ContentPreviewBlock> Preview
+    public IReadOnlyList<ContentBlock> Preview
     {
         get => _preview;
         private set

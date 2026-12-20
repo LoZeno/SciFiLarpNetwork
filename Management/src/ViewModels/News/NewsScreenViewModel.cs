@@ -10,6 +10,7 @@ using SciFiLarpNetwork.Management.Api.Skills;
 using SciFiLarpNetwork.Management.Localization;
 using SciFiLarpNetwork.Management.ViewModels.LarpEvents;
 using SciFiLarpNetwork.Management.ViewModels.ContentBodies.Preview;
+using SciFiLarpNetwork.Common.ContentMarkdown.Blocks;
 
 namespace SciFiLarpNetwork.Management.ViewModels.News;
 
@@ -223,7 +224,7 @@ public sealed class NewsScreenViewModel : ScreenViewModel
         : string.Empty;
 
     /// <summary>The story text as players will see it.</summary>
-    public IReadOnlyList<ContentPreviewBlock> DetailPreview { get; private set; } = [];
+    public IReadOnlyList<ContentBlock> DetailPreview { get; private set; } = [];
 
     public string NewsHeading => Translate("api.news");
 

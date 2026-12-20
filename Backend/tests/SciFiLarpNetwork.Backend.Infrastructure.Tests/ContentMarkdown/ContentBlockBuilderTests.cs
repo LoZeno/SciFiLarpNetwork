@@ -1,0 +1,86 @@
+using SciFiLarpNetwork.Common.ContentMarkdown;
+using SciFiLarpNetwork.Common.ContentMarkdown.Blocks;
+
+namespace SciFiLarpNetwork.Backend.Tests.Infrastructure.ContentMarkdown;
+
+public sealed class ContentBlockBuilderTests
+{
+    private static readonly Guid PictureId = new("6f1c2d6e-1b3a-4a51-9d21-3c1f6a6f0b01");
+    private static readonly Guid VideoId = new("8a2e4b10-7c55-4e0f-8f0e-2d4a7b9c1e02");
+
+    private static readonly ContentBlockBuilder Builder = new(
+        id => id == PictureId ? ContentMediaKind.Picture : id == VideoId ? ContentMediaKind.Video : null);
+
+    [Fact]
+    public void HeadingsKeepTheirLevel() =>
+        Assert.Equal([1, 3], Builder.Build("# One\n\n### Three").OfType<ContentTextBlock>().Select(text => text.HeadingLevel));
+
+    [Fact]
+    public void EmphasisIsKeptOnTheRuns() =>
+        Assert.Equal(
+            [new ContentInline("plain "), new ContentInline("bold", IsBold: true), new ContentInline(" "), new ContentInline("italic", IsItalic: true), new ContentInline(" "), new ContentInline("code", IsCode: true)],
+            ((ContentTextBlock)Builder.Build("plain **bold** *italic* `code`").Single()).Inlines);
+
+    [Fact]
+    public void ListItemsGetTheirMarkersAndIndent() =>
+        Assert.Equal(
+            [("•", 1, "one"), ("•", 1, "two"), ("3.", 1, "three"), ("4.", 1, "four")],
+            Builder.Build("- one\n- two\n\n3. three\n4. four").OfType<ContentTextBlock>().Select(text => (text.Marker, text.Indent, text.PlainText)));
+
+    [Fact]
+    public void QuotesAreIndented() =>
+        Assert.Equal(1, Builder.Build("> quoted").Single().Indent);
+
+    [Fact]
+    public void RawHtmlStaysText() =>
+        Assert.Equal("<script>alert(1)</script>", ((ContentTextBlock)Builder.Build("<script>alert(1)</script>").Single()).PlainText);
+
+    [Fact]
+    public void LinksStayText() =>
+        Assert.Equal("see the dock", ((ContentTextBlock)Builder.Build("see [the dock](http://example.com)").Single()).PlainText);
+
+    [Fact]
+    public void PictureBecomesABlockOfItsOwn() =>
+        Assert.Equal(
+            ["text:Before", "picture:Harbour at dawn", "text:after"],
+            Builder.Build($"Before ![Harbour at dawn](media:{PictureId:D}) after").Select(Describe));
+
+    [Fact]
+    public void ThematicBreakIsARule() =>
+        Assert.IsType<ContentRuleBlock>(Builder.Build("---").Single());
+
+    [Fact]
+    public void CodeBlockKeepsItsLines() =>
+        Assert.Equal("line one\nline two", ((ContentTextBlock)Builder.Build("```\nline one\nline two\n```").Single()).PlainText);
+
+    [Fact]
+    public void PictureCarriesItsIdKindAndText() =>
+        Assert.Equal(
+            new ContentMediaBlock(PictureId, ContentMediaKind.Picture, "Harbour", ContentVideoOptions.None, 0),
+            Builder.Build($"![Harbour](media:{PictureId:D})").Single());
+
+    [Fact]
+    public void VideoCarriesItsOptions() =>
+        Assert.Equal(
+            new ContentMediaBlock(VideoId, ContentMediaKind.Video, "Launch", ContentVideoOptions.Loop | ContentVideoOptions.Autoplay, 0),
+            Builder.Build($"![Launch](media:{VideoId:D}?loop&autoplay)").Single());
+
+    [Fact]
+    public void ImageFromOutsideTheLibraryIsAProblem() =>
+        Assert.Equal(
+            new ContentProblemBlock(ContentBlockProblem.ExternalImage, 0),
+            Builder.Build("![Logo](http://example.com/logo.png)").Single());
+
+    [Fact]
+    public void MediaNotInTheLibraryIsAProblem() =>
+        Assert.Equal(
+            new ContentProblemBlock(ContentBlockProblem.UnknownMedia, 0),
+            Builder.Build($"![Gone](media:{Guid.NewGuid():D})").Single());
+
+    private static string Describe(ContentBlock block) => block switch
+    {
+        ContentTextBlock text => $"text:{text.PlainText.Trim()}",
+        ContentMediaBlock media => $"picture:{media.Text}",
+        _ => block.GetType().Name
+    };
+}
