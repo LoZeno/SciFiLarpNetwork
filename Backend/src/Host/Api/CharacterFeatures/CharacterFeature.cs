@@ -13,11 +13,19 @@ namespace SciFiLarpNetwork.Backend.Api.CharacterFeatures;
 /// <param name="TitleKey">The localization key of its name.</param>
 /// <param name="RequiredFlag">The game flag a character needs; <see langword="null"/> when every character may open
 /// it. An improvement flag is refused.</param>
-public sealed record CharacterFeature(string Relation, string Path, string TitleKey, GameFlag? RequiredFlag = null)
+/// <param name="RequiresInbox">Whether the character needs an open inbox on the signed-in network. Its endpoints
+/// check this themselves and answer <c>errors.noSenderInbox</c>.</param>
+public sealed record CharacterFeature(
+    string Relation,
+    string Path,
+    string TitleKey,
+    GameFlag? RequiredFlag = null,
+    bool RequiresInbox = false)
 {
     public GameFlag? RequiredFlag { get; } =
         RequiredFlag is { } flag ? FeatureGameFlags.Checked(flag, nameof(RequiredFlag)) : null;
 
-    public bool IsOpenTo(IReadOnlySet<GameFlag> gameFlags) =>
-        RequiredFlag is not { } requiredFlag || gameFlags.Contains(requiredFlag);
+    public bool IsOpenTo(IReadOnlySet<GameFlag> gameFlags, bool hasOpenInbox) =>
+        (hasOpenInbox || !RequiresInbox)
+        && (RequiredFlag is not { } requiredFlag || gameFlags.Contains(requiredFlag));
 }

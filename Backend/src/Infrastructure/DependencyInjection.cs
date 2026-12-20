@@ -24,6 +24,8 @@ using SciFiLarpNetwork.Backend.Application.AccessCards;
 using SciFiLarpNetwork.Backend.Application.CardTemplates;
 using SciFiLarpNetwork.Backend.Application.CharacterCards;
 using SciFiLarpNetwork.Backend.Application.Conditions;
+using SciFiLarpNetwork.Backend.Application.Contacts;
+using SciFiLarpNetwork.Backend.Application.ContentBodies;
 using SciFiLarpNetwork.Backend.Application.EventPrints;
 using SciFiLarpNetwork.Backend.Application.EventSourcing;
 using SciFiLarpNetwork.Backend.Application.Copies;
@@ -45,6 +47,7 @@ using SciFiLarpNetwork.Backend.Domain.Events.CharacterEvents;
 using SciFiLarpNetwork.Backend.Domain.Events.CharacterSessionEvents;
 using SciFiLarpNetwork.Backend.Domain.Events.CharacterStatEvents;
 using SciFiLarpNetwork.Backend.Domain.Events.ConditionEvents;
+using SciFiLarpNetwork.Backend.Domain.Events.ContactEvents;
 using SciFiLarpNetwork.Backend.Domain.Events.EventPrintListEvents;
 using SciFiLarpNetwork.Backend.Domain.Events.CopyEvents;
 using SciFiLarpNetwork.Backend.Domain.Events.InboxEvents;
@@ -68,8 +71,12 @@ using SciFiLarpNetwork.Backend.Infrastructure.AccessCards;
 using SciFiLarpNetwork.Backend.Infrastructure.AccessCards.AccessCardDocuments;
 using SciFiLarpNetwork.Backend.Infrastructure.CardTemplates;
 using SciFiLarpNetwork.Backend.Infrastructure.CharacterCards;
+using SciFiLarpNetwork.Backend.Infrastructure.ClientRequests;
+using SciFiLarpNetwork.Backend.Infrastructure.ClientRequests.ClientRequestDocuments;
 using SciFiLarpNetwork.Backend.Infrastructure.Conditions;
 using SciFiLarpNetwork.Backend.Infrastructure.Conditions.ConditionDocuments;
+using SciFiLarpNetwork.Backend.Infrastructure.Contacts;
+using SciFiLarpNetwork.Backend.Infrastructure.ContentBodies;
 using SciFiLarpNetwork.Backend.Infrastructure.EventPrints;
 using SciFiLarpNetwork.Backend.Infrastructure.Copies;
 using SciFiLarpNetwork.Backend.Infrastructure.Inboxes;
@@ -168,6 +175,10 @@ public static class DependencyInjection
         services.AddSingleton<ICharacterSessionService, CharacterSessionService>();
         services.AddSingleton<INetworkSignInService, NetworkSignInService>();
         services.AddSingleton<ISignInCredentialsService, SignInCredentialsService>();
+        services.AddSingleton<ClientRequestStore>();
+        services.AddSingleton<IContentBlockService, ContentBlockService>();
+        services.AddSingleton<IContactListService, ContactListService>();
+        services.AddSingleton<IContactCommandService, ContactCommandService>();
         services.AddSingleton<MessageSending>();
         services.AddSingleton<IMessageService, MessageService>();
         services.AddSingleton<IPlayerMessageService, PlayerMessageService>();
@@ -200,6 +211,8 @@ public static class DependencyInjection
         services.AddHostedService<EventStoreSchemaInitializer>();
         services.AddSingleton<DeviceRegistrationBackfill>();
         services.AddHostedService(provider => provider.GetRequiredService<DeviceRegistrationBackfill>());
+        services.AddSingleton<ClientRequestCleanup>();
+        services.AddHostedService(provider => provider.GetRequiredService<ClientRequestCleanup>());
         services.AddMarten(options =>
         {
             options.Connection(connectionString);
@@ -415,6 +428,17 @@ public static class DependencyInjection
                 .UniqueIndex(UniqueIndexType.Computed, inbox => inbox.NetworkName)
                 .Index(inbox => inbox.CharacterId)
                 .Index(inbox => inbox.NetworkId);
+
+            options.Events.AddEventType<ContactAdded>();
+            options.Events.AddEventType<ContactEdited>();
+            options.Events.AddEventType<ContactRemoved>();
+
+            // Contact commands decide on this write model (the limit, used addresses, a contact's version), and the list
+            // shows a change right after it is saved.
+            options.Projections.Add<ContactListProjection>(ProjectionLifecycle.Inline);
+
+            // The daily clean-up deletes by age.
+            options.Schema.For<ClientRequestDocument>().Index(request => request.SavedAtUtc);
 
             options.Events.AddEventType<ConditionCreated>();
             options.Events.AddEventType<ConditionDetailsChanged>();
