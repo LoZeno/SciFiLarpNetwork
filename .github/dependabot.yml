@@ -34,7 +34,25 @@ updates:
           - "patch"
     open-pull-requests-limit: 10
 
-  # 3. Dockerfiles in /deployment and its subdirectories
+  # 3. Markdown toolbar library (SPEC-57). A pull request that changes its runtime packages must also rebuild the
+  #    committed bundle with `npm run bundle` in MarkdownActions; the "Markdown actions checks" job fails until it does.
+  - package-ecosystem: "npm"
+    directory: "/MarkdownActions"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "06:00"
+      timezone: "Europe/London"
+    groups:
+      markdown-actions-minor-patch:
+        patterns:
+          - "*"
+        update-types:
+          - "minor"
+          - "patch"
+    open-pull-requests-limit: 10
+
+  # 4. Dockerfiles in /deployment and its subdirectories
   - package-ecosystem: "docker"
     directories:
       - "/deployment/**/*"
@@ -44,7 +62,7 @@ updates:
       time: "06:00"
       timezone: "Europe/London"
 
-  # 4. Docker Compose images (e.g., PostgreSQL 18 in compose.yaml)
+  # 5. Docker Compose images (e.g., PostgreSQL 18 in compose.yaml)
   - package-ecosystem: "docker-compose"
     directory: "/"
     schedule:
@@ -53,7 +71,7 @@ updates:
       time: "06:00"
       timezone: "Europe/London"
 
-  # 5. GitHub Actions workflows (.github/workflows)
+  # 6. GitHub Actions workflows (.github/workflows)
   - package-ecosystem: "github-actions"
     directory: "/"
     schedule:

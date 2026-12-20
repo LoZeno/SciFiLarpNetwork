@@ -41,7 +41,7 @@ npm run check     # format, lint, types, tests with the 80% coverage gate, and t
 npm run bundle    # rebuild bundle/markdown-actions.js after changing src
 ```
 
-CI fails when the committed bundle does not match `src`.
+CI fails when the committed bundle does not match `src`. The bundle includes the parser packages, so a dependency update, Dependabot's included, also needs `npm run bundle` and the rebuilt file committed with it.
 
 ## Tests
 
