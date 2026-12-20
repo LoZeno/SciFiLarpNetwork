@@ -29,6 +29,9 @@ public sealed class CharacterCategoriesDatabaseCollection : ICollectionFixture<A
 [CollectionDefinition("Conditions database")]
 public sealed class ConditionsDatabaseCollection : ICollectionFixture<AdministratorAuthenticationFactory>;
 
+[CollectionDefinition("Contacts database")]
+public sealed class ContactsDatabaseCollection : ICollectionFixture<AdministratorAuthenticationFactory>;
+
 [CollectionDefinition("Copies database")]
 public sealed class CopiesDatabaseCollection : ICollectionFixture<AdministratorAuthenticationFactory>;
 
