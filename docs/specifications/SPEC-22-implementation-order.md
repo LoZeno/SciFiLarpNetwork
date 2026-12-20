@@ -182,3 +182,12 @@ The first three rows define the configurable hacking rules and their Management 
 - Keep `docs/architecture/domain-language-and-scope.md` in mind for every implementation: preserve its canonical vocabulary, generic/configurable product identity, initial scope, and explicit omissions. If a selected feature spec conflicts with it or appears to require an omitted capability, stop and resolve the conflict before implementing.
 - Update CI incrementally as projects/features are introduced; row 102 is the final cross-component packaging, release-matrix, and offline-validation completion gate, not permission to defer basic builds or tests.
 - Keep the manager and Web Forms features as generic product workflows. Legacy file names and route names in this roadmap identify source behavior only; they are not required product branding or architecture.
+
+## Future work
+
+Ideas for later, not part of the canonical sequence. They have no row number and no status, so the handoff protocol never picks them up. Each one needs a specification approved by the user and a numbered row above before work starts.
+
+| Idea | Description |
+| --- | --- |
+| Markdown toolbar library in its own repository | Move the library of [SPEC-57](SPEC-57-shared-markdown-toolbar-library.md) (row 65) to its own repository and publish it on npm for others to use, once its rules have settled. To decide then: the licence of the published package, and how the Management application gets the bundled file. |
+| Galactic banking | Add a banking feature to the game. Its rules are not defined yet. The [domain language and scope guide](../architecture/domain-language-and-scope.md) leaves banking, accounts and balances out of the initial scope and allows them as a later feature, so that guide changes together with the new specification. |

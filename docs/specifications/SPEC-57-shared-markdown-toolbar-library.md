@@ -29,18 +29,27 @@ Checked on 2026-12-20:
 - The library takes a text, its selection and the button, and returns the new text and selection. It knows nothing about browsers, React or Avalonia.
 - `@lezer/markdown` finds the marks. It is used only for the toolbar. The rule of WEBFORM-34 stays: the server's Markdig pipeline alone decides what is shown, and the web client never draws from its own parse.
 - The two parsers can disagree on rare texts, so a test compares them on a shared set of texts.
-- The library is bundled into one file when the applications are built. The Management application ships it as an embedded resource, so both work with no internet access ([SPEC-21](SPEC-21-offline-intranet-operation.md)).
+- The library is a Node package in this repository, in a new top-level `MarkdownActions` folder with its own `package.json`, tests and README. It is not published on npm in this row.
+- `Frontend/package.json` refers to that folder, and the web client's build includes the library from there.
+- The library is also bundled, with its parser, into one file that is committed to the repository. The Management application ships that file as an embedded resource, so the .NET build does not need Node. Both applications work with no internet access ([SPEC-21](SPEC-21-offline-intranet-operation.md)).
+- CI builds the bundled file again and fails when it differs from the committed one.
+- The shared cases are one plain JSON file in the library's folder, read by the JavaScript and the .NET tests.
 - Jint runs only this bundled file, never text from a user or the network as code.
+
+### Why the library stays in this repository
+
+Decided by the user on 2026-12-20. The toolbar rules still change often, and here a fix, its tests and both applications change in one pull request. The comparison with the server's Markdig pipeline needs that pipeline, which lives here. Publishing on npm would only help the web client, because the Management application needs the bundled file either way. Moving the library to its own repository is listed as [future work](SPEC-22-implementation-order.md#future-work).
 
 ### To settle when the row starts
 
-- Where the library lives in the repository, and how the .NET build gets the bundled file without needing Node on every build.
 - When the Management application loads the library, so that the first press of a button does not wait for it.
 - Whether the Management application's supported platforms ([SPEC-07](SPEC-07-cross-platform-support.md)) all run it, including any trimming of the published application.
 
 ## Acceptance criteria
 
-- `contentEdits.ts` and the bold, italic, heading and list code of `ContentBodyEdits.cs` are gone, and both applications use the same library file.
+- `contentEdits.ts` and the bold, italic, heading and list code of `ContentBodyEdits.cs` are gone, and both applications use the same library.
+- CI fails when the committed bundled file does not match the library's source.
+- The library's folder uses nothing from `Frontend`, `Management`, `Backend` or `Shared`, so it can move to its own repository later.
 - One set of cases, each a text, a selection, a button and the expected result, runs against the library in JavaScript and through Jint in .NET.
 - The set holds every toolbar case of the tests of both applications when this row starts.
 - Every button pressed twice gives the original text back, except that marks of the same kind inside the selected words go: Italic pressed twice on `Zed *pays*` gives `Zed pays`.
