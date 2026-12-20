@@ -6,6 +6,7 @@ Frontend/** text eol=lf
 
 # The committed toolbar bundle is compared byte for byte in CI.
 MarkdownActions/** text eol=lf
+MarkdownActions/bundle/** linguist-generated=true
 
 # Custom for Visual Studio
 *.cs     diff=csharp

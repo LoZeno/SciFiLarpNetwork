@@ -35,7 +35,7 @@ async function licences(metafile) {
     ...new Set(
       Object.keys(metafile.inputs).flatMap((input) => packageDirectory.exec(input)?.[1] ?? []),
     ),
-  ].sort();
+  ].sort((one, another) => one.localeCompare(another, 'en'));
   const notices = await Promise.all(
     packages.map(async (name) => {
       const text = await readFile(join(libraryDirectory, 'node_modules', name, 'LICENSE'), 'utf8');
