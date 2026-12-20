@@ -320,12 +320,19 @@ export function fakeBlocks(body: string) {
         inlines: rest
           .split(/(\*\*[^*]+\*\*|\*[^*]+\*)/)
           .filter((run) => run !== '')
-          .map((run) => ({
-            text: run.replace(/^\*+|\*+$/g, ''),
-            isBold: run.startsWith('**') && run.length > 4,
-            isItalic: /^\*[^*]+\*$/.test(run),
-            isCode: false,
-          })),
+          .map(fakeInline),
       };
     });
+}
+
+function fakeInline(run: string) {
+  const isBold = /^\*\*[^*]+\*\*$/.test(run);
+  const isItalic = /^\*[^*]+\*$/.test(run);
+  const markLength = isBold ? 2 : Number(isItalic);
+  return {
+    text: run.slice(markLength, run.length - markLength),
+    isBold,
+    isItalic,
+    isCode: false,
+  };
 }
