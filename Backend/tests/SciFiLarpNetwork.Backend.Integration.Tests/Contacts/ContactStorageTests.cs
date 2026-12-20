@@ -81,6 +81,45 @@ public sealed class ContactStorageTests(AdministratorAuthenticationFactory facto
     }
 
     [Fact]
+    public async Task AddedContactKeepsThePlainTextOfItsNotes()
+    {
+        var kira = await data.SignedInAsync();
+        await data.AddedAsync(kira, notes: "**Owes** me\n\nDock 4");
+
+        Assert.Equal(new StoredNotesText("Owes me\nDock 4", "Owes me"), (await OnlyStoredContactAsync()).NotesText);
+    }
+
+    [Fact]
+    public async Task EditedContactKeepsThePlainTextOfItsNewNotes()
+    {
+        var kira = await data.SignedInAsync();
+        var contact = await data.AddedAsync(kira, notes: "**Owes** me");
+        using var edited = await data.EditAsync(kira, contact, "Vex", "#vex@public", "*Paid*");
+
+        Assert.Equal(new StoredNotesText("Paid", "Paid"), (await OnlyStoredContactAsync()).NotesText);
+    }
+
+    [Fact]
+    public async Task ListShowsTheStoredTextWithoutReadingTheNotesAgain()
+    {
+        var kira = await data.SignedInAsync();
+        await data.AddedAsync(kira, notes: "**Owes** me");
+        await ReplaceNotesTextAsync(new StoredNotesText("stored", "stored"));
+
+        Assert.Equal("stored", await data.OnlyFirstLineAsync(kira));
+    }
+
+    [Fact]
+    public async Task ListShowsTheNotesOfAContactSavedWithoutTheirPlainText()
+    {
+        var kira = await data.SignedInAsync();
+        await data.AddedAsync(kira, notes: "**Owes** me");
+        await ReplaceNotesTextAsync(null);
+
+        Assert.Equal("Owes me", await data.OnlyFirstLineAsync(kira));
+    }
+
+    [Fact]
     public async Task OneContactOverTheLimitIsRefused()
     {
         var kira = await data.SignedInAsync();
@@ -105,6 +144,20 @@ public sealed class ContactStorageTests(AdministratorAuthenticationFactory facto
         using var response = await data.EditAsync(kira, new SavedContactSnapshot(contactId, 1), "Renamed");
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+    }
+
+    private async Task<StoredContact> OnlyStoredContactAsync()
+    {
+        await using var query = Store.QuerySession();
+        return Assert.Single((await query.Query<ContactListDocument>().SingleAsync(Token)).Contacts);
+    }
+
+    private async Task ReplaceNotesTextAsync(StoredNotesText? text)
+    {
+        await using var session = Store.LightweightSession();
+        var list = await session.Query<ContactListDocument>().SingleAsync(Token);
+        session.Store(list with { Contacts = [.. list.Contacts.Select(contact => contact with { NotesText = text })] });
+        await session.SaveChangesAsync(Token);
     }
 
     private static bool HoldsText(string json) => Texts.Any(text => json.Contains(text, StringComparison.Ordinal));

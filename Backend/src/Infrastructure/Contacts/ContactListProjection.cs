@@ -22,7 +22,8 @@ public partial class ContactListProjection : SingleStreamProjection<ContactListD
                 Contacts =
                 [
                     .. snapshot?.Contacts ?? [],
-                    new StoredContact(added.ContactId, added.Name, added.Address, added.Notes, Version: 1)
+                    new StoredContact(added.ContactId, added.Name, added.Address, added.Notes, Version: 1,
+                        StoredNotesText.From(added.Notes))
                 ]
             },
             ContactEdited edited when snapshot is not null => snapshot with
@@ -38,6 +39,7 @@ public partial class ContactListProjection : SingleStreamProjection<ContactListD
 
     private static StoredContact Edited(StoredContact contact, ContactEdited edited) =>
         contact.ContactId == edited.ContactId
-            ? new StoredContact(contact.ContactId, edited.Name, edited.Address, edited.Notes, contact.Version + 1)
+            ? new StoredContact(contact.ContactId, edited.Name, edited.Address, edited.Notes, contact.Version + 1,
+                StoredNotesText.From(edited.Notes))
             : contact;
 }

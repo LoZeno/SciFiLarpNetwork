@@ -18,17 +18,19 @@ internal sealed class ContactListService(AttributedSessionFactory sessions, ICon
             return new ContactResult<IReadOnlyList<ContactSummary>>(ContactOutcome.NoInbox, null);
         }
 
-        List<ContactSummary> summaries = [];
-        foreach (var contact in contacts
-                     .OrderBy(contact => contact.Name, StringComparer.CurrentCultureIgnoreCase)
-                     .ThenBy(contact => contact.Address, StringComparer.Ordinal))
-        {
-            var notes = await BlocksAsync(contact.Notes, cancellationToken);
-            summaries.Add(new ContactSummary(contact.ContactId, contact.Name, contact.Address, PlainText(notes),
-                FirstLine(notes), contact.Version));
-        }
+        return new ContactResult<IReadOnlyList<ContactSummary>>(ContactOutcome.Succeeded,
+        [
+            .. contacts
+                .OrderBy(contact => contact.Name, StringComparer.CurrentCultureIgnoreCase)
+                .ThenBy(contact => contact.Address, StringComparer.Ordinal)
+                .Select(Summary),
+        ]);
+    }
 
-        return new ContactResult<IReadOnlyList<ContactSummary>>(ContactOutcome.Succeeded, summaries);
+    private static ContactSummary Summary(StoredContact contact)
+    {
+        var notes = contact.NotesText ?? StoredNotesText.From(contact.Notes);
+        return new ContactSummary(contact.ContactId, contact.Name, contact.Address, notes.Text, notes.FirstLine, contact.Version);
     }
 
     public async Task<ContactResult<ContactDetails>> GetContactAsync(ContactOwner owner, Guid contactId,
@@ -73,12 +75,4 @@ internal sealed class ContactListService(AttributedSessionFactory sessions, ICon
 
     private async Task<IReadOnlyList<ContentBlock>> BlocksAsync(string? notes, CancellationToken cancellationToken) =>
         string.IsNullOrWhiteSpace(notes) ? [] : await contentBlocks.BuildAsync(notes, cancellationToken);
-
-    private static string PlainText(IEnumerable<ContentBlock> blocks) =>
-        string.Join('\n', blocks.OfType<ContentTextBlock>().Select(text => text.PlainText));
-
-    private static string FirstLine(IEnumerable<ContentBlock> blocks) =>
-        blocks.OfType<ContentTextBlock>()
-            .SelectMany(text => string.Concat(text.Inlines.Select(run => run.IsLineBreak ? "\n" : run.Text)).Split('\n'))
-            .FirstOrDefault(line => !string.IsNullOrWhiteSpace(line)) ?? string.Empty;
 }
