@@ -1225,5 +1225,369 @@
     "expected": {
       "text": "one\n## two"
     }
+  },
+  {
+    "name": "bold across the edge of a phrase of the other kind: \"pay* Vex\" in \"*Zed pay* Vex\"",
+    "button": "bold",
+    "text": "*Zed pay* Vex",
+    "start": 5,
+    "end": 13,
+    "wellFormed": true,
+    "expected": {
+      "text": "*Zed **pay*** **Vex**",
+      "start": 7,
+      "end": 19
+    }
+  },
+  {
+    "name": "bold across the edge of a phrase of the other kind pressed twice restores \"pay* Vex\" in \"*Zed pay* Vex\"",
+    "button": "bold",
+    "text": "*Zed pay* Vex",
+    "start": 5,
+    "end": 13,
+    "presses": 2,
+    "expected": {
+      "text": "*Zed pay* Vex"
+    }
+  },
+  {
+    "name": "bold across the edge of a phrase of the other kind: \"Zed pay* Vex\" in \"*Zed pay* Vex\"",
+    "button": "bold",
+    "text": "*Zed pay* Vex",
+    "start": 1,
+    "end": 13,
+    "wellFormed": true,
+    "expected": {
+      "text": "***Zed pay*** **Vex**",
+      "start": 3,
+      "end": 19
+    }
+  },
+  {
+    "name": "bold across the edge of a phrase of the other kind pressed twice restores \"Zed pay* Vex\" in \"*Zed pay* Vex\"",
+    "button": "bold",
+    "text": "*Zed pay* Vex",
+    "start": 1,
+    "end": 13,
+    "presses": 2,
+    "expected": {
+      "text": "*Zed pay* Vex"
+    }
+  },
+  {
+    "name": "bold across the edge of a phrase of the other kind: \"Vex *Zed\" in \"Vex *Zed pay*\"",
+    "button": "bold",
+    "text": "Vex *Zed pay*",
+    "start": 0,
+    "end": 8,
+    "wellFormed": true,
+    "expected": {
+      "text": "**Vex** ***Zed** pay*",
+      "start": 2,
+      "end": 14
+    }
+  },
+  {
+    "name": "bold across the edge of a phrase of the other kind pressed twice restores \"Vex *Zed\" in \"Vex *Zed pay*\"",
+    "button": "bold",
+    "text": "Vex *Zed pay*",
+    "start": 0,
+    "end": 8,
+    "presses": 2,
+    "expected": {
+      "text": "Vex *Zed pay*"
+    }
+  },
+  {
+    "name": "italic across the edge of a phrase of the other kind: \"pay** Vex\" in \"**Zed pay** Vex\"",
+    "button": "italic",
+    "text": "**Zed pay** Vex",
+    "start": 6,
+    "end": 15,
+    "wellFormed": true,
+    "expected": {
+      "text": "**Zed *pay*** *Vex*",
+      "start": 7,
+      "end": 18
+    }
+  },
+  {
+    "name": "italic across the edge of a phrase of the other kind pressed twice restores \"pay** Vex\" in \"**Zed pay** Vex\"",
+    "button": "italic",
+    "text": "**Zed pay** Vex",
+    "start": 6,
+    "end": 15,
+    "presses": 2,
+    "expected": {
+      "text": "**Zed pay** Vex"
+    }
+  },
+  {
+    "name": "italic across the edge of a phrase of the other kind: \"Vex **Zed\" in \"Vex **Zed pay**\"",
+    "button": "italic",
+    "text": "Vex **Zed pay**",
+    "start": 0,
+    "end": 9,
+    "wellFormed": true,
+    "expected": {
+      "text": "*Vex* ***Zed* pay**",
+      "start": 1,
+      "end": 12
+    }
+  },
+  {
+    "name": "italic across the edge of a phrase of the other kind pressed twice restores \"Vex **Zed\" in \"Vex **Zed pay**\"",
+    "button": "italic",
+    "text": "Vex **Zed pay**",
+    "start": 0,
+    "end": 9,
+    "presses": 2,
+    "expected": {
+      "text": "Vex **Zed pay**"
+    }
+  },
+  {
+    "name": "bold from inside a word next to punctuation: \"pay.* Ve\" in \"*Zed, pay.* Vex\"",
+    "button": "bold",
+    "text": "*Zed, pay.* Vex",
+    "start": 6,
+    "end": 14,
+    "wellFormed": true,
+    "expected": {
+      "text": "*Zed, **pay.*** **Ve**x",
+      "start": 8,
+      "end": 20
+    }
+  },
+  {
+    "name": "bold from inside a word next to punctuation pressed twice restores \"pay.* Ve\" in \"*Zed, pay.* Vex\"",
+    "button": "bold",
+    "text": "*Zed, pay.* Vex",
+    "start": 6,
+    "end": 14,
+    "presses": 2,
+    "expected": {
+      "text": "*Zed, pay.* Vex"
+    }
+  },
+  {
+    "name": "italic from inside a word next to punctuation: \"ay.** V\" in \"**Zed, pay.** Vex\"",
+    "button": "italic",
+    "text": "**Zed, pay.** Vex",
+    "start": 8,
+    "end": 15,
+    "wellFormed": true,
+    "expected": {
+      "text": "**Zed, p*ay.*** *V*ex",
+      "start": 9,
+      "end": 18
+    }
+  },
+  {
+    "name": "italic from inside a word next to punctuation pressed twice restores \"ay.** V\" in \"**Zed, pay.** Vex\"",
+    "button": "italic",
+    "text": "**Zed, pay.** Vex",
+    "start": 8,
+    "end": 15,
+    "presses": 2,
+    "expected": {
+      "text": "**Zed, pay.** Vex"
+    }
+  },
+  {
+    "name": "bold from inside a word next to punctuation: \"ed, pa\" in \"Zed, pays.\"",
+    "button": "bold",
+    "text": "Zed, pays.",
+    "start": 1,
+    "end": 7,
+    "wellFormed": true,
+    "expected": {
+      "text": "Z**ed, pa**ys.",
+      "start": 3,
+      "end": 9
+    }
+  },
+  {
+    "name": "bold from inside a word next to punctuation pressed twice restores \"ed, pa\" in \"Zed, pays.\"",
+    "button": "bold",
+    "text": "Zed, pays.",
+    "start": 1,
+    "end": 7,
+    "presses": 2,
+    "expected": {
+      "text": "Zed, pays."
+    }
+  },
+  {
+    "name": "italic from inside a word next to punctuation: \"d, p\" in \"Zed, pays.\"",
+    "button": "italic",
+    "text": "Zed, pays.",
+    "start": 2,
+    "end": 6,
+    "wellFormed": true,
+    "expected": {
+      "text": "Ze*d, p*ays.",
+      "start": 3,
+      "end": 7
+    }
+  },
+  {
+    "name": "italic from inside a word next to punctuation pressed twice restores \"d, p\" in \"Zed, pays.\"",
+    "button": "italic",
+    "text": "Zed, pays.",
+    "start": 2,
+    "end": 6,
+    "presses": 2,
+    "expected": {
+      "text": "Zed, pays."
+    }
+  },
+  {
+    "name": "bold from inside a word next to punctuation: \"Zed.\" in \"Meet Zed.\"",
+    "button": "bold",
+    "text": "Meet Zed.",
+    "start": 5,
+    "end": 9,
+    "wellFormed": true,
+    "expected": {
+      "text": "Meet **Zed.**",
+      "start": 7,
+      "end": 11
+    }
+  },
+  {
+    "name": "bold from inside a word next to punctuation pressed twice restores \"Zed.\" in \"Meet Zed.\"",
+    "button": "bold",
+    "text": "Meet Zed.",
+    "start": 5,
+    "end": 9,
+    "presses": 2,
+    "expected": {
+      "text": "Meet Zed."
+    }
+  },
+  {
+    "name": "italic pressed twice takes the italic words inside the selection away",
+    "button": "italic",
+    "text": "Zed *pays*",
+    "start": 0,
+    "end": 10,
+    "presses": 2,
+    "expected": {
+      "text": "Zed pays"
+    }
+  },
+  {
+    "name": "bold over a whole italic phrase nests around it",
+    "button": "bold",
+    "text": "Zed *pays* Vex",
+    "start": 0,
+    "end": 10,
+    "wellFormed": true,
+    "expected": {
+      "text": "**Zed *pays*** Vex"
+    }
+  },
+  {
+    "name": "italic at a caret inside a phrase ends it there: \"*Owes me*\" at 6",
+    "button": "italic",
+    "text": "*Owes me*",
+    "start": 6,
+    "end": 6,
+    "wellFormed": true,
+    "expected": {
+      "text": "*Owes* *me*",
+      "start": 7,
+      "end": 7
+    }
+  },
+  {
+    "name": "italic at a caret inside a phrase pressed twice joins it again: \"*Owes me*\" at 6",
+    "button": "italic",
+    "text": "*Owes me*",
+    "start": 6,
+    "end": 6,
+    "presses": 2,
+    "expected": {
+      "text": "*Owes me*"
+    }
+  },
+  {
+    "name": "italic at a caret inside a phrase ends it there: \"Vex *owes me* 200\" at 10",
+    "button": "italic",
+    "text": "Vex *owes me* 200",
+    "start": 10,
+    "end": 10,
+    "wellFormed": true,
+    "expected": {
+      "text": "Vex *owes* *me* 200",
+      "start": 11,
+      "end": 11
+    }
+  },
+  {
+    "name": "italic at a caret inside a phrase pressed twice joins it again: \"Vex *owes me* 200\" at 10",
+    "button": "italic",
+    "text": "Vex *owes me* 200",
+    "start": 10,
+    "end": 10,
+    "presses": 2,
+    "expected": {
+      "text": "Vex *owes me* 200"
+    }
+  },
+  {
+    "name": "bold at a caret inside a phrase ends it there: \"Vex **owes me** 200\" at 11",
+    "button": "bold",
+    "text": "Vex **owes me** 200",
+    "start": 11,
+    "end": 11,
+    "wellFormed": true,
+    "expected": {
+      "text": "Vex **owes** **me** 200",
+      "start": 13,
+      "end": 13
+    }
+  },
+  {
+    "name": "bold at a caret inside a phrase pressed twice joins it again: \"Vex **owes me** 200\" at 11",
+    "button": "bold",
+    "text": "Vex **owes me** 200",
+    "start": 11,
+    "end": 11,
+    "presses": 2,
+    "expected": {
+      "text": "Vex **owes me** 200"
+    }
+  },
+  {
+    "name": "bulletedList switching lists leaves one marker on each line of \"1. one\\n2. two\\n3. three\"",
+    "button": "bulletedList",
+    "text": "1. one\n2. two\n3. three",
+    "start": 0,
+    "end": 22,
+    "expected": {
+      "text": "- one\n- two\n- three"
+    }
+  },
+  {
+    "name": "numberedList switching lists leaves one marker on each line of \"- one\\n* two\\n+ three\"",
+    "button": "numberedList",
+    "text": "- one\n* two\n+ three",
+    "start": 0,
+    "end": 19,
+    "expected": {
+      "text": "1. one\n2. two\n3. three"
+    }
+  },
+  {
+    "name": "heading switching lists leaves one marker on each line of \"- one\\n2. two\"",
+    "button": "heading",
+    "text": "- one\n2. two",
+    "start": 0,
+    "end": 12,
+    "expected": {
+      "text": "## one\n## two"
+    }
   }
 ]

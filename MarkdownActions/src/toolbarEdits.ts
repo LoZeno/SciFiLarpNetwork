@@ -1,11 +1,11 @@
+import { marksOf, type Range } from './markdownTree';
+
 /** A text and its selection, before or after a toolbar change. */
 export interface TextSelection {
   readonly text: string;
   readonly start: number;
   readonly end: number;
 }
-
-type Range = Omit<TextSelection, 'text'>;
 
 /** The list, quote and heading markers at the start of a line. */
 const lineMarkers = /^\s*(?:(?:[-*+>]|#{1,6}|\d{1,9}[.)]) )*/;
@@ -18,9 +18,6 @@ const listMarkers = /^((?:\s*> ?)*)(\s*)((?:(?:[-*+]|#{1,6}|\d{1,9}[.)]) (?:(?:[
 const asteriskRuns = /(?<![\\*])\*+/g;
 /** What a phrase can start or end with: letters, digits, pictures, code and other markers, or text after a backslash. */
 const phraseParts = /\\[^\p{L}\p{N}]|!\[[^\]]*\](?:\([^)]*\)|\[[^\]]*\])|[\p{L}\p{N}*`]/gu;
-const divider = /^(?:[-*_=] *){3,}$/;
-const onlyPicture = /^!\[[^\]]*\](?:\([^)]*\)|\[[^\]]*\])$/;
-const codeFence = /^(?:`{3}(?=`*[^`]*$)|~{3})/;
 
 /**
  * Words and the number of asterisks to keep in mind on each side of them: 1 is italic, 2 is bold, 3 is both. Those of the
@@ -55,9 +52,16 @@ export function wrap({ text, start, end }: TextSelection, marker: '*' | '**'): T
     return ended;
   }
   const ranges = selected.length > 0 ? selected : [{ start: end, end }];
-  const words = ranges.map((range) => withEmphasis(text, range, marker));
-  const unmarked = words.map((range) => edgesWithout(text, range, marker));
-  const removes = unmarked.every((edges) => edges !== null);
+  const whole = emphasised(text, ranges, marker);
+  const removes = whole.unmarked.every((edges) => edges !== null);
+  const { words, unmarked } =
+    removes || selected.length === 0
+      ? whole
+      : emphasised(
+          text,
+          ranges.flatMap((range) => cutAtCrossings(text, range, marker)),
+          marker,
+        );
   let changed = '';
   let copied = 0;
   let newStart: number | null = null;
@@ -73,6 +77,12 @@ export function wrap({ text, start, end }: TextSelection, marker: '*' | '**'): T
     copied = edges.end;
   }
   return { text: changed + text.slice(copied), start: newStart ?? start, end };
+}
+
+/** The words of each range with the asterisks around them, and how each would lose the marker, or null if it has none. */
+function emphasised(text: string, ranges: readonly Range[], marker: '*' | '**') {
+  const words = ranges.map((range) => withEmphasis(text, range, marker));
+  return { words, unmarked: words.map((range) => edgesWithout(text, range, marker)) };
 }
 
 /**
@@ -248,7 +258,10 @@ function markersAround(text: string, range: EmphasisedWords, marker: '*' | '**')
   };
 }
 
-/** The asterisks with this marker on a line that belong together two by two; others, as in `2 * 3`, are text. */
+/**
+ * The asterisks that open and close phrases with this marker on a line, as the Markdown parser reads them; others, as in
+ * `2 * 3`, are text. Each is the whole run of asterisks its marks stand in, so `***` serves both kinds.
+ */
 function pairsOnLine(
   text: string,
   range: Range,
@@ -256,26 +269,55 @@ function pairsOnLine(
 ): readonly (readonly [Range, Range])[] {
   const lineStart = startOfLine(text, range.start);
   const nextLine = text.indexOf('\n', range.end);
-  const line = text.slice(lineStart, nextLine < 0 ? text.length : nextLine);
-  const wordsStart = lineStart + (lineMarkers.exec(line)?.[0].length ?? 0);
-  const openings: Range[] = [];
-  const pairs: [Range, Range][] = [];
-  for (const match of text.slice(wordsStart, lineStart + line.length).matchAll(asteriskRuns)) {
-    const start = wordsStart + match.index;
-    const run = { start, end: start + match[0].length };
-    const follows = text.charAt(run.start - 1).trim() !== '';
-    const precedes = text.charAt(run.end).trim() !== '';
-    if (!hasMarker(lengthOf(run), marker)) {
-      continue;
-    }
-    const opening = follows ? openings.pop() : undefined;
-    if (opening !== undefined) {
-      pairs.push([opening, run]);
-    } else if (precedes) {
-      openings.push(run);
-    }
+  const lineEnd = nextLine < 0 ? text.length : nextLine;
+  return marksOf(text)
+    .phrases.filter(
+      (phrase) =>
+        phrase.marker === marker && phrase.open.start >= lineStart && phrase.close.end <= lineEnd,
+    )
+    .map((phrase) => [asteriskRun(text, phrase.open), asteriskRun(text, phrase.close)] as const);
+}
+
+function asteriskRun(text: string, { start, end }: Range): Range {
+  let runStart = start;
+  while (text[runStart - 1] === '*' && text[runStart - 2] !== '\\') {
+    runStart -= 1;
   }
-  return pairs;
+  let runEnd = end;
+  while (text[runEnd] === '*') {
+    runEnd += 1;
+  }
+  return { start: runStart, end: runEnd };
+}
+
+/**
+ * Cuts the selected words of a line at the asterisks of phrases of the other kind that start inside them and end
+ * outside, or the other way round, so that the new marks nest inside or around those phrases instead of crossing them.
+ */
+function cutAtCrossings(text: string, range: Range, marker: '*' | '**'): readonly Range[] {
+  const other = marker === '*' ? '**' : '*';
+  const cuts = marksOf(text)
+    .phrases.filter((phrase) => phrase.marker === other)
+    .flatMap(({ open, close }) => {
+      const opensInside = open.start >= range.start && open.end <= range.end;
+      const closesInside = close.start >= range.start && close.end <= range.end;
+      if (opensInside === closesInside) {
+        return [];
+      }
+      return [asteriskRun(text, opensInside ? open : close)];
+    })
+    .sort((one, another) => one.start - another.start);
+  const pieces: Range[] = [];
+  let start = range.start;
+  for (const cut of [...cuts, { start: range.end, end: range.end }]) {
+    const piece = text.slice(start, cut.start);
+    if (partsOf(piece).some((part) => piece[part.start] !== '*')) {
+      const wordsStart = start + piece.length - piece.trimStart().length;
+      pieces.push({ start: wordsStart, end: wordsStart + piece.trim().length });
+    }
+    start = Math.max(start, cut.end);
+  }
+  return pieces;
 }
 
 function lengthOf(range: Range | undefined): number {
@@ -366,7 +408,7 @@ function asterisksAtEnd(text: string): number {
 /** The selected words of every line that can be emphasised, without the spaces around them. */
 function selectedWords({ text, start, end }: TextSelection): readonly Range[] {
   return wordLines(text).flatMap((line) => {
-    if (onlyPicture.test(text.slice(line.start, line.end).trim())) {
+    if (isOnlyPicture(text, line)) {
       return [];
     }
     const from = Math.max(start, line.start);
@@ -377,20 +419,23 @@ function selectedWords({ text, start, end }: TextSelection): readonly Range[] {
   });
 }
 
-/** The lines without their markers, leaving out dividers and code blocks. */
+function isOnlyPicture(text: string, line: Range): boolean {
+  const words = text.slice(line.start, line.end);
+  const start = line.start + words.length - words.trimStart().length;
+  const end = start + words.trim().length;
+  return marksOf(text).pictures.some((picture) => picture.start === start && picture.end === end);
+}
+
+/** The lines without their markers, leaving out dividers, code blocks and the underlines of headings. */
 function wordLines(text: string): readonly Range[] {
+  const { untouchable } = marksOf(text);
   const lines: Range[] = [];
-  let openFence = '';
   let lineStart = 0;
   for (const line of text.split('\n')) {
     const markers = lineMarkers.exec(line)?.[0].length ?? 0;
-    const fence = codeFence.exec(line.slice(markers).trim())?.[0] ?? '';
-    if (openFence !== '') {
-      openFence = fence === openFence ? '' : openFence;
-    } else if (fence !== '') {
-      openFence = fence;
-    } else if (!divider.test(line.trim())) {
-      lines.push({ start: lineStart + markers, end: lineStart + line.length });
+    const wordsStart = lineStart + markers;
+    if (!untouchable.some((block) => block.start <= wordsStart && wordsStart < block.end)) {
+      lines.push({ start: wordsStart, end: lineStart + line.length });
     }
     lineStart += line.length + 1;
   }

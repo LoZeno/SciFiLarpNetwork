@@ -21,12 +21,17 @@ press('bold', { text: 'Owes me 200', start: 5, end: 7 });
 given backwards or past the end of the text.
 
 Every button toggles: pressed again on the selection it returns, it takes its own marks away. Each line or paragraph is
-marked by itself, and pictures, dividers and code blocks are left alone.
+marked by itself, and pictures, dividers and code blocks are left alone. The marks already in the text are found with
+the [`@lezer/markdown`](https://github.com/lezer-parser/markdown) parser, so new marks nest inside or around them instead
+of crossing them.
+
+`readEmphasis(text)` lists the bold and italic phrases the parser reads, with the letters in each. A host can compare it
+with what its own Markdown renderer shows.
 
 ### Bundled file
 
 `bundle/markdown-actions.js` is the library in one script with no imports. It defines the global `MarkdownActions`, with
-the same `press` and `buttons`. It is committed so that hosts without Node, such as a .NET application, can embed it.
+the same `press`, `buttons` and `readEmphasis`. It ends with the licences of the packages it includes. It is committed so that hosts without Node, such as a .NET application, can embed it.
 
 ## Develop
 
@@ -37,3 +42,9 @@ npm run bundle    # rebuild bundle/markdown-actions.js after changing src
 ```
 
 CI fails when the committed bundle does not match `src`.
+
+## Tests
+
+`tests/cases.json` holds every toolbar case: a text, a selection, a button, how many presses, and the expected text and
+selection. Cases marked `wellFormed` are also read back with the parser: the selected letters must gain the button's style
+and no other letter may change. Hosts can run the same file against the bundle.

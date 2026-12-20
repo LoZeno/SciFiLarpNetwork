@@ -196,10 +196,14 @@ jobs:
         with:
           node-version: 26.13.0
           cache: npm
-          cache-dependency-path: Frontend/package-lock.json
-      # Locked packages with install scripts: fsevents (optional, macOS-only), which never installs on this Linux runner,
-      # and esbuild (Storybook), whose script only downloads its platform binary when npm did not install it as an optional dependency.
-      - run: npm ci --ignore-scripts
+          cache-dependency-path: |
+            Frontend/package-lock.json
+            MarkdownActions/package-lock.json
+      # `setup` first installs the toolbar library's own dependencies, such as its parser, which npm does not install
+      # through the link to ../MarkdownActions, then runs `npm ci`. Both skip install scripts. Locked packages with
+      # install scripts: fsevents (optional, macOS-only), which never installs on this Linux runner, and esbuild
+      # (Storybook), whose script only downloads its platform binary when npm did not install it as an optional dependency.
+      - run: npm run setup
       - run: npm run check
       - name: Install Chromium for the story browser test
         run: npm run test:stories:browser:install -- --with-deps

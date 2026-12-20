@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buttons, press, type Button } from '../src/index';
+import { buttons, press, readEmphasis, type Button } from '../src/index';
 
 describe('press', () => {
   it('keeps a selection past the end inside the text', () => {
@@ -22,5 +22,15 @@ describe('press', () => {
 
   it('lists the five toolbar buttons', () => {
     expect(buttons).toEqual(['bold', 'italic', 'heading', 'bulletedList', 'numberedList']);
+  });
+});
+
+describe('readEmphasis', () => {
+  it('reads each phrase, outer ones first, with the letters a reader sees in it', () => {
+    expect(readEmphasis('***me*** and *[Zed](https://x.invalid)* `**no**`')).toEqual([
+      { bold: false, letters: 'me' },
+      { bold: true, letters: 'me' },
+      { bold: false, letters: 'Zed' },
+    ]);
   });
 });

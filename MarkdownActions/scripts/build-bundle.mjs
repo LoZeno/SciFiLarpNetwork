@@ -9,10 +9,12 @@ const libraryDirectory = dirname(dirname(fileURLToPath(import.meta.url)));
 const bundlePath = join(libraryDirectory, 'bundle', 'markdown-actions.js');
 const banner =
   '// Built from MarkdownActions/src by `npm run bundle`; do not edit. It defines the global `MarkdownActions`.';
+const packageDirectory = /^node_modules\/((?:@[^/]+\/)?[^/]+)\//;
 
 async function bundle() {
   const result = await build({
-    entryPoints: [join(libraryDirectory, 'src', 'index.ts')],
+    absWorkingDir: libraryDirectory,
+    entryPoints: ['src/index.ts'],
     bundle: true,
     format: 'iife',
     globalName: 'MarkdownActions',
@@ -21,9 +23,28 @@ async function bundle() {
     charset: 'utf8',
     legalComments: 'inline',
     banner: { js: banner },
+    metafile: true,
     write: false,
   });
-  return result.outputFiles[0].text;
+  return result.outputFiles[0].text + (await licences(result.metafile));
+}
+
+/** The licence of every package the bundle includes, which their terms ask to ship with it. */
+async function licences(metafile) {
+  const packages = [
+    ...new Set(
+      Object.keys(metafile.inputs).flatMap((input) => packageDirectory.exec(input)?.[1] ?? []),
+    ),
+  ].sort();
+  const notices = await Promise.all(
+    packages.map(async (name) => {
+      const text = await readFile(join(libraryDirectory, 'node_modules', name, 'LICENSE'), 'utf8');
+      return `${name}\n\n${text.trim()}`;
+    }),
+  );
+  return notices.length === 0
+    ? ''
+    : `/*\nThird-party licences\n\n${notices.join('\n\n---\n\n').replaceAll('*/', '* /')}\n*/\n`;
 }
 
 const built = await bundle();

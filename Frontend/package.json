@@ -4,6 +4,7 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": {
+    "setup": "npm ci --prefix ../MarkdownActions --omit=dev --ignore-scripts && npm ci --ignore-scripts",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "lint": "oxlint .",

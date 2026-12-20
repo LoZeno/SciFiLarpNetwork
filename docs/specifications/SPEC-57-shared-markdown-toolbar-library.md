@@ -49,13 +49,26 @@ Decided by the user on 2026-12-20:
 - Jint is managed .NET code and the published application is not trimmed, so every supported platform ([SPEC-07](SPEC-07-cross-platform-support.md)) runs it. CI runs the .NET tests on `linux-x64` and the row is tried on `win-arm64`; the other platforms stay in the pre-release smoke test.
 - The work goes in three steps. First the library takes today's code as it is, both applications use it, and their existing tests still pass; where the two old copies disagree, the library is fixed until both test sets pass, and the pull request lists each difference. Then the toolbar tests move to the library. Then the regular expressions are replaced by the parser, with the new cases of this specification.
 
+### Packages and licences
+
+Checked under [SPEC-21](SPEC-21-offline-intranet-operation.md) on 2026-12-20:
+
+| Package | Version | Licence | Where it runs | Offline |
+| --- | --- | --- | --- | --- |
+| `@lezer/markdown` | 1.8.3 | MIT | Library, bundled into both applications | Plain JavaScript, no network use. |
+| `@lezer/common`, `@lezer/highlight` | 1.5.7, 1.2.5 | MIT | Dependencies of `@lezer/markdown`, bundled with it | Plain JavaScript, no network use. |
+| Jint | 4.18.2 | BSD-2-Clause | Management application | Managed .NET code, no network use, no activation. |
+| esbuild | 0.28.2 | MIT | Builds the bundle; not shipped | Build time only. |
+
+The bundled file ends with the licence of every package it includes, which their MIT terms ask to ship with the code.
+
 ### Where the tests live
 
 Decided by the user on 2026-12-20: the toolbar's rules are tested once, in the library, not again in each application.
 
 - The library's tests hold every toolbar case: a text, a selection, a button and the expected result.
 - The cases are the shared JSON file. The Management tests run that file through Jint with one test, which proves the bundled file and its .NET host; no case is written again in C#.
-- The comparison with the server's Markdig pipeline needs Markdig, which the library may not use, so it is a .NET test beside the content Markdown project that reads the same JSON file.
+- The comparison with the server's Markdig pipeline needs Markdig, which the library may not use, so it is a .NET test that reads the same JSON file. It lives in the Management tests, which already use the content Markdown project and Jint. It compares the bold and italic phrases each parser reads, with the letters in each, over every text of the cases, before and after the press. The library exports `readEmphasis` for it. The two parsers do disagree on some texts outside emphasis, such as `- one` followed by `2. two`, which Markdig reads as one paragraph and `@lezer/markdown` as two lists; that does not change any mark.
 - Each application keeps only the tests of its own wiring: a press changes the text box, the selection and caret land where the library says, the keyboard goes back to the text, and typing and undo go on.
 
 ## Acceptance criteria

@@ -20,6 +20,9 @@
     <None Include="..\..\..\MarkdownActions\tests\cases.json"
           Link="markdown-actions-cases.json"
           CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\..\MarkdownActions\bundle\markdown-actions.js"
+          Link="markdown-actions.js"
+          CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\..\src\appsettings.json"
           Link="appsettings.json"
           CopyToOutputDirectory="PreserveNewest" />

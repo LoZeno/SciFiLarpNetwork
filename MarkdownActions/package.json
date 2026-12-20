@@ -32,5 +32,9 @@
     "prettier": "^3.10.2",
     "typescript": "^7.0.2",
     "vitest": "^5.0.5"
+  },
+  "dependencies": {
+    "@lezer/common": "^1.5.7",
+    "@lezer/markdown": "^1.8.3"
   }
 }
