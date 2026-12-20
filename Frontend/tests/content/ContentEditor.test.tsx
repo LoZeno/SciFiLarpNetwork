@@ -316,6 +316,13 @@ describe('ContentEditor toolbar', () => {
     ['Bold', 'Vex (**owes**) me', 0, 17],
     ['Italic', '2*50 credits', 0, 12],
     ['Bold', '2*50 credits', 0, 12],
+    ['Italic', 'call *Zed*', 0, 10],
+    ['Bold', 'call **Zed**', 0, 12],
+    ['Bold', '**Owes me 200**', 7, 9],
+    ['Bold', '**Owes me 200**', 2, 6],
+    ['Bold', '**Owes me 200**', 7, 7],
+    ['Bold', '**Owes me 200**', 4, 4],
+    ['Bold', '**Owes** me', 8, 8],
     ['Heading', 'Debts', 0, 5],
     ['Bulleted list', 'one\n\ntwo', 0, 8],
     ['Bulleted list', '  one', 2, 2],
@@ -347,6 +354,13 @@ describe('ContentEditor toolbar', () => {
     ['Italic', '**Owes me 200**', 7, 9, '**Owes *me* 200**'],
     ['Italic', '2 * 3 and 4 * 5', 4, 11, '2 * *3 and 4* * 5'],
     ['Bold', '**one**two**three**', 0, 19, '****one**two**three****'],
+    ['Bold', '**Meet Zed. Pay 200**', 7, 10, '**Meet** Zed. **Pay 200**'],
+    ['Bold', '**Vex (owes) me**', 7, 11, '**Vex** (owes) **me**'],
+    ['Bold', '**Dock 4!**', 7, 8, '**Dock** 4!'],
+    ['Bold', '**Zed ![a](media:1) me**', 2, 5, 'Zed **![a](media:1) me**'],
+    ['Bold', '**Owes** me', 9, 11, '**Owes me**'],
+    ['Bold', '**Vex *owes* me**', 7, 11, '**Vex** *owes* **me**'],
+    ['Italic', '*Vex **owes me** 200*', 7, 11, '*Vex* **owes *me*** *200*'],
   ])('%s changes only its own emphasis in %j', (name, text, start, end, expected) => {
     open(text);
     notes().setSelectionRange(start, end);
@@ -399,7 +413,10 @@ describe('ContentEditor toolbar', () => {
     ['Bold', '***me***', 6, '***me***|'],
     ['Italic', '* one *me*', 9, '* one *me*|'],
     ['Italic', '**me**', 4, '**me*|***'],
-    ['Bold', 'Owes**me**', 4, 'Owes**|****me**'],
+    ['Bold', 'Owes**me**', 4, 'Owes**|me**'],
+    ['Bold', '**Owes me**', 7, '**Owes** |**me**'],
+    ['Bold', '**Owes**', 2, '|**Owes**'],
+    ['Bold', '**Owes** ', 9, '**Owes |**'],
   ])('%s pressed in %j at %i gives %j', (name, text, caret, expected) => {
     open(text);
     notes().setSelectionRange(caret, caret);

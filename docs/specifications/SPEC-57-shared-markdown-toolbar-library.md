@@ -44,7 +44,8 @@ Checked on 2026-12-20:
 - One set of cases, each a text, a selection, a button and the expected result, runs against the library in JavaScript and through Jint in .NET.
 - The set holds every toolbar case of the tests of both applications when this row starts.
 - Every button pressed twice gives the original text back, and switching between the two lists leaves one marker on each line, with tests.
-- With only a caret inside a marked phrase, Bold or Italic ends the phrase at the caret and starts it again after it, and a second press joins it again, with tests. Today it adds marks inside the phrase.
+- With only a caret inside a marked phrase, Bold or Italic ends the phrase at the caret and starts it again after it, and a second press joins it again, with tests.
+- A selection that covers only part of a bold or italic phrase together with words outside it, such as `pay* Vex` in `*Zed pay* Vex`, gets the right marks and shows no loose asterisks, with tests. Today these can come out wrong.
 - A test fails when the toolbar's parser and the server's Markdig pipeline disagree about the marks of the shared texts.
 - Typing, undo and the caret after a button press work in both applications as before.
 - Both applications work with no internet access, and the licences of the new packages are recorded as SPEC-21 asks.

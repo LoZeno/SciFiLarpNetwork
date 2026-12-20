@@ -14,6 +14,8 @@ const listMarkers = /^(\s*)((?:(?:[-*+]|#{1,6}|\d{1,9}[.)]) (?:(?:[-*+]|#{1,6}) 
 const letterOrDigit = /[\p{L}\p{N}]/u;
 /** The asterisks that stand together, without those written as text with a backslash. */
 const asteriskRuns = /(?<![\\*])\*+/g;
+/** What a phrase can start or end with: letters, digits, pictures, code and other markers, or text after a backslash. */
+const phraseParts = /\\[^\p{L}\p{N}]|!\[[^\]]*\](?:\([^)]*\)|\[[^\]]*\])|[\p{L}\p{N}*`]/gu;
 const divider = /^(?:[-*_=] *){3,}$/;
 const onlyPicture = /^!\[[^\]]*\](?:\([^)]*\)|\[[^\]]*\])$/;
 const codeFence = /^(?:`{3}(?=`*[^`]*$)|~{3})/;
@@ -31,10 +33,10 @@ interface Edges extends Range {
 
 /**
  * Puts `marker` on both sides of the selected words, `**` for bold or `*` for italic, or takes it away when all of them
- * have it, also when the marked phrase is longer; with nothing but spaces selected the caret ends up between the two
- * markers, ready for typing, and pressed again after the typed words it goes past the second one. Markdown reads no
- * emphasis around outer spaces, across paragraphs or around a list marker, so each line is marked by itself and those
- * stay outside. Pictures, dividers and code blocks stay as they are.
+ * have it, also when the marked phrase is longer; words beside a marked phrase join it. With nothing but spaces selected
+ * the caret ends up between the two markers, ready for typing, and pressed again after the typed words it goes past the
+ * second one. Markdown reads no emphasis around outer spaces, across paragraphs or around a list marker, so each line is
+ * marked by itself and those stay outside. Pictures, dividers and code blocks stay as they are.
  */
 export function wrap({ text, start, end }: TextSelection, marker: '*' | '**'): TextSelection {
   const selected = selectedWords({ text, start, end });
@@ -47,17 +49,15 @@ export function wrap({ text, start, end }: TextSelection, marker: '*' | '**'): T
   }
   const ranges = selected.length > 0 ? selected : [{ start: end, end }];
   const words = ranges.map((range) => withEmphasis(text, range));
-  const isMarked = (range: EmphasisedWords) =>
-    hasMarker(range.asterisks, marker) || isInsideEmphasis(text, range, marker);
-  const removes = words.every(isMarked);
+  const unmarked = words.map((range) => edgesWithout(text, range, marker));
+  const removes = unmarked.every((edges) => edges !== null);
   let changed = '';
   let copied = 0;
   let newStart: number | null = null;
-  for (const range of words) {
-    const added = isMarked(range) ? '' : marker;
-    const edges = removes
-      ? edgesWithout(text, range, marker)
-      : { start: range.start, open: added, close: added, end: range.end };
+  for (const [index, range] of words.entries()) {
+    const without = unmarked[index] ?? null;
+    const kept = { ...range, open: '', close: '' };
+    const edges = without === null ? edgesWith(text, range, marker) : removes ? without : kept;
     changed += text.slice(copied, edges.start) + edges.open;
     newStart ??= changed.length;
     changed += text.slice(range.start, range.end);
@@ -68,45 +68,146 @@ export function wrap({ text, start, end }: TextSelection, marker: '*' | '**'): T
   return { text: changed + text.slice(copied), start: newStart ?? start, end };
 }
 
-/** Takes the marker away beside the words, or ends the longer phrase before them and starts it again after them. */
-function edgesWithout(text: string, range: EmphasisedWords, marker: '*' | '**'): Edges {
-  const before = text.slice(0, range.start).trimEnd();
-  const after = text.slice(range.end).trimStart();
-  const spacesBefore = text.slice(before.length, range.start);
-  const spacesAfter = text.slice(range.end, text.length - after.length);
-  const startsPhrase = hasMarker(asterisksAtEnd(before), marker);
-  const endsPhrase = hasMarker(asterisksAtStart(after), marker);
+/**
+ * Takes the marker away beside the words, or ends the longer phrase before them and starts it again after them, with
+ * spaces and punctuation outside both parts; null when the words have no such marker.
+ */
+function edgesWithout(text: string, range: EmphasisedWords, marker: '*' | '**'): Edges | null {
+  const size = marker.length;
+  if (hasMarker(range.asterisks, marker)) {
+    return { start: range.start - size, open: '', close: '', end: range.end + size };
+  }
+  const { before, after, outer, isCrossed } = markersAround(text, range, marker);
+  const opening = before.at(-1);
+  const closing = after[0];
+  if (
+    isCrossed ||
+    opening === undefined ||
+    closing === undefined ||
+    before.length % 2 === 0 ||
+    after.length % 2 === 0 ||
+    text.charAt(opening.end).trim() === '' ||
+    text.charAt(closing.start - 1).trim() === ''
+  ) {
+    return null;
+  }
+  const first = text.slice(opening.end, outer.start);
+  const second = text.slice(outer.end, closing.start);
+  const opens = [...first.matchAll(asteriskRuns)];
+  const closes = [...second.matchAll(asteriskRuns)];
+  const isNested = opens.length % 2 === 1 && closes.length % 2 === 1;
+  const [beforeInner, innerOpen, inBefore] = splitAround(
+    first,
+    isNested ? opens.at(-1) : undefined,
+  );
+  const [inAfter, innerClose, afterInner] = splitAround(second, isNested ? closes[0] : undefined);
   return {
-    start: before.length - (startsPhrase ? marker.length : 0),
-    open: (startsPhrase ? '' : marker) + spacesBefore,
-    close: spacesAfter + (endsPhrase ? '' : marker),
-    end: text.length - after.length + (endsPhrase ? marker.length : 0),
+    start: opening.end - size,
+    open:
+      markedUpToWords(beforeInner, marker) +
+      innerOpen +
+      markedUpToWords(inBefore, marker) +
+      text.slice(outer.start, range.start),
+    close:
+      text.slice(range.end, outer.end) +
+      markedFromWords(inAfter, marker) +
+      innerClose +
+      markedFromWords(afterInner, marker),
+    end: closing.start + size,
   };
 }
 
-/** Whether the words are part of a longer phrase with this marker, which starts and ends on their line. */
-function isInsideEmphasis(text: string, { start, end }: Range, marker: '*' | '**'): boolean {
-  const lineStart = startOfLine(text, start);
-  const nextLine = text.indexOf('\n', end);
+/** The text before the asterisks of other emphasis that goes on around the selected words, those, and the text after. */
+function splitAround(text: string, run: RegExpExecArray | undefined): [string, string, string] {
+  if (run === undefined) {
+    return [text, '', ''];
+  }
+  return [text.slice(0, run.index), run[0], text.slice(run.index + run[0].length)];
+}
+
+function markedUpToWords(text: string, marker: string): string {
+  const last = partsOf(text).at(-1);
+  return last === undefined
+    ? text
+    : marker + text.slice(0, last.end) + marker + text.slice(last.end);
+}
+
+function markedFromWords(text: string, marker: string): string {
+  const first = partsOf(text)[0];
+  return first === undefined
+    ? text
+    : text.slice(0, first.start) + marker + text.slice(first.start) + marker;
+}
+
+/** Puts the marker beside the words, or moves the one of a phrase next to them so that they become part of it. */
+function edgesWith(text: string, range: EmphasisedWords, marker: '*' | '**'): Edges {
+  const { before, after, outer, isCrossed } = markersAround(text, range, marker);
+  const closing = before.at(-1);
+  const opening = after[0];
+  const joinsBefore =
+    !isCrossed &&
+    closing !== undefined &&
+    before.length % 2 === 0 &&
+    lengthOf(closing) === lengthOf(before.at(-2)) &&
+    text.charAt(closing.start - 1).trim() !== '' &&
+    partsOf(text.slice(closing.end, outer.start)).length === 0;
+  const joinsAfter =
+    !isCrossed &&
+    opening !== undefined &&
+    after.length % 2 === 0 &&
+    lengthOf(opening) === lengthOf(after[1]) &&
+    text.charAt(opening.end).trim() !== '' &&
+    partsOf(text.slice(outer.end, opening.start)).length === 0;
+  return {
+    start: joinsBefore ? closing.end - marker.length : range.start,
+    open: joinsBefore ? text.slice(closing.end, range.start) : marker,
+    close: joinsAfter ? text.slice(range.end, opening.start) : marker,
+    end: joinsAfter ? opening.start + marker.length : range.end,
+  };
+}
+
+/** The asterisks with this marker on the line of some words. */
+interface MarkersAround {
+  readonly before: readonly Range[];
+  readonly after: readonly Range[];
+  /** The words with the asterisks of the other kind of emphasis beside them. */
+  readonly outer: Range;
+  /** Whether there are also some inside the words. */
+  readonly isCrossed: boolean;
+}
+
+function markersAround(text: string, range: EmphasisedWords, marker: '*' | '**'): MarkersAround {
+  const outer = { start: range.start - range.asterisks, end: range.end + range.asterisks };
+  const lineStart = startOfLine(text, range.start);
+  const nextLine = text.indexOf('\n', range.end);
   const line = text.slice(lineStart, nextLine < 0 ? text.length : nextLine);
   const wordsStart = lineStart + (lineMarkers.exec(line)?.[0].length ?? 0);
-  const runs = [...text.slice(wordsStart, lineStart + line.length).matchAll(asteriskRuns)]
-    .map((run) => ({ start: wordsStart + run.index, end: wordsStart + run.index + run[0].length }))
-    .filter((run) => hasMarker(run.end - run.start, marker));
-  const before = runs.filter((run) => run.end <= start);
-  const after = runs.filter((run) => run.start >= end);
-  const opening = before.at(-1);
-  const closing = after[0];
-  return (
-    start < end &&
-    opening !== undefined &&
-    closing !== undefined &&
-    before.length % 2 === 1 &&
-    after.length % 2 === 1 &&
-    before.length + after.length === runs.length &&
-    text.charAt(opening.end).trim() !== '' &&
-    text.charAt(closing.start - 1).trim() !== ''
+  const runs = [...text.slice(wordsStart, lineStart + line.length).matchAll(asteriskRuns)].map(
+    (run) => ({ start: wordsStart + run.index, end: wordsStart + run.index + run[0].length }),
   );
+  const isMarker = (run: Range) => hasMarker(lengthOf(run), marker);
+  return {
+    before: runs
+      .filter((run) => run.start < outer.start)
+      .map((run) => ({ start: run.start, end: Math.min(run.end, outer.start) }))
+      .filter(isMarker),
+    after: runs
+      .filter((run) => run.end > outer.end)
+      .map((run) => ({ start: Math.max(run.start, outer.end), end: run.end }))
+      .filter(isMarker),
+    outer,
+    isCrossed: runs.some((run) => run.end > range.start && run.start < range.end && isMarker(run)),
+  };
+}
+
+function lengthOf(range: Range | undefined): number {
+  return range === undefined ? 0 : range.end - range.start;
+}
+
+function partsOf(text: string): readonly Range[] {
+  return [...text.matchAll(phraseParts)]
+    .filter(([part]) => !part.startsWith('\\'))
+    .map((part) => ({ start: part.index, end: part.index + part[0].length }));
 }
 
 /** Takes a caret at the end of emphasised words past their closing marker, with the spaces typed after them. */

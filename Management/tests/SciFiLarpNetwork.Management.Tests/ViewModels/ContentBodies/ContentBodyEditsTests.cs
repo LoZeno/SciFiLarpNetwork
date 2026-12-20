@@ -48,6 +48,13 @@ public sealed class ContentBodyEditsTests
     [InlineData("Vex (**owes**) me", 0, 17, "**")]
     [InlineData("2*50 credits", 0, 12, "*")]
     [InlineData("2*50 credits", 0, 12, "**")]
+    [InlineData("call *Zed*", 0, 10, "*")]
+    [InlineData("call **Zed**", 0, 12, "**")]
+    [InlineData("**Owes me 200**", 7, 9, "**")]
+    [InlineData("**Owes me 200**", 2, 6, "**")]
+    [InlineData("**Owes me 200**", 7, 7, "**")]
+    [InlineData("**Owes me 200**", 4, 4, "**")]
+    [InlineData("**Owes** me", 8, 8, "**")]
     public void WrapPressedTwiceRestoresTheText(string text, int start, int end, string marker)
     {
         var first = ContentBodyEdits.Wrap(text, start, end, marker);
@@ -72,6 +79,13 @@ public sealed class ContentBodyEditsTests
     [InlineData("**Owes me 200**", 7, 9, "*", "**Owes *me* 200**")]
     [InlineData("2 * 3 and 4 * 5", 4, 11, "*", "2 * *3 and 4* * 5")]
     [InlineData("**one**two**three**", 0, 19, "**", "****one**two**three****")]
+    [InlineData("**Meet Zed. Pay 200**", 7, 10, "**", "**Meet** Zed. **Pay 200**")]
+    [InlineData("**Vex (owes) me**", 7, 11, "**", "**Vex** (owes) **me**")]
+    [InlineData("**Dock 4!**", 7, 8, "**", "**Dock** 4!")]
+    [InlineData("**Zed ![a](media:1) me**", 2, 5, "**", "Zed **![a](media:1) me**")]
+    [InlineData("**Owes** me", 9, 11, "**", "**Owes me**")]
+    [InlineData("**Vex *owes* me**", 7, 11, "**", "**Vex** *owes* **me**")]
+    [InlineData("*Vex **owes me** 200*", 7, 11, "*", "*Vex* **owes *me*** *200*")]
     public void WrapChangesOnlyItsOwnEmphasis(string text, int start, int end, string marker, string expected) =>
         Assert.Equal(expected, ContentBodyEdits.Wrap(text, start, end, marker).Text);
 
@@ -83,8 +97,11 @@ public sealed class ContentBodyEditsTests
     [InlineData("**", "***me***", 6, "***me***|")]
     [InlineData("*", "* one *me*", 9, "* one *me*|")]
     [InlineData("*", "**me**", 4, "**me*|***")]
-    [InlineData("**", "Owes**me**", 4, "Owes**|****me**")]
-    public void WrapPressedWhileTypingEndsTheEmphasis(string marker, string text, int caret, string expected)
+    [InlineData("**", "Owes**me**", 4, "Owes**|me**")]
+    [InlineData("**", "**Owes me**", 7, "**Owes** |**me**")]
+    [InlineData("**", "**Owes**", 2, "|**Owes**")]
+    [InlineData("**", "**Owes** ", 9, "**Owes |**")]
+    public void WrapAtACaretEndsOrContinuesTheEmphasis(string marker, string text, int caret, string expected)
     {
         var edit = ContentBodyEdits.Wrap(text, caret, caret, marker);
 
