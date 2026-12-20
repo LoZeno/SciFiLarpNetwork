@@ -40,10 +40,23 @@ Checked on 2026-12-20:
 
 Decided by the user on 2026-12-20. The toolbar rules still change often, and here a fix, its tests and both applications change in one pull request. The comparison with the server's Markdig pipeline needs that pipeline, which lives here. Publishing on npm would only help the web client, because the Management application needs the bundled file either way. Moving the library to its own repository is listed as [future work](SPEC-22-implementation-order.md#future-work).
 
-### To settle when the row starts
+### Settled when the row started
 
-- When the Management application loads the library, so that the first press of a button does not wait for it.
-- Whether the Management application's supported platforms ([SPEC-07](SPEC-07-cross-platform-support.md)) all run it, including any trimming of the published application.
+Decided by the user on 2026-12-20:
+
+- The library is written in TypeScript ([SPEC-14](SPEC-14-idiomatic-typescript.md)) and bundled to one JavaScript file. Its tests run with Vitest and have their own 80% coverage gate ([SPEC-10](SPEC-10-code-coverage.md)) and their own CI job.
+- The Management application starts loading the library in the background when it starts, so that the first press of a button does not wait for it.
+- Jint is managed .NET code and the published application is not trimmed, so every supported platform ([SPEC-07](SPEC-07-cross-platform-support.md)) runs it. CI runs the .NET tests on `linux-x64` and the row is tried on `win-arm64`; the other platforms stay in the pre-release smoke test.
+- The work goes in three steps. First the library takes today's code as it is, both applications use it, and their existing tests still pass; where the two old copies disagree, the library is fixed until both test sets pass, and the pull request lists each difference. Then the toolbar tests move to the library. Then the regular expressions are replaced by the parser, with the new cases of this specification.
+
+### Where the tests live
+
+Decided by the user on 2026-12-20: the toolbar's rules are tested once, in the library, not again in each application.
+
+- The library's tests hold every toolbar case: a text, a selection, a button and the expected result.
+- The cases are the shared JSON file. The Management tests run that file through Jint with one test, which proves the bundled file and its .NET host; no case is written again in C#.
+- The comparison with the server's Markdig pipeline needs Markdig, which the library may not use, so it is a .NET test beside the content Markdown project that reads the same JSON file.
+- Each application keeps only the tests of its own wiring: a press changes the text box, the selection and caret land where the library says, the keyboard goes back to the text, and typing and undo go on.
 
 ## Acceptance criteria
 
