@@ -32,11 +32,11 @@ Database-backed test classes are grouped into one xUnit collection per feature f
 
 The same Docker Compose commands work on Windows, Linux, and macOS, with Docker selecting the native x64 or ARM64 PostgreSQL image.
 
-Run the frontend's TypeScript tests and checks separately:
+Run the frontend's TypeScript tests and checks separately. `npm run setup` installs the toolbar library's dependencies too, which npm does not install through the link to `MarkdownActions`, then runs `npm ci`:
 
 ```powershell
 Set-Location Frontend
-npm ci
+npm run setup
 npm run check
 ```
 

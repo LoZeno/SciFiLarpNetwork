@@ -151,7 +151,7 @@ npm ci
 npm run check
 ```
 
-`npm run check` also runs every [Storybook](https://storybook.js.org/) story without a browser. To run every story in a real browser, as CI does, install Chromium once (this needs the internet), then run the browser test from `Frontend`:
+In `Frontend`, `npm run check` also runs every [Storybook](https://storybook.js.org/) story without a browser. To run every story in a real browser, as CI does, install Chromium once (this needs the internet), then run the browser test from `Frontend`:
 
 ```text
 npm run test:stories:browser:install
