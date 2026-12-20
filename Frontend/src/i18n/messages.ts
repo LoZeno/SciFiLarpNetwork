@@ -12,6 +12,11 @@ export function isMessageKey(value: string): value is MessageKey {
   return Object.hasOwn(english, value);
 }
 
+/** The text for an error code from the server; a code this client does not know gets the general one. */
+export function errorMessageKey(code: string): MessageKey {
+  return isMessageKey(code) ? code : 'errors.requestFailed';
+}
+
 export function isLocale(value: string | null | undefined): value is Locale {
   return value === 'en' || value === 'it';
 }

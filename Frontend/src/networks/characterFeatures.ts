@@ -1,4 +1,4 @@
-import type { SirenLink } from '../api/siren';
+import { contactsRelation, type SirenLink } from '../api/siren';
 import { networkSelectionPath } from './deviceNetworks';
 
 /** The page of a feature the server links on the character session by its relation. */
@@ -15,7 +15,9 @@ export interface CharacterFeature {
 }
 
 /** The features this client has a page for; the row that builds a page adds its route here. */
-export const characterFeatureRoutes: readonly CharacterFeatureRoute[] = [];
+export const characterFeatureRoutes: readonly CharacterFeatureRoute[] = [
+  { relation: contactsRelation, path: 'contacts' },
+];
 
 /**
  * The features the server offers this character, in the server's order. A feature without a page in this client is

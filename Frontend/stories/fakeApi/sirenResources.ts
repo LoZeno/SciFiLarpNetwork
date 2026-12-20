@@ -61,6 +61,8 @@ export interface SirenCharacterSession {
 export interface SirenFeature {
   readonly relation: string;
   readonly title: string;
+  /** A made-up address when absent. */
+  readonly href?: string;
 }
 
 export function sirenResponse(body: unknown, status = 200): Response {
@@ -249,9 +251,9 @@ export function characterSessionResource({ features = [], ...session }: SirenCha
     properties: { sessionId: 's-1', ...session },
     links: [
       { rel: ['self'], href: sessionPath },
-      ...features.map(({ relation, title }) => ({
+      ...features.map(({ relation, title, href = '/api/v1/sample' }) => ({
         rel: [relation],
-        href: '/api/v1/sample',
+        href,
         title,
       })),
     ],

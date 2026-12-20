@@ -2,6 +2,7 @@ import { lazy, Suspense } from 'react';
 import { Navigate, Route, Routes } from 'react-router-dom';
 import { AboutPage } from '../about/AboutPage';
 import { aboutPath } from '../about/serverAbout';
+import { ContactsPage } from '../contacts/ContactsPage';
 import { DeviceGate } from '../device/DeviceGate';
 import { DeviceRegistrationPage } from '../device/DeviceRegistrationPage';
 import { deviceRegistrationPath } from '../device/deviceApi';
@@ -52,6 +53,7 @@ export function AppRouter() {
         element={<CreateCredentialsPage />}
       />
       <Route path={`${networkSelectionPath}/:code/home`} element={<CharacterHomePage />} />
+      <Route path={`${networkSelectionPath}/:code/contacts`} element={<ContactsPage />} />
       <Route
         path={apiBrowserPath}
         element={

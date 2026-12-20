@@ -5,6 +5,7 @@ import { AppRouter } from '../../src/app/AppRouter';
 import { LocaleProvider } from '../../src/i18n/LocaleProvider';
 import { CharacterHomePage } from '../../src/networks/CharacterHomePage';
 import { SignedInPage } from '../../src/networks/SignedInPage';
+import { contactsFeature, FakeContacts } from '../../stories/fakeApi/fakeContacts';
 import {
   stubDeviceServer,
   type RecordedRequest,
@@ -142,6 +143,19 @@ describe('Character home (WEBFORM-38)', () => {
     await openHomeWithPages({ features: [contacts] });
 
     expect(featureLinks()).toEqual([['Contacts', '/networks/alpha/contacts']]);
+  });
+
+  it('opens the contacts page from its tile', async () => {
+    stubDeviceServer({
+      registered: true,
+      deviceNetworks: [alphaGroup],
+      session: { ...signedIn, features: [contactsFeature] },
+      contacts: new FakeContacts(),
+    });
+    renderAt('/networks/alpha/home');
+    fireEvent.click(await screen.findByRole('link', { name: 'Contacts' }));
+
+    expect(await screen.findByText('You have no contacts yet.')).toBeDefined();
   });
 
   it('leaves out a feature this client has no page for', async () => {

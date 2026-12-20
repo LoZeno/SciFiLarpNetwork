@@ -8,6 +8,7 @@ import {
   type FakeApiScenario,
   type FakeNetwork,
 } from './FakeApiScenario';
+import { contactsPath, FakeContacts } from './fakeContacts';
 import {
   aboutApiPath,
   aboutResource,
@@ -73,6 +74,14 @@ function sirenNetwork(network: FakeNetwork, theme: string): SirenNetwork {
   };
 }
 
+function fakeContacts({ contacts = {} }: FakeApiScenario): FakeContacts {
+  const fake = new FakeContacts(contacts.stored);
+  for (const [request, interruption] of Object.entries(contacts.interruptions ?? {})) {
+    fake.interrupt(request, interruption);
+  }
+  return fake;
+}
+
 /** The networks most stories use: none keeps a theme, so they all follow the toolbar. */
 export const sampleNetworks: readonly FakeNetwork[] = [
   { code: 'public', name: 'Public Net' },
@@ -90,6 +99,29 @@ export function fakeApiHandlers(scenario: FakeApiScenario, theme: () => string):
   const sirenNetworks = () => deviceNetworks.map((network) => sirenNetwork(network, theme()));
   const findNetwork = (code: unknown) =>
     deviceNetworks.find((network) => network.code === code) ?? null;
+  const contacts = fakeContacts(scenario);
+  const answerContacts = async (request: Request): Promise<Response> => {
+    if (scenario.contacts?.pending === true) {
+      await delay('infinite');
+    }
+    const path = new URL(request.url).pathname;
+    const body = request.method === 'GET' ? null : await request.json();
+    try {
+      const answer = contacts.answer(request.method, path, body);
+      if (
+        scenario.contacts?.changedOnceOpened === true &&
+        request.method === 'GET' &&
+        path !== contactsPath
+      ) {
+        contacts.changeElsewhere((stored) =>
+          stored.map((contact) => ({ ...contact, version: contact.version + 1 })),
+        );
+      }
+      return answer;
+    } catch {
+      return HttpResponse.error();
+    }
+  };
   let registration = scenario.registration ?? 'new';
 
   return [
@@ -163,6 +195,8 @@ export function fakeApiHandlers(scenario: FakeApiScenario, theme: () => string):
     http.delete(`*${sessionPath}`, () =>
       respond(scenario.endSession ?? 'ended', () => new HttpResponse(null, { status: 204 })),
     ),
+    http.all(`*${contactsPath}`, ({ request }) => answerContacts(request)),
+    http.all(`*${contactsPath}/*`, ({ request }) => answerContacts(request)),
     http.get(`*${aboutApiPath}`, ({ request }) =>
       respond(aboutAnswer(scenario.about), ({ serverVersion }) =>
         sirenResponse(

@@ -966,3 +966,179 @@ a {
 .network-credentials-form .field {
   width: 100%;
 }
+
+.contacts-panel {
+  width: min(100%, 960px);
+}
+
+.contacts-panel .hud-panel > * {
+  min-width: 0;
+}
+
+.contact-list {
+  display: grid;
+  width: 100%;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.contact-row {
+  display: grid;
+  width: 100%;
+  min-height: 44px;
+  gap: 4px;
+  padding: 12px 16px;
+  border: 0;
+  cursor: pointer;
+  font: inherit;
+  text-align: left;
+}
+
+.contact-row:hover {
+  --frame-fill: var(--hud-hover);
+}
+
+.contact-row:focus-visible {
+  --frame-line: var(--hud-focus);
+  --edge: 3px;
+
+  outline: none;
+}
+
+.contact-row > *,
+.contact-address {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.contact-row-name {
+  color: var(--hud-heading);
+  font-weight: 700;
+}
+
+.contact-row-notes {
+  overflow: hidden;
+  color: var(--hud-muted-text);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.contact-form {
+  display: grid;
+  width: 100%;
+  justify-items: start;
+  gap: 16px;
+}
+
+.contact-notes {
+  width: 100%;
+}
+
+.content-display {
+  display: grid;
+  width: 100%;
+  gap: 8px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.content-block {
+  min-width: 0;
+  margin-left: calc(var(--content-indent) * 20px);
+}
+
+.content-block > * {
+  margin: 0;
+}
+
+.content-block .content-heading {
+  letter-spacing: normal;
+  text-transform: none;
+}
+
+.content-text,
+.content-heading {
+  white-space: pre-wrap;
+}
+
+.content-text {
+  display: flex;
+  gap: 8px;
+}
+
+.content-text > :last-child {
+  min-width: 0;
+}
+
+.content-marker {
+  flex: none;
+}
+
+.content-media,
+.content-preview-title {
+  margin: 0;
+  color: var(--hud-muted-text);
+}
+
+.content-editor {
+  display: grid;
+  width: 100%;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.content-tabs {
+  display: none;
+  gap: 10px;
+}
+
+.content-tab-chosen {
+  --frame-fill: var(--hud-pressed);
+  --frame-line: var(--hud-bright-text);
+}
+
+.content-pane {
+  display: grid;
+  min-width: 0;
+  align-content: start;
+  gap: 10px;
+}
+
+.content-pane .field {
+  width: 100%;
+}
+
+.content-pane textarea {
+  display: block;
+  font: inherit;
+  line-height: 1.5;
+  resize: vertical;
+}
+
+.content-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.content-preview {
+  min-height: 120px;
+  padding: 12px 16px;
+}
+
+@media (max-width: 720px) {
+  .content-editor {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .content-tabs {
+    display: flex;
+  }
+
+  .content-pane-behind,
+  .content-preview-title {
+    display: none;
+  }
+}

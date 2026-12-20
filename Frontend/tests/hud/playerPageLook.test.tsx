@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AppRouter } from '../../src/app/AppRouter';
 import { deviceRegistrationPath } from '../../src/device/deviceApi';
 import { LocaleProvider } from '../../src/i18n/LocaleProvider';
+import { contactsFeature, FakeContacts, sampleContact } from '../../stories/fakeApi/fakeContacts';
 import {
   stubDeviceServer,
   type TestNetwork,
@@ -79,6 +80,23 @@ const pages: readonly PageCase[] = [
     server: { registered: true, deviceNetworks: [alphaGroup], sessionError: serverError },
     shows: 'Retry',
   },
+  {
+    page: 'contacts',
+    path: '/networks/alpha/contacts',
+    server: {
+      registered: true,
+      deviceNetworks: [alphaGroup],
+      session: { ...signedIn, features: [contactsFeature] },
+      contacts: new FakeContacts([sampleContact()]),
+    },
+    shows: 'Vex',
+  },
+  {
+    page: 'contacts without an inbox',
+    path: '/networks/alpha/contacts',
+    server: { registered: true, deviceNetworks: [alphaGroup], session: signedIn },
+    shows: 'This character has no inbox on this network.',
+  },
 ];
 
 function renderAt(path: string) {
@@ -134,6 +152,7 @@ describe('player page look', () => {
     ['a network sign-in that could not open the network', pages[3]],
     ['character home', pages[5]],
     ['a character home whose session could not be read', pages[6]],
+    ['contacts', pages[7]],
   ] as const)('shows %s in the network’s theme', async (_name, page) => {
     await open(page!);
 
