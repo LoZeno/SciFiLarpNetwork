@@ -2,9 +2,9 @@
 
 ## Purpose and scope
 
-The formatting toolbar exists twice: `Frontend/src/content/contentEdits.ts` for the web client and `ContentBodyEdits.cs` for the Management application. Both hold the same rules, and both guess with regular expressions where the Markdown marks are. The review of [WEBFORM-34](legacy-features/webforms/WEBFORM-34-contacts.md) ([PR #105](https://github.com/LoZeno/SciFiLarpNetwork/pull/105)) kept finding texts those guesses get wrong, and every fix had to be made in both files.
+Before this specification the formatting toolbar existed twice: `Frontend/src/content/contentEdits.ts` for the web client and `ContentBodyEdits.cs` for the Management application. Both held the same rules, and both guessed with regular expressions where the Markdown marks were. The review of [WEBFORM-34](legacy-features/webforms/WEBFORM-34-contacts.md) ([PR #105](https://github.com/LoZeno/SciFiLarpNetwork/pull/105)) kept finding texts those guesses got wrong, and every fix had to be made in both files.
 
-This specification replaces both with one small JavaScript library of our own. It finds the marks with a Markdown parser instead of guessing. The web client runs it in the browser, and the Management application runs the same file with Jint, a JavaScript interpreter for .NET.
+This specification replaced both with one small JavaScript library of our own, in `MarkdownActions`. It finds the marks with a Markdown parser instead of guessing; [What the parser finds](#what-the-parser-finds) lists what still uses regular expressions. The web client runs it in the browser, and the Management application runs the same file with Jint, a JavaScript interpreter for .NET.
 
 Requested by the user on 2026-12-20, during the review of PR #105. Players and administrators get the same buttons as before; only wrong results change.
 
@@ -93,7 +93,7 @@ Decided by the user on 2026-12-20: the toolbar's rules are tested once, in the l
 - Every button pressed twice gives the original text back, except that marks of the same kind inside the selected words go: Italic pressed twice on `Zed *pays*` gives `Zed pays`.
 - Switching between the two lists leaves one marker on each line, with tests.
 - With only a caret inside a marked phrase, Bold or Italic ends the phrase at the caret and starts it again after it, and a second press joins it again, with tests.
-- Bold on a selection that covers part of an italic phrase together with words outside it, such as `pay* Vex` in `*Zed pay* Vex`, gives the right marks and shows no loose asterisks, with tests; the same for Italic across a bold phrase. Today these can come out wrong.
+- Bold on a selection that covers part of an italic phrase together with words outside it, such as `pay* Vex` in `*Zed pay* Vex`, gives the right marks and shows no loose asterisks, with tests; the same for Italic across a bold phrase. Before this row these could come out wrong.
 - The same holds when a selection starts or ends inside a word, next to punctuation.
 - A test fails when the toolbar's parser and the server's Markdig pipeline disagree about the marks of the shared texts.
 - Typing, undo and the caret after a button press work in both applications as before.
