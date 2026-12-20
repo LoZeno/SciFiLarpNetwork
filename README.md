@@ -89,7 +89,7 @@ See [local administrator authentication](docs/architecture/administrator-authent
 
 ## Run the frontend
 
-From the repository root, copy the example environment file to a local override, then install dependencies and start Vite. The web client links the formatting toolbar library in `MarkdownActions` ([SPEC-57](docs/specifications/SPEC-57-shared-markdown-toolbar-library.md)), whose own dependencies npm does not install through the link. `npm run setup` installs them, then runs `npm ci`.
+From the repository root, copy the example environment file to a local override, then install dependencies and start Vite. The web client links the formatting toolbar library in `MarkdownActions` ([SPEC-57](docs/specifications/SPEC-57-shared-markdown-toolbar-library.md)), whose own dependencies npm does not install through the link. `npm run setup` installs all of them, including the library's test and build tools, then runs `npm ci`, so the library's own checks work straight after it.
 
 PowerShell:
 
