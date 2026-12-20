@@ -307,17 +307,11 @@ describe('ContentEditor toolbar', () => {
     ['Italic', 'Owes me 200', 5, 7],
     ['Bold', 'Owes me 200', 5, 7],
     ['Italic', 'Owes **me** 200', 7, 9],
-    ['Bold', '**one** and **two**', 0, 19],
     ['Bold', '- one\n\n- two', 0, 12],
     ['Bold', '', 0, 0],
-    ['Bold', 'Vex **owes** me **200**', 6, 21],
-    ['Italic', '*one* and *two*', 1, 14],
     ['Italic', 'Vex (**owes**) me', 0, 17],
-    ['Bold', 'Vex (**owes**) me', 0, 17],
     ['Italic', '2*50 credits', 0, 12],
     ['Bold', '2*50 credits', 0, 12],
-    ['Italic', 'call *Zed*', 0, 10],
-    ['Bold', 'call **Zed**', 0, 12],
     ['Bold', '**Owes me 200**', 7, 9],
     ['Bold', '**Owes me 200**', 2, 6],
     ['Bold', '**Owes me 200**', 7, 7],
@@ -344,16 +338,16 @@ describe('ContentEditor toolbar', () => {
     ['Bold', '***me***', 0, 8, '*me*'],
     ['Bold', '**a *b* c**', 0, 11, 'a *b* c'],
     ['Bold', '**one**\ntwo', 0, 11, '**one**\n**two**'],
-    ['Bold', '**one** and **two**', 0, 19, '****one** and **two****'],
-    ['Bold', 'Vex **owes** me **200**', 6, 21, 'Vex ****owes** me **200****'],
-    ['Italic', '*one* and *two*', 1, 14, '**one* and *two**'],
+    ['Bold', '**one** and **two**', 0, 19, '**one and two**'],
+    ['Bold', 'Vex **owes** me **200**', 6, 21, 'Vex **owes me 200**'],
+    ['Italic', '*one* and *two*', 1, 14, '*one and two*'],
     ['Bold', '**Owes me 200**', 7, 9, '**Owes** me **200**'],
     ['Bold', '**Owes me 200**', 2, 6, 'Owes **me 200**'],
     ['Bold', '**Owes me 200**', 10, 13, '**Owes me** 200'],
     ['Italic', '***Owes me 200***', 8, 10, '***Owes* me *200***'],
     ['Italic', '**Owes me 200**', 7, 9, '**Owes *me* 200**'],
     ['Italic', '2 * 3 and 4 * 5', 4, 11, '2 * *3 and 4* * 5'],
-    ['Bold', '**one**two**three**', 0, 19, '****one**two**three****'],
+    ['Bold', '**one**two**three**', 0, 19, '**onetwothree**'],
     ['Bold', '**Meet Zed. Pay 200**', 7, 10, '**Meet** Zed. **Pay 200**'],
     ['Bold', '**Vex (owes) me**', 7, 11, '**Vex** (owes) **me**'],
     ['Bold', '**Dock 4!**', 7, 8, '**Dock** 4!'],
@@ -361,9 +355,26 @@ describe('ContentEditor toolbar', () => {
     ['Bold', '**Owes** me', 9, 11, '**Owes me**'],
     ['Bold', '**Vex *owes* me**', 7, 11, '**Vex** *owes* **me**'],
     ['Italic', '*Vex **owes me** 200*', 7, 11, '*Vex* **owes *me*** *200*'],
+    ['Italic', 'Zed *pays* Vex', 0, 10, '*Zed pays* Vex'],
+    ['Bold', 'Vex (**owes**) me', 0, 17, '**Vex (owes) me**'],
+    ['Italic', '*Zed pay* Vex', 5, 13, '*Zed pay Vex*'],
+    ['Bold', '**Owes** **me**', 0, 15, 'Owes me'],
+    ['Bold', '***dock. pay* now** 200', 3, 17, '*dock. pay* now 200'],
   ])('%s changes only its own emphasis in %j', (name, text, start, end, expected) => {
     open(text);
     notes().setSelectionRange(start, end);
+    fireEvent.click(screen.getByRole('button', { name }));
+
+    expect(notes().value).toBe(expected);
+  });
+
+  it.each([
+    ['Italic', 'call *Zed*', 0, 10, 'call Zed'],
+    ['Bold', '**one** and **two**', 0, 19, 'one and two'],
+  ])('%s pressed twice leaves no marks in %j', (name, text, start, end, expected) => {
+    open(text);
+    notes().setSelectionRange(start, end);
+    fireEvent.click(screen.getByRole('button', { name }));
     fireEvent.click(screen.getByRole('button', { name }));
 
     expect(notes().value).toBe(expected);

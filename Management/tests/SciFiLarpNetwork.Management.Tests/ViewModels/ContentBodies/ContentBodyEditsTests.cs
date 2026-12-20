@@ -39,17 +39,11 @@ public sealed class ContentBodyEditsTests
     [InlineData("Owes me 200", 5, 7, "*")]
     [InlineData("Owes me 200", 5, 7, "**")]
     [InlineData("Owes **me** 200", 7, 9, "*")]
-    [InlineData("**one** and **two**", 0, 19, "**")]
     [InlineData("- one\n\n- two", 0, 12, "**")]
     [InlineData("", 0, 0, "**")]
-    [InlineData("Vex **owes** me **200**", 6, 21, "**")]
-    [InlineData("*one* and *two*", 1, 14, "*")]
     [InlineData("Vex (**owes**) me", 0, 17, "*")]
-    [InlineData("Vex (**owes**) me", 0, 17, "**")]
     [InlineData("2*50 credits", 0, 12, "*")]
     [InlineData("2*50 credits", 0, 12, "**")]
-    [InlineData("call *Zed*", 0, 10, "*")]
-    [InlineData("call **Zed**", 0, 12, "**")]
     [InlineData("**Owes me 200**", 7, 9, "**")]
     [InlineData("**Owes me 200**", 2, 6, "**")]
     [InlineData("**Owes me 200**", 7, 7, "**")]
@@ -63,22 +57,32 @@ public sealed class ContentBodyEditsTests
     }
 
     [Theory]
+    [InlineData("call *Zed*", 0, 10, "*", "call Zed")]
+    [InlineData("**one** and **two**", 0, 19, "**", "one and two")]
+    public void WrapPressedTwiceLeavesNoMarksAmongTheWords(string text, int start, int end, string marker, string expected)
+    {
+        var first = ContentBodyEdits.Wrap(text, start, end, marker);
+
+        Assert.Equal(expected, ContentBodyEdits.Wrap(first.Text, first.SelectionStart, first.SelectionEnd, marker).Text);
+    }
+
+    [Theory]
     [InlineData("**me**", 0, 6, "**", "me")]
     [InlineData("**me**", 2, 4, "*", "***me***")]
     [InlineData("***me***", 3, 5, "*", "**me**")]
     [InlineData("***me***", 0, 8, "**", "*me*")]
     [InlineData("**a *b* c**", 0, 11, "**", "a *b* c")]
     [InlineData("**one**\ntwo", 0, 11, "**", "**one**\n**two**")]
-    [InlineData("**one** and **two**", 0, 19, "**", "****one** and **two****")]
-    [InlineData("Vex **owes** me **200**", 6, 21, "**", "Vex ****owes** me **200****")]
-    [InlineData("*one* and *two*", 1, 14, "*", "**one* and *two**")]
+    [InlineData("**one** and **two**", 0, 19, "**", "**one and two**")]
+    [InlineData("Vex **owes** me **200**", 6, 21, "**", "Vex **owes me 200**")]
+    [InlineData("*one* and *two*", 1, 14, "*", "*one and two*")]
     [InlineData("**Owes me 200**", 7, 9, "**", "**Owes** me **200**")]
     [InlineData("**Owes me 200**", 2, 6, "**", "Owes **me 200**")]
     [InlineData("**Owes me 200**", 10, 13, "**", "**Owes me** 200")]
     [InlineData("***Owes me 200***", 8, 10, "*", "***Owes* me *200***")]
     [InlineData("**Owes me 200**", 7, 9, "*", "**Owes *me* 200**")]
     [InlineData("2 * 3 and 4 * 5", 4, 11, "*", "2 * *3 and 4* * 5")]
-    [InlineData("**one**two**three**", 0, 19, "**", "****one**two**three****")]
+    [InlineData("**one**two**three**", 0, 19, "**", "**onetwothree**")]
     [InlineData("**Meet Zed. Pay 200**", 7, 10, "**", "**Meet** Zed. **Pay 200**")]
     [InlineData("**Vex (owes) me**", 7, 11, "**", "**Vex** (owes) **me**")]
     [InlineData("**Dock 4!**", 7, 8, "**", "**Dock** 4!")]
@@ -86,6 +90,11 @@ public sealed class ContentBodyEditsTests
     [InlineData("**Owes** me", 9, 11, "**", "**Owes me**")]
     [InlineData("**Vex *owes* me**", 7, 11, "**", "**Vex** *owes* **me**")]
     [InlineData("*Vex **owes me** 200*", 7, 11, "*", "*Vex* **owes *me*** *200*")]
+    [InlineData("Zed *pays* Vex", 0, 10, "*", "*Zed pays* Vex")]
+    [InlineData("Vex (**owes**) me", 0, 17, "**", "**Vex (owes) me**")]
+    [InlineData("*Zed pay* Vex", 5, 13, "*", "*Zed pay Vex*")]
+    [InlineData("**Owes** **me**", 0, 15, "**", "Owes me")]
+    [InlineData("***dock. pay* now** 200", 3, 17, "**", "*dock. pay* now 200")]
     public void WrapChangesOnlyItsOwnEmphasis(string text, int start, int end, string marker, string expected) =>
         Assert.Equal(expected, ContentBodyEdits.Wrap(text, start, end, marker).Text);
 
