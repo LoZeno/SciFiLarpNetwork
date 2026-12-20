@@ -1,6 +1,6 @@
 # SPEC-38: Message bodies in content Markdown
 
-> **Changed by [WEBFORM-33 Mailbox and messaging](legacy-features/webforms/WEBFORM-33-messages.md) on 2026-12-18 (built with row 68):** `MediaIds` also holds the media of every attachment, so the in-use check and its handling of a removal at the same moment cover attachments too.
+> **Changed by [WEBFORM-33 Mailbox and messaging](legacy-features/webforms/WEBFORM-33-messages.md) on 2026-12-18 (built with row 69):** `MediaIds` also holds the media of every attachment, so the in-use check and its handling of a removal at the same moment cover attachments too.
 
 
 ## Purpose and scope
@@ -27,7 +27,7 @@ Approved by the user on 2026-12-03.
 3. A message places at most 10 pictures and videos. The message collection advertises `maximumMediaPerMessage`.
 4. The origin is `MediaOrigin.Messages` (value 3, API name `messages`), kept in `Messages/`.
 5. `MessageSent` and `MessageDocument` record `MediaIds`: the distinct media the body places, in document order. Local and test databases are reset.
-6. A send that loses a race with a media removal, with a copy of itself, or with another message placing the same media, runs again. It then answers `errors.unknownMedia`, the message already sent, or its own message. Messages add no `errors.concurrentChange`. A send tries at most 5 times; after that it fails with a server error. Changed on 2026-12-19: five tries were meant for a few administrators. Row 66 changes the shared in-use check so that saves placing the same media never conflict with each other, only with its removal ([WEBFORM-08](legacy-features/webforms/WEBFORM-08-personal-files.md)). The limit then covers only the other races.
+6. A send that loses a race with a media removal, with a copy of itself, or with another message placing the same media, runs again. It then answers `errors.unknownMedia`, the message already sent, or its own message. Messages add no `errors.concurrentChange`. A send tries at most 5 times; after that it fails with a server error. Changed on 2026-12-19: five tries were meant for a few administrators. Row 67 changes the shared in-use check so that saves placing the same media never conflict with each other, only with its removal ([WEBFORM-08](legacy-features/webforms/WEBFORM-08-personal-files.md)). The limit then covers only the other races.
 7. The message details carry the placed media as sub-entities, and the collection and details link to the media library, as news does.
 8. The Management message details show the body as the preview players will see.
 9. The message and reply dialog has two columns, as the datapad file dialog: people, title and editor on the left, the preview on the right; 1100 × 820.

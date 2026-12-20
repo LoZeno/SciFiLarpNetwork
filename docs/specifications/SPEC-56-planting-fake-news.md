@@ -14,7 +14,7 @@ Like every hacking feature, this is a game-only simulation that changes only in-
 
 - The hacking rules, plugs and server-authoritative challenge: [SPEC-26](SPEC-26-hacking-game-settings.md), [SPEC-27](SPEC-27-hacking-plugs.md), [CROSSCUT-03](CROSSCUT-03-server-authoritative-hacking-challenges.md), presented with [CROSSCUT-02](CROSSCUT-02-cinematic-hacking.md).
 - The game settings of [SPEC-55](SPEC-55-game-settings.md), the news of [MANAGER-05](legacy-features/manager-tabs/MANAGER-05-news.md) and the feed of [WEBFORM-36](legacy-features/webforms/WEBFORM-36-news-feed.md), and the breached news of [WEBFORM-14](legacy-features/webforms/WEBFORM-14-hacked-news.md).
-- The **Computer** screen of [WEBFORM-22](legacy-features/webforms/WEBFORM-22-computer-console.md) (row 82), where planting starts.
+- The **Computer** screen of [WEBFORM-22](legacy-features/webforms/WEBFORM-22-computer-console.md) (row 83), where planting starts.
 - The game flags of [MANAGER-02](legacy-features/manager-tabs/MANAGER-02-skills.md): Access Hacking and Improves Hacking for planting; Access Cybersecurity and Improves Cybersecurity for flagging.
 
 ## Product model
