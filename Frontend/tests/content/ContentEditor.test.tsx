@@ -310,6 +310,13 @@ describe('ContentEditor toolbar', () => {
     ['Bold', '**one** and **two**', 0, 19],
     ['Bold', '- one\n\n- two', 0, 12],
     ['Bold', '', 0, 0],
+    ['Bold', 'Vex **owes** me **200**', 6, 21],
+    ['Italic', '*one* and *two*', 1, 14],
+    ['Heading', 'Debts', 0, 5],
+    ['Bulleted list', 'one\n\ntwo', 0, 8],
+    ['Bulleted list', '  one', 2, 2],
+    ['Numbered list', 'one\ntwo', 0, 7],
+    ['Numbered list', '', 0, 0],
   ])('%s pressed twice restores %j', (name, text, start, end) => {
     open(text);
     notes().setSelectionRange(start, end);
@@ -327,12 +334,47 @@ describe('ContentEditor toolbar', () => {
     ['Bold', '**a *b* c**', 0, 11, 'a *b* c'],
     ['Bold', '**one**\ntwo', 0, 11, '**one**\n**two**'],
     ['Bold', '**one** and **two**', 0, 19, '****one** and **two****'],
+    ['Bold', 'Vex **owes** me **200**', 6, 21, 'Vex ****owes** me **200****'],
+    ['Italic', '*one* and *two*', 1, 14, '**one* and *two**'],
   ])('%s changes only its own emphasis in %j', (name, text, start, end, expected) => {
     open(text);
     notes().setSelectionRange(start, end);
     fireEvent.click(screen.getByRole('button', { name }));
 
     expect(notes().value).toBe(expected);
+  });
+
+  it.each([
+    ['Numbered list', '- one\n- two', '1. one\n2. two'],
+    ['Bulleted list', '1. one\n2) two', '- one\n- two'],
+    ['Bulleted list', '* one\n+ two', 'one\ntwo'],
+    ['Bulleted list', '- one\ntwo', '- one\n- two'],
+    ['Bulleted list', '- ## one\ntwo', '- ## one\n- two'],
+    ['Numbered list', '- one\n  - two', '1. one\n  2. two'],
+    ['Heading', '# Debts', '## Debts'],
+    ['Heading', '- Debts', '## Debts'],
+    ['Heading', '- ## Debts', '## Debts'],
+    ['Bulleted list', '## Debts', '- Debts'],
+    ['Bulleted list', 'one\n- - -\ntwo', '- one\n- - -\n- two'],
+    ['Bulleted list', 'one\n```\n# a\n```\ntwo', '- one\n```\n# a\n```\n- two'],
+  ])('%s leaves one marker on each line of %j', (name, text, expected) => {
+    open(text);
+    notes().setSelectionRange(0, text.length);
+    fireEvent.click(screen.getByRole('button', { name }));
+
+    expect(notes().value).toBe(expected);
+  });
+
+  it.each([
+    ['Bulleted list', '- Pays', 4, 2],
+    ['Bulleted list', '- Pays', 1, 0],
+    ['Numbered list', '- Pays', 4, 5],
+  ])('%s keeps the caret in its place in %j at %i', (name, text, caret, expected) => {
+    open(text);
+    notes().setSelectionRange(caret, caret);
+    fireEvent.click(screen.getByRole('button', { name }));
+
+    expect([notes().selectionStart, notes().selectionEnd]).toEqual([expected, expected]);
   });
 
   it('leaves the caret alone when typing goes on after a button that changed nothing', () => {

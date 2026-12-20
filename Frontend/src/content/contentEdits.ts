@@ -9,6 +9,8 @@ type Range = Omit<TextSelection, 'text'>;
 
 /** The list, quote and heading markers at the start of a line. */
 const lineMarkers = /^\s*(?:(?:[-*+>]|#{1,6}|\d{1,9}[.)]) )*/;
+/** The spaces before a line's list and heading markers, and those markers. */
+const listMarkers = /^(\s*)((?:(?:[-*+]|#{1,6}|\d{1,9}[.)]) )*)/;
 const divider = /^(?:[-*_=] *){3,}$/;
 const onlyPicture = /^!\[[^\]]*\](?:\([^)]*\)|\[[^\]]*\])$/;
 const codeFence = /^(?:`{3}(?=`*[^`]*$)|~{3})/;
@@ -60,7 +62,10 @@ function withEmphasis(text: string, { start, end }: Range): EmphasisedWords {
   const coreStart = start + asterisksAtStart(selected);
   const coreEnd = end - asterisksAtEnd(selected);
   if (coreStart >= coreEnd || !isOnePair(text.slice(coreStart, coreEnd))) {
-    return { start, end, asterisks: outside };
+    const cutsTwoPairs = outside > 0 && start < end && coreStart === start && coreEnd === end;
+    return cutsTwoPairs
+      ? withEmphasis(text, { start: start - outside, end: end + outside })
+      : { start, end, asterisks: outside };
   }
   return {
     start: coreStart,
@@ -96,7 +101,10 @@ function asterisksAtEnd(text: string): number {
 
 /** The selected words of every line that can be emphasised, without the spaces around them. */
 function selectedWords({ text, start, end }: TextSelection): readonly Range[] {
-  return emphasisableLines(text).flatMap((line) => {
+  return wordLines(text).flatMap((line) => {
+    if (onlyPicture.test(text.slice(line.start, line.end).trim())) {
+      return [];
+    }
     const from = Math.max(start, line.start);
     const selected = text.slice(from, Math.max(from, Math.min(end, line.end)));
     const words = selected.trim();
@@ -105,20 +113,19 @@ function selectedWords({ text, start, end }: TextSelection): readonly Range[] {
   });
 }
 
-/** The lines without their markers, leaving out pictures, dividers and code blocks. */
-function emphasisableLines(text: string): readonly Range[] {
+/** The lines without their markers, leaving out dividers and code blocks. */
+function wordLines(text: string): readonly Range[] {
   const lines: Range[] = [];
   let openFence = '';
   let lineStart = 0;
   for (const line of text.split('\n')) {
     const markers = lineMarkers.exec(line)?.[0].length ?? 0;
-    const words = line.slice(markers).trim();
-    const fence = codeFence.exec(words)?.[0] ?? '';
+    const fence = codeFence.exec(line.slice(markers).trim())?.[0] ?? '';
     if (openFence !== '') {
       openFence = fence === openFence ? '' : openFence;
     } else if (fence !== '') {
       openFence = fence;
-    } else if (!divider.test(line.trim()) && !onlyPicture.test(words)) {
+    } else if (!divider.test(line.trim())) {
       lines.push({ start: lineStart + markers, end: lineStart + line.length });
     }
     lineStart += line.length + 1;
@@ -127,8 +134,10 @@ function emphasisableLines(text: string): readonly Range[] {
 }
 
 /**
- * Starts every line the selection touches with the prefix for its position, counting from 1; blank lines between
- * selected ones stay blank. Selected lines stay selected; a caret stays where it was in its line, so typing goes on.
+ * Starts every line the selection touches with the prefix for its position, counting from 1, in place of the list or
+ * heading markers it has; when all of them have this kind of marker, takes it away. Blank lines between selected ones,
+ * dividers and code blocks stay as they are. Selected lines stay selected; a caret stays where it was in its line, so
+ * typing goes on.
  */
 export function prefixLines(
   { text, start, end }: TextSelection,
@@ -138,21 +147,47 @@ export function prefixLines(
   const endsAfterLine = end > start && text[end - 1] === '\n';
   const nextLine = text.indexOf('\n', endsAfterLine ? end - 1 : end);
   const lastLineEnd = nextLine < 0 ? text.length : nextLine;
-  const lines = text.slice(firstLine, lastLineEnd).split('\n');
-  let position = 0;
-  const prefixed = lines
-    .map((line) => {
-      if (lines.length > 1 && line.trim() === '') {
-        return line;
-      }
-      position += 1;
-      return prefix(position) + line;
-    })
-    .join('\n');
-  const changed = text.slice(0, firstLine) + prefixed + text.slice(lastLineEnd);
+  const isOneLine = !text.slice(firstLine, lastLineEnd).includes('\n');
+  const lines = wordLines(text)
+    .filter((line) => line.end >= firstLine && line.end <= lastLineEnd)
+    .map((line) => markedLine(text, line.end))
+    .filter((line) => isOneLine || text.slice(line.start, line.end).trim() !== '');
+  if (lines.length === 0) {
+    return { text, start, end };
+  }
+  const kind = markerKind(prefix(1));
+  const removes = lines.every((line) => markerKind(line.markers) === kind);
+  let changed = '';
+  let copied = 0;
+  lines.forEach((line, index) => {
+    const isSameKind = markerKind(line.markers) === kind;
+    const replaced = isSameKind ? line.markers.indexOf(' ') + 1 : line.markers.length;
+    const markersStart = line.markers === '' ? line.start : line.start + line.indent;
+    changed += text.slice(copied, markersStart) + (removes ? '' : prefix(index + 1));
+    copied = markersStart + replaced;
+  });
+  changed += text.slice(copied);
+  const grown = changed.length - text.length;
   if (start === end) {
-    const caret = start + prefix(1).length;
+    const caret = Math.max(firstLine, start + grown);
     return { text: changed, start: caret, end: caret };
   }
-  return { text: changed, start: firstLine, end: firstLine + prefixed.length };
+  return { text: changed, start: firstLine, end: lastLineEnd + grown };
+}
+
+interface MarkedLine extends Range {
+  readonly indent: number;
+  readonly markers: string;
+}
+
+function markedLine(text: string, end: number): MarkedLine {
+  const start = end === 0 ? 0 : text.lastIndexOf('\n', end - 1) + 1;
+  const [, indent = '', markers = ''] = listMarkers.exec(text.slice(start, end)) ?? [];
+  return { start, end, indent: indent.length, markers };
+}
+
+/** The same text for every bullet and for every number, so `* ` counts as the `- ` of the bulleted list button. */
+function markerKind(markers: string): string {
+  const first = markers.slice(0, markers.indexOf(' ') + 1);
+  return first.replace(/^\d+[.)]/, '1.').replace(/^[*+]/, '-');
 }

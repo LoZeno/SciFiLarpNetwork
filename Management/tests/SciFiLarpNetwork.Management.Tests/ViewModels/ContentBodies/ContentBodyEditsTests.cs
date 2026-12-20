@@ -42,6 +42,8 @@ public sealed class ContentBodyEditsTests
     [InlineData("**one** and **two**", 0, 19, "**")]
     [InlineData("- one\n\n- two", 0, 12, "**")]
     [InlineData("", 0, 0, "**")]
+    [InlineData("Vex **owes** me **200**", 6, 21, "**")]
+    [InlineData("*one* and *two*", 1, 14, "*")]
     public void WrapPressedTwiceRestoresTheText(string text, int start, int end, string marker)
     {
         var first = ContentBodyEdits.Wrap(text, start, end, marker);
@@ -57,8 +59,53 @@ public sealed class ContentBodyEditsTests
     [InlineData("**a *b* c**", 0, 11, "**", "a *b* c")]
     [InlineData("**one**\ntwo", 0, 11, "**", "**one**\n**two**")]
     [InlineData("**one** and **two**", 0, 19, "**", "****one** and **two****")]
+    [InlineData("Vex **owes** me **200**", 6, 21, "**", "Vex ****owes** me **200****")]
+    [InlineData("*one* and *two*", 1, 14, "*", "**one* and *two**")]
     public void WrapChangesOnlyItsOwnEmphasis(string text, int start, int end, string marker, string expected) =>
         Assert.Equal(expected, ContentBodyEdits.Wrap(text, start, end, marker).Text);
+
+    [Theory]
+    [InlineData("Debts", 0, 5, "## ")]
+    [InlineData("one\n\ntwo", 0, 8, "- ")]
+    [InlineData("one\r\ntwo", 0, 8, "- ")]
+    [InlineData("  one", 2, 2, "- ")]
+    [InlineData("one\ntwo", 0, 7, "1. ")]
+    [InlineData("", 0, 0, "1. ")]
+    public void PrefixLinesPressedTwiceRestoresTheText(string text, int start, int end, string prefix)
+    {
+        var first = ContentBodyEdits.PrefixLines(text, start, end, PrefixAt(prefix));
+
+        Assert.Equal(text, ContentBodyEdits.PrefixLines(first.Text, first.SelectionStart, first.SelectionEnd, PrefixAt(prefix)).Text);
+    }
+
+    [Theory]
+    [InlineData("1. ", "- one\n- two", "1. one\n2. two")]
+    [InlineData("- ", "1. one\n2) two", "- one\n- two")]
+    [InlineData("- ", "* one\n+ two", "one\ntwo")]
+    [InlineData("- ", "- one\ntwo", "- one\n- two")]
+    [InlineData("- ", "- ## one\ntwo", "- ## one\n- two")]
+    [InlineData("1. ", "- one\n  - two", "1. one\n  2. two")]
+    [InlineData("## ", "# Debts", "## Debts")]
+    [InlineData("## ", "- Debts", "## Debts")]
+    [InlineData("## ", "- ## Debts", "## Debts")]
+    [InlineData("- ", "## Debts", "- Debts")]
+    [InlineData("- ", "one\n- - -\ntwo", "- one\n- - -\n- two")]
+    [InlineData("- ", "one\n```\n# a\n```\ntwo", "- one\n```\n# a\n```\n- two")]
+    public void PrefixLinesLeavesOneMarkerOnEachLine(string prefix, string text, string expected) =>
+        Assert.Equal(expected, ContentBodyEdits.PrefixLines(text, 0, text.Length, PrefixAt(prefix)).Text);
+
+    [Theory]
+    [InlineData("- ", 4, 2)]
+    [InlineData("- ", 1, 0)]
+    [InlineData("1. ", 4, 5)]
+    public void PrefixLinesKeepsTheCaretInItsPlaceWhenAMarkerGoes(string prefix, int caret, int expected)
+    {
+        var edit = ContentBodyEdits.PrefixLines("- Pays", caret, caret, PrefixAt(prefix));
+
+        Assert.Equal((expected, expected), (edit.SelectionStart, edit.SelectionEnd));
+    }
+
+    private static Func<int, string> PrefixAt(string first) => number => first == "1. " ? $"{number}. " : first;
 
     [Theory]
     [InlineData("", 0, 2)]

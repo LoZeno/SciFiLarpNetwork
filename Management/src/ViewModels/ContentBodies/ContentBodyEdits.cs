@@ -59,9 +59,14 @@ public static partial class ContentBodyEdits
         var selected = text[start..end];
         var coreStart = start + AsterisksAtStart(selected);
         var coreEnd = end - AsterisksAtEnd(selected);
-        return coreStart < coreEnd && IsOnePair(text[coreStart..coreEnd])
-            ? (coreStart, coreEnd, AsterisksAround(text, coreStart, coreEnd))
-            : (start, end, AsterisksAround(text, start, end));
+        if (coreStart < coreEnd && IsOnePair(text[coreStart..coreEnd]))
+        {
+            return (coreStart, coreEnd, AsterisksAround(text, coreStart, coreEnd));
+        }
+
+        var outside = AsterisksAround(text, start, end);
+        var cutsTwoPairs = outside > 0 && start < end && coreStart == start && coreEnd == end;
+        return cutsTwoPairs ? WithEmphasis(text, start - outside, end + outside) : (start, end, outside);
     }
 
     /// <summary>Whether the asterisks around the text belong together, unlike those of <c>**one** and **two**</c>.</summary>
@@ -77,25 +82,69 @@ public static partial class ContentBodyEdits
 
     /// <summary>
     /// Starts every line the selection touches with the prefix for its position, counting from 1, such as <c>- </c>
-    /// for a bulleted list or <c>1. </c> for a numbered one; blank lines between selected ones stay blank. Selected lines
-    /// stay selected; a caret stays where it was in its line, so typing goes on.
+    /// for a bulleted list or <c>1. </c> for a numbered one, in place of the list or heading markers it has; when all of
+    /// them have this kind of marker, takes it away. Blank lines between selected ones, dividers and code blocks stay as
+    /// they are. Selected lines stay selected; a caret stays where it was in its line, so typing goes on.
     /// </summary>
     public static ContentBodyEdit PrefixLines(string text, int selectionStart, int selectionEnd, Func<int, string> prefix)
     {
         var (start, end) = Order(text, selectionStart, selectionEnd);
-        var firstLine = start == 0 ? 0 : text.LastIndexOf('\n', start - 1) + 1;
+        var firstLine = LineStart(text, start);
         var endsAfterLine = end > start && text[end - 1] == '\n';
         var lastLineEnd = text.IndexOf('\n', endsAfterLine ? end - 1 : end) is var after && after >= 0 ? after : text.Length;
-        var lines = text[firstLine..lastLineEnd].Split('\n');
-        var position = 0;
-        var prefixed = string.Join('\n', lines.Select(line =>
-            lines.Length > 1 && string.IsNullOrWhiteSpace(line) ? line : prefix(++position) + line));
-        var changed = $"{text[..firstLine]}{prefixed}{text[lastLineEnd..]}";
-        var caret = start + prefix(1).Length;
+        var isOneLine = !text[firstLine..lastLineEnd].Contains('\n');
+        (int Start, int Indent, string Markers)[] lines =
+        [
+            .. WordLines(text)
+                .Where(line => line.End >= firstLine && line.End <= lastLineEnd)
+                .Select(line => (Start: LineStart(text, line.End), line.End))
+                .Where(line => isOneLine || !string.IsNullOrWhiteSpace(text[line.Start..line.End]))
+                .Select(line => WithMarkers(text, line.Start, line.End)),
+        ];
+        if (lines.Length == 0)
+        {
+            return new ContentBodyEdit(text, start, end);
+        }
+
+        var kind = MarkerKind(prefix(1));
+        var removes = lines.All(line => MarkerKind(line.Markers) == kind);
+        var changed = new StringBuilder();
+        var copied = 0;
+        foreach (var (index, line) in lines.Index())
+        {
+            var isSameKind = MarkerKind(line.Markers) == kind;
+            var markersStart = line.Markers.Length == 0 ? line.Start : line.Start + line.Indent;
+            changed.Append(text[copied..markersStart]).Append(removes ? string.Empty : prefix(index + 1));
+            copied = markersStart + (isSameKind ? FirstMarker(line.Markers).Length : line.Markers.Length);
+        }
+
+        changed.Append(text[copied..]);
+        var grown = changed.Length - text.Length;
+        var caret = Math.Max(firstLine, start + grown);
         return start == end
-            ? new ContentBodyEdit(changed, caret, caret)
-            : new ContentBodyEdit(changed, firstLine, firstLine + prefixed.Length);
+            ? new ContentBodyEdit(changed.ToString(), caret, caret)
+            : new ContentBodyEdit(changed.ToString(), firstLine, lastLineEnd + grown);
     }
+
+    private static int LineStart(string text, int position) => position == 0 ? 0 : text.LastIndexOf('\n', position - 1) + 1;
+
+    private static (int Start, int Indent, string Markers) WithMarkers(string text, int start, int end)
+    {
+        var match = ListMarkers().Match(text[start..end]);
+        return (start, match.Groups["indent"].Length, match.Groups["markers"].Value);
+    }
+
+    private static string FirstMarker(string markers) => markers[..(markers.IndexOf(' ') + 1)];
+
+    /// <summary>
+    /// The same text for every bullet and for every number, so <c>* </c> counts as the <c>- </c> of the bulleted list button.
+    /// </summary>
+    private static string MarkerKind(string markers) => FirstMarker(markers) switch
+    {
+        ['*' or '+', ..] => "- ",
+        [>= '0' and <= '9', ..] => "1. ",
+        var marker => marker,
+    };
 
     /// <summary>Replaces the selection with <paramref name="block"/> as a paragraph of its own, and puts the caret after it.</summary>
     public static ContentBodyEdit InsertBlock(string text, int selectionStart, int selectionEnd, string block)
@@ -112,7 +161,7 @@ public static partial class ContentBodyEdits
     /// <summary>The selected words of every line that can be emphasised, without the spaces around them.</summary>
     private static IEnumerable<(int Start, int End)> SelectedWords(string text, int start, int end)
     {
-        foreach (var line in EmphasisableLines(text))
+        foreach (var line in WordLines(text).Where(line => !OnlyPicture().IsMatch(text[line.Start..line.End].Trim())))
         {
             var from = Math.Max(start, line.Start);
             var selected = text[from..Math.Max(from, Math.Min(end, line.End))];
@@ -125,16 +174,15 @@ public static partial class ContentBodyEdits
         }
     }
 
-    /// <summary>The lines without their markers, leaving out pictures, dividers and code blocks.</summary>
-    private static IEnumerable<(int Start, int End)> EmphasisableLines(string text)
+    /// <summary>The lines without their markers, leaving out dividers and code blocks.</summary>
+    private static IEnumerable<(int Start, int End)> WordLines(string text)
     {
         var openFence = string.Empty;
         var lineStart = 0;
         foreach (var line in text.Split('\n'))
         {
             var markers = LineMarkers().Match(line).Length;
-            var words = line[markers..].Trim();
-            var fence = CodeFence().Match(words).Value;
+            var fence = CodeFence().Match(line[markers..].Trim()).Value;
             if (openFence.Length > 0)
             {
                 openFence = fence == openFence ? string.Empty : openFence;
@@ -143,7 +191,7 @@ public static partial class ContentBodyEdits
             {
                 openFence = fence;
             }
-            else if (!Divider().IsMatch(line.Trim()) && !OnlyPicture().IsMatch(words))
+            else if (!Divider().IsMatch(line.Trim()))
             {
                 yield return (lineStart + markers, lineStart + line.Length);
             }
@@ -155,6 +203,10 @@ public static partial class ContentBodyEdits
     /// <summary>The list, quote and heading markers at the start of a line.</summary>
     [GeneratedRegex(@"^\s*(?:(?:[-*+>]|#{1,6}|[0-9]{1,9}[.)]) )*")]
     private static partial Regex LineMarkers();
+
+    /// <summary>The spaces before a line's list and heading markers, and those markers.</summary>
+    [GeneratedRegex(@"^(?<indent>\s*)(?<markers>(?:(?:[-*+]|#{1,6}|[0-9]{1,9}[.)]) )*)")]
+    private static partial Regex ListMarkers();
 
     [GeneratedRegex("^(?:[-*_=] *){3,}$")]
     private static partial Regex Divider();
