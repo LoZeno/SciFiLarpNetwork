@@ -258,15 +258,16 @@ describe('Contacts page (WEBFORM-34)', () => {
     });
 
     it.each([
-      ['the first key press', '', 'v', '#v'],
-      ['a typed #', '', '#', '#'],
-      ['a pasted address', '', '#vex@public', '#vex@public'],
-      ['an address pasted after the #', '#', '##vex@public', '#vex@public'],
-      ['an address pasted with a space before it', '', ' #vex@public', '#vex@public'],
-      ['an emptied field', '#', '', ''],
-      ['later typing', '#v', '#ve', '#ve'],
-    ])('after %s', (_case, previous, typed, expected) => {
-      expect(typedAddress(previous, typed)).toBe(expected);
+      ['the first key press', 'v', '#v'],
+      ['a typed #', '#', '#'],
+      ['a pasted address', '#vex@public', '#vex@public'],
+      ['an address without a # put over the whole field', 'zed@public', '#zed@public'],
+      ['an address pasted after the #', '##vex@public', '#vex@public'],
+      ['an address pasted with a space before it', ' #vex@public', '#vex@public'],
+      ['an emptied field', '', ''],
+      ['later typing', '#ve', '#ve'],
+    ])('after %s', (_case, typed, expected) => {
+      expect(typedAddress(typed)).toBe(expected);
     });
   });
 

@@ -42,8 +42,11 @@ describe('ContentDisplay', () => {
     expect(screen.getByRole('heading', { level }).textContent).toBe('Vex');
   });
 
-  it('draws the marker of a list item', () => {
-    expect(draw(textBlock({ marker: '3.' })).textContent).toBe('3. Vex');
+  it.each([
+    ['text', 0],
+    ['a heading', 2],
+  ])('draws the marker of a list item that is %s', (_case, headingLevel) => {
+    expect(draw(textBlock({ marker: '3.', headingLevel })).textContent).toBe('3. Vex');
   });
 
   it('indents a block', () => {

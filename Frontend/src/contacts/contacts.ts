@@ -123,12 +123,12 @@ export function searchContacts(
 }
 
 /**
- * The address field's value after the player typed or pasted: the `#` every address starts with is added on the first
- * key press and never doubled (SPEC-49).
+ * The address field's value after the player typed or pasted: the `#` every address starts with is added when it is
+ * missing and never doubled (SPEC-49).
  */
-export function typedAddress(previous: string, typed: string): string {
+export function typedAddress(typed: string): string {
   const address = typed.trimStart().replace(/^#+/, '#');
-  return previous === '' && address !== '' && !address.startsWith('#') ? `#${address}` : address;
+  return address !== '' && !address.startsWith('#') ? `#${address}` : address;
 }
 
 function readSummary(entity: SirenEntity): readonly ContactSummary[] {

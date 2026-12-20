@@ -100,9 +100,7 @@ export function ContactForm({
             placeholder={t('contacts.addressPlaceholder')}
             value={draft.address}
             disabled={saving}
-            onChange={(event) =>
-              change({ address: typedAddress(draft.address, event.currentTarget.value) })
-            }
+            onChange={(event) => change({ address: typedAddress(event.currentTarget.value) })}
           />
         </HudField>
         <ContentEditor

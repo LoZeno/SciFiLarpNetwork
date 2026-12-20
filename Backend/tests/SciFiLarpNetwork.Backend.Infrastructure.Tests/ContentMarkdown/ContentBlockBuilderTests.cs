@@ -27,6 +27,18 @@ public sealed class ContentBlockBuilderTests
             [("•", 1, "one"), ("•", 1, "two"), ("3.", 1, "three"), ("4.", 1, "four")],
             Builder.Build("- one\n- two\n\n3. three\n4. four").OfType<ContentTextBlock>().Select(text => (text.Marker, text.Indent, text.PlainText)));
 
+    [Theory]
+    [InlineData("12. 5. Meet Zed", "1 12. |2 5. Meet Zed")]
+    [InlineData("1. > Ask Zed\n2. Call Vex", "1 1. |2  Ask Zed|1 2. Call Vex")]
+    [InlineData("1.\n2. b", "1 1. |1 2. b")]
+    [InlineData("1. - a\n   - b", "1 1. |2 • a|2 • b")]
+    [InlineData("1. ---\n2. b", "1 1. |1 2. b")]
+    [InlineData("1. ![Gone](media:none)\n2. b", "1 1. |1 2. b")]
+    public void ListItemKeepsItsNumberWhateverItStartsWith(string body, string expected) =>
+        Assert.Equal(
+            expected,
+            string.Join('|', Builder.Build(body).OfType<ContentTextBlock>().Select(text => $"{text.Indent} {text.Marker} {text.PlainText}")));
+
     [Fact]
     public void QuotesAreIndented() =>
         Assert.Equal(1, Builder.Build("> quoted").Single().Indent);
@@ -118,6 +130,13 @@ public sealed class ContentBlockBuilderTests
     [Fact]
     public void CodeBlockKeepsItsLines() =>
         Assert.Equal("line one\nline two", ((ContentTextBlock)Builder.Build("```\nline one\nline two\n```").Single()).PlainText);
+
+    [Theory]
+    [InlineData("```Owes me 200\nPays Friday", "Owes me 200\nPays Friday")]
+    [InlineData("```Owes me 200", "Owes me 200")]
+    [InlineData("~~~Zed\nPays Friday\n~~~", "Zed\nPays Friday")]
+    public void TextOnTheLineThatOpensACodeBlockIsKept(string body, string expected) =>
+        Assert.Equal(expected, ((ContentTextBlock)Builder.Build(body).Single()).PlainText);
 
     [Fact]
     public void PictureCarriesItsIdKindAndText() =>

@@ -41,14 +41,20 @@ function Block({ block }: { readonly block: ContentBlock }) {
 
 function TextBlock({ block }: { readonly block: Extract<ContentBlock, { type: 'text' }> }) {
   const runs = block.inlines.map((inline, index) => <Run key={index} inline={inline} />);
+  const marker = block.marker !== '' && <span className="content-marker">{block.marker} </span>;
   if (block.headingLevel > 0) {
     const Heading = headingTags[Math.min(block.headingLevel, headingTags.length) - 1] ?? 'h6';
-    return <Heading className="content-heading">{runs}</Heading>;
+    return (
+      <Heading className="content-heading">
+        {marker}
+        {runs}
+      </Heading>
+    );
   }
 
   return (
     <p className="content-text">
-      {block.marker !== '' && <span className="content-marker">{block.marker} </span>}
+      {marker}
       <span>{runs}</span>
     </p>
   );

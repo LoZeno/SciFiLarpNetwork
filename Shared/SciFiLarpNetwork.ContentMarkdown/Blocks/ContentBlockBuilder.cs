@@ -43,7 +43,7 @@ public sealed class ContentBlockBuilder(Func<Guid, ContentMediaKind?> findKind)
                 AddBlocks(blocks, quote, indent + 1);
                 break;
             case CodeBlock code:
-                blocks.Add(new ContentTextBlock([new ContentInline(code.Lines.ToString(), IsCode: true)], 0, marker, indent));
+                blocks.Add(new ContentTextBlock([new ContentInline(CodeText(code), IsCode: true)], 0, marker, indent));
                 break;
             case ThematicBreakBlock:
                 blocks.Add(new ContentRuleBlock(indent));
@@ -56,17 +56,31 @@ public sealed class ContentBlockBuilder(Func<Guid, ContentMediaKind?> findKind)
 
     private void AddList(List<ContentBlock> blocks, ListBlock list, int indent)
     {
-        var number = int.TryParse(list.OrderedStart, NumberStyles.Integer, CultureInfo.InvariantCulture, out var start) ? start : 1;
+        var number = int.TryParse(list.OrderedStart, NumberStyles.Integer, CultureInfo.InvariantCulture, out var listStart) ? listStart : 1;
         foreach (var item in list.OfType<ListItemBlock>())
         {
             var marker = list.IsOrdered ? $"{number++}." : "•";
+            var start = blocks.Count;
             var first = true;
             foreach (var child in item)
             {
                 AddBlock(blocks, child, indent + 1, first ? marker : string.Empty);
                 first = false;
             }
+
+            if (!blocks.Skip(start).OfType<ContentTextBlock>().Any(text => text.Indent == indent + 1 && text.HasMarker))
+            {
+                blocks.Insert(start, new ContentTextBlock([], 0, marker, indent + 1));
+            }
         }
+    }
+
+    /// <summary>Markdown reads the words after an opening fence as the name of a language, but they may be the author's text.</summary>
+    private static string CodeText(CodeBlock code)
+    {
+        var lines = code.Lines.ToString();
+        var opening = code is FencedCodeBlock fenced ? $"{fenced.Info} {fenced.Arguments}".Trim() : string.Empty;
+        return opening.Length == 0 ? lines : lines.Length == 0 ? opening : $"{opening}\n{lines}";
     }
 
     /// <summary>Adds the text of a paragraph or heading, with each picture or video as a block of its own.</summary>
