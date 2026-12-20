@@ -13,6 +13,7 @@ import {
   alreadyRemoved,
   saveContact,
   type ContactTarget,
+  type ExistingContact,
   type SavedContact,
 } from './contactCommands';
 import {
@@ -43,7 +44,8 @@ export function ContactForm({
   readonly isLostAccess: (code: string) => boolean;
   readonly onSaved: (saved: SavedContact | typeof alreadyRemoved) => void;
   readonly onCancel: () => void;
-  readonly onReload?: () => void;
+  /** Receives the contact to read again, which a new one has become when its lost add turned out to be saved. */
+  readonly onReload: (contact: ExistingContact) => void;
 }) {
   const { t } = useLocale();
   const [current, setCurrent] = useState(target);
@@ -113,8 +115,8 @@ export function ContactForm({
         {failure !== null && (
           <StatusMessage kind="error">
             <p>{t(errorMessageKey(failure))}</p>
-            {failure === changedOnAnotherDeviceCode && onReload !== undefined && (
-              <HudButton onClick={onReload}>{t('common.reload')}</HudButton>
+            {failure === changedOnAnotherDeviceCode && current.state === 'existing' && (
+              <HudButton onClick={() => onReload(current)}>{t('common.reload')}</HudButton>
             )}
           </StatusMessage>
         )}

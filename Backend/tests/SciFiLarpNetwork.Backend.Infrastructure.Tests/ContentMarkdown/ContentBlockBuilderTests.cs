@@ -39,6 +39,36 @@ public sealed class ContentBlockBuilderTests
     public void LinksStayText() =>
         Assert.Equal("see the dock", ((ContentTextBlock)Builder.Build("see [the dock](http://example.com)").Single()).PlainText);
 
+    [Theory]
+    [InlineData("[Boss]: Zed", "[Boss]: Zed")]
+    [InlineData("Ask [Boss] first.\n\n[Boss]: Zed", "Ask [Boss] first.|[Boss]: Zed")]
+    [InlineData("[One]: 1\n\nBetween\n\n[Two]: 2", "[One]: 1|Between|[Two]: 2")]
+    [InlineData("[One]: 1\r\n\r\nBetween\r\n\r\n[Two]: 2", "[One]: 1|Between|[Two]: 2")]
+    [InlineData("- [One]: 1\n- two", "[One]: 1|two")]
+    [InlineData("> [One]: 1", "[One]: 1")]
+    public void LabelledLinesStayTextInTheirPlace(string body, string expected) =>
+        Assert.Equal(expected, string.Join('|', Builder.Build(body).OfType<ContentTextBlock>().Select(text => text.PlainText)));
+
+    [Fact]
+    public void AddressOfAReferenceLinkStaysHidden() =>
+        Assert.Equal("see the dock", ((ContentTextBlock)Builder.Build("see [the dock][d]\n\n[d]: http://example.com").Single()).PlainText);
+
+    [Fact]
+    public void PictureNamedByReferenceIsShown() =>
+        Assert.Equal(
+            new ContentMediaBlock(PictureId, ContentMediaKind.Picture, "Harbour", ContentVideoOptions.None, 0),
+            Builder.Build($"![Harbour][pic]\n\n[pic]: media:{PictureId:D}").Single());
+
+    [Theory]
+    [InlineData(">")]
+    [InlineData("- ")]
+    public void TooDeeplyNestedTextIsShownAsTyped(string marker)
+    {
+        var body = string.Concat(Enumerable.Repeat(marker, 200)) + "deep";
+
+        Assert.Equal($"{body}\nnext", ((ContentTextBlock)Builder.Build($"{body}\nnext").Single()).PlainText);
+    }
+
     [Fact]
     public void PictureBecomesABlockOfItsOwn() =>
         Assert.Equal(

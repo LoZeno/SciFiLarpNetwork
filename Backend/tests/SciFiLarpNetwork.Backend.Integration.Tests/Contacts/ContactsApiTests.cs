@@ -1,4 +1,5 @@
 using System.Net;
+using SciFiLarpNetwork.Backend.Domain.Events.ContactEvents;
 using SciFiLarpNetwork.Backend.Tests.Integration.Api;
 using SciFiLarpNetwork.Backend.Tests.Integration.Devices;
 using static SciFiLarpNetwork.Backend.Tests.Integration.Contacts.ContactsTestData;
@@ -241,10 +242,21 @@ public sealed class ContactsApiTests(AdministratorAuthenticationFactory factory)
     public async Task OfTwoOverlappingAddsOfOneAddressOnlyOneIsSaved()
     {
         var kira = await data.SignedInAsync();
+        factory.NextCommit.ArmBeforeSaveOf<ContactAdded>(() => data.AddedAsync(kira));
 
-        var responses = await Task.WhenAll(data.AddAsync(kira), data.AddAsync(kira));
+        using var response = await data.AddAsync(kira);
 
-        Assert.Equal([HttpStatusCode.Created, HttpStatusCode.Conflict], responses.Select(response => response.StatusCode).Order());
+        Assert.Equal(new ErrorSnapshot(HttpStatusCode.Conflict, "errors.contactAlreadyExists"), await ErrorAsync(response));
+    }
+
+    [Fact]
+    public async Task TooDeeplyNestedNotesAreSaved()
+    {
+        var kira = await data.SignedInAsync();
+
+        using var response = await data.AddAsync(kira, notes: new string('>', 200));
+
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
     }
 
     [Fact]

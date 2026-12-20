@@ -115,6 +115,10 @@ function removeCommand(target: ExistingContact): RecordCommand {
   };
 }
 
+function sentAddress({ values: { address } }: RecordCommand): string | null {
+  return typeof address === 'string' ? address : null;
+}
+
 /** What `target` became through the player's own earlier request, when that request was about the same contact. */
 function afterSettled(
   target: ContactTarget,
@@ -132,14 +136,13 @@ function afterSettled(
     return alreadyRemoved;
   }
 
-  const { address } = command.values;
   const known = target.state === 'existing' ? target : { version: 0, address: '' };
   return {
     state: 'existing',
     subject: target.subject,
     contactId,
     version: Math.max(version, known.version),
-    address: typeof address === 'string' ? address : known.address,
+    address: version > known.version ? (sentAddress(command) ?? known.address) : known.address,
     edit: requiredAction(result, 'edit-contact'),
     remove: requiredAction(result, 'remove-contact'),
   };

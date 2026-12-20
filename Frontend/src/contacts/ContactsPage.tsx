@@ -155,6 +155,7 @@ function OpenContacts({
               : setScreen({ show: 'contact', href: saved.href })
           }
           onCancel={() => backToList()}
+          onReload={({ edit }) => setScreen({ show: 'contact', href: edit.href })}
         />
       );
     case 'contact':

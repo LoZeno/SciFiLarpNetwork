@@ -43,11 +43,26 @@ public sealed class ContactRequestIdsApiTests(AdministratorAuthenticationFactory
     public async Task TwoOverlappingCopiesOfOneAddReturnTheSameResult()
     {
         var kira = await data.SignedInAsync();
+        SavedContactSnapshot? copy = null;
+        factory.NextCommit.ArmBeforeSaveOf<ContactAdded>(async () => copy = await data.AddedAsync(kira, requestId: RequestId));
 
-        var results = await Task.WhenAll(
-            data.AddedAsync(kira, requestId: RequestId), data.AddedAsync(kira, requestId: RequestId));
+        var first = await data.AddedAsync(kira, requestId: RequestId);
 
-        Assert.Equal(results[0], results[1]);
+        Assert.Equal(copy, first);
+    }
+
+    [Fact]
+    public async Task RequestClosedWhileItIsBeingSavedIsRefused()
+    {
+        var kira = await data.SignedInAsync();
+        factory.NextCommit.ArmBeforeSaveOf<ContactAdded>(async () =>
+        {
+            using var closed = await data.CloseAsync(kira, "add", RequestId);
+        });
+
+        using var response = await data.AddAsync(kira, requestId: RequestId);
+
+        Assert.Equal(new ErrorSnapshot(HttpStatusCode.Conflict, "errors.requestCancelled"), await ErrorAsync(response));
     }
 
     [Fact]

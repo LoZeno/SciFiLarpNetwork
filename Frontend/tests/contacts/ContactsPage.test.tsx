@@ -468,6 +468,55 @@ describe('Contacts page (WEBFORM-34)', () => {
       expect(contacts.contacts[0]?.address).toBe('#vex@public');
     });
 
+    it('opens the contact a lost add had saved, on Reload', async () => {
+      const contacts = new FakeContacts().interrupt('POST', 'answerLost');
+      await openNew(contacts);
+      await press('Save');
+      await seeFailure();
+      contacts.changeElsewhere(([added]) => [{ ...added!, name: 'Theirs', version: 2 }]);
+      type('Name', 'Vexis');
+      await press('Save');
+      await press('Reload');
+
+      expect(await screen.findByRole('heading', { name: 'Theirs' })).toBeDefined();
+    });
+
+    /** Loses the answer to an edit of the address. */
+    async function loseAnAddressEdit(contacts: FakeContacts, address: string) {
+      const requests = await openEdit(contacts);
+      type('Address', address);
+      await press('Save');
+      await seeFailure();
+      return requests;
+    }
+
+    it('sends the lost address again when another device has changed it since', async () => {
+      const contacts = new FakeContacts([sampleContact()]).interrupt('PUT /:id', 'answerLost');
+      await loseAnAddressEdit(contacts, '#vex2@public');
+      contacts.changeElsewhere(([saved]) => [{ ...saved!, address: '#vex3@public', version: 3 }]);
+      await press('Cancel');
+      await press('Edit contact');
+      type('Address', '#vex2@public');
+      await press('Save');
+      await screen.findByRole('button', { name: 'Edit contact' });
+
+      expect(contacts.contacts[0]?.address).toBe('#vex2@public');
+    });
+
+    it('does not send the address the lost edit had saved in another spelling', async () => {
+      const contacts = new FakeContacts([sampleContact()]).interrupt('PUT /:id', 'answerLost');
+      const requests = await loseAnAddressEdit(contacts, '#VEX2@Public');
+      await press('Cancel');
+      await press('Edit contact');
+      type('Name', 'Vexis');
+      await press('Save');
+      await screen.findByRole('heading', { name: 'Vexis' });
+
+      expect(
+        requests.filter((request) => request.method === 'PUT').at(-1)?.body,
+      ).not.toHaveProperty('address');
+    });
+
     it('tries again when closing the lost request also failed', async () => {
       const contacts = new FakeContacts()
         .interrupt('POST', 'answerLost')
