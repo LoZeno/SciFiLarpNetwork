@@ -382,7 +382,7 @@ public sealed class SkillServiceTests(AdministratorAuthenticationFactory factory
                 TestContext.Current.CancellationToken)));
         factory.Clock.ReadBarrier = null;
 
-        Assert.Equal([CatalogOutcome.Succeeded, CatalogOutcome.ConcurrentChange], results.Select(result => result.Outcome).Order());
+        PrerequisiteRace.AssertOnlyOneSucceeded(results.Select(result => result.Outcome));
     }
 
     [Fact]
@@ -410,7 +410,7 @@ public sealed class SkillServiceTests(AdministratorAuthenticationFactory factory
                 TestContext.Current.CancellationToken)));
         factory.Clock.ReadBarrier = null;
 
-        Assert.Equal([CatalogOutcome.Succeeded, CatalogOutcome.ConcurrentChange], results.Select(result => result.Outcome).Order());
+        PrerequisiteRace.AssertOnlyOneSucceeded(results.Select(result => result.Outcome));
     }
 
     private static SkillDefinition Definition(

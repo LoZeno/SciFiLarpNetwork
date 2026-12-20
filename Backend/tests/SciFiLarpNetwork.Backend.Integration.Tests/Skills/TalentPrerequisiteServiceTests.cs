@@ -199,7 +199,7 @@ public sealed class TalentPrerequisiteServiceTests(AdministratorAuthenticationFa
             Task.Run(() => UpdateAsync(second, [[first.TalentId]])));
         factory.Clock.ReadBarrier = null;
 
-        Assert.Equal([CatalogOutcome.Succeeded, CatalogOutcome.ConcurrentChange], results.Select(result => result.Outcome).Order());
+        PrerequisiteRace.AssertOnlyOneSucceeded(results.Select(result => result.Outcome));
     }
 
     [Fact]
