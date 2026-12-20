@@ -360,6 +360,20 @@ describe('Contacts page (WEBFORM-34)', () => {
       expect(namesOf(contacts)).toEqual(['Zed']);
     });
 
+    it('never shows the old list with the message', async () => {
+      await openRemoval(new FakeContacts([sampleContact()]));
+      const shown: string[] = [];
+      const observer = new MutationObserver(() => shown.push(document.body.textContent ?? ''));
+      observer.observe(document.body, { childList: true, subtree: true, characterData: true });
+      await press('Remove contact');
+      await screen.findByText('You have no contacts yet.');
+      observer.disconnect();
+
+      expect(shown.filter((text) => text.includes('was removed') && text.includes('Vex'))).toEqual(
+        [],
+      );
+    });
+
     it('keeps the contact when cancelled', async () => {
       const contacts = new FakeContacts([sampleContact()]);
       await openRemoval(contacts);

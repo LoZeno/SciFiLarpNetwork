@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import type { ApiClient } from '../api/client';
 import { ClientRequests } from '../api/clientRequests';
 import { contactsRelation, type SirenAction } from '../api/siren';
+import { useLoad, type Load } from '../api/useLoad';
 import { deviceNotRegisteredCode, deviceRegistrationPath } from '../device/deviceApi';
 import { useDeviceApiClient } from '../device/useDeviceApiClient';
 import { StatusMessage } from '../hud/StatusMessage';
@@ -16,7 +17,6 @@ import {
 import { networkSignInPath } from '../networks/deviceNetworks';
 import { LoadFailure, LoadingPanel } from '../networks/PlayerShell';
 import { SignedInPage } from '../networks/SignedInPage';
-import { errorCodeOf } from '../networks/useDeviceNetworks';
 import { alreadyRemoved, type ContactTarget } from './contactCommands';
 import { ContactForm } from './ContactForm';
 import { ContactListPanel } from './ContactListPanel';
@@ -80,37 +80,11 @@ function useLostAccess(networkCode: string): (code: string) => boolean {
   };
 }
 
-type ListLoad =
-  | { readonly state: 'loading' }
-  | { readonly state: 'loaded'; readonly list: ContactList }
-  | { readonly state: 'failed'; readonly code: string };
-
-function useContactList(client: ApiClient, href: string, attempt: number): ListLoad {
-  const [load, setLoad] = useState<ListLoad>({ state: 'loading' });
-  useEffect(() => {
-    let active = true;
-    const settle = (next: ListLoad) => {
-      if (active) {
-        setLoad(next);
-      }
-    };
-    setLoad({ state: 'loading' });
-    loadContacts(client, href).then(
-      (list) => settle({ state: 'loaded', list }),
-      (error: unknown) => settle({ state: 'failed', code: errorCodeOf(error) }),
-    );
-    return () => {
-      active = false;
-    };
-  }, [attempt, client, href]);
-  return load;
-}
-
 /** The close action of the last list read, kept so that a lost answer can be settled while the list loads again. */
-function useContactRequests(client: ApiClient, load: ListLoad): ClientRequests {
+function useContactRequests(client: ApiClient, load: Load<ContactList>): ClientRequests {
   const close = useRef<SirenAction | null>(null);
   if (load.state === 'loaded') {
-    close.current = load.list.close;
+    close.current = load.value.close;
   }
   return useMemo(
     () =>
@@ -134,7 +108,7 @@ function OpenContacts({
   const [screen, setScreen] = useState<Screen>({ show: 'list', removed: false });
   const [attempt, setAttempt] = useState(0);
   const [search, setSearch] = useState('');
-  const load = useContactList(client, href, attempt);
+  const load = useLoad(() => loadContacts(client, href), attempt);
   const requests = useContactRequests(client, load);
   const drafts = useRef(0);
   const failedCode = load.state === 'failed' ? load.code : null;
@@ -164,7 +138,7 @@ function OpenContacts({
     return <LoadingPanel />;
   }
 
-  const { list } = load;
+  const list = load.value;
   const requestPreview = (text: string) => previewNotes(client, list.preview, text);
   switch (screen.show) {
     case 'new':

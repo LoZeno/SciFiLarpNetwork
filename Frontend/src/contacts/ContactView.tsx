@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import type { ClientRequests } from '../api/clientRequests';
+import { useLoad } from '../api/useLoad';
 import { ContentDisplay } from '../content/ContentDisplay';
 import type { RequestPreview } from '../content/useContentPreview';
 import { useDeviceApiClient } from '../device/useDeviceApiClient';
@@ -13,11 +14,6 @@ import { errorCodeOf } from '../networks/useDeviceNetworks';
 import { alreadyRemoved, removeContact, targetOf } from './contactCommands';
 import { ContactForm } from './ContactForm';
 import { changedOnAnotherDeviceCode, loadContact, type Contact } from './contacts';
-
-type ContactLoad =
-  | { readonly state: 'loading' }
-  | { readonly state: 'loaded'; readonly contact: Contact }
-  | { readonly state: 'failed'; readonly code: string };
 
 /** One contact: its details, its form while it is edited, and its removal. */
 export function ContactView({
@@ -39,30 +35,16 @@ export function ContactView({
   const client = useDeviceApiClient();
   const [attempt, setAttempt] = useState(0);
   const [editing, setEditing] = useState(false);
-  const [load, setLoad] = useState<ContactLoad>({ state: 'loading' });
+  const load = useLoad(() => loadContact(client, href), attempt);
+  const failedCode = load.state === 'failed' ? load.code : null;
   const isLostAccessRef = useRef(isLostAccess);
   isLostAccessRef.current = isLostAccess;
 
   useEffect(() => {
-    let active = true;
-    setLoad({ state: 'loading' });
-    loadContact(client, href).then(
-      (contact) => {
-        if (active) {
-          setLoad({ state: 'loaded', contact });
-        }
-      },
-      (error: unknown) => {
-        const code = errorCodeOf(error);
-        if (active && !isLostAccessRef.current(code)) {
-          setLoad({ state: 'failed', code });
-        }
-      },
-    );
-    return () => {
-      active = false;
-    };
-  }, [attempt, client, href]);
+    if (failedCode !== null) {
+      isLostAccessRef.current(failedCode);
+    }
+  }, [failedCode]);
 
   const reload = () => setAttempt((count) => count + 1);
 
@@ -78,7 +60,7 @@ export function ContactView({
     );
   }
 
-  const { contact } = load;
+  const contact = load.value;
   if (editing) {
     return (
       <ContactForm
