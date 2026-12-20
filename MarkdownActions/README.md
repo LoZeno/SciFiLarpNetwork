@@ -1,0 +1,39 @@
+# Markdown actions
+
+The actions of a Markdown formatting toolbar: Bold, Italic, Heading, Bulleted list and Numbered list. Give it a text, its
+selection and a button; it gives back the new text and the selection to show. It knows nothing about browsers, React or
+any other user interface.
+
+The web client of SciFiLarpNetwork uses it as a package, and the Management application runs the bundled file with
+[Jint](https://github.com/sebastienros/jint) ([SPEC-57](../docs/specifications/SPEC-57-shared-markdown-toolbar-library.md)).
+The folder uses nothing else from this repository, so it can move to its own repository later.
+
+## Use
+
+```ts
+import { press } from '@scifilarpnetwork/markdown-actions';
+
+press('bold', { text: 'Owes me 200', start: 5, end: 7 });
+// { text: 'Owes **me** 200', start: 7, end: 9 }
+```
+
+`buttons` lists the button names: `bold`, `italic`, `heading`, `bulletedList` and `numberedList`. A selection may be
+given backwards or past the end of the text.
+
+Every button toggles: pressed again on the selection it returns, it takes its own marks away. Each line or paragraph is
+marked by itself, and pictures, dividers and code blocks are left alone.
+
+### Bundled file
+
+`bundle/markdown-actions.js` is the library in one script with no imports. It defines the global `MarkdownActions`, with
+the same `press` and `buttons`. It is committed so that hosts without Node, such as a .NET application, can embed it.
+
+## Develop
+
+```sh
+npm ci
+npm run check     # format, lint, types, tests with the 80% coverage gate, and the bundle check
+npm run bundle    # rebuild bundle/markdown-actions.js after changing src
+```
+
+CI fails when the committed bundle does not match `src`.

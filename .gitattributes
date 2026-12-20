@@ -4,6 +4,9 @@
 # Prettier requires LF in the frontend on every platform.
 Frontend/** text eol=lf
 
+# The committed toolbar bundle is compared byte for byte in CI.
+MarkdownActions/** text eol=lf
+
 # Custom for Visual Studio
 *.cs     diff=csharp
 *.sln    merge=union

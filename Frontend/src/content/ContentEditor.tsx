@@ -1,27 +1,16 @@
+import {
+  buttons,
+  press,
+  type Button,
+  type TextSelection,
+} from '@scifilarpnetwork/markdown-actions';
 import { useId, useLayoutEffect, useRef, useState } from 'react';
 import { HudButton } from '../hud/HudButton';
 import { HudField } from '../hud/HudField';
 import { useLocale } from '../i18n/LocaleProvider';
-import { errorMessageKey, type MessageKey } from '../i18n/messages';
+import { errorMessageKey } from '../i18n/messages';
 import { ContentDisplay } from './ContentDisplay';
-import { prefixLines, wrap, type TextSelection } from './contentEdits';
 import { useContentPreview, type RequestPreview } from './useContentPreview';
-
-interface Tool {
-  readonly name: MessageKey;
-  readonly apply: (selection: TextSelection) => TextSelection;
-}
-
-const tools: readonly Tool[] = [
-  { name: 'contentEditor.bold', apply: (selection) => wrap(selection, '**') },
-  { name: 'contentEditor.italic', apply: (selection) => wrap(selection, '*') },
-  { name: 'contentEditor.heading', apply: (selection) => prefixLines(selection, () => '## ') },
-  { name: 'contentEditor.bulletedList', apply: (selection) => prefixLines(selection, () => '- ') },
-  {
-    name: 'contentEditor.numberedList',
-    apply: (selection) => prefixLines(selection, (position) => `${position}. `),
-  },
-];
 
 const panes = ['write', 'preview'] as const;
 type Pane = (typeof panes)[number];
@@ -57,9 +46,9 @@ export function ContentEditor({
     }
   }, [text]);
 
-  function use(tool: Tool) {
+  function use(button: Button) {
     const { selectionStart = text.length, selectionEnd = text.length } = textArea.current ?? {};
-    const edited = tool.apply({ text, start: selectionStart, end: selectionEnd });
+    const edited = press(button, { text, start: selectionStart, end: selectionEnd });
     if (edited.text === text) {
       textArea.current?.focus();
       textArea.current?.setSelectionRange(edited.start, edited.end);
@@ -97,9 +86,9 @@ export function ContentEditor({
       </div>
       <div {...paneProps('write')}>
         <div className="content-toolbar" role="toolbar" aria-label={t('contentEditor.toolbar')}>
-          {tools.map((tool) => (
-            <HudButton key={tool.name} disabled={disabled} onClick={() => use(tool)}>
-              {t(tool.name)}
+          {buttons.map((button) => (
+            <HudButton key={button} disabled={disabled} onClick={() => use(button)}>
+              {t(`contentEditor.${button}`)}
             </HudButton>
           ))}
         </div>
