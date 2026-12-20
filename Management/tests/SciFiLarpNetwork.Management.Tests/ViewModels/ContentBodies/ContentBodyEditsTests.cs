@@ -65,6 +65,22 @@ public sealed class ContentBodyEditsTests
         Assert.Equal(expected, ContentBodyEdits.Wrap(text, start, end, marker).Text);
 
     [Theory]
+    [InlineData("**", "Owes **me**", 9, "Owes **me**|")]
+    [InlineData("*", "*me*", 3, "*me*|")]
+    [InlineData("**", "Owes **me **", 10, "Owes **me** |")]
+    [InlineData("*", "***me***", 5, "***me*|**")]
+    [InlineData("**", "***me***", 6, "***me***|")]
+    [InlineData("*", "* one *me*", 9, "* one *me*|")]
+    [InlineData("*", "**me**", 4, "**me*|***")]
+    [InlineData("**", "Owes**me**", 4, "Owes**|****me**")]
+    public void WrapPressedWhileTypingEndsTheEmphasis(string marker, string text, int caret, string expected)
+    {
+        var edit = ContentBodyEdits.Wrap(text, caret, caret, marker);
+
+        Assert.Equal(expected, edit.Text.Insert(edit.SelectionStart, "|"));
+    }
+
+    [Theory]
     [InlineData("Debts", 0, 5, "## ")]
     [InlineData("one\n\ntwo", 0, 8, "- ")]
     [InlineData("one\r\ntwo", 0, 8, "- ")]
@@ -89,6 +105,9 @@ public sealed class ContentBodyEditsTests
     [InlineData("## ", "- Debts", "## Debts")]
     [InlineData("## ", "- ## Debts", "## Debts")]
     [InlineData("- ", "## Debts", "- Debts")]
+    [InlineData("1. ", "- 12. Meet Zed\n- 14. Pay Vex", "1. 12. Meet Zed\n2. 14. Pay Vex")]
+    [InlineData("- ", "1. 12. Meet Zed\n2. 14. Pay Vex", "- 12. Meet Zed\n- 14. Pay Vex")]
+    [InlineData("## ", "- 12. Meet Zed", "## 12. Meet Zed")]
     [InlineData("- ", "one\n- - -\ntwo", "- one\n- - -\n- two")]
     [InlineData("- ", "one\n```\n# a\n```\ntwo", "- one\n```\n# a\n```\n- two")]
     public void PrefixLinesLeavesOneMarkerOnEachLine(string prefix, string text, string expected) =>

@@ -62,6 +62,7 @@ export function ContentEditor({
     const edited = tool.apply({ text, start: selectionStart, end: selectionEnd });
     if (edited.text === text) {
       textArea.current?.focus();
+      textArea.current?.setSelectionRange(edited.start, edited.end);
       return;
     }
     toSelect.current = edited;

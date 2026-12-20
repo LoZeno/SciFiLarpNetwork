@@ -9,8 +9,9 @@ public static partial class ContentBodyEdits
     /// <summary>
     /// Puts <paramref name="marker"/> on both sides of the selected words, <c>**</c> for bold or <c>*</c> for italic, or
     /// takes it away when all of them have it; with nothing but spaces selected the caret ends up between the two markers,
-    /// ready for typing. Markdown reads no emphasis around outer spaces, across paragraphs or around a list marker, so
-    /// each line is marked by itself and those stay outside. Pictures, dividers and code blocks stay as they are.
+    /// ready for typing, and pressed again after the typed words it goes past the second one. Markdown reads no emphasis
+    /// around outer spaces, across paragraphs or around a list marker, so each line is marked by itself and those stay
+    /// outside. Pictures, dividers and code blocks stay as they are.
     /// </summary>
     public static ContentBodyEdit Wrap(string text, int selectionStart, int selectionEnd, string marker)
     {
@@ -24,6 +25,11 @@ public static partial class ContentBodyEdits
             }
 
             selected = [(end, end)];
+        }
+
+        if (start == end && EndEmphasis(text, end, marker) is { } ended)
+        {
+            return ended;
         }
 
         (int Start, int End, int Asterisks)[] words = [.. selected.Select(range => WithEmphasis(text, range.Start, range.End))];
@@ -45,6 +51,24 @@ public static partial class ContentBodyEdits
         }
 
         return new ContentBodyEdit(changed.Append(text[copied..]).ToString(), newStart ?? start, newEnd);
+    }
+
+    /// <summary>Takes a caret at the end of emphasised words past their closing marker, with the spaces typed after them.</summary>
+    private static ContentBodyEdit? EndEmphasis(string text, int caret, string marker)
+    {
+        var line = text[LineStart(text, caret)..caret];
+        var typed = line[LineMarkers().Match(line).Length..];
+        var words = typed.TrimEnd();
+        var isOpen = AsteriskRuns().Matches(words).Count(run => HasMarker(run.Length, marker)) % 2 == 1;
+        var isEmpty = HasMarker(AsterisksAtEnd(words), marker);
+        if (!isOpen || isEmpty || !HasMarker(AsterisksAtStart(text[caret..]), marker))
+        {
+            return null;
+        }
+
+        var spaces = typed[words.Length..];
+        var before = text[..(caret - spaces.Length)] + marker + spaces;
+        return new ContentBodyEdit(before + text[(caret + marker.Length)..], before.Length, before.Length);
     }
 
     /// <summary>One asterisk on each side is italic, two are bold, three are both.</summary>
@@ -204,9 +228,12 @@ public static partial class ContentBodyEdits
     [GeneratedRegex(@"^\s*(?:(?:[-*+>]|#{1,6}|[0-9]{1,9}[.)]) )*")]
     private static partial Regex LineMarkers();
 
-    /// <summary>The spaces before a line's list and heading markers, and those markers.</summary>
-    [GeneratedRegex(@"^(?<indent>\s*)(?<markers>(?:(?:[-*+]|#{1,6}|[0-9]{1,9}[.)]) )*)")]
+    /// <summary>The spaces before a line's list and heading markers, and those markers; a number after another marker is text.</summary>
+    [GeneratedRegex(@"^(?<indent>\s*)(?<markers>(?:(?:[-*+]|#{1,6}|[0-9]{1,9}[.)]) (?:(?:[-*+]|#{1,6}) )*)?)")]
     private static partial Regex ListMarkers();
+
+    [GeneratedRegex(@"\*+")]
+    private static partial Regex AsteriskRuns();
 
     [GeneratedRegex("^(?:[-*_=] *){3,}$")]
     private static partial Regex Divider();

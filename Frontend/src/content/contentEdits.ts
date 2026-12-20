@@ -9,8 +9,8 @@ type Range = Omit<TextSelection, 'text'>;
 
 /** The list, quote and heading markers at the start of a line. */
 const lineMarkers = /^\s*(?:(?:[-*+>]|#{1,6}|\d{1,9}[.)]) )*/;
-/** The spaces before a line's list and heading markers, and those markers. */
-const listMarkers = /^(\s*)((?:(?:[-*+]|#{1,6}|\d{1,9}[.)]) )*)/;
+/** The spaces before a line's list and heading markers, and those markers; a number after another marker is text. */
+const listMarkers = /^(\s*)((?:(?:[-*+]|#{1,6}|\d{1,9}[.)]) (?:(?:[-*+]|#{1,6}) )*)?)/;
 const divider = /^(?:[-*_=] *){3,}$/;
 const onlyPicture = /^!\[[^\]]*\](?:\([^)]*\)|\[[^\]]*\])$/;
 const codeFence = /^(?:`{3}(?=`*[^`]*$)|~{3})/;
@@ -22,14 +22,19 @@ interface EmphasisedWords extends Range {
 
 /**
  * Puts `marker` on both sides of the selected words, `**` for bold or `*` for italic, or takes it away when all of them
- * have it; with nothing but spaces selected the caret ends up between the two markers, ready for typing. Markdown reads
- * no emphasis around outer spaces, across paragraphs or around a list marker, so each line is marked by itself and those
- * stay outside. Pictures, dividers and code blocks stay as they are.
+ * have it; with nothing but spaces selected the caret ends up between the two markers, ready for typing, and pressed
+ * again after the typed words it goes past the second one. Markdown reads no emphasis around outer spaces, across
+ * paragraphs or around a list marker, so each line is marked by itself and those stay outside. Pictures, dividers and
+ * code blocks stay as they are.
  */
 export function wrap({ text, start, end }: TextSelection, marker: '*' | '**'): TextSelection {
   const selected = selectedWords({ text, start, end });
   if (selected.length === 0 && text.slice(start, end).trim() !== '') {
     return { text, start, end };
+  }
+  const ended = start === end ? endEmphasis(text, end, marker) : null;
+  if (ended !== null) {
+    return ended;
   }
   const ranges = selected.length > 0 ? selected : [{ start: end, end }];
   const words = ranges.map((range) => withEmphasis(text, range));
@@ -49,6 +54,24 @@ export function wrap({ text, start, end }: TextSelection, marker: '*' | '**'): T
     copied = range.end + removed;
   }
   return { text: changed + text.slice(copied), start: newStart ?? start, end };
+}
+
+/** Takes a caret at the end of emphasised words past their closing marker, with the spaces typed after them. */
+function endEmphasis(text: string, caret: number, marker: '*' | '**'): TextSelection | null {
+  const lineStart = caret === 0 ? 0 : text.lastIndexOf('\n', caret - 1) + 1;
+  const line = text.slice(lineStart, caret);
+  const typed = line.slice(lineMarkers.exec(line)?.[0].length ?? 0);
+  const words = typed.trimEnd();
+  const runs = words.match(/\*+/g) ?? [];
+  const isOpen = runs.filter((run) => hasMarker(run.length, marker)).length % 2 === 1;
+  const isEmpty = hasMarker(asterisksAtEnd(words), marker);
+  if (!isOpen || isEmpty || !hasMarker(asterisksAtStart(text.slice(caret)), marker)) {
+    return null;
+  }
+  const spaces = typed.slice(words.length);
+  const before = text.slice(0, caret - spaces.length) + marker + spaces;
+  const end = before.length;
+  return { text: before + text.slice(caret + marker.length), start: end, end };
 }
 
 function hasMarker(asterisks: number, marker: '*' | '**'): boolean {

@@ -355,6 +355,9 @@ describe('ContentEditor toolbar', () => {
     ['Heading', '- Debts', '## Debts'],
     ['Heading', '- ## Debts', '## Debts'],
     ['Bulleted list', '## Debts', '- Debts'],
+    ['Numbered list', '- 12. Meet Zed\n- 14. Pay Vex', '1. 12. Meet Zed\n2. 14. Pay Vex'],
+    ['Bulleted list', '1. 12. Meet Zed\n2. 14. Pay Vex', '- 12. Meet Zed\n- 14. Pay Vex'],
+    ['Heading', '- 12. Meet Zed', '## 12. Meet Zed'],
     ['Bulleted list', 'one\n- - -\ntwo', '- one\n- - -\n- two'],
     ['Bulleted list', 'one\n```\n# a\n```\ntwo', '- one\n```\n# a\n```\n- two'],
   ])('%s leaves one marker on each line of %j', (name, text, expected) => {
@@ -375,6 +378,24 @@ describe('ContentEditor toolbar', () => {
     fireEvent.click(screen.getByRole('button', { name }));
 
     expect([notes().selectionStart, notes().selectionEnd]).toEqual([expected, expected]);
+  });
+
+  it.each([
+    ['Bold', 'Owes **me**', 9, 'Owes **me**|'],
+    ['Italic', '*me*', 3, '*me*|'],
+    ['Bold', 'Owes **me **', 10, 'Owes **me** |'],
+    ['Italic', '***me***', 5, '***me*|**'],
+    ['Bold', '***me***', 6, '***me***|'],
+    ['Italic', '* one *me*', 9, '* one *me*|'],
+    ['Italic', '**me**', 4, '**me*|***'],
+    ['Bold', 'Owes**me**', 4, 'Owes**|****me**'],
+  ])('%s pressed in %j at %i gives %j', (name, text, caret, expected) => {
+    open(text);
+    notes().setSelectionRange(caret, caret);
+    fireEvent.click(screen.getByRole('button', { name }));
+    const { value, selectionStart } = notes();
+
+    expect(`${value.slice(0, selectionStart)}|${value.slice(selectionStart)}`).toBe(expected);
   });
 
   it('leaves the caret alone when typing goes on after a button that changed nothing', () => {
