@@ -1650,5 +1650,55 @@
       "start": 12,
       "end": 12
     }
+  },
+  {
+    "name": "bold on all of two lines joined by a code span marks them once: \"Zed`s ship\\nVex`s dock\"",
+    "button": "bold",
+    "text": "Zed`s ship\nVex`s dock",
+    "start": 0,
+    "end": 21,
+    "wellFormed": true,
+    "expected": {
+      "text": "**Zed`s ship\nVex`s dock**",
+      "start": 2,
+      "end": 23
+    }
+  },
+  {
+    "name": "italic on all of two lines joined by a code span marks them once: \"Zed`s ship\\nVex`s dock\"",
+    "button": "italic",
+    "text": "Zed`s ship\nVex`s dock",
+    "start": 0,
+    "end": 21,
+    "wellFormed": true,
+    "expected": {
+      "text": "*Zed`s ship\nVex`s dock*",
+      "start": 1,
+      "end": 22
+    }
+  },
+  {
+    "name": "bold inside a code span that crosses a line marks the span once: \"a\\nb\" in \"run `a\\nb` now\"",
+    "button": "bold",
+    "text": "run `a\nb` now",
+    "start": 5,
+    "end": 8,
+    "expected": {
+      "text": "run **`a\nb`** now",
+      "start": 6,
+      "end": 11
+    }
+  },
+  {
+    "name": "bold on all of a bold phrase holding a code span across a line takes the bold away: \"**x `a\\nb` y**\"",
+    "button": "bold",
+    "text": "**x `a\nb` y**",
+    "start": 0,
+    "end": 14,
+    "expected": {
+      "text": "x `a\nb` y",
+      "start": 0,
+      "end": 9
+    }
   }
 ]

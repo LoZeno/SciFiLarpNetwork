@@ -45,6 +45,18 @@ function shownLetters(text: string) {
   return lettersIn(text).map(({ letter, bold, italic }) => ({ letter, bold, italic }));
 }
 
+const withoutAsterisks = (text: string) => text.replaceAll('*', '');
+
+const emphasisButtons: readonly Button[] = ['bold', 'italic'];
+
+/** Each case's text pressed with each style, once with all of it selected and once with the case's own selection. */
+const emphasisPresses = toolbarCases.flatMap(({ name, text, start, end }) =>
+  emphasisButtons.flatMap((button) => [
+    { name: `${button}, all of: ${name}`, button, text, start: 0, end: text.length },
+    { name: `${button}, the selection of: ${name}`, button, text, start, end },
+  ]),
+);
+
 describe('shared toolbar cases', () => {
   it.each(toolbarCases)('$name', (toolbarCase) => {
     expect(comparable(pressed(toolbarCase), toolbarCase)).toEqual(toolbarCase.expected);
@@ -54,6 +66,15 @@ describe('shared toolbar cases', () => {
     'styles only the selected letters: $name',
     (toolbarCase) => {
       expect(shownLetters(toolbarCase.expected.text)).toEqual(intendedLetters(toolbarCase));
+    },
+  );
+
+  it.each(emphasisPresses)(
+    'bold and italic only add or take away asterisks: $name',
+    (selection) => {
+      expect(withoutAsterisks(press(selection.button, selection).text)).toBe(
+        withoutAsterisks(selection.text),
+      );
     },
   );
 

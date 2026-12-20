@@ -420,7 +420,25 @@ function asterisksAtEnd(text: string): number {
 }
 
 /** The selected words of every line that can be emphasised, without the spaces around them. */
-function selectedWords({ text, start, end }: TextSelection): readonly Range[] {
+function selectedWords(selection: TextSelection): readonly Range[] {
+  return joinedWhereOverlapping(selectedWordsOfEachLine(selection));
+}
+
+/** Joins ranges that overlap, as two lines do when inline code runs from one into the next. */
+function joinedWhereOverlapping(ranges: readonly Range[]): readonly Range[] {
+  const joined: Range[] = [];
+  for (const range of ranges) {
+    const previous = joined.at(-1);
+    if (previous !== undefined && range.start < previous.end) {
+      joined[joined.length - 1] = { start: previous.start, end: Math.max(previous.end, range.end) };
+    } else {
+      joined.push(range);
+    }
+  }
+  return joined;
+}
+
+function selectedWordsOfEachLine({ text, start, end }: TextSelection): readonly Range[] {
   return wordLines(text).flatMap((line) => {
     if (isOnlyPicture(text, line)) {
       return [];

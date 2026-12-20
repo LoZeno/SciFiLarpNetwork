@@ -4545,7 +4545,22 @@ var MarkdownActions = (() => {
     }
     return count;
   }
-  function selectedWords({ text, start, end }) {
+  function selectedWords(selection) {
+    return joinedWhereOverlapping(selectedWordsOfEachLine(selection));
+  }
+  function joinedWhereOverlapping(ranges) {
+    const joined = [];
+    for (const range of ranges) {
+      const previous = joined.at(-1);
+      if (previous !== void 0 && range.start < previous.end) {
+        joined[joined.length - 1] = { start: previous.start, end: Math.max(previous.end, range.end) };
+      } else {
+        joined.push(range);
+      }
+    }
+    return joined;
+  }
+  function selectedWordsOfEachLine({ text, start, end }) {
     return wordLines(text).flatMap((line) => {
       if (isOnlyPicture(text, line)) {
         return [];
