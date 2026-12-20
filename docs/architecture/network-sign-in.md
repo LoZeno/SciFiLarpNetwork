@@ -47,9 +47,9 @@ When a device goes over the sign-in limit, the backend logs one warning per devi
 
 ## Character features
 
-The character home ([WEBFORM-38](../specifications/legacy-features/webforms/WEBFORM-38-character-home.md)) lists the features the server offers the signed-in character. None is registered yet; the first comes with [WEBFORM-34](../specifications/legacy-features/webforms/WEBFORM-34-contacts.md).
+The character home ([WEBFORM-38](../specifications/legacy-features/webforms/WEBFORM-38-character-home.md)) lists the features the server offers the signed-in character. The first is Contacts ([WEBFORM-34](../specifications/legacy-features/webforms/WEBFORM-34-contacts.md)).
 
-- A `CharacterFeature` (Host) has a link relation, a path, the localization key of its name and, when it needs a skill, a `GameFlag`. `CharacterSessionResources` adds one titled link to the session for each feature the character may open, in registration order.
+- A `CharacterFeature` (Host) has a link relation, a path, the localization key of its name, when it needs a skill a `GameFlag`, and `RequiresInbox` when it needs an open inbox on the signed-in network. The endpoints of such a feature check the inbox themselves and refuse with 409 `errors.noSenderInbox`. `CharacterSessionResources` adds one titled link to the session for each feature the character may open, in registration order.
 - `ICharacterGameFlagService` reads the flags on every request from all the skills the character owns: bought, species baseline, and archived ones it still has. A skill change counts from the next request.
 - The menu grants nothing. Each endpoint of a feature carries `[RequireCharacterSession]` and, when it needs a skill, `[RequireGameFlag]` with the same flag. That filter always runs after the session check and refuses with 403 `errors.characterSkillRequired`.
 - A feature and `[RequireGameFlag]` need an access or gives flag. An improvement flag counts only with its access flag, so both refuse it when they are created.
