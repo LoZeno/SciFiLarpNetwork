@@ -123,7 +123,8 @@ public sealed class ApiErrorMessagesTests
     ];
 
     /// <summary>
-    /// Codes only the player messaging, device and network sign-in endpoints send, which the Management app never calls.
+    /// Codes only the player messaging, contacts, device and network sign-in endpoints send, or only the web client
+    /// shows; the Management app never receives them.
     /// </summary>
     private static readonly string[] CodesTheManagementAppNeverReceives =
     [
@@ -145,7 +146,15 @@ public sealed class ApiErrorMessagesTests
         "errors.signInNotRegisteredToday",
         "errors.signInNetworkNotAllowed",
         "errors.characterSessionEnded",
-        "errors.characterSkillRequired"
+        "errors.characterSkillRequired",
+        "errors.invalidContactAddress",
+        "errors.playerMediaNotAllowed",
+        "errors.contactAlreadyExists",
+        "errors.tooManyContacts",
+        "errors.changedOnAnotherDevice",
+        "errors.removalChangedOnAnotherDevice",
+        "errors.requestIdInUse",
+        "errors.requestCancelled"
     ];
 
     private static readonly string[] Locales = ["en", "it"];
