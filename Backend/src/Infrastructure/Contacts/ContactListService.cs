@@ -27,11 +27,9 @@ internal sealed class ContactListService(AttributedSessionFactory sessions, ICon
         ]);
     }
 
-    private static ContactSummary Summary(StoredContact contact)
-    {
-        var notes = contact.NotesText ?? StoredNotesText.From(contact.Notes);
-        return new ContactSummary(contact.ContactId, contact.Name, contact.Address, notes.Text, notes.FirstLine, contact.Version);
-    }
+    private static ContactSummary Summary(StoredContact contact) =>
+        new(contact.ContactId, contact.Name, contact.Address, contact.NotesText.Text, contact.NotesText.FirstLine,
+            contact.Version);
 
     public async Task<ContactResult<ContactDetails>> GetContactAsync(ContactOwner owner, Guid contactId,
         CancellationToken cancellationToken = default)

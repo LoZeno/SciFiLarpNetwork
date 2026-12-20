@@ -110,16 +110,6 @@ public sealed class ContactStorageTests(AdministratorAuthenticationFactory facto
     }
 
     [Fact]
-    public async Task ListShowsTheNotesOfAContactSavedWithoutTheirPlainText()
-    {
-        var kira = await data.SignedInAsync();
-        await data.AddedAsync(kira, notes: "**Owes** me");
-        await ReplaceNotesTextAsync(null);
-
-        Assert.Equal("Owes me", await data.OnlyFirstLineAsync(kira));
-    }
-
-    [Fact]
     public async Task OneContactOverTheLimitIsRefused()
     {
         var kira = await data.SignedInAsync();
@@ -152,7 +142,7 @@ public sealed class ContactStorageTests(AdministratorAuthenticationFactory facto
         return Assert.Single((await query.Query<ContactListDocument>().SingleAsync(Token)).Contacts);
     }
 
-    private async Task ReplaceNotesTextAsync(StoredNotesText? text)
+    private async Task ReplaceNotesTextAsync(StoredNotesText text)
     {
         await using var session = Store.LightweightSession();
         var list = await session.Query<ContactListDocument>().SingleAsync(Token);
