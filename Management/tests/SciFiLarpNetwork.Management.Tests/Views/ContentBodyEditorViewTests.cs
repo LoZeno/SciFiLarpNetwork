@@ -13,12 +13,13 @@ namespace SciFiLarpNetwork.Management.Tests.Views;
 public sealed class ContentBodyEditorViewTests
 {
     [Fact]
-    public Task ClickingBoldMarksTheWordSelectedInTheTextBox() => AvaloniaUi.Run(() =>
+    public Task ClickingBoldMarksTheWordSelectedInTheTextBox() => AvaloniaUi.Run(async () =>
     {
         var (window, editor, textBox) = Show("## Test this news\n\nWe're trying");
         Select(textBox, "trying");
 
         Click(window, "bold");
+        await UntilChanged(editor, "## Test this news\n\nWe're trying");
 
         Assert.Equal("## Test this news\n\nWe're **trying**", editor.Body);
         window.Close();
@@ -48,6 +49,16 @@ public sealed class ContentBodyEditorViewTests
         textBox.SelectionStart = start;
         textBox.SelectionEnd = start + words.Length;
         Dispatcher.UIThread.RunJobs();
+    }
+
+    private static async Task UntilChanged(ContentBodyEditor editor, string body)
+    {
+        var deadline = DateTime.UtcNow.AddSeconds(10);
+        while (editor.Body == body && DateTime.UtcNow < deadline)
+        {
+            await Task.Delay(10);
+            Dispatcher.UIThread.RunJobs();
+        }
     }
 
     private static void Click(Window window, string label)

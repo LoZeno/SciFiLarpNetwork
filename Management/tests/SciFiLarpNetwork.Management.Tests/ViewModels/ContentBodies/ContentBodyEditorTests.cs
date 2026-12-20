@@ -13,23 +13,35 @@ public sealed class ContentBodyEditorTests
     [InlineData(nameof(ContentBodyEditor.HeadingCommand), "## Owes me 200")]
     [InlineData(nameof(ContentBodyEditor.BulletedListCommand), "- Owes me 200")]
     [InlineData(nameof(ContentBodyEditor.NumberedListCommand), "1. Owes me 200")]
-    public void EachButtonChangesTheSelectedText(string command, string expected)
+    public async Task EachButtonChangesTheSelectedText(string command, string expected)
     {
         var editor = EditorWith("Owes me 200", 5, 7);
 
-        CommandOf(editor, command).Execute(null);
+        await CommandOf(editor, command).ExecuteAsync();
 
         Assert.Equal(expected, editor.Body);
     }
 
     [Fact]
-    public void AButtonSelectsWhatTheToolbarLibrarySelects()
+    public async Task AButtonSelectsWhatTheToolbarLibrarySelects()
     {
         var editor = EditorWith("one\ntwo", 1, 5);
 
-        editor.BulletedListCommand.Execute(null);
+        await editor.BulletedListCommand.ExecuteAsync();
 
         Assert.Equal((0, 11), (editor.SelectionStart, editor.SelectionEnd));
+    }
+
+    [Fact]
+    public async Task APressLeavesAloneATextChangedWhileItRan()
+    {
+        var editor = EditorWith("Owes me 200", 5, 7);
+
+        var pressing = editor.BoldCommand.ExecuteAsync();
+        editor.Body = "Owes me 300";
+        await pressing;
+
+        Assert.Equal("Owes me 300", editor.Body);
     }
 
     private static ContentBodyEditor EditorWith(string body, int selectionStart, int selectionEnd) =>
@@ -47,7 +59,7 @@ public sealed class ContentBodyEditorTests
             SelectionEnd = selectionEnd,
         };
 
-    private static DelegateCommand CommandOf(ContentBodyEditor editor, string command) => command switch
+    private static AsyncCommand CommandOf(ContentBodyEditor editor, string command) => command switch
     {
         nameof(ContentBodyEditor.BoldCommand) => editor.BoldCommand,
         nameof(ContentBodyEditor.ItalicCommand) => editor.ItalicCommand,

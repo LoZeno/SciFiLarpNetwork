@@ -366,7 +366,7 @@ public sealed class NewsEditorViewModelTests
         editor.BodyEditor.SelectionStart = 6;
         editor.BodyEditor.SelectionEnd = 13;
 
-        editor.BodyEditor.BoldCommand.Execute(null);
+        await editor.BodyEditor.BoldCommand.ExecuteAsync();
 
         Assert.Equal("Fleet **arrives**", editor.BodyEditor.Body);
     }

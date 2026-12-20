@@ -17,6 +17,7 @@ public sealed class ContentBodyEditor : ObservableViewModel
     private readonly Func<IReadOnlyCollection<Guid>, Task<bool>> _loadPictures;
     private readonly ContentPreviewBuilder _previewBuilder;
     private readonly AsyncCommand _loadPreviewPicturesCommand;
+    private readonly Action<Exception> _onFailure;
     private string _body = string.Empty;
     private int _selectionStart;
     private int _selectionEnd;
@@ -34,6 +35,7 @@ public sealed class ContentBodyEditor : ObservableViewModel
         Action<Exception> onFailure)
     {
         _translate = translate;
+        _onFailure = onFailure;
         MaximumBodyLength = maximumBodyLength;
         MaximumMedia = maximumMedia;
         _chooseMedia = chooseMedia;
@@ -52,15 +54,15 @@ public sealed class ContentBodyEditor : ObservableViewModel
 
     public int MaximumMedia { get; }
 
-    public DelegateCommand BoldCommand { get; }
+    public AsyncCommand BoldCommand { get; }
 
-    public DelegateCommand ItalicCommand { get; }
+    public AsyncCommand ItalicCommand { get; }
 
-    public DelegateCommand HeadingCommand { get; }
+    public AsyncCommand HeadingCommand { get; }
 
-    public DelegateCommand BulletedListCommand { get; }
+    public AsyncCommand BulletedListCommand { get; }
 
-    public DelegateCommand NumberedListCommand { get; }
+    public AsyncCommand NumberedListCommand { get; }
 
     public AsyncCommand InsertMediaCommand { get; }
 
@@ -145,8 +147,21 @@ public sealed class ContentBodyEditor : ObservableViewModel
         }
     }
 
-    private DelegateCommand PressCommand(ToolbarButton button) =>
-        new(() => Apply(ContentBodyEdits.Press(button, Body, SelectionStart, SelectionEnd)));
+    private AsyncCommand PressCommand(ToolbarButton button) => new(() => PressAsync(button), _onFailure);
+
+    /// <summary>
+    /// Presses the button away from the UI thread, since the library takes a few hundred milliseconds on the longest
+    /// texts, then applies the result only if the text and its selection are still the ones it was given.
+    /// </summary>
+    private async Task PressAsync(ToolbarButton button)
+    {
+        var (body, start, end) = (Body, SelectionStart, SelectionEnd);
+        var edit = await Task.Run(() => ContentBodyEdits.Press(button, body, start, end));
+        if (Body == body && SelectionStart == start && SelectionEnd == end)
+        {
+            Apply(edit);
+        }
+    }
 
     private void Apply(ContentBodyEdit edit)
     {

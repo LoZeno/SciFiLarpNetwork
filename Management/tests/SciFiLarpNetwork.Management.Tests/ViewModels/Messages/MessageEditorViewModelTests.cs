@@ -314,14 +314,14 @@ public sealed class MessageEditorViewModelTests
     }
 
     [Fact]
-    public void ToolbarFormatsTheMessageText()
+    public async Task ToolbarFormatsTheMessageText()
     {
         var editor = CreateEditor();
         editor.BodyEditor.Body = "Dock";
         editor.BodyEditor.SelectionStart = 0;
         editor.BodyEditor.SelectionEnd = 4;
 
-        editor.BodyEditor.BoldCommand.Execute(null);
+        await editor.BodyEditor.BoldCommand.ExecuteAsync();
 
         Assert.Equal("**Dock**", editor.BodyEditor.Body);
     }
