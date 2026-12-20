@@ -4,6 +4,7 @@ using SciFiLarpNetwork.Backend.Application.CharacterCategories;
 using SciFiLarpNetwork.Backend.Application.Networks;
 using SciFiLarpNetwork.Backend.Application.Players;
 using SciFiLarpNetwork.Backend.Domain.Characters;
+using SciFiLarpNetwork.Backend.Domain.Events.CharacterStatEvents;
 using SciFiLarpNetwork.Backend.Domain.Networks;
 using SciFiLarpNetwork.Backend.Domain.Players;
 using SciFiLarpNetwork.Backend.Tests.Integration.Api;
@@ -572,20 +573,19 @@ public sealed class CharacterServiceTests(AdministratorAuthenticationFactory fac
         var player = await CreatePlayerAsync("Ann");
         var kira = await CreateCharacterAsync(player, "Kira");
         var vel = await CreateCharacterAsync(player, "Vel");
-        using var overlap = new Barrier(2);
-        factory.Clock.ReadBarrier = overlap;
+        RosterOutcome? velOutcome = null;
+        factory.NextCommit.ArmBeforeSaveOf<CharacterStatDefined>(async () =>
+            velOutcome = (await AddRankAsync(vel, "RANK")).Outcome);
 
-        var results = await Task.WhenAll(
-            Task.Run(() => Characters.UpdateCharacterAsync(kira.CharacterId, kira.Version,
-                CharacterDefinitions.From(kira) with { NewStats = [new NewCharacterStat("Rank", CharacterStatType.Number, 1, null)] },
-                TestContext.Current.CancellationToken)),
-            Task.Run(() => Characters.UpdateCharacterAsync(vel.CharacterId, vel.Version,
-                CharacterDefinitions.From(vel) with { NewStats = [new NewCharacterStat("RANK", CharacterStatType.Number, 2, null)] },
-                TestContext.Current.CancellationToken)));
-        factory.Clock.ReadBarrier = null;
+        var kiraResult = await AddRankAsync(kira, "Rank");
 
-        Assert.Equal([RosterOutcome.Succeeded, RosterOutcome.NameAlreadyUsed], results.Select(result => result.Outcome).Order());
+        Assert.Equal((RosterOutcome.NameAlreadyUsed, RosterOutcome.Succeeded), (kiraResult.Outcome, velOutcome));
     }
+
+    private Task<RosterResult<CharacterSummary>> AddRankAsync(CharacterSummary character, string statName) =>
+        Characters.UpdateCharacterAsync(character.CharacterId, character.Version,
+            CharacterDefinitions.From(character) with { NewStats = [new NewCharacterStat(statName, CharacterStatType.Number, 1, null)] },
+            TestContext.Current.CancellationToken);
 
     [Fact]
     public async Task OverlappingCreationsBothSucceedWithTheirOwnRunningNumbers()

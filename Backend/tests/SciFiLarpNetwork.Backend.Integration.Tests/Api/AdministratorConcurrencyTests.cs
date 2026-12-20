@@ -1,6 +1,7 @@
 using Marten;
 using Microsoft.Extensions.DependencyInjection;
 using SciFiLarpNetwork.Backend.Application.Administration;
+using SciFiLarpNetwork.Backend.Infrastructure.Administration.AdministratorDocuments;
 
 namespace SciFiLarpNetwork.Backend.Tests.Integration.Api;
 
@@ -80,6 +81,19 @@ public sealed class AdministratorConcurrencyTests(AdministratorAuthenticationFac
         await OverlapAsync(
             () => Accounts.ChangeRoleAsync(first, first, AdministratorRoles.Reader, TestContext.Current.CancellationToken),
             () => Accounts.ChangeRoleAsync(second, second, AdministratorRoles.Reader, TestContext.Current.CancellationToken));
+
+        Assert.Equal(1, await AdministratorCountAsync());
+    }
+
+    [Fact]
+    public async Task AnAdministratorDemotedJustBeforeTheRosterIsReadLeavesOneAdministrator()
+    {
+        var (first, second) = await TwoAdministratorsAsync();
+        factory.NextRead.ArmBeforeReadOf<AdministratorRosterDocument>(
+            factory.Services.GetRequiredService<IDocumentStore>(),
+            () => Accounts.ChangeRoleAsync(second, second, AdministratorRoles.Reader, CancellationToken.None));
+
+        await Accounts.ChangeRoleAsync(first, first, AdministratorRoles.Reader, TestContext.Current.CancellationToken);
 
         Assert.Equal(1, await AdministratorCountAsync());
     }
