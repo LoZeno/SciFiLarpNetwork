@@ -35,6 +35,18 @@ Checked on 2026-12-20:
 - CI builds the bundled file again and fails when it differs from the committed one.
 - The shared cases are one plain JSON file in the library's folder, read by the JavaScript and the .NET tests.
 - Jint runs only this bundled file, never text from a user or the network as code.
+- The Management application presses a button away from the window's thread, because on a text of 20,000 characters a press takes up to about 300 ms in Jint. The result is used only if the text and its selection have not changed while it ran.
+
+### What the parser finds
+
+`@lezer/markdown` finds:
+
+- the bold and italic phrases written with asterisks, and the asterisks that open and close each;
+- code blocks, dividers and the underlines of headings, whose lines the toolbar leaves alone;
+- pictures, which a line can hold alone and then gets no emphasis;
+- inline code, which the toolbar marks whole, from outside its backticks.
+
+Regular expressions still read what the parser gives no node for, or gives in a form the toolbar cannot use directly: the heading, list and quote markers at the start of a line, the runs of asterisks around the selected words, and where a caret stands at the end of an emphasised phrase. Replacing them is not planned. A case where they disagree with the parser is a bug of the library, fixed there with a new case.
 
 ### Why the library stays in this repository
 
