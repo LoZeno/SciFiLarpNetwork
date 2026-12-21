@@ -35,7 +35,7 @@ Checked on 2026-12-20:
 - CI builds the bundled file again and fails when it differs from the committed one.
 - The shared cases are one plain JSON file in the library's folder, read by the JavaScript and the .NET tests.
 - Jint runs only this bundled file, never text from a user or the network as code.
-- The Management application presses a button away from the window's thread, because on a text of 20,000 characters a press takes up to about 300 ms in Jint. The result is used only if the text and its selection have not changed while it ran.
+- The Management application presses a button away from the window's thread, because on a text of 20,000 characters a press takes up to about 300 ms in Jint. The result is used only if the text and its selection have not changed while it ran. A press made while another runs waits for it and works on its result, and saving waits for the presses made before it.
 
 ### What the parser finds
 
@@ -70,9 +70,10 @@ Checked under [SPEC-21](SPEC-21-offline-intranet-operation.md) on 2026-12-20:
 | `@lezer/markdown` | 1.8.3 | MIT | Library, bundled into both applications | Plain JavaScript, no network use. |
 | `@lezer/common`, `@lezer/highlight` | 1.5.7, 1.2.5 | MIT | Dependencies of `@lezer/markdown`, bundled with it | Plain JavaScript, no network use. |
 | Jint | 4.18.2 | BSD-2-Clause | Management application | Managed .NET code, no network use, no activation. |
+| Acornima | 1.9.1 | BSD-3-Clause | Management application; the JavaScript parser Jint depends on | Managed .NET code, no network use, no activation. |
 | esbuild | 0.28.2 | MIT | Builds the bundle; not shipped | Build time only. |
 
-The bundled file ends with the licence of every package it includes, which their MIT terms ask to ship with the code.
+The bundled file ends with the licence of every package it includes, which their MIT terms ask to ship with the code. The licences of Jint and Acornima ask the same of a release of the Management application: like the notices of its other packages, theirs must be added to the release files, which this row does not do.
 
 ### Where the tests live
 
