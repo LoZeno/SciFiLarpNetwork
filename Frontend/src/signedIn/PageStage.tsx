@@ -2,6 +2,7 @@ import { createContext, useContext, useRef, useState, type ReactNode } from 'rea
 import { Crt } from '../hud/Crt';
 import { focusHeading } from '../hud/focusPanel';
 import { useScreen } from '../hud/ScreenStage';
+import { useVisit } from '../hud/useVisit';
 
 /** Set around a page or a panel in front while it collapses, so that the panels opened from it collapse with it. */
 export const LeavingContext = createContext(false);
@@ -27,6 +28,7 @@ export function PageStage({
   const shownPage = useRef(children);
   const isFirstShow = useRef(true);
   const isLeaving = shownAddress !== address;
+  const visit = useVisit(isLeaving);
   if (!isLeaving) {
     shownPage.current = children;
   }
@@ -48,7 +50,7 @@ export function PageStage({
   return (
     <>
       <Crt
-        key={shownAddress}
+        key={`${visit} ${shownAddress}`}
         state={isLeaving ? 'off' : 'on'}
         onOff={showNextPage}
         onShown={startPage}
@@ -56,7 +58,12 @@ export function PageStage({
         <LeavingContext value={isLeaving}>{shownPage.current}</LeavingContext>
       </Crt>
       {isLeaving && (
-        <Crt key={address} state="waiting" onOff={showNextPage} onShown={startPage}>
+        <Crt
+          key={`${visit + 1} ${address}`}
+          state="waiting"
+          onOff={showNextPage}
+          onShown={startPage}
+        >
           <LeavingContext value={false}>{children}</LeavingContext>
         </Crt>
       )}

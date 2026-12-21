@@ -11,8 +11,10 @@ import {
   press,
   pressEscape,
   pressOn,
+  removeAnimations,
   settle,
   silentServer,
+  stubAnimations,
   stubRequestTimeouts,
 } from './openSignedIn';
 
@@ -87,6 +89,7 @@ describe('Text that is not saved (SPEC-58)', () => {
 
   afterEach(() => {
     cleanup();
+    removeAnimations();
     vi.unstubAllGlobals();
     vi.restoreAllMocks();
   });
@@ -332,6 +335,30 @@ describe('Text that is not saved (SPEC-58)', () => {
     await settle();
 
     expect(screen.getByLabelText<HTMLInputElement>('Name').value).toBe('Vexis');
+  });
+
+  it('forgets the discarded text when the player goes back while the page collapses', async () => {
+    await openFormAfterHome();
+    typeName('Vexis');
+    stubAnimations();
+    goHome();
+    await press("Don't save");
+    goInHistory(-1);
+    await settle();
+
+    expect(screen.queryByDisplayValue('Vexis')).toBeNull();
+  });
+
+  it('forgets the discarded text when the contact is opened again while it collapses', async () => {
+    await openForm();
+    typeName('Vexis');
+    stubAnimations();
+    pressEscape();
+    await press("Don't save");
+    await press(/^Vex/);
+    await settle();
+
+    expect(screen.queryByDisplayValue('Vexis')).toBeNull();
   });
 
   it('asks again after the player stayed', async () => {

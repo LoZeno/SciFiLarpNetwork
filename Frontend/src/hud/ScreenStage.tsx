@@ -10,6 +10,7 @@ import {
 import { useLocation, type Location } from 'react-router-dom';
 import { Crt, UnseenContext } from './Crt';
 import { focusHeading } from './focusPanel';
+import { useVisit } from './useVisit';
 
 interface Screen {
   readonly isLeaving: boolean;
@@ -116,6 +117,7 @@ export function ScreenStage({
   const nextScreen = screenOf(location.pathname);
   const lastScreen = screenOf(last.location.pathname);
   const isLeaving = lastScreen !== nextScreen;
+  const visit = useVisit(isLeaving);
   if (!isLeaving && last.location !== location) {
     setLast({ ...last, location });
   }
@@ -129,26 +131,34 @@ export function ScreenStage({
       document.documentElement.scrollTop = 0;
     }
   };
+  /** A screen the player returned to is replaced, and its old panels must not lead anywhere as they go. */
+  const latestShowNext = useRef(showNext);
+  latestShowNext.current = showNext;
   const leadFocus = (box: HTMLElement) => {
     if (hasShownPanels.current) {
       focusHeading(box);
     }
     hasShownPanels.current = true;
   };
-  const shared = { onGone: showNext, onPanelsShown: leadFocus };
+  const shared = { onGone: () => latestShowNext.current(), onPanelsShown: leadFocus };
 
   return (
     <>
       <StagedScreen
         {...shared}
-        key={lastScreen}
+        key={`${visit} ${lastScreen}`}
         state={isLeaving ? 'leaving' : 'shown'}
         isNewPlace={last.isNewPlace}
       >
         {children(isLeaving ? last.location : location)}
       </StagedScreen>
       {isLeaving && (
-        <StagedScreen {...shared} key={nextScreen} state="next" isNewPlace={false}>
+        <StagedScreen
+          {...shared}
+          key={`${visit + 1} ${nextScreen}`}
+          state="next"
+          isNewPlace={false}
+        >
           {children(location)}
         </StagedScreen>
       )}

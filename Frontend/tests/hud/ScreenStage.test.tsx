@@ -2,6 +2,7 @@ import { act, cleanup, fireEvent, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   focusedText,
+  goInHistory,
   openApp,
   openHome,
   press,
@@ -164,6 +165,44 @@ describe('Screens before sign-in (SPEC-58)', () => {
       ['200px', '44px'],
       ['44px', '200px'],
     ]);
+  });
+
+  async function signInWithCode() {
+    await press('Type access code');
+    fireEvent.change(screen.getByLabelText('Access code'), { target: { value: 'QX7' } });
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Sign in' }));
+    });
+    await settle();
+  }
+
+  function canScan() {
+    return !screen.getByRole<HTMLButtonElement>('button', { name: 'Scan access card' }).disabled;
+  }
+
+  it('lets the player sign in again when the session is refused while the screen collapses', async () => {
+    openApp('/networks/public/sign-in', {
+      ...twoNetworks,
+      sessionError: { status: 401, code: 'errors.characterSessionEnded' },
+    });
+    await screen.findByRole('button', { name: 'Scan access card' });
+    stubAnimations();
+    await signInWithCode();
+    await screen.findByText('Your session has ended. Sign in again.');
+
+    expect(canScan()).toBe(true);
+  });
+
+  it('lets the player sign in again after going back while the screen collapses', async () => {
+    await openSelection();
+    chooseAlpha();
+    await screen.findByRole('button', { name: 'Scan access card' });
+    stubAnimations();
+    await signInWithCode();
+    goInHistory(-1);
+    await settle();
+
+    expect(canScan()).toBe(true);
   });
 
   it('collapses the first page after sign-in into view only when it is shown', async () => {

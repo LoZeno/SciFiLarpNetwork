@@ -117,6 +117,7 @@ function OpenContacts({
   const { load, last, shown, refresh, reload } = useContactList(client, href);
   const requests = useContactRequests(client, load);
   const drafts = useRef(0);
+  const openings = useRef(0);
   const failedCode = load.state === 'failed' ? load.code : null;
   const isLostAccessRef = useRef(isLostAccess);
   isLostAccessRef.current = isLostAccess;
@@ -128,6 +129,7 @@ function OpenContacts({
   }, [failedCode]);
 
   function openInFront(next: Front) {
+    openings.current += 1;
     setRemoved(false);
     setFront(next);
   }
@@ -152,7 +154,7 @@ function OpenContacts({
     return opened.show === 'contact' ? (
       <ContactView
         {...shared}
-        key={opened.href}
+        key={openings.current}
         href={opened.href}
         onChanged={refresh}
         onRemoved={showRemoved}
@@ -161,7 +163,7 @@ function OpenContacts({
     ) : (
       <ContactForm
         {...shared}
-        key={opened.target.subject}
+        key={openings.current}
         target={opened.target}
         onSaved={(saved) => {
           if (saved === alreadyRemoved) {
