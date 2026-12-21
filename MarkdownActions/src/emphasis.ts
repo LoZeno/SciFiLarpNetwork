@@ -6,6 +6,7 @@ import {
   type Marker,
   type Spans,
   type Typed,
+  type Unit,
   type Units,
 } from './content';
 import { startOfLine, wordLines } from './lines';
@@ -197,14 +198,67 @@ function wrapCaret(selection: TextSelection, marker: Marker): TextSelection {
     return selection;
   }
   const ended = selection.start === selection.end ? pastTypedSpaces(text, caret, marker) : null;
-  return ended ?? pressedCaret(text, caret, marker) ?? selection;
+  return (
+    ended ?? rejoinedCaret(text, caret, marker) ?? pressedCaret(text, caret, marker) ?? selection
+  );
+}
+
+/**
+ * Takes back a press that ended phrases at the caret: gives the text from which the same press makes this one. Ending a
+ * phrase can cut it in more than two, or end one of the other kind too, so the ways to join them are tried in turn.
+ */
+function rejoinedCaret(text: string, caret: number, marker: Marker): TextSelection | null {
+  if (text[caret - 1] !== '*') {
+    return null;
+  }
+  const typed = { character: 'x', caret };
+  for (const content of [contentOf(text, typed), contentOf(withTyped(text, typed))]) {
+    for (const whole of joinedAtCaret(content, caret, marker)) {
+      const index = firstUnitFrom(content.units, caret);
+      const { text: changed, start } = written(whole, { start: index, end: index + 1 });
+      const before = changed.slice(0, start) + changed.slice(start + 1);
+      const again = before === text ? null : pressedCaret(before, start, marker);
+      if (again?.text === text && again.start === caret) {
+        return { text: before, start, end: start };
+      }
+    }
+  }
+  return null;
+}
+
+/** The ways to join the phrases on both sides of what is typed at a caret: those of both kinds, then those of one. */
+function joinedAtCaret(content: Content, caret: number, marker: Marker): readonly Content[] {
+  const { units, spans } = content;
+  const index = firstUnitFrom(units, caret);
+  const other = otherMarker(marker);
+  const wholes = joinedAround(units, spans[marker], index);
+  const others = joinedAround(units, spans[other], index);
+  return [...others, spans[other]].flatMap((ofOther) =>
+    wholes.map((whole) => withSpans(content, marker, whole, ofOther)),
+  );
+}
+
+/** The spans with those on both sides of a unit joined, reaching from far to near, without ways that come out equal. */
+function joinedAround(units: Units, spans: Spans, index: number): readonly Spans[] {
+  if (isHeld(spans, index)) {
+    return [];
+  }
+  const ways = new Map<string, Spans>();
+  for (const reach of ['all', 'next', 'touching'] as const) {
+    const way = joined(units, spans, { start: index, end: index + 1 }, reach);
+    const whole = way.find(({ start, end }) => start < index && index + 1 < end);
+    if (whole !== undefined) {
+      ways.set(`${whole.start}-${whole.end}`, way);
+    }
+  }
+  return [...ways.values()];
 }
 
 /** Ends a phrase after its words when spaces were typed after them, where Markdown reads no closing marks. */
 function pastTypedSpaces(text: string, caret: number, marker: Marker): TextSelection | null {
   const lineStart = startOfLine(text, caret);
   const words = text.slice(0, lineStart) + text.slice(lineStart, caret).trimEnd();
-  if (words.length === caret || text[caret] !== '*') {
+  if (words.length === caret || text[caret] !== '*' || isBeforePhrase(text, caret)) {
     return null;
   }
   const trimmed = words + text.slice(caret);
@@ -224,18 +278,46 @@ function pastTypedSpaces(text: string, caret: number, marker: Marker): TextSelec
 
 /**
  * Presses with something typed at the caret, checks what Markdown reads, and takes it out again. After punctuation or a
- * link marks close only before a space, so ending a phrase tries a space too; the shorter result wins.
+ * link marks close only before a space, so at the edge of a word ending a phrase tries a space too. The shorter result
+ * wins, and then the one that leaves the most characters in their phrases.
  */
 function pressedCaret(text: string, caret: number, marker: Marker): TextSelection | null {
   const letter = { character: 'x', caret };
   const space = { character: ' ', caret };
   const result = pressedLetter(text, letter, space, marker);
+  if (!isAtWordEdge(text, caret)) {
+    return result;
+  }
   const beforeSpace = contentOf(text, space);
   if (!isHeld(beforeSpace.spans[marker], firstUnitFrom(beforeSpace.units, caret))) {
     return result;
   }
   const ended = pressedTyped(text, space, beforeSpace, marker);
-  return ended !== null && ended.text.length < (result?.text.length ?? Infinity) ? ended : result;
+  if (ended === null || result === null) {
+    return ended ?? result;
+  }
+  const shorter = result.text.length - ended.text.length;
+  const isFuller = shorter === 0 && charactersHeld(ended) > charactersHeld(result);
+  return shorter > 0 || isFuller ? ended : result;
+}
+
+/** Whether a space or an end of the text is beside the caret, or beside the asterisks around it. */
+function isAtWordEdge(text: string, caret: number): boolean {
+  let before = caret - 1;
+  while (text[before] === '*') {
+    before -= 1;
+  }
+  let after = caret;
+  while (text[after] === '*') {
+    after += 1;
+  }
+  return [text[before], text[after]].some((character = ' ') => character.trim() === '');
+}
+
+function charactersHeld({ text }: TextSelection): number {
+  const { units, spans } = contentOf(text);
+  const held = [...coverage(units, spans['*']), ...coverage(units, spans['**'])];
+  return held.filter(Boolean).length;
 }
 
 function pressedLetter(
@@ -246,14 +328,16 @@ function pressedLetter(
 ): TextSelection | null {
   const asWritten = contentOf(text, letter);
   const clearest = clearestReading(text, letter, space);
-  const result = clearest && pressedTyped(text, ...clearest, marker);
+  if (clearest === null) {
+    return null;
+  }
   const isSameAsWritten =
-    clearest !== null &&
     String(stylesOfOthers(clearest[1], letter.caret)) ===
-      String(stylesOfOthers(asWritten, letter.caret));
-  // A space takes no style at the end of a phrase, so with one typed the press can come to nothing.
-  const isChanged = result !== null && (result.text !== text || result.start !== letter.caret);
-  return !isChanged && isSameAsWritten ? pressedTyped(text, letter, asWritten, marker) : result;
+    String(stylesOfOthers(asWritten, letter.caret));
+  // A space takes no style at the end of a phrase, so when only a space keeps the styles the marks count as written.
+  const pressed =
+    clearest[0] === space && isSameAsWritten ? pressedTyped(text, letter, asWritten, marker) : null;
+  return pressed ?? pressedTyped(text, ...clearest, marker);
 }
 
 /**
@@ -287,7 +371,7 @@ function clearestReading(
     const isLosing = styles.some((held, index) => held && !others[index]);
     const isGaining = others.some((held, index) => held && !styles[index]);
     if (typed === letter && isLosing && isGaining) {
-      return null;
+      return isBeforePhrase(text, caret) ? [letter, asWritten] : null;
     }
     const count = others.filter(Boolean).length;
     if (count > most && !isLosing) {
@@ -315,6 +399,11 @@ function isEvenlyMarked(text: string, caret: number): boolean {
     count += 1;
   }
   return text[caret - 1 - count] !== '*' && text[caret + count] !== '*';
+}
+
+/** Whether the asterisks after the caret open a phrase, with none before the caret. */
+function isBeforePhrase(text: string, caret: number): boolean {
+  return text[caret - 1] !== '*' && marksOf(text).phrases.some(({ open }) => open.start === caret);
 }
 
 function isBetweenAsterisks(text: string, caret: number): boolean {
@@ -385,16 +474,21 @@ function caretPlans(content: Content, index: number, marker: Marker): readonly C
   const position = { start: index, end: index + 1 };
   if (!isHeld(spans[marker], index)) {
     // Marks do not open before a space, so with nothing typed yet they would break a phrase that follows one.
-    const whole = joined(units, spans[marker], position);
+    const whole = joined(units, spans[marker], position, 'next');
     const isFirst = whole.some(({ start }) => start === index);
+    // Nor do they close after a space, so a phrase before one goes on only where nothing but typing can follow.
+    const next = units[index + 1];
+    const isBeforeWord =
+      next !== undefined && next.edge !== 'space' && whole.some(({ end }) => end === index + 1);
     return plansWith(
       content,
       marker,
-      isFirst ? joined(units, spans[marker], position, 'punctuation') : whole,
+      isFirst || isBeforeWord ? joined(units, spans[marker], position, 'touching') : whole,
     );
   }
-  const changed = without(units, spans[marker], position);
-  const others = without(units, spans[otherMarker(marker)], position);
+  const isNoSpace = (unit: Unit | undefined) => unit?.edge !== 'space';
+  const changed = without(units, spans[marker], position, isNoSpace);
+  const others = without(units, spans[otherMarker(marker)], position, isNoSpace);
   return [
     ...plansWith(content, marker, changed),
     ...plansWith(withSpans(content, marker, spans[marker], others), marker, changed),

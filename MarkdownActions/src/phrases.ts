@@ -20,17 +20,15 @@ function isEnd(unit: Unit | undefined): boolean {
   return isSolid(unit) || unit?.kind === 'wrapper';
 }
 
-/** Adds the units as a phrase, or as part of the phrases they touch or have only `bridges` in between. */
-export function joined(
-  units: Units,
-  spans: Spans,
-  added: Range,
-  bridges: 'spaces and punctuation' | 'punctuation' = 'spaces and punctuation',
-): Spans {
+/** How far a phrase reaches for others to join: those it touches, the next one on each side, or all in a row. */
+export type Reach = 'touching' | 'next' | 'all';
+
+/** Adds the units as a phrase, or as part of the phrases with only spaces and punctuation in between. */
+export function joined(units: Units, spans: Spans, added: Range, reach: Reach = 'all'): Spans {
   const isBeside = (from: number, to: number) => {
     for (let index = from; index < to; index += 1) {
-      const isBridge = bridges !== 'punctuation' || units[index]?.edge !== 'space';
-      if (isSolid(units[index]) || units[index]?.kind === 'newline' || !isBridge) {
+      const isGap = reach === 'touching' && units[index]?.edge === 'space';
+      if (isSolid(units[index]) || units[index]?.kind === 'newline' || isGap) {
         return false;
       }
     }
@@ -46,26 +44,27 @@ export function joined(
     start: Math.min(added.start, ...beside.map((span) => span.start)),
     end: Math.max(added.end, ...beside.map((span) => span.end)),
   };
-  return joined(
-    units,
-    spans.filter((span) => !beside.includes(span)),
-    whole,
-    bridges,
-  );
+  const others = spans.filter((span) => !beside.includes(span));
+  return reach === 'next' ? [...others, whole] : joined(units, others, whole, reach);
 }
 
 /** Ends each phrase that holds some of the units before them, and starts it again after them. */
-export function without(units: Units, spans: Spans, removed: Range): Spans {
+export function without(
+  units: Units,
+  spans: Spans,
+  removed: Range,
+  canEnd: (unit: Unit | undefined) => boolean = isEnd,
+): Spans {
   return spans.flatMap((span) => {
     if (span.end <= removed.start || span.start >= removed.end) {
       return [span];
     }
     let end = removed.start;
-    while (end > span.start && !isEnd(units[end - 1])) {
+    while (end > span.start && !canEnd(units[end - 1])) {
       end -= 1;
     }
     let start = removed.end;
-    while (start < span.end && !isEnd(units[start])) {
+    while (start < span.end && !canEnd(units[start])) {
       start += 1;
     }
     return [

@@ -42,6 +42,7 @@ const phraseKinds: readonly (() => string)[] = [
   () => `*${words(2)}*`,
   () => `**${words(2)}**`,
   () => `***${words(1)}***`,
+  () => `***${words(3)}***`,
   () => `**${words(1)} *${words(1)}* ${words(1)}**`,
   () => `*${words(1)} **${words(1)}***`,
 ];
@@ -175,6 +176,25 @@ describe('bold and italic on generated texts', { timeout: 60_000 }, () => {
     });
 
     expect(broken.map(shown)).toEqual([]);
+  });
+
+  it('give all letters their styles back when pressed twice at a caret inside a word', () => {
+    const presses = Array.from({ length: 3000 }, anywhere)
+      .filter(({ text, start }) => /[a-z]{2}/i.test(text.slice(Math.max(0, start - 1), start + 1)))
+      .filter(({ text, start }) => (text.slice(0, start).match(/`/g)?.length ?? 0) % 2 === 0)
+      .map((selection) => ({ ...selection, end: selection.start }));
+
+    const lost = presses.filter((selection) => {
+      const twice = press(selection.button, press(selection.button, selection));
+      const wordsBefore = ({ text, start }: TextSelection) =>
+        text.slice(0, start).replaceAll('*', '');
+      return (
+        JSON.stringify(shownLetters(twice.text)) !== JSON.stringify(shownLetters(selection.text)) ||
+        wordsBefore(twice) !== wordsBefore(selection)
+      );
+    });
+
+    expect(lost.map(shown)).toEqual([]);
   });
 
   it('give their second press the letters their styles back when they added a style', () => {

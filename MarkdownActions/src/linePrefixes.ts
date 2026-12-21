@@ -1,5 +1,5 @@
 import { startOfLine, wordLines } from './lines';
-import type { Range } from './markdownTree';
+import { marksOf, type Range } from './markdownTree';
 import type { TextSelection } from './textSelection';
 
 /**
@@ -7,6 +7,9 @@ import type { TextSelection } from './textSelection';
  * another marker is text.
  */
 const listMarkers = /^((?:\s*> ?)*)(\s*)((?:(?:[-*+]|#{1,6}|\d{1,9}[.)]) (?:(?:[-*+]|#{1,6}) )*)?)/;
+
+/** Markdown reads a marker after more spaces than this only inside another list item. */
+const widestIndent = 3;
 
 /**
  * Starts every line the selection touches with the prefix for its position, counting from 1, in place of the list or
@@ -37,7 +40,9 @@ export function prefixLines(
   lines.forEach((line, index) => {
     const isSameKind = markerKind(line.markers) === kind;
     const replaced = isSameKind ? line.markers.indexOf(' ') + 1 : line.markers.length;
-    const markersStart = line.start + line.quotes + (line.markers === '' ? 0 : line.indent);
+    const isNested = isInListItem(text, line) || lines.slice(0, index).some(isLessIndented(line));
+    const staysIndented = line.markers !== '' || line.indent <= widestIndent || isNested;
+    const markersStart = line.start + line.quotes + (staysIndented ? line.indent : 0);
     changed += text.slice(copied, markersStart) + (removes ? '' : prefix(index + 1));
     copied = markersStart + replaced;
   });
@@ -60,6 +65,17 @@ function markedLine(text: string, end: number): MarkedLine {
   const start = startOfLine(text, end);
   const [, quotes = '', indent = '', markers = ''] = listMarkers.exec(text.slice(start, end)) ?? [];
   return { start, end, quotes: quotes.length, indent: indent.length, markers };
+}
+
+/** Whether a list item that starts on an earlier line holds the line, so that a marker after its indent nests in it. */
+function isInListItem(text: string, line: MarkedLine): boolean {
+  return marksOf(text).others.some(
+    ({ name, start, end }) => name === 'ListItem' && start < line.start && line.start < end,
+  );
+}
+
+function isLessIndented(line: MarkedLine): (other: MarkedLine) => boolean {
+  return (other) => other.indent < line.indent;
 }
 
 /** The same text for every bullet and for every number, so `* ` counts as the `- ` of the bulleted list button. */
