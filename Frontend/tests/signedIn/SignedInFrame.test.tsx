@@ -349,6 +349,15 @@ describe('Panels in front (SPEC-58)', () => {
 });
 
 describe('About while a character is signed in (SPEC-58)', () => {
+  it('opens after a sign-out that failed', async () => {
+    await openHome({ endSessionError: { status: 503, code: 'errors.serviceUnavailable' } });
+    await press('Sign out');
+    await screen.findByText('Sign-out failed. You are still signed in.');
+    fireEvent.click(screen.getByRole('link', { name: 'About' }));
+
+    expect(await screen.findByRole('heading', { name: 'About' })).toBeDefined();
+  });
+
   it('has the pane when it was opened from a page', async () => {
     await openHome();
     fireEvent.click(screen.getByRole('link', { name: 'About' }));

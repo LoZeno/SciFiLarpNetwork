@@ -133,8 +133,8 @@ function PlainAbout({ children }: { readonly children: ReactNode }) {
  * Reads the character's session on the network and shows loading and failures, and then `children` in the network's
  * look. Without a valid session it goes back to sign-in; with one on another network it opens that network's
  * character home, because opening a sign-in screen would end it. From the moment the character signs out, `children`
- * are no longer shown, even when signing out fails. A new session on the same network starts with fresh `children`,
- * without what the previous character typed.
+ * are no longer shown, even when signing out fails; only About still is, because it holds nothing of the character. A
+ * new session on the same network starts with fresh `children`, without what the previous character typed.
  */
 function SignedInNetwork({
   code,
@@ -237,7 +237,9 @@ function SignedInNetwork({
   const startSignOut =
     endSession === null ? undefined : () => void send(endSession, character.sessionId);
   if (signOut.state === 'failed' && signOut.sessionId === character.sessionId) {
-    return (
+    return isAbout ? (
+      <PlainAbout>{children}</PlainAbout>
+    ) : (
       <SignedInScreen network={network} offersAbout={!isAbout}>
         <SignOutFailure onRetry={startSignOut} />
       </SignedInScreen>
