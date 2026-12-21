@@ -1,6 +1,7 @@
 import { renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fetchWithin, useIsConnected } from '../../src/api/connection';
+import { sirenMediaType } from '../../src/api/siren';
 import { silentServer } from '../signedIn/openSignedIn';
 
 const answer = () => Promise.resolve(new Response('{}'));
@@ -91,6 +92,24 @@ describe('Requests with a time limit (SPEC-58)', () => {
     caller.abort();
 
     await expect(request).rejects.toThrow();
+  });
+
+  it("count a proxy's error page as no answer from the server", async () => {
+    server.mockResolvedValue(
+      new Response('Bad Gateway', { status: 502, headers: { 'Content-Type': 'text/plain' } }),
+    );
+    await fetchWithin(1000)('/api');
+
+    expect(isConnected()).toBe(false);
+  });
+
+  it("count the server's own error answer as an answer", async () => {
+    server.mockResolvedValue(
+      new Response('{}', { status: 500, headers: { 'Content-Type': sirenMediaType } }),
+    );
+    await fetchWithin(1000)('/api');
+
+    expect(isConnected()).toBe(true);
   });
 
   it('stay connected when the caller cancels them, in older browsers too', async () => {

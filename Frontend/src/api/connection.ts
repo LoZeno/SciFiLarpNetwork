@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react';
+import { sirenMediaType } from './siren';
 
 let connected = true;
 const listeners = new Set<() => void>();
@@ -23,7 +24,16 @@ function abortOnEither(one: AbortSignal, other: AbortSignal): AbortSignal {
 }
 
 /**
- * Makes a `fetch` that records whether the server answered; an error answer is an answer too (SPEC-58). A network
+ * Whether the server itself answered. Its errors are Siren entities; an error without one, such as a 502 page, comes
+ * from the proxy in front of it, which answers when the server is down.
+ */
+function isFromServer(response: Response): boolean {
+  const type = response.headers.get('content-type')?.split(';', 1)[0]?.trim();
+  return response.ok || type === sirenMediaType;
+}
+
+/**
+ * Makes a `fetch` that records whether the server answered; an error answer from it is an answer too (SPEC-58). A network
  * that drops everything silently never ends a request, so it gives up after `timeoutMs`, which counts as no answer.
  * The limit is only for the answer to start: a body that is still arriving is not cut off. A request the caller cancels
  * through its own signal says nothing about the connection.
@@ -44,7 +54,7 @@ export function fetchWithin(timeoutMs: number | null): typeof fetch {
     const signal = ownSignal === null ? limit.signal : abortOnEither(ownSignal, limit.signal);
     try {
       const response = await fetch(input, { ...init, signal });
-      report(true);
+      report(isFromServer(response));
       return response;
     } catch (error: unknown) {
       if (ownSignal?.aborted !== true) {

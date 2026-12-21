@@ -5,7 +5,10 @@ import { ConnectionStatus } from '../../src/signedIn/ConnectionStatus';
 import { silentServer } from './openSignedIn';
 
 const answer = () => Promise.resolve(new Response('{}'));
-const serverError = () => Promise.resolve(new Response('{}', { status: 500 }));
+const serverError = () =>
+  Promise.resolve(
+    new Response('{}', { status: 500, headers: { 'Content-Type': 'application/vnd.siren+json' } }),
+  );
 const noAnswer = () => Promise.reject(new TypeError('Failed to fetch'));
 
 const server = vi.fn<typeof fetch>();
