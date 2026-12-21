@@ -21,7 +21,8 @@ Checked on 2026-12-20:
 
 - Bold, Italic, Heading, Bulleted list and Numbered list give the same text and the same selection in both applications.
 - Every button toggles: pressed again on the same selection, it takes its own marks away. Pressing the other list button, or Heading on a list, replaces the marker.
-- The behaviour the two editors have when this row starts is kept, with its tests: each line or paragraph is marked by itself, and pictures, dividers and code blocks are left alone.
+- The behaviour the two editors have when this row starts is kept, with its tests: each line or paragraph is marked by itself, and pictures alone on their line, dividers and code blocks are left alone.
+- When no asterisks can show what a press asks for, the text stays as it is: Italic on `2*50 credits`, or Bold on part of a link's address.
 - Inserting a picture or a video stays in the Management application.
 
 ### Technical decisions
@@ -35,7 +36,7 @@ Checked on 2026-12-20:
 - CI builds the bundled file again and fails when it differs from the committed one.
 - The shared cases are one plain JSON file in the library's folder, read by the JavaScript and the .NET tests.
 - Jint runs only this bundled file, never text from a user or the network as code.
-- The Management application presses a button away from the window's thread, because on a text of 20,000 characters a press takes up to about 300 ms in Jint. The result is used only if the text and its selection have not changed while it ran. A press made while another runs waits for it and works on its result, and saving waits for the presses made before it.
+- The Management application presses a button away from the window's thread, because on a text of 20,000 characters a press takes up to about half a second in Jint. The result is used only if the text and its selection have not changed while it ran. A press made while another runs waits for it and works on its result, and saving waits for the presses made before it.
 
 ### What the parser finds
 
@@ -43,10 +44,13 @@ Checked on 2026-12-20:
 
 - the bold and italic phrases written with asterisks, and the asterisks that open and close each;
 - code blocks, dividers and the underlines of headings, whose lines the toolbar leaves alone;
-- pictures, which a line can hold alone and then gets no emphasis;
-- inline code, which the toolbar marks whole, from outside its backticks.
+- pictures, which a line can hold alone and then gets no emphasis; beside words a picture is marked whole;
+- inline code, characters after a backslash and entities such as `&amp;`, which the toolbar never splits;
+- everything else, such as links and phrases with underscores.
 
-Regular expressions still read what the parser gives no node for, or gives in a form the toolbar cannot use directly: the heading, list and quote markers at the start of a line, the runs of asterisks around the selected words, and where a caret stands at the end of an emphasised phrase. Replacing them is not planned. A case where they disagree with the parser is a bug of the library, fixed there with a new case.
+For Bold and Italic with words selected, the library works out which words each phrase should hold and writes the asterisks from that. It then reads the new text with the parser again. If the parser does not find exactly those phrases, or anything else in the text changed, the press leaves the text as it was.
+
+Regular expressions still read what the parser gives no node for, or gives in a form the toolbar cannot use directly: the heading, list and quote markers at the start of a line, and, with only a caret, the empty asterisks around it and whether it stands at the end of an emphasised phrase. Replacing them is not planned. A case where they disagree with the parser is a bug of the library, fixed there with a new case.
 
 ### Why the library stays in this repository
 
@@ -73,7 +77,7 @@ Checked under [SPEC-21](SPEC-21-offline-intranet-operation.md) on 2026-12-20:
 | Acornima | 1.9.1 | BSD-3-Clause | Management application; the JavaScript parser Jint depends on | Managed .NET code, no network use, no activation. |
 | esbuild | 0.28.2 | MIT | Builds the bundle; not shipped | Build time only. |
 
-The bundled file ends with the licence of every package it includes, which their MIT terms ask to ship with the code. The licences of Jint and Acornima ask the same of a release of the Management application: like the notices of its other packages, theirs must be added to the release files, which this row does not do.
+The bundled file ends with the licence of every package it includes, which their MIT terms ask to ship with the code. The licences of Jint and Acornima ask the same of a release of the Management application: like the notices of its other packages, theirs must be added to the release files, which this row does not do; [SPEC-59](SPEC-59-licences-of-shipped-packages.md) does it for every package.
 
 ### Where the tests live
 

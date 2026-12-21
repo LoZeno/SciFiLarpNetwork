@@ -1258,9 +1258,9 @@
     "end": 13,
     "wellFormed": true,
     "expected": {
-      "text": "***Zed pay*** **Vex**",
+      "text": "***Zed pay* Vex**",
       "start": 3,
-      "end": 19
+      "end": 15
     }
   },
   {
@@ -1699,6 +1699,498 @@
       "text": "x `a\nb` y",
       "start": 0,
       "end": 9
+    }
+  },
+  {
+    "name": "a phrase of each kind side by side: italic on \"Meet *Zed* **at dock\" in \"Meet *Zed* **at dock**\"",
+    "button": "italic",
+    "text": "Meet *Zed* **at dock**",
+    "start": 0,
+    "end": 20,
+    "wellFormed": true,
+    "expected": {
+      "text": "*Meet Zed **at dock***"
+    }
+  },
+  {
+    "name": "a phrase of each kind side by side: italic twice on \"Meet *Zed* **at dock\" in \"Meet *Zed* **at dock**\"",
+    "button": "italic",
+    "text": "Meet *Zed* **at dock**",
+    "start": 0,
+    "end": 20,
+    "presses": 2,
+    "expected": {
+      "text": "Meet Zed **at dock**"
+    }
+  },
+  {
+    "name": "a phrase of each kind side by side: italic on \"Zed** *pays* Vex\" in \"**Zed** *pays* Vex\"",
+    "button": "italic",
+    "text": "**Zed** *pays* Vex",
+    "start": 2,
+    "end": 18,
+    "wellFormed": true,
+    "expected": {
+      "text": "***Zed** pays Vex*"
+    }
+  },
+  {
+    "name": "a phrase of each kind side by side: italic twice on \"Zed** *pays* Vex\" in \"**Zed** *pays* Vex\"",
+    "button": "italic",
+    "text": "**Zed** *pays* Vex",
+    "start": 2,
+    "end": 18,
+    "presses": 2,
+    "expected": {
+      "text": "**Zed** pays Vex"
+    }
+  },
+  {
+    "name": "a phrase of each kind side by side: bold on \"Zed* **pays** Vex\" in \"*Zed* **pays** Vex\"",
+    "button": "bold",
+    "text": "*Zed* **pays** Vex",
+    "start": 1,
+    "end": 18,
+    "wellFormed": true,
+    "expected": {
+      "text": "***Zed* pays Vex**"
+    }
+  },
+  {
+    "name": "a phrase of each kind side by side: bold twice on \"Zed* **pays** Vex\" in \"*Zed* **pays** Vex\"",
+    "button": "bold",
+    "text": "*Zed* **pays** Vex",
+    "start": 1,
+    "end": 18,
+    "presses": 2,
+    "expected": {
+      "text": "*Zed* pays Vex"
+    }
+  },
+  {
+    "name": "a phrase of each kind side by side: italic on \"Zed** *owes\" in \"**Zed** *owes me*\"",
+    "button": "italic",
+    "text": "**Zed** *owes me*",
+    "start": 2,
+    "end": 13,
+    "wellFormed": true,
+    "expected": {
+      "text": "***Zed** owes me*"
+    }
+  },
+  {
+    "name": "a phrase of each kind side by side: italic twice on \"Zed** *owes\" in \"**Zed** *owes me*\"",
+    "button": "italic",
+    "text": "**Zed** *owes me*",
+    "start": 2,
+    "end": 13,
+    "presses": 2,
+    "expected": {
+      "text": "**Zed** owes *me*"
+    }
+  },
+  {
+    "name": "a phrase of each kind side by side: bold on \"Zed* **owes\" in \"*Zed* **owes me**\"",
+    "button": "bold",
+    "text": "*Zed* **owes me**",
+    "start": 1,
+    "end": 12,
+    "wellFormed": true,
+    "expected": {
+      "text": "***Zed* owes me**"
+    }
+  },
+  {
+    "name": "a phrase of each kind side by side: bold twice on \"Zed* **owes\" in \"*Zed* **owes me**\"",
+    "button": "bold",
+    "text": "*Zed* **owes me**",
+    "start": 1,
+    "end": 12,
+    "presses": 2,
+    "expected": {
+      "text": "*Zed* owes **me**"
+    }
+  },
+  {
+    "name": "a line that starts with one kind and ends with the other: italic on \"*Zed* pays **Vex**\" in \"*Zed* pays **Vex**\"",
+    "button": "italic",
+    "text": "*Zed* pays **Vex**",
+    "start": 0,
+    "end": 18,
+    "wellFormed": true,
+    "expected": {
+      "text": "*Zed pays **Vex***"
+    }
+  },
+  {
+    "name": "a line that starts with one kind and ends with the other: italic on \"**Zed** *Vex*\" in \"**Zed** *Vex*\"",
+    "button": "italic",
+    "text": "**Zed** *Vex*",
+    "start": 0,
+    "end": 13,
+    "wellFormed": true,
+    "expected": {
+      "text": "***Zed** Vex*"
+    }
+  },
+  {
+    "name": "a line that starts with one kind and ends with the other: bold on \"*Zed* **Vex**\" in \"*Zed* **Vex**\"",
+    "button": "bold",
+    "text": "*Zed* **Vex**",
+    "start": 0,
+    "end": 13,
+    "wellFormed": true,
+    "expected": {
+      "text": "***Zed* Vex**"
+    }
+  },
+  {
+    "name": "a line that starts with one kind and ends with the other: bold on \"**Zed** pays *Vex*\" in \"**Zed** pays *Vex*\"",
+    "button": "bold",
+    "text": "**Zed** pays *Vex*",
+    "start": 0,
+    "end": 18,
+    "wellFormed": true,
+    "expected": {
+      "text": "**Zed pays *Vex***"
+    }
+  },
+  {
+    "name": "punctuation beside a letter outside the selection stays unmarked: bold on \"Zed (\" in \"Zed (Vex) pays\"",
+    "button": "bold",
+    "text": "Zed (Vex) pays",
+    "start": 0,
+    "end": 5,
+    "wellFormed": true,
+    "expected": {
+      "text": "**Zed** (Vex) pays"
+    }
+  },
+  {
+    "name": "punctuation beside a letter outside the selection stays unmarked: bold twice on \"Zed (\" in \"Zed (Vex) pays\"",
+    "button": "bold",
+    "text": "Zed (Vex) pays",
+    "start": 0,
+    "end": 5,
+    "presses": 2,
+    "expected": {
+      "text": "Zed (Vex) pays"
+    }
+  },
+  {
+    "name": "punctuation beside a letter outside the selection stays unmarked: bold on \"pay.\" in \"Zed, pay.Vex\"",
+    "button": "bold",
+    "text": "Zed, pay.Vex",
+    "start": 5,
+    "end": 9,
+    "wellFormed": true,
+    "expected": {
+      "text": "Zed, **pay**.Vex"
+    }
+  },
+  {
+    "name": "punctuation beside a letter outside the selection stays unmarked: bold twice on \"pay.\" in \"Zed, pay.Vex\"",
+    "button": "bold",
+    "text": "Zed, pay.Vex",
+    "start": 5,
+    "end": 9,
+    "presses": 2,
+    "expected": {
+      "text": "Zed, pay.Vex"
+    }
+  },
+  {
+    "name": "punctuation beside a letter outside the selection stays unmarked: bold on \"well-\" in \"well-known man\"",
+    "button": "bold",
+    "text": "well-known man",
+    "start": 0,
+    "end": 5,
+    "wellFormed": true,
+    "expected": {
+      "text": "**well**-known man"
+    }
+  },
+  {
+    "name": "punctuation beside a letter outside the selection stays unmarked: bold twice on \"well-\" in \"well-known man\"",
+    "button": "bold",
+    "text": "well-known man",
+    "start": 0,
+    "end": 5,
+    "presses": 2,
+    "expected": {
+      "text": "well-known man"
+    }
+  },
+  {
+    "name": "punctuation beside a letter outside the selection stays unmarked: italic on \"(Vex\" in \"Zed(Vex) pays\"",
+    "button": "italic",
+    "text": "Zed(Vex) pays",
+    "start": 3,
+    "end": 7,
+    "wellFormed": true,
+    "expected": {
+      "text": "Zed(*Vex*) pays"
+    }
+  },
+  {
+    "name": "punctuation beside a letter outside the selection stays unmarked: italic twice on \"(Vex\" in \"Zed(Vex) pays\"",
+    "button": "italic",
+    "text": "Zed(Vex) pays",
+    "start": 3,
+    "end": 7,
+    "presses": 2,
+    "expected": {
+      "text": "Zed(Vex) pays"
+    }
+  },
+  {
+    "name": "a phrase that runs over a line break: bold on \"Zed\\npays\" in \"**Zed\\npays** Vex\"",
+    "button": "bold",
+    "text": "**Zed\npays** Vex",
+    "start": 2,
+    "end": 10,
+    "expected": {
+      "text": "Zed\npays Vex"
+    }
+  },
+  {
+    "name": "a phrase that runs over a line break: bold on \"pays\" in \"**Zed\\npays** Vex\"",
+    "button": "bold",
+    "text": "**Zed\npays** Vex",
+    "start": 6,
+    "end": 10,
+    "expected": {
+      "text": "**Zed**\npays Vex"
+    }
+  },
+  {
+    "name": "a phrase that runs over a line break: bold on \"Vex\" in \"**Zed\\npays** Vex\"",
+    "button": "bold",
+    "text": "**Zed\npays** Vex",
+    "start": 13,
+    "end": 16,
+    "wellFormed": true,
+    "expected": {
+      "text": "**Zed\npays Vex**"
+    }
+  },
+  {
+    "name": "a phrase that runs over a line break: bold on \"dock\" in \"**Zed`s ship\\nVex`s dock**\"",
+    "button": "bold",
+    "text": "**Zed`s ship\nVex`s dock**",
+    "start": 19,
+    "end": 23,
+    "expected": {
+      "text": "**Zed`s ship\nVex`s** dock"
+    }
+  },
+  {
+    "name": "a symbol or punctuation alone: bold on \"😀\" in \"Hi 😀\"",
+    "button": "bold",
+    "text": "Hi 😀",
+    "start": 3,
+    "end": 5,
+    "expected": {
+      "text": "Hi **😀**"
+    }
+  },
+  {
+    "name": "a symbol or punctuation alone: bold on \"!!!\" in \"Stop !!! now\"",
+    "button": "bold",
+    "text": "Stop !!! now",
+    "start": 5,
+    "end": 8,
+    "expected": {
+      "text": "Stop **!!!** now"
+    }
+  },
+  {
+    "name": "a symbol or punctuation alone: bold on \"€\" in \"cost €\"",
+    "button": "bold",
+    "text": "cost €",
+    "start": 5,
+    "end": 6,
+    "expected": {
+      "text": "cost **€**"
+    }
+  },
+  {
+    "name": "a symbol or punctuation alone: bold twice on \"€\" in \"cost €\"",
+    "button": "bold",
+    "text": "cost €",
+    "start": 5,
+    "end": 6,
+    "presses": 2,
+    "expected": {
+      "text": "cost €"
+    }
+  },
+  {
+    "name": "a picture beside text is marked whole: bold on \"media]\" in \"see ![Dock media](media:1) now\"",
+    "button": "bold",
+    "text": "see ![Dock media](media:1) now",
+    "start": 11,
+    "end": 17,
+    "expected": {
+      "text": "see **![Dock media](media:1)** now"
+    }
+  },
+  {
+    "name": "a picture beside text is marked whole: bold on \"media:1\" in \"see ![Dock media](media:1) now\"",
+    "button": "bold",
+    "text": "see ![Dock media](media:1) now",
+    "start": 18,
+    "end": 25,
+    "expected": {
+      "text": "see **![Dock media](media:1)** now"
+    }
+  },
+  {
+    "name": "a picture beside text is marked whole: bold on \"see ![Dock\" in \"see ![Dock media](media:1) now\"",
+    "button": "bold",
+    "text": "see ![Dock media](media:1) now",
+    "start": 0,
+    "end": 10,
+    "expected": {
+      "text": "**see ![Dock media](media:1)** now"
+    }
+  },
+  {
+    "name": "a picture beside text is marked whole: bold twice on \"media]\" in \"see ![Dock media](media:1) now\"",
+    "button": "bold",
+    "text": "see ![Dock media](media:1) now",
+    "start": 11,
+    "end": 17,
+    "presses": 2,
+    "expected": {
+      "text": "see ![Dock media](media:1) now"
+    }
+  },
+  {
+    "name": "a caret inside a picture goes after it: bold on the caret at 20 in \"see ![Dock media](media:1) now\"",
+    "button": "bold",
+    "text": "see ![Dock media](media:1) now",
+    "start": 20,
+    "end": 20,
+    "expected": {
+      "text": "see ![Dock media](media:1)**** now"
+    }
+  },
+  {
+    "name": "a caret inside a code block changes nothing: bold on the caret at 10 in \"one\\n```\\ncode\\n```\"",
+    "button": "bold",
+    "text": "one\n```\ncode\n```",
+    "start": 10,
+    "end": 10,
+    "expected": {
+      "text": "one\n```\ncode\n```"
+    }
+  },
+  {
+    "name": "a press that cannot give right marks changes nothing: italic on \"2*50 credits\" in \"2*50 credits\"",
+    "button": "italic",
+    "text": "2*50 credits",
+    "start": 0,
+    "end": 12,
+    "expected": {
+      "text": "2*50 credits"
+    }
+  },
+  {
+    "name": "bold with the caret inside a code block changes nothing",
+    "button": "bold",
+    "text": "```\ncode\n```",
+    "start": 6,
+    "end": 6,
+    "expected": {
+      "text": "```\ncode\n```",
+      "start": 6,
+      "end": 6
+    }
+  },
+  {
+    "name": "italic with the caret after a divider of asterisks changes nothing",
+    "button": "italic",
+    "text": "***",
+    "start": 3,
+    "end": 3,
+    "expected": {
+      "text": "***",
+      "start": 3,
+      "end": 3
+    }
+  },
+  {
+    "name": "bold with the caret inside an entity goes after it",
+    "button": "bold",
+    "text": "Vex &amp; Zed",
+    "start": 6,
+    "end": 6,
+    "expected": {
+      "text": "Vex &amp;**** Zed",
+      "start": 11,
+      "end": 11
+    }
+  },
+  {
+    "name": "bold with the caret inside a longer bold phrase ends it before the caret and starts it again after",
+    "button": "bold",
+    "text": "**Vex pays Zed**",
+    "start": 6,
+    "end": 6,
+    "expected": {
+      "text": "**Vex** **pays Zed**",
+      "start": 8,
+      "end": 8
+    }
+  },
+  {
+    "name": "a press that cannot give right marks changes nothing: bold inside a link's address",
+    "button": "bold",
+    "text": "See [Zed](https://x.invalid)",
+    "start": 18,
+    "end": 23,
+    "expected": {
+      "text": "See [Zed](https://x.invalid)",
+      "start": 18,
+      "end": 23
+    }
+  },
+  {
+    "name": "a press that cannot give right marks changes nothing: bold over a part of a phrase with underscores",
+    "button": "bold",
+    "text": "_low tide_ now",
+    "start": 5,
+    "end": 14,
+    "expected": {
+      "text": "_low tide_ now",
+      "start": 5,
+      "end": 14
+    }
+  },
+  {
+    "name": "a press that cannot give right marks changes nothing: italic from before a link into its text",
+    "button": "italic",
+    "text": "See [Zed Vex](https://x.invalid)",
+    "start": 0,
+    "end": 8,
+    "expected": {
+      "text": "See [Zed Vex](https://x.invalid)",
+      "start": 0,
+      "end": 8
+    }
+  },
+  {
+    "name": "bold on a word of a link's text",
+    "button": "bold",
+    "text": "See [Zed Vex](https://x.invalid)",
+    "start": 5,
+    "end": 8,
+    "wellFormed": true,
+    "expected": {
+      "text": "See [**Zed** Vex](https://x.invalid)",
+      "start": 7,
+      "end": 10
     }
   }
 ]

@@ -20,6 +20,20 @@ describe('press', () => {
     );
   });
 
+  it('adds and removes both styles one by one on an empty line', () => {
+    const empty = { text: '', start: 0, end: 0 };
+    const bold = press('bold', empty);
+    const both = press('italic', bold);
+    const italic = press('bold', both);
+
+    expect([bold, both, italic, press('italic', italic)]).toEqual([
+      { text: '****', start: 2, end: 2 },
+      { text: '******', start: 3, end: 3 },
+      { text: '**', start: 1, end: 1 },
+      empty,
+    ]);
+  });
+
   it('lists the five toolbar buttons', () => {
     expect(buttons).toEqual(['bold', 'italic', 'heading', 'bulletedList', 'numberedList']);
   });

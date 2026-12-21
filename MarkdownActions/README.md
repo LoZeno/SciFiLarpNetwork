@@ -21,9 +21,10 @@ press('bold', { text: 'Owes me 200', start: 5, end: 7 });
 given backwards or past the end of the text.
 
 Every button toggles: pressed again on the selection it returns, it takes its own marks away. Each line or paragraph is
-marked by itself, and pictures, dividers and code blocks are left alone. The marks already in the text are found with
-the [`@lezer/markdown`](https://github.com/lezer-parser/markdown) parser, so new marks nest inside or around them instead
-of crossing them.
+marked by itself, and pictures alone on their line, dividers and code blocks are left alone. The marks already in the
+text are found with the [`@lezer/markdown`](https://github.com/lezer-parser/markdown) parser, so new marks nest inside
+or around them instead of crossing them. When no asterisks can show what a press asks for, as with Italic on
+`2*50 credits`, the text stays as it is.
 
 `readEmphasis(text)` lists the bold and italic phrases the parser reads, with the letters in each. A host can compare it
 with what its own Markdown renderer shows.
@@ -48,3 +49,6 @@ CI fails when the committed bundle does not match `src`. The bundle includes the
 `tests/cases.json` holds every toolbar case: a text, a selection, a button, how many presses, and the expected text and
 selection. Cases marked `wellFormed` are also read back with the parser: the selected letters must gain the button's style
 and no other letter may change. Hosts can run the same file against the bundle.
+
+`tests/generated.test.ts` presses Bold and Italic on thousands of generated texts and checks the same of each. The texts
+are the same in every run.

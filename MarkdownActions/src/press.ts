@@ -1,4 +1,6 @@
-import { prefixLines, wrap, type TextSelection } from './toolbarEdits';
+import { wrap } from './emphasis';
+import { prefixLines } from './linePrefixes';
+import type { TextSelection } from './textSelection';
 
 /** The buttons of the formatting toolbar. */
 export const buttons = ['bold', 'italic', 'heading', 'bulletedList', 'numberedList'] as const;
