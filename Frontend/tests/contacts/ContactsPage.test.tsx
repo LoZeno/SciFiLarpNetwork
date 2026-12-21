@@ -299,6 +299,17 @@ describe('Contacts page (WEBFORM-34)', () => {
       expect(namesOf(contacts)).toEqual(['Vexis']);
     });
 
+    it('shows no form with the old text while a saved contact is read again after a failure', async () => {
+      const contacts = new FakeContacts([sampleContact()]);
+      await openEdit(contacts);
+      type('Name', 'Vexis');
+      contacts.interrupt('GET /:id', { status: 500, code: 'errors.requestFailed' });
+      await press('Save');
+      await press('Retry');
+
+      expect(screen.queryByLabelText('Name')).toBeNull();
+    });
+
     it('does not send an address the player did not change', async () => {
       const requests = await openEdit(new FakeContacts([sampleContact()]));
       type('Name', 'Vexis');

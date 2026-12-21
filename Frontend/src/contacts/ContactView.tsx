@@ -73,10 +73,16 @@ export function ContactView({
     reload();
   }
 
+  /** A form that was closing stays closed: its contact holds the values from before the save. */
+  function retry() {
+    setForm((current) => (current === 'closing' ? 'closed' : current));
+    reload();
+  }
+
   return (
     <div ref={box} className="front-panel">
       {load.state === 'failed' && (
-        <LoadFailure code={load.code} onRetry={reload}>
+        <LoadFailure code={load.code} onRetry={retry}>
           <HudButton onClick={onClose}>{t('common.close')}</HudButton>
         </LoadFailure>
       )}
