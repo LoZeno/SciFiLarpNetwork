@@ -292,6 +292,7 @@ public sealed class MessageEditorViewModel : CatalogEditorViewModel
             return false;
         }
 
+        await BodyEditor.FinishPressesAsync();
         return await _submit(this);
     }
 

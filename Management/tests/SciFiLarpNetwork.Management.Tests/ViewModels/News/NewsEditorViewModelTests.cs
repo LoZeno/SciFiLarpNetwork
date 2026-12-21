@@ -372,6 +372,27 @@ public sealed class NewsEditorViewModelTests
     }
 
     [Fact]
+    public async Task SavingWaitsForAToolbarPress()
+    {
+        var api = new FakeNewsApi();
+        api.Failures["create-news-story"] = new HttpRequestException("Lost answer");
+        var dialogs = new FakeNewsDialogs
+        {
+            OnStoryEditor = async editor =>
+            {
+                await WriteAsync(editor, "Fleet arrives", "Tonight");
+                editor.BodyEditor.SelectionEnd = 7;
+                await Task.WhenAll(editor.BodyEditor.BoldCommand.ExecuteAsync(), editor.SaveCommand.ExecuteAsync());
+            }
+        };
+        var screen = await NewsScreens.OpenAsync(api, dialogs);
+
+        await screen.NewStoryCommand.ExecuteAsync();
+
+        Assert.Equal("**Tonight**", JsonDocument.Parse(api.Submissions[^1].Body!).RootElement.GetProperty("body").GetString());
+    }
+
+    [Fact]
     public async Task ItalianDialogLabelsAreShown()
     {
         var dialogs = new FakeNewsDialogs();

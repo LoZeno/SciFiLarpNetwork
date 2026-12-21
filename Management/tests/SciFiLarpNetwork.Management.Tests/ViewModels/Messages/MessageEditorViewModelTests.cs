@@ -327,6 +327,25 @@ public sealed class MessageEditorViewModelTests
     }
 
     [Fact]
+    public async Task SavingWaitsForAToolbarPress()
+    {
+        string? sent = null;
+        var editor = CreateEditor(submit: submitted =>
+        {
+            sent = submitted.BodyEditor.Body;
+            return Task.FromResult(true);
+        });
+        editor.Sender = Kira;
+        editor.AddRecipient(Odo);
+        editor.BodyEditor.Body = "Dock";
+        editor.BodyEditor.SelectionEnd = 4;
+
+        await Task.WhenAll(editor.BodyEditor.BoldCommand.ExecuteAsync(), editor.SaveCommand.ExecuteAsync());
+
+        Assert.Equal("**Dock**", sent);
+    }
+
+    [Fact]
     public void MediaCountUsesTheMessageLimit()
     {
         var editor = CreateEditor();

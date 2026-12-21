@@ -44,6 +44,16 @@ public sealed class ContentBodyEditorTests
         Assert.Equal("Owes me 300", editor.Body);
     }
 
+    [Fact]
+    public async Task APressMadeWhileAnotherRunsWorksOnItsResult()
+    {
+        var editor = EditorWith("Owes me 200", 5, 7);
+
+        await Task.WhenAll(editor.BoldCommand.ExecuteAsync(), editor.ItalicCommand.ExecuteAsync());
+
+        Assert.Equal("Owes ***me*** 200", editor.Body);
+    }
+
     private static ContentBodyEditor EditorWith(string body, int selectionStart, int selectionEnd) =>
         new(
             key => key,

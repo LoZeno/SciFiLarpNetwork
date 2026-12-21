@@ -262,6 +262,28 @@ public sealed class DatapadScreenViewModelTests
     }
 
     [Fact]
+    public async Task SavingAFileWaitsForAToolbarPress()
+    {
+        var api = new FakeDatapadApi();
+        var file = api.AddFile(api.AddDatapad("Captain's log"), "Roster", body: "Kira");
+        var dialogs = new FakeDatapadDialogs
+        {
+            OnFileEditor = editor =>
+            {
+                editor.BodyEditor.SelectionEnd = 4;
+                return Task.WhenAll(editor.BodyEditor.BoldCommand.ExecuteAsync(), editor.SaveCommand.ExecuteAsync());
+            }
+        };
+        var screen = await LoadedScreenAsync(api, dialogs);
+        Select(screen, screen.Datapads[0]);
+        screen.SelectedNode = Node(screen, "Roster");
+
+        await screen.EditNodeCommand.ExecuteAsync();
+
+        Assert.Equal("**Kira**", file.Body);
+    }
+
+    [Fact]
     public async Task EditingAFileSomeoneElseMovedIntoANewFolderKeepsItThere()
     {
         var api = new FakeDatapadApi();

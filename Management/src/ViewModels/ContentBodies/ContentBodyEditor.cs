@@ -18,6 +18,7 @@ public sealed class ContentBodyEditor : ObservableViewModel
     private readonly ContentPreviewBuilder _previewBuilder;
     private readonly AsyncCommand _loadPreviewPicturesCommand;
     private readonly Action<Exception> _onFailure;
+    private Task _lastPress = Task.CompletedTask;
     private string _body = string.Empty;
     private int _selectionStart;
     private int _selectionEnd;
@@ -147,14 +148,23 @@ public sealed class ContentBodyEditor : ObservableViewModel
         }
     }
 
-    private AsyncCommand PressCommand(ToolbarButton button) => new(() => PressAsync(button), _onFailure);
+    /// <summary>
+    /// Ends when every toolbar button pressed so far has changed the text, so that a save sends the change; a failed press
+    /// has shown its own error.
+    /// </summary>
+    internal async Task FinishPressesAsync() =>
+        await _lastPress.ConfigureAwait(ConfigureAwaitOptions.ContinueOnCapturedContext | ConfigureAwaitOptions.SuppressThrowing);
+
+    private AsyncCommand PressCommand(ToolbarButton button) => new(() => _lastPress = PressAsync(button), _onFailure);
 
     /// <summary>
     /// Presses the button away from the UI thread, since the library takes a few hundred milliseconds on the longest
-    /// texts, then applies the result only if the text and its selection are still the ones it was given.
+    /// texts, then applies the result only if the text and its selection are still the ones it was given. A press waits for
+    /// the one before it and works on its result.
     /// </summary>
     private async Task PressAsync(ToolbarButton button)
     {
+        await FinishPressesAsync();
         var (body, start, end) = (Body, SelectionStart, SelectionEnd);
         var edit = await Task.Run(() => ContentBodyEdits.Press(button, body, start, end));
         if (Body == body && SelectionStart == start && SelectionEnd == end)
