@@ -16,6 +16,7 @@ import {
 import {
   characterHomePath,
   characterSessionEndedCode,
+  endCharacterSession,
   type SignedInCharacter,
   type SignInArrival,
   type SignInLocationState,
@@ -51,7 +52,7 @@ function useSignOut(code: string) {
   async function send(endSession: SirenAction, sessionId: string) {
     setSignOut({ state: 'sending' });
     try {
-      await client.submitAction(endSession, {});
+      await endCharacterSession(client, endSession);
       navigate(networkSignInPath(code), { replace: true, state: arrivalState('signedOut') });
     } catch {
       setSignOut({ state: 'failed', sessionId });

@@ -3,6 +3,7 @@ import type { SirenAction } from '../../src/api/siren';
 import { sirenMediaType } from '../../src/api/siren';
 import { previewNotes } from '../../src/contacts/contacts';
 import { createDeviceApiClient } from '../../src/device/deviceApi';
+import { endCharacterSession } from '../../src/networks/characterSession';
 
 const address = `${window.location.origin}/api/v1/thing`;
 const write: SirenAction = {
@@ -62,6 +63,12 @@ describe('Time limits of the player requests (SPEC-58)', () => {
     const request = client().submitAction(write, { requestId: 'r-1', code: 'QX7' });
 
     expect(await outcomeAfter(request, 20_000)).toBe('answered');
+  });
+
+  it('gives up on ending the character session, which is safe to send again', async () => {
+    const request = endCharacterSession(client(), write);
+
+    expect(await outcomeAfter(request, 20_000)).toBe('given up');
   });
 
   it('gives up on the notes preview, which only reads', async () => {

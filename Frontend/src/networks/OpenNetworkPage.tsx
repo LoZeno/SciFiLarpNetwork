@@ -7,7 +7,7 @@ import { useDeviceApiClient } from '../device/useDeviceApiClient';
 import { LoadingLine } from '../hud/Crt';
 import { StatusMessage } from '../hud/StatusMessage';
 import { useLocale } from '../i18n/LocaleProvider';
-import { endCharacterSessionActionName, findAction } from './characterSession';
+import { endCharacterSession, endCharacterSessionActionName, findAction } from './characterSession';
 import { networkNotAllowedCode, type DeviceNetwork } from './deviceNetworks';
 import { useLastNetwork } from './lastNetworks';
 import { NetworkScreen } from './NetworkScreen';
@@ -29,7 +29,7 @@ async function openNetwork(client: ApiClient, href: string): Promise<SirenEntity
   const entity = await client.getResource(href);
   const endSession = findAction(entity, endCharacterSessionActionName);
   if (endSession !== null) {
-    await client.submitAction(endSession, {});
+    await endCharacterSession(client, endSession);
   }
 
   return entity;

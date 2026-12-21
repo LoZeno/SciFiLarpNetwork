@@ -31,7 +31,7 @@ Approved with the user on 2026-12-21, after an interactive mock-up; the last det
 - The bar shows a clock and the real state of the connection to the server:
   - the clock shows the device's time, in hours and minutes, and is hidden on phones to save room;
   - the connection shows **Connected** (Italian **Connesso**) or **No connection** (Italian **Nessuna connessione**), each with an icon, so colour is never the only sign;
-  - it changes to **No connection** when a request gets no answer or the browser reports that it is offline, and back when the server answers. While the page is visible, the client asks the API root every 30 seconds, and every 10 seconds while there is no connection. No answer within 8 seconds counts as no connection. An error answer still counts as connected.
+  - it changes to **No connection** when a request gets no answer or the browser reports that it is offline, and back when the server answers. While the page is visible, the client asks the API root every 30 seconds, and every 10 seconds while there is no connection. No answer within 8 seconds counts as no connection. An error answer from the API still counts as connected; an error page from the proxy in front of it, which answers while the server is down, does not.
 
 ### Navigation pane
 
@@ -104,7 +104,7 @@ Asked for by the user on 2026-12-21, because the change from network selection t
 
 - When a form holds typed text that is not saved, everything that would lose it asks first: the pane, any link, **Sign out**, closing the front panel, and the browser's Back and Forward.
 - The question is “Save your changes before you leave?” (Italian “Vuoi salvare le modifiche prima di uscire?”), with **Save** (**Salva**), **Don't save** (**Non salvare**) and **Stay** (**Resta**).
-  - **Save** saves as the form's own button does, then goes on. When the save is refused or gets no answer, the player stays on the form, with its message and the typed text. Every read of the player pages, such as a page or the notes preview, and every save that can learn later what it did, gives up when its answer has not started after 15 seconds, so the question never stays locked. An answer that has started is not cut off. Sign-in, sign-out, creating credentials and registering the device wait for their answer instead, because they could never learn whether the server carried them out.
+  - **Save** saves as the form's own button does, then goes on. When the save is refused or gets no answer, the player stays on the form, with its message and the typed text. Every read of the player pages, such as a page or the notes preview, every save that can learn later what it did, and sign-out, which is safe to send again, give up when its answer has not started after 15 seconds, so the question never stays locked. An answer that has started is not cut off. Sign-in, creating credentials and registering the device wait for their answer instead, because they could never learn whether the server carried them out.
   - Escape means **Stay**.
   - Leaving while the form is already saving does not ask: the client waits for that save, then goes on. When the save is refused or gets no answer, the player stays on the form.
   - The bar still works while the question is open. When the player chooses another way out there, such as **Sign out**, the answer is for the last one chosen.

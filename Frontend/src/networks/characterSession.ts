@@ -1,3 +1,4 @@
+import type { ApiClient } from '../api/client';
 import type { SirenAction, SirenEntity, SirenLink } from '../api/siren';
 import { networkSelectionPath } from './deviceNetworks';
 
@@ -14,6 +15,14 @@ const signInRefusalCodes: readonly string[] = [
   'errors.signInNotRegisteredToday',
   'errors.signInNetworkNotAllowed',
 ];
+
+/**
+ * Ends the device's character session. The server succeeds when there is none, so sending it again is safe and the
+ * client may give up on a slow answer.
+ */
+export async function endCharacterSession(client: ApiClient, action: SirenAction): Promise<void> {
+  await client.submitAction(action, {}, { mayGiveUp: true });
+}
 
 export function isSignInRefusal(code: string): boolean {
   return signInRefusalCodes.includes(code);
