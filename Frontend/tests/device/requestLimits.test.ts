@@ -1,0 +1,65 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { SirenAction } from '../../src/api/siren';
+import { sirenMediaType } from '../../src/api/siren';
+import { createDeviceApiClient } from '../../src/device/deviceApi';
+
+const address = `${window.location.origin}/api/v1/thing`;
+const write: SirenAction = {
+  name: 'write',
+  title: 'Write',
+  method: 'POST',
+  href: address,
+  type: 'application/json',
+};
+
+/** A server whose answer starts after `delay` milliseconds, unless the request is cancelled first. */
+function answerAfter(delay: number): typeof fetch {
+  return (_input, init) =>
+    new Promise((resolve, reject) => {
+      init?.signal?.addEventListener('abort', () => reject(new Error('Aborted')));
+      setTimeout(
+        () => resolve(new Response('{}', { headers: { 'Content-Type': sirenMediaType } })),
+        delay,
+      );
+    });
+}
+
+/** Where the request stands once `elapsed` milliseconds have passed. */
+async function outcomeAfter(request: Promise<unknown>, elapsed: number): Promise<string> {
+  const outcome = request.then(
+    () => 'answered',
+    () => 'given up',
+  );
+  await vi.advanceTimersByTimeAsync(elapsed);
+  return outcome;
+}
+
+describe('Time limits of the player requests (SPEC-58)', () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.stubGlobal('fetch', answerAfter(20_000));
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
+
+  const client = () => createDeviceApiClient(() => 'en');
+
+  it('gives up on a read whose answer has not started after 15 seconds', async () => {
+    expect(await outcomeAfter(client().getResource(address), 20_000)).toBe('given up');
+  });
+
+  it('gives up on a write with a client request id, which can be settled later', async () => {
+    const request = client().submitAction(write, { requestId: 'r-1', name: 'Vex' });
+
+    expect(await outcomeAfter(request, 20_000)).toBe('given up');
+  });
+
+  it('waits for the answer to a write that cannot learn later whether it was carried out', async () => {
+    const request = client().submitAction(write, { code: 'QX7' });
+
+    expect(await outcomeAfter(request, 20_000)).toBe('answered');
+  });
+});

@@ -27,15 +27,20 @@ function abortOnEither(one: AbortSignal, other: AbortSignal): AbortSignal {
  * that drops everything silently never ends a request, so it gives up after `timeoutMs`, which counts as no answer.
  * The limit is only for the answer to start: a body that is still arriving is not cut off. A request the caller cancels
  * through its own signal says nothing about the connection.
+ *
+ * @param timeoutMs `null` waits as long as the server takes, still recording whether it answered.
  */
-export function fetchWithin(timeoutMs: number): typeof fetch {
+export function fetchWithin(timeoutMs: number | null): typeof fetch {
   return async (input, init) => {
     const ownSignal = init?.signal ?? null;
     const limit = new AbortController();
-    const timer = setTimeout(
-      () => limit.abort(new DOMException('No answer in time.', 'TimeoutError')),
-      timeoutMs,
-    );
+    const timer =
+      timeoutMs === null
+        ? undefined
+        : setTimeout(
+            () => limit.abort(new DOMException('No answer in time.', 'TimeoutError')),
+            timeoutMs,
+          );
     const signal = ownSignal === null ? limit.signal : abortOnEither(ownSignal, limit.signal);
     try {
       const response = await fetch(input, { ...init, signal });
