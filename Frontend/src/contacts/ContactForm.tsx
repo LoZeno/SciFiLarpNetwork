@@ -65,7 +65,10 @@ export function ContactForm({
   const pendingSave = useRef<Promise<SaveResult | null> | null>(null);
   const isMounted = useIsMounted();
   const disabled = saving || finished;
-  useUnsavedText(!finished && !isSameDraft(draft, startingDraft), saveBeforeLeaving);
+  useUnsavedText(!finished && !isSameDraft(draft, startingDraft), {
+    save: saveBeforeLeaving,
+    isSaving: () => pendingSave.current !== null,
+  });
 
   function change(values: Partial<ContactDraft>) {
     setDraft((typed) => ({ ...typed, ...values }));

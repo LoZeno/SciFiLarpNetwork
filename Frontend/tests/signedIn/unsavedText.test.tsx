@@ -4,6 +4,7 @@ import { FakeContacts, sampleContact } from '../../stories/fakeApi/fakeContacts'
 import {
   chooseArea,
   goInHistory,
+  holdBack,
   openContacts,
   openHome,
   openPane,
@@ -242,6 +243,48 @@ describe('Text that is not saved (SPEC-58)', () => {
     stubRequestTimeouts(() => 20);
     fireEvent.click(await saveInQuestion());
     await screen.findByText('The request could not be completed.');
+    await settle();
+
+    expect([isAsked(), screen.getByLabelText<HTMLInputElement>('Name').value]).toEqual([
+      false,
+      'Vexis',
+    ]);
+  });
+
+  it("does not ask while the form's own Save is waiting for its answer", async () => {
+    await openForm();
+    typeName('Vexis');
+    holdBack('PUT', '/contacts');
+    await press('Save');
+    goHome();
+
+    expect(isAsked()).toBe(false);
+  });
+
+  it("goes on when the form's own Save gets its answer", async () => {
+    await openForm();
+    typeName('Vexis');
+    const release = holdBack('PUT', '/contacts');
+    await press('Save');
+    goHome();
+    release();
+
+    expect(await screen.findByRole('heading', { name: 'Captain Kira' })).toBeDefined();
+  });
+
+  it("stays on the form without a question when the form's own Save is refused", async () => {
+    await openForm(
+      new FakeContacts([sampleContact()]).interrupt('PUT /:id', {
+        status: 400,
+        code: 'errors.invalidName',
+      }),
+    );
+    typeName('Vexis');
+    const release = holdBack('PUT', '/contacts');
+    await press('Save');
+    goHome();
+    release();
+    await screen.findByText('Enter a name of 1 to 64 characters.');
     await settle();
 
     expect([isAsked(), screen.getByLabelText<HTMLInputElement>('Name').value]).toEqual([

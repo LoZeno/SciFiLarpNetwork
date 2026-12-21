@@ -17,9 +17,16 @@ import { FrontLayer } from './FrontLayer';
 type Save = () => Promise<boolean>;
 type Leave = (proceed: () => void) => void;
 
+interface TypedText {
+  /** Joins a save that is still waiting for its answer. */
+  readonly save: Save;
+  /** Whether the form is already saving by itself, so that there is nothing left to ask. */
+  readonly isSaving: () => boolean;
+}
+
 interface UnsavedText {
   readonly leave: Leave;
-  hold(save: Save): () => void;
+  hold(text: TypedText): () => void;
 }
 
 const UnsavedTextContext = createContext<UnsavedText | null>(null);
@@ -37,17 +44,23 @@ export function useLeave(): Leave {
   return useUnsavedTextContext().leave;
 }
 
-/** Asks before anything loses the form's typed text, for as long as `isUnsaved`. */
-export function useUnsavedText(isUnsaved: boolean, save: Save): void {
+/**
+ * Asks before anything loses the form's typed text, for as long as `isUnsaved`. While the form is saving it does not
+ * ask, but waits for that save.
+ */
+export function useUnsavedText(isUnsaved: boolean, text: TypedText): void {
   const { hold } = useUnsavedTextContext();
-  const saveRef = useRef(save);
-  saveRef.current = save;
+  const textRef = useRef(text);
+  textRef.current = text;
 
   useEffect(() => {
     if (!isUnsaved) {
       return undefined;
     }
-    const release = hold(() => saveRef.current());
+    const release = hold({
+      save: () => textRef.current.save(),
+      isSaving: () => textRef.current.isSaving(),
+    });
     const warnBeforeUnload = (event: BeforeUnloadEvent) => event.preventDefault();
     window.addEventListener('beforeunload', warnBeforeUnload);
     return () => {
@@ -64,30 +77,47 @@ interface Leaving {
 
 /** Holds back every way out of a form with unsaved text until the player has answered. */
 export function UnsavedTextGuard({ children }: { readonly children: ReactNode }) {
-  const heldSave = useRef<Save | null>(null);
+  const held = useRef<TypedText | null>(null);
   const [asked, setAsked] = useState<Leaving | null>(null);
-  /** A `REPLACE` is the application sending the player on, for example to sign-in when the session has ended. */
-  const blocker = useBlocker(
-    ({ historyAction }) => heldSave.current !== null && historyAction !== 'REPLACE',
-  );
+  const [saving, setSaving] = useState<'none' | 'byQuestion' | 'byForm'>('none');
 
-  const hold = useCallback((save: Save) => {
-    heldSave.current = save;
+  /** Read at the moment the player leaves: the form may be done before the screen has been drawn again. */
+  const noteFormSave = useCallback(() => {
+    if (held.current?.isSaving()) {
+      setSaving((current) => (current === 'none' ? 'byForm' : current));
+    }
+  }, []);
+
+  /** A `REPLACE` is the application sending the player on, for example to sign-in when the session has ended. */
+  const blocker = useBlocker(({ historyAction }) => {
+    const isHeldBack = held.current !== null && historyAction !== 'REPLACE';
+    if (isHeldBack) {
+      noteFormSave();
+    }
+    return isHeldBack;
+  });
+
+  const hold = useCallback((text: TypedText) => {
+    held.current = text;
     return () => {
-      if (heldSave.current === save) {
-        heldSave.current = null;
+      if (held.current === text) {
+        held.current = null;
       }
     };
   }, []);
 
-  const leave = useCallback<Leave>((proceed) => {
-    if (heldSave.current === null) {
-      proceed();
-    } else {
-      heldPageChange.current?.stay();
-      setAsked({ proceed, stay: () => undefined });
-    }
-  }, []);
+  const leave = useCallback<Leave>(
+    (proceed) => {
+      if (held.current === null) {
+        proceed();
+      } else {
+        noteFormSave();
+        heldPageChange.current?.stay();
+        setAsked({ proceed, stay: () => undefined });
+      }
+    },
+    [noteFormSave],
+  );
 
   const [context] = useState<UnsavedText>(() => ({ leave, hold }));
   const pageChange: Leaving | null =
@@ -105,13 +135,13 @@ export function UnsavedTextGuard({ children }: { readonly children: ReactNode })
   }
 
   function proceed() {
-    heldSave.current = null;
+    held.current = null;
     setAsked(null);
     lastLeaving.current?.proceed();
   }
 
-  async function save() {
-    const isSaved = (await heldSave.current?.()) ?? true;
+  async function saveAndLeave() {
+    const isSaved = (await held.current?.save()) ?? true;
     if (isSaved) {
       proceed();
     } else {
@@ -119,12 +149,30 @@ export function UnsavedTextGuard({ children }: { readonly children: ReactNode })
     }
   }
 
+  const saveAndLeaveRef = useRef(saveAndLeave);
+  saveAndLeaveRef.current = saveAndLeave;
+  const isLeaving = leaving !== null;
+  const isSaving = isLeaving && saving !== 'none';
+  useEffect(() => {
+    if (isSaving) {
+      void saveAndLeaveRef.current();
+    }
+  }, [isSaving]);
+
+  /** Only once the player has left or stays, so that the question does not show for a moment in between. */
+  useEffect(() => {
+    if (!isLeaving) {
+      setSaving('none');
+    }
+  }, [isLeaving]);
+
   return (
     <UnsavedTextContext value={context}>
       {children}
       <UnsavedTextQuestion
-        open={leaving !== null}
-        onSave={save}
+        open={isLeaving && saving !== 'byForm'}
+        saving={saving === 'byQuestion'}
+        onSave={() => setSaving('byQuestion')}
         onDiscard={proceed}
         onStay={stay}
       />
@@ -134,24 +182,18 @@ export function UnsavedTextGuard({ children }: { readonly children: ReactNode })
 
 function UnsavedTextQuestion({
   open,
+  saving,
   onSave,
   onDiscard,
   onStay,
 }: {
   readonly open: boolean;
-  readonly onSave: () => Promise<void>;
+  readonly saving: boolean;
+  readonly onSave: () => void;
   readonly onDiscard: () => void;
   readonly onStay: () => void;
 }) {
   const { t } = useLocale();
-  const [saving, setSaving] = useState(false);
-
-  async function save() {
-    setSaving(true);
-    await onSave();
-    setSaving(false);
-  }
-
   return (
     <FrontLayer
       open={open}
@@ -165,7 +207,7 @@ function UnsavedTextQuestion({
     >
       <StatusMessage kind="warning" word={t('unsaved.question')}>
         <div className="form-buttons">
-          <HudButton variant="main" disabled={saving} onClick={() => void save()}>
+          <HudButton variant="main" disabled={saving} onClick={onSave}>
             {t('common.save')}
           </HudButton>
           <HudButton disabled={saving} onClick={onDiscard}>

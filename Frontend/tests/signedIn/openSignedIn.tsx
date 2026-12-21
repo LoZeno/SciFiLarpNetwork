@@ -104,6 +104,23 @@ export function pressOn(element: Element, pointerType: 'touch' | 'mouse' = 'touc
   fireEvent.click(element, { detail: 1 });
 }
 
+/** Holds back the answers to `method` requests whose address contains `part`; returns what lets them through. */
+export function holdBack(method: string, part: string): () => void {
+  const answer = globalThis.fetch;
+  let release: () => void = () => undefined;
+  const released = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  vi.stubGlobal('fetch', async (...[input, init]: Parameters<typeof fetch>) => {
+    const address = input instanceof Request ? input.url : String(input);
+    if ((init?.method ?? 'GET') === method && address.includes(part)) {
+      await released;
+    }
+    return answer(input, init);
+  });
+  return release;
+}
+
 /** A server that never answers: a request ends only when its time is up. */
 export const silentServer: typeof fetch = (_input, init) =>
   new Promise((_resolve, reject) => {
