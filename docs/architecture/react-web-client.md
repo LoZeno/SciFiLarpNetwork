@@ -109,6 +109,7 @@ Panels beam out from a line and collapse into one, and panels open in front of o
 - **Signed-in pages.** They share one screen: `SignedInFrame`, a layout route in `src/signedIn/`. The bar, background and Navigation pane stay mounted; `PageStage` changes the page inside. A new page goes in `signedInPages` in `AppRouter.tsx`, and in `characterFeatureRoutes` when the server offers it as a feature. It reads the character with `useSignedInCharacter`.
 - **Loading.** Show `LoadingLine` instead of a page's panels until they can be drawn. The `Crt` around them waits for it, then beams out.
 - **Panels in front.** Use `FrontLayer`. It dims what is behind, handles the focus, Escape and clicks beside it, and collapses with its page.
+- **Lists.** A page that is one list gives its `TitledPanel` the class `list-panel`: the panel ends above the Navigation button and only its `ul` scrolls. Put the page's buttons last, in a `list-panel-actions` box, so they stay in view.
 - **Unsaved text.** A form calls `useUnsavedText`, and every button that leaves it goes through `useLeave`. The router must be a data router, because only that can hold a page change back; tests and stories use `DataMemoryRouter`.
 - **Changing size.** `usePanelResize` grows a whole panel into another. `Unrolling` grows one part of a panel, such as a button into the fields it opens.
 - **Connection.** `fetchAndReport` (`src/api/connection.ts`) tells the bar whether the server answered. Every player request goes through it.

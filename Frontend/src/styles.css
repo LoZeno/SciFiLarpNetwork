@@ -1014,10 +1014,15 @@ a {
   outline: none;
 }
 
-.contact-row > *,
 .contact-address {
   min-width: 0;
   overflow-wrap: anywhere;
+}
+
+.contact-row-heading {
+  display: flex;
+  min-width: 0;
+  gap: 12px;
 }
 
 .contact-row-name {
@@ -1026,8 +1031,13 @@ a {
 }
 
 .contact-row-notes {
-  overflow: hidden;
   color: var(--hud-muted-text);
+}
+
+.contact-row-heading > *,
+.contact-row-notes {
+  min-width: 0;
+  overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }

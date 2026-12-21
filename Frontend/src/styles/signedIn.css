@@ -36,6 +36,48 @@
   overflow: hidden auto;
 }
 
+/*
+ * A page that is one list: its panel ends just above the Navigation button, and only the list scrolls, so the actions
+ * under it stay in view. On a very low screen the list keeps some height, and the page scrolls too.
+ */
+.page-region > .crt:not([hidden]):has(> .crt-tube > .list-panel) {
+  min-height: 100%;
+}
+
+.page-region > .crt:not([hidden]):has(> .crt-tube > .list-panel),
+.crt-tube:has(> .list-panel),
+.list-panel,
+.list-panel > .hud-panel-frame,
+.list-panel .hud-panel {
+  display: flex;
+  flex-direction: column;
+}
+
+.crt-tube:has(> .list-panel),
+.list-panel,
+.list-panel > .hud-panel-frame,
+.list-panel .hud-panel {
+  flex: 1 0 auto;
+}
+
+.list-panel .hud-panel {
+  align-items: flex-start;
+}
+
+.list-panel .hud-panel > ul {
+  flex: 1 0 140px;
+  align-content: start;
+  overflow: hidden auto;
+}
+
+.list-panel .hud-status {
+  align-self: stretch;
+}
+
+.list-panel-actions {
+  margin-top: auto;
+}
+
 /* Headings and panels take the focus only to tell screen readers where the player is; nobody can tab to them. */
 .signed-in-screen [tabindex='-1']:focus-visible {
   outline: none;

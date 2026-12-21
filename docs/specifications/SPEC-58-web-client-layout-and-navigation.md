@@ -50,7 +50,7 @@ Approved with the user on 2026-12-21, after an interactive mock-up; the last det
 - Choosing an area closes the pane and changes the page. Choosing the current page only closes the pane.
 - About 15 areas are planned by the end of Phase F. The panel never grows over the top bar; a longer list scrolls inside it.
 - Every page leaves enough room at its end that the button never covers its last content.
-- Home keeps its tiles, so new players see their areas at once.
+- Home keeps its tiles, so new players see their areas at once. Later a tile also tells its area's news, such as “News: 3 unread” ([WEBFORM-38](legacy-features/webforms/WEBFORM-38-character-home.md)).
 - **Home** in the pane replaces the **Home** button that WEBFORM-38 planned for the bar, and the **Back** link of Contacts.
 
 ### Panels in front, and dimming
@@ -62,8 +62,17 @@ Approved with the user on 2026-12-21, after an interactive mock-up; the last det
 - While a panel is in front, what is behind it cannot be focused or used. Clicking or tapping the dimmed part, or pressing Escape, closes the front panel. Escape closes only the frontmost thing, so an open pane closes first.
 - Opening a panel moves the focus into it. Closing it returns the focus to what opened it.
 
+### Lists
+
+Decided by the user on 2026-12-21 for Contacts; later pages that are one list follow it too.
+
+- The panel always ends just above the **Navigation** button, however short the list.
+- Action buttons, such as **Add contact**, are at the bottom of the panel and always in view. Only the list scrolls. On a very low screen the list keeps some height, and the page scrolls too.
+- A new search shows its results from the top.
+
 ### Contacts
 
+- **List.** Each contact takes two lines: the name in bold with the address beside it in normal weight, then the first line of the notes. A name, address or note too long for its line is cut with “…”; the details show it whole.
 - **Size.** On a wide screen the front panel is at the right edge, up to about 920 px wide, so the free room on the right is used and the list shows on the left (changed by the user on 2026-12-21). A question sits in the middle of the panel it is about. On a phone it has the full width, under the top bar. A long contact or form scrolls inside it.
 - **Details.** Choosing a contact shows its details with **Edit**, **Remove** and **Close**.
 - **Edit.** No third panel opens: the panel with the details expands into the form. Its edges grow from the size of the details to the size of the form in about 0.25 s, while the form fades in. **Save** and **Cancel** shrink it back to the details the same way.
@@ -129,6 +138,7 @@ They belong to the shared HUD parts, so every player page gets them, pages befor
 - The bar, the background and the pane are not removed and drawn again on a page change.
 - The pane lists Home and exactly the features the server offers, marks the current page, and follows a change of the character's features at the next page change.
 - The pane opens and closes by mouse, touch and keyboard as in the table. With 15 areas it scrolls and never covers the top bar, on a phone and on a wide screen.
+- With many contacts only the list scrolls: **Add contact** stays in view above the **Navigation** button, on a phone and on a wide screen.
 - Opening a contact shows it in front of the dimmed list. Opening the pane then dims the contact, and the list gets no darker.
 - **Edit** expands the details into the form, and **Save** and **Cancel** shrink it back.
 - Page changes collapse and beam out as described, before sign-in as well as after it; a slow server shows the pulsing line; the last page chosen wins.

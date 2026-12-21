@@ -129,6 +129,23 @@ describe('Contacts page (WEBFORM-34)', () => {
       expect((await rows()).map((row) => row?.slice(0, 3))).toEqual(['Zed']);
     });
 
+    it('has Add contact below the contacts', async () => {
+      openPage(new FakeContacts([zed]));
+      const row = await screen.findByRole('button', { name: /Zed/ });
+      const add = screen.getByRole('button', { name: 'Add contact' });
+
+      expect(row.compareDocumentPosition(add)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    });
+
+    it('shows the results of a new search from the top', async () => {
+      openPage(new FakeContacts([sampleContact(), zed]));
+      const list = await screen.findByRole('list');
+      list.scrollTop = 50;
+      type('Search contacts', '#');
+
+      expect(screen.getByRole('list').scrollTop).toBe(0);
+    });
+
     it('says when the search finds nothing', async () => {
       openPage(new FakeContacts([zed]));
       await screen.findByLabelText('Search contacts');

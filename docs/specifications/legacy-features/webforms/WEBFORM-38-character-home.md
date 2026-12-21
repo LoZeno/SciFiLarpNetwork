@@ -20,6 +20,7 @@ Approved with the user on 2026-12-17:
 - **Missing skill.** A feature the character lacks the skill for is hidden, not shown locked.
 - **Identity.** Home shows the character's title and name, and its inbox address (`#<inbox name>@<network code>`) when it has an open inbox on this network.
 - **Look.** Features are a grid of HUD tiles, in one column on phones.
+- **News on the tiles** (decided by the user on 2026-12-21). A tile whose area can have something unread says so beside its name, such as “News: 3 unread” or “Messages: no unread”. The number comes from the server and changes without reloading, by the live updates of [WEBFORM-33](WEBFORM-33-messages.md). Areas with nothing to count, such as Contacts, show only their name. Each row adds its own: messages with WEBFORM-33 (row 70), which also builds the shared tile text, and news with [WEBFORM-36](WEBFORM-36-news-feed.md) (row 72).
 - **Way back.** Every other page of a signed-in character has a **Home** button in the network's bar. It is built with the first such page (WEBFORM-34). Replaced on 2026-12-21 by **Home** in the Navigation pane of [SPEC-58](../../SPEC-58-web-client-layout-and-navigation.md).
 - **Settings.** Home adds no settings: the network's name, theme and background are already configured per LARP.
 - **The address `/`** still opens network selection, also while a character is signed in. On a device with one network it goes on to sign-in, which signs the character out; opening home instead would show the previous player's character to the next one.
