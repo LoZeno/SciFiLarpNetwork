@@ -435,6 +435,17 @@ describe('Contacts page (WEBFORM-34)', () => {
 
       expect(await screen.findByRole('heading', { name: 'Theirs' })).toBeDefined();
     });
+
+    it.each([
+      ['Escape', () => fireEvent.keyDown(document.body, { key: 'Escape' })],
+      ['a click beside the message', () => fireEvent.click(screen.getAllByRole('dialog').at(-1)!)],
+    ])('shows the changed contact when the refusal is closed by %s', async (_way, close) => {
+      await removeStale();
+      await screen.findByText(texts.staleRemoval);
+      close();
+
+      expect(await screen.findByRole('heading', { name: 'Theirs' })).toBeDefined();
+    });
   });
 
   describe('after a lost reply', () => {

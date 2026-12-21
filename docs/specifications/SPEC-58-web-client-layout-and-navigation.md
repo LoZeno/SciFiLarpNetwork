@@ -77,7 +77,7 @@ Decided by the user on 2026-12-21 for Contacts; later pages that are one list fo
 - **Details.** Choosing a contact shows its details with **Edit**, **Remove** and **Close**.
 - **Edit.** No third panel opens: the panel with the details expands into the form. Its edges grow from the size of the details to the size of the form in about 0.25 s, while the form fades in. **Save** and **Cancel** shrink it back to the details the same way.
 - **Add.** **Add contact** opens the form in a front panel, like a contact.
-- **Questions.** The removal question and the unsaved text question show in a small panel in front, which dims the contact or the form.
+- **Questions.** The removal question and the unsaved text question show in a small panel in front, which dims the contact or the form. When a removal is refused because the contact changed on another device, closing that message by Escape or a click beside it reads the contact again, as **Reload** does.
 - **After saving.** A new or edited contact shows its details. After a removal the front panel closes, and the list says that the contact was removed.
 
 ### Page changes

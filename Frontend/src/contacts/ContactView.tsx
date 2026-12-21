@@ -176,7 +176,7 @@ function ContactDetails({
   );
 }
 
-/** Asks before it removes the contact. A refused removal has no typed text, so it only offers to reload. */
+/** Asks before it removes the contact. A removal refused as out of date has no typed text, so every way out reloads. */
 function ContactRemoval({
   open,
   contact,
@@ -221,14 +221,16 @@ function ContactRemoval({
     }
   }
 
+  const isOutdated = failure === changedOnAnotherDeviceCode;
+
   return (
     <FrontLayer
       open={open}
       size="question"
       label={t('contacts.removeConfirmation')}
-      onDismiss={cancel}
+      onDismiss={isOutdated ? onReload : cancel}
     >
-      {failure === changedOnAnotherDeviceCode ? (
+      {isOutdated ? (
         <StatusMessage kind="error">
           <p>{t('errors.removalChangedOnAnotherDevice')}</p>
           <HudButton variant="main" onClick={onReload}>
