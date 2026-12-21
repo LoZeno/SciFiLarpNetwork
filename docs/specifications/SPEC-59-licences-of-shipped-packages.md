@@ -1,0 +1,29 @@
+# SPEC-59: Licences of shipped packages
+
+## Requirement
+
+Every release carries the licence texts of all the packages it ships. Licences such as MIT, BSD-2-Clause and BSD-3-Clause allow redistribution only when their copyright notice and text come with the copy.
+
+Requested by the user on 2026-12-21, during the review of [SPEC-57](SPEC-57-shared-markdown-toolbar-library.md) ([PR #106](https://github.com/LoZeno/SciFiLarpNetwork/pull/106)). That row added Jint (BSD-2-Clause) and Acornima (BSD-3-Clause), and showed that no release step collects the notices of any package yet.
+
+## Scope
+
+- The backend, the web client and the Management application, with every package that ends up in their release files, including the ones they need indirectly.
+- The Markdown toolbar library's bundled file already ends with the licences of the packages inside it (SPEC-57); the release may point to that text instead of repeating it.
+- Fonts, pictures and other assets under someone else's licence, when a release ships them.
+- Packages used only to build or test are left out.
+
+The project's own licence, GPL-3.0-or-later, and the About page ([WEBFORM-37](legacy-features/webforms/WEBFORM-37-about.md)) stay as they are.
+
+## Acceptance criteria
+
+- Each release file set of [SPEC-18](SPEC-18-self-hosted-deployment.md), [SPEC-19](SPEC-19-container-deployment.md) and [SPEC-16](SPEC-16-ci-build-and-packaging.md) includes a notices file with the name, version, licence and full licence text of every package it ships.
+- The file is made from the packages that were really restored for that release, not kept by hand.
+- The build fails, naming the package, when a shipped package has no licence text or a licence nobody has approved for the project.
+- The file can be read with no internet access ([SPEC-21](SPEC-21-offline-intranet-operation.md)).
+- Any tool added to make the file is itself recorded with its licence, as SPEC-21 asks.
+
+## Verification
+
+- A test or CI step compares the notices file with the packages in the release files: Jint and Acornima are in the Management application's, and React is in the web client's.
+- The final packaging row (SPEC-16) checks that every release file set holds the file.
