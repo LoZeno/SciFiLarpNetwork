@@ -21,6 +21,16 @@ public sealed class ContentBlockBuilderTests
             [new ContentInline("plain "), new ContentInline("bold", IsBold: true), new ContentInline(" "), new ContentInline("italic", IsItalic: true), new ContentInline(" "), new ContentInline("code", IsCode: true)],
             ((ContentTextBlock)Builder.Build("plain **bold** *italic* `code`").Single()).Inlines);
 
+    /// <summary>
+    /// A parser update that fails this changes the text of saved contacts, so the contact list projection needs a rebuild.
+    /// </summary>
+    [Theory]
+    [InlineData("a*-b*c", "a*-b*c")]
+    [InlineData("price**-5**x", "price**-5**x")]
+    [InlineData("\\``x`", "`x")]
+    public void MarksBesidePunctuationAreReadAsCommonMarkSays(string body, string expected) =>
+        Assert.Equal(expected, ((ContentTextBlock)Builder.Build(body).Single()).PlainText);
+
     [Fact]
     public void ListItemsGetTheirMarkersAndIndent() =>
         Assert.Equal(
