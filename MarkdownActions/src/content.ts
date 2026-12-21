@@ -1,4 +1,4 @@
-import { marksOf, type NamedRange, type Range } from './markdownTree';
+import { marksOf, type EmphasisPhrase, type NamedRange, type Range } from './markdownTree';
 
 export type Marker = '*' | '**';
 
@@ -42,7 +42,8 @@ export interface Typed {
 
 /** Reads a text; what is typed next at a caret becomes units of its own, in the phrases that hold the caret. */
 export function contentOf(source: string, typed: Typed | null = null): Content {
-  const { phrases, atoms, wrappers, others } = marksOf(source);
+  const { phrases: found, atoms, wrappers, others } = marksOf(source);
+  const phrases = typed === null ? found : pairedAround(found, typed.caret);
   const marks = phrases.flatMap(({ open, close }) => [open, close]).sort(byStart);
   const units: Unit[] = [];
   let text = '';
@@ -100,6 +101,38 @@ export function contentOf(source: string, typed: Typed | null = null): Content {
       .map(({ name, ...range }) => ({ name, ...spanOf(range) }))
       .filter(({ start, end }) => start < end),
   };
+}
+
+/**
+ * The parser reads the end of `***words***` as `**` and then `*`. With a caret after the first asterisk the italic has
+ * ended and the bold goes on, so there the two phrases, which hold the same words, change places.
+ */
+function pairedAround(
+  phrases: readonly EmphasisPhrase[],
+  caret: number,
+): readonly EmphasisPhrase[] {
+  const bold = phrases.find(({ close }) => close.start < caret && caret < close.end);
+  const italic = phrases.find(
+    ({ open, close }) => open.end === bold?.open.start && close.start === bold.close.end,
+  );
+  if (bold === undefined || italic === undefined) {
+    return phrases;
+  }
+  const openEnd = bold.open.end;
+  const closeStart = bold.close.start;
+  return [
+    ...phrases.filter((phrase) => phrase !== bold && phrase !== italic),
+    {
+      marker: '**',
+      open: { start: italic.open.start, end: openEnd - 1 },
+      close: { start: caret, end: italic.close.end },
+    },
+    {
+      marker: '*',
+      open: { start: openEnd - 1, end: openEnd },
+      close: { start: closeStart, end: caret },
+    },
+  ];
 }
 
 function byStart(one: Range, other: Range): number {

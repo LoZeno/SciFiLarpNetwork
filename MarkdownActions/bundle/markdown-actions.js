@@ -4315,7 +4315,8 @@ var MarkdownActions = (() => {
   var symbol = /\p{S}/u;
   var space2 = /\s/;
   function contentOf(source, typed = null) {
-    const { phrases, atoms, wrappers, others } = marksOf(source);
+    const { phrases: found, atoms, wrappers, others } = marksOf(source);
+    const phrases = typed === null ? found : pairedAround(found, typed.caret);
     const marks = phrases.flatMap(({ open, close }) => [open, close]).sort(byStart);
     const units = [];
     let text = "";
@@ -4368,6 +4369,30 @@ var MarkdownActions = (() => {
       wrappers: wrappers.map(spanOf),
       structure: others.map(({ name: name2, ...range }) => ({ name: name2, ...spanOf(range) })).filter(({ start, end }) => start < end)
     };
+  }
+  function pairedAround(phrases, caret) {
+    const bold = phrases.find(({ close }) => close.start < caret && caret < close.end);
+    const italic = phrases.find(
+      ({ open, close }) => open.end === bold?.open.start && close.start === bold.close.end
+    );
+    if (bold === void 0 || italic === void 0) {
+      return phrases;
+    }
+    const openEnd = bold.open.end;
+    const closeStart = bold.close.start;
+    return [
+      ...phrases.filter((phrase) => phrase !== bold && phrase !== italic),
+      {
+        marker: "**",
+        open: { start: italic.open.start, end: openEnd - 1 },
+        close: { start: caret, end: italic.close.end }
+      },
+      {
+        marker: "*",
+        open: { start: openEnd - 1, end: openEnd },
+        close: { start: closeStart, end: caret }
+      }
+    ];
   }
   function byStart(one, other) {
     return one.start - other.start;
@@ -4684,7 +4709,7 @@ var MarkdownActions = (() => {
     ).join("").split("\n");
   }
   function wrapCaret(selection, marker) {
-    const { text } = selection;
+    const text = withMarksAfterSpaces(selection.text, selection.end);
     const { atoms, untouchable } = marksOf(text);
     const atom = atoms.find(({ start, end }) => start < selection.end && selection.end < end);
     const caret = atom?.end ?? selection.end;
@@ -4693,6 +4718,33 @@ var MarkdownActions = (() => {
     }
     const ended = selection.start === selection.end ? pastTypedSpaces(text, caret, marker) : null;
     return ended ?? rejoinedCaret(text, caret, marker) ?? pressedCaret(text, caret, marker) ?? selection;
+  }
+  function withMarksAfterSpaces(text, caret) {
+    if (text[caret] !== "*") {
+      return text;
+    }
+    const lineStart = startOfLine(text, caret);
+    let end = caret;
+    while (end > lineStart && !(text[end - 1] === "*" && text[end] === " ")) {
+      end -= 1;
+    }
+    const closed = marksOf(text.slice(0, end)).phrases.map(({ close }) => close.end);
+    let start = end;
+    while (start > lineStart && text[start - 1] === "*" && !closed.includes(start)) {
+      start -= 1;
+    }
+    let words = end;
+    while (words < caret && text[words] === " ") {
+      words += 1;
+    }
+    const isAfterWord = start > lineStart && !/[\s\\]/.test(text[start - 1] ?? "");
+    const isInAtom = marksOf(text).atoms.some((atom) => atom.start < end && start < atom.end);
+    if (start === end || !isAfterWord || isInAtom) {
+      return text;
+    }
+    const moved = text.slice(0, start) + text.slice(end, words) + text.slice(start, end) + text.slice(words);
+    const looseIn = (one) => asterisksIn(contentOf(withTyped(one, { characters: "x", caret })));
+    return looseIn(moved) < looseIn(text) ? moved : text;
   }
   function rejoinedCaret(text, caret, marker) {
     if (text[caret - 1] !== "*") {
@@ -5086,7 +5138,8 @@ var MarkdownActions = (() => {
     const endsAfterLine = end > start && text[end - 1] === "\n";
     const lastLineEnd = endOfLine(text, endsAfterLine ? end - 1 : end);
     const isOneLine = !text.slice(firstLine, lastLineEnd).includes("\n");
-    const lines = wordLines(text).filter((line) => line.end >= firstLine && line.end <= lastLineEnd).map((line) => markedLine(text, { start: startOfLine(text, line.end), end: line.end })).filter((line) => isOneLine || text.slice(line.start, line.end).trim() !== "").filter((line) => !isUnderline(line) && !isCodeOutsideItem(text, line, firstLine));
+    const isHeading = prefix(1).startsWith("#");
+    const lines = wordLines(text).filter((line) => line.end >= firstLine && line.end <= lastLineEnd).map((line) => markedLine(text, { start: startOfLine(text, line.end), end: line.end })).filter((line) => isOneLine || text.slice(line.start, line.end).trim() !== "").filter((line) => !isUnderline(text, line)).filter((line) => isHeading || !isCodeOutsideItem(text, line, firstLine));
     if (lines.length === 0) {
       return selection;
     }
@@ -5101,8 +5154,10 @@ var MarkdownActions = (() => {
     const widest = change.prefix === null ? widestColumns(changed) : /* @__PURE__ */ new Map();
     return selectionIn(widest.size === 0 ? changed : changedLines(text, change, widest), selection);
   }
-  function isUnderline({ markers, words }) {
-    return markers === "" && /^=+\s*$/.test(words);
+  function isUnderline(text, { start, markers, words }) {
+    const lineAbove = text.slice(startOfLine(text, start - 1), Math.max(0, start - 1));
+    const isDashes = /^-+\s*$/.test(words) && lineAbove.trim() !== "";
+    return markers === "" && (isDashes || /^=+\s*$/.test(words));
   }
   function isCodeOutsideItem(text, line, firstLine) {
     if (line.markers !== "" || columnIn(line, line.quotes.length) <= widestIndent) {

@@ -59,6 +59,7 @@ The toolbar did the same before SPEC-57. The reviewer suggests giving such lines
 ### The others
 
 - Beside asterisks that are text, as in `2*3`, a second press at a caret can pair an empty mark with one of them.
+- A style started right after a word, before the space, shows its asterisks until Bold or Italic is pressed again. The same can happen around a single emoji or symbol between two bold or italic words.
 - In a list with blank lines and items nested by four spaces, two presses bring a nested item back with three spaces, and a third level comes back on the second.
 - When one item in the middle of a numbered list becomes a bullet, Markdown reads the next number as words of that bullet.
 

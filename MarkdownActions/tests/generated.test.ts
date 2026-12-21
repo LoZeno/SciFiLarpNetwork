@@ -226,7 +226,7 @@ describe('bold and italic on generated texts', { timeout: 60_000 }, () => {
     expect(wrong.map(shown)).toEqual([]);
   });
 
-  it('end one style and keep the other when a word is typed in both', () => {
+  it('end one style and keep the other when a word is typed in both, then end that or start again', () => {
     const styles = ['bold', 'italic'] as const;
     const presses = ['Zed', 'no!', '(Vex)', '200%', '5€', '\u{1F680}', '"Hi"'].flatMap((word) =>
       ['', ' '].flatMap((space) =>
@@ -250,10 +250,22 @@ describe('bold and italic on generated texts', { timeout: 60_000 }, () => {
       const opened = typed(before, press(outer, { text: after, start: 0, end: 0 }));
       const written = typed(word + space, press(inner, opened));
       const result = press(ended, written);
-      const next = typed(space === '' ? ' Q' : 'Q', result);
-      const letter = shownLetters(next.text).find((one) => one.letter === 'Q');
-      const isRight = letter?.[ended] === false && letter[ended === 'bold' ? 'italic' : 'bold'];
-      return isRight ? [] : [{ written, result }];
+      const other = ended === 'bold' ? 'italic' : 'bold';
+      const both = press(other, result);
+      const again = press(ended, space === '' ? typed(' ', result) : result);
+      const stylesOf = (gap: string, next: TextSelection) => {
+        const letter = shownLetters(typed(gap + 'Q', next).text).find((one) => one.letter === 'Q');
+        return { ended: letter?.[ended], other: letter?.[other] };
+      };
+      const gap = space === '' ? ' ' : '';
+      const shownStyles = [stylesOf(gap, result), stylesOf(gap, both), stylesOf('', again)];
+      const expected = [
+        { ended: false, other: true },
+        { ended: false, other: false },
+        { ended: true, other: true },
+      ];
+      const isRight = JSON.stringify(shownStyles) === JSON.stringify(expected);
+      return isRight ? [] : [{ written, result, both, again }];
     });
 
     expect(wrong).toEqual([]);

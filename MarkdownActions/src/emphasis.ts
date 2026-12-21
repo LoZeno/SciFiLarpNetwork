@@ -195,7 +195,7 @@ function readingOfLines({ text, units, spans, structure }: Content): readonly st
 }
 
 function wrapCaret(selection: TextSelection, marker: Marker): TextSelection {
-  const { text } = selection;
+  const text = withMarksAfterSpaces(selection.text, selection.end);
   const { atoms, untouchable } = marksOf(text);
   const atom = atoms.find(({ start, end }) => start < selection.end && selection.end < end);
   const caret = atom?.end ?? selection.end;
@@ -210,6 +210,41 @@ function wrapCaret(selection: TextSelection, marker: Marker): TextSelection {
   return (
     ended ?? rejoinedCaret(text, caret, marker) ?? pressedCaret(text, caret, marker) ?? selection
   );
+}
+
+/**
+ * A style started right after a word, with a space typed next, leaves asterisks before that space, where Markdown reads
+ * no marks. Moves them past the space when that gives the asterisks after the caret their pair.
+ */
+function withMarksAfterSpaces(text: string, caret: number): string {
+  if (text[caret] !== '*') {
+    return text;
+  }
+  const lineStart = startOfLine(text, caret);
+  let end = caret;
+  while (end > lineStart && !(text[end - 1] === '*' && text[end] === ' ')) {
+    end -= 1;
+  }
+  // Asterisks that end a phrase before them stay where they are.
+  const closed = marksOf(text.slice(0, end)).phrases.map(({ close }) => close.end);
+  let start = end;
+  while (start > lineStart && text[start - 1] === '*' && !closed.includes(start)) {
+    start -= 1;
+  }
+  let words = end;
+  while (words < caret && text[words] === ' ') {
+    words += 1;
+  }
+  const isAfterWord = start > lineStart && !/[\s\\]/.test(text[start - 1] ?? '');
+  const isInAtom = marksOf(text).atoms.some((atom) => atom.start < end && start < atom.end);
+  if (start === end || !isAfterWord || isInAtom) {
+    return text;
+  }
+  const moved =
+    text.slice(0, start) + text.slice(end, words) + text.slice(start, end) + text.slice(words);
+  const looseIn = (one: string) =>
+    asterisksIn(contentOf(withTyped(one, { characters: 'x', caret })));
+  return looseIn(moved) < looseIn(text) ? moved : text;
 }
 
 /**

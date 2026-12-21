@@ -29,11 +29,14 @@ export function prefixLines(
   const endsAfterLine = end > start && text[end - 1] === '\n';
   const lastLineEnd = endOfLine(text, endsAfterLine ? end - 1 : end);
   const isOneLine = !text.slice(firstLine, lastLineEnd).includes('\n');
+  // A heading always takes the place of the item, so it leaves nothing to put back for the lines the item held.
+  const isHeading = prefix(1).startsWith('#');
   const lines = wordLines(text)
     .filter((line) => line.end >= firstLine && line.end <= lastLineEnd)
     .map((line) => markedLine(text, { start: startOfLine(text, line.end), end: line.end }))
     .filter((line) => isOneLine || text.slice(line.start, line.end).trim() !== '')
-    .filter((line) => !isUnderline(line) && !isCodeOutsideItem(text, line, firstLine));
+    .filter((line) => !isUnderline(text, line))
+    .filter((line) => isHeading || !isCodeOutsideItem(text, line, firstLine));
   if (lines.length === 0) {
     return selection;
   }
@@ -50,8 +53,10 @@ export function prefixLines(
 }
 
 /** With a marker on the line above, Markdown no longer reads this as the underline of a heading. */
-function isUnderline({ markers, words }: MarkedLine): boolean {
-  return markers === '' && /^=+\s*$/.test(words);
+function isUnderline(text: string, { start, markers, words }: MarkedLine): boolean {
+  const lineAbove = text.slice(startOfLine(text, start - 1), Math.max(0, start - 1));
+  const isDashes = /^-+\s*$/.test(words) && lineAbove.trim() !== '';
+  return markers === '' && (isDashes || /^=+\s*$/.test(words));
 }
 
 /**
