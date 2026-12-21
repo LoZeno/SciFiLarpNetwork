@@ -4220,28 +4220,37 @@ var MarkdownActions = (() => {
   // src/contentParser.ts
   var lessThan = "<".charCodeAt(0);
   var addressInBrackets = /^<(?:[a-z][a-z\d+.-]{1,31}:[^\s<>]*|[\w.!#$%&'*+/=?^`{|}~-]+@[\w.-]+)>/i;
-  var contentParser = parser.configure({
-    remove: ["HTMLBlock"],
-    parseInline: [
-      {
-        name: "HTMLTag",
-        parse(context, next, position) {
-          const address = next === lessThan ? addressInBrackets.exec(context.slice(position, context.end))?.[0] : void 0;
-          if (address === void 0) {
-            return -1;
+  function withoutTagsEndingParagraphs(parser2) {
+    const tagLine = { next: lessThan, text: "<div>", pos: 0 };
+    const { endLeafBlock } = parser2;
+    return Object.assign(parser2, {
+      endLeafBlock: endLeafBlock.filter((endsParagraph) => !endsParagraph(null, tagLine))
+    });
+  }
+  var contentParser = withoutTagsEndingParagraphs(
+    parser.configure({
+      remove: ["HTMLBlock"],
+      parseInline: [
+        {
+          name: "HTMLTag",
+          parse(context, next, position) {
+            const address = next === lessThan ? addressInBrackets.exec(context.slice(position, context.end))?.[0] : void 0;
+            if (address === void 0) {
+              return -1;
+            }
+            const end = position + address.length;
+            return context.addElement(
+              context.elt("Autolink", position, end, [
+                context.elt("LinkMark", position, position + 1),
+                context.elt("URL", position + 1, end - 1),
+                context.elt("LinkMark", end - 1, end)
+              ])
+            );
           }
-          const end = position + address.length;
-          return context.addElement(
-            context.elt("Autolink", position, end, [
-              context.elt("LinkMark", position, position + 1),
-              context.elt("URL", position + 1, end - 1),
-              context.elt("LinkMark", end - 1, end)
-            ])
-          );
         }
-      }
-    ]
-  });
+      ]
+    })
+  );
 
   // src/markdownTree.ts
   var untouchableBlocks = /* @__PURE__ */ new Set(["FencedCode", "CodeBlock", "HorizontalRule"]);
@@ -4510,15 +4519,7 @@ var MarkdownActions = (() => {
     return isSolid(unit) || unit?.kind === "wrapper";
   }
   function joined(units, spans, added, reach = "all") {
-    const isBeside = (from, to) => {
-      for (let index = from; index < to; index += 1) {
-        const isGap = reach === "touching" && units[index]?.edge === "space";
-        if (isSolid(units[index]) || units[index]?.kind === "newline" || isGap) {
-          return false;
-        }
-      }
-      return true;
-    };
+    const isBeside = (from, to) => hasOnlyGaps(units, from, to) && (reach !== "touching" || units.slice(from, to).every(({ edge }) => edge !== "space"));
     const beside = spans.filter(
       (span) => isBeside(span.end, added.start) && isBeside(added.end, span.start)
     );
@@ -4531,6 +4532,35 @@ var MarkdownActions = (() => {
     };
     const others = spans.filter((span) => !beside.includes(span));
     return reach === "next" ? [...others, whole] : joined(units, others, whole, reach);
+  }
+  function joinedWithAll(units, spans, added) {
+    const ordered = [
+      ...spans.map((span) => ({ span, isAdded: false })),
+      ...added.map((span) => ({ span, isAdded: true }))
+    ].sort((one, other) => one.span.start - other.span.start);
+    const rows = [];
+    for (const { span, isAdded } of ordered) {
+      const row = rows.at(-1);
+      if (row !== void 0 && hasOnlyGaps(units, row.end, span.start)) {
+        row.end = Math.max(row.end, span.end);
+        row.hasAdded ||= isAdded;
+        row.spans.push(span);
+      } else {
+        rows.push({ ...span, hasAdded: isAdded, spans: [span] });
+      }
+    }
+    return rows.flatMap(
+      ({ start, end, hasAdded, spans: apart }) => hasAdded ? [{ start, end }] : apart
+    );
+  }
+  function hasOnlyGaps(units, from, to) {
+    for (let index = from; index < to; index += 1) {
+      const unit = units[index];
+      if (isSolid(unit) || unit?.kind === "newline") {
+        return false;
+      }
+    }
+    return true;
   }
   function without(units, spans, removed, canEnd = isEnd) {
     return spans.flatMap((span) => {
@@ -4677,10 +4707,7 @@ var MarkdownActions = (() => {
     for (const line of lines) {
       intended.fill(removes ? 0 : 1, line.start, line.end);
     }
-    const changed = lines.reduce(
-      (current, line) => removes ? without(units, current, line) : joined(units, current, line),
-      spans[marker]
-    );
+    const changed = removes ? lines.reduce((current, line) => without(units, current, line), spans[marker]) : joinedWithAll(units, spans[marker], lines);
     return { plans: plansWith(content2, marker, changed), intended };
   }
   function pressedLines(content2, lines, marker, removes) {

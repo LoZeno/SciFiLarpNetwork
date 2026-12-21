@@ -49,7 +49,7 @@ Checked on 2026-12-20:
 - inline code, characters after a backslash and entities such as `&amp;`, which the toolbar never splits;
 - everything else, such as links and phrases with underscores.
 
-The server shows HTML tags as text, so the library turns HTML off in its parser too, and Bold and Italic work beside a tag. Web and mail addresses in angle brackets stay links.
+The server shows HTML tags as text, so the library turns HTML off in its parser too, and Bold and Italic work beside a tag. Web and mail addresses in angle brackets stay links. The parser has no setting for a tag that starts a line under other text, so the library takes that rule out of the parser's own list. The shared cases about tags fail if a parser update changes that list.
 
 For Bold and Italic the library works out which words each phrase should hold and writes the asterisks from that. It then reads the new text with the parser again. If the parser does not find exactly those phrases, or anything else in the text changed, the press leaves the text, or the lines where that happens, as it was.
 

@@ -4262,5 +4262,65 @@
       "start": 5,
       "end": 20
     }
+  },
+  {
+    "name": "a tag that starts a later line: bold on \"|Kira pays\\n<div>Odo owes</div>|\"",
+    "button": "bold",
+    "text": "Kira pays\n<div>Odo owes</div>",
+    "start": 0,
+    "end": 29,
+    "expected": {
+      "text": "**Kira pays**\n**<div>Odo owes</div>**",
+      "start": 2,
+      "end": 35
+    }
+  },
+  {
+    "name": "a tag that starts a later line: bold on \"Kira pays\\n<center>|News today|</center>\"",
+    "button": "bold",
+    "text": "Kira pays\n<center>News today</center>",
+    "start": 18,
+    "end": 28,
+    "expected": {
+      "text": "Kira pays\n<center>**News today**</center>",
+      "start": 20,
+      "end": 30
+    }
+  },
+  {
+    "name": "a tag that starts a later line: bold on \"Kira pays\\n|<center>News today</center>|\"",
+    "button": "bold",
+    "text": "Kira pays\n<center>News today</center>",
+    "start": 10,
+    "end": 37,
+    "expected": {
+      "text": "Kira pays\n**<center>News today</center>**",
+      "start": 12,
+      "end": 39
+    }
+  },
+  {
+    "name": "a tag that starts a later line: bold on \"Kira pays\\n**|<div>Odo owes</div>|**\"",
+    "button": "bold",
+    "text": "Kira pays\n**<div>Odo owes</div>**",
+    "start": 12,
+    "end": 31,
+    "expected": {
+      "text": "Kira pays\n<div>Odo owes</div>",
+      "start": 10,
+      "end": 29
+    }
+  },
+  {
+    "name": "a tag that starts a later line: italic on \"Kira pays\\n<!-- |note| -->\"",
+    "button": "italic",
+    "text": "Kira pays\n<!-- note -->",
+    "start": 15,
+    "end": 19,
+    "expected": {
+      "text": "Kira pays\n<!-- *note* -->",
+      "start": 16,
+      "end": 20
+    }
   }
 ]

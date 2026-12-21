@@ -11,7 +11,16 @@ import {
 } from './content';
 import { startOfLine, wordLines } from './lines';
 import { marksOf, type NamedRange, type Range } from './markdownTree';
-import { coverage, isSolid, joined, otherMarker, plansWith, without, withSpans } from './phrases';
+import {
+  coverage,
+  isSolid,
+  joined,
+  joinedWithAll,
+  otherMarker,
+  plansWith,
+  without,
+  withSpans,
+} from './phrases';
 import type { TextSelection } from './textSelection';
 
 /**
@@ -118,10 +127,9 @@ function linePlans(content: Content, lines: Spans, marker: Marker, removes: bool
   for (const line of lines) {
     intended.fill(removes ? 0 : 1, line.start, line.end);
   }
-  const changed = lines.reduce<Spans>(
-    (current, line) => (removes ? without(units, current, line) : joined(units, current, line)),
-    spans[marker],
-  );
+  const changed = removes
+    ? lines.reduce<Spans>((current, line) => without(units, current, line), spans[marker])
+    : joinedWithAll(units, spans[marker], lines);
   return { plans: plansWith(content, marker, changed), intended };
 }
 

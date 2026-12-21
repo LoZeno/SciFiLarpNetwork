@@ -25,15 +25,9 @@ export type Reach = 'touching' | 'next' | 'all';
 
 /** Adds the units as a phrase, or as part of the phrases with only spaces and punctuation in between. */
 export function joined(units: Units, spans: Spans, added: Range, reach: Reach = 'all'): Spans {
-  const isBeside = (from: number, to: number) => {
-    for (let index = from; index < to; index += 1) {
-      const isGap = reach === 'touching' && units[index]?.edge === 'space';
-      if (isSolid(units[index]) || units[index]?.kind === 'newline' || isGap) {
-        return false;
-      }
-    }
-    return true;
-  };
+  const isBeside = (from: number, to: number) =>
+    hasOnlyGaps(units, from, to) &&
+    (reach !== 'touching' || units.slice(from, to).every(({ edge }) => edge !== 'space'));
   const beside = spans.filter(
     (span) => isBeside(span.end, added.start) && isBeside(added.end, span.start),
   );
@@ -46,6 +40,42 @@ export function joined(units: Units, spans: Spans, added: Range, reach: Reach = 
   };
   const others = spans.filter((span) => !beside.includes(span));
   return reach === 'next' ? [...others, whole] : joined(units, others, whole, reach);
+}
+
+/**
+ * Adds each of the spans as `joined` does, in one pass from the first to the last, because looking at every phrase for
+ * every line takes seconds on a long text.
+ */
+export function joinedWithAll(units: Units, spans: Spans, added: Spans): Spans {
+  const ordered = [
+    ...spans.map((span) => ({ span, isAdded: false })),
+    ...added.map((span) => ({ span, isAdded: true })),
+  ].sort((one, other) => one.span.start - other.span.start);
+  const rows: { start: number; end: number; hasAdded: boolean; spans: Range[] }[] = [];
+  for (const { span, isAdded } of ordered) {
+    const row = rows.at(-1);
+    if (row !== undefined && hasOnlyGaps(units, row.end, span.start)) {
+      row.end = Math.max(row.end, span.end);
+      row.hasAdded ||= isAdded;
+      row.spans.push(span);
+    } else {
+      rows.push({ ...span, hasAdded: isAdded, spans: [span] });
+    }
+  }
+  return rows.flatMap(({ start, end, hasAdded, spans: apart }) =>
+    hasAdded ? [{ start, end }] : apart,
+  );
+}
+
+/** Whether there is nothing but spaces and punctuation of one line from one unit to another. */
+function hasOnlyGaps(units: Units, from: number, to: number): boolean {
+  for (let index = from; index < to; index += 1) {
+    const unit = units[index];
+    if (isSolid(unit) || unit?.kind === 'newline') {
+      return false;
+    }
+  }
+  return true;
 }
 
 /** Ends each phrase that holds some of the units before them, and starts it again after them. */
