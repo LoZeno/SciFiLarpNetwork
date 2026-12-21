@@ -212,9 +212,11 @@ function prefixedLine(
 
 /** A heading holds no lines, so its marker goes before spaces that would make it code. */
 function headingLine(line: MarkedLine, holder: Holder, marker: string): WrittenLine {
-  const isCode = columnIn(line, line.quotes.length) > holder.newColumn + widestIndent;
-  const before = isCode ? line.indent.slice(0, holder.newColumn) : line.indent;
-  const spaces = line.indent.slice(before.length);
+  const column = columnIn(line, line.quotes.length);
+  const isCode = column > holder.newColumn + widestIndent;
+  // As spaces, since the marker can come in the middle of a tab.
+  const before = isCode ? ' '.repeat(holder.newColumn) : line.indent;
+  const spaces = isCode ? ' '.repeat(column - holder.newColumn) : '';
   return writtenLine(
     { ...line, indent: before, words: spaces + line.words },
     marker,

@@ -63,6 +63,7 @@ The toolbar did the same before SPEC-57. The reviewer suggests giving such lines
 - Bold or Italic can do nothing when the selection starts or ends inside a word, or beside an emoji, and an asterisk that is text stands close by, as with only `edits*,` selected in `credits*,`.
 - A style started right after a word, before the space, shows its asterisks until Bold or Italic is pressed again. The same can happen around a single emoji or symbol between two bold or italic words.
 - With the caret right between styled words that touch each other, as in `***Vex****Vex*`, or right after a backslash, a second press does not always take the marks away.
+- In a list nested with tabs that has blank lines, two presses of a list button bring the nested items back at the top level, as before SPEC-57: the library counts a tab as one space when it keeps such an item from becoming code.
 - In a list with blank lines and items nested by four spaces, two presses bring a nested item back with three spaces, and a third level comes back on the second.
 - When one item in the middle of a numbered list becomes a bullet, Markdown reads the next number as words of that bullet.
 

@@ -5257,5 +5257,54 @@
     "expected": {
       "text": "(*see below)"
     }
+  },
+  {
+    "name": "a heading from words after tabs: \"- a\\n\\t\\t|more\"",
+    "button": "heading",
+    "text": "- a\n\t\tmore",
+    "start": 6,
+    "end": 6,
+    "expected": {
+      "text": "- a\n  ##       more",
+      "start": 15,
+      "end": 15
+    }
+  },
+  {
+    "name": "a heading from words after tabs twice: \"- a\\n\\t\\t|more\"",
+    "button": "heading",
+    "text": "- a\n\t\tmore",
+    "start": 6,
+    "end": 6,
+    "presses": 2,
+    "expected": {
+      "text": "- a\n        more",
+      "start": 12,
+      "end": 12
+    }
+  },
+  {
+    "name": "a heading from words after tabs: \"> - a\\n> \\t\\tmo|re\"",
+    "button": "heading",
+    "text": "> - a\n> \t\tmore",
+    "start": 12,
+    "end": 12,
+    "expected": {
+      "text": "> - a\n>   ##     more",
+      "start": 19,
+      "end": 19
+    }
+  },
+  {
+    "name": "a heading from words after tabs: \"- a\\n\\t- b\\n\\t\\t\\tmore|\"",
+    "button": "heading",
+    "text": "- a\n\t- b\n\t\t\tmore",
+    "start": 16,
+    "end": 16,
+    "expected": {
+      "text": "- a\n\t- b\n      ##       more",
+      "start": 28,
+      "end": 28
+    }
   }
 ]

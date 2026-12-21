@@ -5468,9 +5468,10 @@ var MarkdownActions = (() => {
     return writtenLine(indentedTo(moved, depth, newColumn), marker + kept);
   }
   function headingLine(line, holder, marker) {
-    const isCode = columnIn(line, line.quotes.length) > holder.newColumn + widestIndent;
-    const before = isCode ? line.indent.slice(0, holder.newColumn) : line.indent;
-    const spaces = line.indent.slice(before.length);
+    const column = columnIn(line, line.quotes.length);
+    const isCode = column > holder.newColumn + widestIndent;
+    const before = isCode ? " ".repeat(holder.newColumn) : line.indent;
+    const spaces = isCode ? " ".repeat(column - holder.newColumn) : "";
     return writtenLine(
       { ...line, indent: before, words: spaces + line.words },
       marker,
