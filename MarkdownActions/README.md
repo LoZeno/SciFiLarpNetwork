@@ -24,7 +24,9 @@ Every button toggles: pressed again on the selection it returns, it takes its ow
 marked by itself, and pictures alone on their line, dividers and code blocks are left alone. The marks already in the
 text are found with the [`@lezer/markdown`](https://github.com/lezer-parser/markdown) parser, so new marks nest inside
 or around them instead of crossing them. When no asterisks can show what a press asks for, as with Italic on
-`2*50 credits`, the text stays as it is.
+`2*50 credits`, the text stays as it is; with several lines selected, only those lines do. With only a caret the marks
+are checked with something typed there. Beside asterisks that are text, as in `2*3`, a second press at a caret can still
+pair an empty mark with one of them.
 
 `readEmphasis(text)` lists the bold and italic phrases the parser reads, with the letters in each. A host can compare it
 with what its own Markdown renderer shows.
@@ -51,4 +53,4 @@ selection. Cases marked `wellFormed` are also read back with the parser: the sel
 and no other letter may change. Hosts can run the same file against the bundle.
 
 `tests/generated.test.ts` presses Bold and Italic on thousands of generated texts and checks the same of each. The texts
-are the same in every run.
+are the same in every run. `tests/longText.test.ts` presses Italic on hundreds of lines, some of which cannot be marked.

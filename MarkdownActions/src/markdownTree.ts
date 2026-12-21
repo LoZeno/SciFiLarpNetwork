@@ -18,8 +18,13 @@ export interface MarkdownMarks {
   readonly phrases: readonly EmphasisPhrase[];
   /** Code blocks, dividers and the underlines of headings, whose lines the toolbar leaves alone. */
   readonly untouchable: readonly Range[];
-  /** What a mark would break if it stood inside: pictures, inline code, escaped characters and entities. */
+  /**
+   * What a mark would break if it stood inside: pictures, inline code, escaped characters, entities, and the ends of
+   * links and of phrases with underscores.
+   */
   readonly atoms: readonly Atom[];
+  /** The words between the ends of each link and of each phrase with underscores. */
+  readonly wrappers: readonly Range[];
   /** Everything else it finds, such as links and phrases with underscores, which a press must leave as they are. */
   readonly others: readonly NamedRange[];
 }
@@ -29,7 +34,7 @@ export interface NamedRange extends Range {
 }
 
 export interface Atom extends Range {
-  readonly kind: 'word' | 'picture' | 'filler';
+  readonly kind: 'word' | 'picture' | 'filler' | 'wrapper';
 }
 
 const untouchableBlocks = new Set(['FencedCode', 'CodeBlock', 'HorizontalRule']);
@@ -37,6 +42,7 @@ const atomKinds: Readonly<Record<string, Atom['kind']>> = {
   Image: 'picture',
   InlineCode: 'word',
   Entity: 'word',
+  Autolink: 'word',
   Escape: 'filler',
 };
 const emphasisMarkers: Readonly<Record<string, '*' | '**'>> = {
@@ -45,7 +51,13 @@ const emphasisMarkers: Readonly<Record<string, '*' | '**'>> = {
 };
 
 let lastText: string | null = null;
-let lastMarks: MarkdownMarks = { phrases: [], untouchable: [], atoms: [], others: [] };
+let lastMarks: MarkdownMarks = {
+  phrases: [],
+  untouchable: [],
+  atoms: [],
+  wrappers: [],
+  others: [],
+};
 
 /** The marks of a text, read with `@lezer/markdown`; a button press asks for those of the same text many times. */
 export function marksOf(text: string): MarkdownMarks {
@@ -60,6 +72,7 @@ function readMarks(text: string): MarkdownMarks {
   const phrases: EmphasisPhrase[] = [];
   const untouchable: Range[] = [];
   const atoms: Atom[] = [];
+  const wrappers: Range[] = [];
   const others: NamedRange[] = [];
   parser.parse(text).iterate({
     enter: (node) => {
@@ -82,10 +95,19 @@ function readMarks(text: string): MarkdownMarks {
         atoms.push({ ...range, kind: atomKind });
         return false;
       }
+      const words = wrappedWords(node.node);
+      if (words !== null) {
+        wrappers.push(words);
+        atoms.push(
+          { start: node.from, end: words.start, kind: 'wrapper' },
+          { start: words.end, end: node.to, kind: 'wrapper' },
+        );
+      }
       return undefined;
     },
   });
-  return { phrases, untouchable, atoms, others };
+  atoms.sort((one, other) => one.start - other.start);
+  return { phrases, untouchable, atoms, wrappers, others };
 }
 
 function asteriskPhrase(text: string, node: SyntaxNode, marker: '*' | '**'): EmphasisPhrase | null {
@@ -99,6 +121,16 @@ function asteriskPhrase(text: string, node: SyntaxNode, marker: '*' | '**'): Emp
     open: { start: open.from, end: open.to },
     close: { start: close.from, end: close.to },
   };
+}
+
+/** The words between the ends of a link, whose last end holds the address, or of a phrase with underscores. */
+function wrappedWords(node: SyntaxNode): Range | null {
+  const isLink = node.name === 'Link';
+  if (!isLink && emphasisMarkers[node.name] === undefined) {
+    return null;
+  }
+  const [open, close] = node.getChildren(isLink ? 'LinkMark' : 'EmphasisMark');
+  return open === undefined || close === undefined ? null : { start: open.to, end: close.from };
 }
 
 function isHeadingUnderline(node: SyntaxNode): boolean {

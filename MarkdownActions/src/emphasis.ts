@@ -1,18 +1,17 @@
 import {
   contentOf,
   firstUnitFrom,
-  withCaret,
   written,
   type Content,
   type Marker,
-  type Unit,
+  type Spans,
+  type Typed,
+  type Units,
 } from './content';
-import { lengthOfLineMarkers, startOfLine, wordLines } from './lines';
-import { marksOf, type Range } from './markdownTree';
+import { wordLines } from './lines';
+import { marksOf, type NamedRange, type Range } from './markdownTree';
+import { coverage, isSolid, joined, otherMarker, plansWith, without, withSpans } from './phrases';
 import type { TextSelection } from './textSelection';
-
-type Units = readonly Unit[];
-type Spans = readonly Range[];
 
 /**
  * Puts `marker` on both sides of the selected words, `**` for bold or `*` for italic, or takes it away when all of them
@@ -20,7 +19,7 @@ type Spans = readonly Range[];
  * the caret ends up between two markers, ready for typing, and pressed again after the typed words it goes past the
  * second one. Markdown reads no emphasis around outer spaces, across paragraphs or around a list marker, so each line is
  * marked by itself and those stay outside. A picture alone on its line, dividers and code blocks stay as they are;
- * inline code and a picture beside words are marked whole. When Markdown cannot show the change, the text stays as it is.
+ * inline code and a picture beside words are marked whole. A line on which Markdown cannot show the change stays as it is.
  */
 export function wrap(selection: TextSelection, marker: Marker): TextSelection {
   return selection.text.slice(selection.start, selection.end).trim() === ''
@@ -30,16 +29,91 @@ export function wrap(selection: TextSelection, marker: Marker): TextSelection {
 
 function wrapWords(selection: TextSelection, marker: Marker): TextSelection {
   const content = contentOf(selection.text);
-  const { units, spans } = content;
-  const lines = selectedLines(selection, units);
-  const [first, last] = [lines[0], lines.at(-1)];
-  if (first === undefined || last === undefined) {
+  const lines = selectedLines(selection, content.units);
+  const before = coverage(content.units, content.spans[marker]);
+  const isMarked = (some: Spans) => isWhollyCovered(content.units, some, before);
+  const pressed = (removes: boolean) =>
+    pressedWherePossible(
+      lines,
+      (some) => pressedLines(content, some, marker, removes),
+      (some) => failingLines(content, some, marker, removes),
+    );
+  const added = isMarked(lines) ? null : pressed(false);
+  if (added === null && !isMarked(lines)) {
     return selection;
   }
-  const others = spans[otherMarker(marker)];
-  const before = coverage(units, spans[marker]);
-  const removes = isWhollyCovered(units, lines, before);
-  const intended = before.slice();
+  // Lines that cannot get the marks do not count, so a second press takes them from the others.
+  const result = added === null || isMarked(added.lines) ? pressed(true) : added;
+  return result?.selection ?? selection;
+}
+
+interface PressedLines {
+  readonly lines: Spans;
+  readonly selection: TextSelection;
+}
+
+type PressAll = (lines: Spans) => TextSelection | null;
+
+/** How many lines are few enough to be tried apart from each other. */
+const few = 8;
+
+/**
+ * Presses as many of the lines as give right marks together. Each try reads the whole text, so with many lines all that
+ * read wrong are left out at once; a few are tried again, as a line can read wrong only because of the one beside it.
+ */
+function pressedWherePossible(
+  lines: Spans,
+  pressAll: PressAll,
+  failingIn: (lines: Spans) => Spans,
+): PressedLines | null {
+  let kept = lines;
+  while (kept.length > few) {
+    const selection = pressAll(kept);
+    if (selection !== null) {
+      const left = lines.filter((line) => !kept.includes(line));
+      const pressed = { lines: kept, selection };
+      return left.length > few ? pressed : pressedInHalves(left, pressAll, pressed);
+    }
+    const failing = failingIn(kept);
+    if (failing.length === 0) {
+      break;
+    }
+    kept = kept.filter((line) => !failing.includes(line));
+  }
+  return pressedInHalves(kept, pressAll, null);
+}
+
+/** Adds the lines to those pressed before, halving them to find the ones that do not give right marks. */
+function pressedInHalves(
+  lines: Spans,
+  pressAll: PressAll,
+  before: PressedLines | null,
+): PressedLines | null {
+  if (lines.length === 0) {
+    return before;
+  }
+  const all = [...(before?.lines ?? []), ...lines].sort((one, other) => one.start - other.start);
+  const selection = pressAll(all);
+  if (selection !== null) {
+    return { lines: all, selection };
+  }
+  if (lines.length === 1) {
+    return before;
+  }
+  const half = Math.ceil(lines.length / 2);
+  const first = pressedInHalves(lines.slice(0, half), pressAll, before);
+  return pressedInHalves(lines.slice(half), pressAll, first);
+}
+
+interface LinePlans {
+  readonly plans: readonly Content[];
+  /** For each unit whether it should have the style after the press. */
+  readonly intended: Uint8Array;
+}
+
+function linePlans(content: Content, lines: Spans, marker: Marker, removes: boolean): LinePlans {
+  const { units, spans } = content;
+  const intended = coverage(units, spans[marker]);
   for (const line of lines) {
     intended.fill(removes ? 0 : 1, line.start, line.end);
   }
@@ -47,22 +121,67 @@ function wrapWords(selection: TextSelection, marker: Marker): TextSelection {
     (current, line) => (removes ? without(units, current, line) : joined(units, current, line)),
     spans[marker],
   );
-  const plans = [
-    spansWith(marker, cutWhereCrossing(units, changed, others), others),
-    spansWith(marker, tidied(units, changed), cutWhereCrossing(units, others, changed)),
-  ];
+  return { plans: plansWith(content, marker, changed), intended };
+}
+
+function pressedLines(
+  content: Content,
+  lines: Spans,
+  marker: Marker,
+  removes: boolean,
+): TextSelection | null {
+  const { units, spans } = content;
+  const { plans, intended } = linePlans(content, lines, marker, removes);
   for (const plan of plans) {
-    const after = coverage(units, plan[marker]);
-    const selected = removes ? { start: first.start, end: last.end } : covered(lines, after);
-    if (selected !== null && hasStyles(units, after, intended)) {
-      const planned = { ...content, spans: plan };
-      const result = written(planned, selected);
-      if (isReadAs(result.text, planned)) {
+    const after = coverage(units, plan.spans[marker]);
+    const selected = removes ? wholeOf(lines) : covered(lines, after);
+    const other = otherMarker(marker);
+    const keepsOther = hasStyles(
+      units,
+      coverage(units, plan.spans[other]),
+      coverage(units, spans[other]),
+    );
+    if (selected !== null && hasStyles(units, after, intended) && keepsOther) {
+      const result = written(plan, selected);
+      const read = contentOf(result.text);
+      if (hasPhrasesOf(read, plan) && isSame(read.structure, content.structure)) {
         return result;
       }
     }
   }
-  return selection;
+  return null;
+}
+
+/** The lines that do not get the style, or that Markdown does not read as planned when all are pressed together. */
+function failingLines(content: Content, lines: Spans, marker: Marker, removes: boolean): Spans {
+  const { units } = content;
+  const { plans, intended } = linePlans(content, lines, marker, removes);
+  const [plan = content] = plans;
+  const after = coverage(units, plan.spans[marker]);
+  const planned = readingOfLines(plan);
+  const read = readingOfLines(contentOf(written(plan, wholeOf(lines)).text));
+  let lineNumber = 0;
+  let position = 0;
+  return lines.filter(({ start, end }) => {
+    for (; position < start; position += 1) {
+      lineNumber += units[position]?.kind === 'newline' ? 1 : 0;
+    }
+    const selected = units.slice(start, end);
+    const isStyled = hasStyles(selected, after.slice(start, end), intended.slice(start, end));
+    return !isStyled || planned[lineNumber] !== read[lineNumber];
+  });
+}
+
+/** For each line of a text its characters, each with its styles, to compare two readings line by line. */
+function readingOfLines({ text, units, spans }: Content): readonly string[] {
+  const italic = coverage(units, spans['*']);
+  const bold = coverage(units, spans['**']);
+  return units
+    .map(({ at, length, kind }, index) =>
+      kind === 'newline' ? '\n' : `${text.slice(at, at + length)}${italic[index]}${bold[index]}`,
+    )
+    .join('')
+    .split('\n');
 }
 
 function wrapCaret(selection: TextSelection, marker: Marker): TextSelection {
@@ -70,44 +189,216 @@ function wrapCaret(selection: TextSelection, marker: Marker): TextSelection {
   const { atoms, untouchable } = marksOf(text);
   const atom = atoms.find(({ start, end }) => start < selection.end && selection.end < end);
   const caret = atom?.end ?? selection.end;
-  const block = untouchable.find(({ start, end }) => start <= caret && caret <= end);
-  // The empty markers of an earlier press, alone on their line, read as a divider.
-  if (block !== undefined && !/^\*+$/.test(text.slice(block.start, block.end))) {
+  // The empty marks of an earlier press, alone on their line, read as a divider.
+  if (
+    !isBetweenAsterisks(text, caret) &&
+    untouchable.some(({ start, end }) => start <= caret && caret <= end)
+  ) {
     return selection;
   }
-  const ended = selection.start === selection.end ? endEmphasis(text, caret, marker) : null;
-  if (ended !== null) {
-    return ended;
+  const ended = selection.start === selection.end ? pastTypedSpaces(text, caret, marker) : null;
+  return ended ?? pressedCaret(text, caret, marker) ?? selection;
+}
+
+/** Ends a phrase after its words when spaces were typed after them, where Markdown reads no closing marks. */
+function pastTypedSpaces(text: string, caret: number, marker: Marker): TextSelection | null {
+  const words = text.slice(0, caret).replace(/[^\S\n]+$/, '');
+  if (words.length === caret || text[caret] !== '*') {
+    return null;
   }
-  const size = marker.length;
-  const asterisks = Math.min(
-    asterisksAtEnd(text.slice(0, caret)),
-    asterisksAtStart(text.slice(caret)),
+  const trimmed = words + text.slice(caret);
+  const { units, spans } = contentOf(trimmed, { character: 'x', caret: words.length });
+  if (!isHeld(spans[marker], firstUnitFrom(units, words.length))) {
+    return null;
+  }
+  const ended = pressedCaret(trimmed, words.length, marker);
+  if (ended === null) {
+    return null;
+  }
+  const spaces = text.slice(words.length, caret);
+  const end = ended.start + spaces.length;
+  const changed = ended.text.slice(0, ended.start) + spaces + ended.text.slice(ended.start);
+  return { text: changed, start: end, end };
+}
+
+/**
+ * Presses with something typed at the caret, checks what Markdown reads, and takes it out again. After punctuation or a
+ * link marks close only before a space, so ending a phrase tries a space too; the shorter result wins.
+ */
+function pressedCaret(text: string, caret: number, marker: Marker): TextSelection | null {
+  const letter = { character: 'x', caret };
+  const space = { character: ' ', caret };
+  const result = pressedLetter(text, letter, space, marker);
+  const beforeSpace = contentOf(text, space);
+  if (!isHeld(beforeSpace.spans[marker], firstUnitFrom(beforeSpace.units, caret))) {
+    return result;
+  }
+  const ended = pressedTyped(text, space, beforeSpace, marker);
+  return ended !== null && ended.text.length < (result?.text.length ?? Infinity) ? ended : result;
+}
+
+function pressedLetter(
+  text: string,
+  letter: Typed,
+  space: Typed,
+  marker: Marker,
+): TextSelection | null {
+  const asWritten = contentOf(text, letter);
+  const clearest = clearestReading(text, letter, space);
+  const result = clearest && pressedTyped(text, ...clearest, marker);
+  const isSameAsWritten =
+    clearest !== null &&
+    String(stylesOfOthers(clearest[1], letter.caret)) ===
+      String(stylesOfOthers(asWritten, letter.caret));
+  // A space takes no style at the end of a phrase, so with one typed the press can come to nothing.
+  const isChanged = result !== null && (result.text !== text || result.start !== letter.caret);
+  return !isChanged && isSameAsWritten ? pressedTyped(text, letter, asWritten, marker) : result;
+}
+
+/**
+ * Empty marks around the caret count only once something is typed, so there the text is read with a letter or a space in
+ * it, whichever gives the most styles. When typing would take a style from a word, the marks are read as they are,
+ * unless they hold nothing but what is typed: next to other marks those of an earlier press can read as something else.
+ * Null when typing would move a style from one word to another, as then nobody can tell which reading is meant.
+ */
+function clearestReading(
+  text: string,
+  letter: Typed,
+  space: Typed,
+): readonly [Typed, Content] | null {
+  const { caret } = letter;
+  const asWritten = contentOf(text, letter);
+  if (text[caret - 1] !== '*' && text[caret] !== '*') {
+    return [letter, asWritten];
+  }
+  const styles = stylesOfOthers(asWritten, caret);
+  const isInsideMark = marksOf(text)
+    .phrases.flatMap(({ open, close }) => [open, close])
+    .some(({ start, end }) => start < caret && caret < end);
+  let clearest: readonly [Typed, Content] | null = null;
+  let most = -1;
+  for (const typed of [letter, space]) {
+    const reading = contentOf(withTyped(text, typed));
+    const others = stylesOfOthers(reading, caret);
+    if (!isInsideMark && isEvenlyMarked(text, caret) && isAlone(reading, caret)) {
+      return [typed, reading];
+    }
+    const isLosing = styles.some((held, index) => held && !others[index]);
+    const isGaining = others.some((held, index) => held && !styles[index]);
+    if (typed === letter && isLosing && isGaining) {
+      return null;
+    }
+    const count = others.filter(Boolean).length;
+    if (count > most && !isLosing) {
+      // A letter right after `_words_` stops its underscores from being marks.
+      const keepsWrappers = reading.wrappers.length >= asWritten.wrappers.length;
+      clearest = keepsWrappers ? [typed, reading] : [letter, asWritten];
+      most = count;
+    }
+  }
+  return clearest;
+}
+
+/** Whether a pair of marks holds what is typed at the caret and nothing else. */
+function isAlone({ units, spans }: Content, caret: number): boolean {
+  const typed = firstUnitFrom(units, caret);
+  return [...spans['*'], ...spans['**']].some(
+    ({ start, end }) => start === typed && end === typed + 1,
   );
-  if (hasMarker(asterisks, marker)) {
-    const start = caret - size;
-    return { text: text.slice(0, start) + text.slice(caret + size), start, end: start };
-  }
-  if (block !== undefined && asterisks === 0) {
-    return selection;
-  }
-  const { index, content } = withCaret(text, contentOf(text), caret);
+}
+
+/** Whether there are as many asterisks before the caret as after it. */
+function isEvenlyMarked(text: string, caret: number): boolean {
+  const before = /\**$/.exec(text.slice(0, caret))?.[0].length;
+  return before === /^\**/.exec(text.slice(caret))?.[0].length;
+}
+
+function isBetweenAsterisks(text: string, caret: number): boolean {
+  return text[caret - 1] === '*' && text[caret] === '*';
+}
+
+/**
+ * Whether each word and symbol is italic and whether it is bold, without what is typed at the caret and without
+ * asterisks, which can be marks in one reading and text in another.
+ */
+function stylesOfOthers({ text, units, spans }: Content, caret: number): readonly boolean[] {
+  const typed = firstUnitFrom(units, caret);
+  const others = units.flatMap((unit, index) =>
+    isSolid(unit) && index !== typed && text[unit.at] !== '*' ? [index] : [],
+  );
+  return (['*', '**'] as const).flatMap((marker) => {
+    const held = coverage(units, spans[marker]);
+    return others.map((index) => held[index] === 1);
+  });
+}
+
+function withTyped(text: string, { character, caret }: Typed): string {
+  return text.slice(0, caret) + character + text.slice(caret);
+}
+
+function pressedTyped(
+  text: string,
+  typed: Typed,
+  content: Content,
+  marker: Marker,
+): TextSelection | null {
   const { units, spans } = content;
-  const others = spans[otherMarker(marker)];
+  const index = firstUnitFrom(units, typed.caret);
+  const structures = [contentOf(withTyped(text, typed)).structure, contentOf(text).structure];
+  const isElsewhere = units.map((_, unit) => unit !== index);
+  for (const plan of caretPlans(content, index, marker)) {
+    const { text: changed, start } = written(plan, { start: index, end: index + 1 });
+    const keepsStyles = (['*', '**'] as const).every((kind) => {
+      const intended = coverage(units, spans[kind]);
+      const after = coverage(units, plan.spans[kind]);
+      if (units.some((unit, at) => unit.kind === 'wrapper' && after[at] !== intended[at])) {
+        return false;
+      }
+      return hasStyles(
+        units,
+        after,
+        intended.map((held, unit) => (isElsewhere[unit] ? held : (after[unit] ?? 0))),
+      );
+    });
+    const read = contentOf(changed);
+    const isRight =
+      keepsStyles &&
+      changed[start] === typed.character &&
+      hasPhrasesOf(read, plan) &&
+      [read.structure, withoutUnit(read.structure, index)].some((after) =>
+        structures.some((before) => isSame(before, after)),
+      );
+    if (isRight) {
+      return { text: changed.slice(0, start) + changed.slice(start + 1), start, end: start };
+    }
+  }
+  return null;
+}
+
+/** Ends a phrase that holds the caret, if need be with the phrase of the other kind, or starts one there. */
+function caretPlans(content: Content, index: number, marker: Marker): readonly Content[] {
+  const { units, spans } = content;
   const position = { start: index, end: index + 1 };
-  const isInside = spans[marker].some(({ start, end }) => start <= index && index < end);
-  const changed = isInside
-    ? without(units, spans[marker], position)
-    : cutWhereCrossing(units, joined(units, spans[marker], position), others);
-  return written({ ...content, spans: spansWith(marker, changed, others) }, position);
+  if (!isHeld(spans[marker], index)) {
+    // Marks do not open before a space, so with nothing typed yet they would break a phrase that follows one.
+    const whole = joined(units, spans[marker], position);
+    const isFirst = whole.some(({ start }) => start === index);
+    return plansWith(
+      content,
+      marker,
+      isFirst ? joined(units, spans[marker], position, 'punctuation') : whole,
+    );
+  }
+  const changed = without(units, spans[marker], position);
+  const others = without(units, spans[otherMarker(marker)], position);
+  return [
+    ...plansWith(content, marker, changed),
+    ...plansWith(withSpans(content, marker, spans[marker], others), marker, changed),
+  ];
 }
 
-function otherMarker(marker: Marker): Marker {
-  return marker === '*' ? '**' : '*';
-}
-
-function spansWith(marker: Marker, spans: Spans, others: Spans): Content['spans'] {
-  return marker === '*' ? { '*': spans, '**': others } : { '*': others, '**': spans };
+function isHeld(spans: Spans, index: number): boolean {
+  return spans.some(({ start, end }) => start <= index && index < end);
 }
 
 /** The selected units of every line that can be emphasised, without the spaces around them. */
@@ -150,15 +441,6 @@ function withoutSpaces(units: Units, range: Range): Range {
   return { start, end };
 }
 
-/** For each unit 1 when a span holds it, otherwise 0. */
-function coverage(units: Units, spans: Spans): Uint8Array {
-  const held = new Uint8Array(units.length);
-  for (const { start, end } of spans) {
-    held.fill(1, start, end);
-  }
-  return held;
-}
-
 /** Whether every selected word and symbol is held, or every character when there are none. */
 function isWhollyCovered(units: Units, lines: Spans, held: Uint8Array): boolean {
   const selected = lines.flatMap(({ start, end }) =>
@@ -168,102 +450,9 @@ function isWhollyCovered(units: Units, lines: Spans, held: Uint8Array): boolean 
   return (solid.length > 0 ? solid : selected).every((index) => held[index] === 1);
 }
 
-/** Whether a unit is something a phrase starts or ends with; spaces and punctuation at its ends stay outside. */
-function isSolid(unit: Unit | undefined): boolean {
-  return unit?.kind === 'word' || unit?.kind === 'symbol' || unit?.kind === 'picture';
-}
-
-/** Adds the units as a phrase, or as part of the phrases they touch or have only spaces and punctuation in between. */
-function joined(units: Units, spans: Spans, added: Range): Spans {
-  const isBeside = (from: number, to: number) => {
-    for (let index = from; index < to; index += 1) {
-      if (isSolid(units[index]) || units[index]?.kind === 'newline') {
-        return false;
-      }
-    }
-    return true;
-  };
-  const beside = spans.filter(
-    (span) => isBeside(span.end, added.start) && isBeside(added.end, span.start),
-  );
-  const whole = {
-    start: Math.min(added.start, ...beside.map((span) => span.start)),
-    end: Math.max(added.end, ...beside.map((span) => span.end)),
-  };
-  return [...spans.filter((span) => span.end <= whole.start || span.start >= whole.end), whole];
-}
-
-/** Ends each phrase that holds some of the units before them, and starts it again after them. */
-function without(units: Units, spans: Spans, removed: Range): Spans {
-  return spans.flatMap((span) => {
-    if (span.end <= removed.start || span.start >= removed.end) {
-      return [span];
-    }
-    let end = removed.start;
-    while (end > span.start && !isSolid(units[end - 1])) {
-      end -= 1;
-    }
-    let start = removed.end;
-    while (start < span.end && !isSolid(units[start])) {
-      start += 1;
-    }
-    return [
-      { start: span.start, end },
-      { start, end: span.end },
-    ].filter((part) => part.start < part.end);
-  });
-}
-
-/** Cuts phrases where phrases of the other kind start or end across them, so that marks nest and never cross. */
-function cutWhereCrossing(units: Units, spans: Spans, others: Spans): Spans {
-  const pieces = spans.flatMap((span) => {
-    const cuts = others.flatMap((other) => {
-      if (span.start < other.start && other.start < span.end && span.end < other.end) {
-        return [other.start];
-      }
-      return other.start < span.start && span.start < other.end && other.end < span.end
-        ? [other.end]
-        : [];
-    });
-    const edges = [span.start, ...cuts.sort((one, another) => one - another), span.end];
-    return edges.slice(1).map((end, index) => ({ start: edges[index] ?? end, end }));
-  });
-  return tidied(units, pieces);
-}
-
-/** Moves the ends of phrases inwards to where Markdown reads asterisks as marks; what is left empty goes. */
-function tidied(units: Units, spans: Spans): Spans {
-  return spans
-    .map((span) => {
-      let { start, end } = span;
-      while (start < end && !canMark(units[start], units[start - 1])) {
-        start += 1;
-      }
-      while (start < end && !canMark(units[end - 1], units[end])) {
-        end -= 1;
-      }
-      return { start, end };
-    })
-    .filter(({ start, end }) => start < end);
-}
-
-/** Whether asterisks between a unit inside a phrase and its neighbour outside can open or close the phrase. */
-function canMark(inside: Unit | undefined, outside: Unit | undefined): boolean {
-  return (
-    inside?.edge === 'caret' ||
-    inside?.edge === 'letter' ||
-    (inside?.edge === 'punctuation' && outside?.edge !== 'letter')
-  );
-}
-
 /** From the first to the last selected unit that has the style, or null when none has it. */
 function covered(lines: Spans, held: Uint8Array): Range | null {
-  const [first, last] = [lines[0], lines.at(-1)];
-  if (first === undefined || last === undefined) {
-    return null;
-  }
-  let { start } = first;
-  let { end } = last;
+  let { start, end } = wholeOf(lines);
   while (start < end && held[start] !== 1) {
     start += 1;
   }
@@ -273,6 +462,10 @@ function covered(lines: Spans, held: Uint8Array): Range | null {
   return start < end ? { start, end } : null;
 }
 
+function wholeOf(lines: Spans): Range {
+  return { start: lines[0]?.start ?? 0, end: lines.at(-1)?.end ?? 0 };
+}
+
 /** Whether every word and picture has the style it should; punctuation and symbols may have to stay without. */
 function hasStyles(units: Units, held: Uint8Array, intended: Uint8Array): boolean {
   return units.every(
@@ -280,14 +473,12 @@ function hasStyles(units: Units, held: Uint8Array, intended: Uint8Array): boolea
   );
 }
 
-/** Whether the Markdown parser reads the text as this content, with the same phrases and nothing else changed. */
-function isReadAs(text: string, { text: words, units, spans, structure }: Content): boolean {
-  const read = contentOf(text);
+/** Whether what the Markdown parser reads has the words and the phrases of the plan. */
+function hasPhrasesOf(read: Content, plan: Content): boolean {
   return (
-    read.text === words &&
-    read.structure === structure &&
+    read.text === plan.text &&
     (['*', '**'] as const).every((marker) => {
-      const expected = coverage(units, spans[marker]);
+      const expected = coverage(plan.units, plan.spans[marker]);
       return coverage(read.units, read.spans[marker]).every(
         (held, index) => held === expected[index],
       );
@@ -295,40 +486,15 @@ function isReadAs(text: string, { text: words, units, spans, structure }: Conten
   );
 }
 
-/** Takes a caret at the end of emphasised words past their closing marker, with the spaces typed after them. */
-function endEmphasis(text: string, caret: number, marker: Marker): TextSelection | null {
-  const line = text.slice(startOfLine(text, caret), caret);
-  const typed = line.slice(lengthOfLineMarkers(line));
-  const words = typed.trimEnd();
-  const runs = words.match(/\*+/g) ?? [];
-  const isOpen = runs.filter((run) => hasMarker(run.length, marker)).length % 2 === 1;
-  const isEmpty = hasMarker(asterisksAtEnd(words), marker);
-  if (!isOpen || isEmpty || !hasMarker(asterisksAtStart(text.slice(caret)), marker)) {
-    return null;
-  }
-  const spaces = typed.slice(words.length);
-  const before = text.slice(0, caret - spaces.length) + marker + spaces;
-  const end = before.length;
-  return { text: before + text.slice(caret + marker.length), start: end, end };
+/** Whether two texts have the same links, lists and other things around the same units. */
+function isSame(one: readonly NamedRange[], other: readonly NamedRange[]): boolean {
+  return JSON.stringify(one) === JSON.stringify(other);
 }
 
-/** Whether asterisks that stand together hold the marker: 1 is italic, 2 is bold, 3 is both. */
-function hasMarker(asterisks: number, marker: Marker): boolean {
-  return marker === '*' ? asterisks % 2 === 1 : asterisks >= 2;
-}
-
-function asterisksAtStart(text: string): number {
-  let count = 0;
-  while (text[count] === '*') {
-    count += 1;
-  }
-  return count;
-}
-
-function asterisksAtEnd(text: string): number {
-  let count = 0;
-  while (text[text.length - 1 - count] === '*') {
-    count += 1;
-  }
-  return count;
+/** The structure as it is without one of the units, leaving out what held nothing else. */
+function withoutUnit(structure: readonly NamedRange[], unit: number): readonly NamedRange[] {
+  const moved = (index: number) => (index > unit ? index - 1 : index);
+  return structure
+    .map(({ name, start, end }) => ({ name, start: moved(start), end: moved(end) }))
+    .filter(({ start, end }) => start < end);
 }

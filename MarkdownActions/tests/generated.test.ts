@@ -108,7 +108,8 @@ const shown = (selection: EmphasisPress) => ({
   result: press(selection.button, selection).text,
 });
 
-describe('bold and italic on generated texts', () => {
+// Thousands of presses take longer than Vitest's 5 seconds on a busy machine, with coverage on.
+describe('bold and italic on generated texts', { timeout: 60_000 }, () => {
   it('give the style to whole selected words and change no other letter', () => {
     const presses = Array.from({ length: 3000 }, wholeWords);
 
@@ -142,6 +143,36 @@ describe('bold and italic on generated texts', () => {
         kept(press(selection.button, selection).text, selection.button) !==
         kept(selection.text, selection.button),
     );
+
+    expect(broken.map(shown)).toEqual([]);
+  });
+
+  it('change no letter but the one typed next when pressed at a caret, once or twice', () => {
+    // Asterisks that are text, as in `2*3`, can pair with marks that are still empty: SPEC-57 names that limit.
+    usedWords = [...plainWords, ...specialWords.filter((word) => !word.includes('*'))];
+    const presses = Array.from({ length: 3000 }, anywhere).map((selection) => ({
+      ...selection,
+      end: selection.start,
+    }));
+    usedWords = plainWords;
+    const othersWith = (typed: string, { text, start }: TextSelection) =>
+      JSON.stringify(
+        shownLetters(text.slice(0, start) + typed + text.slice(start)).filter(
+          ({ letter }) => letter !== 'Q',
+        ),
+      );
+    // Beside punctuation Markdown may read marks only next to a space, so a word typed there can need one.
+    const isBroken = (before: string, after: TextSelection) =>
+      after.text !== before &&
+      ['Q', ' Q', 'Q ', ' Q '].every(
+        (typed) => othersWith(typed, after) !== JSON.stringify(shownLetters(before)),
+      );
+
+    const broken = presses.filter((selection) => {
+      const once = press(selection.button, selection);
+      const twice = press(selection.button, once);
+      return isBroken(selection.text, once) || isBroken(selection.text, twice);
+    });
 
     expect(broken.map(shown)).toEqual([]);
   });

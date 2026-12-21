@@ -1,9 +1,10 @@
-import { marksOf, type EmphasisPhrase, type Range } from './markdownTree';
+import { marksOf, type NamedRange, type Range } from './markdownTree';
 
 export type Marker = '*' | '**';
 
 /**
- * One character of a text, or a picture, inline code, an escaped character or an entity, which no mark may split.
+ * One character of a text, or something no mark may split: a picture, inline code, an escaped character, an entity, or
+ * an end of a link or of a phrase with underscores.
  */
 export interface Unit {
   /** Where it starts in the text, and in the content, which is the text without the marks of its phrases. */
@@ -11,32 +12,54 @@ export interface Unit {
   readonly at: number;
   readonly length: number;
   /** How Markdown sees its first and last character when it decides whether asterisks beside it are marks. */
-  readonly edge: 'space' | 'punctuation' | 'letter' | 'caret';
-  readonly kind: 'word' | 'symbol' | 'picture' | 'newline' | 'filler';
+  readonly edge: 'space' | 'punctuation' | 'letter';
+  readonly kind: 'word' | 'symbol' | 'picture' | 'wrapper' | 'newline' | 'filler';
 }
+
+export type Units = readonly Unit[];
+export type Spans = readonly Range[];
 
 /** A text as its units and, for each marker, the ranges of units its phrases hold. */
 export interface Content {
   readonly text: string;
-  readonly units: readonly Unit[];
-  readonly spans: Readonly<Record<Marker, readonly Range[]>>;
-  /** The other things in the text, such as links, each with the units it holds; the same before and after a press. */
-  readonly structure: string;
+  readonly units: Units;
+  readonly spans: Readonly<Record<Marker, Spans>>;
+  /** The units between the ends of each link and of each phrase with underscores. */
+  readonly wrappers: Spans;
+  /** Everything else in the text, such as links and lists, with the units each holds. */
+  readonly structure: readonly NamedRange[];
 }
 
 const punctuationOrSymbol = /[\p{P}\p{S}]/u;
 const symbol = /\p{S}/u;
 const space = /\s/;
 
-export function contentOf(source: string): Content {
-  const { phrases, atoms, others } = marksOf(source);
+/** What is typed next at a caret. */
+export interface Typed {
+  readonly character: string;
+  readonly caret: number;
+}
+
+/** Reads a text; what is typed next at a caret becomes a unit of its own, in the phrases that hold the caret. */
+export function contentOf(source: string, typed: Typed | null = null): Content {
+  const { phrases, atoms, wrappers, others } = marksOf(source);
   const marks = phrases.flatMap(({ open, close }) => [open, close]).sort(byStart);
   const units: Unit[] = [];
   let text = '';
   let position = 0;
   let nextMark = 0;
   let nextAtom = 0;
+  let isTyped = false;
+  const addTyped = () => {
+    if (typed !== null && !isTyped && position >= typed.caret) {
+      const { character, caret } = typed;
+      units.push({ source: caret, at: text.length, length: 0, ...kindOf(character) });
+      text += character;
+      isTyped = true;
+    }
+  };
   while (position < source.length) {
+    addTyped();
     const mark = marks[nextMark];
     const atom = atoms[nextAtom];
     if (mark?.start === position) {
@@ -57,15 +80,24 @@ export function contentOf(source: string): Content {
       position += length;
     }
   }
+  addTyped();
+  const spanOf = ({ start, end }: Range) => {
+    const last = firstUnitFrom(units, end);
+    return { start: firstUnitFrom(units, start), end: end === typed?.caret ? last + 1 : last };
+  };
   const spansOf = (marker: Marker) =>
-    phrases.filter((phrase) => phrase.marker === marker).map((phrase) => spanOf(units, phrase));
-  const structure = others
-    .map(
-      ({ name, start, end }) =>
-        `${name} ${firstUnitFrom(units, start)} ${firstUnitFrom(units, end)}`,
-    )
-    .join('\n');
-  return { text, units, spans: { '*': spansOf('*'), '**': spansOf('**') }, structure };
+    phrases
+      .filter((phrase) => phrase.marker === marker)
+      .map(({ open, close }) => spanOf({ start: open.end, end: close.start }));
+  return {
+    text,
+    units,
+    spans: { '*': spansOf('*'), '**': spansOf('**') },
+    wrappers: wrappers.map(spanOf),
+    structure: others
+      .map(({ name, ...range }) => ({ name, ...spanOf(range) }))
+      .filter(({ start, end }) => start < end),
+  };
 }
 
 function byStart(one: Range, other: Range): number {
@@ -82,12 +114,8 @@ function kindOf(character: string): Pick<Unit, 'edge' | 'kind'> {
   return { edge: 'punctuation', kind: symbol.test(character) ? 'symbol' : 'filler' };
 }
 
-function spanOf(units: readonly Unit[], { open, close }: EmphasisPhrase): Range {
-  return { start: firstUnitFrom(units, open.end), end: firstUnitFrom(units, close.start) };
-}
-
 /** The index of the first unit that starts at a position of the text or after it. */
-export function firstUnitFrom(units: readonly Unit[], position: number): number {
+export function firstUnitFrom(units: Units, position: number): number {
   let low = 0;
   let high = units.length;
   while (low < high) {
@@ -99,31 +127,6 @@ export function firstUnitFrom(units: readonly Unit[], position: number): number 
     }
   }
   return low;
-}
-
-/** The content with a caret as a unit of its own, inside the phrases whose marks stand on both sides of it. */
-export function withCaret(source: string, content: Content, caret: number) {
-  const index = firstUnitFrom(content.units, caret);
-  const { phrases } = marksOf(source);
-  const spansOf = (marker: Marker) =>
-    phrases
-      .filter((phrase) => phrase.marker === marker)
-      .map((phrase) => {
-        const { start, end } = spanOf(content.units, phrase);
-        const isBefore = phrase.close.start < caret;
-        const isAfter = phrase.open.end > caret;
-        return { start: isAfter ? start + 1 : start, end: isBefore ? end : end + 1 };
-      });
-  const at = content.units[index]?.at ?? content.text.length;
-  const units: readonly Unit[] = [
-    ...content.units.slice(0, index),
-    { source: caret, at, length: 0, edge: 'caret', kind: 'filler' },
-    ...content.units.slice(index),
-  ];
-  return {
-    index,
-    content: { ...content, units, spans: { '*': spansOf('*'), '**': spansOf('**') } },
-  };
 }
 
 /** The text of the content with the marks of its phrases, and where in it a range of units starts and ends. */

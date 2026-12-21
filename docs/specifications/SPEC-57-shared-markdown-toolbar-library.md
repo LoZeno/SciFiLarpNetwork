@@ -22,7 +22,8 @@ Checked on 2026-12-20:
 - Bold, Italic, Heading, Bulleted list and Numbered list give the same text and the same selection in both applications.
 - Every button toggles: pressed again on the same selection, it takes its own marks away. Pressing the other list button, or Heading on a list, replaces the marker.
 - The behaviour the two editors have when this row starts is kept, with its tests: each line or paragraph is marked by itself, and pictures alone on their line, dividers and code blocks are left alone.
-- When no asterisks can show what a press asks for, the text stays as it is: Italic on `2*50 credits`, or Bold on part of a link's address.
+- When no asterisks can show what a press asks for, the text stays as it is: Italic on `2*50 credits`, or Bold on part of a link's address. With several lines selected, only the lines where that happens stay as they are.
+- Marks go around a link or a phrase with underscores, or inside it, never across one of its ends. Bold from a word before a link into the link's text marks the word and the part of the text apart.
 - Inserting a picture or a video stays in the Management application.
 
 ### Technical decisions
@@ -36,7 +37,7 @@ Checked on 2026-12-20:
 - CI builds the bundled file again and fails when it differs from the committed one.
 - The shared cases are one plain JSON file in the library's folder, read by the JavaScript and the .NET tests.
 - Jint runs only this bundled file, never text from a user or the network as code.
-- The Management application presses a button away from the window's thread, because on a text of 20,000 characters a press takes up to about half a second in Jint. The result is used only if the text and its selection have not changed while it ran. A press made while another runs waits for it and works on its result, and saving waits for the presses made before it.
+- The Management application presses a button away from the window's thread, because on a text of 20,000 characters a press takes up to about two seconds in Jint, and on one of 2,000 up to about a third of a second. The result is used only if the text and its selection have not changed while it ran. A press made while another runs waits for it and works on its result, and saving waits for the presses made before it.
 
 ### What the parser finds
 
@@ -48,9 +49,11 @@ Checked on 2026-12-20:
 - inline code, characters after a backslash and entities such as `&amp;`, which the toolbar never splits;
 - everything else, such as links and phrases with underscores.
 
-For Bold and Italic with words selected, the library works out which words each phrase should hold and writes the asterisks from that. It then reads the new text with the parser again. If the parser does not find exactly those phrases, or anything else in the text changed, the press leaves the text as it was.
+For Bold and Italic the library works out which words each phrase should hold and writes the asterisks from that. It then reads the new text with the parser again. If the parser does not find exactly those phrases, or anything else in the text changed, the press leaves the text, or the lines where that happens, as it was.
 
-Regular expressions still read what the parser gives no node for, or gives in a form the toolbar cannot use directly: the heading, list and quote markers at the start of a line, and, with only a caret, the empty asterisks around it and whether it stands at the end of an emphasised phrase. Replacing them is not planned. A case where they disagree with the parser is a bug of the library, fixed there with a new case.
+With only a caret, empty asterisks count as marks only once something is typed between them. So the library puts a letter or a space at the caret, reads and checks the text with it, and takes it out again. When typing there would move a style from one word to another, nobody can tell which reading is meant, and the text stays as it is. One limit is known: beside asterisks that are text, as in `2*3` or `\*x\*`, a second press at a caret can pair an empty mark with one of those. In a check of about 6,000 generated presses that happened in 15, all in texts with such asterisks.
+
+Regular expressions still read what the parser gives no node for: the heading, list and quote markers at the start of a line, and the asterisks and spaces right beside a caret. Replacing them is not planned. A case where they disagree with the parser is a bug of the library, fixed there with a new case.
 
 ### Why the library stays in this repository
 

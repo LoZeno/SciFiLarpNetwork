@@ -1,0 +1,165 @@
+import type { Content, Marker, Spans, Unit, Units } from './content';
+import type { Range } from './markdownTree';
+
+/** For each unit 1 when a span holds it, otherwise 0. */
+export function coverage(units: Units, spans: Spans): Uint8Array {
+  const held = new Uint8Array(units.length);
+  for (const { start, end } of spans) {
+    held.fill(1, start, end);
+  }
+  return held;
+}
+
+/** Whether a unit is something a phrase starts or ends with; spaces and punctuation at its ends stay outside. */
+export function isSolid(unit: Unit | undefined): boolean {
+  return unit?.kind === 'word' || unit?.kind === 'symbol' || unit?.kind === 'picture';
+}
+
+/** Whether a phrase may end at the unit when another part of it goes: a solid one, or an end of a link. */
+function isEnd(unit: Unit | undefined): boolean {
+  return isSolid(unit) || unit?.kind === 'wrapper';
+}
+
+/** Adds the units as a phrase, or as part of the phrases they touch or have only `bridges` in between. */
+export function joined(
+  units: Units,
+  spans: Spans,
+  added: Range,
+  bridges: 'spaces and punctuation' | 'punctuation' = 'spaces and punctuation',
+): Spans {
+  const isBeside = (from: number, to: number) => {
+    for (let index = from; index < to; index += 1) {
+      const isBridge = bridges !== 'punctuation' || units[index]?.edge !== 'space';
+      if (isSolid(units[index]) || units[index]?.kind === 'newline' || !isBridge) {
+        return false;
+      }
+    }
+    return true;
+  };
+  const beside = spans.filter(
+    (span) => isBeside(span.end, added.start) && isBeside(added.end, span.start),
+  );
+  if (beside.length === 0) {
+    return [...spans, added];
+  }
+  const whole = {
+    start: Math.min(added.start, ...beside.map((span) => span.start)),
+    end: Math.max(added.end, ...beside.map((span) => span.end)),
+  };
+  return joined(
+    units,
+    spans.filter((span) => !beside.includes(span)),
+    whole,
+    bridges,
+  );
+}
+
+/** Ends each phrase that holds some of the units before them, and starts it again after them. */
+export function without(units: Units, spans: Spans, removed: Range): Spans {
+  return spans.flatMap((span) => {
+    if (span.end <= removed.start || span.start >= removed.end) {
+      return [span];
+    }
+    let end = removed.start;
+    while (end > span.start && !isEnd(units[end - 1])) {
+      end -= 1;
+    }
+    let start = removed.end;
+    while (start < span.end && !isEnd(units[start])) {
+      start += 1;
+    }
+    return [
+      { start: span.start, end },
+      { start, end: span.end },
+    ].filter((part) => part.start < part.end);
+  });
+}
+
+/**
+ * The ways to give one kind of phrase these spans: its phrases are cut where they cross those of the other kind, or the
+ * other way round.
+ */
+export function plansWith(content: Content, marker: Marker, changed: Spans): readonly Content[] {
+  const others = content.spans[otherMarker(marker)];
+  const whole = placed(content, changed);
+  return [
+    withSpans(content, marker, placed(content, cutWhereCrossing(whole, others)), others),
+    withSpans(content, marker, whole, placed(content, cutWhereCrossing(others, whole))),
+  ];
+}
+
+export function withSpans(content: Content, marker: Marker, spans: Spans, others: Spans): Content {
+  return {
+    ...content,
+    spans: marker === '*' ? { '*': spans, '**': others } : { '*': others, '**': spans },
+  };
+}
+
+export function otherMarker(marker: Marker): Marker {
+  return marker === '*' ? '**' : '*';
+}
+
+/** Puts the ends of phrases where Markdown reads asterisks as marks, and not across the ends of links. */
+function placed({ units, wrappers }: Content, spans: Spans): Spans {
+  const fitted = (whole: Spans) => whole.flatMap((span) => fittedToWrappers(units, span, wrappers));
+  return fitted(tidied(units, fitted(spans)));
+}
+
+/** Splits a span that crosses an end of a link into its words before the link, in the link and after it. */
+function fittedToWrappers(units: Units, span: Range, wrappers: Spans): Spans {
+  const crossed = wrappers.find((words) => {
+    const isApart = span.end < words.start || span.start > words.end;
+    const isAround = span.start < words.start && span.end > words.end;
+    const isInside = span.start >= words.start && span.end <= words.end;
+    return !isApart && !isAround && !isInside;
+  });
+  if (crossed === undefined) {
+    return [span];
+  }
+  return [
+    { start: span.start, end: Math.min(span.end, crossed.start - 1) },
+    { start: Math.max(span.start, crossed.start), end: Math.min(span.end, crossed.end) },
+    { start: Math.max(span.start, crossed.end + 1), end: span.end },
+  ]
+    .filter(({ start, end }) => start < end && units.slice(start, end).some(isSolid))
+    .flatMap((part) => fittedToWrappers(units, part, wrappers));
+}
+
+/** Cuts phrases where phrases of the other kind start or end across them, so that marks nest and never cross. */
+function cutWhereCrossing(spans: Spans, others: Spans): Spans {
+  return spans.flatMap((span) => {
+    const cuts = others.flatMap((other) => {
+      if (span.start < other.start && other.start < span.end && span.end < other.end) {
+        return [other.start];
+      }
+      return other.start < span.start && span.start < other.end && other.end < span.end
+        ? [other.end]
+        : [];
+    });
+    const edges = [span.start, ...cuts.sort((one, another) => one - another), span.end];
+    return edges.slice(1).map((end, index) => ({ start: edges[index] ?? end, end }));
+  });
+}
+
+/** Moves the ends of phrases inwards to where Markdown reads asterisks as marks; what is left empty goes. */
+function tidied(units: Units, spans: Spans): Spans {
+  return spans
+    .map((span) => {
+      let { start, end } = span;
+      while (start < end && !canMark(units[start], units[start - 1])) {
+        start += 1;
+      }
+      while (start < end && !canMark(units[end - 1], units[end])) {
+        end -= 1;
+      }
+      return { start, end };
+    })
+    .filter(({ start, end }) => start < end);
+}
+
+/** Whether asterisks between a unit inside a phrase and its neighbour outside can open or close the phrase. */
+function canMark(inside: Unit | undefined, outside: Unit | undefined): boolean {
+  return (
+    inside?.edge === 'letter' || (inside?.edge === 'punctuation' && outside?.edge !== 'letter')
+  );
+}
