@@ -51,7 +51,7 @@ Checked on 2026-12-20:
 
 The server shows HTML tags as text, so the library turns HTML off in its parser too, and Bold and Italic work beside a tag. Web and mail addresses in angle brackets stay links. The parser has no setting for a tag that starts a line under other text, so the library takes that rule out of the parser's own list. The shared cases about tags fail if a parser update changes that list.
 
-A line such as `[Kira]: Yes.` is text on the server unless a picture or a `[text][Kira]` link uses its label. The library reads it the same way, so Bold and Italic work on it, and they leave alone a line whose address is used.
+A line such as `[Kira]: Yes.` is text on the server unless a picture or a `[text][Kira]` link uses its label. The library reads it the same way, so Bold and Italic work on it, and they leave alone a line whose address is used. Brackets without an address, as in `[OOC: late]`, are text too, although the library's parser takes them for a link.
 
 For Bold and Italic the library works out which words each phrase should hold and writes the asterisks from that. It then reads the new text with the parser again. If the parser does not find exactly those phrases, or anything else in the text changed, the press leaves the text, or the lines where that happens, as it was.
 

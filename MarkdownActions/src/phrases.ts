@@ -78,12 +78,32 @@ function hasOnlyGaps(units: Units, from: number, to: number): boolean {
   return true;
 }
 
+/** Whether a unit is a symbol or a punctuation mark that belongs to the word it touches. */
+function isLoose(unit: Unit | undefined): boolean {
+  return unit?.edge === 'punctuation' && (unit.kind === 'symbol' || unit.kind === 'filler');
+}
+
+/**
+ * Takes units out of the phrases that hold them, with the symbols and punctuation that touch them, as Markdown reads no
+ * marks between those and a word.
+ */
+export function withoutWords(units: Units, spans: Spans, removed: Range): Spans {
+  let { start, end } = removed;
+  while (isLoose(units[start - 1])) {
+    start -= 1;
+  }
+  while (isLoose(units[end])) {
+    end += 1;
+  }
+  return without(units, spans, { start, end }, isEnd);
+}
+
 /** Ends each phrase that holds some of the units before them, and starts it again after them. */
 export function without(
   units: Units,
   spans: Spans,
   removed: Range,
-  canEnd: (unit: Unit | undefined) => boolean = isEnd,
+  canEnd: (unit: Unit | undefined) => boolean,
 ): Spans {
   return spans.flatMap((span) => {
     if (span.end <= removed.start || span.start >= removed.end) {

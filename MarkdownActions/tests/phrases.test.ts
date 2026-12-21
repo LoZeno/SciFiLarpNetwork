@@ -54,7 +54,7 @@ describe('joinedWithAll', () => {
 
 describe('plansWith', () => {
   it('looks at each link only a few times when hundreds of lines with a link get a style', () => {
-    const content = contentOf('[ab] cd\n'.repeat(500));
+    const content = contentOf('[ab](c) cd\n'.repeat(500));
     const lines = Array.from({ length: 500 }, (_, index) => ({
       start: index * 8,
       end: index * 8 + 7,

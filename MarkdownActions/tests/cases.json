@@ -4438,9 +4438,9 @@
     "start": 13,
     "end": 51,
     "expected": {
-      "text": "![Map][pic]\n\n**[Boss]: Zed**\n[pic]: https://x.invalid/a",
-      "start": 15,
-      "end": 26
+      "text": "![Map][pic]\n\n[Boss]: Zed\n[pic]: https://x.invalid/a",
+      "start": 13,
+      "end": 51
     }
   },
   {
@@ -4524,6 +4524,138 @@
     "expected": {
       "text": "> 1. a\n> \t- b\n>      1. c",
       "start": 12,
+      "end": 12
+    }
+  },
+  {
+    "name": "brackets that are no link are text: bold on \"**|Zed [OOC|** late]\"",
+    "button": "bold",
+    "text": "**Zed [OOC** late]",
+    "start": 2,
+    "end": 10,
+    "expected": {
+      "text": "Zed [OOC late]",
+      "start": 0,
+      "end": 8
+    }
+  },
+  {
+    "name": "brackets that are no link are text: bold on \"|Zed [OOC| late]\"",
+    "button": "bold",
+    "text": "Zed [OOC late]",
+    "start": 0,
+    "end": 8,
+    "expected": {
+      "text": "**Zed [OOC** late]",
+      "start": 2,
+      "end": 10
+    }
+  },
+  {
+    "name": "brackets that are no link are text: bold on \"[OOC: **|Zed] pays|**\"",
+    "button": "bold",
+    "text": "[OOC: **Zed] pays**",
+    "start": 8,
+    "end": 17,
+    "expected": {
+      "text": "[OOC: Zed] pays",
+      "start": 6,
+      "end": 15
+    }
+  },
+  {
+    "name": "brackets that are no link are text: italic on \"*|Zed [a|*][b] pays\"",
+    "button": "italic",
+    "text": "*Zed [a*][b] pays",
+    "start": 1,
+    "end": 7,
+    "expected": {
+      "text": "Zed [a][b] pays",
+      "start": 0,
+      "end": 6
+    }
+  },
+  {
+    "name": "brackets that are no link are text: bold on \"See **|the [dock|**] now, [Zed](https://x.invalid)\"",
+    "button": "bold",
+    "text": "See **the [dock**] now, [Zed](https://x.invalid)",
+    "start": 6,
+    "end": 15,
+    "expected": {
+      "text": "See the [dock] now, [Zed](https://x.invalid)",
+      "start": 4,
+      "end": 13
+    }
+  },
+  {
+    "name": "a word between symbols: bold on \"***<<|Zed|>>***\"",
+    "button": "bold",
+    "text": "***<<Zed>>***",
+    "start": 5,
+    "end": 8,
+    "expected": {
+      "text": "*<<Zed>>*",
+      "start": 3,
+      "end": 6
+    }
+  },
+  {
+    "name": "a word between symbols: italic on \"***<<|Zed|>>***\"",
+    "button": "italic",
+    "text": "***<<Zed>>***",
+    "start": 5,
+    "end": 8,
+    "expected": {
+      "text": "**<<Zed>>**",
+      "start": 4,
+      "end": 7
+    }
+  },
+  {
+    "name": "a word between symbols: bold on \"**<<|Zed|>>**\"",
+    "button": "bold",
+    "text": "**<<Zed>>**",
+    "start": 4,
+    "end": 7,
+    "expected": {
+      "text": "<<Zed>>",
+      "start": 2,
+      "end": 5
+    }
+  },
+  {
+    "name": "a word between symbols: bold on \"***++|200|***\"",
+    "button": "bold",
+    "text": "***++200***",
+    "start": 5,
+    "end": 8,
+    "expected": {
+      "text": "*++200*",
+      "start": 3,
+      "end": 6
+    }
+  },
+  {
+    "name": "a word between symbols: bold on \"***🚀🚀|Zed|***\"",
+    "button": "bold",
+    "text": "***🚀🚀Zed***",
+    "start": 7,
+    "end": 10,
+    "expected": {
+      "text": "*🚀🚀Zed*",
+      "start": 5,
+      "end": 8
+    }
+  },
+  {
+    "name": "a word between symbols: bold on \"**🚀 <<|Zed|>> 🚀**\"",
+    "button": "bold",
+    "text": "**🚀 <<Zed>> 🚀**",
+    "start": 7,
+    "end": 10,
+    "expected": {
+      "text": "**🚀** <<Zed>> **🚀**",
+      "start": 9,
       "end": 12
     }
   }

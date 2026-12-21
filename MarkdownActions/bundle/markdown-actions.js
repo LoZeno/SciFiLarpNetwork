@@ -4259,66 +4259,76 @@ var MarkdownActions = (() => {
     let tree = contentParser.parse(shown);
     const addresses = /* @__PURE__ */ new Map();
     for (let pass = 0; pass < mostPasses; pass += 1) {
-      const { used, unused } = definitionsIn(tree, text);
-      for (const { from, to } of used) {
-        addresses.set(from, { from, to });
-      }
-      if (unused.length === 0) {
+      const { definitions, links } = bracketsIn(tree, text);
+      addUsed(addresses, definitions, links);
+      const words = [
+        ...definitions.filter(({ label, part }) => addresses.get(label)?.from !== part.from),
+        ...links.filter(({ label }) => !addresses.has(label))
+      ];
+      if (words.length === 0) {
         break;
       }
-      shown = withoutColons(shown, unused);
+      shown = withParentheses(shown, words);
       tree = contentParser.parse(shown);
     }
     return { tree, addresses: [...addresses.values()] };
   }
-  function withoutColons(text, definitions) {
-    let copied = 0;
-    let result = "";
-    for (const definition of definitions) {
-      const colon = definition.getChild("LinkMark")?.from ?? definition.from;
-      result += `${text.slice(copied, colon)};`;
-      copied = colon + 1;
-    }
-    return result + text.slice(copied);
-  }
-  function definitionsIn(tree, text) {
+  function bracketsIn(tree, text) {
     const definitions = [];
-    const wanted = /* @__PURE__ */ new Set();
+    const links = [];
     tree.iterate({
       enter: ({ name: name2, node }) => {
         if (name2 === "LinkReference") {
-          definitions.push(node);
+          const { from, to } = node.getChild("LinkLabel") ?? node;
+          const part = { from: node.from, to: node.to };
+          definitions.push({ part, open: from, close: to - 1, label: labelIn(text, from, to) });
           return false;
         }
-        const label = name2 === "Link" || name2 === "Image" ? labelUsedBy(node, text) : null;
-        if (label !== null) {
-          wanted.add(label);
+        const link = name2 === "Link" || name2 === "Image" ? linkWithoutAddress(node, text) : null;
+        if (link !== null) {
+          links.push(link);
         }
         return void 0;
       }
     });
-    const used = [];
-    const unused = [];
-    for (const definition of definitions) {
-      const label = definition.getChild("LinkLabel");
-      const isUsed = label !== null && wanted.delete(labelIn(text, label.from + 1, label.to - 1));
-      (isUsed ? used : unused).push(definition);
-    }
-    return { used, unused };
+    return { definitions, links };
   }
-  function labelUsedBy(node, text) {
-    const [open, close] = node.getChildren("LinkMark");
-    const label = node.getChild("LinkLabel");
-    if (open === void 0 || close === void 0 || node.getChild("URL") !== null) {
+  function linkWithoutAddress(node, text) {
+    const marks = node.getChildren("LinkMark");
+    const [opening, closing] = marks;
+    if (opening === void 0 || closing === void 0 || marks.length > 2) {
       return null;
     }
-    if (label !== null && label.to - label.from > 2) {
-      return labelIn(text, label.from + 1, label.to - 1);
+    const open = opening.to - 1;
+    const close = closing.from;
+    const own = node.getChild("LinkLabel");
+    const isNamed = own !== null && own.to - own.from > 2;
+    return {
+      part: { from: node.from, to: node.to },
+      open,
+      close,
+      label: isNamed ? labelIn(text, own.from, own.to) : labelIn(text, open, close + 1),
+      isShortcut: own === null && node.name === "Link"
+    };
+  }
+  function addUsed(addresses, definitions, links) {
+    const wanted = new Set(links.filter(({ isShortcut }) => !isShortcut).map(({ label }) => label));
+    for (const { label, part } of definitions) {
+      if (wanted.has(label) && !addresses.has(label)) {
+        addresses.set(label, part);
+      }
     }
-    return label !== null || node.name === "Image" ? labelIn(text, open.to, close.from) : null;
+  }
+  function withParentheses(text, words) {
+    const characters = text.split("");
+    for (const { open, close } of words) {
+      characters[open] = "(";
+      characters[close] = ")";
+    }
+    return characters.join("");
   }
   function labelIn(text, from, to) {
-    return text.slice(from, to).trim().replace(/\s+/g, " ").toLowerCase();
+    return text.slice(from + 1, to - 1).trim().replace(/\s+/g, " ").toLowerCase();
   }
 
   // src/markdownTree.ts
@@ -4640,7 +4650,20 @@ var MarkdownActions = (() => {
     }
     return true;
   }
-  function without(units, spans, removed, canEnd = isEnd) {
+  function isLoose(unit) {
+    return unit?.edge === "punctuation" && (unit.kind === "symbol" || unit.kind === "filler");
+  }
+  function withoutWords(units, spans, removed) {
+    let { start, end } = removed;
+    while (isLoose(units[start - 1])) {
+      start -= 1;
+    }
+    while (isLoose(units[end])) {
+      end += 1;
+    }
+    return without(units, spans, { start, end }, isEnd);
+  }
+  function without(units, spans, removed, canEnd) {
     return spans.flatMap((span) => {
       if (span.end <= removed.start || span.start >= removed.end) {
         return [span];
@@ -4808,7 +4831,7 @@ var MarkdownActions = (() => {
     for (const line of lines) {
       intended.fill(removes ? 0 : 1, line.start, line.end);
     }
-    const changed = removes ? lines.reduce((current, line) => without(units, current, line), spans[marker]) : joinedWithAll(units, spans[marker], lines);
+    const changed = removes ? lines.reduce((current, line) => withoutWords(units, current, line), spans[marker]) : joinedWithAll(units, spans[marker], lines);
     return { plans: plansWith(content2, marker, changed), intended };
   }
   function pressedLines(content2, lines, marker, removes) {
