@@ -5,7 +5,9 @@ import { stubDeviceServer } from '../device/deviceTestServer';
 import {
   chooseArea,
   focusedText,
+  holdBack,
   isPaneOpen,
+  navigationButton,
   openApp,
   openContacts,
   openHome,
@@ -150,6 +152,19 @@ describe('Page changes (SPEC-58)', () => {
     goTo('Contacts');
 
     expect(within(screen.getByRole('main')).getByRole('status').textContent).toBe('Loading…');
+  });
+
+  it('leaves the pane open when it was opened again while a slow page loads', async () => {
+    await openHome();
+    const release = holdBack('GET', '/contacts');
+    openPane();
+    chooseArea('Contacts');
+    navigationButton().focus();
+    openPane();
+    release();
+    await screen.findByRole('button', { name: 'Add contact' });
+
+    expect(isPaneOpen()).toBe(true);
   });
 
   it('shows a page that failed to load', async () => {
@@ -346,6 +361,21 @@ describe('About while a character is signed in (SPEC-58)', () => {
     openApp('/about');
 
     expect(await screen.findByRole('button', { name: 'Navigation' })).toBeDefined();
+  });
+
+  it('loads its content once when it was opened directly', async () => {
+    const requests = openApp('/about');
+    await screen.findByRole('button', { name: 'Navigation' });
+    await screen.findByText('Server version');
+    await settle();
+
+    expect(requests.filter(({ path }) => path === '/api/v1/about')).toHaveLength(1);
+  });
+
+  it('opens without the pane when the server cannot say who is signed in', async () => {
+    openApp('/about', { sessionError: { status: 500, code: 'errors.requestFailed' } });
+
+    expect(await screen.findByText('Server version')).toBeDefined();
   });
 
   it('goes back to the character home when it was opened directly', async () => {

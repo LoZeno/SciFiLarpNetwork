@@ -95,7 +95,10 @@ export function SignedInFrame({
   );
 }
 
-/** The About page opened directly, while it is not known whether a character is signed in on the device. */
+/**
+ * The About page opened directly. It waits until it is known whether a character is signed in on the device, so that
+ * it opens once, in its final frame.
+ */
 function AboutWithoutNetwork({
   onNetworkFound,
   children,
@@ -104,21 +107,22 @@ function AboutWithoutNetwork({
   readonly children: ReactNode;
 }) {
   const client = useDeviceApiClient();
+  const [isNobodySignedIn, setNobodySignedIn] = useState(false);
   useEffect(() => {
     let active = true;
-    loadSessionNetworkCode(client).then(
-      (code) => {
-        if (active && code !== null) {
-          onNetworkFound(code);
-        }
-      },
-      () => undefined,
-    );
+    const settle = (code: string | null) => {
+      if (active && code === null) {
+        setNobodySignedIn(true);
+      } else if (active && code !== null) {
+        onNetworkFound(code);
+      }
+    };
+    loadSessionNetworkCode(client).then(settle, () => settle(null));
     return () => {
       active = false;
     };
   }, [client, onNetworkFound]);
-  return <PlainAbout>{children}</PlainAbout>;
+  return <PlainAbout>{isNobodySignedIn ? children : <LoadingLine />}</PlainAbout>;
 }
 
 function PlainAbout({ children }: { readonly children: ReactNode }) {
@@ -175,7 +179,8 @@ function SignedInNetwork({
     );
   }
 
-  if (isAbout && (network === undefined || session.state !== 'loaded')) {
+  const isNetworkGone = networks.state === 'loaded' && network === undefined;
+  if (isAbout && (failedCode !== null || isNetworkGone)) {
     return <PlainAbout>{children}</PlainAbout>;
   }
 
@@ -183,14 +188,11 @@ function SignedInNetwork({
     return <Navigate to={deviceRegistrationPath} replace />;
   }
 
-  if (
-    failedCode === characterSessionEndedCode ||
-    (networks.state === 'loaded' && network === undefined)
-  ) {
+  if (failedCode === characterSessionEndedCode || isNetworkGone) {
     return <Navigate to={networkSignInPath(code)} replace state={arrivalState('sessionEnded')} />;
   }
 
-  if (elsewhereCode !== null) {
+  if (elsewhereCode !== null && !isAbout) {
     return <Navigate to={characterHomePath(elsewhereCode)} replace />;
   }
 
@@ -204,11 +206,11 @@ function SignedInNetwork({
 
   if (network === undefined) {
     return lastNetwork === undefined ? (
-      <PlayerShell>
+      <PlayerShell offersAbout={!isAbout}>
         <LoadingLine />
       </PlayerShell>
     ) : (
-      <SignedInScreen network={lastNetwork} offersAbout>
+      <SignedInScreen network={lastNetwork} offersAbout={!isAbout}>
         <LoadingLine />
       </SignedInScreen>
     );
@@ -216,7 +218,7 @@ function SignedInNetwork({
 
   if (session.state !== 'loaded') {
     return (
-      <SignedInScreen network={network} offersAbout>
+      <SignedInScreen network={network} offersAbout={!isAbout}>
         <Crt state="on">
           {session.state === 'failed' ? (
             <LoadFailure

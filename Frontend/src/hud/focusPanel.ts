@@ -1,4 +1,12 @@
+/** The open Navigation pane keeps the focus: it would close, while the player is choosing another page (SPEC-58). */
+function isFocusInOpenPane(): boolean {
+  return document.activeElement?.closest('.navigation-pane-open') != null;
+}
+
 function focusQuietly(element: HTMLElement): void {
+  if (isFocusInOpenPane()) {
+    return;
+  }
   if (!element.matches('input, textarea, button, a')) {
     element.tabIndex = -1;
   }
