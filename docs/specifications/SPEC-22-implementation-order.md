@@ -173,8 +173,9 @@ The first three rows define the configurable hacking rules and their Management 
 | 101 |  [ ]   | [SPEC-23 HTTPS certificates for self-hosted and venue deployments](SPEC-23-venue-https-certificates.md) | Provide automated Let's Encrypt and `step-ca` certificate provisioning and renewal options for secure venue hosting. |
 | 102 |  [ ]   | [SPEC-19 Container-based hosting](SPEC-19-container-deployment.md)                  | Add optional redistributable containers/deployment artifacts without replacing self-hosting.                                       |
 | 103 |  [ ]   | [SPEC-59 Licences of shipped packages](SPEC-59-licences-of-shipped-packages.md) | Ship the licence texts of every package in a release, made from the restored packages, with a build that fails when one is missing. |
-| 104 |  [ ]   | [SPEC-16 Cross-platform CI builds and packaging](SPEC-16-ci-build-and-packaging.md) | Build, test, smoke-test, and package the final components/database setup across the verified matrix, including offline validation and end-to-end verification of API discovery, navigation, and a representative action. |
-| 105 |  [ ]   | [SPEC-17 Configuration documentation in README](SPEC-17-configuration-readme.md)    | Finish and verify operator instructions for every component, platform, language, and hosting mode.                                 |
+| 104 |  [ ]   | [SPEC-60 Markdown toolbar refinements](SPEC-60-markdown-toolbar-refinements.md) | Settle the review notes on the Markdown toolbar library that were left open in row 65: fix each one or name it as a limit. |
+| 105 |  [ ]   | [SPEC-16 Cross-platform CI builds and packaging](SPEC-16-ci-build-and-packaging.md) | Build, test, smoke-test, and package the final components/database setup across the verified matrix, including offline validation and end-to-end verification of API discovery, navigation, and a representative action. |
+| 106 |  [ ]   | [SPEC-17 Configuration documentation in README](SPEC-17-configuration-readme.md)    | Finish and verify operator instructions for every component, platform, language, and hosting mode.                                 |
 
 ## Continuous requirements (not separate queue entries)
 
@@ -182,7 +183,7 @@ The first three rows define the configurable hacking rules and their Management 
 - Maintain English-default and English/Italian localization (SPEC-20), closed-intranet operation (SPEC-21), supported platform claims (SPEC-07), and event-sourcing rules (SPEC-08/SPEC-09) throughout every phase.
 - Before the installer row (SPEC-18), a change to stored events may require recreating development databases instead of upcasting, under the SPEC-08 pre-release rule.
 - Keep `docs/architecture/domain-language-and-scope.md` in mind for every implementation: preserve its canonical vocabulary, generic/configurable product identity, initial scope, and explicit omissions. If a selected feature spec conflicts with it or appears to require an omitted capability, stop and resolve the conflict before implementing.
-- Update CI incrementally as projects/features are introduced; row 104 is the final cross-component packaging, release-matrix, and offline-validation completion gate, not permission to defer basic builds or tests.
+- Update CI incrementally as projects/features are introduced; row 105 is the final cross-component packaging, release-matrix, and offline-validation completion gate, not permission to defer basic builds or tests.
 - Keep the manager and Web Forms features as generic product workflows. Legacy file names and route names in this roadmap identify source behavior only; they are not required product branding or architecture.
 
 ## Future work

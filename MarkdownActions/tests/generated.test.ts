@@ -226,6 +226,39 @@ describe('bold and italic on generated texts', { timeout: 60_000 }, () => {
     expect(wrong.map(shown)).toEqual([]);
   });
 
+  it('end one style and keep the other when a word is typed in both', () => {
+    const styles = ['bold', 'italic'] as const;
+    const presses = ['Zed', 'no!', '(Vex)', '200%', '5€', '\u{1F680}', '"Hi"'].flatMap((word) =>
+      ['', ' '].flatMap((space) =>
+        ['', 'ok '].flatMap((before) =>
+          ['', ' end'].flatMap((after) =>
+            styles.flatMap((outer) =>
+              styles.map((ended) => ({ word, space, before, after, outer, ended })),
+            ),
+          ),
+        ),
+      ),
+    );
+    const typed = (word: string, { text, start }: TextSelection) => ({
+      text: text.slice(0, start) + word + text.slice(start),
+      start: start + word.length,
+      end: start + word.length,
+    });
+
+    const wrong = presses.flatMap(({ word, space, before, after, outer, ended }) => {
+      const inner = outer === 'bold' ? 'italic' : 'bold';
+      const opened = typed(before, press(outer, { text: after, start: 0, end: 0 }));
+      const written = typed(word + space, press(inner, opened));
+      const result = press(ended, written);
+      const next = typed(space === '' ? ' Q' : 'Q', result);
+      const letter = shownLetters(next.text).find((one) => one.letter === 'Q');
+      const isRight = letter?.[ended] === false && letter[ended === 'bold' ? 'italic' : 'bold'];
+      return isRight ? [] : [{ written, result }];
+    });
+
+    expect(wrong).toEqual([]);
+  });
+
   it('give their second press the letters their styles back when they added a style', () => {
     const adding = Array.from({ length: 3000 }, wholeWords).filter(({ button, text, start, end }) =>
       lettersIn(text)

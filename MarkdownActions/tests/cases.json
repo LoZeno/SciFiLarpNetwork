@@ -3502,5 +3502,351 @@
     "expected": {
       "text": ">**Zed pays**"
     }
+  },
+  {
+    "name": "the other style goes on: bold on \"*Odds are **200%|***\"",
+    "button": "bold",
+    "text": "*Odds are **200%***",
+    "start": 16,
+    "end": 16,
+    "expected": {
+      "text": "*Odds are **200%***",
+      "start": 18,
+      "end": 18
+    }
+  },
+  {
+    "name": "the other style goes on: bold twice on \"*Odds are **200%|***\"",
+    "button": "bold",
+    "text": "*Odds are **200%***",
+    "start": 16,
+    "end": 16,
+    "presses": 2,
+    "expected": {
+      "text": "*Odds are **200%***",
+      "start": 16,
+      "end": 16
+    }
+  },
+  {
+    "name": "the other style goes on: bold on \"*We meet **(Vex) |***\"",
+    "button": "bold",
+    "text": "*We meet **(Vex) ***",
+    "start": 17,
+    "end": 17,
+    "expected": {
+      "text": "*We meet **(Vex)** *",
+      "start": 19,
+      "end": 19
+    }
+  },
+  {
+    "name": "the other style goes on: italic on \"**Meet *Zed! |*** now\"",
+    "button": "italic",
+    "text": "**Meet *Zed! *** now",
+    "start": 13,
+    "end": 13,
+    "expected": {
+      "text": "**Meet *Zed!* ** now",
+      "start": 14,
+      "end": 14
+    }
+  },
+  {
+    "name": "the other style goes on: bold on \"***Kira Nerys, |***\"",
+    "button": "bold",
+    "text": "***Kira Nerys, ***",
+    "start": 15,
+    "end": 15,
+    "expected": {
+      "text": "***Kira Nerys,** *",
+      "start": 17,
+      "end": 17
+    }
+  },
+  {
+    "name": "the other style goes on: italic on \"***Q! |***\"",
+    "button": "italic",
+    "text": "***Q! ***",
+    "start": 6,
+    "end": 6,
+    "expected": {
+      "text": "***Q!* **",
+      "start": 7,
+      "end": 7
+    }
+  },
+  {
+    "name": "the other style goes on: italic on \"*Q **R |***\"",
+    "button": "italic",
+    "text": "*Q **R ***",
+    "start": 7,
+    "end": 7,
+    "expected": {
+      "text": "*Q* ***R* **",
+      "start": 10,
+      "end": 10
+    }
+  },
+  {
+    "name": "a phrase of one symbol: bold on \"**😀|**\"",
+    "button": "bold",
+    "text": "**😀**",
+    "start": 4,
+    "end": 4,
+    "expected": {
+      "text": "**😀**",
+      "start": 6,
+      "end": 6
+    }
+  },
+  {
+    "name": "a phrase of one symbol: bold twice on \"**😀|**\"",
+    "button": "bold",
+    "text": "**😀**",
+    "start": 4,
+    "end": 4,
+    "presses": 2,
+    "expected": {
+      "text": "**😀**",
+      "start": 4,
+      "end": 4
+    }
+  },
+  {
+    "name": "a phrase of one symbol: italic on \"*😀 |*\"",
+    "button": "italic",
+    "text": "*😀 *",
+    "start": 4,
+    "end": 4,
+    "expected": {
+      "text": "*😀* ",
+      "start": 5,
+      "end": 5
+    }
+  },
+  {
+    "name": "a phrase of one symbol: bold on \"Hi **€|**\"",
+    "button": "bold",
+    "text": "Hi **€**",
+    "start": 6,
+    "end": 6,
+    "expected": {
+      "text": "Hi **€**",
+      "start": 8,
+      "end": 8
+    }
+  },
+  {
+    "name": "a phrase of one symbol: bold twice on \"Hi **€|**\"",
+    "button": "bold",
+    "text": "Hi **€**",
+    "start": 6,
+    "end": 6,
+    "presses": 2,
+    "expected": {
+      "text": "Hi **€**",
+      "start": 6,
+      "end": 6
+    }
+  },
+  {
+    "name": "a phrase of one symbol: bold on \"**€|** now\"",
+    "button": "bold",
+    "text": "**€** now",
+    "start": 3,
+    "end": 3,
+    "expected": {
+      "text": "**€** now",
+      "start": 5,
+      "end": 5
+    }
+  },
+  {
+    "name": "a phrase of one symbol: bold twice on \"**€|** now\"",
+    "button": "bold",
+    "text": "**€** now",
+    "start": 3,
+    "end": 3,
+    "presses": 2,
+    "expected": {
+      "text": "**€** now",
+      "start": 3,
+      "end": 3
+    }
+  },
+  {
+    "name": "a quote after an item with a quote: bulletedList on \"|1. a\\n   > b\\n\\n> c|\"",
+    "button": "bulletedList",
+    "text": "1. a\n   > b\n\n> c",
+    "start": 0,
+    "end": 16,
+    "expected": {
+      "text": "- a\n  > - b\n\n> - c",
+      "start": 0,
+      "end": 18
+    }
+  },
+  {
+    "name": "a quote after an item with a quote: numberedList on \"|- a\\n  > b\\n\\n> c|\"",
+    "button": "numberedList",
+    "text": "- a\n  > b\n\n> c",
+    "start": 0,
+    "end": 14,
+    "expected": {
+      "text": "1. a\n   > 1. b\n\n> 1. c",
+      "start": 0,
+      "end": 22
+    }
+  },
+  {
+    "name": "lines the first press leaves alone: bulletedList on \"|Title\\n=====|\"",
+    "button": "bulletedList",
+    "text": "Title\n=====",
+    "start": 0,
+    "end": 11,
+    "expected": {
+      "text": "- Title\n=====",
+      "start": 0,
+      "end": 13
+    }
+  },
+  {
+    "name": "lines the first press leaves alone: bulletedList twice on \"|Title\\n=====|\"",
+    "button": "bulletedList",
+    "text": "Title\n=====",
+    "start": 0,
+    "end": 11,
+    "presses": 2,
+    "expected": {
+      "text": "Title\n=====",
+      "start": 0,
+      "end": 11
+    }
+  },
+  {
+    "name": "lines the first press leaves alone: bulletedList on \"|a\\n\\n    code\\n    more\\n\\nb|\"",
+    "button": "bulletedList",
+    "text": "a\n\n    code\n    more\n\nb",
+    "start": 0,
+    "end": 23,
+    "expected": {
+      "text": "- a\n\n    code\n    more\n\n- b",
+      "start": 0,
+      "end": 27
+    }
+  },
+  {
+    "name": "lines the first press leaves alone: bulletedList twice on \"|a\\n\\n    code\\n    more\\n\\nb|\"",
+    "button": "bulletedList",
+    "text": "a\n\n    code\n    more\n\nb",
+    "start": 0,
+    "end": 23,
+    "presses": 2,
+    "expected": {
+      "text": "a\n\n    code\n    more\n\nb",
+      "start": 0,
+      "end": 23
+    }
+  },
+  {
+    "name": "lines the first press leaves alone: numberedList on \"|Title\\n=====|\"",
+    "button": "numberedList",
+    "text": "Title\n=====",
+    "start": 0,
+    "end": 11,
+    "expected": {
+      "text": "1. Title\n=====",
+      "start": 0,
+      "end": 14
+    }
+  },
+  {
+    "name": "lines the first press leaves alone: numberedList twice on \"|Title\\n=====|\"",
+    "button": "numberedList",
+    "text": "Title\n=====",
+    "start": 0,
+    "end": 11,
+    "presses": 2,
+    "expected": {
+      "text": "Title\n=====",
+      "start": 0,
+      "end": 11
+    }
+  },
+  {
+    "name": "lines the first press leaves alone: numberedList on \"|a\\n\\n    code\\n    more\\n\\nb|\"",
+    "button": "numberedList",
+    "text": "a\n\n    code\n    more\n\nb",
+    "start": 0,
+    "end": 23,
+    "expected": {
+      "text": "1. a\n\n    code\n    more\n\n2. b",
+      "start": 0,
+      "end": 29
+    }
+  },
+  {
+    "name": "lines the first press leaves alone: numberedList twice on \"|a\\n\\n    code\\n    more\\n\\nb|\"",
+    "button": "numberedList",
+    "text": "a\n\n    code\n    more\n\nb",
+    "start": 0,
+    "end": 23,
+    "presses": 2,
+    "expected": {
+      "text": "a\n\n    code\n    more\n\nb",
+      "start": 0,
+      "end": 23
+    }
+  },
+  {
+    "name": "lines the first press leaves alone: heading on \"|Title\\n=====|\"",
+    "button": "heading",
+    "text": "Title\n=====",
+    "start": 0,
+    "end": 11,
+    "expected": {
+      "text": "## Title\n=====",
+      "start": 0,
+      "end": 14
+    }
+  },
+  {
+    "name": "lines the first press leaves alone: heading twice on \"|Title\\n=====|\"",
+    "button": "heading",
+    "text": "Title\n=====",
+    "start": 0,
+    "end": 11,
+    "presses": 2,
+    "expected": {
+      "text": "Title\n=====",
+      "start": 0,
+      "end": 11
+    }
+  },
+  {
+    "name": "lines the first press leaves alone: heading on \"|a\\n\\n    code\\n    more\\n\\nb|\"",
+    "button": "heading",
+    "text": "a\n\n    code\n    more\n\nb",
+    "start": 0,
+    "end": 23,
+    "expected": {
+      "text": "## a\n\n    code\n    more\n\n## b",
+      "start": 0,
+      "end": 29
+    }
+  },
+  {
+    "name": "lines the first press leaves alone: heading twice on \"|a\\n\\n    code\\n    more\\n\\nb|\"",
+    "button": "heading",
+    "text": "a\n\n    code\n    more\n\nb",
+    "start": 0,
+    "end": 23,
+    "presses": 2,
+    "expected": {
+      "text": "a\n\n    code\n    more\n\nb",
+      "start": 0,
+      "end": 23
+    }
   }
 ]

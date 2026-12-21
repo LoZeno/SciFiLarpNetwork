@@ -220,13 +220,14 @@ function rejoinedCaret(text: string, caret: number, marker: Marker): TextSelecti
   if (text[caret - 1] !== '*') {
     return null;
   }
-  const typed = { character: 'x', caret };
+  const typed = { characters: 'x', caret };
   for (const content of [contentOf(text, typed), contentOf(withTyped(text, typed))]) {
     for (const whole of joinedAtCaret(content, caret, marker)) {
       const index = firstUnitFrom(content.units, caret);
       const { text: changed, start } = written(whole, { start: index, end: index + 1 });
       const before = changed.slice(0, start) + changed.slice(start + 1);
-      const again = before === text ? null : pressedCaret(before, start, marker);
+      const isMoved = before !== text || start !== caret;
+      const again = isMoved ? pressedCaret(before, start, marker) : null;
       if (again?.text === text && again.start === caret) {
         return { text: before, start, end: start };
       }
@@ -255,7 +256,7 @@ function joinedAround(units: Units, spans: Spans, index: number): readonly Spans
   const ways = new Map<string, Spans>();
   for (const reach of ['all', 'next', 'touching'] as const) {
     const way = joined(units, spans, { start: index, end: index + 1 }, reach);
-    const whole = way.find(({ start, end }) => start < index && index + 1 < end);
+    const whole = way.find(({ start, end }) => start < index && index < end);
     if (whole !== undefined) {
       ways.set(`${whole.start}-${whole.end}`, way);
     }
@@ -271,7 +272,7 @@ function pastTypedSpaces(text: string, caret: number, marker: Marker): TextSelec
     return null;
   }
   const trimmed = words + text.slice(caret);
-  const read = contentOf(trimmed, { character: 'x', caret: words.length });
+  const read = contentOf(trimmed, { characters: 'x', caret: words.length });
   if (!isHeld(read.spans[marker], firstUnitFrom(read.units, words.length))) {
     return null;
   }
@@ -289,14 +290,25 @@ function pastTypedSpaces(text: string, caret: number, marker: Marker): TextSelec
   return { text: changed, start: end, end };
 }
 
-/**
- * Presses with something typed at the caret, checks what Markdown reads, and takes it out again. After punctuation or a
- * link marks close only before a space, so at the edge of a word ending a phrase tries a space too. The shorter result
- * wins, and then the one that leaves the most characters in their phrases.
- */
+/** The result of a press at a caret. */
+interface PressedCaret extends TextSelection {
+  /** Whether what is typed next still has the style of the other kind, or still does not have it. */
+  readonly keepsOther: boolean;
+}
+
+/** Presses with something typed at the caret, checks what Markdown reads, and takes it out again. */
 function pressedCaret(text: string, caret: number, marker: Marker): TextSelection | null {
-  const letter = { character: 'x', caret };
-  const space = { character: ' ', caret };
+  const best = bestCaretPress(text, caret, marker);
+  return best === null ? null : { text: best.text, start: best.start, end: best.end };
+}
+
+/**
+ * After punctuation or a link marks close only before a space, so at the edge of a word ending a phrase tries a space
+ * too, and a word after that space when the phrase of the other kind should go on.
+ */
+function bestCaretPress(text: string, caret: number, marker: Marker): PressedCaret | null {
+  const letter = { characters: 'x', caret };
+  const space = { characters: ' ', caret };
   const result = pressedLetter(text, letter, space, marker);
   if (!isAtWordEdge(text, caret)) {
     return result;
@@ -306,12 +318,26 @@ function pressedCaret(text: string, caret: number, marker: Marker): TextSelectio
     return result;
   }
   const ended = pressedTyped(text, space, beforeSpace, marker);
-  if (ended === null || result === null) {
-    return ended ?? result;
-  }
-  const shorter = result.text.length - ended.text.length;
-  const isFuller = shorter === 0 && charactersHeld(ended) > charactersHeld(result);
-  return shorter > 0 || isFuller ? ended : result;
+  const word = { characters: ' x', caret };
+  const beforeWord = contentOf(text, word);
+  const isInBoth = isHeld(
+    beforeWord.spans[otherMarker(marker)],
+    firstUnitFrom(beforeWord.units, caret),
+  );
+  const continued = isInBoth ? pressedTyped(text, word, beforeWord, marker) : null;
+  const found = [result, ended, continued].filter((press) => press !== null);
+  const keeping = found.filter(({ keepsOther }) => keepsOther);
+  return fullest(keeping.length > 0 ? keeping : found);
+}
+
+/** The press that leaves the most characters in their phrases, and of those the one with the shortest text. */
+function fullest(presses: readonly PressedCaret[]): PressedCaret | null {
+  const [first = null, ...others] = presses;
+  return others.reduce((best, press) => {
+    const more = charactersHeld(press) - charactersHeld(best ?? press);
+    const isShorter = press.text.length < (best ?? press).text.length;
+    return more > 0 || (more === 0 && isShorter) ? press : best;
+  }, first);
 }
 
 /** Whether a space or an end of the text is beside the caret, or beside the asterisks around it. */
@@ -338,7 +364,7 @@ function pressedLetter(
   letter: Typed,
   space: Typed,
   marker: Marker,
-): TextSelection | null {
+): PressedCaret | null {
   const asWritten = contentOf(text, letter);
   const clearest = clearestReading(text, letter, space);
   if (clearest === null) {
@@ -443,8 +469,8 @@ function stylesOfOthers({ text, units, spans }: Content, caret: number): readonl
   });
 }
 
-function withTyped(text: string, { character, caret }: Typed): string {
-  return text.slice(0, caret) + character + text.slice(caret);
+function withTyped(text: string, { characters, caret }: Typed): string {
+  return text.slice(0, caret) + characters + text.slice(caret);
 }
 
 function pressedTyped(
@@ -452,13 +478,16 @@ function pressedTyped(
   typed: Typed,
   content: Content,
   marker: Marker,
-): TextSelection | null {
+): PressedCaret | null {
   const { units, spans } = content;
   const index = firstUnitFrom(units, typed.caret);
+  const { length } = typed.characters;
+  const position = { start: index, end: index + length };
+  const other = otherMarker(marker);
   const structures = [contentOf(withTyped(text, typed)).structure, contentOf(text).structure];
-  const isElsewhere = units.map((_, unit) => unit !== index);
-  for (const plan of caretPlans(content, index, marker)) {
-    const { text: changed, start } = written(plan, { start: index, end: index + 1 });
+  const isElsewhere = units.map((_, unit) => unit < position.start || unit >= position.end);
+  for (const plan of caretPlans(content, position, marker)) {
+    const { text: changed, start } = written(plan, position);
     const keepsStyles = (['*', '**'] as const).every((kind) => {
       const intended = coverage(units, spans[kind]);
       const after = coverage(units, plan.spans[kind]);
@@ -474,30 +503,34 @@ function pressedTyped(
     const read = contentOf(changed);
     const isRight =
       keepsStyles &&
-      changed[start] === typed.character &&
+      changed.startsWith(typed.characters, start) &&
       hasPhrasesOf(read, plan) &&
-      [read.structure, withoutUnit(read.structure, index)].some((after) =>
+      [read.structure, withoutUnits(read.structure, position)].some((after) =>
         structures.some((before) => isSame(before, after)),
       );
     if (isRight) {
-      return { text: changed.slice(0, start) + changed.slice(start + 1), start, end: start };
+      return {
+        text: changed.slice(0, start) + changed.slice(start + length),
+        start,
+        end: start,
+        keepsOther: isHeld(plan.spans[other], index) === isHeld(spans[other], index),
+      };
     }
   }
   return null;
 }
 
 /** Ends a phrase that holds the caret, if need be with the phrase of the other kind, or starts one there. */
-function caretPlans(content: Content, index: number, marker: Marker): readonly Content[] {
+function caretPlans(content: Content, position: Range, marker: Marker): readonly Content[] {
   const { units, spans } = content;
-  const position = { start: index, end: index + 1 };
-  if (!isHeld(spans[marker], index)) {
+  if (!isHeld(spans[marker], position.start)) {
     // Marks do not open before a space, so with nothing typed yet they would break a phrase that follows one.
     const whole = joined(units, spans[marker], position, 'next');
-    const isFirst = whole.some(({ start }) => start === index);
+    const isFirst = whole.some(({ start }) => start === position.start);
     // Nor do they close after a space, so a phrase before one goes on only where nothing but typing can follow.
-    const next = units[index + 1];
+    const next = units[position.end];
     const isBeforeWord =
-      next !== undefined && next.edge !== 'space' && whole.some(({ end }) => end === index + 1);
+      next !== undefined && next.edge !== 'space' && whole.some(({ end }) => end === position.end);
     return plansWith(
       content,
       marker,
@@ -612,9 +645,9 @@ function isSame(one: readonly NamedRange[], other: readonly NamedRange[]): boole
   return JSON.stringify(one) === JSON.stringify(other);
 }
 
-/** The structure as it is without one of the units, leaving out what held nothing else. */
-function withoutUnit(structure: readonly NamedRange[], unit: number): readonly NamedRange[] {
-  const moved = (index: number) => (index > unit ? index - 1 : index);
+/** The structure as it is without some units beside each other, leaving out what held nothing else. */
+function withoutUnits(structure: readonly NamedRange[], units: Range): readonly NamedRange[] {
+  const moved = (index: number) => index - Math.max(0, Math.min(index, units.end) - units.start);
   return structure
     .map(({ name, start, end }) => ({ name, start: moved(start), end: moved(end) }))
     .filter(({ start, end }) => start < end);

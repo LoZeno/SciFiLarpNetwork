@@ -32,7 +32,8 @@ export function prefixLines(
   const lines = wordLines(text)
     .filter((line) => line.end >= firstLine && line.end <= lastLineEnd)
     .map((line) => markedLine(text, { start: startOfLine(text, line.end), end: line.end }))
-    .filter((line) => isOneLine || text.slice(line.start, line.end).trim() !== '');
+    .filter((line) => isOneLine || text.slice(line.start, line.end).trim() !== '')
+    .filter((line) => !isUnderline(line) && !isCodeOutsideItem(text, line, firstLine));
   if (lines.length === 0) {
     return selection;
   }
@@ -46,6 +47,40 @@ export function prefixLines(
   const changed = changedLines(text, change, new Map());
   const widest = change.prefix === null ? widestColumns(changed) : new Map<number, number>();
   return selectionIn(widest.size === 0 ? changed : changedLines(text, change, widest), selection);
+}
+
+/** With a marker on the line above, Markdown no longer reads this as the underline of a heading. */
+function isUnderline({ markers, words }: MarkedLine): boolean {
+  return markers === '' && /^=+\s*$/.test(words);
+}
+
+/**
+ * Whether only the marker of a selected item keeps Markdown from reading the line as code: when the press takes that
+ * marker away the line is code again, as it was before a press that added it.
+ */
+function isCodeOutsideItem(text: string, line: MarkedLine, firstLine: number): boolean {
+  if (line.markers !== '' || columnIn(line, line.quotes.length) <= widestIndent) {
+    return false;
+  }
+  const isInSelectedItem = marksOf(text).others.some(
+    ({ name, start, end }) =>
+      name === 'ListItem' && firstLine <= start && start < line.start && line.start < end,
+  );
+  return isInSelectedItem && startsParagraph(text, line);
+}
+
+/** Whether a blank line stands before the lines without a marker that this one goes on from. */
+function startsParagraph(text: string, line: MarkedLine): boolean {
+  let { start } = line;
+  while (start > 0) {
+    const end = start - 1;
+    start = startOfLine(text, end);
+    const { markers, words } = markedLine(text, { start, end });
+    if (markers !== '' || words.trim() === '') {
+      return markers === '';
+    }
+  }
+  return false;
 }
 
 interface Change {
@@ -204,8 +239,10 @@ function movedWith(line: MarkedLine, holders: readonly Holder[]): MarkedLine {
 }
 
 function leaveHolders(line: MarkedLine, holders: Holder[]): void {
-  while (holders.length > 1 && !holds(holders.at(-1) ?? wholeOf(0), line)) {
-    holders.pop();
+  // A quote can hold the line while the item that the quote is in does not.
+  const left = holders.findIndex((holder) => !holds(holder, line));
+  if (left > 0) {
+    holders.length = left;
   }
 }
 

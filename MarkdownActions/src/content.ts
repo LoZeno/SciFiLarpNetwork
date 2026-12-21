@@ -34,13 +34,13 @@ const punctuationOrSymbol = /[\p{P}\p{S}]/u;
 const symbol = /\p{S}/u;
 const space = /\s/;
 
-/** What is typed next at a caret. */
+/** What is typed next at a caret, such as a letter, or a space and a letter. */
 export interface Typed {
-  readonly character: string;
+  readonly characters: string;
   readonly caret: number;
 }
 
-/** Reads a text; what is typed next at a caret becomes a unit of its own, in the phrases that hold the caret. */
+/** Reads a text; what is typed next at a caret becomes units of its own, in the phrases that hold the caret. */
 export function contentOf(source: string, typed: Typed | null = null): Content {
   const { phrases, atoms, wrappers, others } = marksOf(source);
   const marks = phrases.flatMap(({ open, close }) => [open, close]).sort(byStart);
@@ -52,9 +52,10 @@ export function contentOf(source: string, typed: Typed | null = null): Content {
   let isTyped = false;
   const addTyped = () => {
     if (typed !== null && !isTyped && position >= typed.caret) {
-      const { character, caret } = typed;
-      units.push({ source: caret, at: text.length, length: 0, ...kindOf(character) });
-      text += character;
+      for (const character of typed.characters) {
+        units.push({ source: typed.caret, at: text.length, length: 0, ...kindOf(character) });
+        text += character;
+      }
       isTyped = true;
     }
   };
@@ -83,7 +84,8 @@ export function contentOf(source: string, typed: Typed | null = null): Content {
   addTyped();
   const spanOf = ({ start, end }: Range) => {
     const last = firstUnitFrom(units, end);
-    return { start: firstUnitFrom(units, start), end: end === typed?.caret ? last + 1 : last };
+    const more = typed !== null && end === typed.caret ? typed.characters.length : 0;
+    return { start: firstUnitFrom(units, start), end: last + more };
   };
   const spansOf = (marker: Marker) =>
     phrases
