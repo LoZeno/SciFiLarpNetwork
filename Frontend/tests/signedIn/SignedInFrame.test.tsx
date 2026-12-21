@@ -349,6 +349,19 @@ describe('Panels in front (SPEC-58)', () => {
 });
 
 describe('About while a character is signed in (SPEC-58)', () => {
+  const twoNetworks = {
+    deviceNetworks: [
+      { networkId: 'n-public', code: 'public', name: 'Public Net', theme: 'blue' },
+      { networkId: 'n-alpha', code: 'alpha', name: 'Alpha Group', theme: 'red' },
+    ],
+  };
+
+  async function openAboutFromHome() {
+    await openHome();
+    fireEvent.click(screen.getByRole('link', { name: 'About' }));
+    await screen.findByText('Server version');
+  }
+
   it('opens after a sign-out that failed', async () => {
     await openHome({ endSessionError: { status: 503, code: 'errors.serviceUnavailable' } });
     await press('Sign out');
@@ -366,38 +379,44 @@ describe('About while a character is signed in (SPEC-58)', () => {
     expect(screen.getByRole('button', { name: 'Navigation' })).toBeDefined();
   });
 
-  it('gets the pane when it was opened directly', async () => {
-    openApp('/about');
-
-    expect(await screen.findByRole('button', { name: 'Navigation' })).toBeDefined();
-  });
-
-  it('loads its content once when it was opened directly', async () => {
-    const requests = openApp('/about');
-    await screen.findByRole('button', { name: 'Navigation' });
+  it.each([
+    ['opened directly', () => openApp('/about')],
+    [
+      'opened from network selection',
+      async () => {
+        openApp('/networks', twoNetworks);
+        await screen.findByRole('heading', { name: 'Choose a network' });
+        fireEvent.click(screen.getByRole('link', { name: 'About' }));
+      },
+    ],
+  ])('shows nothing of a signed-in character when %s', async (_way, open) => {
+    await open();
     await screen.findByText('Server version');
     await settle();
 
-    expect(requests.filter(({ path }) => path === '/api/v1/about')).toHaveLength(1);
+    expect(
+      ['Navigation', 'Sign out'].filter((name) => screen.queryByRole('button', { name }) !== null),
+    ).toEqual([]);
   });
 
-  it('opens without the pane when the server cannot say who is signed in', async () => {
-    openApp('/about', { sessionError: { status: 500, code: 'errors.requestFailed' } });
+  it('asks nothing about the character session when opened directly', async () => {
+    const requests = openApp('/about');
+    await screen.findByText('Server version');
+    await settle();
 
-    expect(await screen.findByText('Server version')).toBeDefined();
+    expect(requests.map(({ path }) => path)).not.toContain('/api/v1/device/character-session');
   });
 
-  it('goes back to the character home when it was opened directly', async () => {
-    openApp('/about');
-    await screen.findByRole('button', { name: 'Navigation' });
+  it('goes back to network selection when it was opened directly', async () => {
+    openApp('/about', twoNetworks);
+    await screen.findByText('Server version');
     await press('Back');
 
-    expect(await screen.findByRole('heading', { name: 'Captain Kira' })).toBeDefined();
+    expect(await screen.findByRole('heading', { name: 'Choose a network' })).toBeDefined();
   });
 
   it('does not link to itself', async () => {
-    openApp('/about');
-    await screen.findByRole('button', { name: 'Navigation' });
+    await openAboutFromHome();
 
     expect(screen.queryByRole('link', { name: 'About' })).toBeNull();
   });
@@ -411,8 +430,7 @@ describe('About while a character is signed in (SPEC-58)', () => {
   });
 
   it('stays open, without the pane, when the session has ended meanwhile', async () => {
-    openApp('/about');
-    await screen.findByRole('button', { name: 'Navigation' });
+    await openAboutFromHome();
     await fetch('http://localhost/api/v1/device/character-session', { method: 'DELETE' });
     act(() => {
       document.dispatchEvent(new Event('visibilitychange'));
@@ -423,8 +441,7 @@ describe('About while a character is signed in (SPEC-58)', () => {
   });
 
   it('follows a character who signed in to another network', async () => {
-    openApp('/about');
-    await screen.findByRole('heading', { name: 'Public Net' });
+    await openAboutFromHome();
     stubDeviceServer(
       signedInServer({
         deviceNetworks: [

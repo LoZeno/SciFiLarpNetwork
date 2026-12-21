@@ -1,5 +1,5 @@
 import type { Decorator, Parameters, StoryContext } from '@storybook/react-vite';
-import { Route, Routes, useLocation } from 'react-router-dom';
+import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { FORCE_REMOUNT } from 'storybook/internal/core-events';
 import { addons } from 'storybook/preview-api';
 import { LocaleProvider } from '../../src/i18n/LocaleProvider';
@@ -18,6 +18,8 @@ export interface StoryRoute {
   readonly state?: unknown;
   /** Shows the screen inside the frame that the pages of a signed-in character share. */
   readonly isSignedInPage?: boolean;
+  /** A page of the frame the story starts on, and which then opens `url`, as a link there would. */
+  readonly openedFrom?: Pick<StoryRoute, 'path' | 'url'>;
 }
 
 export interface PlayerStoryParameters {
@@ -106,10 +108,15 @@ export const withPlayerStory: Decorator = (Story, context) => {
 
   return (
     <LocaleProvider initialLocale={locale}>
-      <DataMemoryRouter initialEntries={[{ pathname: route.url, state: route.state }]}>
+      <DataMemoryRouter
+        initialEntries={[{ pathname: route.openedFrom?.url ?? route.url, state: route.state }]}
+      >
         <Routes>
           <Route element={route.isSignedInPage === true ? <SignedInFrame {...frameArgs} /> : null}>
             <Route path={route.path} element={<Story />} />
+            {route.openedFrom !== undefined && (
+              <Route path={route.openedFrom.path} element={<Navigate to={route.url} />} />
+            )}
           </Route>
           <Route path="*" element={<WentTo />} />
         </Routes>

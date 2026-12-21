@@ -23,7 +23,7 @@ import {
 import { networkSignInPath } from '../networks/deviceNetworks';
 import { useLastNetwork } from '../networks/lastNetworks';
 import { LoadFailure, PlayerShell } from '../networks/PlayerShell';
-import { loadSessionNetworkCode, useCharacterSession } from '../networks/useCharacterSession';
+import { useCharacterSession } from '../networks/useCharacterSession';
 import { useDeviceNetworks } from '../networks/useDeviceNetworks';
 import { PageStage } from './PageStage';
 import { SignedInScreen } from './SignedInScreen';
@@ -63,7 +63,8 @@ function useSignOut(code: string) {
 
 /**
  * The route around every page of a signed-in character (SPEC-58): it stays in place while the pages inside change.
- * The About page is one of them, but needs no character: without one it has the plain frame (WEBFORM-37).
+ * The About page is one of them, but needs no character. Opened directly or from a screen before sign-in, it has the
+ * plain frame and does not ask for the device's session, because that may be the previous player's (WEBFORM-38).
  *
  * @param featureRoutes The pages this client has; stories and tests set it to show made-up ones.
  */
@@ -81,7 +82,7 @@ export function SignedInFrame({
   const networkCode = code ?? lastCode;
 
   return networkCode === undefined ? (
-    <AboutWithoutNetwork onNetworkFound={setLastCode}>{page}</AboutWithoutNetwork>
+    <PlainAbout>{page}</PlainAbout>
   ) : (
     <SignedInNetwork
       key={networkCode}
@@ -93,36 +94,6 @@ export function SignedInFrame({
       {page}
     </SignedInNetwork>
   );
-}
-
-/**
- * The About page opened directly. It waits until it is known whether a character is signed in on the device, so that
- * it opens once, in its final frame.
- */
-function AboutWithoutNetwork({
-  onNetworkFound,
-  children,
-}: {
-  readonly onNetworkFound: (code: string) => void;
-  readonly children: ReactNode;
-}) {
-  const client = useDeviceApiClient();
-  const [isNobodySignedIn, setNobodySignedIn] = useState(false);
-  useEffect(() => {
-    let active = true;
-    const settle = (code: string | null) => {
-      if (active && code === null) {
-        setNobodySignedIn(true);
-      } else if (active && code !== null) {
-        onNetworkFound(code);
-      }
-    };
-    loadSessionNetworkCode(client).then(settle, () => settle(null));
-    return () => {
-      active = false;
-    };
-  }, [client, onNetworkFound]);
-  return <PlainAbout>{isNobodySignedIn ? children : <LoadingLine />}</PlainAbout>;
 }
 
 function PlainAbout({ children }: { readonly children: ReactNode }) {

@@ -5,7 +5,6 @@ import { HudButton } from '../hud/HudButton';
 import { StatusMessage } from '../hud/StatusMessage';
 import { TitledPanel } from '../hud/TitledPanel';
 import { useLocale } from '../i18n/LocaleProvider';
-import { characterHomePath, type SignedInCharacter } from '../networks/characterSession';
 import { networkSelectionPath } from '../networks/deviceNetworks';
 import { LoadFailure, LoadingPanel } from '../networks/PlayerShell';
 import { errorCodeOf } from '../networks/useDeviceNetworks';
@@ -46,15 +45,16 @@ function useServerAbout(attempt: number): ServerAboutLoad {
   return load;
 }
 
-/** Goes back to the screen that opened the page, or to the player's first screen when the page was opened directly. */
-function useGoBack(character: SignedInCharacter | null) {
+/**
+ * Goes back to the screen that opened the page, or to network selection when the page was opened directly: never to a
+ * character, which may be the previous player's (WEBFORM-38).
+ */
+function useGoBack() {
   const navigate = useNavigate();
   const location = useLocation();
   return () => {
     if (location.key === 'default') {
-      void navigate(
-        character === null ? networkSelectionPath : characterHomePath(character.networkCode),
-      );
+      void navigate(networkSelectionPath);
     } else {
       void navigate(-1);
     }
@@ -77,7 +77,7 @@ export function AboutPage({
   const [attempt, setAttempt] = useState(0);
   const load = useServerAbout(attempt);
   const character = useSignedInCharacterIfAny();
-  const goBack = useGoBack(character);
+  const goBack = useGoBack();
   const about = load.state === 'loaded' ? load.about : null;
 
   return (

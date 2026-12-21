@@ -1,11 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { ApiError, type ApiClient } from '../api/client';
-import {
-  characterSessionRelation,
-  deviceRelation,
-  type SirenAction,
-  type SirenEntity,
-} from '../api/siren';
+import { characterSessionRelation, type SirenAction, type SirenEntity } from '../api/siren';
 import { linkHref } from '../device/deviceApi';
 import { useDeviceApiClient } from '../device/useDeviceApiClient';
 import {
@@ -62,21 +57,6 @@ async function loadSession(client: ApiClient, network: DeviceNetwork): Promise<S
     character,
     endSession: findAction(session, endCharacterSessionActionName),
   };
-}
-
-/** The network this device's character is signed in to, or `null` when the server names none. */
-export async function loadSessionNetworkCode(client: ApiClient): Promise<string | null> {
-  const deviceHref = linkHref(await client.discover(), deviceRelation);
-  if (deviceHref === null) {
-    return null;
-  }
-
-  const sessionHref = linkHref(await client.getResource(deviceHref), characterSessionRelation);
-  if (sessionHref === null) {
-    return null;
-  }
-
-  return readSignedInCharacter(await client.getResource(sessionHref))?.networkCode ?? null;
 }
 
 function isRefusal(error: unknown): boolean {

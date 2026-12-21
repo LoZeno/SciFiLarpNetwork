@@ -1,6 +1,6 @@
 # Web feature: About and version
 
-> **Changed by [SPEC-58 Web client layout and navigation](../../SPEC-58-web-client-layout-and-navigation.md) on 2026-12-21:** while a character is signed in, the page has the top bar with **Sign out**, the Navigation pane and the network's look. Without one it stays in the blue player frame.
+> **Changed by [SPEC-58 Web client layout and navigation](../../SPEC-58-web-client-layout-and-navigation.md) on 2026-12-21:** opened from a page of a signed-in character, the page has the top bar with **Sign out**, the Navigation pane and the network's look. Opened directly or from a screen before sign-in, it stays in the blue player frame and does not ask for the device's session, so it never leads to the previous player's character.
 
 **Legacy route:** `About.aspx`.
 

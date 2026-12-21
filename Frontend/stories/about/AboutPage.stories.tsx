@@ -1,9 +1,9 @@
 import type { Meta, StoryContext, StoryObj } from '@storybook/react-vite';
-import { expect, userEvent, within } from 'storybook/test';
+import { expect, userEvent, waitFor, within } from 'storybook/test';
 import { AboutPage } from '../../src/about/AboutPage';
 import { aboutPath } from '../../src/about/serverAbout';
 import type { MessageKey } from '../../src/i18n/messages';
-import { characterSessionEndedCode } from '../../src/networks/characterSession';
+import { characterHomePath, characterSessionEndedCode } from '../../src/networks/characterSession';
 import { networkSelectionPath } from '../../src/networks/deviceNetworks';
 import { failure, pending, type FakeApiScenario } from '../fakeApi/FakeApiScenario';
 import { sampleServerVersion } from '../fakeApi/sirenResources';
@@ -59,15 +59,28 @@ export const ServerUnavailable: Story = {
   play: (context) => expectText(context, 'about.serverUnavailable'),
 };
 
+/** Opened from a page of the character, after that page has collapsed; opened directly it shows no character (SPEC-58). */
 export const SignedIn: Story = {
-  parameters: at({ session: { title: 'Captain', name: 'Kira' } }),
+  parameters: playerStory({
+    route: {
+      isSignedInPage: true,
+      path: aboutPath,
+      url: aboutPath,
+      openedFrom: { path: `${networkSelectionPath}/:code/home`, url: characterHomePath('public') },
+    },
+    fakeApi: { session: { title: 'Captain', name: 'Kira' } },
+  }),
   play: async (context) => {
     await expect(
       await within(context.canvasElement).findByRole('button', {
         name: storyText(context, 'navigation.heading'),
       }),
     ).toBeVisible();
-    await expectText(context, 'about.linksNeedInternet');
+    await waitFor(() =>
+      expect(
+        within(context.canvasElement).getByText(storyText(context, 'about.linksNeedInternet')),
+      ).toBeVisible(),
+    );
   },
 };
 
