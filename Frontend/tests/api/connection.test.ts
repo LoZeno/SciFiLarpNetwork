@@ -5,15 +5,16 @@ import { silentServer } from '../signedIn/openSignedIn';
 
 const answer = () => Promise.resolve(new Response('{}'));
 const server = vi.fn<typeof fetch>();
-const timeout = AbortSignal.timeout;
+const { timeout, any } = AbortSignal;
 
 function isConnected(): boolean {
   return renderHook(() => useIsConnected()).result.current;
 }
 
-/** Older browsers, such as Safari 15, have no `AbortSignal.timeout`. */
-function removeTimeoutSignal() {
+/** Older browsers have neither: Safari lacks `AbortSignal.timeout` before 16 and `AbortSignal.any` before 17.4. */
+function removeNewerSignals() {
   Reflect.deleteProperty(AbortSignal, 'timeout');
+  Reflect.deleteProperty(AbortSignal, 'any');
 }
 
 /** An answer whose body arrives `after` milliseconds; like a browser's, it stops when the request's signal aborts. */
@@ -42,19 +43,19 @@ describe('Requests with a time limit (SPEC-58)', () => {
   });
 
   afterEach(() => {
-    AbortSignal.timeout = timeout;
+    Object.assign(AbortSignal, { timeout, any });
     vi.useRealTimers();
     vi.unstubAllGlobals();
   });
 
-  it('get an answer in browsers without AbortSignal.timeout', async () => {
-    removeTimeoutSignal();
+  it('get an answer in older browsers', async () => {
+    removeNewerSignals();
 
     expect((await fetchWithin(1000)('/api')).ok).toBe(true);
   });
 
-  it('give up after their limit in browsers without AbortSignal.timeout', async () => {
-    removeTimeoutSignal();
+  it('give up after their limit in older browsers', async () => {
+    removeNewerSignals();
     vi.useFakeTimers();
     server.mockImplementation(silentServer);
     const request = fetchWithin(1000)('/api');
@@ -66,7 +67,7 @@ describe('Requests with a time limit (SPEC-58)', () => {
 
   it('let an answer that has started finish after their limit', async () => {
     vi.useFakeTimers();
-    removeTimeoutSignal();
+    removeNewerSignals();
     server.mockImplementation(slowBody(2000));
     const response = await fetchWithin(1000)('/api');
     const body = response.text();
@@ -75,7 +76,15 @@ describe('Requests with a time limit (SPEC-58)', () => {
     expect(await body).toBe('{}');
   });
 
-  it('stop when the caller cancels them', async () => {
+  it('that the caller can cancel get their answer in older browsers', async () => {
+    removeNewerSignals();
+    const caller = new AbortController();
+
+    expect((await fetchWithin(1000)('/api', { signal: caller.signal })).ok).toBe(true);
+  });
+
+  it('stop when the caller cancels them, in older browsers too', async () => {
+    removeNewerSignals();
     server.mockImplementation(silentServer);
     const caller = new AbortController();
     const request = fetchWithin(60_000)('/api', { signal: caller.signal });
@@ -84,7 +93,8 @@ describe('Requests with a time limit (SPEC-58)', () => {
     await expect(request).rejects.toThrow();
   });
 
-  it('stay connected when the caller cancels them', async () => {
+  it('stay connected when the caller cancels them, in older browsers too', async () => {
+    removeNewerSignals();
     server.mockImplementation(silentServer);
     const caller = new AbortController();
     const request = fetchWithin(60_000)('/api', { signal: caller.signal });
