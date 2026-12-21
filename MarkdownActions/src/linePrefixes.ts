@@ -245,7 +245,9 @@ function movedWith(line: MarkedLine, holders: readonly Holder[]): MarkedLine {
 
 function leaveHolders(line: MarkedLine, holders: Holder[]): void {
   // A quote can hold the line while the item that the quote is in does not.
-  const left = holders.findIndex((holder) => !holds(holder, line));
+  const left = holders.findIndex(
+    (holder) => !holds(holder, line) || (holder.end > 0 && holder.end <= line.start),
+  );
   if (left > 0) {
     holders.length = left;
   }

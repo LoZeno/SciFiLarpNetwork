@@ -4142,5 +4142,125 @@
       "start": 11,
       "end": 11
     }
+  },
+  {
+    "name": "a list after one that has ended: numberedList on \"|- a\\n\\n---\\n\\n   - b|\"",
+    "button": "numberedList",
+    "text": "- a\n\n---\n\n   - b",
+    "start": 0,
+    "end": 16,
+    "expected": {
+      "text": "1. a\n\n---\n\n   2. b",
+      "start": 0,
+      "end": 18
+    }
+  },
+  {
+    "name": "a list after one that has ended: numberedList on \"|- a\\n\\n```\\nx\\n```\\n\\n   - b|\"",
+    "button": "numberedList",
+    "text": "- a\n\n```\nx\n```\n\n   - b",
+    "start": 0,
+    "end": 22,
+    "expected": {
+      "text": "1. a\n\n```\nx\n```\n\n   2. b",
+      "start": 0,
+      "end": 24
+    }
+  },
+  {
+    "name": "tags are text: bold on \"<Zed>\\n|pays| now\"",
+    "button": "bold",
+    "text": "<Zed>\npays now",
+    "start": 6,
+    "end": 10,
+    "expected": {
+      "text": "<Zed>\n**pays** now",
+      "start": 8,
+      "end": 12
+    }
+  },
+  {
+    "name": "tags are text: bold on \"<Zed>\\nwe **|pays|** now\"",
+    "button": "bold",
+    "text": "<Zed>\nwe **pays** now",
+    "start": 11,
+    "end": 15,
+    "expected": {
+      "text": "<Zed>\nwe pays now",
+      "start": 9,
+      "end": 13
+    }
+  },
+  {
+    "name": "tags are text: bold on \"<p> we |pay| Zed\"",
+    "button": "bold",
+    "text": "<p> we pay Zed",
+    "start": 7,
+    "end": 10,
+    "expected": {
+      "text": "<p> we **pay** Zed",
+      "start": 9,
+      "end": 12
+    }
+  },
+  {
+    "name": "tags are text: italic on \"<center>|News today|</center>\"",
+    "button": "italic",
+    "text": "<center>News today</center>",
+    "start": 8,
+    "end": 18,
+    "expected": {
+      "text": "<center>*News today*</center>",
+      "start": 9,
+      "end": 19
+    }
+  },
+  {
+    "name": "tags are text: bold on \"<!-- note\\n\\nKira pays\\n\\n|Odo pays|\"",
+    "button": "bold",
+    "text": "<!-- note\n\nKira pays\n\nOdo pays",
+    "start": 22,
+    "end": 30,
+    "expected": {
+      "text": "<!-- note\n\nKira pays\n\n**Odo pays**",
+      "start": 24,
+      "end": 32
+    }
+  },
+  {
+    "name": "tags are text: bold on \"See <b>|the dock|</b> now\"",
+    "button": "bold",
+    "text": "See <b>the dock</b> now",
+    "start": 7,
+    "end": 15,
+    "expected": {
+      "text": "See <b>**the dock**</b> now",
+      "start": 9,
+      "end": 17
+    }
+  },
+  {
+    "name": "an address in angle brackets stays whole: bold on \"See <https://x.inv|alid/a> now|\"",
+    "button": "bold",
+    "text": "See <https://x.invalid/a> now",
+    "start": 18,
+    "end": 29,
+    "expected": {
+      "text": "See **<https://x.invalid/a> now**",
+      "start": 6,
+      "end": 31
+    }
+  },
+  {
+    "name": "an address in angle brackets stays whole: italic on \"Ask <zed@x.in|val|id> now\"",
+    "button": "italic",
+    "text": "Ask <zed@x.invalid> now",
+    "start": 13,
+    "end": 16,
+    "expected": {
+      "text": "Ask *<zed@x.invalid>* now",
+      "start": 5,
+      "end": 20
+    }
   }
 ]

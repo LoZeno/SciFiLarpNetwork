@@ -1,5 +1,5 @@
-import { parser } from '@lezer/markdown';
 import type { SyntaxNode } from '@lezer/common';
+import { contentParser } from './contentParser';
 
 export interface Range {
   readonly start: number;
@@ -74,7 +74,7 @@ function readMarks(text: string): MarkdownMarks {
   const atoms: Atom[] = [];
   const wrappers: Range[] = [];
   const others: NamedRange[] = [];
-  parser.parse(text).iterate({
+  contentParser.parse(text).iterate({
     enter: (node) => {
       const range = { start: node.from, end: node.to };
       const marker = emphasisMarkers[node.name];

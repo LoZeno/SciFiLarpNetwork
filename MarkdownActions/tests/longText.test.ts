@@ -1,5 +1,5 @@
-import { parser } from '@lezer/markdown';
 import { describe, expect, it, vi } from 'vitest';
+import { contentParser } from '../src/contentParser';
 import { press } from '../src/index';
 
 const hundredTimes = (lines: readonly string[]) =>
@@ -42,7 +42,7 @@ describe('bold on a long list that ends in an item with no words', () => {
   });
 
   it('reads the text only a few times', () => {
-    const parse = vi.spyOn(parser, 'parse');
+    const parse = vi.spyOn(contentParser, 'parse');
 
     press('bold', { text, start: 0, end: text.length });
 

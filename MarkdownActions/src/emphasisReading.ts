@@ -1,4 +1,4 @@
-import { parser } from '@lezer/markdown';
+import { contentParser } from './contentParser';
 
 /** A letter or digit a reader sees, and whether it is shown bold and italic. */
 export interface StyledLetter {
@@ -35,7 +35,7 @@ interface Reading {
 function read(text: string): Reading {
   const hidden = new Set<number>();
   const phrases: { bold: boolean; from: number; to: number }[] = [];
-  parser.parse(text).iterate({
+  contentParser.parse(text).iterate({
     enter: (node) => {
       if (node.name === 'StrongEmphasis' || node.name === 'Emphasis') {
         phrases.push({ bold: node.name === 'StrongEmphasis', from: node.from, to: node.to });

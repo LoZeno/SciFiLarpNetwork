@@ -49,6 +49,8 @@ Checked on 2026-12-20:
 - inline code, characters after a backslash and entities such as `&amp;`, which the toolbar never splits;
 - everything else, such as links and phrases with underscores.
 
+The server shows HTML tags as text, so the library turns HTML off in its parser too, and Bold and Italic work beside a tag. Web and mail addresses in angle brackets stay links.
+
 For Bold and Italic the library works out which words each phrase should hold and writes the asterisks from that. It then reads the new text with the parser again. If the parser does not find exactly those phrases, or anything else in the text changed, the press leaves the text, or the lines where that happens, as it was.
 
 With only a caret, empty asterisks count as marks only once something is typed between them. So the library puts a letter or a space at the caret, reads and checks the text with it, and takes it out again. When typing there would move a style from one word to another, nobody can tell which reading is meant, and the text stays as it is. One limit is known: beside asterisks that are text, as in `2*3` or `\*x\*`, a second press at a caret can pair an empty mark with one of those. Of 3,000 generated carets, each pressed once and twice in texts with such words, that went wrong at 11. A second press that joins the phrases again looks for the text from which the same press makes the present one.

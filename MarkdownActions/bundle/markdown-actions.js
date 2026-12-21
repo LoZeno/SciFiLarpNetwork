@@ -4217,6 +4217,32 @@ var MarkdownActions = (() => {
     }]
   };
 
+  // src/contentParser.ts
+  var lessThan = "<".charCodeAt(0);
+  var addressInBrackets = /^<(?:[a-z][a-z\d+.-]{1,31}:[^\s<>]*|[\w.!#$%&'*+/=?^`{|}~-]+@[\w.-]+)>/i;
+  var contentParser = parser.configure({
+    remove: ["HTMLBlock"],
+    parseInline: [
+      {
+        name: "HTMLTag",
+        parse(context, next, position) {
+          const address = next === lessThan ? addressInBrackets.exec(context.slice(position, context.end))?.[0] : void 0;
+          if (address === void 0) {
+            return -1;
+          }
+          const end = position + address.length;
+          return context.addElement(
+            context.elt("Autolink", position, end, [
+              context.elt("LinkMark", position, position + 1),
+              context.elt("URL", position + 1, end - 1),
+              context.elt("LinkMark", end - 1, end)
+            ])
+          );
+        }
+      }
+    ]
+  });
+
   // src/markdownTree.ts
   var untouchableBlocks = /* @__PURE__ */ new Set(["FencedCode", "CodeBlock", "HorizontalRule"]);
   var atomKinds = {
@@ -4251,7 +4277,7 @@ var MarkdownActions = (() => {
     const atoms = [];
     const wrappers = [];
     const others = [];
-    parser.parse(text).iterate({
+    contentParser.parse(text).iterate({
       enter: (node) => {
         const range = { start: node.from, end: node.to };
         const marker = emphasisMarkers[node.name];
@@ -5267,7 +5293,9 @@ var MarkdownActions = (() => {
     );
   }
   function leaveHolders(line, holders) {
-    const left = holders.findIndex((holder) => !holds(holder, line));
+    const left = holders.findIndex(
+      (holder) => !holds(holder, line) || holder.end > 0 && holder.end <= line.start
+    );
     if (left > 0) {
       holders.length = left;
     }
@@ -5363,7 +5391,7 @@ var MarkdownActions = (() => {
   function read(text) {
     const hidden = /* @__PURE__ */ new Set();
     const phrases = [];
-    parser.parse(text).iterate({
+    contentParser.parse(text).iterate({
       enter: (node) => {
         if (node.name === "StrongEmphasis" || node.name === "Emphasis") {
           phrases.push({ bold: node.name === "StrongEmphasis", from: node.from, to: node.to });
