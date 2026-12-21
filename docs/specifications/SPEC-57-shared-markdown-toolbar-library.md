@@ -38,6 +38,7 @@ Checked on 2026-12-20:
 - The shared cases are one plain JSON file in the library's folder, read by the JavaScript and the .NET tests.
 - Jint runs only this bundled file, never text from a user or the network as code.
 - The Management application presses a button away from the window's thread, because on a text of 20,000 characters a press takes up to about two seconds in Jint, and on one of 2,000 up to about a third of a second. The result is used only if the text and its selection have not changed while it ran. A press made while another runs waits for it and works on its result, and saving waits for the presses made before it.
+- Jint gets a limit on nested calls and ten seconds for a press. A text with more than a thousand asterisks together, or hundreds of styles inside each other, then shows the editor's error message and stays as it was, where without the limits it would close the application.
 
 ### What the parser finds
 
@@ -45,6 +46,7 @@ Checked on 2026-12-20:
 
 - the bold and italic phrases written with asterisks, and the asterisks that open and close each;
 - code blocks, dividers and the underlines of headings, whose lines the toolbar leaves alone;
+- the closing `##` of a heading such as `## Title ##`, which stays outside the asterisks;
 - pictures, which a line can hold alone and then gets no emphasis; beside words a picture is marked whole;
 - inline code, characters after a backslash and entities such as `&amp;`, which the toolbar never splits;
 - everything else, such as links and phrases with underscores.

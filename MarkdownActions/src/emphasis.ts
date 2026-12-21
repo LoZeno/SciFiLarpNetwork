@@ -622,18 +622,24 @@ function selectedLines({ text, start, end }: TextSelection, { units, structure }
   const bareMarkers = new Set(
     structure.filter(({ name }) => name === 'ListMark').map((mark) => `${mark.start}-${mark.end}`),
   );
+  const closingHashes = new Map(
+    structure.filter(({ name }) => name === 'HeaderMark').map((mark) => [mark.end, mark.start]),
+  );
   const { addresses } = marksOf(text);
   const isInAddress = (line: Range) =>
     addresses.some((address) => address.start < line.end && line.start < address.end);
   return wordLines(text).flatMap((line) => {
-    const whole = withoutSpaces(units, unitsOf(units, line));
+    const written = withoutSpaces(units, unitsOf(units, line));
+    const wordsEnd = closingHashes.get(written.end) ?? written.end;
+    const whole = withoutSpaces(units, { ...written, end: wordsEnd });
     const isPicture = whole.end - whole.start === 1 && units[whole.start]?.kind === 'picture';
     if (isPicture || isInAddress(line) || bareMarkers.has(`${whole.start}-${whole.end}`)) {
       return [];
     }
     const from = Math.max(start, line.start);
     const to = Math.min(end, line.end);
-    const words = withoutSpaces(units, unitsOf(units, { start: from, end: to }));
+    const selected = unitsOf(units, { start: from, end: to });
+    const words = withoutSpaces(units, { ...selected, end: Math.min(selected.end, wordsEnd) });
     return from < to && words.start < words.end ? [words] : [];
   });
 }

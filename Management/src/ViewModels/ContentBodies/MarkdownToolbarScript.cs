@@ -11,6 +11,11 @@ internal static class MarkdownToolbarScript
 {
     private const string ResourceName = "SciFiLarpNetwork.Management.MarkdownActions.markdown-actions.js";
 
+    /// <summary>Deep enough for real texts, and far from the end of a thread's stack, which would end the application.</summary>
+    private const int DeepestCall = 200;
+
+    private static readonly TimeSpan LongestPress = TimeSpan.FromSeconds(10);
+
     private static readonly Lazy<(Engine Engine, JsValue Press)> Library = new(Load, LazyThreadSafetyMode.ExecutionAndPublication);
     private static readonly Lock Gate = new();
 
@@ -39,7 +44,12 @@ internal static class MarkdownToolbarScript
         using var stream = typeof(MarkdownToolbarScript).Assembly.GetManifestResourceStream(ResourceName)
             ?? throw new InvalidOperationException($"The embedded resource {ResourceName} is missing.");
         using var reader = new StreamReader(stream);
-        var engine = new Engine(options => options.Strict());
+        var engine = new Engine(options =>
+        {
+            options.Strict();
+            options.Constraints.MaxExecutionStackCount = DeepestCall;
+            options.TimeoutInterval(LongestPress);
+        });
         engine.Execute(reader.ReadToEnd());
         return (engine, engine.GetValue("MarkdownActions").AsObject().Get("press"));
     }

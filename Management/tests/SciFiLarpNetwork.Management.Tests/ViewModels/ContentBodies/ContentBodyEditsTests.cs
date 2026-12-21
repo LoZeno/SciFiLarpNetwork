@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using Jint.Runtime;
 using SciFiLarpNetwork.Management.ViewModels.ContentBodies;
 
 namespace SciFiLarpNetwork.Management.Tests.ViewModels.ContentBodies;
@@ -26,6 +27,18 @@ public sealed class ContentBodyEditsTests
     }
 
     [Fact]
+    public void PressInATextThatNeedsTooMuchStackFails() =>
+        Assert.Throws<JavaScriptException>(PressInATextThatNeedsTooMuchStack);
+
+    [Fact]
+    public void PressWorksAfterAPressThatFailed()
+    {
+        Record.Exception(PressInATextThatNeedsTooMuchStack);
+
+        Assert.Equal(new ContentBodyEdit("a **word**", 4, 8), ContentBodyEdits.Press(ToolbarButton.Bold, "a word", 2, 6));
+    }
+
+    [Fact]
     public void InsertBlockSeparatesTheBlockFromTheTextAround() =>
         Assert.Equal(new ContentBodyEdit("Before.\n\n![x](media:1)\n\nAfter.", 24, 24), ContentBodyEdits.InsertBlock("Before. After.", 8, 8, "![x](media:1)"));
 
@@ -36,6 +49,10 @@ public sealed class ContentBodyEditsTests
     [Fact]
     public void InsertBlockReplacesTheSelection() =>
         Assert.Equal("A\n\n![x](media:1)\n\nC", ContentBodyEdits.InsertBlock("A\n\nB\n\nC", 3, 4, "![x](media:1)").Text);
+
+    /// <summary>Without a limit in the engine, this ends the whole process instead of throwing.</summary>
+    private static void PressInATextThatNeedsTooMuchStack() =>
+        ContentBodyEdits.Press(ToolbarButton.Bold, "a " + new string('*', 1500), 750, 750);
 
     private static Dictionary<string, ToolbarCase> LoadSharedCases()
     {

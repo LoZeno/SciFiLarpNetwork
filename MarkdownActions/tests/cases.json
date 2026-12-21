@@ -4933,5 +4933,109 @@
       "start": 0,
       "end": 0
     }
+  },
+  {
+    "name": "a heading with closing hashes: bold on all of it",
+    "button": "bold",
+    "text": "## Zed pays ##",
+    "start": 0,
+    "end": 14,
+    "expected": {
+      "text": "## **Zed pays** ##"
+    }
+  },
+  {
+    "name": "a heading with closing hashes: bold twice on all of it",
+    "button": "bold",
+    "text": "## Zed pays ##",
+    "start": 0,
+    "end": 14,
+    "presses": 2,
+    "expected": {
+      "text": "## Zed pays ##"
+    }
+  },
+  {
+    "name": "a heading with closing hashes: bold on it and a paragraph",
+    "button": "bold",
+    "text": "## Zed pays ##\n\nVex owes",
+    "start": 0,
+    "end": 24,
+    "expected": {
+      "text": "## **Zed pays** ##\n\n**Vex owes**"
+    }
+  },
+  {
+    "name": "a heading with closing hashes: bold twice on it and a paragraph",
+    "button": "bold",
+    "text": "## Zed pays ##\n\nVex owes",
+    "start": 0,
+    "end": 24,
+    "presses": 2,
+    "expected": {
+      "text": "## Zed pays ##\n\nVex owes"
+    }
+  },
+  {
+    "name": "a heading with closing hashes: italic on all of it",
+    "button": "italic",
+    "text": "## Zed pays ##",
+    "start": 0,
+    "end": 14,
+    "expected": {
+      "text": "## *Zed pays* ##"
+    }
+  },
+  {
+    "name": "a heading with closing hashes: italic twice on all of it",
+    "button": "italic",
+    "text": "## Zed pays ##",
+    "start": 0,
+    "end": 14,
+    "presses": 2,
+    "expected": {
+      "text": "## Zed pays ##"
+    }
+  },
+  {
+    "name": "a heading with closing hashes: italic on it and a paragraph",
+    "button": "italic",
+    "text": "## Zed pays ##\n\nVex owes",
+    "start": 0,
+    "end": 24,
+    "expected": {
+      "text": "## *Zed pays* ##\n\n*Vex owes*"
+    }
+  },
+  {
+    "name": "a heading with closing hashes: italic twice on it and a paragraph",
+    "button": "italic",
+    "text": "## Zed pays ##\n\nVex owes",
+    "start": 0,
+    "end": 24,
+    "presses": 2,
+    "expected": {
+      "text": "## Zed pays ##\n\nVex owes"
+    }
+  },
+  {
+    "name": "a heading with closing hashes: bold on all of it in a quote",
+    "button": "bold",
+    "text": "> ## Zed pays ##  ",
+    "start": 0,
+    "end": 18,
+    "expected": {
+      "text": "> ## **Zed pays** ##  "
+    }
+  },
+  {
+    "name": "a heading with closing hashes: bold on a picture",
+    "button": "bold",
+    "text": "## ![x](media:1) ##",
+    "start": 0,
+    "end": 19,
+    "expected": {
+      "text": "## ![x](media:1) ##"
+    }
   }
 ]
