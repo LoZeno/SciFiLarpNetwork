@@ -122,7 +122,7 @@ The user approved the rules chosen during the review of the Phase F grooming (PR
 |   # | Status | Specification                                                                                              | Implementation gate                                                                         |
 | --: | :----: | ---------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
 |  64 |  [x]   | [WEBFORM-34 Contacts](legacy-features/webforms/WEBFORM-34-contacts.md)                                     | Establish contacts per inbox, and the web client's content Markdown display (parsed on the server) and editor, before message recipient selection. Build the shared client request ids of the [event-sourced domain](../architecture/event-sourced-domain.md) document. |
-|  65 |  [ ]   | [SPEC-57 Shared Markdown toolbar library](SPEC-57-shared-markdown-toolbar-library.md) | Replace the two copies of the formatting toolbar code with one JavaScript library of our own, built on a Markdown parser, that the web client runs in the browser and the Management application runs with Jint. |
+|  65 |  [x]   | [SPEC-57 Shared Markdown toolbar library](SPEC-57-shared-markdown-toolbar-library.md) | Replace the two copies of the formatting toolbar code with one JavaScript library of our own, built on a Markdown parser, that the web client runs in the browser and the Management application runs with Jint. |
 |  66 |  [ ]   | [SPEC-58 Web client layout and navigation](SPEC-58-web-client-layout-and-navigation.md) | Redesign the layout of the web client with a navigation section, animations for the navigation pane, and transitions between pages. An outline: settle the details with the user before building. |
 |  67 |  [x]   | [WEBFORM-35 Legacy contacts list](legacy-features/webforms/WEBFORM-35-contacts-legacy.md)                  | Retired: contacts are WEBFORM-34 only; no legacy route or redirect.                         |
 |  68 |  [ ]   | [WEBFORM-08 Personal files](legacy-features/webforms/WEBFORM-08-personal-files.md)                         | Implement personal files in a Storage per network, without Encrypt (row 84), add player access to library media, and make Make default keep networks whose Storage holds folders or files, before messaging adds Save to Storage. |
@@ -172,8 +172,9 @@ The first three rows define the configurable hacking rules and their Management 
 | 100 |  [ ]   | [SPEC-18 Self-hosted deployment](SPEC-18-self-hosted-deployment.md)                 | Deliver a complete locally hosted stack for a normal computer and isolated venue LAN.                                              |
 | 101 |  [ ]   | [SPEC-23 HTTPS certificates for self-hosted and venue deployments](SPEC-23-venue-https-certificates.md) | Provide automated Let's Encrypt and `step-ca` certificate provisioning and renewal options for secure venue hosting. |
 | 102 |  [ ]   | [SPEC-19 Container-based hosting](SPEC-19-container-deployment.md)                  | Add optional redistributable containers/deployment artifacts without replacing self-hosting.                                       |
-| 103 |  [ ]   | [SPEC-16 Cross-platform CI builds and packaging](SPEC-16-ci-build-and-packaging.md) | Build, test, smoke-test, and package the final components/database setup across the verified matrix, including offline validation and end-to-end verification of API discovery, navigation, and a representative action. |
-| 104 |  [ ]   | [SPEC-17 Configuration documentation in README](SPEC-17-configuration-readme.md)    | Finish and verify operator instructions for every component, platform, language, and hosting mode.                                 |
+| 103 |  [ ]   | [SPEC-59 Licences of shipped packages](SPEC-59-licences-of-shipped-packages.md) | Ship the licence texts of every package in a release, made from the restored packages, with a build that fails when one is missing. |
+| 104 |  [ ]   | [SPEC-16 Cross-platform CI builds and packaging](SPEC-16-ci-build-and-packaging.md) | Build, test, smoke-test, and package the final components/database setup across the verified matrix, including offline validation and end-to-end verification of API discovery, navigation, and a representative action. |
+| 105 |  [ ]   | [SPEC-17 Configuration documentation in README](SPEC-17-configuration-readme.md)    | Finish and verify operator instructions for every component, platform, language, and hosting mode.                                 |
 
 ## Continuous requirements (not separate queue entries)
 
@@ -181,7 +182,7 @@ The first three rows define the configurable hacking rules and their Management 
 - Maintain English-default and English/Italian localization (SPEC-20), closed-intranet operation (SPEC-21), supported platform claims (SPEC-07), and event-sourcing rules (SPEC-08/SPEC-09) throughout every phase.
 - Before the installer row (SPEC-18), a change to stored events may require recreating development databases instead of upcasting, under the SPEC-08 pre-release rule.
 - Keep `docs/architecture/domain-language-and-scope.md` in mind for every implementation: preserve its canonical vocabulary, generic/configurable product identity, initial scope, and explicit omissions. If a selected feature spec conflicts with it or appears to require an omitted capability, stop and resolve the conflict before implementing.
-- Update CI incrementally as projects/features are introduced; row 103 is the final cross-component packaging, release-matrix, and offline-validation completion gate, not permission to defer basic builds or tests.
+- Update CI incrementally as projects/features are introduced; row 104 is the final cross-component packaging, release-matrix, and offline-validation completion gate, not permission to defer basic builds or tests.
 - Keep the manager and Web Forms features as generic product workflows. Legacy file names and route names in this roadmap identify source behavior only; they are not required product branding or architecture.
 
 ## Future work
@@ -190,5 +191,5 @@ Ideas for later, not part of the canonical sequence. They have no row number and
 
 | Idea | Description |
 | --- | --- |
-| Markdown toolbar library in its own repository | Move the library of [SPEC-57](SPEC-57-shared-markdown-toolbar-library.md) (row 65) to its own repository and publish it on npm for others to use, once its rules have settled. To decide then: the licence of the published package, and how the Management application gets the bundled file. |
+| [SPEC-60 Markdown toolbar library in its own repository](SPEC-60-markdown-toolbar-library-repository.md) | Move the library of [SPEC-57](SPEC-57-shared-markdown-toolbar-library.md) (row 65) to its own repository, publish it on npm for others to use, and then fix the known limits SPEC-57 names. The specification lists what the user decides before it gets a row. |
 | Galactic banking | Add a banking feature to the game. Its rules are not defined yet. The [domain language and scope guide](../architecture/domain-language-and-scope.md) leaves banking, accounts and balances out of the initial scope and allows them as a later feature, so that guide changes together with the new specification. |

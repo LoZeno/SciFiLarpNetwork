@@ -296,6 +296,7 @@ public sealed class NewsEditorViewModel : CatalogEditorViewModel
 
     private protected override async Task<bool> SubmitAsync()
     {
+        await BodyEditor.FinishPressesAsync();
         ErrorMessage = Network is null ? Translate("news.networkRequired")
             : Author is null ? Translate("news.authorRequired")
             : StartDate is null || StartTime is null || EndDate is null || EndTime is null ? Translate("news.timesRequired")

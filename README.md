@@ -89,14 +89,14 @@ See [local administrator authentication](docs/architecture/administrator-authent
 
 ## Run the frontend
 
-From the repository root, copy the example environment file to a local override, then install dependencies and start Vite.
+From the repository root, copy the example environment file to a local override, then install dependencies and start Vite. The web client links the formatting toolbar library in `MarkdownActions` ([SPEC-57](docs/specifications/SPEC-57-shared-markdown-toolbar-library.md)), whose own dependencies npm does not install through the link. `npm run setup` installs all of them, including the library's test and build tools, then runs `npm ci`, so the library's own checks work straight after it.
 
 PowerShell:
 
 ```powershell
 Copy-Item Frontend\.env.example Frontend\.env.local
 Set-Location Frontend
-npm ci
+npm run setup
 npm run dev
 ```
 
@@ -105,7 +105,7 @@ Linux or macOS shell:
 ```sh
 cp Frontend/.env.example Frontend/.env.local
 cd Frontend
-npm ci
+npm run setup
 npm run dev
 ```
 
@@ -140,11 +140,18 @@ The .NET test projects use xUnit.net v3 with Microsoft Testing Platform, selecte
 Run frontend checks separately from `Frontend`:
 
 ```text
+npm run setup
+npm run check
+```
+
+Run the formatting toolbar library's checks from `MarkdownActions`: its tests, their 80% coverage threshold, and the check that the committed `bundle/markdown-actions.js` matches its source. After changing the library, run `npm run bundle` and commit the bundle, which the Management application embeds.
+
+```text
 npm ci
 npm run check
 ```
 
-`npm run check` also runs every [Storybook](https://storybook.js.org/) story without a browser. To run every story in a real browser, as CI does, install Chromium once (this needs the internet), then run the browser test from `Frontend`:
+In `Frontend`, `npm run check` also runs every [Storybook](https://storybook.js.org/) story without a browser. To run every story in a real browser, as CI does, install Chromium once (this needs the internet), then run the browser test from `Frontend`:
 
 ```text
 npm run test:stories:browser:install

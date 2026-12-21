@@ -1,0 +1,5373 @@
+[
+  {
+    "name": "Bold puts the marks around the selection",
+    "button": "bold",
+    "text": "a bc d",
+    "start": 2,
+    "end": 4,
+    "expected": {
+      "text": "a **bc** d",
+      "start": 4,
+      "end": 6
+    }
+  },
+  {
+    "name": "Italic with nothing selected puts the caret between the marks",
+    "button": "italic",
+    "text": "abc",
+    "start": 2,
+    "end": 2,
+    "expected": {
+      "text": "ab**c",
+      "start": 3,
+      "end": 3
+    }
+  },
+  {
+    "name": "bold changes the selected word",
+    "button": "bold",
+    "text": "Owes me 200",
+    "start": 5,
+    "end": 7,
+    "expected": {
+      "text": "Owes **me** 200"
+    }
+  },
+  {
+    "name": "italic changes the selected word",
+    "button": "italic",
+    "text": "Owes me 200",
+    "start": 5,
+    "end": 7,
+    "expected": {
+      "text": "Owes *me* 200"
+    }
+  },
+  {
+    "name": "heading changes the selected word",
+    "button": "heading",
+    "text": "Owes me 200",
+    "start": 5,
+    "end": 7,
+    "expected": {
+      "text": "## Owes me 200"
+    }
+  },
+  {
+    "name": "bulletedList changes the selected word",
+    "button": "bulletedList",
+    "text": "Owes me 200",
+    "start": 5,
+    "end": 7,
+    "expected": {
+      "text": "- Owes me 200"
+    }
+  },
+  {
+    "name": "numberedList changes the selected word",
+    "button": "numberedList",
+    "text": "Owes me 200",
+    "start": 5,
+    "end": 7,
+    "expected": {
+      "text": "1. Owes me 200"
+    }
+  },
+  {
+    "name": "Bold in an empty text puts the caret between the marks",
+    "button": "bold",
+    "text": "",
+    "start": 0,
+    "end": 0,
+    "expected": {
+      "text": "****",
+      "start": 2,
+      "end": 2
+    }
+  },
+  {
+    "name": "Italic accepts a selection made backwards",
+    "button": "italic",
+    "text": "a bc d",
+    "start": 4,
+    "end": 2,
+    "expected": {
+      "text": "a *bc* d",
+      "start": 3,
+      "end": 5
+    }
+  },
+  {
+    "name": "Bold marks a word with the space after it",
+    "button": "bold",
+    "text": "Owes me 200",
+    "start": 5,
+    "end": 8,
+    "expected": {
+      "text": "Owes **me** 200",
+      "start": 7,
+      "end": 9
+    }
+  },
+  {
+    "name": "Bold marks a word with the space before it",
+    "button": "bold",
+    "text": "Owes me 200",
+    "start": 4,
+    "end": 7,
+    "expected": {
+      "text": "Owes **me** 200",
+      "start": 7,
+      "end": 9
+    }
+  },
+  {
+    "name": "Bold marks two paragraphs",
+    "button": "bold",
+    "text": "one\n\ntwo",
+    "start": 0,
+    "end": 8,
+    "expected": {
+      "text": "**one**\n\n**two**",
+      "start": 2,
+      "end": 14
+    }
+  },
+  {
+    "name": "Bold marks two lines ending in CRLF",
+    "button": "bold",
+    "text": "one\r\ntwo",
+    "start": 0,
+    "end": 8,
+    "expected": {
+      "text": "**one**\r\n**two**",
+      "start": 2,
+      "end": 14
+    }
+  },
+  {
+    "name": "Bold marks list items",
+    "button": "bold",
+    "text": "- one\n2. two",
+    "start": 0,
+    "end": 12,
+    "expected": {
+      "text": "- **one**\n2. **two**",
+      "start": 4,
+      "end": 18
+    }
+  },
+  {
+    "name": "Bold marks text after a dash",
+    "button": "bold",
+    "text": "200 - 5",
+    "start": 4,
+    "end": 7,
+    "expected": {
+      "text": "200 **- 5**",
+      "start": 6,
+      "end": 9
+    }
+  },
+  {
+    "name": "Bold marks only a space",
+    "button": "bold",
+    "text": "a b",
+    "start": 1,
+    "end": 2,
+    "expected": {
+      "text": "a ****b",
+      "start": 4,
+      "end": 4
+    }
+  },
+  {
+    "name": "Bold marks the text around a picture",
+    "button": "bold",
+    "text": "one\n\n![Dock](media:1)\n\ntwo",
+    "start": 0,
+    "end": 26,
+    "expected": {
+      "text": "**one**\n\n![Dock](media:1)\n\n**two**",
+      "start": 2,
+      "end": 32
+    }
+  },
+  {
+    "name": "Bold marks the text around a divider",
+    "button": "bold",
+    "text": "one\n\n---\n\ntwo",
+    "start": 0,
+    "end": 13,
+    "expected": {
+      "text": "**one**\n\n---\n\n**two**",
+      "start": 2,
+      "end": 19
+    }
+  },
+  {
+    "name": "Bold marks the text around a code block",
+    "button": "bold",
+    "text": "one\n```\na - b\n```\ntwo",
+    "start": 0,
+    "end": 21,
+    "expected": {
+      "text": "**one**\n```\na - b\n```\n**two**",
+      "start": 2,
+      "end": 27
+    }
+  },
+  {
+    "name": "Bold marks nothing of a picture",
+    "button": "bold",
+    "text": "![Dock](media:1)",
+    "start": 0,
+    "end": 16,
+    "expected": {
+      "text": "![Dock](media:1)",
+      "start": 0,
+      "end": 16
+    }
+  },
+  {
+    "name": "italic pressed twice restores \"Owes me 200\" at 5-7",
+    "button": "italic",
+    "text": "Owes me 200",
+    "start": 5,
+    "end": 7,
+    "presses": 2,
+    "expected": {
+      "text": "Owes me 200"
+    }
+  },
+  {
+    "name": "bold pressed twice restores \"Owes me 200\" at 5-7",
+    "button": "bold",
+    "text": "Owes me 200",
+    "start": 5,
+    "end": 7,
+    "presses": 2,
+    "expected": {
+      "text": "Owes me 200"
+    }
+  },
+  {
+    "name": "italic pressed twice restores \"Owes **me** 200\" at 7-9",
+    "button": "italic",
+    "text": "Owes **me** 200",
+    "start": 7,
+    "end": 9,
+    "presses": 2,
+    "expected": {
+      "text": "Owes **me** 200"
+    }
+  },
+  {
+    "name": "bold pressed twice restores \"- one\\n\\n- two\" at 0-12",
+    "button": "bold",
+    "text": "- one\n\n- two",
+    "start": 0,
+    "end": 12,
+    "presses": 2,
+    "expected": {
+      "text": "- one\n\n- two"
+    }
+  },
+  {
+    "name": "bold pressed twice restores \"\" at 0-0",
+    "button": "bold",
+    "text": "",
+    "start": 0,
+    "end": 0,
+    "presses": 2,
+    "expected": {
+      "text": ""
+    }
+  },
+  {
+    "name": "italic pressed twice restores \"Vex (**owes**) me\" at 0-17",
+    "button": "italic",
+    "text": "Vex (**owes**) me",
+    "start": 0,
+    "end": 17,
+    "presses": 2,
+    "expected": {
+      "text": "Vex (**owes**) me"
+    }
+  },
+  {
+    "name": "italic pressed twice restores \"2*50 credits\" at 0-12",
+    "button": "italic",
+    "text": "2*50 credits",
+    "start": 0,
+    "end": 12,
+    "presses": 2,
+    "expected": {
+      "text": "2*50 credits"
+    }
+  },
+  {
+    "name": "bold pressed twice restores \"2*50 credits\" at 0-12",
+    "button": "bold",
+    "text": "2*50 credits",
+    "start": 0,
+    "end": 12,
+    "presses": 2,
+    "expected": {
+      "text": "2*50 credits"
+    }
+  },
+  {
+    "name": "bold pressed twice restores \"**Owes me 200**\" at 7-9",
+    "button": "bold",
+    "text": "**Owes me 200**",
+    "start": 7,
+    "end": 9,
+    "presses": 2,
+    "expected": {
+      "text": "**Owes me 200**"
+    }
+  },
+  {
+    "name": "bold pressed twice restores \"**Owes me 200**\" at 2-6",
+    "button": "bold",
+    "text": "**Owes me 200**",
+    "start": 2,
+    "end": 6,
+    "presses": 2,
+    "expected": {
+      "text": "**Owes me 200**"
+    }
+  },
+  {
+    "name": "bold pressed twice restores \"**Owes me 200**\" at 7-7",
+    "button": "bold",
+    "text": "**Owes me 200**",
+    "start": 7,
+    "end": 7,
+    "presses": 2,
+    "expected": {
+      "text": "**Owes me 200**"
+    }
+  },
+  {
+    "name": "bold pressed twice restores \"**Owes me 200**\" at 4-4",
+    "button": "bold",
+    "text": "**Owes me 200**",
+    "start": 4,
+    "end": 4,
+    "presses": 2,
+    "expected": {
+      "text": "**Owes me 200**"
+    }
+  },
+  {
+    "name": "bold pressed twice restores \"**Owes** me\" at 8-8",
+    "button": "bold",
+    "text": "**Owes** me",
+    "start": 8,
+    "end": 8,
+    "presses": 2,
+    "expected": {
+      "text": "**Owes** me"
+    }
+  },
+  {
+    "name": "heading pressed twice restores \"Debts\" at 0-5",
+    "button": "heading",
+    "text": "Debts",
+    "start": 0,
+    "end": 5,
+    "presses": 2,
+    "expected": {
+      "text": "Debts"
+    }
+  },
+  {
+    "name": "bulletedList pressed twice restores \"one\\n\\ntwo\" at 0-8",
+    "button": "bulletedList",
+    "text": "one\n\ntwo",
+    "start": 0,
+    "end": 8,
+    "presses": 2,
+    "expected": {
+      "text": "one\n\ntwo"
+    }
+  },
+  {
+    "name": "bulletedList pressed twice restores \"one\\r\\ntwo\" at 0-8",
+    "button": "bulletedList",
+    "text": "one\r\ntwo",
+    "start": 0,
+    "end": 8,
+    "presses": 2,
+    "expected": {
+      "text": "one\r\ntwo"
+    }
+  },
+  {
+    "name": "bulletedList pressed twice restores \"  one\" at 2-2",
+    "button": "bulletedList",
+    "text": "  one",
+    "start": 2,
+    "end": 2,
+    "presses": 2,
+    "expected": {
+      "text": "  one"
+    }
+  },
+  {
+    "name": "numberedList pressed twice restores \"one\\ntwo\" at 0-7",
+    "button": "numberedList",
+    "text": "one\ntwo",
+    "start": 0,
+    "end": 7,
+    "presses": 2,
+    "expected": {
+      "text": "one\ntwo"
+    }
+  },
+  {
+    "name": "numberedList pressed twice restores \"\" at 0-0",
+    "button": "numberedList",
+    "text": "",
+    "start": 0,
+    "end": 0,
+    "presses": 2,
+    "expected": {
+      "text": ""
+    }
+  },
+  {
+    "name": "italic pressed twice leaves no marks in \"call *Zed*\"",
+    "button": "italic",
+    "text": "call *Zed*",
+    "start": 0,
+    "end": 10,
+    "presses": 2,
+    "expected": {
+      "text": "call Zed"
+    }
+  },
+  {
+    "name": "bold pressed twice leaves no marks in \"**one** and **two**\"",
+    "button": "bold",
+    "text": "**one** and **two**",
+    "start": 0,
+    "end": 19,
+    "presses": 2,
+    "expected": {
+      "text": "one and two"
+    }
+  },
+  {
+    "name": "bold changes only its own emphasis in \"**me**\" at 0-6",
+    "button": "bold",
+    "text": "**me**",
+    "start": 0,
+    "end": 6,
+    "expected": {
+      "text": "me"
+    }
+  },
+  {
+    "name": "italic changes only its own emphasis in \"**me**\" at 2-4",
+    "button": "italic",
+    "text": "**me**",
+    "start": 2,
+    "end": 4,
+    "expected": {
+      "text": "***me***"
+    }
+  },
+  {
+    "name": "italic changes only its own emphasis in \"***me***\" at 3-5",
+    "button": "italic",
+    "text": "***me***",
+    "start": 3,
+    "end": 5,
+    "expected": {
+      "text": "**me**"
+    }
+  },
+  {
+    "name": "bold changes only its own emphasis in \"***me***\" at 0-8",
+    "button": "bold",
+    "text": "***me***",
+    "start": 0,
+    "end": 8,
+    "expected": {
+      "text": "*me*"
+    }
+  },
+  {
+    "name": "bold changes only its own emphasis in \"**a *b* c**\" at 0-11",
+    "button": "bold",
+    "text": "**a *b* c**",
+    "start": 0,
+    "end": 11,
+    "expected": {
+      "text": "a *b* c"
+    }
+  },
+  {
+    "name": "bold changes only its own emphasis in \"**one**\\ntwo\" at 0-11",
+    "button": "bold",
+    "text": "**one**\ntwo",
+    "start": 0,
+    "end": 11,
+    "expected": {
+      "text": "**one**\n**two**"
+    }
+  },
+  {
+    "name": "bold changes only its own emphasis in \"**one** and **two**\" at 0-19",
+    "button": "bold",
+    "text": "**one** and **two**",
+    "start": 0,
+    "end": 19,
+    "expected": {
+      "text": "**one and two**"
+    }
+  },
+  {
+    "name": "bold changes only its own emphasis in \"Vex **owes** me **200**\" at 6-21",
+    "button": "bold",
+    "text": "Vex **owes** me **200**",
+    "start": 6,
+    "end": 21,
+    "expected": {
+      "text": "Vex **owes me 200**"
+    }
+  },
+  {
+    "name": "italic changes only its own emphasis in \"*one* and *two*\" at 1-14",
+    "button": "italic",
+    "text": "*one* and *two*",
+    "start": 1,
+    "end": 14,
+    "expected": {
+      "text": "*one and two*"
+    }
+  },
+  {
+    "name": "bold changes only its own emphasis in \"**Owes me 200**\" at 7-9",
+    "button": "bold",
+    "text": "**Owes me 200**",
+    "start": 7,
+    "end": 9,
+    "expected": {
+      "text": "**Owes** me **200**"
+    }
+  },
+  {
+    "name": "bold changes only its own emphasis in \"**Owes me 200**\" at 2-6",
+    "button": "bold",
+    "text": "**Owes me 200**",
+    "start": 2,
+    "end": 6,
+    "expected": {
+      "text": "Owes **me 200**"
+    }
+  },
+  {
+    "name": "bold changes only its own emphasis in \"**Owes me 200**\" at 10-13",
+    "button": "bold",
+    "text": "**Owes me 200**",
+    "start": 10,
+    "end": 13,
+    "expected": {
+      "text": "**Owes me** 200"
+    }
+  },
+  {
+    "name": "italic changes only its own emphasis in \"***Owes me 200***\" at 8-10",
+    "button": "italic",
+    "text": "***Owes me 200***",
+    "start": 8,
+    "end": 10,
+    "expected": {
+      "text": "***Owes* me *200***"
+    }
+  },
+  {
+    "name": "italic changes only its own emphasis in \"**Owes me 200**\" at 7-9",
+    "button": "italic",
+    "text": "**Owes me 200**",
+    "start": 7,
+    "end": 9,
+    "expected": {
+      "text": "**Owes *me* 200**"
+    }
+  },
+  {
+    "name": "italic changes only its own emphasis in \"2 * 3 and 4 * 5\" at 4-11",
+    "button": "italic",
+    "text": "2 * 3 and 4 * 5",
+    "start": 4,
+    "end": 11,
+    "expected": {
+      "text": "2 * *3 and 4* * 5"
+    }
+  },
+  {
+    "name": "bold changes only its own emphasis in \"**one**two**three**\" at 0-19",
+    "button": "bold",
+    "text": "**one**two**three**",
+    "start": 0,
+    "end": 19,
+    "expected": {
+      "text": "**onetwothree**"
+    }
+  },
+  {
+    "name": "bold changes only its own emphasis in \"**Meet Zed. Pay 200**\" at 7-10",
+    "button": "bold",
+    "text": "**Meet Zed. Pay 200**",
+    "start": 7,
+    "end": 10,
+    "expected": {
+      "text": "**Meet** Zed. **Pay 200**"
+    }
+  },
+  {
+    "name": "bold changes only its own emphasis in \"**Vex (owes) me**\" at 7-11",
+    "button": "bold",
+    "text": "**Vex (owes) me**",
+    "start": 7,
+    "end": 11,
+    "expected": {
+      "text": "**Vex** (owes) **me**"
+    }
+  },
+  {
+    "name": "bold changes only its own emphasis in \"**Dock 4!**\" at 7-8",
+    "button": "bold",
+    "text": "**Dock 4!**",
+    "start": 7,
+    "end": 8,
+    "expected": {
+      "text": "**Dock** 4!"
+    }
+  },
+  {
+    "name": "bold changes only its own emphasis in \"**Zed ![a](media:1) me**\" at 2-5",
+    "button": "bold",
+    "text": "**Zed ![a](media:1) me**",
+    "start": 2,
+    "end": 5,
+    "expected": {
+      "text": "Zed **![a](media:1) me**"
+    }
+  },
+  {
+    "name": "bold changes only its own emphasis in \"**Owes** me\" at 9-11",
+    "button": "bold",
+    "text": "**Owes** me",
+    "start": 9,
+    "end": 11,
+    "expected": {
+      "text": "**Owes me**"
+    }
+  },
+  {
+    "name": "bold changes only its own emphasis in \"**Vex *owes* me**\" at 7-11",
+    "button": "bold",
+    "text": "**Vex *owes* me**",
+    "start": 7,
+    "end": 11,
+    "expected": {
+      "text": "**Vex** *owes* **me**"
+    }
+  },
+  {
+    "name": "italic changes only its own emphasis in \"*Vex **owes me** 200*\" at 7-11",
+    "button": "italic",
+    "text": "*Vex **owes me** 200*",
+    "start": 7,
+    "end": 11,
+    "expected": {
+      "text": "*Vex* **owes *me*** *200*"
+    }
+  },
+  {
+    "name": "italic changes only its own emphasis in \"Zed *pays* Vex\" at 0-10",
+    "button": "italic",
+    "text": "Zed *pays* Vex",
+    "start": 0,
+    "end": 10,
+    "expected": {
+      "text": "*Zed pays* Vex"
+    }
+  },
+  {
+    "name": "bold changes only its own emphasis in \"Vex (**owes**) me\" at 0-17",
+    "button": "bold",
+    "text": "Vex (**owes**) me",
+    "start": 0,
+    "end": 17,
+    "expected": {
+      "text": "**Vex (owes) me**"
+    }
+  },
+  {
+    "name": "italic changes only its own emphasis in \"*Zed pay* Vex\" at 5-13",
+    "button": "italic",
+    "text": "*Zed pay* Vex",
+    "start": 5,
+    "end": 13,
+    "expected": {
+      "text": "*Zed pay Vex*"
+    }
+  },
+  {
+    "name": "bold changes only its own emphasis in \"**Owes** **me**\" at 0-15",
+    "button": "bold",
+    "text": "**Owes** **me**",
+    "start": 0,
+    "end": 15,
+    "expected": {
+      "text": "Owes me"
+    }
+  },
+  {
+    "name": "bold changes only its own emphasis in \"***dock. pay* now** 200\" at 3-17",
+    "button": "bold",
+    "text": "***dock. pay* now** 200",
+    "start": 3,
+    "end": 17,
+    "expected": {
+      "text": "*dock. pay* now 200"
+    }
+  },
+  {
+    "name": "bold at the caret in \"Owes **me**\" at 9",
+    "button": "bold",
+    "text": "Owes **me**",
+    "start": 9,
+    "end": 9,
+    "expected": {
+      "text": "Owes **me**",
+      "start": 11,
+      "end": 11
+    }
+  },
+  {
+    "name": "italic at the caret in \"*me*\" at 3",
+    "button": "italic",
+    "text": "*me*",
+    "start": 3,
+    "end": 3,
+    "expected": {
+      "text": "*me*",
+      "start": 4,
+      "end": 4
+    }
+  },
+  {
+    "name": "bold at the caret in \"Owes **me **\" at 10",
+    "button": "bold",
+    "text": "Owes **me **",
+    "start": 10,
+    "end": 10,
+    "expected": {
+      "text": "Owes **me** ",
+      "start": 12,
+      "end": 12
+    }
+  },
+  {
+    "name": "italic at the caret in \"***me***\" at 5",
+    "button": "italic",
+    "text": "***me***",
+    "start": 5,
+    "end": 5,
+    "expected": {
+      "text": "***me***",
+      "start": 6,
+      "end": 6
+    }
+  },
+  {
+    "name": "bold at the caret in \"***me***\" at 6",
+    "button": "bold",
+    "text": "***me***",
+    "start": 6,
+    "end": 6,
+    "expected": {
+      "text": "***me***",
+      "start": 8,
+      "end": 8
+    }
+  },
+  {
+    "name": "italic at the caret in \"* one *me*\" at 9",
+    "button": "italic",
+    "text": "* one *me*",
+    "start": 9,
+    "end": 9,
+    "expected": {
+      "text": "* one *me*",
+      "start": 10,
+      "end": 10
+    }
+  },
+  {
+    "name": "italic at the caret in \"**me**\" at 4",
+    "button": "italic",
+    "text": "**me**",
+    "start": 4,
+    "end": 4,
+    "expected": {
+      "text": "**me****",
+      "start": 5,
+      "end": 5
+    }
+  },
+  {
+    "name": "bold at the caret in \"Owes**me**\" at 4",
+    "button": "bold",
+    "text": "Owes**me**",
+    "start": 4,
+    "end": 4,
+    "expected": {
+      "text": "Owes**me**",
+      "start": 6,
+      "end": 6
+    }
+  },
+  {
+    "name": "bold at the caret in \"**Owes me**\" at 7",
+    "button": "bold",
+    "text": "**Owes me**",
+    "start": 7,
+    "end": 7,
+    "expected": {
+      "text": "**Owes** **me**",
+      "start": 9,
+      "end": 9
+    }
+  },
+  {
+    "name": "bold at the caret in \"**Owes**\" at 2",
+    "button": "bold",
+    "text": "**Owes**",
+    "start": 2,
+    "end": 2,
+    "expected": {
+      "text": "**Owes**",
+      "start": 0,
+      "end": 0
+    }
+  },
+  {
+    "name": "bold at the caret in \"**Owes** \" at 9",
+    "button": "bold",
+    "text": "**Owes** ",
+    "start": 9,
+    "end": 9,
+    "expected": {
+      "text": "**Owes **",
+      "start": 7,
+      "end": 7
+    }
+  },
+  {
+    "name": "numberedList leaves one marker on each line of \"- one\\n- two\"",
+    "button": "numberedList",
+    "text": "- one\n- two",
+    "start": 0,
+    "end": 11,
+    "expected": {
+      "text": "1. one\n2. two"
+    }
+  },
+  {
+    "name": "bulletedList leaves one marker on each line of \"1. one\\n2) two\"",
+    "button": "bulletedList",
+    "text": "1. one\n2) two",
+    "start": 0,
+    "end": 13,
+    "expected": {
+      "text": "- one\n- two"
+    }
+  },
+  {
+    "name": "bulletedList leaves one marker on each line of \"* one\\n+ two\"",
+    "button": "bulletedList",
+    "text": "* one\n+ two",
+    "start": 0,
+    "end": 11,
+    "expected": {
+      "text": "one\ntwo"
+    }
+  },
+  {
+    "name": "bulletedList leaves one marker on each line of \"- one\\ntwo\"",
+    "button": "bulletedList",
+    "text": "- one\ntwo",
+    "start": 0,
+    "end": 9,
+    "expected": {
+      "text": "- one\n- two"
+    }
+  },
+  {
+    "name": "bulletedList leaves one marker on each line of \"- ## one\\ntwo\"",
+    "button": "bulletedList",
+    "text": "- ## one\ntwo",
+    "start": 0,
+    "end": 12,
+    "expected": {
+      "text": "- ## one\n- two"
+    }
+  },
+  {
+    "name": "numberedList leaves one marker on each line of \"- one\\n  - two\"",
+    "button": "numberedList",
+    "text": "- one\n  - two",
+    "start": 0,
+    "end": 13,
+    "expected": {
+      "text": "1. one\n   1. two"
+    }
+  },
+  {
+    "name": "heading leaves one marker on each line of \"# Debts\"",
+    "button": "heading",
+    "text": "# Debts",
+    "start": 0,
+    "end": 7,
+    "expected": {
+      "text": "## Debts"
+    }
+  },
+  {
+    "name": "heading leaves one marker on each line of \"- Debts\"",
+    "button": "heading",
+    "text": "- Debts",
+    "start": 0,
+    "end": 7,
+    "expected": {
+      "text": "## Debts"
+    }
+  },
+  {
+    "name": "heading leaves one marker on each line of \"- ## Debts\"",
+    "button": "heading",
+    "text": "- ## Debts",
+    "start": 0,
+    "end": 10,
+    "expected": {
+      "text": "## Debts"
+    }
+  },
+  {
+    "name": "bulletedList leaves one marker on each line of \"## Debts\"",
+    "button": "bulletedList",
+    "text": "## Debts",
+    "start": 0,
+    "end": 8,
+    "expected": {
+      "text": "- Debts"
+    }
+  },
+  {
+    "name": "numberedList leaves one marker on each line of \"- 12. Meet Zed\\n- 14. Pay Vex\"",
+    "button": "numberedList",
+    "text": "- 12. Meet Zed\n- 14. Pay Vex",
+    "start": 0,
+    "end": 28,
+    "expected": {
+      "text": "1. 12. Meet Zed\n2. 14. Pay Vex"
+    }
+  },
+  {
+    "name": "bulletedList leaves one marker on each line of \"1. 12. Meet Zed\\n2. 14. Pay Vex\"",
+    "button": "bulletedList",
+    "text": "1. 12. Meet Zed\n2. 14. Pay Vex",
+    "start": 0,
+    "end": 30,
+    "expected": {
+      "text": "- 12. Meet Zed\n- 14. Pay Vex"
+    }
+  },
+  {
+    "name": "heading leaves one marker on each line of \"- 12. Meet Zed\"",
+    "button": "heading",
+    "text": "- 12. Meet Zed",
+    "start": 0,
+    "end": 14,
+    "expected": {
+      "text": "## 12. Meet Zed"
+    }
+  },
+  {
+    "name": "bulletedList leaves one marker on each line of \"one\\n- - -\\ntwo\"",
+    "button": "bulletedList",
+    "text": "one\n- - -\ntwo",
+    "start": 0,
+    "end": 13,
+    "expected": {
+      "text": "- one\n- - -\n- two"
+    }
+  },
+  {
+    "name": "bulletedList leaves one marker on each line of \"one\\n```\\n# a\\n```\\ntwo\"",
+    "button": "bulletedList",
+    "text": "one\n```\n# a\n```\ntwo",
+    "start": 0,
+    "end": 19,
+    "expected": {
+      "text": "- one\n```\n# a\n```\n- two"
+    }
+  },
+  {
+    "name": "heading leaves one marker on each line of \"> Ask Zed\"",
+    "button": "heading",
+    "text": "> Ask Zed",
+    "start": 0,
+    "end": 9,
+    "expected": {
+      "text": "> ## Ask Zed"
+    }
+  },
+  {
+    "name": "heading leaves one marker on each line of \"> > Ask Zed\"",
+    "button": "heading",
+    "text": "> > Ask Zed",
+    "start": 0,
+    "end": 11,
+    "expected": {
+      "text": "> > ## Ask Zed"
+    }
+  },
+  {
+    "name": "bulletedList leaves one marker on each line of \"> Ask Zed\"",
+    "button": "bulletedList",
+    "text": "> Ask Zed",
+    "start": 0,
+    "end": 9,
+    "expected": {
+      "text": "> - Ask Zed"
+    }
+  },
+  {
+    "name": "numberedList leaves one marker on each line of \"> ## Ask Zed\"",
+    "button": "numberedList",
+    "text": "> ## Ask Zed",
+    "start": 0,
+    "end": 12,
+    "expected": {
+      "text": "> 1. Ask Zed"
+    }
+  },
+  {
+    "name": "heading leaves one marker on each line of \"> ## Ask Zed\"",
+    "button": "heading",
+    "text": "> ## Ask Zed",
+    "start": 0,
+    "end": 12,
+    "expected": {
+      "text": "> Ask Zed"
+    }
+  },
+  {
+    "name": "bulletedList keeps the caret in its place in \"- Pays\" at 4",
+    "button": "bulletedList",
+    "text": "- Pays",
+    "start": 4,
+    "end": 4,
+    "expected": {
+      "text": "Pays",
+      "start": 2,
+      "end": 2
+    }
+  },
+  {
+    "name": "bulletedList keeps the caret in its place in \"- Pays\" at 1",
+    "button": "bulletedList",
+    "text": "- Pays",
+    "start": 1,
+    "end": 1,
+    "expected": {
+      "text": "Pays",
+      "start": 0,
+      "end": 0
+    }
+  },
+  {
+    "name": "numberedList keeps the caret in its place in \"- Pays\" at 4",
+    "button": "numberedList",
+    "text": "- Pays",
+    "start": 4,
+    "end": 4,
+    "expected": {
+      "text": "1. Pays",
+      "start": 5,
+      "end": 5
+    }
+  },
+  {
+    "name": "bulletedList keeps the caret in its place in \"\" at 0",
+    "button": "bulletedList",
+    "text": "",
+    "start": 0,
+    "end": 0,
+    "expected": {
+      "text": "- ",
+      "start": 2,
+      "end": 2
+    }
+  },
+  {
+    "name": "bulletedList keeps the caret in its place in \"Owes me\\nPays\" at 12",
+    "button": "bulletedList",
+    "text": "Owes me\nPays",
+    "start": 12,
+    "end": 12,
+    "expected": {
+      "text": "Owes me\n- Pays",
+      "start": 14,
+      "end": 14
+    }
+  },
+  {
+    "name": "bulletedList keeps the caret in its place in \"Pays\" at 2",
+    "button": "bulletedList",
+    "text": "Pays",
+    "start": 2,
+    "end": 2,
+    "expected": {
+      "text": "- Pays",
+      "start": 4,
+      "end": 4
+    }
+  },
+  {
+    "name": "bulletedList keeps the selected lines selected",
+    "button": "bulletedList",
+    "text": "one\ntwo",
+    "start": 1,
+    "end": 5,
+    "expected": {
+      "text": "- one\n- two",
+      "start": 0,
+      "end": 11
+    }
+  },
+  {
+    "name": "bulletedList starts every touched line",
+    "button": "bulletedList",
+    "text": "intro\none\ntwo\nend",
+    "start": 7,
+    "end": 11,
+    "expected": {
+      "text": "intro\n- one\n- two\nend"
+    }
+  },
+  {
+    "name": "numberedList does not number the line after the selection",
+    "button": "numberedList",
+    "text": "one\ntwo\nthree",
+    "start": 0,
+    "end": 4,
+    "expected": {
+      "text": "1. one\ntwo\nthree"
+    }
+  },
+  {
+    "name": "numberedList does not number a blank line",
+    "button": "numberedList",
+    "text": "one\n\ntwo",
+    "start": 0,
+    "end": 8,
+    "expected": {
+      "text": "1. one\n\n2. two"
+    }
+  },
+  {
+    "name": "numberedList does not number a blank line ending in CRLF",
+    "button": "numberedList",
+    "text": "one\r\n\r\ntwo",
+    "start": 0,
+    "end": 10,
+    "expected": {
+      "text": "1. one\r\n\r\n2. two"
+    }
+  },
+  {
+    "name": "numberedList numbers the lines",
+    "button": "numberedList",
+    "text": "one\ntwo",
+    "start": 0,
+    "end": 7,
+    "expected": {
+      "text": "1. one\n2. two"
+    }
+  },
+  {
+    "name": "numberedList numbers every selected line",
+    "button": "numberedList",
+    "text": "one\ntwo\nthree",
+    "start": 1,
+    "end": 5,
+    "expected": {
+      "text": "1. one\n2. two\nthree"
+    }
+  },
+  {
+    "name": "heading with a caret changes only its line",
+    "button": "heading",
+    "text": "one\ntwo",
+    "start": 5,
+    "end": 5,
+    "expected": {
+      "text": "one\n## two"
+    }
+  },
+  {
+    "name": "bold across the edge of a phrase of the other kind: \"pay* Vex\" in \"*Zed pay* Vex\"",
+    "button": "bold",
+    "text": "*Zed pay* Vex",
+    "start": 5,
+    "end": 13,
+    "wellFormed": true,
+    "expected": {
+      "text": "*Zed **pay*** **Vex**",
+      "start": 7,
+      "end": 19
+    }
+  },
+  {
+    "name": "bold across the edge of a phrase of the other kind pressed twice restores \"pay* Vex\" in \"*Zed pay* Vex\"",
+    "button": "bold",
+    "text": "*Zed pay* Vex",
+    "start": 5,
+    "end": 13,
+    "presses": 2,
+    "expected": {
+      "text": "*Zed pay* Vex"
+    }
+  },
+  {
+    "name": "bold across the edge of a phrase of the other kind: \"Zed pay* Vex\" in \"*Zed pay* Vex\"",
+    "button": "bold",
+    "text": "*Zed pay* Vex",
+    "start": 1,
+    "end": 13,
+    "wellFormed": true,
+    "expected": {
+      "text": "***Zed pay* Vex**",
+      "start": 3,
+      "end": 15
+    }
+  },
+  {
+    "name": "bold across the edge of a phrase of the other kind pressed twice restores \"Zed pay* Vex\" in \"*Zed pay* Vex\"",
+    "button": "bold",
+    "text": "*Zed pay* Vex",
+    "start": 1,
+    "end": 13,
+    "presses": 2,
+    "expected": {
+      "text": "*Zed pay* Vex"
+    }
+  },
+  {
+    "name": "bold across the edge of a phrase of the other kind: \"Vex *Zed\" in \"Vex *Zed pay*\"",
+    "button": "bold",
+    "text": "Vex *Zed pay*",
+    "start": 0,
+    "end": 8,
+    "wellFormed": true,
+    "expected": {
+      "text": "**Vex** ***Zed** pay*",
+      "start": 2,
+      "end": 14
+    }
+  },
+  {
+    "name": "bold across the edge of a phrase of the other kind pressed twice restores \"Vex *Zed\" in \"Vex *Zed pay*\"",
+    "button": "bold",
+    "text": "Vex *Zed pay*",
+    "start": 0,
+    "end": 8,
+    "presses": 2,
+    "expected": {
+      "text": "Vex *Zed pay*"
+    }
+  },
+  {
+    "name": "italic across the edge of a phrase of the other kind: \"pay** Vex\" in \"**Zed pay** Vex\"",
+    "button": "italic",
+    "text": "**Zed pay** Vex",
+    "start": 6,
+    "end": 15,
+    "wellFormed": true,
+    "expected": {
+      "text": "**Zed *pay*** *Vex*",
+      "start": 7,
+      "end": 18
+    }
+  },
+  {
+    "name": "italic across the edge of a phrase of the other kind pressed twice restores \"pay** Vex\" in \"**Zed pay** Vex\"",
+    "button": "italic",
+    "text": "**Zed pay** Vex",
+    "start": 6,
+    "end": 15,
+    "presses": 2,
+    "expected": {
+      "text": "**Zed pay** Vex"
+    }
+  },
+  {
+    "name": "italic across the edge of a phrase of the other kind: \"Vex **Zed\" in \"Vex **Zed pay**\"",
+    "button": "italic",
+    "text": "Vex **Zed pay**",
+    "start": 0,
+    "end": 9,
+    "wellFormed": true,
+    "expected": {
+      "text": "*Vex* ***Zed* pay**",
+      "start": 1,
+      "end": 12
+    }
+  },
+  {
+    "name": "italic across the edge of a phrase of the other kind pressed twice restores \"Vex **Zed\" in \"Vex **Zed pay**\"",
+    "button": "italic",
+    "text": "Vex **Zed pay**",
+    "start": 0,
+    "end": 9,
+    "presses": 2,
+    "expected": {
+      "text": "Vex **Zed pay**"
+    }
+  },
+  {
+    "name": "bold from inside a word next to punctuation: \"pay.* Ve\" in \"*Zed, pay.* Vex\"",
+    "button": "bold",
+    "text": "*Zed, pay.* Vex",
+    "start": 6,
+    "end": 14,
+    "wellFormed": true,
+    "expected": {
+      "text": "*Zed, **pay.*** **Ve**x",
+      "start": 8,
+      "end": 20
+    }
+  },
+  {
+    "name": "bold from inside a word next to punctuation pressed twice restores \"pay.* Ve\" in \"*Zed, pay.* Vex\"",
+    "button": "bold",
+    "text": "*Zed, pay.* Vex",
+    "start": 6,
+    "end": 14,
+    "presses": 2,
+    "expected": {
+      "text": "*Zed, pay.* Vex"
+    }
+  },
+  {
+    "name": "italic from inside a word next to punctuation: \"ay.** V\" in \"**Zed, pay.** Vex\"",
+    "button": "italic",
+    "text": "**Zed, pay.** Vex",
+    "start": 8,
+    "end": 15,
+    "wellFormed": true,
+    "expected": {
+      "text": "**Zed, p*ay.*** *V*ex",
+      "start": 9,
+      "end": 18
+    }
+  },
+  {
+    "name": "italic from inside a word next to punctuation pressed twice restores \"ay.** V\" in \"**Zed, pay.** Vex\"",
+    "button": "italic",
+    "text": "**Zed, pay.** Vex",
+    "start": 8,
+    "end": 15,
+    "presses": 2,
+    "expected": {
+      "text": "**Zed, pay.** Vex"
+    }
+  },
+  {
+    "name": "bold from inside a word next to punctuation: \"ed, pa\" in \"Zed, pays.\"",
+    "button": "bold",
+    "text": "Zed, pays.",
+    "start": 1,
+    "end": 7,
+    "wellFormed": true,
+    "expected": {
+      "text": "Z**ed, pa**ys.",
+      "start": 3,
+      "end": 9
+    }
+  },
+  {
+    "name": "bold from inside a word next to punctuation pressed twice restores \"ed, pa\" in \"Zed, pays.\"",
+    "button": "bold",
+    "text": "Zed, pays.",
+    "start": 1,
+    "end": 7,
+    "presses": 2,
+    "expected": {
+      "text": "Zed, pays."
+    }
+  },
+  {
+    "name": "italic from inside a word next to punctuation: \"d, p\" in \"Zed, pays.\"",
+    "button": "italic",
+    "text": "Zed, pays.",
+    "start": 2,
+    "end": 6,
+    "wellFormed": true,
+    "expected": {
+      "text": "Ze*d, p*ays.",
+      "start": 3,
+      "end": 7
+    }
+  },
+  {
+    "name": "italic from inside a word next to punctuation pressed twice restores \"d, p\" in \"Zed, pays.\"",
+    "button": "italic",
+    "text": "Zed, pays.",
+    "start": 2,
+    "end": 6,
+    "presses": 2,
+    "expected": {
+      "text": "Zed, pays."
+    }
+  },
+  {
+    "name": "bold from inside a word next to punctuation: \"Zed.\" in \"Meet Zed.\"",
+    "button": "bold",
+    "text": "Meet Zed.",
+    "start": 5,
+    "end": 9,
+    "wellFormed": true,
+    "expected": {
+      "text": "Meet **Zed.**",
+      "start": 7,
+      "end": 11
+    }
+  },
+  {
+    "name": "bold from inside a word next to punctuation pressed twice restores \"Zed.\" in \"Meet Zed.\"",
+    "button": "bold",
+    "text": "Meet Zed.",
+    "start": 5,
+    "end": 9,
+    "presses": 2,
+    "expected": {
+      "text": "Meet Zed."
+    }
+  },
+  {
+    "name": "italic pressed twice takes the italic words inside the selection away",
+    "button": "italic",
+    "text": "Zed *pays*",
+    "start": 0,
+    "end": 10,
+    "presses": 2,
+    "expected": {
+      "text": "Zed pays"
+    }
+  },
+  {
+    "name": "bold over a whole italic phrase nests around it",
+    "button": "bold",
+    "text": "Zed *pays* Vex",
+    "start": 0,
+    "end": 10,
+    "wellFormed": true,
+    "expected": {
+      "text": "**Zed *pays*** Vex"
+    }
+  },
+  {
+    "name": "italic at a caret inside a phrase ends it there: \"*Owes me*\" at 6",
+    "button": "italic",
+    "text": "*Owes me*",
+    "start": 6,
+    "end": 6,
+    "wellFormed": true,
+    "expected": {
+      "text": "*Owes* *me*",
+      "start": 7,
+      "end": 7
+    }
+  },
+  {
+    "name": "italic at a caret inside a phrase pressed twice joins it again: \"*Owes me*\" at 6",
+    "button": "italic",
+    "text": "*Owes me*",
+    "start": 6,
+    "end": 6,
+    "presses": 2,
+    "expected": {
+      "text": "*Owes me*"
+    }
+  },
+  {
+    "name": "italic at a caret inside a phrase ends it there: \"Vex *owes me* 200\" at 10",
+    "button": "italic",
+    "text": "Vex *owes me* 200",
+    "start": 10,
+    "end": 10,
+    "wellFormed": true,
+    "expected": {
+      "text": "Vex *owes* *me* 200",
+      "start": 11,
+      "end": 11
+    }
+  },
+  {
+    "name": "italic at a caret inside a phrase pressed twice joins it again: \"Vex *owes me* 200\" at 10",
+    "button": "italic",
+    "text": "Vex *owes me* 200",
+    "start": 10,
+    "end": 10,
+    "presses": 2,
+    "expected": {
+      "text": "Vex *owes me* 200"
+    }
+  },
+  {
+    "name": "bold at a caret inside a phrase ends it there: \"Vex **owes me** 200\" at 11",
+    "button": "bold",
+    "text": "Vex **owes me** 200",
+    "start": 11,
+    "end": 11,
+    "wellFormed": true,
+    "expected": {
+      "text": "Vex **owes** **me** 200",
+      "start": 13,
+      "end": 13
+    }
+  },
+  {
+    "name": "bold at a caret inside a phrase pressed twice joins it again: \"Vex **owes me** 200\" at 11",
+    "button": "bold",
+    "text": "Vex **owes me** 200",
+    "start": 11,
+    "end": 11,
+    "presses": 2,
+    "expected": {
+      "text": "Vex **owes me** 200"
+    }
+  },
+  {
+    "name": "bulletedList switching lists leaves one marker on each line of \"1. one\\n2. two\\n3. three\"",
+    "button": "bulletedList",
+    "text": "1. one\n2. two\n3. three",
+    "start": 0,
+    "end": 22,
+    "expected": {
+      "text": "- one\n- two\n- three"
+    }
+  },
+  {
+    "name": "numberedList switching lists leaves one marker on each line of \"- one\\n* two\\n+ three\"",
+    "button": "numberedList",
+    "text": "- one\n* two\n+ three",
+    "start": 0,
+    "end": 19,
+    "expected": {
+      "text": "1. one\n2. two\n3. three"
+    }
+  },
+  {
+    "name": "heading switching lists leaves one marker on each line of \"- one\\n2. two\"",
+    "button": "heading",
+    "text": "- one\n2. two",
+    "start": 0,
+    "end": 12,
+    "expected": {
+      "text": "## one\n## two"
+    }
+  },
+  {
+    "name": "bold on letters inside a code span marks the whole span: \"c\" in \"run `c` now\"",
+    "button": "bold",
+    "text": "run `c` now",
+    "start": 5,
+    "end": 6,
+    "wellFormed": true,
+    "expected": {
+      "text": "run **`c`** now",
+      "start": 6,
+      "end": 9
+    }
+  },
+  {
+    "name": "italic on the opening backtick of a code span marks the whole span: \"`\" of \"`c`\"",
+    "button": "italic",
+    "text": "`c`",
+    "start": 0,
+    "end": 1,
+    "expected": {
+      "text": "*`c`*",
+      "start": 1,
+      "end": 4
+    }
+  },
+  {
+    "name": "bold across the end of a code span takes in the whole span: \"cd` now\" in \"say `ab cd` now\"",
+    "button": "bold",
+    "text": "say `ab cd` now",
+    "start": 8,
+    "end": 15,
+    "expected": {
+      "text": "say **`ab cd` now**",
+      "start": 6,
+      "end": 17
+    }
+  },
+  {
+    "name": "bold on letters inside a bold code span takes the bold away: \"c\" in \"**`c`**\"",
+    "button": "bold",
+    "text": "**`c`**",
+    "start": 3,
+    "end": 4,
+    "expected": {
+      "text": "`c`",
+      "start": 0,
+      "end": 3
+    }
+  },
+  {
+    "name": "bold with the caret inside a code span puts the marks after the span: \"run `co|de` now\"",
+    "button": "bold",
+    "text": "run `code` now",
+    "start": 7,
+    "end": 7,
+    "expected": {
+      "text": "run `code`**** now",
+      "start": 12,
+      "end": 12
+    }
+  },
+  {
+    "name": "bold on all of two lines joined by a code span marks them once: \"Zed`s ship\\nVex`s dock\"",
+    "button": "bold",
+    "text": "Zed`s ship\nVex`s dock",
+    "start": 0,
+    "end": 21,
+    "wellFormed": true,
+    "expected": {
+      "text": "**Zed`s ship\nVex`s dock**",
+      "start": 2,
+      "end": 23
+    }
+  },
+  {
+    "name": "italic on all of two lines joined by a code span marks them once: \"Zed`s ship\\nVex`s dock\"",
+    "button": "italic",
+    "text": "Zed`s ship\nVex`s dock",
+    "start": 0,
+    "end": 21,
+    "wellFormed": true,
+    "expected": {
+      "text": "*Zed`s ship\nVex`s dock*",
+      "start": 1,
+      "end": 22
+    }
+  },
+  {
+    "name": "bold inside a code span that crosses a line marks the span once: \"a\\nb\" in \"run `a\\nb` now\"",
+    "button": "bold",
+    "text": "run `a\nb` now",
+    "start": 5,
+    "end": 8,
+    "expected": {
+      "text": "run **`a\nb`** now",
+      "start": 6,
+      "end": 11
+    }
+  },
+  {
+    "name": "bold on all of a bold phrase holding a code span across a line takes the bold away: \"**x `a\\nb` y**\"",
+    "button": "bold",
+    "text": "**x `a\nb` y**",
+    "start": 0,
+    "end": 14,
+    "expected": {
+      "text": "x `a\nb` y",
+      "start": 0,
+      "end": 9
+    }
+  },
+  {
+    "name": "a phrase of each kind side by side: italic on \"Meet *Zed* **at dock\" in \"Meet *Zed* **at dock**\"",
+    "button": "italic",
+    "text": "Meet *Zed* **at dock**",
+    "start": 0,
+    "end": 20,
+    "wellFormed": true,
+    "expected": {
+      "text": "*Meet Zed **at dock***"
+    }
+  },
+  {
+    "name": "a phrase of each kind side by side: italic twice on \"Meet *Zed* **at dock\" in \"Meet *Zed* **at dock**\"",
+    "button": "italic",
+    "text": "Meet *Zed* **at dock**",
+    "start": 0,
+    "end": 20,
+    "presses": 2,
+    "expected": {
+      "text": "Meet Zed **at dock**"
+    }
+  },
+  {
+    "name": "a phrase of each kind side by side: italic on \"Zed** *pays* Vex\" in \"**Zed** *pays* Vex\"",
+    "button": "italic",
+    "text": "**Zed** *pays* Vex",
+    "start": 2,
+    "end": 18,
+    "wellFormed": true,
+    "expected": {
+      "text": "***Zed** pays Vex*"
+    }
+  },
+  {
+    "name": "a phrase of each kind side by side: italic twice on \"Zed** *pays* Vex\" in \"**Zed** *pays* Vex\"",
+    "button": "italic",
+    "text": "**Zed** *pays* Vex",
+    "start": 2,
+    "end": 18,
+    "presses": 2,
+    "expected": {
+      "text": "**Zed** pays Vex"
+    }
+  },
+  {
+    "name": "a phrase of each kind side by side: bold on \"Zed* **pays** Vex\" in \"*Zed* **pays** Vex\"",
+    "button": "bold",
+    "text": "*Zed* **pays** Vex",
+    "start": 1,
+    "end": 18,
+    "wellFormed": true,
+    "expected": {
+      "text": "***Zed* pays Vex**"
+    }
+  },
+  {
+    "name": "a phrase of each kind side by side: bold twice on \"Zed* **pays** Vex\" in \"*Zed* **pays** Vex\"",
+    "button": "bold",
+    "text": "*Zed* **pays** Vex",
+    "start": 1,
+    "end": 18,
+    "presses": 2,
+    "expected": {
+      "text": "*Zed* pays Vex"
+    }
+  },
+  {
+    "name": "a phrase of each kind side by side: italic on \"Zed** *owes\" in \"**Zed** *owes me*\"",
+    "button": "italic",
+    "text": "**Zed** *owes me*",
+    "start": 2,
+    "end": 13,
+    "wellFormed": true,
+    "expected": {
+      "text": "***Zed** owes me*"
+    }
+  },
+  {
+    "name": "a phrase of each kind side by side: italic twice on \"Zed** *owes\" in \"**Zed** *owes me*\"",
+    "button": "italic",
+    "text": "**Zed** *owes me*",
+    "start": 2,
+    "end": 13,
+    "presses": 2,
+    "expected": {
+      "text": "**Zed** owes *me*"
+    }
+  },
+  {
+    "name": "a phrase of each kind side by side: bold on \"Zed* **owes\" in \"*Zed* **owes me**\"",
+    "button": "bold",
+    "text": "*Zed* **owes me**",
+    "start": 1,
+    "end": 12,
+    "wellFormed": true,
+    "expected": {
+      "text": "***Zed* owes me**"
+    }
+  },
+  {
+    "name": "a phrase of each kind side by side: bold twice on \"Zed* **owes\" in \"*Zed* **owes me**\"",
+    "button": "bold",
+    "text": "*Zed* **owes me**",
+    "start": 1,
+    "end": 12,
+    "presses": 2,
+    "expected": {
+      "text": "*Zed* owes **me**"
+    }
+  },
+  {
+    "name": "a line that starts with one kind and ends with the other: italic on \"*Zed* pays **Vex**\" in \"*Zed* pays **Vex**\"",
+    "button": "italic",
+    "text": "*Zed* pays **Vex**",
+    "start": 0,
+    "end": 18,
+    "wellFormed": true,
+    "expected": {
+      "text": "*Zed pays **Vex***"
+    }
+  },
+  {
+    "name": "a line that starts with one kind and ends with the other: italic on \"**Zed** *Vex*\" in \"**Zed** *Vex*\"",
+    "button": "italic",
+    "text": "**Zed** *Vex*",
+    "start": 0,
+    "end": 13,
+    "wellFormed": true,
+    "expected": {
+      "text": "***Zed** Vex*"
+    }
+  },
+  {
+    "name": "a line that starts with one kind and ends with the other: bold on \"*Zed* **Vex**\" in \"*Zed* **Vex**\"",
+    "button": "bold",
+    "text": "*Zed* **Vex**",
+    "start": 0,
+    "end": 13,
+    "wellFormed": true,
+    "expected": {
+      "text": "***Zed* Vex**"
+    }
+  },
+  {
+    "name": "a line that starts with one kind and ends with the other: bold on \"**Zed** pays *Vex*\" in \"**Zed** pays *Vex*\"",
+    "button": "bold",
+    "text": "**Zed** pays *Vex*",
+    "start": 0,
+    "end": 18,
+    "wellFormed": true,
+    "expected": {
+      "text": "**Zed pays *Vex***"
+    }
+  },
+  {
+    "name": "punctuation beside a letter outside the selection stays unmarked: bold on \"Zed (\" in \"Zed (Vex) pays\"",
+    "button": "bold",
+    "text": "Zed (Vex) pays",
+    "start": 0,
+    "end": 5,
+    "wellFormed": true,
+    "expected": {
+      "text": "**Zed** (Vex) pays"
+    }
+  },
+  {
+    "name": "punctuation beside a letter outside the selection stays unmarked: bold twice on \"Zed (\" in \"Zed (Vex) pays\"",
+    "button": "bold",
+    "text": "Zed (Vex) pays",
+    "start": 0,
+    "end": 5,
+    "presses": 2,
+    "expected": {
+      "text": "Zed (Vex) pays"
+    }
+  },
+  {
+    "name": "punctuation beside a letter outside the selection stays unmarked: bold on \"pay.\" in \"Zed, pay.Vex\"",
+    "button": "bold",
+    "text": "Zed, pay.Vex",
+    "start": 5,
+    "end": 9,
+    "wellFormed": true,
+    "expected": {
+      "text": "Zed, **pay**.Vex"
+    }
+  },
+  {
+    "name": "punctuation beside a letter outside the selection stays unmarked: bold twice on \"pay.\" in \"Zed, pay.Vex\"",
+    "button": "bold",
+    "text": "Zed, pay.Vex",
+    "start": 5,
+    "end": 9,
+    "presses": 2,
+    "expected": {
+      "text": "Zed, pay.Vex"
+    }
+  },
+  {
+    "name": "punctuation beside a letter outside the selection stays unmarked: bold on \"well-\" in \"well-known man\"",
+    "button": "bold",
+    "text": "well-known man",
+    "start": 0,
+    "end": 5,
+    "wellFormed": true,
+    "expected": {
+      "text": "**well**-known man"
+    }
+  },
+  {
+    "name": "punctuation beside a letter outside the selection stays unmarked: bold twice on \"well-\" in \"well-known man\"",
+    "button": "bold",
+    "text": "well-known man",
+    "start": 0,
+    "end": 5,
+    "presses": 2,
+    "expected": {
+      "text": "well-known man"
+    }
+  },
+  {
+    "name": "punctuation beside a letter outside the selection stays unmarked: italic on \"(Vex\" in \"Zed(Vex) pays\"",
+    "button": "italic",
+    "text": "Zed(Vex) pays",
+    "start": 3,
+    "end": 7,
+    "wellFormed": true,
+    "expected": {
+      "text": "Zed(*Vex*) pays"
+    }
+  },
+  {
+    "name": "punctuation beside a letter outside the selection stays unmarked: italic twice on \"(Vex\" in \"Zed(Vex) pays\"",
+    "button": "italic",
+    "text": "Zed(Vex) pays",
+    "start": 3,
+    "end": 7,
+    "presses": 2,
+    "expected": {
+      "text": "Zed(Vex) pays"
+    }
+  },
+  {
+    "name": "a phrase that runs over a line break: bold on \"Zed\\npays\" in \"**Zed\\npays** Vex\"",
+    "button": "bold",
+    "text": "**Zed\npays** Vex",
+    "start": 2,
+    "end": 10,
+    "expected": {
+      "text": "Zed\npays Vex"
+    }
+  },
+  {
+    "name": "a phrase that runs over a line break: bold on \"pays\" in \"**Zed\\npays** Vex\"",
+    "button": "bold",
+    "text": "**Zed\npays** Vex",
+    "start": 6,
+    "end": 10,
+    "expected": {
+      "text": "**Zed**\npays Vex"
+    }
+  },
+  {
+    "name": "a phrase that runs over a line break: bold on \"Vex\" in \"**Zed\\npays** Vex\"",
+    "button": "bold",
+    "text": "**Zed\npays** Vex",
+    "start": 13,
+    "end": 16,
+    "wellFormed": true,
+    "expected": {
+      "text": "**Zed\npays Vex**"
+    }
+  },
+  {
+    "name": "a phrase that runs over a line break: bold on \"dock\" in \"**Zed`s ship\\nVex`s dock**\"",
+    "button": "bold",
+    "text": "**Zed`s ship\nVex`s dock**",
+    "start": 19,
+    "end": 23,
+    "expected": {
+      "text": "**Zed`s ship\nVex`s** dock"
+    }
+  },
+  {
+    "name": "a symbol or punctuation alone: bold on \"😀\" in \"Hi 😀\"",
+    "button": "bold",
+    "text": "Hi 😀",
+    "start": 3,
+    "end": 5,
+    "expected": {
+      "text": "Hi **😀**"
+    }
+  },
+  {
+    "name": "a symbol or punctuation alone: bold on \"!!!\" in \"Stop !!! now\"",
+    "button": "bold",
+    "text": "Stop !!! now",
+    "start": 5,
+    "end": 8,
+    "expected": {
+      "text": "Stop **!!!** now"
+    }
+  },
+  {
+    "name": "a symbol or punctuation alone: bold on \"€\" in \"cost €\"",
+    "button": "bold",
+    "text": "cost €",
+    "start": 5,
+    "end": 6,
+    "expected": {
+      "text": "cost **€**"
+    }
+  },
+  {
+    "name": "a symbol or punctuation alone: bold twice on \"€\" in \"cost €\"",
+    "button": "bold",
+    "text": "cost €",
+    "start": 5,
+    "end": 6,
+    "presses": 2,
+    "expected": {
+      "text": "cost €"
+    }
+  },
+  {
+    "name": "a picture beside text is marked whole: bold on \"media]\" in \"see ![Dock media](media:1) now\"",
+    "button": "bold",
+    "text": "see ![Dock media](media:1) now",
+    "start": 11,
+    "end": 17,
+    "expected": {
+      "text": "see **![Dock media](media:1)** now"
+    }
+  },
+  {
+    "name": "a picture beside text is marked whole: bold on \"media:1\" in \"see ![Dock media](media:1) now\"",
+    "button": "bold",
+    "text": "see ![Dock media](media:1) now",
+    "start": 18,
+    "end": 25,
+    "expected": {
+      "text": "see **![Dock media](media:1)** now"
+    }
+  },
+  {
+    "name": "a picture beside text is marked whole: bold on \"see ![Dock\" in \"see ![Dock media](media:1) now\"",
+    "button": "bold",
+    "text": "see ![Dock media](media:1) now",
+    "start": 0,
+    "end": 10,
+    "expected": {
+      "text": "**see ![Dock media](media:1)** now"
+    }
+  },
+  {
+    "name": "a picture beside text is marked whole: bold twice on \"media]\" in \"see ![Dock media](media:1) now\"",
+    "button": "bold",
+    "text": "see ![Dock media](media:1) now",
+    "start": 11,
+    "end": 17,
+    "presses": 2,
+    "expected": {
+      "text": "see ![Dock media](media:1) now"
+    }
+  },
+  {
+    "name": "a caret inside a picture goes after it: bold on the caret at 20 in \"see ![Dock media](media:1) now\"",
+    "button": "bold",
+    "text": "see ![Dock media](media:1) now",
+    "start": 20,
+    "end": 20,
+    "expected": {
+      "text": "see ![Dock media](media:1)**** now"
+    }
+  },
+  {
+    "name": "a caret inside a code block changes nothing: bold on the caret at 10 in \"one\\n```\\ncode\\n```\"",
+    "button": "bold",
+    "text": "one\n```\ncode\n```",
+    "start": 10,
+    "end": 10,
+    "expected": {
+      "text": "one\n```\ncode\n```"
+    }
+  },
+  {
+    "name": "a press that cannot give right marks changes nothing: italic on \"2*50 credits\" in \"2*50 credits\"",
+    "button": "italic",
+    "text": "2*50 credits",
+    "start": 0,
+    "end": 12,
+    "expected": {
+      "text": "2*50 credits"
+    }
+  },
+  {
+    "name": "bold with the caret inside a code block changes nothing",
+    "button": "bold",
+    "text": "```\ncode\n```",
+    "start": 6,
+    "end": 6,
+    "expected": {
+      "text": "```\ncode\n```",
+      "start": 6,
+      "end": 6
+    }
+  },
+  {
+    "name": "italic with the caret after a divider of asterisks changes nothing",
+    "button": "italic",
+    "text": "***",
+    "start": 3,
+    "end": 3,
+    "expected": {
+      "text": "***",
+      "start": 3,
+      "end": 3
+    }
+  },
+  {
+    "name": "bold with the caret inside an entity goes after it",
+    "button": "bold",
+    "text": "Vex &amp; Zed",
+    "start": 6,
+    "end": 6,
+    "expected": {
+      "text": "Vex &amp;**** Zed",
+      "start": 11,
+      "end": 11
+    }
+  },
+  {
+    "name": "bold with the caret inside a longer bold phrase ends it before the caret and starts it again after",
+    "button": "bold",
+    "text": "**Vex pays Zed**",
+    "start": 6,
+    "end": 6,
+    "expected": {
+      "text": "**Vex** **pays Zed**",
+      "start": 8,
+      "end": 8
+    }
+  },
+  {
+    "name": "a press that cannot give right marks changes nothing: bold inside a link's address",
+    "button": "bold",
+    "text": "See [Zed](https://x.invalid)",
+    "start": 18,
+    "end": 23,
+    "expected": {
+      "text": "See [Zed](https://x.invalid)",
+      "start": 18,
+      "end": 23
+    }
+  },
+  {
+    "name": "words beside a phrase with underscores: bold from inside it to after it",
+    "button": "bold",
+    "text": "_low tide_ now",
+    "start": 5,
+    "end": 14,
+    "expected": {
+      "text": "_low **tide**_ **now**",
+      "start": 7,
+      "end": 20
+    },
+    "wellFormed": true
+  },
+  {
+    "name": "bold on a word of a link's text",
+    "button": "bold",
+    "text": "See [Zed Vex](https://x.invalid)",
+    "start": 5,
+    "end": 8,
+    "wellFormed": true,
+    "expected": {
+      "text": "See [**Zed** Vex](https://x.invalid)",
+      "start": 7,
+      "end": 10
+    }
+  },
+  {
+    "name": "a caret inside a nested phrase: bold on \"**Zed *pays| now* Vex**\"",
+    "button": "bold",
+    "text": "**Zed *pays now* Vex**",
+    "start": 11,
+    "end": 11,
+    "expected": {
+      "text": "**Zed** ***pays** **now*** **Vex**",
+      "start": 17,
+      "end": 17
+    }
+  },
+  {
+    "name": "a caret inside a nested phrase: italic on \"*Zed **pays| now** Vex*\"",
+    "button": "italic",
+    "text": "*Zed **pays now** Vex*",
+    "start": 11,
+    "end": 11,
+    "expected": {
+      "text": "*Zed* ***pays* *now*** *Vex*",
+      "start": 14,
+      "end": 14
+    }
+  },
+  {
+    "name": "a caret inside a nested phrase: bold twice on \"**Zed *pays| now* Vex**\"",
+    "button": "bold",
+    "text": "**Zed *pays now* Vex**",
+    "start": 11,
+    "end": 11,
+    "presses": 2,
+    "expected": {
+      "text": "**Zed *pays now* Vex**",
+      "start": 11,
+      "end": 11
+    }
+  },
+  {
+    "name": "a caret inside a nested phrase: italic twice on \"*Zed **pays| now** Vex*\"",
+    "button": "italic",
+    "text": "*Zed **pays now** Vex*",
+    "start": 11,
+    "end": 11,
+    "presses": 2,
+    "expected": {
+      "text": "*Zed **pays now** Vex*",
+      "start": 11,
+      "end": 11
+    }
+  },
+  {
+    "name": "a caret at the end of bold italic words: italic twice on \"***me|***\"",
+    "button": "italic",
+    "text": "***me***",
+    "start": 5,
+    "end": 5,
+    "presses": 2,
+    "expected": {
+      "text": "***me***",
+      "start": 5,
+      "end": 5
+    }
+  },
+  {
+    "name": "a caret at the end of bold italic words: bold twice on \"***me|***\"",
+    "button": "bold",
+    "text": "***me***",
+    "start": 5,
+    "end": 5,
+    "presses": 2,
+    "expected": {
+      "text": "***me***",
+      "start": 5,
+      "end": 5
+    }
+  },
+  {
+    "name": "a caret at the end of bold italic words: italic twice on \"**Zed *me|***\"",
+    "button": "italic",
+    "text": "**Zed *me***",
+    "start": 9,
+    "end": 9,
+    "presses": 2,
+    "expected": {
+      "text": "**Zed *me***",
+      "start": 9,
+      "end": 9
+    }
+  },
+  {
+    "name": "a line that cannot be marked does not stop the others: italic on \"|Meet Zed\\nPay 2*50 credits\\nLeave|\"",
+    "button": "italic",
+    "text": "Meet Zed\nPay 2*50 credits\nLeave",
+    "start": 0,
+    "end": 31,
+    "expected": {
+      "text": "*Meet Zed*\nPay 2*50 credits\n*Leave*",
+      "start": 1,
+      "end": 34
+    }
+  },
+  {
+    "name": "a line that cannot be marked does not stop the others: italic twice on \"|Meet Zed\\nPay 2*50 credits\\nLeave|\"",
+    "button": "italic",
+    "text": "Meet Zed\nPay 2*50 credits\nLeave",
+    "start": 0,
+    "end": 31,
+    "presses": 2,
+    "expected": {
+      "text": "Meet Zed\nPay 2*50 credits\nLeave",
+      "start": 0,
+      "end": 31
+    }
+  },
+  {
+    "name": "a line that cannot be marked does not stop the others: bold on \"|Meet Zed\\nPay **now\\nLeave|\"",
+    "button": "bold",
+    "text": "Meet Zed\nPay **now\nLeave",
+    "start": 0,
+    "end": 24,
+    "expected": {
+      "text": "**Meet Zed**\nPay **now\n**Leave**",
+      "start": 2,
+      "end": 30
+    }
+  },
+  {
+    "name": "a labelled line that nothing uses is text: bold on \"|Meet Zed\\n\\n[dock]: https://x.invalid\\n\\nLeave|\"",
+    "button": "bold",
+    "text": "Meet Zed\n\n[dock]: https://x.invalid\n\nLeave",
+    "start": 0,
+    "end": 42,
+    "expected": {
+      "text": "**Meet Zed**\n\n**[dock]: https://x.invalid**\n\n**Leave**",
+      "start": 2,
+      "end": 52
+    }
+  },
+  {
+    "name": "a caret on an empty line that ends in more than a line feed (CRLF): bold on \"one\\r\\n|\\r\\ntwo\"",
+    "button": "bold",
+    "text": "one\r\n\r\ntwo",
+    "start": 5,
+    "end": 5,
+    "expected": {
+      "text": "one\r\n****\r\ntwo",
+      "start": 7,
+      "end": 7
+    }
+  },
+  {
+    "name": "a caret on an empty line that ends in more than a line feed (CRLF): bold twice on \"one\\r\\n|\\r\\ntwo\"",
+    "button": "bold",
+    "text": "one\r\n\r\ntwo",
+    "start": 5,
+    "end": 5,
+    "presses": 2,
+    "expected": {
+      "text": "one\r\n\r\ntwo",
+      "start": 5,
+      "end": 5
+    }
+  },
+  {
+    "name": "a caret on an empty line that ends in more than a line feed (a space): bold on \"one\\n\\n| \\n\\ntwo\"",
+    "button": "bold",
+    "text": "one\n\n \n\ntwo",
+    "start": 5,
+    "end": 5,
+    "expected": {
+      "text": "one\n\n**** \n\ntwo",
+      "start": 7,
+      "end": 7
+    }
+  },
+  {
+    "name": "a caret on an empty line that ends in more than a line feed (a space): bold twice on \"one\\n\\n| \\n\\ntwo\"",
+    "button": "bold",
+    "text": "one\n\n \n\ntwo",
+    "start": 5,
+    "end": 5,
+    "presses": 2,
+    "expected": {
+      "text": "one\n\n \n\ntwo",
+      "start": 5,
+      "end": 5
+    }
+  },
+  {
+    "name": "a caret on an empty line that ends in more than a line feed (list): bold on \"- |\\r\\n- b\"",
+    "button": "bold",
+    "text": "- \r\n- b",
+    "start": 2,
+    "end": 2,
+    "expected": {
+      "text": "- ****\r\n- b",
+      "start": 4,
+      "end": 4
+    }
+  },
+  {
+    "name": "a caret on an empty line that ends in more than a line feed (list): bold twice on \"- |\\r\\n- b\"",
+    "button": "bold",
+    "text": "- \r\n- b",
+    "start": 2,
+    "end": 2,
+    "presses": 2,
+    "expected": {
+      "text": "- \r\n- b",
+      "start": 2,
+      "end": 2
+    }
+  },
+  {
+    "name": "words beside a link: bold on \"**See [the dock](https://x.y/z) |now|**\"",
+    "button": "bold",
+    "text": "**See [the dock](https://x.y/z) now**",
+    "start": 32,
+    "end": 35,
+    "expected": {
+      "text": "**See [the dock](https://x.y/z)** now",
+      "start": 34,
+      "end": 37
+    }
+  },
+  {
+    "name": "words beside a link: bold on \"**|See| [the dock](https://x.y/z) now**\"",
+    "button": "bold",
+    "text": "**See [the dock](https://x.y/z) now**",
+    "start": 2,
+    "end": 5,
+    "expected": {
+      "text": "See **[the dock](https://x.y/z) now**",
+      "start": 0,
+      "end": 3
+    }
+  },
+  {
+    "name": "words beside a link: bold on \"**See [the dock](https://x.y/z) |now**\"",
+    "button": "bold",
+    "text": "**See [the dock](https://x.y/z) now**",
+    "start": 32,
+    "end": 32,
+    "expected": {
+      "text": "**See [the dock](https://x.y/z)** **now**",
+      "start": 34,
+      "end": 34
+    }
+  },
+  {
+    "name": "words beside a link: bold on \"**[|the dock|](https://x.y/z)**\"",
+    "button": "bold",
+    "text": "**[the dock](https://x.y/z)**",
+    "start": 3,
+    "end": 11,
+    "expected": {
+      "text": "[the dock](https://x.y/z)",
+      "start": 1,
+      "end": 9
+    }
+  },
+  {
+    "name": "words beside a link: bold on \"**[|the| dock](https://x.y/z)**\"",
+    "button": "bold",
+    "text": "**[the dock](https://x.y/z)**",
+    "start": 3,
+    "end": 6,
+    "expected": {
+      "text": "[the **dock**](https://x.y/z)",
+      "start": 1,
+      "end": 4
+    }
+  },
+  {
+    "name": "words beside a link: italic on \"|See [Zed| Vex](https://x.y/z)\"",
+    "button": "italic",
+    "text": "See [Zed Vex](https://x.y/z)",
+    "start": 0,
+    "end": 8,
+    "wellFormed": true,
+    "expected": {
+      "text": "*See* [*Zed* Vex](https://x.y/z)",
+      "start": 1,
+      "end": 11
+    }
+  },
+  {
+    "name": "words beside a link: bold on \"See [the dock](https|://x.y/z) now\"",
+    "button": "bold",
+    "text": "See [the dock](https://x.y/z) now",
+    "start": 20,
+    "end": 20,
+    "expected": {
+      "text": "See [the dock](https://x.y/z)**** now",
+      "start": 31,
+      "end": 31
+    }
+  },
+  {
+    "name": "words beside a phrase with underscores: bold on \"**See _low tide_ |now|**\"",
+    "button": "bold",
+    "text": "**See _low tide_ now**",
+    "start": 17,
+    "end": 20,
+    "expected": {
+      "text": "**See _low tide_** now",
+      "start": 19,
+      "end": 22
+    }
+  },
+  {
+    "name": "a caret beside marks: italic on \"**Zed| *me* Zed**\"",
+    "button": "italic",
+    "text": "**Zed *me* Zed**",
+    "start": 5,
+    "end": 5,
+    "expected": {
+      "text": "**Zed** *me* Zed**",
+      "start": 6,
+      "end": 6
+    }
+  },
+  {
+    "name": "a caret beside marks: italic on \"**Vex (ok).| *me* Zed**\"",
+    "button": "italic",
+    "text": "**Vex (ok). *me* Zed**",
+    "start": 11,
+    "end": 11,
+    "expected": {
+      "text": "**Vex (ok).** *me* Zed**",
+      "start": 12,
+      "end": 12
+    }
+  },
+  {
+    "name": "a caret beside marks: bold on \"**`code`**|\"",
+    "button": "bold",
+    "text": "**`code`**",
+    "start": 10,
+    "end": 10,
+    "expected": {
+      "text": "**`code`**",
+      "start": 8,
+      "end": 8
+    }
+  },
+  {
+    "name": "a caret beside marks: bold on \"|**`code` Vex**\"",
+    "button": "bold",
+    "text": "**`code` Vex**",
+    "start": 0,
+    "end": 0,
+    "expected": {
+      "text": "**`code` Vex**",
+      "start": 2,
+      "end": 2
+    }
+  },
+  {
+    "name": "a caret beside marks: italic on \"pays |*(Vex) 200*\"",
+    "button": "italic",
+    "text": "pays *(Vex) 200*",
+    "start": 5,
+    "end": 5,
+    "expected": {
+      "text": "pays *(Vex) 200*",
+      "start": 6,
+      "end": 6
+    }
+  },
+  {
+    "name": "a caret beside marks: bold on \"**pays**|Zed\"",
+    "button": "bold",
+    "text": "**pays**Zed",
+    "start": 8,
+    "end": 8,
+    "expected": {
+      "text": "**pays**Zed",
+      "start": 6,
+      "end": 6
+    }
+  },
+  {
+    "name": "a caret beside marks: italic twice on \"**Zed| *me* Zed**\"",
+    "button": "italic",
+    "text": "**Zed *me* Zed**",
+    "start": 5,
+    "end": 5,
+    "presses": 2,
+    "expected": {
+      "text": "**Zed *me* Zed**",
+      "start": 5,
+      "end": 5
+    }
+  },
+  {
+    "name": "a caret beside marks: italic twice on \"**Vex (ok).| *me* Zed**\"",
+    "button": "italic",
+    "text": "**Vex (ok). *me* Zed**",
+    "start": 11,
+    "end": 11,
+    "presses": 2,
+    "expected": {
+      "text": "**Vex (ok). *me* Zed**",
+      "start": 11,
+      "end": 11
+    }
+  },
+  {
+    "name": "a caret beside marks: bold twice on \"**`code`**|\"",
+    "button": "bold",
+    "text": "**`code`**",
+    "start": 10,
+    "end": 10,
+    "presses": 2,
+    "expected": {
+      "text": "**`code`**",
+      "start": 10,
+      "end": 10
+    }
+  },
+  {
+    "name": "a caret beside marks: italic twice on \"**pays|** Zed\"",
+    "button": "italic",
+    "text": "**pays** Zed",
+    "start": 6,
+    "end": 6,
+    "presses": 2,
+    "expected": {
+      "text": "**pays** Zed",
+      "start": 6,
+      "end": 6
+    }
+  },
+  {
+    "name": "a caret beside marks: italic twice on \"**well-kno|wn 200**\"",
+    "button": "italic",
+    "text": "**well-known 200**",
+    "start": 10,
+    "end": 10,
+    "presses": 2,
+    "expected": {
+      "text": "**well-known 200**",
+      "start": 10,
+      "end": 10
+    }
+  },
+  {
+    "name": "a caret in styled words: italic on \"***Press `F5` |now***\"",
+    "button": "italic",
+    "text": "***Press `F5` now***",
+    "start": 14,
+    "end": 14,
+    "expected": {
+      "text": "***Press `F5`* *now***",
+      "start": 15,
+      "end": 15
+    }
+  },
+  {
+    "name": "a caret in styled words: italic twice on \"***Press `F5` |now***\"",
+    "button": "italic",
+    "text": "***Press `F5` now***",
+    "start": 14,
+    "end": 14,
+    "presses": 2,
+    "expected": {
+      "text": "***Press `F5` now***",
+      "start": 14,
+      "end": 14
+    }
+  },
+  {
+    "name": "a caret in styled words: italic on \"***See [the map](https://x.y) |now***\"",
+    "button": "italic",
+    "text": "***See [the map](https://x.y) now***",
+    "start": 30,
+    "end": 30,
+    "expected": {
+      "text": "***See [the map](https://x.y)* *now***",
+      "start": 31,
+      "end": 31
+    }
+  },
+  {
+    "name": "a caret in styled words: italic twice on \"***See [the map](https://x.y) |now***\"",
+    "button": "italic",
+    "text": "***See [the map](https://x.y) now***",
+    "start": 30,
+    "end": 30,
+    "presses": 2,
+    "expected": {
+      "text": "***See [the map](https://x.y) now***",
+      "start": 30,
+      "end": 30
+    }
+  },
+  {
+    "name": "a caret in styled words: italic on \"**🚀 |*\"Hi\"*** end\"",
+    "button": "italic",
+    "text": "**🚀 *\"Hi\"*** end",
+    "start": 5,
+    "end": 5,
+    "expected": {
+      "text": "**🚀 *\"Hi\"*** end",
+      "start": 6,
+      "end": 6
+    }
+  },
+  {
+    "name": "a caret in styled words: italic twice on \"**🚀 |*\"Hi\"*** end\"",
+    "button": "italic",
+    "text": "**🚀 *\"Hi\"*** end",
+    "start": 5,
+    "end": 5,
+    "presses": 2,
+    "expected": {
+      "text": "**🚀 *\"Hi\"*** end",
+      "start": 5,
+      "end": 5
+    }
+  },
+  {
+    "name": "a caret in styled words: bold on \"***n|ow* me**\"",
+    "button": "bold",
+    "text": "***now* me**",
+    "start": 4,
+    "end": 4,
+    "expected": {
+      "text": "***n******ow* me**",
+      "start": 7,
+      "end": 7
+    }
+  },
+  {
+    "name": "a caret in styled words: bold twice on \"***n|ow* me**\"",
+    "button": "bold",
+    "text": "***now* me**",
+    "start": 4,
+    "end": 4,
+    "presses": 2,
+    "expected": {
+      "text": "***now* me**",
+      "start": 4,
+      "end": 4
+    }
+  },
+  {
+    "name": "a caret in styled words: bold on \"**me *no|w***\"",
+    "button": "bold",
+    "text": "**me *now***",
+    "start": 8,
+    "end": 8,
+    "expected": {
+      "text": "**me *no******w***",
+      "start": 11,
+      "end": 11
+    }
+  },
+  {
+    "name": "a caret in styled words: bold twice on \"**me *no|w***\"",
+    "button": "bold",
+    "text": "**me *now***",
+    "start": 8,
+    "end": 8,
+    "presses": 2,
+    "expected": {
+      "text": "**me *now***",
+      "start": 8,
+      "end": 8
+    }
+  },
+  {
+    "name": "a nested item: bulletedList on \"- a\\n  - |b\"",
+    "button": "bulletedList",
+    "text": "- a\n  - b",
+    "start": 8,
+    "end": 8,
+    "expected": {
+      "text": "- a\n  b"
+    }
+  },
+  {
+    "name": "a nested item: bulletedList twice on \"- a\\n  - |b\"",
+    "button": "bulletedList",
+    "text": "- a\n  - b",
+    "start": 8,
+    "end": 8,
+    "presses": 2,
+    "expected": {
+      "text": "- a\n  - b"
+    }
+  },
+  {
+    "name": "a nested item: numberedList on \"1. a\\n   1. |b\"",
+    "button": "numberedList",
+    "text": "1. a\n   1. b",
+    "start": 11,
+    "end": 11,
+    "expected": {
+      "text": "1. a\n   b"
+    }
+  },
+  {
+    "name": "a nested item: numberedList twice on \"1. a\\n   1. |b\"",
+    "button": "numberedList",
+    "text": "1. a\n   1. b",
+    "start": 11,
+    "end": 11,
+    "presses": 2,
+    "expected": {
+      "text": "1. a\n   1. b"
+    }
+  },
+  {
+    "name": "a nested item: bulletedList on \"- a\\n  - b\\n    - |c\"",
+    "button": "bulletedList",
+    "text": "- a\n  - b\n    - c",
+    "start": 16,
+    "end": 16,
+    "expected": {
+      "text": "- a\n  - b\n    c"
+    }
+  },
+  {
+    "name": "a nested item: bulletedList twice on \"- a\\n  - b\\n    - |c\"",
+    "button": "bulletedList",
+    "text": "- a\n  - b\n    - c",
+    "start": 16,
+    "end": 16,
+    "presses": 2,
+    "expected": {
+      "text": "- a\n  - b\n    - c"
+    }
+  },
+  {
+    "name": "a nested item: bulletedList twice on a whole list with nested items",
+    "button": "bulletedList",
+    "text": "- a\n  - b\n    - c\n- d",
+    "start": 0,
+    "end": 21,
+    "presses": 2,
+    "expected": {
+      "text": "- a\n  - b\n    - c\n- d"
+    }
+  },
+  {
+    "name": "a caret in styled words: italic on \"*we|ll now* *Zed pays*\"",
+    "button": "italic",
+    "text": "*well now* *Zed pays*",
+    "start": 3,
+    "end": 3,
+    "expected": {
+      "text": "*we**ll now* *Zed pays*",
+      "start": 4,
+      "end": 4
+    }
+  },
+  {
+    "name": "a caret in styled words: italic twice on \"*we|ll now* *Zed pays*\"",
+    "button": "italic",
+    "text": "*well now* *Zed pays*",
+    "start": 3,
+    "end": 3,
+    "presses": 2,
+    "expected": {
+      "text": "*well now* *Zed pays*",
+      "start": 3,
+      "end": 3
+    }
+  },
+  {
+    "name": "a caret in styled words: bold on \"***w|ell*** *dock*\"",
+    "button": "bold",
+    "text": "***well*** *dock*",
+    "start": 4,
+    "end": 4,
+    "expected": {
+      "text": "***w******ell*** *dock*",
+      "start": 7,
+      "end": 7
+    }
+  },
+  {
+    "name": "a caret in styled words: bold twice on \"***w|ell*** *dock*\"",
+    "button": "bold",
+    "text": "***well*** *dock*",
+    "start": 4,
+    "end": 4,
+    "presses": 2,
+    "expected": {
+      "text": "***well*** *dock*",
+      "start": 4,
+      "end": 4
+    }
+  },
+  {
+    "name": "a caret in styled words: italic on \"**me *Zed* |now**\"",
+    "button": "italic",
+    "text": "**me *Zed* now**",
+    "start": 11,
+    "end": 11,
+    "expected": {
+      "text": "**me *Zed* **now**",
+      "start": 12,
+      "end": 12
+    }
+  },
+  {
+    "name": "a caret in styled words: italic twice on \"**me *Zed* |now**\"",
+    "button": "italic",
+    "text": "**me *Zed* now**",
+    "start": 11,
+    "end": 11,
+    "presses": 2,
+    "expected": {
+      "text": "**me *Zed* now**",
+      "start": 11,
+      "end": 11
+    }
+  },
+  {
+    "name": "a caret in styled words: bold on \"**(ok).|** Zed\"",
+    "button": "bold",
+    "text": "**(ok).** Zed",
+    "start": 7,
+    "end": 7,
+    "expected": {
+      "text": "**(ok).** Zed",
+      "start": 9,
+      "end": 9
+    }
+  },
+  {
+    "name": "a caret in styled words: bold twice on \"**(ok).|** Zed\"",
+    "button": "bold",
+    "text": "**(ok).** Zed",
+    "start": 7,
+    "end": 7,
+    "presses": 2,
+    "expected": {
+      "text": "**(ok).** Zed",
+      "start": 7,
+      "end": 7
+    }
+  },
+  {
+    "name": "a caret in styled words: italic on \"pays |*(Vex) 200*\"",
+    "button": "italic",
+    "text": "pays *(Vex) 200*",
+    "start": 5,
+    "end": 5,
+    "expected": {
+      "text": "pays *(Vex) 200*",
+      "start": 6,
+      "end": 6
+    }
+  },
+  {
+    "name": "a caret in styled words: italic twice on \"pays |*(Vex) 200*\"",
+    "button": "italic",
+    "text": "pays *(Vex) 200*",
+    "start": 5,
+    "end": 5,
+    "presses": 2,
+    "expected": {
+      "text": "pays *(Vex) 200*",
+      "start": 5,
+      "end": 5
+    }
+  },
+  {
+    "name": "after a typed word and space: italic on \"**Zed *QQ |*pays**\"",
+    "button": "italic",
+    "text": "**Zed *QQ *pays**",
+    "start": 10,
+    "end": 10,
+    "expected": {
+      "text": "**Zed *QQ* pays**",
+      "start": 11,
+      "end": 11
+    }
+  },
+  {
+    "name": "after a typed word and space: italic on \"**Zed pays *QQ |*now** end\"",
+    "button": "italic",
+    "text": "**Zed pays *QQ *now** end",
+    "start": 15,
+    "end": 15,
+    "expected": {
+      "text": "**Zed pays *QQ* now** end",
+      "start": 16,
+      "end": 16
+    }
+  },
+  {
+    "name": "an empty CRLF line: bulletedList on \"Crew:\\r\\n|\\r\\nSigned, Kira\"",
+    "button": "bulletedList",
+    "text": "Crew:\r\n\r\nSigned, Kira",
+    "start": 7,
+    "end": 7,
+    "expected": {
+      "text": "Crew:\r\n- \r\nSigned, Kira",
+      "start": 9,
+      "end": 9
+    }
+  },
+  {
+    "name": "an empty CRLF line: bulletedList twice on \"Crew:\\r\\n|\\r\\nSigned, Kira\"",
+    "button": "bulletedList",
+    "text": "Crew:\r\n\r\nSigned, Kira",
+    "start": 7,
+    "end": 7,
+    "presses": 2,
+    "expected": {
+      "text": "Crew:\r\n\r\nSigned, Kira",
+      "start": 7,
+      "end": 7
+    }
+  },
+  {
+    "name": "an empty CRLF line: bulletedList on \"Crew:\\r\\n\\r\\n> |\\r\\n> Signed\"",
+    "button": "bulletedList",
+    "text": "Crew:\r\n\r\n> \r\n> Signed",
+    "start": 11,
+    "end": 11,
+    "expected": {
+      "text": "Crew:\r\n\r\n> - \r\n> Signed",
+      "start": 13,
+      "end": 13
+    }
+  },
+  {
+    "name": "an empty CRLF line: bulletedList twice on \"Crew:\\r\\n\\r\\n> |\\r\\n> Signed\"",
+    "button": "bulletedList",
+    "text": "Crew:\r\n\r\n> \r\n> Signed",
+    "start": 11,
+    "end": 11,
+    "presses": 2,
+    "expected": {
+      "text": "Crew:\r\n\r\n> \r\n> Signed",
+      "start": 11,
+      "end": 11
+    }
+  },
+  {
+    "name": "a caret before the indent: bulletedList on \"- a\\n|  b\"",
+    "button": "bulletedList",
+    "text": "- a\n  b",
+    "start": 4,
+    "end": 4,
+    "expected": {
+      "text": "- a\n  - b",
+      "start": 8,
+      "end": 8
+    }
+  },
+  {
+    "name": "a caret before the indent: bulletedList twice on \"- a\\n|  b\"",
+    "button": "bulletedList",
+    "text": "- a\n  b",
+    "start": 4,
+    "end": 4,
+    "presses": 2,
+    "expected": {
+      "text": "- a\n  b",
+      "start": 6,
+      "end": 6
+    }
+  },
+  {
+    "name": "an empty CRLF line: numberedList on \"Crew:\\r\\n|\\r\\nSigned, Kira\"",
+    "button": "numberedList",
+    "text": "Crew:\r\n\r\nSigned, Kira",
+    "start": 7,
+    "end": 7,
+    "expected": {
+      "text": "Crew:\r\n1. \r\nSigned, Kira",
+      "start": 10,
+      "end": 10
+    }
+  },
+  {
+    "name": "an empty CRLF line: numberedList twice on \"Crew:\\r\\n|\\r\\nSigned, Kira\"",
+    "button": "numberedList",
+    "text": "Crew:\r\n\r\nSigned, Kira",
+    "start": 7,
+    "end": 7,
+    "presses": 2,
+    "expected": {
+      "text": "Crew:\r\n\r\nSigned, Kira",
+      "start": 7,
+      "end": 7
+    }
+  },
+  {
+    "name": "an empty CRLF line: numberedList on \"Crew:\\r\\n\\r\\n> |\\r\\n> Signed\"",
+    "button": "numberedList",
+    "text": "Crew:\r\n\r\n> \r\n> Signed",
+    "start": 11,
+    "end": 11,
+    "expected": {
+      "text": "Crew:\r\n\r\n> 1. \r\n> Signed",
+      "start": 14,
+      "end": 14
+    }
+  },
+  {
+    "name": "an empty CRLF line: numberedList twice on \"Crew:\\r\\n\\r\\n> |\\r\\n> Signed\"",
+    "button": "numberedList",
+    "text": "Crew:\r\n\r\n> \r\n> Signed",
+    "start": 11,
+    "end": 11,
+    "presses": 2,
+    "expected": {
+      "text": "Crew:\r\n\r\n> \r\n> Signed",
+      "start": 11,
+      "end": 11
+    }
+  },
+  {
+    "name": "a caret before the indent: numberedList on \"- a\\n|  b\"",
+    "button": "numberedList",
+    "text": "- a\n  b",
+    "start": 4,
+    "end": 4,
+    "expected": {
+      "text": "- a\n  1. b",
+      "start": 9,
+      "end": 9
+    }
+  },
+  {
+    "name": "a caret before the indent: numberedList twice on \"- a\\n|  b\"",
+    "button": "numberedList",
+    "text": "- a\n  b",
+    "start": 4,
+    "end": 4,
+    "presses": 2,
+    "expected": {
+      "text": "- a\n  b",
+      "start": 6,
+      "end": 6
+    }
+  },
+  {
+    "name": "an empty CRLF line: heading on \"Crew:\\r\\n|\\r\\nSigned, Kira\"",
+    "button": "heading",
+    "text": "Crew:\r\n\r\nSigned, Kira",
+    "start": 7,
+    "end": 7,
+    "expected": {
+      "text": "Crew:\r\n## \r\nSigned, Kira",
+      "start": 10,
+      "end": 10
+    }
+  },
+  {
+    "name": "an empty CRLF line: heading twice on \"Crew:\\r\\n|\\r\\nSigned, Kira\"",
+    "button": "heading",
+    "text": "Crew:\r\n\r\nSigned, Kira",
+    "start": 7,
+    "end": 7,
+    "presses": 2,
+    "expected": {
+      "text": "Crew:\r\n\r\nSigned, Kira",
+      "start": 7,
+      "end": 7
+    }
+  },
+  {
+    "name": "an empty CRLF line: heading on \"Crew:\\r\\n\\r\\n> |\\r\\n> Signed\"",
+    "button": "heading",
+    "text": "Crew:\r\n\r\n> \r\n> Signed",
+    "start": 11,
+    "end": 11,
+    "expected": {
+      "text": "Crew:\r\n\r\n> ## \r\n> Signed",
+      "start": 14,
+      "end": 14
+    }
+  },
+  {
+    "name": "an empty CRLF line: heading twice on \"Crew:\\r\\n\\r\\n> |\\r\\n> Signed\"",
+    "button": "heading",
+    "text": "Crew:\r\n\r\n> \r\n> Signed",
+    "start": 11,
+    "end": 11,
+    "presses": 2,
+    "expected": {
+      "text": "Crew:\r\n\r\n> \r\n> Signed",
+      "start": 11,
+      "end": 11
+    }
+  },
+  {
+    "name": "a caret before the indent: heading on \"- a\\n|  b\"",
+    "button": "heading",
+    "text": "- a\n  b",
+    "start": 4,
+    "end": 4,
+    "expected": {
+      "text": "- a\n  ## b",
+      "start": 9,
+      "end": 9
+    }
+  },
+  {
+    "name": "a caret before the indent: heading twice on \"- a\\n|  b\"",
+    "button": "heading",
+    "text": "- a\n  b",
+    "start": 4,
+    "end": 4,
+    "presses": 2,
+    "expected": {
+      "text": "- a\n  b",
+      "start": 6,
+      "end": 6
+    }
+  },
+  {
+    "name": "a caret before the indent: bulletedList on \"- a\\n|  - b\"",
+    "button": "bulletedList",
+    "text": "- a\n  - b",
+    "start": 4,
+    "end": 4,
+    "expected": {
+      "text": "- a\n  b",
+      "start": 4,
+      "end": 4
+    }
+  },
+  {
+    "name": "a caret before the indent: bulletedList twice on \"- a\\n|  - b\"",
+    "button": "bulletedList",
+    "text": "- a\n  - b",
+    "start": 4,
+    "end": 4,
+    "presses": 2,
+    "expected": {
+      "text": "- a\n  - b",
+      "start": 8,
+      "end": 8
+    }
+  },
+  {
+    "name": "indented lines: heading on \"|a\\n    b|\"",
+    "button": "heading",
+    "text": "a\n    b",
+    "start": 0,
+    "end": 7,
+    "expected": {
+      "text": "## a\n##     b",
+      "start": 0,
+      "end": 13
+    }
+  },
+  {
+    "name": "indented lines: heading twice on \"|a\\n    b|\"",
+    "button": "heading",
+    "text": "a\n    b",
+    "start": 0,
+    "end": 7,
+    "presses": 2,
+    "expected": {
+      "text": "a\n    b",
+      "start": 0,
+      "end": 7
+    }
+  },
+  {
+    "name": "indented lines: heading on \"|- a\\n    - b|\"",
+    "button": "heading",
+    "text": "- a\n    - b",
+    "start": 0,
+    "end": 11,
+    "expected": {
+      "text": "## a\n##     b",
+      "start": 0,
+      "end": 13
+    }
+  },
+  {
+    "name": "indented lines: bulletedList on \"a\\n    |b\"",
+    "button": "bulletedList",
+    "text": "a\n    b",
+    "start": 6,
+    "end": 6,
+    "expected": {
+      "text": "a\n   - b",
+      "start": 7,
+      "end": 7
+    }
+  },
+  {
+    "name": "indented lines: bulletedList twice on \"a\\n    |b\"",
+    "button": "bulletedList",
+    "text": "a\n    b",
+    "start": 6,
+    "end": 6,
+    "presses": 2,
+    "expected": {
+      "text": "a\n   b",
+      "start": 5,
+      "end": 5
+    }
+  },
+  {
+    "name": "a nested list: numberedList on \"|- a\\n  - b\\n- c|\"",
+    "button": "numberedList",
+    "text": "- a\n  - b\n- c",
+    "start": 0,
+    "end": 13,
+    "expected": {
+      "text": "1. a\n   1. b\n2. c",
+      "start": 0,
+      "end": 17
+    }
+  },
+  {
+    "name": "a nested list: numberedList twice on \"|- a\\n  - b\\n- c|\"",
+    "button": "numberedList",
+    "text": "- a\n  - b\n- c",
+    "start": 0,
+    "end": 13,
+    "presses": 2,
+    "expected": {
+      "text": "a\n   b\nc",
+      "start": 0,
+      "end": 8
+    }
+  },
+  {
+    "name": "a nested list: numberedList on \"|- a\\n  - b\\n    - c\\n  - d\\n- e|\"",
+    "button": "numberedList",
+    "text": "- a\n  - b\n    - c\n  - d\n- e",
+    "start": 0,
+    "end": 27,
+    "expected": {
+      "text": "1. a\n   1. b\n      1. c\n   2. d\n2. e",
+      "start": 0,
+      "end": 36
+    }
+  },
+  {
+    "name": "a nested list: bulletedList on \"|1. a\\n   1. b\\n2. c|\"",
+    "button": "bulletedList",
+    "text": "1. a\n   1. b\n2. c",
+    "start": 0,
+    "end": 17,
+    "expected": {
+      "text": "- a\n  - b\n- c",
+      "start": 0,
+      "end": 13
+    }
+  },
+  {
+    "name": "a nested list: bulletedList on \"|- a\\n\\n    - b|\"",
+    "button": "bulletedList",
+    "text": "- a\n\n    - b",
+    "start": 0,
+    "end": 12,
+    "expected": {
+      "text": "a\n\n   b",
+      "start": 0,
+      "end": 7
+    }
+  },
+  {
+    "name": "a nested list: bulletedList twice on \"|- a\\n\\n    - b|\"",
+    "button": "bulletedList",
+    "text": "- a\n\n    - b",
+    "start": 0,
+    "end": 12,
+    "presses": 2,
+    "expected": {
+      "text": "- a\n\n   - b",
+      "start": 0,
+      "end": 11
+    }
+  },
+  {
+    "name": "a nested list: numberedList on \"|1. a\\n\\n    1. b|\"",
+    "button": "numberedList",
+    "text": "1. a\n\n    1. b",
+    "start": 0,
+    "end": 14,
+    "expected": {
+      "text": "a\n\n   b",
+      "start": 0,
+      "end": 7
+    }
+  },
+  {
+    "name": "a nested list: numberedList twice on \"|1. a\\n\\n    1. b|\"",
+    "button": "numberedList",
+    "text": "1. a\n\n    1. b",
+    "start": 0,
+    "end": 14,
+    "presses": 2,
+    "expected": {
+      "text": "1. a\n\n   1. b",
+      "start": 0,
+      "end": 13
+    }
+  },
+  {
+    "name": "a nested list: numberedList on \"|1. a\\n   1. b\\n2. c|\"",
+    "button": "numberedList",
+    "text": "1. a\n   1. b\n2. c",
+    "start": 0,
+    "end": 17,
+    "expected": {
+      "text": "a\n   b\nc",
+      "start": 0,
+      "end": 8
+    }
+  },
+  {
+    "name": "a nested list: numberedList twice on \"|1. a\\n   1. b\\n2. c|\"",
+    "button": "numberedList",
+    "text": "1. a\n   1. b\n2. c",
+    "start": 0,
+    "end": 17,
+    "presses": 2,
+    "expected": {
+      "text": "1. a\n   1. b\n2. c",
+      "start": 0,
+      "end": 17
+    }
+  },
+  {
+    "name": "a nested list: numberedList on \"- |a\\n  - b\\n\\n  para\\n- c\"",
+    "button": "numberedList",
+    "text": "- a\n  - b\n\n  para\n- c",
+    "start": 2,
+    "end": 2,
+    "expected": {
+      "text": "1. a\n   - b\n\n   para\n- c",
+      "start": 3,
+      "end": 3
+    }
+  },
+  {
+    "name": "a nested list: numberedList on \"|- a\\n  ```\\n  x\\n  ```\\n- b|\"",
+    "button": "numberedList",
+    "text": "- a\n  ```\n  x\n  ```\n- b",
+    "start": 0,
+    "end": 23,
+    "expected": {
+      "text": "1. a\n   ```\n   x\n   ```\n2. b",
+      "start": 0,
+      "end": 28
+    }
+  },
+  {
+    "name": "a nested list: numberedList on \"|- a\\n  > q\\n  > r\\n- b|\"",
+    "button": "numberedList",
+    "text": "- a\n  > q\n  > r\n- b",
+    "start": 0,
+    "end": 19,
+    "expected": {
+      "text": "1. a\n   > 1. q\n   > 2. r\n2. b",
+      "start": 0,
+      "end": 29
+    }
+  },
+  {
+    "name": "a nested list: numberedList on \"|> - a\\n>   - b\\n> - c|\"",
+    "button": "numberedList",
+    "text": "> - a\n>   - b\n> - c",
+    "start": 0,
+    "end": 19,
+    "expected": {
+      "text": "> 1. a\n>    1. b\n> 2. c",
+      "start": 0,
+      "end": 23
+    }
+  },
+  {
+    "name": "a nested list: numberedList on \"|- a\\n\\t- b|\"",
+    "button": "numberedList",
+    "text": "- a\n\t- b",
+    "start": 0,
+    "end": 8,
+    "expected": {
+      "text": "1. a\n     1. b",
+      "start": 0,
+      "end": 14
+    }
+  },
+  {
+    "name": "code in a quoted list item stays: bold",
+    "button": "bold",
+    "text": "> - a\n>   ```\n>   x\n>   ```\n> - b",
+    "start": 0,
+    "end": 33,
+    "expected": {
+      "text": "> - **a**\n>   ```\n>   x\n>   ```\n> - **b**"
+    }
+  },
+  {
+    "name": "code in a quoted list item stays: numberedList",
+    "button": "numberedList",
+    "text": "> - a\n>   ```\n>   x\n>   ```\n> - b",
+    "start": 0,
+    "end": 33,
+    "expected": {
+      "text": "> 1. a\n>    ```\n>    x\n>    ```\n> 2. b"
+    }
+  },
+  {
+    "name": "a quote marker without a space: bold",
+    "button": "bold",
+    "text": ">Zed pays",
+    "start": 0,
+    "end": 9,
+    "expected": {
+      "text": ">**Zed pays**"
+    }
+  },
+  {
+    "name": "the other style goes on: bold on \"*Odds are **200%|***\"",
+    "button": "bold",
+    "text": "*Odds are **200%***",
+    "start": 16,
+    "end": 16,
+    "expected": {
+      "text": "*Odds are **200%***",
+      "start": 18,
+      "end": 18
+    }
+  },
+  {
+    "name": "the other style goes on: bold twice on \"*Odds are **200%|***\"",
+    "button": "bold",
+    "text": "*Odds are **200%***",
+    "start": 16,
+    "end": 16,
+    "presses": 2,
+    "expected": {
+      "text": "*Odds are **200%***",
+      "start": 16,
+      "end": 16
+    }
+  },
+  {
+    "name": "the other style goes on: bold on \"*We meet **(Vex) |***\"",
+    "button": "bold",
+    "text": "*We meet **(Vex) ***",
+    "start": 17,
+    "end": 17,
+    "expected": {
+      "text": "*We meet **(Vex)** *",
+      "start": 19,
+      "end": 19
+    }
+  },
+  {
+    "name": "the other style goes on: italic on \"**Meet *Zed! |*** now\"",
+    "button": "italic",
+    "text": "**Meet *Zed! *** now",
+    "start": 13,
+    "end": 13,
+    "expected": {
+      "text": "**Meet *Zed!* ** now",
+      "start": 14,
+      "end": 14
+    }
+  },
+  {
+    "name": "the other style goes on: bold on \"***Kira Nerys, |***\"",
+    "button": "bold",
+    "text": "***Kira Nerys, ***",
+    "start": 15,
+    "end": 15,
+    "expected": {
+      "text": "***Kira Nerys,** *",
+      "start": 17,
+      "end": 17
+    }
+  },
+  {
+    "name": "the other style goes on: italic on \"***Q! |***\"",
+    "button": "italic",
+    "text": "***Q! ***",
+    "start": 6,
+    "end": 6,
+    "expected": {
+      "text": "***Q!* **",
+      "start": 7,
+      "end": 7
+    }
+  },
+  {
+    "name": "the other style goes on: italic on \"*Q **R |***\"",
+    "button": "italic",
+    "text": "*Q **R ***",
+    "start": 7,
+    "end": 7,
+    "expected": {
+      "text": "*Q* ***R* **",
+      "start": 10,
+      "end": 10
+    }
+  },
+  {
+    "name": "a phrase of one symbol: bold on \"**😀|**\"",
+    "button": "bold",
+    "text": "**😀**",
+    "start": 4,
+    "end": 4,
+    "expected": {
+      "text": "**😀**",
+      "start": 6,
+      "end": 6
+    }
+  },
+  {
+    "name": "a phrase of one symbol: bold twice on \"**😀|**\"",
+    "button": "bold",
+    "text": "**😀**",
+    "start": 4,
+    "end": 4,
+    "presses": 2,
+    "expected": {
+      "text": "**😀**",
+      "start": 4,
+      "end": 4
+    }
+  },
+  {
+    "name": "a phrase of one symbol: italic on \"*😀 |*\"",
+    "button": "italic",
+    "text": "*😀 *",
+    "start": 4,
+    "end": 4,
+    "expected": {
+      "text": "*😀* ",
+      "start": 5,
+      "end": 5
+    }
+  },
+  {
+    "name": "a phrase of one symbol: bold on \"Hi **€|**\"",
+    "button": "bold",
+    "text": "Hi **€**",
+    "start": 6,
+    "end": 6,
+    "expected": {
+      "text": "Hi **€**",
+      "start": 8,
+      "end": 8
+    }
+  },
+  {
+    "name": "a phrase of one symbol: bold twice on \"Hi **€|**\"",
+    "button": "bold",
+    "text": "Hi **€**",
+    "start": 6,
+    "end": 6,
+    "presses": 2,
+    "expected": {
+      "text": "Hi **€**",
+      "start": 6,
+      "end": 6
+    }
+  },
+  {
+    "name": "a phrase of one symbol: bold on \"**€|** now\"",
+    "button": "bold",
+    "text": "**€** now",
+    "start": 3,
+    "end": 3,
+    "expected": {
+      "text": "**€** now",
+      "start": 5,
+      "end": 5
+    }
+  },
+  {
+    "name": "a phrase of one symbol: bold twice on \"**€|** now\"",
+    "button": "bold",
+    "text": "**€** now",
+    "start": 3,
+    "end": 3,
+    "presses": 2,
+    "expected": {
+      "text": "**€** now",
+      "start": 3,
+      "end": 3
+    }
+  },
+  {
+    "name": "a quote after an item with a quote: bulletedList on \"|1. a\\n   > b\\n\\n> c|\"",
+    "button": "bulletedList",
+    "text": "1. a\n   > b\n\n> c",
+    "start": 0,
+    "end": 16,
+    "expected": {
+      "text": "- a\n  > - b\n\n> - c",
+      "start": 0,
+      "end": 18
+    }
+  },
+  {
+    "name": "a quote after an item with a quote: numberedList on \"|- a\\n  > b\\n\\n> c|\"",
+    "button": "numberedList",
+    "text": "- a\n  > b\n\n> c",
+    "start": 0,
+    "end": 14,
+    "expected": {
+      "text": "1. a\n   > 1. b\n\n> 1. c",
+      "start": 0,
+      "end": 22
+    }
+  },
+  {
+    "name": "lines the first press leaves alone: bulletedList on \"|Title\\n=====|\"",
+    "button": "bulletedList",
+    "text": "Title\n=====",
+    "start": 0,
+    "end": 11,
+    "expected": {
+      "text": "- Title\n=====",
+      "start": 0,
+      "end": 13
+    }
+  },
+  {
+    "name": "lines the first press leaves alone: bulletedList twice on \"|Title\\n=====|\"",
+    "button": "bulletedList",
+    "text": "Title\n=====",
+    "start": 0,
+    "end": 11,
+    "presses": 2,
+    "expected": {
+      "text": "Title\n=====",
+      "start": 0,
+      "end": 11
+    }
+  },
+  {
+    "name": "lines the first press leaves alone: bulletedList on \"|a\\n\\n    code\\n    more\\n\\nb|\"",
+    "button": "bulletedList",
+    "text": "a\n\n    code\n    more\n\nb",
+    "start": 0,
+    "end": 23,
+    "expected": {
+      "text": "- a\n\n    code\n    more\n\n- b",
+      "start": 0,
+      "end": 27
+    }
+  },
+  {
+    "name": "lines the first press leaves alone: bulletedList twice on \"|a\\n\\n    code\\n    more\\n\\nb|\"",
+    "button": "bulletedList",
+    "text": "a\n\n    code\n    more\n\nb",
+    "start": 0,
+    "end": 23,
+    "presses": 2,
+    "expected": {
+      "text": "a\n\n    code\n    more\n\nb",
+      "start": 0,
+      "end": 23
+    }
+  },
+  {
+    "name": "lines the first press leaves alone: numberedList on \"|Title\\n=====|\"",
+    "button": "numberedList",
+    "text": "Title\n=====",
+    "start": 0,
+    "end": 11,
+    "expected": {
+      "text": "1. Title\n=====",
+      "start": 0,
+      "end": 14
+    }
+  },
+  {
+    "name": "lines the first press leaves alone: numberedList twice on \"|Title\\n=====|\"",
+    "button": "numberedList",
+    "text": "Title\n=====",
+    "start": 0,
+    "end": 11,
+    "presses": 2,
+    "expected": {
+      "text": "Title\n=====",
+      "start": 0,
+      "end": 11
+    }
+  },
+  {
+    "name": "lines the first press leaves alone: numberedList on \"|a\\n\\n    code\\n    more\\n\\nb|\"",
+    "button": "numberedList",
+    "text": "a\n\n    code\n    more\n\nb",
+    "start": 0,
+    "end": 23,
+    "expected": {
+      "text": "1. a\n\n    code\n    more\n\n2. b",
+      "start": 0,
+      "end": 29
+    }
+  },
+  {
+    "name": "lines the first press leaves alone: numberedList twice on \"|a\\n\\n    code\\n    more\\n\\nb|\"",
+    "button": "numberedList",
+    "text": "a\n\n    code\n    more\n\nb",
+    "start": 0,
+    "end": 23,
+    "presses": 2,
+    "expected": {
+      "text": "a\n\n    code\n    more\n\nb",
+      "start": 0,
+      "end": 23
+    }
+  },
+  {
+    "name": "lines the first press leaves alone: heading on \"|Title\\n=====|\"",
+    "button": "heading",
+    "text": "Title\n=====",
+    "start": 0,
+    "end": 11,
+    "expected": {
+      "text": "## Title\n=====",
+      "start": 0,
+      "end": 14
+    }
+  },
+  {
+    "name": "lines the first press leaves alone: heading twice on \"|Title\\n=====|\"",
+    "button": "heading",
+    "text": "Title\n=====",
+    "start": 0,
+    "end": 11,
+    "presses": 2,
+    "expected": {
+      "text": "Title\n=====",
+      "start": 0,
+      "end": 11
+    }
+  },
+  {
+    "name": "lines the first press leaves alone: heading on \"|a\\n\\n    code\\n    more\\n\\nb|\"",
+    "button": "heading",
+    "text": "a\n\n    code\n    more\n\nb",
+    "start": 0,
+    "end": 23,
+    "expected": {
+      "text": "## a\n\n    code\n    more\n\n## b",
+      "start": 0,
+      "end": 29
+    }
+  },
+  {
+    "name": "lines the first press leaves alone: heading twice on \"|a\\n\\n    code\\n    more\\n\\nb|\"",
+    "button": "heading",
+    "text": "a\n\n    code\n    more\n\nb",
+    "start": 0,
+    "end": 23,
+    "presses": 2,
+    "expected": {
+      "text": "a\n\n    code\n    more\n\nb",
+      "start": 0,
+      "end": 23
+    }
+  },
+  {
+    "name": "after italic has ended in bold italic words: bold on \"***no!*|**\"",
+    "button": "bold",
+    "text": "***no!***",
+    "start": 7,
+    "end": 7,
+    "expected": {
+      "text": "***no!***",
+      "start": 9,
+      "end": 9
+    }
+  },
+  {
+    "name": "after italic has ended in bold italic words: bold on \"Zed ***pays now.*|** ok\"",
+    "button": "bold",
+    "text": "Zed ***pays now.*** ok",
+    "start": 17,
+    "end": 17,
+    "expected": {
+      "text": "Zed ***pays now.*** ok",
+      "start": 19,
+      "end": 19
+    }
+  },
+  {
+    "name": "after italic has ended in bold italic words: bold on \"***`F5`*|**\"",
+    "button": "bold",
+    "text": "***`F5`***",
+    "start": 8,
+    "end": 8,
+    "expected": {
+      "text": "***`F5`***",
+      "start": 10,
+      "end": 10
+    }
+  },
+  {
+    "name": "after italic has ended in bold italic words: italic on \"***ok,* |**\"",
+    "button": "italic",
+    "text": "***ok,* **",
+    "start": 8,
+    "end": 8,
+    "expected": {
+      "text": "***ok, ***",
+      "start": 7,
+      "end": 7
+    }
+  },
+  {
+    "name": "a paragraph of a selected item: heading on \"|- a\\n\\n    more|\"",
+    "button": "heading",
+    "text": "- a\n\n    more",
+    "start": 0,
+    "end": 13,
+    "expected": {
+      "text": "## a\n\n##     more",
+      "start": 0,
+      "end": 17
+    }
+  },
+  {
+    "name": "a paragraph of a selected item: heading on \"|1. a\\n\\n    more\\n2. b|\"",
+    "button": "heading",
+    "text": "1. a\n\n    more\n2. b",
+    "start": 0,
+    "end": 19,
+    "expected": {
+      "text": "## a\n\n##     more\n## b",
+      "start": 0,
+      "end": 22
+    }
+  },
+  {
+    "name": "lines the first press leaves alone: bulletedList on \"|Title\\n-|\"",
+    "button": "bulletedList",
+    "text": "Title\n-",
+    "start": 0,
+    "end": 7,
+    "expected": {
+      "text": "- Title\n-",
+      "start": 0,
+      "end": 9
+    }
+  },
+  {
+    "name": "lines the first press leaves alone: bulletedList twice on \"|Title\\n-|\"",
+    "button": "bulletedList",
+    "text": "Title\n-",
+    "start": 0,
+    "end": 7,
+    "presses": 2,
+    "expected": {
+      "text": "Title\n-",
+      "start": 0,
+      "end": 7
+    }
+  },
+  {
+    "name": "lines the first press leaves alone: bulletedList on \"|Title\\n--|\"",
+    "button": "bulletedList",
+    "text": "Title\n--",
+    "start": 0,
+    "end": 8,
+    "expected": {
+      "text": "- Title\n--",
+      "start": 0,
+      "end": 10
+    }
+  },
+  {
+    "name": "lines the first press leaves alone: bulletedList twice on \"|Title\\n--|\"",
+    "button": "bulletedList",
+    "text": "Title\n--",
+    "start": 0,
+    "end": 8,
+    "presses": 2,
+    "expected": {
+      "text": "Title\n--",
+      "start": 0,
+      "end": 8
+    }
+  },
+  {
+    "name": "lines the first press leaves alone: numberedList on \"|Title\\n-|\"",
+    "button": "numberedList",
+    "text": "Title\n-",
+    "start": 0,
+    "end": 7,
+    "expected": {
+      "text": "1. Title\n-",
+      "start": 0,
+      "end": 10
+    }
+  },
+  {
+    "name": "lines the first press leaves alone: numberedList twice on \"|Title\\n-|\"",
+    "button": "numberedList",
+    "text": "Title\n-",
+    "start": 0,
+    "end": 7,
+    "presses": 2,
+    "expected": {
+      "text": "Title\n-",
+      "start": 0,
+      "end": 7
+    }
+  },
+  {
+    "name": "lines the first press leaves alone: numberedList on \"|Title\\n--|\"",
+    "button": "numberedList",
+    "text": "Title\n--",
+    "start": 0,
+    "end": 8,
+    "expected": {
+      "text": "1. Title\n--",
+      "start": 0,
+      "end": 11
+    }
+  },
+  {
+    "name": "lines the first press leaves alone: numberedList twice on \"|Title\\n--|\"",
+    "button": "numberedList",
+    "text": "Title\n--",
+    "start": 0,
+    "end": 8,
+    "presses": 2,
+    "expected": {
+      "text": "Title\n--",
+      "start": 0,
+      "end": 8
+    }
+  },
+  {
+    "name": "lines the first press leaves alone: heading on \"|Title\\n-|\"",
+    "button": "heading",
+    "text": "Title\n-",
+    "start": 0,
+    "end": 7,
+    "expected": {
+      "text": "## Title\n-",
+      "start": 0,
+      "end": 10
+    }
+  },
+  {
+    "name": "lines the first press leaves alone: heading twice on \"|Title\\n-|\"",
+    "button": "heading",
+    "text": "Title\n-",
+    "start": 0,
+    "end": 7,
+    "presses": 2,
+    "expected": {
+      "text": "Title\n-",
+      "start": 0,
+      "end": 7
+    }
+  },
+  {
+    "name": "lines the first press leaves alone: heading on \"|Title\\n--|\"",
+    "button": "heading",
+    "text": "Title\n--",
+    "start": 0,
+    "end": 8,
+    "expected": {
+      "text": "## Title\n--",
+      "start": 0,
+      "end": 11
+    }
+  },
+  {
+    "name": "lines the first press leaves alone: heading twice on \"|Title\\n--|\"",
+    "button": "heading",
+    "text": "Title\n--",
+    "start": 0,
+    "end": 8,
+    "presses": 2,
+    "expected": {
+      "text": "Title\n--",
+      "start": 0,
+      "end": 8
+    }
+  },
+  {
+    "name": "a style started before a space: bold on \"ok** Zed|**\"",
+    "button": "bold",
+    "text": "ok** Zed**",
+    "start": 8,
+    "end": 8,
+    "expected": {
+      "text": "ok **Zed**",
+      "start": 10,
+      "end": 10
+    }
+  },
+  {
+    "name": "a style started before a space: bold on \"ok** Zed |**\"",
+    "button": "bold",
+    "text": "ok** Zed **",
+    "start": 9,
+    "end": 9,
+    "expected": {
+      "text": "ok **Zed** ",
+      "start": 11,
+      "end": 11
+    }
+  },
+  {
+    "name": "a style started before a space: italic on \"ok* Zed|* end\"",
+    "button": "italic",
+    "text": "ok* Zed* end",
+    "start": 7,
+    "end": 7,
+    "expected": {
+      "text": "ok *Zed* end",
+      "start": 8,
+      "end": 8
+    }
+  },
+  {
+    "name": "a style started before a space: italic on \"no!* 🚀 |*\"",
+    "button": "italic",
+    "text": "no!* 🚀 *",
+    "start": 8,
+    "end": 8,
+    "expected": {
+      "text": "no! *🚀* ",
+      "start": 9,
+      "end": 9
+    }
+  },
+  {
+    "name": "a style started before a space: italic on \"ok** Zed |**\"",
+    "button": "italic",
+    "text": "ok** Zed **",
+    "start": 9,
+    "end": 9,
+    "expected": {
+      "text": "ok **Zed ****",
+      "start": 10,
+      "end": 10
+    }
+  },
+  {
+    "name": "a style started before a space: bold on \"ok*** Zed|***\"",
+    "button": "bold",
+    "text": "ok*** Zed***",
+    "start": 9,
+    "end": 9,
+    "expected": {
+      "text": "ok ***Zed***",
+      "start": 11,
+      "end": 11
+    }
+  },
+  {
+    "name": "a list after one that has ended: numberedList on \"|- a\\n\\n---\\n\\n   - b|\"",
+    "button": "numberedList",
+    "text": "- a\n\n---\n\n   - b",
+    "start": 0,
+    "end": 16,
+    "expected": {
+      "text": "1. a\n\n---\n\n   2. b",
+      "start": 0,
+      "end": 18
+    }
+  },
+  {
+    "name": "a list after one that has ended: numberedList on \"|- a\\n\\n```\\nx\\n```\\n\\n   - b|\"",
+    "button": "numberedList",
+    "text": "- a\n\n```\nx\n```\n\n   - b",
+    "start": 0,
+    "end": 22,
+    "expected": {
+      "text": "1. a\n\n```\nx\n```\n\n   2. b",
+      "start": 0,
+      "end": 24
+    }
+  },
+  {
+    "name": "tags are text: bold on \"<Zed>\\n|pays| now\"",
+    "button": "bold",
+    "text": "<Zed>\npays now",
+    "start": 6,
+    "end": 10,
+    "expected": {
+      "text": "<Zed>\n**pays** now",
+      "start": 8,
+      "end": 12
+    }
+  },
+  {
+    "name": "tags are text: bold on \"<Zed>\\nwe **|pays|** now\"",
+    "button": "bold",
+    "text": "<Zed>\nwe **pays** now",
+    "start": 11,
+    "end": 15,
+    "expected": {
+      "text": "<Zed>\nwe pays now",
+      "start": 9,
+      "end": 13
+    }
+  },
+  {
+    "name": "tags are text: bold on \"<p> we |pay| Zed\"",
+    "button": "bold",
+    "text": "<p> we pay Zed",
+    "start": 7,
+    "end": 10,
+    "expected": {
+      "text": "<p> we **pay** Zed",
+      "start": 9,
+      "end": 12
+    }
+  },
+  {
+    "name": "tags are text: italic on \"<center>|News today|</center>\"",
+    "button": "italic",
+    "text": "<center>News today</center>",
+    "start": 8,
+    "end": 18,
+    "expected": {
+      "text": "<center>*News today*</center>",
+      "start": 9,
+      "end": 19
+    }
+  },
+  {
+    "name": "tags are text: bold on \"<!-- note\\n\\nKira pays\\n\\n|Odo pays|\"",
+    "button": "bold",
+    "text": "<!-- note\n\nKira pays\n\nOdo pays",
+    "start": 22,
+    "end": 30,
+    "expected": {
+      "text": "<!-- note\n\nKira pays\n\n**Odo pays**",
+      "start": 24,
+      "end": 32
+    }
+  },
+  {
+    "name": "tags are text: bold on \"See <b>|the dock|</b> now\"",
+    "button": "bold",
+    "text": "See <b>the dock</b> now",
+    "start": 7,
+    "end": 15,
+    "expected": {
+      "text": "See <b>**the dock**</b> now",
+      "start": 9,
+      "end": 17
+    }
+  },
+  {
+    "name": "an address in angle brackets stays whole: bold on \"See <https://x.inv|alid/a> now|\"",
+    "button": "bold",
+    "text": "See <https://x.invalid/a> now",
+    "start": 18,
+    "end": 29,
+    "expected": {
+      "text": "See **<https://x.invalid/a> now**",
+      "start": 6,
+      "end": 31
+    }
+  },
+  {
+    "name": "an address in angle brackets stays whole: italic on \"Ask <zed@x.in|val|id> now\"",
+    "button": "italic",
+    "text": "Ask <zed@x.invalid> now",
+    "start": 13,
+    "end": 16,
+    "expected": {
+      "text": "Ask *<zed@x.invalid>* now",
+      "start": 5,
+      "end": 20
+    }
+  },
+  {
+    "name": "a tag that starts a later line: bold on \"|Kira pays\\n<div>Odo owes</div>|\"",
+    "button": "bold",
+    "text": "Kira pays\n<div>Odo owes</div>",
+    "start": 0,
+    "end": 29,
+    "expected": {
+      "text": "**Kira pays**\n**<div>Odo owes</div>**",
+      "start": 2,
+      "end": 35
+    }
+  },
+  {
+    "name": "a tag that starts a later line: bold on \"Kira pays\\n<center>|News today|</center>\"",
+    "button": "bold",
+    "text": "Kira pays\n<center>News today</center>",
+    "start": 18,
+    "end": 28,
+    "expected": {
+      "text": "Kira pays\n<center>**News today**</center>",
+      "start": 20,
+      "end": 30
+    }
+  },
+  {
+    "name": "a tag that starts a later line: bold on \"Kira pays\\n|<center>News today</center>|\"",
+    "button": "bold",
+    "text": "Kira pays\n<center>News today</center>",
+    "start": 10,
+    "end": 37,
+    "expected": {
+      "text": "Kira pays\n**<center>News today</center>**",
+      "start": 12,
+      "end": 39
+    }
+  },
+  {
+    "name": "a tag that starts a later line: bold on \"Kira pays\\n**|<div>Odo owes</div>|**\"",
+    "button": "bold",
+    "text": "Kira pays\n**<div>Odo owes</div>**",
+    "start": 12,
+    "end": 31,
+    "expected": {
+      "text": "Kira pays\n<div>Odo owes</div>",
+      "start": 10,
+      "end": 29
+    }
+  },
+  {
+    "name": "a tag that starts a later line: italic on \"Kira pays\\n<!-- |note| -->\"",
+    "button": "italic",
+    "text": "Kira pays\n<!-- note -->",
+    "start": 15,
+    "end": 19,
+    "expected": {
+      "text": "Kira pays\n<!-- *note* -->",
+      "start": 16,
+      "end": 20
+    }
+  },
+  {
+    "name": "a labelled line that nothing uses is text: bold on \"[Kira]: |Yes|.\"",
+    "button": "bold",
+    "text": "[Kira]: Yes.",
+    "start": 8,
+    "end": 11,
+    "expected": {
+      "text": "[Kira]: **Yes**.",
+      "start": 10,
+      "end": 13
+    }
+  },
+  {
+    "name": "a labelled line that nothing uses is text: bold on \"[Kira]: **|Yes.|**\"",
+    "button": "bold",
+    "text": "[Kira]: **Yes.**",
+    "start": 10,
+    "end": 14,
+    "expected": {
+      "text": "[Kira]: Yes.",
+      "start": 8,
+      "end": 12
+    }
+  },
+  {
+    "name": "a labelled line that nothing uses is text: italic on \"|[Kira]: Where?\\n[Odo]: Here.|\"",
+    "button": "italic",
+    "text": "[Kira]: Where?\n[Odo]: Here.",
+    "start": 0,
+    "end": 27,
+    "expected": {
+      "text": "*[Kira]: Where?*\n*[Odo]: Here.*",
+      "start": 1,
+      "end": 30
+    }
+  },
+  {
+    "name": "a labelled line that nothing uses is text: bold on \"[Kira]: |\"",
+    "button": "bold",
+    "text": "[Kira]: ",
+    "start": 8,
+    "end": 8,
+    "expected": {
+      "text": "[Kira]: ****",
+      "start": 10,
+      "end": 10
+    }
+  },
+  {
+    "name": "a labelled line that nothing uses is text: bold on \"Ask [Boss] first.\\n\\n[Boss]: |Zed|\"",
+    "button": "bold",
+    "text": "Ask [Boss] first.\n\n[Boss]: Zed",
+    "start": 27,
+    "end": 30,
+    "expected": {
+      "text": "Ask [Boss] first.\n\n[Boss]: **Zed**",
+      "start": 29,
+      "end": 32
+    }
+  },
+  {
+    "name": "a labelled line that nothing uses is text: bold on \"![Map][pic]\\n\\n[pic]: https://x.invalid/a\\n[Boss]: |Zed|\"",
+    "button": "bold",
+    "text": "![Map][pic]\n\n[pic]: https://x.invalid/a\n[Boss]: Zed",
+    "start": 48,
+    "end": 51,
+    "expected": {
+      "text": "![Map][pic]\n\n[pic]: https://x.invalid/a\n[Boss]: **Zed**",
+      "start": 50,
+      "end": 53
+    }
+  },
+  {
+    "name": "the address of a link that is used stays whole: bold on \"|See [the map][ma].\\n\\n[Ma]: https://x.invalid/a|\"",
+    "button": "bold",
+    "text": "See [the map][ma].\n\n[Ma]: https://x.invalid/a",
+    "start": 0,
+    "end": 45,
+    "expected": {
+      "text": "**See [the map][ma].**\n\n[Ma]: https://x.invalid/a",
+      "start": 2,
+      "end": 20
+    }
+  },
+  {
+    "name": "the address of a link that is used stays whole: bold on \"![Map][]\\n\\n[map]: |https://x.invalid/a|\"",
+    "button": "bold",
+    "text": "![Map][]\n\n[map]: https://x.invalid/a",
+    "start": 17,
+    "end": 36,
+    "expected": {
+      "text": "![Map][]\n\n[map]: https://x.invalid/a",
+      "start": 17,
+      "end": 36
+    }
+  },
+  {
+    "name": "the address of a link that is used stays whole: bold on \"![Map]\\n\\n[map]: |https://x.invalid/a|\"",
+    "button": "bold",
+    "text": "![Map]\n\n[map]: https://x.invalid/a",
+    "start": 15,
+    "end": 34,
+    "expected": {
+      "text": "![Map]\n\n[map]: https://x.invalid/a",
+      "start": 15,
+      "end": 34
+    }
+  },
+  {
+    "name": "the address of a link that is used stays whole: bold on \"![Map][pic]\\n\\n|[Boss]: Zed\\n[pic]: https://x.invalid/a|\"",
+    "button": "bold",
+    "text": "![Map][pic]\n\n[Boss]: Zed\n[pic]: https://x.invalid/a",
+    "start": 13,
+    "end": 51,
+    "expected": {
+      "text": "![Map][pic]\n\n[Boss]: Zed\n[pic]: https://x.invalid/a",
+      "start": 13,
+      "end": 51
+    }
+  },
+  {
+    "name": "lists nested by more than a marker: heading on \"- a\\n    - b\\n        - |c\\n        - d\"",
+    "button": "heading",
+    "text": "- a\n    - b\n        - c\n        - d",
+    "start": 22,
+    "end": 22,
+    "expected": {
+      "text": "- a\n    - b\n        ## c\n        - d",
+      "start": 23,
+      "end": 23
+    }
+  },
+  {
+    "name": "lists nested by more than a marker: heading on \"- a\\n    - b\\n        - |c\"",
+    "button": "heading",
+    "text": "- a\n    - b\n        - c",
+    "start": 22,
+    "end": 22,
+    "expected": {
+      "text": "- a\n    - b\n        ## c",
+      "start": 23,
+      "end": 23
+    }
+  },
+  {
+    "name": "lists nested by more than a marker: heading on \"> - a\\n>     - b\\n>         - |c\\n>         - d\"",
+    "button": "heading",
+    "text": "> - a\n>     - b\n>         - c\n>         - d",
+    "start": 28,
+    "end": 28,
+    "expected": {
+      "text": "> - a\n>     - b\n>         ## c\n>         - d",
+      "start": 29,
+      "end": 29
+    }
+  },
+  {
+    "name": "lists nested by more than a marker: heading on \"- a\\n\\n    - b\\n\\n        - |c\\n\\n        - d\"",
+    "button": "heading",
+    "text": "- a\n\n    - b\n\n        - c\n\n        - d",
+    "start": 24,
+    "end": 24,
+    "expected": {
+      "text": "- a\n\n    - b\n\n        ## c\n\n        - d",
+      "start": 25,
+      "end": 25
+    }
+  },
+  {
+    "name": "lists nested by more than a marker: heading on \"- a\\n\\t- b\\n\\t\\t- |c\\n\\t\\t- d\"",
+    "button": "heading",
+    "text": "- a\n\t- b\n\t\t- c\n\t\t- d",
+    "start": 13,
+    "end": 13,
+    "expected": {
+      "text": "- a\n\t- b\n\t\t## c\n\t\t- d",
+      "start": 14,
+      "end": 14
+    }
+  },
+  {
+    "name": "lists nested with tabs in a quote: numberedList on \"> - a\\n> \\t- |b\\n> \\t\\t- c\"",
+    "button": "numberedList",
+    "text": "> - a\n> \t- b\n> \t\t- c",
+    "start": 11,
+    "end": 11,
+    "expected": {
+      "text": "> - a\n> \t1. b\n>        - c",
+      "start": 12,
+      "end": 12
+    }
+  },
+  {
+    "name": "lists nested with tabs in a quote: bulletedList on \"> 1. a\\n> \\t1. |b\\n> \\t\\t1. c\"",
+    "button": "bulletedList",
+    "text": "> 1. a\n> \t1. b\n> \t\t1. c",
+    "start": 13,
+    "end": 13,
+    "expected": {
+      "text": "> 1. a\n> \t- b\n>      1. c",
+      "start": 12,
+      "end": 12
+    }
+  },
+  {
+    "name": "brackets that are no link are text: bold on \"**|Zed [OOC|** late]\"",
+    "button": "bold",
+    "text": "**Zed [OOC** late]",
+    "start": 2,
+    "end": 10,
+    "expected": {
+      "text": "Zed [OOC late]",
+      "start": 0,
+      "end": 8
+    }
+  },
+  {
+    "name": "brackets that are no link are text: bold on \"|Zed [OOC| late]\"",
+    "button": "bold",
+    "text": "Zed [OOC late]",
+    "start": 0,
+    "end": 8,
+    "expected": {
+      "text": "**Zed [OOC** late]",
+      "start": 2,
+      "end": 10
+    }
+  },
+  {
+    "name": "brackets that are no link are text: bold on \"[OOC: **|Zed] pays|**\"",
+    "button": "bold",
+    "text": "[OOC: **Zed] pays**",
+    "start": 8,
+    "end": 17,
+    "expected": {
+      "text": "[OOC: Zed] pays",
+      "start": 6,
+      "end": 15
+    }
+  },
+  {
+    "name": "brackets that are no link are text: italic on \"*|Zed [a|*][b] pays\"",
+    "button": "italic",
+    "text": "*Zed [a*][b] pays",
+    "start": 1,
+    "end": 7,
+    "expected": {
+      "text": "Zed [a][b] pays",
+      "start": 0,
+      "end": 6
+    }
+  },
+  {
+    "name": "brackets that are no link are text: bold on \"See **|the [dock|**] now, [Zed](https://x.invalid)\"",
+    "button": "bold",
+    "text": "See **the [dock**] now, [Zed](https://x.invalid)",
+    "start": 6,
+    "end": 15,
+    "expected": {
+      "text": "See the [dock] now, [Zed](https://x.invalid)",
+      "start": 4,
+      "end": 13
+    }
+  },
+  {
+    "name": "a word between symbols: bold on \"***<<|Zed|>>***\"",
+    "button": "bold",
+    "text": "***<<Zed>>***",
+    "start": 5,
+    "end": 8,
+    "expected": {
+      "text": "*<<Zed>>*",
+      "start": 3,
+      "end": 6
+    }
+  },
+  {
+    "name": "a word between symbols: italic on \"***<<|Zed|>>***\"",
+    "button": "italic",
+    "text": "***<<Zed>>***",
+    "start": 5,
+    "end": 8,
+    "expected": {
+      "text": "**<<Zed>>**",
+      "start": 4,
+      "end": 7
+    }
+  },
+  {
+    "name": "a word between symbols: bold on \"**<<|Zed|>>**\"",
+    "button": "bold",
+    "text": "**<<Zed>>**",
+    "start": 4,
+    "end": 7,
+    "expected": {
+      "text": "<<Zed>>",
+      "start": 2,
+      "end": 5
+    }
+  },
+  {
+    "name": "a word between symbols: bold on \"***++|200|***\"",
+    "button": "bold",
+    "text": "***++200***",
+    "start": 5,
+    "end": 8,
+    "expected": {
+      "text": "*++200*",
+      "start": 3,
+      "end": 6
+    }
+  },
+  {
+    "name": "a word between symbols: bold on \"***🚀🚀|Zed|***\"",
+    "button": "bold",
+    "text": "***🚀🚀Zed***",
+    "start": 7,
+    "end": 10,
+    "expected": {
+      "text": "*🚀🚀Zed*",
+      "start": 5,
+      "end": 8
+    }
+  },
+  {
+    "name": "a word between symbols: bold on \"**🚀 <<|Zed|>> 🚀**\"",
+    "button": "bold",
+    "text": "**🚀 <<Zed>> 🚀**",
+    "start": 7,
+    "end": 10,
+    "expected": {
+      "text": "**🚀** <<Zed>> **🚀**",
+      "start": 9,
+      "end": 12
+    }
+  },
+  {
+    "name": "a caret beside a phrase with underscores: bold on \"Zed |_low_\"",
+    "button": "bold",
+    "text": "Zed _low_",
+    "start": 4,
+    "end": 4,
+    "expected": {
+      "text": "Zed ****_low_",
+      "start": 6,
+      "end": 6
+    }
+  },
+  {
+    "name": "a caret beside a phrase with underscores: bold twice on \"Zed |_low_\"",
+    "button": "bold",
+    "text": "Zed _low_",
+    "start": 4,
+    "end": 4,
+    "presses": 2,
+    "expected": {
+      "text": "Zed _low_",
+      "start": 4,
+      "end": 4
+    }
+  },
+  {
+    "name": "a caret beside a phrase with underscores: italic twice on \"Zed |_low_\"",
+    "button": "italic",
+    "text": "Zed _low_",
+    "start": 4,
+    "end": 4,
+    "presses": 2,
+    "expected": {
+      "text": "Zed _low_",
+      "start": 4,
+      "end": 4
+    }
+  },
+  {
+    "name": "a caret beside a phrase with underscores: bold on \"Zed _low_|\"",
+    "button": "bold",
+    "text": "Zed _low_",
+    "start": 9,
+    "end": 9,
+    "expected": {
+      "text": "Zed _low_****",
+      "start": 11,
+      "end": 11
+    }
+  },
+  {
+    "name": "a caret beside a phrase with underscores: bold twice on \"Zed _low_|\"",
+    "button": "bold",
+    "text": "Zed _low_",
+    "start": 9,
+    "end": 9,
+    "presses": 2,
+    "expected": {
+      "text": "Zed _low_",
+      "start": 9,
+      "end": 9
+    }
+  },
+  {
+    "name": "a caret beside a phrase with underscores: italic twice on \"Zed _low_|\"",
+    "button": "italic",
+    "text": "Zed _low_",
+    "start": 9,
+    "end": 9,
+    "presses": 2,
+    "expected": {
+      "text": "Zed _low_",
+      "start": 9,
+      "end": 9
+    }
+  },
+  {
+    "name": "a caret beside a phrase with underscores: bold on \"Zed **Q |**_low_\"",
+    "button": "bold",
+    "text": "Zed **Q **_low_",
+    "start": 8,
+    "end": 8,
+    "expected": {
+      "text": "Zed **Q** _low_",
+      "start": 10,
+      "end": 10
+    }
+  },
+  {
+    "name": "a caret beside a phrase with underscores: bold on \"Zed **Q|**_low_\"",
+    "button": "bold",
+    "text": "Zed **Q**_low_",
+    "start": 7,
+    "end": 7,
+    "expected": {
+      "text": "Zed **Q**_low_",
+      "start": 9,
+      "end": 9
+    }
+  },
+  {
+    "name": "a caret beside a phrase with underscores: italic on \"Zed *no!|*_low_\"",
+    "button": "italic",
+    "text": "Zed *no!*_low_",
+    "start": 8,
+    "end": 8,
+    "expected": {
+      "text": "Zed *no!*_low_",
+      "start": 9,
+      "end": 9
+    }
+  },
+  {
+    "name": "a caret beside a phrase with underscores: bold on \"Zed |__low__\"",
+    "button": "bold",
+    "text": "Zed __low__",
+    "start": 4,
+    "end": 4,
+    "expected": {
+      "text": "Zed ****__low__",
+      "start": 6,
+      "end": 6
+    }
+  },
+  {
+    "name": "a caret beside a phrase with underscores: bold twice on \"Zed |__low__\"",
+    "button": "bold",
+    "text": "Zed __low__",
+    "start": 4,
+    "end": 4,
+    "presses": 2,
+    "expected": {
+      "text": "Zed __low__",
+      "start": 4,
+      "end": 4
+    }
+  },
+  {
+    "name": "a caret beside a phrase with underscores: italic twice on \"Zed |__low__\"",
+    "button": "italic",
+    "text": "Zed __low__",
+    "start": 4,
+    "end": 4,
+    "presses": 2,
+    "expected": {
+      "text": "Zed __low__",
+      "start": 4,
+      "end": 4
+    }
+  },
+  {
+    "name": "a caret beside a phrase with underscores: bold on \"Zed __low__|\"",
+    "button": "bold",
+    "text": "Zed __low__",
+    "start": 11,
+    "end": 11,
+    "expected": {
+      "text": "Zed __low__****",
+      "start": 13,
+      "end": 13
+    }
+  },
+  {
+    "name": "a caret beside a phrase with underscores: bold twice on \"Zed __low__|\"",
+    "button": "bold",
+    "text": "Zed __low__",
+    "start": 11,
+    "end": 11,
+    "presses": 2,
+    "expected": {
+      "text": "Zed __low__",
+      "start": 11,
+      "end": 11
+    }
+  },
+  {
+    "name": "a caret beside a phrase with underscores: italic twice on \"Zed __low__|\"",
+    "button": "italic",
+    "text": "Zed __low__",
+    "start": 11,
+    "end": 11,
+    "presses": 2,
+    "expected": {
+      "text": "Zed __low__",
+      "start": 11,
+      "end": 11
+    }
+  },
+  {
+    "name": "a caret beside a phrase with underscores: bold on \"Zed **Q |**__low__\"",
+    "button": "bold",
+    "text": "Zed **Q **__low__",
+    "start": 8,
+    "end": 8,
+    "expected": {
+      "text": "Zed **Q** __low__",
+      "start": 10,
+      "end": 10
+    }
+  },
+  {
+    "name": "a caret beside a phrase with underscores: bold on \"Zed **Q|**__low__\"",
+    "button": "bold",
+    "text": "Zed **Q**__low__",
+    "start": 7,
+    "end": 7,
+    "expected": {
+      "text": "Zed **Q**__low__",
+      "start": 9,
+      "end": 9
+    }
+  },
+  {
+    "name": "a caret beside a phrase with underscores: italic on \"Zed *no!|*__low__\"",
+    "button": "italic",
+    "text": "Zed *no!*__low__",
+    "start": 8,
+    "end": 8,
+    "expected": {
+      "text": "Zed *no!*__low__",
+      "start": 9,
+      "end": 9
+    }
+  },
+  {
+    "name": "a new style right before another phrase: italic on \"|!*Vex*\"",
+    "button": "italic",
+    "text": "!*Vex*",
+    "start": 0,
+    "end": 0,
+    "expected": {
+      "text": "**!*Vex*",
+      "start": 1,
+      "end": 1
+    }
+  },
+  {
+    "name": "a new style right before another phrase: italic twice on \"|!*Vex*\"",
+    "button": "italic",
+    "text": "!*Vex*",
+    "start": 0,
+    "end": 0,
+    "presses": 2,
+    "expected": {
+      "text": "!*Vex*",
+      "start": 0,
+      "end": 0
+    }
+  },
+  {
+    "name": "a new style right before another phrase: bold twice on \"|(**Vex**)\"",
+    "button": "bold",
+    "text": "(**Vex**)",
+    "start": 0,
+    "end": 0,
+    "presses": 2,
+    "expected": {
+      "text": "(**Vex**)",
+      "start": 0,
+      "end": 0
+    }
+  },
+  {
+    "name": "a new style right before another phrase: italic twice on \"|pays**Vex**\"",
+    "button": "italic",
+    "text": "pays**Vex**",
+    "start": 0,
+    "end": 0,
+    "presses": 2,
+    "expected": {
+      "text": "pays**Vex**",
+      "start": 0,
+      "end": 0
+    }
+  },
+  {
+    "name": "a heading with closing hashes: bold on all of it",
+    "button": "bold",
+    "text": "## Zed pays ##",
+    "start": 0,
+    "end": 14,
+    "expected": {
+      "text": "## **Zed pays** ##"
+    }
+  },
+  {
+    "name": "a heading with closing hashes: bold twice on all of it",
+    "button": "bold",
+    "text": "## Zed pays ##",
+    "start": 0,
+    "end": 14,
+    "presses": 2,
+    "expected": {
+      "text": "## Zed pays ##"
+    }
+  },
+  {
+    "name": "a heading with closing hashes: bold on it and a paragraph",
+    "button": "bold",
+    "text": "## Zed pays ##\n\nVex owes",
+    "start": 0,
+    "end": 24,
+    "expected": {
+      "text": "## **Zed pays** ##\n\n**Vex owes**"
+    }
+  },
+  {
+    "name": "a heading with closing hashes: bold twice on it and a paragraph",
+    "button": "bold",
+    "text": "## Zed pays ##\n\nVex owes",
+    "start": 0,
+    "end": 24,
+    "presses": 2,
+    "expected": {
+      "text": "## Zed pays ##\n\nVex owes"
+    }
+  },
+  {
+    "name": "a heading with closing hashes: italic on all of it",
+    "button": "italic",
+    "text": "## Zed pays ##",
+    "start": 0,
+    "end": 14,
+    "expected": {
+      "text": "## *Zed pays* ##"
+    }
+  },
+  {
+    "name": "a heading with closing hashes: italic twice on all of it",
+    "button": "italic",
+    "text": "## Zed pays ##",
+    "start": 0,
+    "end": 14,
+    "presses": 2,
+    "expected": {
+      "text": "## Zed pays ##"
+    }
+  },
+  {
+    "name": "a heading with closing hashes: italic on it and a paragraph",
+    "button": "italic",
+    "text": "## Zed pays ##\n\nVex owes",
+    "start": 0,
+    "end": 24,
+    "expected": {
+      "text": "## *Zed pays* ##\n\n*Vex owes*"
+    }
+  },
+  {
+    "name": "a heading with closing hashes: italic twice on it and a paragraph",
+    "button": "italic",
+    "text": "## Zed pays ##\n\nVex owes",
+    "start": 0,
+    "end": 24,
+    "presses": 2,
+    "expected": {
+      "text": "## Zed pays ##\n\nVex owes"
+    }
+  },
+  {
+    "name": "a heading with closing hashes: bold on all of it in a quote",
+    "button": "bold",
+    "text": "> ## Zed pays ##  ",
+    "start": 0,
+    "end": 18,
+    "expected": {
+      "text": "> ## **Zed pays** ##  "
+    }
+  },
+  {
+    "name": "a heading with closing hashes: bold on a picture",
+    "button": "bold",
+    "text": "## ![x](media:1) ##",
+    "start": 0,
+    "end": 19,
+    "expected": {
+      "text": "## ![x](media:1) ##"
+    }
+  },
+  {
+    "name": "a lone asterisk at the edge of the selection: bold on \"200 credits*\"",
+    "button": "bold",
+    "text": "200 credits*",
+    "start": 0,
+    "end": 12,
+    "expected": {
+      "text": "**200 credits***"
+    }
+  },
+  {
+    "name": "a lone asterisk at the edge of the selection: bold twice on \"200 credits*\"",
+    "button": "bold",
+    "text": "200 credits*",
+    "start": 0,
+    "end": 12,
+    "presses": 2,
+    "expected": {
+      "text": "200 credits*"
+    }
+  },
+  {
+    "name": "a lone asterisk at the edge of the selection: bold on \"*Crew members only.\"",
+    "button": "bold",
+    "text": "*Crew members only.",
+    "start": 0,
+    "end": 19,
+    "expected": {
+      "text": "***Crew members only.**"
+    }
+  },
+  {
+    "name": "a lone asterisk at the edge of the selection: bold twice on \"*Crew members only.\"",
+    "button": "bold",
+    "text": "*Crew members only.",
+    "start": 0,
+    "end": 19,
+    "presses": 2,
+    "expected": {
+      "text": "*Crew members only."
+    }
+  },
+  {
+    "name": "a lone asterisk at the edge of the selection: bold on \"Entry: 5 credits*\\n\\n*Crew members only.\"",
+    "button": "bold",
+    "text": "Entry: 5 credits*\n\n*Crew members only.",
+    "start": 0,
+    "end": 38,
+    "expected": {
+      "text": "**Entry: 5 credits***\n\n***Crew members only.**"
+    }
+  },
+  {
+    "name": "a lone asterisk at the edge of the selection: bold twice on \"Entry: 5 credits*\\n\\n*Crew members only.\"",
+    "button": "bold",
+    "text": "Entry: 5 credits*\n\n*Crew members only.",
+    "start": 0,
+    "end": 38,
+    "presses": 2,
+    "expected": {
+      "text": "Entry: 5 credits*\n\n*Crew members only."
+    }
+  },
+  {
+    "name": "a lone asterisk at the edge of the selection: italic on \"200 credits*\"",
+    "button": "italic",
+    "text": "200 credits*",
+    "start": 0,
+    "end": 12,
+    "expected": {
+      "text": "*200 credits**"
+    }
+  },
+  {
+    "name": "a lone asterisk at the edge of the selection: italic twice on \"200 credits*\"",
+    "button": "italic",
+    "text": "200 credits*",
+    "start": 0,
+    "end": 12,
+    "presses": 2,
+    "expected": {
+      "text": "200 credits*"
+    }
+  },
+  {
+    "name": "a lone asterisk at the edge of the selection: italic on \"*Crew members only.\"",
+    "button": "italic",
+    "text": "*Crew members only.",
+    "start": 0,
+    "end": 19,
+    "expected": {
+      "text": "**Crew members only.*"
+    }
+  },
+  {
+    "name": "a lone asterisk at the edge of the selection: italic twice on \"*Crew members only.\"",
+    "button": "italic",
+    "text": "*Crew members only.",
+    "start": 0,
+    "end": 19,
+    "presses": 2,
+    "expected": {
+      "text": "*Crew members only."
+    }
+  },
+  {
+    "name": "a lone asterisk at the edge of the selection: italic on \"Entry: 5 credits*\\n\\n*Crew members only.\"",
+    "button": "italic",
+    "text": "Entry: 5 credits*\n\n*Crew members only.",
+    "start": 0,
+    "end": 38,
+    "expected": {
+      "text": "*Entry: 5 credits**\n\n**Crew members only.*"
+    }
+  },
+  {
+    "name": "a lone asterisk at the edge of the selection: italic twice on \"Entry: 5 credits*\\n\\n*Crew members only.\"",
+    "button": "italic",
+    "text": "Entry: 5 credits*\n\n*Crew members only.",
+    "start": 0,
+    "end": 38,
+    "presses": 2,
+    "expected": {
+      "text": "Entry: 5 credits*\n\n*Crew members only."
+    }
+  },
+  {
+    "name": "a lone asterisk at the edge of the selection: bold on \"200 credits\\\\*\"",
+    "button": "bold",
+    "text": "200 credits\\*",
+    "start": 0,
+    "end": 13,
+    "expected": {
+      "text": "**200 credits\\***"
+    }
+  },
+  {
+    "name": "a lone asterisk and punctuation at the edge of the selection: bold on \"200 credits*.\"",
+    "button": "bold",
+    "text": "200 credits*.",
+    "start": 0,
+    "end": 13,
+    "expected": {
+      "text": "**200 credits***."
+    }
+  },
+  {
+    "name": "a lone asterisk and punctuation at the edge of the selection: bold twice on \"200 credits*.\"",
+    "button": "bold",
+    "text": "200 credits*.",
+    "start": 0,
+    "end": 13,
+    "presses": 2,
+    "expected": {
+      "text": "200 credits*."
+    }
+  },
+  {
+    "name": "a lone asterisk and punctuation at the edge of the selection: bold on \"(*see below)\"",
+    "button": "bold",
+    "text": "(*see below)",
+    "start": 0,
+    "end": 12,
+    "expected": {
+      "text": "(***see below)**"
+    }
+  },
+  {
+    "name": "a lone asterisk and punctuation at the edge of the selection: bold twice on \"(*see below)\"",
+    "button": "bold",
+    "text": "(*see below)",
+    "start": 0,
+    "end": 12,
+    "presses": 2,
+    "expected": {
+      "text": "(*see below)"
+    }
+  },
+  {
+    "name": "a lone asterisk and punctuation at the edge of the selection: italic on \"200 credits*.\"",
+    "button": "italic",
+    "text": "200 credits*.",
+    "start": 0,
+    "end": 13,
+    "expected": {
+      "text": "*200 credits**."
+    }
+  },
+  {
+    "name": "a lone asterisk and punctuation at the edge of the selection: italic twice on \"200 credits*.\"",
+    "button": "italic",
+    "text": "200 credits*.",
+    "start": 0,
+    "end": 13,
+    "presses": 2,
+    "expected": {
+      "text": "200 credits*."
+    }
+  },
+  {
+    "name": "a lone asterisk and punctuation at the edge of the selection: italic on \"(*see below)\"",
+    "button": "italic",
+    "text": "(*see below)",
+    "start": 0,
+    "end": 12,
+    "expected": {
+      "text": "(**see below)*"
+    }
+  },
+  {
+    "name": "a lone asterisk and punctuation at the edge of the selection: italic twice on \"(*see below)\"",
+    "button": "italic",
+    "text": "(*see below)",
+    "start": 0,
+    "end": 12,
+    "presses": 2,
+    "expected": {
+      "text": "(*see below)"
+    }
+  },
+  {
+    "name": "a heading from words after tabs: \"- a\\n\\t\\t|more\"",
+    "button": "heading",
+    "text": "- a\n\t\tmore",
+    "start": 6,
+    "end": 6,
+    "expected": {
+      "text": "- a\n  ##       more",
+      "start": 15,
+      "end": 15
+    }
+  },
+  {
+    "name": "a heading from words after tabs twice: \"- a\\n\\t\\t|more\"",
+    "button": "heading",
+    "text": "- a\n\t\tmore",
+    "start": 6,
+    "end": 6,
+    "presses": 2,
+    "expected": {
+      "text": "- a\n        more",
+      "start": 12,
+      "end": 12
+    }
+  },
+  {
+    "name": "a heading from words after tabs: \"> - a\\n> \\t\\tmo|re\"",
+    "button": "heading",
+    "text": "> - a\n> \t\tmore",
+    "start": 12,
+    "end": 12,
+    "expected": {
+      "text": "> - a\n>   ##     more",
+      "start": 19,
+      "end": 19
+    }
+  },
+  {
+    "name": "a heading from words after tabs: \"- a\\n\\t- b\\n\\t\\t\\tmore|\"",
+    "button": "heading",
+    "text": "- a\n\t- b\n\t\t\tmore",
+    "start": 16,
+    "end": 16,
+    "expected": {
+      "text": "- a\n\t- b\n      ##       more",
+      "start": 28,
+      "end": 28
+    }
+  },
+  {
+    "name": "a word beside a phrase joined by punctuation: italic on \"***Kira***—**“|Go|”**\"",
+    "button": "italic",
+    "text": "***Kira***—**“Go”**",
+    "start": 14,
+    "end": 16,
+    "expected": {
+      "text": "***Kira***—**“*Go*”**"
+    }
+  },
+  {
+    "name": "a word beside a phrase joined by punctuation: italic twice on \"***Kira***—**“|Go|”**\"",
+    "button": "italic",
+    "text": "***Kira***—**“Go”**",
+    "start": 14,
+    "end": 16,
+    "presses": 2,
+    "expected": {
+      "text": "***Kira***—**“Go”**"
+    }
+  },
+  {
+    "name": "a word beside a phrase joined by punctuation: italic on \"**“|Go|”**—***“Kira”***\"",
+    "button": "italic",
+    "text": "**“Go”**—***“Kira”***",
+    "start": 3,
+    "end": 5,
+    "expected": {
+      "text": "**“*Go*”**—***“Kira”***"
+    }
+  },
+  {
+    "name": "a word beside a phrase joined by punctuation: italic twice on \"**“|Go|”**—***“Kira”***\"",
+    "button": "italic",
+    "text": "**“Go”**—***“Kira”***",
+    "start": 3,
+    "end": 5,
+    "presses": 2,
+    "expected": {
+      "text": "**“Go”**—***“Kira”***"
+    }
+  },
+  {
+    "name": "a word beside a phrase joined by punctuation: italic on \"***Kira***/**(|Go|)**\"",
+    "button": "italic",
+    "text": "***Kira***/**(Go)**",
+    "start": 14,
+    "end": 16,
+    "expected": {
+      "text": "***Kira***/**(*Go*)**"
+    }
+  },
+  {
+    "name": "a word beside a phrase joined by punctuation: italic twice on \"***Kira***/**(|Go|)**\"",
+    "button": "italic",
+    "text": "***Kira***/**(Go)**",
+    "start": 14,
+    "end": 16,
+    "presses": 2,
+    "expected": {
+      "text": "***Kira***/**(Go)**"
+    }
+  }
+]

@@ -17,6 +17,8 @@ public sealed class ContentBodyEditor : ObservableViewModel
     private readonly Func<IReadOnlyCollection<Guid>, Task<bool>> _loadPictures;
     private readonly ContentPreviewBuilder _previewBuilder;
     private readonly AsyncCommand _loadPreviewPicturesCommand;
+    private readonly Action<Exception> _onFailure;
+    private Task _lastPress = Task.CompletedTask;
     private string _body = string.Empty;
     private int _selectionStart;
     private int _selectionEnd;
@@ -34,17 +36,17 @@ public sealed class ContentBodyEditor : ObservableViewModel
         Action<Exception> onFailure)
     {
         _translate = translate;
+        _onFailure = onFailure;
         MaximumBodyLength = maximumBodyLength;
         MaximumMedia = maximumMedia;
         _chooseMedia = chooseMedia;
         _loadPictures = loadPictures;
         _previewBuilder = new ContentPreviewBuilder(findMedia, translate);
-        BoldCommand = new DelegateCommand(() => Apply(ContentBodyEdits.Wrap(Body, SelectionStart, SelectionEnd, "**")));
-        ItalicCommand = new DelegateCommand(() => Apply(ContentBodyEdits.Wrap(Body, SelectionStart, SelectionEnd, "*")));
-        HeadingCommand = new DelegateCommand(() => Apply(ContentBodyEdits.PrefixLines(Body, SelectionStart, SelectionEnd, _ => "## ")));
-        BulletedListCommand = new DelegateCommand(() => Apply(ContentBodyEdits.PrefixLines(Body, SelectionStart, SelectionEnd, _ => "- ")));
-        NumberedListCommand = new DelegateCommand(() =>
-            Apply(ContentBodyEdits.PrefixLines(Body, SelectionStart, SelectionEnd, number => $"{number}. ")));
+        BoldCommand = PressCommand(ToolbarButton.Bold);
+        ItalicCommand = PressCommand(ToolbarButton.Italic);
+        HeadingCommand = PressCommand(ToolbarButton.Heading);
+        BulletedListCommand = PressCommand(ToolbarButton.BulletedList);
+        NumberedListCommand = PressCommand(ToolbarButton.NumberedList);
         InsertMediaCommand = new AsyncCommand(InsertMediaAsync, onFailure);
         _loadPreviewPicturesCommand = new AsyncCommand(LoadPreviewPicturesAsync, onFailure);
     }
@@ -53,15 +55,15 @@ public sealed class ContentBodyEditor : ObservableViewModel
 
     public int MaximumMedia { get; }
 
-    public DelegateCommand BoldCommand { get; }
+    public AsyncCommand BoldCommand { get; }
 
-    public DelegateCommand ItalicCommand { get; }
+    public AsyncCommand ItalicCommand { get; }
 
-    public DelegateCommand HeadingCommand { get; }
+    public AsyncCommand HeadingCommand { get; }
 
-    public DelegateCommand BulletedListCommand { get; }
+    public AsyncCommand BulletedListCommand { get; }
 
-    public DelegateCommand NumberedListCommand { get; }
+    public AsyncCommand NumberedListCommand { get; }
 
     public AsyncCommand InsertMediaCommand { get; }
 
@@ -143,6 +145,31 @@ public sealed class ContentBodyEditor : ObservableViewModel
 
             _selectionEnd = value;
             OnPropertyChanged();
+        }
+    }
+
+    /// <summary>
+    /// Ends when every toolbar button pressed so far has changed the text, so that a save sends the change; a failed press
+    /// has shown its own error.
+    /// </summary>
+    internal async Task FinishPressesAsync() =>
+        await _lastPress.ConfigureAwait(ConfigureAwaitOptions.ContinueOnCapturedContext | ConfigureAwaitOptions.SuppressThrowing);
+
+    private AsyncCommand PressCommand(ToolbarButton button) => new(() => _lastPress = PressAsync(button), _onFailure);
+
+    /// <summary>
+    /// Presses the button away from the UI thread, since the library can take about a second on the longest
+    /// texts, then applies the result only if the text and its selection are still the ones it was given. A press waits for
+    /// the one before it and works on its result.
+    /// </summary>
+    private async Task PressAsync(ToolbarButton button)
+    {
+        await FinishPressesAsync();
+        var (body, start, end) = (Body, SelectionStart, SelectionEnd);
+        var edit = await Task.Run(() => ContentBodyEdits.Press(button, body, start, end));
+        if (Body == body && SelectionStart == start && SelectionEnd == end)
+        {
+            Apply(edit);
         }
     }
 

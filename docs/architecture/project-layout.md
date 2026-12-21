@@ -14,6 +14,10 @@ Frontend/
 Management/
   src/            Avalonia administrative application
   tests/          .NET management-client test project
+MarkdownActions/  Formatting toolbar library shared by both applications
+  src/            TypeScript library
+  tests/          Library tests and the shared toolbar cases
+  bundle/         Generated single-file library that Management embeds
 Localization/     Shared English and Italian resource files
 Themes/           Shared network theme colours and SVG backgrounds
 deployment/
@@ -32,6 +36,8 @@ The repository's .NET SDK selection and default target framework are defined by 
 Repository-wide nullable, analyzer, and C# style defaults are also defined in `Directory.Build.props` and `.editorconfig`; see [C# conventions](csharp-conventions.md).
 
 The frontend package and its strict TypeScript, lint, formatting, and test-runner configuration live under `Frontend`; see [TypeScript conventions](typescript-conventions.md). The SPA shell and Siren client are documented in [React web client](react-web-client.md).
+
+The formatting toolbar's rules live in `MarkdownActions`, a TypeScript library with its own `package.json` and tests that uses nothing from the other folders ([SPEC-57](../specifications/SPEC-57-shared-markdown-toolbar-library.md)). The web client builds it from source; Management runs the committed `MarkdownActions/bundle/markdown-actions.js`. After changing the library, run `npm run bundle` there and commit the result.
 
 Shared English and Italian localization resources live under `Localization`; see [localization conventions](localization.md).
 

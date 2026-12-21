@@ -366,9 +366,30 @@ public sealed class NewsEditorViewModelTests
         editor.BodyEditor.SelectionStart = 6;
         editor.BodyEditor.SelectionEnd = 13;
 
-        editor.BodyEditor.BoldCommand.Execute(null);
+        await editor.BodyEditor.BoldCommand.ExecuteAsync();
 
         Assert.Equal("Fleet **arrives**", editor.BodyEditor.Body);
+    }
+
+    [Fact]
+    public async Task SavingWaitsForAToolbarPress()
+    {
+        var api = new FakeNewsApi();
+        api.Failures["create-news-story"] = new HttpRequestException("Lost answer");
+        var dialogs = new FakeNewsDialogs
+        {
+            OnStoryEditor = async editor =>
+            {
+                await WriteAsync(editor, "Fleet arrives", "Tonight");
+                editor.BodyEditor.SelectionEnd = 7;
+                await Task.WhenAll(editor.BodyEditor.BoldCommand.ExecuteAsync(), editor.SaveCommand.ExecuteAsync());
+            }
+        };
+        var screen = await NewsScreens.OpenAsync(api, dialogs);
+
+        await screen.NewStoryCommand.ExecuteAsync();
+
+        Assert.Equal("**Tonight**", JsonDocument.Parse(api.Submissions[^1].Body!).RootElement.GetProperty("body").GetString());
     }
 
     [Fact]

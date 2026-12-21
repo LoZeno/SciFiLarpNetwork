@@ -7,6 +7,7 @@ using SciFiLarpNetwork.Management.Application;
 using SciFiLarpNetwork.Management.Localization;
 using SciFiLarpNetwork.Management.Settings;
 using SciFiLarpNetwork.Management.ViewModels;
+using SciFiLarpNetwork.Management.ViewModels.ContentBodies;
 using SciFiLarpNetwork.Management.Views;
 using SciFiLarpNetwork.Management.Views.CardTemplates;
 using SciFiLarpNetwork.Management.Views.Conditions;
@@ -34,6 +35,7 @@ public partial class App : Avalonia.Application
     {
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
+            _ = MarkdownToolbarScript.PreloadAsync();
             var httpClient = new HttpClient(new HttpClientHandler { AllowAutoRedirect = false });
             desktop.Exit += (_, _) => httpClient.Dispose();
 

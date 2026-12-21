@@ -18,6 +18,7 @@
         Height="280"
         AcceptsReturn="True"
         AutomationProperties.Name="{Binding BodyLabel}"
+        ClearSelectionOnLostFocus="False"
         MaxLength="{Binding MaximumBodyLength}"
         SelectionEnd="{Binding SelectionEnd, Mode=TwoWay}"
         SelectionStart="{Binding SelectionStart, Mode=TwoWay}"

@@ -128,6 +128,7 @@ public sealed class DatapadFileEditorViewModel : CatalogEditorViewModel
     /// <summary>Lists every missing or wrong value at once, so one try shows all the fixes the file needs.</summary>
     private protected override async Task<bool> SubmitAsync()
     {
+        await BodyEditor.FinishPressesAsync();
         string[] problems = [.. ProblemCodes().Select(code => Localizer.TranslateApiError(code, Locale))];
         ErrorMessage = problems.Length == 0 ? null : string.Join('\n', problems);
         return ErrorMessage is null && await _submit(this);
