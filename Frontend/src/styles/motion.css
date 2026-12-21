@@ -110,12 +110,22 @@
   place-items: center;
 }
 
+.loading-sign {
+  position: relative;
+  display: grid;
+  align-items: center;
+}
+
 .loading-line-beam {
   width: 160px;
   height: 2px;
   background: var(--hud-bright-text);
   box-shadow: 0 0 10px 2px var(--hud-line);
   animation: hud-pulse 0.7s ease-in-out infinite alternate;
+}
+
+.loading-sign .loading-line-beam {
+  width: 80px;
 }
 
 /* Only for screen readers while the line pulses. */

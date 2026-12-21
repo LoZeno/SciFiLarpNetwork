@@ -94,15 +94,32 @@ export function Crt({
   );
 }
 
+/** The pulsing line of `LoadingLine`, beside something that stays in view meanwhile, such as a form being saved. */
+export function LoadingSign() {
+  return (
+    <div className="loading-sign" role="status" aria-live="polite">
+      <LoadingBeam />
+    </div>
+  );
+}
+
+function LoadingBeam() {
+  const { t } = useLocale();
+  return (
+    <>
+      <span className="loading-line-beam" aria-hidden="true" />
+      <span className="loading-line-text">{t('common.loading')}</span>
+    </>
+  );
+}
+
 /** The loading sign inside a `Crt`: a short pulsing line, named for screen readers. */
 export function LoadingLine() {
-  const { t } = useLocale();
   const startLoading = useContext(LoadingContext);
   useLayoutEffect(() => startLoading(), [startLoading]);
   return (
     <div className="loading-line hud-frame" role="status" aria-live="polite">
-      <span className="loading-line-beam" aria-hidden="true" />
-      <span className="loading-line-text">{t('common.loading')}</span>
+      <LoadingBeam />
     </div>
   );
 }

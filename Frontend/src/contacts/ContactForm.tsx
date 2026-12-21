@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type FormEvent } from 'react';
 import type { ClientRequests } from '../api/clientRequests';
 import { ContentEditor } from '../content/ContentEditor';
 import type { RequestPreview } from '../content/useContentPreview';
+import { LoadingSign } from '../hud/Crt';
 import { HudButton } from '../hud/HudButton';
 import { HudField } from '../hud/HudField';
 import { StatusMessage } from '../hud/StatusMessage';
@@ -51,7 +52,8 @@ export function ContactForm({
   readonly requestPreview: RequestPreview;
   readonly isLostAccess: (code: string) => boolean;
   readonly onSaved: (saved: SaveResult) => void;
-  readonly onCancel: () => void;
+  /** Receives whether a save was tried: when its answer was lost, it may have changed the contact. */
+  readonly onCancel: (hasTriedToSave: boolean) => void;
   /** Receives the contact to read again, which a new one has become when its lost add turned out to be saved. */
   readonly onReload: (contact: ExistingContact) => void;
 }) {
@@ -63,6 +65,7 @@ export function ContactForm({
   const [finished, setFinished] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
   const pendingSave = useRef<Promise<SaveResult | null> | null>(null);
+  const hasTriedToSave = useRef(false);
   const isMounted = useIsMounted();
   const disabled = saving || finished;
   useUnsavedText(!finished && !isSameDraft(draft, startingDraft), {
@@ -75,6 +78,7 @@ export function ContactForm({
   }
 
   async function send(): Promise<SaveResult | null> {
+    hasTriedToSave.current = true;
     setSaving(true);
     setFailure(null);
     try {
@@ -174,11 +178,12 @@ export function ContactForm({
             disabled={disabled}
             onClick={() => {
               setFinished(true);
-              onCancel();
+              onCancel(hasTriedToSave.current);
             }}
           >
             {t('common.cancel')}
           </HudButton>
+          {saving && <LoadingSign />}
         </div>
       </form>
     </TitledPanel>

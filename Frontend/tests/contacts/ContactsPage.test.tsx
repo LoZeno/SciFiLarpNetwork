@@ -12,6 +12,7 @@ import {
   type Interruption,
 } from '../../stories/fakeApi/fakeContacts';
 import { stubDeviceServer, type TestSession } from '../device/deviceTestServer';
+import { holdBack, settle } from '../signedIn/openSignedIn';
 
 const session: TestSession = {
   title: null,
@@ -308,6 +309,36 @@ describe('Contacts page (WEBFORM-34)', () => {
       await press('Retry');
 
       expect(screen.queryByLabelText('Name')).toBeNull();
+    });
+
+    it('shows the details at once when cancelled, without waiting for the server', async () => {
+      await openEdit(new FakeContacts([sampleContact()]));
+      type('Name', 'Vexis');
+      holdBack('GET', '/contacts/');
+      await press('Cancel');
+
+      expect(screen.queryByRole('heading', { name: 'Vex' })).not.toBeNull();
+    });
+
+    it('shows a loading sign while the contact is being saved', async () => {
+      await openEdit(new FakeContacts([sampleContact()]));
+      type('Name', 'Vexis');
+      holdBack('PUT', '/contacts/');
+      await press('Save');
+
+      expect(screen.getByRole('status').textContent).toBe('Loading…');
+    });
+
+    it('keeps the loading sign until the saved contact has been read again', async () => {
+      const contacts = new FakeContacts([sampleContact()]);
+      await openEdit(contacts);
+      type('Name', 'Vexis');
+      holdBack('GET', '/contacts/');
+      await press('Save');
+      await waitFor(() => expect(namesOf(contacts)).toEqual(['Vexis']));
+      await settle();
+
+      expect(screen.getByRole('status').textContent).toBe('Loading…');
     });
 
     it('does not send an address the player did not change', async () => {

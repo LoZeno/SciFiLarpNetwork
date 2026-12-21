@@ -18,7 +18,7 @@ import { alreadyRemoved, removeContact, targetOf } from './contactCommands';
 import { ContactForm } from './ContactForm';
 import { changedOnAnotherDeviceCode, loadContact, type Contact } from './contacts';
 
-/** `closing` keeps the form in view until the contact has been read again, and then shows the details. */
+/** `closing` keeps a saved form in view until the contact has been read again, and then shows the details. */
 type FormState = 'closed' | 'open' | 'closing';
 
 /**
@@ -67,10 +67,18 @@ export function ContactView({
   const showsForm = contact !== null && (form === 'open' || isReturning);
   const { box, rememberHeight } = usePanelResize(showsForm);
 
-  function closeForm() {
+  function closeSavedForm() {
     rememberHeight();
     setForm('closing');
     reload();
+  }
+
+  function cancelForm(hasTriedToSave: boolean) {
+    rememberHeight();
+    setForm('closed');
+    if (hasTriedToSave) {
+      reload();
+    }
   }
 
   /** A form that was closing stays closed: its contact holds the values from before the save. */
@@ -99,10 +107,10 @@ export function ContactView({
               onRemoved();
             } else {
               onChanged();
-              closeForm();
+              closeSavedForm();
             }
           }}
-          onCancel={closeForm}
+          onCancel={cancelForm}
           onReload={reload}
         />
       )}
