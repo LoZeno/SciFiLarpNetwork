@@ -107,6 +107,29 @@ describe('list buttons on every short nested list', () => {
     expect(moved).toEqual([]);
   });
 
+  it.each(['  ', '   ', '    ', '\t'])(
+    'keep every other item in place when one that holds none becomes a heading, nested by %j',
+    (step) => {
+      const presses = ['', '> '].flatMap((quote) =>
+        shapes(4).flatMap((shape) => {
+          const lines = shape.map((depth, index) => `${quote}${step.repeat(depth)}- item${index}`);
+          const text = lines.join('\n');
+          return shape.flatMap((depth, index) => {
+            const start = text.indexOf(`item${index}`);
+            const others = [...lines.slice(0, index), ...lines.slice(index + 1)].join('\n');
+            return (shape[index + 1] ?? 0) > depth ? [] : [{ text, start, end: start, others }];
+          });
+        }),
+      );
+
+      const moved = presses.filter(
+        ({ others, ...selection }) => depths(press('heading', selection).text) !== depths(others),
+      );
+
+      expect(moved).toEqual([]);
+    },
+  );
+
   it('keep the caret before the same words', () => {
     const buttons = ['bulletedList', 'numberedList', 'heading'] as const;
     const presses = lists.flatMap(({ text }) =>

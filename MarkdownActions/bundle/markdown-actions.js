@@ -5259,11 +5259,12 @@ var MarkdownActions = (() => {
     return marker.length + (more < widestGap ? more : 0);
   }
   function columnIn(line, depth) {
-    return widthOf(spacesIn(line, depth));
+    const before = widthOf(line.quotes.slice(0, depth).join(""));
+    return widthOf(spacesIn(line, depth), before);
   }
   function indentedTo(line, depth, column) {
     const spaces = spacesIn(line, depth);
-    if (widthOf(spaces) === column) {
+    if (columnIn(line, depth) === column) {
       return line;
     }
     const widened = " ".repeat(column);
@@ -5278,12 +5279,12 @@ var MarkdownActions = (() => {
   function spacesIn({ quotes, indent }, depth) {
     return spacesBefore.exec(quotes[depth] ?? indent)?.[0] ?? "";
   }
-  function widthOf(spaces) {
-    let width = 0;
-    for (const space3 of spaces) {
-      width += space3 === "	" ? 4 - width % 4 : 1;
+  function widthOf(part, before = 0) {
+    let column = before;
+    for (const character of part) {
+      column += character === "	" ? 4 - column % 4 : 1;
     }
-    return width;
+    return column - before;
   }
 
   // src/linePrefixes.ts
@@ -5440,9 +5441,10 @@ var MarkdownActions = (() => {
     return items.filter(({ start, end }) => start < position && position < end).map(({ start, end }) => {
       const lineStart = startOfLine(text, start);
       const { quotes } = markedLine(text, { start: lineStart, end: start });
-      const { markers, words } = markedLine(text, { start, end: endOfLine(text, start) });
-      const before = start - lineStart - quotes.join("").length;
-      const column = before + markerWidth(firstMarker(markers), words);
+      const { indent, markers, words } = markedLine(text, { start, end: endOfLine(text, start) });
+      const before = widthOf(text.slice(lineStart, start + indent.length));
+      const inQuotes = before - widthOf(quotes.join(""));
+      const column = inQuotes + markerWidth(firstMarker(markers), words);
       return { depth: quotes.length, column, newColumn: column, end, items: 0 };
     });
   }

@@ -7,6 +7,7 @@ import {
   markedLine,
   markerKind,
   markerWidth,
+  widthOf,
   type MarkedLine,
 } from './markedLine';
 import type { TextSelection } from './textSelection';
@@ -268,9 +269,11 @@ function itemsAround(text: string, items: readonly NamedRange[], position: numbe
     .map(({ start, end }) => {
       const lineStart = startOfLine(text, start);
       const { quotes } = markedLine(text, { start: lineStart, end: start });
-      const { markers, words } = markedLine(text, { start, end: endOfLine(text, start) });
-      const before = start - lineStart - quotes.join('').length;
-      const column = before + markerWidth(firstMarker(markers), words);
+      // The parser can start an item before the spaces that stand in front of its marker.
+      const { indent, markers, words } = markedLine(text, { start, end: endOfLine(text, start) });
+      const before = widthOf(text.slice(lineStart, start + indent.length));
+      const inQuotes = before - widthOf(quotes.join(''));
+      const column = inQuotes + markerWidth(firstMarker(markers), words);
       return { depth: quotes.length, column, newColumn: column, end, items: 0 };
     });
 }

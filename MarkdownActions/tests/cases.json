@@ -4442,5 +4442,89 @@
       "start": 15,
       "end": 26
     }
+  },
+  {
+    "name": "lists nested by more than a marker: heading on \"- a\\n    - b\\n        - |c\\n        - d\"",
+    "button": "heading",
+    "text": "- a\n    - b\n        - c\n        - d",
+    "start": 22,
+    "end": 22,
+    "expected": {
+      "text": "- a\n    - b\n        ## c\n        - d",
+      "start": 23,
+      "end": 23
+    }
+  },
+  {
+    "name": "lists nested by more than a marker: heading on \"- a\\n    - b\\n        - |c\"",
+    "button": "heading",
+    "text": "- a\n    - b\n        - c",
+    "start": 22,
+    "end": 22,
+    "expected": {
+      "text": "- a\n    - b\n        ## c",
+      "start": 23,
+      "end": 23
+    }
+  },
+  {
+    "name": "lists nested by more than a marker: heading on \"> - a\\n>     - b\\n>         - |c\\n>         - d\"",
+    "button": "heading",
+    "text": "> - a\n>     - b\n>         - c\n>         - d",
+    "start": 28,
+    "end": 28,
+    "expected": {
+      "text": "> - a\n>     - b\n>         ## c\n>         - d",
+      "start": 29,
+      "end": 29
+    }
+  },
+  {
+    "name": "lists nested by more than a marker: heading on \"- a\\n\\n    - b\\n\\n        - |c\\n\\n        - d\"",
+    "button": "heading",
+    "text": "- a\n\n    - b\n\n        - c\n\n        - d",
+    "start": 24,
+    "end": 24,
+    "expected": {
+      "text": "- a\n\n    - b\n\n        ## c\n\n        - d",
+      "start": 25,
+      "end": 25
+    }
+  },
+  {
+    "name": "lists nested by more than a marker: heading on \"- a\\n\\t- b\\n\\t\\t- |c\\n\\t\\t- d\"",
+    "button": "heading",
+    "text": "- a\n\t- b\n\t\t- c\n\t\t- d",
+    "start": 13,
+    "end": 13,
+    "expected": {
+      "text": "- a\n\t- b\n\t\t## c\n\t\t- d",
+      "start": 14,
+      "end": 14
+    }
+  },
+  {
+    "name": "lists nested with tabs in a quote: numberedList on \"> - a\\n> \\t- |b\\n> \\t\\t- c\"",
+    "button": "numberedList",
+    "text": "> - a\n> \t- b\n> \t\t- c",
+    "start": 11,
+    "end": 11,
+    "expected": {
+      "text": "> - a\n> \t1. b\n>        - c",
+      "start": 12,
+      "end": 12
+    }
+  },
+  {
+    "name": "lists nested with tabs in a quote: bulletedList on \"> 1. a\\n> \\t1. |b\\n> \\t\\t1. c\"",
+    "button": "bulletedList",
+    "text": "> 1. a\n> \t1. b\n> \t\t1. c",
+    "start": 13,
+    "end": 13,
+    "expected": {
+      "text": "> 1. a\n> \t- b\n>      1. c",
+      "start": 12,
+      "end": 12
+    }
   }
 ]

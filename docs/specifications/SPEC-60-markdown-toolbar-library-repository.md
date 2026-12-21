@@ -58,6 +58,7 @@ The toolbar did the same before SPEC-57. The reviewer suggests giving such lines
 
 ### The others
 
+- In a numbered list nested by only two spaces, Markdown reads the third level as words of the item above. Heading on such a line makes the next one code. Before SPEC-57 the press only added a visible `##`.
 - Beside asterisks that are text, as in `2*3`, a second press at a caret can pair an empty mark with one of them.
 - A style started right after a word, before the space, shows its asterisks until Bold or Italic is pressed again. The same can happen around a single emoji or symbol between two bold or italic words.
 - In a list with blank lines and items nested by four spaces, two presses bring a nested item back with three spaces, and a third level comes back on the second.

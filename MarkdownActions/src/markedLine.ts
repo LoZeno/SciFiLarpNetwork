@@ -49,13 +49,14 @@ export function markerWidth(marker: string, words: string): number {
 
 /** How far a line is indented inside a number of its quotes. */
 export function columnIn(line: MarkedLine, depth: number): number {
-  return widthOf(spacesIn(line, depth));
+  const before = widthOf(line.quotes.slice(0, depth).join(''));
+  return widthOf(spacesIn(line, depth), before);
 }
 
 /** The line's quote markers and indent, with the spaces inside a number of its quotes as wide as asked. */
 export function indentedTo(line: MarkedLine, depth: number, column: number): MarkedLine {
   const spaces = spacesIn(line, depth);
-  if (widthOf(spaces) === column) {
+  if (columnIn(line, depth) === column) {
     return line;
   }
   const widened = ' '.repeat(column);
@@ -72,11 +73,11 @@ function spacesIn({ quotes, indent }: MarkedLine, depth: number): string {
   return spacesBefore.exec(quotes[depth] ?? indent)?.[0] ?? '';
 }
 
-/** Markdown reads a tab as the spaces up to the next multiple of four. */
-function widthOf(spaces: string): number {
-  let width = 0;
-  for (const space of spaces) {
-    width += space === '\t' ? 4 - (width % 4) : 1;
+/** How wide a part of a line is; Markdown reads a tab as the spaces up to the next multiple of four in the line. */
+export function widthOf(part: string, before = 0): number {
+  let column = before;
+  for (const character of part) {
+    column += character === '\t' ? 4 - (column % 4) : 1;
   }
-  return width;
+  return column - before;
 }
