@@ -26,7 +26,7 @@ Approved with the user on 2026-12-21, after an interactive mock-up; the last det
 ### Page frame
 
 - The top bar is always present after sign-in, and **Sign out** stays in it.
-- The bar, the network's background and the **Navigation** button stay in place while the player changes page. Only the panels change. Today every page loads and draws all of them again.
+- The bar, the network's background and the **Navigation** button stay in place while the player changes page. Only the panels change.
 - The character's session is still read again on every page change, so the pane always shows what the server allows now. The bar and the pane stay on screen during that read.
 - The bar shows a clock and the real state of the connection to the server:
   - the clock shows the device's time, in hours and minutes, and is hidden on phones to save room;
@@ -36,7 +36,7 @@ Approved with the user on 2026-12-21, after an interactive mock-up; the last det
 ### Navigation pane
 
 - It is on every page while a character is signed in, and on no page before sign-in.
-- The About page ([WEBFORM-37](legacy-features/webforms/WEBFORM-37-about.md)) follows the same rule. While a character is signed in on the device, it has the top bar with **Sign out**, the pane, and the network's look, and it changes like any other page. Without a signed-in character, or when the server cannot be reached to ask, it keeps the plain blue frame without the pane. It never needs a sign-in, and a session that has ended never sends it to the sign-in screen.
+- The About page ([WEBFORM-37](legacy-features/webforms/WEBFORM-37-about.md)) follows the same rule. While a character is signed in on the device, it has the top bar with **Sign out**, the pane, and the network's look, and it changes like any other page. Without a signed-in character, or when the server cannot be reached to ask, it keeps the plain blue frame without the pane. When it is opened directly, the pulsing line shows until it is known whether a character is signed in. It never needs a sign-in, and a session that has ended never sends it to the sign-in screen.
 - Closed, it is a button in the bottom-left corner with only the word **Navigation** (Italian **Navigazione**).
 - Open, it rolls up from the button into a panel with one button per area, one under the other: **Home** first, then the features the server links on the session, in the server's order. The server already works these out from skills, game flags and game settings (WEBFORM-38, [SPEC-55](SPEC-55-game-settings.md)). The current page is marked.
 - The panel is as see-through as the other panels (75% opaque); its buttons are opaque.
@@ -88,7 +88,7 @@ Decided by the user on 2026-12-21 for Contacts; later pages that are one list fo
 - A whole change takes about 0.6 s: 170 ms, 100 ms, 100 ms and 200 ms in the mock-up. The new page loads while the old one collapses, so the animation does not add to the loading time.
 - **The line is the loading sign.** When the new page is not ready, the line stays short and pulses until it is, with “Loading” for screen readers. A failed load beams out its error panel. The first page after sign-in or a browser reload starts with the pulsing line.
 - Panels in front use the same effect, faster: about 0.2 s to open or close.
-- A second choice during a change wins: the client ends on the last page chosen and never shows the one between. Collapsing panels take no clicks.
+- A second choice during a change wins: the client ends on the last page chosen and never shows the one between. A page that finishes loading does not take the focus from the open pane, so the player can go on choosing. Collapsing panels take no clicks.
 - After a change the focus goes to the new page's heading.
 - Signing out, an ended session and a device that is no longer registered hide the content at once, with no collapse, so nothing of the character stays on screen (WEBFORM-26).
 
@@ -104,8 +104,9 @@ Asked for by the user on 2026-12-21, because the change from network selection t
 
 - When a form holds typed text that is not saved, everything that would lose it asks first: the pane, any link, **Sign out**, closing the front panel, and the browser's Back and Forward.
 - The question is “Save your changes before you leave?” (Italian “Vuoi salvare le modifiche prima di uscire?”), with **Save** (**Salva**), **Don't save** (**Non salvare**) and **Stay** (**Resta**).
-  - **Save** saves as the form's own button does, then goes on. When the save is refused or gets no answer, the player stays on the form, with its message and the typed text. Every request of the web client gives up after 15 seconds without an answer, so the question never stays locked.
+  - **Save** saves as the form's own button does, then goes on. When the save is refused or gets no answer, the player stays on the form, with its message and the typed text. Every request of the player pages gives up after 15 seconds without an answer, so the question never stays locked.
   - Escape means **Stay**.
+  - Leaving while the form is already saving does not ask: the client waits for that save, then goes on. When the save is refused or gets no answer, the player stays on the form.
   - The bar still works while the question is open. When the player chooses another way out there, such as **Sign out**, the answer is for the last one chosen.
 - The form's own **Cancel** does not ask: it already means “don't save”.
 - A form whose values are back to what they were does not ask.
