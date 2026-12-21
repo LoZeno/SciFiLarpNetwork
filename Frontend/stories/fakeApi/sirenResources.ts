@@ -151,6 +151,7 @@ export function deviceResource(networks: readonly SirenNetwork[]) {
     class: ['device'],
     properties: { name: 'Lab terminal' },
     entities: networks.map(networkEntity),
+    links: [{ rel: [characterSessionRelation], href: sessionPath }],
   };
 }
 

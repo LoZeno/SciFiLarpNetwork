@@ -1,5 +1,5 @@
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
-import { MemoryRouter } from 'react-router-dom';
+import { DataMemoryRouter } from '../../stories/support/DataMemoryRouter';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AppRouter } from '../../src/app/AppRouter';
 import { LocaleProvider } from '../../src/i18n/LocaleProvider';
@@ -21,9 +21,9 @@ const alphaGroup: TestNetwork = {
 function renderAt(path: string) {
   return render(
     <LocaleProvider>
-      <MemoryRouter initialEntries={[path]}>
+      <DataMemoryRouter initialEntries={[path]}>
         <AppRouter />
-      </MemoryRouter>
+      </DataMemoryRouter>
     </LocaleProvider>,
   );
 }

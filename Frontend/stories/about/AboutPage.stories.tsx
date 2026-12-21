@@ -3,6 +3,7 @@ import { expect, userEvent, within } from 'storybook/test';
 import { AboutPage } from '../../src/about/AboutPage';
 import { aboutPath } from '../../src/about/serverAbout';
 import type { MessageKey } from '../../src/i18n/messages';
+import { characterSessionEndedCode } from '../../src/networks/characterSession';
 import { networkSelectionPath } from '../../src/networks/deviceNetworks';
 import { failure, pending, type FakeApiScenario } from '../fakeApi/FakeApiScenario';
 import { sampleServerVersion } from '../fakeApi/sirenResources';
@@ -17,8 +18,13 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
+const nobodySignedIn = failure(401, characterSessionEndedCode);
+
 function at(fakeApi: FakeApiScenario = {}) {
-  return playerStory({ route: { path: aboutPath, url: aboutPath }, fakeApi });
+  return playerStory({
+    route: { isSignedInPage: true, path: aboutPath, url: aboutPath },
+    fakeApi: { session: nobodySignedIn, ...fakeApi },
+  });
 }
 
 async function expectText(context: StoryContext, key: MessageKey) {
@@ -51,6 +57,18 @@ export const OlderServer: Story = {
 export const ServerUnavailable: Story = {
   parameters: at({ about: failure(500, 'errors.requestFailed') }),
   play: (context) => expectText(context, 'about.serverUnavailable'),
+};
+
+export const SignedIn: Story = {
+  parameters: at({ session: { title: 'Captain', name: 'Kira' } }),
+  play: async (context) => {
+    await expect(
+      await within(context.canvasElement).findByRole('button', {
+        name: storyText(context, 'navigation.heading'),
+      }),
+    ).toBeVisible();
+    await expectText(context, 'about.linksNeedInternet');
+  },
 };
 
 export const LinksFocused: Story = {

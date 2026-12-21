@@ -5,6 +5,7 @@ import {
   resolveApiTarget,
   type ApiClient,
 } from '../api/client';
+import { fetchAndReport } from '../api/connection';
 import { deviceRelation, type SirenEntity } from '../api/siren';
 
 export const deviceRegistrationPath = '/device-registration';
@@ -18,10 +19,21 @@ export function createDeviceApiClient(
 ): ApiClient {
   return createApiClient(
     createApiBaseUrl(apiBasePath, window.location.origin),
-    (input, init) => fetch(input, init),
+    fetchAndReport,
     getLanguage,
     getAccessToken,
   );
+}
+
+/** Asks the server for any answer, to learn whether it can be reached; the answer itself does not matter (SPEC-58). */
+export async function askServerForAnswer(): Promise<void> {
+  try {
+    await fetchAndReport(createApiBaseUrl(apiBasePath, window.location.origin), {
+      cache: 'no-store',
+    });
+  } catch {
+    return;
+  }
 }
 
 /**

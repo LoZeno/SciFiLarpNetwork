@@ -1491,5 +1491,10 @@
   "contacts.addressPlaceholder": "#account@rete",
   "contacts.notes": "Note",
   "contacts.search": "Cerca nei contatti",
-  "contacts.empty": "Non hai ancora nessun contatto."
+  "contacts.empty": "Non hai ancora nessun contatto.",
+  "connection.connected": "Connesso",
+  "connection.lost": "Nessuna connessione",
+  "unsaved.question": "Vuoi salvare le modifiche prima di uscire?",
+  "unsaved.discard": "Non salvare",
+  "unsaved.stay": "Resta"
 }

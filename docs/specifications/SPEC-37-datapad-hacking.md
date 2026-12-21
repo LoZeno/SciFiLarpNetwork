@@ -50,6 +50,10 @@ Example:
 | File in B | 4 | 5 | No | Folder B |
 | File in B | 6 | 5 | Yes | Its own challenge at 6 |
 
+### Decoding effect
+
+Approved with the user on 2026-12-21, during [SPEC-58](SPEC-58-web-client-layout-and-navigation.md). When a challenge decrypts a file, its text first shows as scrambled signs and then decodes into the real text. The effect plays only after the server has accepted the challenge and sent the text. Screen readers get the real text at once, and with the device's reduced-motion setting on the text shows at once. Only hacking uses this effect.
+
 ### Cooldown
 
 After a failed or expired challenge, the same character cannot start a challenge on the same datapad, folder or file until the cooldown of [SPEC-26](SPEC-26-hacking-game-settings.md) has passed. The cooldown is proportional to the difficulty of the failed challenge and is enforced by [CROSSCUT-03](CROSSCUT-03-server-authoritative-hacking-challenges.md).

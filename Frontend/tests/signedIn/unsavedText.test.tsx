@@ -1,0 +1,192 @@
+import { act, cleanup, fireEvent, screen } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { FakeContacts, sampleContact } from '../../stories/fakeApi/fakeContacts';
+import { chooseArea, openContacts, openPane, press, pressEscape } from './openSignedIn';
+
+const question = 'Save your changes before you leave?';
+
+function typeName(value: string) {
+  fireEvent.change(screen.getByLabelText('Name'), { target: { value } });
+}
+
+async function openForm(contacts = new FakeContacts([sampleContact()])) {
+  await openContacts({ contacts });
+  await press(/^Vex/);
+  await press('Edit contact');
+  return contacts;
+}
+
+function goHome() {
+  openPane();
+  chooseArea('Home');
+}
+
+const waysOut: readonly (readonly [string, () => void])[] = [
+  ['choosing an area', goHome],
+  ['the About link', () => fireEvent.click(screen.getByRole('link', { name: 'About' }))],
+  ['Sign out', () => fireEvent.click(screen.getByRole('button', { name: 'Sign out' }))],
+  ['Escape', pressEscape],
+  ['a click beside the panel', () => fireEvent.click(screen.getByRole('dialog'))],
+];
+
+function isAsked(): boolean {
+  return screen.queryByRole('heading', { name: question }) !== null;
+}
+
+function closeTab(): boolean {
+  const event = new Event('beforeunload', { cancelable: true });
+  window.dispatchEvent(event);
+  return event.defaultPrevented;
+}
+
+describe('Text that is not saved (SPEC-58)', () => {
+  beforeEach(() => {
+    window.localStorage.clear();
+  });
+
+  afterEach(() => {
+    cleanup();
+    vi.unstubAllGlobals();
+  });
+
+  it.each(waysOut)('asks before %s', async (_name, leave) => {
+    await openForm();
+    typeName('Vexis');
+    leave();
+
+    expect(isAsked()).toBe(true);
+  });
+
+  it.each(waysOut)('does not ask before %s when nothing was typed', async (_name, leave) => {
+    await openForm();
+    leave();
+
+    expect(isAsked()).toBe(false);
+  });
+
+  it('asks in Italian', async () => {
+    window.localStorage.setItem('scifi-larp-network.locale', 'it');
+    await openContactsInItalian();
+    fireEvent.change(screen.getByLabelText('Nome'), { target: { value: 'Vexis' } });
+    pressEscape();
+
+    expect(
+      screen.getByRole('heading', { name: 'Vuoi salvare le modifiche prima di uscire?' }),
+    ).toBeDefined();
+  });
+
+  it('does not ask when the text is back to what it was', async () => {
+    await openForm();
+    typeName('Vexis');
+    typeName('Vex');
+    pressEscape();
+
+    expect(isAsked()).toBe(false);
+  });
+
+  it('does not ask on Cancel', async () => {
+    await openForm();
+    typeName('Vexis');
+    await press('Cancel');
+    await screen.findByRole('button', { name: 'Edit contact' });
+
+    expect(isAsked()).toBe(false);
+  });
+
+  it('saves and then leaves', async () => {
+    const contacts = await openForm();
+    typeName('Vexis');
+    goHome();
+    fireEvent.click(await saveInQuestion());
+    await screen.findByRole('heading', { name: 'Captain Kira' });
+
+    expect(contacts.contacts.map(({ name }) => name)).toEqual(['Vexis']);
+  });
+
+  it("leaves without saving on Don't save", async () => {
+    const contacts = await openForm();
+    typeName('Vexis');
+    goHome();
+    await press("Don't save");
+    await screen.findByRole('heading', { name: 'Captain Kira' });
+
+    expect(contacts.contacts.map(({ name }) => name)).toEqual(['Vex']);
+  });
+
+  it.each([
+    ['Stay', () => press('Stay')],
+    ['Escape', () => Promise.resolve(pressEscape())],
+  ])('keeps the player and the text on %s', async (_name, stay) => {
+    await openForm();
+    typeName('Vexis');
+    goHome();
+    await stay();
+
+    expect([isAsked(), screen.getByLabelText<HTMLInputElement>('Name').value]).toEqual([
+      false,
+      'Vexis',
+    ]);
+  });
+
+  it('keeps the text, and says why, when saving is refused', async () => {
+    await openForm(
+      new FakeContacts([sampleContact()]).interrupt('PUT /:id', {
+        status: 400,
+        code: 'errors.invalidName',
+      }),
+    );
+    typeName('Vexis');
+    goHome();
+    fireEvent.click(await saveInQuestion());
+    await screen.findByText('Enter a name of 1 to 64 characters.');
+
+    expect(screen.getByLabelText<HTMLInputElement>('Name').value).toBe('Vexis');
+  });
+
+  it('asks again after the player stayed', async () => {
+    await openForm();
+    typeName('Vexis');
+    goHome();
+    await press('Stay');
+    goHome();
+
+    expect(isAsked()).toBe(true);
+  });
+
+  it('lets an ended session go to sign-in without a question', async () => {
+    await openForm();
+    typeName('Vexis');
+    await fetch('http://localhost/api/v1/device/character-session', { method: 'DELETE' });
+    act(() => {
+      document.dispatchEvent(new Event('visibilitychange'));
+    });
+
+    expect(await screen.findByText('Your session has ended. Sign in again.')).toBeDefined();
+  });
+
+  it("shows the browser's own warning when the tab closes", async () => {
+    await openForm();
+    typeName('Vexis');
+
+    expect(closeTab()).toBe(true);
+  });
+
+  it('lets the tab close when nothing was typed', async () => {
+    await openForm();
+
+    expect(closeTab()).toBe(false);
+  });
+});
+
+async function openContactsInItalian() {
+  const { openApp, contactsPagePath } = await import('./openSignedIn');
+  openApp(contactsPagePath);
+  await press(/^Vex/);
+  await press('Modifica contatto');
+}
+
+/** The form behind the question has a Save button too, but out of reach. */
+async function saveInQuestion() {
+  await screen.findByRole('heading', { name: question });
+  return screen.getByRole('button', { name: 'Save' });
+}

@@ -39,6 +39,7 @@ function at(contacts: FakeContactsScenario, hasInbox = true) {
   return playerStory({
     route: {
       path: `${networkSelectionPath}/:code/contacts`,
+      isSignedInPage: true,
       url: `${networkSelectionPath}/${publicNet.code}/contacts`,
     },
     fakeApi: {
@@ -216,5 +217,16 @@ export const Removed: Story = {
     await press(context, 'contacts.remove');
     await press(context, 'contacts.remove');
     await expectText(context, 'contacts.removed');
+  },
+};
+
+export const UnsavedText: Story = {
+  parameters: at({ stored }),
+  play: async (context) => {
+    await openVex(context);
+    await press(context, 'contacts.edit');
+    await userEvent.type(await field(context, 'contacts.name'), ' the trader');
+    await userEvent.keyboard('{Escape}');
+    await expectText(context, 'unsaved.question');
   },
 };

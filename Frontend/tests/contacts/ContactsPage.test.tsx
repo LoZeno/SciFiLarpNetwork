@@ -1,5 +1,5 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { MemoryRouter } from 'react-router-dom';
+import { DataMemoryRouter } from '../../stories/support/DataMemoryRouter';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AppRouter } from '../../src/app/AppRouter';
 import { typedAddress } from '../../src/contacts/contacts';
@@ -38,9 +38,9 @@ function openPage(contacts: FakeContacts, options: Partial<TestSession> = {}, lo
   });
   render(
     <LocaleProvider>
-      <MemoryRouter initialEntries={['/networks/public/contacts']}>
+      <DataMemoryRouter initialEntries={['/networks/public/contacts']}>
         <AppRouter />
-      </MemoryRouter>
+      </DataMemoryRouter>
     </LocaleProvider>,
   );
   return requests;
@@ -137,12 +137,11 @@ describe('Contacts page (WEBFORM-34)', () => {
       expect(screen.getByText('No results found.')).toBeDefined();
     });
 
-    it('links back to the character home', async () => {
+    it('has no Back link, because the Navigation pane goes home', async () => {
       openPage(new FakeContacts());
+      await screen.findByText('You have no contacts yet.');
 
-      expect((await screen.findByRole('link', { name: 'Back' })).getAttribute('href')).toBe(
-        '/networks/public/home',
-      );
+      expect(screen.queryByRole('link', { name: 'Back' })).toBeNull();
     });
   });
 
@@ -181,7 +180,7 @@ describe('Contacts page (WEBFORM-34)', () => {
       expect(await screen.findByRole('heading', { name: 'Debts' })).toBeDefined();
     });
 
-    it('says when the contact is gone', async () => {
+    it('goes back to the list from a contact that is gone', async () => {
       openPage(
         new FakeContacts([sampleContact()]).interrupt('GET /:id', {
           status: 404,
@@ -189,8 +188,9 @@ describe('Contacts page (WEBFORM-34)', () => {
         }),
       );
       await press(/Vex/);
+      await press('Close');
 
-      expect(await screen.findByRole('button', { name: 'Contacts' })).toBeDefined();
+      expect(await screen.findByRole('button', { name: 'Add contact' })).toBeDefined();
     });
   });
 
@@ -298,7 +298,7 @@ describe('Contacts page (WEBFORM-34)', () => {
       await openEdit(contacts);
       type('Address', '#vex2@public');
       await press('Save');
-      await screen.findByText(/#vex2@public/);
+      await screen.findByText(/^Address: #vex2@public/);
 
       expect(contacts.contacts[0]?.address).toBe('#vex2@public');
     });

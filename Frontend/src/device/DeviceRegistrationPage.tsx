@@ -2,13 +2,15 @@ import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ApiError, type ApiClient } from '../api/client';
 import { deviceRegistrationRelation, type SirenAction, type SirenEntity } from '../api/siren';
+import { LoadingLine } from '../hud/Crt';
 import { HudButton } from '../hud/HudButton';
 import { HudField } from '../hud/HudField';
 import { StatusMessage } from '../hud/StatusMessage';
 import { TitledPanel } from '../hud/TitledPanel';
+import { Unrolling } from '../hud/Unrolling';
 import { useLocale } from '../i18n/LocaleProvider';
 import { isMessageKey } from '../i18n/messages';
-import { LoadingPanel, PlayerShell } from '../networks/PlayerShell';
+import { PlayerShell } from '../networks/PlayerShell';
 import { networkTheme } from '../themes/networkThemes';
 import { createDeviceApiClient, linkHref } from './deviceApi';
 
@@ -141,6 +143,14 @@ export function DeviceRegistrationPage() {
     }
   }
 
+  if (step === 'loading') {
+    return (
+      <PlayerShell className="device-registration" offersLanguageChoice>
+        <LoadingLine />
+      </PlayerShell>
+    );
+  }
+
   return (
     <PlayerShell className="device-registration" offersLanguageChoice>
       <TitledPanel title={t('deviceRegistration.title')} headingLevel={1}>
@@ -149,52 +159,53 @@ export function DeviceRegistrationPage() {
             <p>{t(isMessageKey(messageKey) ? messageKey : 'errors.requestFailed')}</p>
           </StatusMessage>
         )}
-        {step === 'loading' && <LoadingPanel />}
-        {step === 'ready' && registration?.kind === 'new' && (
-          <form className="device-registration-form hud-stack" onSubmit={submit}>
-            <p>{t('deviceRegistration.codeIntro')}</p>
-            <HudField label={t('deviceRegistration.code')}>
-              <input
-                name="code"
-                className="registration-code-input"
-                autoComplete="off"
-                autoCapitalize="characters"
-                spellCheck={false}
-                maxLength={64}
-                value={code}
-                onChange={(event) => setCode(event.currentTarget.value)}
-              />
-            </HudField>
-            <HudField label={t('deviceRegistration.deviceName')}>
-              <input
-                name="deviceName"
-                maxLength={64}
-                value={deviceName}
-                onChange={(event) => setDeviceName(event.currentTarget.value)}
-              />
-            </HudField>
-            <div className="form-buttons">
-              <HudButton
-                variant="main"
-                type="submit"
-                disabled={busy || code.trim() === '' || deviceName.trim() === ''}
-              >
-                {t('deviceRegistration.register')}
+        <Unrolling shown={step}>
+          {step === 'ready' && registration?.kind === 'new' && (
+            <form className="device-registration-form hud-stack" onSubmit={submit}>
+              <p>{t('deviceRegistration.codeIntro')}</p>
+              <HudField label={t('deviceRegistration.code')}>
+                <input
+                  name="code"
+                  className="registration-code-input"
+                  autoComplete="off"
+                  autoCapitalize="characters"
+                  spellCheck={false}
+                  maxLength={64}
+                  value={code}
+                  onChange={(event) => setCode(event.currentTarget.value)}
+                />
+              </HudField>
+              <HudField label={t('deviceRegistration.deviceName')}>
+                <input
+                  name="deviceName"
+                  maxLength={64}
+                  value={deviceName}
+                  onChange={(event) => setDeviceName(event.currentTarget.value)}
+                />
+              </HudField>
+              <div className="form-buttons">
+                <HudButton
+                  variant="main"
+                  type="submit"
+                  disabled={busy || code.trim() === '' || deviceName.trim() === ''}
+                >
+                  {t('deviceRegistration.register')}
+                </HudButton>
+              </div>
+            </form>
+          )}
+          {step === 'ready' && registration?.kind === 'registered' && (
+            <RegisteredDevice registration={registration} onContinue={() => navigate('/')} />
+          )}
+          {step === 'done' && (
+            <StatusMessage kind="success">
+              <h2>{t('deviceRegistration.registered')}</h2>
+              <HudButton variant="main" onClick={() => navigate('/')}>
+                {t('deviceRegistration.continue')}
               </HudButton>
-            </div>
-          </form>
-        )}
-        {step === 'ready' && registration?.kind === 'registered' && (
-          <RegisteredDevice registration={registration} onContinue={() => navigate('/')} />
-        )}
-        {step === 'done' && (
-          <StatusMessage kind="success">
-            <h2>{t('deviceRegistration.registered')}</h2>
-            <HudButton variant="main" onClick={() => navigate('/')}>
-              {t('deviceRegistration.continue')}
-            </HudButton>
-          </StatusMessage>
-        )}
+            </StatusMessage>
+          )}
+        </Unrolling>
       </TitledPanel>
     </PlayerShell>
   );
@@ -215,7 +226,7 @@ function RegisteredDevice({
         {t('deviceRegistration.registeredAs').replace('{0}', registration.deviceName)}
       </p>
       <h2>{t('deviceRegistration.networks')}</h2>
-      <ul className="device-networks">
+      <ul className="device-networks hud-arrivals">
         {registration.networks.map((network) => (
           <li
             key={network.networkId}

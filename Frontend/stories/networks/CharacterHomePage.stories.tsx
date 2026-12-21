@@ -24,7 +24,11 @@ const publicNet: FakeNetwork = { code: 'public', name: 'Public Net' };
 
 function at(fakeApi: FakeApiScenario) {
   return playerStory({
-    route: { path: `${networkSelectionPath}/:code/home`, url: characterHomePath(publicNet.code) },
+    route: {
+      isSignedInPage: true,
+      path: `${networkSelectionPath}/:code/home`,
+      url: characterHomePath(publicNet.code),
+    },
     fakeApi: { device: [publicNet], ...fakeApi },
   });
 }

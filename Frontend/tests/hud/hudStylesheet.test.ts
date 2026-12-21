@@ -2,9 +2,12 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
 /** jsdom neither applies stylesheets nor draws clip-path, so these tests read the stylesheet text (SPEC-53). */
-const stylesheets = ['../../src/styles/hud.css', '../../src/styles.css'].map((path) =>
-  readFileSync(new URL(path, import.meta.url), 'utf8'),
-);
+const stylesheets = [
+  '../../src/styles/hud.css',
+  '../../src/styles.css',
+  '../../src/styles/motion.css',
+  '../../src/styles/signedIn.css',
+].map((path) => readFileSync(new URL(path, import.meta.url), 'utf8'));
 const hud = stylesheets[0] ?? '';
 
 interface Rule {
@@ -148,10 +151,6 @@ describe('HUD stylesheet', () => {
     const stripe = rulesOf(hud).find((rule) => rule.selector === '.hud-status-error::after');
 
     expect(stripe?.body).toMatch(/repeating-linear-gradient\([^)]*var\(--status-error\)/);
-  });
-
-  it('moves nothing, so reduced motion has nothing to stop', () => {
-    expect(hud).not.toMatch(/transition|animation/);
   });
 
   it('defines no root property from a palette role, which would freeze it to Blue inside other themes', () => {

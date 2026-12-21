@@ -1,0 +1,231 @@
+/*
+ * SPEC-58: the frame around the pages of a signed-in character. From back to front: the page, the dark sheet, the
+ * panels in front, the top bar, and the Navigation pane. Whatever the sheet cannot cover, because it stands in front
+ * of it, is dimmed by itself, so nothing gets dimmed twice.
+ */
+.network-background:has(> .signed-in-screen) {
+  min-height: 100dvh;
+}
+
+.signed-in-screen {
+  --screen-edge: 24px;
+  --navigation-room: 76px;
+
+  position: relative;
+  display: grid;
+  height: 100vh;
+  height: 100dvh;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto auto minmax(0, 1fr);
+  row-gap: 14px;
+  padding: var(--screen-edge) var(--screen-edge) 0;
+  overflow: hidden;
+}
+
+.signed-in-screen > .network-bar {
+  z-index: 3;
+  transition: filter 0.2s;
+}
+
+/* Reaches the screen's edges, so that the glow and the collapsing panels are not cut off. */
+.page-region {
+  grid-row: 3;
+  grid-column: 1;
+  margin: 0 calc(-1 * var(--screen-edge));
+  padding: 6px var(--screen-edge) var(--navigation-room);
+  overflow: hidden auto;
+}
+
+/* Headings and panels take the focus only to tell screen readers where the player is; nobody can tab to them. */
+.signed-in-screen [tabindex='-1']:focus-visible {
+  outline: none;
+}
+
+.dim-sheet {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  background: var(--hud-backdrop);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s;
+}
+
+.dim-sheet-on {
+  opacity: 0.68;
+}
+
+.dim-sheet-closes {
+  pointer-events: auto;
+}
+
+.dimmed {
+  filter: brightness(0.32);
+}
+
+.front-layers {
+  position: relative;
+  z-index: 2;
+  grid-row: 3;
+  grid-column: 1;
+  pointer-events: none;
+}
+
+.front-layer {
+  position: absolute;
+  inset: 0 0 0 auto;
+  width: 100%;
+  max-width: 960px;
+  padding: 20px 0 var(--navigation-room) 44px;
+  pointer-events: auto;
+  transition: filter 0.2s;
+}
+
+.front-layer[inert] {
+  pointer-events: none;
+}
+
+.front-layer-question {
+  align-items: center;
+  justify-content: center;
+}
+
+.front-layer-question > .crt {
+  width: min(100%, 420px);
+}
+
+.front-layer-question .hud-status-word {
+  font-size: 1.05rem;
+}
+
+/* Every box down to the panel's content may shrink, so a long panel scrolls inside its own frame. */
+.front-layer,
+.front-layer > .crt,
+.front-layer > .crt > .crt-tube,
+.front-panel,
+.front-layer .hud-tab-panel,
+.front-layer .hud-panel-frame {
+  display: flex;
+  min-height: 0;
+  flex-direction: column;
+}
+
+.front-layer .hud-tab-row {
+  flex: none;
+}
+
+.front-layer .hud-panel {
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.navigation-pane {
+  z-index: 4;
+  display: flex;
+  max-width: 100%;
+  max-height: 100%;
+  grid-row: 3;
+  grid-column: 1;
+  align-self: end;
+  align-items: flex-start;
+  flex-direction: column-reverse;
+  justify-self: start;
+  padding-bottom: 18px;
+  pointer-events: none;
+}
+
+.navigation-pane > .hud-glow {
+  flex: none;
+  pointer-events: auto;
+}
+
+.navigation-roll {
+  display: flex;
+  width: 280px;
+  max-width: 100%;
+  min-height: 0;
+  margin-bottom: -1px;
+  clip-path: inset(100% 0 0);
+  transition:
+    clip-path 0.24s,
+    visibility 0.24s;
+  visibility: hidden;
+}
+
+.navigation-pane-open .navigation-roll {
+  clip-path: inset(0);
+  pointer-events: auto;
+  visibility: visible;
+}
+
+.navigation-panel {
+  display: flex;
+  width: 100%;
+  min-height: 0;
+}
+
+.navigation-areas {
+  display: grid;
+  width: 100%;
+  align-content: start;
+  gap: 8px;
+  margin: 0;
+  padding: 16px;
+  list-style: none;
+  overflow-y: auto;
+}
+
+.navigation-areas .button {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  padding-block: 8px;
+  overflow-wrap: anywhere;
+  text-decoration: none;
+}
+
+.connection-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.connection-status svg {
+  width: 18px;
+  height: 18px;
+}
+
+.bar-clock {
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
+
+@media (max-width: 720px) {
+  .signed-in-screen {
+    --screen-edge: 12px;
+
+    row-gap: 10px;
+  }
+
+  .signed-in-screen > .network-bar {
+    gap: 8px 14px;
+    padding: 8px 14px;
+  }
+
+  .signed-in-screen > .network-bar h1 {
+    font-size: 1.2rem;
+  }
+
+  .signed-in-screen .bar-actions {
+    gap: 8px 14px;
+  }
+
+  .bar-clock {
+    display: none;
+  }
+
+  .front-layer {
+    padding-inline: 0;
+  }
+}

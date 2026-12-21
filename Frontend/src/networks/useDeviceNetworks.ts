@@ -1,7 +1,8 @@
-import { useEffect, useState } from 'react';
+import { useContext, useEffect, useState } from 'react';
 import { ApiError } from '../api/client';
 import { useDeviceApiClient } from '../device/useDeviceApiClient';
 import { loadDeviceNetworks, type DeviceNetwork } from './deviceNetworks';
+import { LastNetworksContext } from './lastNetworks';
 
 export type DeviceNetworksLoad =
   | { readonly state: 'loading' }
@@ -15,6 +16,7 @@ export function errorCodeOf(error: unknown): string {
 /** Loads this device's networks, and loads them again whenever `attempt` changes. */
 export function useDeviceNetworks(attempt: number): DeviceNetworksLoad {
   const client = useDeviceApiClient();
+  const lastNetworks = useContext(LastNetworksContext);
   const [load, setLoad] = useState<DeviceNetworksLoad>({ state: 'loading' });
 
   useEffect(() => {
@@ -22,6 +24,9 @@ export function useDeviceNetworks(attempt: number): DeviceNetworksLoad {
     setLoad({ state: 'loading' });
     void loadDeviceNetworks(client)
       .then((networks) => {
+        if (lastNetworks !== null) {
+          lastNetworks.current = networks;
+        }
         if (active) {
           setLoad({ state: 'loaded', networks });
         }
@@ -35,7 +40,7 @@ export function useDeviceNetworks(attempt: number): DeviceNetworksLoad {
     return () => {
       active = false;
     };
-  }, [attempt, client]);
+  }, [attempt, client, lastNetworks]);
 
   return load;
 }

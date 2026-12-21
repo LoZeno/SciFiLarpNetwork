@@ -6,6 +6,7 @@ import { HudButton } from '../hud/HudButton';
 import { HudField } from '../hud/HudField';
 import { StatusMessage } from '../hud/StatusMessage';
 import { TitledPanel } from '../hud/TitledPanel';
+import { Unrolling } from '../hud/Unrolling';
 import { useLocale } from '../i18n/LocaleProvider';
 import { maskedCodeInputProps } from '../scanning/maskedCodeInput';
 import { QrCapture } from '../scanning/QrCapture';
@@ -23,8 +24,8 @@ import { OtherNetworkLink } from './OtherNetworkLink';
 import { SignInFailure } from './SignInFailure';
 import { errorCodeOf } from './useDeviceNetworks';
 
-/** What the player chose to type; its fields take the place of the button that opened them. */
-type TypedSignIn = 'none' | 'accessCode' | 'password';
+/** The one way to sign in that is open; it takes the place of its button, and opening another closes it. */
+type SignInWay = 'none' | 'scan' | 'accessCode' | 'password';
 
 /**
  * The sign-in screen of one network: an access code, scanned from the network access card or typed (SPEC-43), or a
@@ -51,8 +52,7 @@ function SignInPanel({
   const [accessCode, setAccessCode] = useState('');
   const [userName, setUserName] = useState('');
   const [password, setPassword] = useState('');
-  const [scanning, setScanning] = useState(false);
-  const [typed, setTyped] = useState<TypedSignIn>('none');
+  const [openWay, setOpenWay] = useState<SignInWay>('none');
   const [submitting, setSubmitting] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
   const firstFieldRef = useRef<HTMLInputElement>(null);
@@ -61,10 +61,8 @@ function SignInPanel({
 
   // The fields replace the button that opened them, so without this the keyboard focus would be lost.
   useEffect(() => {
-    if (typed !== 'none') {
-      firstFieldRef.current?.focus();
-    }
-  }, [typed]);
+    firstFieldRef.current?.focus();
+  }, [openWay]);
 
   /** On a shared device, the next person must not find a code or password that still works. */
   function forgetSecrets() {
@@ -72,9 +70,9 @@ function SignInPanel({
     setPassword('');
   }
 
-  function showFields(choice: TypedSignIn) {
+  function open(way: SignInWay) {
     forgetSecrets();
-    setTyped(choice);
+    setOpenWay(way);
   }
 
   async function submit(values: Readonly<Record<string, string>>) {
@@ -84,7 +82,7 @@ function SignInPanel({
 
     setSubmitting(true);
     setFailure(null);
-    setScanning(false);
+    setOpenWay((way) => (way === 'scan' ? 'none' : way));
     forgetSecrets();
     try {
       await client.submitAction(signIn, values);
@@ -114,94 +112,100 @@ function SignInPanel({
         </StatusMessage>
       )}
       {failure !== null && <SignInFailure code={failure} />}
-      {scanning ? (
-        <QrCapture
-          onScan={(value) => void submit({ accessCode: value })}
-          showManualEntry={false}
-          startCameraOnMount
-        />
-      ) : (
-        <HudButton variant="main" disabled={unavailable} onClick={() => setScanning(true)}>
-          {t('networkSignIn.scan')}
-        </HudButton>
-      )}
-      {typed === 'accessCode' ? (
-        <form
-          className="network-sign-in-form"
-          onSubmit={(event) => {
-            event.preventDefault();
-            void submit({ accessCode });
-          }}
-        >
-          <HudField label={t('networkSignIn.accessCode')}>
-            <input
-              ref={firstFieldRef}
-              {...maskedCodeInputProps()}
-              autoComplete="off"
-              autoCapitalize="characters"
-              spellCheck={false}
-              value={accessCode}
-              disabled={submitting}
-              onChange={(event) => setAccessCode(event.currentTarget.value)}
-            />
-          </HudField>
-          <HudButton
-            variant="main"
-            type="submit"
-            disabled={unavailable || accessCode.trim().length === 0}
-          >
-            {t('networkSignIn.signIn')}
+      <Unrolling shown={openWay === 'scan'}>
+        {openWay === 'scan' ? (
+          <QrCapture
+            onScan={(value) => void submit({ accessCode: value })}
+            showManualEntry={false}
+            startCameraOnMount
+          />
+        ) : (
+          <HudButton variant="main" disabled={unavailable} onClick={() => open('scan')}>
+            {t('networkSignIn.scan')}
           </HudButton>
-        </form>
-      ) : (
-        <HudButton disabled={unavailable} onClick={() => showFields('accessCode')}>
-          {t('networkSignIn.typeCode')}
-        </HudButton>
-      )}
-      {typed === 'password' ? (
-        <form
-          className="network-sign-in-form"
-          onSubmit={(event) => {
-            event.preventDefault();
-            void submit({ userName, password });
-          }}
-        >
-          <HudField label={t('networkSignIn.userName')}>
-            <input
-              ref={firstFieldRef}
-              type="text"
-              autoComplete="off"
-              autoCapitalize="none"
-              spellCheck={false}
-              value={userName}
-              disabled={submitting}
-              onChange={(event) => setUserName(event.currentTarget.value)}
-            />
-          </HudField>
-          <HudField label={t('networkSignIn.password')}>
-            <input
-              {...maskedCodeInputProps()}
-              autoComplete="off"
-              autoCapitalize="none"
-              spellCheck={false}
-              value={password}
-              disabled={submitting}
-              onChange={(event) => setPassword(event.currentTarget.value)}
-            />
-          </HudField>
-          <HudButton
-            variant="main"
-            type="submit"
-            disabled={unavailable || userName.trim().length === 0 || password.trim().length === 0}
+        )}
+      </Unrolling>
+      <Unrolling shown={openWay === 'accessCode'}>
+        {openWay === 'accessCode' ? (
+          <form
+            className="network-sign-in-form"
+            onSubmit={(event) => {
+              event.preventDefault();
+              void submit({ accessCode });
+            }}
           >
-            {t('networkSignIn.signIn')}
+            <HudField label={t('networkSignIn.accessCode')}>
+              <input
+                ref={firstFieldRef}
+                {...maskedCodeInputProps()}
+                autoComplete="off"
+                autoCapitalize="characters"
+                spellCheck={false}
+                value={accessCode}
+                disabled={submitting}
+                onChange={(event) => setAccessCode(event.currentTarget.value)}
+              />
+            </HudField>
+            <HudButton
+              variant="main"
+              type="submit"
+              disabled={unavailable || accessCode.trim().length === 0}
+            >
+              {t('networkSignIn.signIn')}
+            </HudButton>
+          </form>
+        ) : (
+          <HudButton disabled={unavailable} onClick={() => open('accessCode')}>
+            {t('networkSignIn.typeCode')}
           </HudButton>
-        </form>
-      ) : (
-        <HudButton disabled={unavailable} onClick={() => showFields('password')}>
-          {t('networkSignIn.usePassword')}
-        </HudButton>
-      )}
+        )}
+      </Unrolling>
+      <Unrolling shown={openWay === 'password'}>
+        {openWay === 'password' ? (
+          <form
+            className="network-sign-in-form"
+            onSubmit={(event) => {
+              event.preventDefault();
+              void submit({ userName, password });
+            }}
+          >
+            <HudField label={t('networkSignIn.userName')}>
+              <input
+                ref={firstFieldRef}
+                type="text"
+                autoComplete="off"
+                autoCapitalize="none"
+                spellCheck={false}
+                value={userName}
+                disabled={submitting}
+                onChange={(event) => setUserName(event.currentTarget.value)}
+              />
+            </HudField>
+            <HudField label={t('networkSignIn.password')}>
+              <input
+                {...maskedCodeInputProps()}
+                autoComplete="off"
+                autoCapitalize="none"
+                spellCheck={false}
+                value={password}
+                disabled={submitting}
+                onChange={(event) => setPassword(event.currentTarget.value)}
+              />
+            </HudField>
+            <HudButton
+              variant="main"
+              type="submit"
+              disabled={unavailable || userName.trim().length === 0 || password.trim().length === 0}
+            >
+              {t('networkSignIn.signIn')}
+            </HudButton>
+          </form>
+        ) : (
+          <HudButton disabled={unavailable} onClick={() => open('password')}>
+            {t('networkSignIn.usePassword')}
+          </HudButton>
+        )}
+      </Unrolling>
       <Link className="hud-link" to={createCredentialsPath(network.code)}>
         {t('networkSignIn.createCredentials')}
       </Link>

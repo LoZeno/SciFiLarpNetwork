@@ -1,22 +1,20 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import type { ApiClient } from '../api/client';
 import { ClientRequests } from '../api/clientRequests';
 import { contactsRelation, type SirenAction } from '../api/siren';
 import { useLoad, type Load } from '../api/useLoad';
 import { deviceNotRegisteredCode, deviceRegistrationPath } from '../device/deviceApi';
 import { useDeviceApiClient } from '../device/useDeviceApiClient';
+import { LoadingLine } from '../hud/Crt';
 import { StatusMessage } from '../hud/StatusMessage';
 import { useLocale } from '../i18n/LocaleProvider';
-import {
-  characterHomePath,
-  characterSessionEndedCode,
-  type SignedInCharacter,
-  type SignInLocationState,
-} from '../networks/characterSession';
+import { characterSessionEndedCode, type SignInLocationState } from '../networks/characterSession';
 import { networkSignInPath } from '../networks/deviceNetworks';
-import { LoadFailure, LoadingPanel } from '../networks/PlayerShell';
-import { SignedInPage } from '../networks/SignedInPage';
+import { LoadFailure } from '../networks/PlayerShell';
+import { FrontLayer } from '../signedIn/FrontLayer';
+import { useSignedInCharacter } from '../signedIn/signedInCharacter';
+import { useLeave } from '../signedIn/unsavedText';
 import { alreadyRemoved, type ContactTarget } from './contactCommands';
 import { ContactForm } from './ContactForm';
 import { ContactListPanel } from './ContactListPanel';
@@ -31,35 +29,22 @@ import {
 
 /** The signed-in character's contacts in the network of the address (WEBFORM-34). */
 export function ContactsPage() {
-  return <SignedInPage>{(character) => <Contacts character={character} />}</SignedInPage>;
-}
-
-function Contacts({ character }: { readonly character: SignedInCharacter }) {
   const { t } = useLocale();
+  const character = useSignedInCharacter();
   const href = character.links.find((link) => link.rel.includes(contactsRelation))?.href;
   const opened = useRef(href);
   opened.current ??= href;
   return opened.current === undefined ? (
     <StatusMessage kind="error">
       <p>{t(noInboxCode)}</p>
-      <HomeLink networkCode={character.networkCode} />
     </StatusMessage>
   ) : (
     <OpenContacts href={opened.current} networkCode={character.networkCode} />
   );
 }
 
-function HomeLink({ networkCode }: { readonly networkCode: string }) {
-  const { t } = useLocale();
-  return (
-    <Link className="hud-link" to={characterHomePath(networkCode)}>
-      {t('common.back')}
-    </Link>
-  );
-}
-
-type Screen =
-  | { readonly show: 'list'; readonly removed: boolean }
+/** What is open in front of the list. */
+type Front =
   | { readonly show: 'contact'; readonly href: string }
   | { readonly show: 'new'; readonly target: ContactTarget };
 
@@ -96,6 +81,25 @@ function useContactRequests(client: ApiClient, load: Load<ContactList>): ClientR
   );
 }
 
+/** The contact list, which can be read again in view or, when what it shows is known to be wrong, out of view. */
+function useContactList(client: ApiClient, href: string) {
+  const [read, setRead] = useState({ attempt: 0, inView: false });
+  const load = useLoad(() => loadContacts(client, href), read.attempt);
+  const last = useRef<ContactList | null>(null);
+  if (load.state === 'loaded') {
+    last.current = load.value;
+  }
+  const readAgain = (inView: boolean) =>
+    setRead(({ attempt }) => ({ attempt: attempt + 1, inView }));
+  return {
+    load,
+    last: last.current,
+    shown: load.state === 'loading' && !read.inView ? null : last.current,
+    refresh: () => readAgain(true),
+    reload: () => readAgain(false),
+  };
+}
+
 function OpenContacts({
   href,
   networkCode,
@@ -103,12 +107,14 @@ function OpenContacts({
   readonly href: string;
   readonly networkCode: string;
 }) {
+  const { t } = useLocale();
   const client = useDeviceApiClient();
   const isLostAccess = useLostAccess(networkCode);
-  const [screen, setScreen] = useState<Screen>({ show: 'list', removed: false });
-  const [attempt, setAttempt] = useState(0);
+  const leave = useLeave();
+  const [front, setFront] = useState<Front | null>(null);
+  const [removed, setRemoved] = useState(false);
   const [search, setSearch] = useState('');
-  const load = useLoad(() => loadContacts(client, href), attempt);
+  const { load, last, shown, refresh, reload } = useContactList(client, href);
   const requests = useContactRequests(client, load);
   const drafts = useRef(0);
   const failedCode = load.state === 'failed' ? load.code : null;
@@ -121,72 +127,83 @@ function OpenContacts({
     }
   }, [failedCode]);
 
-  function backToList(removed = false) {
-    setScreen({ show: 'list', removed });
-    setAttempt((count) => count + 1);
+  function openInFront(next: Front) {
+    setRemoved(false);
+    setFront(next);
   }
 
-  if (load.state === 'failed') {
-    return (
-      <LoadFailure code={load.code} onRetry={() => setAttempt((count) => count + 1)}>
-        <HomeLink networkCode={networkCode} />
-      </LoadFailure>
+  function closeFront() {
+    setFront(null);
+    refresh();
+  }
+
+  function showRemoved() {
+    setFront(null);
+    setRemoved(true);
+    reload();
+  }
+
+  function renderFront(list: ContactList, opened: Front) {
+    const shared = {
+      requests,
+      isLostAccess,
+      requestPreview: (text: string) => previewNotes(client, list.preview, text),
+    };
+    return opened.show === 'contact' ? (
+      <ContactView
+        {...shared}
+        key={opened.href}
+        href={opened.href}
+        onChanged={refresh}
+        onRemoved={showRemoved}
+        onClose={closeFront}
+      />
+    ) : (
+      <ContactForm
+        {...shared}
+        key={opened.target.subject}
+        target={opened.target}
+        onSaved={(saved) => {
+          if (saved === alreadyRemoved) {
+            showRemoved();
+          } else {
+            openInFront({ show: 'contact', href: saved.href });
+            refresh();
+          }
+        }}
+        onCancel={closeFront}
+        onReload={({ edit }) => openInFront({ show: 'contact', href: edit.href })}
+      />
     );
   }
 
-  if (load.state === 'loading') {
-    return <LoadingPanel />;
-  }
-
-  const list = load.value;
-  const requestPreview = (text: string) => previewNotes(client, list.preview, text);
-  switch (screen.show) {
-    case 'new':
-      return (
-        <ContactForm
-          key={screen.target.subject}
-          target={screen.target}
-          requests={requests}
-          requestPreview={requestPreview}
-          isLostAccess={isLostAccess}
-          onSaved={(saved) =>
-            saved === alreadyRemoved
-              ? backToList(true)
-              : setScreen({ show: 'contact', href: saved.href })
-          }
-          onCancel={() => backToList()}
-          onReload={({ edit }) => setScreen({ show: 'contact', href: edit.href })}
-        />
-      );
-    case 'contact':
-      return (
-        <ContactView
-          key={screen.href}
-          href={screen.href}
-          requests={requests}
-          requestPreview={requestPreview}
-          isLostAccess={isLostAccess}
-          onRemoved={() => backToList(true)}
-          onBack={() => backToList()}
-        />
-      );
-    case 'list':
-      return (
+  return (
+    <>
+      {load.state === 'failed' && <LoadFailure code={load.code} onRetry={reload} />}
+      {load.state !== 'failed' && shown === null && <LoadingLine />}
+      {load.state !== 'failed' && shown !== null && (
         <ContactListPanel
-          contacts={list.contacts}
+          contacts={shown.contacts}
           search={search}
-          removed={screen.removed}
-          homeLink={<HomeLink networkCode={networkCode} />}
+          removed={removed}
           onSearch={setSearch}
-          onOpen={(contact) => setScreen({ show: 'contact', href: contact.href })}
+          onOpen={(contact) => openInFront({ show: 'contact', href: contact.href })}
           onAdd={() => {
             drafts.current += 1;
-            setScreen({
+            openInFront({
               show: 'new',
-              target: { state: 'new', subject: `draft-${drafts.current}`, add: list.add },
+              target: { state: 'new', subject: `draft-${drafts.current}`, add: shown.add },
             });
           }}
         />
-      );
-  }
+      )}
+      <FrontLayer
+        open={front !== null}
+        label={t(front?.show === 'new' ? 'contacts.add' : 'contacts.title')}
+        onDismiss={() => leave(closeFront)}
+      >
+        {front !== null && last !== null && renderFront(last, front)}
+      </FrontLayer>
+    </>
+  );
 }

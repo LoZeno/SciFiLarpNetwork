@@ -2,6 +2,8 @@
 
 > **Changed by [SPEC-49 Messages between inboxes](../../SPEC-49-messages-between-inboxes.md) on 2026-12-06:** messages go from an inbox to inboxes, fire and forget, and only between characters that share a network. Where this page differs, SPEC-49 applies.
 
+> **Changed by [SPEC-58 Web client layout and navigation](../../SPEC-58-web-client-layout-and-navigation.md) on 2026-12-21:** a contact opens in a panel in front of the dimmed list, leaving a form with unsaved text asks first, and **Home** in the Navigation pane replaces the **Back** link.
+
 **Legacy route:** `Messaggi\NewRubrica.aspx`.
 
 ## Observed behavior

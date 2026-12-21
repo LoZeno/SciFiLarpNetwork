@@ -1,5 +1,5 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { MemoryRouter } from 'react-router-dom';
+import { DataMemoryRouter } from '../../stories/support/DataMemoryRouter';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AppRouter } from '../../src/app/AppRouter';
 import { LocaleProvider } from '../../src/i18n/LocaleProvider';
@@ -38,9 +38,9 @@ const signInPath = '/api/v1/device/networks/n-alpha/sign-in';
 function renderAt(path: string) {
   return render(
     <LocaleProvider>
-      <MemoryRouter initialEntries={[path]}>
+      <DataMemoryRouter initialEntries={[path]}>
         <AppRouter />
-      </MemoryRouter>
+      </DataMemoryRouter>
     </LocaleProvider>,
   );
 }
@@ -222,6 +222,30 @@ describe('Network sign-in screen', () => {
     showPasswordEntry();
 
     expect(screen.queryByLabelText('Access code')).toBeNull();
+  });
+
+  it.each([
+    ['the access code', showCodeEntry],
+    ['the username and password', showPasswordEntry],
+  ])('closes the scanner when the player chooses %s', async (_name, showFields) => {
+    await openAlpha();
+    fireEvent.click(screen.getByRole('button', { name: 'Scan access card' }));
+
+    showFields();
+
+    expect(screen.queryByLabelText('QR scanner camera preview')).toBeNull();
+  });
+
+  it.each([
+    ['Access code', showCodeEntry],
+    ['Username', showPasswordEntry],
+  ])('closes the %s field when the player chooses to scan', async (label, showFields) => {
+    await openAlpha();
+    showFields();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Scan access card' }));
+
+    expect(screen.queryByLabelText(label)).toBeNull();
   });
 
   it('keeps Sign in disabled until both the username and the password are typed', async () => {

@@ -4,38 +4,53 @@ import { useLoad } from '../api/useLoad';
 import { ContentDisplay } from '../content/ContentDisplay';
 import type { RequestPreview } from '../content/useContentPreview';
 import { useDeviceApiClient } from '../device/useDeviceApiClient';
+import { LoadingLine } from '../hud/Crt';
 import { HudButton } from '../hud/HudButton';
 import { StatusMessage } from '../hud/StatusMessage';
 import { TitledPanel } from '../hud/TitledPanel';
+import { usePanelResize } from '../hud/usePanelResize';
 import { useLocale } from '../i18n/LocaleProvider';
 import { errorMessageKey } from '../i18n/messages';
-import { LoadFailure, LoadingPanel } from '../networks/PlayerShell';
+import { LoadFailure } from '../networks/PlayerShell';
 import { errorCodeOf } from '../networks/useDeviceNetworks';
+import { FrontLayer } from '../signedIn/FrontLayer';
 import { alreadyRemoved, removeContact, targetOf } from './contactCommands';
 import { ContactForm } from './ContactForm';
 import { changedOnAnotherDeviceCode, loadContact, type Contact } from './contacts';
 
-/** One contact: its details, its form while it is edited, and its removal. */
+/** `closing` keeps the form in view until the contact has been read again, and then shows the details. */
+type FormState = 'closed' | 'open' | 'closing';
+
+/**
+ * One contact in a panel in front of the list: its details, and its form while it is edited. The panel grows from one
+ * into the other and shrinks back (SPEC-58).
+ */
 export function ContactView({
   href,
   requests,
   requestPreview,
   isLostAccess,
+  onChanged,
   onRemoved,
-  onBack,
+  onClose,
 }: {
   readonly href: string;
   readonly requests: ClientRequests;
   readonly requestPreview: RequestPreview;
   readonly isLostAccess: (code: string) => boolean;
+  readonly onChanged: () => void;
   readonly onRemoved: () => void;
-  readonly onBack: () => void;
+  readonly onClose: () => void;
 }) {
   const { t } = useLocale();
   const client = useDeviceApiClient();
   const [attempt, setAttempt] = useState(0);
-  const [editing, setEditing] = useState(false);
+  const [form, setForm] = useState<FormState>('closed');
   const load = useLoad(() => loadContact(client, href), attempt);
+  const lastContact = useRef<Contact | null>(null);
+  if (load.state === 'loaded') {
+    lastContact.current = load.value;
+  }
   const failedCode = load.state === 'failed' ? load.code : null;
   const isLostAccessRef = useRef(isLostAccess);
   isLostAccessRef.current = isLostAccess;
@@ -47,55 +62,62 @@ export function ContactView({
   }, [failedCode]);
 
   const reload = () => setAttempt((count) => count + 1);
+  const isReturning = form === 'closing' && load.state === 'loading';
+  const contact = load.state === 'loaded' ? load.value : isReturning ? lastContact.current : null;
+  const showsForm = contact !== null && (form === 'open' || isReturning);
+  const { box, rememberHeight } = usePanelResize(showsForm);
 
-  if (load.state === 'loading') {
-    return <LoadingPanel />;
-  }
-
-  if (load.state === 'failed') {
-    return (
-      <LoadFailure code={load.code} onRetry={reload}>
-        <HudButton onClick={onBack}>{t('contacts.title')}</HudButton>
-      </LoadFailure>
-    );
-  }
-
-  const contact = load.value;
-  if (editing) {
-    return (
-      <ContactForm
-        target={targetOf(contact)}
-        initialDraft={contact}
-        requests={requests}
-        requestPreview={requestPreview}
-        isLostAccess={isLostAccess}
-        onSaved={(saved) => {
-          if (saved === alreadyRemoved) {
-            onRemoved();
-          } else {
-            setEditing(false);
-            reload();
-          }
-        }}
-        onCancel={() => {
-          setEditing(false);
-          reload();
-        }}
-        onReload={reload}
-      />
-    );
+  function closeForm() {
+    rememberHeight();
+    setForm('closing');
+    reload();
   }
 
   return (
-    <ContactDetails
-      contact={contact}
-      requests={requests}
-      isLostAccess={isLostAccess}
-      onEdit={() => setEditing(true)}
-      onRemoved={onRemoved}
-      onReload={reload}
-      onBack={onBack}
-    />
+    <div ref={box} className="front-panel">
+      {load.state === 'failed' && (
+        <LoadFailure code={load.code} onRetry={reload}>
+          <HudButton onClick={onClose}>{t('common.close')}</HudButton>
+        </LoadFailure>
+      )}
+      {load.state !== 'failed' && contact === null && <LoadingLine />}
+      {contact !== null && showsForm && (
+        <ContactForm
+          target={targetOf(contact)}
+          initialDraft={contact}
+          requests={requests}
+          requestPreview={requestPreview}
+          isLostAccess={isLostAccess}
+          onSaved={(saved) => {
+            if (saved === alreadyRemoved) {
+              onRemoved();
+            } else {
+              onChanged();
+              closeForm();
+            }
+          }}
+          onCancel={closeForm}
+          onReload={reload}
+        />
+      )}
+      {contact !== null && !showsForm && (
+        <ContactDetails
+          contact={contact}
+          requests={requests}
+          isLostAccess={isLostAccess}
+          onEdit={() => {
+            rememberHeight();
+            setForm('open');
+          }}
+          onRemoved={onRemoved}
+          onReload={() => {
+            setForm('closed');
+            reload();
+          }}
+          onClose={onClose}
+        />
+      )}
+    </div>
   );
 }
 
@@ -106,7 +128,7 @@ function ContactDetails({
   onEdit,
   onRemoved,
   onReload,
-  onBack,
+  onClose,
 }: {
   readonly contact: Contact;
   readonly requests: ClientRequests;
@@ -114,7 +136,7 @@ function ContactDetails({
   readonly onEdit: () => void;
   readonly onRemoved: () => void;
   readonly onReload: () => void;
-  readonly onBack: () => void;
+  readonly onClose: () => void;
 }) {
   const { t } = useLocale();
   const [confirming, setConfirming] = useState(false);
@@ -128,30 +150,29 @@ function ContactDetails({
           <ContentDisplay blocks={contact.notesBlocks} />
         </section>
       )}
-      {confirming ? (
-        <ContactRemoval
-          contact={contact}
-          requests={requests}
-          isLostAccess={isLostAccess}
-          onRemoved={onRemoved}
-          onReload={onReload}
-          onCancel={() => setConfirming(false)}
-        />
-      ) : (
-        <div className="form-buttons">
-          <HudButton variant="main" onClick={onEdit}>
-            {t('contacts.edit')}
-          </HudButton>
-          <HudButton onClick={() => setConfirming(true)}>{t('contacts.remove')}</HudButton>
-          <HudButton onClick={onBack}>{t('contacts.title')}</HudButton>
-        </div>
-      )}
+      <div className="form-buttons">
+        <HudButton variant="main" onClick={onEdit}>
+          {t('contacts.edit')}
+        </HudButton>
+        <HudButton onClick={() => setConfirming(true)}>{t('contacts.remove')}</HudButton>
+        <HudButton onClick={onClose}>{t('common.close')}</HudButton>
+      </div>
+      <ContactRemoval
+        open={confirming}
+        contact={contact}
+        requests={requests}
+        isLostAccess={isLostAccess}
+        onRemoved={onRemoved}
+        onReload={onReload}
+        onCancel={() => setConfirming(false)}
+      />
     </TitledPanel>
   );
 }
 
 /** Asks before it removes the contact. A refused removal has no typed text, so it only offers to reload. */
 function ContactRemoval({
+  open,
   contact,
   requests,
   isLostAccess,
@@ -159,6 +180,7 @@ function ContactRemoval({
   onReload,
   onCancel,
 }: {
+  readonly open: boolean;
   readonly contact: Contact;
   readonly requests: ClientRequests;
   readonly isLostAccess: (code: string) => boolean;
@@ -186,35 +208,47 @@ function ContactRemoval({
     }
   }
 
-  if (failure === changedOnAnotherDeviceCode) {
-    return (
-      <StatusMessage kind="error">
-        <p>{t('errors.removalChangedOnAnotherDevice')}</p>
-        <HudButton variant="main" onClick={onReload}>
-          {t('common.reload')}
-        </HudButton>
-      </StatusMessage>
-    );
+  function cancel() {
+    if (!removing) {
+      setFailure(null);
+      onCancel();
+    }
   }
 
   return (
-    <>
-      {failure !== null && (
+    <FrontLayer
+      open={open}
+      size="question"
+      label={t('contacts.removeConfirmation')}
+      onDismiss={cancel}
+    >
+      {failure === changedOnAnotherDeviceCode ? (
         <StatusMessage kind="error">
-          <p>{t(errorMessageKey(failure))}</p>
+          <p>{t('errors.removalChangedOnAnotherDevice')}</p>
+          <HudButton variant="main" onClick={onReload}>
+            {t('common.reload')}
+          </HudButton>
         </StatusMessage>
+      ) : (
+        <>
+          {failure !== null && (
+            <StatusMessage kind="error">
+              <p>{t(errorMessageKey(failure))}</p>
+            </StatusMessage>
+          )}
+          <StatusMessage kind="warning" role="alert">
+            <p>{t('contacts.removeConfirmation')}</p>
+            <div className="form-buttons">
+              <HudButton variant="main" disabled={removing} onClick={() => void remove()}>
+                {t('contacts.remove')}
+              </HudButton>
+              <HudButton disabled={removing} onClick={cancel}>
+                {t('common.cancel')}
+              </HudButton>
+            </div>
+          </StatusMessage>
+        </>
       )}
-      <StatusMessage kind="warning" role="alert">
-        <p>{t('contacts.removeConfirmation')}</p>
-        <div className="form-buttons">
-          <HudButton variant="main" disabled={removing} onClick={() => void remove()}>
-            {t('contacts.remove')}
-          </HudButton>
-          <HudButton disabled={removing} onClick={onCancel}>
-            {t('common.cancel')}
-          </HudButton>
-        </div>
-      </StatusMessage>
-    </>
+    </FrontLayer>
   );
 }

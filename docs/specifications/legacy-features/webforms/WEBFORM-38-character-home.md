@@ -20,7 +20,7 @@ Approved with the user on 2026-12-17:
 - **Missing skill.** A feature the character lacks the skill for is hidden, not shown locked.
 - **Identity.** Home shows the character's title and name, and its inbox address (`#<inbox name>@<network code>`) when it has an open inbox on this network.
 - **Look.** Features are a grid of HUD tiles, in one column on phones.
-- **Way back.** Every other page of a signed-in character has a **Home** button in the network's bar. It is built with the first such page (WEBFORM-34).
+- **Way back.** Every other page of a signed-in character has a **Home** button in the network's bar. It is built with the first such page (WEBFORM-34). Replaced on 2026-12-21 by **Home** in the Navigation pane of [SPEC-58](../../SPEC-58-web-client-layout-and-navigation.md).
 - **Settings.** Home adds no settings: the network's name, theme and background are already configured per LARP.
 - **The address `/`** still opens network selection, also while a character is signed in. On a device with one network it goes on to sign-in, which signs the character out; opening home instead would show the previous player's character to the next one.
 - **The server builds the menu.** The session resource carries one link for each feature the character may open. Game flags are read on every request, from all owned skills: bought, species baseline, and archived ones the character still has.

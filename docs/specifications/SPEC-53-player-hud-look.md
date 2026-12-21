@@ -80,7 +80,7 @@ Circles, chevrons, and other shapes in the reference picture come later, only wh
 ### Text and motion
 
 - No sci-fi font is added. Like the Management application, the web client uses the system font, with headings and buttons in upper case and with wider letter spacing.
-- The look adds hover, focus, and press effects only, no slide or drop animations. With the device's reduced-motion setting on, nothing moves.
+- The look itself adds hover, focus, and press effects only. [SPEC-58](SPEC-58-web-client-layout-and-navigation.md) adds the animations of panels, pages and small HUD parts (changed with the user on 2026-12-21; slide and drop animations were ruled out before). With the device's reduced-motion setting on, nothing moves.
 
 ### Pages
 

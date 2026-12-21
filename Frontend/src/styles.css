@@ -1,5 +1,7 @@
 @import '../../Themes/palette.css';
 @import './styles/hud.css';
+@import './styles/motion.css';
+@import './styles/signedIn.css';
 
 :root {
   color: var(--hud-text);
@@ -614,6 +616,7 @@ a {
   *::before,
   *::after {
     scroll-behavior: auto !important;
+    animation-delay: 0s !important;
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
@@ -824,8 +827,12 @@ a {
 .network-screen {
   display: grid;
   align-content: start;
-  gap: 18px;
+  gap: 14px;
   padding: 24px;
+}
+
+.network-screen > .crt {
+  margin-top: 6px;
 }
 
 .network-bar {

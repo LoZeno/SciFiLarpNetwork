@@ -1,11 +1,14 @@
 import type { Decorator, Parameters, StoryContext } from '@storybook/react-vite';
-import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
+import { Route, Routes, useLocation } from 'react-router-dom';
 import { FORCE_REMOUNT } from 'storybook/internal/core-events';
 import { addons } from 'storybook/preview-api';
 import { LocaleProvider } from '../../src/i18n/LocaleProvider';
 import { isLocale, translate, type Locale, type MessageKey } from '../../src/i18n/messages';
+import type { CharacterFeatureRoute } from '../../src/networks/characterFeatures';
+import { SignedInFrame } from '../../src/signedIn/SignedInFrame';
 import { defaultNetworkThemeName } from '../../src/themes/networkThemes';
 import type { FakeApiScenario } from '../fakeApi/FakeApiScenario';
+import { DataMemoryRouter } from './DataMemoryRouter';
 
 /** Where a story starts: the route pattern its screen is mounted on, and the address it opens. */
 export interface StoryRoute {
@@ -13,6 +16,8 @@ export interface StoryRoute {
   readonly url: string;
   /** Navigation state the address is opened with, as another page would pass it. */
   readonly state?: unknown;
+  /** Shows the screen inside the frame that the pages of a signed-in character share. */
+  readonly isSignedInPage?: boolean;
 }
 
 export interface PlayerStoryParameters {
@@ -91,18 +96,24 @@ export const withPlayerStory: Decorator = (Story, context) => {
     path: '/',
     url: '/',
   };
+  const { featureRoutes } = context.args as {
+    readonly featureRoutes?: readonly CharacterFeatureRoute[];
+  };
+  const frameArgs = featureRoutes === undefined ? {} : { featureRoutes };
   if (globalsChangedSince(context.id, `${locale}-${chosenTheme}`)) {
     replayStory(context.id);
   }
 
   return (
     <LocaleProvider initialLocale={locale}>
-      <MemoryRouter initialEntries={[{ pathname: route.url, state: route.state }]}>
+      <DataMemoryRouter initialEntries={[{ pathname: route.url, state: route.state }]}>
         <Routes>
-          <Route path={route.path} element={<Story />} />
+          <Route element={route.isSignedInPage === true ? <SignedInFrame {...frameArgs} /> : null}>
+            <Route path={route.path} element={<Story />} />
+          </Route>
           <Route path="*" element={<WentTo />} />
         </Routes>
-      </MemoryRouter>
+      </DataMemoryRouter>
     </LocaleProvider>
   );
 };

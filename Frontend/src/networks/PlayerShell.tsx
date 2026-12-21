@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { AboutLink } from '../about/AboutLink';
 import { LanguageSelector } from '../app/LanguageSelector';
 import { HudButton } from '../hud/HudButton';
+import { ScreenPanels } from '../hud/ScreenStage';
 import { StatusMessage } from '../hud/StatusMessage';
 import { useLocale } from '../i18n/LocaleProvider';
 import { isMessageKey } from '../i18n/messages';
@@ -41,7 +42,9 @@ export function PlayerShell({
         </div>
       </header>
       <div className="hud-ticks" aria-hidden="true" />
-      <main className="main-content player-content">{children}</main>
+      <main className="main-content player-content">
+        <ScreenPanels>{children}</ScreenPanels>
+      </main>
     </div>
   );
 }
