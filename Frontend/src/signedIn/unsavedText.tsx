@@ -61,7 +61,10 @@ export function useUnsavedText(isUnsaved: boolean, text: TypedText): void {
       save: () => textRef.current.save(),
       isSaving: () => textRef.current.isSaving(),
     });
-    const warnBeforeUnload = (event: BeforeUnloadEvent) => event.preventDefault();
+    const warnBeforeUnload = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+      event.returnValue = ''; // NOSONAR: Chromium before 119 shows its warning only when this deprecated flag is set.
+    };
     window.addEventListener('beforeunload', warnBeforeUnload);
     return () => {
       release();

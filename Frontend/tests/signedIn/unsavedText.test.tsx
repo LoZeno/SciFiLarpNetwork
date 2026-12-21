@@ -15,7 +15,6 @@ import {
   settle,
   silentServer,
   stubAnimations,
-  stubRequestTimeouts,
 } from './openSignedIn';
 
 const question = 'Save your changes before you leave?';
@@ -82,6 +81,14 @@ function closeTab(): boolean {
   return event.defaultPrevented;
 }
 
+/** What older Chromium, before version 119, reads to show its warning. */
+function returnValueOnClose(): unknown {
+  const event = new Event('beforeunload', { cancelable: true });
+  Object.defineProperty(event, 'returnValue', { value: undefined, writable: true });
+  window.dispatchEvent(event);
+  return (event as Event & { returnValue: unknown }).returnValue;
+}
+
 describe('Text that is not saved (SPEC-58)', () => {
   beforeEach(() => {
     window.localStorage.clear();
@@ -92,6 +99,7 @@ describe('Text that is not saved (SPEC-58)', () => {
     removeAnimations();
     vi.unstubAllGlobals();
     vi.restoreAllMocks();
+    vi.useRealTimers();
   });
 
   it.each(waysOut)('asks before %s', async (_name, leave) => {
@@ -243,8 +251,9 @@ describe('Text that is not saved (SPEC-58)', () => {
     typeName('Vexis');
     goHome();
     vi.stubGlobal('fetch', silentServer);
-    stubRequestTimeouts(() => 20);
+    vi.useFakeTimers({ shouldAdvanceTime: true });
     fireEvent.click(await saveInQuestion());
+    await act(() => vi.advanceTimersByTimeAsync(15_000));
     await screen.findByText('The request could not be completed.');
     await settle();
 
@@ -387,6 +396,13 @@ describe('Text that is not saved (SPEC-58)', () => {
     typeName('Vexis');
 
     expect(closeTab()).toBe(true);
+  });
+
+  it('asks older browsers for their warning too when the tab closes', async () => {
+    await openForm();
+    typeName('Vexis');
+
+    expect(returnValueOnClose()).toBe('');
   });
 
   it('lets the tab close when nothing was typed', async () => {
