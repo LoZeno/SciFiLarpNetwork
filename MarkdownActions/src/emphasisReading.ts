@@ -1,4 +1,4 @@
-import { contentParser } from './contentParser';
+import { contentTree } from './contentTree';
 
 /** A letter or digit a reader sees, and whether it is shown bold and italic. */
 export interface StyledLetter {
@@ -35,14 +35,19 @@ interface Reading {
 function read(text: string): Reading {
   const hidden = new Set<number>();
   const phrases: { bold: boolean; from: number; to: number }[] = [];
-  contentParser.parse(text).iterate({
+  const hide = ({ from, to }: { readonly from: number; readonly to: number }) => {
+    for (let position = from; position < to; position += 1) {
+      hidden.add(position);
+    }
+  };
+  const { tree, addresses } = contentTree(text);
+  addresses.forEach(hide);
+  tree.iterate({
     enter: (node) => {
       if (node.name === 'StrongEmphasis' || node.name === 'Emphasis') {
         phrases.push({ bold: node.name === 'StrongEmphasis', from: node.from, to: node.to });
       } else if (hiddenNodes.has(node.name)) {
-        for (let position = node.from; position < node.to; position += 1) {
-          hidden.add(position);
-        }
+        hide(node);
       }
     },
   });

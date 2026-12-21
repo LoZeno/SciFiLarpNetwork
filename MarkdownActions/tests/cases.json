@@ -2309,15 +2309,15 @@
     }
   },
   {
-    "name": "a line that cannot be marked does not stop the others: bold on \"|Meet Zed\\n\\n[dock]: https://x.invalid\\n\\nLeave|\"",
+    "name": "a labelled line that nothing uses is text: bold on \"|Meet Zed\\n\\n[dock]: https://x.invalid\\n\\nLeave|\"",
     "button": "bold",
     "text": "Meet Zed\n\n[dock]: https://x.invalid\n\nLeave",
     "start": 0,
     "end": 42,
     "expected": {
-      "text": "**Meet Zed**\n\n[dock]: https://x.invalid\n\n**Leave**",
+      "text": "**Meet Zed**\n\n**[dock]: https://x.invalid**\n\n**Leave**",
       "start": 2,
-      "end": 48
+      "end": 52
     }
   },
   {
@@ -4321,6 +4321,126 @@
       "text": "Kira pays\n<!-- *note* -->",
       "start": 16,
       "end": 20
+    }
+  },
+  {
+    "name": "a labelled line that nothing uses is text: bold on \"[Kira]: |Yes|.\"",
+    "button": "bold",
+    "text": "[Kira]: Yes.",
+    "start": 8,
+    "end": 11,
+    "expected": {
+      "text": "[Kira]: **Yes**.",
+      "start": 10,
+      "end": 13
+    }
+  },
+  {
+    "name": "a labelled line that nothing uses is text: bold on \"[Kira]: **|Yes.|**\"",
+    "button": "bold",
+    "text": "[Kira]: **Yes.**",
+    "start": 10,
+    "end": 14,
+    "expected": {
+      "text": "[Kira]: Yes.",
+      "start": 8,
+      "end": 12
+    }
+  },
+  {
+    "name": "a labelled line that nothing uses is text: italic on \"|[Kira]: Where?\\n[Odo]: Here.|\"",
+    "button": "italic",
+    "text": "[Kira]: Where?\n[Odo]: Here.",
+    "start": 0,
+    "end": 27,
+    "expected": {
+      "text": "*[Kira]: Where?*\n*[Odo]: Here.*",
+      "start": 1,
+      "end": 30
+    }
+  },
+  {
+    "name": "a labelled line that nothing uses is text: bold on \"[Kira]: |\"",
+    "button": "bold",
+    "text": "[Kira]: ",
+    "start": 8,
+    "end": 8,
+    "expected": {
+      "text": "[Kira]: ****",
+      "start": 10,
+      "end": 10
+    }
+  },
+  {
+    "name": "a labelled line that nothing uses is text: bold on \"Ask [Boss] first.\\n\\n[Boss]: |Zed|\"",
+    "button": "bold",
+    "text": "Ask [Boss] first.\n\n[Boss]: Zed",
+    "start": 27,
+    "end": 30,
+    "expected": {
+      "text": "Ask [Boss] first.\n\n[Boss]: **Zed**",
+      "start": 29,
+      "end": 32
+    }
+  },
+  {
+    "name": "a labelled line that nothing uses is text: bold on \"![Map][pic]\\n\\n[pic]: https://x.invalid/a\\n[Boss]: |Zed|\"",
+    "button": "bold",
+    "text": "![Map][pic]\n\n[pic]: https://x.invalid/a\n[Boss]: Zed",
+    "start": 48,
+    "end": 51,
+    "expected": {
+      "text": "![Map][pic]\n\n[pic]: https://x.invalid/a\n[Boss]: **Zed**",
+      "start": 50,
+      "end": 53
+    }
+  },
+  {
+    "name": "the address of a link that is used stays whole: bold on \"|See [the map][ma].\\n\\n[Ma]: https://x.invalid/a|\"",
+    "button": "bold",
+    "text": "See [the map][ma].\n\n[Ma]: https://x.invalid/a",
+    "start": 0,
+    "end": 45,
+    "expected": {
+      "text": "**See [the map][ma].**\n\n[Ma]: https://x.invalid/a",
+      "start": 2,
+      "end": 20
+    }
+  },
+  {
+    "name": "the address of a link that is used stays whole: bold on \"![Map][]\\n\\n[map]: |https://x.invalid/a|\"",
+    "button": "bold",
+    "text": "![Map][]\n\n[map]: https://x.invalid/a",
+    "start": 17,
+    "end": 36,
+    "expected": {
+      "text": "![Map][]\n\n[map]: https://x.invalid/a",
+      "start": 17,
+      "end": 36
+    }
+  },
+  {
+    "name": "the address of a link that is used stays whole: bold on \"![Map]\\n\\n[map]: |https://x.invalid/a|\"",
+    "button": "bold",
+    "text": "![Map]\n\n[map]: https://x.invalid/a",
+    "start": 15,
+    "end": 34,
+    "expected": {
+      "text": "![Map]\n\n[map]: https://x.invalid/a",
+      "start": 15,
+      "end": 34
+    }
+  },
+  {
+    "name": "the address of a link that is used stays whole: bold on \"![Map][pic]\\n\\n|[Boss]: Zed\\n[pic]: https://x.invalid/a|\"",
+    "button": "bold",
+    "text": "![Map][pic]\n\n[Boss]: Zed\n[pic]: https://x.invalid/a",
+    "start": 13,
+    "end": 51,
+    "expected": {
+      "text": "![Map][pic]\n\n**[Boss]: Zed**\n[pic]: https://x.invalid/a",
+      "start": 15,
+      "end": 26
     }
   }
 ]

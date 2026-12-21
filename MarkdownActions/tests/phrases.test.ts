@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { contentOf, type Units } from '../src/content';
-import { joinedWithAll } from '../src/phrases';
+import { contentOf } from '../src/content';
+import { joinedWithAll, plansWith } from '../src/phrases';
 
 const spansOf = (count: number, first: number) =>
   Array.from({ length: count }, (_, index) => ({
@@ -8,10 +8,10 @@ const spansOf = (count: number, first: number) =>
     end: index * 10 + first + 2,
   }));
 
-/** The units, counting how often one of them is read. */
-function counted(units: Units) {
+/** The items, counting how often one of them is read. */
+function counted<T>(items: readonly T[]) {
   const reads = { count: 0 };
-  const counting = new Proxy(units, {
+  const counting = new Proxy(items, {
     get(target, key, receiver) {
       reads.count += 1;
       return Reflect.get(target, key, receiver) as unknown;
@@ -49,5 +49,20 @@ describe('joinedWithAll', () => {
     joinedWithAll(counting, spansOf(500, 3), spansOf(500, 0));
 
     expect(reads.count).toBeLessThan(2 * units.length);
+  });
+});
+
+describe('plansWith', () => {
+  it('looks at each link only a few times when hundreds of lines with a link get a style', () => {
+    const content = contentOf('[ab] cd\n'.repeat(500));
+    const lines = Array.from({ length: 500 }, (_, index) => ({
+      start: index * 8,
+      end: index * 8 + 7,
+    }));
+    const { counting, reads } = counted(content.wrappers);
+
+    plansWith({ ...content, wrappers: counting }, '**', lines);
+
+    expect(reads.count).toBeLessThan(100 * content.wrappers.length);
   });
 });

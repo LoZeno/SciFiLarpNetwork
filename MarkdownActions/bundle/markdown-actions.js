@@ -4252,6 +4252,75 @@ var MarkdownActions = (() => {
     })
   );
 
+  // src/contentTree.ts
+  var mostPasses = 10;
+  function contentTree(text) {
+    let shown = text;
+    let tree = contentParser.parse(shown);
+    const addresses = /* @__PURE__ */ new Map();
+    for (let pass = 0; pass < mostPasses; pass += 1) {
+      const { used, unused } = definitionsIn(tree, text);
+      for (const { from, to } of used) {
+        addresses.set(from, { from, to });
+      }
+      if (unused.length === 0) {
+        break;
+      }
+      shown = withoutColons(shown, unused);
+      tree = contentParser.parse(shown);
+    }
+    return { tree, addresses: [...addresses.values()] };
+  }
+  function withoutColons(text, definitions) {
+    let copied = 0;
+    let result = "";
+    for (const definition of definitions) {
+      const colon = definition.getChild("LinkMark")?.from ?? definition.from;
+      result += `${text.slice(copied, colon)};`;
+      copied = colon + 1;
+    }
+    return result + text.slice(copied);
+  }
+  function definitionsIn(tree, text) {
+    const definitions = [];
+    const wanted = /* @__PURE__ */ new Set();
+    tree.iterate({
+      enter: ({ name: name2, node }) => {
+        if (name2 === "LinkReference") {
+          definitions.push(node);
+          return false;
+        }
+        const label = name2 === "Link" || name2 === "Image" ? labelUsedBy(node, text) : null;
+        if (label !== null) {
+          wanted.add(label);
+        }
+        return void 0;
+      }
+    });
+    const used = [];
+    const unused = [];
+    for (const definition of definitions) {
+      const label = definition.getChild("LinkLabel");
+      const isUsed = label !== null && wanted.delete(labelIn(text, label.from + 1, label.to - 1));
+      (isUsed ? used : unused).push(definition);
+    }
+    return { used, unused };
+  }
+  function labelUsedBy(node, text) {
+    const [open, close] = node.getChildren("LinkMark");
+    const label = node.getChild("LinkLabel");
+    if (open === void 0 || close === void 0 || node.getChild("URL") !== null) {
+      return null;
+    }
+    if (label !== null && label.to - label.from > 2) {
+      return labelIn(text, label.from + 1, label.to - 1);
+    }
+    return label !== null || node.name === "Image" ? labelIn(text, open.to, close.from) : null;
+  }
+  function labelIn(text, from, to) {
+    return text.slice(from, to).trim().replace(/\s+/g, " ").toLowerCase();
+  }
+
   // src/markdownTree.ts
   var untouchableBlocks = /* @__PURE__ */ new Set(["FencedCode", "CodeBlock", "HorizontalRule"]);
   var atomKinds = {
@@ -4269,6 +4338,7 @@ var MarkdownActions = (() => {
   var lastMarks = {
     phrases: [],
     untouchable: [],
+    addresses: [],
     atoms: [],
     wrappers: [],
     others: []
@@ -4286,7 +4356,8 @@ var MarkdownActions = (() => {
     const atoms = [];
     const wrappers = [];
     const others = [];
-    contentParser.parse(text).iterate({
+    const { tree, addresses } = contentTree(text);
+    tree.iterate({
       enter: (node) => {
         const range = { start: node.from, end: node.to };
         const marker = emphasisMarkers[node.name];
@@ -4319,7 +4390,14 @@ var MarkdownActions = (() => {
       }
     });
     atoms.sort((one, other) => one.start - other.start);
-    return { phrases, untouchable, atoms, wrappers, others };
+    return {
+      phrases,
+      untouchable,
+      addresses: addresses.map(({ from, to }) => ({ start: from, end: to })),
+      atoms,
+      wrappers,
+      others
+    };
   }
   function asteriskPhrase(text, node, marker) {
     const open = node.firstChild;
@@ -4599,8 +4677,31 @@ var MarkdownActions = (() => {
     return marker === "*" ? "**" : "*";
   }
   function placed({ units, wrappers }, spans) {
-    const fitted = (whole) => whole.flatMap((span) => fittedToWrappers(units, span, wrappers));
+    const wrappersBeside = finderOfThoseBeside(wrappers);
+    const fitted = (whole) => whole.flatMap((span) => fittedToWrappers(units, span, wrappersBeside(span)));
     return fitted(tidied(units, fitted(spans)));
+  }
+  function finderOfThoseBeside(ranges) {
+    let furthest = 0;
+    const furthestEnds = ranges.map(({ end }) => {
+      furthest = Math.max(furthest, end);
+      return furthest;
+    });
+    const starts = ranges.map(({ start }) => start);
+    return (span) => ranges.slice(firstFrom(furthestEnds, span.start), firstFrom(starts, span.end + 1));
+  }
+  function firstFrom(numbers, least) {
+    let low = 0;
+    let high = numbers.length;
+    while (low < high) {
+      const middle = low + high >> 1;
+      if ((numbers[middle] ?? 0) < least) {
+        low = middle + 1;
+      } else {
+        high = middle;
+      }
+    }
+    return low;
   }
   function fittedToWrappers(units, span, wrappers) {
     const crossed = wrappers.find((words) => {
@@ -4763,10 +4864,10 @@ var MarkdownActions = (() => {
   }
   function wrapCaret(selection, marker) {
     const text = withMarksAfterSpaces(selection.text, selection.end);
-    const { atoms, untouchable } = marksOf(text);
+    const { atoms, untouchable, addresses } = marksOf(text);
     const atom = atoms.find(({ start, end }) => start < selection.end && selection.end < end);
     const caret = atom?.end ?? selection.end;
-    if (!isBetweenAsterisks(text, caret) && untouchable.some(({ start, end }) => start <= caret && caret <= end)) {
+    if (!isBetweenAsterisks(text, caret) && [...untouchable, ...addresses].some(({ start, end }) => start <= caret && caret <= end)) {
       return selection;
     }
     const ended = selection.start === selection.end ? pastTypedSpaces(text, caret, marker) : null;
@@ -5056,10 +5157,12 @@ var MarkdownActions = (() => {
     const bareMarkers = new Set(
       structure.filter(({ name: name2 }) => name2 === "ListMark").map((mark) => `${mark.start}-${mark.end}`)
     );
+    const { addresses } = marksOf(text);
+    const isInAddress = (line) => addresses.some((address) => address.start < line.end && line.start < address.end);
     return wordLines(text).flatMap((line) => {
       const whole = withoutSpaces(units, unitsOf(units, line));
       const isPicture = whole.end - whole.start === 1 && units[whole.start]?.kind === "picture";
-      if (isPicture || bareMarkers.has(`${whole.start}-${whole.end}`)) {
+      if (isPicture || isInAddress(line) || bareMarkers.has(`${whole.start}-${whole.end}`)) {
         return [];
       }
       const from = Math.max(start, line.start);
@@ -5418,14 +5521,19 @@ var MarkdownActions = (() => {
   function read(text) {
     const hidden = /* @__PURE__ */ new Set();
     const phrases = [];
-    contentParser.parse(text).iterate({
+    const hide = ({ from, to }) => {
+      for (let position = from; position < to; position += 1) {
+        hidden.add(position);
+      }
+    };
+    const { tree, addresses } = contentTree(text);
+    addresses.forEach(hide);
+    tree.iterate({
       enter: (node) => {
         if (node.name === "StrongEmphasis" || node.name === "Emphasis") {
           phrases.push({ bold: node.name === "StrongEmphasis", from: node.from, to: node.to });
         } else if (hiddenNodes.has(node.name)) {
-          for (let position = node.from; position < node.to; position += 1) {
-            hidden.add(position);
-          }
+          hide(node);
         }
       }
     });

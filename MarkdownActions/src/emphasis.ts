@@ -204,13 +204,13 @@ function readingOfLines({ text, units, spans, structure }: Content): readonly st
 
 function wrapCaret(selection: TextSelection, marker: Marker): TextSelection {
   const text = withMarksAfterSpaces(selection.text, selection.end);
-  const { atoms, untouchable } = marksOf(text);
+  const { atoms, untouchable, addresses } = marksOf(text);
   const atom = atoms.find(({ start, end }) => start < selection.end && selection.end < end);
   const caret = atom?.end ?? selection.end;
   // The empty marks of an earlier press, alone on their line, read as a divider.
   if (
     !isBetweenAsterisks(text, caret) &&
-    untouchable.some(({ start, end }) => start <= caret && caret <= end)
+    [...untouchable, ...addresses].some(({ start, end }) => start <= caret && caret <= end)
   ) {
     return selection;
   }
@@ -599,10 +599,13 @@ function selectedLines({ text, start, end }: TextSelection, { units, structure }
   const bareMarkers = new Set(
     structure.filter(({ name }) => name === 'ListMark').map((mark) => `${mark.start}-${mark.end}`),
   );
+  const { addresses } = marksOf(text);
+  const isInAddress = (line: Range) =>
+    addresses.some((address) => address.start < line.end && line.start < address.end);
   return wordLines(text).flatMap((line) => {
     const whole = withoutSpaces(units, unitsOf(units, line));
     const isPicture = whole.end - whole.start === 1 && units[whole.start]?.kind === 'picture';
-    if (isPicture || bareMarkers.has(`${whole.start}-${whole.end}`)) {
+    if (isPicture || isInAddress(line) || bareMarkers.has(`${whole.start}-${whole.end}`)) {
       return [];
     }
     const from = Math.max(start, line.start);

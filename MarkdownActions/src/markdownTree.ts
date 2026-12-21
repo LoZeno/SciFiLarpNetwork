@@ -1,5 +1,5 @@
 import type { SyntaxNode } from '@lezer/common';
-import { contentParser } from './contentParser';
+import { contentTree } from './contentTree';
 
 export interface Range {
   readonly start: number;
@@ -18,6 +18,8 @@ export interface MarkdownMarks {
   readonly phrases: readonly EmphasisPhrase[];
   /** Code blocks, dividers and the underlines of headings, whose lines the toolbar leaves alone. */
   readonly untouchable: readonly Range[];
+  /** The lines with the address of a link or a picture elsewhere in the text, which a style would break. */
+  readonly addresses: readonly Range[];
   /**
    * What a mark would break if it stood inside: pictures, inline code, escaped characters, entities, and the ends of
    * links and of phrases with underscores.
@@ -54,6 +56,7 @@ let lastText: string | null = null;
 let lastMarks: MarkdownMarks = {
   phrases: [],
   untouchable: [],
+  addresses: [],
   atoms: [],
   wrappers: [],
   others: [],
@@ -74,7 +77,8 @@ function readMarks(text: string): MarkdownMarks {
   const atoms: Atom[] = [];
   const wrappers: Range[] = [];
   const others: NamedRange[] = [];
-  contentParser.parse(text).iterate({
+  const { tree, addresses } = contentTree(text);
+  tree.iterate({
     enter: (node) => {
       const range = { start: node.from, end: node.to };
       const marker = emphasisMarkers[node.name];
@@ -107,7 +111,14 @@ function readMarks(text: string): MarkdownMarks {
     },
   });
   atoms.sort((one, other) => one.start - other.start);
-  return { phrases, untouchable, atoms, wrappers, others };
+  return {
+    phrases,
+    untouchable,
+    addresses: addresses.map(({ from, to }) => ({ start: from, end: to })),
+    atoms,
+    wrappers,
+    others,
+  };
 }
 
 function asteriskPhrase(text: string, node: SyntaxNode, marker: '*' | '**'): EmphasisPhrase | null {
