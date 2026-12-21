@@ -59,7 +59,7 @@ Approved with the user on 2026-12-21, after an interactive mock-up; the last det
 - Everything behind the front panel is dimmed by a dark sheet in the backdrop colour, 68% opaque. Panels are never faded, because a faded panel would let the bright background show through.
 - **Nothing is dimmed twice.** When the pane opens over a page with a panel in front, only that panel gets darker; what is already dimmed stays as it is.
 - A panel in front does not dim the top bar or the **Navigation** button. The open pane dims everything except itself and its button, the top bar included. The bar keeps working while dimmed.
-- While a panel is in front, what is behind it cannot be focused or used. Clicking or tapping the dimmed part, or pressing Escape, closes the front panel. Escape closes only the frontmost thing, so an open pane closes first, and a tap that closes the pane closes nothing else. A press that starts inside the panel and ends beside it, as when selecting text, closes nothing.
+- While a panel is in front, what is behind it cannot be focused or used. Clicking or tapping the dimmed part, or pressing Escape, closes the front panel. Escape closes only the frontmost thing, so an open pane closes first, and a tap that closes the pane does nothing else: what is under the finger does not react, except the top bar. A mouse click may go through, because the pane closes by itself when the mouse leaves it. A press that starts inside the panel and ends beside it, as when selecting text, closes nothing.
 - Opening a panel moves the focus into it. Closing it returns the focus to what opened it.
 
 ### Lists
@@ -104,7 +104,7 @@ Asked for by the user on 2026-12-21, because the change from network selection t
 
 - When a form holds typed text that is not saved, everything that would lose it asks first: the pane, any link, **Sign out**, closing the front panel, and the browser's Back and Forward.
 - The question is “Save your changes before you leave?” (Italian “Vuoi salvare le modifiche prima di uscire?”), with **Save** (**Salva**), **Don't save** (**Non salvare**) and **Stay** (**Resta**).
-  - **Save** saves as the form's own button does, then goes on. When the save is refused or gets no answer, the player stays on the form, with its message and the typed text.
+  - **Save** saves as the form's own button does, then goes on. When the save is refused or gets no answer, the player stays on the form, with its message and the typed text. Every request of the web client gives up after 15 seconds without an answer, so the question never stays locked.
   - Escape means **Stay**.
   - The bar still works while the question is open. When the player chooses another way out there, such as **Sign out**, the answer is for the last one chosen.
 - The form's own **Cancel** does not ask: it already means “don't save”.
