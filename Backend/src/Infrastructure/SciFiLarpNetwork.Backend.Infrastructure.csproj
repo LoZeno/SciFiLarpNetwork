@@ -6,9 +6,9 @@
 
   <ItemGroup>
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
-    <PackageReference Include="Marten" Version="10.2.0" />
-    <PackageReference Include="Marten.AspNetCore" Version="10.2.0" />
-    <PackageReference Include="QRCoder" Version="1.9.0" />
+    <PackageReference Include="Marten" Version="10.5.0" />
+    <PackageReference Include="Marten.AspNetCore" Version="10.5.0" />
+    <PackageReference Include="QRCoder" Version="1.10.0" />
   </ItemGroup>
 
   <ItemGroup>
