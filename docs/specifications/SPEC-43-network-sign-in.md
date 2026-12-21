@@ -26,7 +26,7 @@ Requested by the user on 2026-12-06, during the backlog grooming after Phase D.
 
 ## Product model
 
-> **Changed by [SPEC-53](SPEC-53-player-hud-look.md) (2026-12-13):** sign-in and character home use the network's HUD look. Once the network is known, their loading and failure states render inside `NetworkScreen` in its theme; states before the network is resolved (network list loading or failed, network not found) use Blue.
+> **Changed by [SPEC-53](SPEC-53-player-hud-look.md) (2026-12-13):** sign-in and character home use the network's HUD look. Once the network is known, their loading and failure states render in its theme, sign-in's inside `NetworkScreen` and character home's inside `SignedInScreen` ([SPEC-58](SPEC-58-web-client-layout-and-navigation.md)); states before the network is resolved (network list loading or failed, network not found) use Blue.
 
 Approved with the user on 2026-12-06.
 

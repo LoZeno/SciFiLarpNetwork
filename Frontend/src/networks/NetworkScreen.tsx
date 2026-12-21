@@ -7,7 +7,8 @@ import type { DeviceNetwork } from './deviceNetworks';
 
 /**
  * A screen before sign-in in a network's look: its background and theme, a base-filled bar with its name, then the
- * content. Every state of a known network's page, loading and failures included, renders inside it.
+ * content. Every state of such a screen, loading and failures included, renders inside it once the network is known. The
+ * pages of a signed-in character have `SignedInScreen` instead.
  */
 export function NetworkScreen({
   network,
