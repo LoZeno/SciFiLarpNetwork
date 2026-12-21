@@ -28,12 +28,12 @@ public sealed class ContentBodyEditsTests
 
     [Fact]
     public void PressInATextThatNeedsTooMuchStackFails() =>
-        Assert.Throws<JavaScriptException>(PressInATextThatNeedsTooMuchStack);
+        Assert.IsType<JavaScriptException>(FailureOfAPressThatNeedsTooMuchStack());
 
     [Fact]
     public void PressWorksAfterAPressThatFailed()
     {
-        Record.Exception(PressInATextThatNeedsTooMuchStack);
+        FailureOfAPressThatNeedsTooMuchStack();
 
         Assert.Equal(new ContentBodyEdit("a **word**", 4, 8), ContentBodyEdits.Press(ToolbarButton.Bold, "a word", 2, 6));
     }
@@ -50,9 +50,21 @@ public sealed class ContentBodyEditsTests
     public void InsertBlockReplacesTheSelection() =>
         Assert.Equal("A\n\n![x](media:1)\n\nC", ContentBodyEdits.InsertBlock("A\n\nB\n\nC", 3, 4, "![x](media:1)").Text);
 
-    /// <summary>Without a limit in the engine, this ends the whole process instead of throwing.</summary>
-    private static void PressInATextThatNeedsTooMuchStack() =>
-        ContentBodyEdits.Press(ToolbarButton.Bold, "a " + new string('*', 1500), 750, 750);
+    /// <summary>
+    /// Without the engine's guard, this ends the whole process. The thread has the stack of a Windows pool thread, since
+    /// other systems give theirs more.
+    /// </summary>
+    private static Exception? FailureOfAPressThatNeedsTooMuchStack()
+    {
+        const int stackSize = 1536 * 1024;
+        Exception? failure = null;
+        var thread = new Thread(
+            () => failure = Record.Exception(() => ContentBodyEdits.Press(ToolbarButton.Bold, "a " + new string('*', 4000), 2000, 2000)),
+            stackSize);
+        thread.Start();
+        thread.Join();
+        return failure;
+    }
 
     private static Dictionary<string, ToolbarCase> LoadSharedCases()
     {

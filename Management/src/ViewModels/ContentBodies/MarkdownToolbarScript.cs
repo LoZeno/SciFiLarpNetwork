@@ -11,9 +11,6 @@ internal static class MarkdownToolbarScript
 {
     private const string ResourceName = "SciFiLarpNetwork.Management.MarkdownActions.markdown-actions.js";
 
-    /// <summary>Deep enough for real texts, and far from the end of a thread's stack, which would end the application.</summary>
-    private const int DeepestCall = 200;
-
     private static readonly TimeSpan LongestPress = TimeSpan.FromSeconds(10);
 
     private static readonly Lazy<(Engine Engine, JsValue Press)> Library = new(Load, LazyThreadSafetyMode.ExecutionAndPublication);
@@ -47,7 +44,8 @@ internal static class MarkdownToolbarScript
         var engine = new Engine(options =>
         {
             options.Strict();
-            options.Constraints.MaxExecutionStackCount = DeepestCall;
+            // A text with very many nested marks then fails with an exception; a full stack would end the application.
+            options.Constraints.StackOverflowGuard = true;
             options.TimeoutInterval(LongestPress);
         });
         engine.Execute(reader.ReadToEnd());
