@@ -4776,8 +4776,8 @@ var MarkdownActions = (() => {
   }
   function wrapWords(selection, marker) {
     const content2 = contentOf(selection.text);
-    const lines = selectedLines(selection, content2);
     const before = coverage(content2.units, content2.spans[marker]);
+    const lines = selectedLines(selection, content2, before);
     const isMarked = (some) => isWhollyCovered(content2.units, some, before);
     const pressed = (removes) => pressedWherePossible(
       lines,
@@ -5191,7 +5191,7 @@ var MarkdownActions = (() => {
   function isHeld(spans, index) {
     return spans.some(({ start, end }) => start <= index && index < end);
   }
-  function selectedLines({ text, start, end }, { units, structure }) {
+  function selectedLines({ text, start, end }, { units, structure }, held) {
     const bareMarkers = new Set(
       structure.filter(({ name: name2 }) => name2 === "ListMark").map((mark) => `${mark.start}-${mark.end}`)
     );
@@ -5200,6 +5200,10 @@ var MarkdownActions = (() => {
     );
     const { addresses } = marksOf(text);
     const isInAddress = (line) => addresses.some((address) => address.start < line.end && line.start < address.end);
+    const isLooseAsterisk = (index) => {
+      const unit = units[index];
+      return unit?.length === 1 && text[unit.source] === "*" && held[index] !== 1;
+    };
     return wordLines(text).flatMap((line) => {
       const written2 = withoutSpaces(units, unitsOf(units, line));
       const wordsEnd = closingHashes.get(written2.end) ?? written2.end;
@@ -5211,7 +5215,8 @@ var MarkdownActions = (() => {
       const from = Math.max(start, line.start);
       const to = Math.min(end, line.end);
       const selected = unitsOf(units, { start: from, end: to });
-      const words = withoutSpaces(units, { ...selected, end: Math.min(selected.end, wordsEnd) });
+      const inside = { ...selected, end: Math.min(selected.end, wordsEnd) };
+      const words = withoutSpaces(units, withoutOuter(isLooseAsterisk, units, inside));
       return from < to && words.start < words.end ? [words] : [];
     });
   }
@@ -5233,6 +5238,27 @@ var MarkdownActions = (() => {
       end -= 1;
     }
     return { start, end };
+  }
+  function withoutOuter(isAsterisk, units, { start, end }) {
+    let first = start;
+    while (first < end && units[first]?.kind === "filler") {
+      first += 1;
+    }
+    if (first === end) {
+      return { start, end };
+    }
+    let last = end;
+    while (units[last - 1]?.kind === "filler") {
+      last -= 1;
+    }
+    let words = { start: first, end: last };
+    while (words.start > start && !isAsterisk(words.start - 1)) {
+      words = { ...words, start: words.start - 1 };
+    }
+    while (words.end < end && !isAsterisk(words.end)) {
+      words = { ...words, end: words.end + 1 };
+    }
+    return words;
   }
   function isWhollyCovered(units, lines, held) {
     const selected = lines.flatMap(

@@ -40,8 +40,8 @@ export function wrap(selection: TextSelection, marker: Marker): TextSelection {
 
 function wrapWords(selection: TextSelection, marker: Marker): TextSelection {
   const content = contentOf(selection.text);
-  const lines = selectedLines(selection, content);
   const before = coverage(content.units, content.spans[marker]);
+  const lines = selectedLines(selection, content, before);
   const isMarked = (some: Spans) => isWhollyCovered(content.units, some, before);
   const pressed = (removes: boolean) =>
     pressedWherePossible(
@@ -616,8 +616,15 @@ function isHeld(spans: Spans, index: number): boolean {
   return spans.some(({ start, end }) => start <= index && index < end);
 }
 
-/** The selected units of every line that can be emphasised, without the spaces around them. */
-function selectedLines({ text, start, end }: TextSelection, { units, structure }: Content): Spans {
+/**
+ * The selected units of every line that can be emphasised, without the spaces around them, or the asterisks that are
+ * text and do not have the style yet.
+ */
+function selectedLines(
+  { text, start, end }: TextSelection,
+  { units, structure }: Content,
+  held: Uint8Array,
+): Spans {
   // An item with no words yet, such as a last line of only `-`.
   const bareMarkers = new Set(
     structure.filter(({ name }) => name === 'ListMark').map((mark) => `${mark.start}-${mark.end}`),
@@ -628,6 +635,10 @@ function selectedLines({ text, start, end }: TextSelection, { units, structure }
   const { addresses } = marksOf(text);
   const isInAddress = (line: Range) =>
     addresses.some((address) => address.start < line.end && line.start < address.end);
+  const isLooseAsterisk = (index: number) => {
+    const unit = units[index];
+    return unit?.length === 1 && text[unit.source] === '*' && held[index] !== 1;
+  };
   return wordLines(text).flatMap((line) => {
     const written = withoutSpaces(units, unitsOf(units, line));
     const wordsEnd = closingHashes.get(written.end) ?? written.end;
@@ -639,7 +650,8 @@ function selectedLines({ text, start, end }: TextSelection, { units, structure }
     const from = Math.max(start, line.start);
     const to = Math.min(end, line.end);
     const selected = unitsOf(units, { start: from, end: to });
-    const words = withoutSpaces(units, { ...selected, end: Math.min(selected.end, wordsEnd) });
+    const inside = { ...selected, end: Math.min(selected.end, wordsEnd) };
+    const words = withoutSpaces(units, withoutOuter(isLooseAsterisk, units, inside));
     return from < to && words.start < words.end ? [words] : [];
   });
 }
@@ -668,6 +680,36 @@ function withoutSpaces(units: Units, range: Range): Range {
     end -= 1;
   }
   return { start, end };
+}
+
+/**
+ * The range without the asterisks before its first word and after its last, and without the punctuation outside those:
+ * Markdown would read such an asterisk with the marks around it.
+ */
+function withoutOuter(
+  isAsterisk: (index: number) => boolean,
+  units: Units,
+  { start, end }: Range,
+): Range {
+  let first = start;
+  while (first < end && units[first]?.kind === 'filler') {
+    first += 1;
+  }
+  if (first === end) {
+    return { start, end };
+  }
+  let last = end;
+  while (units[last - 1]?.kind === 'filler') {
+    last -= 1;
+  }
+  let words = { start: first, end: last };
+  while (words.start > start && !isAsterisk(words.start - 1)) {
+    words = { ...words, start: words.start - 1 };
+  }
+  while (words.end < end && !isAsterisk(words.end)) {
+    words = { ...words, end: words.end + 1 };
+  }
+  return words;
 }
 
 /** Whether every selected word and symbol is held, or every character when there are none. */

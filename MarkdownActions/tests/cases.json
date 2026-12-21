@@ -5037,5 +5037,225 @@
     "expected": {
       "text": "## ![x](media:1) ##"
     }
+  },
+  {
+    "name": "a lone asterisk at the edge of the selection: bold on \"200 credits*\"",
+    "button": "bold",
+    "text": "200 credits*",
+    "start": 0,
+    "end": 12,
+    "expected": {
+      "text": "**200 credits***"
+    }
+  },
+  {
+    "name": "a lone asterisk at the edge of the selection: bold twice on \"200 credits*\"",
+    "button": "bold",
+    "text": "200 credits*",
+    "start": 0,
+    "end": 12,
+    "presses": 2,
+    "expected": {
+      "text": "200 credits*"
+    }
+  },
+  {
+    "name": "a lone asterisk at the edge of the selection: bold on \"*Crew members only.\"",
+    "button": "bold",
+    "text": "*Crew members only.",
+    "start": 0,
+    "end": 19,
+    "expected": {
+      "text": "***Crew members only.**"
+    }
+  },
+  {
+    "name": "a lone asterisk at the edge of the selection: bold twice on \"*Crew members only.\"",
+    "button": "bold",
+    "text": "*Crew members only.",
+    "start": 0,
+    "end": 19,
+    "presses": 2,
+    "expected": {
+      "text": "*Crew members only."
+    }
+  },
+  {
+    "name": "a lone asterisk at the edge of the selection: bold on \"Entry: 5 credits*\\n\\n*Crew members only.\"",
+    "button": "bold",
+    "text": "Entry: 5 credits*\n\n*Crew members only.",
+    "start": 0,
+    "end": 38,
+    "expected": {
+      "text": "**Entry: 5 credits***\n\n***Crew members only.**"
+    }
+  },
+  {
+    "name": "a lone asterisk at the edge of the selection: bold twice on \"Entry: 5 credits*\\n\\n*Crew members only.\"",
+    "button": "bold",
+    "text": "Entry: 5 credits*\n\n*Crew members only.",
+    "start": 0,
+    "end": 38,
+    "presses": 2,
+    "expected": {
+      "text": "Entry: 5 credits*\n\n*Crew members only."
+    }
+  },
+  {
+    "name": "a lone asterisk at the edge of the selection: italic on \"200 credits*\"",
+    "button": "italic",
+    "text": "200 credits*",
+    "start": 0,
+    "end": 12,
+    "expected": {
+      "text": "*200 credits**"
+    }
+  },
+  {
+    "name": "a lone asterisk at the edge of the selection: italic twice on \"200 credits*\"",
+    "button": "italic",
+    "text": "200 credits*",
+    "start": 0,
+    "end": 12,
+    "presses": 2,
+    "expected": {
+      "text": "200 credits*"
+    }
+  },
+  {
+    "name": "a lone asterisk at the edge of the selection: italic on \"*Crew members only.\"",
+    "button": "italic",
+    "text": "*Crew members only.",
+    "start": 0,
+    "end": 19,
+    "expected": {
+      "text": "**Crew members only.*"
+    }
+  },
+  {
+    "name": "a lone asterisk at the edge of the selection: italic twice on \"*Crew members only.\"",
+    "button": "italic",
+    "text": "*Crew members only.",
+    "start": 0,
+    "end": 19,
+    "presses": 2,
+    "expected": {
+      "text": "*Crew members only."
+    }
+  },
+  {
+    "name": "a lone asterisk at the edge of the selection: italic on \"Entry: 5 credits*\\n\\n*Crew members only.\"",
+    "button": "italic",
+    "text": "Entry: 5 credits*\n\n*Crew members only.",
+    "start": 0,
+    "end": 38,
+    "expected": {
+      "text": "*Entry: 5 credits**\n\n**Crew members only.*"
+    }
+  },
+  {
+    "name": "a lone asterisk at the edge of the selection: italic twice on \"Entry: 5 credits*\\n\\n*Crew members only.\"",
+    "button": "italic",
+    "text": "Entry: 5 credits*\n\n*Crew members only.",
+    "start": 0,
+    "end": 38,
+    "presses": 2,
+    "expected": {
+      "text": "Entry: 5 credits*\n\n*Crew members only."
+    }
+  },
+  {
+    "name": "a lone asterisk at the edge of the selection: bold on \"200 credits\\\\*\"",
+    "button": "bold",
+    "text": "200 credits\\*",
+    "start": 0,
+    "end": 13,
+    "expected": {
+      "text": "**200 credits\\***"
+    }
+  },
+  {
+    "name": "a lone asterisk and punctuation at the edge of the selection: bold on \"200 credits*.\"",
+    "button": "bold",
+    "text": "200 credits*.",
+    "start": 0,
+    "end": 13,
+    "expected": {
+      "text": "**200 credits***."
+    }
+  },
+  {
+    "name": "a lone asterisk and punctuation at the edge of the selection: bold twice on \"200 credits*.\"",
+    "button": "bold",
+    "text": "200 credits*.",
+    "start": 0,
+    "end": 13,
+    "presses": 2,
+    "expected": {
+      "text": "200 credits*."
+    }
+  },
+  {
+    "name": "a lone asterisk and punctuation at the edge of the selection: bold on \"(*see below)\"",
+    "button": "bold",
+    "text": "(*see below)",
+    "start": 0,
+    "end": 12,
+    "expected": {
+      "text": "(***see below)**"
+    }
+  },
+  {
+    "name": "a lone asterisk and punctuation at the edge of the selection: bold twice on \"(*see below)\"",
+    "button": "bold",
+    "text": "(*see below)",
+    "start": 0,
+    "end": 12,
+    "presses": 2,
+    "expected": {
+      "text": "(*see below)"
+    }
+  },
+  {
+    "name": "a lone asterisk and punctuation at the edge of the selection: italic on \"200 credits*.\"",
+    "button": "italic",
+    "text": "200 credits*.",
+    "start": 0,
+    "end": 13,
+    "expected": {
+      "text": "*200 credits**."
+    }
+  },
+  {
+    "name": "a lone asterisk and punctuation at the edge of the selection: italic twice on \"200 credits*.\"",
+    "button": "italic",
+    "text": "200 credits*.",
+    "start": 0,
+    "end": 13,
+    "presses": 2,
+    "expected": {
+      "text": "200 credits*."
+    }
+  },
+  {
+    "name": "a lone asterisk and punctuation at the edge of the selection: italic on \"(*see below)\"",
+    "button": "italic",
+    "text": "(*see below)",
+    "start": 0,
+    "end": 12,
+    "expected": {
+      "text": "(**see below)*"
+    }
+  },
+  {
+    "name": "a lone asterisk and punctuation at the edge of the selection: italic twice on \"(*see below)\"",
+    "button": "italic",
+    "text": "(*see below)",
+    "start": 0,
+    "end": 12,
+    "presses": 2,
+    "expected": {
+      "text": "(*see below)"
+    }
   }
 ]
