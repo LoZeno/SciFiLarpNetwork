@@ -61,6 +61,7 @@ The toolbar did the same before SPEC-57. The reviewer suggests giving such lines
 - In a numbered list nested by only two spaces, Markdown reads the third level as words of the item above. Heading on such a line makes the next one code. Before SPEC-57 the press only added a visible `##`.
 - Beside asterisks that are text, as in `2*3`, a second press at a caret can pair an empty mark with one of them.
 - Bold or Italic can do nothing when the selection starts or ends inside a word, or beside an emoji, and an asterisk that is text stands close by, as with only `edits*,` selected in `credits*,`.
+- Bold or Italic on one of two styled words with nothing between them, as in `*Kira**Go*`, can do nothing.
 - A style started right after a word, before the space, shows its asterisks until Bold or Italic is pressed again. The same can happen around a single emoji or symbol between two bold or italic words.
 - With the caret right between styled words that touch each other, as in `***Vex****Vex*`, or right after a backslash, a second press does not always take the marks away.
 - In a list nested with tabs that has blank lines, two presses of a list button bring the nested items back at the top level, as before SPEC-57: the library counts a tab as one space when it keeps such an item from becoming code.

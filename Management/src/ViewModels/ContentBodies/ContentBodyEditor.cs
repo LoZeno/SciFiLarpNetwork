@@ -158,7 +158,7 @@ public sealed class ContentBodyEditor : ObservableViewModel
     private AsyncCommand PressCommand(ToolbarButton button) => new(() => _lastPress = PressAsync(button), _onFailure);
 
     /// <summary>
-    /// Presses the button away from the UI thread, since the library can take up to two seconds on the longest
+    /// Presses the button away from the UI thread, since the library can take about a second on the longest
     /// texts, then applies the result only if the text and its selection are still the ones it was given. A press waits for
     /// the one before it and works on its result.
     /// </summary>

@@ -52,23 +52,22 @@ const emphasisMarkers: Readonly<Record<string, '*' | '**'>> = {
   StrongEmphasis: '**',
 };
 
-let lastText: string | null = null;
-let lastMarks: MarkdownMarks = {
-  phrases: [],
-  untouchable: [],
-  addresses: [],
-  atoms: [],
-  wrappers: [],
-  others: [],
-};
+const marksByText = new Map<string, MarkdownMarks>();
 
-/** The marks of a text, read with `@lezer/markdown`; a button press asks for those of the same text many times. */
+/** The marks of a text, read with `@lezer/markdown`; a button press asks for those of the same texts many times. */
 export function marksOf(text: string): MarkdownMarks {
-  if (text !== lastText) {
-    lastMarks = readMarks(text);
-    lastText = text;
+  const known = marksByText.get(text);
+  if (known !== undefined) {
+    return known;
   }
-  return lastMarks;
+  const marks = readMarks(text);
+  marksByText.set(text, marks);
+  return marks;
+}
+
+/** Forgets the texts read during a press, which would otherwise stay in memory. */
+export function forgetMarks(): void {
+  marksByText.clear();
 }
 
 function readMarks(text: string): MarkdownMarks {

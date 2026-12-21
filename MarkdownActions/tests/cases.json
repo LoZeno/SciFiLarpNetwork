@@ -5306,5 +5306,68 @@
       "start": 28,
       "end": 28
     }
+  },
+  {
+    "name": "a word beside a phrase joined by punctuation: italic on \"***Kira***—**“|Go|”**\"",
+    "button": "italic",
+    "text": "***Kira***—**“Go”**",
+    "start": 14,
+    "end": 16,
+    "expected": {
+      "text": "***Kira***—**“*Go*”**"
+    }
+  },
+  {
+    "name": "a word beside a phrase joined by punctuation: italic twice on \"***Kira***—**“|Go|”**\"",
+    "button": "italic",
+    "text": "***Kira***—**“Go”**",
+    "start": 14,
+    "end": 16,
+    "presses": 2,
+    "expected": {
+      "text": "***Kira***—**“Go”**"
+    }
+  },
+  {
+    "name": "a word beside a phrase joined by punctuation: italic on \"**“|Go|”**—***“Kira”***\"",
+    "button": "italic",
+    "text": "**“Go”**—***“Kira”***",
+    "start": 3,
+    "end": 5,
+    "expected": {
+      "text": "**“*Go*”**—***“Kira”***"
+    }
+  },
+  {
+    "name": "a word beside a phrase joined by punctuation: italic twice on \"**“|Go|”**—***“Kira”***\"",
+    "button": "italic",
+    "text": "**“Go”**—***“Kira”***",
+    "start": 3,
+    "end": 5,
+    "presses": 2,
+    "expected": {
+      "text": "**“Go”**—***“Kira”***"
+    }
+  },
+  {
+    "name": "a word beside a phrase joined by punctuation: italic on \"***Kira***/**(|Go|)**\"",
+    "button": "italic",
+    "text": "***Kira***/**(Go)**",
+    "start": 14,
+    "end": 16,
+    "expected": {
+      "text": "***Kira***/**(*Go*)**"
+    }
+  },
+  {
+    "name": "a word beside a phrase joined by punctuation: italic twice on \"***Kira***/**(|Go|)**\"",
+    "button": "italic",
+    "text": "***Kira***/**(Go)**",
+    "start": 14,
+    "end": 16,
+    "presses": 2,
+    "expected": {
+      "text": "***Kira***/**(Go)**"
+    }
   }
 ]

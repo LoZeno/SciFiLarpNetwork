@@ -4344,21 +4344,18 @@ var MarkdownActions = (() => {
     Emphasis: "*",
     StrongEmphasis: "**"
   };
-  var lastText = null;
-  var lastMarks = {
-    phrases: [],
-    untouchable: [],
-    addresses: [],
-    atoms: [],
-    wrappers: [],
-    others: []
-  };
+  var marksByText = /* @__PURE__ */ new Map();
   function marksOf(text) {
-    if (text !== lastText) {
-      lastMarks = readMarks(text);
-      lastText = text;
+    const known = marksByText.get(text);
+    if (known !== void 0) {
+      return known;
     }
-    return lastMarks;
+    const marks = readMarks(text);
+    marksByText.set(text, marks);
+    return marks;
+  }
+  function forgetMarks() {
+    marksByText.clear();
   }
   function readMarks(text) {
     const phrases = [];
@@ -4621,7 +4618,7 @@ var MarkdownActions = (() => {
     const others = spans.filter((span) => !beside.includes(span));
     return reach === "next" ? [...others, whole] : joined(units, others, whole, reach);
   }
-  function joinedWithAll(units, spans, added) {
+  function joinedWithAll(units, spans, added, reach = "all") {
     const ordered = [
       ...spans.map((span) => ({ span, isAdded: false })),
       ...added.map((span) => ({ span, isAdded: true }))
@@ -4629,7 +4626,8 @@ var MarkdownActions = (() => {
     const rows = [];
     for (const { span, isAdded } of ordered) {
       const row = rows.at(-1);
-      if (row !== void 0 && hasOnlyGaps(units, row.end, span.start)) {
+      const isBeside = row !== void 0 && (reach === "all" ? hasOnlyGaps(units, row.end, span.start) : row.end >= span.start);
+      if (isBeside) {
         row.end = Math.max(row.end, span.end);
         row.hasAdded ||= isAdded;
         row.spans.push(span);
@@ -4661,7 +4659,10 @@ var MarkdownActions = (() => {
     while (isLoose(units[end])) {
       end += 1;
     }
-    return without(units, spans, { start, end }, isEnd);
+    const holds2 = (span) => span.start < removed.end && removed.start < span.end;
+    return spans.flatMap(
+      (span) => holds2(span) ? without(units, [span], { start, end }, isEnd) : [span]
+    );
   }
   function without(units, spans, removed, canEnd) {
     return spans.flatMap((span) => {
@@ -4770,6 +4771,68 @@ var MarkdownActions = (() => {
     return inside?.edge === "letter" || inside?.edge === "punctuation" && outside?.edge !== "letter";
   }
 
+  // src/paragraph.ts
+  var blankLine = /^[\s>]*$/;
+  function paragraphAround(text, position) {
+    let start = startOfLine(text, position);
+    let end = endOfLine(text, position);
+    if (blankLine.test(text.slice(start, end))) {
+      return null;
+    }
+    while (start > 0) {
+      const before = startOfLine(text, start - 1);
+      if (blankLine.test(text.slice(before, start - 1))) {
+        break;
+      }
+      start = before;
+    }
+    while (end < text.length) {
+      const after = endOfLine(text, end + 1);
+      if (blankLine.test(text.slice(end + 1, after))) {
+        break;
+      }
+      end = after;
+    }
+    return { start, end };
+  }
+  function readsAlone(text, part) {
+    const alone = text.slice(part.start, part.end);
+    return JSON.stringify(marksWithin(marksOf(text), part)) === JSON.stringify(marksWithin(marksOf(alone), { start: 0, end: alone.length }));
+  }
+  function readingAround(text, part) {
+    const moved = (position) => {
+      if (position <= part.start) {
+        return position;
+      }
+      return position < part.end ? "inside" : `end + ${position - part.end}`;
+    };
+    const { others, untouchable } = marksOf(text);
+    return JSON.stringify(
+      [...others, ...untouchable].filter(({ start, end }) => start < part.start || end > part.end).map((range) => ({ ...range, start: moved(range.start), end: moved(range.end) }))
+    );
+  }
+  function marksWithin(marks, part) {
+    const isInside = ({ start, end }) => start < part.end && part.start < end;
+    const moved = (range) => ({
+      ...range,
+      start: Math.max(range.start, part.start) - part.start,
+      end: Math.min(range.end, part.end) - part.start
+    });
+    const within = (ranges) => ranges.filter(isInside).map(moved);
+    return {
+      phrases: marks.phrases.filter(({ open, close }) => isInside({ start: open.start, end: close.end })).map(({ marker, open, close }) => ({ marker, open: moved(open), close: moved(close) })),
+      untouchable: within(marks.untouchable),
+      addresses: within(marks.addresses),
+      atoms: within(marks.atoms),
+      wrappers: within(marks.wrappers),
+      others: within(marks.others.filter(({ start, end }) => start > part.start || end < part.end))
+    };
+  }
+  function endOfLine(text, position) {
+    const end = text.indexOf("\n", position);
+    return end < 0 ? text.length : end;
+  }
+
   // src/emphasis.ts
   function wrap(selection, marker) {
     return selection.text.slice(selection.start, selection.end).trim() === "" ? wrapCaret(selection, marker) : wrapWords(selection, marker);
@@ -4831,8 +4894,17 @@ var MarkdownActions = (() => {
     for (const line of lines) {
       intended.fill(removes ? 0 : 1, line.start, line.end);
     }
-    const changed = removes ? lines.reduce((current, line) => withoutWords(units, current, line), spans[marker]) : joinedWithAll(units, spans[marker], lines);
-    return { plans: plansWith(content2, marker, changed), intended };
+    if (removes) {
+      const left = lines.reduce(
+        (current, line) => withoutWords(units, current, line),
+        spans[marker]
+      );
+      return { plans: plansWith(content2, marker, left), intended };
+    }
+    const whole = joinedWithAll(units, spans[marker], lines);
+    const apart = joinedWithAll(units, spans[marker], lines, "adjacent");
+    const changes = whole.length === apart.length ? [whole] : [whole, apart];
+    return { plans: changes.flatMap((changed) => plansWith(content2, marker, changed)), intended };
   }
   function pressedLines(content2, lines, marker, removes) {
     const { units, spans } = content2;
@@ -4886,6 +4958,25 @@ var MarkdownActions = (() => {
     ).join("").split("\n");
   }
   function wrapCaret(selection, marker) {
+    const { text, start: caret } = selection;
+    const paragraph = selection.end === caret ? paragraphAround(text, caret) : null;
+    if (paragraph === null || !readsAlone(text, paragraph)) {
+      return wrapCaretIn(selection, marker);
+    }
+    const { start, end } = paragraph;
+    const position = caret - start;
+    const alone = { text: text.slice(start, end), start: position, end: position };
+    const pressed = wrapCaretIn(alone, marker);
+    const result = {
+      text: text.slice(0, start) + pressed.text + text.slice(end),
+      start: start + pressed.start,
+      end: start + pressed.end
+    };
+    const changed = { start, end: start + pressed.text.length };
+    const isRight = readsAlone(result.text, changed) && readingAround(result.text, changed) === readingAround(text, paragraph);
+    return isRight ? result : wrapCaretIn(selection, marker);
+  }
+  function wrapCaretIn(selection, marker) {
     const text = withMarksAfterSpaces(selection.text, selection.end);
     const { atoms, untouchable, addresses } = marksOf(text);
     const atom = atoms.find(({ start, end }) => start < selection.end && selection.end < end);
@@ -5363,7 +5454,7 @@ var MarkdownActions = (() => {
     const { text, start, end } = selection;
     const firstLine = startOfLine(text, start);
     const endsAfterLine = end > start && text[end - 1] === "\n";
-    const lastLineEnd = endOfLine(text, endsAfterLine ? end - 1 : end);
+    const lastLineEnd = endOfLine2(text, endsAfterLine ? end - 1 : end);
     const isOneLine = !text.slice(firstLine, lastLineEnd).includes("\n");
     const isHeading = prefix(1).startsWith("#");
     const lines = wordLines(text).filter((line) => line.end >= firstLine && line.end <= lastLineEnd).map((line) => markedLine(text, { start: startOfLine(text, line.end), end: line.end })).filter((line) => isOneLine || text.slice(line.start, line.end).trim() !== "").filter((line) => !isUnderline(text, line)).filter((line) => isHeading || !isCodeOutsideItem(text, line, firstLine));
@@ -5415,11 +5506,11 @@ var MarkdownActions = (() => {
     );
     const holders = [wholeOf2(0), ...itemsAround(text, items, selected.start)];
     const last = [...itemsByLine.values()].reduce((end2, item) => Math.max(end2, item.end), 0);
-    const end = endOfLine(text, Math.max(selected.end, last));
+    const end = endOfLine2(text, Math.max(selected.end, last));
     let result = text.slice(0, selected.start);
     const changed = [];
     for (let start = selected.start; start <= end; ) {
-      const before = { start, end: endOfLine(text, start) };
+      const before = { start, end: endOfLine2(text, start) };
       const line = lines.get(start);
       const head = line === void 0 ? movedLine(markedLine(text, before), holders) : prefixedLine(line, change, holders, itemsByLine.get(start)?.end ?? 0, widest.get(start));
       const after = { start: result.length, end: result.length + head.written.length };
@@ -5512,7 +5603,7 @@ var MarkdownActions = (() => {
     return items.filter(({ start, end }) => start < position && position < end).map(({ start, end }) => {
       const lineStart = startOfLine(text, start);
       const { quotes } = markedLine(text, { start: lineStart, end: start });
-      const { indent, markers, words } = markedLine(text, { start, end: endOfLine(text, start) });
+      const { indent, markers, words } = markedLine(text, { start, end: endOfLine2(text, start) });
       const before = widthOf(text.slice(lineStart, start + indent.length));
       const inQuotes = before - widthOf(quotes.join(""));
       const column = inQuotes + markerWidth(firstMarker(markers), words);
@@ -5551,7 +5642,7 @@ var MarkdownActions = (() => {
     const caret = after.start + (isInWords ? position - beforeWords + afterWords : inHead);
     return { text, start: caret, end: caret };
   }
-  function endOfLine(text, position) {
+  function endOfLine2(text, position) {
     const end = text.indexOf("\n", position);
     return end < 0 ? text.length : end;
   }
@@ -5575,7 +5666,11 @@ var MarkdownActions = (() => {
     }
     const from = clamp2(Math.min(start, end), text.length);
     const to = clamp2(Math.max(start, end), text.length);
-    return action({ text, start: from, end: to });
+    try {
+      return action({ text, start: from, end: to });
+    } finally {
+      forgetMarks();
+    }
   }
   function clamp2(position, length) {
     return Math.min(Math.max(position, 0), length);

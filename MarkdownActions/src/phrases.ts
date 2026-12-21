@@ -50,7 +50,12 @@ export function joined(units: Units, spans: Spans, added: Range, reach: Reach = 
  * Adds each of the spans as `joined` does, in one pass from the first to the last, because looking at every phrase for
  * every line takes seconds on a long text.
  */
-export function joinedWithAll(units: Units, spans: Spans, added: Spans): Spans {
+export function joinedWithAll(
+  units: Units,
+  spans: Spans,
+  added: Spans,
+  reach: 'all' | 'adjacent' = 'all',
+): Spans {
   const ordered = [
     ...spans.map((span) => ({ span, isAdded: false })),
     ...added.map((span) => ({ span, isAdded: true })),
@@ -58,7 +63,10 @@ export function joinedWithAll(units: Units, spans: Spans, added: Spans): Spans {
   const rows: { start: number; end: number; hasAdded: boolean; spans: Range[] }[] = [];
   for (const { span, isAdded } of ordered) {
     const row = rows.at(-1);
-    if (row !== undefined && hasOnlyGaps(units, row.end, span.start)) {
+    const isBeside =
+      row !== undefined &&
+      (reach === 'all' ? hasOnlyGaps(units, row.end, span.start) : row.end >= span.start);
+    if (isBeside) {
       row.end = Math.max(row.end, span.end);
       row.hasAdded ||= isAdded;
       row.spans.push(span);
@@ -99,7 +107,11 @@ export function withoutWords(units: Units, spans: Spans, removed: Range): Spans 
   while (isLoose(units[end])) {
     end += 1;
   }
-  return without(units, spans, { start, end }, isEnd);
+  // The punctuation can reach into a phrase beside them that holds none of the units.
+  const holds = (span: Range) => span.start < removed.end && removed.start < span.end;
+  return spans.flatMap((span) =>
+    holds(span) ? without(units, [span], { start, end }, isEnd) : [span],
+  );
 }
 
 /** Ends each phrase that holds some of the units before them, and starts it again after them. */

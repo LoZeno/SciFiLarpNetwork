@@ -49,3 +49,27 @@ describe('bold on a long list that ends in an item with no words', () => {
     expect(parse.mock.calls.length).toBeLessThan(12);
   });
 });
+
+describe('bold at a caret after bold italic words', () => {
+  it('reads the whole of a long text only a few times', () => {
+    const text = `${hundredTimes(['Zed pays **Vex** now.'])}\n\n***Zed*** ***pays***`;
+    const parse = vi.spyOn(contentParser, 'parse');
+    parse.mockClear();
+
+    press('bold', { text, start: text.length, end: text.length });
+
+    const long = parse.mock.calls.filter(([read]) => String(read).length >= text.length);
+    expect(long.length).toBeLessThan(4);
+  });
+
+  it('reads each text only once', () => {
+    const text = '***Zed*** ***pays***';
+    const parse = vi.spyOn(contentParser, 'parse');
+    parse.mockClear();
+
+    press('bold', { text, start: text.length, end: text.length });
+
+    const texts = parse.mock.calls.map(([read]) => read);
+    expect(texts).toHaveLength(new Set(texts).size);
+  });
+});

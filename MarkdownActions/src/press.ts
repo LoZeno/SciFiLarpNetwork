@@ -1,5 +1,6 @@
 import { wrap } from './emphasis';
 import { prefixLines } from './linePrefixes';
+import { forgetMarks } from './markdownTree';
 import type { TextSelection } from './textSelection';
 
 /** The buttons of the formatting toolbar. */
@@ -26,7 +27,11 @@ export function press(button: Button, { text, start, end }: TextSelection): Text
   }
   const from = clamp(Math.min(start, end), text.length);
   const to = clamp(Math.max(start, end), text.length);
-  return action({ text, start: from, end: to });
+  try {
+    return action({ text, start: from, end: to });
+  } finally {
+    forgetMarks();
+  }
 }
 
 function clamp(position: number, length: number): number {

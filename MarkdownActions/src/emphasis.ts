@@ -22,6 +22,7 @@ import {
   withoutWords,
   withSpans,
 } from './phrases';
+import { paragraphAround, readingAround, readsAlone } from './paragraph';
 import type { TextSelection } from './textSelection';
 
 /**
@@ -128,10 +129,18 @@ function linePlans(content: Content, lines: Spans, marker: Marker, removes: bool
   for (const line of lines) {
     intended.fill(removes ? 0 : 1, line.start, line.end);
   }
-  const changed = removes
-    ? lines.reduce<Spans>((current, line) => withoutWords(units, current, line), spans[marker])
-    : joinedWithAll(units, spans[marker], lines);
-  return { plans: plansWith(content, marker, changed), intended };
+  if (removes) {
+    const left = lines.reduce<Spans>(
+      (current, line) => withoutWords(units, current, line),
+      spans[marker],
+    );
+    return { plans: plansWith(content, marker, left), intended };
+  }
+  const whole = joinedWithAll(units, spans[marker], lines);
+  const apart = joinedWithAll(units, spans[marker], lines, 'adjacent');
+  // Joined across punctuation, a phrase can need marks where Markdown reads none.
+  const changes = whole.length === apart.length ? [whole] : [whole, apart];
+  return { plans: changes.flatMap((changed) => plansWith(content, marker, changed)), intended };
 }
 
 function pressedLines(
@@ -203,7 +212,33 @@ function readingOfLines({ text, units, spans, structure }: Content): readonly st
     .split('\n');
 }
 
+/**
+ * A press at a caret reads the text many times, so it is done in the paragraph alone when that gives the same marks as
+ * in the whole text, before the press and after it.
+ */
 function wrapCaret(selection: TextSelection, marker: Marker): TextSelection {
+  const { text, start: caret } = selection;
+  const paragraph = selection.end === caret ? paragraphAround(text, caret) : null;
+  if (paragraph === null || !readsAlone(text, paragraph)) {
+    return wrapCaretIn(selection, marker);
+  }
+  const { start, end } = paragraph;
+  const position = caret - start;
+  const alone = { text: text.slice(start, end), start: position, end: position };
+  const pressed = wrapCaretIn(alone, marker);
+  const result = {
+    text: text.slice(0, start) + pressed.text + text.slice(end),
+    start: start + pressed.start,
+    end: start + pressed.end,
+  };
+  const changed = { start, end: start + pressed.text.length };
+  const isRight =
+    readsAlone(result.text, changed) &&
+    readingAround(result.text, changed) === readingAround(text, paragraph);
+  return isRight ? result : wrapCaretIn(selection, marker);
+}
+
+function wrapCaretIn(selection: TextSelection, marker: Marker): TextSelection {
   const text = withMarksAfterSpaces(selection.text, selection.end);
   const { atoms, untouchable, addresses } = marksOf(text);
   const atom = atoms.find(({ start, end }) => start < selection.end && selection.end < end);
