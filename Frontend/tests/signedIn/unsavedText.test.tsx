@@ -1,4 +1,4 @@
-import { act, cleanup, fireEvent, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { FakeContacts, sampleContact } from '../../stories/fakeApi/fakeContacts';
 import {
@@ -9,6 +9,10 @@ import {
   openPane,
   press,
   pressEscape,
+  pressOn,
+  settle,
+  silentServer,
+  stubRequestTimeouts,
 } from './openSignedIn';
 
 const question = 'Save your changes before you leave?';
@@ -60,6 +64,15 @@ function isAsked(): boolean {
   return screen.queryByRole('heading', { name: question }) !== null;
 }
 
+function questionLayer() {
+  return screen.findByRole('dialog', { name: question });
+}
+
+function homeArea() {
+  const pane = screen.getByRole('navigation', { name: 'Navigation' });
+  return within(pane).getByRole('link', { name: 'Home' });
+}
+
 function closeTab(): boolean {
   const event = new Event('beforeunload', { cancelable: true });
   window.dispatchEvent(event);
@@ -74,6 +87,7 @@ describe('Text that is not saved (SPEC-58)', () => {
   afterEach(() => {
     cleanup();
     vi.unstubAllGlobals();
+    vi.restoreAllMocks();
   });
 
   it.each(waysOut)('asks before %s', async (_name, leave) => {
@@ -218,6 +232,63 @@ describe('Text that is not saved (SPEC-58)', () => {
     await press("Don't save");
 
     expect(await screen.findByRole('heading', { name: 'Captain Kira' })).toBeDefined();
+  });
+
+  it('gives the form back when the server never answers the save', async () => {
+    await openForm();
+    typeName('Vexis');
+    goHome();
+    vi.stubGlobal('fetch', silentServer);
+    stubRequestTimeouts(() => 20);
+    fireEvent.click(await saveInQuestion());
+    await screen.findByText('The request could not be completed.');
+    await settle();
+
+    expect([isAsked(), screen.getByLabelText<HTMLInputElement>('Name').value]).toEqual([
+      false,
+      'Vexis',
+    ]);
+  });
+
+  it('stays on a tap beside the question after an area was tapped in the pane', async () => {
+    await openForm();
+    typeName('Vexis');
+    openPane();
+    pressOn(homeArea());
+    pressOn(await questionLayer());
+
+    expect(isAsked()).toBe(false);
+  });
+
+  it('stays on a tap beside the question after a press in the form', async () => {
+    await openForm();
+    typeName('Vexis');
+    pressOn(screen.getByLabelText('Name'));
+    pressEscape();
+    pressOn(await questionLayer());
+
+    expect(isAsked()).toBe(false);
+  });
+
+  it('keeps the question open when a press inside it ends beside it', async () => {
+    await openForm();
+    typeName('Vexis');
+    pressOn(screen.getByRole('button', { name: 'Sign out' }));
+    const layer = await questionLayer();
+    fireEvent.pointerDown(screen.getByRole('heading', { name: question }));
+    fireEvent.click(layer);
+
+    expect(isAsked()).toBe(true);
+  });
+
+  it('keeps the text when the tap that closes the pane lands on Cancel', async () => {
+    await openForm();
+    typeName('Vexis');
+    openPane();
+    pressOn(screen.getByRole('button', { name: 'Cancel' }));
+    await settle();
+
+    expect(screen.getByLabelText<HTMLInputElement>('Name').value).toBe('Vexis');
   });
 
   it('asks again after the player stayed', async () => {

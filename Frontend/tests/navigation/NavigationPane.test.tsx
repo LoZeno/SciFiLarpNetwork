@@ -10,6 +10,7 @@ import {
   openHome,
   openPane,
   pressEscape,
+  pressOn,
 } from '../signedIn/openSignedIn';
 
 function pane() {
@@ -169,6 +170,56 @@ describe('Navigation pane (SPEC-58)', () => {
 
       expect(isPaneOpen()).toBe(false);
     });
+
+    it('opens nothing under the tap that closes it', async () => {
+      await openContacts();
+      tap();
+      pressOn(screen.getByRole('button', { name: /^Vex/ }));
+
+      expect(screen.queryByRole('dialog')).toBeNull();
+    });
+
+    it('puts no focus on what is under the tap that closes it', async () => {
+      await openContacts();
+      tap();
+      const search = screen.getByLabelText('Search contacts');
+      pressOn(search);
+
+      expect(document.activeElement).not.toBe(search);
+    });
+
+    it('leaves the next tap alone', async () => {
+      await openContacts();
+      tap();
+      pressOn(screen.getByRole('main'));
+      pressOn(screen.getByRole('button', { name: /^Vex/ }));
+
+      expect(await screen.findByRole('dialog')).toBeDefined();
+    });
+
+    it('keeps the bar working while the pane is open', async () => {
+      await openHome();
+      tap();
+      pressOn(screen.getByRole('button', { name: 'Sign out' }));
+
+      expect(await screen.findByText('You have signed out.')).toBeDefined();
+    });
+
+    it('opens the area that is tapped', async () => {
+      await openHome();
+      tap();
+      pressOn([...pane().querySelectorAll('a')].find((link) => link.textContent === 'Contacts')!);
+
+      expect(await screen.findByRole('button', { name: 'Add contact' })).toBeDefined();
+    });
+  });
+
+  it('lets a mouse press what it points at while the pane is still closing', async () => {
+    await openContacts();
+    openPane();
+    pressOn(screen.getByRole('button', { name: /^Vex/ }), 'mouse');
+
+    expect(await screen.findByRole('dialog')).toBeDefined();
   });
 
   describe('by keyboard', () => {

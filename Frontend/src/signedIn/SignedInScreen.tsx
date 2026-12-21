@@ -40,10 +40,7 @@ export function SignedInScreen({
   const [isPaneChosenOpen, setPaneOpen] = useState(false);
   const isPaneOpen = isPaneChosenOpen && controls !== undefined;
   const region = useRef<HTMLElement>(null);
-  const { layers, setContainer, notePress, dismissFront } = useLayerStack(
-    isPaneOpen,
-    () => region.current,
-  );
+  const { layers, setContainer, dismissFront } = useLayerStack(isPaneOpen, () => region.current);
   const hasLayers = layers.ids.length > 0;
   useEscape(isPaneOpen ? () => setPaneOpen(false) : dismissFront);
 
@@ -56,7 +53,7 @@ export function SignedInScreen({
     >
       <LayersProvider layers={layers}>
         <UnsavedTextGuard>
-          <div className="signed-in-screen" onPointerDownCapture={notePress}>
+          <div className="signed-in-screen">
             <header
               className={classNames(
                 'network-bar hud-main-frame hud-cut hud-frame',
