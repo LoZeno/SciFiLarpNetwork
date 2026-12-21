@@ -2,7 +2,7 @@ import { act, cleanup, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { LocaleProvider } from '../../src/i18n/LocaleProvider';
 import { ConnectionStatus } from '../../src/signedIn/ConnectionStatus';
-import { silentServer, stubRequestTimeouts } from './openSignedIn';
+import { silentServer } from './openSignedIn';
 
 const answer = () => Promise.resolve(new Response('{}'));
 const serverError = () => Promise.resolve(new Response('{}', { status: 500 }));
@@ -78,7 +78,6 @@ describe('Connection status (SPEC-58)', () => {
   });
 
   it('says when a question to the server stays unanswered for 8 seconds', async () => {
-    stubRequestTimeouts();
     server.mockImplementation(silentServer);
     show();
     await pass(38_000);

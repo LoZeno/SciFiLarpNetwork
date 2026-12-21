@@ -127,15 +127,6 @@ export const silentServer: typeof fetch = (_input, init) =>
     init?.signal?.addEventListener('abort', () => reject(new Error('Aborted')));
   });
 
-/** Ends the time of each request `after` its own limit in milliseconds. */
-export function stubRequestTimeouts(after: (limit: number) => number = (limit) => limit) {
-  return vi.spyOn(AbortSignal, 'timeout').mockImplementation((limit) => {
-    const controller = new AbortController();
-    setTimeout(() => controller.abort(), after(limit));
-    return controller.signal;
-  });
-}
-
 export function focusedText(): string {
   return document.activeElement?.textContent ?? '';
 }

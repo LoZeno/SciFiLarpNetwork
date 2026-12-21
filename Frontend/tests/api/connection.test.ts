@@ -16,6 +16,24 @@ function removeTimeoutSignal() {
   Reflect.deleteProperty(AbortSignal, 'timeout');
 }
 
+/** An answer whose body arrives `after` milliseconds; like a browser's, it stops when the request's signal aborts. */
+function slowBody(after: number): typeof fetch {
+  return (_input, init) =>
+    Promise.resolve(
+      new Response(
+        new ReadableStream({
+          start(body) {
+            init?.signal?.addEventListener('abort', () => body.error(init.signal?.reason));
+            setTimeout(() => {
+              body.enqueue(new TextEncoder().encode('{}'));
+              body.close();
+            }, after);
+          },
+        }),
+      ),
+    );
+}
+
 describe('Requests with a time limit (SPEC-58)', () => {
   beforeEach(async () => {
     server.mockReset().mockImplementation(answer);
@@ -44,6 +62,17 @@ describe('Requests with a time limit (SPEC-58)', () => {
     await vi.advanceTimersByTimeAsync(1000);
 
     await outcome;
+  });
+
+  it('let an answer that has started finish after their limit', async () => {
+    vi.useFakeTimers();
+    removeTimeoutSignal();
+    server.mockImplementation(slowBody(2000));
+    const response = await fetchWithin(1000)('/api');
+    const body = response.text();
+    await vi.advanceTimersByTimeAsync(2000);
+
+    expect(await body).toBe('{}');
   });
 
   it('stop when the caller cancels them', async () => {

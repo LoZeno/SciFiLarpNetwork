@@ -104,7 +104,7 @@ Asked for by the user on 2026-12-21, because the change from network selection t
 
 - When a form holds typed text that is not saved, everything that would lose it asks first: the pane, any link, **Sign out**, closing the front panel, and the browser's Back and Forward.
 - The question is “Save your changes before you leave?” (Italian “Vuoi salvare le modifiche prima di uscire?”), with **Save** (**Salva**), **Don't save** (**Non salvare**) and **Stay** (**Resta**).
-  - **Save** saves as the form's own button does, then goes on. When the save is refused or gets no answer, the player stays on the form, with its message and the typed text. Every request of the player pages gives up after 15 seconds without an answer, so the question never stays locked.
+  - **Save** saves as the form's own button does, then goes on. When the save is refused or gets no answer, the player stays on the form, with its message and the typed text. Every request of the player pages gives up when its answer has not started after 15 seconds, so the question never stays locked. An answer that has started is not cut off.
   - Escape means **Stay**.
   - Leaving while the form is already saving does not ask: the client waits for that save, then goes on. When the save is refused or gets no answer, the player stays on the form.
   - The bar still works while the question is open. When the player chooses another way out there, such as **Sign out**, the answer is for the last one chosen.

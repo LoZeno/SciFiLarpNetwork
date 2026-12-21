@@ -10,19 +10,6 @@ function report(isConnected: boolean): void {
   }
 }
 
-/** `AbortSignal.timeout` is missing before Safari 16. */
-function abortAfter(timeoutMs: number): AbortSignal {
-  if (typeof AbortSignal.timeout === 'function') {
-    return AbortSignal.timeout(timeoutMs);
-  }
-  const controller = new AbortController();
-  setTimeout(
-    () => controller.abort(new DOMException('No answer in time.', 'TimeoutError')),
-    timeoutMs,
-  );
-  return controller.signal;
-}
-
 /** `AbortSignal.any` is missing before Safari 17.4. */
 function abortOnEither(one: AbortSignal, other: AbortSignal): AbortSignal {
   const controller = new AbortController();
@@ -37,14 +24,19 @@ function abortOnEither(one: AbortSignal, other: AbortSignal): AbortSignal {
 
 /**
  * Makes a `fetch` that records whether the server answered; an error answer is an answer too (SPEC-58). A network
- * that drops everything silently never ends a request, so it gives up after `timeoutMs`, which counts as no answer. A
- * request the caller cancels through its own signal says nothing about the connection.
+ * that drops everything silently never ends a request, so it gives up after `timeoutMs`, which counts as no answer.
+ * The limit is only for the answer to start: a body that is still arriving is not cut off. A request the caller cancels
+ * through its own signal says nothing about the connection.
  */
 export function fetchWithin(timeoutMs: number): typeof fetch {
   return async (input, init) => {
     const ownSignal = init?.signal ?? null;
-    const limit = abortAfter(timeoutMs);
-    const signal = ownSignal === null ? limit : abortOnEither(ownSignal, limit);
+    const limit = new AbortController();
+    const timer = setTimeout(
+      () => limit.abort(new DOMException('No answer in time.', 'TimeoutError')),
+      timeoutMs,
+    );
+    const signal = ownSignal === null ? limit.signal : abortOnEither(ownSignal, limit.signal);
     try {
       const response = await fetch(input, { ...init, signal });
       report(true);
@@ -54,6 +46,8 @@ export function fetchWithin(timeoutMs: number): typeof fetch {
         report(false);
       }
       throw error;
+    } finally {
+      clearTimeout(timer);
     }
   };
 }
