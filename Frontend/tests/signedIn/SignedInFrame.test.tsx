@@ -272,6 +272,37 @@ describe('Panels in front (SPEC-58)', () => {
     expect(screen.queryByRole('dialog')).not.toBeNull();
   });
 
+  it('stays open when a press inside it ends beside it', async () => {
+    await openVex();
+    fireEvent.pointerDown(screen.getByRole('heading', { name: 'Vex' }));
+    fireEvent.click(screen.getByRole('dialog'));
+
+    expect(screen.queryByRole('dialog')).not.toBeNull();
+  });
+
+  it.each([
+    ['the dark sheet', () => document.querySelector('.dim-sheet')!],
+    ['the room beside the contact', () => screen.getByRole('dialog')],
+  ])('closes only the open pane on a tap on %s', async (_name, tapped) => {
+    await openVex();
+    openPane();
+    fireEvent.pointerDown(tapped());
+    fireEvent.click(tapped());
+
+    expect([isPaneOpen(), screen.queryByRole('dialog') !== null]).toEqual([false, true]);
+  });
+
+  it('closes on the next tap beside it once the pane is closed', async () => {
+    await openVex();
+    openPane();
+    fireEvent.pointerDown(screen.getByRole('dialog'));
+    fireEvent.click(screen.getByRole('dialog'));
+    fireEvent.pointerDown(screen.getByRole('dialog'));
+    fireEvent.click(screen.getByRole('dialog'));
+
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
   it('grows the details into the form from their own height', async () => {
     const { animate } = stubAnimations({ reducedMotion: false });
     vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockImplementation(function (

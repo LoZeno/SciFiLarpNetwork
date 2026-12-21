@@ -6,6 +6,7 @@ import {
   useMemo,
   useRef,
   useState,
+  type PointerEvent,
   type ReactNode,
 } from 'react';
 import { focusHeading } from '../hud/focusPanel';
@@ -24,6 +25,8 @@ export interface Layers {
   /** Where panels in front are drawn. */
   readonly container: HTMLElement | null;
   open(layer: OpenLayer): () => void;
+  /** Runs `dismiss` for a click beside a panel, unless its press began in a panel or only closed the pane. */
+  dismissByClick(dismiss: () => void): void;
 }
 
 const LayersContext = createContext<Layers | null>(null);
@@ -38,6 +41,10 @@ export function useLayers(): Layers {
 
 function canTakeFocus(element: Element | null): element is HTMLElement {
   return element instanceof HTMLElement && element.isConnected && element !== document.body;
+}
+
+function isInPanelInFront(target: EventTarget): boolean {
+  return target instanceof Element && target.closest('.front-layer .crt-tube') !== null;
 }
 
 /** The panels open in front of the page, and where the focus goes when one closes (SPEC-58). */
@@ -67,11 +74,21 @@ export function useLayerStack(isPaneOpen: boolean, page: () => HTMLElement | nul
     }
   }, [stack]);
 
+  const keepsLayers = useRef(false);
+  const notePress = ({ target }: PointerEvent) => {
+    keepsLayers.current = isPaneOpen || isInPanelInFront(target);
+  };
+  const dismissByClick = useCallback((dismiss: () => void) => {
+    if (!keepsLayers.current) {
+      dismiss();
+    }
+  }, []);
+
   const layers = useMemo<Layers>(
-    () => ({ ids: stack.map(({ id }) => id), isPaneOpen, container, open }),
-    [stack, isPaneOpen, container, open],
+    () => ({ ids: stack.map(({ id }) => id), isPaneOpen, container, open, dismissByClick }),
+    [stack, isPaneOpen, container, open, dismissByClick],
   );
-  return { layers, setContainer, dismissFront: stack.at(-1)?.dismiss };
+  return { layers, setContainer, notePress, dismissFront: stack.at(-1)?.dismiss };
 }
 
 export function LayersProvider({

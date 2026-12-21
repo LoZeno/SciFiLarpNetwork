@@ -75,7 +75,7 @@ function MountedLayer({
   children,
 }: FrontLayerProps & { readonly open: boolean; readonly onClosed: () => void }) {
   const id = useId();
-  const { ids, isPaneOpen, container, open: openLayer } = useLayers();
+  const { ids, isPaneOpen, container, open: openLayer, dismissByClick } = useLayers();
   const dismiss = useRef(onDismiss);
   dismiss.current = onDismiss;
   const opener = useOpener(open);
@@ -104,7 +104,7 @@ function MountedLayer({
       inert={isBehind || !open}
       onClick={(event) => {
         if (isAroundPanel(event)) {
-          dismiss.current();
+          dismissByClick(() => dismiss.current());
         }
       }}
     >
