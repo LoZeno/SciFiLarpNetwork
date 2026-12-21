@@ -31,7 +31,7 @@ Approved with the user on 2026-12-21, after an interactive mock-up; the last det
 - The bar shows a clock and the real state of the connection to the server:
   - the clock shows the device's time, in hours and minutes, and is hidden on phones to save room;
   - the connection shows **Connected** (Italian **Connesso**) or **No connection** (Italian **Nessuna connessione**), each with an icon, so colour is never the only sign;
-  - it changes to **No connection** when a request gets no answer or the browser reports that it is offline, and back when the server answers. While the page is visible, the client asks the API root every 30 seconds, and every 10 seconds while there is no connection. An error answer still counts as connected.
+  - it changes to **No connection** when a request gets no answer or the browser reports that it is offline, and back when the server answers. While the page is visible, the client asks the API root every 30 seconds, and every 10 seconds while there is no connection. No answer within 8 seconds counts as no connection. An error answer still counts as connected.
 
 ### Navigation pane
 
@@ -59,7 +59,7 @@ Approved with the user on 2026-12-21, after an interactive mock-up; the last det
 - Everything behind the front panel is dimmed by a dark sheet in the backdrop colour, 68% opaque. Panels are never faded, because a faded panel would let the bright background show through.
 - **Nothing is dimmed twice.** When the pane opens over a page with a panel in front, only that panel gets darker; what is already dimmed stays as it is.
 - A panel in front does not dim the top bar or the **Navigation** button. The open pane dims everything except itself and its button, the top bar included. The bar keeps working while dimmed.
-- While a panel is in front, what is behind it cannot be focused or used. Clicking or tapping the dimmed part, or pressing Escape, closes the front panel. Escape closes only the frontmost thing, so an open pane closes first.
+- While a panel is in front, what is behind it cannot be focused or used. Clicking or tapping the dimmed part, or pressing Escape, closes the front panel. Escape closes only the frontmost thing, so an open pane closes first, and a tap that closes the pane closes nothing else. A press that starts inside the panel and ends beside it, as when selecting text, closes nothing.
 - Opening a panel moves the focus into it. Closing it returns the focus to what opened it.
 
 ### Lists
@@ -106,6 +106,7 @@ Asked for by the user on 2026-12-21, because the change from network selection t
 - The question is “Save your changes before you leave?” (Italian “Vuoi salvare le modifiche prima di uscire?”), with **Save** (**Salva**), **Don't save** (**Non salvare**) and **Stay** (**Resta**).
   - **Save** saves as the form's own button does, then goes on. When the save is refused or gets no answer, the player stays on the form, with its message and the typed text.
   - Escape means **Stay**.
+  - The bar still works while the question is open. When the player chooses another way out there, such as **Sign out**, the answer is for the last one chosen.
 - The form's own **Cancel** does not ask: it already means “don't save”.
 - A form whose values are back to what they were does not ask.
 - Closing or reloading the browser tab shows the browser's own warning; browsers do not allow our text there.
