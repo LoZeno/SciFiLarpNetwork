@@ -8,7 +8,7 @@ import {
   type Typed,
   type Units,
 } from './content';
-import { wordLines } from './lines';
+import { startOfLine, wordLines } from './lines';
 import { marksOf, type NamedRange, type Range } from './markdownTree';
 import { coverage, isSolid, joined, otherMarker, plansWith, without, withSpans } from './phrases';
 import type { TextSelection } from './textSelection';
@@ -202,7 +202,8 @@ function wrapCaret(selection: TextSelection, marker: Marker): TextSelection {
 
 /** Ends a phrase after its words when spaces were typed after them, where Markdown reads no closing marks. */
 function pastTypedSpaces(text: string, caret: number, marker: Marker): TextSelection | null {
-  const words = text.slice(0, caret).replace(/[^\S\n]+$/, '');
+  const lineStart = startOfLine(text, caret);
+  const words = text.slice(0, lineStart) + text.slice(lineStart, caret).trimEnd();
   if (words.length === caret || text[caret] !== '*') {
     return null;
   }
@@ -309,8 +310,11 @@ function isAlone({ units, spans }: Content, caret: number): boolean {
 
 /** Whether there are as many asterisks before the caret as after it. */
 function isEvenlyMarked(text: string, caret: number): boolean {
-  const before = /\**$/.exec(text.slice(0, caret))?.[0].length;
-  return before === /^\**/.exec(text.slice(caret))?.[0].length;
+  let count = 0;
+  while (text[caret - 1 - count] === '*' && text[caret + count] === '*') {
+    count += 1;
+  }
+  return text[caret - 1 - count] !== '*' && text[caret + count] !== '*';
 }
 
 function isBetweenAsterisks(text: string, caret: number): boolean {

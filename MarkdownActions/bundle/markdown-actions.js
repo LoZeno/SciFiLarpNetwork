@@ -4693,7 +4693,8 @@ var MarkdownActions = (() => {
     return ended ?? pressedCaret(text, caret, marker) ?? selection;
   }
   function pastTypedSpaces(text, caret, marker) {
-    const words = text.slice(0, caret).replace(/[^\S\n]+$/, "");
+    const lineStart = startOfLine(text, caret);
+    const words = text.slice(0, lineStart) + text.slice(lineStart, caret).trimEnd();
     if (words.length === caret || text[caret] !== "*") {
       return null;
     }
@@ -4767,8 +4768,11 @@ var MarkdownActions = (() => {
     );
   }
   function isEvenlyMarked(text, caret) {
-    const before = /\**$/.exec(text.slice(0, caret))?.[0].length;
-    return before === /^\**/.exec(text.slice(caret))?.[0].length;
+    let count = 0;
+    while (text[caret - 1 - count] === "*" && text[caret + count] === "*") {
+      count += 1;
+    }
+    return text[caret - 1 - count] !== "*" && text[caret + count] !== "*";
   }
   function isBetweenAsterisks(text, caret) {
     return text[caret - 1] === "*" && text[caret] === "*";
