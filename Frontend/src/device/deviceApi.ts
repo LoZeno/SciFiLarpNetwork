@@ -25,11 +25,18 @@ export function createDeviceApiClient(
   );
 }
 
-/** Asks the server for any answer, to learn whether it can be reached; the answer itself does not matter (SPEC-58). */
+/** Shorter than the time between two questions, so that they never pile up. */
+const answerTimeoutMs = 8_000;
+
+/**
+ * Asks the server for any answer, to learn whether it can be reached; the answer itself does not matter (SPEC-58).
+ * A network that drops everything silently never ends a request, so no answer in time counts as no connection.
+ */
 export async function askServerForAnswer(): Promise<void> {
   try {
     await fetchAndReport(createApiBaseUrl(apiBasePath, window.location.origin), {
       cache: 'no-store',
+      signal: AbortSignal.timeout(answerTimeoutMs),
     });
   } catch {
     return;

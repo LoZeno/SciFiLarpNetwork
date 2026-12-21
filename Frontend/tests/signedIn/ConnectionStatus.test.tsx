@@ -7,7 +7,20 @@ const answer = () => Promise.resolve(new Response('{}'));
 const serverError = () => Promise.resolve(new Response('{}', { status: 500 }));
 const noAnswer = () => Promise.reject(new TypeError('Failed to fetch'));
 
+const silence: typeof fetch = (_input, init) =>
+  new Promise((_resolve, reject) => {
+    init?.signal?.addEventListener('abort', () => reject(new Error('Aborted')));
+  });
+
 const server = vi.fn<typeof fetch>();
+
+function endTimeoutsWithFakeTimers() {
+  vi.spyOn(AbortSignal, 'timeout').mockImplementation((milliseconds) => {
+    const controller = new AbortController();
+    setTimeout(() => controller.abort(), milliseconds);
+    return controller.signal;
+  });
+}
 
 async function pass(milliseconds: number) {
   await act(async () => {
@@ -74,6 +87,15 @@ describe('Connection status (SPEC-58)', () => {
     await pass(30_000);
 
     expect(shownText()).toBe(text);
+  });
+
+  it('says when a question to the server stays unanswered for 8 seconds', async () => {
+    endTimeoutsWithFakeTimers();
+    server.mockImplementation(silence);
+    show();
+    await pass(38_000);
+
+    expect(shownText()).toBe('No connection');
   });
 
   it('counts an error answer as connected', async () => {
