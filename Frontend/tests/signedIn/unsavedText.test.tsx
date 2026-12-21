@@ -1,7 +1,15 @@
 import { act, cleanup, fireEvent, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { FakeContacts, sampleContact } from '../../stories/fakeApi/fakeContacts';
-import { chooseArea, openContacts, openPane, press, pressEscape } from './openSignedIn';
+import {
+  chooseArea,
+  goInHistory,
+  openContacts,
+  openHome,
+  openPane,
+  press,
+  pressEscape,
+} from './openSignedIn';
 
 const question = 'Save your changes before you leave?';
 
@@ -11,14 +19,33 @@ function typeName(value: string) {
 
 async function openForm(contacts = new FakeContacts([sampleContact()])) {
   await openContacts({ contacts });
-  await press(/^Vex/);
-  await press('Edit contact');
+  await editVex();
   return contacts;
 }
 
 function goHome() {
   openPane();
   chooseArea('Home');
+}
+
+async function editVex() {
+  await press(/^Vex/);
+  await press('Edit contact');
+}
+
+async function openFormAfterHome() {
+  await openHome();
+  openPane();
+  chooseArea('Contacts');
+  await editVex();
+}
+
+async function openFormBeforeHome() {
+  await openContacts();
+  goHome();
+  await screen.findByRole('heading', { name: 'Captain Kira' });
+  goInHistory(-1);
+  await editVex();
 }
 
 const waysOut: readonly (readonly [string, () => void])[] = [
@@ -141,6 +168,56 @@ describe('Text that is not saved (SPEC-58)', () => {
     await screen.findByText('Enter a name of 1 to 64 characters.');
 
     expect(screen.getByLabelText<HTMLInputElement>('Name').value).toBe('Vexis');
+  });
+
+  it('signs out when Sign out was chosen last, while the question was open', async () => {
+    await openForm();
+    typeName('Vexis');
+    goHome();
+    await screen.findByRole('heading', { name: question });
+    fireEvent.click(screen.getByRole('button', { name: 'Sign out' }));
+    await press("Don't save");
+
+    expect(await screen.findByText('You have signed out.')).toBeDefined();
+  });
+
+  it('signs out when Sign out was chosen while the text was being saved', async () => {
+    await openForm();
+    typeName('Vexis');
+    goHome();
+    fireEvent.click(await saveInQuestion());
+    fireEvent.click(screen.getByRole('button', { name: 'Sign out' }));
+
+    expect(await screen.findByText('You have signed out.')).toBeDefined();
+  });
+
+  it.each([
+    ['Back', openFormAfterHome, -1],
+    ['Forward', openFormBeforeHome, 1],
+  ])("asks before the browser's %s", async (_name, open, steps) => {
+    await open();
+    typeName('Vexis');
+    goInHistory(steps);
+
+    expect(await screen.findByRole('heading', { name: question })).toBeDefined();
+  });
+
+  it("keeps the text when the player stays after the browser's Back", async () => {
+    await openFormAfterHome();
+    typeName('Vexis');
+    goInHistory(-1);
+    await press('Stay');
+
+    expect(screen.getByLabelText<HTMLInputElement>('Name').value).toBe('Vexis');
+  });
+
+  it("goes back on Don't save after the browser's Back", async () => {
+    await openFormAfterHome();
+    typeName('Vexis');
+    goInHistory(-1);
+    await press("Don't save");
+
+    expect(await screen.findByRole('heading', { name: 'Captain Kira' })).toBeDefined();
   });
 
   it('asks again after the player stayed', async () => {

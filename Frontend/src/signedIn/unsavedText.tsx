@@ -84,23 +84,30 @@ export function UnsavedTextGuard({ children }: { readonly children: ReactNode })
     if (heldSave.current === null) {
       proceed();
     } else {
+      heldPageChange.current?.stay();
       setAsked({ proceed, stay: () => undefined });
     }
   }, []);
 
   const [context] = useState<UnsavedText>(() => ({ leave, hold }));
-  const leaving: Leaving | null =
-    blocker.state === 'blocked' ? { proceed: blocker.proceed, stay: blocker.reset } : asked;
+  const pageChange: Leaving | null =
+    blocker.state === 'blocked' ? { proceed: blocker.proceed, stay: blocker.reset } : null;
+  const leaving = pageChange ?? asked;
+  /** The player can choose another way out while the question is open or the text is being saved: the last one wins. */
+  const heldPageChange = useRef(pageChange);
+  heldPageChange.current = pageChange;
+  const lastLeaving = useRef(leaving);
+  lastLeaving.current = leaving;
 
   function stay() {
     setAsked(null);
-    leaving?.stay();
+    lastLeaving.current?.stay();
   }
 
   function proceed() {
     heldSave.current = null;
     setAsked(null);
-    leaving?.proceed();
+    lastLeaving.current?.proceed();
   }
 
   async function save() {

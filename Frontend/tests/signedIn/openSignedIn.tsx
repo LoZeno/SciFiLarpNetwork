@@ -1,4 +1,5 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
+import { useNavigate, type NavigateFunction } from 'react-router-dom';
 import { vi } from 'vitest';
 import { AppRouter } from '../../src/app/AppRouter';
 import { LocaleProvider } from '../../src/i18n/LocaleProvider';
@@ -27,6 +28,20 @@ export function signedInServer(options: Partial<TestServerOptions> = {}): TestSe
   };
 }
 
+let navigate: NavigateFunction;
+
+function HistoryKeys() {
+  navigate = useNavigate();
+  return null;
+}
+
+/** Stands in for the browser's Back (`-1`) and Forward (`1`). */
+export function goInHistory(steps: number) {
+  act(() => {
+    void navigate(steps);
+  });
+}
+
 /** Opens the application at `path`. */
 export function openApp(path: string, options: Partial<TestServerOptions> = {}) {
   const requests = stubDeviceServer(signedInServer(options));
@@ -34,6 +49,7 @@ export function openApp(path: string, options: Partial<TestServerOptions> = {}) 
     <LocaleProvider>
       <DataMemoryRouter initialEntries={[path]}>
         <AppRouter />
+        <HistoryKeys />
       </DataMemoryRouter>
     </LocaleProvider>,
   );
