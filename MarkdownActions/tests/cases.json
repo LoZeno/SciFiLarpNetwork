@@ -929,7 +929,7 @@
     "start": 0,
     "end": 13,
     "expected": {
-      "text": "1. one\n  2. two"
+      "text": "1. one\n   1. two"
     }
   },
   {
@@ -2951,6 +2951,556 @@
       "text": "pays *(Vex) 200*",
       "start": 5,
       "end": 5
+    }
+  },
+  {
+    "name": "after a typed word and space: italic on \"**Zed *QQ |*pays**\"",
+    "button": "italic",
+    "text": "**Zed *QQ *pays**",
+    "start": 10,
+    "end": 10,
+    "expected": {
+      "text": "**Zed *QQ* pays**",
+      "start": 11,
+      "end": 11
+    }
+  },
+  {
+    "name": "after a typed word and space: italic on \"**Zed pays *QQ |*now** end\"",
+    "button": "italic",
+    "text": "**Zed pays *QQ *now** end",
+    "start": 15,
+    "end": 15,
+    "expected": {
+      "text": "**Zed pays *QQ* now** end",
+      "start": 16,
+      "end": 16
+    }
+  },
+  {
+    "name": "an empty CRLF line: bulletedList on \"Crew:\\r\\n|\\r\\nSigned, Kira\"",
+    "button": "bulletedList",
+    "text": "Crew:\r\n\r\nSigned, Kira",
+    "start": 7,
+    "end": 7,
+    "expected": {
+      "text": "Crew:\r\n- \r\nSigned, Kira",
+      "start": 9,
+      "end": 9
+    }
+  },
+  {
+    "name": "an empty CRLF line: bulletedList twice on \"Crew:\\r\\n|\\r\\nSigned, Kira\"",
+    "button": "bulletedList",
+    "text": "Crew:\r\n\r\nSigned, Kira",
+    "start": 7,
+    "end": 7,
+    "presses": 2,
+    "expected": {
+      "text": "Crew:\r\n\r\nSigned, Kira",
+      "start": 7,
+      "end": 7
+    }
+  },
+  {
+    "name": "an empty CRLF line: bulletedList on \"Crew:\\r\\n\\r\\n> |\\r\\n> Signed\"",
+    "button": "bulletedList",
+    "text": "Crew:\r\n\r\n> \r\n> Signed",
+    "start": 11,
+    "end": 11,
+    "expected": {
+      "text": "Crew:\r\n\r\n> - \r\n> Signed",
+      "start": 13,
+      "end": 13
+    }
+  },
+  {
+    "name": "an empty CRLF line: bulletedList twice on \"Crew:\\r\\n\\r\\n> |\\r\\n> Signed\"",
+    "button": "bulletedList",
+    "text": "Crew:\r\n\r\n> \r\n> Signed",
+    "start": 11,
+    "end": 11,
+    "presses": 2,
+    "expected": {
+      "text": "Crew:\r\n\r\n> \r\n> Signed",
+      "start": 11,
+      "end": 11
+    }
+  },
+  {
+    "name": "a caret before the indent: bulletedList on \"- a\\n|  b\"",
+    "button": "bulletedList",
+    "text": "- a\n  b",
+    "start": 4,
+    "end": 4,
+    "expected": {
+      "text": "- a\n  - b",
+      "start": 8,
+      "end": 8
+    }
+  },
+  {
+    "name": "a caret before the indent: bulletedList twice on \"- a\\n|  b\"",
+    "button": "bulletedList",
+    "text": "- a\n  b",
+    "start": 4,
+    "end": 4,
+    "presses": 2,
+    "expected": {
+      "text": "- a\n  b",
+      "start": 6,
+      "end": 6
+    }
+  },
+  {
+    "name": "an empty CRLF line: numberedList on \"Crew:\\r\\n|\\r\\nSigned, Kira\"",
+    "button": "numberedList",
+    "text": "Crew:\r\n\r\nSigned, Kira",
+    "start": 7,
+    "end": 7,
+    "expected": {
+      "text": "Crew:\r\n1. \r\nSigned, Kira",
+      "start": 10,
+      "end": 10
+    }
+  },
+  {
+    "name": "an empty CRLF line: numberedList twice on \"Crew:\\r\\n|\\r\\nSigned, Kira\"",
+    "button": "numberedList",
+    "text": "Crew:\r\n\r\nSigned, Kira",
+    "start": 7,
+    "end": 7,
+    "presses": 2,
+    "expected": {
+      "text": "Crew:\r\n\r\nSigned, Kira",
+      "start": 7,
+      "end": 7
+    }
+  },
+  {
+    "name": "an empty CRLF line: numberedList on \"Crew:\\r\\n\\r\\n> |\\r\\n> Signed\"",
+    "button": "numberedList",
+    "text": "Crew:\r\n\r\n> \r\n> Signed",
+    "start": 11,
+    "end": 11,
+    "expected": {
+      "text": "Crew:\r\n\r\n> 1. \r\n> Signed",
+      "start": 14,
+      "end": 14
+    }
+  },
+  {
+    "name": "an empty CRLF line: numberedList twice on \"Crew:\\r\\n\\r\\n> |\\r\\n> Signed\"",
+    "button": "numberedList",
+    "text": "Crew:\r\n\r\n> \r\n> Signed",
+    "start": 11,
+    "end": 11,
+    "presses": 2,
+    "expected": {
+      "text": "Crew:\r\n\r\n> \r\n> Signed",
+      "start": 11,
+      "end": 11
+    }
+  },
+  {
+    "name": "a caret before the indent: numberedList on \"- a\\n|  b\"",
+    "button": "numberedList",
+    "text": "- a\n  b",
+    "start": 4,
+    "end": 4,
+    "expected": {
+      "text": "- a\n  1. b",
+      "start": 9,
+      "end": 9
+    }
+  },
+  {
+    "name": "a caret before the indent: numberedList twice on \"- a\\n|  b\"",
+    "button": "numberedList",
+    "text": "- a\n  b",
+    "start": 4,
+    "end": 4,
+    "presses": 2,
+    "expected": {
+      "text": "- a\n  b",
+      "start": 6,
+      "end": 6
+    }
+  },
+  {
+    "name": "an empty CRLF line: heading on \"Crew:\\r\\n|\\r\\nSigned, Kira\"",
+    "button": "heading",
+    "text": "Crew:\r\n\r\nSigned, Kira",
+    "start": 7,
+    "end": 7,
+    "expected": {
+      "text": "Crew:\r\n## \r\nSigned, Kira",
+      "start": 10,
+      "end": 10
+    }
+  },
+  {
+    "name": "an empty CRLF line: heading twice on \"Crew:\\r\\n|\\r\\nSigned, Kira\"",
+    "button": "heading",
+    "text": "Crew:\r\n\r\nSigned, Kira",
+    "start": 7,
+    "end": 7,
+    "presses": 2,
+    "expected": {
+      "text": "Crew:\r\n\r\nSigned, Kira",
+      "start": 7,
+      "end": 7
+    }
+  },
+  {
+    "name": "an empty CRLF line: heading on \"Crew:\\r\\n\\r\\n> |\\r\\n> Signed\"",
+    "button": "heading",
+    "text": "Crew:\r\n\r\n> \r\n> Signed",
+    "start": 11,
+    "end": 11,
+    "expected": {
+      "text": "Crew:\r\n\r\n> ## \r\n> Signed",
+      "start": 14,
+      "end": 14
+    }
+  },
+  {
+    "name": "an empty CRLF line: heading twice on \"Crew:\\r\\n\\r\\n> |\\r\\n> Signed\"",
+    "button": "heading",
+    "text": "Crew:\r\n\r\n> \r\n> Signed",
+    "start": 11,
+    "end": 11,
+    "presses": 2,
+    "expected": {
+      "text": "Crew:\r\n\r\n> \r\n> Signed",
+      "start": 11,
+      "end": 11
+    }
+  },
+  {
+    "name": "a caret before the indent: heading on \"- a\\n|  b\"",
+    "button": "heading",
+    "text": "- a\n  b",
+    "start": 4,
+    "end": 4,
+    "expected": {
+      "text": "- a\n  ## b",
+      "start": 9,
+      "end": 9
+    }
+  },
+  {
+    "name": "a caret before the indent: heading twice on \"- a\\n|  b\"",
+    "button": "heading",
+    "text": "- a\n  b",
+    "start": 4,
+    "end": 4,
+    "presses": 2,
+    "expected": {
+      "text": "- a\n  b",
+      "start": 6,
+      "end": 6
+    }
+  },
+  {
+    "name": "a caret before the indent: bulletedList on \"- a\\n|  - b\"",
+    "button": "bulletedList",
+    "text": "- a\n  - b",
+    "start": 4,
+    "end": 4,
+    "expected": {
+      "text": "- a\n  b",
+      "start": 4,
+      "end": 4
+    }
+  },
+  {
+    "name": "a caret before the indent: bulletedList twice on \"- a\\n|  - b\"",
+    "button": "bulletedList",
+    "text": "- a\n  - b",
+    "start": 4,
+    "end": 4,
+    "presses": 2,
+    "expected": {
+      "text": "- a\n  - b",
+      "start": 8,
+      "end": 8
+    }
+  },
+  {
+    "name": "indented lines: heading on \"|a\\n    b|\"",
+    "button": "heading",
+    "text": "a\n    b",
+    "start": 0,
+    "end": 7,
+    "expected": {
+      "text": "## a\n##     b",
+      "start": 0,
+      "end": 13
+    }
+  },
+  {
+    "name": "indented lines: heading twice on \"|a\\n    b|\"",
+    "button": "heading",
+    "text": "a\n    b",
+    "start": 0,
+    "end": 7,
+    "presses": 2,
+    "expected": {
+      "text": "a\n    b",
+      "start": 0,
+      "end": 7
+    }
+  },
+  {
+    "name": "indented lines: heading on \"|- a\\n    - b|\"",
+    "button": "heading",
+    "text": "- a\n    - b",
+    "start": 0,
+    "end": 11,
+    "expected": {
+      "text": "## a\n##     b",
+      "start": 0,
+      "end": 13
+    }
+  },
+  {
+    "name": "indented lines: bulletedList on \"a\\n    |b\"",
+    "button": "bulletedList",
+    "text": "a\n    b",
+    "start": 6,
+    "end": 6,
+    "expected": {
+      "text": "a\n   - b",
+      "start": 7,
+      "end": 7
+    }
+  },
+  {
+    "name": "indented lines: bulletedList twice on \"a\\n    |b\"",
+    "button": "bulletedList",
+    "text": "a\n    b",
+    "start": 6,
+    "end": 6,
+    "presses": 2,
+    "expected": {
+      "text": "a\n   b",
+      "start": 5,
+      "end": 5
+    }
+  },
+  {
+    "name": "a nested list: numberedList on \"|- a\\n  - b\\n- c|\"",
+    "button": "numberedList",
+    "text": "- a\n  - b\n- c",
+    "start": 0,
+    "end": 13,
+    "expected": {
+      "text": "1. a\n   1. b\n2. c",
+      "start": 0,
+      "end": 17
+    }
+  },
+  {
+    "name": "a nested list: numberedList twice on \"|- a\\n  - b\\n- c|\"",
+    "button": "numberedList",
+    "text": "- a\n  - b\n- c",
+    "start": 0,
+    "end": 13,
+    "presses": 2,
+    "expected": {
+      "text": "a\n   b\nc",
+      "start": 0,
+      "end": 8
+    }
+  },
+  {
+    "name": "a nested list: numberedList on \"|- a\\n  - b\\n    - c\\n  - d\\n- e|\"",
+    "button": "numberedList",
+    "text": "- a\n  - b\n    - c\n  - d\n- e",
+    "start": 0,
+    "end": 27,
+    "expected": {
+      "text": "1. a\n   1. b\n      1. c\n   2. d\n2. e",
+      "start": 0,
+      "end": 36
+    }
+  },
+  {
+    "name": "a nested list: bulletedList on \"|1. a\\n   1. b\\n2. c|\"",
+    "button": "bulletedList",
+    "text": "1. a\n   1. b\n2. c",
+    "start": 0,
+    "end": 17,
+    "expected": {
+      "text": "- a\n  - b\n- c",
+      "start": 0,
+      "end": 13
+    }
+  },
+  {
+    "name": "a nested list: bulletedList on \"|- a\\n\\n    - b|\"",
+    "button": "bulletedList",
+    "text": "- a\n\n    - b",
+    "start": 0,
+    "end": 12,
+    "expected": {
+      "text": "a\n\n   b",
+      "start": 0,
+      "end": 7
+    }
+  },
+  {
+    "name": "a nested list: bulletedList twice on \"|- a\\n\\n    - b|\"",
+    "button": "bulletedList",
+    "text": "- a\n\n    - b",
+    "start": 0,
+    "end": 12,
+    "presses": 2,
+    "expected": {
+      "text": "- a\n\n   - b",
+      "start": 0,
+      "end": 11
+    }
+  },
+  {
+    "name": "a nested list: numberedList on \"|1. a\\n\\n    1. b|\"",
+    "button": "numberedList",
+    "text": "1. a\n\n    1. b",
+    "start": 0,
+    "end": 14,
+    "expected": {
+      "text": "a\n\n   b",
+      "start": 0,
+      "end": 7
+    }
+  },
+  {
+    "name": "a nested list: numberedList twice on \"|1. a\\n\\n    1. b|\"",
+    "button": "numberedList",
+    "text": "1. a\n\n    1. b",
+    "start": 0,
+    "end": 14,
+    "presses": 2,
+    "expected": {
+      "text": "1. a\n\n   1. b",
+      "start": 0,
+      "end": 13
+    }
+  },
+  {
+    "name": "a nested list: numberedList on \"|1. a\\n   1. b\\n2. c|\"",
+    "button": "numberedList",
+    "text": "1. a\n   1. b\n2. c",
+    "start": 0,
+    "end": 17,
+    "expected": {
+      "text": "a\n   b\nc",
+      "start": 0,
+      "end": 8
+    }
+  },
+  {
+    "name": "a nested list: numberedList twice on \"|1. a\\n   1. b\\n2. c|\"",
+    "button": "numberedList",
+    "text": "1. a\n   1. b\n2. c",
+    "start": 0,
+    "end": 17,
+    "presses": 2,
+    "expected": {
+      "text": "1. a\n   1. b\n2. c",
+      "start": 0,
+      "end": 17
+    }
+  },
+  {
+    "name": "a nested list: numberedList on \"- |a\\n  - b\\n\\n  para\\n- c\"",
+    "button": "numberedList",
+    "text": "- a\n  - b\n\n  para\n- c",
+    "start": 2,
+    "end": 2,
+    "expected": {
+      "text": "1. a\n   - b\n\n   para\n- c",
+      "start": 3,
+      "end": 3
+    }
+  },
+  {
+    "name": "a nested list: numberedList on \"|- a\\n  ```\\n  x\\n  ```\\n- b|\"",
+    "button": "numberedList",
+    "text": "- a\n  ```\n  x\n  ```\n- b",
+    "start": 0,
+    "end": 23,
+    "expected": {
+      "text": "1. a\n   ```\n   x\n   ```\n2. b",
+      "start": 0,
+      "end": 28
+    }
+  },
+  {
+    "name": "a nested list: numberedList on \"|- a\\n  > q\\n  > r\\n- b|\"",
+    "button": "numberedList",
+    "text": "- a\n  > q\n  > r\n- b",
+    "start": 0,
+    "end": 19,
+    "expected": {
+      "text": "1. a\n   > 1. q\n   > 2. r\n2. b",
+      "start": 0,
+      "end": 29
+    }
+  },
+  {
+    "name": "a nested list: numberedList on \"|> - a\\n>   - b\\n> - c|\"",
+    "button": "numberedList",
+    "text": "> - a\n>   - b\n> - c",
+    "start": 0,
+    "end": 19,
+    "expected": {
+      "text": "> 1. a\n>    1. b\n> 2. c",
+      "start": 0,
+      "end": 23
+    }
+  },
+  {
+    "name": "a nested list: numberedList on \"|- a\\n\\t- b|\"",
+    "button": "numberedList",
+    "text": "- a\n\t- b",
+    "start": 0,
+    "end": 8,
+    "expected": {
+      "text": "1. a\n     1. b",
+      "start": 0,
+      "end": 14
+    }
+  },
+  {
+    "name": "code in a quoted list item stays: bold",
+    "button": "bold",
+    "text": "> - a\n>   ```\n>   x\n>   ```\n> - b",
+    "start": 0,
+    "end": 33,
+    "expected": {
+      "text": "> - **a**\n>   ```\n>   x\n>   ```\n> - **b**"
+    }
+  },
+  {
+    "name": "code in a quoted list item stays: numberedList",
+    "button": "numberedList",
+    "text": "> - a\n>   ```\n>   x\n>   ```\n> - b",
+    "start": 0,
+    "end": 33,
+    "expected": {
+      "text": "> 1. a\n>    ```\n>    x\n>    ```\n> 2. b"
+    }
+  },
+  {
+    "name": "a quote marker without a space: bold",
+    "button": "bold",
+    "text": ">Zed pays",
+    "start": 0,
+    "end": 9,
+    "expected": {
+      "text": ">**Zed pays**"
     }
   }
 ]

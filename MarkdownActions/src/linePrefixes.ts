@@ -1,85 +1,281 @@
 import { startOfLine, wordLines } from './lines';
-import { marksOf, type Range } from './markdownTree';
+import { marksOf, type NamedRange, type Range } from './markdownTree';
+import {
+  columnIn,
+  firstMarker,
+  indentedTo,
+  markedLine,
+  markerKind,
+  markerWidth,
+  type MarkedLine,
+} from './markedLine';
 import type { TextSelection } from './textSelection';
 
-/**
- * A line's quote markers, which stay first, the spaces after them, and its list and heading markers; a number after
- * another marker is text.
- */
-const listMarkers = /^((?:\s*> ?)*)(\s*)((?:(?:[-*+]|#{1,6}|\d{1,9}[.)]) (?:(?:[-*+]|#{1,6}) )*)?)/;
-
-/** Markdown reads a marker after more spaces than this only inside another list item. */
+/** Markdown reads a marker after more spaces than this as code, or as words of the line above. */
 const widestIndent = 3;
 
 /**
- * Starts every line the selection touches with the prefix for its position, counting from 1, in place of the list or
- * heading markers it has; when all of them have this kind of marker, takes it away. Blank lines between selected ones,
- * dividers and code blocks stay as they are. Selected lines stay selected; a caret stays where it was in its line, so
- * typing goes on.
+ * Starts every line the selection touches with the prefix for its position, counting from 1 in each list, in place of
+ * the list or heading markers it has; when all of them have this kind of marker, takes it away. Blank lines between
+ * selected ones, dividers and code blocks get no prefix. What a list item holds stays in it when its marker becomes
+ * wider or narrower. Selected lines stay selected; a caret stays where it was in its words, so typing goes on.
  */
 export function prefixLines(
-  { text, start, end }: TextSelection,
+  selection: TextSelection,
   prefix: (position: number) => string,
 ): TextSelection {
+  const { text, start, end } = selection;
   const firstLine = startOfLine(text, start);
   const endsAfterLine = end > start && text[end - 1] === '\n';
-  const nextLine = text.indexOf('\n', endsAfterLine ? end - 1 : end);
-  const lastLineEnd = nextLine < 0 ? text.length : nextLine;
+  const lastLineEnd = endOfLine(text, endsAfterLine ? end - 1 : end);
   const isOneLine = !text.slice(firstLine, lastLineEnd).includes('\n');
   const lines = wordLines(text)
     .filter((line) => line.end >= firstLine && line.end <= lastLineEnd)
-    .map((line) => markedLine(text, line.end))
+    .map((line) => markedLine(text, { start: startOfLine(text, line.end), end: line.end }))
     .filter((line) => isOneLine || text.slice(line.start, line.end).trim() !== '');
   if (lines.length === 0) {
-    return { text, start, end };
+    return selection;
   }
   const kind = markerKind(prefix(1));
-  const removes = lines.every((line) => markerKind(line.markers) === kind);
-  let changed = '';
-  let copied = 0;
-  lines.forEach((line, index) => {
-    const isSameKind = markerKind(line.markers) === kind;
-    const replaced = isSameKind ? line.markers.indexOf(' ') + 1 : line.markers.length;
-    const isNested = isInListItem(text, line) || lines.slice(0, index).some(isLessIndented(line));
-    const staysIndented = line.markers !== '' || line.indent <= widestIndent || isNested;
-    const markersStart = line.start + line.quotes + (staysIndented ? line.indent : 0);
-    changed += text.slice(copied, markersStart) + (removes ? '' : prefix(index + 1));
-    copied = markersStart + replaced;
-  });
-  changed += text.slice(copied);
-  const grown = changed.length - text.length;
-  if (start === end) {
-    const caret = Math.max(firstLine, start + grown);
-    return { text: changed, start: caret, end: caret };
+  const change: Change = {
+    selected: { start: firstLine, end: lastLineEnd },
+    lines: new Map(lines.map((line) => [line.start, line])),
+    kind,
+    prefix: lines.every((line) => markerKind(line.markers) === kind) ? null : prefix,
+  };
+  const changed = changedLines(text, change, new Map());
+  const widest = change.prefix === null ? widestColumns(changed) : new Map<number, number>();
+  return selectionIn(widest.size === 0 ? changed : changedLines(text, change, widest), selection);
+}
+
+interface Change {
+  /** From the start of the first selected line to the end of the last one. */
+  readonly selected: Range;
+  /** The lines that get or lose a prefix, by where they start. */
+  readonly lines: ReadonlyMap<number, MarkedLine>;
+  readonly kind: string;
+  /** Null when the press takes the markers away. */
+  readonly prefix: ((position: number) => string) | null;
+}
+
+/** A line before and after the change, with how much of it stands before its words. */
+interface ChangedLine {
+  readonly before: Range;
+  readonly beforeWords: number;
+  readonly after: Range;
+  readonly afterWords: number;
+  readonly hasPrefixChanged: boolean;
+}
+
+interface ChangedText {
+  readonly text: string;
+  readonly change: Change;
+  readonly lines: readonly ChangedLine[];
+}
+
+/** A list item, or the whole of a quote or of the text, that holds the lines indented as far as its words. */
+interface Holder {
+  /** How many quotes it is in. */
+  readonly depth: number;
+  readonly column: number;
+  readonly newColumn: number;
+  /** Where the item ends in the text as it was; lines after that are not moved with it. */
+  readonly end: number;
+  items: number;
+}
+
+/** Changes the lines, indenting each no further than its widest column. */
+function changedLines(
+  text: string,
+  change: Change,
+  widest: ReadonlyMap<number, number>,
+): ChangedText {
+  const { selected, lines } = change;
+  const items = marksOf(text).others.filter(({ name }) => name === 'ListItem');
+  const itemsByLine = new Map(
+    items
+      .map((item) => [startOfLine(text, item.start), item] as const)
+      .filter(([start]) => lines.has(start))
+      .reverse(),
+  );
+  const holders = [wholeOf(0), ...itemsAround(text, items, selected.start)];
+  const last = [...itemsByLine.values()].reduce((end, item) => Math.max(end, item.end), 0);
+  const end = endOfLine(text, Math.max(selected.end, last));
+  let result = text.slice(0, selected.start);
+  const changed: ChangedLine[] = [];
+  for (let start = selected.start; start <= end;) {
+    const before = { start, end: endOfLine(text, start) };
+    const line = lines.get(start);
+    const head =
+      line === undefined
+        ? movedLine(markedLine(text, before), holders)
+        : prefixedLine(line, change, holders, itemsByLine.get(start)?.end ?? 0, widest.get(start));
+    const after = { start: result.length, end: result.length + head.written.length };
+    changed.push({
+      before,
+      beforeWords: before.end - before.start - (head.written.length - head.afterWords),
+      after,
+      afterWords: head.afterWords,
+      hasPrefixChanged: line !== undefined,
+    });
+    result += head.written + text.slice(before.end, before.end + 1);
+    start = before.end + 1;
   }
-  return { text: changed, start: firstLine, end: lastLineEnd + grown };
+  return { text: result + text.slice(end + 1), change, lines: changed };
 }
 
-interface MarkedLine extends Range {
-  readonly quotes: number;
-  readonly indent: number;
-  readonly markers: string;
+interface WrittenLine {
+  readonly written: string;
+  /** How much of it stands before the words that were there. */
+  readonly afterWords: number;
 }
 
-function markedLine(text: string, end: number): MarkedLine {
-  const start = startOfLine(text, end);
-  const [, quotes = '', indent = '', markers = ''] = listMarkers.exec(text.slice(start, end)) ?? [];
-  return { start, end, quotes: quotes.length, indent: indent.length, markers };
+function prefixedLine(
+  line: MarkedLine,
+  { kind, prefix }: Change,
+  holders: Holder[],
+  end: number,
+  widest = Infinity,
+): WrittenLine {
+  const depth = line.quotes.length;
+  leaveHolders(line, holders);
+  const moved = movedWith(line, holders);
+  if ((holders.at(-1)?.depth ?? 0) < depth) {
+    holders.push(wholeOf(depth));
+  }
+  const holder = holders.at(-1) ?? wholeOf(depth);
+  const old = firstMarker(line.markers);
+  const kept = markerKind(line.markers) === kind ? line.markers.slice(old.length) : '';
+  const column = columnIn(line, depth);
+  if (prefix === null) {
+    return writtenLine(indentedTo(line, depth, Math.min(column, widest)), kept);
+  }
+  if (kind.startsWith('#')) {
+    return headingLine(moved, holder, prefix(1) + kept);
+  }
+  holder.items += 1;
+  const marker = prefix(holder.items);
+  const movedColumn = column + holder.newColumn - holder.column;
+  const newColumn = clamp(movedColumn, holder.newColumn, holder.newColumn + widestIndent);
+  const width = markerWidth(marker, line.words);
+  const oldWidth = /^[^#]/.test(old) ? markerWidth(old, line.words) : width;
+  holders.push({
+    depth,
+    column: column + oldWidth,
+    newColumn: newColumn + width,
+    end,
+    items: 0,
+  });
+  return writtenLine(indentedTo(moved, depth, newColumn), marker + kept);
 }
 
-/** Whether a list item that starts on an earlier line holds the line, so that a marker after its indent nests in it. */
-function isInListItem(text: string, line: MarkedLine): boolean {
-  return marksOf(text).others.some(
-    ({ name, start, end }) => name === 'ListItem' && start < line.start && line.start < end,
+/** A heading holds no lines, so its marker goes before spaces that would make it code. */
+function headingLine(line: MarkedLine, holder: Holder, marker: string): WrittenLine {
+  const isCode = columnIn(line, line.quotes.length) > holder.newColumn + widestIndent;
+  const before = isCode ? line.indent.slice(0, holder.newColumn) : line.indent;
+  const spaces = line.indent.slice(before.length);
+  return writtenLine(
+    { ...line, indent: before, words: spaces + line.words },
+    marker,
+    line.markers === '' ? 0 : spaces.length,
   );
 }
 
-function isLessIndented(line: MarkedLine): (other: MarkedLine) => boolean {
-  return (other) => other.indent < line.indent;
+function writtenLine(line: MarkedLine, markers: string, spaces = 0): WrittenLine {
+  const head = line.quotes.join('') + line.indent + markers;
+  return { written: head + line.words, afterWords: head.length + spaces };
 }
 
-/** The same text for every bullet and for every number, so `* ` counts as the `- ` of the bulleted list button. */
-function markerKind(markers: string): string {
-  const first = markers.slice(0, markers.indexOf(' ') + 1);
-  return first.replace(/^\d+[.)]/, '1.').replace(/^[*+]/, '-');
+/** A line without a prefix of its own, which moves with the innermost item that holds it. */
+function movedLine(line: MarkedLine, holders: readonly Holder[]): WrittenLine {
+  const isBlank = line.markers + line.words.trim() === '';
+  const around = holders.filter((one) => line.start < one.end && holds(one, line));
+  return writtenLine(isBlank ? line : movedWith(line, around), line.markers);
+}
+
+/** Moves a line as far as the words of the items around it; an item can hold a quote with a list of its own. */
+function movedWith(line: MarkedLine, holders: readonly Holder[]): MarkedLine {
+  const innermost = new Map(holders.map((holder) => [holder.depth, holder]));
+  return [...innermost.values()].reduce(
+    (moved, { depth, column, newColumn }) =>
+      indentedTo(moved, depth, columnIn(line, depth) + newColumn - column),
+    line,
+  );
+}
+
+function leaveHolders(line: MarkedLine, holders: Holder[]): void {
+  while (holders.length > 1 && !holds(holders.at(-1) ?? wholeOf(0), line)) {
+    holders.pop();
+  }
+}
+
+function holds({ depth, column }: Holder, line: MarkedLine): boolean {
+  return depth <= line.quotes.length && columnIn(line, depth) >= column;
+}
+
+function wholeOf(depth: number): Holder {
+  return { depth, column: 0, newColumn: 0, end: 0, items: 0 };
+}
+
+/** The list items that start before a position and end after it, the outermost first. */
+function itemsAround(text: string, items: readonly NamedRange[], position: number): Holder[] {
+  return items
+    .filter(({ start, end }) => start < position && position < end)
+    .map(({ start, end }) => {
+      const lineStart = startOfLine(text, start);
+      const { quotes } = markedLine(text, { start: lineStart, end: start });
+      const { markers, words } = markedLine(text, { start, end: endOfLine(text, start) });
+      const before = start - lineStart - quotes.join('').length;
+      const column = before + markerWidth(firstMarker(markers), words);
+      return { depth: quotes.length, column, newColumn: column, end, items: 0 };
+    });
+}
+
+/** How far each line that lost its marker may be indented, where its spaces now make it code. */
+function widestColumns({ text, lines }: ChangedText): ReadonlyMap<number, number> {
+  const blocks = marksOf(text).others.filter(({ name }) => name === 'CodeBlock');
+  return new Map(
+    lines
+      .filter(({ hasPrefixChanged }) => hasPrefixChanged)
+      .flatMap(({ before, after }) => {
+        const block = blocks.find(({ start, end }) => start < after.end && after.start < end);
+        if (block === undefined) {
+          return [];
+        }
+        const lineStart = startOfLine(text, block.start);
+        const { quotes } = markedLine(text, { start: lineStart, end: block.start });
+        const column = block.start - lineStart - quotes.join('').length;
+        return [[before.start, column - 1] as const];
+      }),
+  );
+}
+
+function selectionIn(
+  { text, change, lines }: ChangedText,
+  { start, end }: TextSelection,
+): TextSelection {
+  const { selected, prefix } = change;
+  if (start !== end) {
+    const last = lines.find(({ before }) => before.end === selected.end);
+    return { text, start: selected.start, end: last?.after.end ?? selected.end };
+  }
+  const line = lines[0];
+  if (line === undefined) {
+    return { text, start, end };
+  }
+  const { before, beforeWords, after, afterWords } = line;
+  const position = start - before.start;
+  const isInWords = position >= beforeWords;
+  const inHead = prefix === null ? Math.min(position, afterWords) : afterWords;
+  const caret = after.start + (isInWords ? position - beforeWords + afterWords : inHead);
+  return { text, start: caret, end: caret };
+}
+
+function endOfLine(text: string, position: number): number {
+  const end = text.indexOf('\n', position);
+  return end < 0 ? text.length : end;
+}
+
+function clamp(value: number, least: number, most: number): number {
+  return Math.min(Math.max(value, least), most);
 }

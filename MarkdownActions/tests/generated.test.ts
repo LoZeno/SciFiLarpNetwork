@@ -197,6 +197,35 @@ describe('bold and italic on generated texts', { timeout: 60_000 }, () => {
     expect(lost.map(shown)).toEqual([]);
   });
 
+  it('end the phrase again when a word and a space are typed between two presses', () => {
+    const phrases = ['Zed', 'Zed pays', 'Zed pays Vex now'].flatMap((phrase) =>
+      ['', '*', '**', '***'].flatMap((marks) =>
+        ['', ' end'].map((after) => marks + phrase + marks + after),
+      ),
+    );
+    const presses = phrases.flatMap((text) =>
+      [...text.matchAll(/(?<= )[a-z]/gi)].flatMap(({ index }) =>
+        (['bold', 'italic'] as const).map((button) => ({ button, text, start: index, end: index })),
+      ),
+    );
+    const typed = (word: string, { text, start }: TextSelection) => ({
+      text: text.slice(0, start) + word + text.slice(start),
+      start: start + word.length,
+      end: start + word.length,
+    });
+
+    const wrong = presses.filter((selection) => {
+      const { button } = selection;
+      const ended = press(button, typed('X ', press(button, selection)));
+      const expected = shownLetters(typed('XY', selection).text).map((letter) =>
+        letter.letter === 'X' ? { ...letter, [button]: !letter[button] } : letter,
+      );
+      return JSON.stringify(shownLetters(typed('Y', ended).text)) !== JSON.stringify(expected);
+    });
+
+    expect(wrong.map(shown)).toEqual([]);
+  });
+
   it('give their second press the letters their styles back when they added a style', () => {
     const adding = Array.from({ length: 3000 }, wholeWords).filter(({ button, text, start, end }) =>
       lettersIn(text)

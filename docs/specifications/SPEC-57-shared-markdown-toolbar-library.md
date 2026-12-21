@@ -20,7 +20,7 @@ Checked on 2026-12-20:
 ## Product model
 
 - Bold, Italic, Heading, Bulleted list and Numbered list give the same text and the same selection in both applications.
-- Every button toggles: pressed again on the same selection, it takes its own marks away. Pressing the other list button, or Heading on a list, replaces the marker. A list marker goes after the spaces before a line, so a nested item stays nested; only a line with four or more spaces and no item above it gets the marker before them.
+- Every button toggles: pressed again on the same selection, it takes its own marks away. Pressing the other list button, or Heading on a list, replaces the marker. A list marker goes after the spaces before a line, so a nested item stays nested, and each nested list has its own numbers. When a marker becomes wider or narrower, as from `- ` to `1. `, the lines that its item holds move with it, also those that are not selected. A Heading marker goes before spaces that would make its line code.
 - The behaviour the two editors have when this row starts is kept, with its tests: each line or paragraph is marked by itself, and pictures alone on their line, dividers and code blocks are left alone.
 - When no asterisks can show what a press asks for, the text stays as it is: Italic on `2*50 credits`, or Bold on part of a link's address. With several lines selected, only the lines where that happens stay as they are.
 - Marks go around a link or a phrase with underscores, or inside it, never across one of its ends. Bold from a word before a link into the link's text marks the word and the part of the text apart.
@@ -52,6 +52,8 @@ Checked on 2026-12-20:
 For Bold and Italic the library works out which words each phrase should hold and writes the asterisks from that. It then reads the new text with the parser again. If the parser does not find exactly those phrases, or anything else in the text changed, the press leaves the text, or the lines where that happens, as it was.
 
 With only a caret, empty asterisks count as marks only once something is typed between them. So the library puts a letter or a space at the caret, reads and checks the text with it, and takes it out again. When typing there would move a style from one word to another, nobody can tell which reading is meant, and the text stays as it is. One limit is known: beside asterisks that are text, as in `2*3` or `\*x\*`, a second press at a caret can pair an empty mark with one of those. Of 3,000 generated carets, each pressed once and twice in texts with such words, that went wrong at 11. A second press that joins the phrases again looks for the text from which the same press makes the present one.
+
+List markers need spaces that Markdown reads, so a press changes the spaces of a line that would otherwise become code or words of the line above: after both list markers of `- a`, a blank line and `    - b` are taken away, `b` keeps three spaces, and a second press nests it again with three. A third level in such a list comes back on the second. When one item in the middle of a numbered list becomes a bullet, Markdown reads the `3.` of the next line as words of that bullet, unless a blank line stands between them.
 
 Regular expressions still read what the parser gives no node for: the heading, list and quote markers at the start of a line, and the asterisks and spaces right beside a caret. Replacing them is not planned. A case where they disagree with the parser is a bug of the library, fixed there with a new case.
 
@@ -98,7 +100,7 @@ Decided by the user on 2026-12-20: the toolbar's rules are tested once, in the l
 - The library's folder uses nothing from `Frontend`, `Management`, `Backend` or `Shared`, so it can move to its own repository later.
 - One set of cases, each a text, a selection, a button and the expected result, runs against the library in JavaScript and through Jint in .NET.
 - The set holds every toolbar case of the tests of both applications when this row starts.
-- Every button pressed twice gives the original text back, except that marks of the same kind inside the selected words go: Italic pressed twice on `Zed *pays*` gives `Zed pays`.
+- Every button pressed twice gives the original text back, except that marks of the same kind inside the selected words go: Italic pressed twice on `Zed *pays*` gives `Zed pays`, and that a list line can come back with fewer spaces before it, as [What the parser finds](#what-the-parser-finds) says.
 - Switching between the two lists leaves one marker on each line, with tests.
 - With only a caret inside a marked phrase, Bold or Italic ends the phrase at the caret and starts it again after it, and a second press joins it again, with tests.
 - Bold on a selection that covers part of an italic phrase together with words outside it, such as `pay* Vex` in `*Zed pay* Vex`, gives the right marks and shows no loose asterisks, with tests; the same for Italic across a bold phrase. Before this row these could come out wrong.

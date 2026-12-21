@@ -4421,7 +4421,7 @@ var MarkdownActions = (() => {
   }
 
   // src/lines.ts
-  var lineMarkers = /^\s*(?:(?:[-*+>]|#{1,6}|\d{1,9}[.)]) )*/;
+  var lineMarkers = /^\s*(?:(?:>|(?:[-*+]|#{1,6}|\d{1,9}[.)]) )\s*)*/;
   function lengthOfLineMarkers(line) {
     return lineMarkers.exec(line)?.[0].length ?? 0;
   }
@@ -4569,7 +4569,7 @@ var MarkdownActions = (() => {
   }
   function wrapWords(selection, marker) {
     const content2 = contentOf(selection.text);
-    const lines = selectedLines(selection, content2.units);
+    const lines = selectedLines(selection, content2);
     const before = coverage(content2.units, content2.spans[marker]);
     const isMarked = (some) => isWhollyCovered(content2.units, some, before);
     const pressed = (removes) => pressedWherePossible(
@@ -4670,11 +4670,15 @@ var MarkdownActions = (() => {
       return !isStyled || planned[lineNumber] !== read2[lineNumber];
     });
   }
-  function readingOfLines({ text, units, spans }) {
+  function readingOfLines({ text, units, spans, structure }) {
     const italic = coverage(units, spans["*"]);
     const bold = coverage(units, spans["**"]);
+    const names = /* @__PURE__ */ new Map();
+    for (const { name: name2, start } of structure) {
+      names.set(start, `${names.get(start) ?? ""}<${name2}>`);
+    }
     return units.map(
-      ({ at, length, kind }, index) => kind === "newline" ? "\n" : `${text.slice(at, at + length)}${italic[index]}${bold[index]}`
+      ({ at, length, kind }, index) => kind === "newline" ? "\n" : `${names.get(index) ?? ""}${text.slice(at, at + length)}${italic[index]}${bold[index]}`
     ).join("").split("\n");
   }
   function wrapCaret(selection, marker) {
@@ -4733,12 +4737,15 @@ var MarkdownActions = (() => {
   function pastTypedSpaces(text, caret, marker) {
     const lineStart = startOfLine(text, caret);
     const words = text.slice(0, lineStart) + text.slice(lineStart, caret).trimEnd();
-    if (words.length === caret || text[caret] !== "*" || isBeforePhrase(text, caret)) {
+    if (words.length === caret || text[caret] !== "*") {
       return null;
     }
     const trimmed = words + text.slice(caret);
-    const { units, spans } = contentOf(trimmed, { character: "x", caret: words.length });
-    if (!isHeld(spans[marker], firstUnitFrom(units, words.length))) {
+    const read2 = contentOf(trimmed, { character: "x", caret: words.length });
+    if (!isHeld(read2.spans[marker], firstUnitFrom(read2.units, words.length))) {
+      return null;
+    }
+    if (isBeforePhrase(text, caret) && asterisksIn(contentOf(text)) <= asterisksIn(read2)) {
       return null;
     }
     const ended = pressedCaret(trimmed, words.length, marker);
@@ -4841,6 +4848,9 @@ var MarkdownActions = (() => {
   function isBeforePhrase(text, caret) {
     return text[caret - 1] !== "*" && marksOf(text).phrases.some(({ open }) => open.start === caret);
   }
+  function asterisksIn({ text }) {
+    return text.split("*").length - 1;
+  }
   function isBetweenAsterisks(text, caret) {
     return text[caret - 1] === "*" && text[caret] === "*";
   }
@@ -4911,10 +4921,14 @@ var MarkdownActions = (() => {
   function isHeld(spans, index) {
     return spans.some(({ start, end }) => start <= index && index < end);
   }
-  function selectedLines({ text, start, end }, units) {
+  function selectedLines({ text, start, end }, { units, structure }) {
+    const bareMarkers = new Set(
+      structure.filter(({ name: name2 }) => name2 === "ListMark").map((mark) => `${mark.start}-${mark.end}`)
+    );
     return wordLines(text).flatMap((line) => {
       const whole = withoutSpaces(units, unitsOf(units, line));
-      if (whole.end - whole.start === 1 && units[whole.start]?.kind === "picture") {
+      const isPicture = whole.end - whole.start === 1 && units[whole.start]?.kind === "picture";
+      if (isPicture || bareMarkers.has(`${whole.start}-${whole.end}`)) {
         return [];
       }
       const from = Math.max(start, line.start);
@@ -4983,56 +4997,229 @@ var MarkdownActions = (() => {
     return structure.map(({ name: name2, start, end }) => ({ name: name2, start: moved(start), end: moved(end) })).filter(({ start, end }) => start < end);
   }
 
-  // src/linePrefixes.ts
-  var listMarkers = /^((?:\s*> ?)*)(\s*)((?:(?:[-*+]|#{1,6}|\d{1,9}[.)]) (?:(?:[-*+]|#{1,6}) )*)?)/;
-  var widestIndent = 3;
-  function prefixLines({ text, start, end }, prefix) {
-    const firstLine = startOfLine(text, start);
-    const endsAfterLine = end > start && text[end - 1] === "\n";
-    const nextLine = text.indexOf("\n", endsAfterLine ? end - 1 : end);
-    const lastLineEnd = nextLine < 0 ? text.length : nextLine;
-    const isOneLine = !text.slice(firstLine, lastLineEnd).includes("\n");
-    const lines = wordLines(text).filter((line) => line.end >= firstLine && line.end <= lastLineEnd).map((line) => markedLine(text, line.end)).filter((line) => isOneLine || text.slice(line.start, line.end).trim() !== "");
-    if (lines.length === 0) {
-      return { text, start, end };
+  // src/markedLine.ts
+  var quoteMarker = /^[^\S\r\n]*> ?/;
+  var spacesBefore = /^[^\S\r\n]*/;
+  var markersOfLine = /^(?:(?:[-*+]|#{1,6}|\d{1,9}[.)]) (?:(?:[-*+]|#{1,6}) )*)?/;
+  var widestGap = 4;
+  function markedLine(text, { start, end }) {
+    const quotes = [];
+    let rest = text.slice(start, end);
+    for (let quote = quoteMarker.exec(rest); quote !== null; quote = quoteMarker.exec(rest)) {
+      quotes.push(quote[0]);
+      rest = rest.slice(quote[0].length);
     }
-    const kind = markerKind(prefix(1));
-    const removes = lines.every((line) => markerKind(line.markers) === kind);
-    let changed = "";
-    let copied = 0;
-    lines.forEach((line, index) => {
-      const isSameKind = markerKind(line.markers) === kind;
-      const replaced = isSameKind ? line.markers.indexOf(" ") + 1 : line.markers.length;
-      const isNested = isInListItem(text, line) || lines.slice(0, index).some(isLessIndented(line));
-      const staysIndented = line.markers !== "" || line.indent <= widestIndent || isNested;
-      const markersStart = line.start + line.quotes + (staysIndented ? line.indent : 0);
-      changed += text.slice(copied, markersStart) + (removes ? "" : prefix(index + 1));
-      copied = markersStart + replaced;
-    });
-    changed += text.slice(copied);
-    const grown = changed.length - text.length;
-    if (start === end) {
-      const caret = Math.max(firstLine, start + grown);
-      return { text: changed, start: caret, end: caret };
-    }
-    return { text: changed, start: firstLine, end: lastLineEnd + grown };
-  }
-  function markedLine(text, end) {
-    const start = startOfLine(text, end);
-    const [, quotes = "", indent = "", markers = ""] = listMarkers.exec(text.slice(start, end)) ?? [];
-    return { start, end, quotes: quotes.length, indent: indent.length, markers };
-  }
-  function isInListItem(text, line) {
-    return marksOf(text).others.some(
-      ({ name: name2, start, end }) => name2 === "ListItem" && start < line.start && line.start < end
-    );
-  }
-  function isLessIndented(line) {
-    return (other) => other.indent < line.indent;
+    const indent = spacesBefore.exec(rest)?.[0] ?? "";
+    const marked = rest.slice(indent.length);
+    const markers = markersOfLine.exec(marked)?.[0] ?? "";
+    return { start, end, quotes, indent, markers, words: marked.slice(markers.length) };
   }
   function markerKind(markers) {
-    const first = markers.slice(0, markers.indexOf(" ") + 1);
-    return first.replace(/^\d+[.)]/, "1.").replace(/^[*+]/, "-");
+    return firstMarker(markers).replace(/^\d+[.)]/, "1.").replace(/^[*+]/, "-");
+  }
+  function firstMarker(markers) {
+    return markers.slice(0, markers.indexOf(" ") + 1);
+  }
+  function markerWidth(marker, words) {
+    const more = words.length - words.replace(/^ +/, "").length;
+    return marker.length + (more < widestGap ? more : 0);
+  }
+  function columnIn(line, depth) {
+    return widthOf(spacesIn(line, depth));
+  }
+  function indentedTo(line, depth, column) {
+    const spaces = spacesIn(line, depth);
+    if (widthOf(spaces) === column) {
+      return line;
+    }
+    const widened = " ".repeat(column);
+    const quote = line.quotes[depth];
+    if (quote === void 0) {
+      return { ...line, indent: widened };
+    }
+    const quotes = [...line.quotes];
+    quotes[depth] = widened + quote.slice(spaces.length);
+    return { ...line, quotes };
+  }
+  function spacesIn({ quotes, indent }, depth) {
+    return spacesBefore.exec(quotes[depth] ?? indent)?.[0] ?? "";
+  }
+  function widthOf(spaces) {
+    let width = 0;
+    for (const space3 of spaces) {
+      width += space3 === "	" ? 4 - width % 4 : 1;
+    }
+    return width;
+  }
+
+  // src/linePrefixes.ts
+  var widestIndent = 3;
+  function prefixLines(selection, prefix) {
+    const { text, start, end } = selection;
+    const firstLine = startOfLine(text, start);
+    const endsAfterLine = end > start && text[end - 1] === "\n";
+    const lastLineEnd = endOfLine(text, endsAfterLine ? end - 1 : end);
+    const isOneLine = !text.slice(firstLine, lastLineEnd).includes("\n");
+    const lines = wordLines(text).filter((line) => line.end >= firstLine && line.end <= lastLineEnd).map((line) => markedLine(text, { start: startOfLine(text, line.end), end: line.end })).filter((line) => isOneLine || text.slice(line.start, line.end).trim() !== "");
+    if (lines.length === 0) {
+      return selection;
+    }
+    const kind = markerKind(prefix(1));
+    const change = {
+      selected: { start: firstLine, end: lastLineEnd },
+      lines: new Map(lines.map((line) => [line.start, line])),
+      kind,
+      prefix: lines.every((line) => markerKind(line.markers) === kind) ? null : prefix
+    };
+    const changed = changedLines(text, change, /* @__PURE__ */ new Map());
+    const widest = change.prefix === null ? widestColumns(changed) : /* @__PURE__ */ new Map();
+    return selectionIn(widest.size === 0 ? changed : changedLines(text, change, widest), selection);
+  }
+  function changedLines(text, change, widest) {
+    const { selected, lines } = change;
+    const items = marksOf(text).others.filter(({ name: name2 }) => name2 === "ListItem");
+    const itemsByLine = new Map(
+      items.map((item) => [startOfLine(text, item.start), item]).filter(([start]) => lines.has(start)).reverse()
+    );
+    const holders = [wholeOf2(0), ...itemsAround(text, items, selected.start)];
+    const last = [...itemsByLine.values()].reduce((end2, item) => Math.max(end2, item.end), 0);
+    const end = endOfLine(text, Math.max(selected.end, last));
+    let result = text.slice(0, selected.start);
+    const changed = [];
+    for (let start = selected.start; start <= end; ) {
+      const before = { start, end: endOfLine(text, start) };
+      const line = lines.get(start);
+      const head = line === void 0 ? movedLine(markedLine(text, before), holders) : prefixedLine(line, change, holders, itemsByLine.get(start)?.end ?? 0, widest.get(start));
+      const after = { start: result.length, end: result.length + head.written.length };
+      changed.push({
+        before,
+        beforeWords: before.end - before.start - (head.written.length - head.afterWords),
+        after,
+        afterWords: head.afterWords,
+        hasPrefixChanged: line !== void 0
+      });
+      result += head.written + text.slice(before.end, before.end + 1);
+      start = before.end + 1;
+    }
+    return { text: result + text.slice(end + 1), change, lines: changed };
+  }
+  function prefixedLine(line, { kind, prefix }, holders, end, widest = Infinity) {
+    const depth = line.quotes.length;
+    leaveHolders(line, holders);
+    const moved = movedWith(line, holders);
+    if ((holders.at(-1)?.depth ?? 0) < depth) {
+      holders.push(wholeOf2(depth));
+    }
+    const holder = holders.at(-1) ?? wholeOf2(depth);
+    const old = firstMarker(line.markers);
+    const kept = markerKind(line.markers) === kind ? line.markers.slice(old.length) : "";
+    const column = columnIn(line, depth);
+    if (prefix === null) {
+      return writtenLine(indentedTo(line, depth, Math.min(column, widest)), kept);
+    }
+    if (kind.startsWith("#")) {
+      return headingLine(moved, holder, prefix(1) + kept);
+    }
+    holder.items += 1;
+    const marker = prefix(holder.items);
+    const movedColumn = column + holder.newColumn - holder.column;
+    const newColumn = clamp(movedColumn, holder.newColumn, holder.newColumn + widestIndent);
+    const width = markerWidth(marker, line.words);
+    const oldWidth = /^[^#]/.test(old) ? markerWidth(old, line.words) : width;
+    holders.push({
+      depth,
+      column: column + oldWidth,
+      newColumn: newColumn + width,
+      end,
+      items: 0
+    });
+    return writtenLine(indentedTo(moved, depth, newColumn), marker + kept);
+  }
+  function headingLine(line, holder, marker) {
+    const isCode = columnIn(line, line.quotes.length) > holder.newColumn + widestIndent;
+    const before = isCode ? line.indent.slice(0, holder.newColumn) : line.indent;
+    const spaces = line.indent.slice(before.length);
+    return writtenLine(
+      { ...line, indent: before, words: spaces + line.words },
+      marker,
+      line.markers === "" ? 0 : spaces.length
+    );
+  }
+  function writtenLine(line, markers, spaces = 0) {
+    const head = line.quotes.join("") + line.indent + markers;
+    return { written: head + line.words, afterWords: head.length + spaces };
+  }
+  function movedLine(line, holders) {
+    const isBlank = line.markers + line.words.trim() === "";
+    const around = holders.filter((one) => line.start < one.end && holds(one, line));
+    return writtenLine(isBlank ? line : movedWith(line, around), line.markers);
+  }
+  function movedWith(line, holders) {
+    const innermost = new Map(holders.map((holder) => [holder.depth, holder]));
+    return [...innermost.values()].reduce(
+      (moved, { depth, column, newColumn }) => indentedTo(moved, depth, columnIn(line, depth) + newColumn - column),
+      line
+    );
+  }
+  function leaveHolders(line, holders) {
+    while (holders.length > 1 && !holds(holders.at(-1) ?? wholeOf2(0), line)) {
+      holders.pop();
+    }
+  }
+  function holds({ depth, column }, line) {
+    return depth <= line.quotes.length && columnIn(line, depth) >= column;
+  }
+  function wholeOf2(depth) {
+    return { depth, column: 0, newColumn: 0, end: 0, items: 0 };
+  }
+  function itemsAround(text, items, position) {
+    return items.filter(({ start, end }) => start < position && position < end).map(({ start, end }) => {
+      const lineStart = startOfLine(text, start);
+      const { quotes } = markedLine(text, { start: lineStart, end: start });
+      const { markers, words } = markedLine(text, { start, end: endOfLine(text, start) });
+      const before = start - lineStart - quotes.join("").length;
+      const column = before + markerWidth(firstMarker(markers), words);
+      return { depth: quotes.length, column, newColumn: column, end, items: 0 };
+    });
+  }
+  function widestColumns({ text, lines }) {
+    const blocks = marksOf(text).others.filter(({ name: name2 }) => name2 === "CodeBlock");
+    return new Map(
+      lines.filter(({ hasPrefixChanged }) => hasPrefixChanged).flatMap(({ before, after }) => {
+        const block = blocks.find(({ start, end }) => start < after.end && after.start < end);
+        if (block === void 0) {
+          return [];
+        }
+        const lineStart = startOfLine(text, block.start);
+        const { quotes } = markedLine(text, { start: lineStart, end: block.start });
+        const column = block.start - lineStart - quotes.join("").length;
+        return [[before.start, column - 1]];
+      })
+    );
+  }
+  function selectionIn({ text, change, lines }, { start, end }) {
+    const { selected, prefix } = change;
+    if (start !== end) {
+      const last = lines.find(({ before: before2 }) => before2.end === selected.end);
+      return { text, start: selected.start, end: last?.after.end ?? selected.end };
+    }
+    const line = lines[0];
+    if (line === void 0) {
+      return { text, start, end };
+    }
+    const { before, beforeWords, after, afterWords } = line;
+    const position = start - before.start;
+    const isInWords = position >= beforeWords;
+    const inHead = prefix === null ? Math.min(position, afterWords) : afterWords;
+    const caret = after.start + (isInWords ? position - beforeWords + afterWords : inHead);
+    return { text, start: caret, end: caret };
+  }
+  function endOfLine(text, position) {
+    const end = text.indexOf("\n", position);
+    return end < 0 ? text.length : end;
+  }
+  function clamp(value, least, most) {
+    return Math.min(Math.max(value, least), most);
   }
 
   // src/press.ts
@@ -5049,11 +5236,11 @@ var MarkdownActions = (() => {
     if (action === void 0) {
       throw new RangeError(`Unknown toolbar button: ${String(button)}`);
     }
-    const from = clamp(Math.min(start, end), text.length);
-    const to = clamp(Math.max(start, end), text.length);
+    const from = clamp2(Math.min(start, end), text.length);
+    const to = clamp2(Math.max(start, end), text.length);
     return action({ text, start: from, end: to });
   }
-  function clamp(position, length) {
+  function clamp2(position, length) {
     return Math.min(Math.max(position, 0), length);
   }
 

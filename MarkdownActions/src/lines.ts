@@ -1,7 +1,7 @@
 import { marksOf, type Range } from './markdownTree';
 
-/** The list, quote and heading markers at the start of a line. */
-const lineMarkers = /^\s*(?:(?:[-*+>]|#{1,6}|\d{1,9}[.)]) )*/;
+/** The list, quote and heading markers at the start of a line, with the spaces around them. */
+const lineMarkers = /^\s*(?:(?:>|(?:[-*+]|#{1,6}|\d{1,9}[.)]) )\s*)*/;
 
 export function lengthOfLineMarkers(line: string): number {
   return lineMarkers.exec(line)?.[0].length ?? 0;

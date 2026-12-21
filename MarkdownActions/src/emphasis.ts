@@ -30,7 +30,7 @@ export function wrap(selection: TextSelection, marker: Marker): TextSelection {
 
 function wrapWords(selection: TextSelection, marker: Marker): TextSelection {
   const content = contentOf(selection.text);
-  const lines = selectedLines(selection, content.units);
+  const lines = selectedLines(selection, content);
   const before = coverage(content.units, content.spans[marker]);
   const isMarked = (some: Spans) => isWhollyCovered(content.units, some, before);
   const pressed = (removes: boolean) =>
@@ -173,13 +173,22 @@ function failingLines(content: Content, lines: Spans, marker: Marker, removes: b
   });
 }
 
-/** For each line of a text its characters, each with its styles, to compare two readings line by line. */
-function readingOfLines({ text, units, spans }: Content): readonly string[] {
+/**
+ * For each line of a text its characters, each with its styles and what starts at it, such as a link or a list item, to
+ * compare two readings line by line.
+ */
+function readingOfLines({ text, units, spans, structure }: Content): readonly string[] {
   const italic = coverage(units, spans['*']);
   const bold = coverage(units, spans['**']);
+  const names = new Map<number, string>();
+  for (const { name, start } of structure) {
+    names.set(start, `${names.get(start) ?? ''}<${name}>`);
+  }
   return units
     .map(({ at, length, kind }, index) =>
-      kind === 'newline' ? '\n' : `${text.slice(at, at + length)}${italic[index]}${bold[index]}`,
+      kind === 'newline'
+        ? '\n'
+        : `${names.get(index) ?? ''}${text.slice(at, at + length)}${italic[index]}${bold[index]}`,
     )
     .join('')
     .split('\n');
@@ -258,12 +267,16 @@ function joinedAround(units: Units, spans: Spans, index: number): readonly Spans
 function pastTypedSpaces(text: string, caret: number, marker: Marker): TextSelection | null {
   const lineStart = startOfLine(text, caret);
   const words = text.slice(0, lineStart) + text.slice(lineStart, caret).trimEnd();
-  if (words.length === caret || text[caret] !== '*' || isBeforePhrase(text, caret)) {
+  if (words.length === caret || text[caret] !== '*') {
     return null;
   }
   const trimmed = words + text.slice(caret);
-  const { units, spans } = contentOf(trimmed, { character: 'x', caret: words.length });
-  if (!isHeld(spans[marker], firstUnitFrom(units, words.length))) {
+  const read = contentOf(trimmed, { character: 'x', caret: words.length });
+  if (!isHeld(read.spans[marker], firstUnitFrom(read.units, words.length))) {
+    return null;
+  }
+  // Marks that close a phrase can seem to open the next one after a space, but then others are left without a pair.
+  if (isBeforePhrase(text, caret) && asterisksIn(contentOf(text)) <= asterisksIn(read)) {
     return null;
   }
   const ended = pressedCaret(trimmed, words.length, marker);
@@ -406,6 +419,11 @@ function isBeforePhrase(text: string, caret: number): boolean {
   return text[caret - 1] !== '*' && marksOf(text).phrases.some(({ open }) => open.start === caret);
 }
 
+/** How many asterisks of a text are no marks. */
+function asterisksIn({ text }: Content): number {
+  return text.split('*').length - 1;
+}
+
 function isBetweenAsterisks(text: string, caret: number): boolean {
   return text[caret - 1] === '*' && text[caret] === '*';
 }
@@ -500,10 +518,15 @@ function isHeld(spans: Spans, index: number): boolean {
 }
 
 /** The selected units of every line that can be emphasised, without the spaces around them. */
-function selectedLines({ text, start, end }: TextSelection, units: Units): Spans {
+function selectedLines({ text, start, end }: TextSelection, { units, structure }: Content): Spans {
+  // An item with no words yet, such as a last line of only `-`.
+  const bareMarkers = new Set(
+    structure.filter(({ name }) => name === 'ListMark').map((mark) => `${mark.start}-${mark.end}`),
+  );
   return wordLines(text).flatMap((line) => {
     const whole = withoutSpaces(units, unitsOf(units, line));
-    if (whole.end - whole.start === 1 && units[whole.start]?.kind === 'picture') {
+    const isPicture = whole.end - whole.start === 1 && units[whole.start]?.kind === 'picture';
+    if (isPicture || bareMarkers.has(`${whole.start}-${whole.end}`)) {
       return [];
     }
     const from = Math.max(start, line.start);

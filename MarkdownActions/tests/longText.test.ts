@@ -1,4 +1,5 @@
-import { describe, expect, it } from 'vitest';
+import { parser } from '@lezer/markdown';
+import { describe, expect, it, vi } from 'vitest';
 import { press } from '../src/index';
 
 const hundredTimes = (lines: readonly string[]) =>
@@ -27,5 +28,24 @@ describe('italic on hundreds of lines', () => {
       ]),
     );
     expect(press('italic', once).text).toBe(text);
+  });
+});
+
+describe('bold on a long list that ends in an item with no words', () => {
+  const list = (item: string) => Array.from({ length: 500 }, () => item).join('\n');
+  const text = `${list('- Kira Nerys, first officer')}\n-`;
+
+  it('marks the other items', () => {
+    const { text: marked } = press('bold', { text, start: 0, end: text.length });
+
+    expect(marked).toBe(`${list('- **Kira Nerys, first officer**')}\n-`);
+  });
+
+  it('reads the text only a few times', () => {
+    const parse = vi.spyOn(parser, 'parse');
+
+    press('bold', { text, start: 0, end: text.length });
+
+    expect(parse.mock.calls.length).toBeLessThan(12);
   });
 });
