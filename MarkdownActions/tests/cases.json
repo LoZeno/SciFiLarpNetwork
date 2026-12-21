@@ -4658,5 +4658,280 @@
       "start": 9,
       "end": 12
     }
+  },
+  {
+    "name": "a caret beside a phrase with underscores: bold on \"Zed |_low_\"",
+    "button": "bold",
+    "text": "Zed _low_",
+    "start": 4,
+    "end": 4,
+    "expected": {
+      "text": "Zed ****_low_",
+      "start": 6,
+      "end": 6
+    }
+  },
+  {
+    "name": "a caret beside a phrase with underscores: bold twice on \"Zed |_low_\"",
+    "button": "bold",
+    "text": "Zed _low_",
+    "start": 4,
+    "end": 4,
+    "presses": 2,
+    "expected": {
+      "text": "Zed _low_",
+      "start": 4,
+      "end": 4
+    }
+  },
+  {
+    "name": "a caret beside a phrase with underscores: italic twice on \"Zed |_low_\"",
+    "button": "italic",
+    "text": "Zed _low_",
+    "start": 4,
+    "end": 4,
+    "presses": 2,
+    "expected": {
+      "text": "Zed _low_",
+      "start": 4,
+      "end": 4
+    }
+  },
+  {
+    "name": "a caret beside a phrase with underscores: bold on \"Zed _low_|\"",
+    "button": "bold",
+    "text": "Zed _low_",
+    "start": 9,
+    "end": 9,
+    "expected": {
+      "text": "Zed _low_****",
+      "start": 11,
+      "end": 11
+    }
+  },
+  {
+    "name": "a caret beside a phrase with underscores: bold twice on \"Zed _low_|\"",
+    "button": "bold",
+    "text": "Zed _low_",
+    "start": 9,
+    "end": 9,
+    "presses": 2,
+    "expected": {
+      "text": "Zed _low_",
+      "start": 9,
+      "end": 9
+    }
+  },
+  {
+    "name": "a caret beside a phrase with underscores: italic twice on \"Zed _low_|\"",
+    "button": "italic",
+    "text": "Zed _low_",
+    "start": 9,
+    "end": 9,
+    "presses": 2,
+    "expected": {
+      "text": "Zed _low_",
+      "start": 9,
+      "end": 9
+    }
+  },
+  {
+    "name": "a caret beside a phrase with underscores: bold on \"Zed **Q |**_low_\"",
+    "button": "bold",
+    "text": "Zed **Q **_low_",
+    "start": 8,
+    "end": 8,
+    "expected": {
+      "text": "Zed **Q** _low_",
+      "start": 10,
+      "end": 10
+    }
+  },
+  {
+    "name": "a caret beside a phrase with underscores: bold on \"Zed **Q|**_low_\"",
+    "button": "bold",
+    "text": "Zed **Q**_low_",
+    "start": 7,
+    "end": 7,
+    "expected": {
+      "text": "Zed **Q**_low_",
+      "start": 9,
+      "end": 9
+    }
+  },
+  {
+    "name": "a caret beside a phrase with underscores: italic on \"Zed *no!|*_low_\"",
+    "button": "italic",
+    "text": "Zed *no!*_low_",
+    "start": 8,
+    "end": 8,
+    "expected": {
+      "text": "Zed *no!*_low_",
+      "start": 9,
+      "end": 9
+    }
+  },
+  {
+    "name": "a caret beside a phrase with underscores: bold on \"Zed |__low__\"",
+    "button": "bold",
+    "text": "Zed __low__",
+    "start": 4,
+    "end": 4,
+    "expected": {
+      "text": "Zed ****__low__",
+      "start": 6,
+      "end": 6
+    }
+  },
+  {
+    "name": "a caret beside a phrase with underscores: bold twice on \"Zed |__low__\"",
+    "button": "bold",
+    "text": "Zed __low__",
+    "start": 4,
+    "end": 4,
+    "presses": 2,
+    "expected": {
+      "text": "Zed __low__",
+      "start": 4,
+      "end": 4
+    }
+  },
+  {
+    "name": "a caret beside a phrase with underscores: italic twice on \"Zed |__low__\"",
+    "button": "italic",
+    "text": "Zed __low__",
+    "start": 4,
+    "end": 4,
+    "presses": 2,
+    "expected": {
+      "text": "Zed __low__",
+      "start": 4,
+      "end": 4
+    }
+  },
+  {
+    "name": "a caret beside a phrase with underscores: bold on \"Zed __low__|\"",
+    "button": "bold",
+    "text": "Zed __low__",
+    "start": 11,
+    "end": 11,
+    "expected": {
+      "text": "Zed __low__****",
+      "start": 13,
+      "end": 13
+    }
+  },
+  {
+    "name": "a caret beside a phrase with underscores: bold twice on \"Zed __low__|\"",
+    "button": "bold",
+    "text": "Zed __low__",
+    "start": 11,
+    "end": 11,
+    "presses": 2,
+    "expected": {
+      "text": "Zed __low__",
+      "start": 11,
+      "end": 11
+    }
+  },
+  {
+    "name": "a caret beside a phrase with underscores: italic twice on \"Zed __low__|\"",
+    "button": "italic",
+    "text": "Zed __low__",
+    "start": 11,
+    "end": 11,
+    "presses": 2,
+    "expected": {
+      "text": "Zed __low__",
+      "start": 11,
+      "end": 11
+    }
+  },
+  {
+    "name": "a caret beside a phrase with underscores: bold on \"Zed **Q |**__low__\"",
+    "button": "bold",
+    "text": "Zed **Q **__low__",
+    "start": 8,
+    "end": 8,
+    "expected": {
+      "text": "Zed **Q** __low__",
+      "start": 10,
+      "end": 10
+    }
+  },
+  {
+    "name": "a caret beside a phrase with underscores: bold on \"Zed **Q|**__low__\"",
+    "button": "bold",
+    "text": "Zed **Q**__low__",
+    "start": 7,
+    "end": 7,
+    "expected": {
+      "text": "Zed **Q**__low__",
+      "start": 9,
+      "end": 9
+    }
+  },
+  {
+    "name": "a caret beside a phrase with underscores: italic on \"Zed *no!|*__low__\"",
+    "button": "italic",
+    "text": "Zed *no!*__low__",
+    "start": 8,
+    "end": 8,
+    "expected": {
+      "text": "Zed *no!*__low__",
+      "start": 9,
+      "end": 9
+    }
+  },
+  {
+    "name": "a new style right before another phrase: italic on \"|!*Vex*\"",
+    "button": "italic",
+    "text": "!*Vex*",
+    "start": 0,
+    "end": 0,
+    "expected": {
+      "text": "**!*Vex*",
+      "start": 1,
+      "end": 1
+    }
+  },
+  {
+    "name": "a new style right before another phrase: italic twice on \"|!*Vex*\"",
+    "button": "italic",
+    "text": "!*Vex*",
+    "start": 0,
+    "end": 0,
+    "presses": 2,
+    "expected": {
+      "text": "!*Vex*",
+      "start": 0,
+      "end": 0
+    }
+  },
+  {
+    "name": "a new style right before another phrase: bold twice on \"|(**Vex**)\"",
+    "button": "bold",
+    "text": "(**Vex**)",
+    "start": 0,
+    "end": 0,
+    "presses": 2,
+    "expected": {
+      "text": "(**Vex**)",
+      "start": 0,
+      "end": 0
+    }
+  },
+  {
+    "name": "a new style right before another phrase: italic twice on \"|pays**Vex**\"",
+    "button": "italic",
+    "text": "pays**Vex**",
+    "start": 0,
+    "end": 0,
+    "presses": 2,
+    "expected": {
+      "text": "pays**Vex**",
+      "start": 0,
+      "end": 0
+    }
   }
 ]

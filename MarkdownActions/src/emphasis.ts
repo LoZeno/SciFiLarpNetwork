@@ -277,7 +277,23 @@ function rejoinedCaret(text: string, caret: number, marker: Marker): TextSelecti
       }
     }
   }
-  return null;
+  return withoutEmptyMarks(text, caret, marker);
+}
+
+/** Takes away the marks right around the caret when the same press at the caret without them makes this text. */
+function withoutEmptyMarks(text: string, caret: number, marker: Marker): TextSelection | null {
+  const start = caret - marker.length;
+  const end = caret + marker.length;
+  if (text.slice(Math.max(0, start), end) !== marker + marker) {
+    return null;
+  }
+  const before = text.slice(0, start) + text.slice(end);
+  // Without the two asterisks of a mark that opens or closes a phrase, the other mark has no pair.
+  if (asterisksIn(contentOf(before)) >= asterisksIn(contentOf(text))) {
+    return null;
+  }
+  const again = pressedCaret(before, start, marker);
+  return again?.text === text && again.start === caret ? { text: before, start, end: start } : null;
 }
 
 /** The ways to join the phrases on both sides of what is typed at a caret: those of both kinds, then those of one. */
@@ -384,7 +400,10 @@ function fullest(presses: readonly PressedCaret[]): PressedCaret | null {
   }, first);
 }
 
-/** Whether a space or an end of the text is beside the caret, or beside the asterisks around it. */
+/**
+ * Whether a space, an end of the text or an underscore is beside the caret, or beside the asterisks around it. A letter
+ * right beside `_words_` stops their underscores from being marks, where a space does not.
+ */
 function isAtWordEdge(text: string, caret: number): boolean {
   let before = caret - 1;
   while (text[before] === '*') {
@@ -394,7 +413,7 @@ function isAtWordEdge(text: string, caret: number): boolean {
   while (text[after] === '*') {
     after += 1;
   }
-  return [text[before], text[after]].some((character = ' ') => character.trim() === '');
+  return [text[before], text[after]].some((character = ' ') => /[\s_]/.test(character));
 }
 
 function charactersHeld({ text }: TextSelection): number {
@@ -575,11 +594,14 @@ function caretPlans(content: Content, position: Range, marker: Marker): readonly
     const next = units[position.end];
     const isBeforeWord =
       next !== undefined && next.edge !== 'space' && whole.some(({ end }) => end === position.end);
-    return plansWith(
-      content,
-      marker,
-      isFirst || isBeforeWord ? joined(units, spans[marker], position, 'touching') : whole,
-    );
+    if (!isFirst && !isBeforeWord) {
+      return plansWith(content, marker, whole);
+    }
+    // Punctuation between the caret and a phrase stays as it is, unless marks beside it would not count.
+    return [
+      ...plansWith(content, marker, joined(units, spans[marker], position, 'adjacent')),
+      ...plansWith(content, marker, joined(units, spans[marker], position, 'touching')),
+    ];
   }
   const isNoSpace = (unit: Unit | undefined) => unit?.edge !== 'space';
   const changed = without(units, spans[marker], position, isNoSpace);

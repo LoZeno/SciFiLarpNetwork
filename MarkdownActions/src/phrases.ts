@@ -20,13 +20,17 @@ function isEnd(unit: Unit | undefined): boolean {
   return isSolid(unit) || unit?.kind === 'wrapper';
 }
 
-/** How far a phrase reaches for others to join: those it touches, the next one on each side, or all in a row. */
-export type Reach = 'touching' | 'next' | 'all';
+/**
+ * How far a phrase reaches for others to join: those right beside it, those with only punctuation in between, the next one
+ * on each side, or all in a row.
+ */
+export type Reach = 'adjacent' | 'touching' | 'next' | 'all';
 
 /** Adds the units as a phrase, or as part of the phrases with only spaces and punctuation in between. */
 export function joined(units: Units, spans: Spans, added: Range, reach: Reach = 'all'): Spans {
   const isBeside = (from: number, to: number) =>
     hasOnlyGaps(units, from, to) &&
+    (reach !== 'adjacent' || from >= to) &&
     (reach !== 'touching' || units.slice(from, to).every(({ edge }) => edge !== 'space'));
   const beside = spans.filter(
     (span) => isBeside(span.end, added.start) && isBeside(added.end, span.start),

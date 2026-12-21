@@ -4607,7 +4607,7 @@ var MarkdownActions = (() => {
     return isSolid(unit) || unit?.kind === "wrapper";
   }
   function joined(units, spans, added, reach = "all") {
-    const isBeside = (from, to) => hasOnlyGaps(units, from, to) && (reach !== "touching" || units.slice(from, to).every(({ edge }) => edge !== "space"));
+    const isBeside = (from, to) => hasOnlyGaps(units, from, to) && (reach !== "adjacent" || from >= to) && (reach !== "touching" || units.slice(from, to).every(({ edge }) => edge !== "space"));
     const beside = spans.filter(
       (span) => isBeside(span.end, added.start) && isBeside(added.end, span.start)
     );
@@ -4940,7 +4940,20 @@ var MarkdownActions = (() => {
         }
       }
     }
-    return null;
+    return withoutEmptyMarks(text, caret, marker);
+  }
+  function withoutEmptyMarks(text, caret, marker) {
+    const start = caret - marker.length;
+    const end = caret + marker.length;
+    if (text.slice(Math.max(0, start), end) !== marker + marker) {
+      return null;
+    }
+    const before = text.slice(0, start) + text.slice(end);
+    if (asterisksIn(contentOf(before)) >= asterisksIn(contentOf(text))) {
+      return null;
+    }
+    const again = pressedCaret(before, start, marker);
+    return again?.text === text && again.start === caret ? { text: before, start, end: start } : null;
   }
   function joinedAtCaret(content2, caret, marker) {
     const { units, spans } = content2;
@@ -5033,7 +5046,7 @@ var MarkdownActions = (() => {
     while (text[after] === "*") {
       after += 1;
     }
-    return [text[before], text[after]].some((character = " ") => character.trim() === "");
+    return [text[before], text[after]].some((character = " ") => /[\s_]/.test(character));
   }
   function charactersHeld({ text }) {
     const { units, spans } = contentOf(text);
@@ -5159,11 +5172,13 @@ var MarkdownActions = (() => {
       const isFirst = whole.some(({ start }) => start === position.start);
       const next = units[position.end];
       const isBeforeWord = next !== void 0 && next.edge !== "space" && whole.some(({ end }) => end === position.end);
-      return plansWith(
-        content2,
-        marker,
-        isFirst || isBeforeWord ? joined(units, spans[marker], position, "touching") : whole
-      );
+      if (!isFirst && !isBeforeWord) {
+        return plansWith(content2, marker, whole);
+      }
+      return [
+        ...plansWith(content2, marker, joined(units, spans[marker], position, "adjacent")),
+        ...plansWith(content2, marker, joined(units, spans[marker], position, "touching"))
+      ];
     }
     const isNoSpace = (unit) => unit?.edge !== "space";
     const changed = without(units, spans[marker], position, isNoSpace);
