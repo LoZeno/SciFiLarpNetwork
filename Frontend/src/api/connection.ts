@@ -10,19 +10,21 @@ function report(isConnected: boolean): void {
   }
 }
 
-/** Sends a request, and records whether the server answered; an error answer is an answer too (SPEC-58). */
-export async function fetchAndReport(
-  input: Parameters<typeof fetch>[0],
-  init?: RequestInit,
-): Promise<Response> {
-  try {
-    const response = await fetch(input, init);
-    report(true);
-    return response;
-  } catch (error: unknown) {
-    report(false);
-    throw error;
-  }
+/**
+ * Makes a `fetch` that records whether the server answered; an error answer is an answer too (SPEC-58). A network
+ * that drops everything silently never ends a request, so it gives up after `timeoutMs`, which counts as no answer.
+ */
+export function fetchWithin(timeoutMs: number): typeof fetch {
+  return async (input, init) => {
+    try {
+      const response = await fetch(input, { ...init, signal: AbortSignal.timeout(timeoutMs) });
+      report(true);
+      return response;
+    } catch (error: unknown) {
+      report(false);
+      throw error;
+    }
+  };
 }
 
 function subscribe(listener: () => void): () => void {

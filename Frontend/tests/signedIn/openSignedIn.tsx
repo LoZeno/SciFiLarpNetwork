@@ -95,6 +95,30 @@ export function chooseArea(name: string) {
   fireEvent.click(area!);
 }
 
+/** A whole press, as a browser reports it: the page may change between its start and its click. */
+export function pressOn(element: Element, pointerType: 'touch' | 'mouse' = 'touch') {
+  fireEvent.pointerDown(element, { pointerType });
+  if (fireEvent.mouseDown(element, { detail: 1 }) && element instanceof HTMLElement) {
+    act(() => element.focus());
+  }
+  fireEvent.click(element, { detail: 1 });
+}
+
+/** A server that never answers: a request ends only when its time is up. */
+export const silentServer: typeof fetch = (_input, init) =>
+  new Promise((_resolve, reject) => {
+    init?.signal?.addEventListener('abort', () => reject(new Error('Aborted')));
+  });
+
+/** Ends the time of each request `after` its own limit in milliseconds. */
+export function stubRequestTimeouts(after: (limit: number) => number = (limit) => limit) {
+  return vi.spyOn(AbortSignal, 'timeout').mockImplementation((limit) => {
+    const controller = new AbortController();
+    setTimeout(() => controller.abort(), after(limit));
+    return controller.signal;
+  });
+}
+
 export function focusedText(): string {
   return document.activeElement?.textContent ?? '';
 }

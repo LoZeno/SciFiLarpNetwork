@@ -5,7 +5,7 @@ import {
   resolveApiTarget,
   type ApiClient,
 } from '../api/client';
-import { fetchAndReport } from '../api/connection';
+import { fetchWithin } from '../api/connection';
 import { deviceRelation, type SirenEntity } from '../api/siren';
 
 export const deviceRegistrationPath = '/device-registration';
@@ -13,31 +13,28 @@ export const deviceNotRegisteredCode = 'errors.deviceNotRegistered';
 
 const apiBasePath = import.meta.env.VITE_API_BASE_PATH || '/api';
 
+/** Long enough for a slow venue network, and short enough that a player who waits for a save is not stuck. */
+const sendRequest = fetchWithin(15_000);
+
 export function createDeviceApiClient(
   getLanguage: () => string,
   getAccessToken: () => string | null = () => null,
 ): ApiClient {
   return createApiClient(
     createApiBaseUrl(apiBasePath, window.location.origin),
-    fetchAndReport,
+    sendRequest,
     getLanguage,
     getAccessToken,
   );
 }
 
 /** Shorter than the time between two questions, so that they never pile up. */
-const answerTimeoutMs = 8_000;
+const askServer = fetchWithin(8_000);
 
-/**
- * Asks the server for any answer, to learn whether it can be reached; the answer itself does not matter (SPEC-58).
- * A network that drops everything silently never ends a request, so no answer in time counts as no connection.
- */
+/** Asks the server for any answer, to learn whether it can be reached; the answer itself does not matter (SPEC-58). */
 export async function askServerForAnswer(): Promise<void> {
   try {
-    await fetchAndReport(createApiBaseUrl(apiBasePath, window.location.origin), {
-      cache: 'no-store',
-      signal: AbortSignal.timeout(answerTimeoutMs),
-    });
+    await askServer(createApiBaseUrl(apiBasePath, window.location.origin), { cache: 'no-store' });
   } catch {
     return;
   }

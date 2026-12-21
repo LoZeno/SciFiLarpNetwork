@@ -2,25 +2,13 @@ import { act, cleanup, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { LocaleProvider } from '../../src/i18n/LocaleProvider';
 import { ConnectionStatus } from '../../src/signedIn/ConnectionStatus';
+import { silentServer, stubRequestTimeouts } from './openSignedIn';
 
 const answer = () => Promise.resolve(new Response('{}'));
 const serverError = () => Promise.resolve(new Response('{}', { status: 500 }));
 const noAnswer = () => Promise.reject(new TypeError('Failed to fetch'));
 
-const silence: typeof fetch = (_input, init) =>
-  new Promise((_resolve, reject) => {
-    init?.signal?.addEventListener('abort', () => reject(new Error('Aborted')));
-  });
-
 const server = vi.fn<typeof fetch>();
-
-function endTimeoutsWithFakeTimers() {
-  vi.spyOn(AbortSignal, 'timeout').mockImplementation((milliseconds) => {
-    const controller = new AbortController();
-    setTimeout(() => controller.abort(), milliseconds);
-    return controller.signal;
-  });
-}
 
 async function pass(milliseconds: number) {
   await act(async () => {
@@ -90,8 +78,8 @@ describe('Connection status (SPEC-58)', () => {
   });
 
   it('says when a question to the server stays unanswered for 8 seconds', async () => {
-    endTimeoutsWithFakeTimers();
-    server.mockImplementation(silence);
+    stubRequestTimeouts();
+    server.mockImplementation(silentServer);
     show();
     await pass(38_000);
 
