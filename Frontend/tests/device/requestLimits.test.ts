@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { SirenAction } from '../../src/api/siren';
 import { sirenMediaType } from '../../src/api/siren';
+import { previewNotes } from '../../src/contacts/contacts';
 import { createDeviceApiClient } from '../../src/device/deviceApi';
 
 const address = `${window.location.origin}/api/v1/thing`;
@@ -51,15 +52,21 @@ describe('Time limits of the player requests (SPEC-58)', () => {
     expect(await outcomeAfter(client().getResource(address), 20_000)).toBe('given up');
   });
 
-  it('gives up on a write with a client request id, which can be settled later', async () => {
-    const request = client().submitAction(write, { requestId: 'r-1', name: 'Vex' });
+  it('gives up on a write whose caller says that it may', async () => {
+    const request = client().submitAction(write, { name: 'Vex' }, { mayGiveUp: true });
 
     expect(await outcomeAfter(request, 20_000)).toBe('given up');
   });
 
-  it('waits for the answer to a write that cannot learn later whether it was carried out', async () => {
-    const request = client().submitAction(write, { code: 'QX7' });
+  it('waits for the answer to any other write, whatever its values', async () => {
+    const request = client().submitAction(write, { requestId: 'r-1', code: 'QX7' });
 
     expect(await outcomeAfter(request, 20_000)).toBe('answered');
+  });
+
+  it('gives up on the notes preview, which only reads', async () => {
+    const request = previewNotes(client(), write, '**Owes** me');
+
+    expect(await outcomeAfter(request, 20_000)).toBe('given up');
   });
 });

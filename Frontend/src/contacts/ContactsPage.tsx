@@ -74,7 +74,7 @@ function useContactRequests(client: ApiClient, load: Load<ContactList>): ClientR
   return useMemo(
     () =>
       new ClientRequests(
-        (action, values) => client.submitAction(action, values),
+        (action, values) => client.submitAction(action, values, { mayGiveUp: true }),
         (kind, requestId) => closeContactRequest(client, close.current!, kind, requestId),
       ),
     [client],
