@@ -1,0 +1,78 @@
+# SPEC-60: Markdown toolbar library in its own repository
+
+## Purpose and scope
+
+Move the Markdown toolbar library of [SPEC-57](SPEC-57-shared-markdown-toolbar-library.md) from the `MarkdownActions` folder to a repository of its own, and publish it on npm for others to use. Work on its rules then no longer holds up the work on this repository.
+
+Requested by the user on 2026-12-21, during the review of [PR #106](https://github.com/LoZeno/SciFiLarpNetwork/pull/106). It is [future work](SPEC-22-implementation-order.md#future-work): it has no row, and it starts only after the user has settled the questions below and given it one.
+
+Players and administrators see no change from the move itself. The fixes of the [known limits](#known-limits-to-take-up) come after it, in the new repository.
+
+## What moves
+
+- The `MarkdownActions` folder: source, tests, shared cases, bundled file, build script and README, with its Git history.
+- Its CI job, its Dependabot entry and its coverage gate ([SPEC-10](SPEC-10-code-coverage.md)).
+- The rules of the toolbar in SPEC-57, as documentation of the library. SPEC-57 stays here as the record of why the library exists.
+
+## What stays here
+
+- The wiring of both applications and its tests.
+- `MarkdownToolbarScript` in the Management application, which runs the bundled file with Jint.
+- The .NET test that runs the shared cases through Jint, and the one that compares the library's parser with the server's Markdig pipeline. Both need code that lives here, so they need the shared cases of the version in use.
+
+## What this repository changes
+
+| Today | After the move |
+| --- | --- |
+| `Frontend/package.json` points to `file:../MarkdownActions` | It names an exact version from npm |
+| `npm run setup` and `npm run setup:ci` install the library's packages first | Plain `npm ci` is enough, so both go |
+| The Management project embeds `MarkdownActions/bundle/markdown-actions.js` | It embeds the bundled file of the same version, see the questions |
+| The Management tests read `MarkdownActions/tests/cases.json` | They read the cases of the same version |
+| CI, Dependabot, `.gitattributes` and `.sonarcloud.properties` name the folder | Those entries go |
+| The README and the architecture documents describe the folder | They point to the new repository |
+
+## Questions for the user
+
+| Question | Suggestion |
+| --- | --- |
+| When does it start? | When the rules have settled, or when another project wants the library. |
+| Which licence does the published package have? This project is GPL-3.0-or-later, which few editors can include. | MIT, like the parser it is built on. |
+| What are the repository and the package called? | A name without `scifilarpnetwork`, checked on npm before it is chosen. |
+| How does the Management application get the bundled file and the cases? | The npm package holds both. A copy is committed here, so the .NET build still needs no Node, and CI fails when the copy differs from the version the web client uses. |
+| Who publishes a version, and how? | A CI job of the new repository, when a version is tagged. |
+
+## Known limits to take up
+
+SPEC-57 names these limits. The first is an open note from the review of PR #106; the user decided on 2026-12-21 that it is fixed after the move.
+
+### Lines that a list item held, when it loses its marker
+
+Taking away the marker of an item, or making the item a heading, leaves the lines it held without an item. Those that start with four or more spaces are then read as code, although the writer pressed a button on another line:
+
+| Text, with the caret in `a` | Button | Result today |
+| --- | --- | --- |
+| `- a`, then `    - b` | Heading | `## a`, and `    - b` is shown as code |
+| `- a`, a blank line, then `    more` | Bulleted list | `a`, and `    more` is shown as code |
+
+The toolbar did the same before SPEC-57. The reviewer suggests giving such lines at most three spaces, as the library already does for the selected lines that lose their marker, and leaving out lines that were code before the press. A line with fewer spaces no longer tells how many it had, so a second press may not give the original text back.
+
+### The others
+
+- Beside asterisks that are text, as in `2*3`, a second press at a caret can pair an empty mark with one of them.
+- In a list with blank lines and items nested by four spaces, two presses bring a nested item back with three spaces, and a third level comes back on the second.
+- When one item in the middle of a numbered list becomes a bullet, Markdown reads the next number as words of that bullet.
+
+## Acceptance criteria
+
+- The library has its own repository with the history of the folder, and its checks run there on every pull request.
+- The package is on npm with its licence and the licences of the packages in its bundled file.
+- This repository holds no source of the library. Both applications use the same exact version, and CI fails when they differ.
+- The shared cases of that version still run through Jint here, and the comparison with Markdig still runs on them.
+- Building and running both applications needs no internet access once their packages are restored ([SPEC-21](SPEC-21-offline-intranet-operation.md)), and the licences in a release stay complete ([SPEC-59](SPEC-59-licences-of-shipped-packages.md)).
+- The buttons give the same text and selection as before the move, shown by the shared cases.
+- Each known limit above is fixed in the library with new cases, or stays named in its documentation.
+
+## Verification
+
+- The checks of the new repository, the web client's `npm run check` and every .NET test project pass.
+- The user tries the toolbar by hand in both applications with the published version.
