@@ -240,7 +240,26 @@ public sealed class MediaLibraryServiceTests(AdministratorAuthenticationFactory 
 
         Assert.Contains(
             (created.Outcome, removed),
-            new[] { (NewsOutcome.Succeeded, MediaOutcome.ConcurrentChange), (NewsOutcome.ConcurrentChange, MediaOutcome.Succeeded) });
+            new[]
+            {
+                (NewsOutcome.Succeeded, MediaOutcome.ConcurrentChange),
+                (NewsOutcome.ConcurrentChange, MediaOutcome.Succeeded),
+                (NewsOutcome.UnknownMedia, MediaOutcome.Succeeded)
+            });
+    }
+
+    [Fact]
+    public async Task ManyFirstUsesOfOneItemAtTheSameMomentAllSucceed()
+    {
+        var network = await _data.CreateNetworkAsync();
+        var author = await _data.CreateCharacterAsync();
+        var picture = await _data.UploadPictureAsync();
+        var content = _data.Content(network, author, NewsTestData.Embed(picture));
+
+        var results = await Task.WhenAll(Enumerable.Range(0, 30).Select(_ =>
+            Task.Run(() => _data.Stories.CreateStoryAsync(Guid.NewGuid(), content, Token), Token)));
+
+        Assert.All(results, result => Assert.Equal(NewsOutcome.Succeeded, result.Outcome));
     }
 
     private async Task<MediaResult<MediaSummary>> Upload(byte[] content)

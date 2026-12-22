@@ -278,7 +278,7 @@ internal sealed class DatapadTreeService(
             return refused;
         }
 
-        return BodyOutcomes.Map(await mediaReferences.PlaceAsync(session, MediaOrigin.Datapads, values.FileId, embeds,
+        return BodyOutcomes.Map(await mediaReferences.PlaceAsync(session, MediaUser.Datapads, values.FileId, embeds,
             alreadyUsed, cancellationToken));
     }
 
