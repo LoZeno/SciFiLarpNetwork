@@ -518,8 +518,8 @@ public sealed class NetworkCatalogViewModelTests
 
     [Theory]
     [InlineData(0, "Make \"Core\" the default network? The current default stops being the default.")]
-    [InlineData(1, "Make \"Core\" the default network? The current default stops being the default. 1 character keeps the current default as a group network, so its inbox stays open.")]
-    [InlineData(3, "Make \"Core\" the default network? The current default stops being the default. 3 characters keep the current default as a group network, so their inboxes stay open.")]
+    [InlineData(1, "Make \"Core\" the default network? The current default stops being the default. 1 character keeps the current default as a group network, so its inbox and Storage stay open.")]
+    [InlineData(3, "Make \"Core\" the default network? The current default stops being the default. 3 characters keep the current default as a group network, so their inboxes and Storages stay open.")]
     public async Task MakeDefaultConfirmationSaysHowManyCharactersKeepTheOldDefault(int keeping, string expected)
     {
         var api = new FakeNetworkApi { CharactersKeepingDefault = keeping };
@@ -544,7 +544,7 @@ public sealed class NetworkCatalogViewModelTests
 
         await catalog.MakeDefaultCommand.ExecuteAsync();
 
-        Assert.EndsWith("2 personaggi mantengono l'attuale rete predefinita come rete di gruppo, così le loro caselle restano aperte.",
+        Assert.EndsWith("2 personaggi mantengono l'attuale rete predefinita come rete di gruppo, così le loro caselle e i loro Archivi restano aperti.",
             dialogs.LastConfirmation!.Message);
     }
 
