@@ -20,6 +20,8 @@ export interface FakeStorageItem {
   readonly name: string;
   readonly body: string;
   readonly createdAtUtc: string;
+  /** Left out when it never changed after it was created. */
+  readonly changedAtUtc?: string;
   readonly version: number;
 }
 
@@ -213,7 +215,11 @@ export class FakeStorage {
     if (refusal !== null) {
       return refusal;
     }
-    return this.replace(item, { name, body: text(values.body) });
+    return this.replace(item, {
+      name,
+      body: text(values.body),
+      changedAtUtc: new Date(Date.UTC(2026, 5, 2, 12, this.version)).toISOString(),
+    });
   }
 
   private move(
@@ -400,6 +406,7 @@ function summary(item: FakeStorageItem) {
     parentFolderId: item.parentFolderId,
     encryptionLevel: 0,
     createdAtUtc: item.createdAtUtc,
+    changedAtUtc: item.changedAtUtc ?? item.createdAtUtc,
     version: item.version,
   };
   return item.kind === 'folder'

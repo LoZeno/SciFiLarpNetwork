@@ -19,6 +19,8 @@ export interface StorageFolder {
   readonly parentFolderId: string | null;
   readonly name: string;
   readonly createdAtUtc: string;
+  /** When it was added, edited or renamed; a move is no change. */
+  readonly changedAtUtc: string;
   readonly version: number;
   readonly actions: StorageItemActions;
 }
@@ -28,6 +30,8 @@ export interface StorageFileSummary {
   readonly parentFolderId: string | null;
   readonly title: string;
   readonly createdAtUtc: string;
+  /** When it was added, edited or renamed; a move is no change. */
+  readonly changedAtUtc: string;
   readonly href: string;
 }
 
@@ -167,10 +171,12 @@ function readFolder(entity: SirenEntity): readonly StorageFolder[] {
   if (!entity.class?.includes('storage-folder')) {
     return [];
   }
-  const { folderId, parentFolderId, name, createdAtUtc, version } = entity.properties ?? {};
+  const { folderId, parentFolderId, name, createdAtUtc, changedAtUtc, version } =
+    entity.properties ?? {};
   return typeof folderId === 'string' &&
     typeof name === 'string' &&
     typeof createdAtUtc === 'string' &&
+    typeof changedAtUtc === 'string' &&
     typeof version === 'number'
     ? [
         {
@@ -178,6 +184,7 @@ function readFolder(entity: SirenEntity): readonly StorageFolder[] {
           parentFolderId: typeof parentFolderId === 'string' ? parentFolderId : null,
           name,
           createdAtUtc,
+          changedAtUtc,
           version,
           actions: itemActions(entity, 'folder'),
         },
@@ -189,14 +196,18 @@ function readFileSummary(entity: SirenEntity): readonly StorageFileSummary[] {
   if (!entity.class?.includes('storage-file') || entity.href === undefined) {
     return [];
   }
-  const { fileId, parentFolderId, title, createdAtUtc } = entity.properties ?? {};
-  return typeof fileId === 'string' && typeof title === 'string' && typeof createdAtUtc === 'string'
+  const { fileId, parentFolderId, title, createdAtUtc, changedAtUtc } = entity.properties ?? {};
+  return typeof fileId === 'string' &&
+    typeof title === 'string' &&
+    typeof createdAtUtc === 'string' &&
+    typeof changedAtUtc === 'string'
     ? [
         {
           fileId,
           parentFolderId: typeof parentFolderId === 'string' ? parentFolderId : null,
           title,
           createdAtUtc,
+          changedAtUtc,
           href: entity.href,
         },
       ]

@@ -57,7 +57,7 @@ internal sealed class StorageResources(IApplicationText text, string pathBase)
         {
             Class = ["storage-file"],
             Properties = new StorageFileProperties(file.FileId, file.ParentFolderId, file.Title, file.EncryptionLevel,
-                file.CreatedAtUtc, file.Version, details.Body, ContentBlockProperties.From(details.BodyBlocks)),
+                file.CreatedAtUtc, file.ChangedAtUtc, file.Version, details.Body, ContentBlockProperties.From(details.BodyBlocks)),
             Links = [new SirenLink { Rel = ["self"], Href = FilePath(file.FileId) }, StorageLink(), MediaContentLink()],
             Actions = FileActions(file.FileId)
         };

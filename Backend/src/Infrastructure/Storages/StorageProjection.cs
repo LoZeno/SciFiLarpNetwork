@@ -46,7 +46,7 @@ public partial class StorageProjection : SingleStreamProjection<StorageDocument,
                 [
                     .. snapshot.Folders,
                     new StoredStorageFolder(added.FolderId, added.ParentFolderId, added.Name, added.NormalizedName,
-                        EncryptionLevel: 0, added.OccurredAtUtc, e.Version, IsRemoved: false)
+                        EncryptionLevel: 0, added.OccurredAtUtc, added.OccurredAtUtc, e.Version, IsRemoved: false)
                 ]
             },
             StorageFolderRenamed renamed when snapshot is not null => snapshot with
@@ -55,6 +55,7 @@ public partial class StorageProjection : SingleStreamProjection<StorageDocument,
                 {
                     Name = renamed.Name,
                     NormalizedName = renamed.NormalizedName,
+                    ChangedAtUtc = renamed.OccurredAtUtc,
                     Version = e.Version
                 })
             },
@@ -76,7 +77,8 @@ public partial class StorageProjection : SingleStreamProjection<StorageDocument,
                 [
                     .. snapshot.Files,
                     new StoredStorageFile(added.FileId, added.ParentFolderId, added.Title, added.NormalizedTitle, added.Body,
-                        EncryptionLevel: 0, [.. added.MediaIds], added.CopiedFrom, added.OccurredAtUtc, e.Version,
+                        EncryptionLevel: 0, [.. added.MediaIds], added.CopiedFrom, added.OccurredAtUtc, added.OccurredAtUtc,
+                        e.Version,
                         IsRemoved: false)
                 ]
             },
@@ -88,6 +90,7 @@ public partial class StorageProjection : SingleStreamProjection<StorageDocument,
                     NormalizedTitle = edited.NormalizedTitle,
                     Body = edited.Body,
                     MediaIds = [.. edited.MediaIds],
+                    ChangedAtUtc = edited.OccurredAtUtc,
                     Version = e.Version
                 })
             },

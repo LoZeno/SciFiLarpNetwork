@@ -2,7 +2,7 @@ import type { CSSProperties } from 'react';
 import { HudButton } from '../hud/HudButton';
 import { StatusMessage } from '../hud/StatusMessage';
 import { TitledPanel } from '../hud/TitledPanel';
-import { useLocale } from '../i18n/LocaleProvider';
+import { formatDateTime, useLocale } from '../i18n/LocaleProvider';
 import type { Storage, StorageFileSummary, StorageFolder } from './storage';
 import { treeRows, type StorageSort } from './storageTree';
 
@@ -47,14 +47,14 @@ export function StorageTreePanel({
       ) : (
         <>
           <div className="storage-sort" role="group" aria-label={t('storage.sort')}>
-            {(['name', 'date'] as const).map((choice) => (
+            {(['name', 'created', 'changed'] as const).map((choice) => (
               <HudButton
                 key={choice}
                 aria-pressed={sort === choice}
                 variant={sort === choice ? 'main' : 'dark'}
                 onClick={() => onSort(choice)}
               >
-                {t(choice === 'name' ? 'storage.sortByName' : 'storage.sortByDate')}
+                {t(sortLabels[choice])}
               </HudButton>
             ))}
           </div>
@@ -71,10 +71,17 @@ export function StorageTreePanel({
                       type="button"
                       className="storage-item hud-cut hud-frame hud-inset"
                       aria-expanded={row.isOpen}
+                      aria-labelledby={nameId(row.folder.folderId)}
+                      aria-describedby={dateId(row.folder.folderId)}
                       onClick={() => onToggle(row.folder)}
                     >
-                      <span aria-hidden="true">{row.isOpen ? '▾' : '▸'} </span>
-                      <span className="storage-folder-name">{row.folder.name}</span>
+                      <span className="storage-item-name">
+                        <span aria-hidden="true">{row.isOpen ? '▾' : '▸'} </span>
+                        <span id={nameId(row.folder.folderId)} className="storage-folder-name">
+                          {row.folder.name}
+                        </span>
+                      </span>
+                      <ItemDate id={row.folder.folderId} item={row.folder} sort={sort} />
                     </button>
                     <HudButton
                       aria-label={`${t('storage.folderActions')}: ${row.folder.name}`}
@@ -87,9 +94,14 @@ export function StorageTreePanel({
                   <button
                     type="button"
                     className="storage-item hud-cut hud-frame hud-inset"
+                    aria-labelledby={nameId(row.file.fileId)}
+                    aria-describedby={dateId(row.file.fileId)}
                     onClick={() => onOpenFile(row.file)}
                   >
-                    {row.file.title}
+                    <span id={nameId(row.file.fileId)} className="storage-item-name">
+                      {row.file.title}
+                    </span>
+                    <ItemDate id={row.file.fileId} item={row.file} sort={sort} />
                   </button>
                 )}
               </li>
@@ -105,4 +117,39 @@ export function StorageTreePanel({
       </div>
     </TitledPanel>
   );
+}
+
+const sortLabels: Readonly<Record<StorageSort, string>> = {
+  name: 'storage.sortByName',
+  created: 'storage.sortByCreated',
+  changed: 'storage.sortByChanged',
+};
+
+/** When the folder or file was created while the tree is sorted by creation; otherwise when it last changed. */
+function ItemDate({
+  id,
+  item,
+  sort,
+}: {
+  readonly id: string;
+  readonly item: { readonly createdAtUtc: string; readonly changedAtUtc: string };
+  readonly sort: StorageSort;
+}) {
+  const { t, locale } = useLocale();
+  const isCreated = sort === 'created';
+  const value = isCreated ? item.createdAtUtc : item.changedAtUtc;
+  return (
+    <span id={dateId(id)} className="storage-item-date">
+      {t(isCreated ? 'storage.createdAt' : 'storage.changedAt')}{' '}
+      <time dateTime={value}>{formatDateTime(new Date(value), locale)}</time>
+    </span>
+  );
+}
+
+function nameId(itemId: string): string {
+  return `storage-name-${itemId}`;
+}
+
+function dateId(itemId: string): string {
+  return `storage-date-${itemId}`;
 }

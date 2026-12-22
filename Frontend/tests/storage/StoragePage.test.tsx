@@ -1,7 +1,7 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AppRouter } from '../../src/app/AppRouter';
-import { LocaleProvider } from '../../src/i18n/LocaleProvider';
+import { formatDateTime, LocaleProvider } from '../../src/i18n/LocaleProvider';
 import {
   FakeStorage,
   sampleFile,
@@ -65,7 +65,7 @@ async function rows() {
   const tree = await screen.findByRole('list', { name: 'Storage' });
   return within(tree)
     .getAllByRole('listitem')
-    .map((row) => row.querySelector('.storage-item')?.textContent?.replace(/^[▸▾] /, ''));
+    .map((row) => row.querySelector('.storage-item-name')?.textContent?.replace(/^[▸▾] /, ''));
 }
 
 async function openFile(storage: FakeStorage, title = 'Memo', locale = 'en') {
@@ -105,9 +105,38 @@ describe('Storage page (WEBFORM-08)', () => {
           sampleFolder({ itemId: 'd-y', name: 'Young', createdAtUtc: '2026-05-04T00:00:00Z' }),
         ]),
       );
-      await press('By date');
+      await press('By creation');
 
       expect(await rows()).toEqual(['Young', 'Zed', 'Ada']);
+    });
+
+    it('sorts by last change, newest first, folders still first', async () => {
+      openPage(
+        new FakeStorage([
+          sampleFile({ itemId: 'f-a', name: 'Ada', changedAtUtc: '2026-05-01T00:00:00Z' }),
+          sampleFile({ itemId: 'f-z', name: 'Zed', changedAtUtc: '2026-05-03T00:00:00Z' }),
+          sampleFolder({ itemId: 'd-y', name: 'Young', changedAtUtc: '2026-04-01T00:00:00Z' }),
+        ]),
+      );
+      await press('By last change');
+
+      expect(await rows()).toEqual(['Young', 'Zed', 'Ada']);
+    });
+
+    it.each([
+      ['By name', 'Changed: ', '2026-05-02T09:30:00Z'],
+      ['By last change', 'Changed: ', '2026-05-02T09:30:00Z'],
+      ['By creation', 'Created: ', '2026-05-01T11:00:00Z'],
+    ])('shows the date its sort is about (%s)', async (sort, label, date) => {
+      openPage(new FakeStorage([sampleFile({ changedAtUtc: '2026-05-02T09:30:00Z' })]));
+      await press(sort);
+
+      expect(
+        await screen.findByRole('button', {
+          name: 'Memo',
+          description: `${label}${formatDateTime(new Date(date), 'en')}`,
+        }),
+      ).toBeDefined();
     });
 
     it('shows what a folder holds once it is opened', async () => {

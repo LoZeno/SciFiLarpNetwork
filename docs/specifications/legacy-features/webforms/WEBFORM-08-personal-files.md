@@ -13,7 +13,9 @@ For the signed-in character, lists saved files, allows creating a title/body fil
 Approved with the user on 2026-12-02. Personal files work like datapad files ([MANAGER-08](../manager-tabs/MANAGER-08-datapads-files.md)) and reuse its shared tree part:
 
 - A character's personal files can be organized in folders, with the MANAGER-08 rules for names, uniqueness within a folder, moving, removing only empty folders, and the 200-item limit (per Storage, as MANAGER-08 sets it per datapad), and no limit on depth.
-- They are shown as a tree that expands and collapses and sorts by name or by creation date, folders first, with the MANAGER-08 defaults.
+- They are shown as a tree that expands and collapses and sorts by name, by creation date (oldest first) or by last change (newest first), folders first, with the MANAGER-08 defaults.
+  - A last change is an add, an edit or a rename; a move is not, and a folder does not change when the files inside it do.
+  - Each row shows its date: the creation date while sorted by creation, otherwise the last change.
 - Folders and files have an encryption level that works as a gate from the parent down, by the rule of [SPEC-37](../../SPEC-37-datapad-hacking.md).
   - The owner always sees their own files; gates apply to other characters, after a breach.
   - The top of the tree inherits the level of the breached account ([WEBFORM-13](WEBFORM-13-hack-network-account.md)) when the character has an inbox on that network; a Storage on a network with no inbox follows the same rule as an inbox (decided with the user on 2026-12-18), and [WEBFORM-11](WEBFORM-11-hacked-files.md) applies the gates.

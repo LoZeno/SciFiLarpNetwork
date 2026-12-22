@@ -32,6 +32,7 @@ const stored = [
     name: 'Supply run',
     body: '## Supply run\nMeet at the **dock** at *dawn*.\n\n![Dock map](media:m-1)',
     createdAtUtc: '2026-05-03T08:00:00Z',
+    changedAtUtc: '2026-05-04T16:20:00Z',
   }),
   sampleFile({
     itemId: 'file-long',
@@ -84,9 +85,14 @@ export const Tree: Story = {
   },
 };
 
-export const SortedByDate: Story = {
+export const SortedByCreation: Story = {
   parameters: at({ stored }),
-  play: (context) => press(context, storyText(context, 'storage.sortByDate')),
+  play: (context) => press(context, storyText(context, 'storage.sortByCreated')),
+};
+
+export const SortedByLastChange: Story = {
+  parameters: at({ stored }),
+  play: (context) => press(context, storyText(context, 'storage.sortByChanged')),
 };
 
 export const File: Story = {

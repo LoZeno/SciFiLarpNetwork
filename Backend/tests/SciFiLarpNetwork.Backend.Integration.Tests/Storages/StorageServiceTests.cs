@@ -132,6 +132,60 @@ public sealed class StorageServiceTests(AdministratorAuthenticationFactory facto
     }
 
     [Fact]
+    public async Task NewFileWasChangedWhenItWasCreated()
+    {
+        var owner = await data.OwnerAsync();
+        await data.FileAsync(owner);
+
+        var file = Assert.Single((await data.TreeAsync(owner)).Files);
+
+        Assert.Equal(file.CreatedAtUtc, file.ChangedAtUtc);
+    }
+
+    [Fact]
+    public async Task EditedFileShowsWhenItWasChanged()
+    {
+        var owner = await data.OwnerAsync();
+        var saved = await data.FileAsync(owner);
+        factory.Clock.Advance(TimeSpan.FromHours(1));
+        await data.Commands.EditFileAsync(owner, Guid.NewGuid(), saved.ItemId,
+            new StorageItemEdit(saved.Version, "Orders", "Hold."), Token);
+
+        var file = Assert.Single((await data.TreeAsync(owner)).Files);
+
+        Assert.InRange(file.ChangedAtUtc - file.CreatedAtUtc, TimeSpan.FromHours(1), TimeSpan.FromHours(1.1));
+    }
+
+    [Fact]
+    public async Task RenamedFolderShowsWhenItWasChanged()
+    {
+        var owner = await data.OwnerAsync();
+        var saved = await data.FolderAsync(owner);
+        factory.Clock.Advance(TimeSpan.FromHours(1));
+        await data.Commands.RenameFolderAsync(owner, Guid.NewGuid(), saved.ItemId,
+            new StorageItemEdit(saved.Version, "Plans"), Token);
+
+        var folder = Assert.Single((await data.TreeAsync(owner)).Folders);
+
+        Assert.InRange(folder.ChangedAtUtc - folder.CreatedAtUtc, TimeSpan.FromHours(1), TimeSpan.FromHours(1.1));
+    }
+
+    [Fact]
+    public async Task MovingAFileIsNotAChange()
+    {
+        var owner = await data.OwnerAsync();
+        var folder = await data.FolderAsync(owner);
+        var saved = await data.FileAsync(owner);
+        factory.Clock.Advance(TimeSpan.FromHours(1));
+        await data.Commands.MoveAsync(owner, StorageAction.MoveFile, Guid.NewGuid(), saved.ItemId, saved.Version,
+            folder.ItemId, Token);
+
+        var file = Assert.Single((await data.TreeAsync(owner)).Files);
+
+        Assert.Equal(file.CreatedAtUtc, file.ChangedAtUtc);
+    }
+
+    [Fact]
     public async Task UnknownFileIsNotFound()
     {
         var owner = await data.OwnerAsync();

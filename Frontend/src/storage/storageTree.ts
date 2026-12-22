@@ -1,7 +1,7 @@
 import type { Storage, StorageFileSummary, StorageFolder } from './storage';
 
 /** How the tree is sorted; folders always come before files (MANAGER-08). */
-export type StorageSort = 'name' | 'date';
+export type StorageSort = 'name' | 'created' | 'changed';
 
 export type StorageTreeRow =
   | {
@@ -22,6 +22,7 @@ export interface StorageDestination {
 interface Named {
   readonly label: string;
   readonly createdAtUtc: string;
+  readonly changedAtUtc: string;
 }
 
 /** The rows of the tree as drawn: the contents of an open folder follow it, one level deeper. */
@@ -97,14 +98,21 @@ function foldersIn(folders: readonly StorageFolder[], parentFolderId: string | n
 }
 
 function folderLabel(folder: StorageFolder): Named {
-  return { label: folder.name, createdAtUtc: folder.createdAtUtc };
+  return {
+    label: folder.name,
+    createdAtUtc: folder.createdAtUtc,
+    changedAtUtc: folder.changedAtUtc,
+  };
 }
 
 function fileLabel(file: StorageFileSummary): Named {
-  return { label: file.title, createdAtUtc: file.createdAtUtc };
+  return { label: file.title, createdAtUtc: file.createdAtUtc, changedAtUtc: file.changedAtUtc };
 }
 
-/** By name A to Z ignoring case in the player's language, or by creation date, oldest first. */
+/**
+ * By name A to Z ignoring case in the player's language, by creation date, oldest first, or by last change, newest
+ * first, so what the player just worked on comes first.
+ */
 function sorted<T>(
   items: readonly T[],
   sort: StorageSort,
@@ -115,7 +123,15 @@ function sorted<T>(
     const first = named(one);
     const second = named(other);
     const byName = first.label.localeCompare(second.label, locale, { sensitivity: 'base' });
-    const byDate = Date.parse(first.createdAtUtc) - Date.parse(second.createdAtUtc);
-    return sort === 'name' ? byName || byDate : byDate || byName;
+    const byCreated = Date.parse(first.createdAtUtc) - Date.parse(second.createdAtUtc);
+    const byChanged = Date.parse(second.changedAtUtc) - Date.parse(first.changedAtUtc);
+    switch (sort) {
+      case 'name':
+        return byName || byCreated;
+      case 'created':
+        return byCreated || byName;
+      case 'changed':
+        return byChanged || byName;
+    }
   });
 }

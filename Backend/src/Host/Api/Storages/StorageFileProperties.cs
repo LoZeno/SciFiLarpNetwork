@@ -10,6 +10,7 @@ public sealed record StorageFileProperties(
     string Title,
     int EncryptionLevel,
     DateTimeOffset CreatedAtUtc,
+    DateTimeOffset ChangedAtUtc,
     long Version,
     string Body,
     IReadOnlyList<ContentBlockProperties> BodyBlocks);

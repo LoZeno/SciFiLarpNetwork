@@ -9,5 +9,6 @@ public sealed record StoredStorageFolder(
     string NormalizedName,
     int EncryptionLevel,
     DateTimeOffset CreatedAtUtc,
+    DateTimeOffset ChangedAtUtc,
     long Version,
     bool IsRemoved);

@@ -1085,17 +1085,33 @@ a {
 }
 
 .storage-item {
+  display: flex;
   flex: 1 1 auto;
+  flex-wrap: wrap;
+  align-items: baseline;
   min-width: 0;
   min-height: 44px;
+  gap: 2px 16px;
   padding: 10px 16px;
   border: 0;
   cursor: pointer;
   font: inherit;
-  overflow: hidden;
   text-align: left;
-  text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.storage-item-name {
+  flex: 1 1 10em;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.storage-item-date {
+  flex: 0 0 auto;
+  margin-left: auto;
+  color: var(--hud-muted-text);
+  font-size: 0.875em;
 }
 
 .storage-item:hover {

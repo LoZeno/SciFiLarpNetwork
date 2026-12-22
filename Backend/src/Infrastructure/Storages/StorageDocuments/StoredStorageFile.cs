@@ -16,5 +16,6 @@ public sealed record StoredStorageFile(
     Guid[] MediaIds,
     StorageCopySource? CopiedFrom,
     DateTimeOffset CreatedAtUtc,
+    DateTimeOffset ChangedAtUtc,
     long Version,
     bool IsRemoved);

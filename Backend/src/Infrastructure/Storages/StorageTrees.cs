@@ -30,10 +30,10 @@ internal static class StorageTrees
             [.. storage.Files.Where(file => !file.IsRemoved).Select(ToSummary)]);
 
     public static StorageFileSummary ToSummary(StoredStorageFile file) =>
-        new(file.Id, file.ParentFolderId, file.Title, file.EncryptionLevel, file.CreatedAtUtc, file.Version);
+        new(file.Id, file.ParentFolderId, file.Title, file.EncryptionLevel, file.CreatedAtUtc, file.ChangedAtUtc, file.Version);
 
     private static StorageFolderSummary ToSummary(StoredStorageFolder folder) =>
-        new(folder.Id, folder.ParentFolderId, folder.Name, folder.EncryptionLevel, folder.CreatedAtUtc, folder.Version);
+        new(folder.Id, folder.ParentFolderId, folder.Name, folder.EncryptionLevel, folder.CreatedAtUtc, folder.ChangedAtUtc, folder.Version);
 
     private static ContentNode ToNode(StoredStorageFolder folder) =>
         new(folder.Id, ContentNodeKind.Folder, folder.ParentFolderId, folder.NormalizedName, folder.EncryptionLevel);
