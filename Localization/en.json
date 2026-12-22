@@ -1515,7 +1515,7 @@
   "storage.changedAt": "Changed:",
   "storage.folderActions": "Folder actions",
   "storage.move": "Move",
-  "storage.removeFileConfirmation": "Remove this file? Its title and text are deleted.",
+  "storage.removeFileConfirmation": "Remove this file? It leaves your Storage.",
   "storage.removeFolderConfirmation": "Remove this folder?",
   "storage.removed": "Removed.",
   "errors.invalidStorageName": "Enter a name of 1 to 128 characters.",

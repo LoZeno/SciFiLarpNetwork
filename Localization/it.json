@@ -1515,7 +1515,7 @@
   "storage.changedAt": "Modifica:",
   "storage.folderActions": "Azioni della cartella",
   "storage.move": "Sposta",
-  "storage.removeFileConfirmation": "Eliminare questo file? Il titolo e il testo vengono cancellati.",
+  "storage.removeFileConfirmation": "Eliminare questo file? Non sarà più nel tuo Archivio.",
   "storage.removeFolderConfirmation": "Eliminare questa cartella?",
   "storage.removed": "Eliminato.",
   "errors.invalidStorageName": "Inserisci un nome da 1 a 128 caratteri.",
