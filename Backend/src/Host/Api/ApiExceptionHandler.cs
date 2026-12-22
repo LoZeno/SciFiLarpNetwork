@@ -1,3 +1,4 @@
+using JasperFx.Events;
 using Microsoft.AspNetCore.Diagnostics;
 using SciFiLarpNetwork.Backend.Api.ErrorResponses;
 using SciFiLarpNetwork.Common.Siren;
@@ -37,14 +38,15 @@ public sealed class ApiExceptionHandler(
             return false;
         }
 
-        var (statusCode, code, messageKey, errors) = exception is ApiException apiException
+        var known = Known(exception);
+        var (statusCode, code, messageKey, errors) = known is { } apiException
             ? (apiException.StatusCode, apiException.Code, apiException.MessageKey, apiException.Errors)
             : (StatusCodes.Status500InternalServerError,
                 ApiErrorCodes.InternalServerError,
                 ApiErrorCodes.InternalServerError,
                 (IReadOnlyDictionary<string, IReadOnlyList<string>>?)null);
 
-        if (exception is ApiException)
+        if (known is not null)
         {
             ApiRequestFailedLog(logger, code, httpContext.TraceIdentifier, null);
         }
@@ -56,9 +58,22 @@ public sealed class ApiExceptionHandler(
         httpContext.Response.StatusCode = statusCode;
         httpContext.Response.ContentType = SirenMediaTypes.Json;
         var response = responseFactory.Create(httpContext, statusCode, code, messageKey, errors,
-            (exception as ApiException)?.AffectedEntries);
+            known?.AffectedEntries);
         await SirenJson.SerializeAsync(httpContext.Response.Body, response, cancellationToken);
 
         return true;
     }
+
+    /// <summary>
+    /// A save that waited too long for another save's lock wrote nothing, so the user is asked to save again, as for any
+    /// concurrent change.
+    /// </summary>
+    private static ApiException? Known(Exception exception) =>
+        exception switch
+        {
+            ApiException apiException => apiException,
+            StreamLockedException => new ApiException(StatusCodes.Status409Conflict, AdministratorErrors.ConcurrentChange,
+                AdministratorErrors.ConcurrentChange),
+            _ => null
+        };
 }
