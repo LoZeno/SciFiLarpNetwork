@@ -90,6 +90,7 @@ See [local administrator authentication](docs/architecture/administrator-authent
 ## Run the frontend
 
 From the repository root, copy the example environment file to a local override, then install dependencies and start Vite.
+
 PowerShell:
 
 ```powershell
