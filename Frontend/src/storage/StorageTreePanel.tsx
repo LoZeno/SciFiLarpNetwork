@@ -7,8 +7,8 @@ import type { Storage, StorageFileSummary, StorageFolder } from './storage';
 import { treeRows, type StorageSort } from './storageTree';
 
 /**
- * The Storage as a tree that expands and collapses, folders first, sorted by name or by creation date. `removed` says
- * that the player has just removed something.
+ * The Storage as a tree that expands and collapses, folders first, sorted by name, by creation date (oldest first) or by
+ * last change (newest first). `removed` says that the player has just removed something.
  */
 export function StorageTreePanel({
   storage,
