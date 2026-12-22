@@ -14,10 +14,12 @@ namespace SciFiLarpNetwork.Backend.Infrastructure.Networks;
 
 /// <summary>
 /// Network commands follow Marten's command handler workflow: <c>FetchForWriting</c> on every stream the decision
-/// depends on, then one <c>SaveChangesAsync</c>. Every default change appends to the one network-default stream,
-/// so concurrent default changes conflict on its version; a default change and a disable of the same network both
-/// append to that network's stream, so its version check rejects the later one. A default change also writes to every
-/// character that keeps the previous default for its inbox.
+/// depends on, then one <c>SaveChangesAsync</c>. Every default change appends to the one network-default stream. Make
+/// default takes that stream's row lock before it reads the default, so default changes, and the first folder or file
+/// of a Storage on the default network, take turns; the very first default, before the stream exists, lets only one
+/// succeed through the stream id collision. A default change and a disable of the same network both append to that
+/// network's stream, so its version check rejects the later one. A default change also writes to every character
+/// that keeps the previous default: one with an open inbox on it, or a Storage on it that holds a folder or file.
 /// </summary>
 internal sealed class NetworkService(
     AttributedSessionFactory sessions,
