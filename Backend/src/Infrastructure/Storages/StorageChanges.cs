@@ -106,7 +106,8 @@ internal sealed class StorageChanges(
 
         var streamId = StorageRules.StreamId(owner.CharacterId, owner.NetworkId);
         var current = await session.LoadAsync<StorageDocument>(streamId, cancellationToken);
-        if (addsItem && (current?.CurrentItemCount ?? 0) == 0)
+        var isLocked = addsItem && IsEmpty(current);
+        if (isLocked)
         {
             await LockNetworkDefaultAsync(session, cancellationToken);
         }
@@ -119,6 +120,12 @@ internal sealed class StorageChanges(
         var stream = current is null
             ? null
             : await session.Events.FetchForWriting<StorageDocument>(streamId, cancellationToken);
+        if (addsItem && !isLocked && IsEmpty(stream?.Aggregate))
+        {
+            // The last item was removed between the two reads, so this add is now a first item and runs again locked.
+            return null;
+        }
+
         var decision = await decide(new StorageContext(session, streamId, stream?.Aggregate));
         if (decision.Outcome != StorageOutcome.Succeeded)
         {
@@ -152,6 +159,8 @@ internal sealed class StorageChanges(
 
     public StorageCreated Created(StorageOwner owner, Guid streamId) =>
         new(streamId, Guid.NewGuid(), owner.CharacterId, owner.NetworkId, timeProvider.GetUtcNow());
+
+    private static bool IsEmpty(StorageDocument? storage) => (storage?.CurrentItemCount ?? 0) == 0;
 
     /// <summary>No default network means nothing for Make default to decide, so there is nothing to lock.</summary>
     private static async Task LockNetworkDefaultAsync(IDocumentSession session, CancellationToken cancellationToken)
