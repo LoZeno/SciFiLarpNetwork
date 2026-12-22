@@ -164,11 +164,11 @@ internal sealed class NetworkService(AttributedSessionFactory sessions, TimeProv
     {
         await using var session = sessions.OpenSession();
 
-        // Take the network-default stream before reading which network is the default: a default change committed
-        // before this fetch is then visible to the query below, and one committed after it fails this command's
-        // version check on that stream.
+        // Lock the network-default stream before reading which network is the default and who keeps it: a default
+        // change or a Storage's first item committed before this fetch is then visible to the queries below, and one
+        // started after it waits for this command and then sees the new default.
         var defaultStream =
-            await session.Events.FetchForWriting<NetworkDefaultDocument>(NetworkDefaultDocument.StreamId,
+            await session.Events.FetchForExclusiveWriting<NetworkDefaultDocument>(NetworkDefaultDocument.StreamId,
                 cancellationToken);
         var previousDefaultIds = await session.Query<NetworkDocument>()
             .Where(network => network.IsDefault && network.Id != networkId)
@@ -195,7 +195,7 @@ internal sealed class NetworkService(AttributedSessionFactory sessions, TimeProv
             if (streams[index].Aggregate is { IsDefault: true })
             {
                 streams[index].AppendOne(new NetworkDefaultCleared(streamIds[index + 1], networkId, now));
-                await KeepNetworkOnInboxHoldersAsync(session, streamIds[index + 1], now, cancellationToken);
+                await KeepNetworkOnHoldersAsync(session, streamIds[index + 1], now, cancellationToken);
             }
         }
 
@@ -211,11 +211,12 @@ internal sealed class NetworkService(AttributedSessionFactory sessions, TimeProv
     }
 
     /// <summary>
-    /// Adds the previous default network as a non-default network of every character with an open inbox in it, so
-    /// the move closes no inbox. Each character stream is taken for writing, so a concurrent character edit fails
-    /// this command; an inbox opened on the default concurrently also appends to the network-default stream.
+    /// Adds the previous default network as a non-default network of every character with an open inbox in it, or a
+    /// Storage holding something, so the move closes no inbox and hides no personal file. Each character stream is
+    /// taken for writing, so a concurrent character edit fails this command; an inbox opened on the default
+    /// concurrently also appends to the network-default stream.
     /// </summary>
-    private static async Task KeepNetworkOnInboxHoldersAsync(
+    private static async Task KeepNetworkOnHoldersAsync(
         IDocumentSession session,
         Guid previousDefaultId,
         DateTimeOffset now,

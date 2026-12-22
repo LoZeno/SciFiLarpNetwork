@@ -294,21 +294,20 @@ public sealed class NetworkServiceTests(AdministratorAuthenticationFactory facto
     }
 
     [Fact]
-    public async Task ParallelDefaultChangesAfterAnEarlierDefaultLetOnlyOneSucceed()
+    public async Task ParallelDefaultChangesAfterAnEarlierDefaultTakeTurns()
     {
         var first = await CreateAsync("rim", "Outer Rim");
         var second = await CreateAsync("core", "Core");
         var third = await CreateAsync("mid", "Mid Rim");
         await Networks.MakeDefaultNetworkAsync(third.NetworkId, TestContext.Current.CancellationToken);
-        using var overlap = new Barrier(2);
-        factory.Clock.ReadBarrier = overlap;
 
         var results = await Task.WhenAll(
             Task.Run(() => Networks.MakeDefaultNetworkAsync(first.NetworkId, TestContext.Current.CancellationToken)),
             Task.Run(() => Networks.MakeDefaultNetworkAsync(second.NetworkId, TestContext.Current.CancellationToken)));
-        factory.Clock.ReadBarrier = null;
 
-        Assert.Equal([NetworkOutcome.Succeeded, NetworkOutcome.StaleVersion], results.Select(result => result.Outcome).Order());
+        Assert.Equal((NetworkOutcome.Succeeded, NetworkOutcome.Succeeded, 1),
+            (results[0].Outcome, results[1].Outcome,
+                (await DefaultFlagsAsync()).Count(flag => flag.EndsWith(":True", StringComparison.Ordinal))));
     }
 
     [Fact]
