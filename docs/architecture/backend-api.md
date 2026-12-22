@@ -38,6 +38,8 @@ The host loads `appsettings.json` and the selected `appsettings.{Environment}.js
 
 For `Production`, `appsettings.Production.json` intentionally contains an empty `ConnectionStrings:EventStore`; the host fails startup until an operator supplies the production connection string. Set `ConnectionStrings__EventStore` in the process environment (preferably injected by the deployment's secret-management mechanism), or use another higher-priority ASP.NET Core configuration provider. Environment variables override the JSON files; for example, `ConnectionStrings__EventStore` maps to `ConnectionStrings:EventStore`. Do not put production credentials in committed settings files.
 
+`EventStore:LockTimeoutMilliseconds` sets how long a database statement waits for another save's lock, 5000 by default; a save that waits longer answers `errors.concurrentChange` and writes nothing ([event-sourced domain](event-sourced-domain.md)). A value that is not a whole number above 0 stops the server at start-up.
+
 `Media:RootPath` sets the media folder, which holds uploaded pictures and videos in one subfolder per feature. A relative path is relative to the backend's own files; the default is `media` next to them. Files are named by their identifier only, and the backend serves them itself; never publish the folder through a web server. Back up this folder together with the database: the database records the media, the folder holds the bytes.
 
 Uploaded bytes are kept in these places. [SPEC-30](../specifications/SPEC-30-uploaded-file-storage-review.md) records the rule: pictures and videos go in the media folder, one subfolder per feature ([SPEC-31](../specifications/SPEC-31-media-folder-layout.md)).

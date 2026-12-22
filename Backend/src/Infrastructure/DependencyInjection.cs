@@ -224,7 +224,7 @@ public static class DependencyInjection
         services.AddHostedService(provider => provider.GetRequiredService<ClientRequestCleanup>());
         services.AddMarten(options =>
         {
-            options.Connection(connectionString);
+            options.Connection(EventStoreConnection.WithLockTimeout(connectionString, configuration));
             options.Events.StreamIdentity = StreamIdentity.AsGuid;
             options.Events.MetadataConfig.EnableAll();
             options.Events.MetadataConfig.UserNameEnabled = true;

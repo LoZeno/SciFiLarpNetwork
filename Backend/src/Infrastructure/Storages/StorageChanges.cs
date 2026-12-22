@@ -61,7 +61,7 @@ internal sealed partial class StorageChanges(
                     return answer;
                 }
             }
-            catch (StreamLockedException exception)
+            catch (Exception exception) when (exception.IsLockTimeout())
             {
                 // Another save held a lock for too long; nothing was written, so the command runs again.
                 LogLockTimeout(exception, attempt + 1);

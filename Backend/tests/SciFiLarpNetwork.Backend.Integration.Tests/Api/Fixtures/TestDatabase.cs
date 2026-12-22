@@ -34,9 +34,10 @@ public sealed class TestDatabase
 
     /// <summary>
     /// Hosts that can run beside one host per collection: <c>ApiApplicationFactory</c> and a host a test builds with
-    /// <c>WithWebHostBuilder</c>, in the Api collection, and one such host in the NetworkSignIn collection.
+    /// <c>WithWebHostBuilder</c>, in the Api collection, and one such host in each of the NetworkSignIn and Storages
+    /// collections.
     /// </summary>
-    private const int ExtraHosts = 3;
+    private const int ExtraHosts = 4;
 
     /// <summary>Matches <c>maxParallelThreads: "0.5x"</c> in xunit.runner.json, rounded up.</summary>
     private static readonly int ParallelCollections = (Environment.ProcessorCount + 1) / 2;

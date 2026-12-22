@@ -1,6 +1,6 @@
-using JasperFx.Events;
 using Microsoft.AspNetCore.Diagnostics;
 using SciFiLarpNetwork.Backend.Api.ErrorResponses;
+using SciFiLarpNetwork.Backend.Infrastructure.Persistence.EventStore;
 using SciFiLarpNetwork.Common.Siren;
 
 namespace SciFiLarpNetwork.Backend.Api;
@@ -52,7 +52,7 @@ public sealed class ApiExceptionHandler(
                 ApiErrorCodes.InternalServerError,
                 (IReadOnlyDictionary<string, IReadOnlyList<string>>?)null);
 
-        if (exception is StreamLockedException)
+        if (exception.IsLockTimeout())
         {
             LockTimeoutLog(logger, httpContext.TraceIdentifier, exception);
         }
@@ -82,7 +82,7 @@ public sealed class ApiExceptionHandler(
         exception switch
         {
             ApiException apiException => apiException,
-            StreamLockedException => new ApiException(StatusCodes.Status409Conflict, AdministratorErrors.ConcurrentChange,
+            _ when exception.IsLockTimeout() => new ApiException(StatusCodes.Status409Conflict, AdministratorErrors.ConcurrentChange,
                 AdministratorErrors.ConcurrentChange),
             _ => null
         };
