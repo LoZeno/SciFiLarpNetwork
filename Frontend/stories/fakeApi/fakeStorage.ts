@@ -121,10 +121,12 @@ export class FakeStorage {
       case 'POST /closed-requests':
         return this.close(values);
       case 'POST /body-preview':
-        return sirenResponse({
-          class: ['content-preview'],
-          properties: { blocks: fakeBody(text(values.body)) },
-        });
+        return this.placesNewMedia(values)
+          ? errorResponse(400, 'errors.playerMediaNotAllowed')
+          : sirenResponse({
+              class: ['content-preview'],
+              properties: { blocks: fakeBody(text(values.body)) },
+            });
     }
 
     const [, kindPath = '', itemId = '', move = ''] =
@@ -177,9 +179,18 @@ export class FakeStorage {
     return sirenResponse(savedResource(result, kind), kind.startsWith('add') ? 201 : 200);
   }
 
+  /** As the server: a preview may keep the media of the file being edited, and a new file has none. */
+  private placesNewMedia(values: Values): boolean {
+    const edited = typeof values.fileId === 'string' ? this.find('file', values.fileId) : undefined;
+    return placesMedia(text(values.body), mediaIds(edited?.body ?? ''));
+  }
+
   private add(kind: 'folder' | 'file', values: Values): FakeStorageItem | Response {
     const name = text(kind === 'file' ? values.title : values.name).trim();
     const parentFolderId = typeof values.parentFolderId === 'string' ? values.parentFolderId : null;
+    if (kind === 'file' && placesMedia(text(values.body), [])) {
+      return errorResponse(400, 'errors.playerMediaNotAllowed');
+    }
     const refusal = this.refusal(name, parentFolderId, null);
     if (refusal !== null) {
       return refusal;
@@ -209,6 +220,9 @@ export class FakeStorage {
     const item = this.current(kind, itemId, values);
     if (item instanceof Response) {
       return item;
+    }
+    if (kind === 'file' && placesMedia(text(values.body), mediaIds(item.body))) {
+      return errorResponse(400, 'errors.playerMediaNotAllowed');
     }
     const name = text(kind === 'file' ? values.title : values.name).trim();
     const refusal = this.refusal(name, item.parentFolderId, itemId);
@@ -412,6 +426,16 @@ function summary(item: FakeStorageItem) {
   return item.kind === 'folder'
     ? { folderId: item.itemId, name: item.name, ...common }
     : { fileId: item.itemId, title: item.name, ...common };
+}
+
+/** The library media a body names, as `![text](media:id)`. */
+function mediaIds(body: string): readonly string[] {
+  return [...body.matchAll(/!\[[^\]]*\]\(media:([^)?]+)/g)].map(([, mediaId = '']) => mediaId);
+}
+
+/** Players upload no media: a body may keep the media its file already has, and nothing else. */
+function placesMedia(body: string, kept: readonly string[]): boolean {
+  return mediaIds(body).some((mediaId) => !kept.includes(mediaId));
 }
 
 /** A body that names `media:` shows it as a picture, or as a video when its text starts with `Video`. */

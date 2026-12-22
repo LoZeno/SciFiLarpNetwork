@@ -259,14 +259,27 @@ describe('Storage page (WEBFORM-08)', () => {
       expect(picture.getAttribute('src')).toBe('/api/v1/device/media/m-1/content');
     });
 
-    it('shows the pictures of a new file in its preview', async () => {
+    it('says a new file cannot have pictures in its preview', async () => {
       openPage(new FakeStorage());
       await press('New file');
       type('Text', '![Dock map](media:m-1)');
 
-      const picture = await screen.findByRole('img', { name: 'Dock map' });
+      expect(await screen.findByText("Pictures and videos can't be added here.")).toBeDefined();
+    });
 
-      expect(picture.getAttribute('src')).toBe('/api/v1/device/media/m-1/content');
+    it('keeps the typed text when a picture in a new file is refused', async () => {
+      const storage = new FakeStorage();
+      openPage(storage);
+      await press('New file');
+      type('Title', 'Memo');
+      type('Text', '![Dock map](media:m-1)');
+      await press('Save');
+      await screen.findByRole('alert');
+
+      expect([
+        (screen.getByLabelText('Text', { selector: 'textarea' }) as HTMLTextAreaElement).value,
+        storage.items.length,
+      ]).toEqual(['![Dock map](media:m-1)', 0]);
     });
   });
 
