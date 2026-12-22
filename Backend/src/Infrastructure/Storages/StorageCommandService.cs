@@ -145,10 +145,10 @@ internal sealed class StorageCommandService(
             return refused;
         }
 
-        if (await mediaReferences.PlaceAsync(context.Session, MediaUser.PersonalFiles, fileId, embeds, file.MediaIds,
-                cancellationToken) is not null)
+        if (StorageBodies.PlacementOutcomes.Map(await mediaReferences.PlaceAsync(context.Session, MediaUser.PersonalFiles,
+                fileId, embeds, file.MediaIds, cancellationToken)) is { } unplaced)
         {
-            return StorageDecision.Refused(StorageOutcome.InvalidBody);
+            return StorageDecision.Refused(unplaced);
         }
 
         return StorageDecision.Changed(fileId, new StorageFileEdited(context.StreamId, fileId, title, normalizedTitle,

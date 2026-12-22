@@ -1,5 +1,6 @@
 using SciFiLarpNetwork.Backend.Application.Storages;
 using SciFiLarpNetwork.Backend.Domain.Storages;
+using SciFiLarpNetwork.Backend.Infrastructure.ContentBodies;
 using SciFiLarpNetwork.Common.ContentMarkdown;
 
 namespace SciFiLarpNetwork.Backend.Infrastructure.Storages;
@@ -10,6 +11,15 @@ namespace SciFiLarpNetwork.Backend.Infrastructure.Storages;
 /// </summary>
 internal static class StorageBodies
 {
+    /// <summary>The text problems are all one invalid body; the media library ones each keep their own answer.</summary>
+    public static readonly ContentBodyOutcomes<StorageOutcome> PlacementOutcomes = new(
+        ExternalImage: StorageOutcome.InvalidBody,
+        MissingMediaText: StorageOutcome.InvalidBody,
+        InvalidMediaReference: StorageOutcome.InvalidBody,
+        TooManyMedia: StorageOutcome.InvalidBody,
+        UnknownMedia: StorageOutcome.UnknownMedia,
+        OptionsOnPicture: StorageOutcome.OptionsOnPicture);
+
     /// <param name="keptMedia">The media the file's saved version places; empty for a new file.</param>
     /// <returns>The first problem, or the body's media when it has none.</returns>
     public static (StorageOutcome? Problem, IReadOnlyList<ContentMediaEmbed> Embeds) CheckWritten(

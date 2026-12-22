@@ -1,4 +1,5 @@
 using SciFiLarpNetwork.Backend.Api.Contacts;
+using SciFiLarpNetwork.Backend.Api.News;
 using SciFiLarpNetwork.Backend.Api.Skills;
 using SciFiLarpNetwork.Backend.Application.Storages;
 
@@ -27,6 +28,8 @@ public static class StorageErrors
             StorageOutcome.InvalidName => Create(StatusCodes.Status400BadRequest, InvalidName),
             StorageOutcome.InvalidBody => Create(StatusCodes.Status400BadRequest, InvalidBody),
             StorageOutcome.MediaNotAllowed => Create(StatusCodes.Status400BadRequest, ContactErrors.PlayerMediaNotAllowed),
+            StorageOutcome.UnknownMedia => Create(StatusCodes.Status400BadRequest, NewsErrors.UnknownMedia),
+            StorageOutcome.OptionsOnPicture => Create(StatusCodes.Status400BadRequest, NewsErrors.OptionsOnPicture),
             StorageOutcome.NameUsedInFolder => Create(StatusCodes.Status409Conflict, NameUsedInFolder),
             StorageOutcome.UnknownFolder => Create(StatusCodes.Status409Conflict, UnknownFolder),
             StorageOutcome.MoveIntoItself => Create(StatusCodes.Status400BadRequest, MoveIntoItself),

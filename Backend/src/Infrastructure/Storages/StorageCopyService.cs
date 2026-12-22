@@ -49,10 +49,10 @@ internal sealed class StorageCopyService(
             return refused;
         }
 
-        if (await mediaReferences.PlaceAsync(context.Session, MediaUser.PersonalFiles, fileId, embeds, [],
-                cancellationToken) is not null)
+        if (StorageBodies.PlacementOutcomes.Map(await mediaReferences.PlaceAsync(context.Session, MediaUser.PersonalFiles,
+                fileId, embeds, [], cancellationToken)) is { } unplaced)
         {
-            return StorageDecision.Refused(StorageOutcome.InvalidBody);
+            return StorageDecision.Refused(unplaced);
         }
 
         return StorageDecision.Changed(fileId, new StorageFileAdded(context.StreamId, fileId, null, title, normalizedTitle,

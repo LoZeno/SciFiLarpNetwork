@@ -125,7 +125,7 @@ public sealed class StorageCopyServiceTests(AdministratorAuthenticationFactory f
         var result = await data.Copies.CopyAsync(owner, Guid.NewGuid(),
             StorageTestData.Copy(body: NewsTestData.Embed(picture)), Token);
 
-        Assert.Equal(StorageOutcome.InvalidBody, result.Outcome);
+        Assert.Equal(StorageOutcome.UnknownMedia, result.Outcome);
     }
 
     [Fact]

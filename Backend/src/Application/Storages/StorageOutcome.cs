@@ -18,6 +18,12 @@ public enum StorageOutcome
     /// <summary>A player-written body places a picture or video the file did not already have.</summary>
     MediaNotAllowed,
 
+    /// <summary>A picture or video the body places is no longer in the media library.</summary>
+    UnknownMedia,
+
+    /// <summary>Autoplay, loop or controls are set on a picture; they are for videos only.</summary>
+    OptionsOnPicture,
+
     /// <summary>Another current folder or file of the same folder has the same name.</summary>
     NameUsedInFolder,
 
