@@ -97,6 +97,10 @@ using SciFiLarpNetwork.Backend.Infrastructure.Players;
 using SciFiLarpNetwork.Backend.Infrastructure.Players.PlayerDocuments;
 using SciFiLarpNetwork.Backend.Infrastructure.Skills;
 using SciFiLarpNetwork.Backend.Infrastructure.Skills.SkillDocuments;
+using SciFiLarpNetwork.Backend.Application.Storages;
+using SciFiLarpNetwork.Backend.Domain.Events.StorageEvents;
+using SciFiLarpNetwork.Backend.Infrastructure.Storages;
+using SciFiLarpNetwork.Backend.Infrastructure.Storages.StorageDocuments;
 using SciFiLarpNetwork.Backend.Infrastructure.Substances;
 using SciFiLarpNetwork.Backend.Infrastructure.Substances.SubstanceDocuments;
 using SciFiLarpNetwork.Backend.Infrastructure.Datapads;
@@ -189,6 +193,11 @@ public static class DependencyInjection
         services.AddSingleton<IMediaUseCheck, NewsMediaUseCheck>();
         services.AddSingleton<IMediaUseCheck, DatapadMediaUseCheck>();
         services.AddSingleton<IMediaUseCheck, MessageMediaUseCheck>();
+        services.AddSingleton<IMediaUseCheck, StorageMediaUseCheck>();
+        services.AddSingleton<StorageChanges>();
+        services.AddSingleton<IStorageService, StorageService>();
+        services.AddSingleton<IStorageCommandService, StorageCommandService>();
+        services.AddSingleton<IStorageCopyService, StorageCopyService>();
         services.AddSingleton<IMediaLibraryService, MediaLibraryService>();
         services.AddSingleton<IItemTypeService, ItemTypeService>();
         services.AddSingleton<IRarityService, RarityService>();
@@ -436,6 +445,20 @@ public static class DependencyInjection
             // Contact commands decide on this write model (the limit, used addresses, a contact's version), and the list
             // shows a change right after it is saved.
             options.Projections.Add<ContactListProjection>(ProjectionLifecycle.Inline);
+
+            options.Events.AddEventType<StorageCreated>();
+            options.Events.AddEventType<StorageFolderAdded>();
+            options.Events.AddEventType<StorageFolderRenamed>();
+            options.Events.AddEventType<StorageItemMoved>();
+            options.Events.AddEventType<StorageFolderRemoved>();
+            options.Events.AddEventType<StorageFileAdded>();
+            options.Events.AddEventType<StorageFileEdited>();
+            options.Events.AddEventType<StorageFileRemoved>();
+
+            // Storage commands decide on this write model (the tree, an item's version, media in use), the tree shows a
+            // change right after it is saved, and Make default finds the Storages that hold something on a network.
+            options.Projections.Add<StorageProjection>(ProjectionLifecycle.Inline);
+            options.Schema.For<StorageDocument>().Index(storage => storage.NetworkId);
 
             // The daily clean-up deletes by age.
             options.Schema.For<ClientRequestDocument>().Index(request => request.SavedAtUtc);

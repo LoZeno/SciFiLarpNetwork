@@ -1,0 +1,11 @@
+namespace SciFiLarpNetwork.Backend.Application.Storages;
+
+/// <param name="ParentFolderId">The folder holding it; <see langword="null"/> at the top of the Storage.</param>
+/// <param name="Version">Changes with every change to this file only.</param>
+public sealed record StorageFileSummary(
+    Guid FileId,
+    Guid? ParentFolderId,
+    string Title,
+    int EncryptionLevel,
+    DateTimeOffset CreatedAtUtc,
+    long Version);

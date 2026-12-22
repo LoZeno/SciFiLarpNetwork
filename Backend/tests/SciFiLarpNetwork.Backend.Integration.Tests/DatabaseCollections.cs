@@ -71,6 +71,9 @@ public sealed class PlayersDatabaseCollection : ICollectionFixture<Administrator
 [CollectionDefinition("Skills database")]
 public sealed class SkillsDatabaseCollection : ICollectionFixture<AdministratorAuthenticationFactory>;
 
+[CollectionDefinition("Storages database")]
+public sealed class StoragesDatabaseCollection : ICollectionFixture<AdministratorAuthenticationFactory>;
+
 [CollectionDefinition("Substances database")]
 public sealed class SubstancesDatabaseCollection : ICollectionFixture<AdministratorAuthenticationFactory>;
 #pragma warning restore CA1711

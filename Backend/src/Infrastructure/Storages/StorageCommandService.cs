@@ -1,0 +1,240 @@
+using SciFiLarpNetwork.Backend.Application.Storages;
+using SciFiLarpNetwork.Backend.Domain.ContentTrees;
+using SciFiLarpNetwork.Backend.Domain.Events.StorageEvents;
+using SciFiLarpNetwork.Backend.Domain.Media;
+using SciFiLarpNetwork.Backend.Infrastructure.Media;
+using SciFiLarpNetwork.Backend.Infrastructure.Storages.StorageDocuments;
+
+namespace SciFiLarpNetwork.Backend.Infrastructure.Storages;
+
+/// <summary>
+/// Decides the player's changes to their Storage by the shared tree rules; <see cref="StorageChanges"/> runs and commits
+/// them. Each folder and file keeps the version of its own last change, which a change to it is checked against.
+/// </summary>
+internal sealed class StorageCommandService(
+    StorageChanges changes,
+    MediaReferences mediaReferences,
+    TimeProvider timeProvider) : IStorageCommandService
+{
+    public Task<StorageResult<SavedStorageItem>> AddFolderAsync(StorageOwner owner, Guid requestId, NewStorageItem folder,
+        CancellationToken cancellationToken = default) =>
+        changes.ChangeAsync(owner, StorageAction.AddFolder, requestId, folder, addsItem: true,
+            context => Task.FromResult(AddFolder(context, folder)), cancellationToken);
+
+    public Task<StorageResult<SavedStorageItem>> RenameFolderAsync(StorageOwner owner, Guid requestId, Guid folderId,
+        StorageItemEdit edit, CancellationToken cancellationToken = default) =>
+        changes.ChangeAsync(owner, StorageAction.RenameFolder, requestId, new { folderId, edit }, addsItem: false,
+            context => Task.FromResult(RenameFolder(context, folderId, edit)), cancellationToken);
+
+    public Task<StorageResult<SavedStorageItem>> AddFileAsync(StorageOwner owner, Guid requestId, NewStorageItem file,
+        CancellationToken cancellationToken = default) =>
+        changes.ChangeAsync(owner, StorageAction.AddFile, requestId, file, addsItem: true,
+            context => Task.FromResult(AddFile(context, file)), cancellationToken);
+
+    public Task<StorageResult<SavedStorageItem>> EditFileAsync(StorageOwner owner, Guid requestId, Guid fileId,
+        StorageItemEdit edit, CancellationToken cancellationToken = default) =>
+        changes.ChangeAsync(owner, StorageAction.EditFile, requestId, new { fileId, edit }, addsItem: false,
+            context => EditFileAsync(context, fileId, edit, cancellationToken), cancellationToken);
+
+    public Task<StorageResult<SavedStorageItem>> MoveAsync(StorageOwner owner, StorageAction action, Guid requestId,
+        Guid itemId, long expectedVersion, Guid? parentFolderId, CancellationToken cancellationToken = default) =>
+        changes.ChangeAsync(owner, MoveAction(action), requestId, new { itemId, expectedVersion, parentFolderId },
+            addsItem: false, context => Task.FromResult(Move(context, action, itemId, expectedVersion, parentFolderId)),
+            cancellationToken);
+
+    public Task<StorageResult<SavedStorageItem>> RemoveAsync(StorageOwner owner, StorageAction action, Guid requestId,
+        Guid itemId, long expectedVersion, CancellationToken cancellationToken = default) =>
+        changes.ChangeAsync(owner, RemoveAction(action), requestId, new { itemId, expectedVersion }, addsItem: false,
+            context => Task.FromResult(Remove(context, action, itemId, expectedVersion)), cancellationToken);
+
+    public Task<StorageResult<ClosedStorageRequest>> CloseRequestAsync(StorageOwner owner, StorageAction action,
+        Guid requestId, CancellationToken cancellationToken = default) =>
+        changes.CloseRequestAsync(owner, action, requestId, cancellationToken);
+
+    private StorageDecision AddFolder(StorageContext context, NewStorageItem folder)
+    {
+        if (!ContentTree.IsValidName(folder.Name))
+        {
+            return StorageDecision.Refused(StorageOutcome.InvalidName);
+        }
+
+        var folderId = Guid.NewGuid();
+        var name = folder.Name!.Trim();
+        var normalizedName = ContentTree.Normalize(name);
+        return Placement(context, new ContentNode(folderId, ContentNodeKind.Folder, folder.ParentFolderId, normalizedName, 0))
+            ?? StorageDecision.Changed(folderId, new StorageFolderAdded(context.StreamId, folderId, folder.ParentFolderId,
+                name, normalizedName, timeProvider.GetUtcNow()));
+    }
+
+    private StorageDecision RenameFolder(StorageContext context, Guid folderId, StorageItemEdit edit)
+    {
+        if (!ContentTree.IsValidName(edit.Name))
+        {
+            return StorageDecision.Refused(StorageOutcome.InvalidName);
+        }
+
+        if (Current(context.Storage, StorageAction.RenameFolder, folderId, edit.ExpectedVersion) is { } stale)
+        {
+            return stale;
+        }
+
+        var folder = StorageTrees.CurrentFolder(context.Storage, folderId)!;
+        var name = edit.Name!.Trim();
+        if (name == folder.Name)
+        {
+            return StorageDecision.Same(new SavedStorageItem(folderId, folder.Version));
+        }
+
+        var normalizedName = ContentTree.Normalize(name);
+        return Placement(context, new ContentNode(folderId, ContentNodeKind.Folder, folder.ParentFolderId, normalizedName,
+                   folder.EncryptionLevel))
+               ?? StorageDecision.Changed(folderId, new StorageFolderRenamed(context.StreamId, folderId, name,
+                   normalizedName, timeProvider.GetUtcNow()));
+    }
+
+    private StorageDecision AddFile(StorageContext context, NewStorageItem file)
+    {
+        if (!ContentTree.IsValidName(file.Name))
+        {
+            return StorageDecision.Refused(StorageOutcome.InvalidName);
+        }
+
+        if (StorageBodies.CheckWritten(file.Body, []).Problem is { } invalid)
+        {
+            return StorageDecision.Refused(invalid);
+        }
+
+        var fileId = Guid.NewGuid();
+        var title = file.Name!.Trim();
+        var normalizedTitle = ContentTree.Normalize(title);
+        return Placement(context, new ContentNode(fileId, ContentNodeKind.File, file.ParentFolderId, normalizedTitle, 0))
+            ?? StorageDecision.Changed(fileId, new StorageFileAdded(context.StreamId, fileId, file.ParentFolderId, title,
+                normalizedTitle, file.Body!, [], CopiedFrom: null, timeProvider.GetUtcNow()));
+    }
+
+    private async Task<StorageDecision> EditFileAsync(StorageContext context, Guid fileId, StorageItemEdit edit,
+        CancellationToken cancellationToken)
+    {
+        if (!ContentTree.IsValidName(edit.Name))
+        {
+            return StorageDecision.Refused(StorageOutcome.InvalidName);
+        }
+
+        if (Current(context.Storage, StorageAction.EditFile, fileId, edit.ExpectedVersion) is { } stale)
+        {
+            return stale;
+        }
+
+        var file = StorageTrees.CurrentFile(context.Storage, fileId)!;
+        var (invalid, embeds) = StorageBodies.CheckWritten(edit.Body, file.MediaIds);
+        if (invalid is not null)
+        {
+            return StorageDecision.Refused(invalid.Value);
+        }
+
+        var title = edit.Name!.Trim();
+        if (title == file.Title && edit.Body == file.Body)
+        {
+            return StorageDecision.Same(new SavedStorageItem(fileId, file.Version));
+        }
+
+        var normalizedTitle = ContentTree.Normalize(title);
+        if (Placement(context, new ContentNode(fileId, ContentNodeKind.File, file.ParentFolderId, normalizedTitle,
+                file.EncryptionLevel)) is { } refused)
+        {
+            return refused;
+        }
+
+        if (await mediaReferences.PlaceAsync(context.Session, MediaUser.PersonalFiles, fileId, embeds, file.MediaIds,
+                cancellationToken) is not null)
+        {
+            return StorageDecision.Refused(StorageOutcome.InvalidBody);
+        }
+
+        return StorageDecision.Changed(fileId, new StorageFileEdited(context.StreamId, fileId, title, normalizedTitle,
+            edit.Body!, StorageBodies.MediaIds(embeds), timeProvider.GetUtcNow()));
+    }
+
+    private StorageDecision Move(StorageContext context, StorageAction action, Guid itemId, long expectedVersion,
+        Guid? parentFolderId)
+    {
+        if (Current(context.Storage, action, itemId, expectedVersion) is { } stale)
+        {
+            return stale;
+        }
+
+        var node = StorageTrees.CurrentNodes(context.Storage).Single(node => node.Id == itemId);
+        if (node.ParentId == parentFolderId)
+        {
+            return StorageDecision.Same(new SavedStorageItem(itemId, VersionOf(context.Storage!, itemId)));
+        }
+
+        return Placement(context, node with { ParentId = parentFolderId })
+               ?? StorageDecision.Changed(itemId,
+                   new StorageItemMoved(context.StreamId, itemId, parentFolderId, timeProvider.GetUtcNow()));
+    }
+
+    private StorageDecision Remove(StorageContext context, StorageAction action, Guid itemId, long expectedVersion)
+    {
+        if (Current(context.Storage, action, itemId, expectedVersion) is { } stale)
+        {
+            return stale;
+        }
+
+        if (action == StorageAction.RemoveFile)
+        {
+            return StorageDecision.Changed(itemId, new StorageFileRemoved(context.StreamId, itemId, timeProvider.GetUtcNow()));
+        }
+
+        return ContentTree.CheckRemoval(StorageTrees.CurrentNodes(context.Storage), itemId) != ContentTreeProblem.None
+            ? StorageDecision.Refused(StorageOutcome.FolderNotEmpty)
+            : StorageDecision.Changed(itemId, new StorageFolderRemoved(context.StreamId, itemId, timeProvider.GetUtcNow()));
+    }
+
+    /// <summary>
+    /// Checks that the folder or file the action is about is current and unchanged since it was read. One removed, or
+    /// changed, since then was changed on another device; one the Storage never had is not found.
+    /// </summary>
+    /// <returns>The refusal, or <see langword="null"/> when the item can be changed.</returns>
+    private static StorageDecision? Current(StorageDocument? storage, StorageAction action, Guid itemId, long expectedVersion)
+    {
+        var isFolder = action is StorageAction.RenameFolder or StorageAction.MoveFolder or StorageAction.RemoveFolder;
+        long? currentVersion = isFolder
+            ? StorageTrees.CurrentFolder(storage, itemId)?.Version
+            : StorageTrees.CurrentFile(storage, itemId)?.Version;
+        if (currentVersion == expectedVersion)
+        {
+            return null;
+        }
+
+        var isKnown = isFolder
+            ? storage?.Folders.Any(folder => folder.Id == itemId) == true
+            : storage?.Files.Any(file => file.Id == itemId) == true;
+        return StorageDecision.Refused(isKnown ? StorageOutcome.ChangedSinceRead : StorageOutcome.NotFound);
+    }
+
+    /// <returns>The refusal when the tree rules do not let the node be placed, or <see langword="null"/>.</returns>
+    public static StorageDecision? Placement(StorageContext context, ContentNode placed) =>
+        ContentTree.CheckPlacement(StorageTrees.CurrentNodes(context.Storage), placed) switch
+        {
+            ContentTreeProblem.None => null,
+            ContentTreeProblem.UnknownFolder => StorageDecision.Refused(StorageOutcome.UnknownFolder),
+            ContentTreeProblem.NameAlreadyUsed => StorageDecision.Refused(StorageOutcome.NameUsedInFolder),
+            ContentTreeProblem.MoveIntoItself => StorageDecision.Refused(StorageOutcome.MoveIntoItself),
+            ContentTreeProblem.TooManyNodes => StorageDecision.Refused(StorageOutcome.StorageFull),
+            var problem => throw new ArgumentOutOfRangeException(nameof(placed), problem, "Not a placement problem.")
+        };
+
+    private static long VersionOf(StorageDocument storage, Guid itemId) =>
+        StorageTrees.CurrentFolder(storage, itemId)?.Version ?? StorageTrees.CurrentFile(storage, itemId)!.Version;
+
+    private static StorageAction MoveAction(StorageAction action) =>
+        action is StorageAction.MoveFolder or StorageAction.MoveFile
+            ? action
+            : throw new ArgumentOutOfRangeException(nameof(action), action, "Not a move.");
+
+    private static StorageAction RemoveAction(StorageAction action) =>
+        action is StorageAction.RemoveFolder or StorageAction.RemoveFile
+            ? action
+            : throw new ArgumentOutOfRangeException(nameof(action), action, "Not a removal.");
+}

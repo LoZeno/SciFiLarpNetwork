@@ -1,0 +1,46 @@
+namespace SciFiLarpNetwork.Backend.Application.Storages;
+
+public enum StorageOutcome
+{
+    Succeeded,
+
+    /// <summary>The character does not have the network, so its Storage there is closed.</summary>
+    Closed,
+
+    NotFound,
+    InvalidRequestId,
+
+    /// <summary>A folder name or file title is not 1–128 characters without control characters.</summary>
+    InvalidName,
+
+    InvalidBody,
+
+    /// <summary>A player-written body places a picture or video the file did not already have.</summary>
+    MediaNotAllowed,
+
+    /// <summary>Another current folder or file of the same folder has the same name.</summary>
+    NameUsedInFolder,
+
+    /// <summary>The folder to place the item in is not a current folder of the Storage.</summary>
+    UnknownFolder,
+
+    /// <summary>A folder would be moved into itself or into a folder inside it.</summary>
+    MoveIntoItself,
+
+    FolderNotEmpty,
+
+    /// <summary>The Storage already holds its most folders and files.</summary>
+    StorageFull,
+
+    /// <summary>The folder or file was changed or removed since it was read.</summary>
+    ChangedSinceRead,
+
+    /// <summary>The client request id was already used with different content.</summary>
+    RequestIdInUse,
+
+    /// <summary>The client closed this request id before the request arrived.</summary>
+    RequestCancelled,
+
+    /// <summary>Other changes to the same Storage kept being saved first.</summary>
+    ConcurrentChange
+}
