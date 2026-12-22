@@ -197,6 +197,17 @@ describe('Storage page (WEBFORM-08)', () => {
       });
     });
 
+    it('says a new file needs text', async () => {
+      openPage(new FakeStorage());
+      await press('New file');
+      type('Title', 'Orders');
+      await press('Save');
+
+      expect((await screen.findByRole('alert')).textContent).toContain(
+        'Enter the file text, up to 20,000 characters.',
+      );
+    });
+
     it('edits a file', async () => {
       const storage = new FakeStorage([sampleFile()]);
       await openFile(storage);
@@ -407,6 +418,7 @@ describe('Storage page (WEBFORM-08)', () => {
         target: { value: 'folder-notes' },
       });
       type('Title', 'Orders');
+      type('Text', 'Hold the line.');
       await press('Save');
       await press('Close');
 

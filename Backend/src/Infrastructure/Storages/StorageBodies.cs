@@ -12,14 +12,14 @@ namespace SciFiLarpNetwork.Backend.Infrastructure.Storages;
 internal static class StorageBodies
 {
     /// <summary>
-    /// A missing picture text or a broken video option keeps its own answer, as do the media library problems. An outside
-    /// picture and too many media cannot come from a player, who only keeps media, so they are an invalid body.
+    /// Each media problem keeps its own answer, because a player can break a kept embed or repeat it past the limit. An
+    /// outside picture cannot come from a player, who only keeps media, so it is an invalid body.
     /// </summary>
     public static readonly ContentBodyOutcomes<StorageOutcome> PlacementOutcomes = new(
         ExternalImage: StorageOutcome.InvalidBody,
         MissingMediaText: StorageOutcome.MissingMediaText,
         InvalidMediaReference: StorageOutcome.InvalidMediaReference,
-        TooManyMedia: StorageOutcome.InvalidBody,
+        TooManyMedia: StorageOutcome.TooManyMedia,
         UnknownMedia: StorageOutcome.UnknownMedia,
         OptionsOnPicture: StorageOutcome.OptionsOnPicture);
 

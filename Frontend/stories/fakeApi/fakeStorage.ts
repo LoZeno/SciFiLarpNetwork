@@ -198,10 +198,9 @@ export class FakeStorage {
   private add(kind: 'folder' | 'file', values: Values): FakeStorageItem | Response {
     const name = text(kind === 'file' ? values.title : values.name).trim();
     const parentFolderId = typeof values.parentFolderId === 'string' ? values.parentFolderId : null;
-    if (kind === 'file' && placesMedia(text(values.body), [])) {
-      return errorResponse(400, 'errors.playerMediaNotAllowed');
-    }
-    const refusal = this.refusal(name, parentFolderId, null);
+    const refusal =
+      (kind === 'file' ? fileRefusal(name, text(values.body), []) : null) ??
+      this.refusal(name, parentFolderId, null);
     if (refusal !== null) {
       return refusal;
     }
@@ -231,11 +230,10 @@ export class FakeStorage {
     if (item instanceof Response) {
       return item;
     }
-    if (kind === 'file' && placesMedia(text(values.body), mediaIds(item.body))) {
-      return errorResponse(400, 'errors.playerMediaNotAllowed');
-    }
     const name = text(kind === 'file' ? values.title : values.name).trim();
-    const refusal = this.refusal(name, item.parentFolderId, itemId);
+    const refusal =
+      (kind === 'file' ? fileRefusal(name, text(values.body), mediaIds(item.body)) : null) ??
+      this.refusal(name, item.parentFolderId, itemId);
     if (refusal !== null) {
       return refusal;
     }
@@ -321,7 +319,7 @@ export class FakeStorage {
     parentFolderId: string | null,
     itemId: string | null,
   ): Response | null {
-    if (name === '') {
+    if (name === '' || name.length > maximumNameLength) {
       return errorResponse(400, 'errors.invalidStorageName');
     }
     if (parentFolderId !== null && this.find('folder', parentFolderId) === undefined) {
@@ -389,6 +387,9 @@ function itemActions(item: Pick<FakeStorageItem, 'kind' | 'itemId'>) {
       ];
 }
 
+const maximumNameLength = 128;
+const maximumBodyLength = 20000;
+
 const mediaLink = { rel: [mediaContentRelation], href: mediaContentPath };
 
 function storageResource(items: readonly FakeStorageItem[]) {
@@ -396,8 +397,8 @@ function storageResource(items: readonly FakeStorageItem[]) {
     class: ['storage'],
     properties: {
       storageId: 'storage-1',
-      maximumNameLength: 128,
-      maximumBodyLength: 20000,
+      maximumNameLength,
+      maximumBodyLength,
       maximumItems: 200,
     },
     entities: items.map((item) =>
@@ -441,6 +442,17 @@ function summary(item: FakeStorageItem) {
 /** The library media a body names, as `![text](media:id)`. */
 function mediaIds(body: string): readonly string[] {
   return [...body.matchAll(/!\[[^\]]*\]\(media:([^)?]+)/g)].map(([, mediaId = '']) => mediaId);
+}
+
+/** As the server checks a file: its title, then its text, then the media it keeps. */
+function fileRefusal(title: string, body: string, kept: readonly string[]): Response | null {
+  if (title === '' || title.length > maximumNameLength) {
+    return errorResponse(400, 'errors.invalidStorageName');
+  }
+  if (body.trim() === '' || body.length > maximumBodyLength || body.includes('\0')) {
+    return errorResponse(400, 'errors.invalidStorageBody');
+  }
+  return placesMedia(body, kept) ? errorResponse(400, 'errors.playerMediaNotAllowed') : null;
 }
 
 /** Players upload no media: a body may keep the media its file already has, and nothing else. */

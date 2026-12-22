@@ -256,6 +256,28 @@ public sealed class StorageApiTests(AdministratorAuthenticationFactory factory) 
     }
 
     [Fact]
+    public async Task KeptPictureRepeatedPastTheLimitAnswersTheMediaLimit()
+    {
+        var kira = await data.SignedInAsync();
+        var picture = await UploadAsync(NewsTestData.Picture());
+        var owner = await OwnerOfAsync(kira);
+        var copy = (await factory.Services.GetRequiredService<IStorageCopyService>().CopyAsync(owner, Guid.NewGuid(),
+            StorageTestData.Copy(body: NewsTestData.Embed(picture)), Token)).Value!;
+
+        using var response = await data.SendAsync(kira, HttpMethod.Put, $"{StoragePath}/files/{copy.ItemId:D}",
+            new
+            {
+                requestId = Guid.NewGuid(),
+                version = copy.Version,
+                title = "Supply run",
+                body = string.Join("\n\n", Enumerable.Repeat(NewsTestData.Embed(picture), 11))
+            });
+
+        Assert.Equal(new ErrorSnapshot(HttpStatusCode.BadRequest, "errors.tooManyDatapadFileMedia"),
+            await ErrorAsync(response));
+    }
+
+    [Fact]
     public async Task FullStorageIsRefused()
     {
         var kira = await data.SignedInAsync();

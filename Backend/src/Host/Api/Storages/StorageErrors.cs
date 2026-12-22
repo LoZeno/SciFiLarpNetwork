@@ -1,4 +1,5 @@
 using SciFiLarpNetwork.Backend.Api.Contacts;
+using SciFiLarpNetwork.Backend.Api.Datapads;
 using SciFiLarpNetwork.Backend.Api.News;
 using SciFiLarpNetwork.Backend.Api.Skills;
 using SciFiLarpNetwork.Backend.Application.Storages;
@@ -31,6 +32,7 @@ public static class StorageErrors
             StorageOutcome.MissingMediaText => Create(StatusCodes.Status400BadRequest, NewsErrors.MissingMediaText),
             StorageOutcome.InvalidMediaReference =>
                 Create(StatusCodes.Status400BadRequest, NewsErrors.InvalidMediaReference),
+            StorageOutcome.TooManyMedia => Create(StatusCodes.Status400BadRequest, DatapadErrors.TooManyMedia),
             StorageOutcome.UnknownMedia => Create(StatusCodes.Status400BadRequest, NewsErrors.UnknownMedia),
             StorageOutcome.OptionsOnPicture => Create(StatusCodes.Status400BadRequest, NewsErrors.OptionsOnPicture),
             StorageOutcome.NameUsedInFolder => Create(StatusCodes.Status409Conflict, NameUsedInFolder),

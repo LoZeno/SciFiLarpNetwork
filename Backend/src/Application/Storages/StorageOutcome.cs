@@ -24,6 +24,9 @@ public enum StorageOutcome
     /// <summary>A picture or video the body places has a broken address or unknown video options.</summary>
     InvalidMediaReference,
 
+    /// <summary>The body places more pictures and videos than a file may show.</summary>
+    TooManyMedia,
+
     /// <summary>A picture or video the body places is no longer in the media library.</summary>
     UnknownMedia,
 
