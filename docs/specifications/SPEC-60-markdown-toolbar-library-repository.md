@@ -4,7 +4,9 @@
 
 Move the Markdown toolbar library of [SPEC-57](SPEC-57-shared-markdown-toolbar-library.md) from the `MarkdownActions` folder to a repository of its own, and publish it on npm for others to use. Work on its rules then no longer holds up the work on this repository.
 
-Requested by the user on 2026-12-21, during the review of [PR #106](https://github.com/LoZeno/SciFiLarpNetwork/pull/106). It is [future work](SPEC-22-implementation-order.md#future-work): it has no row, and it starts only after the user has settled the questions below and given it one.
+Requested by the user on 2026-12-21, during the review of [PR #106](https://github.com/LoZeno/SciFiLarpNetwork/pull/106). On 2026-12-22 the user brought it forward from [future work](SPEC-22-implementation-order.md#future-work), because another project with a Markdown editor wants the library, and settled the [decisions](#decisions) below. It is row 69 of [SPEC-22](SPEC-22-implementation-order.md).
+
+The library is [LoZeno/markdown-toolbar-actions](https://github.com/LoZeno/markdown-toolbar-actions), published on npm as `markdown-toolbar-actions`.
 
 Players and administrators see no change from the move itself. The fixes of the [known limits](#known-limits-to-take-up) come after it, in the new repository.
 
@@ -26,24 +28,28 @@ Players and administrators see no change from the move itself. The fixes of the 
 | --- | --- |
 | `Frontend/package.json` points to `file:../MarkdownActions` | It names an exact version from npm |
 | `npm run setup` and `npm run setup:ci` install the library's packages first | Plain `npm ci` is enough, so both go |
-| The Management project embeds `MarkdownActions/bundle/markdown-actions.js` | It embeds the bundled file of the same version, see the questions |
-| The Management tests read `MarkdownActions/tests/cases.json` | They read the cases of the same version |
-| CI, Dependabot, `.gitattributes` and `.sonarcloud.properties` name the folder | Those entries go |
+| The Management project embeds `MarkdownActions/bundle/markdown-actions.js` | It embeds `Management/markdown-toolbar-actions/markdown-actions.js`, a copy of the same version's bundled file |
+| The Management tests read `MarkdownActions/tests/cases.json` | They read `Management/markdown-toolbar-actions/cases.json`, the cases of the same version |
+| CI, Dependabot, `.gitattributes` and `.sonarcloud.properties` name the folder | The library's job and Dependabot entry go; the other entries name the copy |
 | The README and the architecture documents describe the folder | They point to the new repository |
 
-## Questions for the user
+`npm run markdown-toolbar:copy` in `Frontend` copies the bundled file, the cases, the licence and `package.json` from the installed package to `Management/markdown-toolbar-actions`. `npm run markdown-toolbar:check`, part of the web client's `npm run check`, fails when the copy differs, so both applications always use the same version.
 
-| Question | Suggestion |
+## Decisions
+
+Settled by the user on 2026-12-22:
+
+| Question | Decision |
 | --- | --- |
-| When does it start? | When the rules have settled, or when another project wants the library. |
+| When does it start? | Now, because another project with a Markdown editor wants the library. |
 | Which licence does the published package have? This project is GPL-3.0-or-later, which few editors can include. | MIT, like the parser it is built on. |
-| What are the repository and the package called? | A name without `scifilarpnetwork`, checked on npm before it is chosen. |
+| What are the repository and the package called? | `markdown-toolbar-actions` for both; `markdown-actions` was taken on npm. |
 | How does the Management application get the bundled file and the cases? | The npm package holds both. A copy is committed here, so the .NET build still needs no Node, and CI fails when the copy differs from the version the web client uses. |
-| Who publishes a version, and how? | A CI job of the new repository, when a version is tagged. |
+| Who publishes a version, and how? | The Release workflow of the new repository, when a `v<version>` tag is pushed, with the `NPM_TOKEN` repository secret. |
 
 ## Known limits to take up
 
-SPEC-57 names these limits. The first is an open note from the review of PR #106; the user decided on 2026-12-21 that it is fixed after the move.
+SPEC-57 names these limits. The first is an open note from the review of PR #106; the user decided on 2026-12-21 that it is fixed after the move. The move names them all in the library's README; each is fixed there later, with new cases.
 
 ### Lines that a list item held, when it loses its marker
 

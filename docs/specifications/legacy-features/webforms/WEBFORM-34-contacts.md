@@ -18,7 +18,7 @@ Approved with the user on 2026-12-18, during the backlog grooming before Phase F
 
 - A player adds a contact by hand on the Contacts screen: a name, an address and notes.
 - A player can also add the sender of a received message with **Add to contacts**, which fills in the address, and the inbox name as the name, never the character's name.
-  - The mailbox ([WEBFORM-33](WEBFORM-33-messages.md), row 70) adds this button; this row builds only the by-hand path.
+  - The mailbox ([WEBFORM-33](WEBFORM-33-messages.md), row 71) adds this button; this row builds only the by-hand path.
 - A contact added from a received message keeps the inbox it came from, so a later rename shows the new name (SPEC-49).
   - The server takes that inbox from the received message, never from the client.
   - Changing the address, before or after saving, drops the link: the contact becomes one added by hand and sends to the address as typed.
@@ -26,7 +26,7 @@ Approved with the user on 2026-12-18, during the backlog grooming before Phase F
   - An address counts as changed only when the player edited it: the client sends an address only then, and the server never compares it with the inbox's current one. So an inbox renamed while a contact form, or the **Add to contacts** form, is open never drops the link.
 - When **Add to contacts** meets a contact added by hand with the sender's address, it offers to link that contact instead of refusing: the name and the notes stay, and the contact then follows the inbox as one added from a message.
   - The player already has the address from the message, so this reveals nothing.
-  - Built with row 70.
+  - Built with row 71.
 - An edit or removal of a contact that changed since it was read, for example on another device, is refused with `errors.changedOnAnotherDevice` and the texts and **Reload** button of [WEBFORM-08](WEBFORM-08-personal-files.md).
   - It overwrites nothing and keeps the typed values.
   - This row, the first to need it, adds the code, its texts and the button; `errors.concurrentChange` keeps its own.
@@ -54,7 +54,7 @@ Approved with the user on 2026-12-18, during the backlog grooming before Phase F
   - Pictures and videos are **not** allowed in notes: the server refuses notes containing any `media:` picture or video with `errors.playerMediaNotAllowed`.
   - This row adds its web client text in English and Italian: “Pictures and videos can't be added here.” (“Qui non si possono aggiungere immagini e video.”), and a test that every error code the player API can return has a web client text.
 - The contact's details show the formatted notes by those rules.
-- This row builds the web client's first content Markdown display and editor. The mailbox (row 70), personal files (row 68) and the news feed (row 72) reuse them.
+- This row builds the web client's first content Markdown display and editor. The mailbox (row 71), personal files (row 68) and the news feed (row 73) reuse them.
 - There is one parser.
   - The backend parses content Markdown with the shared Markdig pipeline of `SciFiLarpNetwork.ContentMarkdown`, the same one its checks use, and sends the web client a constrained block tree.
   - This row moves the block model and its builder from the Management application into the shared `SciFiLarpNetwork.ContentMarkdown` project (leaving out the Management-only media details and translation), so the Management preview and the player tree come from one builder with one set of tree tests.
@@ -80,10 +80,10 @@ Approved with the user on 2026-12-18, during the backlog grooming before Phase F
 - A character can list, search, add, rename, and remove only their own contacts, in the inbox of the signed-in network.
 - With no open inbox there, every contact request answers `errors.noSenderInbox`, with API tests for a character with no inbox and for one closed during the session, and a web client test of the text.
 - Adding a contact never reveals whether its address exists; a duplicate address in the same inbox's contacts is refused. A contact added by hand looks the same after an inbox with its address is created, renamed or closed, with an API test.
-- Changing the address of a contact added from a received message drops its inbox link, and a message to it goes to the new address, with an API test (built with row 70, WEBFORM-33).
-- Renaming the inbox between opening a linked contact, or the **Add to contacts** form, and saving it without touching the address keeps the link, with an API test for each (built with row 70, WEBFORM-33).
+- Changing the address of a contact added from a received message drops its inbox link, and a message to it goes to the new address, with an API test (built with row 71, WEBFORM-33).
+- Renaming the inbox between opening a linked contact, or the **Add to contacts** form, and saving it without touching the address keeps the link, with an API test for each (built with row 71, WEBFORM-33).
 - Deletion is confirmed and removes only the contact association, never the target character.
-- Message composition can select a contact: one added from a received message sends to its inbox (shown by its current name), one added by hand sends to its address as typed. Neither reveals whether the address exists (built with row 70, WEBFORM-33).
+- Message composition can select a contact: one added from a received message sends to its inbox (shown by its current name), one added by hand sends to its address as typed. Neither reveals whether the address exists (built with row 71, WEBFORM-33).
 - A stale edit or removal of a contact is refused with `errors.changedOnAnotherDevice`, overwrites nothing and keeps the typed values, with an API test and a web client test that checks the exact text.
 - Repeating a successful add, edit or removal with the same request id returns the first result and changes nothing more, with an API test for each.
 - The same request id with different content is refused with `errors.requestIdInUse`, and the same id sent by another character is a new request that never returns the first one's result, each with an API test.
@@ -91,4 +91,4 @@ Approved with the user on 2026-12-18, during the backlog grooming before Phase F
 - The saved request data of an added, edited and then removed contact holds none of its text, and ids older than 7 days are deleted, each with an integration test.
 - A removed contact keeps no name, address or notes in the current data, only in the event history, with an integration test.
 - Invalid addresses, empty names, notes that break the content Markdown rules, the limit, and persistence failures have actionable feedback. A duplicate address answers `errors.contactAlreadyExists` and the limit `errors.tooManyContacts`, each with an API test.
-- After a rename makes a linked contact and one added by hand show the same address, the name and the notes of both can still be edited, with an API test. **Add to contacts** on a message from an address already added by hand links that contact and keeps its name and notes, with an API test. Both are built with row 70.
+- After a rename makes a linked contact and one added by hand show the same address, the name and the notes of both can still be edited, with an API test. **Add to contacts** on a message from an address already added by hand links that contact and keeps its name and notes, with an API test. Both are built with row 71.

@@ -1,6 +1,6 @@
 # Cross-cutting specification: Theatrical hacking interaction
 
-> **Changed by [WEBFORM-22 Computer](legacy-features/webforms/WEBFORM-22-computer-console.md) on 2026-12-18 (built with row 84):** the component gains a **show-only profile** for encryption. The server sends only the number of keys to hit; the client picks the target keys itself. There is no timer, deadline, expiry or penalty, and it cannot fail. The success state says “ENCRYPTED” (Italian “CIFRATO”) instead of “ACCESS GRANTED”, and shows only after the server accepts the approval. The timer, expiry and outcome rules below apply to challenges, not to this profile.
+> **Changed by [WEBFORM-22 Computer](legacy-features/webforms/WEBFORM-22-computer-console.md) on 2026-12-18 (built with row 85):** the component gains a **show-only profile** for encryption. The server sends only the number of keys to hit; the client picks the target keys itself. There is no timer, deadline, expiry or penalty, and it cannot fail. The success state says “ENCRYPTED” (Italian “CIFRATO”) instead of “ACCESS GRANTED”, and shows only after the server accepts the approval. The timer, expiry and outcome rules below apply to challenges, not to this profile.
 
 ## Purpose and safety boundary
 

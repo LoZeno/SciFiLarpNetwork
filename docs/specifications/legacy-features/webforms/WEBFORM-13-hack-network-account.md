@@ -12,7 +12,7 @@ Lists living characters in the selected network/faction and accepts a target cha
 
 ## Acceptance criteria
 
-- This row (90) starts the account challenge, also for the list of [WEBFORM-16](WEBFORM-16-network-account-list.md) (row 89).
+- This row (90) starts the account challenge, also for the list of [WEBFORM-16](WEBFORM-16-network-account-list.md) (row 90).
 - This row defines the protection level of an account and adds it to the comparisons of the Encrypt pop-over and the move warning ([WEBFORM-08](WEBFORM-08-personal-files.md)), which until then count the top of a Storage as 0. A test moves a file out of a folder whose level is below the account's and expects no warning.
 - The user sees only eligible targets on the active network and cannot breach a character outside that network by changing a submitted identifier.
 - Target selection supports search/list selection and validates that the target still exists and remains eligible when the challenge starts. A Storage with no open inbox that was emptied after the list was shown is no longer eligible, with an API test.

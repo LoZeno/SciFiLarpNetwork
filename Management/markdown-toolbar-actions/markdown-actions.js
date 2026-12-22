@@ -1,4 +1,4 @@
-// Built from MarkdownActions/src by `npm run bundle`; do not edit. It defines the global `MarkdownActions`.
+// markdown-toolbar-actions, MIT licence. Built from src by `npm run bundle`; do not edit. It defines the global `MarkdownActions`.
 "use strict";
 var MarkdownActions = (() => {
   var __defProp = Object.defineProperty;

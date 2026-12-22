@@ -1,6 +1,6 @@
 # Manager tab: News
 
-> **Changed on 2026-12-18:** the story read model carries a **display author**, the author character's name or the story's byline, used by the player feed ([WEBFORM-36](../webforms/WEBFORM-36-news-feed.md), row 72). [SPEC-56](../../SPEC-56-planting-fake-news.md) adds the optional byline and the real author of planted stories in Phase G; until then the display author is always the author's name.
+> **Changed on 2026-12-18:** the story read model carries a **display author**, the author character's name or the story's byline, used by the player feed ([WEBFORM-36](../webforms/WEBFORM-36-news-feed.md), row 73). [SPEC-56](../../SPEC-56-planting-fake-news.md) adds the optional byline and the real author of planted stories in Phase G; until then the display author is always the author's name.
 
 **Legacy entry:** `HolonetManager` → “Notizie” (`HolonetWinControls\Notizie\ControlNotizie`).
 

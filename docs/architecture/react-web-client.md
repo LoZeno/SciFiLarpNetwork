@@ -4,10 +4,10 @@ The browser client is a React and strict-TypeScript single-page application in `
 
 ## Local development
 
-Install the frontend's locked dependencies and run the checks from `Frontend`. `npm run setup` first installs the dependencies of the toolbar library in `MarkdownActions` ([SPEC-57](../specifications/SPEC-57-shared-markdown-toolbar-library.md)), which npm does not install through the link, then runs `npm ci`:
+Install the frontend's locked dependencies and run the checks from `Frontend`. `npm run check` also fails when `Management/markdown-toolbar-actions` differs from the installed toolbar package ([SPEC-60](../specifications/SPEC-60-markdown-toolbar-library-repository.md)); `npm run markdown-toolbar:copy` updates it:
 
 ```powershell
-npm run setup
+npm ci
 npm run check
 npm run build
 ```

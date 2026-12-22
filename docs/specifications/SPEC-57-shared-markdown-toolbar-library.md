@@ -8,6 +8,8 @@ This specification replaced both with one small JavaScript library of our own, i
 
 Requested by the user on 2026-12-20, during the review of PR #105. Players and administrators get the same buttons as before; only wrong results change.
 
+Since [SPEC-60](SPEC-60-markdown-toolbar-library-repository.md) the library is the [markdown-toolbar-actions](https://github.com/LoZeno/markdown-toolbar-actions) npm package, in its own repository, whose README holds its rules and known limits. This specification stays as the record of why the library exists; where it names the `MarkdownActions` folder, read that repository.
+
 ### What was tried first
 
 Checked on 2026-12-20:
@@ -68,7 +70,7 @@ Regular expressions still read what the parser gives no node for: the heading, l
 
 ### Why the library stays in this repository
 
-Decided by the user on 2026-12-20. The toolbar rules still change often, and here a fix, its tests and both applications change in one pull request. The comparison with the server's Markdig pipeline needs that pipeline, which lives here. Publishing on npm would only help the web client, because the Management application needs the bundled file either way. Moving the library to its own repository is [SPEC-60](SPEC-60-markdown-toolbar-library-repository.md), which is [future work](SPEC-22-implementation-order.md#future-work).
+Decided by the user on 2026-12-20. The toolbar rules still change often, and here a fix, its tests and both applications change in one pull request. The comparison with the server's Markdig pipeline needs that pipeline, which lives here. Publishing on npm would only help the web client, because the Management application needs the bundled file either way. On 2026-12-22 the user brought the move forward, because another project wants the library: [SPEC-60](SPEC-60-markdown-toolbar-library-repository.md).
 
 ### Settled when the row started
 

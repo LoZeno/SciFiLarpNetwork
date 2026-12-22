@@ -1,9 +1,4 @@
-import {
-  buttons,
-  press,
-  type Button,
-  type TextSelection,
-} from '@scifilarpnetwork/markdown-actions';
+import { buttons, press, type Button, type TextSelection } from 'markdown-toolbar-actions';
 import { useId, useLayoutEffect, useRef, useState } from 'react';
 import { HudButton } from '../hud/HudButton';
 import { HudField } from '../hud/HudField';
