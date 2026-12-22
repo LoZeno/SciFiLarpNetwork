@@ -10,6 +10,7 @@ using SciFiLarpNetwork.Backend.Tests.Integration.Api;
 using SciFiLarpNetwork.Backend.Tests.Integration.Contacts;
 using SciFiLarpNetwork.Backend.Tests.Integration.Devices;
 using SciFiLarpNetwork.Backend.Tests.Integration.News;
+using SciFiLarpNetwork.Common.Siren;
 using static SciFiLarpNetwork.Backend.Tests.Integration.Devices.DeviceApi;
 
 namespace SciFiLarpNetwork.Backend.Tests.Integration.Storages;
@@ -158,6 +159,19 @@ public sealed class StorageApiTests(AdministratorAuthenticationFactory factory) 
         using var again = await data.SendAsync(kira, HttpMethod.Delete, path, removal);
 
         Assert.Equal((HttpStatusCode.OK, HttpStatusCode.OK), (first.StatusCode, again.StatusCode));
+    }
+
+    [Fact]
+    public async Task RemovalAnswersWithOnlyTheStorageLink()
+    {
+        var kira = await data.SignedInAsync();
+        var file = await AddedAsync(kira, "/files", new { requestId = Guid.NewGuid(), title = "Memo", body = "Run." });
+
+        var removed = await ReadAsync(await data.SendAsync(kira, HttpMethod.Delete, $"{StoragePath}/files/{file.ItemId:D}",
+            new { requestId = Guid.NewGuid(), version = file.Version }));
+
+        Assert.Equal((null, "", true), (removed.LinkHref("item"), string.Join(',', removed.ActionNames()),
+            removed.LinkHref(SirenRelations.Storage) is not null));
     }
 
     [Fact]
