@@ -47,6 +47,36 @@ public sealed class StorageLockTimeoutTests(AdministratorAuthenticationFactory f
         Assert.Equal(StorageOutcome.ConcurrentChange, result.Outcome);
     }
 
+    /// <summary>
+    /// The web client gives up after 15 seconds, so a lock that waited too long is answered at once, not tried again:
+    /// one wait is all the request spends.
+    /// </summary>
+    [Fact]
+    public async Task LockThatWaitedTooLongIsNotTriedAgain()
+    {
+        var owner = await data.OwnerAsync();
+        var other = await data.Roster.CreateNetworkAsync("deck");
+        await using var impatient = factory.WithWebHostBuilder(builder =>
+            builder.UseSetting("EventStore:LockTimeoutMilliseconds", "100"));
+        var commands = impatient.Services.GetRequiredService<IStorageCommandService>();
+        var making = await factory.Clock.HoldAtFirstReadAsync(
+            () => data.Roster.Networks.MakeDefaultNetworkAsync(other.NetworkId, Token), Token);
+        factory.LogMessages.Messages.Clear();
+
+        try
+        {
+            await commands.AddFileAsync(owner, Guid.NewGuid(), new NewStorageItem(null, "Memo", "Run."), Token);
+        }
+        finally
+        {
+            factory.Clock.ReleaseHeldReader();
+            Assert.Equal(NetworkOutcome.Succeeded, (await making).Outcome);
+        }
+
+        Assert.Single(factory.LogMessages.Messages, message =>
+            message.StartsWith("A Storage change waited too long for a stream lock", StringComparison.Ordinal));
+    }
+
     [Fact]
     public async Task LockWaitThatIsNotAPositiveNumberStopsTheServer()
     {

@@ -63,8 +63,9 @@ internal sealed partial class StorageChanges(
             }
             catch (Exception exception) when (exception.IsLockTimeout())
             {
-                // Another save held a lock for too long; nothing was written, so the command runs again.
-                LogLockTimeout(exception, attempt + 1);
+                // Nothing was written. Another wait could outlast the web client's 15 s, so the user saves again instead.
+                LogLockTimeout(exception);
+                return Failure(StorageOutcome.ConcurrentChange);
             }
         }
 
@@ -217,6 +218,6 @@ internal sealed partial class StorageChanges(
 
     private static StorageResult<SavedStorageItem> Failure(StorageOutcome outcome) => new(outcome, null);
 
-    [LoggerMessage(Level = LogLevel.Warning, Message = "A Storage change waited too long for a stream lock on attempt {Attempt}.")]
-    private partial void LogLockTimeout(Exception exception, int attempt);
+    [LoggerMessage(Level = LogLevel.Warning, Message = "A Storage change waited too long for a stream lock and was asked to save again.")]
+    private partial void LogLockTimeout(Exception exception);
 }
