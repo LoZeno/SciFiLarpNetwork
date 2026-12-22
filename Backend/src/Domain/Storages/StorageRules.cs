@@ -14,6 +14,12 @@ public static class StorageRules
     public const int MaximumBodyLength = DatapadTexts.MaximumBodyLength;
     public const int MaximumMediaPerFile = DatapadTexts.MaximumMediaPerFile;
 
+    /// <summary>
+    /// How many removed folders and, apart, files a Storage remembers, newest first, so a change to one removed on another
+    /// device says so. A change to one removed before those answers that it is not found.
+    /// </summary>
+    public const int RemovedIdsKept = 200;
+
     private static readonly Guid StreamNamespace = new("5a0e3c2b-8f61-4d7a-9c44-2b1e7f0d6a93");
 
     /// <summary>

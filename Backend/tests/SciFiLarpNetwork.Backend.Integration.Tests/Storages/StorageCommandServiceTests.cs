@@ -161,6 +161,19 @@ public sealed class StorageCommandServiceTests(AdministratorAuthenticationFactor
     }
 
     [Fact]
+    public async Task RenameOfAFolderRemovedOnAnotherDeviceIsRefused()
+    {
+        var owner = await data.OwnerAsync();
+        var folder = await data.FolderAsync(owner);
+        await Commands.RemoveAsync(owner, StorageAction.RemoveFolder, Guid.NewGuid(), folder.ItemId, folder.Version, Token);
+
+        var result = await Commands.RenameFolderAsync(owner, Guid.NewGuid(), folder.ItemId,
+            new StorageItemEdit(folder.Version, "Plans"), Token);
+
+        Assert.Equal(StorageOutcome.ChangedSinceRead, result.Outcome);
+    }
+
+    [Fact]
     public async Task EditOfAFileRemovedOnAnotherDeviceIsRefused()
     {
         var owner = await data.OwnerAsync();

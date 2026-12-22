@@ -1,6 +1,7 @@
 using JasperFx.Events;
 using Marten.Events.Aggregation;
 using SciFiLarpNetwork.Backend.Domain.Events.StorageEvents;
+using SciFiLarpNetwork.Backend.Domain.Storages;
 using SciFiLarpNetwork.Backend.Infrastructure.Storages.StorageDocuments;
 
 namespace SciFiLarpNetwork.Backend.Infrastructure.Storages;
@@ -39,14 +40,16 @@ public partial class StorageProjection : SingleStreamProjection<StorageDocument,
                 [],
                 [],
                 [],
-                CurrentItemCount: 0),
+                CurrentItemCount: 0,
+                [],
+                []),
             StorageFolderAdded added when snapshot is not null => snapshot with
             {
                 Folders =
                 [
                     .. snapshot.Folders,
                     new StoredStorageFolder(added.FolderId, added.ParentFolderId, added.Name, added.NormalizedName,
-                        EncryptionLevel: 0, added.OccurredAtUtc, added.OccurredAtUtc, e.Version, IsRemoved: false)
+                        EncryptionLevel: 0, added.OccurredAtUtc, added.OccurredAtUtc, e.Version)
                 ]
             },
             StorageFolderRenamed renamed when snapshot is not null => snapshot with
@@ -68,8 +71,8 @@ public partial class StorageProjection : SingleStreamProjection<StorageDocument,
             },
             StorageFolderRemoved removed when snapshot is not null => snapshot with
             {
-                Folders = ReplaceFolder(snapshot, removed.FolderId,
-                    folder => folder with { IsRemoved = true, Version = e.Version })
+                Folders = [.. snapshot.Folders.Where(folder => folder.Id != removed.FolderId)],
+                RemovedFolderIds = Remembered(snapshot.RemovedFolderIds, removed.FolderId)
             },
             StorageFileAdded added when snapshot is not null => snapshot with
             {
@@ -78,8 +81,7 @@ public partial class StorageProjection : SingleStreamProjection<StorageDocument,
                     .. snapshot.Files,
                     new StoredStorageFile(added.FileId, added.ParentFolderId, added.Title, added.NormalizedTitle, added.Body,
                         EncryptionLevel: 0, [.. added.MediaIds], added.CopiedFrom, added.OccurredAtUtc, added.OccurredAtUtc,
-                        e.Version,
-                        IsRemoved: false)
+                        e.Version)
                 ]
             },
             StorageFileEdited edited when snapshot is not null => snapshot with
@@ -96,8 +98,8 @@ public partial class StorageProjection : SingleStreamProjection<StorageDocument,
             },
             StorageFileRemoved removed when snapshot is not null => snapshot with
             {
-                Files = ReplaceFile(snapshot, removed.FileId,
-                    file => file with { Body = string.Empty, MediaIds = [], IsRemoved = true, Version = e.Version })
+                Files = [.. snapshot.Files.Where(file => file.Id != removed.FileId)],
+                RemovedFileIds = Remembered(snapshot.RemovedFileIds, removed.FileId)
             },
             _ => snapshot
         };
@@ -110,13 +112,13 @@ public partial class StorageProjection : SingleStreamProjection<StorageDocument,
         Func<StoredStorageFile, StoredStorageFile> change) =>
         [.. storage.Files.Select(file => file.Id == fileId ? change(file) : file)];
 
-    private static StorageDocument WithDerivedValues(StorageDocument storage)
-    {
-        StoredStorageFile[] files = [.. storage.Files.Where(file => !file.IsRemoved)];
-        return storage with
+    private static Guid[] Remembered(Guid[] removedIds, Guid removedId) =>
+        [.. removedIds.TakeLast(StorageRules.RemovedIdsKept - 1), removedId];
+
+    private static StorageDocument WithDerivedValues(StorageDocument storage) =>
+        storage with
         {
-            MediaIds = [.. files.SelectMany(file => file.MediaIds).Distinct()],
-            CurrentItemCount = files.Length + storage.Folders.Count(folder => !folder.IsRemoved)
+            MediaIds = [.. storage.Files.SelectMany(file => file.MediaIds).Distinct()],
+            CurrentItemCount = storage.Files.Length + storage.Folders.Length
         };
-    }
 }

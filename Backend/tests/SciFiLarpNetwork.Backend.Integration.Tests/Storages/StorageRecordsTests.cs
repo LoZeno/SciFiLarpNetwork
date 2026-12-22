@@ -1,6 +1,7 @@
 using System.Text.Json;
 using Marten;
 using SciFiLarpNetwork.Backend.Application.Storages;
+using SciFiLarpNetwork.Backend.Domain.Storages;
 using SciFiLarpNetwork.Backend.Infrastructure.ClientRequests.ClientRequestDocuments;
 using SciFiLarpNetwork.Backend.Tests.Integration.Api;
 
@@ -19,16 +20,44 @@ public sealed class StorageRecordsTests(AdministratorAuthenticationFactory facto
     public ValueTask DisposeAsync() => ValueTask.CompletedTask;
 
     [Fact]
-    public async Task RemovedFileKeepsNoBodyOrMedia()
+    public async Task RemovedFileLeavesOnlyItsId()
     {
         var owner = await data.OwnerAsync();
         var picture = await data.UploadPictureAsync();
         var copy = await data.CopiedAsync(owner, body: $"Secret plans. {News.NewsTestData.Embed(picture)}");
         await data.Commands.RemoveAsync(owner, StorageAction.RemoveFile, Guid.NewGuid(), copy.ItemId, copy.Version, Token);
 
-        var file = Assert.Single((await data.StoredAsync(owner))!.Files);
+        var stored = (await data.StoredAsync(owner))!;
 
-        Assert.Equal((true, "", 0), (file.IsRemoved, file.Body, file.MediaIds.Length));
+        Assert.Equal((0, copy.ItemId), (stored.Files.Length, Assert.Single(stored.RemovedFileIds)));
+    }
+
+    [Fact]
+    public async Task RemovedFolderLeavesOnlyItsId()
+    {
+        var owner = await data.OwnerAsync();
+        var folder = await data.FolderAsync(owner);
+        await data.Commands.RemoveAsync(owner, StorageAction.RemoveFolder, Guid.NewGuid(), folder.ItemId, folder.Version, Token);
+
+        var stored = (await data.StoredAsync(owner))!;
+
+        Assert.Equal((0, folder.ItemId), (stored.Folders.Length, Assert.Single(stored.RemovedFolderIds)));
+    }
+
+    /// <summary>Adding and removing files without end leaves a record of bounded size.</summary>
+    [Fact]
+    public async Task OnlyTheLatestRemovedIdsAreKept()
+    {
+        var owner = await data.OwnerAsync();
+        var removed = new List<Guid>();
+        for (var index = 0; index < StorageRules.RemovedIdsKept + 1; index++)
+        {
+            var file = await data.FileAsync(owner);
+            await data.Commands.RemoveAsync(owner, StorageAction.RemoveFile, Guid.NewGuid(), file.ItemId, file.Version, Token);
+            removed.Add(file.ItemId);
+        }
+
+        Assert.Equal(removed[1..], (await data.StoredAsync(owner))!.RemovedFileIds);
     }
 
     [Fact]

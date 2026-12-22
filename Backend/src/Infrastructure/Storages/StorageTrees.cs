@@ -13,21 +13,21 @@ internal static class StorageTrees
             ? []
             :
             [
-                .. storage.Folders.Where(folder => !folder.IsRemoved).Select(ToNode),
-                .. storage.Files.Where(file => !file.IsRemoved).Select(ToNode)
+                .. storage.Folders.Select(ToNode),
+                .. storage.Files.Select(ToNode)
             ];
 
     public static StoredStorageFolder? CurrentFolder(StorageDocument? storage, Guid folderId) =>
-        storage?.Folders.FirstOrDefault(folder => folder.Id == folderId && !folder.IsRemoved);
+        storage?.Folders.FirstOrDefault(folder => folder.Id == folderId);
 
     public static StoredStorageFile? CurrentFile(StorageDocument? storage, Guid fileId) =>
-        storage?.Files.FirstOrDefault(file => file.Id == fileId && !file.IsRemoved);
+        storage?.Files.FirstOrDefault(file => file.Id == fileId);
 
     public static StorageDetails ToDetails(StorageDocument storage) =>
         new(
             storage.StorageId,
-            [.. storage.Folders.Where(folder => !folder.IsRemoved).Select(ToSummary)],
-            [.. storage.Files.Where(file => !file.IsRemoved).Select(ToSummary)]);
+            [.. storage.Folders.Select(ToSummary)],
+            [.. storage.Files.Select(ToSummary)]);
 
     public static StorageFileSummary ToSummary(StoredStorageFile file) =>
         new(file.Id, file.ParentFolderId, file.Title, file.EncryptionLevel, file.CreatedAtUtc, file.ChangedAtUtc, file.Version);

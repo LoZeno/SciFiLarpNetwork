@@ -193,7 +193,8 @@ internal sealed class StorageCommandService(
 
     /// <summary>
     /// Checks that the folder or file the action is about is current and unchanged since it was read. One removed, or
-    /// changed, since then was changed on another device; one the Storage never had is not found.
+    /// changed, since then was changed on another device; one the Storage never had, or removed before the ones it
+    /// remembers (<see cref="StorageRules.RemovedIdsKept"/>), is not found.
     /// </summary>
     /// <returns>The refusal, or <see langword="null"/> when the item can be changed.</returns>
     private static StorageDecision? Current(StorageDocument? storage, StorageAction action, Guid itemId, long expectedVersion)
@@ -207,9 +208,9 @@ internal sealed class StorageCommandService(
             return null;
         }
 
-        var isKnown = isFolder
-            ? storage?.Folders.Any(folder => folder.Id == itemId) == true
-            : storage?.Files.Any(file => file.Id == itemId) == true;
+        var isKnown = currentVersion is not null || (isFolder
+            ? storage?.RemovedFolderIds.Contains(itemId) == true
+            : storage?.RemovedFileIds.Contains(itemId) == true);
         return StorageDecision.Refused(isKnown ? StorageOutcome.ChangedSinceRead : StorageOutcome.NotFound);
     }
 
