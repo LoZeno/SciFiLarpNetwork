@@ -8,6 +8,7 @@ using SciFiLarpNetwork.Backend.Domain.Networks;
 using SciFiLarpNetwork.Backend.Domain.Skills;
 using SciFiLarpNetwork.Backend.Infrastructure.Networks.NetworkDocuments;
 using SciFiLarpNetwork.Backend.Tests.Integration.Api;
+using SciFiLarpNetwork.Backend.Tests.Integration.TestDoubles;
 
 namespace SciFiLarpNetwork.Backend.Tests.Integration.Networks;
 
@@ -299,14 +300,18 @@ public sealed class NetworkServiceTests(AdministratorAuthenticationFactory facto
         var first = await CreateAsync("rim", "Outer Rim");
         var second = await CreateAsync("core", "Core");
         var third = await CreateAsync("mid", "Mid Rim");
-        await Networks.MakeDefaultNetworkAsync(third.NetworkId, TestContext.Current.CancellationToken);
+        var token = TestContext.Current.CancellationToken;
+        await Networks.MakeDefaultNetworkAsync(third.NetworkId, token);
 
-        var results = await Task.WhenAll(
-            Task.Run(() => Networks.MakeDefaultNetworkAsync(first.NetworkId, TestContext.Current.CancellationToken)),
-            Task.Run(() => Networks.MakeDefaultNetworkAsync(second.NetworkId, TestContext.Current.CancellationToken)));
+        var making = await factory.Clock.HoldAtFirstReadAsync(
+            () => Networks.MakeDefaultNetworkAsync(first.NetworkId, token), token);
+        var next = Task.Run(() => Networks.MakeDefaultNetworkAsync(second.NetworkId, token), token);
+        var waited = await AdjustableTimeProvider.IsWaitingAsync(next, token);
+        factory.Clock.ReleaseHeldReader();
+        NetworkOutcome[] outcomes = [(await making).Outcome, (await next).Outcome];
 
-        Assert.Equal((NetworkOutcome.Succeeded, NetworkOutcome.Succeeded, 1),
-            (results[0].Outcome, results[1].Outcome,
+        Assert.Equal((true, NetworkOutcome.Succeeded, NetworkOutcome.Succeeded, 1),
+            (waited, outcomes[0], outcomes[1],
                 (await DefaultFlagsAsync()).Count(flag => flag.EndsWith(":True", StringComparison.Ordinal))));
     }
 

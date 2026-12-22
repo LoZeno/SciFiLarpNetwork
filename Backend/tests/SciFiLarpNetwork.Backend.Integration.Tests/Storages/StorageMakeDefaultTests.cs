@@ -4,6 +4,7 @@ using SciFiLarpNetwork.Backend.Application.Storages;
 using SciFiLarpNetwork.Backend.Domain.Characters;
 using SciFiLarpNetwork.Backend.Tests.Integration.Api;
 using SciFiLarpNetwork.Backend.Tests.Integration.Players;
+using SciFiLarpNetwork.Backend.Tests.Integration.TestDoubles;
 
 namespace SciFiLarpNetwork.Backend.Tests.Integration.Storages;
 
@@ -114,28 +115,16 @@ public sealed class StorageMakeDefaultTests(AdministratorAuthenticationFactory f
     {
         var (_, owner) = await CharacterAsync();
         var other = await data.Roster.CreateNetworkAsync("deck");
-        var clockRead = new Barrier(2);
-        factory.Clock.FirstReadBarrier = clockRead;
-        var making = Task.Run(() => Networks.MakeDefaultNetworkAsync(other.NetworkId, Token), Token);
-        await WaitUntilAsync(() => clockRead.ParticipantsRemaining == 1);
+        var making = await factory.Clock.HoldAtFirstReadAsync(
+            () => Networks.MakeDefaultNetworkAsync(other.NetworkId, Token), Token);
 
         var adding = Task.Run(() =>
             data.Commands.AddFileAsync(owner, Guid.NewGuid(), new NewStorageItem(null, "Memo", "Run."), Token), Token);
-        var waited = await Task.WhenAny(adding, Task.Delay(TimeSpan.FromSeconds(1), Token)) != adding;
-        factory.Clock.GetUtcNow();
+        var waited = await AdjustableTimeProvider.IsWaitingAsync(adding, Token);
+        factory.Clock.ReleaseHeldReader();
         await making;
 
         Assert.Equal((true, StorageOutcome.Closed), (waited, (await adding).Outcome));
-    }
-
-    private static async Task WaitUntilAsync(Func<bool> condition)
-    {
-        var giveUp = DateTime.UtcNow.AddSeconds(30);
-        while (!condition())
-        {
-            Assert.True(DateTime.UtcNow < giveUp, "Make default never read the clock.");
-            await Task.Delay(20, Token);
-        }
     }
 
     private async Task<(CharacterSummary Character, StorageOwner Owner)> CharacterAsync(CharacterKind kind = CharacterKind.Pc)

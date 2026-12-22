@@ -42,6 +42,36 @@ public sealed class AdjustableTimeProvider : TimeProvider
         return (await firstRun, await secondRun);
     }
 
+    /// <summary>
+    /// Starts <paramref name="command"/> and returns once it waits at its first clock read, holding whatever locks it
+    /// took before; <see cref="ReleaseHeldReader"/> lets it go on. A command started meanwhile that reads the clock
+    /// itself releases it instead.
+    /// </summary>
+    public async Task<Task<T>> HoldAtFirstReadAsync<T>(Func<Task<T>> command, CancellationToken cancellationToken)
+    {
+        var barrier = new Barrier(2);
+        FirstReadBarrier = barrier;
+        var run = Task.Run(command, cancellationToken);
+        var giveUp = DateTime.UtcNow.AddSeconds(30);
+        while (barrier.ParticipantsRemaining != 1)
+        {
+            if (DateTime.UtcNow > giveUp)
+            {
+                throw new TimeoutException("The held command never read the clock.");
+            }
+
+            await Task.Delay(20, cancellationToken);
+        }
+
+        return run;
+    }
+
+    public void ReleaseHeldReader() => GetUtcNow();
+
+    /// <summary>Whether <paramref name="command"/> is still running a second after this is called.</summary>
+    public static async Task<bool> IsWaitingAsync(Task command, CancellationToken cancellationToken) =>
+        await Task.WhenAny(command, Task.Delay(TimeSpan.FromSeconds(1), cancellationToken)) != command;
+
     public override DateTimeOffset GetUtcNow()
     {
         WaitFor(ReadBarrier);
