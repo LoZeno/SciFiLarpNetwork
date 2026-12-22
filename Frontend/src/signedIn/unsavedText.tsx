@@ -7,7 +7,7 @@ import {
   useState,
   type ReactNode,
 } from 'react';
-import { useBlocker } from 'react-router-dom';
+import { NavigationType, useBlocker } from 'react-router-dom';
 import { HudButton } from '../hud/HudButton';
 import { StatusMessage } from '../hud/StatusMessage';
 import { useLocale } from '../i18n/LocaleProvider';
@@ -107,8 +107,10 @@ export function UnsavedTextGuard({ children }: { readonly children: ReactNode })
     }
   }, []);
 
-  const blocker = useBlocker(({ nextLocation }) => {
-    const isHeldBack = held.current !== null && !isSentOn(nextLocation.state);
+  /** A `POP` is always the player's own Back or Forward, even to a page the application had once sent them to. */
+  const blocker = useBlocker(({ nextLocation, historyAction }) => {
+    const isForced = historyAction !== NavigationType.Pop && isSentOn(nextLocation.state);
+    const isHeldBack = held.current !== null && !isForced;
     if (isHeldBack) {
       noteFormSave();
     }

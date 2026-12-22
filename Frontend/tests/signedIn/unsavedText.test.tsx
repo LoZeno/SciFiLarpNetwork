@@ -1,5 +1,6 @@
 import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { withoutAsking } from '../../src/signedIn/unsavedText';
 import { FakeContacts, sampleContact } from '../../stories/fakeApi/fakeContacts';
 import {
   chooseArea,
@@ -397,6 +398,18 @@ describe('Text that is not saved (SPEC-58)', () => {
     goHome();
 
     expect(isAsked()).toBe(true);
+  });
+
+  it("asks before the browser's Back to a page the application had sent the player to", async () => {
+    await openHome();
+    replacePageWith(homePath, withoutAsking());
+    openPane();
+    chooseArea('Contacts');
+    await editVex();
+    typeName('Vexis');
+    goInHistory(-1);
+
+    expect(await screen.findByRole('heading', { name: question })).toBeDefined();
   });
 
   it('asks before a page change that takes the place of this page', async () => {

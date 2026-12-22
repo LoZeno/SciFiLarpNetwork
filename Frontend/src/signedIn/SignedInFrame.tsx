@@ -38,8 +38,11 @@ function arrivalState(arrival: SignInArrival): SignInLocationState {
 type SignOut =
   | { readonly state: 'none' }
   | { readonly state: 'sending' }
-  /** Only the session that could not be ended stays hidden, not a later one on the same device. */
-  | { readonly state: 'failed'; readonly sessionId: string };
+  /**
+   * Only the session that could not be ended stays hidden, not a later one on the same device. `startedOn` is the
+   * address where the player pressed Sign out, which says that it failed.
+   */
+  | { readonly state: 'failed'; readonly sessionId: string; readonly startedOn: string };
 
 /**
  * Signs the character out of this device, then opens the network's sign-in screen in place of the page, so going
@@ -50,7 +53,7 @@ function useSignOut(code: string) {
   const navigate = useNavigate();
   const [signOut, setSignOut] = useState<SignOut>({ state: 'none' });
 
-  async function send(endSession: SirenAction, sessionId: string) {
+  async function send(endSession: SirenAction, sessionId: string, startedOn: string) {
     setSignOut({ state: 'sending' });
     try {
       await endCharacterSession(client, endSession);
@@ -59,7 +62,7 @@ function useSignOut(code: string) {
         state: withoutAsking(arrivalState('signedOut')),
       });
     } catch {
-      setSignOut({ state: 'failed', sessionId });
+      setSignOut({ state: 'failed', sessionId, startedOn });
     }
   }
 
@@ -109,7 +112,8 @@ function PlainAbout({ children }: { readonly children: ReactNode }) {
  * Reads the character's session on the network and shows loading and failures, and then `children` in the network's
  * look. Without a valid session it goes back to sign-in; with one on another network it opens that network's
  * character home, because opening a sign-in screen would end it. From the moment the character signs out, `children`
- * are no longer shown, even when signing out fails; only About still is, because it holds nothing of the character. A
+ * are no longer shown, even when signing out fails; only About opened afterwards still is, because it holds nothing of
+ * the character. A
  * new session on the same network starts with fresh `children`, without what the previous character typed.
  */
 function SignedInNetwork({
@@ -211,9 +215,9 @@ function SignedInNetwork({
 
   const { character, endSession } = session;
   const startSignOut =
-    endSession === null ? undefined : () => void send(endSession, character.sessionId);
+    endSession === null ? undefined : () => void send(endSession, character.sessionId, pathname);
   if (signOut.state === 'failed' && signOut.sessionId === character.sessionId) {
-    return isAbout ? (
+    return isAbout && signOut.startedOn !== pathname ? (
       <PlainAbout>{children}</PlainAbout>
     ) : (
       <SignedInScreen network={network} offersAbout={!isAbout}>

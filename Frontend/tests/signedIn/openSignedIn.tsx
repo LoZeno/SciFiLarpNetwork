@@ -43,9 +43,9 @@ export function goInHistory(steps: number) {
 }
 
 /** A page change that takes the place of this page in the history, as a `<Link replace>` would. */
-export function replacePageWith(path: string) {
+export function replacePageWith(path: string, state?: unknown) {
   act(() => {
-    void navigate(path, { replace: true });
+    void navigate(path, { replace: true, state });
   });
 }
 
