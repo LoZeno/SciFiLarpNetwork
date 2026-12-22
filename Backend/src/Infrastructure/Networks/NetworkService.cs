@@ -19,7 +19,10 @@ namespace SciFiLarpNetwork.Backend.Infrastructure.Networks;
 /// append to that network's stream, so its version check rejects the later one. A default change also writes to every
 /// character that keeps the previous default for its inbox.
 /// </summary>
-internal sealed class NetworkService(AttributedSessionFactory sessions, TimeProvider timeProvider) : INetworkService
+internal sealed class NetworkService(
+    AttributedSessionFactory sessions,
+    StreamLocks streamLocks,
+    TimeProvider timeProvider) : INetworkService
 {
     public async Task<IReadOnlyList<NetworkSummary>> GetNetworksAsync(bool includeDisabled,
         CancellationToken cancellationToken = default)
@@ -168,8 +171,8 @@ internal sealed class NetworkService(AttributedSessionFactory sessions, TimeProv
         // change or a Storage's first item committed before this fetch is then visible to the queries below, and one
         // started after it waits for this command and then sees the new default.
         var defaultStream =
-            await session.Events.FetchForExclusiveWriting<NetworkDefaultDocument>(NetworkDefaultDocument.StreamId,
-                cancellationToken);
+            await streamLocks.FetchForExclusiveWritingAsync<NetworkDefaultDocument>(session,
+                NetworkDefaultDocument.StreamId, cancellationToken);
         var previousDefaultIds = await session.Query<NetworkDocument>()
             .Where(network => network.IsDefault && network.Id != networkId)
             .Select(network => network.Id)

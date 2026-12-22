@@ -189,6 +189,7 @@ public static class DependencyInjection
         services.TryAddSingleton<IMessageNotifications, NoMessageNotifications>();
         services.AddSingleton(new MediaFileStore(MediaRootPath(configuration)));
         services.AddSingleton<INewsStoryService, NewsStoryService>();
+        services.AddSingleton(StreamLocks.FromConfiguration(configuration));
         services.AddSingleton<MediaReferences>();
         services.AddSingleton<IMediaUseCheck, NewsMediaUseCheck>();
         services.AddSingleton<IMediaUseCheck, DatapadMediaUseCheck>();
@@ -224,7 +225,7 @@ public static class DependencyInjection
         services.AddHostedService(provider => provider.GetRequiredService<ClientRequestCleanup>());
         services.AddMarten(options =>
         {
-            options.Connection(EventStoreConnection.WithLockTimeout(connectionString, configuration));
+            options.Connection(connectionString);
             options.Events.StreamIdentity = StreamIdentity.AsGuid;
             options.Events.MetadataConfig.EnableAll();
             options.Events.MetadataConfig.UserNameEnabled = true;

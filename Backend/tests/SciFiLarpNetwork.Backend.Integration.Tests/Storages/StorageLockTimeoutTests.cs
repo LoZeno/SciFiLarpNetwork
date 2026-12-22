@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.DependencyInjection;
+using Npgsql;
 using SciFiLarpNetwork.Backend.Application.Networks;
 using SciFiLarpNetwork.Backend.Application.Storages;
 using SciFiLarpNetwork.Backend.Tests.Integration.Api;
@@ -75,6 +76,17 @@ public sealed class StorageLockTimeoutTests(AdministratorAuthenticationFactory f
 
         Assert.Single(factory.LogMessages.Messages, message =>
             message.StartsWith("A Storage change waited too long for a stream lock", StringComparison.Ordinal));
+    }
+
+    /// <summary>Only saves that take a stream lock give up on a wait; start-up schema changes and the rest still wait.</summary>
+    [Fact]
+    public async Task OtherSessionsWaitForLocksWithoutALimit()
+    {
+        await using var session = data.Store.LightweightSession();
+        var connection = await session.GetConnectionAsync(Token);
+        await using var command = new NpgsqlCommand("show lock_timeout", connection);
+
+        Assert.Equal("0", await command.ExecuteScalarAsync(Token));
     }
 
     [Fact]

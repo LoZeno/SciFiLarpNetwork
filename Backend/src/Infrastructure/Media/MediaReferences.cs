@@ -2,6 +2,7 @@ using Marten;
 using SciFiLarpNetwork.Backend.Domain.Events.MediaEvents;
 using SciFiLarpNetwork.Backend.Domain.Media;
 using SciFiLarpNetwork.Backend.Infrastructure.Media.MediaDocuments;
+using SciFiLarpNetwork.Backend.Infrastructure.Persistence.EventStore;
 using SciFiLarpNetwork.Common.ContentMarkdown;
 
 namespace SciFiLarpNetwork.Backend.Infrastructure.Media;
@@ -18,7 +19,7 @@ namespace SciFiLarpNetwork.Backend.Infrastructure.Media;
 /// order, so two saves placing the same items never wait for each other in a circle. The time is read before any lock,
 /// so a save waiting for the lock never holds back a save that reads the clock.
 /// </remarks>
-internal sealed class MediaReferences(TimeProvider timeProvider)
+internal sealed class MediaReferences(StreamLocks streamLocks, TimeProvider timeProvider)
 {
     /// <summary>
     /// Checks the rules of placed media that need stored data, shared by every feature that places media: each item is
@@ -46,7 +47,7 @@ internal sealed class MediaReferences(TimeProvider timeProvider)
             : null;
     }
 
-    private static async Task<IReadOnlyDictionary<Guid, MediaDocument>?> ReferenceAsync(
+    private async Task<IReadOnlyDictionary<Guid, MediaDocument>?> ReferenceAsync(
         IDocumentSession session,
         Reference reference,
         IEnumerable<Guid> mediaIds,
@@ -68,7 +69,7 @@ internal sealed class MediaReferences(TimeProvider timeProvider)
         return media;
     }
 
-    private static async Task<MediaDocument?> LoadAsync(
+    private async Task<MediaDocument?> LoadAsync(
         IDocumentSession session,
         Reference reference,
         Guid mediaId,
@@ -85,7 +86,7 @@ internal sealed class MediaReferences(TimeProvider timeProvider)
             return null;
         }
 
-        var stream = await session.Events.FetchForExclusiveWriting<MediaDocument>(mediaId, cancellationToken);
+        var stream = await streamLocks.FetchForExclusiveWritingAsync<MediaDocument>(session, mediaId, cancellationToken);
         if (stream.Aggregate is { IsRemoved: false })
         {
             stream.AppendOne(new MediaReferenced(mediaId, reference.UsedBy, reference.ContentId, reference.OccurredAtUtc));

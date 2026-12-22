@@ -30,6 +30,7 @@ namespace SciFiLarpNetwork.Backend.Infrastructure.Storages;
 internal sealed partial class StorageChanges(
     AttributedSessionFactory sessions,
     ClientRequestStore requests,
+    StreamLocks streamLocks,
     TimeProvider timeProvider,
     ILogger<StorageChanges> logger)
 {
@@ -170,13 +171,13 @@ internal sealed partial class StorageChanges(
     /// <summary>
     /// Make default keeps only the old default network, so only a Storage on the default network has anything to lock.
     /// </summary>
-    private static async Task LockNetworkDefaultAsync(IDocumentSession session, Guid networkId,
+    private async Task LockNetworkDefaultAsync(IDocumentSession session, Guid networkId,
         CancellationToken cancellationToken)
     {
         if (await session.LoadDefaultNetworkIdAsync(cancellationToken) == networkId)
         {
-            await session.Events.FetchForExclusiveWriting<NetworkDefaultDocument>(NetworkDefaultDocument.StreamId,
-                cancellationToken);
+            await streamLocks.FetchForExclusiveWritingAsync<NetworkDefaultDocument>(session,
+                NetworkDefaultDocument.StreamId, cancellationToken);
         }
     }
 
