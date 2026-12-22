@@ -53,7 +53,7 @@ export function StorageItemForm({
   const { current, saving, disabled, failure, submit, cancel } = useItemSave({
     target,
     parentFolderId,
-    values: isFile ? draft : { name: draft.title },
+    values: isFile ? { title: draft.title, body: draft.body } : { name: draft.title },
     hasChanges: draft.title !== initialDraft.title || draft.body !== initialDraft.body,
     requests,
     isLostAccess,

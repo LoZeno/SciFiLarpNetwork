@@ -161,6 +161,18 @@ describe('Storage page (WEBFORM-08)', () => {
       });
     });
 
+    it('edits a file', async () => {
+      const storage = new FakeStorage([sampleFile()]);
+      await openFile(storage);
+      await press('Edit file');
+      type('Title', 'Orders');
+      type('Text', 'Hold the line.');
+      await press('Save');
+      await screen.findByRole('heading', { name: 'Orders' });
+
+      expect(storage.items).toMatchObject([{ name: 'Orders', body: 'Hold the line.' }]);
+    });
+
     it('moves a file into a folder', async () => {
       const storage = new FakeStorage([sampleFolder(), sampleFile()]);
       await openFile(storage);

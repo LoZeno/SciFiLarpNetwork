@@ -98,7 +98,10 @@ export class FakeStorage {
       return errorResponse(interruption.status, interruption.code);
     }
 
-    const response = this.carryOut(method, route, (body ?? {}) as Values);
+    const values = (body ?? {}) as Values;
+    const response = hasOnlyKnownFields(request.trim(), values)
+      ? this.carryOut(method, route, values)
+      : errorResponse(400, 'errors.validation');
     if (interruption === 'answerLost') {
       throw new TypeError('Failed to fetch');
     }
@@ -308,6 +311,25 @@ export class FakeStorage {
     this.version += 1;
     return this.version;
   }
+}
+
+const knownFields: Readonly<Record<string, readonly string[]>> = {
+  'POST /folders': ['requestId', 'parentFolderId', 'name'],
+  'POST /files': ['requestId', 'parentFolderId', 'title', 'body'],
+  'PUT /folders/:id': ['requestId', 'version', 'name'],
+  'PUT /files/:id': ['requestId', 'version', 'title', 'body'],
+  'POST /folders/:id/move': ['requestId', 'version', 'parentFolderId'],
+  'POST /files/:id/move': ['requestId', 'version', 'parentFolderId'],
+  'DELETE /folders/:id': ['requestId', 'version'],
+  'DELETE /files/:id': ['requestId', 'version'],
+  'POST /closed-requests': ['requestId', 'action'],
+  'POST /body-preview': ['fileId', 'body'],
+};
+
+/** The real server refuses a field it does not know, as `errors.validation`. */
+function hasOnlyKnownFields(request: string, values: Values): boolean {
+  const known = knownFields[request];
+  return known === undefined || Object.keys(values).every((field) => known.includes(field));
 }
 
 function text(value: unknown): string {
