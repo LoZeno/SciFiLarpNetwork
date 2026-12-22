@@ -1,8 +1,8 @@
 namespace SciFiLarpNetwork.Backend.Domain.Media;
 
 /// <summary>
-/// The feature a media item was uploaded from, which also names the feature whose content starts using it. The
-/// origin never limits where an item is used. No origin is zero, so an origin that was never set is not a valid one.
+/// The feature a media item was uploaded from. It never limits where an item is used; the feature whose content uses it
+/// is a <see cref="MediaUser"/>. No origin is zero, so an origin that was never set is not a valid one.
 /// </summary>
 public enum MediaOrigin
 {
