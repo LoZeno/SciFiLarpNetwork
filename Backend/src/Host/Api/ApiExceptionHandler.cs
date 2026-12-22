@@ -27,6 +27,12 @@ public sealed class ApiExceptionHandler(
             new EventId(3, nameof(UnhandledExceptionLog)),
             "An unhandled API exception occurred. TraceId: {TraceId}.");
 
+    private static readonly Action<ILogger, string, Exception?> LockTimeoutLog =
+        LoggerMessage.Define<string>(
+            LogLevel.Warning,
+            new EventId(4, nameof(LockTimeoutLog)),
+            "A save waited too long for a stream lock and was asked to save again. TraceId: {TraceId}.");
+
     public async ValueTask<bool> TryHandleAsync(
         HttpContext httpContext,
         Exception exception,
@@ -46,7 +52,11 @@ public sealed class ApiExceptionHandler(
                 ApiErrorCodes.InternalServerError,
                 (IReadOnlyDictionary<string, IReadOnlyList<string>>?)null);
 
-        if (known is not null)
+        if (exception is StreamLockedException)
+        {
+            LockTimeoutLog(logger, httpContext.TraceIdentifier, exception);
+        }
+        else if (known is not null)
         {
             ApiRequestFailedLog(logger, code, httpContext.TraceIdentifier, null);
         }

@@ -1,6 +1,7 @@
 using JasperFx;
 using JasperFx.Events;
 using Marten;
+using Microsoft.Extensions.Logging;
 using SciFiLarpNetwork.Backend.Application.Storages;
 using SciFiLarpNetwork.Backend.Domain.Events.StorageEvents;
 using SciFiLarpNetwork.Backend.Domain.Storages;
@@ -25,10 +26,11 @@ namespace SciFiLarpNetwork.Backend.Infrastructure.Storages;
 /// first item sees the new default and that the character no longer has the network. First items of different
 /// characters take turns on that lock instead of failing on each other.
 /// </remarks>
-internal sealed class StorageChanges(
+internal sealed partial class StorageChanges(
     AttributedSessionFactory sessions,
     ClientRequestStore requests,
-    TimeProvider timeProvider)
+    TimeProvider timeProvider,
+    ILogger<StorageChanges> logger)
 {
     private const int Attempts = 5;
 
@@ -59,9 +61,10 @@ internal sealed class StorageChanges(
                     return answer;
                 }
             }
-            catch (StreamLockedException)
+            catch (StreamLockedException exception)
             {
                 // Another save held a lock for too long; nothing was written, so the command runs again.
+                LogLockTimeout(exception, attempt + 1);
             }
         }
 
@@ -213,4 +216,7 @@ internal sealed class StorageChanges(
     private static StorageResult<SavedStorageItem> Success(SavedStorageItem saved) => new(StorageOutcome.Succeeded, saved);
 
     private static StorageResult<SavedStorageItem> Failure(StorageOutcome outcome) => new(outcome, null);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "A Storage change waited too long for a stream lock on attempt {Attempt}.")]
+    private partial void LogLockTimeout(Exception exception, int attempt);
 }
