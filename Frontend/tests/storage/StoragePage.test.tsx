@@ -68,6 +68,13 @@ async function rows() {
     .map((row) => row.querySelector('.storage-item-name')?.textContent?.replace(/^[▸▾] /, ''));
 }
 
+async function removeOpenFolder() {
+  await press('Remove folder');
+  fireEvent.click(
+    within(await screen.findByRole('alert')).getByRole('button', { name: 'Remove folder' }),
+  );
+}
+
 async function openFile(storage: FakeStorage, title = 'Memo', locale = 'en') {
   openPage(storage, locale);
   await press(title);
@@ -264,6 +271,45 @@ describe('Storage page (WEBFORM-08)', () => {
       await press('Save');
 
       await waitFor(() => expect(storage.items[0]?.name).toBe('Plans'));
+    });
+
+    it('removes a folder just renamed', async () => {
+      const storage = new FakeStorage([sampleFolder()]);
+      openPage(storage);
+      await press('Folder actions: Notes');
+      await press('Rename folder');
+      type('Folder name', 'Plans');
+      await press('Save');
+      await removeOpenFolder();
+
+      expect(await screen.findByText('Removed.')).toBeDefined();
+    });
+
+    it('removes a folder just moved', async () => {
+      const storage = new FakeStorage([
+        sampleFolder(),
+        sampleFolder({ itemId: 'd-2', name: 'Other' }),
+      ]);
+      openPage(storage);
+      await press('Folder actions: Notes');
+      await press('Move folder');
+      fireEvent.change(await screen.findByLabelText('Folder'), { target: { value: 'd-2' } });
+      await press('Move');
+      await removeOpenFolder();
+
+      expect(await screen.findByText('Removed.')).toBeDefined();
+    });
+
+    it('removes a folder after reloading a stale removal', async () => {
+      const storage = new FakeStorage([sampleFolder()]);
+      openPage(storage);
+      await press('Folder actions: Notes');
+      storage.changeElsewhere((items) => items.map((item) => ({ ...item, version: 99 })));
+      await removeOpenFolder();
+      await press('Reload');
+      await removeOpenFolder();
+
+      expect(await screen.findByText('Removed.')).toBeDefined();
     });
 
     it('cannot move a folder into itself', async () => {

@@ -14,7 +14,10 @@ import type { StorageDestination } from './storageTree';
 
 type Mode = 'details' | 'rename' | 'move';
 
-/** What can be done with a folder, in a panel in front of the tree. Its details come from the tree, read again by `onReload`. */
+/**
+ * What can be done with a folder, in a panel in front of the tree. Its details come from the tree, read again by
+ * `onReload`; a move or a removal starts again from each new version, so the player's own change never makes it stale.
+ */
 export function StorageFolderView({
   folder,
   destinations,
@@ -76,6 +79,7 @@ export function StorageFolderView({
       )}
       {mode === 'move' && (
         <StorageMoveForm
+          key={target.version}
           target={target}
           name={folder.name}
           parentFolderId={folder.parentFolderId}
@@ -99,6 +103,7 @@ export function StorageFolderView({
             <HudButton onClick={onClose}>{t('common.close')}</HudButton>
           </div>
           <StorageRemoval
+            key={target.version}
             open={confirming}
             target={target}
             requests={requests}
