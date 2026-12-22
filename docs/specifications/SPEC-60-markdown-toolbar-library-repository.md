@@ -23,16 +23,16 @@ Players and administrators see no change from the move itself. The fixes of the 
 - The .NET test that runs the shared cases through Jint, and the one that compares the library's parser with the server's Markdig pipeline. Both need code that lives here, so they need the shared cases of the version in use.
 - A web client test that runs the same shared cases through the installed package, with the parser the web client resolves.
 
-## What this repository changes
+## What this repository changed
 
-| Today | After the move |
+| Before the move | Now |
 | --- | --- |
-| `Frontend/package.json` points to `file:../MarkdownActions` | It names an exact version from npm |
-| `npm run setup` and `npm run setup:ci` install the library's packages first | Plain `npm ci` is enough, so both go |
-| The Management project embeds `MarkdownActions/bundle/markdown-actions.js` | It embeds `Management/markdown-toolbar-actions/markdown-actions.js`, a copy of the same version's bundled file |
+| `Frontend/package.json` pointed to `file:../MarkdownActions` | It names an exact version from npm |
+| `npm run setup` and `npm run setup:ci` installed the library's packages first | Plain `npm ci` is enough, so both are gone |
+| The Management project embedded `MarkdownActions/bundle/markdown-actions.js` | It embeds `Management/markdown-toolbar-actions/markdown-actions.js`, a copy of the same version's bundled file |
 | The Management tests read `MarkdownActions/tests/cases.json` | They read `Management/markdown-toolbar-actions/cases.json`, the cases of the same version |
-| CI, Dependabot, `.gitattributes` and `.sonarcloud.properties` name the folder | The library's job and Dependabot entry go; the other entries name the copy |
-| The README and the architecture documents describe the folder | They point to the new repository |
+| CI, Dependabot, `.gitattributes` and `.sonarcloud.properties` named the folder | The library's job and Dependabot entry are gone; the other entries name the copy |
+| The README and the architecture documents described the folder | They point to the new repository |
 
 `npm run markdown-toolbar:copy` in `Frontend` copies the bundled file, the cases, the licence and `package.json` from the installed package to `Management/markdown-toolbar-actions`. `npm run markdown-toolbar:check`, part of the web client's `npm run check`, fails when the copy differs, so both applications always use the same version.
 
