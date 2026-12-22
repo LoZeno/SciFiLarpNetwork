@@ -416,7 +416,7 @@ function summary(item: FakeStorageItem) {
 
 /** A body that names `media:` shows it as a picture, or as a video when its text starts with `Video`. */
 function fakeBody(body: string) {
-  const media = /^!\[([^\]]*)\]\(media:([^)?]+)[^)]*\)$/;
+  const media = /^!\[([^\]]*)\]\(media:([^)?]+)(?:\?[^)]*)?\)$/;
   return body.split('\n\n').flatMap((paragraph): readonly unknown[] => {
     const [, mediaText = '', mediaId = ''] = media.exec(paragraph.trim()) ?? [];
     return mediaId === ''
