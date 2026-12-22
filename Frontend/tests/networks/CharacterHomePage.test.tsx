@@ -1,10 +1,12 @@
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
-import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { Route, Routes } from 'react-router-dom';
+import { DataMemoryRouter } from '../../stories/support/DataMemoryRouter';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AppRouter } from '../../src/app/AppRouter';
 import { LocaleProvider } from '../../src/i18n/LocaleProvider';
 import { CharacterHomePage } from '../../src/networks/CharacterHomePage';
-import { SignedInPage } from '../../src/networks/SignedInPage';
+import { SignedInFrame } from '../../src/signedIn/SignedInFrame';
+import { useSignedInCharacter } from '../../src/signedIn/signedInCharacter';
 import { contactsFeature, FakeContacts } from '../../stories/fakeApi/fakeContacts';
 import {
   stubDeviceServer,
@@ -31,9 +33,9 @@ const signedIn = { title: 'Captain', name: 'Kira', networkCode: 'alpha' };
 function renderAt(path: string) {
   return render(
     <LocaleProvider>
-      <MemoryRouter initialEntries={[path]}>
+      <DataMemoryRouter initialEntries={[path]}>
         <AppRouter />
-      </MemoryRouter>
+      </DataMemoryRouter>
     </LocaleProvider>,
   );
 }
@@ -41,6 +43,10 @@ function renderAt(path: string) {
 const contacts = { relation: 'urn:scifilarnetwork:rels:sample-contacts', title: 'Contacts' };
 const lab = { relation: 'urn:scifilarnetwork:rels:sample-lab', title: 'Lab' };
 const unknown = { relation: 'urn:scifilarnetwork:rels:sample-unknown', title: 'Unknown' };
+const samplePages = [
+  { relation: lab.relation, path: 'lab' },
+  { relation: contacts.relation, path: 'contacts' },
+];
 
 /** Opens the home with pages for the Contacts and Lab samples, whatever features the client has. */
 async function openHomeWithPages(session: Partial<TestSession>, code = 'alpha') {
@@ -51,21 +57,16 @@ async function openHomeWithPages(session: Partial<TestSession>, code = 'alpha') 
   });
   render(
     <LocaleProvider>
-      <MemoryRouter initialEntries={[`/networks/${encodeURIComponent(code)}/home`]}>
+      <DataMemoryRouter initialEntries={[`/networks/${encodeURIComponent(code)}/home`]}>
         <Routes>
-          <Route
-            path="/networks/:code/home"
-            element={
-              <CharacterHomePage
-                featureRoutes={[
-                  { relation: lab.relation, path: 'lab' },
-                  { relation: contacts.relation, path: 'contacts' },
-                ]}
-              />
-            }
-          />
+          <Route element={<SignedInFrame featureRoutes={samplePages} />}>
+            <Route
+              path="/networks/:code/home"
+              element={<CharacterHomePage featureRoutes={samplePages} />}
+            />
+          </Route>
         </Routes>
-      </MemoryRouter>
+      </DataMemoryRouter>
     </LocaleProvider>,
   );
   await screen.findByRole('heading', { name: 'Captain Kira' });
@@ -394,6 +395,15 @@ async function settleSessionReads(requests: readonly RecordedRequest[], count: n
   });
 }
 
+function TypingPage() {
+  return (
+    <>
+      <h2>{useSignedInCharacter().name}</h2>
+      <input type="text" aria-label="Notes" />
+    </>
+  );
+}
+
 /** Opens a signed-in page with a text box, and types in it. */
 async function openTypingPage() {
   const requests = stubDeviceServer({
@@ -403,23 +413,13 @@ async function openTypingPage() {
   });
   render(
     <LocaleProvider>
-      <MemoryRouter initialEntries={['/networks/alpha/notes']}>
+      <DataMemoryRouter initialEntries={['/networks/alpha/notes']}>
         <Routes>
-          <Route
-            path="/networks/:code/notes"
-            element={
-              <SignedInPage>
-                {(character) => (
-                  <>
-                    <h1>{character.name}</h1>
-                    <input type="text" aria-label="Notes" />
-                  </>
-                )}
-              </SignedInPage>
-            }
-          />
+          <Route element={<SignedInFrame />}>
+            <Route path="/networks/:code/notes" element={<TypingPage />} />
+          </Route>
         </Routes>
-      </MemoryRouter>
+      </DataMemoryRouter>
     </LocaleProvider>,
   );
   fireEvent.change(await screen.findByRole('textbox'), { target: { value: 'half a message' } });

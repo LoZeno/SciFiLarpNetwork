@@ -35,10 +35,19 @@ const stored = [
   }),
 ];
 
+const manyContacts = Array.from({ length: 40 }, (_, index) =>
+  sampleContact({
+    contactId: `contact-${index}`,
+    name: `Crew member ${index + 1}`,
+    address: `#crew-${index + 1}@public`,
+  }),
+);
+
 function at(contacts: FakeContactsScenario, hasInbox = true) {
   return playerStory({
     route: {
       path: `${networkSelectionPath}/:code/contacts`,
+      isSignedInPage: true,
       url: `${networkSelectionPath}/${publicNet.code}/contacts`,
     },
     fakeApi: {
@@ -99,6 +108,21 @@ export const List: Story = {
   parameters: at({ stored }),
   play: async (context) => {
     await expect(await within(context.canvasElement).findByText('Zed')).toBeVisible();
+  },
+};
+
+/** Only the list scrolls: Add contact stays in view, above the Navigation button. */
+export const LongList: Story = {
+  parameters: at({ stored: manyContacts }),
+  play: async (context) => {
+    const canvas = within(context.canvasElement);
+    const add = await canvas.findByRole('button', { name: storyText(context, 'contacts.add') });
+    const navigation = canvas.getByRole('button', {
+      name: storyText(context, 'navigation.heading'),
+    });
+    await expect(add.getBoundingClientRect().bottom).toBeLessThanOrEqual(
+      navigation.getBoundingClientRect().top,
+    );
   },
 };
 
@@ -216,5 +240,16 @@ export const Removed: Story = {
     await press(context, 'contacts.remove');
     await press(context, 'contacts.remove');
     await expectText(context, 'contacts.removed');
+  },
+};
+
+export const UnsavedText: Story = {
+  parameters: at({ stored }),
+  play: async (context) => {
+    await openVex(context);
+    await press(context, 'contacts.edit');
+    await userEvent.type(await field(context, 'contacts.name'), ' the trader');
+    await userEvent.keyboard('{Escape}');
+    await expectText(context, 'unsaved.question');
   },
 };

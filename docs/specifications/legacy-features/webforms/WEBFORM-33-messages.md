@@ -20,7 +20,7 @@ Approved with the user on 2026-12-18, during the backlog grooming before Phase F
   - Contact requests follow the same rule in WEBFORM-34.
   - Closing or reopening the inbox sends the “inbox changed” signal.
   - An unsent draft stays on screen while the session lasts.
-- Opening a received message marks it read for that inbox. Home's mailbox tile shows the unread count, which leaves out hidden messages.
+- Opening a received message marks it read for that inbox. Home's mailbox tile shows the unread count, which leaves out hidden messages, as “Messages: 3 unread” or “Messages: no unread” ([WEBFORM-38](WEBFORM-38-character-home.md)).
 - New messages appear without reloading.
   - The player live-update contract: the connection authenticates with the character session and the server closes it when that session ends for any reason of [SPEC-43](../../SPEC-43-network-sign-in.md), not only on sign-out: it checks the session again before each signal and at least once a minute.
   - When the connection closes, the client checks its session: an ended one shows the ended-session screen and wipes drafts, while a lost connection with a valid session only reconnects and keeps them.

@@ -152,7 +152,7 @@
   );
 }
 
-.hud-tab-panel > .hud-panel {
+.hud-tab-panel > .hud-panel-frame {
   clip-path: polygon(
     0 0,
     100% 0,
@@ -162,7 +162,7 @@
   );
 }
 
-.hud-tab-panel > .hud-panel::before {
+.hud-tab-panel > .hud-panel-frame::before {
   clip-path: polygon(
     evenodd,
     0 0,
@@ -210,7 +210,9 @@
 
 /* Decorations without text: they may let the background show through. */
 .hud-ticks {
+  position: relative;
   height: 6px;
+  overflow: hidden;
   background: repeating-linear-gradient(90deg, var(--hud-dim-line) 0 1px, transparent 1px 10px);
 }
 

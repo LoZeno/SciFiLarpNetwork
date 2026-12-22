@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ApiError, type ApiClient } from '../api/client';
 import { characterSessionRelation, type SirenAction, type SirenEntity } from '../api/siren';
 import { linkHref } from '../device/deviceApi';
@@ -66,16 +66,20 @@ function isRefusal(error: unknown): boolean {
 /**
  * The character session of this device on `network`, read again whenever `attempt` changes.
  *
- * It is also checked again when the player comes back to the page, because the session may have ended meanwhile, for
- * example in another tab (WEBFORM-26). A page the browser restores from memory shows nothing until the answer; a tab
- * that becomes visible keeps its content, and keeps it too when the server cannot be reached, so typed text is not lost.
+ * It is also checked again whenever `page` changes, so the player is offered what the server allows now (SPEC-58), and
+ * when the player comes back to the page, because the session may have ended meanwhile, for example in another tab
+ * (WEBFORM-26). A page the browser restores from memory shows nothing until the answer; the other checks keep the
+ * content, and keep it too when the server cannot be reached, so typed text is not lost.
  */
 export function useCharacterSession(
   network: DeviceNetwork | undefined,
   attempt: number,
+  page: string,
 ): SessionLoad {
   const client = useDeviceApiClient();
   const [load, setLoad] = useState<SessionLoad>({ state: 'loading' });
+  const checkNow = useRef<(() => void) | null>(null);
+  const checkedPage = useRef(page);
 
   useEffect(() => {
     if (network === undefined) {
@@ -121,15 +125,24 @@ export function useCharacterSession(
     };
 
     readFromStart();
+    checkNow.current = () => void read();
     window.addEventListener('pageshow', readWhenRestored);
     document.addEventListener('visibilitychange', checkWhenVisible);
 
     return () => {
       latestRead += 1;
+      checkNow.current = null;
       window.removeEventListener('pageshow', readWhenRestored);
       document.removeEventListener('visibilitychange', checkWhenVisible);
     };
   }, [attempt, client, network]);
+
+  useEffect(() => {
+    if (checkedPage.current !== page) {
+      checkedPage.current = page;
+      checkNow.current?.();
+    }
+  }, [page]);
 
   return load;
 }

@@ -26,7 +26,7 @@ Requested by the user on 2026-12-06, during the backlog grooming after Phase D.
 
 ## Product model
 
-> **Changed by [SPEC-53](SPEC-53-player-hud-look.md) (2026-12-13):** sign-in and character home use the network's HUD look. Once the network is known, their loading and failure states render inside `NetworkScreen` in its theme; states before the network is resolved (network list loading or failed, network not found) use Blue.
+> **Changed by [SPEC-53](SPEC-53-player-hud-look.md) (2026-12-13):** sign-in and character home use the network's HUD look. Once the network is known, their loading and failure states render in its theme, sign-in's inside `NetworkScreen` and character home's inside `SignedInScreen` ([SPEC-58](SPEC-58-web-client-layout-and-navigation.md)); states before the network is resolved (network list loading or failed, network not found) use Blue.
 
 Approved with the user on 2026-12-06.
 
@@ -82,7 +82,7 @@ Approved with the user on 2026-12-06.
 
 Approved with the user on 2026-12-12:
 
-- **Layout** (changed on 2026-12-17, scanning first). The network's name on a bar at the top; below it **Scan access card** (Italian: **Scansiona tessera di accesso**) as the main button, and under it **Type access code** (Italian: **Digita codice di accesso**), which is replaced by an **Access code** field and a **Sign in** button when clicked. **Scan access card** opens the shared scanner of [CROSSCUT-01](CROSSCUT-01-qr-capture.md); the camera starts only then. A scanned code signs in at once.
+- **Layout** (changed on 2026-12-17, scanning first). The network's name on a bar at the top; below it **Scan access card** (Italian: **Scansiona tessera di accesso**) as the main button, and under it **Type access code** (Italian: **Digita codice di accesso**), which is replaced by an **Access code** field and a **Sign in** button when clicked. **Scan access card** opens the shared scanner of [CROSSCUT-01](CROSSCUT-01-qr-capture.md); the camera starts only then. A scanned code signs in at once. Only one way to sign in is open at a time: opening the scanner, the access code or the username and password closes the one that was open and stops its camera (changed on 2026-12-21).
 - **Refusal reasons.** Under the heading:
   - "This access code is not recognised." (Italian: "Questo codice di accesso non è riconosciuto.")
   - "This character cannot use this network." ("Questo personaggio non può usare questa rete.")

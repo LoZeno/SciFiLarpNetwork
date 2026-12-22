@@ -1491,5 +1491,10 @@
   "contacts.addressPlaceholder": "#account@network",
   "contacts.notes": "Notes",
   "contacts.search": "Search contacts",
-  "contacts.empty": "You have no contacts yet."
+  "contacts.empty": "You have no contacts yet.",
+  "connection.connected": "Connected",
+  "connection.lost": "No connection",
+  "unsaved.question": "Save your changes before you leave?",
+  "unsaved.discard": "Don't save",
+  "unsaved.stay": "Stay"
 }

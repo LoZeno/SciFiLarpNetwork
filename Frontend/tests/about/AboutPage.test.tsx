@@ -1,10 +1,12 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { Route, Routes } from 'react-router-dom';
+import { DataMemoryRouter } from '../../stories/support/DataMemoryRouter';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AboutPage } from '../../src/about/AboutPage';
 import { clientVersion } from '../../src/about/clientVersion';
 import { AppRouter } from '../../src/app/AppRouter';
 import { LocaleProvider } from '../../src/i18n/LocaleProvider';
+import { SignedInFrame } from '../../src/signedIn/SignedInFrame';
 import { sampleServerVersion } from '../../stories/fakeApi/sirenResources';
 import { stubDeviceServer, type TestServerOptions } from '../device/deviceTestServer';
 
@@ -13,9 +15,9 @@ const repositoryUrl = 'https://github.com/LoZeno/SciFiLarpNetwork';
 function renderAt(path: string) {
   return render(
     <LocaleProvider>
-      <MemoryRouter initialEntries={[path]}>
+      <DataMemoryRouter initialEntries={[path]}>
         <AppRouter />
-      </MemoryRouter>
+      </DataMemoryRouter>
     </LocaleProvider>,
   );
 }
@@ -24,11 +26,13 @@ function renderAt(path: string) {
 function renderAboutWith(version: string) {
   return render(
     <LocaleProvider>
-      <MemoryRouter initialEntries={['/about']}>
+      <DataMemoryRouter initialEntries={['/about']}>
         <Routes>
-          <Route path="/about" element={<AboutPage clientVersion={version} />} />
+          <Route element={<SignedInFrame />}>
+            <Route path="/about" element={<AboutPage clientVersion={version} />} />
+          </Route>
         </Routes>
-      </MemoryRouter>
+      </DataMemoryRouter>
     </LocaleProvider>,
   );
 }

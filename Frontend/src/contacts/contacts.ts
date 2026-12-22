@@ -73,7 +73,7 @@ export async function previewNotes(
   action: SirenAction,
   text: string,
 ): Promise<readonly ContentBlock[]> {
-  const entity = await client.submitAction(action, { text });
+  const entity = await client.submitAction(action, { text }, { mayGiveUp: true });
   return readContentBlocks(entity?.properties?.blocks);
 }
 
@@ -84,7 +84,11 @@ export async function closeContactRequest(
   kind: string,
   requestId: string,
 ): Promise<SirenEntity | null> {
-  const entity = await client.submitAction(action, { requestId, action: kind });
+  const entity = await client.submitAction(
+    action,
+    { requestId, action: kind },
+    { mayGiveUp: true },
+  );
   if (entity === null || typeof entity.properties?.succeeded !== 'boolean') {
     throw unreadable();
   }

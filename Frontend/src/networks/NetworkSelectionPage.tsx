@@ -1,13 +1,14 @@
 import { useState } from 'react';
 import { Link, Navigate } from 'react-router-dom';
 import { deviceNotRegisteredCode, deviceRegistrationPath } from '../device/deviceApi';
+import { LoadingLine } from '../hud/Crt';
 import { TitledPanel } from '../hud/TitledPanel';
 import { useLocale } from '../i18n/LocaleProvider';
 import { NetworkBackground } from '../themes/NetworkBackground';
 import { networkTheme } from '../themes/networkThemes';
 import { networkSignInPath, type DeviceNetwork } from './deviceNetworks';
 import { NoNetworks } from './NoNetworks';
-import { LoadFailure, LoadingPanel, PlayerShell } from './PlayerShell';
+import { LoadFailure, PlayerShell } from './PlayerShell';
 import { useDeviceNetworks } from './useDeviceNetworks';
 
 /** Lets a player pick one of the networks this device is registered for (WEBFORM-39). */
@@ -25,16 +26,23 @@ export function NetworkSelectionPage() {
     return <Navigate to={networkSignInPath(onlyNetwork.code)} replace />;
   }
 
+  if (load.state === 'loading') {
+    return (
+      <PlayerShell offersLanguageChoice>
+        <LoadingLine />
+      </PlayerShell>
+    );
+  }
+
   return (
     <PlayerShell offersLanguageChoice>
       <TitledPanel title={t('networkSelection.title')} headingLevel={1}>
-        {load.state === 'loading' && <LoadingPanel />}
         {load.state === 'failed' && (
           <LoadFailure code={load.code} onRetry={() => setAttempt((count) => count + 1)} />
         )}
         {load.state === 'loaded' && load.networks.length === 0 && <NoNetworks />}
         {load.state === 'loaded' && load.networks.length > 1 && (
-          <ul className="network-tiles">
+          <ul className="network-tiles hud-arrivals">
             {load.networks.map((network) => (
               <li key={network.networkId}>
                 <NetworkTile network={network} />

@@ -4,14 +4,16 @@ import type { ApiClient } from '../api/client';
 import type { SirenEntity } from '../api/siren';
 import { deviceNotRegisteredCode, deviceRegistrationPath } from '../device/deviceApi';
 import { useDeviceApiClient } from '../device/useDeviceApiClient';
+import { LoadingLine } from '../hud/Crt';
 import { StatusMessage } from '../hud/StatusMessage';
 import { useLocale } from '../i18n/LocaleProvider';
-import { endCharacterSessionActionName, findAction } from './characterSession';
+import { endCharacterSession, endCharacterSessionActionName, findAction } from './characterSession';
 import { networkNotAllowedCode, type DeviceNetwork } from './deviceNetworks';
+import { useLastNetwork } from './lastNetworks';
 import { NetworkScreen } from './NetworkScreen';
 import { NoNetworks } from './NoNetworks';
 import { OtherNetworkLink } from './OtherNetworkLink';
-import { LoadFailure, LoadingPanel, PlayerShell } from './PlayerShell';
+import { LoadFailure, PlayerShell } from './PlayerShell';
 import { errorCodeOf, useDeviceNetworks } from './useDeviceNetworks';
 
 type Opening =
@@ -27,7 +29,7 @@ async function openNetwork(client: ApiClient, href: string): Promise<SirenEntity
   const entity = await client.getResource(href);
   const endSession = findAction(entity, endCharacterSessionActionName);
   if (endSession !== null) {
-    await client.submitAction(endSession, {});
+    await endCharacterSession(client, endSession);
   }
 
   return entity;
@@ -84,6 +86,7 @@ export function OpenNetworkPage({
   const { code } = useParams();
   const [loadAttempt, setLoadAttempt] = useState(0);
   const [openAttempt, setOpenAttempt] = useState(0);
+  const lastNetwork = useLastNetwork(code);
   const load = useDeviceNetworks(loadAttempt);
   const networks = load.state === 'loaded' ? load.networks : [];
   const network = networks.find((candidate) => candidate.code === code);
@@ -100,10 +103,14 @@ export function OpenNetworkPage({
   }
 
   if (load.state === 'loading') {
-    return (
+    return lastNetwork === undefined ? (
       <PlayerShell offersLanguageChoice>
-        <LoadingPanel />
+        <LoadingLine />
       </PlayerShell>
+    ) : (
+      <NetworkScreen network={lastNetwork}>
+        <LoadingLine />
+      </NetworkScreen>
     );
   }
 
@@ -120,8 +127,8 @@ export function OpenNetworkPage({
   }
 
   return (
-    <NetworkScreen network={network} offersLanguageChoice>
-      {opening.state === 'opening' && <LoadingPanel />}
+    <NetworkScreen network={network}>
+      {opening.state === 'opening' && <LoadingLine />}
       {opening.state === 'failed' && (
         <OpeningFailure
           code={opening.code}

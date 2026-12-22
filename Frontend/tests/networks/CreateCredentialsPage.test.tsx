@@ -1,5 +1,5 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { MemoryRouter } from 'react-router-dom';
+import { DataMemoryRouter } from '../../stories/support/DataMemoryRouter';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AppRouter } from '../../src/app/AppRouter';
 import { LocaleProvider } from '../../src/i18n/LocaleProvider';
@@ -45,9 +45,9 @@ async function openPage(options: Parameters<typeof stubDeviceServer>[0] = {}, ti
   });
   render(
     <LocaleProvider>
-      <MemoryRouter initialEntries={['/networks/alpha/create-credentials']}>
+      <DataMemoryRouter initialEntries={['/networks/alpha/create-credentials']}>
         <AppRouter />
-      </MemoryRouter>
+      </DataMemoryRouter>
     </LocaleProvider>,
   );
   await screen.findByRole('heading', { name: title ?? 'Create sign-in credentials' });

@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useState } from 'react';
 import { HudButton } from '../hud/HudButton';
 import { HudField } from '../hud/HudField';
 import { StatusMessage } from '../hud/StatusMessage';
@@ -6,12 +6,14 @@ import { TitledPanel } from '../hud/TitledPanel';
 import { useLocale } from '../i18n/LocaleProvider';
 import { searchContacts, type ContactSummary } from './contacts';
 
-/** The contacts by name, with a search. `removed` says that the player has just removed one. */
+/**
+ * The contacts by name, with a search. `removed` says that the player has just removed one. The search is the key of
+ * the list, so that every search shows its results from the top.
+ */
 export function ContactListPanel({
   contacts,
   search,
   removed,
-  homeLink,
   onSearch,
   onOpen,
   onAdd,
@@ -19,23 +21,20 @@ export function ContactListPanel({
   readonly contacts: readonly ContactSummary[];
   readonly search: string;
   readonly removed: boolean;
-  readonly homeLink: ReactNode;
   readonly onSearch: (search: string) => void;
   readonly onOpen: (contact: ContactSummary) => void;
   readonly onAdd: () => void;
 }) {
   const { t, locale } = useLocale();
+  const [hasSearched, setHasSearched] = useState(false);
   const found = searchContacts(contacts, search, locale);
   return (
-    <TitledPanel title={t('contacts.title')} className="contacts-panel">
+    <TitledPanel title={t('contacts.title')} className="contacts-panel list-panel">
       {removed && (
         <StatusMessage kind="success">
           <p>{t('contacts.removed')}</p>
         </StatusMessage>
       )}
-      <HudButton variant="main" onClick={onAdd}>
-        {t('contacts.add')}
-      </HudButton>
       {contacts.length === 0 ? (
         <p role="status">{t('contacts.empty')}</p>
       ) : (
@@ -45,11 +44,14 @@ export function ContactListPanel({
               type="search"
               autoComplete="off"
               value={search}
-              onChange={(event) => onSearch(event.currentTarget.value)}
+              onChange={(event) => {
+                setHasSearched(true);
+                onSearch(event.currentTarget.value);
+              }}
             />
           </HudField>
           {found.length === 0 && <p role="status">{t('common.noResults')}</p>}
-          <ul className="contact-list">
+          <ul key={search} className={hasSearched ? 'contact-list' : 'contact-list hud-arrivals'}>
             {found.map((contact) => (
               <li key={contact.contactId}>
                 <button
@@ -57,8 +59,10 @@ export function ContactListPanel({
                   className="contact-row hud-cut hud-frame hud-inset"
                   onClick={() => onOpen(contact)}
                 >
-                  <span className="contact-row-name">{contact.name}</span>
-                  <span className="contact-row-address">{contact.address}</span>
+                  <span className="contact-row-heading">
+                    <span className="contact-row-name">{contact.name}</span>
+                    <span>{contact.address}</span>
+                  </span>
                   <span className="contact-row-notes">{contact.notesFirstLine}</span>
                 </button>
               </li>
@@ -66,7 +70,11 @@ export function ContactListPanel({
           </ul>
         </>
       )}
-      {homeLink}
+      <div className="list-panel-actions">
+        <HudButton variant="main" onClick={onAdd}>
+          {t('contacts.add')}
+        </HudButton>
+      </div>
     </TitledPanel>
   );
 }

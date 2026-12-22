@@ -6,8 +6,9 @@ import { StatusMessage } from '../hud/StatusMessage';
 import { TitledPanel } from '../hud/TitledPanel';
 import { useLocale } from '../i18n/LocaleProvider';
 import { networkSelectionPath } from '../networks/deviceNetworks';
-import { LoadFailure, LoadingPanel, PlayerShell } from '../networks/PlayerShell';
+import { LoadFailure, LoadingPanel } from '../networks/PlayerShell';
 import { errorCodeOf } from '../networks/useDeviceNetworks';
+import { useSignedInCharacterIfAny } from '../signedIn/signedInCharacter';
 import { clientVersion as builtClientVersion } from './clientVersion';
 import { loadServerAbout, type ServerAbout } from './serverAbout';
 
@@ -44,7 +45,10 @@ function useServerAbout(attempt: number): ServerAboutLoad {
   return load;
 }
 
-/** Goes back to the screen that opened the page, or to network selection when the page was opened directly. */
+/**
+ * Goes back to the screen that opened the page, or to network selection when the page was opened directly: never to a
+ * character, which may be the previous player's (WEBFORM-38).
+ */
 function useGoBack() {
   const navigate = useNavigate();
   const location = useLocation();
@@ -59,7 +63,8 @@ function useGoBack() {
 
 /**
  * The product name, the web client's and the server's versions, copyright and licence, and links to the source code,
- * user guide and licence text (WEBFORM-37). Anyone may open it, on any device, signed in or not.
+ * user guide and licence text (WEBFORM-37). Anyone may open it, on any device, signed in or not; only the frame around
+ * it differs (SPEC-58).
  *
  * @param clientVersion The web client's version; stories and tests set it to show a version mismatch.
  */
@@ -71,43 +76,46 @@ export function AboutPage({
   const { t } = useLocale();
   const [attempt, setAttempt] = useState(0);
   const load = useServerAbout(attempt);
+  const character = useSignedInCharacterIfAny();
   const goBack = useGoBack();
   const about = load.state === 'loaded' ? load.about : null;
 
   return (
-    <PlayerShell offersAbout={false}>
-      <TitledPanel title={t('about.title')} headingLevel={1} className="about">
-        <dl className="property-list">
-          <Fact term={t('about.product')} value={about?.productName || t('app.name')} />
-          <Fact term={t('about.clientVersion')} value={clientVersion} />
-          {about !== null && <ServerFacts about={about} />}
-          {load.state === 'beforeAbout' && (
-            <Fact term={t('about.serverVersion')} value={t('about.serverVersionUnknown')} />
-          )}
-        </dl>
-        {load.state === 'loading' && <LoadingPanel />}
-        {load.state === 'failed' && (
-          <LoadFailure
-            code={load.code === 'errors.requestFailed' ? 'about.serverUnavailable' : load.code}
-            onRetry={() => setAttempt((count) => count + 1)}
-          />
-        )}
-        {about !== null && about.version !== clientVersion && (
-          <StatusMessage kind="warning">
-            <p>{t('about.versionMismatch')}</p>
-          </StatusMessage>
-        )}
+    <TitledPanel
+      title={t('about.title')}
+      headingLevel={character === null ? 1 : 2}
+      className="about"
+    >
+      <dl className="property-list">
+        <Fact term={t('about.product')} value={about?.productName || t('app.name')} />
+        <Fact term={t('about.clientVersion')} value={clientVersion} />
+        {about !== null && <ServerFacts about={about} />}
         {load.state === 'beforeAbout' && (
-          <StatusMessage kind="warning">
-            <p>{t('about.serverOlder')}</p>
-          </StatusMessage>
+          <Fact term={t('about.serverVersion')} value={t('about.serverVersionUnknown')} />
         )}
-        {about !== null && about.links.length > 0 && <AboutLinks about={about} />}
-        <div className="about-actions">
-          <HudButton onClick={goBack}>{t('common.back')}</HudButton>
-        </div>
-      </TitledPanel>
-    </PlayerShell>
+      </dl>
+      {load.state === 'loading' && <LoadingPanel />}
+      {load.state === 'failed' && (
+        <LoadFailure
+          code={load.code === 'errors.requestFailed' ? 'about.serverUnavailable' : load.code}
+          onRetry={() => setAttempt((count) => count + 1)}
+        />
+      )}
+      {about !== null && about.version !== clientVersion && (
+        <StatusMessage kind="warning">
+          <p>{t('about.versionMismatch')}</p>
+        </StatusMessage>
+      )}
+      {load.state === 'beforeAbout' && (
+        <StatusMessage kind="warning">
+          <p>{t('about.serverOlder')}</p>
+        </StatusMessage>
+      )}
+      {about !== null && about.links.length > 0 && <AboutLinks about={about} />}
+      <div className="about-actions">
+        <HudButton onClick={goBack}>{t('common.back')}</HudButton>
+      </div>
+    </TitledPanel>
   );
 }
 

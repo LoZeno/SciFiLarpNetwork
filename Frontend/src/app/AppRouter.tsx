@@ -1,16 +1,19 @@
-import { lazy, Suspense } from 'react';
-import { Navigate, Route, Routes } from 'react-router-dom';
+import { lazy, Suspense, useRef } from 'react';
+import { matchPath, Navigate, Route, Routes, type Location } from 'react-router-dom';
 import { AboutPage } from '../about/AboutPage';
 import { aboutPath } from '../about/serverAbout';
 import { ContactsPage } from '../contacts/ContactsPage';
 import { DeviceGate } from '../device/DeviceGate';
 import { DeviceRegistrationPage } from '../device/DeviceRegistrationPage';
 import { deviceRegistrationPath } from '../device/deviceApi';
+import { ScreenStage } from '../hud/ScreenStage';
 import { CharacterHomePage } from '../networks/CharacterHomePage';
 import { CreateCredentialsPage } from '../networks/CreateCredentialsPage';
-import { networkSelectionPath } from '../networks/deviceNetworks';
+import { networkSelectionPath, type DeviceNetwork } from '../networks/deviceNetworks';
+import { LastNetworksContext } from '../networks/lastNetworks';
 import { NetworkSelectionPage } from '../networks/NetworkSelectionPage';
 import { NetworkSignInPage } from '../networks/NetworkSignInPage';
+import { SignedInFrame } from '../signedIn/SignedInFrame';
 import { apiBrowserPath } from './apiBrowserPath';
 import { App } from './App';
 
@@ -25,9 +28,37 @@ const ThemeBackgroundsTestPage = lazy(() =>
   })),
 );
 
+const signedInPages = [
+  { path: `${networkSelectionPath}/:code/home`, element: <CharacterHomePage /> },
+  { path: `${networkSelectionPath}/:code/contacts`, element: <ContactsPage /> },
+  { path: aboutPath, element: <AboutPage /> },
+];
+
+/** The pages of a signed-in character share one screen, whose frame changes them itself (SPEC-58). */
+function screenOf(pathname: string): string {
+  return signedInPages.some(({ path }) => matchPath(path, pathname) !== null)
+    ? 'signedIn'
+    : pathname;
+}
+
+function networkOf(pathname: string): string {
+  return matchPath(`${networkSelectionPath}/:code/*`, pathname)?.params.code ?? '';
+}
+
 export function AppRouter() {
+  const lastNetworks = useRef<readonly DeviceNetwork[]>([]);
   return (
-    <Routes>
+    <LastNetworksContext value={lastNetworks}>
+      <ScreenStage screenOf={screenOf} placeOf={networkOf}>
+        {(location) => <AppRoutes location={location} />}
+      </ScreenStage>
+    </LastNetworksContext>
+  );
+}
+
+function AppRoutes({ location }: { readonly location: Location }) {
+  return (
+    <Routes location={location}>
       <Route
         path="/theatrical-hacking-test"
         element={
@@ -44,7 +75,6 @@ export function AppRouter() {
           </Suspense>
         }
       />
-      <Route path={aboutPath} element={<AboutPage />} />
       <Route path={deviceRegistrationPath} element={<DeviceRegistrationPage />} />
       <Route path={networkSelectionPath} element={<NetworkSelectionPage />} />
       <Route path={`${networkSelectionPath}/:code/sign-in`} element={<NetworkSignInPage />} />
@@ -52,8 +82,11 @@ export function AppRouter() {
         path={`${networkSelectionPath}/:code/create-credentials`}
         element={<CreateCredentialsPage />}
       />
-      <Route path={`${networkSelectionPath}/:code/home`} element={<CharacterHomePage />} />
-      <Route path={`${networkSelectionPath}/:code/contacts`} element={<ContactsPage />} />
+      <Route element={<SignedInFrame />}>
+        {signedInPages.map(({ path, element }) => (
+          <Route key={path} path={path} element={element} />
+        ))}
+      </Route>
       <Route
         path={apiBrowserPath}
         element={

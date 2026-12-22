@@ -1,5 +1,5 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { MemoryRouter } from 'react-router-dom';
+import { DataMemoryRouter } from '../../stories/support/DataMemoryRouter';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../../src/app/App';
 import { sirenMediaType } from '../../src/api/siren';
@@ -37,9 +37,9 @@ function versionRoot() {
 function renderApp(initialEntry = '/') {
   return render(
     <LocaleProvider>
-      <MemoryRouter initialEntries={[initialEntry]}>
+      <DataMemoryRouter initialEntries={[initialEntry]}>
         <App />
-      </MemoryRouter>
+      </DataMemoryRouter>
     </LocaleProvider>,
   );
 }

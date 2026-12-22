@@ -6,6 +6,7 @@ import { HudButton } from '../hud/HudButton';
 import { HudField } from '../hud/HudField';
 import { StatusMessage } from '../hud/StatusMessage';
 import { TitledPanel } from '../hud/TitledPanel';
+import { Unrolling } from '../hud/Unrolling';
 import { useLocale } from '../i18n/LocaleProvider';
 import { maskedCodeInputProps } from '../scanning/maskedCodeInput';
 import { QrCapture } from '../scanning/QrCapture';
@@ -110,20 +111,22 @@ function CreateCredentialsPanel({ network, entity }: OpenedNetwork) {
     <TitledPanel title={t('networkSignIn.createCredentials')} className="network-panel">
       {failure !== null && <SignInFailure code={failure} />}
       <p>{t('networkSignIn.credentialsReplace')}</p>
-      {scanning ? (
-        <QrCapture
-          onScan={(accessCode) => {
-            change({ accessCode });
-            setScanning(false);
-          }}
-          showManualEntry={false}
-          startCameraOnMount
-        />
-      ) : (
-        <HudButton disabled={create === null || submitting} onClick={() => setScanning(true)}>
-          {t('networkSignIn.scan')}
-        </HudButton>
-      )}
+      <Unrolling shown={scanning}>
+        {scanning ? (
+          <QrCapture
+            onScan={(accessCode) => {
+              change({ accessCode });
+              setScanning(false);
+            }}
+            showManualEntry={false}
+            startCameraOnMount
+          />
+        ) : (
+          <HudButton disabled={create === null || submitting} onClick={() => setScanning(true)}>
+            {t('networkSignIn.scan')}
+          </HudButton>
+        )}
+      </Unrolling>
       <form className="network-credentials-form" onSubmit={(event) => void submit(event)}>
         <HudField label={t('networkSignIn.accessCode')}>
           <input

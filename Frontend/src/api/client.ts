@@ -96,12 +96,25 @@ export interface ApiSession {
   readonly token: string;
 }
 
+export interface ActionOptions {
+  /**
+   * Whether the request may be given up on when the server is slow: true for an action that changes nothing, or whose
+   * effect can be learned afterwards, such as a command with a client request id. Any other action waits for its
+   * answer, because it may still be carried out after the client gives up.
+   */
+  readonly mayGiveUp?: boolean;
+}
+
+/** Sends one request; `mayGiveUp` is true for every read, and for the actions whose caller says so. */
+export type ApiRequest = (input: URL, init: RequestInit, mayGiveUp: boolean) => Promise<Response>;
+
 export interface ApiClient {
   getResource(href: string): Promise<SirenEntity>;
   discover(): Promise<SirenEntity>;
   submitAction(
     action: SirenAction,
     values: Readonly<Record<string, ActionValue>>,
+    options?: ActionOptions,
   ): Promise<SirenEntity | null>;
   /** Submits a sign-in action and returns the bearer token the server sent in its `Authorization` header. */
   signIn(action: SirenAction, values: Readonly<Record<string, ActionValue>>): Promise<ApiSession>;
@@ -117,13 +130,14 @@ function bearerToken(header: string | null): string | null {
  */
 export function createApiClient(
   apiBaseUrl: URL,
-  request: typeof fetch = fetch,
+  request: ApiRequest = (input, init) => fetch(input, init),
   getLanguage: () => string = () => 'en',
   getAccessToken: () => string | null = () => null,
 ): ApiClient {
   async function send(
     href: string,
     init: RequestInit,
+    mayGiveUp: boolean,
   ): Promise<{ entity: SirenEntity | null; status: number; headers: Headers }> {
     const target = resolveApiTarget(href, apiBaseUrl);
     if (target === null) {
@@ -131,15 +145,19 @@ export function createApiClient(
     }
 
     const token = getAccessToken();
-    const response = await request(target, {
-      ...init,
-      headers: {
-        Accept: sirenMediaType,
-        'Accept-Language': getLanguage(),
-        ...(token === null ? {} : { Authorization: `Bearer ${token}` }),
-        ...init.headers,
+    const response = await request(
+      target,
+      {
+        ...init,
+        headers: {
+          Accept: sirenMediaType,
+          'Accept-Language': getLanguage(),
+          ...(token === null ? {} : { Authorization: `Bearer ${token}` }),
+          ...init.headers,
+        },
       },
-    });
+      mayGiveUp,
+    );
 
     if (!response.ok) {
       let payload: unknown;
@@ -170,7 +188,7 @@ export function createApiClient(
   }
 
   async function getResource(href: string): Promise<SirenEntity> {
-    const result = await send(href, { method: 'GET' });
+    const result = await send(href, { method: 'GET' }, true);
     if (result.entity === null) {
       throw new ApiError(result.status, 'errors.requestFailed');
     }
@@ -185,11 +203,11 @@ export function createApiClient(
       const versionLink = root.links?.find((link) => link.rel.includes(latestVersionRelation));
       return versionLink === undefined ? root : getResource(versionLink.href);
     },
-    async submitAction(action, values) {
-      return (await sendAction(action, values)).entity;
+    async submitAction(action, values, options = {}) {
+      return (await sendAction(action, values, options.mayGiveUp ?? false)).entity;
     },
     async signIn(action, values) {
-      const result = await sendAction(action, values);
+      const result = await sendAction(action, values, false);
       const token = bearerToken(result.headers.get('Authorization'));
       if (result.entity === null || token === null) {
         throw new ApiError(result.status, 'errors.requestFailed');
@@ -199,7 +217,11 @@ export function createApiClient(
     },
   };
 
-  function sendAction(action: SirenAction, values: Readonly<Record<string, ActionValue>>) {
+  function sendAction(
+    action: SirenAction,
+    values: Readonly<Record<string, ActionValue>>,
+    mayGiveUp: boolean,
+  ) {
     const method = action.method.toUpperCase();
     if (
       !['POST', 'PUT', 'PATCH', 'DELETE'].includes(method) ||
@@ -208,10 +230,14 @@ export function createApiClient(
       throw new ApiError(400, 'errors.requestFailed');
     }
 
-    return send(action.href, {
-      method,
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(values),
-    });
+    return send(
+      action.href,
+      {
+        method,
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(values),
+      },
+      mayGiveUp,
+    );
   }
 }

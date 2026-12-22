@@ -16,10 +16,16 @@ export function TitledPanel({
   return (
     <section className={className === undefined ? 'hud-tab-panel' : `hud-tab-panel ${className}`}>
       <div className="hud-tab-row">
-        <Heading className="hud-tab hud-cut hud-frame">{title}</Heading>
+        <Heading className="hud-tab hud-cut hud-frame">
+          <span key={title} className="hud-typed">
+            {title}
+          </span>
+        </Heading>
         <span className="hud-stripes" aria-hidden="true" />
       </div>
-      <div className="hud-panel hud-cut hud-frame">{children}</div>
+      <div className="hud-panel-frame hud-cut hud-frame">
+        <div className="hud-panel">{children}</div>
+      </div>
     </section>
   );
 }
