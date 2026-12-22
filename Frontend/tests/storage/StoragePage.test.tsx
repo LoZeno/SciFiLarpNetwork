@@ -312,6 +312,42 @@ describe('Storage page (WEBFORM-08)', () => {
       expect(await screen.findByText('Removed.')).toBeDefined();
     });
 
+    it('says a folder removed on another device is gone after reloading', async () => {
+      const storage = new FakeStorage([sampleFolder()]);
+      openPage(storage);
+      await press('Folder actions: Notes');
+      storage.changeElsewhere(() => []);
+      await removeOpenFolder();
+      await press('Reload');
+
+      expect(await screen.findByText('Removed.')).toBeDefined();
+    });
+
+    it('shows a folder added into a closed folder', async () => {
+      openPage(new FakeStorage([sampleFolder()]));
+      await press('New folder');
+      fireEvent.change(await screen.findByLabelText('Folder'), {
+        target: { value: 'folder-notes' },
+      });
+      type('Folder name', 'Clues');
+      await press('Save');
+
+      await waitFor(async () => expect(await rows()).toEqual(['Notes', 'Clues']));
+    });
+
+    it('shows a file added into a closed folder', async () => {
+      openPage(new FakeStorage([sampleFolder()]));
+      await press('New file');
+      fireEvent.change(await screen.findByLabelText('Folder'), {
+        target: { value: 'folder-notes' },
+      });
+      type('Title', 'Orders');
+      await press('Save');
+      await press('Close');
+
+      await waitFor(async () => expect(await rows()).toEqual(['Notes', 'Orders']));
+    });
+
     it('cannot move a folder into itself', async () => {
       openPage(new FakeStorage([sampleFolder(), sampleFolder({ itemId: 'd-2', name: 'Other' })]));
       await press('Folder actions: Notes');

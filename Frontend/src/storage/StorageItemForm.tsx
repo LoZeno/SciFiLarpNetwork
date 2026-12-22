@@ -38,7 +38,8 @@ export function StorageItemForm({
   readonly requests: ClientRequests;
   readonly requestPreview: RequestPreview;
   readonly isLostAccess: (code: string) => boolean;
-  readonly onSaved: (saved: SaveResult) => void;
+  /** Also receives the folder a new item was saved into; `null` for the top of the Storage. */
+  readonly onSaved: (saved: SaveResult, parentFolderId: string | null) => void;
   /** Receives whether a save was tried: when its answer was lost, it may have changed the item. */
   readonly onCancel: (hasTriedToSave: boolean) => void;
   /** Receives the item to read again, which a new one has become when its lost add turned out to be saved. */
@@ -57,7 +58,7 @@ export function StorageItemForm({
     hasChanges: draft.title !== initialDraft.title || draft.body !== initialDraft.body,
     requests,
     isLostAccess,
-    onSaved,
+    onSaved: (saved) => onSaved(saved, parentFolderId),
   });
   const title = t(
     isFile

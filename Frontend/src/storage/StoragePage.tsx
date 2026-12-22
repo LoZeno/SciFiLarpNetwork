@@ -114,6 +114,18 @@ function OpenStorage({
     }
   }, [failedCode]);
 
+  const openFolderId = front?.show === 'folder' ? front.folderId : null;
+  const isOpenFolderGone =
+    openFolderId !== null &&
+    last !== null &&
+    !last.folders.some(({ folderId }) => folderId === openFolderId);
+  useEffect(() => {
+    if (isOpenFolderGone) {
+      setFront(null);
+      setRemoved(true);
+    }
+  }, [isOpenFolderGone]);
+
   function openInFront(next: Front) {
     openings.current += 1;
     setRemoved(false);
@@ -192,12 +204,12 @@ function OpenStorage({
             }}
             destinations={destinations(storage.folders, topName, locale)}
             requestPreview={(body) => previewBody(client, storage.preview, null, body)}
-            onSaved={(saved) => {
+            onSaved={(saved, parentFolderId) => {
               if (saved === alreadyRemoved) {
                 showRemoved();
                 return;
               }
-              reveal(storage, opened.parentFolderId);
+              reveal(storage, parentFolderId);
               if (opened.item === 'file') {
                 openInFront({ show: 'file', href: saved.href });
                 refresh();
