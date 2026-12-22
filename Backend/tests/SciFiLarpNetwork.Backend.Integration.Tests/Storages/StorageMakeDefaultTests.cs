@@ -116,11 +116,11 @@ public sealed class StorageMakeDefaultTests(AdministratorAuthenticationFactory f
         var other = await data.Roster.CreateNetworkAsync("deck");
         var clockRead = new Barrier(2);
         factory.Clock.FirstReadBarrier = clockRead;
-        var making = Task.Run(() => Networks.MakeDefaultNetworkAsync(other.NetworkId, Token));
+        var making = Task.Run(() => Networks.MakeDefaultNetworkAsync(other.NetworkId, Token), Token);
         await WaitUntilAsync(() => clockRead.ParticipantsRemaining == 1);
 
         var adding = Task.Run(() =>
-            data.Commands.AddFileAsync(owner, Guid.NewGuid(), new NewStorageItem(null, "Memo", "Run."), Token));
+            data.Commands.AddFileAsync(owner, Guid.NewGuid(), new NewStorageItem(null, "Memo", "Run."), Token), Token);
         var waited = await Task.WhenAny(adding, Task.Delay(TimeSpan.FromSeconds(1), Token)) != adding;
         factory.Clock.GetUtcNow();
         await making;
