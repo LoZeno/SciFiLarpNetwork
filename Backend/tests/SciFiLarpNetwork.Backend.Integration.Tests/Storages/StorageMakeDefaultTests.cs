@@ -127,6 +127,29 @@ public sealed class StorageMakeDefaultTests(AdministratorAuthenticationFactory f
         Assert.Equal((true, StorageOutcome.Closed), (waited, (await adding).Outcome));
     }
 
+    /// <summary>
+    /// Make default keeps only the old default network, so a first item on a group network has nothing to wait for:
+    /// it reads the clock itself, which also sets the held Make default free.
+    /// </summary>
+    [Fact]
+    public async Task FirstItemOnAGroupNetworkDoesNotWaitForMakeDefault()
+    {
+        var group = await data.Roster.CreateNetworkAsync("crew");
+        var character = await data.Roster.CreateCharacterInAsync("Kira", group);
+        await data.Roster.CoreAsync();
+        var other = await data.Roster.CreateNetworkAsync("deck");
+        var making = await factory.Clock.HoldAtFirstReadAsync(
+            () => Networks.MakeDefaultNetworkAsync(other.NetworkId, Token), Token);
+
+        var adding = Task.Run(() => data.Commands.AddFileAsync(StorageTestData.On(character, group), Guid.NewGuid(),
+            new NewStorageItem(null, "Memo", "Run."), Token), Token);
+        var waited = await AdjustableTimeProvider.IsWaitingAsync(adding, Token);
+        factory.Clock.ReleaseHeldReader();
+        await making;
+
+        Assert.Equal((false, StorageOutcome.Succeeded), (waited, (await adding).Outcome));
+    }
+
     private async Task<(CharacterSummary Character, StorageOwner Owner)> CharacterAsync(CharacterKind kind = CharacterKind.Pc)
     {
         var character = await data.Roster.CreateCharacterAsync(withInbox: false);

@@ -21,10 +21,11 @@ namespace SciFiLarpNetwork.Backend.Infrastructure.Storages;
 /// identifier in the same commit; two first uses start the same stream, and only one commits.
 /// </summary>
 /// <remarks>
-/// The first item of an empty Storage first takes the lock of the network-default stream, which Make default also takes
-/// before deciding which characters keep the old default network. So Make default always sees that first item, or the
-/// first item sees the new default and that the character no longer has the network. First items of different
-/// characters take turns on that lock instead of failing on each other.
+/// The first item of an empty Storage on the default network first takes the lock of the network-default stream, which
+/// Make default also takes before deciding which characters keep the old default network. So Make default always sees
+/// that first item, or the first item sees the new default and that the character no longer has the network. First
+/// items of different characters take turns on that lock instead of failing on each other; first items on other
+/// networks never take it, since Make default never takes those away.
 /// </remarks>
 internal sealed partial class StorageChanges(
     AttributedSessionFactory sessions,
@@ -113,7 +114,7 @@ internal sealed partial class StorageChanges(
         var isLocked = addsItem && IsEmpty(current);
         if (isLocked)
         {
-            await LockNetworkDefaultAsync(session, cancellationToken);
+            await LockNetworkDefaultAsync(session, owner.NetworkId, cancellationToken);
         }
 
         if (!await session.HasStorageNetworkAsync(owner, cancellationToken))
@@ -166,10 +167,13 @@ internal sealed partial class StorageChanges(
 
     private static bool IsEmpty(StorageDocument? storage) => (storage?.CurrentItemCount ?? 0) == 0;
 
-    /// <summary>No default network means nothing for Make default to decide, so there is nothing to lock.</summary>
-    private static async Task LockNetworkDefaultAsync(IDocumentSession session, CancellationToken cancellationToken)
+    /// <summary>
+    /// Make default keeps only the old default network, so only a Storage on the default network has anything to lock.
+    /// </summary>
+    private static async Task LockNetworkDefaultAsync(IDocumentSession session, Guid networkId,
+        CancellationToken cancellationToken)
     {
-        if (await session.LoadDefaultNetworkIdAsync(cancellationToken) is not null)
+        if (await session.LoadDefaultNetworkIdAsync(cancellationToken) == networkId)
         {
             await session.Events.FetchForExclusiveWriting<NetworkDefaultDocument>(NetworkDefaultDocument.StreamId,
                 cancellationToken);
