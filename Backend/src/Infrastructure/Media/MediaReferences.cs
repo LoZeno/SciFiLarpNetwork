@@ -17,7 +17,8 @@ namespace SciFiLarpNetwork.Backend.Infrastructure.Media;
 /// saves placing one item at the same moment then take turns instead of failing on each other's version, while a removal,
 /// which fetches the media optimistically, still fails once a save got in first. The streams are locked in identifier
 /// order, so two saves placing the same items never wait for each other in a circle. The time is read before any lock,
-/// so a save waiting for the lock never holds back a save that reads the clock.
+/// so a test clock that holds a save at its time read does not also hold that save's media locks. A real clock never
+/// waits, so production does not depend on this order.
 /// </remarks>
 internal sealed class MediaReferences(StreamLocks streamLocks, TimeProvider timeProvider)
 {
