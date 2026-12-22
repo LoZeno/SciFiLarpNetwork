@@ -250,6 +250,19 @@ public sealed class NewsApiTests(AdministratorAuthenticationFactory factory) : I
     }
 
     [Fact]
+    public async Task OriginListOffersOnlyTheFeaturesThatUpload()
+    {
+        using var client = factory.CreateClient();
+        var token = await AdministratorTokenAsync(client);
+
+        using var response = await GetAsync(client, token, MediaPath);
+
+        Assert.Equal(
+            ["news", "datapads", "messages"],
+            (await ReadAsync(response)).Property("origins").EnumerateArray().Select(origin => origin.GetString()));
+    }
+
+    [Fact]
     public async Task ListFilteredByAnOriginOutsideTheListIsRefused()
     {
         using var client = factory.CreateClient();

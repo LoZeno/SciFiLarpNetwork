@@ -8,4 +8,4 @@ namespace SciFiLarpNetwork.Backend.Domain.Events.MediaEvents;
 /// </summary>
 /// <param name="UsedBy">The feature of the content.</param>
 /// <param name="ContentId">The news story, or other content, that uses the media.</param>
-public sealed record MediaReferenced(Guid MediaId, MediaOrigin UsedBy, Guid ContentId, DateTimeOffset OccurredAtUtc);
+public sealed record MediaReferenced(Guid MediaId, MediaUser UsedBy, Guid ContentId, DateTimeOffset OccurredAtUtc);

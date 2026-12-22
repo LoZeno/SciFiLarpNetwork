@@ -14,12 +14,17 @@ namespace SciFiLarpNetwork.Backend.Infrastructure.Networks;
 
 /// <summary>
 /// Network commands follow Marten's command handler workflow: <c>FetchForWriting</c> on every stream the decision
-/// depends on, then one <c>SaveChangesAsync</c>. Every default change appends to the one network-default stream,
-/// so concurrent default changes conflict on its version; a default change and a disable of the same network both
-/// append to that network's stream, so its version check rejects the later one. A default change also writes to every
-/// character that keeps the previous default for its inbox.
+/// depends on, then one <c>SaveChangesAsync</c>. Every default change appends to the one network-default stream. Make
+/// default takes that stream's row lock before it reads the default, so default changes, and the first folder or file
+/// of a Storage on the default network, take turns; the very first default, before the stream exists, lets only one
+/// succeed through the stream id collision. A default change and a disable of the same network both append to that
+/// network's stream, so its version check rejects the later one. A default change also writes to every character
+/// that keeps the previous default: one with an open inbox on it, or a Storage on it that holds a folder or file.
 /// </summary>
-internal sealed class NetworkService(AttributedSessionFactory sessions, TimeProvider timeProvider) : INetworkService
+internal sealed class NetworkService(
+    AttributedSessionFactory sessions,
+    StreamLocks streamLocks,
+    TimeProvider timeProvider) : INetworkService
 {
     public async Task<IReadOnlyList<NetworkSummary>> GetNetworksAsync(bool includeDisabled,
         CancellationToken cancellationToken = default)
@@ -164,12 +169,12 @@ internal sealed class NetworkService(AttributedSessionFactory sessions, TimeProv
     {
         await using var session = sessions.OpenSession();
 
-        // Take the network-default stream before reading which network is the default: a default change committed
-        // before this fetch is then visible to the query below, and one committed after it fails this command's
-        // version check on that stream.
+        // Lock the network-default stream before reading which network is the default and who keeps it: a default
+        // change or a Storage's first item committed before this fetch is then visible to the queries below, and one
+        // started after it waits for this command and then sees the new default.
         var defaultStream =
-            await session.Events.FetchForWriting<NetworkDefaultDocument>(NetworkDefaultDocument.StreamId,
-                cancellationToken);
+            await streamLocks.FetchForExclusiveWritingAsync<NetworkDefaultDocument>(session,
+                NetworkDefaultDocument.StreamId, cancellationToken);
         var previousDefaultIds = await session.Query<NetworkDocument>()
             .Where(network => network.IsDefault && network.Id != networkId)
             .Select(network => network.Id)
@@ -195,7 +200,7 @@ internal sealed class NetworkService(AttributedSessionFactory sessions, TimeProv
             if (streams[index].Aggregate is { IsDefault: true })
             {
                 streams[index].AppendOne(new NetworkDefaultCleared(streamIds[index + 1], networkId, now));
-                await KeepNetworkOnInboxHoldersAsync(session, streamIds[index + 1], now, cancellationToken);
+                await KeepNetworkOnHoldersAsync(session, streamIds[index + 1], now, cancellationToken);
             }
         }
 
@@ -211,11 +216,12 @@ internal sealed class NetworkService(AttributedSessionFactory sessions, TimeProv
     }
 
     /// <summary>
-    /// Adds the previous default network as a non-default network of every character with an open inbox in it, so
-    /// the move closes no inbox. Each character stream is taken for writing, so a concurrent character edit fails
-    /// this command; an inbox opened on the default concurrently also appends to the network-default stream.
+    /// Adds the previous default network as a non-default network of every character with an open inbox in it, or a
+    /// Storage holding something, so the move closes no inbox and hides no personal file. Each character stream is
+    /// taken for writing, so a concurrent character edit fails this command; an inbox opened on the default
+    /// concurrently also appends to the network-default stream.
     /// </summary>
-    private static async Task KeepNetworkOnInboxHoldersAsync(
+    private static async Task KeepNetworkOnHoldersAsync(
         IDocumentSession session,
         Guid previousDefaultId,
         DateTimeOffset now,

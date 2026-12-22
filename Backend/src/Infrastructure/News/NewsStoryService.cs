@@ -222,7 +222,7 @@ internal sealed class NewsStoryService(
             return author;
         }
 
-        return BodyOutcomes.Map(await mediaReferences.PlaceAsync(session, MediaOrigin.News, storyId, embeds,
+        return BodyOutcomes.Map(await mediaReferences.PlaceAsync(session, MediaUser.News, storyId, embeds,
             current?.MediaIds ?? [], cancellationToken));
     }
 

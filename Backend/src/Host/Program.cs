@@ -25,6 +25,7 @@ using SciFiLarpNetwork.Backend.Infrastructure.CharacterCards;
 using SciFiLarpNetwork.Backend.Localization.Text;
 using SciFiLarpNetwork.Common.Siren;
 using SciFiLarpNetwork.Backend.Api.EventPrints;
+using SciFiLarpNetwork.Backend.Api.Storages;
 
 var operatorCommand = args.SingleOrDefault(argument => argument is "--bootstrap-admin" or "--recover-admin");
 var hostArguments = operatorCommand is null
@@ -76,6 +77,7 @@ builder.Services.AddSingleton<IApplicationText, ApplicationText>();
 builder.Services.AddSingleton<EventPrintCatalogs>();
 builder.Services.AddSingleton<CharacterSessionResources>();
 builder.Services.AddSingleton(ContactResources.Feature);
+builder.Services.AddSingleton(StorageResources.Feature);
 builder.Services.AddSingleton<IApiErrorResponseFactory, ApiErrorResponseFactory>();
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddSingleton<IEventActorContext, HttpEventActorContext>();

@@ -16,6 +16,7 @@ import { NetworkSignInPage } from '../networks/NetworkSignInPage';
 import { SignedInFrame } from '../signedIn/SignedInFrame';
 import { apiBrowserPath } from './apiBrowserPath';
 import { App } from './App';
+import { StoragePage } from '../storage/StoragePage';
 
 const TheatricalHackingTestPage = lazy(() =>
   import('../hacking/TheatricalHackingTestPage').then((module) => ({
@@ -31,6 +32,7 @@ const ThemeBackgroundsTestPage = lazy(() =>
 const signedInPages = [
   { path: `${networkSelectionPath}/:code/home`, element: <CharacterHomePage /> },
   { path: `${networkSelectionPath}/:code/contacts`, element: <ContactsPage /> },
+  { path: `${networkSelectionPath}/:code/storage`, element: <StoragePage /> },
   { path: aboutPath, element: <AboutPage /> },
 ];
 

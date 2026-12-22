@@ -1053,6 +1053,101 @@ a {
   width: 100%;
 }
 
+.storage-panel {
+  width: min(100%, 960px);
+}
+
+.storage-panel .hud-panel > * {
+  min-width: 0;
+}
+
+.storage-sort {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.storage-tree {
+  display: grid;
+  width: 100%;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.storage-row {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  gap: 8px;
+  margin-left: calc(var(--tree-depth) * 20px);
+}
+
+.storage-item {
+  display: flex;
+  flex: 1 1 auto;
+  flex-wrap: wrap;
+  align-items: baseline;
+  min-width: 0;
+  min-height: 44px;
+  gap: 2px 16px;
+  padding: 10px 16px;
+  border: 0;
+  cursor: pointer;
+  font: inherit;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.storage-item-name {
+  flex: 1 1 10em;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.storage-item-date {
+  flex: 0 0 auto;
+  margin-left: auto;
+  color: var(--hud-muted-text);
+  font-size: 0.875em;
+}
+
+.storage-item:hover {
+  --frame-fill: var(--hud-hover);
+}
+
+.storage-item:focus-visible {
+  --frame-line: var(--hud-focus);
+  --edge: 3px;
+
+  outline: none;
+}
+
+.storage-folder-name {
+  color: var(--hud-heading);
+  font-weight: 700;
+}
+
+.storage-form {
+  display: grid;
+  width: 100%;
+  justify-items: start;
+  gap: 16px;
+}
+
+.storage-file-body {
+  width: 100%;
+}
+
+.content-picture,
+.content-video {
+  display: block;
+  max-width: 100%;
+  max-height: 60vh;
+}
+
 .content-display {
   display: grid;
   width: 100%;

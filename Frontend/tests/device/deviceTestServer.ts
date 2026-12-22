@@ -21,6 +21,7 @@ import {
   type SirenNetwork,
 } from '../../stories/fakeApi/sirenResources';
 import { contactsPath, type FakeContacts } from '../../stories/fakeApi/fakeContacts';
+import { storagePath, type FakeStorage } from '../../stories/fakeApi/fakeStorage';
 
 export interface TestNetwork {
   readonly networkId: string;
@@ -65,6 +66,8 @@ export interface TestServerOptions {
   readonly endSessionFailures?: number;
   /** The contacts of the signed-in character. */
   readonly contacts?: FakeContacts;
+  /** The Storage of the signed-in character on the signed-in network. */
+  readonly storage?: FakeStorage;
   /** The version the server reports on the About page; the sample one when absent. */
   readonly serverVersion?: string;
   /** Answers reading the server's About resource with this error instead. */
@@ -244,6 +247,9 @@ export function stubDeviceServer(options: TestServerOptions = {}): RecordedReque
 
       if (options.contacts !== undefined && url.pathname.startsWith(contactsPath)) {
         return options.contacts.answer(method, url.pathname, body);
+      }
+      if (options.storage !== undefined && url.pathname.startsWith(storagePath)) {
+        return options.storage.answer(method, url.pathname, body);
       }
 
       switch (`${method} ${url.pathname}`) {

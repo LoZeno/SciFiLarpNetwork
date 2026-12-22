@@ -108,7 +108,7 @@ internal sealed partial class MessageSending(
             return MessageResults.Recast<IReadOnlyList<RoutedRecipient>, MessageDocument>(recipients);
         }
 
-        if (BodyOutcomes.Map(await mediaReferences.PlaceAsync(session, MediaOrigin.Messages, message.MessageId,
+        if (BodyOutcomes.Map(await mediaReferences.PlaceAsync(session, MediaUser.Messages, message.MessageId,
                 body.Embeds, [], cancellationToken)) is { } refused)
         {
             return MessageResults.Failure<MessageDocument>(refused);

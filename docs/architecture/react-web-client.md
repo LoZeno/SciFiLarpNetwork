@@ -130,7 +130,7 @@ The current backend exposes only API discovery roots, so the shell displays the 
 
 - The server parses the text and sends a block tree ([Siren API profile](siren-api-profile.md)). `ContentDisplay` draws it with React elements. Never parse Markdown or insert HTML in the client.
 - `ContentEditor` takes the text and a `requestPreview` function that calls the screen's own preview action. `useContentPreview` asks 400 ms after typing stops, keeps one request in flight and drops late answers.
-- Pictures and videos show only their text until player media access is built ([WEBFORM-08](../specifications/legacy-features/webforms/WEBFORM-08-personal-files.md)).
+- `ContentDisplay` draws a `media` block as a picture or a video when the screen passes `mediaAddress`, built from the resource's `media-content` link (`/api/v1/device/media/{mediaId}/content`). Without it, the block shows its text ([WEBFORM-08](../specifications/legacy-features/webforms/WEBFORM-08-personal-files.md)).
 
 ## Client request ids
 
@@ -157,6 +157,7 @@ Every page except `/device-registration`, `/about` and the test pages first chec
 | `/networks/{code}/create-credentials` | Creates a character's username and password with its access code ([network sign-in](network-sign-in.md)) |
 | `/networks/{code}/home` | The signed-in character's home, with a tile for each [feature](network-sign-in.md#character-features) it may open |
 | `/networks/{code}/contacts` | The character's contacts: list, search, details, form and removal ([WEBFORM-34](../specifications/legacy-features/webforms/WEBFORM-34-contacts.md)) |
+| `/networks/{code}/storage` | The character's personal files: the Storage tree, sorted by name or date, and its folders and files ([WEBFORM-08](../specifications/legacy-features/webforms/WEBFORM-08-personal-files.md)) |
 | `/device-registration` | Device registration |
 | `/about` | Product name, web client and server versions, copyright, licence and links ([WEBFORM-37](../specifications/legacy-features/webforms/WEBFORM-37-about.md)); every player screen's bar links to it |
 | `/api-browser` | The generic Siren API browser described above |

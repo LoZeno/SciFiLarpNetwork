@@ -154,7 +154,14 @@ public sealed class ApiErrorMessagesTests
         "errors.changedOnAnotherDevice",
         "errors.removalChangedOnAnotherDevice",
         "errors.requestIdInUse",
-        "errors.requestCancelled"
+        "errors.requestCancelled",
+        "errors.invalidStorageName",
+        "errors.invalidStorageBody",
+        "errors.storageNameUsedInFolder",
+        "errors.unknownStorageFolder",
+        "errors.storageMoveIntoItself",
+        "errors.storageFolderNotEmpty",
+        "errors.storageFull"
     ];
 
     private static readonly string[] Locales = ["en", "it"];

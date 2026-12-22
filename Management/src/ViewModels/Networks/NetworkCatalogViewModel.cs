@@ -358,8 +358,8 @@ public sealed class NetworkCatalogViewModel : ScreenViewModel
     }
 
     /// <summary>
-    /// Asks before moving the default; the question says how many characters keep the old default network for
-    /// their inbox.
+    /// Asks before moving the default; the question says how many characters keep the old default network for an
+    /// open inbox, or a Storage that holds a folder or file (WEBFORM-08).
     /// </summary>
     private Task MakeDefaultAsync()
     {

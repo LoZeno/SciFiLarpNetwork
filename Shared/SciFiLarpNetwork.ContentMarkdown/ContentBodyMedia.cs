@@ -69,6 +69,23 @@ public static class ContentBodyMedia
     /// <summary>The library media an image names, or <see langword="null"/> when it names anything else.</summary>
     public static ContentMediaEmbed? Read(LinkInline image)
     {
+        if (MediaId(image) is not { } mediaId)
+        {
+            return null;
+        }
+
+        var address = image.Url![Scheme.Length..];
+        var query = address.IndexOf('?', StringComparison.Ordinal);
+        var options = query < 0 ? ContentVideoOptions.None : ReadOptions(address[(query + 1)..]);
+        return options is { } valid ? new ContentMediaEmbed(mediaId, Text(image).Trim(), valid) : null;
+    }
+
+    /// <summary>
+    /// The library media an image names, even when its text or video options are broken, or <see langword="null"/>
+    /// when it names anything else.
+    /// </summary>
+    public static Guid? MediaId(LinkInline image)
+    {
         if (image.Url is not { } url || !url.StartsWith(Scheme, StringComparison.Ordinal))
         {
             return null;
@@ -77,13 +94,7 @@ public static class ContentBodyMedia
         var address = url[Scheme.Length..];
         var query = address.IndexOf('?', StringComparison.Ordinal);
         var id = query < 0 ? address : address[..query];
-        if (!Guid.TryParseExact(id, "D", out var mediaId) || mediaId == Guid.Empty)
-        {
-            return null;
-        }
-
-        var options = query < 0 ? ContentVideoOptions.None : ReadOptions(address[(query + 1)..]);
-        return options is { } valid ? new ContentMediaEmbed(mediaId, Text(image).Trim(), valid) : null;
+        return Guid.TryParseExact(id, "D", out var mediaId) && mediaId != Guid.Empty ? mediaId : null;
     }
 
     /// <summary>The Markdown that places a library picture or video, for editors to insert.</summary>

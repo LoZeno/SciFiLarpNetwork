@@ -13,7 +13,9 @@ For the signed-in character, lists saved files, allows creating a title/body fil
 Approved with the user on 2026-12-02. Personal files work like datapad files ([MANAGER-08](../manager-tabs/MANAGER-08-datapads-files.md)) and reuse its shared tree part:
 
 - A character's personal files can be organized in folders, with the MANAGER-08 rules for names, uniqueness within a folder, moving, removing only empty folders, and the 200-item limit (per Storage, as MANAGER-08 sets it per datapad), and no limit on depth.
-- They are shown as a tree that expands and collapses and sorts by name or by creation date, folders first, with the MANAGER-08 defaults.
+- They are shown as a tree that expands and collapses and sorts by name, by creation date (oldest first) or by last change (newest first), folders first, with the MANAGER-08 defaults.
+  - A last change is an add, an edit or a rename; a move is not, and a folder does not change when the files inside it do.
+  - Each row shows its date: the creation date while sorted by creation, otherwise the last change.
 - Folders and files have an encryption level that works as a gate from the parent down, by the rule of [SPEC-37](../../SPEC-37-datapad-hacking.md).
   - The owner always sees their own files; gates apply to other characters, after a breach.
   - The top of the tree inherits the level of the breached account ([WEBFORM-13](WEBFORM-13-hack-network-account.md)) when the character has an inbox on that network; a Storage on a network with no inbox follows the same rule as an inbox (decided with the user on 2026-12-18), and [WEBFORM-11](WEBFORM-11-hacked-files.md) applies the gates.
@@ -119,6 +121,17 @@ Approved with the user on 2026-12-18, during the backlog grooming before Phase F
 - The usual gate rule applies; the confirmation above covers a level with no effect.
 - Every encryption records the helper, the time and the level. The Management view ([SPEC-39](../../SPEC-39-management-personal-files.md)) shows it.
 - This lets a cybersecurity expert play a real role for their group. The levels make gates only for hackers, in Phase G; the owner always sees everything.
+
+### How row 68 builds it
+
+Decided while building SPEC-22 row 68, on 2026-12-22:
+
+- A Storage is one event stream. Its stream identifier is worked out from the character and the network, so two first uses meet on the same stream and only one commits; its own random GUID is a field of the stream's first event, so it never reveals the character.
+- The first folder or file of an empty Storage on the default network, and Make default, both take the row lock of the network-default stream before they decide. Make default therefore always sees that first item, or the first item sees the new default and that the character no longer has the network. First items of different characters wait their turn on that lock instead of failing on each other. First items on other networks never take it, since Make default never takes those networks away.
+- A save that places a media item takes that item's row lock, so many saves of one picture at the same moment all succeed; a removal of the picture conflicts only with them. This holds for news, datapads, messages and personal files.
+- Uses of media are listed apart from upload origins: `personalFiles` is a user of media, never an origin.
+- The server creates the identifiers of folders and files; the client request id makes a repeat safe. Moves have their own endpoints, for folders and for files.
+- Every folder and file stores encryption level 0 until row 84.
 
 ## Acceptance criteria
 
