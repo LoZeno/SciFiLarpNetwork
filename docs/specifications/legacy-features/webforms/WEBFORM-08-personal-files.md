@@ -120,6 +120,17 @@ Approved with the user on 2026-12-18, during the backlog grooming before Phase F
 - Every encryption records the helper, the time and the level. The Management view ([SPEC-39](../../SPEC-39-management-personal-files.md)) shows it.
 - This lets a cybersecurity expert play a real role for their group. The levels make gates only for hackers, in Phase G; the owner always sees everything.
 
+### How row 68 builds it
+
+Decided while building SPEC-22 row 68, on 2026-12-22:
+
+- A Storage is one event stream. Its stream identifier is worked out from the character and the network, so two first uses meet on the same stream and only one commits; its own random GUID is a field of the stream's first event, so it never reveals the character.
+- The first folder or file of an empty Storage, and Make default, both take the row lock of the network-default stream before they decide. Make default therefore always sees that first item, or the first item sees the new default and that the character no longer has the network. First items of different characters wait their turn on that lock instead of failing on each other.
+- A save that places a media item takes that item's row lock, so many saves of one picture at the same moment all succeed; a removal of the picture conflicts only with them. This holds for news, datapads, messages and personal files.
+- Uses of media are listed apart from upload origins: `personalFiles` is a user of media, never an origin.
+- The server creates the identifiers of folders and files; the client request id makes a repeat safe. Moves have their own endpoints, for folders and for files.
+- Every folder and file stores encryption level 0 until row 84.
+
 ## Acceptance criteria
 
 - Every criterion below about encryption is built with row 84, not row 68: **Encrypt**, its request, approval, confirmation and retry, the warning when copying a source above level 0, and the warning when a move lowers protection. Until then every folder and file has level 0.
