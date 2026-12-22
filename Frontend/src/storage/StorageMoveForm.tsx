@@ -34,7 +34,8 @@ export function StorageMoveForm({
   readonly destinations: readonly StorageDestination[];
   readonly requests: ClientRequests;
   readonly isLostAccess: (code: string) => boolean;
-  readonly onMoved: () => void;
+  /** Receives the item's version after the move. */
+  readonly onMoved: (version: number) => void;
   readonly onRemoved: () => void;
   readonly onReload: () => void;
   readonly onCancel: () => void;
@@ -57,7 +58,7 @@ export function StorageMoveForm({
       if (moved === alreadyRemoved) {
         onRemoved();
       } else {
-        onMoved();
+        onMoved(moved);
       }
     } catch (error: unknown) {
       const code = errorCodeOf(error);

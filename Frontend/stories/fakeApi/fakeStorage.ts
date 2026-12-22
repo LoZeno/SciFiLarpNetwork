@@ -63,6 +63,7 @@ export class FakeStorage {
   private stored: readonly FakeStorageItem[];
   private readonly requests = new Map<string, KnownRequest>();
   private readonly interruptions = new Map<string, Interruption[]>();
+  private treeFromBefore: readonly FakeStorageItem[] | null = null;
   private added = 0;
   private version = 10;
 
@@ -77,6 +78,12 @@ export class FakeStorage {
   /** Changes or removes items as the same character would on another device. */
   changeElsewhere(change: (items: readonly FakeStorageItem[]) => readonly FakeStorageItem[]): void {
     this.stored = change(this.stored);
+  }
+
+  /** Answers the next tree read with the items as they are now, as a reload that has not landed yet would show. */
+  answerNextTreeFromNow(): this {
+    this.treeFromBefore = this.stored;
+    return this;
   }
 
   /**
@@ -112,8 +119,11 @@ export class FakeStorage {
 
   private carryOut(method: string, route: string, values: Values): Response {
     switch (`${method} ${route}`) {
-      case 'GET ':
-        return sirenResponse(storageResource(this.stored));
+      case 'GET ': {
+        const tree = this.treeFromBefore ?? this.stored;
+        this.treeFromBefore = null;
+        return sirenResponse(storageResource(tree));
+      }
       case 'POST /folders':
         return this.once('addFolder', values, '', () => this.add('folder', values));
       case 'POST /files':

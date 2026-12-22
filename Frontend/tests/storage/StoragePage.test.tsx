@@ -305,6 +305,39 @@ describe('Storage page (WEBFORM-08)', () => {
       await waitFor(() => expect(storage.items[0]?.name).toBe('Plans'));
     });
 
+    it('renames a folder again before the tree has caught up with the first rename', async () => {
+      const storage = new FakeStorage([sampleFolder()]);
+      openPage(storage);
+      await press('Folder actions: Notes');
+      await press('Rename folder');
+      type('Folder name', 'Plans');
+      storage.answerNextTreeFromNow();
+      await press('Save');
+      await press('Rename folder');
+      type('Folder name', 'Orders');
+      await press('Save');
+
+      await waitFor(() => expect(storage.items[0]?.name).toBe('Orders'));
+    });
+
+    it('moves a folder before the tree has caught up with its rename', async () => {
+      const storage = new FakeStorage([
+        sampleFolder(),
+        sampleFolder({ itemId: 'd-2', name: 'Other' }),
+      ]);
+      openPage(storage);
+      await press('Folder actions: Notes');
+      await press('Rename folder');
+      type('Folder name', 'Plans');
+      storage.answerNextTreeFromNow();
+      await press('Save');
+      await press('Move folder');
+      fireEvent.change(await screen.findByLabelText('Folder'), { target: { value: 'd-2' } });
+      await press('Move');
+
+      await waitFor(() => expect(storage.items[0]?.parentFolderId).toBe('d-2'));
+    });
+
     it('removes a folder just renamed', async () => {
       const storage = new FakeStorage([sampleFolder()]);
       openPage(storage);

@@ -32,6 +32,8 @@ export const alreadyRemoved = 'removed';
 
 export interface SavedStorageItem {
   readonly itemId: string;
+  /** The item's version after this save. */
+  readonly version: number;
   /** The item's address in the API. */
   readonly href: string;
 }
@@ -71,7 +73,7 @@ export async function saveItem(
   if (href === null) {
     throw new ApiError(500, 'errors.requestFailed');
   }
-  return { itemId: readSaved(answer).itemId, href };
+  return { ...readSaved(answer), href };
 }
 
 /** @param parentFolderId The folder to move into; `null` for the top of the Storage. */
@@ -80,15 +82,14 @@ export async function moveItem(
   target: ExistingStorageItem,
   parentFolderId: string | null,
   onSettled: (target: ExistingStorageItem) => void,
-): Promise<typeof alreadyRemoved | null> {
+): Promise<typeof alreadyRemoved | number> {
   const current = await settled(requests, target, moveCommand(target, parentFolderId));
   if (current === alreadyRemoved || current.state === 'new') {
     return alreadyRemoved;
   }
 
   onSettled(current);
-  await requests.send(moveCommand(current, parentFolderId));
-  return null;
+  return readSaved(await requests.send(moveCommand(current, parentFolderId))).version;
 }
 
 export async function removeItem(

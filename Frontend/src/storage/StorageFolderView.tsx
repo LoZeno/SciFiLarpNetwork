@@ -17,6 +17,7 @@ type Mode = 'details' | 'rename' | 'move';
 /**
  * What can be done with a folder, in a panel in front of the tree. Its details come from the tree, read again by
  * `onReload`; a move or a removal starts again from each new version, so the player's own change never makes it stale.
+ * The version a rename or move saved is used until the tree read after it lands.
  */
 export function StorageFolderView({
   folder,
@@ -43,8 +44,14 @@ export function StorageFolderView({
   const { t } = useLocale();
   const [mode, setMode] = useState<Mode>('details');
   const [confirming, setConfirming] = useState(false);
+  const [savedVersion, setSavedVersion] = useState(0);
   const { box, rememberHeight } = usePanelResize(mode !== 'details');
-  const target = existingItem('folder', folder.folderId, folder.version, folder.actions);
+  const target = existingItem(
+    'folder',
+    folder.folderId,
+    Math.max(folder.version, savedVersion),
+    folder.actions,
+  );
 
   function show(next: Mode) {
     rememberHeight();
@@ -57,7 +64,8 @@ export function StorageFolderView({
     onReload();
   }
 
-  function changed() {
+  function changed(version: number) {
+    setSavedVersion(version);
     show('details');
     onChanged();
   }
@@ -72,7 +80,7 @@ export function StorageFolderView({
           requests={requests}
           requestPreview={requestPreview}
           isLostAccess={isLostAccess}
-          onSaved={(saved) => (saved === alreadyRemoved ? onRemoved() : changed())}
+          onSaved={(saved) => (saved === alreadyRemoved ? onRemoved() : changed(saved.version))}
           onCancel={(hasTriedToSave) => (hasTriedToSave ? reload() : show('details'))}
           onReload={reload}
         />
