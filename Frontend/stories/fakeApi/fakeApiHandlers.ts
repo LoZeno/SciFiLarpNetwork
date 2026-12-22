@@ -9,6 +9,7 @@ import {
   type FakeNetwork,
 } from './FakeApiScenario';
 import { contactsPath, FakeContacts } from './fakeContacts';
+import { FakeStorage, storagePath } from './fakeStorage';
 import {
   aboutApiPath,
   aboutResource,
@@ -82,6 +83,19 @@ function fakeContacts({ contacts = {} }: FakeApiScenario): FakeContacts {
   return fake;
 }
 
+function fakeStorage({ storage = {} }: FakeApiScenario): FakeStorage {
+  const fake = new FakeStorage(storage.stored);
+  for (const [request, interruption] of Object.entries(storage.interruptions ?? {})) {
+    fake.interrupt(request, interruption);
+  }
+  return fake;
+}
+
+/** A picture for every media item a story shows. */
+const fakePicture =
+  '<svg xmlns="http://www.w3.org/2000/svg" width="320" height="180"><rect width="320" height="180" fill="#123"/>' +
+  '<path d="M20 150 L120 60 L200 130 L250 90 L300 150 Z" fill="#4ad"/></svg>';
+
 /** The networks most stories use: none keeps a theme, so they all follow the toolbar. */
 export const sampleNetworks: readonly FakeNetwork[] = [
   { code: 'public', name: 'Public Net' },
@@ -115,6 +129,26 @@ export function fakeApiHandlers(scenario: FakeApiScenario, theme: () => string):
       ) {
         contacts.changeElsewhere((stored) =>
           stored.map((contact) => ({ ...contact, version: contact.version + 1 })),
+        );
+      }
+      return answer;
+    } catch {
+      return HttpResponse.error();
+    }
+  };
+  const storage = fakeStorage(scenario);
+  const answerStorage = async (request: Request): Promise<Response> => {
+    const path = new URL(request.url).pathname;
+    const body = request.method === 'GET' ? null : await request.json();
+    try {
+      const answer = storage.answer(request.method, path, body);
+      if (
+        scenario.storage?.changedOnceOpened === true &&
+        request.method === 'GET' &&
+        path !== storagePath
+      ) {
+        storage.changeElsewhere((stored) =>
+          stored.map((item) => ({ ...item, version: item.version + 100 })),
         );
       }
       return answer;
@@ -197,6 +231,12 @@ export function fakeApiHandlers(scenario: FakeApiScenario, theme: () => string):
     ),
     http.all(`*${contactsPath}`, ({ request }) => answerContacts(request)),
     http.all(`*${contactsPath}/*`, ({ request }) => answerContacts(request)),
+    http.all(`*${storagePath}`, ({ request }) => answerStorage(request)),
+    http.all(`*${storagePath}/*`, ({ request }) => answerStorage(request)),
+    http.get(
+      '*/api/v1/device/media/:mediaId/content',
+      () => new HttpResponse(fakePicture, { headers: { 'Content-Type': 'image/svg+xml' } }),
+    ),
     http.get(`*${aboutApiPath}`, ({ request }) =>
       respond(aboutAnswer(scenario.about), ({ serverVersion }) =>
         sirenResponse(

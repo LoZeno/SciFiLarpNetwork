@@ -1,0 +1,428 @@
+import { mediaContentRelation, storageRelation } from '../../src/api/siren';
+import { fakeBlocks, type Interruption } from './fakeContacts';
+import { errorResponse, sirenResponse } from './sirenResources';
+
+export const storagePath = '/api/v1/device/storage';
+export const mediaContentPath = '/api/v1/device/media/{mediaId}/content';
+
+/** Offered on the character session of every signed-in character. */
+export const storageFeature = {
+  relation: storageRelation,
+  title: 'Storage',
+  href: storagePath,
+};
+
+export interface FakeStorageItem {
+  readonly kind: 'folder' | 'file';
+  readonly itemId: string;
+  readonly parentFolderId: string | null;
+  /** A folder's name or a file's title. */
+  readonly name: string;
+  readonly body: string;
+  readonly createdAtUtc: string;
+  readonly version: number;
+}
+
+interface KnownRequest {
+  readonly content: string;
+  readonly result: FakeStorageItem | null;
+}
+
+type Values = Readonly<Record<string, unknown>>;
+
+export function sampleFolder(values: Partial<FakeStorageItem> = {}): FakeStorageItem {
+  return {
+    kind: 'folder',
+    itemId: 'folder-notes',
+    parentFolderId: null,
+    name: 'Notes',
+    body: '',
+    createdAtUtc: '2026-05-01T10:00:00Z',
+    version: 2,
+    ...values,
+  };
+}
+
+export function sampleFile(values: Partial<FakeStorageItem> = {}): FakeStorageItem {
+  return {
+    kind: 'file',
+    itemId: 'file-memo',
+    parentFolderId: null,
+    name: 'Memo',
+    body: 'Meet at the **dock**.',
+    createdAtUtc: '2026-05-01T11:00:00Z',
+    version: 3,
+    ...values,
+  };
+}
+
+/** The server's Storage, kept in memory, with the tree and client request id rules of the real one. */
+export class FakeStorage {
+  private stored: readonly FakeStorageItem[];
+  private readonly requests = new Map<string, KnownRequest>();
+  private readonly interruptions = new Map<string, Interruption[]>();
+  private added = 0;
+  private version = 10;
+
+  constructor(items: readonly FakeStorageItem[] = []) {
+    this.stored = items;
+  }
+
+  get items(): readonly FakeStorageItem[] {
+    return this.stored;
+  }
+
+  /** Changes or removes items as the same character would on another device. */
+  changeElsewhere(change: (items: readonly FakeStorageItem[]) => readonly FakeStorageItem[]): void {
+    this.stored = change(this.stored);
+  }
+
+  /**
+   * Interrupts the next request with this method and route after the Storage address, such as `POST /files`,
+   * `PUT /files/:id`, `POST /files/:id/move` or `DELETE /folders/:id`.
+   */
+  interrupt(request: string, interruption: Interruption): this {
+    this.interruptions.set(request, [...(this.interruptions.get(request) ?? []), interruption]);
+    return this;
+  }
+
+  /** @throws a `TypeError`, as `fetch` does, when the request or its answer is lost. */
+  answer(method: string, path: string, body: unknown): Response {
+    const route = path.slice(storagePath.length);
+    const request = `${method} ${route.replace(/^\/(files|folders)\/[^/]+/, '/$1/:id')}`;
+    const interruption = this.interruptions.get(request.trim())?.shift();
+    if (interruption === 'requestLost') {
+      throw new TypeError('Failed to fetch');
+    }
+    if (typeof interruption === 'object') {
+      return errorResponse(interruption.status, interruption.code);
+    }
+
+    const response = this.carryOut(method, route, (body ?? {}) as Values);
+    if (interruption === 'answerLost') {
+      throw new TypeError('Failed to fetch');
+    }
+    return response;
+  }
+
+  private carryOut(method: string, route: string, values: Values): Response {
+    switch (`${method} ${route}`) {
+      case 'GET ':
+        return sirenResponse(storageResource(this.stored));
+      case 'POST /folders':
+        return this.once('addFolder', values, '', () => this.add('folder', values));
+      case 'POST /files':
+        return this.once('addFile', values, '', () => this.add('file', values));
+      case 'POST /closed-requests':
+        return this.close(values);
+      case 'POST /body-preview':
+        return sirenResponse({
+          class: ['content-preview'],
+          properties: { blocks: fakeBlocks(text(values.body)) },
+        });
+    }
+
+    const [, kindPath = '', itemId = '', move = ''] =
+      /^\/(files|folders)\/([^/]+)(\/move)?$/.exec(route) ?? [];
+    const kind = kindPath === 'files' ? 'file' : 'folder';
+    const label = kind === 'file' ? 'File' : 'Folder';
+    switch (`${method}${move}`) {
+      case 'GET': {
+        const item = this.find(kind, itemId);
+        return item === undefined
+          ? errorResponse(404, 'errors.notFound')
+          : sirenResponse(fileResource(item));
+      }
+      case 'PUT':
+        return this.once(kind === 'file' ? 'editFile' : 'renameFolder', values, itemId, () =>
+          this.edit(kind, itemId, values),
+        );
+      case 'POST/move':
+        return this.once(`move${label}`, values, itemId, () => this.move(kind, itemId, values));
+      case 'DELETE':
+        return this.once(`remove${label}`, values, itemId, () => this.remove(kind, itemId, values));
+      default:
+        return errorResponse(405, 'errors.requestFailed');
+    }
+  }
+
+  private once(
+    kind: string,
+    values: Values,
+    itemId: string,
+    change: () => FakeStorageItem | Response,
+  ): Response {
+    const key = `${kind} ${text(values.requestId)}`;
+    const content = JSON.stringify([itemId, values]);
+    const known = this.requests.get(key);
+    if (known !== undefined) {
+      if (known.result === null) {
+        return errorResponse(409, 'errors.requestCancelled');
+      }
+      return known.content === content
+        ? sirenResponse(savedResource(known.result, kind))
+        : errorResponse(409, 'errors.requestIdInUse');
+    }
+
+    const result = change();
+    if (result instanceof Response) {
+      return result;
+    }
+    this.requests.set(key, { content, result });
+    return sirenResponse(savedResource(result, kind), kind.startsWith('add') ? 201 : 200);
+  }
+
+  private add(kind: 'folder' | 'file', values: Values): FakeStorageItem | Response {
+    const name = text(kind === 'file' ? values.title : values.name).trim();
+    const parentFolderId = typeof values.parentFolderId === 'string' ? values.parentFolderId : null;
+    const refusal = this.refusal(name, parentFolderId, null);
+    if (refusal !== null) {
+      return refusal;
+    }
+    if (this.stored.length >= 200) {
+      return errorResponse(409, 'errors.storageFull');
+    }
+    this.added += 1;
+    const item: FakeStorageItem = {
+      kind,
+      itemId: `${kind}-added-${this.added}`,
+      parentFolderId,
+      name,
+      body: text(values.body),
+      createdAtUtc: new Date(Date.UTC(2026, 5, 1, 12, this.added)).toISOString(),
+      version: this.nextVersion(),
+    };
+    this.stored = [...this.stored, item];
+    return item;
+  }
+
+  private edit(
+    kind: 'folder' | 'file',
+    itemId: string,
+    values: Values,
+  ): FakeStorageItem | Response {
+    const item = this.current(kind, itemId, values);
+    if (item instanceof Response) {
+      return item;
+    }
+    const name = text(kind === 'file' ? values.title : values.name).trim();
+    const refusal = this.refusal(name, item.parentFolderId, itemId);
+    if (refusal !== null) {
+      return refusal;
+    }
+    return this.replace(item, { name, body: text(values.body) });
+  }
+
+  private move(
+    kind: 'folder' | 'file',
+    itemId: string,
+    values: Values,
+  ): FakeStorageItem | Response {
+    const item = this.current(kind, itemId, values);
+    if (item instanceof Response) {
+      return item;
+    }
+    const parentFolderId = typeof values.parentFolderId === 'string' ? values.parentFolderId : null;
+    const refusal = this.refusal(item.name, parentFolderId, itemId);
+    return refusal ?? this.replace(item, { parentFolderId });
+  }
+
+  private remove(
+    kind: 'folder' | 'file',
+    itemId: string,
+    values: Values,
+  ): FakeStorageItem | Response {
+    const item = this.current(kind, itemId, values);
+    if (item instanceof Response) {
+      return item;
+    }
+    if (this.stored.some((other) => other.parentFolderId === itemId)) {
+      return errorResponse(409, 'errors.storageFolderNotEmpty');
+    }
+    this.stored = this.stored.filter((other) => other !== item);
+    return { ...item, version: this.nextVersion() };
+  }
+
+  private replace(item: FakeStorageItem, values: Partial<FakeStorageItem>): FakeStorageItem {
+    const changed = { ...item, ...values, version: this.nextVersion() };
+    this.stored = this.stored.map((other) => (other === item ? changed : other));
+    return changed;
+  }
+
+  private close(values: Values): Response {
+    const kind = text(values.action);
+    const key = `${kind} ${text(values.requestId)}`;
+    const result = this.requests.get(key)?.result ?? null;
+    if (result === null) {
+      this.requests.set(key, { content: '', result: null });
+    }
+    return sirenResponse({
+      class: ['closed-request'],
+      properties: {
+        succeeded: result !== null,
+        ...(result === null ? {} : { itemId: result.itemId, version: result.version }),
+      },
+      links: [{ rel: [storageRelation], href: storagePath }],
+      actions: result === null || kind.startsWith('remove') ? [] : itemActions(result),
+    });
+  }
+
+  private find(kind: 'folder' | 'file', itemId: string): FakeStorageItem | undefined {
+    return this.stored.find((item) => item.kind === kind && item.itemId === itemId);
+  }
+
+  /** The item as the request saw it, or the refusal: changed on another device, or never there. */
+  private current(
+    kind: 'folder' | 'file',
+    itemId: string,
+    values: Values,
+  ): FakeStorageItem | Response {
+    const item = this.find(kind, itemId);
+    return item !== undefined && item.version === values.version
+      ? item
+      : errorResponse(409, 'errors.changedOnAnotherDevice');
+  }
+
+  private refusal(
+    name: string,
+    parentFolderId: string | null,
+    itemId: string | null,
+  ): Response | null {
+    if (name === '') {
+      return errorResponse(400, 'errors.invalidStorageName');
+    }
+    if (parentFolderId !== null && this.find('folder', parentFolderId) === undefined) {
+      return errorResponse(409, 'errors.unknownStorageFolder');
+    }
+    return this.stored.some(
+      (other) =>
+        other.itemId !== itemId &&
+        other.parentFolderId === parentFolderId &&
+        other.name.toLowerCase() === name.toLowerCase(),
+    )
+      ? errorResponse(409, 'errors.storageNameUsedInFolder')
+      : null;
+  }
+
+  private nextVersion(): number {
+    this.version += 1;
+    return this.version;
+  }
+}
+
+function text(value: unknown): string {
+  return typeof value === 'string' ? value : '';
+}
+
+function itemHref({ kind, itemId }: Pick<FakeStorageItem, 'kind' | 'itemId'>): string {
+  return `${storagePath}/${kind === 'file' ? 'files' : 'folders'}/${itemId}`;
+}
+
+function action(name: string, title: string, href: string, method: string) {
+  return { name, title, href, method, type: 'application/json' };
+}
+
+function itemActions(item: Pick<FakeStorageItem, 'kind' | 'itemId'>) {
+  const href = itemHref(item);
+  return item.kind === 'file'
+    ? [
+        action('edit-file', 'Edit file', href, 'PUT'),
+        action('move-file', 'Move file', `${href}/move`, 'POST'),
+        action('remove-file', 'Remove file', href, 'DELETE'),
+      ]
+    : [
+        action('rename-folder', 'Rename folder', href, 'PUT'),
+        action('move-folder', 'Move folder', `${href}/move`, 'POST'),
+        action('remove-folder', 'Remove folder', href, 'DELETE'),
+      ];
+}
+
+const mediaLink = { rel: [mediaContentRelation], href: mediaContentPath };
+
+function storageResource(items: readonly FakeStorageItem[]) {
+  return {
+    class: ['storage'],
+    properties: {
+      storageId: 'storage-1',
+      maximumNameLength: 128,
+      maximumBodyLength: 20000,
+      maximumItems: 200,
+    },
+    entities: items.map((item) =>
+      item.kind === 'folder'
+        ? {
+            rel: ['urn:scifilarnetwork:rels:storage-folder'],
+            class: ['storage-folder'],
+            properties: summary(item),
+            actions: itemActions(item),
+          }
+        : {
+            rel: ['urn:scifilarnetwork:rels:storage-file'],
+            class: ['storage-file'],
+            href: itemHref(item),
+            properties: summary(item),
+          },
+    ),
+    links: [{ rel: ['self'], href: storagePath }, mediaLink],
+    actions: [
+      action('add-folder', 'New folder', `${storagePath}/folders`, 'POST'),
+      action('add-file', 'New file', `${storagePath}/files`, 'POST'),
+      action('preview-body', 'Preview', `${storagePath}/body-preview`, 'POST'),
+      action('close-request', 'Close', `${storagePath}/closed-requests`, 'POST'),
+    ],
+  };
+}
+
+function summary(item: FakeStorageItem) {
+  const common = {
+    parentFolderId: item.parentFolderId,
+    encryptionLevel: 0,
+    createdAtUtc: item.createdAtUtc,
+    version: item.version,
+  };
+  return item.kind === 'folder'
+    ? { folderId: item.itemId, name: item.name, ...common }
+    : { fileId: item.itemId, title: item.name, ...common };
+}
+
+/** A body that names `media:` shows it as a picture, or as a video when its text starts with `Video`. */
+function fakeBody(body: string) {
+  const media = /^!\[([^\]]*)\]\(media:([^)?]+)[^)]*\)$/;
+  return body.split('\n\n').flatMap((paragraph): readonly unknown[] => {
+    const [, mediaText = '', mediaId = ''] = media.exec(paragraph.trim()) ?? [];
+    return mediaId === ''
+      ? fakeBlocks(paragraph)
+      : [
+          {
+            type: 'media',
+            indent: 0,
+            mediaId,
+            mediaKind: mediaText.startsWith('Video') ? 'video' : 'picture',
+            mediaText,
+            videoOptions: [],
+          },
+        ];
+  });
+}
+
+function fileResource(item: FakeStorageItem) {
+  return {
+    class: ['storage-file'],
+    properties: {
+      ...summary(item),
+      body: item.body,
+      bodyBlocks: fakeBody(item.body),
+    },
+    links: [{ rel: ['self'], href: itemHref(item) }, mediaLink],
+    actions: itemActions(item),
+  };
+}
+
+function savedResource(item: FakeStorageItem, kind: string) {
+  return {
+    class: ['saved-storage-item'],
+    properties: { itemId: item.itemId, version: item.version },
+    links: [{ rel: ['item'], href: itemHref(item) }],
+    actions: kind.startsWith('remove') ? [] : itemActions(item),
+  };
+}

@@ -58,7 +58,7 @@ public sealed class StorageController(
         [FromBody] StorageFolderAddRequest request,
         CancellationToken cancellationToken) =>
         Added(await commands.AddFolderAsync(Owner, request.RequestId, request.ToFolder(), cancellationToken),
-            Resources.FolderPath);
+            isFolder: true);
 
     [HttpPut("folders/{folderId:guid}")]
     public async Task<ActionResult<SirenEntity<SavedStorageItemProperties>>> RenameFolder(
@@ -66,7 +66,7 @@ public sealed class StorageController(
         [FromBody] StorageFolderRenameRequest request,
         CancellationToken cancellationToken) =>
         Changed(await commands.RenameFolderAsync(Owner, request.RequestId, folderId, request.ToEdit(), cancellationToken),
-            Resources.FolderPath);
+            isFolder: true);
 
     [HttpPost("folders/{folderId:guid}/move")]
     public async Task<ActionResult<SirenEntity<SavedStorageItemProperties>>> MoveFolder(
@@ -74,7 +74,7 @@ public sealed class StorageController(
         [FromBody] StorageMoveRequest request,
         CancellationToken cancellationToken) =>
         Changed(await commands.MoveAsync(Owner, StorageAction.MoveFolder, request.RequestId, folderId, request.Version,
-            request.ParentFolderId, cancellationToken), Resources.FolderPath);
+            request.ParentFolderId, cancellationToken), isFolder: true);
 
     [HttpDelete("folders/{folderId:guid}")]
     public async Task<ActionResult<SirenEntity<SavedStorageItemProperties>>> RemoveFolder(
@@ -89,7 +89,7 @@ public sealed class StorageController(
         [FromBody] StorageFileAddRequest request,
         CancellationToken cancellationToken) =>
         Added(await commands.AddFileAsync(Owner, request.RequestId, request.ToFile(), cancellationToken),
-            Resources.FilePath);
+            isFolder: false);
 
     [HttpPut("files/{fileId:guid}")]
     public async Task<ActionResult<SirenEntity<SavedStorageItemProperties>>> EditFile(
@@ -97,7 +97,7 @@ public sealed class StorageController(
         [FromBody] StorageFileEditRequest request,
         CancellationToken cancellationToken) =>
         Changed(await commands.EditFileAsync(Owner, request.RequestId, fileId, request.ToEdit(), cancellationToken),
-            Resources.FilePath);
+            isFolder: false);
 
     [HttpPost("files/{fileId:guid}/move")]
     public async Task<ActionResult<SirenEntity<SavedStorageItemProperties>>> MoveFile(
@@ -105,7 +105,7 @@ public sealed class StorageController(
         [FromBody] StorageMoveRequest request,
         CancellationToken cancellationToken) =>
         Changed(await commands.MoveAsync(Owner, StorageAction.MoveFile, request.RequestId, fileId, request.Version,
-            request.ParentFolderId, cancellationToken), Resources.FilePath);
+            request.ParentFolderId, cancellationToken), isFolder: false);
 
     [HttpDelete("files/{fileId:guid}")]
     public async Task<ActionResult<SirenEntity<SavedStorageItemProperties>>> RemoveFile(
@@ -122,7 +122,7 @@ public sealed class StorageController(
         CancellationToken cancellationToken)
     {
         var result = await commands.CloseRequestAsync(Owner, request.Action, request.RequestId, cancellationToken);
-        return result.Value is { } closed ? Ok(Resources.Closed(closed)) : Refused(result.Outcome);
+        return result.Value is { } closed ? Ok(Resources.Closed(request.Action, closed)) : Refused(result.Outcome);
     }
 
     /// <summary>Shows the body being written. Saves nothing.</summary>
@@ -136,14 +136,15 @@ public sealed class StorageController(
     }
 
     private ActionResult<SirenEntity<SavedStorageItemProperties>> Added(StorageResult<SavedStorageItem> result,
-        Func<Guid, string> path) =>
+        bool isFolder) =>
         result.Value is { } saved
-            ? Created(path(saved.ItemId), Resources.Saved(saved, path(saved.ItemId)))
+            ? Created(isFolder ? Resources.FolderPath(saved.ItemId) : Resources.FilePath(saved.ItemId),
+                Resources.Saved(saved, isFolder))
             : Refused(result.Outcome);
 
     private ActionResult<SirenEntity<SavedStorageItemProperties>> Changed(StorageResult<SavedStorageItem> result,
-        Func<Guid, string> path) =>
-        result.Value is { } saved ? Ok(Resources.Saved(saved, path(saved.ItemId))) : Refused(result.Outcome);
+        bool isFolder) =>
+        result.Value is { } saved ? Ok(Resources.Saved(saved, isFolder)) : Refused(result.Outcome);
 
     private ActionResult<SirenEntity<SavedStorageItemProperties>> Removed(StorageResult<SavedStorageItem> result) =>
         result.Value is { } removed ? Ok(Resources.Removed(removed)) : Refused(result.Outcome);

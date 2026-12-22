@@ -10,7 +10,15 @@ export type ContentBlock =
       readonly inlines: readonly ContentInline[];
     }
   | { readonly type: 'rule'; readonly indent: number }
-  | { readonly type: 'media'; readonly indent: number; readonly text: string }
+  | {
+      readonly type: 'media';
+      readonly indent: number;
+      readonly text: string;
+      readonly mediaId: string;
+      readonly kind: 'picture' | 'video';
+      /** The video options placed with it, such as `autoplay`; none for a picture. */
+      readonly videoOptions: readonly string[];
+    }
   | { readonly type: 'problem'; readonly indent: number; readonly code: string };
 
 export interface ContentInline {
@@ -43,7 +51,16 @@ function readBlock(value: unknown): ContentBlock | null {
     case 'rule':
       return { type: 'rule', indent };
     case 'media':
-      return { type: 'media', indent, text: textOf(value.mediaText) };
+      return {
+        type: 'media',
+        indent,
+        text: textOf(value.mediaText),
+        mediaId: textOf(value.mediaId),
+        kind: value.mediaKind === 'video' ? 'video' : 'picture',
+        videoOptions: Array.isArray(value.videoOptions)
+          ? value.videoOptions.filter((option) => typeof option === 'string')
+          : [],
+      };
     case 'problem':
       return { type: 'problem', indent, code: textOf(value.problemCode) };
     default:

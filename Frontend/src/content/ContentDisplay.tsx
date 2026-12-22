@@ -9,7 +9,14 @@ const headingTags = ['h3', 'h4', 'h5', 'h6'] as const;
  * Draws a formatted text from the server's block tree. Every character reaches the page as text, so raw HTML and links
  * in what another player wrote do nothing (WEBFORM-34).
  */
-export function ContentDisplay({ blocks }: { readonly blocks: readonly ContentBlock[] }) {
+export function ContentDisplay({
+  blocks,
+  mediaAddress = () => null,
+}: {
+  readonly blocks: readonly ContentBlock[];
+  /** Where the browser loads a picture or video; `null` shows its text instead. */
+  readonly mediaAddress?: (mediaId: string) => string | null;
+}) {
   return (
     <div className="content-display">
       {blocks.map((block, index) => (
@@ -18,14 +25,20 @@ export function ContentDisplay({ blocks }: { readonly blocks: readonly ContentBl
           className="content-block"
           style={{ '--content-indent': block.indent } as CSSProperties}
         >
-          <Block block={block} />
+          <Block block={block} mediaAddress={mediaAddress} />
         </div>
       ))}
     </div>
   );
 }
 
-function Block({ block }: { readonly block: ContentBlock }) {
+function Block({
+  block,
+  mediaAddress,
+}: {
+  readonly block: ContentBlock;
+  readonly mediaAddress: (mediaId: string) => string | null;
+}) {
   const { t } = useLocale();
   switch (block.type) {
     case 'text':
@@ -33,10 +46,40 @@ function Block({ block }: { readonly block: ContentBlock }) {
     case 'rule':
       return <hr />;
     case 'media':
-      return <p className="content-media">{block.text}</p>;
+      return <MediaBlock block={block} address={mediaAddress(block.mediaId)} />;
     case 'problem':
       return <p className="content-media">{t(errorMessageKey(block.code))}</p>;
   }
+}
+
+/** A video plays only when the player starts it, unless it was placed to start by itself. */
+function MediaBlock({
+  block,
+  address,
+}: {
+  readonly block: Extract<ContentBlock, { type: 'media' }>;
+  readonly address: string | null;
+}) {
+  if (address === null) {
+    return <p className="content-media">{block.text}</p>;
+  }
+  if (block.kind === 'picture') {
+    return <img className="content-picture" src={address} alt={block.text} />;
+  }
+
+  const autoPlay = block.videoOptions.includes('autoplay');
+  return (
+    <video
+      className="content-video"
+      src={address}
+      aria-label={block.text}
+      autoPlay={autoPlay}
+      muted={autoPlay}
+      loop={block.videoOptions.includes('loop')}
+      controls={!autoPlay || block.videoOptions.includes('controls')}
+      playsInline
+    />
+  );
 }
 
 function TextBlock({ block }: { readonly block: Extract<ContentBlock, { type: 'text' }> }) {

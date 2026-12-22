@@ -59,29 +59,18 @@ internal sealed class StorageResources(IApplicationText text, string pathBase)
             Properties = new StorageFileProperties(file.FileId, file.ParentFolderId, file.Title, file.EncryptionLevel,
                 file.CreatedAtUtc, file.Version, details.Body, ContentBlockProperties.From(details.BodyBlocks)),
             Links = [new SirenLink { Rel = ["self"], Href = FilePath(file.FileId) }, StorageLink(), MediaContentLink()],
-            Actions =
-            [
-                new SirenAction
-                {
-                    Name = "edit-file",
-                    Href = FilePath(file.FileId),
-                    Method = "PUT",
-                    Type = JsonType,
-                    Title = text.GetLocalizedText("storage.editFile"),
-                    Fields = [RequestIdField(), VersionField(), .. FileFields()]
-                },
-                MoveAction("move-file", FilePath(file.FileId), "storage.moveFile"),
-                RemoveAction("remove-file", FilePath(file.FileId), "storage.removeFile")
-            ]
+            Actions = FileActions(file.FileId)
         };
     }
 
-    public SirenEntity<SavedStorageItemProperties> Saved(SavedStorageItem saved, string href) =>
+    /// <param name="isFolder">Whether the item is a folder; otherwise it is a file.</param>
+    public SirenEntity<SavedStorageItemProperties> Saved(SavedStorageItem saved, bool isFolder) =>
         new()
         {
             Class = ["saved-storage-item"],
             Properties = new SavedStorageItemProperties(saved.ItemId, saved.Version),
-            Links = [new SirenLink { Rel = ["item"], Href = href }, StorageLink()]
+            Links = [new SirenLink { Rel = ["item"], Href = ItemPath(saved.ItemId, isFolder) }, StorageLink()],
+            Actions = ItemActions(saved.ItemId, isFolder)
         };
 
     public SirenEntity<SavedStorageItemProperties> Removed(SavedStorageItem removed) =>
@@ -92,14 +81,21 @@ internal sealed class StorageResources(IApplicationText text, string pathBase)
             Links = [StorageLink()]
         };
 
-    public SirenEntity<ClosedStorageRequestProperties> Closed(ClosedStorageRequest request) =>
-        new()
+    /// <param name="action">What the closed request was for; an item it removed can no longer be changed.</param>
+    public SirenEntity<ClosedStorageRequestProperties> Closed(StorageAction action, ClosedStorageRequest request)
+    {
+        var isFolder = action is StorageAction.AddFolder or StorageAction.RenameFolder or StorageAction.MoveFolder
+            or StorageAction.RemoveFolder;
+        var isRemoval = action is StorageAction.RemoveFolder or StorageAction.RemoveFile;
+        return new SirenEntity<ClosedStorageRequestProperties>
         {
             Class = ["closed-request"],
             Properties = new ClosedStorageRequestProperties(
                 request.First is not null, request.First?.ItemId, request.First?.Version),
-            Links = [StorageLink()]
+            Links = [StorageLink()],
+            Actions = request.First is { } first && !isRemoval ? ItemActions(first.ItemId, isFolder) : []
         };
+    }
 
     public SirenEntity<ContentPreviewProperties> Preview(IReadOnlyList<ContentBlock> blocks) =>
         new()
@@ -115,21 +111,43 @@ internal sealed class StorageResources(IApplicationText text, string pathBase)
             Rel = [SirenRelations.StorageFolder],
             Class = ["storage-folder"],
             Properties = SirenJson.ToElement(folder),
-            Actions =
-            [
-                new SirenAction
-                {
-                    Name = "rename-folder",
-                    Href = FolderPath(folder.FolderId),
-                    Method = "PUT",
-                    Type = JsonType,
-                    Title = text.GetLocalizedText("storage.renameFolder"),
-                    Fields = [RequestIdField(), VersionField(), NameField()]
-                },
-                MoveAction("move-folder", FolderPath(folder.FolderId), "storage.moveFolder"),
-                RemoveAction("remove-folder", FolderPath(folder.FolderId), "storage.removeFolder")
-            ]
+            Actions = FolderActions(folder.FolderId)
         };
+
+    private string ItemPath(Guid itemId, bool isFolder) => isFolder ? FolderPath(itemId) : FilePath(itemId);
+
+    private SirenAction[] ItemActions(Guid itemId, bool isFolder) =>
+        isFolder ? FolderActions(itemId) : FileActions(itemId);
+
+    private SirenAction[] FolderActions(Guid folderId) =>
+    [
+        new SirenAction
+        {
+            Name = "rename-folder",
+            Href = FolderPath(folderId),
+            Method = "PUT",
+            Type = JsonType,
+            Title = text.GetLocalizedText("storage.renameFolder"),
+            Fields = [RequestIdField(), VersionField(), NameField()]
+        },
+        MoveAction("move-folder", FolderPath(folderId), "storage.moveFolder"),
+        RemoveAction("remove-folder", FolderPath(folderId), "storage.removeFolder")
+    ];
+
+    private SirenAction[] FileActions(Guid fileId) =>
+    [
+        new SirenAction
+        {
+            Name = "edit-file",
+            Href = FilePath(fileId),
+            Method = "PUT",
+            Type = JsonType,
+            Title = text.GetLocalizedText("storage.editFile"),
+            Fields = [RequestIdField(), VersionField(), .. FileFields()]
+        },
+        MoveAction("move-file", FilePath(fileId), "storage.moveFile"),
+        RemoveAction("remove-file", FilePath(fileId), "storage.removeFile")
+    ];
 
     private SirenLink StorageLink() => new() { Rel = [SirenRelations.Storage], Href = StoragePath };
 

@@ -1,4 +1,5 @@
 import type { FakeContact, Interruption } from './fakeContacts';
+import type { FakeStorageItem } from './fakeStorage';
 import type { SirenFeature } from './sirenResources';
 
 /** A refusal the fake API answers with: an HTTP status and the stable error code in a Siren error entity. */
@@ -45,6 +46,8 @@ export interface FakeApiScenario {
   readonly endSession?: FakeAnswer<'ended'>;
   /** The contacts of the character's inbox; none when absent. Each time the story opens they start like this again. */
   readonly contacts?: FakeContactsScenario;
+  /** The character's Storage on the network; empty when absent. Each time the story opens it starts like this again. */
+  readonly storage?: FakeStorageScenario;
   /**
    * What the server reports about itself on the About page: the version it says it runs, or `beforeAbout` for a
    * server built before the About page, whose version root has no About link.
@@ -59,6 +62,14 @@ export interface FakeContactsScenario {
   /** Keeps the list loading. */
   readonly pending?: boolean;
   /** What happens to requests, by method and path after the contacts address, such as `POST` or `DELETE /:id`. */
+  readonly interruptions?: Readonly<Record<string, Interruption>>;
+}
+
+export interface FakeStorageScenario {
+  readonly stored?: readonly FakeStorageItem[];
+  /** The items as the story finds them when it opens a file: changed on another device since the tree was read. */
+  readonly changedOnceOpened?: boolean;
+  /** What happens to requests, by method and route after the Storage address, such as `POST /files`. */
   readonly interruptions?: Readonly<Record<string, Interruption>>;
 }
 

@@ -1053,6 +1053,85 @@ a {
   width: 100%;
 }
 
+.storage-panel {
+  width: min(100%, 960px);
+}
+
+.storage-panel .hud-panel > * {
+  min-width: 0;
+}
+
+.storage-sort {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.storage-tree {
+  display: grid;
+  width: 100%;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.storage-row {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  gap: 8px;
+  margin-left: calc(var(--tree-depth) * 20px);
+}
+
+.storage-item {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 44px;
+  padding: 10px 16px;
+  border: 0;
+  cursor: pointer;
+  font: inherit;
+  overflow: hidden;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.storage-item:hover {
+  --frame-fill: var(--hud-hover);
+}
+
+.storage-item:focus-visible {
+  --frame-line: var(--hud-focus);
+  --edge: 3px;
+
+  outline: none;
+}
+
+.storage-folder-name {
+  color: var(--hud-heading);
+  font-weight: 700;
+}
+
+.storage-form {
+  display: grid;
+  width: 100%;
+  justify-items: start;
+  gap: 16px;
+}
+
+.storage-file-body {
+  width: 100%;
+}
+
+.content-picture,
+.content-video {
+  display: block;
+  max-width: 100%;
+  max-height: 60vh;
+}
+
 .content-display {
   display: grid;
   width: 100%;

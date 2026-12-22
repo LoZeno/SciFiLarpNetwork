@@ -1,20 +1,17 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
 import type { ApiClient } from '../api/client';
 import { ClientRequests } from '../api/clientRequests';
 import { contactsRelation, type SirenAction } from '../api/siren';
 import { useLoad, type Load } from '../api/useLoad';
-import { deviceNotRegisteredCode, deviceRegistrationPath } from '../device/deviceApi';
 import { useDeviceApiClient } from '../device/useDeviceApiClient';
 import { LoadingLine } from '../hud/Crt';
 import { StatusMessage } from '../hud/StatusMessage';
 import { useLocale } from '../i18n/LocaleProvider';
-import { characterSessionEndedCode, type SignInLocationState } from '../networks/characterSession';
-import { networkSignInPath } from '../networks/deviceNetworks';
 import { LoadFailure } from '../networks/PlayerShell';
 import { FrontLayer } from '../signedIn/FrontLayer';
 import { useSignedInCharacter } from '../signedIn/signedInCharacter';
-import { useLeave, withoutAsking } from '../signedIn/unsavedText';
+import { useLeave } from '../signedIn/unsavedText';
+import { useLostAccess } from '../signedIn/useLostAccess';
 import { alreadyRemoved, type ContactTarget } from './contactCommands';
 import { ContactForm } from './ContactForm';
 import { ContactListPanel } from './ContactListPanel';
@@ -47,23 +44,6 @@ export function ContactsPage() {
 type Front =
   | { readonly show: 'contact'; readonly href: string }
   | { readonly show: 'new'; readonly target: ContactTarget };
-
-/** Sends the player on when a request says that the session or the device is no longer known. */
-function useLostAccess(networkCode: string): (code: string) => boolean {
-  const navigate = useNavigate();
-  return (code) => {
-    if (code === characterSessionEndedCode) {
-      const state: SignInLocationState = { arrival: 'sessionEnded' };
-      navigate(networkSignInPath(networkCode), { replace: true, state: withoutAsking(state) });
-      return true;
-    }
-    if (code === deviceNotRegisteredCode) {
-      navigate(deviceRegistrationPath, { replace: true, state: withoutAsking() });
-      return true;
-    }
-    return false;
-  };
-}
 
 /** The close action of the last list read, kept so that a lost answer can be settled while the list loads again. */
 function useContactRequests(client: ApiClient, load: Load<ContactList>): ClientRequests {
