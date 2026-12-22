@@ -105,19 +105,37 @@ public sealed class StorageMakeDefaultTests(AdministratorAuthenticationFactory f
         Assert.Equal(0, await Networks.CountCharactersKeepingDefaultNetworkAsync(Token));
     }
 
+    /// <summary>
+    /// Make default reads the clock while it holds the network-default lock, so the clock holds it there while the
+    /// first item is added. Without the lock the add would read the clock too, set Make default free and save at once.
+    /// </summary>
     [Fact]
-    public async Task FirstItemAddedDuringMakeDefaultIsKeptOrClosed()
+    public async Task FirstItemWaitsForMakeDefaultAndThenFindsTheStorageClosed()
     {
-        var (character, owner) = await CharacterAsync();
+        var (_, owner) = await CharacterAsync();
         var other = await data.Roster.CreateNetworkAsync("deck");
+        var clockRead = new Barrier(2);
+        factory.Clock.FirstReadBarrier = clockRead;
+        var making = Task.Run(() => Networks.MakeDefaultNetworkAsync(other.NetworkId, Token));
+        await WaitUntilAsync(() => clockRead.ParticipantsRemaining == 1);
 
-        var adding = data.Commands.AddFileAsync(owner, Guid.NewGuid(), new NewStorageItem(null, "Memo", "Run."), Token);
-        var making = Networks.MakeDefaultNetworkAsync(other.NetworkId, Token);
-        await Task.WhenAll(adding, making);
-        var added = await adding;
+        var adding = Task.Run(() =>
+            data.Commands.AddFileAsync(owner, Guid.NewGuid(), new NewStorageItem(null, "Memo", "Run."), Token));
+        var waited = await Task.WhenAny(adding, Task.Delay(TimeSpan.FromSeconds(1), Token)) != adding;
+        factory.Clock.GetUtcNow();
+        await making;
 
-        var kept = (await NetworkIdsAsync(character)).Contains(owner.NetworkId);
-        Assert.Equal(added.Outcome == StorageOutcome.Succeeded, kept);
+        Assert.Equal((true, StorageOutcome.Closed), (waited, (await adding).Outcome));
+    }
+
+    private static async Task WaitUntilAsync(Func<bool> condition)
+    {
+        var giveUp = DateTime.UtcNow.AddSeconds(30);
+        while (!condition())
+        {
+            Assert.True(DateTime.UtcNow < giveUp, "Make default never read the clock.");
+            await Task.Delay(20, Token);
+        }
     }
 
     private async Task<(CharacterSummary Character, StorageOwner Owner)> CharacterAsync(CharacterKind kind = CharacterKind.Pc)
