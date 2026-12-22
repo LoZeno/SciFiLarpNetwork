@@ -1,0 +1,153 @@
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Http.Features;
+using Microsoft.AspNetCore.Mvc;
+using SciFiLarpNetwork.Backend.Api.ContentBodies;
+using SciFiLarpNetwork.Backend.Api.Devices;
+using SciFiLarpNetwork.Backend.Api.NetworkSignIn;
+using SciFiLarpNetwork.Backend.Application.NetworkSignIn;
+using SciFiLarpNetwork.Backend.Application.Storages;
+using SciFiLarpNetwork.Backend.Localization.Text;
+using SciFiLarpNetwork.Common.Siren;
+
+namespace SciFiLarpNetwork.Backend.Api.Storages;
+
+/// <summary>
+/// The signed-in character's Storage on the signed-in network (WEBFORM-08). The character and the network come from
+/// the character session only, so a player only ever reaches their own Storage.
+/// </summary>
+[ApiController]
+[Route("api/v1/device/storage")]
+[Produces(SirenMediaTypes.Json)]
+[AllowAnonymous]
+[RequireCharacterSession]
+public sealed class StorageController(
+    IStorageService storages,
+    IStorageCommandService commands,
+    IApplicationText text) : ControllerBase
+{
+    private StorageResources Resources => new(text, Request.PathBase);
+
+    private StorageOwner Owner
+    {
+        get
+        {
+            var current = HttpContext.Features.GetRequiredFeature<CurrentCharacterSession>();
+            return new StorageOwner(current.Session.CharacterId, current.Network.NetworkId);
+        }
+    }
+
+    [HttpGet]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+    public async Task<ActionResult<SirenEntity<StorageProperties>>> GetStorage(CancellationToken cancellationToken)
+    {
+        var result = await storages.GetStorageAsync(Owner, cancellationToken);
+        return result.Value is { } storage ? Ok(Resources.Storage(storage)) : Refused(result.Outcome);
+    }
+
+    [HttpGet("files/{fileId:guid}")]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+    public async Task<ActionResult<SirenEntity<StorageFileProperties>>> GetFile(Guid fileId,
+        CancellationToken cancellationToken)
+    {
+        var result = await storages.GetFileAsync(Owner, fileId, cancellationToken);
+        return result.Value is { } file ? Ok(Resources.File(file)) : Refused(result.Outcome);
+    }
+
+    [HttpPost("folders")]
+    public async Task<ActionResult<SirenEntity<SavedStorageItemProperties>>> AddFolder(
+        [FromBody] StorageFolderAddRequest request,
+        CancellationToken cancellationToken) =>
+        Added(await commands.AddFolderAsync(Owner, request.RequestId, request.ToFolder(), cancellationToken),
+            Resources.FolderPath);
+
+    [HttpPut("folders/{folderId:guid}")]
+    public async Task<ActionResult<SirenEntity<SavedStorageItemProperties>>> RenameFolder(
+        Guid folderId,
+        [FromBody] StorageFolderRenameRequest request,
+        CancellationToken cancellationToken) =>
+        Changed(await commands.RenameFolderAsync(Owner, request.RequestId, folderId, request.ToEdit(), cancellationToken),
+            Resources.FolderPath);
+
+    [HttpPost("folders/{folderId:guid}/move")]
+    public async Task<ActionResult<SirenEntity<SavedStorageItemProperties>>> MoveFolder(
+        Guid folderId,
+        [FromBody] StorageMoveRequest request,
+        CancellationToken cancellationToken) =>
+        Changed(await commands.MoveAsync(Owner, StorageAction.MoveFolder, request.RequestId, folderId, request.Version,
+            request.ParentFolderId, cancellationToken), Resources.FolderPath);
+
+    [HttpDelete("folders/{folderId:guid}")]
+    public async Task<ActionResult<SirenEntity<SavedStorageItemProperties>>> RemoveFolder(
+        Guid folderId,
+        [FromBody] StorageRemoveRequest request,
+        CancellationToken cancellationToken) =>
+        Removed(await commands.RemoveAsync(Owner, StorageAction.RemoveFolder, request.RequestId, folderId,
+            request.Version, cancellationToken));
+
+    [HttpPost("files")]
+    public async Task<ActionResult<SirenEntity<SavedStorageItemProperties>>> AddFile(
+        [FromBody] StorageFileAddRequest request,
+        CancellationToken cancellationToken) =>
+        Added(await commands.AddFileAsync(Owner, request.RequestId, request.ToFile(), cancellationToken),
+            Resources.FilePath);
+
+    [HttpPut("files/{fileId:guid}")]
+    public async Task<ActionResult<SirenEntity<SavedStorageItemProperties>>> EditFile(
+        Guid fileId,
+        [FromBody] StorageFileEditRequest request,
+        CancellationToken cancellationToken) =>
+        Changed(await commands.EditFileAsync(Owner, request.RequestId, fileId, request.ToEdit(), cancellationToken),
+            Resources.FilePath);
+
+    [HttpPost("files/{fileId:guid}/move")]
+    public async Task<ActionResult<SirenEntity<SavedStorageItemProperties>>> MoveFile(
+        Guid fileId,
+        [FromBody] StorageMoveRequest request,
+        CancellationToken cancellationToken) =>
+        Changed(await commands.MoveAsync(Owner, StorageAction.MoveFile, request.RequestId, fileId, request.Version,
+            request.ParentFolderId, cancellationToken), Resources.FilePath);
+
+    [HttpDelete("files/{fileId:guid}")]
+    public async Task<ActionResult<SirenEntity<SavedStorageItemProperties>>> RemoveFile(
+        Guid fileId,
+        [FromBody] StorageRemoveRequest request,
+        CancellationToken cancellationToken) =>
+        Removed(await commands.RemoveAsync(Owner, StorageAction.RemoveFile, request.RequestId, fileId,
+            request.Version, cancellationToken));
+
+    /// <summary>Settles a request whose answer never arrived, so the client can safely go on with a new one.</summary>
+    [HttpPost("closed-requests")]
+    public async Task<ActionResult<SirenEntity<ClosedStorageRequestProperties>>> CloseRequest(
+        [FromBody] StorageRequestCloseRequest request,
+        CancellationToken cancellationToken)
+    {
+        var result = await commands.CloseRequestAsync(Owner, request.Action, request.RequestId, cancellationToken);
+        return result.Value is { } closed ? Ok(Resources.Closed(closed)) : Refused(result.Outcome);
+    }
+
+    /// <summary>Shows the body being written. Saves nothing.</summary>
+    [HttpPost("body-preview")]
+    public async Task<ActionResult<SirenEntity<ContentPreviewProperties>>> PreviewBody(
+        [FromBody] StorageBodyPreviewRequest request,
+        CancellationToken cancellationToken)
+    {
+        var result = await storages.PreviewBodyAsync(Owner, request.FileId, request.Body, cancellationToken);
+        return result.Value is { } blocks ? Ok(Resources.Preview(blocks)) : Refused(result.Outcome);
+    }
+
+    private ActionResult<SirenEntity<SavedStorageItemProperties>> Added(StorageResult<SavedStorageItem> result,
+        Func<Guid, string> path) =>
+        result.Value is { } saved
+            ? Created(path(saved.ItemId), Resources.Saved(saved, path(saved.ItemId)))
+            : Refused(result.Outcome);
+
+    private ActionResult<SirenEntity<SavedStorageItemProperties>> Changed(StorageResult<SavedStorageItem> result,
+        Func<Guid, string> path) =>
+        result.Value is { } saved ? Ok(Resources.Saved(saved, path(saved.ItemId))) : Refused(result.Outcome);
+
+    private ActionResult<SirenEntity<SavedStorageItemProperties>> Removed(StorageResult<SavedStorageItem> result) =>
+        result.Value is { } removed ? Ok(Resources.Removed(removed)) : Refused(result.Outcome);
+
+    private ObjectResult Refused(StorageOutcome outcome) =>
+        DeviceErrorResults.Create(HttpContext, StorageErrors.ToApiException(outcome));
+}
