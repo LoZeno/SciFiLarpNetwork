@@ -42,7 +42,7 @@ Approved with the user on 2026-12-18, during the backlog grooming before Phase F
   - When a contact sent this way was removed, or lost its inbox link, before the send, the whole send is refused with `errors.contactNotFound`: “A chosen contact has changed or no longer exists. Remove it and choose again.” (Italian “Un contatto scelto è cambiato o non esiste più. Rimuovilo e scegli di nuovo.”). The draft stays, with that contact marked.
 - A retry is recognised by its request id before any recipient is resolved.
   - Recipients are compared as the client sent them: the typed address, the contact, or “the sender of the answered message”, never the address an inbox has now. So a rename, or a contact removed after a successful send, never refuses the retry.
-- Row 70 moves player sends to the shared client request ids.
+- Row 71 moves player sends to the shared client request ids.
   - The client chooses only the request id, and the server chooses the message identifier.
   - The send and the closing of its id use the same saved record, each in one transaction, so a late copy can never pass after its id was closed.
   - This replaces today's check in the player send service, which recognises a repeat by a client-chosen message identifier and compares the stored addresses.
@@ -72,7 +72,7 @@ Approved with the user on 2026-12-18, during the backlog grooming before Phase F
   - While the player has not edited the filled-in recipient, the client sends no address for it, and the server takes the sender's inbox from the message being answered. So a reply still arrives when that inbox was renamed meanwhile, and never reaches another inbox that took the old name.
   - An edited recipient goes to the address as typed.
   - The Sent view keeps the address that inbox had when the reply was sent; this reveals nothing, as the received message already shows its current name.
-  - Row 70 extends the player send service for this.
+  - Row 71 extends the player send service for this.
 - An unsent draft is kept while the character stays signed in, so the next player on a shared device never sees it.
   - Drafts live only in the page's memory, never in browser storage, and are wiped whenever the character session ends for any reason: sign-out, the ended-session screen, opening sign-in, end of the game day, or a refused session check.
 

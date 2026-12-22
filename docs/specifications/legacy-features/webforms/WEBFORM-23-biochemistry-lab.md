@@ -117,7 +117,7 @@ Approved with the user on 2026-12-18, during the backlog grooming before Phase F
   - A product already handed over is refused with `errors.productAlreadyHandedOver`.
   - Printing, handing over or cancelling a cancelled product is refused with `errors.productCancelled`: “This product was cancelled.” (Italian “Questo prodotto è stato annullato.”).
   - A cancellation carries a client request id, as a hand-over does. It also carries the state the administrator saw: if a Waiting product was printed meanwhile, it is refused with `errors.productAlreadyPrinted`, so nobody cancels a new card without knowing.
-- Readers see the screen; only administrators print, hand over and cancel. This row builds the screen; rows 83 and 83 add their products.
+- Readers see the screen; only administrators print, hand over and cancel. This row builds the screen; rows 83 and 84 add their products.
 
 ## Acceptance criteria
 

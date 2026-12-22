@@ -17,8 +17,9 @@ updates:
           - "patch"
     open-pull-requests-limit: 10
 
-  # 2. React / Vite Frontend dependencies. A pull request that updates markdown-toolbar-actions must also run
-  #    `npm run markdown-toolbar:copy` in Frontend and commit the copy; the "Frontend checks" job fails until it does.
+  # 2. React / Vite Frontend dependencies. markdown-toolbar-actions stays out of the group, so its update comes as its own
+  #    pull request: that one must also run `npm run markdown-toolbar:copy` in Frontend and commit the copy, and the
+  #    "Frontend checks" job fails until it does, without holding back the other updates.
   - package-ecosystem: "npm"
     directory: "/Frontend"
     schedule:
@@ -30,6 +31,8 @@ updates:
       frontend-minor-patch:
         patterns:
           - "*"
+        exclude-patterns:
+          - "markdown-toolbar-actions"
         update-types:
           - "minor"
           - "patch"

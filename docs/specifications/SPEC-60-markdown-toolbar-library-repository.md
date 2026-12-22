@@ -21,6 +21,7 @@ Players and administrators see no change from the move itself. The fixes of the 
 - The wiring of both applications and its tests.
 - `MarkdownToolbarScript` in the Management application, which runs the bundled file with Jint.
 - The .NET test that runs the shared cases through Jint, and the one that compares the library's parser with the server's Markdig pipeline. Both need code that lives here, so they need the shared cases of the version in use.
+- A web client test that runs the same shared cases through the installed package, with the parser the web client resolves.
 
 ## What this repository changes
 
@@ -35,6 +36,8 @@ Players and administrators see no change from the move itself. The fixes of the 
 
 `npm run markdown-toolbar:copy` in `Frontend` copies the bundled file, the cases, the licence and `package.json` from the installed package to `Management/markdown-toolbar-actions`. `npm run markdown-toolbar:check`, part of the web client's `npm run check`, fails when the copy differs, so both applications always use the same version.
 
+The bundled file holds the parser it was built with, while the web client resolves the parser from its own lockfile. So a web client test runs every shared case through the installed package as well: when a parser update in the web client changes a result, it fails, as the Jint test does for the Management application.
+
 ## Decisions
 
 Settled by the user on 2026-12-22:
@@ -45,7 +48,7 @@ Settled by the user on 2026-12-22:
 | Which licence does the published package have? This project is GPL-3.0-or-later, which few editors can include. | MIT, like the parser it is built on. |
 | What are the repository and the package called? | `markdown-toolbar-actions` for both; `markdown-actions` was taken on npm. |
 | How does the Management application get the bundled file and the cases? | The npm package holds both. A copy is committed here, so the .NET build still needs no Node, and CI fails when the copy differs from the version the web client uses. |
-| Who publishes a version, and how? | The Release workflow of the new repository, when a `v<version>` tag is pushed, with the `NPM_TOKEN` repository secret. |
+| Who publishes a version, and how? | The Release workflow of the new repository, when a `v<version>` tag is pushed, through npm trusted publishing (OIDC, no stored token). It only stages the version; a maintainer approves it with two-factor authentication. Decided after npm announced that tokens which bypass two-factor authentication can no longer publish from January 2027. |
 
 ## Known limits to take up
 
