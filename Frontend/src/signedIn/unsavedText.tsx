@@ -39,6 +39,22 @@ function useUnsavedTextContext(): UnsavedText {
   return unsaved;
 }
 
+const sentOn = 'sentOnWithoutAsking';
+
+/**
+ * The location state of a page change that the application forces, for example to sign-in when the session has
+ * ended: it drops typed text without asking. Every other page change asks first, whether it replaces the page or not.
+ */
+export function withoutAsking<State extends object>(
+  state?: State,
+): State & { readonly [sentOn]: true } {
+  return { ...(state as State), [sentOn]: true };
+}
+
+function isSentOn(state: unknown): boolean {
+  return typeof state === 'object' && state !== null && sentOn in state;
+}
+
 /** Runs what would lose typed text, after asking the player when there is some that is not saved (SPEC-58). */
 export function useLeave(): Leave {
   return useUnsavedTextContext().leave;
@@ -91,9 +107,8 @@ export function UnsavedTextGuard({ children }: { readonly children: ReactNode })
     }
   }, []);
 
-  /** A `REPLACE` is the application sending the player on, for example to sign-in when the session has ended. */
-  const blocker = useBlocker(({ historyAction }) => {
-    const isHeldBack = held.current !== null && historyAction !== 'REPLACE';
+  const blocker = useBlocker(({ nextLocation }) => {
+    const isHeldBack = held.current !== null && !isSentOn(nextLocation.state);
     if (isHeldBack) {
       noteFormSave();
     }

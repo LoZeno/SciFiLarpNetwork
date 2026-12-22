@@ -29,6 +29,7 @@ import { useDeviceNetworks } from '../networks/useDeviceNetworks';
 import { PageStage } from './PageStage';
 import { SignedInScreen } from './SignedInScreen';
 import { SignedInCharacterContext } from './signedInCharacter';
+import { withoutAsking } from './unsavedText';
 
 function arrivalState(arrival: SignInArrival): SignInLocationState {
   return { arrival };
@@ -53,7 +54,10 @@ function useSignOut(code: string) {
     setSignOut({ state: 'sending' });
     try {
       await endCharacterSession(client, endSession);
-      navigate(networkSignInPath(code), { replace: true, state: arrivalState('signedOut') });
+      navigate(networkSignInPath(code), {
+        replace: true,
+        state: withoutAsking(arrivalState('signedOut')),
+      });
     } catch {
       setSignOut({ state: 'failed', sessionId });
     }

@@ -14,7 +14,7 @@ import { networkSignInPath } from '../networks/deviceNetworks';
 import { LoadFailure } from '../networks/PlayerShell';
 import { FrontLayer } from '../signedIn/FrontLayer';
 import { useSignedInCharacter } from '../signedIn/signedInCharacter';
-import { useLeave } from '../signedIn/unsavedText';
+import { useLeave, withoutAsking } from '../signedIn/unsavedText';
 import { alreadyRemoved, type ContactTarget } from './contactCommands';
 import { ContactForm } from './ContactForm';
 import { ContactListPanel } from './ContactListPanel';
@@ -54,11 +54,11 @@ function useLostAccess(networkCode: string): (code: string) => boolean {
   return (code) => {
     if (code === characterSessionEndedCode) {
       const state: SignInLocationState = { arrival: 'sessionEnded' };
-      navigate(networkSignInPath(networkCode), { replace: true, state });
+      navigate(networkSignInPath(networkCode), { replace: true, state: withoutAsking(state) });
       return true;
     }
     if (code === deviceNotRegisteredCode) {
-      navigate(deviceRegistrationPath, { replace: true });
+      navigate(deviceRegistrationPath, { replace: true, state: withoutAsking() });
       return true;
     }
     return false;

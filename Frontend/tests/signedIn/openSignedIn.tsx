@@ -42,6 +42,13 @@ export function goInHistory(steps: number) {
   });
 }
 
+/** A page change that takes the place of this page in the history, as a `<Link replace>` would. */
+export function replacePageWith(path: string) {
+  act(() => {
+    void navigate(path, { replace: true });
+  });
+}
+
 /** Opens the application at `path`. */
 export function openApp(path: string, options: Partial<TestServerOptions> = {}) {
   const requests = stubDeviceServer(signedInServer(options));

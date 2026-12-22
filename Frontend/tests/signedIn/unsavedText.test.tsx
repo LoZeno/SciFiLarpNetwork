@@ -1,10 +1,11 @@
-import { act, cleanup, fireEvent, screen, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { FakeContacts, sampleContact } from '../../stories/fakeApi/fakeContacts';
 import {
   chooseArea,
   goInHistory,
   holdBack,
+  homePath,
   openContacts,
   openHome,
   openPane,
@@ -12,6 +13,7 @@ import {
   pressEscape,
   pressOn,
   removeAnimations,
+  replacePageWith,
   settle,
   silentServer,
   stubAnimations,
@@ -36,6 +38,23 @@ function goHome() {
 
 async function editVex() {
   await press(/^Vex/);
+  await press('Edit contact');
+}
+
+function signOut() {
+  fireEvent.click(screen.getByRole('button', { name: 'Sign out' }));
+}
+
+/** Opens the form of a contact whose removal was carried out, but without an answer. */
+async function editAfterLostRemoval() {
+  await openContacts({
+    contacts: new FakeContacts([sampleContact()]).interrupt('DELETE /:id', 'answerLost'),
+  });
+  await press(/^Vex/);
+  await press('Remove contact');
+  await press('Remove contact');
+  await waitFor(() => expect(screen.getAllByRole('alert')).toHaveLength(2));
+  await press('Cancel');
   await press('Edit contact');
 }
 
@@ -378,6 +397,44 @@ describe('Text that is not saved (SPEC-58)', () => {
     goHome();
 
     expect(isAsked()).toBe(true);
+  });
+
+  it('asks before a page change that takes the place of this page', async () => {
+    await openForm();
+    typeName('Vexis');
+    replacePageWith(homePath);
+
+    expect(isAsked()).toBe(true);
+  });
+
+  it.each([
+    ['errors.characterSessionEnded', 401, 'Your session has ended. Sign in again.'],
+    ['errors.deviceNotRegistered', 403, 'Register this device'],
+  ])(
+    'sends the player on after a save that finds %s, without saving again',
+    async (code, status, text) => {
+      const requests = await openContacts({
+        contacts: new FakeContacts([sampleContact()]).interrupt('PUT /:id', { status, code }),
+      });
+      await editVex();
+      typeName('Vexis');
+      await press('Save');
+      await screen.findByText(text);
+
+      expect(requests.filter(({ method }) => method === 'PUT')).toHaveLength(1);
+    },
+  );
+
+  it.each([
+    ['Sign out', signOut, () => screen.findByText('You have signed out.')],
+    ['an area', goHome, () => screen.findByRole('heading', { name: 'Captain Kira' })],
+  ])('goes on to %s on Save when the contact turns out removed', async (_name, leave, arrival) => {
+    await editAfterLostRemoval();
+    typeName('Vexis');
+    leave();
+    fireEvent.click(await saveInQuestion());
+
+    expect(await arrival()).toBeDefined();
   });
 
   it('lets an ended session go to sign-in without a question', async () => {

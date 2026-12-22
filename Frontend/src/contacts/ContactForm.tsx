@@ -120,12 +120,13 @@ export function ContactForm({
     }
   }
 
+  /** A contact that turns out removed leaves no text to keep, so the player goes on to what they chose. */
   async function saveBeforeLeaving(): Promise<boolean> {
     const saved = await save();
     if (saved === alreadyRemoved) {
       finish(saved);
     }
-    return saved !== null && saved !== alreadyRemoved;
+    return saved !== null;
   }
 
   return (
