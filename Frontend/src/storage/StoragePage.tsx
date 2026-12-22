@@ -204,6 +204,7 @@ function OpenStorage({
             }}
             destinations={destinations(storage.folders, topName, locale)}
             requestPreview={(body) => previewBody(client, storage.preview, null, body)}
+            mediaContent={storage.mediaContent}
             onSaved={(saved, parentFolderId) => {
               if (saved === alreadyRemoved) {
                 showRemoved();

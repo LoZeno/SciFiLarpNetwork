@@ -12,6 +12,8 @@ import { errorMessageKey } from '../i18n/messages';
 import { ContentDisplay } from './ContentDisplay';
 import { useContentPreview, type RequestPreview } from './useContentPreview';
 
+const noMedia = () => null;
+
 const panes = ['write', 'preview'] as const;
 type Pane = (typeof panes)[number];
 
@@ -25,12 +27,15 @@ export function ContentEditor({
   disabled,
   onChange,
   requestPreview,
+  mediaAddress = noMedia,
 }: {
   readonly label: string;
   readonly text: string;
   readonly disabled: boolean;
   readonly onChange: (text: string) => void;
   readonly requestPreview: RequestPreview;
+  /** Where the preview loads a picture or video; without it, media shows as unavailable. */
+  readonly mediaAddress?: (mediaId: string) => string | null;
 }) {
   const { t } = useLocale();
   const id = useId();
@@ -104,7 +109,7 @@ export function ContentEditor({
       </div>
       <div {...paneProps('preview')}>
         <p className="content-preview-title">{t('contentEditor.preview')}</p>
-        <Preview text={text} requestPreview={requestPreview} />
+        <Preview text={text} requestPreview={requestPreview} mediaAddress={mediaAddress} />
       </div>
     </div>
   );
@@ -113,16 +118,18 @@ export function ContentEditor({
 function Preview({
   text,
   requestPreview,
+  mediaAddress,
 }: {
   readonly text: string;
   readonly requestPreview: RequestPreview;
+  readonly mediaAddress: (mediaId: string) => string | null;
 }) {
   const { t } = useLocale();
   const preview = useContentPreview(text, requestPreview);
   return (
     <div className="content-preview hud-cut hud-frame hud-inset" aria-live="off">
       {preview.state === 'shown' ? (
-        <ContentDisplay blocks={preview.blocks} />
+        <ContentDisplay blocks={preview.blocks} mediaAddress={mediaAddress} />
       ) : (
         <p className="content-media" role="status">
           {t(errorMessageKey(preview.code))}

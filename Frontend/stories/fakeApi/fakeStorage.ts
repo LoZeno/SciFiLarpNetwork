@@ -123,7 +123,7 @@ export class FakeStorage {
       case 'POST /body-preview':
         return sirenResponse({
           class: ['content-preview'],
-          properties: { blocks: fakeBlocks(text(values.body)) },
+          properties: { blocks: fakeBody(text(values.body)) },
         });
     }
 

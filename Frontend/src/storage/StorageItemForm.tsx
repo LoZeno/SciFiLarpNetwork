@@ -9,7 +9,12 @@ import { StatusMessage } from '../hud/StatusMessage';
 import { TitledPanel } from '../hud/TitledPanel';
 import { useLocale } from '../i18n/LocaleProvider';
 import { errorMessageKey } from '../i18n/messages';
-import { changedOnAnotherDeviceCode, emptyFileDraft, type StorageFileDraft } from './storage';
+import {
+  changedOnAnotherDeviceCode,
+  emptyFileDraft,
+  storageMediaAddress,
+  type StorageFileDraft,
+} from './storage';
 import type { ExistingStorageItem, StorageTarget } from './storageCommands';
 import type { StorageDestination } from './storageTree';
 import { DestinationField } from './DestinationField';
@@ -26,6 +31,7 @@ export function StorageItemForm({
   destinations,
   requests,
   requestPreview,
+  mediaContent = null,
   isLostAccess,
   onSaved,
   onCancel,
@@ -37,6 +43,8 @@ export function StorageItemForm({
   readonly destinations: readonly StorageDestination[];
   readonly requests: ClientRequests;
   readonly requestPreview: RequestPreview;
+  /** Where the preview loads pictures and videos, with `{mediaId}` to fill in. */
+  readonly mediaContent?: string | null;
   readonly isLostAccess: (code: string) => boolean;
   /** Also receives the folder a new item was saved into; `null` for the top of the Storage. */
   readonly onSaved: (saved: SaveResult, parentFolderId: string | null) => void;
@@ -100,6 +108,7 @@ export function StorageItemForm({
             disabled={disabled}
             onChange={(body) => setDraft((before) => ({ ...before, body }))}
             requestPreview={requestPreview}
+            mediaAddress={storageMediaAddress(mediaContent)}
           />
         )}
         {failure !== null && (

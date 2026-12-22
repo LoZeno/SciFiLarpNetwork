@@ -3,7 +3,6 @@ import type { ClientRequests } from '../api/clientRequests';
 import { useLoad } from '../api/useLoad';
 import { ContentDisplay } from '../content/ContentDisplay';
 import type { RequestPreview } from '../content/useContentPreview';
-import { resolveApiAddress } from '../device/deviceApi';
 import { useDeviceApiClient } from '../device/useDeviceApiClient';
 import { LoadingLine } from '../hud/Crt';
 import { HudButton } from '../hud/HudButton';
@@ -11,7 +10,7 @@ import { TitledPanel } from '../hud/TitledPanel';
 import { usePanelResize } from '../hud/usePanelResize';
 import { useLocale } from '../i18n/LocaleProvider';
 import { LoadFailure } from '../networks/PlayerShell';
-import { loadStorageFile, mediaAddress, type StorageFile } from './storage';
+import { loadStorageFile, storageMediaAddress, type StorageFile } from './storage';
 import { alreadyRemoved, existingItem } from './storageCommands';
 import type { StorageDestination } from './storageTree';
 import { StorageItemForm } from './StorageItemForm';
@@ -89,6 +88,7 @@ export function StorageFileView({
           destinations={destinations}
           requests={requests}
           requestPreview={requestPreview(file.fileId)}
+          mediaContent={file.mediaContent}
           isLostAccess={isLostAccess}
           onSaved={(saved) => (saved === alreadyRemoved ? onRemoved() : changed())}
           onCancel={(hasTriedToSave) => (hasTriedToSave ? reload() : show('details'))}
@@ -114,10 +114,7 @@ export function StorageFileView({
           <section className="storage-file-body" aria-label={t('storage.body')}>
             <ContentDisplay
               blocks={file.bodyBlocks}
-              mediaAddress={(mediaId) => {
-                const address = mediaAddress(file.mediaContent, mediaId);
-                return address === null ? null : resolveApiAddress(address);
-              }}
+              mediaAddress={storageMediaAddress(file.mediaContent)}
             />
           </section>
           <div className="form-buttons">

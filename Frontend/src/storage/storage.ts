@@ -1,7 +1,7 @@
 import { ApiError, type ApiClient } from '../api/client';
 import { mediaContentRelation, type SirenAction, type SirenEntity } from '../api/siren';
 import { readContentBlocks, type ContentBlock } from '../content/contentBlocks';
-import { linkHref } from '../device/deviceApi';
+import { linkHref, resolveApiAddress } from '../device/deviceApi';
 import { findAction } from '../networks/characterSession';
 
 export const changedOnAnotherDeviceCode = 'errors.changedOnAnotherDevice';
@@ -151,6 +151,14 @@ export function itemActions(entity: SirenEntity, item: 'file' | 'folder'): Stora
     change: requiredAction(entity, item === 'file' ? 'edit-file' : 'rename-folder'),
     move: requiredAction(entity, `move-${item}`),
     remove: requiredAction(entity, `remove-${item}`),
+  };
+}
+
+/** Where a picture or video placed in a Storage file is loaded, from the link a Storage resource gives. */
+export function storageMediaAddress(template: string | null): (mediaId: string) => string | null {
+  return (mediaId) => {
+    const address = mediaAddress(template, mediaId);
+    return address === null ? null : resolveApiAddress(address);
   };
 }
 

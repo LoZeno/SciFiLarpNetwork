@@ -249,6 +249,25 @@ describe('Storage page (WEBFORM-08)', () => {
         '/api/v1/device/media/m-2/content',
       ]);
     });
+
+    it('shows the pictures of a file being edited in its preview', async () => {
+      await openFile(new FakeStorage([sampleFile({ body: '![Dock map](media:m-1)' })]));
+      await press('Edit file');
+
+      const picture = await screen.findByRole('img', { name: 'Dock map' });
+
+      expect(picture.getAttribute('src')).toBe('/api/v1/device/media/m-1/content');
+    });
+
+    it('shows the pictures of a new file in its preview', async () => {
+      openPage(new FakeStorage());
+      await press('New file');
+      type('Text', '![Dock map](media:m-1)');
+
+      const picture = await screen.findByRole('img', { name: 'Dock map' });
+
+      expect(picture.getAttribute('src')).toBe('/api/v1/device/media/m-1/content');
+    });
   });
 
   describe('folders', () => {
