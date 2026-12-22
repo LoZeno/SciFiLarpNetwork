@@ -11,11 +11,14 @@ namespace SciFiLarpNetwork.Backend.Infrastructure.Storages;
 /// </summary>
 internal static class StorageBodies
 {
-    /// <summary>The text problems are all one invalid body; the media library ones each keep their own answer.</summary>
+    /// <summary>
+    /// A missing picture text or a broken video option keeps its own answer, as do the media library problems. An outside
+    /// picture and too many media cannot come from a player, who only keeps media, so they are an invalid body.
+    /// </summary>
     public static readonly ContentBodyOutcomes<StorageOutcome> PlacementOutcomes = new(
         ExternalImage: StorageOutcome.InvalidBody,
-        MissingMediaText: StorageOutcome.InvalidBody,
-        InvalidMediaReference: StorageOutcome.InvalidBody,
+        MissingMediaText: StorageOutcome.MissingMediaText,
+        InvalidMediaReference: StorageOutcome.InvalidMediaReference,
         TooManyMedia: StorageOutcome.InvalidBody,
         UnknownMedia: StorageOutcome.UnknownMedia,
         OptionsOnPicture: StorageOutcome.OptionsOnPicture);
@@ -31,8 +34,8 @@ internal static class StorageBodies
             return (StorageOutcome.InvalidBody, []);
         }
 
-        var images = ContentBodyMedia.Images(ContentMarkdown.Parse(body!)).Select(ContentBodyMedia.Read);
-        if (images.Any(embed => embed is null || !keptMedia.Contains(embed.MediaId)))
+        var images = ContentBodyMedia.Images(ContentMarkdown.Parse(body!)).Select(ContentBodyMedia.MediaId);
+        if (images.Any(mediaId => mediaId is not { } id || !keptMedia.Contains(id)))
         {
             return (StorageOutcome.MediaNotAllowed, []);
         }
@@ -50,7 +53,7 @@ internal static class StorageBodies
         }
 
         var check = ContentBodyMedia.Check(body!, StorageRules.MaximumMediaPerFile);
-        return check.Problem is null ? (null, check.Embeds) : (StorageOutcome.InvalidBody, []);
+        return check.Problem is null ? (null, check.Embeds) : (PlacementOutcomes.Map(check.Problem), []);
     }
 
     public static Guid[] MediaIds(IReadOnlyList<ContentMediaEmbed> embeds) =>

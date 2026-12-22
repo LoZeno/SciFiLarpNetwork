@@ -28,6 +28,9 @@ public static class StorageErrors
             StorageOutcome.InvalidName => Create(StatusCodes.Status400BadRequest, InvalidName),
             StorageOutcome.InvalidBody => Create(StatusCodes.Status400BadRequest, InvalidBody),
             StorageOutcome.MediaNotAllowed => Create(StatusCodes.Status400BadRequest, ContactErrors.PlayerMediaNotAllowed),
+            StorageOutcome.MissingMediaText => Create(StatusCodes.Status400BadRequest, NewsErrors.MissingMediaText),
+            StorageOutcome.InvalidMediaReference =>
+                Create(StatusCodes.Status400BadRequest, NewsErrors.InvalidMediaReference),
             StorageOutcome.UnknownMedia => Create(StatusCodes.Status400BadRequest, NewsErrors.UnknownMedia),
             StorageOutcome.OptionsOnPicture => Create(StatusCodes.Status400BadRequest, NewsErrors.OptionsOnPicture),
             StorageOutcome.NameUsedInFolder => Create(StatusCodes.Status409Conflict, NameUsedInFolder),

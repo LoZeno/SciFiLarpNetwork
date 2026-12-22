@@ -18,6 +18,12 @@ public enum StorageOutcome
     /// <summary>A player-written body places a picture or video the file did not already have.</summary>
     MediaNotAllowed,
 
+    /// <summary>A picture or video the body places has no text.</summary>
+    MissingMediaText,
+
+    /// <summary>A picture or video the body places has a broken address or unknown video options.</summary>
+    InvalidMediaReference,
+
     /// <summary>A picture or video the body places is no longer in the media library.</summary>
     UnknownMedia,
 

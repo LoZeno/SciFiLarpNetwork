@@ -232,6 +232,29 @@ public sealed class StorageApiTests(AdministratorAuthenticationFactory factory) 
         Assert.Equal(new ErrorSnapshot(HttpStatusCode.BadRequest, "errors.optionsOnPicture"), await ErrorAsync(response));
     }
 
+    [Theory]
+    [InlineData("", "", "errors.missingMediaText")]
+    [InlineData("Map", "mute", "errors.invalidMediaReference")]
+    public async Task KeptPictureWithABrokenEmbedAnswersItsOwnError(string alt, string options, string expected)
+    {
+        var kira = await data.SignedInAsync();
+        var picture = await UploadAsync(NewsTestData.Picture());
+        var owner = await OwnerOfAsync(kira);
+        var copy = (await factory.Services.GetRequiredService<IStorageCopyService>().CopyAsync(owner, Guid.NewGuid(),
+            StorageTestData.Copy(body: NewsTestData.Embed(picture)), Token)).Value!;
+
+        using var response = await data.SendAsync(kira, HttpMethod.Put, $"{StoragePath}/files/{copy.ItemId:D}",
+            new
+            {
+                requestId = Guid.NewGuid(),
+                version = copy.Version,
+                title = "Supply run",
+                body = NewsTestData.Embed(picture with { Name = alt }, options)
+            });
+
+        Assert.Equal(new ErrorSnapshot(HttpStatusCode.BadRequest, expected), await ErrorAsync(response));
+    }
+
     [Fact]
     public async Task FullStorageIsRefused()
     {
