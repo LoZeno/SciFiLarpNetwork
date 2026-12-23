@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { receivedMessage } from '../../stories/fakeApi/fakeMailbox';
 import { chooseArea, openPane } from '../signedIn/openSignedIn';
 import {
+  createWorld,
   mailboxPagePath,
   openApp,
   openMailbox,
@@ -184,6 +185,18 @@ describe('Unsent messages and live updates (WEBFORM-33)', () => {
       world.mailbox.deliver(late);
       await settle();
       world.live.comeBack();
+
+      expect(await screen.findByText('Late news')).toBeDefined();
+    });
+
+    it('shows a message sent while the first connection was opening, once it is open', async () => {
+      const world = createWorld();
+      world.live.holdStarts();
+      openApp(world);
+      await screen.findByRole('button', { name: texts.write });
+      await settle();
+      world.mailbox.deliver(late);
+      await act(async () => world.live.releaseStarts());
 
       expect(await screen.findByText('Late news')).toBeDefined();
     });

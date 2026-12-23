@@ -69,7 +69,8 @@ export const LiveUpdatesContext = createContext<LiveUpdates>({
 
 /**
  * Listens to the player live updates while the component is shown, and calls `onChanged` for each "inbox changed"
- * signal and once after every reconnect, because signals sent meanwhile are lost. When the connection closes, it
+ * signal and once each time the connection opens or comes back, the first time too, because signals sent before it
+ * was open are lost. When the connection closes, it
  * checks the character session: an ended one goes to the ended-session screen through `isLostAccess`, which drops
  * the session's memory; with a valid one it only connects again.
  * @param address The live-updates link; `null` until it is known.
@@ -100,11 +101,7 @@ export function useLiveUpdates(
     };
     const connection = connect(address, {
       onInboxChanged: changed,
-      onStarted: () => {
-        if (round > 0) {
-          changed();
-        }
-      },
+      onStarted: changed,
       onReconnected: changed,
       onClosed: () => {
         void hasSessionEnded(client, sessionHref, latest.current.isLostAccess).then((ended) => {

@@ -6,6 +6,7 @@ import type { LiveHandlers, LiveUpdates } from '../../src/mailbox/liveUpdates';
  */
 export class FakeLiveUpdates implements LiveUpdates {
   private reachable = true;
+  private held: (() => void)[] | null = null;
   private readonly open = new Set<LiveHandlers>();
 
   /** @param retryDelayMs Short, so a test does not wait for a closed connection to be opened again. */
@@ -13,7 +14,7 @@ export class FakeLiveUpdates implements LiveUpdates {
 
   readonly connect = (_address: string, handlers: LiveHandlers) => {
     let stopped = false;
-    setTimeout(() => {
+    const start = () => {
       if (stopped) {
         return;
       }
@@ -23,6 +24,13 @@ export class FakeLiveUpdates implements LiveUpdates {
       } else {
         handlers.onClosed();
       }
+    };
+    setTimeout(() => {
+      if (this.held === null) {
+        start();
+      } else {
+        this.held.push(start);
+      }
     }, 0);
     return {
       stop: () => {
@@ -31,6 +39,17 @@ export class FakeLiveUpdates implements LiveUpdates {
       },
     };
   };
+
+  /** New connections wait to open until `releaseStarts`, as a slow first connection does. */
+  holdStarts(): void {
+    this.held ??= [];
+  }
+
+  releaseStarts(): void {
+    const held = this.held ?? [];
+    this.held = null;
+    held.forEach((start) => start());
+  }
 
   /** How many connections are open now. */
   get connections(): number {
