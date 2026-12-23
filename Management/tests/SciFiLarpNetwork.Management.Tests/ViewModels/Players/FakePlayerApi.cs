@@ -143,6 +143,7 @@ internal sealed class FakePlayerApi : IManagementApiClient
                 ["api", "v1", "characters", "by-qr"] => CharacterEntity(FindByQr(query.GetValueOrDefault("identifier"))),
                 ["api", "v1", "characters", var id] => CharacterEntity(FindCharacter(id)),
                 ["api", "v1", "characters", var id, "skills"] => CharacterSkillsEntity(FindCharacter(id)),
+                ["api", "v1", "characters", var id, "storages"] => CharacterStoragesEntity(FindCharacter(id)),
                 ["api", "v1", "talents"] => CatalogCollection(TalentsHref, query.ContainsKey("includeArchived"),
                     Talents.Where(talent => query.ContainsKey("includeArchived") || !talent.IsArchived).Select(TalentProperties)),
                 ["api", "v1", "skills"] => CatalogCollection(SkillsHref, query.ContainsKey("includeArchived"),
@@ -511,6 +512,7 @@ internal sealed class FakePlayerApi : IManagementApiClient
             [
                 new SirenLink { Rel = ["self"], Href = path },
                 new SirenLink { Rel = [SirenRelations.CharacterSkills], Href = $"{path}/skills" },
+                new SirenLink { Rel = [SirenRelations.CharacterStorages], Href = $"{path}/storages" },
                 new SirenLink { Rel = [SirenRelations.CharacterStats], Href = StatsHref },
                 new SirenLink { Rel = [SirenRelations.Networks], Href = NetworksHref },
                 new SirenLink { Rel = [SirenRelations.Species], Href = SpeciesHref },
@@ -519,6 +521,15 @@ internal sealed class FakePlayerApi : IManagementApiClient
             Actions = CanWrite ? actions : null
         };
     }
+
+    /// <summary>A character with no Storage; the personal files tests serve Storages themselves.</summary>
+    private static SirenEntity CharacterStoragesEntity(FakeCharacter character) =>
+        new()
+        {
+            Class = ["character-storage-collection"],
+            Properties = JsonSerializer.SerializeToElement(new { characterId = character.Id, count = 0 }, JsonOptions),
+            Links = [new SirenLink { Rel = ["self"], Href = $"{CharactersHref}/{character.Id:D}/storages" }]
+        };
 
     private SirenEntity CharacterSkillsEntity(FakeCharacter character)
     {

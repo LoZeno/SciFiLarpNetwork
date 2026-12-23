@@ -1,4 +1,5 @@
 using SciFiLarpNetwork.Management.ViewModels;
+using SciFiLarpNetwork.Management.ViewModels.PersonalFiles;
 using SciFiLarpNetwork.Management.ViewModels.Players;
 
 namespace SciFiLarpNetwork.Management.Tests.ViewModels.Players;
@@ -15,6 +16,8 @@ internal sealed class FakePlayerDialogs : IPlayerDialogService
     public Func<CharacterSkillsViewModel, Task> OnCharacterSkills { get; init; } = _ => Task.CompletedTask;
 
     public CharacterSkillsViewModel? LastCharacterSkills { get; private set; }
+
+    public PersonalFilesViewModel? LastPersonalFiles { get; private set; }
 
     public bool ConfirmResult { get; init; } = true;
 
@@ -36,6 +39,12 @@ internal sealed class FakePlayerDialogs : IPlayerDialogService
     {
         LastCharacterSkills = skills;
         return OnCharacterSkills(skills);
+    }
+
+    public Task ShowPersonalFilesAsync(PersonalFilesViewModel personalFiles)
+    {
+        LastPersonalFiles = personalFiles;
+        return Task.CompletedTask;
     }
 
     public Task<bool> ConfirmAsync(ConfirmationRequest request)

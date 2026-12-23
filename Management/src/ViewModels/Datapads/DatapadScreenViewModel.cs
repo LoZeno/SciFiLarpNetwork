@@ -42,7 +42,7 @@ public sealed class DatapadScreenViewModel : ScreenViewModel
     private ContentTreeEntry[] _entries = [];
     private Dictionary<Guid, string> _fileHrefs = [];
     private DatapadListItem? _selectedDatapad;
-    private DatapadSortChoice? _selectedSort;
+    private ContentTreeSortChoice? _selectedSort;
     private ContentTreeNode? _selectedNode;
     private ItemCopyListItem? _selectedCopy;
     private ItemPrintListItem? _selectedPrint;
@@ -107,8 +107,8 @@ public sealed class DatapadScreenViewModel : ScreenViewModel
             () => !IsBusy && SelectedPrint is not null && _collection?.FindAction("reprint-datapad-print") is not null);
         ToggleCopyActiveCommand = new AsyncCommand(() => RunAsync(ToggleCopyActiveAsync), HandleUnexpectedFailure,
             () => CanWrite && !IsBusy && SelectedCopy is not null && SelectedCopies.Count <= 1);
-        SortChoices.Add(new DatapadSortChoice(ContentTreeSort.Name, Translate("datapads.sortByName")));
-        SortChoices.Add(new DatapadSortChoice(ContentTreeSort.CreatedAt, Translate("datapads.sortByCreation")));
+        SortChoices.Add(new ContentTreeSortChoice(ContentTreeSort.Name, Translate("datapads.sortByName")));
+        SortChoices.Add(new ContentTreeSortChoice(ContentTreeSort.CreatedAt, Translate("datapads.sortByCreation")));
         _selectedSort = SortChoices[0];
         SelectedDatapads.CollectionChanged += (_, _) => NotifyCommandsChanged();
         SelectedCopies.CollectionChanged += (_, _) => NotifyCommandsChanged();
@@ -157,7 +157,7 @@ public sealed class DatapadScreenViewModel : ScreenViewModel
     /// <summary>The top of the selected datapad's tree; each node holds its children.</summary>
     public ObservableCollection<ContentTreeNode> TreeRoots { get; } = [];
 
-    public ObservableCollection<DatapadSortChoice> SortChoices { get; } = [];
+    public ObservableCollection<ContentTreeSortChoice> SortChoices { get; } = [];
 
     /// <summary>The datapad's prints, newest first.</summary>
     public ObservableCollection<ItemPrintListItem> Prints { get; } = [];
@@ -192,7 +192,7 @@ public sealed class DatapadScreenViewModel : ScreenViewModel
     }
 
     /// <summary>Changing the order builds the tree again; the open folders and the selection stay.</summary>
-    public DatapadSortChoice? SelectedSort
+    public ContentTreeSortChoice? SelectedSort
     {
         get => _selectedSort;
         set
@@ -422,8 +422,8 @@ public sealed class DatapadScreenViewModel : ScreenViewModel
         var sort = SelectedSort?.Sort ?? ContentTreeSort.Name;
         ReplaceAll(SortChoices,
         [
-            new DatapadSortChoice(ContentTreeSort.Name, Translate("datapads.sortByName")),
-            new DatapadSortChoice(ContentTreeSort.CreatedAt, Translate("datapads.sortByCreation"))
+            new ContentTreeSortChoice(ContentTreeSort.Name, Translate("datapads.sortByName")),
+            new ContentTreeSortChoice(ContentTreeSort.CreatedAt, Translate("datapads.sortByCreation"))
         ]);
         _selectedSort = SortChoices.First(choice => choice.Sort == sort);
         OnPropertyChanged(nameof(SelectedSort));

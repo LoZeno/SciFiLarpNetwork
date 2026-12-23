@@ -1,7 +1,9 @@
 using Avalonia.Controls;
 using Avalonia.Platform.Storage;
 using SciFiLarpNetwork.Management.ViewModels;
+using SciFiLarpNetwork.Management.ViewModels.PersonalFiles;
 using SciFiLarpNetwork.Management.ViewModels.Players;
+using SciFiLarpNetwork.Management.Views.PersonalFiles;
 
 namespace SciFiLarpNetwork.Management.Views.Players;
 
@@ -20,6 +22,9 @@ public sealed class WindowPlayerDialogService(Func<Window> owner) : IPlayerDialo
     /// <remarks>The window opens from the character dialog, so it is owned by that dialog, the active window.</remarks>
     public Task ShowCharacterSkillsAsync(CharacterSkillsViewModel skills) =>
         new CharacterSkillsWindow(skills).ShowDialog(ActiveWindow());
+
+    public Task ShowPersonalFilesAsync(PersonalFilesViewModel personalFiles) =>
+        new PersonalFilesWindow(personalFiles).ShowDialog(owner());
 
     public Task<bool> ConfirmAsync(ConfirmationRequest request) =>
         new ConfirmationWindow(request).ShowDialog<bool>(owner());

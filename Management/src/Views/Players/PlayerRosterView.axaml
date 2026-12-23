@@ -42,7 +42,11 @@
             <Button Command="{Binding TogglePlayerActiveCommand}" Content="{Binding TogglePlayerActiveLabel}" />
             <Button Command="{Binding TogglePlayerArchivedCommand}" Content="{Binding TogglePlayerArchivedLabel}" />
           </WrapPanel>
-          <Button Command="{Binding ManageStatsCommand}" Content="{Binding StatsLabel}" />
+          <!-- Personal files sits here because the character column has no room left in Italian at the smallest window. -->
+          <WrapPanel ItemSpacing="8" LineSpacing="8">
+            <Button Command="{Binding ManageStatsCommand}" Content="{Binding StatsLabel}" />
+            <Button Command="{Binding ShowPersonalFilesCommand}" Content="{Binding PersonalFilesLabel}" />
+          </WrapPanel>
         </StackPanel>
         <TextBlock
             Margin="0,8"
