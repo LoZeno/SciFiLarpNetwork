@@ -1,5 +1,6 @@
 using System.Net;
 using System.Text.Json;
+using SciFiLarpNetwork.Backend.Application.LarpEvents;
 using SciFiLarpNetwork.Backend.Application.Players;
 using SciFiLarpNetwork.Backend.Tests.Integration.Api;
 using SciFiLarpNetwork.Backend.Tests.Integration.Devices;
@@ -39,7 +40,7 @@ internal sealed class ContactsTestData(AdministratorAuthenticationFactory factor
         var sessionCookie = response.Headers.GetValues("Set-Cookie")
             .Single(value => value.StartsWith(SessionCookiePrefix, StringComparison.Ordinal))
             .Split(';')[0];
-        var character = new SignedInCharacter(signedUp.Character, $"{deviceCookie}; {sessionCookie}");
+        var character = new SignedInCharacter(signedUp.Character, $"{deviceCookie}; {sessionCookie}", signedUp.Event);
         if (inbox is not null)
         {
             await ChangeInboxAsync(character, inbox, isOpen: true);
@@ -53,6 +54,13 @@ internal sealed class ContactsTestData(AdministratorAuthenticationFactory factor
         {
             Inboxes = [new InboxInput(networkId, isOpen, name)]
         });
+
+    /// <summary>Moves the clock past the end of today's game day, which ends every session opened today.</summary>
+    public void EndGameDay() => data.SetLocalNow(NetworkSignInTestData.On(1, 6));
+
+    /// <summary>Prints the character's access card again, which ends the sessions opened with the old one.</summary>
+    public Task PrintCardAgainAsync(SignedInCharacter character) =>
+        data.Cards.PrintCodeAsync(character.Event!, character.Summary);
 
     public Task<HttpResponseMessage> SendAsync(SignedInCharacter character, HttpMethod method, string path, object? payload = null) =>
         DeviceApi.SendAsync(client!, method, path, null, payload: payload, header: ("Cookie", character.Cookies));
@@ -111,7 +119,8 @@ internal sealed class ContactsTestData(AdministratorAuthenticationFactory factor
     private static string Text(JsonElement contact, string name) => contact.GetProperty(name).GetString()!;
 }
 
-internal sealed record SignedInCharacter(CharacterSummary Summary, string Cookies);
+/// <param name="Event">The event the character is registered for today; its card was printed for it.</param>
+internal sealed record SignedInCharacter(CharacterSummary Summary, string Cookies, LarpEventSummary? Event = null);
 
 internal sealed record SavedContactSnapshot(Guid ContactId, long Version);
 

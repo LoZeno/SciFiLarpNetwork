@@ -194,6 +194,7 @@ public static class DependencyInjection
         services.AddSingleton<IMailboxService, MailboxService>();
         services.AddSingleton<IMailboxCommandService, MailboxCommandService>();
         services.TryAddSingleton<IMessageNotifications, NoMessageNotifications>();
+        services.TryAddSingleton<IPlayerNotifications, NoPlayerNotifications>();
         services.AddSingleton(new MediaFileStore(MediaRootPath(configuration)));
         services.AddSingleton<INewsStoryService, NewsStoryService>();
         services.AddSingleton(StreamLocks.FromConfiguration(configuration));
@@ -646,6 +647,7 @@ public static class DependencyInjection
                 .UniqueIndex(UniqueIndexType.Computed, datapad => datapad.AccessCode);
         })
         .AddSubscriptionWithServices<MessageSentSubscription>(ServiceLifetime.Singleton)
+        .AddSubscriptionWithServices<PlayerLiveSubscription>(ServiceLifetime.Singleton)
         .AddAsyncDaemon(DaemonMode.Solo);
 
         services.TryAddSingleton<IEventActorContext, BackgroundEventActorContext>();

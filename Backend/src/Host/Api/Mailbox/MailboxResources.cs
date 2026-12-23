@@ -1,6 +1,7 @@
 using SciFiLarpNetwork.Backend.Api.CharacterFeatures;
 using SciFiLarpNetwork.Backend.Api.Contacts;
 using SciFiLarpNetwork.Backend.Api.ContentBodies;
+using SciFiLarpNetwork.Backend.Api.PlayerLive;
 using SciFiLarpNetwork.Backend.Api.Storages;
 using SciFiLarpNetwork.Backend.Application.Mailbox;
 using SciFiLarpNetwork.Backend.Application.Messages;
@@ -41,7 +42,8 @@ internal sealed class MailboxResources(IApplicationText text, string pathBase)
                 new SirenLink { Rel = ["self"], Href = MailboxPath },
                 new SirenLink { Rel = [SirenRelations.MailboxInbox], Href = ViewPath(MailboxView.Inbox) },
                 new SirenLink { Rel = [SirenRelations.MailboxSent], Href = ViewPath(MailboxView.Sent) },
-                new SirenLink { Rel = [SirenRelations.CharacterSession], Href = $"{pathBase}/api/v1/device/character-session" }
+                new SirenLink { Rel = [SirenRelations.CharacterSession], Href = $"{pathBase}/api/v1/device/character-session" },
+                new SirenLink { Rel = [SirenRelations.LiveUpdates], Href = $"{pathBase}{PlayerHub.Path}" }
             ],
             Actions = [SendAction(), CloseAction()]
         };

@@ -1,0 +1,219 @@
+using Marten.Events.Daemon.Coordination;
+using Microsoft.AspNetCore.Http.Connections;
+using Microsoft.AspNetCore.SignalR.Client;
+using Microsoft.Extensions.DependencyInjection;
+using SciFiLarpNetwork.Backend.Api.PlayerLive;
+using SciFiLarpNetwork.Backend.Tests.Integration.Api;
+using SciFiLarpNetwork.Backend.Tests.Integration.Contacts;
+using SciFiLarpNetwork.Common.Siren;
+using static SciFiLarpNetwork.Backend.Tests.Integration.Mailbox.MailboxTestData;
+
+namespace SciFiLarpNetwork.Backend.Tests.Integration.Mailbox;
+
+/// <summary>
+/// The player live updates (WEBFORM-33), with the real SignalR client over long polling, as the test server has no
+/// sockets. Each signal is bare, so a handler with no parameters proves it carries nothing.
+/// </summary>
+[Collection("Mailbox database")]
+public sealed class MailboxLiveUpdatesTests(AdministratorAuthenticationFactory factory) : IAsyncLifetime
+{
+    private const string LivePath = "/local/api/v1/device/live";
+    private const string NotificationShard = "PlayerNotifications:All";
+    private static readonly TimeSpan Patience = TimeSpan.FromSeconds(30);
+
+    private readonly MailboxTestData data = new(factory);
+
+    private static CancellationToken Token => TestContext.Current.CancellationToken;
+
+    private PlayerConnections Connections => factory.Services.GetRequiredService<PlayerConnections>();
+
+    /// <remarks>The reset restarts the subscription; waiting for it keeps a change made in between from being skipped.</remarks>
+    public async ValueTask InitializeAsync()
+    {
+        await factory.ResetAsync();
+        await factory.Services.GetRequiredService<IProjectionCoordinator>().DaemonForMainDatabase()
+            .WaitForShardToBeRunning(NotificationShard, Patience);
+    }
+
+    public ValueTask DisposeAsync() => ValueTask.CompletedTask;
+
+    [Fact]
+    public async Task MailboxLinksToTheLiveUpdates()
+    {
+        var kira = await data.Characters.SignedInAsync();
+
+        Assert.Equal(LivePath, (await data.DocumentAsync(kira, MailboxPath)).LinkHref(SirenRelations.LiveUpdates));
+    }
+
+    [Fact]
+    public async Task RecipientAndSenderHearTheInboxChanged()
+    {
+        var kira = await data.Characters.SignedInAsync();
+        var vex = await data.Characters.SignedInAsync("Vex", "vex");
+        await using var kiraLive = await ListenAsync(kira);
+        await using var vexLive = await ListenAsync(vex);
+
+        await data.SentAsync(kira, addresses: "#vex@public");
+
+        await Task.WhenAll(kiraLive.InboxChanged.WaitAsync(Patience, Token), vexLive.InboxChanged.WaitAsync(Patience, Token));
+    }
+
+    [Fact]
+    public async Task CharacterNotReachedHearsNothing()
+    {
+        var kira = await data.Characters.SignedInAsync();
+        var vex = await data.Characters.SignedInAsync("Vex", "vex");
+        var jon = await data.Characters.SignedInAsync("Jon", "jon");
+        await using var vexLive = await ListenAsync(vex);
+        await using var jonLive = await ListenAsync(jon);
+        await data.SentAsync(kira, addresses: ["#vex@public", "#nobody@public"]);
+        await vexLive.InboxChanged.WaitAsync(Patience, Token);
+
+        await data.SentAsync(kira, addresses: "#jon@public");
+
+        await jonLive.InboxChanged.WaitAsync(Patience, Token);
+        Assert.Equal(1, jonLive.InboxSignals);
+    }
+
+    [Fact]
+    public async Task ClosingTheInboxSendsTheSignal()
+    {
+        var kira = await data.Characters.SignedInAsync();
+        await using var live = await ListenAsync(kira);
+
+        await data.Characters.ChangeInboxAsync(kira, "kira", isOpen: false);
+
+        await live.InboxChanged.WaitAsync(Patience, Token);
+    }
+
+    [Fact]
+    public async Task ConnectionWithoutASessionIsRefused()
+    {
+        await using var connection = Connect("device=unknown");
+        var closed = Closed(connection);
+
+        try
+        {
+            await connection.StartAsync(Token);
+            await closed.WaitAsync(Patience, Token);
+        }
+        catch (Exception failure) when (failure is HttpRequestException or InvalidOperationException)
+        {
+            // Refused before the connection opened.
+        }
+
+        Assert.Equal(HubConnectionState.Disconnected, connection.State);
+    }
+
+    /// <remarks>
+    /// Moving the clock a day on also trips the transport's own timeouts, so the test checks the session rule on the open
+    /// connection itself, then that a signal closes it.
+    /// </remarks>
+    [Fact]
+    public async Task ConnectionEndsWithTheGameDay()
+    {
+        var kira = await data.Characters.SignedInAsync();
+        await using var live = await ListenAsync(kira);
+        var open = Assert.Single(Connections.Current);
+        var check = factory.Services.GetRequiredService<PlayerSessionCheck>();
+        var before = await check.IsCurrentAsync(open, Token);
+
+        data.Characters.EndGameDay();
+        var after = await check.IsCurrentAsync(open, Token);
+        await data.Characters.ChangeInboxAsync(kira, "kira", isOpen: false);
+
+        await live.Closed.WaitAsync(Patience, Token);
+        Assert.Equal((true, false, 0), (before, after, live.InboxSignals));
+    }
+
+    [Fact]
+    public async Task ConnectionClosesWhenTheCardIsPrintedAgainWithoutAnySignal()
+    {
+        var kira = await data.Characters.SignedInAsync();
+        await using var live = await ListenAsync(kira);
+
+        await data.Characters.PrintCardAgainAsync(kira);
+        await factory.Services.GetRequiredService<PlayerConnectionSweep>().SweepAsync(Token);
+
+        await live.Closed.WaitAsync(Patience, Token);
+    }
+
+    [Fact]
+    public async Task ConnectionWithACurrentSessionStaysOpenAfterTheCheck()
+    {
+        var kira = await data.Characters.SignedInAsync();
+        await using var live = await ListenAsync(kira);
+
+        await factory.Services.GetRequiredService<PlayerConnectionSweep>().SweepAsync(Token);
+        await data.Characters.ChangeInboxAsync(kira, "kira", isOpen: false);
+
+        await live.InboxChanged.WaitAsync(Patience, Token);
+        Assert.False(live.Closed.IsCompleted);
+    }
+
+    private async Task<LiveListener> ListenAsync(SignedInCharacter character)
+    {
+        var connection = Connect(character.Cookies);
+        var listener = new LiveListener(connection, Closed(connection));
+        var registered = Connections.Current.Count;
+        await connection.StartAsync(Token);
+
+        // The hub registers a connection just after its handshake, so a signal sent at once could miss it.
+        using var patience = CancellationTokenSource.CreateLinkedTokenSource(Token);
+        patience.CancelAfter(Patience);
+        while (Connections.Current.Count == registered)
+        {
+            await Task.Delay(TimeSpan.FromMilliseconds(20), patience.Token);
+        }
+
+        return listener;
+    }
+
+    private HubConnection Connect(string cookies) =>
+        new HubConnectionBuilder()
+            .WithUrl(new Uri(factory.Server.BaseAddress, LivePath), options =>
+            {
+                options.Transports = HttpTransportType.LongPolling;
+                options.HttpMessageHandlerFactory = _ => factory.Server.CreateHandler();
+                options.Headers["Cookie"] = cookies;
+            })
+            .Build();
+
+    private static Task Closed(HubConnection connection)
+    {
+        var closed = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        connection.Closed += _ =>
+        {
+            closed.TrySetResult();
+            return Task.CompletedTask;
+        };
+        return closed.Task;
+    }
+
+    /// <summary>Counts the bare signals one connection hears.</summary>
+    private sealed class LiveListener : IAsyncDisposable
+    {
+        private readonly HubConnection connection;
+        private readonly TaskCompletionSource inboxChanged = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        private int inboxSignals;
+
+        public LiveListener(HubConnection connection, Task closed)
+        {
+            this.connection = connection;
+            Closed = closed;
+            connection.On(PlayerHub.InboxChangedMethod, () =>
+            {
+                Interlocked.Increment(ref inboxSignals);
+                inboxChanged.TrySetResult();
+            });
+        }
+
+        public Task InboxChanged => inboxChanged.Task;
+
+        public Task Closed { get; }
+
+        public int InboxSignals => Volatile.Read(ref inboxSignals);
+
+        public ValueTask DisposeAsync() => connection.DisposeAsync();
+    }
+}
