@@ -125,6 +125,30 @@ public sealed class MailboxHideApiTests(AdministratorAuthenticationFactory facto
         Assert.Equal(new ErrorSnapshot(HttpStatusCode.NotFound, "errors.notFound"), await ErrorAsync(response));
     }
 
+    [Fact]
+    public async Task OverlappingReadAndHideMarksOnOneInboxAllSucceed()
+    {
+        var kira = await data.Characters.SignedInAsync();
+        var vex = await data.Characters.SignedInAsync("Vex", "vex");
+        var sent = new List<SentSnapshot>();
+        for (var index = 0; index < 8; index++)
+        {
+            sent.Add(await data.SentAsync(kira, addresses: "#vex@public"));
+        }
+
+        var responses = await Task.WhenAll(sent.Select((message, index) => index % 2 == 0
+            ? data.MarkReadAsync(vex, message.MessageId)
+            : data.HideAsync(vex, "inbox", message.MessageId)));
+        var statuses = string.Join(",", responses.Select(response => (int)response.StatusCode));
+        foreach (var response in responses)
+        {
+            response.Dispose();
+        }
+
+        Assert.Equal((string.Join(",", Enumerable.Repeat(200, 8)), 0, 4),
+            (statuses, await data.UnreadCountAsync(vex), await data.ReceivedCountAsync(vex)));
+    }
+
     private async Task<(Contacts.SignedInCharacter Kira, Contacts.SignedInCharacter Vex, SentSnapshot Sent)> ReceivedAsync()
     {
         var kira = await data.Characters.SignedInAsync();

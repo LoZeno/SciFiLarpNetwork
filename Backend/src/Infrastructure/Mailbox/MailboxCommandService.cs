@@ -1,4 +1,5 @@
 using JasperFx;
+using JasperFx.Events;
 using Marten;
 using SciFiLarpNetwork.Backend.Application.Mailbox;
 using SciFiLarpNetwork.Backend.Application.Messages;
@@ -14,8 +15,9 @@ using SciFiLarpNetwork.Backend.Infrastructure.Persistence.EventStore;
 namespace SciFiLarpNetwork.Backend.Infrastructure.Mailbox;
 
 /// <summary>
-/// Marks are appended to the mailbox stream of the inbox. A mark is idempotent, so two overlapping copies need no
-/// expected version: the second only repeats the first.
+/// Marks are appended to the one mailbox stream of the inbox, so two marks saved at the same moment, even on different
+/// messages, race for the stream's next version. The loser has written nothing, so it runs again from fresh state: it
+/// finds the entry, its read state and the hide request as the winner left them.
 /// </summary>
 internal sealed class MailboxCommandService(
     AttributedSessionFactory sessions,
@@ -25,8 +27,35 @@ internal sealed class MailboxCommandService(
 {
     private const string HideAction = "mailbox/hide";
 
-    public async Task<MessageResult<MailboxSummary>> MarkReadAsync(MessageOwner owner, Guid messageId,
-        CancellationToken cancellationToken = default)
+    /// <summary>How many times a mark runs before a lost race is let through as a failure.</summary>
+    private const int MarkAttempts = 10;
+
+    public Task<MessageResult<MailboxSummary>> MarkReadAsync(MessageOwner owner, Guid messageId,
+        CancellationToken cancellationToken = default) =>
+        RetriedAsync(() => MarkReadOnceAsync(owner, messageId, cancellationToken));
+
+    public Task<MessageResult<MailboxSummary>> HideAsync(MessageOwner owner, Guid requestId, MailboxView view,
+        Guid messageId, CancellationToken cancellationToken = default) =>
+        RetriedAsync(() => HideOnceAsync(owner, requestId, view, messageId, cancellationToken));
+
+    private static async Task<TResult> RetriedAsync<TResult>(Func<Task<TResult>> attempt)
+    {
+        for (var tried = 1; ; tried++)
+        {
+            try
+            {
+                return await attempt();
+            }
+            catch (Exception exception) when (tried < MarkAttempts &&
+                exception is ConcurrencyException or ExistingStreamIdCollisionException)
+            {
+                // Another mark on this inbox was saved first; nothing of this one was written.
+            }
+        }
+    }
+
+    private async Task<MessageResult<MailboxSummary>> MarkReadOnceAsync(MessageOwner owner, Guid messageId,
+        CancellationToken cancellationToken)
     {
         await using var session = sessions.OpenSession(owner.CharacterId.ToString("D"));
         if (await session.FindOpenInboxIdAsync(owner, cancellationToken) is not { } inboxId)
@@ -73,8 +102,8 @@ internal sealed class MailboxCommandService(
                 cancellationToken);
     }
 
-    public async Task<MessageResult<MailboxSummary>> HideAsync(MessageOwner owner, Guid requestId, MailboxView view,
-        Guid messageId, CancellationToken cancellationToken = default)
+    private async Task<MessageResult<MailboxSummary>> HideOnceAsync(MessageOwner owner, Guid requestId, MailboxView view,
+        Guid messageId, CancellationToken cancellationToken)
     {
         if (requestId == Guid.Empty)
         {
