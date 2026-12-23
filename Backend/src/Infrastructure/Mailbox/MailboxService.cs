@@ -135,20 +135,39 @@ internal sealed class MailboxService(AttributedSessionFactory sessions, IContent
         return (MessageOutcome.NotFound, entry, message);
     }
 
+    /// <summary>
+    /// One page of the view. A page past the end, as one becomes when its last message is hidden or a reload keeps an
+    /// old page number, answers with the last page there is, under its own number.
+    /// </summary>
     private static async Task<(IPagedList<MailboxEntryDocument> Entries, IReadOnlyDictionary<Guid, MessageDocument> Messages)>
         PageAsync(IQuerySession session, Guid inboxId, MailboxView view, int pageNumber, CancellationToken cancellationToken)
     {
-        var entries = await session.Query<MailboxEntryDocument>()
-            .Where(entry => entry.InboxId == inboxId && entry.View == view && !entry.IsHidden)
-            .OrderByDescending(entry => entry.SentAtUtc)
-            .ThenByDescending(entry => entry.MessageId)
-            .ToPagedListAsync(Math.Max(1, pageNumber), MailboxRules.PageSize, cancellationToken);
+        var entries = await EntriesAsync(session, inboxId, view, Math.Max(1, pageNumber), cancellationToken);
+        if (entries.Count == 0 && entries.PageNumber > 1)
+        {
+            // Marten counts the total from the rows of the page, so an empty page counts none.
+            var total = await Visible(session, inboxId, view).CountAsync(cancellationToken);
+            entries = await EntriesAsync(session, inboxId, view,
+                Math.Max(1, (total + MailboxRules.PageSize - 1) / MailboxRules.PageSize), cancellationToken);
+        }
+
         Guid[] messageIds = [.. entries.Select(entry => entry.MessageId)];
         var messages = messageIds.Length == 0
             ? new Dictionary<Guid, MessageDocument>()
             : (await session.LoadManyAsync<MessageDocument>(cancellationToken, messageIds)).ToDictionary(message => message.Id);
         return (entries, messages);
     }
+
+    private static Task<IPagedList<MailboxEntryDocument>> EntriesAsync(IQuerySession session, Guid inboxId,
+        MailboxView view, int pageNumber, CancellationToken cancellationToken) =>
+        Visible(session, inboxId, view)
+            .OrderByDescending(entry => entry.SentAtUtc)
+            .ThenByDescending(entry => entry.MessageId)
+            .ToPagedListAsync(pageNumber, MailboxRules.PageSize, cancellationToken);
+
+    private static IQueryable<MailboxEntryDocument> Visible(IQuerySession session, Guid inboxId, MailboxView view) =>
+        session.Query<MailboxEntryDocument>()
+            .Where(entry => entry.InboxId == inboxId && entry.View == view && !entry.IsHidden);
 
     private static MailboxPage<T> ToPage<T>(IPagedList<MailboxEntryDocument> entries, Func<MailboxEntryDocument, T> map) =>
         new([.. entries.Select(map)], (int)entries.PageNumber, Math.Max(1, (int)entries.PageCount), entries.TotalItemCount);

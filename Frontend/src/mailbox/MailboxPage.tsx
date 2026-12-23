@@ -130,7 +130,8 @@ function useMessagePage(
   const last = useRef<{ readonly key: string; readonly page: MessagePage } | null>(null);
   const key = `${place.view} ${place.pageNumber}`;
   if (load.state === 'loaded') {
-    last.current = { key, page: load.value };
+    // Kept under the page the server answered with, which the address then follows.
+    last.current = { key: `${place.view} ${load.value.pageNumber}`, page: load.value };
   }
   const failedCode = load.state === 'failed' ? load.code : null;
   const isLostAccessRef = useRef(isLostAccess);
@@ -170,7 +171,12 @@ function OpenMailbox({
   const [composing, setComposing] = useSessionState('mailbox.composing', () => false);
   const [replacement, setReplacement] = useState<MessageDraft | null>(null);
   const [sender, setSender] = useState<ReceivedMessage | null>(null);
-  const { notice, show: showNotice, clear: clearNotice } = useMailboxNotice(place);
+  const {
+    notice,
+    show: showNotice,
+    move: moveNotice,
+    clear: clearNotice,
+  } = useMailboxNotice(place);
   const [refreshes, setRefreshes] = useState(0);
   const listAttempt = `${place.view} ${place.pageNumber} ${mailbox.last === null} ${mailbox.changes} ${refreshes}`;
   const listAttempts = useRef({ key: listAttempt, count: 0 });
@@ -186,6 +192,16 @@ function OpenMailbox({
   );
   const last = mailbox.last;
   const isComposing = composing && draft !== null;
+  const answeredPage = page.load.state === 'loaded' ? page.load.value.pageNumber : null;
+
+  useEffect(() => {
+    // A page past the end, as one becomes when its last message is hidden, is answered with the last page there is.
+    if (answeredPage !== null && answeredPage !== place.pageNumber) {
+      const answered = { ...place, pageNumber: answeredPage };
+      moveNotice(place, answered);
+      setSearch(placeSearch(answered), { replace: true });
+    }
+  });
 
   function goTo(next: MailboxPlace) {
     setSearch(placeSearch(next));

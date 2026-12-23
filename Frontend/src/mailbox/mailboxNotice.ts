@@ -17,6 +17,8 @@ export interface MailboxNotice {
   readonly notice: ShownNotice | null;
   /** Shows `text` at the place `at`; it closes when the player goes elsewhere, or by `clear`. */
   readonly show: (text: MessageKey, at: MailboxPlace) => void;
+  /** Takes a notice shown at `from` along to `to`, where the page is moved without the player choosing it. */
+  readonly move: (from: MailboxPlace, to: MailboxPlace) => void;
   readonly clear: () => void;
 }
 
@@ -36,6 +38,10 @@ export function useMailboxNotice(place: MailboxPlace): MailboxNotice {
   return {
     notice: placed !== null && isSamePlace(placed.at, place) ? placed : null,
     show: (text, at) => setPlaced((current) => ({ id: (current?.id ?? 0) + 1, text, at })),
+    move: (from, to) =>
+      setPlaced((current) =>
+        current !== null && isSamePlace(current.at, from) ? { ...current, at: to } : current,
+      ),
     clear: () => setPlaced(null),
   };
 }

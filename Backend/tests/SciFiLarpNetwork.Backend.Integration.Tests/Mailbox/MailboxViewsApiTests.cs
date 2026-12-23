@@ -187,6 +187,27 @@ public sealed class MailboxViewsApiTests(AdministratorAuthenticationFactory fact
                 second.Property("pageCount").GetInt32(), second.Property("totalCount").GetInt64()));
     }
 
+    [Fact]
+    public async Task APagePastTheEndAnswersWithTheLastPage()
+    {
+        var kira = await data.Characters.SignedInAsync();
+        List<Guid> sent = [];
+        for (var index = 0; index < 21; index++)
+        {
+            sent.Add((await data.SentAsync(kira)).MessageId);
+        }
+
+        using (await data.HideAsync(kira, "sent", sent[0]))
+        {
+        }
+
+        var page = await data.DocumentAsync(kira, $"{SentPath}?page=2");
+
+        Assert.Equal((1, 1, 20, true),
+            (page.Property("pageNumber").GetInt32(), page.Property("pageCount").GetInt32(), page.Entities().Length,
+                page.LinkHref("self")?.EndsWith("/sent?page=1", StringComparison.Ordinal)));
+    }
+
     [Theory]
     [InlineData("")]
     [InlineData("/inbox")]

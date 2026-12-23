@@ -421,9 +421,11 @@ export class FakeMailbox {
     };
   }
 
-  private pageResource(view: FakeMessage['view'], pageNumber: number) {
+  /** A page past the end answers with the last page, under its own number, as the server does. */
+  private pageResource(view: FakeMessage['view'], asked: number) {
     const messages = this.shown(view);
     const pageCount = Math.max(1, Math.ceil(messages.length / pageSize));
+    const pageNumber = Math.min(Math.max(1, asked), pageCount);
     const href = (page: number) => `${mailboxPath}/${view}?page=${page}`;
     return {
       class: [view, 'collection'],

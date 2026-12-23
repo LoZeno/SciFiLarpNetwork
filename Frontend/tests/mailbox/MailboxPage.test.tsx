@@ -254,6 +254,44 @@ describe('Mailbox page (WEBFORM-33)', () => {
       expect(await screen.findByText('The message was hidden.')).toBeDefined();
     });
 
+    describe('the only message on the last page', () => {
+      async function hideTheLastPagesOnlyMessage() {
+        const world = createWorld({ messages: manyMessages(21) });
+        openApp(world, `${mailboxPagePath}?view=inbox&page=2`);
+        await openMessage('Report 1');
+        await confirmHide();
+        await screen.findByText('Report 21');
+        return world;
+      }
+
+      it('shows the page before it', async () => {
+        await hideTheLastPagesOnlyMessage();
+
+        expect(rows()).toHaveLength(20);
+      });
+
+      it('puts that page in the address', async () => {
+        const world = await hideTheLastPagesOnlyMessage();
+
+        expect(new URLSearchParams(world.location().search).get('page')).toBe('1');
+      });
+
+      it('still says the message was hidden', async () => {
+        await hideTheLastPagesOnlyMessage();
+
+        expect(await screen.findByText('The message was hidden.')).toBeDefined();
+      });
+    });
+
+    it('opens the last page there is when the address names one past the end', async () => {
+      await openMailbox({
+        messages: manyMessages(3),
+        path: `${mailboxPagePath}?view=inbox&page=4`,
+      });
+
+      expect(await screen.findByText('Report 3')).toBeDefined();
+    });
+
     it('says why hiding failed', async () => {
       const world = await openMailbox({ messages: [receivedMessage()] });
       world.mailbox.interrupt('POST /inbox/:id/hidden', { status: 404, code: 'errors.notFound' });
@@ -445,6 +483,7 @@ describe('Mailbox page (WEBFORM-33)', () => {
 
     it('says so when the inbox was closed during the session', async () => {
       const world = await openMailbox();
+      await settle();
       world.mailbox.interrupt('GET', { status: 409, code: 'errors.noSenderInbox' });
       world.live.signalInboxChanged();
 
