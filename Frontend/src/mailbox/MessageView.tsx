@@ -7,6 +7,7 @@ import { useDeviceApiClient } from '../device/useDeviceApiClient';
 import { LoadingLine, LoadingSign } from '../hud/Crt';
 import { HudButton } from '../hud/HudButton';
 import { StatusMessage } from '../hud/StatusMessage';
+import { SuccessNotice } from '../hud/SuccessNotice';
 import { TitledPanel } from '../hud/TitledPanel';
 import { formatDateTime, useLocale } from '../i18n/LocaleProvider';
 import { errorMessageKey, type MessageKey } from '../i18n/messages';
@@ -161,8 +162,13 @@ function MessageDetails({
           </ul>
         </section>
       )}
-      {save.result !== null && (
-        <StatusMessage kind={save.result.kind}>
+      {save.result?.kind === 'success' && (
+        <SuccessNotice key={save.result.id} onClose={save.clear}>
+          <p>{t(save.result.text)}</p>
+        </SuccessNotice>
+      )}
+      {save.result?.kind === 'error' && (
+        <StatusMessage kind="error">
           <p>{t(save.result.text)}</p>
         </StatusMessage>
       )}
@@ -204,25 +210,29 @@ function MessageDetails({
 function useSave(requests: ClientRequests, isLostAccess: (code: string) => boolean) {
   const [saving, setSaving] = useState(false);
   const [result, setResult] = useState<{
+    readonly id: number;
     readonly kind: 'success' | 'error';
     readonly text: MessageKey;
   } | null>(null);
+  const saves = useRef(0);
 
   async function run(action: SirenAction) {
     setSaving(true);
     setResult(null);
+    saves.current += 1;
+    const id = saves.current;
     try {
       await saveCopy(requests, action);
-      setResult({ kind: 'success', text: 'mailbox.savedToStorage' });
+      setResult({ id, kind: 'success', text: 'mailbox.savedToStorage' });
     } catch (error: unknown) {
       const code = errorCodeOf(error);
       if (isLostAccess(code)) {
         return;
       }
-      setResult({ kind: 'error', text: errorMessageKey(code) });
+      setResult({ id, kind: 'error', text: errorMessageKey(code) });
     }
     setSaving(false);
   }
 
-  return { saving, result, run };
+  return { saving, result, run, clear: () => setResult(null) };
 }

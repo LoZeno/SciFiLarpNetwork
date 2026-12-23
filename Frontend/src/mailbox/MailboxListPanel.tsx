@@ -3,12 +3,13 @@ import { Link } from 'react-router-dom';
 import type { Load } from '../api/useLoad';
 import { LoadingLine } from '../hud/Crt';
 import { HudButton } from '../hud/HudButton';
-import { StatusMessage } from '../hud/StatusMessage';
+import { SuccessNotice } from '../hud/SuccessNotice';
 import { TitledPanel } from '../hud/TitledPanel';
 import { formatDateTime, formatNumber, useLocale } from '../i18n/LocaleProvider';
 import type { Locale, MessageKey } from '../i18n/messages';
 import { LoadFailure } from '../networks/PlayerShell';
 import type { MailboxView, MessagePage, MessageSummary } from './mailbox';
+import type { ShownNotice } from './mailboxNotice';
 
 /** Where the player is in the mailbox, as the page's address keeps it. */
 export interface MailboxPlace {
@@ -41,6 +42,7 @@ export function MailboxListPanel({
   page,
   shown,
   notice,
+  onNoticeClosed,
   hasDraft,
   onRetry,
   onWrite,
@@ -51,7 +53,8 @@ export function MailboxListPanel({
   readonly page: Load<MessagePage>;
   /** The page to show, which stays while the same page is read again after a change. */
   readonly shown: MessagePage | null;
-  readonly notice: MessageKey | null;
+  readonly notice: ShownNotice | null;
+  readonly onNoticeClosed: () => void;
   readonly hasDraft: boolean;
   readonly onRetry: () => void;
   readonly onWrite: () => void;
@@ -73,9 +76,9 @@ export function MailboxListPanel({
         </ViewLink>
       </nav>
       {notice !== null && (
-        <StatusMessage kind="success">
-          <p>{t(notice)}</p>
-        </StatusMessage>
+        <SuccessNotice key={notice.id} onClose={onNoticeClosed}>
+          <p>{t(notice.text)}</p>
+        </SuccessNotice>
       )}
       {children}
       {page.state === 'failed' && <LoadFailure code={page.code} onRetry={onRetry} />}

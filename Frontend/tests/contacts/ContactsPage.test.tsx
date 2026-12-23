@@ -1,4 +1,5 @@
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { successNoticeDurationMs } from '../../src/hud/SuccessNotice';
 import { DataMemoryRouter } from '../../stories/support/DataMemoryRouter';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AppRouter } from '../../src/app/AppRouter';
@@ -418,6 +419,22 @@ describe('Contacts page (WEBFORM-34)', () => {
       await screen.findByText('The contact was removed.');
 
       expect(namesOf(contacts)).toEqual(['Zed']);
+    });
+
+    it('closes the removed notice by itself after a while', async () => {
+      vi.useFakeTimers({ shouldAdvanceTime: true });
+      try {
+        await openRemoval(new FakeContacts([sampleContact(), zed]));
+        await press('Remove contact');
+        await screen.findByText('The contact was removed.');
+        await act(async () => {
+          await vi.advanceTimersByTimeAsync(successNoticeDurationMs);
+        });
+
+        expect(screen.queryByText('The contact was removed.')).toBeNull();
+      } finally {
+        vi.useRealTimers();
+      }
     });
 
     it('never shows the old list with the message', async () => {

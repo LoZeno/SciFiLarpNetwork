@@ -1,4 +1,5 @@
-import { cleanup, fireEvent, screen, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, screen, within } from '@testing-library/react';
+import { successNoticeDurationMs } from '../../src/hud/SuccessNotice';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { contactsFeature, sampleContact } from '../../stories/fakeApi/fakeContacts';
 import { receivedMessage, sentMessage, type FakeMessage } from '../../stories/fakeApi/fakeMailbox';
@@ -279,6 +280,37 @@ describe('Mailbox page (WEBFORM-33)', () => {
   });
 
   describe('Save to Storage', () => {
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    it('closes the saved notice by itself after a while', async () => {
+      vi.useFakeTimers({ shouldAdvanceTime: true });
+      await openMailbox({ messages: [receivedMessage()] });
+      await openMessage('Supply run');
+      await press('Save to Storage');
+      await screen.findByText('A copy was saved at the top of your Storage.');
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(successNoticeDurationMs);
+      });
+
+      expect(screen.queryByText('A copy was saved at the top of your Storage.')).toBeNull();
+    });
+
+    it('keeps a failed save on screen', async () => {
+      vi.useFakeTimers({ shouldAdvanceTime: true });
+      const world = await openMailbox({ messages: [receivedMessage()] });
+      world.mailbox.interrupt('POST /inbox/:id/saved-copies', 'requestLost');
+      await openMessage('Supply run');
+      await press('Save to Storage');
+      await screen.findByText('The request could not be completed.');
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(successNoticeDurationMs);
+      });
+
+      expect(screen.getByText('The request could not be completed.')).toBeDefined();
+    });
+
     it('copies the message to the top of the Storage', async () => {
       const world = await openMailbox({ messages: [receivedMessage()] });
       await openMessage('Supply run');

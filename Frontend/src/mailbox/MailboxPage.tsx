@@ -224,6 +224,7 @@ function OpenMailbox({
           page={page.load}
           shown={page.shown}
           notice={notice}
+          onNoticeClosed={clearNotice}
           hasDraft={draft !== null}
           onRetry={() => setRefreshes((count) => count + 1)}
           onWrite={() => {

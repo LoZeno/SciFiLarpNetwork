@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { sampleContact, type FakeContact } from '../../stories/fakeApi/fakeContacts';
 import { receivedMessage } from '../../stories/fakeApi/fakeMailbox';
 import { sampleFile } from '../../stories/fakeApi/fakeStorage';
-import { noticeDurationMs } from '../../src/mailbox/mailboxNotice';
+import { successNoticeDurationMs } from '../../src/hud/SuccessNotice';
 import {
   follow,
   openMailbox,
@@ -170,7 +170,7 @@ describe('Writing a message (WEBFORM-33)', () => {
       await writeDraft({ title: 'Status' });
       await sendAndWait();
       await act(async () => {
-        await vi.advanceTimersByTimeAsync(noticeDurationMs);
+        await vi.advanceTimersByTimeAsync(successNoticeDurationMs);
       });
 
       expect(screen.queryByText('Your message was sent.')).toBeNull();

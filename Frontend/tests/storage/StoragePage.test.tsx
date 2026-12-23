@@ -1,4 +1,5 @@
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { successNoticeDurationMs } from '../../src/hud/SuccessNotice';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AppRouter } from '../../src/app/AppRouter';
 import { formatDateTime, LocaleProvider } from '../../src/i18n/LocaleProvider';
@@ -243,6 +244,24 @@ describe('Storage page (WEBFORM-08)', () => {
       fireEvent.click(within(question).getByRole('button', { name: 'Remove file' }));
 
       expect(await screen.findByText('Removed.')).toBeDefined();
+    });
+
+    it('closes the removed notice by itself after a while', async () => {
+      vi.useFakeTimers({ shouldAdvanceTime: true });
+      try {
+        await openFile(new FakeStorage([sampleFile()]));
+        await press('Remove file');
+        const question = await screen.findByRole('alert');
+        fireEvent.click(within(question).getByRole('button', { name: 'Remove file' }));
+        await screen.findByText('Removed.');
+        await act(async () => {
+          await vi.advanceTimersByTimeAsync(successNoticeDurationMs);
+        });
+
+        expect(screen.queryByText('Removed.')).toBeNull();
+      } finally {
+        vi.useRealTimers();
+      }
     });
 
     it('shows a picture as a picture and a video as a video', async () => {
