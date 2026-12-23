@@ -21,7 +21,7 @@ Personal files are fictional game content. Fictional encryption never protects r
 
 Approved with the user on 2026-12-02:
 
-- **Personal files** (Italian: **File personali**) is its own navigation entry, after **Messages**, laid out like the Messages screen (changed with the user on 2026-12-23; it first was a window opened from the Characters column). A search finds a character by running number, by name, or by a Storage label (`#<guid>@<network code>`, or the GUID alone); once a character is chosen, its Storages are offered, then the tree on the left and the selected item on the right.
+- **Personal files** (Italian: **File personali**) is its own navigation entry, after **Messages**, laid out like the Messages screen (changed with the user on 2026-12-23; it first was a window opened from the Characters column). A search finds a character by running number, by name, or by a Storage label (`#<guid>@<network code>`, or the GUID alone); **Show archived** includes archived characters, marked as such, whose files stay readable; once a character is chosen, its Storages are offered, then the tree on the left and the selected item on the right.
 - It shows the character's folders and files as a tree, with the MANAGER-08 tree behaviour: expand and collapse, sort by name or by creation date, folders first, the same defaults, and open folders kept after a refresh.
 - Each folder and file shows its encryption level when it is not 0, and a gate mark when it is a gate by the SPEC-37 rule.
 - Selecting a folder shows its name, creation and last change times, level and gate state. Selecting a file shows the same for its title, and its body as the character sees it, with its pictures and videos from the shared media library. The last change is the last addition, edit or rename; a move is no change (WEBFORM-08).
@@ -48,5 +48,5 @@ Approved with the user on 2026-12-02:
 
 ## Verification
 
-- API tests cover discovery, authorization for readers and administrators, a missing character, the Storages of a character (open and closed, with and without a GUID), the creation and last change times, the search by label and by GUID, removed items, the encryption history, and that no write action is offered.
-- Management-client tests cover opening the screen from the navigation list, the character search, the tree (expand, collapse, both sorts, level and gate marks), the Storage choice with its label or **Not used yet**, the times, file display with the encryption history, empty and error states, switching characters, and English and Italian labels.
+- API tests cover discovery, authorization for readers and administrators, a missing character, the Storages of a character (open and closed, with and without a GUID), the creation and last change times, the search by label and by GUID (also for an archived character), removed items, the encryption history, and that no write action is offered.
+- Management-client tests cover opening the screen from the navigation list, the character search with and without archived characters, the tree (expand, collapse, both sorts, level and gate marks), the Storage choice with its label or **Not used yet**, the times, file display with the encryption history, empty and error states, switching characters, and English and Italian labels.
