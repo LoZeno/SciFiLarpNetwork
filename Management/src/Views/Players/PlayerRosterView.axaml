@@ -42,7 +42,6 @@
             <Button Command="{Binding TogglePlayerActiveCommand}" Content="{Binding TogglePlayerActiveLabel}" />
             <Button Command="{Binding TogglePlayerArchivedCommand}" Content="{Binding TogglePlayerArchivedLabel}" />
           </WrapPanel>
-          <Button Command="{Binding ManageStatsCommand}" Content="{Binding StatsLabel}" />
         </StackPanel>
         <TextBlock
             Margin="0,8"

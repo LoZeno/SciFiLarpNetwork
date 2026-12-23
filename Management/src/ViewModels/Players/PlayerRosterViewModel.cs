@@ -103,8 +103,6 @@ public sealed class PlayerRosterViewModel : ScreenViewModel
             () => CanChangeCharacter() && SelectedCharacter is { IsArchived: true } or { IsActive: false });
         RegenerateQrCommand = new AsyncCommand(() => RunAsync(RegenerateQrAsync), HandleUnexpectedFailure, CanChangeCharacter);
         RemoveCredentialsCommand = new AsyncCommand(() => RunAsync(RemoveCredentialsAsync), HandleUnexpectedFailure, CanChangeCharacter);
-        ManageStatsCommand = new AsyncCommand(() => RunAsync(ManageStatsAsync), HandleUnexpectedFailure,
-            () => !IsBusy && _players is not null);
         PreviewCardsCommand = new AsyncCommand(() => RunAsync(PreviewCardsAsync), HandleUnexpectedFailure, CanPrintCards);
         ExportCardsCommand = new AsyncCommand(() => RunAsync(ExportCardsAsync), HandleUnexpectedFailure, CanPrintCards);
         SelectedCharacters.CollectionChanged += (_, _) => NotifyCommandsChanged();
@@ -143,8 +141,6 @@ public sealed class PlayerRosterViewModel : ScreenViewModel
     public AsyncCommand RegenerateQrCommand { get; }
 
     public AsyncCommand RemoveCredentialsCommand { get; }
-
-    public AsyncCommand ManageStatsCommand { get; }
 
     public AsyncCommand PreviewCardsCommand { get; }
 
@@ -303,8 +299,6 @@ public sealed class PlayerRosterViewModel : ScreenViewModel
 
     public string EditLabel => Translate("skills.edit");
 
-    public string StatsLabel => Translate("players.manageStats");
-
     public string RegenerateQrLabel => Translate("players.regenerateQr");
 
     public string RemoveCredentialsLabel => Translate("characters.removeCredentials");
@@ -349,7 +343,7 @@ public sealed class PlayerRosterViewModel : ScreenViewModel
                      nameof(QrIdentifierLabel), nameof(SearchLabel), nameof(ClearSearchLabel), nameof(FindByQrLabel),
                      nameof(ShowArchivedPlayersLabel), nameof(ShowArchivedCharactersLabel), nameof(PreviousLabel), nameof(NextLabel),
                      nameof(NewPlayerLabel), nameof(NewCharacterLabel), nameof(EditLabel),
-                     nameof(StatsLabel), nameof(RegenerateQrLabel), nameof(RemoveCredentialsLabel),
+                     nameof(RegenerateQrLabel), nameof(RemoveCredentialsLabel),
                      nameof(PreviewCardsLabel), nameof(ExportCardsLabel),
                      nameof(TogglePlayerActiveLabel),
                      nameof(TogglePlayerArchivedLabel), nameof(ToggleCharacterArchivedLabel)
@@ -370,7 +364,7 @@ public sealed class PlayerRosterViewModel : ScreenViewModel
                      ClearCharacterSearchCommand, FindByQrCommand, PreviousCharactersCommand, NextCharactersCommand,
                      NewCharacterCommand, EditCharacterCommand, ToggleCharacterArchivedCommand, RegenerateQrCommand,
                      RemoveCredentialsCommand,
-                     ManageStatsCommand, PreviewCardsCommand, ExportCardsCommand
+                     PreviewCardsCommand, ExportCardsCommand
                  })
         {
             command.NotifyCanExecuteChanged();
@@ -851,27 +845,6 @@ public sealed class PlayerRosterViewModel : ScreenViewModel
 
         await LoadCharactersCoreAsync();
         StatusMessage = Translate("actions.completed");
-    }
-
-    private async Task ManageStatsAsync()
-    {
-        var players = _players ?? throw MissingAction();
-        var typeTitles = SirenProperties.Read<RosterCollectionProperties>(players.Properties).StatTypes
-            .ToDictionary(type => type.Name, type => type.Title);
-        var stats = new CharacterStatsViewModel(
-            ApiClient,
-            Localizer,
-            _dialogs,
-            ApiBaseUrl,
-            Locale,
-            players.FindLinkHref(SirenRelations.CharacterStats) ?? throw MissingAction(),
-            typeTitles,
-            CanWrite);
-        stats.SessionExpired += (_, _) =>
-            StatusMessage = Report(new ManagementApiException("errors.unauthorized", System.Net.HttpStatusCode.Unauthorized));
-        await stats.LoadAsync();
-        await _dialogs.ShowStatsAsync(stats);
-        await LoadCharactersCoreAsync();
     }
 
     private async Task PreviewCardsAsync()

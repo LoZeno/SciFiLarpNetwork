@@ -33,6 +33,8 @@ internal sealed class RosterResources(IApplicationText text, string pathBase, bo
 
     private string CharacterConditionsPath(Guid characterId) => $"{CharacterPath(characterId)}/conditions";
 
+    private string CharacterStoragesPath(Guid characterId) => $"{CharacterPath(characterId)}/storages";
+
     private string CharacterCardsPath => $"{pathBase}/api/v1/character-cards";
 
     private string NetworksPath => $"{pathBase}/api/v1/networks";
@@ -172,6 +174,7 @@ internal sealed class RosterResources(IApplicationText text, string pathBase, bo
                 new SirenLink { Rel = [SirenRelations.Player], Href = PlayerPath(character.PlayerId) },
                 new SirenLink { Rel = [SirenRelations.CharacterSkills], Href = CharacterSkillsPath(character.CharacterId) },
                 new SirenLink { Rel = [SirenRelations.CharacterConditions], Href = CharacterConditionsPath(character.CharacterId) },
+                new SirenLink { Rel = [SirenRelations.CharacterStorages], Href = CharacterStoragesPath(character.CharacterId) },
                 new SirenLink { Rel = [SirenRelations.CharacterStats], Href = StatsPath },
                 new SirenLink { Rel = [SirenRelations.Networks], Href = NetworksPath },
                 new SirenLink { Rel = [SirenRelations.Species], Href = SpeciesPath },
@@ -233,13 +236,15 @@ internal sealed class RosterResources(IApplicationText text, string pathBase, bo
             Properties = new CharacterStatCollectionProperties(
                 text.GetLocalizedText("api.characterStats"),
                 text.GetLocalizedText("api.characterStatsDescription"),
-                includeArchived),
+                includeArchived,
+                Options<CharacterStatType>("stats.type")),
             Entities = stats.Select(stat => new SirenSubEntity
             {
                 Rel = ["item"],
                 Class = ["character-stat"],
                 Href = StatPath(stat.StatId),
-                Properties = SirenJson.ToElement(stat)
+                Properties = SirenJson.ToElement(stat),
+                Actions = StatActions(stat)
             }).ToArray(),
             Links =
             [
@@ -261,24 +266,33 @@ internal sealed class RosterResources(IApplicationText text, string pathBase, bo
                 new SirenLink { Rel = ["self"], Href = path },
                 new SirenLink { Rel = ["collection"], Href = StatsPath }
             ],
-            Actions = canWrite
-                ?
-                [
-                    new SirenAction
-                    {
-                        Name = "rename-character-stat",
-                        Href = path,
-                        Method = "PUT",
-                        Type = JsonType,
-                        Title = text.GetLocalizedText("api.renameCharacterStat"),
-                        Fields = [VersionField(stat.Version), Field("name", "text", "stats.name", stat.Name)]
-                    },
-                    stat.IsArchived
-                        ? SimpleAction("unarchive-character-stat", $"{path}/unarchive", "api.unarchiveCharacterStat")
-                        : SimpleAction("archive-character-stat", $"{path}/archive", "api.archiveCharacterStat")
-                ]
-                : null
+            Actions = StatActions(stat)
         };
+    }
+
+    /// <summary>
+    /// A stat's own actions, on the stat and on its entry in the list, so the list alone shows what may change.
+    /// </summary>
+    private SirenAction[]? StatActions(CharacterStatSummary stat)
+    {
+        var path = StatPath(stat.StatId);
+        return canWrite
+            ?
+            [
+                new SirenAction
+                {
+                    Name = "rename-character-stat",
+                    Href = path,
+                    Method = "PUT",
+                    Type = JsonType,
+                    Title = text.GetLocalizedText("api.renameCharacterStat"),
+                    Fields = [VersionField(stat.Version), Field("name", "text", "stats.name", stat.Name)]
+                },
+                stat.IsArchived
+                    ? SimpleAction("unarchive-character-stat", $"{path}/unarchive", "api.unarchiveCharacterStat")
+                    : SimpleAction("archive-character-stat", $"{path}/archive", "api.archiveCharacterStat")
+            ]
+            : null;
     }
 
     private RosterCollectionProperties CollectionProperties<T>(

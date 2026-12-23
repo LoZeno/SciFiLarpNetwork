@@ -108,6 +108,12 @@ public sealed class ApiRootController(IApplicationText text) : ControllerBase
             });
             links.Add(new SirenLink
             {
+                Rel = [SirenRelations.Navigation, SirenRelations.CharacterStats],
+                Href = ApiPath("/api/v1/character-stats"),
+                Title = text.GetLocalizedText("api.characterStats")
+            });
+            links.Add(new SirenLink
+            {
                 Rel = [SirenRelations.Navigation, SirenRelations.Networks],
                 Href = ApiPath("/api/v1/networks"),
                 Title = text.GetLocalizedText("api.networks")
@@ -135,6 +141,12 @@ public sealed class ApiRootController(IApplicationText text) : ControllerBase
                 Rel = [SirenRelations.Navigation, SirenRelations.Messages],
                 Href = ApiPath("/api/v1/messages"),
                 Title = text.GetLocalizedText("api.messages")
+            });
+            links.Add(new SirenLink
+            {
+                Rel = [SirenRelations.Navigation, SirenRelations.PersonalFiles],
+                Href = ApiPath("/api/v1/characters"),
+                Title = text.GetLocalizedText("api.personalFiles")
             });
             links.Add(new SirenLink
             {

@@ -10,48 +10,39 @@ using SciFiLarpNetwork.Management.Localization;
 namespace SciFiLarpNetwork.Management.ViewModels.Players;
 
 /// <summary>
-/// The stats window: lists character stats, and lets administrators rename, archive, and unarchive them. New stats
+/// The stats screen: lists character stats, and lets administrators rename, archive, and unarchive them. New stats
 /// are typed in the character dialog.
 /// </summary>
 public sealed class CharacterStatsViewModel : ScreenViewModel
 {
     private readonly IPlayerDialogService _dialogs;
     private readonly string _statsHref;
-    private readonly IReadOnlyDictionary<string, string> _typeTitles;
+    private IReadOnlyDictionary<string, string> _typeTitles = new Dictionary<string, string>();
     private readonly AsyncCommand _reloadCommand;
     private CharacterStatListItem? _selectedStat;
     private string _newName = string.Empty;
     private bool _showArchived;
 
-    internal CharacterStatsViewModel(
+    public CharacterStatsViewModel(
         IManagementApiClient apiClient,
         IManagementLocalizer localizer,
         IPlayerDialogService dialogs,
         string apiBaseUrl,
         string locale,
-        string statsHref,
-        IReadOnlyDictionary<string, string> typeTitles,
-        bool canWrite)
+        string statsHref)
         : base(apiClient, localizer, apiBaseUrl, locale)
     {
         _dialogs = dialogs;
         _statsHref = statsHref;
-        _typeTitles = typeTitles;
         _reloadCommand = new AsyncCommand(LoadAsync, HandleUnexpectedFailure);
         RenameCommand = new AsyncCommand(() => RunAsync(RenameAsync), HandleUnexpectedFailure,
             () => CanChangeSelected() && !string.IsNullOrWhiteSpace(NewName));
         ToggleArchivedCommand = new AsyncCommand(() => RunAsync(ToggleArchivedAsync), HandleUnexpectedFailure, CanChangeSelected);
-        CloseCommand = new DelegateCommand(() => CloseRequested?.Invoke(this, EventArgs.Empty));
-        CanWrite = canWrite;
     }
-
-    public event EventHandler? CloseRequested;
 
     public AsyncCommand RenameCommand { get; }
 
     public AsyncCommand ToggleArchivedCommand { get; }
-
-    public DelegateCommand CloseCommand { get; }
 
     public ObservableCollection<CharacterStatListItem> Stats { get; } = [];
 
@@ -64,8 +55,6 @@ public sealed class CharacterStatsViewModel : ScreenViewModel
     public string NewNameLabel => Translate("stats.newName");
 
     public string RenameLabel => Translate("stats.rename");
-
-    public string CloseLabel => Translate("common.close");
 
     public string ToggleArchivedLabel => Translate(SelectedStat is { IsArchived: true } ? "skills.unarchive" : "skills.archive");
 
@@ -141,8 +130,11 @@ public sealed class CharacterStatsViewModel : ScreenViewModel
             collection = await GetAsync(collection.FindLinkHref(SirenRelations.WithArchived) ?? throw MissingAction());
         }
 
+        _typeTitles = SirenProperties.Read<CharacterStatCollectionProperties>(collection.Properties).StatTypes
+            .ToDictionary(type => type.Name, type => type.Title);
         var selectedId = SelectedStat?.StatId;
         ReplaceAll(Stats, (collection.Entities ?? []).Select(ToListItem));
+        CanWrite = Stats.Any(stat => stat.CanChange);
         IsLoaded = true;
         SelectedStat = Stats.FirstOrDefault(stat => stat.StatId == selectedId);
         OnPropertyChanged(nameof(StatsPlaceholder));
@@ -191,8 +183,9 @@ public sealed class CharacterStatsViewModel : ScreenViewModel
             stat.Name,
             stat.IsArchived,
             entity.Href ?? throw MissingAction(),
-            $"{stat.Name} ({type}){archived}");
+            $"{stat.Name} ({type}){archived}",
+            entity.Actions?.Any(action => action.Name == "rename-character-stat") == true);
     }
 
-    private bool CanChangeSelected() => CanWrite && !IsBusy && SelectedStat is not null;
+    private bool CanChangeSelected() => !IsBusy && SelectedStat is { CanChange: true };
 }

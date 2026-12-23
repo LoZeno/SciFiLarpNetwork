@@ -98,6 +98,7 @@ using SciFiLarpNetwork.Backend.Infrastructure.Players.PlayerDocuments;
 using SciFiLarpNetwork.Backend.Infrastructure.Skills;
 using SciFiLarpNetwork.Backend.Infrastructure.Skills.SkillDocuments;
 using SciFiLarpNetwork.Backend.Application.Storages;
+using SciFiLarpNetwork.Backend.Application.Storages.CharacterStorages;
 using SciFiLarpNetwork.Backend.Domain.Events.StorageEvents;
 using SciFiLarpNetwork.Backend.Infrastructure.Storages;
 using SciFiLarpNetwork.Backend.Infrastructure.Storages.StorageDocuments;
@@ -199,6 +200,7 @@ public static class DependencyInjection
         services.AddSingleton<IStorageService, StorageService>();
         services.AddSingleton<IStorageCommandService, StorageCommandService>();
         services.AddSingleton<IStorageCopyService, StorageCopyService>();
+        services.AddSingleton<ICharacterStorageService, CharacterStorageService>();
         services.AddSingleton<IMediaLibraryService, MediaLibraryService>();
         services.AddSingleton<IItemTypeService, ItemTypeService>();
         services.AddSingleton<IRarityService, RarityService>();
@@ -457,9 +459,14 @@ public static class DependencyInjection
             options.Events.AddEventType<StorageFileRemoved>();
 
             // Storage commands decide on this write model (the tree, an item's version, media in use), the tree shows a
-            // change right after it is saved, and Make default finds the Storages that hold something on a network.
+            // change right after it is saved, Make default finds the Storages that hold something on a network, and the
+            // Management application lists a character's Storages. The character search finds a Storage by its label, and
+            // one label names one Storage, so its random identifier is unique.
             options.Projections.Add<StorageProjection>(ProjectionLifecycle.Inline);
-            options.Schema.For<StorageDocument>().Index(storage => storage.NetworkId);
+            options.Schema.For<StorageDocument>()
+                .Index(storage => storage.NetworkId)
+                .Index(storage => storage.CharacterId)
+                .UniqueIndex(UniqueIndexType.Computed, storage => storage.StorageId);
 
             // The daily clean-up deletes by age.
             options.Schema.For<ClientRequestDocument>().Index(request => request.SavedAtUtc);

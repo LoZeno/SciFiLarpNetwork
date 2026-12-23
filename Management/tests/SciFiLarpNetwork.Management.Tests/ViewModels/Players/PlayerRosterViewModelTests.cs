@@ -251,6 +251,40 @@ public sealed class PlayerRosterViewModelTests
     }
 
     [Fact]
+    public async Task CharacterSearchSendsAStorageLabelAsTyped()
+    {
+        var api = new FakePlayerApi();
+        var roster = await LoadedRosterAsync(api);
+
+        roster.CharacterSearch = "#3f2a@core";
+        await roster.SearchCharactersCommand.ExecuteAsync();
+
+        Assert.Contains(api.Gets, href => href.Contains($"search={Uri.EscapeDataString("#3f2a@core")}", StringComparison.Ordinal));
+    }
+
+    [Theory]
+    [InlineData("en", "Name, number or Storage label")]
+    [InlineData("it", "Nome, numero o etichetta dell'Archivio")]
+    public async Task CharacterSearchHintNamesStorageLabels(string locale, string expected)
+    {
+        var roster = await LoadedRosterAsync(new FakePlayerApi());
+        roster.Locale = locale;
+
+        Assert.Equal(expected, roster.CharacterSearchLabel);
+    }
+
+    [Theory]
+    [InlineData("en", "Name or number")]
+    [InlineData("it", "Nome o numero")]
+    public async Task PlayerSearchHintNamesWhatItFinds(string locale, string expected)
+    {
+        var roster = await LoadedRosterAsync(new FakePlayerApi());
+        roster.Locale = locale;
+
+        Assert.Equal(expected, roster.PlayerSearchLabel);
+    }
+
+    [Fact]
     public async Task ClearingTheSearchShowsTheSelectedPlayersCharactersAgain()
     {
         var api = new FakePlayerApi();
@@ -524,42 +558,6 @@ public sealed class PlayerRosterViewModelTests
     }
 
     [Fact]
-    public async Task StatsWindowRenamesTheSelectedStat()
-    {
-        var api = new FakePlayerApi();
-        api.AddStat("Rank", "number");
-        var dialogs = new FakePlayerDialogs
-        {
-            OnStats = async stats =>
-            {
-                stats.SelectedStat = stats.Stats[0];
-                stats.NewName = "Grade";
-                await stats.RenameCommand.ExecuteAsync();
-            }
-        };
-        var roster = await LoadedRosterAsync(api, dialogs);
-
-        await roster.ManageStatsCommand.ExecuteAsync();
-
-        Assert.Equal(new Submission("rename-character-stat", """{"version":1,"name":"Grade"}"""), api.Submissions.Single());
-    }
-
-    [Fact]
-    public async Task StatsWindowListsStatsWithTheirType()
-    {
-        var api = new FakePlayerApi();
-        api.AddStat("Rank", "number");
-        api.AddStat("Teaching", "text");
-        CharacterStatsViewModel? shown = null;
-        var dialogs = new FakePlayerDialogs { OnStats = stats => Task.FromResult(shown = stats) };
-        var roster = await LoadedRosterAsync(api, dialogs);
-
-        await roster.ManageStatsCommand.ExecuteAsync();
-
-        Assert.Equal(["Rank (Number)", "Teaching (Text)"], shown!.Stats.Select(stat => stat.DisplayName));
-    }
-
-    [Fact]
     public async Task ExpiredSessionIsReported()
     {
         var api = new FakePlayerApi();
@@ -578,14 +576,14 @@ public sealed class PlayerRosterViewModelTests
     private static PlayerRosterViewModel CreateRoster(FakePlayerApi api, FakePlayerDialogs? dialogs = null) =>
         new(api, new JsonLocalizer(), dialogs ?? new FakePlayerDialogs(), "http://localhost/api", "en", FakePlayerApi.PlayersHref);
 
-    private static async Task<PlayerRosterViewModel> RosterWithThreeCharactersAsync()
+    private static async Task<PlayerRosterViewModel> RosterWithThreeCharactersAsync(FakePlayerDialogs? dialogs = null)
     {
         var api = new FakePlayerApi { PageSize = 2 };
         var ann = api.AddPlayer("Ann");
         api.AddCharacter(ann, "Kira");
         api.AddCharacter(ann, "Vel");
         api.AddCharacter(ann, "Odo");
-        var roster = await LoadedRosterAsync(api);
+        var roster = await LoadedRosterAsync(api, dialogs);
         roster.SelectedPlayer = roster.Players[0];
         return roster;
     }

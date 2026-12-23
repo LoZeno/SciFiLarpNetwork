@@ -34,6 +34,10 @@ public static class SirenRelations
     public const string Storage = "urn:scifilarnetwork:rels:storage";
     public const string StorageFolder = "urn:scifilarnetwork:rels:storage-folder";
     public const string StorageFile = "urn:scifilarnetwork:rels:storage-file";
+    public const string CharacterStorages = "urn:scifilarnetwork:rels:character-storages";
+    public const string CharacterStorage = "urn:scifilarnetwork:rels:character-storage";
+    public const string CharacterStorageFile = "urn:scifilarnetwork:rels:character-storage-file";
+    public const string PersonalFiles = "urn:scifilarnetwork:rels:personal-files";
     public const string ReplySource = "urn:scifilarnetwork:rels:reply-source";
     public const string LiveUpdates = "urn:scifilarnetwork:rels:live-updates";
     public const string News = "urn:scifilarnetwork:rels:news";

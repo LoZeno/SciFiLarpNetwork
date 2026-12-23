@@ -615,6 +615,29 @@ public sealed class PlayerApiTests(AdministratorAuthenticationFactory factory) :
     }
 
     [Fact]
+    public async Task VersionRootOffersCharacterStatsInTheNavigation()
+    {
+        using var client = factory.CreateClient();
+        var token = await ReaderTokenAsync(client);
+
+        using var response = await GetAsync(client, token, "/local/api/v1");
+
+        Assert.Equal(StatsPath, (await ReadAsync(response)).LinkHref(SirenRelations.Navigation, SirenRelations.CharacterStats));
+    }
+
+    [Fact]
+    public async Task StatListNamesEveryStatType()
+    {
+        using var client = factory.CreateClient();
+        var token = await ReaderTokenAsync(client);
+
+        using var response = await GetAsync(client, token, StatsPath);
+
+        Assert.Equal("number=Number,text=Text", string.Join(',', (await ReadAsync(response)).Property("statTypes").EnumerateArray()
+            .Select(type => $"{type.GetProperty("name").GetString()}={type.GetProperty("title").GetString()}")));
+    }
+
+    [Fact]
     public async Task AdministratorSeesStatRenameAndArchiveActions()
     {
         using var client = factory.CreateClient();
@@ -629,6 +652,41 @@ public sealed class PlayerApiTests(AdministratorAuthenticationFactory factory) :
 
         Assert.Equal("rename-character-stat,archive-character-stat", string.Join(',', (await ReadAsync(response)).ActionNames()));
     }
+
+    [Fact]
+    public async Task StatListOffersEachStatsActionsToAdministrators()
+    {
+        using var client = factory.CreateClient();
+        var token = await AdministratorTokenAsync(client);
+        await CreateStatAsync(client, token);
+
+        using var stats = await GetAsync(client, token, StatsPath);
+
+        Assert.Equal("rename-character-stat,archive-character-stat", FirstEntityActionNames(await ReadAsync(stats)));
+    }
+
+    [Fact]
+    public async Task StatListOffersNoStatActionsToReaders()
+    {
+        using var client = factory.CreateClient();
+        var token = await ReaderTokenAsync(client);
+        await CreateStatAsync(client, await AdministratorAuthenticationFactory.SignInAsync(client, "local-admin-password-1"));
+
+        using var stats = await GetAsync(client, token, StatsPath);
+
+        Assert.Equal(string.Empty, FirstEntityActionNames(await ReadAsync(stats)));
+    }
+
+    private static async Task CreateStatAsync(HttpClient client, string token)
+    {
+        var playerId = await CreatePlayerAsync(client, token, "Ann");
+        using var created = await SendAsync(client, token, HttpMethod.Post, $"{PlayersPath}/{playerId:D}/characters",
+            new { name = "Kira", experiencePoints = 0, newStats = new[] { new { name = "Rank", type = "text", text = "high" } } });
+        created.EnsureSuccessStatusCode();
+    }
+
+    private static string FirstEntityActionNames(SirenDocument collection) =>
+        string.Join(",", new SirenDocument(collection.Root.GetProperty("entities")[0]).ActionNames());
 
     private async Task<string> AdministratorTokenAsync(HttpClient client)
     {
@@ -683,6 +741,12 @@ public sealed class PlayerApiTests(AdministratorAuthenticationFactory factory) :
         public JsonElement Property(string name) => Root.GetProperty("properties").GetProperty(name);
 
         public string LinkHref(string rel) => LinkHrefOrNull(rel) ?? throw new InvalidOperationException($"No {rel} link.");
+
+        public string? LinkHref(params string[] rels) =>
+            Root.GetProperty("links").EnumerateArray()
+                .Where(link => rels.All(rel => link.GetProperty("rel").EnumerateArray().Any(value => value.GetString() == rel)))
+                .Select(link => link.GetProperty("href").GetString())
+                .FirstOrDefault();
 
         public string? LinkHrefOrNull(string rel) =>
             Root.TryGetProperty("links", out var links)

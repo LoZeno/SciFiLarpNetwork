@@ -12,6 +12,7 @@ using SciFiLarpNetwork.Management.ViewModels.CharacterCategories;
 using SciFiLarpNetwork.Management.ViewModels.CardTemplates;
 using SciFiLarpNetwork.Management.ViewModels.LarpEvents;
 using SciFiLarpNetwork.Management.ViewModels.Messages;
+using SciFiLarpNetwork.Management.ViewModels.PersonalFiles;
 using SciFiLarpNetwork.Management.ViewModels.Networks;
 using SciFiLarpNetwork.Management.ViewModels.Items;
 using SciFiLarpNetwork.Management.ViewModels.News;
@@ -339,6 +340,8 @@ public sealed class MainWindowViewModel : ObservableViewModel
             OnPropertyChanged(nameof(IsTalentCatalogOpen));
             OnPropertyChanged(nameof(CharacterCategories));
             OnPropertyChanged(nameof(IsCharacterCategoriesOpen));
+            OnPropertyChanged(nameof(CharacterStats));
+            OnPropertyChanged(nameof(IsCharacterStatsOpen));
             OnPropertyChanged(nameof(IsNetworkCatalogOpen));
             OnPropertyChanged(nameof(PlayerRoster));
             OnPropertyChanged(nameof(IsPlayerRosterOpen));
@@ -348,6 +351,8 @@ public sealed class MainWindowViewModel : ObservableViewModel
             OnPropertyChanged(nameof(IsEventsOpen));
             OnPropertyChanged(nameof(Messages));
             OnPropertyChanged(nameof(IsMessagesOpen));
+            OnPropertyChanged(nameof(PersonalFiles));
+            OnPropertyChanged(nameof(IsPersonalFilesOpen));
             OnPropertyChanged(nameof(News));
             OnPropertyChanged(nameof(IsNewsOpen));
             OnPropertyChanged(nameof(Items));
@@ -369,6 +374,10 @@ public sealed class MainWindowViewModel : ObservableViewModel
     }
 
     public PlayerRosterViewModel? PlayerRoster => CurrentScreen as PlayerRosterViewModel;
+
+    public CharacterStatsViewModel? CharacterStats => CurrentScreen as CharacterStatsViewModel;
+
+    public bool IsCharacterStatsOpen => CharacterStats is not null;
 
     public bool IsPlayerRosterOpen => PlayerRoster is not null;
 
@@ -395,6 +404,10 @@ public sealed class MainWindowViewModel : ObservableViewModel
     public MessageScreenViewModel? Messages => CurrentScreen as MessageScreenViewModel;
 
     public bool IsMessagesOpen => Messages is not null;
+
+    public PersonalFilesScreenViewModel? PersonalFiles => CurrentScreen as PersonalFilesScreenViewModel;
+
+    public bool IsPersonalFilesOpen => PersonalFiles is not null;
 
     public NewsScreenViewModel? News => CurrentScreen as NewsScreenViewModel;
 
@@ -642,9 +655,11 @@ public sealed class MainWindowViewModel : ObservableViewModel
 
     private static NavigationScreen ScreenFor(SirenLink link) =>
         link.Rel.Contains(SirenRelations.AdministratorAccounts, StringComparer.Ordinal) ? NavigationScreen.AdministratorAccounts
+        : link.Rel.Contains(SirenRelations.PersonalFiles, StringComparer.Ordinal) ? NavigationScreen.PersonalFiles
         : link.Rel.Contains(SirenRelations.Devices, StringComparer.Ordinal) ? NavigationScreen.Devices
         : link.Rel.Contains(SirenRelations.Talents, StringComparer.Ordinal) ? NavigationScreen.TalentCatalog
         : link.Rel.Contains(SirenRelations.Species, StringComparer.Ordinal) ? NavigationScreen.CharacterCategories
+        : link.Rel.Contains(SirenRelations.CharacterStats, StringComparer.Ordinal) ? NavigationScreen.CharacterStats
         : link.Rel.Contains(SirenRelations.Networks, StringComparer.Ordinal) ? NavigationScreen.NetworkCatalog
         : link.Rel.Contains(SirenRelations.Players, StringComparer.Ordinal) ? NavigationScreen.PlayerRoster
         : link.Rel.Contains(SirenRelations.CardTemplates, StringComparer.Ordinal) ? NavigationScreen.CardTemplates
@@ -665,6 +680,8 @@ public sealed class MainWindowViewModel : ObservableViewModel
                 new TalentCatalogViewModel(_apiClient, _localizer, _catalogDialogs, ApiBaseUrl, Locale, item.Href),
             NavigationScreen.CharacterCategories =>
                 new CharacterCategoryScreenViewModel(_apiClient, _localizer, _catalogDialogs, ApiBaseUrl, Locale, item.Href),
+            NavigationScreen.CharacterStats =>
+                new CharacterStatsViewModel(_apiClient, _localizer, _playerDialogs, ApiBaseUrl, Locale, item.Href),
             NavigationScreen.NetworkCatalog =>
                 new NetworkCatalogViewModel(_apiClient, _localizer, _networkDialogs, ApiBaseUrl, Locale, item.Href),
             NavigationScreen.PlayerRoster =>
@@ -675,6 +692,8 @@ public sealed class MainWindowViewModel : ObservableViewModel
                 new LarpEventScreenViewModel(_apiClient, _localizer, _eventDialogs, ApiBaseUrl, Locale, item.Href),
             NavigationScreen.Messages =>
                 new MessageScreenViewModel(_apiClient, _localizer, _messageDialogs, ApiBaseUrl, Locale, item.Href),
+            NavigationScreen.PersonalFiles =>
+                new PersonalFilesScreenViewModel(_apiClient, _localizer, ApiBaseUrl, Locale, item.Href),
             NavigationScreen.News =>
                 new NewsScreenViewModel(_apiClient, _localizer, _newsDialogs, ApiBaseUrl, Locale, item.Href, TimeZoneInfo.Local, TimeProvider.System),
             NavigationScreen.Items =>

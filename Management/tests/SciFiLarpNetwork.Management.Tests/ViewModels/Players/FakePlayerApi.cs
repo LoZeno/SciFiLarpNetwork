@@ -13,8 +13,8 @@ namespace SciFiLarpNetwork.Management.Tests.ViewModels.Players;
 internal sealed class FakePlayerApi : IManagementApiClient
 {
     public const string PlayersHref = "/api/v1/players";
-    private const string CharactersHref = "/api/v1/characters";
-    private const string StatsHref = "/api/v1/character-stats";
+    public const string CharactersHref = "/api/v1/characters";
+    public const string StatsHref = "/api/v1/character-stats";
     private const string NetworksHref = "/api/v1/networks";
     private const string TalentsHref = "/api/v1/talents";
     private const string SkillsHref = "/api/v1/skills";
@@ -143,6 +143,7 @@ internal sealed class FakePlayerApi : IManagementApiClient
                 ["api", "v1", "characters", "by-qr"] => CharacterEntity(FindByQr(query.GetValueOrDefault("identifier"))),
                 ["api", "v1", "characters", var id] => CharacterEntity(FindCharacter(id)),
                 ["api", "v1", "characters", var id, "skills"] => CharacterSkillsEntity(FindCharacter(id)),
+                ["api", "v1", "characters", var id, "storages"] => CharacterStoragesEntity(FindCharacter(id)),
                 ["api", "v1", "talents"] => CatalogCollection(TalentsHref, query.ContainsKey("includeArchived"),
                     Talents.Where(talent => query.ContainsKey("includeArchived") || !talent.IsArchived).Select(TalentProperties)),
                 ["api", "v1", "skills"] => CatalogCollection(SkillsHref, query.ContainsKey("includeArchived"),
@@ -224,7 +225,11 @@ internal sealed class FakePlayerApi : IManagementApiClient
     public Task<ApiDiscovery> DiscoverAsync(string apiBaseUrl, string locale, CancellationToken cancellationToken = default) =>
         Task.FromResult(new ApiDiscovery(
             new SirenEntity { Class = ["api"], Properties = Json(new { title = "Administration" }) },
-            [new SirenLink { Rel = [SirenRelations.Navigation, SirenRelations.Players], Href = PlayersHref, Title = "Players" }]));
+            [
+                new SirenLink { Rel = [SirenRelations.Navigation, SirenRelations.Players], Href = PlayersHref, Title = "Players" },
+                new SirenLink { Rel = [SirenRelations.Navigation, SirenRelations.CharacterStats], Href = StatsHref, Title = "Character stats" },
+                new SirenLink { Rel = [SirenRelations.Navigation, SirenRelations.PersonalFiles], Href = CharactersHref, Title = "Personal files" }
+            ]));
 
     private SirenEntity Apply(SirenAction action, JsonElement? body)
     {
@@ -511,6 +516,7 @@ internal sealed class FakePlayerApi : IManagementApiClient
             [
                 new SirenLink { Rel = ["self"], Href = path },
                 new SirenLink { Rel = [SirenRelations.CharacterSkills], Href = $"{path}/skills" },
+                new SirenLink { Rel = [SirenRelations.CharacterStorages], Href = $"{path}/storages" },
                 new SirenLink { Rel = [SirenRelations.CharacterStats], Href = StatsHref },
                 new SirenLink { Rel = [SirenRelations.Networks], Href = NetworksHref },
                 new SirenLink { Rel = [SirenRelations.Species], Href = SpeciesHref },
@@ -519,6 +525,15 @@ internal sealed class FakePlayerApi : IManagementApiClient
             Actions = CanWrite ? actions : null
         };
     }
+
+    /// <summary>A character with no Storage; the personal files tests serve Storages themselves.</summary>
+    private static SirenEntity CharacterStoragesEntity(FakeCharacter character) =>
+        new()
+        {
+            Class = ["character-storage-collection"],
+            Properties = JsonSerializer.SerializeToElement(new { characterId = character.Id, count = 0 }, JsonOptions),
+            Links = [new SirenLink { Rel = ["self"], Href = $"{CharactersHref}/{character.Id:D}/storages" }]
+        };
 
     private SirenEntity CharacterSkillsEntity(FakeCharacter character)
     {
@@ -680,10 +695,22 @@ internal sealed class FakePlayerApi : IManagementApiClient
         new()
         {
             Class = ["character-stat-collection"],
-            Properties = Json(new { title = "Stats", description = "Stats", includesArchived = includeArchived }),
+            Properties = Json(new
+            {
+                title = "Stats",
+                description = "Stats",
+                includesArchived = includeArchived,
+                statTypes = new[] { new { name = "number", title = "Number" }, new { name = "text", title = "Text" } }
+            }),
             Entities = Stats
                 .Where(stat => includeArchived || !stat.IsArchived)
-                .Select(stat => new SirenSubEntity { Rel = ["item"], Href = $"{StatsHref}/{stat.Id:D}", Properties = StatProperties(stat) })
+                .Select(stat => new SirenSubEntity
+                {
+                    Rel = ["item"],
+                    Href = $"{StatsHref}/{stat.Id:D}",
+                    Properties = StatProperties(stat),
+                    Actions = StatActions(stat)
+                })
                 .ToArray(),
             Links = [new SirenLink { Rel = [SirenRelations.WithArchived], Href = $"{StatsHref}?includeArchived=true" }]
         };
@@ -696,16 +723,22 @@ internal sealed class FakePlayerApi : IManagementApiClient
             Class = ["character-stat"],
             Properties = StatProperties(stat),
             Links = [new SirenLink { Rel = ["self"], Href = path }],
-            Actions = CanWrite
-                ?
-                [
-                    Action("rename-character-stat", path, "PUT"),
-                    stat.IsArchived
-                        ? Action("unarchive-character-stat", $"{path}/unarchive", "POST")
-                        : Action("archive-character-stat", $"{path}/archive", "POST")
-                ]
-                : null
+            Actions = StatActions(stat)
         };
+    }
+
+    private SirenAction[]? StatActions(FakeStat stat)
+    {
+        var path = $"{StatsHref}/{stat.Id:D}";
+        return CanWrite
+            ?
+            [
+                Action("rename-character-stat", path, "PUT"),
+                stat.IsArchived
+                    ? Action("unarchive-character-stat", $"{path}/unarchive", "POST")
+                    : Action("archive-character-stat", $"{path}/archive", "POST")
+            ]
+            : null;
     }
 
     private SirenEntity NetworkCollection(bool includeDisabled) =>

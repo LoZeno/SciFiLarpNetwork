@@ -9,8 +9,6 @@ public interface IPlayerDialogService
 
     Task ShowCharacterEditorAsync(CharacterEditorViewModel editor);
 
-    Task ShowStatsAsync(CharacterStatsViewModel stats);
-
     Task ShowCharacterSkillsAsync(CharacterSkillsViewModel skills);
 
     Task<bool> ConfirmAsync(ConfirmationRequest request);
