@@ -158,6 +158,61 @@ public sealed class PersonalFilesScreenViewModelTests
     }
 
     [Fact]
+    public async Task LateAnswerForThePreviousCharacterIsIgnored()
+    {
+        var api = new FakeStorageApi();
+        var kiran = api.AddCharacter("Kiran");
+        api.AddStorage("Core");
+        api.AddStorage("Frontier", owner: kiran);
+        var personalFiles = await OpenedAsync(api);
+        await SearchAsync(personalFiles, "Kir");
+        var kiraAnswer = api.Hold(FakeStorageApi.CharacterHref(api.Kira.Id));
+        personalFiles.SelectedCharacter = personalFiles.FoundCharacters[0];
+        await ChooseCharacterAsync(personalFiles, "#2");
+
+        kiraAnswer.SetResult();
+        await IdleAsync(personalFiles);
+
+        Assert.Equal(["Frontier · Not used yet"], personalFiles.Storages.Select(storage => storage.DisplayName));
+    }
+
+    [Fact]
+    public async Task LateTreeOfThePreviousStorageIsIgnored()
+    {
+        var api = new FakeStorageApi();
+        var core = api.AddStorage("Core");
+        core.AddFile("Core memo");
+        api.AddStorage("Frontier").AddFile("Frontier memo");
+        var personalFiles = await LoadedAsync(api);
+        var coreAnswer = api.Hold(FakeStorageApi.StorageHref(core));
+        personalFiles.SelectedStorage = personalFiles.Storages.Single(storage => storage.DisplayName.StartsWith("Core", StringComparison.Ordinal));
+        await ChooseAsync(personalFiles, "Frontier");
+
+        coreAnswer.SetResult();
+        await IdleAsync(personalFiles);
+
+        Assert.Equal(["Frontier memo"], personalFiles.TreeRoots.Select(node => node.Entry.Name));
+    }
+
+    [Fact]
+    public async Task LateTextOfThePreviousFileIsIgnored()
+    {
+        var api = new FakeStorageApi();
+        var storage = api.AddStorage("Core");
+        var alpha = storage.AddFile("Alpha", body: "First.");
+        storage.AddFile("Bravo", body: "Second.");
+        var personalFiles = await LoadedAsync(api);
+        var alphaAnswer = api.Hold(FakeStorageApi.FileHref(storage, alpha));
+        personalFiles.SelectedNode = personalFiles.TreeRoots.Single(node => node.Entry.Name == "Alpha");
+        await SelectAsync(personalFiles, "Bravo");
+
+        alphaAnswer.SetResult();
+        await IdleAsync(personalFiles);
+
+        Assert.Equal(("Bravo", true), (personalFiles.NodeName, personalFiles.HasNodePreview));
+    }
+
+    [Fact]
     public async Task ChoosingACharacterShowsItsStorages()
     {
         var api = new FakeStorageApi();

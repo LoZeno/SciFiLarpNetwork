@@ -460,11 +460,13 @@ public static class DependencyInjection
 
             // Storage commands decide on this write model (the tree, an item's version, media in use), the tree shows a
             // change right after it is saved, Make default finds the Storages that hold something on a network, and the
-            // Management application lists a character's Storages.
+            // Management application lists a character's Storages. The character search finds a Storage by its label, and
+            // one label names one Storage, so its random identifier is unique.
             options.Projections.Add<StorageProjection>(ProjectionLifecycle.Inline);
             options.Schema.For<StorageDocument>()
                 .Index(storage => storage.NetworkId)
-                .Index(storage => storage.CharacterId);
+                .Index(storage => storage.CharacterId)
+                .UniqueIndex(UniqueIndexType.Computed, storage => storage.StorageId);
 
             // The daily clean-up deletes by age.
             options.Schema.For<ClientRequestDocument>().Index(request => request.SavedAtUtc);

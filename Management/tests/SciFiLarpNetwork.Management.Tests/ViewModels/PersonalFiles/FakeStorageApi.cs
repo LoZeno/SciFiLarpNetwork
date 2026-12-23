@@ -20,6 +20,7 @@ internal sealed class FakeStorageApi
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
     private readonly List<FakeStorageCharacter> _characters = [new(KiraId, 1, "Kira")];
     private readonly List<FakeStorage> _storages = [];
+    private readonly Dictionary<string, TaskCompletionSource> _held = [];
 
     public FakeStorageApi()
     {
@@ -67,6 +68,14 @@ internal sealed class FakeStorageApi
         return storage;
     }
 
+    /// <summary>Holds the next answer for <paramref name="href"/> until the returned source is completed.</summary>
+    public TaskCompletionSource Hold(string href)
+    {
+        var gate = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        _held[href] = gate;
+        return gate;
+    }
+
     public static string CharacterHref(Guid characterId) => $"{CharactersHref}/{characterId:D}";
 
     public static string StoragesOf(Guid characterId) => $"{CharacterHref(characterId)}/storages";
@@ -75,7 +84,16 @@ internal sealed class FakeStorageApi
 
     public static string FileHref(FakeStorage storage, FakeStorageFile file) => $"{StorageHref(storage)}/files/{file.Id:D}";
 
-    private Task<SirenEntity> Get(string href)
+    private Task<SirenEntity> Get(string href) =>
+        _held.Remove(href, out var gate) ? AfterAsync(gate.Task, href) : Answer(href);
+
+    private async Task<SirenEntity> AfterAsync(Task gate, string href)
+    {
+        await gate;
+        return await Answer(href);
+    }
+
+    private Task<SirenEntity> Answer(string href)
     {
         Gets.Add(href);
         if (GetFailures.TryGetValue(href, out var failure))
