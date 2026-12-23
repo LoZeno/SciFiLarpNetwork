@@ -230,6 +230,24 @@ public sealed class PersonalFilesScreenViewModelTests
         Assert.Equal(("Bravo", true), (personalFiles.NodeName, personalFiles.HasNodePreview));
     }
 
+    [Theory]
+    [InlineData("en", "Only the first 50 matches are shown. Type more of the name, or the number.")]
+    [InlineData("it", "Sono mostrati solo i primi 50 risultati. Scrivere una parte più lunga del nome, o il numero.")]
+    public async Task SearchWithMoreThanOnePageOfMatchesSaysSo(string locale, string expected)
+    {
+        var api = new FakeStorageApi();
+        foreach (var number in Enumerable.Range(1, 50))
+        {
+            api.AddCharacter($"Crew {number}");
+        }
+
+        var personalFiles = await OpenedAsync(api, locale);
+
+        await SearchAsync(personalFiles, "r");
+
+        Assert.Equal(expected, personalFiles.SearchMessage);
+    }
+
     [Fact]
     public async Task ChoosingACharacterShowsItsStorages()
     {

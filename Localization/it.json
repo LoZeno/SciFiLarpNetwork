@@ -1522,6 +1522,7 @@
   "personalFiles.title": "File personali",
   "personalFiles.help": "Sola lettura: i personaggi cambiano i propri file nel client web. Vedi ogni cartella e file, qualunque sia il suo livello.",
   "personalFiles.search": "Cerca per nome, numero o etichetta dell'Archivio",
+  "personalFiles.moreMatches": "Sono mostrati solo i primi {0} risultati. Scrivere una parte più lunga del nome, o il numero.",
   "personalFiles.character": "Personaggio",
   "personalFiles.chooseCharacter": "Trova un personaggio per vederne i file personali.",
   "personalFiles.notUsedYet": "Non ancora usato",

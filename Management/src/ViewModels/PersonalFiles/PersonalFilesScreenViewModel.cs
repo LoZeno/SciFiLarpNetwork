@@ -30,6 +30,7 @@ public sealed class PersonalFilesScreenViewModel : ScreenViewModel
     private CharacterProperties[] _found = [];
     private Dictionary<Guid, string> _foundHrefs = [];
     private bool _hasSearched;
+    private bool _hasMoreMatches;
     private string? _lastSearch;
     private bool _showArchivedCharacters;
     private string _searchText = string.Empty;
@@ -214,7 +215,11 @@ public sealed class PersonalFilesScreenViewModel : ScreenViewModel
 
     public bool HasFoundCharacters => FoundCharacters.Count > 0;
 
-    public string? SearchMessage => _hasSearched && !HasFoundCharacters ? Translate("common.noResults") : null;
+    /// <summary>Says when nothing matches, or when the search found more than one page and only the first is listed.</summary>
+    public string? SearchMessage => !_hasSearched ? null
+        : !HasFoundCharacters ? Translate("common.noResults")
+        : _hasMoreMatches ? string.Format(CultureInfo.CurrentCulture, Translate("personalFiles.moreMatches"), FoundCharacters.Count)
+        : null;
 
     public bool HasSearchMessage => SearchMessage is not null;
 
@@ -334,6 +339,7 @@ public sealed class PersonalFilesScreenViewModel : ScreenViewModel
         var entities = (results.Entities ?? []).Where(entity => entity.Href is not null).ToArray();
         _found = [.. entities.Select(entity => SirenProperties.Read<CharacterProperties>(entity.Properties))];
         _foundHrefs = _found.Zip(entities).ToDictionary(pair => pair.First.CharacterId, pair => pair.Second.Href!);
+        _hasMoreMatches = results.FindLinkHref(SirenRelations.Next) is not null;
         _hasSearched = true;
         ShowFoundCharacters();
         if (FoundCharacters is [var only])

@@ -1522,6 +1522,7 @@
   "personalFiles.title": "Personal files",
   "personalFiles.help": "Read only: characters change their own files in the web client. You see every folder and file, whatever its level.",
   "personalFiles.search": "Search by name, number or Storage label",
+  "personalFiles.moreMatches": "Only the first {0} matches are shown. Type more of the name, or the number.",
   "personalFiles.character": "Character",
   "personalFiles.chooseCharacter": "Find a character to see their personal files.",
   "personalFiles.notUsedYet": "Not used yet",

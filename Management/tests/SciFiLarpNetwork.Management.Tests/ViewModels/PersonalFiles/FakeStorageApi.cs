@@ -15,6 +15,7 @@ namespace SciFiLarpNetwork.Management.Tests.ViewModels.PersonalFiles;
 internal sealed class FakeStorageApi
 {
     public const string CharactersHref = "/api/v1/characters";
+    private const int PageSize = 50;
     public const string StoragesHref = "/api/v1/characters/00000000-0000-0000-0000-00000000000a/storages";
     private static readonly Guid KiraId = Guid.Parse("00000000-0000-0000-0000-00000000000a");
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
@@ -114,8 +115,10 @@ internal sealed class FakeStorageApi
             var includeArchived = query.GetValueOrDefault("includeArchived") == "true";
             Searches.Add(search);
             ArchivedSearches.Add(includeArchived);
-            return Task.FromResult(CharacterCollection(_characters.Where(character =>
-                character.Name.Contains(search, StringComparison.OrdinalIgnoreCase) && (includeArchived || !character.IsArchived))));
+            var found = _characters.Where(character =>
+                character.Name.Contains(search, StringComparison.OrdinalIgnoreCase) && (includeArchived || !character.IsArchived)).ToArray();
+            return Task.FromResult(CharacterCollection(found.Take(PageSize),
+                found.Length > PageSize ? $"{href}&page=2" : null));
         }
 
         foreach (var character in _characters)
@@ -147,9 +150,10 @@ internal sealed class FakeStorageApi
         return Task.FromException<SirenEntity>(new ManagementApiException("errors.notFound", HttpStatusCode.NotFound));
     }
 
-    private static SirenEntity CharacterCollection(IEnumerable<FakeStorageCharacter> characters) =>
+    private static SirenEntity CharacterCollection(IEnumerable<FakeStorageCharacter> characters, string? nextHref = null) =>
         new()
         {
+            Links = nextHref is null ? [] : [new SirenLink { Rel = [SirenRelations.Next], Href = nextHref }],
             Class = ["character-collection"],
             Properties = Json(new { title = "Characters" }),
             Entities = [.. characters.Select(character => new SirenSubEntity

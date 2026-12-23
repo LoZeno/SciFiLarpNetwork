@@ -90,6 +90,22 @@ public sealed class CharacterStorageApiTests(AdministratorAuthenticationFactory 
     }
 
     [Fact]
+    public async Task LostNetworkWhoseStorageWasUsedAndEmptiedIsListedClosed()
+    {
+        using var client = CreateClient(factory);
+        var token = await ReaderTokenAsync(client);
+        var (character, group) = await CharacterWithGroupAsync();
+        var crew = StorageTestData.On(character, group);
+        var file = await data.FileAsync(crew);
+        await data.Commands.RemoveAsync(crew, StorageAction.RemoveFile, Guid.NewGuid(), file.ItemId, file.Version, Token);
+        await SetGroupAsync(character, group, has: false);
+
+        var storages = await GetAsync(client, token, StoragesPath(character.CharacterId));
+
+        Assert.Equal([("core", true), ("crew", false), ("dock", true)], Storages(storages));
+    }
+
+    [Fact]
     public async Task VersionRootOffersPersonalFilesInTheNavigation()
     {
         using var client = CreateClient(factory);
