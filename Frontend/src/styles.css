@@ -1158,6 +1158,13 @@ a {
   gap: 8px 12px;
 }
 
+.mailbox-views a.button,
+.mailbox-paging a.button {
+  display: inline-flex;
+  align-items: center;
+  text-decoration: none;
+}
+
 .mailbox-list {
   display: grid;
   width: 100%;
@@ -1192,6 +1199,11 @@ a {
   display: flex;
   min-width: 0;
   gap: 12px;
+}
+
+.mailbox-row-details {
+  flex-wrap: wrap;
+  row-gap: 2px;
 }
 
 .mailbox-row-details {
@@ -1277,9 +1289,17 @@ a {
   gap: 8px 12px;
 }
 
-.mailbox-recipient-field,
+.mailbox-recipient-field {
+  /* As wide as the .field inside it, so Remove recipient sits beside the address. */
+  flex: 0 1 440px;
+}
+
+.mailbox-recipient:has(> .mailbox-recipient-contact) {
+  align-items: center;
+}
+
 .mailbox-recipient-contact {
-  flex: 1 1 18em;
+  flex: 0 1 auto;
 }
 
 .mailbox-mark {
