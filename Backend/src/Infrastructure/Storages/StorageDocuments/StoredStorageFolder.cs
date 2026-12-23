@@ -1,6 +1,6 @@
 namespace SciFiLarpNetwork.Backend.Infrastructure.Storages.StorageDocuments;
 
-/// <param name="EncryptionLevel">0 until encryption comes (SPEC-22 row 85).</param>
+/// <param name="EncryptionLevel">0 until encryption comes (SPEC-22 row 86).</param>
 /// <param name="Version">The stream version of the folder's last addition or change.</param>
 public sealed record StoredStorageFolder(
     Guid Id,

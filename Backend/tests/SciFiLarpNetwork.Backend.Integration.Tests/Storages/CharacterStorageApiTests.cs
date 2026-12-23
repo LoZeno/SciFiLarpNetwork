@@ -518,7 +518,7 @@ public sealed class CharacterStorageApiTests(AdministratorAuthenticationFactory 
 
     /// <summary>
     /// Writes encryption levels straight into the stored Storage, since no command sets them until encryption comes
-    /// (SPEC-22 row 85).
+    /// (SPEC-22 row 86).
     /// </summary>
     private async Task SetLevelsAsync(StorageOwner owner, IReadOnlyDictionary<string, int> levels)
     {
