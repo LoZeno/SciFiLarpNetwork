@@ -45,6 +45,7 @@ public sealed class PersonalFilesScreenViewModel : ScreenViewModel
     private ContentTreeSortChoice? _selectedSort;
     private ContentTreeNode? _selectedNode;
     private bool _isRefreshingLists;
+    private int _searchGeneration;
     private int _characterGeneration;
     private int _treeGeneration;
     private int _fileGeneration;
@@ -317,6 +318,7 @@ public sealed class PersonalFilesScreenViewModel : ScreenViewModel
     private async Task FindCharactersAsync(string text)
     {
         _lastSearch = text;
+        var generation = ++_searchGeneration;
         var characters = _characters ??= await GetAsync(_charactersHref);
         var search = characters.FindAction("search-characters") ?? throw MissingAction();
         var results = await GetAsync(search.ToQueryHref(new Dictionary<string, string?>
@@ -324,6 +326,11 @@ public sealed class PersonalFilesScreenViewModel : ScreenViewModel
             ["search"] = text,
             ["includeArchived"] = ShowArchivedCharacters ? "true" : null
         }));
+        if (generation != _searchGeneration)
+        {
+            return;
+        }
+
         var entities = (results.Entities ?? []).Where(entity => entity.Href is not null).ToArray();
         _found = [.. entities.Select(entity => SirenProperties.Read<CharacterProperties>(entity.Properties))];
         _foundHrefs = _found.Zip(entities).ToDictionary(pair => pair.First.CharacterId, pair => pair.Second.Href!);

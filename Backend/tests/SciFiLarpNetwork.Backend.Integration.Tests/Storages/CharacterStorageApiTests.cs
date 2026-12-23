@@ -297,6 +297,28 @@ public sealed class CharacterStorageApiTests(AdministratorAuthenticationFactory 
     }
 
     [Fact]
+    public async Task GatedTreeShowsEachItemsOwnAndInheritedLevel()
+    {
+        using var client = CreateClient(factory);
+        var token = await ReaderTokenAsync(client);
+        var owner = await data.OwnerAsync();
+        var vault = await data.FolderAsync(owner, "Vault");
+        await data.FileAsync(owner, "Same level", parentFolderId: vault.ItemId);
+        await data.FileAsync(owner, "Higher level", parentFolderId: vault.ItemId);
+        await SetLevelsAsync(owner, new Dictionary<string, int> { ["Vault"] = 3, ["Same level"] = 3, ["Higher level"] = 5 });
+
+        var storage = await GetAsync(client, token, StoragePath(owner));
+
+        Assert.Equal(
+            [("Vault", 3, 0, true), ("Same level", 3, 3, false), ("Higher level", 5, 3, true)],
+            storage.Property("folders").EnumerateArray().Select(item => item.GetProperty("name").GetString())
+                .Concat(storage.Property("files").EnumerateArray().Select(item => item.GetProperty("title").GetString()))
+                .Zip(storage.Property("folders").EnumerateArray().Concat(storage.Property("files").EnumerateArray()),
+                    (name, item) => (name, item.GetProperty("encryptionLevel").GetInt32(),
+                        item.GetProperty("inheritedLevel").GetInt32(), item.GetProperty("isGate").GetBoolean())));
+    }
+
+    [Fact]
     public async Task RemovedFilesAreNotShown()
     {
         using var client = CreateClient(factory);
@@ -476,6 +498,24 @@ public sealed class CharacterStorageApiTests(AdministratorAuthenticationFactory 
         var inboxes = await data.Roster.CreateNetworkAsync("dock");
         var group = await data.Roster.CreateNetworkAsync("crew");
         return (await data.Roster.CreateCharacterInAsync("Kira", inboxes, true, group), group);
+    }
+
+    /// <summary>
+    /// Writes encryption levels straight into the stored Storage, since no command sets them until encryption comes
+    /// (SPEC-22 row 85).
+    /// </summary>
+    private async Task SetLevelsAsync(StorageOwner owner, IReadOnlyDictionary<string, int> levels)
+    {
+        var stored = (await data.StoredAsync(owner))!;
+        var leveled = stored with
+        {
+            Folders = [.. stored.Folders.Select(folder => folder with { EncryptionLevel = levels.GetValueOrDefault(folder.Name) })],
+            Files = [.. stored.Files.Select(file => file with { EncryptionLevel = levels.GetValueOrDefault(file.Title) })]
+        };
+        leveled.Version = stored.Version;
+        await using var session = data.Store.LightweightSession();
+        session.Store(leveled);
+        await session.SaveChangesAsync(Token);
     }
 
     /// <summary>Retires the character, since only a retired or dead character can be archived, then archives it.</summary>

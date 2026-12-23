@@ -158,6 +158,24 @@ public sealed class PersonalFilesScreenViewModelTests
     }
 
     [Fact]
+    public async Task LateAnswerForThePreviousSearchIsIgnored()
+    {
+        var api = new FakeStorageApi();
+        api.AddCharacter("Kiran", isArchived: true);
+        var personalFiles = await OpenedAsync(api);
+        await SearchAsync(personalFiles, "Kir");
+        var archivedAnswer = api.Hold($"{FakeStorageApi.CharactersHref}?search=Kir&includeArchived=true");
+        personalFiles.ShowArchivedCharacters = true;
+        personalFiles.ShowArchivedCharacters = false;
+        await IdleAsync(personalFiles);
+
+        archivedAnswer.SetResult();
+        await IdleAsync(personalFiles);
+
+        Assert.Equal(["#1 Kira — Ann"], personalFiles.FoundCharacters.Select(character => character.DisplayName));
+    }
+
+    [Fact]
     public async Task LateAnswerForThePreviousCharacterIsIgnored()
     {
         var api = new FakeStorageApi();
