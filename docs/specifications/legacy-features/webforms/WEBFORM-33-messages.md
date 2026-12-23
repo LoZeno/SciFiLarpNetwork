@@ -123,6 +123,16 @@ Approved with the user on 2026-12-18. The legacy page had **Cripta e invia** (En
   - The copy follows the copy rules of WEBFORM-08.
 - Saving an encrypted message, or one of its attachments, first warns that hackers could read the copy more easily, and asks for confirmation.
 
+### Implementation choices
+
+Approved with the user on 2026-12-23, when row 71 started.
+
+- Player live updates use their own SignalR hub, apart from the administrator hub; the web client adds the `@microsoft/signalr` package (MIT).
+- Read and hidden are events on a stream for each inbox, with one read-model row for each inbox and message, because a sent message never changes.
+- `MessageSent` keeps each attachment's copy (title, body and the file identifier it came from), made at send time.
+- Opening a received message marks it read with a plain request and no client request id: marking it read again changes nothing.
+- The encryption parts wait for row 85, as the acceptance criteria say.
+
 ## Acceptance criteria
 
 - Every criterion below about encryption is built with row 85, not row 71: **Encrypt and send**, its request, confirmation, retry and `errors.encryptionProofInvalid`, the lock mark, the attachment level warning, and the warning when saving an encrypted message. Until then every message and attachment has level 0.

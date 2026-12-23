@@ -9,9 +9,7 @@ public sealed class MessageDraftValidatorTests
 
     private static MessageDraft Valid => new(Guid.Parse("00000000-0000-0000-0000-0000000000aa"), Sender, [Recipient], "Supply run", "Meet at the dock.");
 
-    private static AddressedMessageDraft ValidAddressed =>
-        new(Guid.Parse("00000000-0000-0000-0000-0000000000bb"), Sender, Guid.Parse("00000000-0000-0000-0000-0000000000cc"),
-            ["#vex-tarn@core"], "Supply run", "Meet at the dock.");
+    private static PlayerMessageDraft ValidAddressed => new(["#vex-tarn@core"], "Supply run", "Meet at the dock.");
 
     public static TheoryData<MessageDraft, MessageOutcome> InvalidDrafts => new()
     {
@@ -26,14 +24,23 @@ public sealed class MessageDraftValidatorTests
         { Valid with { Title = null, RecipientInboxIds = [] }, MessageOutcome.InvalidTitle }
     };
 
-    public static TheoryData<AddressedMessageDraft, MessageOutcome> InvalidAddressedDrafts => new()
+    public static TheoryData<PlayerMessageDraft, MessageOutcome> InvalidAddressedDrafts => new()
     {
-        { ValidAddressed with { MessageId = Guid.Empty }, MessageOutcome.InvalidMessageId },
+        { ValidAddressed with { ToReplySender = true }, MessageOutcome.UnknownReplySource },
         { ValidAddressed with { Title = " " }, MessageOutcome.InvalidTitle },
         { ValidAddressed with { Body = " " }, MessageOutcome.InvalidBody },
         { ValidAddressed with { RecipientAddresses = [] }, MessageOutcome.NoRecipients },
         { ValidAddressed with { RecipientAddresses = null! }, MessageOutcome.NoRecipients },
-        { ValidAddressed with { RecipientAddresses = [..Enumerable.Range(0, 201).Select(index => $"#user{index}@core")] }, MessageOutcome.TooManyRecipients }
+        { ValidAddressed with { RecipientAddresses = [..Enumerable.Range(0, 201).Select(index => $"#user{index}@core")] }, MessageOutcome.TooManyRecipients },
+        {
+            ValidAddressed with
+            {
+                RecipientAddresses = [.. Enumerable.Range(0, 200).Select(index => $"#user{index}@core")],
+                ReplyToMessageId = Guid.Parse("00000000-0000-0000-0000-0000000000dd"),
+                ToReplySender = true
+            },
+            MessageOutcome.TooManyRecipients
+        }
     };
 
     public static TheoryData<DeliveryCheck, MessageOutcome> InvalidChecks => new()
@@ -59,7 +66,7 @@ public sealed class MessageDraftValidatorTests
 
     [Theory]
     [MemberData(nameof(InvalidAddressedDrafts))]
-    public void InvalidAddressedDraftIsRejectedWithItsFirstFailedCheck(AddressedMessageDraft draft, MessageOutcome expected) =>
+    public void InvalidAddressedDraftIsRejectedWithItsFirstFailedCheck(PlayerMessageDraft draft, MessageOutcome expected) =>
         Assert.Equal(expected, MessageDraftValidator.Validate(draft));
 
     [Fact]
@@ -69,6 +76,15 @@ public sealed class MessageDraftValidatorTests
     [Fact]
     public void CompleteAddressedDraftIsValid() =>
         Assert.Null(MessageDraftValidator.Validate(ValidAddressed));
+
+    [Fact]
+    public void UneditedReplySenderAloneIsARecipient() =>
+        Assert.Null(MessageDraftValidator.Validate(ValidAddressed with
+        {
+            RecipientAddresses = [],
+            ReplyToMessageId = Guid.Parse("00000000-0000-0000-0000-0000000000dd"),
+            ToReplySender = true
+        }));
 
     [Fact]
     public void TwoHundredRecipientsAreValid() =>

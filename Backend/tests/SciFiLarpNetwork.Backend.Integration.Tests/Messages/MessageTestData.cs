@@ -120,9 +120,20 @@ internal sealed class MessageTestData(AdministratorAuthenticationFactory factory
     public static MessageDraft Draft(CharacterSummary sender, params CharacterSummary[] recipients) =>
         new(Guid.NewGuid(), InboxOf(sender), recipients.Select(InboxOf).ToArray(), "Supply run", "Meet at the dock.\nBring crates.");
 
-    /// <summary>A player message from the sender signed in to the network of its only inbox.</summary>
-    public static AddressedMessageDraft Addressed(CharacterSummary sender, params string[] addresses) =>
-        new(Guid.NewGuid(), sender.CharacterId, sender.Inboxes.Single().NetworkId, addresses, "Supply run", "Meet at the dock.");
+    /// <summary>The character signed in to the network of its only inbox.</summary>
+    public static MessageOwner OwnerOf(CharacterSummary character) =>
+        new(character.CharacterId, character.Inboxes.Single().NetworkId);
+
+    /// <summary>A player message to typed addresses.</summary>
+    public static PlayerMessageDraft Addressed(params string[] addresses) => new(addresses, "Supply run", "Meet at the dock.");
+
+    /// <summary>A reply to <paramref name="source"/> whose filled-in recipient the player left as it was.</summary>
+    public static PlayerMessageDraft UneditedReply(MessageDetails source, params string[] addresses) =>
+        new(addresses, "Re: " + source.Title, "On my way.", source.MessageId, ToReplySender: true);
+
+    /// <summary>Sends a player message with a new client request id.</summary>
+    public async Task<MessageResult<SentMessageReceipt>> SendAsPlayerAsync(CharacterSummary sender, PlayerMessageDraft draft) =>
+        await PlayerMessages.SendMessageAsync(OwnerOf(sender), Guid.NewGuid(), draft, Token);
 
     public async Task<MessageDetails> SendAsync(MessageDraft draft)
     {

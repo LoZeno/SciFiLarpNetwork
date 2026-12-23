@@ -55,5 +55,17 @@ public enum MessageOutcome
     OptionsOnPicture,
 
     /// <summary>The identifier already names a different message, or another stream.</summary>
-    MessageIdInUse
+    MessageIdInUse,
+
+    /// <summary>A player's request must carry a client request id that is not empty.</summary>
+    InvalidRequestId,
+
+    /// <summary>The client request id was already used for a different send.</summary>
+    RequestIdInUse,
+
+    /// <summary>The client request id was closed before this copy of the send arrived, so it never sends.</summary>
+    RequestCancelled,
+
+    /// <summary>A player-written body places a picture or video.</summary>
+    PlayerMediaNotAllowed
 }

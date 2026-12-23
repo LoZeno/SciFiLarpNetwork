@@ -1,22 +1,29 @@
+using SciFiLarpNetwork.Backend.Infrastructure.ClientRequests;
+
 namespace SciFiLarpNetwork.Backend.Infrastructure.Messages;
 
-/// <summary>A validated message to send. Exactly one of the recipient lists is used.</summary>
+/// <summary>
+/// A validated message to send: an administrator's, with <see cref="ChosenInboxIds"/>, or a player's, with
+/// <see cref="PlayerRecipients"/> and its <see cref="Request"/>.
+/// </summary>
 /// <param name="Title">The trimmed title.</param>
-/// <param name="RecipientInboxIds">Inboxes an administrator chose, each once.</param>
-/// <param name="RecipientAddresses">Well-formed addresses a player typed, trimmed, each once.</param>
-/// <param name="ReplyMustHaveReachedSender">
-/// Whether the reply source must have been delivered to the sender inbox: true for players, who only answer what they
-/// received; administrators may answer any message.
+/// <param name="ChosenInboxIds">Inboxes an administrator chose, each once; every one must exist.</param>
+/// <param name="PlayerRecipients">The recipients as a player's client named them.</param>
+/// <param name="Request">
+/// A player's client request id. It is recognised before anything else is read, and saved with the message.
 /// </param>
+/// <param name="PlayerCharacterId">The signed-in character sending a player's message, recorded as its actor.</param>
 internal sealed record OutgoingMessage(
     Guid MessageId,
     Guid SenderInboxId,
-    IReadOnlyList<Guid> RecipientInboxIds,
-    IReadOnlyList<string> RecipientAddresses,
+    IReadOnlyList<Guid> ChosenInboxIds,
+    IReadOnlyList<PlayerRecipient> PlayerRecipients,
     string Title,
     string Body,
     Guid? ReplyToMessageId,
-    bool ReplyMustHaveReachedSender = false)
+    ClientRequest? Request = null,
+    Guid? PlayerCharacterId = null)
 {
-    public bool IsAddressed => RecipientAddresses.Count > 0;
+    /// <summary>A player only answers what reached their own inbox; administrators may answer any message.</summary>
+    public bool IsFromPlayer => Request is not null;
 }

@@ -1,4 +1,5 @@
 using SciFiLarpNetwork.Backend.Api.CharacterCards;
+using SciFiLarpNetwork.Backend.Api.Contacts;
 using SciFiLarpNetwork.Backend.Api.News;
 using SciFiLarpNetwork.Backend.Application.Messages;
 
@@ -52,6 +53,11 @@ public static class MessageErrors
             MessageOutcome.UnknownMedia => Create(StatusCodes.Status400BadRequest, NewsErrors.UnknownMedia),
             MessageOutcome.OptionsOnPicture => Create(StatusCodes.Status400BadRequest, NewsErrors.OptionsOnPicture),
             MessageOutcome.MessageIdInUse => Create(StatusCodes.Status409Conflict, MessageIdInUse),
+            MessageOutcome.InvalidRequestId => Create(StatusCodes.Status400BadRequest, ApiErrorCodes.Validation),
+            MessageOutcome.RequestIdInUse => Create(StatusCodes.Status409Conflict, ContactErrors.RequestIdInUse),
+            MessageOutcome.RequestCancelled => Create(StatusCodes.Status409Conflict, ContactErrors.RequestCancelled),
+            MessageOutcome.PlayerMediaNotAllowed =>
+                Create(StatusCodes.Status400BadRequest, ContactErrors.PlayerMediaNotAllowed),
             _ => throw new ArgumentOutOfRangeException(nameof(result), result.Outcome, "A successful outcome is not an error.")
         };
 

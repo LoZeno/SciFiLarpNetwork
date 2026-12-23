@@ -1,3 +1,4 @@
+using JasperFx;
 using JasperFx.Events;
 using Marten;
 using Microsoft.Extensions.Logging;
@@ -5,6 +6,7 @@ using SciFiLarpNetwork.Backend.Application.Messages;
 using SciFiLarpNetwork.Backend.Domain.Events.MessageEvents;
 using SciFiLarpNetwork.Backend.Domain.Media;
 using SciFiLarpNetwork.Backend.Domain.Messages;
+using SciFiLarpNetwork.Backend.Infrastructure.ClientRequests;
 using SciFiLarpNetwork.Backend.Infrastructure.ContentBodies;
 using SciFiLarpNetwork.Backend.Infrastructure.Media;
 using SciFiLarpNetwork.Backend.Infrastructure.Messages.MessageDocuments;
@@ -14,14 +16,17 @@ using SciFiLarpNetwork.Common.ContentMarkdown;
 namespace SciFiLarpNetwork.Backend.Infrastructure.Messages;
 
 /// <summary>
-/// Sends messages for administrators and players. A message is its own stream, started with the identifier the client
-/// chose, so a repeated submission collides with the message already sent instead of sending it twice. Delivery is
+/// Sends messages for administrators and players. A message is its own stream. An administrator's client chooses its
+/// identifier, so a repeated submission collides with the message already sent instead of sending it twice. A player's
+/// client chooses only a client request id, saved in the same transaction as the message, so of two copies of one send,
+/// or of a send and the closing of its id, only one commits. Delivery is
 /// decided once, here, by <see cref="MessageRouting"/>; an inbox created or reopened later never gets the message. A
 /// send that places media tells the media through <see cref="MediaReferences"/>.
 /// </summary>
 internal sealed partial class MessageSending(
     AttributedSessionFactory sessions,
     MediaReferences mediaReferences,
+    ClientRequestStore requests,
     TimeProvider timeProvider,
     ILogger<MessageSending> logger)
 {
@@ -74,8 +79,18 @@ internal sealed partial class MessageSending(
         ContentBodyCheck body,
         CancellationToken cancellationToken)
     {
-        await using var session = sessions.OpenSession();
-        if (await session.LoadAsync<MessageDocument>(message.MessageId, cancellationToken) is { } existing)
+        await using var session = message.Request is null
+            ? sessions.OpenSession()
+            : sessions.OpenSession(message.PlayerCharacterId?.ToString("D"));
+        if (message.Request is { } request)
+        {
+            var (match, first) = await ClientRequestStore.FindAsync(session, request, cancellationToken);
+            if (match != ClientRequestMatch.New)
+            {
+                return await KnownAsync(session, match, first, cancellationToken);
+            }
+        }
+        else if (await session.LoadAsync<MessageDocument>(message.MessageId, cancellationToken) is { } existing)
         {
             return Repeated(existing, message);
         }
@@ -95,14 +110,14 @@ internal sealed partial class MessageSending(
             return MessageResults.Recast<RoutedSender, MessageDocument>(sender);
         }
 
-        if (message.ReplyMustHaveReachedSender && source is not null && !Reached(source, from.Inbox.Id))
+        if (message.IsFromPlayer && source is not null && !Reached(source, from.Inbox.Id))
         {
             return MessageResults.Failure<MessageDocument>(MessageOutcome.UnknownReplySource);
         }
 
-        var recipients = message.IsAddressed
-            ? MessageResults.Success(await routing.AddressesAsync(from, message.RecipientAddresses, cancellationToken))
-            : await routing.InboxesAsync(from, message.RecipientInboxIds, cancellationToken);
+        var recipients = message.IsFromPlayer
+            ? MessageResults.Success(await routing.TargetsAsync(from, Targets(message, source), cancellationToken))
+            : await routing.InboxesAsync(from, message.ChosenInboxIds, cancellationToken);
         if (recipients.Value is not { } to)
         {
             return MessageResults.Recast<IReadOnlyList<RoutedRecipient>, MessageDocument>(recipients);
@@ -124,12 +139,24 @@ internal sealed partial class MessageSending(
             message.ReplyToMessageId,
             body.MediaIds,
             timeProvider.GetUtcNow()));
+        if (message.Request is { } sent)
+        {
+            requests.SaveResult(session, sent, new SavedClientRequest(message.MessageId, RecordVersion: 1));
+        }
+
         try
         {
             if (!await session.TrySaveChangesAsync(cancellationToken))
             {
                 return null;
             }
+        }
+        catch (DocumentAlreadyExistsException) when (message.Request is { } lost)
+        {
+            // Another copy of the send, or the closing of its id, committed first.
+            await using var query = sessions.QuerySession();
+            var (match, first) = await ClientRequestStore.FindAsync(query, lost, cancellationToken);
+            return match == ClientRequestMatch.New ? null : await KnownAsync(query, match, first, cancellationToken);
         }
         catch (ExistingStreamIdCollisionException)
         {
@@ -143,6 +170,29 @@ internal sealed partial class MessageSending(
         var saved = await session.LoadAsync<MessageDocument>(message.MessageId, cancellationToken);
         return MessageResults.Success(saved!);
     }
+
+    /// <summary>A player's reply sender is the answered message's sender inbox, whatever that inbox is called now.</summary>
+    private static IReadOnlyList<RecipientTarget> Targets(OutgoingMessage message, MessageDocument? source) =>
+    [
+        .. message.PlayerRecipients.Select(recipient => recipient.IsReplySender
+            ? RecipientTarget.Of(source!.SenderInboxId)
+            : RecipientTarget.Of(recipient.Address!))
+    ];
+
+    /// <summary>A known player request is answered from its first result, never sent again.</summary>
+    private static async Task<MessageResult<MessageDocument>> KnownAsync(
+        IQuerySession session,
+        ClientRequestMatch match,
+        SavedClientRequest? first,
+        CancellationToken cancellationToken) =>
+        match switch
+        {
+            ClientRequestMatch.Repeated when first is not null &&
+                await session.LoadAsync<MessageDocument>(first.RecordId, cancellationToken) is { } sent =>
+                MessageResults.Success(sent),
+            ClientRequestMatch.Cancelled => MessageResults.Failure<MessageDocument>(MessageOutcome.RequestCancelled),
+            _ => MessageResults.Failure<MessageDocument>(MessageOutcome.RequestIdInUse)
+        };
 
     /// <summary>
     /// A repeated submission is not routed again, so it still returns the message when an inbox changed after the first
@@ -161,11 +211,8 @@ internal sealed partial class MessageSending(
         source.Recipients.Any(recipient => recipient.InboxId == inboxId && recipient.IsDelivered);
 
     private static bool HasSameRecipients(MessageDocument existing, OutgoingMessage message) =>
-        message.IsAddressed
-            ? existing.Recipients.Select(recipient => recipient.Address.ToLowerInvariant())
-                .SequenceEqual(message.RecipientAddresses.Select(address => address.ToLowerInvariant()))
-            : existing.Recipients.Select(recipient => recipient.InboxId)
-                .SequenceEqual(message.RecipientInboxIds.Select(id => (Guid?)id));
+        existing.Recipients.Select(recipient => recipient.InboxId)
+            .SequenceEqual(message.ChosenInboxIds.Select(id => (Guid?)id));
 
     [LoggerMessage(Level = LogLevel.Debug, Message = "Sending message {MessageId} lost its commit on attempt {Attempt}; trying again.")]
     private partial void LogLostCommit(Guid messageId, int attempt);
