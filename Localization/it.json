@@ -712,6 +712,8 @@
   "messages.from": "Da: {0}",
   "messages.sentAt": "Inviato: {0}",
   "messages.sentBy": "Inviato dall'amministratore: {0}",
+  "messages.sentByPlayer": "Inviato dal giocatore",
+  "messages.attachmentsCount": "Allegati ({0})",
   "messages.inReplyTo": "In risposta a: {0}",
   "messages.openSource": "Apri l'originale",
   "messages.recipientsCount": "Destinatari ({0})",

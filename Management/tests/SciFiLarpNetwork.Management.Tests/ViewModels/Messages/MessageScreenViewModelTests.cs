@@ -131,6 +131,76 @@ public sealed class MessageScreenViewModelTests
     }
 
     [Fact]
+    public async Task DetailsListEachAttachmentWithItsBodyAsPlayersSeeIt()
+    {
+        var api = new FakeMessageApi();
+        var picture = api.AddMedia("Dock map", isVideo: false);
+        api.Messages.Add(new FakeMessage(Guid.NewGuid(), Kira, [Odo], "Supply run", "See the plans.",
+            DateTimeOffset.UnixEpoch, null, SentByPlayer: true,
+            Attachments:
+            [
+                new FakeAttachment("Dock plan", $"**Pier** four.\n\n![Map of the dock](media:{picture.Id:D})"),
+                new FakeAttachment("Crew list", "Kira, Odo.")
+            ]));
+        var screen = await OpenAsync(api);
+
+        screen.SelectedMessage = screen.Messages[0];
+
+        Assert.Equal(
+            new
+            {
+                Heading = "Attachments (2)",
+                Attachments = "Dock plan|text:Pier four.,picture:Map of the dock:7 bytes / Crew list|text:Kira, Odo."
+            },
+            new
+            {
+                Heading = screen.AttachmentsHeading,
+                Attachments = string.Join(" / ", screen.DetailAttachments
+                    .Select(attachment => $"{attachment.Title}|{string.Join(",", attachment.Preview.Select(Describe))}"))
+            });
+    }
+
+    [Fact]
+    public async Task AttachmentsAndThePlayerSenderAreLabelledInItalian()
+    {
+        var api = new FakeMessageApi();
+        api.Messages.Add(new FakeMessage(Guid.NewGuid(), Kira, [Odo], "Supply run", "See the plans.",
+            DateTimeOffset.UnixEpoch, null, SentByPlayer: true, Attachments: [new FakeAttachment("Dock plan", "Pier four.")]));
+        var screen = await OpenAsync(api);
+        screen.SelectedMessage = screen.Messages[0];
+
+        screen.Locale = "it";
+
+        Assert.Equal(("Allegati (1)", "Inviato dal giocatore", 1),
+            (screen.AttachmentsHeading, screen.DetailSentBy, api.Openings.Count));
+    }
+
+    [Fact]
+    public async Task MessageWithoutAttachmentsShowsNoAttachmentsSection()
+    {
+        var api = new FakeMessageApi();
+        api.AddMessage("Supply run", Kira, Odo);
+        var screen = await OpenAsync(api);
+
+        screen.SelectedMessage = screen.Messages[0];
+
+        Assert.False(screen.HasAttachments);
+    }
+
+    [Fact]
+    public async Task MessageAPlayerSentSaysSoInsteadOfAnAdministrator()
+    {
+        var api = new FakeMessageApi();
+        api.Messages.Add(new FakeMessage(Guid.NewGuid(), Kira, [Odo], "Supply run", "Meet at the dock.",
+            DateTimeOffset.UnixEpoch, null, SentByPlayer: true));
+        var screen = await OpenAsync(api);
+
+        screen.SelectedMessage = screen.Messages[0];
+
+        Assert.Equal("Sent by the player", screen.DetailSentBy);
+    }
+
+    [Fact]
     public async Task MediaChosenInTheMessageDialogIsPlacedInTheText()
     {
         var api = new FakeMessageApi();

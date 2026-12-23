@@ -418,9 +418,13 @@ internal sealed class FakeMessageApi : IManagementApiClient
                 title = message.Title,
                 body = message.Body,
                 sentAtUtc = message.SentAtUtc,
-                sentBy = "local-admin",
+                sentBy = message.SentByPlayer ? null : "local-admin",
                 replyTo = source is null ? null : new { messageId = source.Id, title = source.Title },
-                media = UsedMedia(message).Select(MediaProperties).ToArray()
+                media = UsedMedia(message).Select(MediaProperties).ToArray(),
+                sentByPlayer = message.SentByPlayer,
+                attachments = message.AttachmentList
+                    .Select(attachment => new { attachmentId = Guid.NewGuid(), title = attachment.Title, body = attachment.Body })
+                    .ToArray()
             }),
             Entities = [.. UsedMedia(message).Select(MediaEntity)],
             Links = links,
@@ -429,7 +433,10 @@ internal sealed class FakeMessageApi : IManagementApiClient
     }
 
     private FakeMedia[] UsedMedia(FakeMessage message) =>
-        [.. Media.Where(item => message.Body.Contains(item.Id.ToString("D"), StringComparison.Ordinal))];
+        [
+            .. Media.Where(item => message.AttachmentList.Select(attachment => attachment.Body).Prepend(message.Body)
+                .Any(body => body.Contains(item.Id.ToString("D"), StringComparison.Ordinal)))
+        ];
 
     private SirenEntity MediaCollection() =>
         new()

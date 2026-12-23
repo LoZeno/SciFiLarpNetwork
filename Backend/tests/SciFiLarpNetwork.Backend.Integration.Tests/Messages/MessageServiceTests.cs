@@ -46,6 +46,8 @@ public sealed class MessageServiceTests(AdministratorAuthenticationFactory facto
                 result.Value!.SentAtUtc,
                 null,
                 null,
+                [],
+                false,
                 []),
             result.Value,
             strict: true);

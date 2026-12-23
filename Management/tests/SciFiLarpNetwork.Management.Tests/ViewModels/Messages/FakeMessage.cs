@@ -10,7 +10,13 @@ internal sealed record FakeMessage(
     string Body,
     DateTimeOffset SentAtUtc,
     Guid? ReplyToMessageId,
-    IReadOnlyList<string>? Undelivered = null)
+    IReadOnlyList<string>? Undelivered = null,
+    bool SentByPlayer = false,
+    IReadOnlyList<FakeAttachment>? Attachments = null)
 {
     public IReadOnlyList<string> UndeliveredAddresses => Undelivered ?? [];
+
+    public IReadOnlyList<FakeAttachment> AttachmentList => Attachments ?? [];
 }
+
+internal sealed record FakeAttachment(string Title, string Body);
