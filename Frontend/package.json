@@ -34,7 +34,7 @@
     "@vitest/browser-playwright": "^5.1.2",
     "@vitest/coverage-v8": "^5.1.2",
     "jsdom": "^31.3.0",
-    "msw": "^3.0.11",
+    "msw": "^3.0.12",
     "oxlint": "^1.98.0",
     "playwright": "^1.66.1",
     "prettier": "^3.10.3",
