@@ -14,7 +14,7 @@ internal sealed class FakePlayerApi : IManagementApiClient
 {
     public const string PlayersHref = "/api/v1/players";
     private const string CharactersHref = "/api/v1/characters";
-    private const string StatsHref = "/api/v1/character-stats";
+    public const string StatsHref = "/api/v1/character-stats";
     private const string NetworksHref = "/api/v1/networks";
     private const string TalentsHref = "/api/v1/talents";
     private const string SkillsHref = "/api/v1/skills";
@@ -225,7 +225,10 @@ internal sealed class FakePlayerApi : IManagementApiClient
     public Task<ApiDiscovery> DiscoverAsync(string apiBaseUrl, string locale, CancellationToken cancellationToken = default) =>
         Task.FromResult(new ApiDiscovery(
             new SirenEntity { Class = ["api"], Properties = Json(new { title = "Administration" }) },
-            [new SirenLink { Rel = [SirenRelations.Navigation, SirenRelations.Players], Href = PlayersHref, Title = "Players" }]));
+            [
+                new SirenLink { Rel = [SirenRelations.Navigation, SirenRelations.Players], Href = PlayersHref, Title = "Players" },
+                new SirenLink { Rel = [SirenRelations.Navigation, SirenRelations.CharacterStats], Href = StatsHref, Title = "Character stats" }
+            ]));
 
     private SirenEntity Apply(SirenAction action, JsonElement? body)
     {
@@ -691,7 +694,13 @@ internal sealed class FakePlayerApi : IManagementApiClient
         new()
         {
             Class = ["character-stat-collection"],
-            Properties = Json(new { title = "Stats", description = "Stats", includesArchived = includeArchived }),
+            Properties = Json(new
+            {
+                title = "Stats",
+                description = "Stats",
+                includesArchived = includeArchived,
+                statTypes = new[] { new { name = "number", title = "Number" }, new { name = "text", title = "Text" } }
+            }),
             Entities = Stats
                 .Where(stat => includeArchived || !stat.IsArchived)
                 .Select(stat => new SirenSubEntity { Rel = ["item"], Href = $"{StatsHref}/{stat.Id:D}", Properties = StatProperties(stat) })

@@ -573,42 +573,6 @@ public sealed class PlayerRosterViewModelTests
     }
 
     [Fact]
-    public async Task StatsWindowRenamesTheSelectedStat()
-    {
-        var api = new FakePlayerApi();
-        api.AddStat("Rank", "number");
-        var dialogs = new FakePlayerDialogs
-        {
-            OnStats = async stats =>
-            {
-                stats.SelectedStat = stats.Stats[0];
-                stats.NewName = "Grade";
-                await stats.RenameCommand.ExecuteAsync();
-            }
-        };
-        var roster = await LoadedRosterAsync(api, dialogs);
-
-        await roster.ManageStatsCommand.ExecuteAsync();
-
-        Assert.Equal(new Submission("rename-character-stat", """{"version":1,"name":"Grade"}"""), api.Submissions.Single());
-    }
-
-    [Fact]
-    public async Task StatsWindowListsStatsWithTheirType()
-    {
-        var api = new FakePlayerApi();
-        api.AddStat("Rank", "number");
-        api.AddStat("Teaching", "text");
-        CharacterStatsViewModel? shown = null;
-        var dialogs = new FakePlayerDialogs { OnStats = stats => Task.FromResult(shown = stats) };
-        var roster = await LoadedRosterAsync(api, dialogs);
-
-        await roster.ManageStatsCommand.ExecuteAsync();
-
-        Assert.Equal(["Rank (Number)", "Teaching (Text)"], shown!.Stats.Select(stat => stat.DisplayName));
-    }
-
-    [Fact]
     public async Task ExpiredSessionIsReported()
     {
         var api = new FakePlayerApi();

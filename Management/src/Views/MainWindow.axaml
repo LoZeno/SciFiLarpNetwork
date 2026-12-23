@@ -192,6 +192,11 @@
                   <categories:CharacterCategoryScreenView DataContext="{Binding CharacterCategories}" />
                 </layout:FillViewport>
               </layout:ScreenScrollViewer>
+              <layout:ScreenScrollViewer Classes="screen" IsVisible="{Binding IsCharacterStatsOpen}">
+                <layout:FillViewport>
+                  <players:CharacterStatsScreenView DataContext="{Binding CharacterStats}" />
+                </layout:FillViewport>
+              </layout:ScreenScrollViewer>
               <layout:ScreenScrollViewer Classes="screen" IsVisible="{Binding IsNetworkCatalogOpen}">
                 <layout:FillViewport>
                   <networks:NetworkCatalogView DataContext="{Binding NetworkCatalog}" />

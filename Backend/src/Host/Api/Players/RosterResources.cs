@@ -236,7 +236,8 @@ internal sealed class RosterResources(IApplicationText text, string pathBase, bo
             Properties = new CharacterStatCollectionProperties(
                 text.GetLocalizedText("api.characterStats"),
                 text.GetLocalizedText("api.characterStatsDescription"),
-                includeArchived),
+                includeArchived,
+                Options<CharacterStatType>("stats.type")),
             Entities = stats.Select(stat => new SirenSubEntity
             {
                 Rel = ["item"],

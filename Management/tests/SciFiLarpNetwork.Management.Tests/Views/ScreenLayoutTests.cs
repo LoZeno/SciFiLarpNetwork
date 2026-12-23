@@ -230,6 +230,7 @@ public sealed class ScreenLayoutTests
         NavigationScreen.CharacterCategories => CharacterCategoriesApi(),
         NavigationScreen.NetworkCatalog => NetworkCatalogApi(),
         NavigationScreen.PlayerRoster => PlayerRosterApi(),
+        NavigationScreen.CharacterStats => CharacterStatsApi(),
         NavigationScreen.CardTemplates => new FakeCardTemplateApi(),
         NavigationScreen.Events => EventsApi(),
         NavigationScreen.Messages => MessagesApi(),
@@ -279,6 +280,14 @@ public sealed class ScreenLayoutTests
     {
         var api = new FakePlayerApi();
         api.AddCharacter(api.AddPlayer("Ann"), "Kira").SignInUserName = "commander-kira-of-the-blue-fleet";
+        return api;
+    }
+
+    private static FakePlayerApi CharacterStatsApi()
+    {
+        var api = new FakePlayerApi();
+        api.AddStat("Rank", "number");
+        api.AddStat("Combat training with long and short blades", "text", isArchived: true);
         return api;
     }
 

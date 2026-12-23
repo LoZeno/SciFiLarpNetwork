@@ -94,22 +94,4 @@ public sealed class ItalianNounAgreementTests
             new { New = "Nuova", ShowArchived = "Mostra archiviate" },
             new { New = catalog.NewLabel, ShowArchived = catalog.ShowArchivedLabel });
     }
-
-    [Fact]
-    public async Task StatLabelsAreFeminine()
-    {
-        var api = new FakePlayerApi();
-        api.AddStat("Rank", "number", isArchived: true);
-        CharacterStatsViewModel? stats = null;
-        var dialogs = new FakePlayerDialogs { OnStats = shown => Task.FromResult(stats = shown) };
-        var roster = new PlayerRosterViewModel(api, new JsonLocalizer(), dialogs, ApiBaseUrl, "it", FakePlayerApi.PlayersHref);
-        await roster.LoadAsync();
-        await roster.ManageStatsCommand.ExecuteAsync();
-
-        stats!.ShowArchived = true;
-
-        Assert.Equal(
-            new { ShowArchived = "Mostra archiviate", Archived = true },
-            new { ShowArchived = stats.ShowArchivedLabel, Archived = stats.Stats.Single().DisplayName.EndsWith("(Archiviata)", StringComparison.Ordinal) });
-    }
 }

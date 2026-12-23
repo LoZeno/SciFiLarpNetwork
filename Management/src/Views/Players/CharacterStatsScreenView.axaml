@@ -1,17 +1,11 @@
-<Window
-    x:Class="SciFiLarpNetwork.Management.Views.Players.CharacterStatsWindow"
+<UserControl
+    x:Class="SciFiLarpNetwork.Management.Views.Players.CharacterStatsScreenView"
     xmlns="https://github.com/avaloniaui"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:conv="using:SciFiLarpNetwork.Management.Views.Converters"
     xmlns:vm="using:SciFiLarpNetwork.Management.ViewModels.Players"
-    x:DataType="vm:CharacterStatsViewModel"
-    Title="{Binding Title}"
-    Width="520"
-    Height="600"
-    MinWidth="400"
-    MinHeight="400"
-    WindowStartupLocation="CenterOwner">
-  <DockPanel Margin="24">
+    x:DataType="vm:CharacterStatsViewModel">
+  <DockPanel>
     <StackPanel DockPanel.Dock="Top" Spacing="8">
       <TextBlock Classes="heading" Text="{Binding Title, Converter={x:Static conv:UpperCaseConverter.Instance}}" />
       <TextBlock FontSize="12" Text="{Binding Help}" TextWrapping="Wrap" />
@@ -22,16 +16,13 @@
           TextWrapping="Wrap" />
       <CheckBox Content="{Binding ShowArchivedLabel}" IsChecked="{Binding ShowArchived}" />
     </StackPanel>
-    <StackPanel Margin="0,12,0,0" DockPanel.Dock="Bottom" Spacing="8">
-      <StackPanel IsVisible="{Binding CanWrite}" Spacing="8">
-        <TextBlock Text="{Binding NewNameLabel}" />
-        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
-          <TextBox Grid.Column="0" AutomationProperties.Name="{Binding NewNameLabel}" MaxLength="64" Text="{Binding NewName, Mode=TwoWay}" />
-          <Button Grid.Column="1" Command="{Binding RenameCommand}" Content="{Binding RenameLabel}" />
-        </Grid>
-        <Button Command="{Binding ToggleArchivedCommand}" Content="{Binding ToggleArchivedLabel}" />
-      </StackPanel>
-      <Button HorizontalAlignment="Right" Command="{Binding CloseCommand}" Content="{Binding CloseLabel}" IsCancel="True" />
+    <StackPanel Margin="0,8,0,0" DockPanel.Dock="Bottom" IsVisible="{Binding CanWrite}" Spacing="8">
+      <TextBlock Text="{Binding NewNameLabel}" />
+      <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+        <TextBox Grid.Column="0" AutomationProperties.Name="{Binding NewNameLabel}" MaxLength="64" Text="{Binding NewName, Mode=TwoWay}" />
+        <Button Grid.Column="1" Command="{Binding RenameCommand}" Content="{Binding RenameLabel}" />
+      </Grid>
+      <Button Command="{Binding ToggleArchivedCommand}" Content="{Binding ToggleArchivedLabel}" />
     </StackPanel>
     <TextBlock
         Margin="0,8"
@@ -51,4 +42,4 @@
       </ListBox.ItemTemplate>
     </ListBox>
   </DockPanel>
-</Window>
+</UserControl>

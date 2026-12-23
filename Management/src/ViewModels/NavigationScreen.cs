@@ -6,6 +6,7 @@ public enum NavigationScreen
     ResourceSummary,
     TalentCatalog,
     CharacterCategories,
+    CharacterStats,
     NetworkCatalog,
     PlayerRoster,
     CardTemplates,

@@ -11,8 +11,6 @@ internal sealed class FakePlayerDialogs : IPlayerDialogService
 
     public Func<CharacterEditorViewModel, Task> OnCharacterEditor { get; init; } = _ => Task.CompletedTask;
 
-    public Func<CharacterStatsViewModel, Task> OnStats { get; init; } = _ => Task.CompletedTask;
-
     public Func<CharacterSkillsViewModel, Task> OnCharacterSkills { get; init; } = _ => Task.CompletedTask;
 
     public CharacterSkillsViewModel? LastCharacterSkills { get; private set; }
@@ -32,8 +30,6 @@ internal sealed class FakePlayerDialogs : IPlayerDialogService
         LastCharacterEditor = editor;
         return OnCharacterEditor(editor);
     }
-
-    public Task ShowStatsAsync(CharacterStatsViewModel stats) => OnStats(stats);
 
     public Task ShowCharacterSkillsAsync(CharacterSkillsViewModel skills)
     {

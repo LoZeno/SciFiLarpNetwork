@@ -243,28 +243,19 @@ public sealed class PlayerRosterWindowTests
     });
 
     [Fact]
-    public Task StatsWindowShowsTheStats() => AvaloniaUi.Run(async () =>
+    public Task StatsScreenShowsTheStats() => AvaloniaUi.Run(async () =>
     {
         var api = new FakePlayerApi();
         api.AddStat("Rank", "number");
-        CharacterStatsWindow? shown = null;
-        var dialogs = new FakePlayerDialogs
-        {
-            OnStats = stats =>
-            {
-                shown = new CharacterStatsWindow(stats);
-                shown.Show();
-                Dispatcher.UIThread.RunJobs();
-                return Task.CompletedTask;
-            }
-        };
-        var roster = new PlayerRosterViewModel(api, new JsonLocalizer(), dialogs, "http://localhost/api", "en", FakePlayerApi.PlayersHref);
-        await roster.LoadAsync();
+        var stats = new CharacterStatsViewModel(api, new JsonLocalizer(), new FakePlayerDialogs(), "http://localhost/api", "en", FakePlayerApi.StatsHref);
+        await stats.LoadAsync();
+        var window = new Window { Content = new CharacterStatsScreenView { DataContext = stats } };
 
-        await roster.ManageStatsCommand.ExecuteAsync();
+        window.Show();
+        Dispatcher.UIThread.RunJobs();
 
-        Assert.Contains(shown!.GetVisualDescendants().OfType<TextBlock>(), block => block.Text == "Rank (Number)");
-        shown!.Close();
+        Assert.Contains(window.GetVisualDescendants().OfType<TextBlock>(), block => block.Text == "Rank (Number)");
+        window.Close();
     });
 
     [Fact]
