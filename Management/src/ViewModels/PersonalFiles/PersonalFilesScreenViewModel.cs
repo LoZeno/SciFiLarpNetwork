@@ -67,8 +67,8 @@ public sealed class PersonalFilesScreenViewModel : ScreenViewModel
         FindCharactersCommand = new AsyncCommand(() => RunAsync(() => FindCharactersAsync(SearchText.Trim())),
             HandleUnexpectedFailure, () => !IsBusy && !string.IsNullOrWhiteSpace(SearchText));
         _repeatSearchCommand = new AsyncCommand(() => RunAsync(RepeatSearchAsync), HandleUnexpectedFailure);
-        ReloadCommand = new AsyncCommand(() => RunAsync(LoadStoragesCoreAsync), HandleUnexpectedFailure,
-            () => !IsBusy && _storagesHref is not null);
+        ReloadCommand = new AsyncCommand(() => RunAsync(ReloadCoreAsync), HandleUnexpectedFailure,
+            () => !IsBusy && HasCharacter);
         ReplaceAll(SortChoices, NewSortChoices());
         _selectedSort = SortChoices[0];
     }
@@ -132,6 +132,7 @@ public sealed class PersonalFilesScreenViewModel : ScreenViewModel
             OnPropertyChanged();
             OnPropertyChanged(nameof(CharacterPlaceholder));
             OnPropertyChanged(nameof(HasCharacterPlaceholder));
+            OnPropertyChanged(nameof(HasCharacter));
             ForgetCharacter();
             _loadCharacterCommand.Execute(null);
         }
@@ -226,6 +227,8 @@ public sealed class PersonalFilesScreenViewModel : ScreenViewModel
     public string? CharacterPlaceholder => SelectedCharacter is null ? Translate("personalFiles.chooseCharacter") : null;
 
     public bool HasCharacterPlaceholder => CharacterPlaceholder is not null;
+
+    public bool HasCharacter => SelectedCharacter is not null;
 
     public bool HasStorages => Storages.Count > 0;
 
@@ -376,7 +379,7 @@ public sealed class PersonalFilesScreenViewModel : ScreenViewModel
         foreach (var name in new[]
                  {
                      nameof(HasFoundCharacters), nameof(SearchMessage), nameof(HasSearchMessage), nameof(CharacterPlaceholder),
-                     nameof(HasCharacterPlaceholder)
+                     nameof(HasCharacterPlaceholder), nameof(HasCharacter)
                  })
         {
             OnPropertyChanged(name);
@@ -403,6 +406,9 @@ public sealed class PersonalFilesScreenViewModel : ScreenViewModel
         ShowStorage(null);
         ReloadCommand.NotifyCanExecuteChanged();
     }
+
+    /// <summary>Starts again from the step that failed: the character itself when its Storages link was never read.</summary>
+    private Task ReloadCoreAsync() => _storagesHref is null ? LoadCharacterCoreAsync() : LoadStoragesCoreAsync();
 
     private async Task LoadCharacterCoreAsync()
     {

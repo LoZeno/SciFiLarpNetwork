@@ -74,10 +74,11 @@
             </ComboBox>
           </Grid>
           <TextBlock IsVisible="{Binding HasStoragePlaceholder}" Text="{Binding StoragePlaceholder}" TextWrapping="Wrap" />
-          <WrapPanel IsVisible="{Binding HasStorage}" ItemSpacing="8" LineSpacing="8">
-            <TextBlock VerticalAlignment="Center" Text="{Binding SortLabel}" />
+          <WrapPanel IsVisible="{Binding HasCharacter}" ItemSpacing="8" LineSpacing="8">
+            <TextBlock VerticalAlignment="Center" IsVisible="{Binding HasStorage}" Text="{Binding SortLabel}" />
             <ComboBox
                 MinWidth="160"
+                IsVisible="{Binding HasStorage}"
                 AutomationProperties.Name="{Binding SortLabel}"
                 ItemsSource="{Binding SortChoices}"
                 SelectedItem="{Binding SelectedSort, Mode=TwoWay}" />

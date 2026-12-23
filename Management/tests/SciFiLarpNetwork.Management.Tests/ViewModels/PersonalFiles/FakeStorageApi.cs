@@ -16,7 +16,8 @@ internal sealed class FakeStorageApi
 {
     public const string CharactersHref = "/api/v1/characters";
     private const int PageSize = 50;
-    public const string StoragesHref = "/api/v1/characters/00000000-0000-0000-0000-00000000000a/storages";
+    public const string KiraHref = "/api/v1/characters/00000000-0000-0000-0000-00000000000a";
+    public const string StoragesHref = KiraHref + "/storages";
     private static readonly Guid KiraId = Guid.Parse("00000000-0000-0000-0000-00000000000a");
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
     private readonly List<FakeStorageCharacter> _characters = [new(KiraId, 1, "Kira")];

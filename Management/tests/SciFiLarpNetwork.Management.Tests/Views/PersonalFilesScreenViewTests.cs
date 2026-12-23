@@ -51,6 +51,22 @@ public sealed class PersonalFilesScreenViewTests
         window.Close();
     });
 
+    [Theory]
+    [InlineData(FakeStorageApi.KiraHref)]
+    [InlineData(FakeStorageApi.StoragesHref)]
+    public Task ReloadIsShownAfterAFailedLoad(string failedHref) => AvaloniaUi.Run(async () =>
+    {
+        var api = new FakeStorageApi();
+        api.AddStorage("Core");
+        api.GetFailures[failedHref] = new HttpRequestException("offline");
+        var window = await ShownAsync(api);
+
+        var reload = window.GetVisualDescendants().OfType<Button>().Where(button => Equals(button.Content, "Reload"));
+
+        Assert.True(reload.Single().IsEffectivelyVisible);
+        window.Close();
+    });
+
     /// <summary>Reload reads the open file again, so its text is fresh; nothing else reads it again.</summary>
     [Theory]
     [InlineData("reload", 1)]

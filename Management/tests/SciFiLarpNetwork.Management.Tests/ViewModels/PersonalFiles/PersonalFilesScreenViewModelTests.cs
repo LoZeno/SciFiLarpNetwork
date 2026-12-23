@@ -630,6 +630,61 @@ public sealed class PersonalFilesScreenViewModelTests
             (personalFiles.StatusMessage, personalFiles.HasStoragesPlaceholder));
     }
 
+    [Theory]
+    [InlineData(FakeStorageApi.KiraHref)]
+    [InlineData(FakeStorageApi.StoragesHref)]
+    public async Task ReloadIsOfferedAfterAFailedLoad(string failedHref)
+    {
+        var api = new FakeStorageApi();
+        api.AddStorage("Core").AddFile("Memo");
+        api.GetFailures[failedHref] = new HttpRequestException("offline");
+
+        var personalFiles = await LoadedAsync(api);
+
+        Assert.Equal((true, true), (personalFiles.HasCharacter, personalFiles.ReloadCommand.CanExecute(null)));
+    }
+
+    [Theory]
+    [InlineData(FakeStorageApi.KiraHref)]
+    [InlineData(FakeStorageApi.StoragesHref)]
+    [InlineData("tree")]
+    public async Task ReloadAfterAFailedLoadShowsTheTree(string failedHref)
+    {
+        var api = new FakeStorageApi();
+        var core = api.AddStorage("Core");
+        core.AddFile("Memo");
+        var href = failedHref == "tree" ? FakeStorageApi.StorageHref(core) : failedHref;
+        api.GetFailures[href] = new HttpRequestException("offline");
+        var personalFiles = await LoadedAsync(api);
+        api.GetFailures.Remove(href);
+
+        await personalFiles.ReloadCommand.ExecuteAsync();
+
+        Assert.Equal(["Memo"], personalFiles.TreeRoots.Select(node => node.Entry.Name));
+    }
+
+    [Fact]
+    public async Task NoCharacterChosenOffersNoReload()
+    {
+        var personalFiles = await OpenedAsync(new FakeStorageApi());
+
+        Assert.Equal((false, false), (personalFiles.HasCharacter, personalFiles.ReloadCommand.CanExecute(null)));
+    }
+
+    [Fact]
+    public async Task SearchThatLosesTheChosenCharacterHidesReload()
+    {
+        var api = new FakeStorageApi();
+        api.AddStorage("Core");
+        var personalFiles = await LoadedAsync(api);
+        var changed = new List<string?>();
+        personalFiles.PropertyChanged += (_, e) => changed.Add(e.PropertyName);
+
+        await SearchAsync(personalFiles, "Nobody");
+
+        Assert.Contains(nameof(PersonalFilesScreenViewModel.HasCharacter), changed);
+    }
+
     [Fact]
     public async Task FailedTreeLoadShowsNoTreeOfTheStorageChosenBefore()
     {
