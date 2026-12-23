@@ -33,6 +33,8 @@ internal sealed class RosterResources(IApplicationText text, string pathBase, bo
 
     private string CharacterConditionsPath(Guid characterId) => $"{CharacterPath(characterId)}/conditions";
 
+    private string CharacterStoragesPath(Guid characterId) => $"{CharacterPath(characterId)}/storages";
+
     private string CharacterCardsPath => $"{pathBase}/api/v1/character-cards";
 
     private string NetworksPath => $"{pathBase}/api/v1/networks";
@@ -172,6 +174,7 @@ internal sealed class RosterResources(IApplicationText text, string pathBase, bo
                 new SirenLink { Rel = [SirenRelations.Player], Href = PlayerPath(character.PlayerId) },
                 new SirenLink { Rel = [SirenRelations.CharacterSkills], Href = CharacterSkillsPath(character.CharacterId) },
                 new SirenLink { Rel = [SirenRelations.CharacterConditions], Href = CharacterConditionsPath(character.CharacterId) },
+                new SirenLink { Rel = [SirenRelations.CharacterStorages], Href = CharacterStoragesPath(character.CharacterId) },
                 new SirenLink { Rel = [SirenRelations.CharacterStats], Href = StatsPath },
                 new SirenLink { Rel = [SirenRelations.Networks], Href = NetworksPath },
                 new SirenLink { Rel = [SirenRelations.Species], Href = SpeciesPath },
