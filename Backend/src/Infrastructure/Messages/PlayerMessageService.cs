@@ -1,7 +1,6 @@
 using Marten;
 using SciFiLarpNetwork.Backend.Application.Messages;
 using SciFiLarpNetwork.Backend.Infrastructure.ClientRequests;
-using SciFiLarpNetwork.Backend.Infrastructure.Inboxes.InboxDocuments;
 using SciFiLarpNetwork.Backend.Infrastructure.Messages.MessageDocuments;
 using SciFiLarpNetwork.Backend.Infrastructure.Persistence.EventStore;
 using SciFiLarpNetwork.Common.ContentMarkdown;
@@ -103,10 +102,6 @@ internal sealed class PlayerMessageService(
     private async Task<Guid?> OpenInboxIdAsync(MessageOwner owner, CancellationToken cancellationToken)
     {
         await using var session = sessions.QuerySession();
-        var inboxIds = await session.Query<InboxDocument>()
-            .Where(inbox => inbox.CharacterId == owner.CharacterId && inbox.NetworkId == owner.NetworkId && inbox.IsOpen)
-            .Select(inbox => inbox.Id)
-            .ToListAsync(cancellationToken);
-        return inboxIds.Count == 0 ? null : inboxIds[0];
+        return await session.FindOpenInboxIdAsync(owner, cancellationToken);
     }
 }

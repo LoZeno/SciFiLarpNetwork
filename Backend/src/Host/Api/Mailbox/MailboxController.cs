@@ -4,8 +4,11 @@ using Microsoft.AspNetCore.Mvc;
 using SciFiLarpNetwork.Backend.Api.Devices;
 using SciFiLarpNetwork.Backend.Api.Messages;
 using SciFiLarpNetwork.Backend.Api.NetworkSignIn;
+using SciFiLarpNetwork.Backend.Application.Mailbox;
 using SciFiLarpNetwork.Backend.Application.Messages;
 using SciFiLarpNetwork.Backend.Application.NetworkSignIn;
+using SciFiLarpNetwork.Backend.Domain.Mailbox;
+using SciFiLarpNetwork.Backend.Localization.Text;
 using SciFiLarpNetwork.Common.Siren;
 
 namespace SciFiLarpNetwork.Backend.Api.Mailbox;
@@ -19,9 +22,13 @@ namespace SciFiLarpNetwork.Backend.Api.Mailbox;
 [Produces(SirenMediaTypes.Json)]
 [AllowAnonymous]
 [RequireCharacterSession]
-public sealed class MailboxController(IPlayerMessageService messages) : ControllerBase
+public sealed class MailboxController(
+    IMailboxService mailbox,
+    IMailboxCommandService commands,
+    IPlayerMessageService messages,
+    IApplicationText text) : ControllerBase
 {
-    private MailboxResources Resources => new(Request.PathBase);
+    private MailboxResources Resources => new(text, Request.PathBase);
 
     private MessageOwner Owner
     {
@@ -30,6 +37,54 @@ public sealed class MailboxController(IPlayerMessageService messages) : Controll
             var current = HttpContext.Features.GetRequiredFeature<CurrentCharacterSession>();
             return new MessageOwner(current.Session.CharacterId, current.Network.NetworkId);
         }
+    }
+
+    [HttpGet]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+    public async Task<ActionResult<SirenEntity<MailboxProperties>>> GetMailbox(CancellationToken cancellationToken)
+    {
+        var result = await mailbox.GetMailboxAsync(Owner, cancellationToken);
+        return result.Value is { } summary ? Ok(Resources.Mailbox(summary)) : Refused(result);
+    }
+
+    [HttpGet("inbox")]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+    public async Task<ActionResult<SirenEntity<MailboxPageProperties>>> GetInbox(
+        [FromQuery] int page = 1,
+        CancellationToken cancellationToken = default)
+    {
+        var result = await mailbox.GetInboxAsync(Owner, page, cancellationToken);
+        return result.Value is { } list ? Ok(Resources.Inbox(list)) : Refused(result);
+    }
+
+    [HttpGet("sent")]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+    public async Task<ActionResult<SirenEntity<MailboxPageProperties>>> GetSent(
+        [FromQuery] int page = 1,
+        CancellationToken cancellationToken = default)
+    {
+        var result = await mailbox.GetSentAsync(Owner, page, cancellationToken);
+        return result.Value is { } list ? Ok(Resources.Sent(list)) : Refused(result);
+    }
+
+    [HttpGet("inbox/{messageId:guid}")]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+    public async Task<ActionResult<SirenEntity<ReceivedMessageProperties>>> GetReceivedMessage(
+        Guid messageId,
+        CancellationToken cancellationToken)
+    {
+        var result = await mailbox.GetReceivedMessageAsync(Owner, messageId, cancellationToken);
+        return result.Value is { } message ? Ok(Resources.Received(message)) : Refused(result);
+    }
+
+    [HttpGet("sent/{messageId:guid}")]
+    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+    public async Task<ActionResult<SirenEntity<SentMessageDetailsProperties>>> GetSentMessage(
+        Guid messageId,
+        CancellationToken cancellationToken)
+    {
+        var result = await mailbox.GetSentMessageAsync(Owner, messageId, cancellationToken);
+        return result.Value is { } message ? Ok(Resources.SentDetails(message)) : Refused(result);
     }
 
     [HttpPost("sent")]
@@ -43,12 +98,40 @@ public sealed class MailboxController(IPlayerMessageService messages) : Controll
             : Refused(result);
     }
 
-    /// <summary>Settles a send whose answer never arrived, so the client can safely go on with a new one.</summary>
+    /// <summary>Marks a received message read; marking it again changes nothing.</summary>
+    [HttpPost("inbox/{messageId:guid}/read")]
+    public async Task<ActionResult<SirenEntity<MailboxProperties>>> MarkRead(
+        Guid messageId,
+        CancellationToken cancellationToken)
+    {
+        var result = await commands.MarkReadAsync(Owner, messageId, cancellationToken);
+        return result.Value is { } summary ? Ok(Resources.Marked(summary)) : Refused(result);
+    }
+
+    [HttpPost("{view:regex(^(inbox|sent)$)}/{messageId:guid}/hidden")]
+    public async Task<ActionResult<SirenEntity<MailboxProperties>>> Hide(
+        string view,
+        Guid messageId,
+        [FromBody] MailboxHideRequest request,
+        CancellationToken cancellationToken)
+    {
+        var result = await commands.HideAsync(Owner, request.RequestId,
+            view == "inbox" ? MailboxView.Inbox : MailboxView.Sent, messageId, cancellationToken);
+        return result.Value is { } summary ? Ok(Resources.Marked(summary)) : Refused(result);
+    }
+
+    /// <summary>Settles a request whose answer never arrived, so the client can safely go on with a new one.</summary>
     [HttpPost("closed-requests")]
     public async Task<ActionResult<SirenEntity<ClosedMailboxRequestProperties>>> CloseRequest(
         [FromBody] MailboxRequestCloseRequest request,
         CancellationToken cancellationToken)
     {
+        if (request.Action == MailboxAction.Hide)
+        {
+            var hidden = await commands.CloseHideRequestAsync(Owner, request.RequestId, cancellationToken);
+            return hidden.Value is { } closedHide ? Ok(Resources.Closed(closedHide)) : Refused(hidden);
+        }
+
         var result = await messages.CloseSendRequestAsync(Owner, request.RequestId, cancellationToken);
         return result.Value is { } closed ? Ok(Resources.Closed(closed)) : Refused(result);
     }
