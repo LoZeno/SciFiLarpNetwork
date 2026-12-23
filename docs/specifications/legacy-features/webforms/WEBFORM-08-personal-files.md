@@ -163,7 +163,7 @@ Decided while building SPEC-22 row 68, on 2026-12-22:
 - The saved request data of a removed file holds none of its title or body, with an integration test.
 - A new file whose reply is lost, then saved with a changed title and body, ends as one file with the changed text, with a web client test.
 - A removal that never arrived, followed by an edit of the same file, leaves the file in place with the edit saved, with a web client test.
-- A second tap on **Save to Storage** after an answered save makes a second copy; after a save with no answer it ends as one copy. Web client tests cover both, built with the buttons of rows 71 and 74.
+- A second tap on **Save to Storage** after an answered save makes a second copy; after a save with no answer it ends as one copy. Web client tests cover both, built with the buttons of rows 71 and 75.
 - When 30 characters save a copy with the same picture at the same moment, all 30 copies are saved, with an integration test; the existing race test of a removal against a first use still passes.
 - The player media route serves a library item to a signed-in character, refuses anonymous requests, and offers no list; a character session is still refused by the administrator media endpoint. Each is an API test.
 - A video placed without options reaches the web client as a video, and a picture as a picture, by the content tree of [WEBFORM-34](WEBFORM-34-contacts.md), with an API test and a web client test.
