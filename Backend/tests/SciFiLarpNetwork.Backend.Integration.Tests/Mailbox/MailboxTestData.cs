@@ -58,6 +58,51 @@ internal sealed class MailboxTestData(AdministratorAuthenticationFactory factory
     public Task<HttpResponseMessage> CloseHideAsync(SignedInCharacter character, Guid requestId) =>
         Characters.SendAsync(character, HttpMethod.Post, $"{MailboxPath}/closed-requests", new { requestId, action = "hide" });
 
+    public Task<HttpResponseMessage> SendToAsync(SignedInCharacter sender, object recipients, Guid? requestId = null)
+    {
+        var payload = new Dictionary<string, object?>
+        {
+            ["requestId"] = requestId ?? Guid.NewGuid(),
+            ["title"] = "Supply run",
+            ["body"] = "Meet at the dock."
+        };
+        foreach (var property in recipients.GetType().GetProperties())
+        {
+            payload[property.Name] = property.GetValue(recipients);
+        }
+
+        return Characters.SendAsync(sender, HttpMethod.Post, $"{MailboxPath}/sent", payload);
+    }
+
+    public Task<HttpResponseMessage> AddFromMessageAsync(SignedInCharacter character, Guid messageId, string name = "shadow",
+        string? notes = null, Guid? requestId = null) =>
+        Characters.SendAsync(character, HttpMethod.Post, $"{ContactsTestData.ContactsPath}/from-messages",
+            new { requestId = requestId ?? Guid.NewGuid(), messageId, name, notes });
+
+    public async Task<SavedContactSnapshot> AddedFromMessageAsync(SignedInCharacter character, Guid messageId,
+        string name = "shadow", Guid? requestId = null)
+    {
+        using var response = await AddFromMessageAsync(character, messageId, name, requestId: requestId);
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+        return await ContactsTestData.SavedAsync(response);
+    }
+
+    public Task<HttpResponseMessage> LinkAsync(SignedInCharacter character, SavedContactSnapshot contact, Guid messageId) =>
+        Characters.SendAsync(character, HttpMethod.Post, $"{ContactsTestData.ContactsPath}/{contact.ContactId:D}/link",
+            new { requestId = Guid.NewGuid(), version = contact.Version, messageId });
+
+    /// <summary>The contact as the list shows it: its address and its link version, null for one added by hand.</summary>
+    public async Task<(string Address, long? LinkVersion)> ContactAsync(SignedInCharacter character, Guid contactId)
+    {
+        var contact = await DocumentAsync(character, $"{ContactsTestData.ContactsPath}/{contactId:D}");
+        return (contact.Property("address").GetString()!,
+            contact.Root.GetProperty("properties").TryGetProperty("linkVersion", out var linkVersion) ? linkVersion.GetInt64() : null);
+    }
+
+    /// <summary>The messages in the character's Inbox view.</summary>
+    public async Task<int> ReceivedCountAsync(SignedInCharacter character) =>
+        (await DocumentAsync(character, $"{MailboxPath}/inbox")).Entities().Length;
+
     /// <summary>Sends a message and checks that it worked.</summary>
     public async Task<SentSnapshot> SentAsync(SignedInCharacter sender, Guid? requestId = null, params string[] addresses)
     {

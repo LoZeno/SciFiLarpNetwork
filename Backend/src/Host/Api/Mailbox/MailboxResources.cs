@@ -1,4 +1,5 @@
 using SciFiLarpNetwork.Backend.Api.CharacterFeatures;
+using SciFiLarpNetwork.Backend.Api.Contacts;
 using SciFiLarpNetwork.Backend.Api.ContentBodies;
 using SciFiLarpNetwork.Backend.Application.Mailbox;
 using SciFiLarpNetwork.Backend.Application.Messages;
@@ -75,7 +76,8 @@ internal sealed class MailboxResources(IApplicationText text, string pathBase)
             [
                 ReadAction(message.MessageId),
                 HideAction(MailboxView.Inbox, message.MessageId),
-                SendAction("reply")
+                SendAction("reply"),
+                new ContactResources(text, pathBase).AddFromMessageAction()
             ]
         };
 

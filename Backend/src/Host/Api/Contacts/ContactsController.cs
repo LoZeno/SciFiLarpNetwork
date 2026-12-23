@@ -65,6 +65,30 @@ public sealed class ContactsController(
             : Refused(result.Outcome);
     }
 
+    /// <summary><b>Add to contacts</b>: the sender's inbox comes from the received message, never from the request.</summary>
+    [HttpPost("from-messages")]
+    public async Task<ActionResult<SirenEntity<SavedContactProperties>>> AddContactFromMessage(
+        [FromBody] ContactFromMessageRequest request,
+        CancellationToken cancellationToken)
+    {
+        var result = await commands.AddFromMessageAsync(Owner, request.RequestId, request.ToContact(), cancellationToken);
+        return result is { Outcome: ContactOutcome.Succeeded, Value: { } saved }
+            ? Created(Resources.ContactPath(saved.ContactId), Resources.Saved(saved))
+            : Refused(result);
+    }
+
+    /// <summary>Links a contact added by hand to the sender of a received message, keeping its name and notes.</summary>
+    [HttpPost("{contactId:guid}/link")]
+    public async Task<ActionResult<SirenEntity<SavedContactProperties>>> LinkContact(
+        Guid contactId,
+        [FromBody] ContactLinkRequest request,
+        CancellationToken cancellationToken)
+    {
+        var result = await commands.LinkAsync(Owner, request.RequestId,
+            new ContactLink(contactId, request.Version, request.MessageId), cancellationToken);
+        return result.Value is { } saved ? Ok(Resources.Saved(saved)) : Refused(result.Outcome);
+    }
+
     [HttpPut("{contactId:guid}")]
     public async Task<ActionResult<SirenEntity<SavedContactProperties>>> EditContact(
         Guid contactId,
@@ -107,4 +131,7 @@ public sealed class ContactsController(
 
     private ObjectResult Refused(ContactOutcome outcome) =>
         DeviceErrorResults.Create(HttpContext, ContactErrors.ToApiException(outcome));
+
+    private ObjectResult Refused(ContactResult<SavedContact> result) =>
+        DeviceErrorResults.Create(HttpContext, ContactErrors.ToApiException(result));
 }

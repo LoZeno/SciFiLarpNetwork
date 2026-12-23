@@ -450,6 +450,7 @@ public static class DependencyInjection
             options.Events.AddEventType<ContactAdded>();
             options.Events.AddEventType<ContactEdited>();
             options.Events.AddEventType<ContactRemoved>();
+            options.Events.AddEventType<ContactLinked>();
 
             // Contact commands decide on this write model (the limit, used addresses, a contact's version), and the list
             // shows a change right after it is saved.

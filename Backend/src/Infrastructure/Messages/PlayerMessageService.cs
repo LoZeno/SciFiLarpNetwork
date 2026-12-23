@@ -52,6 +52,7 @@ internal sealed class PlayerMessageService(
         {
             owner.NetworkId,
             Addresses = draft.DistinctRecipientAddresses,
+            Contacts = draft.DistinctContacts,
             draft.ToReplySender,
             draft.Title,
             draft.Body,
@@ -94,6 +95,7 @@ internal sealed class PlayerMessageService(
     private static IReadOnlyList<PlayerRecipient> Recipients(PlayerMessageDraft draft) =>
     [
         .. draft.ToReplySender ? [PlayerRecipient.ReplySender] : Array.Empty<PlayerRecipient>(),
+        .. draft.DistinctContacts.Select(PlayerRecipient.Picked),
         .. draft.DistinctRecipientAddresses.Select(PlayerRecipient.Typed)
     ];
 

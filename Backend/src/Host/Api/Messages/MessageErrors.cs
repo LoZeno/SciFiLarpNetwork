@@ -20,6 +20,7 @@ public static class MessageErrors
     public const string InvalidAddresses = "errors.invalidAddresses";
     public const string UnknownReplySource = "errors.unknownReplySource";
     public const string MessageIdInUse = "errors.messageIdInUse";
+    public const string ContactNotFound = "errors.contactNotFound";
 
     /// <summary>The error detail key listing the inboxes an error is about.</summary>
     public const string InboxIdsErrorKey = "inboxIds";
@@ -56,6 +57,8 @@ public static class MessageErrors
             MessageOutcome.InvalidRequestId => Create(StatusCodes.Status400BadRequest, ApiErrorCodes.Validation),
             MessageOutcome.RequestIdInUse => Create(StatusCodes.Status409Conflict, ContactErrors.RequestIdInUse),
             MessageOutcome.RequestCancelled => Create(StatusCodes.Status409Conflict, ContactErrors.RequestCancelled),
+            MessageOutcome.ContactNotFound => WithSubjects(StatusCodes.Status409Conflict, ContactNotFound,
+                ContactErrors.ContactIdsErrorKey, result.Subjects),
             MessageOutcome.PlayerMediaNotAllowed =>
                 Create(StatusCodes.Status400BadRequest, ContactErrors.PlayerMediaNotAllowed),
             _ => throw new ArgumentOutOfRangeException(nameof(result), result.Outcome, "A successful outcome is not an error.")

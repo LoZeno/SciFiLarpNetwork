@@ -7,13 +7,21 @@ namespace SciFiLarpNetwork.Backend.Application.Messages;
 /// Whether the answered message's sender is a recipient, as the reply filled it in and the player left it: the server
 /// takes that inbox from the answered message, so the reply still arrives after the inbox was renamed.
 /// </param>
+/// <param name="Contacts">
+/// Picked contacts that follow an inbox. The message goes to that inbox, and only while the contact still has the link
+/// version the draft showed; a contact added by hand is sent as its typed address instead.
+/// </param>
 public sealed record PlayerMessageDraft(
     IReadOnlyList<string> RecipientAddresses,
     string? Title,
     string? Body,
     Guid? ReplyToMessageId = null,
-    bool ToReplySender = false)
+    bool ToReplySender = false,
+    IReadOnlyList<PickedContact>? Contacts = null)
 {
+    /// <summary>The picked contacts, each once; a request body can carry a null list.</summary>
+    public IReadOnlyList<PickedContact> DistinctContacts => [.. (Contacts ?? []).DistinctBy(contact => contact.ContactId)];
+
     /// <summary>
     /// The addresses in the order they were given, trimmed, each once whatever its letter case. A request body can carry
     /// a null list or null entries: the list counts as empty, and an entry as an empty, so malformed, address.
@@ -26,5 +34,5 @@ public sealed record PlayerMessageDraft(
     ];
 
     /// <summary>The recipients the draft names, before any of them is resolved to an inbox.</summary>
-    public int RecipientCount => DistinctRecipientAddresses.Count + (ToReplySender ? 1 : 0);
+    public int RecipientCount => DistinctRecipientAddresses.Count + DistinctContacts.Count + (ToReplySender ? 1 : 0);
 }

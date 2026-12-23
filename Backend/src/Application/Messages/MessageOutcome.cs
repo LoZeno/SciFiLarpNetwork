@@ -67,5 +67,11 @@ public enum MessageOutcome
     RequestCancelled,
 
     /// <summary>A player-written body places a picture or video.</summary>
-    PlayerMediaNotAllowed
+    PlayerMediaNotAllowed,
+
+    /// <summary>
+    /// The picked contacts listed in <see cref="MessageResult{T}.Subjects"/> were removed, lost their inbox link, or were
+    /// linked again, since the draft showed them.
+    /// </summary>
+    ContactNotFound
 }

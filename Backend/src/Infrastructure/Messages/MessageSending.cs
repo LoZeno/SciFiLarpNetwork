@@ -4,10 +4,12 @@ using Marten;
 using Microsoft.Extensions.Logging;
 using SciFiLarpNetwork.Backend.Application.Messages;
 using SciFiLarpNetwork.Backend.Domain.Events.MessageEvents;
+using SciFiLarpNetwork.Backend.Domain.Contacts;
 using SciFiLarpNetwork.Backend.Domain.Media;
 using SciFiLarpNetwork.Backend.Domain.Messages;
 using SciFiLarpNetwork.Backend.Infrastructure.ClientRequests;
 using SciFiLarpNetwork.Backend.Infrastructure.ContentBodies;
+using SciFiLarpNetwork.Backend.Infrastructure.Contacts.ContactDocuments;
 using SciFiLarpNetwork.Backend.Infrastructure.Media;
 using SciFiLarpNetwork.Backend.Infrastructure.Messages.MessageDocuments;
 using SciFiLarpNetwork.Backend.Infrastructure.Persistence.EventStore;
@@ -116,7 +118,7 @@ internal sealed partial class MessageSending(
         }
 
         var recipients = message.IsFromPlayer
-            ? MessageResults.Success(await routing.TargetsAsync(from, Targets(message, source), cancellationToken))
+            ? await PlayerTargetsAsync(session, routing, from, message, source, cancellationToken)
             : await routing.InboxesAsync(from, message.ChosenInboxIds, cancellationToken);
         if (recipients.Value is not { } to)
         {
@@ -171,13 +173,47 @@ internal sealed partial class MessageSending(
         return MessageResults.Success(saved!);
     }
 
-    /// <summary>A player's reply sender is the answered message's sender inbox, whatever that inbox is called now.</summary>
-    private static IReadOnlyList<RecipientTarget> Targets(OutgoingMessage message, MessageDocument? source) =>
-    [
-        .. message.PlayerRecipients.Select(recipient => recipient.IsReplySender
-            ? RecipientTarget.Of(source!.SenderInboxId)
-            : RecipientTarget.Of(recipient.Address!))
-    ];
+    /// <summary>
+    /// A player's reply sender is the answered message's sender inbox, and a picked contact the inbox it follows, whatever
+    /// those inboxes are called now. A picked contact that no longer follows the inbox the draft showed refuses the whole
+    /// send, so the message never goes to an address the draft did not show.
+    /// </summary>
+    private static async Task<MessageResult<IReadOnlyList<RoutedRecipient>>> PlayerTargetsAsync(
+        IQuerySession session,
+        MessageRouting routing,
+        RoutedSender from,
+        OutgoingMessage message,
+        MessageDocument? source,
+        CancellationToken cancellationToken)
+    {
+        var picked = message.PlayerRecipients.Select(recipient => recipient.Contact).OfType<PickedContact>().ToArray();
+        var contacts = picked.Length == 0
+            ? []
+            : (await session.LoadAsync<ContactListDocument>(ContactRules.ListId(from.Inbox.Id), cancellationToken))?.Contacts ?? [];
+        string[] missing =
+        [
+            .. picked
+                .Where(contact => !contacts.Any(stored => stored.ContactId == contact.ContactId
+                    && stored.LinkedInboxId is not null && stored.LinkVersion == contact.LinkVersion))
+                .Select(contact => contact.ContactId.ToString("D"))
+        ];
+        if (missing.Length > 0)
+        {
+            return MessageResults.Failure<IReadOnlyList<RoutedRecipient>>(MessageOutcome.ContactNotFound, missing);
+        }
+
+        IReadOnlyList<RecipientTarget> targets =
+        [
+            .. message.PlayerRecipients.Select(recipient => recipient switch
+            {
+                { IsReplySender: true } => RecipientTarget.Of(source!.SenderInboxId),
+                { Contact: { } contact } => RecipientTarget.Of(
+                    contacts.First(stored => stored.ContactId == contact.ContactId).LinkedInboxId!.Value),
+                _ => RecipientTarget.Of(recipient.Address!)
+            })
+        ];
+        return MessageResults.Success(await routing.TargetsAsync(from, targets, cancellationToken));
+    }
 
     /// <summary>A known player request is answered from its first result, never sent again.</summary>
     private static async Task<MessageResult<MessageDocument>> KnownAsync(

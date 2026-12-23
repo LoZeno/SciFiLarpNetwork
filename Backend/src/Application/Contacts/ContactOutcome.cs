@@ -31,5 +31,11 @@ public enum ContactOutcome
     RequestCancelled,
 
     /// <summary>Other changes to the same contacts kept being saved first.</summary>
-    ConcurrentChange
+    ConcurrentChange,
+
+    /// <summary>
+    /// <b>Add to contacts</b> met a contact added by hand that shows the sender's address; the result names it, so the
+    /// player can link it instead.
+    /// </summary>
+    LinkableContactExists
 }
