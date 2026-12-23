@@ -72,9 +72,16 @@ export function sirenResponse(body: unknown, status = 200): Response {
   });
 }
 
-/** A refusal: the HTTP status and the stable error code in a Siren error entity. */
-export function errorResponse(status: number, code: string): Response {
-  return sirenResponse({ class: ['error'], properties: { code } }, status);
+/** A refusal: the HTTP status and the stable error code in a Siren error entity, with what it names, if anything. */
+export function errorResponse(
+  status: number,
+  code: string,
+  errors?: Readonly<Record<string, readonly string[]>>,
+): Response {
+  return sirenResponse(
+    { class: ['error'], properties: { code, ...(errors === undefined ? {} : { errors }) } },
+    status,
+  );
 }
 
 export const apiRoot = {

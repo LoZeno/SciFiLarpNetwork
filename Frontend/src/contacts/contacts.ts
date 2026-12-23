@@ -14,6 +14,8 @@ export interface ContactSummary {
   /** The notes as plain text. */
   readonly notesText: string;
   readonly notesFirstLine: string;
+  /** Changes only when the contact is linked to an inbox or loses its link; `null` for a contact added by hand. */
+  readonly linkVersion: number | null;
 }
 
 export interface ContactList {
@@ -33,6 +35,8 @@ export interface Contact {
   readonly notesBlocks: readonly ContentBlock[];
   readonly edit: SirenAction;
   readonly remove: SirenAction;
+  /** Links a contact added by hand to the sender of a received message; `null` for one that follows an inbox. */
+  readonly link: SirenAction | null;
 }
 
 /** What the player typed in the contact form. */
@@ -65,6 +69,7 @@ export async function loadContact(client: ApiClient, href: string): Promise<Cont
     notesBlocks: readContentBlocks(notesBlocks),
     edit: requiredAction(entity, 'edit-contact'),
     remove: requiredAction(entity, 'remove-contact'),
+    link: findAction(entity, 'link-contact'),
   };
 }
 
@@ -137,7 +142,8 @@ export function typedAddress(typed: string): string {
 }
 
 function readSummary(entity: SirenEntity): readonly ContactSummary[] {
-  const { contactId, name, address, notesText, notesFirstLine } = entity.properties ?? {};
+  const { contactId, name, address, notesText, notesFirstLine, linkVersion } =
+    entity.properties ?? {};
   return typeof contactId === 'string' &&
     typeof name === 'string' &&
     typeof address === 'string' &&
@@ -150,6 +156,7 @@ function readSummary(entity: SirenEntity): readonly ContactSummary[] {
           address,
           notesText: typeof notesText === 'string' ? notesText : '',
           notesFirstLine: typeof notesFirstLine === 'string' ? notesFirstLine : '',
+          linkVersion: typeof linkVersion === 'number' ? linkVersion : null,
         },
       ]
     : [];

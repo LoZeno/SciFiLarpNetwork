@@ -1,0 +1,264 @@
+import { useState, type FormEvent } from 'react';
+import type { ClientRequests } from '../api/clientRequests';
+import { ContentEditor } from '../content/ContentEditor';
+import type { RequestPreview } from '../content/useContentPreview';
+import { LoadingSign } from '../hud/Crt';
+import { HudButton } from '../hud/HudButton';
+import { HudField } from '../hud/HudField';
+import { StatusMessage } from '../hud/StatusMessage';
+import { TitledPanel } from '../hud/TitledPanel';
+import { useLocale } from '../i18n/LocaleProvider';
+import { errorMessageKey } from '../i18n/messages';
+import { errorCodeOf } from '../networks/useDeviceNetworks';
+import { FrontLayer } from '../signedIn/FrontLayer';
+import { useWarnBeforeUnload } from '../signedIn/unsavedText';
+import type { SetSessionState } from '../signedIn/sessionMemory';
+import { AttachmentPicker } from './AttachmentPicker';
+import { ContactPicker } from './ContactPicker';
+import type { Mailbox } from './mailbox';
+import { sendDraft } from './mailboxCommands';
+import {
+  addTypedRecipient,
+  attach,
+  detach,
+  editRecipient,
+  hasContent,
+  markRefusal,
+  pickContact,
+  removeRecipient,
+  type MessageDraft,
+} from './messageDraft';
+import { RecipientList } from './RecipientList';
+
+type Picker = 'none' | 'contact' | 'file';
+
+/**
+ * Where a message or a reply is written. The draft lives in the session's memory, so closing the panel or changing
+ * page keeps it, and nothing asks about it; a browser reload loses it, so the browser warns first (SPEC-58). Every
+ * refusal keeps the draft and marks what it named.
+ */
+export function ComposePanel({
+  draft,
+  setDraft,
+  mailbox,
+  requests,
+  contactsHref,
+  storageHref,
+  requestPreview,
+  isLostAccess,
+  onSent,
+  onClose,
+}: {
+  readonly draft: MessageDraft;
+  readonly setDraft: SetSessionState<MessageDraft | null>;
+  readonly mailbox: Mailbox;
+  readonly requests: ClientRequests;
+  readonly contactsHref: string | null;
+  readonly storageHref: string | null;
+  readonly requestPreview: RequestPreview;
+  readonly isLostAccess: (code: string) => boolean;
+  readonly onSent: () => void;
+  readonly onClose: () => void;
+}) {
+  const { t } = useLocale();
+  const [sending, setSending] = useState(false);
+  const [failure, setFailure] = useState<string | null>(null);
+  const [picker, setPicker] = useState<Picker>('none');
+  useWarnBeforeUnload(hasContent(draft));
+
+  const change = (update: (draft: MessageDraft) => MessageDraft) =>
+    setDraft((current) => (current === null ? current : update(current)));
+  const canAddRecipient = draft.recipients.length < mailbox.maximumRecipients;
+  const canAttach = draft.attachments.length < mailbox.maximumAttachments;
+
+  async function send(isConfirmed: boolean) {
+    setSending(true);
+    setFailure(null);
+    if (isConfirmed) {
+      change((current) => ({ ...current, alreadySent: false }));
+    }
+    try {
+      const outcome = await sendDraft(requests, draft, isConfirmed);
+      if (outcome === 'alreadySent') {
+        change((current) => ({ ...current, alreadySent: true }));
+        setSending(false);
+        return;
+      }
+      onSent();
+    } catch (error: unknown) {
+      const code = errorCodeOf(error);
+      if (isLostAccess(code)) {
+        return;
+      }
+      change((current) => markRefusal(current, error));
+      setFailure(code);
+      setSending(false);
+    }
+  }
+
+  function submit(event: FormEvent) {
+    event.preventDefault();
+    if (!sending && !draft.alreadySent) {
+      void send(false);
+    }
+  }
+
+  return (
+    <TitledPanel
+      title={t(draft.replyToMessageId === null ? 'messages.newMessage' : 'messages.replyTitle')}
+      className="mailbox-panel"
+    >
+      <form className="mailbox-form" noValidate onSubmit={submit}>
+        <RecipientList
+          draft={draft}
+          disabled={sending}
+          canAdd={canAddRecipient}
+          onEdit={(key, address) => change((current) => editRecipient(current, key, address))}
+          onRemove={(key) => change((current) => removeRecipient(current, key))}
+          onAddAddress={() => change(addTypedRecipient)}
+          onChooseContact={() => setPicker('contact')}
+        />
+        <HudField label={t('messages.title')}>
+          <input
+            type="text"
+            autoComplete="off"
+            maxLength={mailbox.maximumTitleLength}
+            value={draft.title}
+            disabled={sending}
+            onChange={(event) => {
+              const title = event.currentTarget.value;
+              change((current) => ({ ...current, title }));
+            }}
+          />
+        </HudField>
+        <ContentEditor
+          label={t('messages.body')}
+          text={draft.body}
+          disabled={sending}
+          onChange={(body) => change((current) => ({ ...current, body }))}
+          requestPreview={requestPreview}
+        />
+        <AttachmentList
+          draft={draft}
+          disabled={sending}
+          canAttach={canAttach && storageHref !== null}
+          onAttach={() => setPicker('file')}
+          onDetach={(fileId) => change((current) => detach(current, fileId))}
+        />
+        {failure !== null && (
+          <StatusMessage kind="error">
+            <p>{t(errorMessageKey(failure))}</p>
+          </StatusMessage>
+        )}
+        {draft.alreadySent ? (
+          <StatusMessage kind="warning" role="alert">
+            <p>{t('mailbox.alreadySent')}</p>
+            <div className="form-buttons">
+              <HudButton variant="main" disabled={sending} onClick={() => void send(true)}>
+                {t('mailbox.sendToo')}
+              </HudButton>
+              <HudButton disabled={sending} onClick={() => setDraft(null)}>
+                {t('mailbox.discardDraft')}
+              </HudButton>
+              {sending && <LoadingSign />}
+            </div>
+          </StatusMessage>
+        ) : (
+          <div className="form-buttons">
+            <HudButton variant="main" type="submit" disabled={sending}>
+              {t('mailbox.send')}
+            </HudButton>
+            <HudButton disabled={sending} onClick={onClose}>
+              {t('common.close')}
+            </HudButton>
+            <HudButton disabled={sending} onClick={() => setDraft(null)}>
+              {t('mailbox.discardDraft')}
+            </HudButton>
+            {sending && <LoadingSign />}
+          </div>
+        )}
+      </form>
+      <FrontLayer
+        open={picker === 'contact' && contactsHref !== null}
+        label={t('mailbox.chooseContact')}
+        onDismiss={() => setPicker('none')}
+      >
+        {contactsHref !== null && (
+          <ContactPicker
+            href={contactsHref}
+            onPick={(contact) => {
+              change((current) => pickContact(current, contact));
+              setPicker('none');
+            }}
+            onClose={() => setPicker('none')}
+          />
+        )}
+      </FrontLayer>
+      <FrontLayer
+        open={picker === 'file' && storageHref !== null}
+        label={t('mailbox.chooseFile')}
+        onDismiss={() => setPicker('none')}
+      >
+        {storageHref !== null && (
+          <AttachmentPicker
+            href={storageHref}
+            attachedFileIds={draft.attachments.map(({ fileId }) => fileId)}
+            onPick={(file) => {
+              change((current) => attach(current, { fileId: file.fileId, title: file.title }));
+              setPicker('none');
+            }}
+            onClose={() => setPicker('none')}
+          />
+        )}
+      </FrontLayer>
+    </TitledPanel>
+  );
+}
+
+function AttachmentList({
+  draft,
+  disabled,
+  canAttach,
+  onAttach,
+  onDetach,
+}: {
+  readonly draft: MessageDraft;
+  readonly disabled: boolean;
+  readonly canAttach: boolean;
+  readonly onAttach: () => void;
+  readonly onDetach: (fileId: string) => void;
+}) {
+  const { t } = useLocale();
+  return (
+    <fieldset className="mailbox-recipients">
+      <legend>{t('mailbox.attachments')}</legend>
+      {draft.attachments.length > 0 && (
+        <ul>
+          {draft.attachments.map((file) => {
+            const isMissing = draft.marks.fileIds.includes(file.fileId);
+            return (
+              <li key={file.fileId} className="mailbox-recipient">
+                <div className="mailbox-recipient-contact">
+                  <span className="mailbox-recipient-name">{file.title}</span>
+                  {isMissing && <p className="mailbox-mark">{t('mailbox.fileMissing')}</p>}
+                </div>
+                <HudButton
+                  aria-label={`${t('mailbox.removeAttachment')}: ${file.title}`}
+                  disabled={disabled}
+                  onClick={() => onDetach(file.fileId)}
+                >
+                  {t('mailbox.removeAttachment')}
+                </HudButton>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+      <div className="form-buttons">
+        <HudButton disabled={disabled || !canAttach} onClick={onAttach}>
+          {t('mailbox.attachFile')}
+        </HudButton>
+      </div>
+    </fieldset>
+  );
+}

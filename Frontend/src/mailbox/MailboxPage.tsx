@@ -1,0 +1,358 @@
+import { useEffect, useRef, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
+import { ApiError, type ApiClient } from '../api/client';
+import { contactsRelation, mailboxRelation, storageRelation, type SirenAction } from '../api/siren';
+import { useLoad } from '../api/useLoad';
+import type { RequestPreview } from '../content/useContentPreview';
+import { useDeviceApiClient } from '../device/useDeviceApiClient';
+import { LoadingLine } from '../hud/Crt';
+import { HudButton } from '../hud/HudButton';
+import { StatusMessage } from '../hud/StatusMessage';
+import { useLocale } from '../i18n/LocaleProvider';
+import type { MessageKey } from '../i18n/messages';
+import type { SignedInCharacter } from '../networks/characterSession';
+import { LoadFailure } from '../networks/PlayerShell';
+import { FrontLayer } from '../signedIn/FrontLayer';
+import { useSessionState } from '../signedIn/sessionMemory';
+import { useSignedInCharacter } from '../signedIn/signedInCharacter';
+import { useLeave } from '../signedIn/unsavedText';
+import { useLostAccess } from '../signedIn/useLostAccess';
+import {
+  closeStorageRequest,
+  loadStorage,
+  previewBody,
+  storageMediaAddress,
+  type Storage,
+} from '../storage/storage';
+import { ComposePanel } from './ComposePanel';
+import {
+  loadMessagePage,
+  messageHref,
+  type Mailbox,
+  type MessagePage,
+  type ReceivedMessage,
+} from './mailbox';
+import { MailboxListPanel, placeSearch, type MailboxPlace } from './MailboxListPanel';
+import { newClientRequests, usePageRequests } from './mailboxRequests';
+import { MessageView } from './MessageView';
+import { hasContent, newDraft, replyDraft, type MessageDraft } from './messageDraft';
+import { SenderContactForm, type SenderSaved } from './SenderContactForm';
+import { useMailbox } from './useMailbox';
+
+const noInboxCode = 'errors.noSenderInbox';
+
+/** The signed-in character's messages in the inbox of the signed-in network (WEBFORM-33). */
+export function MailboxPage() {
+  const { t } = useLocale();
+  const character = useSignedInCharacter();
+  const href = linkOf(character, mailboxRelation);
+  const opened = useRef(href);
+  opened.current ??= href;
+  return opened.current === null ? (
+    <StatusMessage kind="error">
+      <p>{t(noInboxCode)}</p>
+    </StatusMessage>
+  ) : (
+    <OpenMailbox href={opened.current} character={character} />
+  );
+}
+
+function linkOf(character: SignedInCharacter, relation: string): string | null {
+  return character.links.find((link) => link.rel.includes(relation))?.href ?? null;
+}
+
+/** The view, page and open message, which the page's address keeps, so a reload opens the same ones. */
+function readPlace(search: URLSearchParams): MailboxPlace {
+  const page = Number(search.get('page'));
+  return {
+    view: search.get('view') === 'sent' ? 'sent' : 'inbox',
+    pageNumber: Number.isInteger(page) && page > 0 ? page : 1,
+    messageId: search.get('message'),
+  };
+}
+
+/**
+ * What the page reads from the Storage: where pictures load, the preview of a body, and the close action of a lost
+ * **Save to Storage**. A mailbox works without it.
+ */
+function useStorageParts(client: ApiClient, href: string | null) {
+  const load = useLoad(
+    () => (href === null ? Promise.resolve(null) : loadStorage(client, href)),
+    0,
+  );
+  const storage: Storage | null = load.state === 'loaded' ? load.value : null;
+  const requestPreview: RequestPreview = (body) =>
+    storage === null
+      ? Promise.reject(new ApiError(404, 'errors.notFound'))
+      : previewBody(client, storage.preview, null, body);
+  return {
+    storage,
+    requestPreview,
+    mediaAddress: storageMediaAddress(storage?.mediaContent ?? null),
+  };
+}
+
+/**
+ * The client request ids of sends. They live as long as the draft, in the session's memory, so a send whose answer
+ * was lost is always closed before the draft goes out again, even after a page change.
+ */
+function useSendRequests(client: ApiClient, mailbox: Mailbox | null) {
+  const [close] = useSessionState<{ current: SirenAction | null }>('mailbox.sendClose', () => ({
+    current: null,
+  }));
+  if (mailbox !== null) {
+    close.current = mailbox.close;
+  }
+  const [requests] = useSessionState('mailbox.sendRequests', () =>
+    newClientRequests(client, close),
+  );
+  return requests;
+}
+
+/**
+ * A list page that is read again on a change stays in view meanwhile; another page or view loads afresh.
+ * @param attempt Changes whenever the page is to be read again.
+ */
+function useMessagePage(
+  client: ApiClient,
+  mailbox: Mailbox | null,
+  place: MailboxPlace,
+  attempt: number,
+  isLostAccess: (code: string) => boolean,
+) {
+  const load = useLoad(
+    () =>
+      mailbox === null
+        ? new Promise<MessagePage>(() => undefined)
+        : loadMessagePage(client, mailbox, place.view, place.pageNumber),
+    attempt,
+  );
+  const last = useRef<{ readonly key: string; readonly page: MessagePage } | null>(null);
+  const key = `${place.view} ${place.pageNumber}`;
+  if (load.state === 'loaded') {
+    last.current = { key, page: load.value };
+  }
+  const failedCode = load.state === 'failed' ? load.code : null;
+  const isLostAccessRef = useRef(isLostAccess);
+  isLostAccessRef.current = isLostAccess;
+  useEffect(() => {
+    if (failedCode !== null) {
+      isLostAccessRef.current(failedCode);
+    }
+  }, [failedCode]);
+  return { load, shown: last.current?.key === key ? last.current.page : null };
+}
+
+function OpenMailbox({
+  href,
+  character,
+}: {
+  readonly href: string;
+  readonly character: SignedInCharacter;
+}) {
+  const { t } = useLocale();
+  const client = useDeviceApiClient();
+  const leave = useLeave();
+  const isLostAccess = useLostAccess(character.networkCode);
+  const [search, setSearch] = useSearchParams();
+  const place = readPlace(search);
+  const mailbox = useMailbox(client, href, isLostAccess);
+  const contactsHref = linkOf(character, contactsRelation);
+  const storageHref = linkOf(character, storageRelation);
+  const { storage, requestPreview, mediaAddress } = useStorageParts(client, storageHref);
+  const sendRequests = useSendRequests(client, mailbox.last);
+  const hide = usePageRequests(client);
+  const copy = usePageRequests(client, closeStorageRequest);
+  const contacts = usePageRequests(client);
+  hide.close.current = mailbox.last?.close ?? hide.close.current;
+  copy.close.current = storage?.close ?? copy.close.current;
+  const [draft, setDraft] = useSessionState<MessageDraft | null>('mailbox.draft', () => null);
+  const [composing, setComposing] = useSessionState('mailbox.composing', () => false);
+  const [replacement, setReplacement] = useState<MessageDraft | null>(null);
+  const [sender, setSender] = useState<ReceivedMessage | null>(null);
+  const [notice, setNotice] = useState<MessageKey | null>(null);
+  const [refreshes, setRefreshes] = useState(0);
+  const listAttempt = `${place.view} ${place.pageNumber} ${mailbox.last === null} ${mailbox.changes} ${refreshes}`;
+  const listAttempts = useRef({ key: listAttempt, count: 0 });
+  if (listAttempts.current.key !== listAttempt) {
+    listAttempts.current = { key: listAttempt, count: listAttempts.current.count + 1 };
+  }
+  const page = useMessagePage(
+    client,
+    mailbox.last,
+    place,
+    listAttempts.current.count,
+    isLostAccess,
+  );
+  const last = mailbox.last;
+  const isComposing = composing && draft !== null;
+
+  function goTo(next: MailboxPlace) {
+    setNotice(null);
+    setSearch(placeSearch(next));
+  }
+
+  function changed() {
+    mailbox.reload();
+    setRefreshes((count) => count + 1);
+  }
+
+  function startDraft(next: MessageDraft) {
+    setNotice(null);
+    if (draft !== null && hasContent(draft)) {
+      setReplacement(next);
+    } else {
+      setDraft(next);
+      setComposing(true);
+    }
+  }
+
+  function addedSender(saved: SenderSaved) {
+    setSender(null);
+    setNotice(saved === 'added' ? 'mailbox.addedToContacts' : 'mailbox.linkedContact');
+  }
+
+  const failedCode = mailbox.load.state === 'failed' ? mailbox.load.code : null;
+  return (
+    <>
+      {last === null && failedCode !== null && (
+        <LoadFailure code={failedCode} onRetry={mailbox.reload} />
+      )}
+      {last !== null && (
+        <MailboxListPanel
+          place={place}
+          unreadCount={last.unreadCount}
+          page={page.load}
+          shown={page.shown}
+          notice={notice}
+          hasDraft={draft !== null}
+          onRetry={() => setRefreshes((count) => count + 1)}
+          onWrite={() => {
+            setNotice(null);
+            if (draft === null) {
+              setDraft(newDraft(last));
+            }
+            setComposing(true);
+          }}
+        >
+          {failedCode !== null && <LoadFailure code={failedCode} onRetry={mailbox.reload} />}
+        </MailboxListPanel>
+      )}
+      {last === null && failedCode === null && <LoadingLine />}
+      <FrontLayer
+        open={last !== null && place.messageId !== null}
+        label={t('mailbox.title')}
+        onDismiss={() => goTo({ ...place, messageId: null })}
+      >
+        {last !== null && place.messageId !== null && (
+          <MessageView
+            key={`${place.view} ${place.messageId}`}
+            href={messageHref(last, place.view, place.messageId)}
+            requests={{ hide: hide.requests, copy: copy.requests }}
+            mediaAddress={mediaAddress}
+            isLostAccess={isLostAccess}
+            onRead={changed}
+            onReply={(message) => startDraft(replyDraft(last, message))}
+            onAddSender={setSender}
+            onHidden={() => {
+              goTo({ ...place, messageId: null });
+              setNotice('mailbox.hidden');
+              changed();
+            }}
+            onClose={() => goTo({ ...place, messageId: null })}
+          />
+        )}
+      </FrontLayer>
+      <FrontLayer
+        open={last !== null && isComposing}
+        label={t('mailbox.write')}
+        onDismiss={() => setComposing(false)}
+      >
+        {last !== null && draft !== null && (
+          <ComposePanel
+            draft={draft}
+            setDraft={setDraft}
+            mailbox={last}
+            requests={sendRequests}
+            contactsHref={contactsHref}
+            storageHref={storageHref}
+            requestPreview={requestPreview}
+            isLostAccess={isLostAccess}
+            onSent={() => {
+              setDraft(null);
+              setComposing(false);
+              setNotice('mailbox.messageSent');
+              changed();
+            }}
+            onClose={() => setComposing(false)}
+          />
+        )}
+      </FrontLayer>
+      <FrontLayer
+        open={sender !== null && contactsHref !== null}
+        label={t('mailbox.addToContacts')}
+        onDismiss={() => leave(() => setSender(null))}
+      >
+        {sender !== null && contactsHref !== null && (
+          <SenderContactForm
+            message={sender}
+            contactsHref={contactsHref}
+            requests={contacts.requests}
+            isLostAccess={isLostAccess}
+            onListRead={(list) => {
+              contacts.close.current = list.close;
+            }}
+            onSaved={addedSender}
+            onCancel={() => setSender(null)}
+          />
+        )}
+      </FrontLayer>
+      <DraftReplacement
+        replacement={replacement}
+        onReplace={(next) => {
+          setReplacement(null);
+          setDraft(next);
+          setComposing(true);
+        }}
+        onKeep={() => {
+          setReplacement(null);
+          setComposing(true);
+        }}
+        onCancel={() => setReplacement(null)}
+      />
+    </>
+  );
+}
+
+/** Asks before a reply takes the place of an unsent message that holds text. */
+function DraftReplacement({
+  replacement,
+  onReplace,
+  onKeep,
+  onCancel,
+}: {
+  readonly replacement: MessageDraft | null;
+  readonly onReplace: (draft: MessageDraft) => void;
+  readonly onKeep: () => void;
+  readonly onCancel: () => void;
+}) {
+  const { t } = useLocale();
+  return (
+    <FrontLayer
+      open={replacement !== null}
+      size="question"
+      label={t('mailbox.replaceDraft')}
+      onDismiss={onCancel}
+    >
+      <StatusMessage kind="warning" role="alert">
+        <p>{t('mailbox.replaceDraft')}</p>
+        <div className="form-buttons">
+          <HudButton variant="main" onClick={() => replacement !== null && onReplace(replacement)}>
+            {t('mailbox.discardDraft')}
+          </HudButton>
+          <HudButton onClick={onKeep}>{t('mailbox.openDraft')}</HudButton>
+        </div>
+      </StatusMessage>
+    </FrontLayer>
+  );
+}

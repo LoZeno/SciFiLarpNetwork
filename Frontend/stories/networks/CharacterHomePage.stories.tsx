@@ -1,6 +1,7 @@
 import type { Meta, StoryContext, StoryObj } from '@storybook/react-vite';
 import { expect, userEvent, within } from 'storybook/test';
 import type { MessageKey } from '../../src/i18n/messages';
+import { unreadText } from '../../src/mailbox/MailboxTileText';
 import { CharacterHomePage } from '../../src/networks/CharacterHomePage';
 import { characterHomePath, characterSessionEndedCode } from '../../src/networks/characterSession';
 import { networkSelectionPath, networkSignInPath } from '../../src/networks/deviceNetworks';
@@ -10,7 +11,8 @@ import {
   type FakeApiScenario,
   type FakeNetwork,
 } from '../fakeApi/FakeApiScenario';
-import { playerStory, storyText } from '../support/playerStory';
+import { mailboxFeature, receivedMessage } from '../fakeApi/fakeMailbox';
+import { playerStory, storyLocale, storyText } from '../support/playerStory';
 
 const meta = {
   title: 'Player/Character home',
@@ -163,3 +165,37 @@ export const SessionEnded: Story = {
     ).toBeVisible();
   },
 };
+
+function withMessages(unread: number) {
+  return {
+    parameters: at({
+      session: {
+        title: 'Captain',
+        name: 'Kira',
+        inboxAddress: '#kira@public',
+        features: [mailboxFeature],
+      },
+      mailbox: {
+        messages: Array.from({ length: unread }, (_, index) =>
+          receivedMessage({ messageId: `message-${index}`, title: `News ${index + 1}` }),
+        ),
+      },
+    }),
+    play: async (context) => {
+      await expect(
+        await within(context.canvasElement).findByRole('link', {
+          name: unreadText(
+            mailboxFeature.title,
+            unread,
+            (key) => storyText(context, key as MessageKey),
+            storyLocale(context.globals),
+          ),
+        }),
+      ).toBeVisible();
+    },
+  } satisfies Story;
+}
+
+export const MessagesUnread: Story = withMessages(3);
+
+export const MessagesNoUnread: Story = withMessages(0);

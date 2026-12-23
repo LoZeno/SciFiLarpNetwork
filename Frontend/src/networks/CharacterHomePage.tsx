@@ -1,6 +1,8 @@
 import { Link } from 'react-router-dom';
+import { mailboxRelation } from '../api/siren';
 import { TitledPanel } from '../hud/TitledPanel';
 import { useLocale } from '../i18n/LocaleProvider';
+import { MailboxTileText } from '../mailbox/MailboxTileText';
 import { useSignedInCharacter } from '../signedIn/signedInCharacter';
 import {
   characterFeatureRoutes,
@@ -43,10 +45,10 @@ function FeatureMenu({ features }: { readonly features: readonly CharacterFeatur
   return (
     <nav className="feature-menu" aria-label={t('characterHome.features')}>
       <ul className="feature-tiles hud-arrivals">
-        {features.map(({ title, address }) => (
+        {features.map(({ title, address, relation, href }) => (
           <li key={address} className="hud-glow">
             <Link className="button button-secondary feature-tile" to={address}>
-              {title}
+              {relation === mailboxRelation ? <MailboxTileText title={title} href={href} /> : title}
             </Link>
           </li>
         ))}

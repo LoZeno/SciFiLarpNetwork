@@ -9,6 +9,7 @@ import {
   type FakeNetwork,
 } from './FakeApiScenario';
 import { contactsPath, FakeContacts } from './fakeContacts';
+import { FakeMailbox, mailboxPath } from './fakeMailbox';
 import { FakeStorage, storagePath } from './fakeStorage';
 import {
   aboutApiPath,
@@ -156,6 +157,21 @@ export function fakeApiHandlers(scenario: FakeApiScenario, theme: () => string):
       return HttpResponse.error();
     }
   };
+  const mailbox = new FakeMailbox(scenario.mailbox?.messages, { contacts, storage });
+  for (const [request, interruption] of Object.entries(scenario.mailbox?.interruptions ?? {})) {
+    mailbox.interrupt(request, interruption);
+  }
+  const answerMailbox = async (request: Request): Promise<Response> => {
+    if (scenario.mailbox?.pending === true) {
+      await delay('infinite');
+    }
+    const body = request.method === 'GET' ? null : await request.json();
+    try {
+      return mailbox.answer(request.method, new URL(request.url), body);
+    } catch {
+      return HttpResponse.error();
+    }
+  };
   let registration = scenario.registration ?? 'new';
 
   return [
@@ -231,6 +247,8 @@ export function fakeApiHandlers(scenario: FakeApiScenario, theme: () => string):
     ),
     http.all(`*${contactsPath}`, ({ request }) => answerContacts(request)),
     http.all(`*${contactsPath}/*`, ({ request }) => answerContacts(request)),
+    http.all(`*${mailboxPath}`, ({ request }) => answerMailbox(request)),
+    http.all(`*${mailboxPath}/*`, ({ request }) => answerMailbox(request)),
     http.all(`*${storagePath}`, ({ request }) => answerStorage(request)),
     http.all(`*${storagePath}/*`, ({ request }) => answerStorage(request)),
     http.get(

@@ -3,17 +3,24 @@ import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { FORCE_REMOUNT } from 'storybook/internal/core-events';
 import { addons } from 'storybook/preview-api';
 import { LocaleProvider } from '../../src/i18n/LocaleProvider';
+import { LiveUpdatesContext } from '../../src/mailbox/liveUpdates';
 import { isLocale, translate, type Locale, type MessageKey } from '../../src/i18n/messages';
 import type { CharacterFeatureRoute } from '../../src/networks/characterFeatures';
 import { SignedInFrame } from '../../src/signedIn/SignedInFrame';
 import { defaultNetworkThemeName } from '../../src/themes/networkThemes';
 import type { FakeApiScenario } from '../fakeApi/FakeApiScenario';
+import { FakeLiveUpdates } from '../fakeApi/fakeLiveUpdates';
 import { DataMemoryRouter } from './DataMemoryRouter';
+
+/** Stories have no hub to connect to; their live updates open and stay quiet. */
+const storyLiveUpdates = new FakeLiveUpdates();
 
 /** Where a story starts: the route pattern its screen is mounted on, and the address it opens. */
 export interface StoryRoute {
   readonly path: string;
   readonly url: string;
+  /** The address's query, such as the view and the open message of the mailbox. */
+  readonly search?: string;
   /** Navigation state the address is opened with, as another page would pass it. */
   readonly state?: unknown;
   /** Shows the screen inside the frame that the pages of a signed-in character share. */
@@ -108,19 +115,29 @@ export const withPlayerStory: Decorator = (Story, context) => {
 
   return (
     <LocaleProvider initialLocale={locale}>
-      <DataMemoryRouter
-        initialEntries={[{ pathname: route.openedFrom?.url ?? route.url, state: route.state }]}
-      >
-        <Routes>
-          <Route element={route.isSignedInPage === true ? <SignedInFrame {...frameArgs} /> : null}>
-            <Route path={route.path} element={<Story />} />
-            {route.openedFrom !== undefined && (
-              <Route path={route.openedFrom.path} element={<Navigate to={route.url} />} />
-            )}
-          </Route>
-          <Route path="*" element={<WentTo />} />
-        </Routes>
-      </DataMemoryRouter>
+      <LiveUpdatesContext value={storyLiveUpdates}>
+        <DataMemoryRouter
+          initialEntries={[
+            {
+              pathname: route.openedFrom?.url ?? route.url,
+              search: route.openedFrom === undefined ? (route.search ?? '') : '',
+              state: route.state,
+            },
+          ]}
+        >
+          <Routes>
+            <Route
+              element={route.isSignedInPage === true ? <SignedInFrame {...frameArgs} /> : null}
+            >
+              <Route path={route.path} element={<Story />} />
+              {route.openedFrom !== undefined && (
+                <Route path={route.openedFrom.path} element={<Navigate to={route.url} />} />
+              )}
+            </Route>
+            <Route path="*" element={<WentTo />} />
+          </Routes>
+        </DataMemoryRouter>
+      </LiveUpdatesContext>
     </LocaleProvider>
   );
 };

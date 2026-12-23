@@ -27,6 +27,7 @@ import { LoadFailure, PlayerShell } from '../networks/PlayerShell';
 import { useCharacterSession } from '../networks/useCharacterSession';
 import { useDeviceNetworks } from '../networks/useDeviceNetworks';
 import { PageStage } from './PageStage';
+import { SessionMemory } from './sessionMemory';
 import { SignedInScreen } from './SignedInScreen';
 import { SignedInCharacterContext } from './signedInCharacter';
 import { withoutAsking } from './unsavedText';
@@ -114,7 +115,8 @@ function PlainAbout({ children }: { readonly children: ReactNode }) {
  * character home, because opening a sign-in screen would end it. From the moment the character signs out, `children`
  * are no longer shown, even when signing out fails; only About opened afterwards still is, because it holds nothing of
  * the character. A
- * new session on the same network starts with fresh `children`, without what the previous character typed.
+ * new session on the same network starts with fresh `children`, without what the previous character typed or kept in
+ * the session's memory, such as an unsent message.
  */
 function SignedInNetwork({
   code,
@@ -236,9 +238,11 @@ function SignedInNetwork({
       offersAbout={!isAbout}
       controls={{ areas, onSignOut: startSignOut }}
     >
-      <PageStage key={character.sessionId} address={pathname}>
-        <CharacterProvider character={character}>{children}</CharacterProvider>
-      </PageStage>
+      <SessionMemory key={character.sessionId}>
+        <PageStage address={pathname}>
+          <CharacterProvider character={character}>{children}</CharacterProvider>
+        </PageStage>
+      </SessionMemory>
     </SignedInScreen>
   );
 }

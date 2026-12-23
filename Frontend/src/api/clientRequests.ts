@@ -45,11 +45,15 @@ export class ClientRequests {
 
   /**
    * Call before `send`. Closes an earlier unanswered command unless `command` repeats it.
+   * @param evenIfSame Closes a repeat too, for a command whose repeat must never go out unasked, such as a message.
    * @returns what the closed command had done, so `command` can be changed to fit; `null` when it had done nothing.
    */
-  async settle(command: RecordCommand): Promise<SettledCommand | null> {
+  async settle(
+    command: RecordCommand,
+    { evenIfSame = false }: { readonly evenIfSame?: boolean } = {},
+  ): Promise<SettledCommand | null> {
     const earlier = this.unanswered;
-    if (earlier === null || isSame(earlier.command, command)) {
+    if (earlier === null || (!evenIfSame && isSame(earlier.command, command))) {
       return null;
     }
 
