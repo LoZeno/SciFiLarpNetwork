@@ -19,7 +19,7 @@
   <ItemGroup>
     <AvaloniaResource Include="..\..\Themes\backgrounds\*.svg" Link="Themes\backgrounds\%(Filename)%(Extension)" />
     <EmbeddedResource Include="..\..\Themes\themes.json" LogicalName="SciFiLarpNetwork.Management.Themes.themes.json" />
-    <EmbeddedResource Include="..\..\MarkdownActions\bundle\markdown-actions.js" LogicalName="SciFiLarpNetwork.Management.MarkdownActions.markdown-actions.js" />
+    <EmbeddedResource Include="..\markdown-toolbar-actions\markdown-actions.js" LogicalName="SciFiLarpNetwork.Management.MarkdownActions.markdown-actions.js" />
   </ItemGroup>
 
   <ItemGroup>

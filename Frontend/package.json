@@ -4,8 +4,6 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": {
-    "setup": "npm ci --prefix ../MarkdownActions --ignore-scripts && npm ci --ignore-scripts",
-    "setup:ci": "npm ci --prefix ../MarkdownActions --omit=dev --ignore-scripts && npm ci --ignore-scripts",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "lint": "oxlint .",
@@ -17,7 +15,9 @@
     "locales:check": "node ../Localization/validate.mjs",
     "offline:check": "node scripts/check-offline-assets.mjs",
     "themes:check": "node ../Themes/build-backgrounds.mjs --check && node ../Themes/build-palette.mjs --check",
-    "check": "npm run format:check && npm run lint && npm run typecheck && npm run test:coverage && npm run locales:check && npm run offline:check && npm run themes:check",
+    "markdown-toolbar:copy": "node scripts/markdown-toolbar-copy.mjs",
+    "markdown-toolbar:check": "node scripts/markdown-toolbar-copy.mjs --check",
+    "check": "npm run format:check && npm run lint && npm run typecheck && npm run test:coverage && npm run locales:check && npm run offline:check && npm run themes:check && npm run markdown-toolbar:check",
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
@@ -48,9 +48,9 @@
     "minimatch": "^11.0.3"
   },
   "dependencies": {
-    "@scifilarpnetwork/markdown-actions": "file:../MarkdownActions",
     "@zxing/browser": "0.2.1",
     "@zxing/library": "0.23.0",
+    "markdown-toolbar-actions": "0.1.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-router-dom": "^7.18.8"

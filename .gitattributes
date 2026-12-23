@@ -4,9 +4,8 @@
 # Prettier requires LF in the frontend on every platform.
 Frontend/** text eol=lf
 
-# The committed toolbar bundle is compared byte for byte in CI.
-MarkdownActions/** text eol=lf
-MarkdownActions/bundle/** linguist-generated=true
+# The copy of the toolbar library's files is compared byte for byte with the npm package in CI (SPEC-60).
+Management/markdown-toolbar-actions/** text eol=lf linguist-generated=true
 
 # Custom for Visual Studio
 *.cs     diff=csharp

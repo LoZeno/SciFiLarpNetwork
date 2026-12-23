@@ -12,7 +12,7 @@ Approved with the user on 2026-12-18, during the backlog grooming before Phase F
 
 - There is one **Identify substance** screen.
   - The roles it reads come from the character's game flags ([MANAGER-02](../manager-tabs/MANAGER-02-skills.md), [MANAGER-07](../manager-tabs/MANAGER-07-substances-ingredients.md)): **Gives Chemical Identification** reads ingredients and medicines; **Gives Toxin Identification** reads ingredients, toxins and drugs.
-  - This row builds the screen for the first flag; row 78 adds the second.
+  - This row builds the screen for the first flag; row 79 adds the second.
 - The tile shows on home when the character has either flag, or when the flag's **Open to everyone** switch of [SPEC-55](../../SPEC-55-game-settings.md) is on; the server checks the flag or switch and the role on every request.
 - It scans a substance card's QR code ([CROSSCUT-01](../../CROSSCUT-01-qr-capture.md)); without a camera, the card is read with the still-image or keyboard-wedge scanner fallback of CROSSCUT-01. Substance cards print only the QR code, so the code cannot be typed.
 - It shows the substance's name, type, role, description, effect, use mode, efficacy, expiry and picture. Cost, rarity, recipe and copies are not shown: they are administrator data, and the recipe is the workbench's secret.

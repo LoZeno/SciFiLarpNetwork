@@ -4,7 +4,7 @@ using SciFiLarpNetwork.Management.ViewModels.Media;
 
 namespace SciFiLarpNetwork.Management.Tests.ViewModels.ContentBodies;
 
-/// <summary>The toolbar's wiring; its rules are tested in the MarkdownActions library (SPEC-57).</summary>
+/// <summary>The toolbar's wiring; its rules are tested in the markdown-toolbar-actions library (SPEC-60).</summary>
 public sealed class ContentBodyEditorTests
 {
     [Theory]

@@ -1,4 +1,4 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
@@ -17,10 +17,10 @@
     <None Include="..\..\..\Shared\SciFiLarpNetwork.ApiLinkPolicy\test-cases.json"
           Link="test-cases.json"
           CopyToOutputDirectory="PreserveNewest" />
-    <None Include="..\..\..\MarkdownActions\tests\cases.json"
+    <None Include="..\..\markdown-toolbar-actions\cases.json"
           Link="markdown-actions-cases.json"
           CopyToOutputDirectory="PreserveNewest" />
-    <None Include="..\..\..\MarkdownActions\bundle\markdown-actions.js"
+    <None Include="..\..\markdown-toolbar-actions\markdown-actions.js"
           Link="markdown-actions.js"
           CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\..\src\appsettings.json"

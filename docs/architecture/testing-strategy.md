@@ -32,11 +32,11 @@ Database-backed test classes are grouped into one xUnit collection per feature f
 
 The same Docker Compose commands work on Windows, Linux, and macOS, with Docker selecting the native x64 or ARM64 PostgreSQL image.
 
-Run the frontend's TypeScript tests and checks separately. `npm run setup` installs the toolbar library's dependencies too, which npm does not install through the link to `MarkdownActions`, then runs `npm ci`:
+Run the frontend's TypeScript tests and checks separately:
 
 ```powershell
 Set-Location Frontend
-npm run setup
+npm ci
 npm run check
 ```
 
@@ -53,13 +53,14 @@ The GitHub Actions workflow runs the .NET tests, `npm run check`, and the browse
 
 ## Coverage gates
 
-CI enforces three separate gates, specified in [SPEC-10](../specifications/SPEC-10-code-coverage.md):
+CI enforces two separate gates, specified in [SPEC-10](../specifications/SPEC-10-code-coverage.md):
 
 | Gate | What is measured | Minimum | Enforced by |
 |---|---|---|---|
 | C# | All production C#, by all .NET test projects together | 80% lines | ReportGenerator, after the .NET tests |
 | TypeScript | All production TypeScript in `Frontend/src` | 80% statements and lines | Vitest, inside `npm run check` |
-| Toolbar library | All production TypeScript in `MarkdownActions/src` | 80% statements and lines | Vitest, inside the library's `npm run check` |
+
+The toolbar library's own 80% gate runs in [its repository](https://github.com/LoZeno/markdown-toolbar-actions) ([SPEC-60](../specifications/SPEC-60-markdown-toolbar-library-repository.md)).
 
 ### C# gate
 
@@ -77,10 +78,6 @@ The command fails when combined line coverage is below 80%. It writes the combin
 ### TypeScript gate
 
 `npm run check` in `Frontend` runs the tests with coverage and fails when statement or line coverage is below 80%. Reports are written to `Frontend/coverage/`; CI uploads them as the `frontend-coverage` artifact.
-
-### Toolbar library gate
-
-`npm run check` in `MarkdownActions` runs the formatting toolbar's tests ([SPEC-57](../specifications/SPEC-57-shared-markdown-toolbar-library.md)) with coverage and fails when statement or line coverage is below 80%, or when the committed bundle does not match the source; `npm run bundle` rebuilds it. Reports are written to `MarkdownActions/coverage/`; CI uploads them as the `markdown-actions-coverage` artifact.
 
 ## Test design
 

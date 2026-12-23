@@ -14,10 +14,7 @@ Frontend/
 Management/
   src/            Avalonia administrative application
   tests/          .NET management-client test project
-MarkdownActions/  Formatting toolbar library shared by both applications
-  src/            TypeScript library
-  tests/          Library tests and the shared toolbar cases
-  bundle/         Generated single-file library that Management embeds
+  markdown-toolbar-actions/  Copy of the toolbar package's bundled file and shared cases
 Localization/     Shared English and Italian resource files
 Themes/           Shared network theme colours and SVG backgrounds
 deployment/
@@ -37,7 +34,7 @@ Repository-wide nullable, analyzer, and C# style defaults are also defined in `D
 
 The frontend package and its strict TypeScript, lint, formatting, and test-runner configuration live under `Frontend`; see [TypeScript conventions](typescript-conventions.md). The SPA shell and Siren client are documented in [React web client](react-web-client.md).
 
-The formatting toolbar's rules live in `MarkdownActions`, a TypeScript library with its own `package.json` and tests that uses nothing from the other folders ([SPEC-57](../specifications/SPEC-57-shared-markdown-toolbar-library.md)). The web client builds it from source; Management runs the committed `MarkdownActions/bundle/markdown-actions.js`. After changing the library, run `npm run bundle` there and commit the result.
+The formatting toolbar's rules live in the [markdown-toolbar-actions](https://github.com/LoZeno/markdown-toolbar-actions) npm package, which has its own repository ([SPEC-60](../specifications/SPEC-60-markdown-toolbar-library-repository.md)). The web client installs an exact version of it. Management embeds `Management/markdown-toolbar-actions/markdown-actions.js`, a committed copy of that version's bundled file, so the .NET build needs no Node; its tests read `cases.json` from the same folder. After changing the version, run `npm run markdown-toolbar:copy` in `Frontend` and commit the copy; the web client's `npm run check` fails while the copy differs from the installed package.
 
 Shared English and Italian localization resources live under `Localization`; see [localization conventions](localization.md).
 

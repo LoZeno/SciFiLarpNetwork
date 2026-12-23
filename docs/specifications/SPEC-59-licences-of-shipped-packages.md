@@ -9,7 +9,7 @@ Requested by the user on 2026-12-21, during the review of [SPEC-57](SPEC-57-shar
 ## Scope
 
 - The backend, the web client and the Management application, with every package that ends up in their release files, including the ones they need indirectly.
-- The Markdown toolbar library's bundled file already ends with the licences of the packages inside it (SPEC-57); the release may point to that text instead of repeating it.
+- The Management application embeds the Markdown toolbar library's bundled file, `Management/markdown-toolbar-actions/markdown-actions.js` ([SPEC-60](SPEC-60-markdown-toolbar-library-repository.md)). The library is MIT. Since version 0.1.1 ([markdown-toolbar-actions#1](https://github.com/LoZeno/markdown-toolbar-actions/pull/1)) the bundle ends with the library's own licence, then those of the `@lezer` packages inside it; the release may point to that text instead of repeating it. The library's `package:check` fails when the bundle lacks its own licence.
 - Fonts, pictures and other assets under someone else's licence, when a release ships them.
 - Packages used only to build or test are left out.
 
