@@ -251,6 +251,29 @@ public sealed class PlayerRosterViewModelTests
     }
 
     [Fact]
+    public async Task CharacterSearchSendsAStorageLabelAsTyped()
+    {
+        var api = new FakePlayerApi();
+        var roster = await LoadedRosterAsync(api);
+
+        roster.CharacterSearch = "#3f2a@core";
+        await roster.SearchCharactersCommand.ExecuteAsync();
+
+        Assert.Contains(api.Gets, href => href.Contains($"search={Uri.EscapeDataString("#3f2a@core")}", StringComparison.Ordinal));
+    }
+
+    [Theory]
+    [InlineData("en", "Search all characters by name, number or Storage label")]
+    [InlineData("it", "Cerca tra tutti i personaggi per nome, numero o etichetta dell'Archivio")]
+    public async Task CharacterSearchHintNamesStorageLabels(string locale, string expected)
+    {
+        var roster = await LoadedRosterAsync(new FakePlayerApi());
+        roster.Locale = locale;
+
+        Assert.Equal(expected, roster.CharacterSearchLabel);
+    }
+
+    [Fact]
     public async Task ClearingTheSearchShowsTheSelectedPlayersCharactersAgain()
     {
         var api = new FakePlayerApi();

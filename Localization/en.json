@@ -347,7 +347,7 @@
   "players.characters": "Characters",
   "players.characterResults": "Characters found",
   "players.searchPlayers": "Search players by name or number",
-  "players.searchCharacters": "Search all characters by name or number",
+  "players.searchCharacters": "Search all characters by name, number or Storage label",
   "players.search": "Search",
   "players.clearSearch": "Back to the player's characters",
   "players.findByQr": "Find by QR",
