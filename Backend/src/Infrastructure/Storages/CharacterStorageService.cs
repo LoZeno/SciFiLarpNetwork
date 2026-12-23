@@ -33,6 +33,7 @@ internal sealed class CharacterStorageService(AttributedSessionFactory sessions)
 
         var used = (await query.Query<StorageDocument>()
                 .Where(storage => storage.CharacterId == characterId)
+                .Select(storage => new StorageKeys(storage.StorageId, storage.CharacterId, storage.NetworkId))
                 .ToListAsync(cancellationToken))
             .ToDictionary(storage => storage.NetworkId, storage => storage.StorageId);
         Guid[] networkIds = [.. held.Union(used.Keys)];

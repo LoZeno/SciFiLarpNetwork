@@ -24,6 +24,7 @@ internal static class StorageLabelSearch
 
         var storage = await session.Query<StorageDocument>()
             .Where(document => document.StorageId == storageId)
+            .Select(document => new StorageKeys(document.StorageId, document.CharacterId, document.NetworkId))
             .FirstOrDefaultAsync(cancellationToken);
         if (storage is null)
         {

@@ -354,7 +354,6 @@
   "players.previousPage": "Previous",
   "players.nextPage": "Next",
   "players.page": "Page {0} of {1} ({2} in total)",
-  "players.manageStats": "Character stats…",
   "players.regenerateQr": "New QR identifier",
   "players.previewCards": "Preview cards",
   "players.exportCards": "Export cards…",
