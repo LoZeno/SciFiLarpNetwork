@@ -8,8 +8,9 @@ namespace SciFiLarpNetwork.Backend.Api.PlayerLive;
 
 /// <summary>
 /// The character session rules of <see cref="CharacterSessionFilter"/> for live connections: the device is registered,
-/// the session is current on it, and the device still opens the session's network. Unlike the filter it changes
-/// nothing: the next API request ends the session and clears the cookies.
+/// the session is current on it, and the device still opens the session's network. Like the filter, it ends a session
+/// that is no longer valid (expired, card printed again, sign-in now refused) and records why; only the cookies are left
+/// for the next API request to clear, because a live connection cannot set them.
 /// </summary>
 public sealed class PlayerSessionCheck(IDeviceAccessService deviceAccess, ICharacterSessionService characterSessions)
 {
