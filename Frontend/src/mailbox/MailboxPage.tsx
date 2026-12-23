@@ -9,7 +9,6 @@ import { LoadingLine } from '../hud/Crt';
 import { HudButton } from '../hud/HudButton';
 import { StatusMessage } from '../hud/StatusMessage';
 import { useLocale } from '../i18n/LocaleProvider';
-import type { MessageKey } from '../i18n/messages';
 import type { SignedInCharacter } from '../networks/characterSession';
 import { LoadFailure } from '../networks/PlayerShell';
 import { FrontLayer } from '../signedIn/FrontLayer';
@@ -33,6 +32,7 @@ import {
   type ReceivedMessage,
 } from './mailbox';
 import { MailboxListPanel, placeSearch, type MailboxPlace } from './MailboxListPanel';
+import { useMailboxNotice } from './mailboxNotice';
 import { newClientRequests, usePageRequests } from './mailboxRequests';
 import { MessageView } from './MessageView';
 import { hasContent, newDraft, replyDraft, type MessageDraft } from './messageDraft';
@@ -170,7 +170,7 @@ function OpenMailbox({
   const [composing, setComposing] = useSessionState('mailbox.composing', () => false);
   const [replacement, setReplacement] = useState<MessageDraft | null>(null);
   const [sender, setSender] = useState<ReceivedMessage | null>(null);
-  const [notice, setNotice] = useState<MessageKey | null>(null);
+  const { notice, show: showNotice, clear: clearNotice } = useMailboxNotice(place);
   const [refreshes, setRefreshes] = useState(0);
   const listAttempt = `${place.view} ${place.pageNumber} ${mailbox.last === null} ${mailbox.changes} ${refreshes}`;
   const listAttempts = useRef({ key: listAttempt, count: 0 });
@@ -188,7 +188,6 @@ function OpenMailbox({
   const isComposing = composing && draft !== null;
 
   function goTo(next: MailboxPlace) {
-    setNotice(null);
     setSearch(placeSearch(next));
   }
 
@@ -198,7 +197,7 @@ function OpenMailbox({
   }
 
   function startDraft(next: MessageDraft) {
-    setNotice(null);
+    clearNotice();
     if (draft !== null && hasContent(draft)) {
       setReplacement(next);
     } else {
@@ -209,7 +208,7 @@ function OpenMailbox({
 
   function addedSender(saved: SenderSaved) {
     setSender(null);
-    setNotice(saved === 'added' ? 'mailbox.addedToContacts' : 'mailbox.linkedContact');
+    showNotice(saved === 'added' ? 'mailbox.addedToContacts' : 'mailbox.linkedContact', place);
   }
 
   const failedCode = mailbox.load.state === 'failed' ? mailbox.load.code : null;
@@ -228,7 +227,7 @@ function OpenMailbox({
           hasDraft={draft !== null}
           onRetry={() => setRefreshes((count) => count + 1)}
           onWrite={() => {
-            setNotice(null);
+            clearNotice();
             if (draft === null) {
               setDraft(newDraft(last));
             }
@@ -255,8 +254,9 @@ function OpenMailbox({
             onReply={(message) => startDraft(replyDraft(last, message))}
             onAddSender={setSender}
             onHidden={() => {
-              goTo({ ...place, messageId: null });
-              setNotice('mailbox.hidden');
+              const list = { ...place, messageId: null };
+              goTo(list);
+              showNotice('mailbox.hidden', list);
               changed();
             }}
             onClose={() => goTo({ ...place, messageId: null })}
@@ -281,7 +281,7 @@ function OpenMailbox({
             onSent={() => {
               setDraft(null);
               setComposing(false);
-              setNotice('mailbox.messageSent');
+              showNotice('mailbox.messageSent', place);
               changed();
             }}
             onClose={() => setComposing(false)}

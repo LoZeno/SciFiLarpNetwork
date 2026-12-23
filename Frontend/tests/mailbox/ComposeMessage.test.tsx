@@ -1,12 +1,15 @@
-import { cleanup, fireEvent, screen, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { sampleContact, type FakeContact } from '../../stories/fakeApi/fakeContacts';
 import { receivedMessage } from '../../stories/fakeApi/fakeMailbox';
 import { sampleFile } from '../../stories/fakeApi/fakeStorage';
+import { noticeDurationMs } from '../../src/mailbox/mailboxNotice';
 import {
+  follow,
   openMailbox,
   openMessage,
   press,
+  settle,
   requestsTo,
   sends,
   sentTitles,
@@ -153,6 +156,54 @@ describe('Writing a message (WEBFORM-33)', () => {
       fireEvent.click(await within(picker).findByRole('button', { name: /Notes/ }));
 
       expect(screen.queryByRole('button', { name: /Remove attachment/ })).toBeNull();
+    });
+  });
+
+  describe('the sent notice', () => {
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    it('closes by itself after a while', async () => {
+      vi.useFakeTimers({ shouldAdvanceTime: true });
+      await openMailbox();
+      await writeDraft({ title: 'Status' });
+      await sendAndWait();
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(noticeDurationMs);
+      });
+
+      expect(screen.queryByText('Your message was sent.')).toBeNull();
+    });
+
+    it('closes when the player opens the Sent view', async () => {
+      await openMailbox();
+      await writeDraft({ title: 'Status' });
+      await sendAndWait();
+      await follow('Sent');
+      await screen.findByRole('link', { name: /Status/ });
+
+      expect(screen.queryByText('Your message was sent.')).toBeNull();
+    });
+
+    it('closes when the player opens a message', async () => {
+      await openMailbox({ messages: [receivedMessage({ title: 'Supply run' })] });
+      await writeDraft({ title: 'Status' });
+      await sendAndWait();
+      await openMessage('Supply run');
+
+      expect(screen.queryByText('Your message was sent.')).toBeNull();
+    });
+
+    it('does not come back when the player closes the message', async () => {
+      await openMailbox({ messages: [receivedMessage({ title: 'Supply run' })] });
+      await writeDraft({ title: 'Status' });
+      await sendAndWait();
+      await openMessage('Supply run');
+      await press('Close');
+      await settle();
+
+      expect(screen.queryByText('Your message was sent.')).toBeNull();
     });
   });
 
