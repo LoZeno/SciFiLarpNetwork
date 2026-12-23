@@ -88,13 +88,8 @@
             </TextBox>
             <Button Grid.Column="1" Command="{Binding FindByQrCommand}" Content="{Binding FindByQrLabel}" />
           </Grid>
-          <!--
-            Personal files sits beside Show archived because, in Italian at the default window size, the buttons under
-            the character list leave no room for another row without covering the list.
-          -->
           <WrapPanel ItemSpacing="12" LineSpacing="8">
             <CheckBox Content="{Binding ShowArchivedCharactersLabel}" IsChecked="{Binding ShowArchivedCharacters}" />
-            <Button Command="{Binding ShowPersonalFilesCommand}" Content="{Binding PersonalFilesLabel}" />
             <Button Command="{Binding ClearCharacterSearchCommand}" Content="{Binding ClearSearchLabel}" />
           </WrapPanel>
         </StackPanel>

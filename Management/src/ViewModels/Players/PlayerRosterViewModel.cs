@@ -7,7 +7,6 @@ using SciFiLarpNetwork.Management.Api.Networks;
 using SciFiLarpNetwork.Management.Api.Players;
 using SciFiLarpNetwork.Management.Api.CharacterCategories;
 using SciFiLarpNetwork.Management.Api.Skills;
-using SciFiLarpNetwork.Management.ViewModels.PersonalFiles;
 using SciFiLarpNetwork.Management.Localization;
 
 namespace SciFiLarpNetwork.Management.ViewModels.Players;
@@ -104,8 +103,6 @@ public sealed class PlayerRosterViewModel : ScreenViewModel
             () => CanChangeCharacter() && SelectedCharacter is { IsArchived: true } or { IsActive: false });
         RegenerateQrCommand = new AsyncCommand(() => RunAsync(RegenerateQrAsync), HandleUnexpectedFailure, CanChangeCharacter);
         RemoveCredentialsCommand = new AsyncCommand(() => RunAsync(RemoveCredentialsAsync), HandleUnexpectedFailure, CanChangeCharacter);
-        ShowPersonalFilesCommand = new AsyncCommand(() => RunAsync(ShowPersonalFilesAsync), HandleUnexpectedFailure,
-            () => !IsBusy && SelectedCharacter is not null && SelectedCharacters.Count <= 1);
         PreviewCardsCommand = new AsyncCommand(() => RunAsync(PreviewCardsAsync), HandleUnexpectedFailure, CanPrintCards);
         ExportCardsCommand = new AsyncCommand(() => RunAsync(ExportCardsAsync), HandleUnexpectedFailure, CanPrintCards);
         SelectedCharacters.CollectionChanged += (_, _) => NotifyCommandsChanged();
@@ -144,8 +141,6 @@ public sealed class PlayerRosterViewModel : ScreenViewModel
     public AsyncCommand RegenerateQrCommand { get; }
 
     public AsyncCommand RemoveCredentialsCommand { get; }
-
-    public AsyncCommand ShowPersonalFilesCommand { get; }
 
     public AsyncCommand PreviewCardsCommand { get; }
 
@@ -304,8 +299,6 @@ public sealed class PlayerRosterViewModel : ScreenViewModel
 
     public string EditLabel => Translate("skills.edit");
 
-    public string PersonalFilesLabel => Translate("personalFiles.open");
-
     public string RegenerateQrLabel => Translate("players.regenerateQr");
 
     public string RemoveCredentialsLabel => Translate("characters.removeCredentials");
@@ -350,7 +343,7 @@ public sealed class PlayerRosterViewModel : ScreenViewModel
                      nameof(QrIdentifierLabel), nameof(SearchLabel), nameof(ClearSearchLabel), nameof(FindByQrLabel),
                      nameof(ShowArchivedPlayersLabel), nameof(ShowArchivedCharactersLabel), nameof(PreviousLabel), nameof(NextLabel),
                      nameof(NewPlayerLabel), nameof(NewCharacterLabel), nameof(EditLabel),
-                     nameof(PersonalFilesLabel), nameof(RegenerateQrLabel), nameof(RemoveCredentialsLabel),
+                     nameof(RegenerateQrLabel), nameof(RemoveCredentialsLabel),
                      nameof(PreviewCardsLabel), nameof(ExportCardsLabel),
                      nameof(TogglePlayerActiveLabel),
                      nameof(TogglePlayerArchivedLabel), nameof(ToggleCharacterArchivedLabel)
@@ -371,7 +364,7 @@ public sealed class PlayerRosterViewModel : ScreenViewModel
                      ClearCharacterSearchCommand, FindByQrCommand, PreviousCharactersCommand, NextCharactersCommand,
                      NewCharacterCommand, EditCharacterCommand, ToggleCharacterArchivedCommand, RegenerateQrCommand,
                      RemoveCredentialsCommand,
-                     ShowPersonalFilesCommand, PreviewCardsCommand, ExportCardsCommand
+                     PreviewCardsCommand, ExportCardsCommand
                  })
         {
             command.NotifyCanExecuteChanged();
@@ -852,23 +845,6 @@ public sealed class PlayerRosterViewModel : ScreenViewModel
 
         await LoadCharactersCoreAsync();
         StatusMessage = Translate("actions.completed");
-    }
-
-    private async Task ShowPersonalFilesAsync()
-    {
-        var selected = SelectedCharacter ?? throw MissingAction();
-        var character = await GetAsync(selected.Href);
-        var personalFiles = new PersonalFilesViewModel(
-            ApiClient,
-            Localizer,
-            ApiBaseUrl,
-            Locale,
-            character.FindLinkHref(SirenRelations.CharacterStorages) ?? throw MissingAction(),
-            selected.Name);
-        personalFiles.SessionExpired += (_, _) =>
-            StatusMessage = Report(new ManagementApiException("errors.unauthorized", System.Net.HttpStatusCode.Unauthorized));
-        await personalFiles.LoadAsync();
-        await _dialogs.ShowPersonalFilesAsync(personalFiles);
     }
 
     private async Task PreviewCardsAsync()

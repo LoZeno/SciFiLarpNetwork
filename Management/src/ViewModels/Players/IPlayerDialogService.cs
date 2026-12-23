@@ -1,5 +1,3 @@
-using SciFiLarpNetwork.Management.ViewModels.PersonalFiles;
-
 namespace SciFiLarpNetwork.Management.ViewModels.Players;
 
 /// <summary>
@@ -12,8 +10,6 @@ public interface IPlayerDialogService
     Task ShowCharacterEditorAsync(CharacterEditorViewModel editor);
 
     Task ShowCharacterSkillsAsync(CharacterSkillsViewModel skills);
-
-    Task ShowPersonalFilesAsync(PersonalFilesViewModel personalFiles);
 
     Task<bool> ConfirmAsync(ConfirmationRequest request);
 

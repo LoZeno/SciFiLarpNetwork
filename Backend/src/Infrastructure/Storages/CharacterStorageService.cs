@@ -31,16 +31,16 @@ internal sealed class CharacterStorageService(AttributedSessionFactory sessions)
             return null;
         }
 
-        var usedNetworkIds = await query.Query<StorageDocument>()
-            .Where(storage => storage.CharacterId == characterId)
-            .Select(storage => storage.NetworkId)
-            .ToListAsync(cancellationToken);
-        Guid[] networkIds = [.. held.Union(usedNetworkIds)];
+        var used = (await query.Query<StorageDocument>()
+                .Where(storage => storage.CharacterId == characterId)
+                .ToListAsync(cancellationToken))
+            .ToDictionary(storage => storage.NetworkId, storage => storage.StorageId);
+        Guid[] networkIds = [.. held.Union(used.Keys)];
         var networks = await query.LoadManyAsync<NetworkDocument>(cancellationToken, networkIds);
         return
         [
             .. networks
-                .Select(network => ToSummary(network, held))
+                .Select(network => ToSummary(network, held, used.TryGetValue(network.Id, out var storageId) ? storageId : null))
                 .OrderBy(storage => storage.NetworkName, StringComparer.CurrentCultureIgnoreCase)
                 .ThenBy(storage => storage.NetworkCode, StringComparer.Ordinal)
         ];
@@ -106,7 +106,7 @@ internal sealed class CharacterStorageService(AttributedSessionFactory sessions)
         }
 
         return await query.LoadAsync<NetworkDocument>(networkId, cancellationToken) is { } network
-            ? (ToSummary(network, held), storage)
+            ? (ToSummary(network, held, storage?.StorageId), storage)
             : null;
     }
 
@@ -122,8 +122,8 @@ internal sealed class CharacterStorageService(AttributedSessionFactory sessions)
             .Held(await query.LoadDefaultNetworkIdAsync(cancellationToken));
     }
 
-    private static CharacterStorageSummary ToSummary(NetworkDocument network, IReadOnlySet<Guid> held) =>
-        new(network.Id, network.Name, network.Code, held.Contains(network.Id));
+    private static CharacterStorageSummary ToSummary(NetworkDocument network, IReadOnlySet<Guid> held, Guid? storageId) =>
+        new(network.Id, network.Name, network.Code, held.Contains(network.Id), storageId);
 
     private static IReadOnlyDictionary<Guid, ContentNodeGate> Gates(StorageDocument? storage) =>
         ContentTree.Gates(StorageTrees.CurrentNodes(storage), RootLevel);
@@ -133,14 +133,14 @@ internal sealed class CharacterStorageService(AttributedSessionFactory sessions)
     {
         var gate = GateOf(gates, folder.Id, folder.EncryptionLevel);
         return new CharacterStorageFolder(folder.Id, folder.ParentFolderId, folder.Name, folder.EncryptionLevel,
-            gate.InheritedLevel, gate.IsGate, folder.CreatedAtUtc);
+            gate.InheritedLevel, gate.IsGate, folder.CreatedAtUtc, folder.ChangedAtUtc);
     }
 
     private static CharacterStorageFile ToFile(StoredStorageFile file, IReadOnlyDictionary<Guid, ContentNodeGate> gates)
     {
         var gate = GateOf(gates, file.Id, file.EncryptionLevel);
         return new CharacterStorageFile(file.Id, file.ParentFolderId, file.Title, file.EncryptionLevel,
-            gate.InheritedLevel, gate.IsGate, file.CreatedAtUtc);
+            gate.InheritedLevel, gate.IsGate, file.CreatedAtUtc, file.ChangedAtUtc);
     }
 
     /// <summary>The tree rules keep every current node reachable from the top; this fallback is never expected.</summary>

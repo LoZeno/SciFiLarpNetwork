@@ -10,6 +10,7 @@
     xmlns:templates="using:SciFiLarpNetwork.Management.Views.CardTemplates"
     xmlns:events="using:SciFiLarpNetwork.Management.Views.LarpEvents"
     xmlns:messages="using:SciFiLarpNetwork.Management.Views.Messages"
+    xmlns:personalFiles="using:SciFiLarpNetwork.Management.Views.PersonalFiles"
     xmlns:news="using:SciFiLarpNetwork.Management.Views.News"
     xmlns:items="using:SciFiLarpNetwork.Management.Views.Items"
     xmlns:substances="using:SciFiLarpNetwork.Management.Views.Substances"
@@ -221,6 +222,11 @@
               <layout:ScreenScrollViewer Classes="screen" IsVisible="{Binding IsMessagesOpen}">
                 <layout:FillViewport>
                   <messages:MessageScreenView DataContext="{Binding Messages}" />
+                </layout:FillViewport>
+              </layout:ScreenScrollViewer>
+              <layout:ScreenScrollViewer Classes="screen" IsVisible="{Binding IsPersonalFilesOpen}">
+                <layout:FillViewport>
+                  <personalFiles:PersonalFilesScreenView DataContext="{Binding PersonalFiles}" />
                 </layout:FillViewport>
               </layout:ScreenScrollViewer>
               <layout:ScreenScrollViewer Classes="screen" IsVisible="{Binding IsNewsOpen}">

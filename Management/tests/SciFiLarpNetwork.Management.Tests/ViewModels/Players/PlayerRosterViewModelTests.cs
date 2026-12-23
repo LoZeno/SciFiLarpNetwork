@@ -524,55 +524,6 @@ public sealed class PlayerRosterViewModelTests
     }
 
     [Fact]
-    public async Task PersonalFilesOpenForTheSelectedCharacter()
-    {
-        var dialogs = new FakePlayerDialogs();
-        var roster = await RosterWithThreeCharactersAsync(dialogs);
-        roster.SelectedCharacter = roster.Characters[1];
-
-        await roster.ShowPersonalFilesCommand.ExecuteAsync();
-
-        Assert.Equal(("Personal files of Vel", "This character has no Storage."),
-            (dialogs.LastPersonalFiles!.Title, dialogs.LastPersonalFiles.StoragesPlaceholder));
-    }
-
-    [Fact]
-    public async Task PersonalFilesOfAnotherCharacterAreLoadedAfresh()
-    {
-        var dialogs = new FakePlayerDialogs();
-        var roster = await RosterWithThreeCharactersAsync(dialogs);
-        roster.SelectedCharacter = roster.Characters[0];
-        await roster.ShowPersonalFilesCommand.ExecuteAsync();
-        var first = dialogs.LastPersonalFiles;
-        roster.SelectedCharacter = roster.Characters[1];
-
-        await roster.ShowPersonalFilesCommand.ExecuteAsync();
-
-        Assert.Equal((false, "Personal files of Vel"),
-            (ReferenceEquals(first, dialogs.LastPersonalFiles), dialogs.LastPersonalFiles!.Title));
-    }
-
-    [Fact]
-    public async Task ReaderCanOpenPersonalFiles()
-    {
-        var api = new FakePlayerApi { CanWrite = false };
-        api.AddCharacter(api.AddPlayer("Ann"), "Kira");
-        var roster = await LoadedRosterAsync(api);
-        roster.SelectedPlayer = roster.Players[0];
-        roster.SelectedCharacter = roster.Characters[0];
-
-        Assert.True(roster.ShowPersonalFilesCommand.CanExecute(null));
-    }
-
-    [Fact]
-    public async Task PersonalFilesNeedASelectedCharacter()
-    {
-        var roster = await RosterWithThreeCharactersAsync();
-
-        Assert.False(roster.ShowPersonalFilesCommand.CanExecute(null));
-    }
-
-    [Fact]
     public async Task ExpiredSessionIsReported()
     {
         var api = new FakePlayerApi();

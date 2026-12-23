@@ -3,6 +3,7 @@ using System.Globalization;
 using SciFiLarpNetwork.Common.ContentMarkdown.Blocks;
 using SciFiLarpNetwork.Common.Siren;
 using SciFiLarpNetwork.Management.Api;
+using SciFiLarpNetwork.Management.Api.Players;
 using SciFiLarpNetwork.Management.Api.Skills;
 using SciFiLarpNetwork.Management.Api.Storages;
 using SciFiLarpNetwork.Management.Localization;
@@ -13,17 +14,24 @@ using SciFiLarpNetwork.Management.ViewModels.Media;
 namespace SciFiLarpNetwork.Management.ViewModels.PersonalFiles;
 
 /// <summary>
-/// The personal files window (SPEC-39): one character's Storages, each shown as a read-only tree of folders and files.
-/// It offers no change; reading a Storage nobody has used stores nothing.
+/// The Personal files screen (SPEC-39): find a character by number, name or Storage label, choose one of its Storages,
+/// and read its folders and files as a tree. It offers no change; reading a Storage nobody has used stores nothing.
 /// </summary>
-public sealed class PersonalFilesViewModel : ScreenViewModel
+public sealed class PersonalFilesScreenViewModel : ScreenViewModel
 {
-    private readonly string _storagesHref;
-    private readonly string _characterName;
+    private readonly string _charactersHref;
     private readonly ContentTreeState _tree = new();
     private readonly MediaCache _media;
+    private readonly AsyncCommand _loadCharacterCommand;
     private readonly AsyncCommand _loadTreeCommand;
     private readonly AsyncCommand _loadFileCommand;
+    private SirenEntity? _characters;
+    private CharacterProperties[] _found = [];
+    private Dictionary<Guid, string> _foundHrefs = [];
+    private bool _hasSearched;
+    private string _searchText = string.Empty;
+    private PersonalFilesCharacterChoice? _selectedCharacter;
+    private string? _storagesHref;
     private (CharacterStorageProperties Storage, string Href)[] _storages = [];
     private bool _hasLoadedStorages;
     private CharacterStorageTreeProperties? _storage;
@@ -34,40 +42,77 @@ public sealed class PersonalFilesViewModel : ScreenViewModel
     private ContentTreeSortChoice? _selectedSort;
     private ContentTreeNode? _selectedNode;
     private bool _isRefreshingLists;
+    private int _characterGeneration;
     private int _treeGeneration;
     private int _fileGeneration;
 
-    public PersonalFilesViewModel(
+    public PersonalFilesScreenViewModel(
         IManagementApiClient apiClient,
         IManagementLocalizer localizer,
         string apiBaseUrl,
         string locale,
-        string storagesHref,
-        string characterName)
+        string charactersHref)
         : base(apiClient, localizer, apiBaseUrl, locale)
     {
-        _storagesHref = storagesHref;
-        _characterName = characterName;
+        _charactersHref = charactersHref;
         _media = new MediaCache(apiClient, apiBaseUrl);
+        _loadCharacterCommand = new AsyncCommand(() => RunAsync(LoadCharacterCoreAsync), HandleUnexpectedFailure);
         _loadTreeCommand = new AsyncCommand(() => RunAsync(LoadTreeCoreAsync), HandleUnexpectedFailure);
         _loadFileCommand = new AsyncCommand(() => RunAsync(LoadFileCoreAsync), HandleUnexpectedFailure);
-        ReloadCommand = new AsyncCommand(LoadAsync, HandleUnexpectedFailure, () => !IsBusy);
-        CloseCommand = new DelegateCommand(() => CloseRequested?.Invoke(this, EventArgs.Empty));
+        FindCharactersCommand = new AsyncCommand(() => RunAsync(FindCharactersAsync), HandleUnexpectedFailure,
+            () => !IsBusy && !string.IsNullOrWhiteSpace(SearchText));
+        ReloadCommand = new AsyncCommand(() => RunAsync(LoadStoragesCoreAsync), HandleUnexpectedFailure,
+            () => !IsBusy && _storagesHref is not null);
         ReplaceAll(SortChoices, NewSortChoices());
         _selectedSort = SortChoices[0];
     }
 
-    public event EventHandler? CloseRequested;
+    public AsyncCommand FindCharactersCommand { get; }
 
     public AsyncCommand ReloadCommand { get; }
 
-    public DelegateCommand CloseCommand { get; }
+    public ObservableCollection<PersonalFilesCharacterChoice> FoundCharacters { get; } = [];
 
     public ObservableCollection<PersonalFilesStorageChoice> Storages { get; } = [];
 
     public ObservableCollection<ContentTreeSortChoice> SortChoices { get; } = [];
 
     public ObservableCollection<ContentTreeNode> TreeRoots { get; } = [];
+
+    public string SearchText
+    {
+        get => _searchText;
+        set
+        {
+            if (_searchText == value)
+            {
+                return;
+            }
+
+            _searchText = value;
+            OnPropertyChanged();
+            FindCharactersCommand.NotifyCanExecuteChanged();
+        }
+    }
+
+    public PersonalFilesCharacterChoice? SelectedCharacter
+    {
+        get => _selectedCharacter;
+        set
+        {
+            if (_selectedCharacter == value || _isRefreshingLists)
+            {
+                return;
+            }
+
+            _selectedCharacter = value;
+            OnPropertyChanged();
+            OnPropertyChanged(nameof(CharacterPlaceholder));
+            OnPropertyChanged(nameof(HasCharacterPlaceholder));
+            ForgetCharacter();
+            _loadCharacterCommand.Execute(null);
+        }
+    }
 
     public PersonalFilesStorageChoice? SelectedStorage
     {
@@ -123,9 +168,15 @@ public sealed class PersonalFilesViewModel : ScreenViewModel
         }
     }
 
-    public string Title => string.Format(CultureInfo.CurrentCulture, Translate("personalFiles.title"), _characterName);
+    public string Title => Translate("personalFiles.title");
 
     public string HelpText => Translate("personalFiles.help");
+
+    public string SearchLabel => Translate("personalFiles.search");
+
+    public string FindLabel => Translate("players.search");
+
+    public string CharacterLabel => Translate("personalFiles.character");
 
     public string StorageLabel => Translate("personalFiles.storage");
 
@@ -137,9 +188,20 @@ public sealed class PersonalFilesViewModel : ScreenViewModel
 
     public string ReloadLabel => Translate("common.reload");
 
-    public string CloseLabel => Translate("common.close");
+    public bool HasFoundCharacters => FoundCharacters.Count > 0;
+
+    public string? SearchMessage => _hasSearched && !HasFoundCharacters ? Translate("common.noResults") : null;
+
+    public bool HasSearchMessage => SearchMessage is not null;
+
+    public string? CharacterPlaceholder => SelectedCharacter is null ? Translate("personalFiles.chooseCharacter") : null;
+
+    public bool HasCharacterPlaceholder => CharacterPlaceholder is not null;
 
     public bool HasStorages => Storages.Count > 0;
+
+    /// <summary>A single Storage is chosen at once; its choice stays in sight, with its label, but cannot change.</summary>
+    public bool CanChooseStorage => Storages.Count > 1;
 
     public string? StoragesPlaceholder => _hasLoadedStorages && !HasStorages ? Translate("personalFiles.noStorages") : null;
 
@@ -165,12 +227,20 @@ public sealed class PersonalFilesViewModel : ScreenViewModel
 
     public string NodeName => SelectedNode?.Entry.Name ?? string.Empty;
 
-    public string NodeLevelText => SelectedNode is { } node && Levels(node.Id) is { } levels
-        ? string.Format(CultureInfo.CurrentCulture, Translate("personalFiles.levelText"), levels.Own, levels.Inherited)
+    public string NodeCreatedText => Item(SelectedNode) is { } item
+        ? string.Format(CultureInfo.CurrentCulture, Translate("personalFiles.createdAt"), FormatTime(item.CreatedAtUtc))
+        : string.Empty;
+
+    public string NodeChangedText => Item(SelectedNode) is { } item
+        ? string.Format(CultureInfo.CurrentCulture, Translate("personalFiles.changedAt"), FormatTime(item.ChangedAtUtc))
+        : string.Empty;
+
+    public string NodeLevelText => Item(SelectedNode) is { } item
+        ? string.Format(CultureInfo.CurrentCulture, Translate("personalFiles.levelText"), item.Own, item.Inherited)
         : string.Empty;
 
     /// <summary>Whether the selected item needs its own hack: its level is higher than the level above it.</summary>
-    public bool IsNodeGate => SelectedNode is { } node && Levels(node.Id) is { IsGate: true };
+    public bool IsNodeGate => Item(SelectedNode) is { IsGate: true };
 
     public string NodeGateText => Translate("personalFiles.gateText");
 
@@ -181,7 +251,7 @@ public sealed class PersonalFilesViewModel : ScreenViewModel
 
     public override async Task LoadAsync()
     {
-        await RunAsync(LoadStoragesCoreAsync);
+        await RunAsync(async () => _characters = await GetAsync(_charactersHref));
         IsLoaded = true;
     }
 
@@ -196,15 +266,20 @@ public sealed class PersonalFilesViewModel : ScreenViewModel
         RefreshNode();
         foreach (var name in new[]
                  {
-                     nameof(Title), nameof(HelpText), nameof(StorageLabel), nameof(SortLabel), nameof(TreeHeading),
-                     nameof(NodeHeading), nameof(ReloadLabel), nameof(CloseLabel), nameof(NodeGateText)
+                     nameof(Title), nameof(HelpText), nameof(SearchLabel), nameof(FindLabel), nameof(CharacterLabel),
+                     nameof(StorageLabel), nameof(SortLabel), nameof(TreeHeading), nameof(NodeHeading), nameof(ReloadLabel),
+                     nameof(NodeGateText), nameof(SearchMessage), nameof(CharacterPlaceholder)
                  })
         {
             OnPropertyChanged(name);
         }
     }
 
-    private protected override void NotifyCommandsChanged() => ReloadCommand.NotifyCanExecuteChanged();
+    private protected override void NotifyCommandsChanged()
+    {
+        FindCharactersCommand.NotifyCanExecuteChanged();
+        ReloadCommand.NotifyCanExecuteChanged();
+    }
 
     private ContentTreeSortChoice[] NewSortChoices() =>
     [
@@ -212,10 +287,106 @@ public sealed class PersonalFilesViewModel : ScreenViewModel
         new(ContentTreeSort.CreatedAt, Translate("personalFiles.sortByCreation"))
     ];
 
+    private async Task FindCharactersAsync()
+    {
+        var characters = _characters ??= await GetAsync(_charactersHref);
+        var search = characters.FindAction("search-characters") ?? throw MissingAction();
+        var results = await GetAsync(search.ToQueryHref(new Dictionary<string, string?> { ["search"] = SearchText.Trim() }));
+        var entities = (results.Entities ?? []).Where(entity => entity.Href is not null).ToArray();
+        _found = [.. entities.Select(entity => SirenProperties.Read<CharacterProperties>(entity.Properties))];
+        _foundHrefs = _found.Zip(entities).ToDictionary(pair => pair.First.CharacterId, pair => pair.Second.Href!);
+        _hasSearched = true;
+        ShowFoundCharacters();
+        if (FoundCharacters is [var only])
+        {
+            SelectedCharacter = only;
+        }
+    }
+
+    /// <summary>Lists the found characters, keeping the chosen one only while it is still found.</summary>
+    private void ShowFoundCharacters()
+    {
+        var chosenId = SelectedCharacter?.CharacterId;
+        _isRefreshingLists = true;
+        try
+        {
+            ReplaceAll(FoundCharacters, _found.Select(character =>
+                new PersonalFilesCharacterChoice(character.CharacterId, _foundHrefs[character.CharacterId],
+                    $"#{character.Number} {character.Name} — {character.PlayerDisplayName}")));
+        }
+        finally
+        {
+            _isRefreshingLists = false;
+        }
+
+        var kept = FoundCharacters.FirstOrDefault(character => character.CharacterId == chosenId);
+        if (kept is null && _selectedCharacter is not null)
+        {
+            ++_characterGeneration;
+            ForgetCharacter();
+        }
+
+        _selectedCharacter = kept;
+        OnPropertyChanged(nameof(SelectedCharacter));
+        foreach (var name in new[]
+                 {
+                     nameof(HasFoundCharacters), nameof(SearchMessage), nameof(HasSearchMessage), nameof(CharacterPlaceholder),
+                     nameof(HasCharacterPlaceholder)
+                 })
+        {
+            OnPropertyChanged(name);
+        }
+    }
+
+    /// <summary>Drops what was shown of the previous character, so none of it is mistaken for the new one's.</summary>
+    private void ForgetCharacter()
+    {
+        ++_treeGeneration;
+        ++_fileGeneration;
+        _storagesHref = null;
+        _storages = [];
+        _hasLoadedStorages = false;
+        _selectedStorage = null;
+        _tree.Reset();
+        ShowStorages();
+        ShowStorage(null);
+        ReloadCommand.NotifyCanExecuteChanged();
+    }
+
+    private async Task LoadCharacterCoreAsync()
+    {
+        var generation = ++_characterGeneration;
+        if (SelectedCharacter is not { } chosen)
+        {
+            return;
+        }
+
+        var character = await GetAsync(chosen.Href);
+        if (generation != _characterGeneration)
+        {
+            return;
+        }
+
+        _storagesHref = character.FindLinkHref(SirenRelations.CharacterStorages) ?? throw MissingAction();
+        ReloadCommand.NotifyCanExecuteChanged();
+        await LoadStoragesCoreAsync();
+    }
+
     /// <summary>Loads the Storages and the chosen one's tree, keeping the chosen Storage, folders and item when they remain.</summary>
     private async Task LoadStoragesCoreAsync()
     {
-        var collection = await GetAsync(_storagesHref);
+        if (_storagesHref is not { } href)
+        {
+            return;
+        }
+
+        var generation = _characterGeneration;
+        var collection = await GetAsync(href);
+        if (generation != _characterGeneration)
+        {
+            return;
+        }
+
         _storages =
         [
             .. (collection.Entities ?? [])
@@ -246,17 +417,20 @@ public sealed class PersonalFilesViewModel : ScreenViewModel
         OnPropertyChanged(nameof(SelectedStorage));
         foreach (var name in new[]
                  {
-                     nameof(HasStorages), nameof(StoragesPlaceholder), nameof(HasStoragesPlaceholder), nameof(StoragePlaceholder),
-                     nameof(HasStoragePlaceholder)
+                     nameof(HasStorages), nameof(CanChooseStorage), nameof(StoragesPlaceholder), nameof(HasStoragesPlaceholder),
+                     nameof(StoragePlaceholder), nameof(HasStoragePlaceholder)
                  })
         {
             OnPropertyChanged(name);
         }
     }
 
-    private PersonalFilesStorageChoice ToChoice(CharacterStorageProperties storage, string href) =>
-        new(storage.NetworkId, href, storage.IsOpen,
-            storage.IsOpen ? storage.NetworkName : $"{storage.NetworkName} {Translate("personalFiles.closedTag")}");
+    private PersonalFilesStorageChoice ToChoice(CharacterStorageProperties storage, string href)
+    {
+        var network = storage.IsOpen ? storage.NetworkName : $"{storage.NetworkName} {Translate("personalFiles.closedTag")}";
+        var label = storage.StorageId is { } id ? $"#{id:D}@{storage.NetworkCode}" : Translate("personalFiles.notUsedYet");
+        return new PersonalFilesStorageChoice(storage.NetworkId, href, storage.IsOpen, $"{network} · {label}");
+    }
 
     private async Task LoadTreeCoreAsync()
     {
@@ -378,20 +552,25 @@ public sealed class PersonalFilesViewModel : ScreenViewModel
             : [];
         foreach (var name in new[]
                  {
-                     nameof(HasNode), nameof(NodeName), nameof(NodeLevelText), nameof(IsNodeGate), nameof(NodePreview),
-                     nameof(HasNodePreview), nameof(NodePlaceholder), nameof(HasNodePlaceholder)
+                     nameof(HasNode), nameof(NodeName), nameof(NodeCreatedText), nameof(NodeChangedText), nameof(NodeLevelText),
+                     nameof(IsNodeGate), nameof(NodePreview), nameof(HasNodePreview), nameof(NodePlaceholder),
+                     nameof(HasNodePlaceholder)
                  })
         {
             OnPropertyChanged(name);
         }
     }
 
-    private (int Own, int Inherited, bool IsGate)? Levels(Guid id) =>
-        _storage?.Folders.FirstOrDefault(folder => folder.FolderId == id) is { } folder
-            ? (folder.EncryptionLevel, folder.InheritedLevel, folder.IsGate)
-            : _storage?.Files.FirstOrDefault(file => file.FileId == id) is { } file
-                ? (file.EncryptionLevel, file.InheritedLevel, file.IsGate)
+    private (int Own, int Inherited, bool IsGate, DateTimeOffset CreatedAtUtc, DateTimeOffset ChangedAtUtc)? Item(
+        ContentTreeNode? node) =>
+        node is null ? null
+        : _storage?.Folders.FirstOrDefault(folder => folder.FolderId == node.Id) is { } folder
+            ? (folder.EncryptionLevel, folder.InheritedLevel, folder.IsGate, folder.CreatedAtUtc, folder.ChangedAtUtc)
+            : _storage?.Files.FirstOrDefault(file => file.FileId == node.Id) is { } file
+                ? (file.EncryptionLevel, file.InheritedLevel, file.IsGate, file.CreatedAtUtc, file.ChangedAtUtc)
                 : null;
+
+    private static string FormatTime(DateTimeOffset value) => value.ToLocalTime().ToString("g", CultureInfo.CurrentCulture);
 
     /// <summary>The name, its level when it has one, and a tag when the item needs its own hack.</summary>
     private string TreeName(string name, int level, bool isGate)

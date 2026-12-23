@@ -1,3 +1,5 @@
+using System.Globalization;
+using System.Text.Json;
 using System.Net;
 using SciFiLarpNetwork.Backend.Application.Networks;
 using SciFiLarpNetwork.Backend.Application.Players;
@@ -84,6 +86,135 @@ public sealed class CharacterStorageApiTests(AdministratorAuthenticationFactory 
         var storages = await GetAsync(client, token, StoragesPath(character.CharacterId));
 
         Assert.Equal([("core", true), ("dock", true)], Storages(storages));
+    }
+
+    [Fact]
+    public async Task VersionRootOffersPersonalFilesInTheNavigation()
+    {
+        using var client = CreateClient(factory);
+        var token = await ReaderTokenAsync(client);
+
+        var root = await GetAsync(client, token, "/local/api/v1");
+
+        Assert.Equal(CharactersPath, NavigationHref(root, SirenRelations.PersonalFiles));
+    }
+
+    [Fact]
+    public async Task UsedStorageShowsItsIdentifier()
+    {
+        using var client = CreateClient(factory);
+        var token = await ReaderTokenAsync(client);
+        var owner = await data.OwnerAsync();
+        await data.FileAsync(owner);
+        var stored = await data.StoredAsync(owner);
+
+        var storages = await GetAsync(client, token, StoragesPath(owner.CharacterId));
+
+        Assert.Equal([stored!.StorageId], StorageIds(storages));
+    }
+
+    [Fact]
+    public async Task UnusedStorageHasNoIdentifier()
+    {
+        using var client = CreateClient(factory);
+        var token = await ReaderTokenAsync(client);
+        var owner = await data.OwnerAsync();
+
+        var storages = await GetAsync(client, token, StoragesPath(owner.CharacterId));
+
+        Assert.Equal([null], StorageIds(storages));
+    }
+
+    [Fact]
+    public async Task OpenedStorageShowsItsIdentifier()
+    {
+        using var client = CreateClient(factory);
+        var token = await ReaderTokenAsync(client);
+        var owner = await data.OwnerAsync();
+        await data.FileAsync(owner);
+        var stored = await data.StoredAsync(owner);
+
+        var storage = await GetAsync(client, token, StoragePath(owner));
+
+        Assert.Equal(stored!.StorageId, storage.Property("storage").GetProperty("storageId").GetGuid());
+    }
+
+    [Fact]
+    public async Task FileShowsWhenItWasLastChanged()
+    {
+        using var client = CreateClient(factory);
+        var token = await ReaderTokenAsync(client);
+        var owner = await data.OwnerAsync();
+        var file = await data.FileAsync(owner, "Memo");
+        await data.Commands.EditFileAsync(owner, Guid.NewGuid(), file.ItemId,
+            new StorageItemEdit(file.Version, "Memo", "Changed."), Token);
+        var stored = await data.StoredAsync(owner);
+
+        var storage = await GetAsync(client, token, StoragePath(owner));
+
+        Assert.Equal(stored!.Files[0].ChangedAtUtc, storage.Property("files")[0].GetProperty("changedAtUtc").GetDateTimeOffset());
+    }
+
+    [Fact]
+    public async Task FolderShowsWhenItWasLastChanged()
+    {
+        using var client = CreateClient(factory);
+        var token = await ReaderTokenAsync(client);
+        var owner = await data.OwnerAsync();
+        var folder = await data.FolderAsync(owner, "Notes");
+        await data.Commands.RenameFolderAsync(owner, Guid.NewGuid(), folder.ItemId,
+            new StorageItemEdit(folder.Version, "Logs"), Token);
+        var stored = await data.StoredAsync(owner);
+
+        var storage = await GetAsync(client, token, StoragePath(owner));
+
+        Assert.Equal(stored!.Folders[0].ChangedAtUtc, storage.Property("folders")[0].GetProperty("changedAtUtc").GetDateTimeOffset());
+    }
+
+    [Theory]
+    [InlineData("#{0}@crew")]
+    [InlineData(" #{0}@CREW ")]
+    [InlineData("{0}")]
+    [InlineData("#{0}")]
+    public async Task CharacterSearchFindsTheCharacterByStorageLabel(string format)
+    {
+        using var client = CreateClient(factory);
+        var token = await ReaderTokenAsync(client);
+        var (character, group) = await CharacterWithGroupAsync();
+        await data.FileAsync(await data.OwnerAsync("Other"));
+        var crew = StorageTestData.On(character, group);
+        await data.FileAsync(crew);
+        var stored = await data.StoredAsync(crew);
+
+        var found = await GetAsync(client, token, SearchPath(string.Format(CultureInfo.InvariantCulture, format, stored!.StorageId)));
+
+        Assert.Equal([character.CharacterId], FoundIds(found));
+    }
+
+    [Fact]
+    public async Task LabelWithAnotherNetworkCodeFindsNothing()
+    {
+        using var client = CreateClient(factory);
+        var token = await ReaderTokenAsync(client);
+        var owner = await data.OwnerAsync();
+        await data.FileAsync(owner);
+        var stored = await data.StoredAsync(owner);
+
+        var found = await GetAsync(client, token, SearchPath($"#{stored!.StorageId:D}@elsewhere"));
+
+        Assert.Empty(FoundIds(found));
+    }
+
+    [Fact]
+    public async Task UnknownStorageIdentifierFindsNothing()
+    {
+        using var client = CreateClient(factory);
+        var token = await ReaderTokenAsync(client);
+        await data.OwnerAsync();
+
+        var found = await GetAsync(client, token, SearchPath(Guid.NewGuid().ToString("D")));
+
+        Assert.Empty(FoundIds(found));
     }
 
     [Fact]
@@ -273,6 +404,27 @@ public sealed class CharacterStorageApiTests(AdministratorAuthenticationFactory 
     private static string StoragePath(StorageOwner owner) => $"{StoragesPath(owner.CharacterId)}/{owner.NetworkId:D}";
 
     private static string FilePath(StorageOwner owner, Guid fileId) => $"{StoragePath(owner)}/files/{fileId:D}";
+
+    private static string SearchPath(string search) => $"{CharactersPath}?search={Uri.EscapeDataString(search)}";
+
+    private static Guid?[] StorageIds(SirenDocument storages) =>
+    [
+        .. storages.Entities()
+            .Select(entity => entity.GetProperty("properties"))
+            .Select(storage => storage.TryGetProperty("storageId", out var id) && id.ValueKind != JsonValueKind.Null
+                ? id.GetGuid()
+                : (Guid?)null)
+    ];
+
+    private static Guid[] FoundIds(SirenDocument characters) =>
+        [.. characters.Entities().Select(entity => entity.GetProperty("properties").GetProperty("characterId").GetGuid())];
+
+    private static string? NavigationHref(SirenDocument root, string rel) =>
+        root.Root.GetProperty("links").EnumerateArray()
+            .Where(link => link.GetProperty("rel").EnumerateArray().Select(value => value.GetString())
+                .ToHashSet().IsSupersetOf([SirenRelations.Navigation, rel]))
+            .Select(link => link.GetProperty("href").GetString())
+            .FirstOrDefault();
 
     private static IEnumerable<(string Code, bool IsOpen)> Storages(SirenDocument storages) =>
         storages.Entities()

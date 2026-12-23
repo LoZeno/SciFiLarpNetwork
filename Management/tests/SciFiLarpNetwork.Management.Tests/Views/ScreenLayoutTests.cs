@@ -16,6 +16,7 @@ using SciFiLarpNetwork.Management.Tests.ViewModels.Items;
 using SciFiLarpNetwork.Management.Tests.ViewModels.LarpEvents;
 using SciFiLarpNetwork.Management.Tests.ViewModels.Messages;
 using SciFiLarpNetwork.Management.Tests.ViewModels.Networks;
+using SciFiLarpNetwork.Management.Tests.ViewModels.PersonalFiles;
 using SciFiLarpNetwork.Management.Tests.ViewModels.Players;
 using SciFiLarpNetwork.Management.Tests.ViewModels.Skills;
 using SciFiLarpNetwork.Management.Tests.ViewModels.Substances;
@@ -219,6 +220,23 @@ public sealed class ScreenLayoutTests
         await viewModel.ConnectCommand.ExecuteAsync();
         viewModel.SelectedNavigationItem = viewModel.NavigationItems.Single(item => item.Screen == screen);
         Settle(window);
+        if (viewModel.PersonalFiles is { } personalFiles)
+        {
+            // The screen stays nearly empty until a character is found.
+            personalFiles.SearchText = "Kira";
+            await personalFiles.FindCharactersCommand.ExecuteAsync();
+            Settle(window);
+            personalFiles.SelectedStorage = personalFiles.Storages[0];
+            for (var attempt = 0; personalFiles.TreeRoots.Count == 0 && attempt < 100; attempt++)
+            {
+                await Task.Delay(10);
+                Settle(window);
+            }
+
+            personalFiles.SelectedNode = personalFiles.TreeRoots[0].Children[0];
+            Settle(window);
+        }
+
         SelectFirstEntryOfEveryList(ScreenView(window));
         Settle(window);
         return window;
@@ -234,6 +252,7 @@ public sealed class ScreenLayoutTests
         NavigationScreen.CardTemplates => new FakeCardTemplateApi(),
         NavigationScreen.Events => EventsApi(),
         NavigationScreen.Messages => MessagesApi(),
+        NavigationScreen.PersonalFiles => PersonalFilesApi(),
         NavigationScreen.News => NewsApi(),
         NavigationScreen.Items => ItemsApi(),
         NavigationScreen.Substances => SubstancesApi(),
@@ -289,6 +308,21 @@ public sealed class ScreenLayoutTests
         api.AddStat("Rank", "number");
         api.AddStat("Combat training with long and short blades", "text", isArchived: true);
         return api;
+    }
+
+    private static IManagementApiClient PersonalFilesApi()
+    {
+        var api = new FakeStorageApi();
+        var storage = api.AddStorage("Corporate network with a rather long name", storageId: Guid.NewGuid());
+        api.AddStorage("Crew", isOpen: false);
+        var folder = storage.AddFolder("Mission logs from the long expedition", encryptionLevel: 2);
+        foreach (var number in Enumerable.Range(1, 30))
+        {
+            storage.AddFile($"Log entry with a rather long title {number}", folder,
+                string.Join("\n", Enumerable.Range(0, 200).Select(line => $"Line {line} of a long file.")));
+        }
+
+        return api.Client;
     }
 
     private static FakeLarpEventApi EventsApi()

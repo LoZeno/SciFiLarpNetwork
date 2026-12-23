@@ -144,6 +144,12 @@ public sealed class ApiRootController(IApplicationText text) : ControllerBase
             });
             links.Add(new SirenLink
             {
+                Rel = [SirenRelations.Navigation, SirenRelations.PersonalFiles],
+                Href = ApiPath("/api/v1/characters"),
+                Title = text.GetLocalizedText("api.personalFiles")
+            });
+            links.Add(new SirenLink
+            {
                 Rel = [SirenRelations.Navigation, SirenRelations.News],
                 Href = ApiPath("/api/v1/news"),
                 Title = text.GetLocalizedText("api.news")

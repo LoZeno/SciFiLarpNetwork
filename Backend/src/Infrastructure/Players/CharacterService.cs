@@ -16,6 +16,7 @@ using SciFiLarpNetwork.Backend.Infrastructure.Networks.NetworkDocuments;
 using SciFiLarpNetwork.Backend.Infrastructure.Persistence.EventStore;
 using SciFiLarpNetwork.Backend.Infrastructure.Players.PlayerDocuments;
 using SciFiLarpNetwork.Backend.Infrastructure.Skills.SkillDocuments;
+using SciFiLarpNetwork.Backend.Infrastructure.Storages;
 
 namespace SciFiLarpNetwork.Backend.Infrastructure.Players;
 
@@ -42,7 +43,11 @@ internal sealed class CharacterService(AttributedSessionFactory sessions, TimePr
         }
 
         var search = RosterSearch.From(query.Search);
-        if (search is { NormalizedText: { } text, Number: { } number })
+        if (await StorageLabelSearch.FindCharacterIdAsync(session, query.Search, cancellationToken) is { } labelled)
+        {
+            characters = characters.Where(character => character.Id == labelled);
+        }
+        else if (search is { NormalizedText: { } text, Number: { } number })
         {
             characters = characters.Where(character =>
                 character.NormalizedName.Contains(text) || character.Number == number);

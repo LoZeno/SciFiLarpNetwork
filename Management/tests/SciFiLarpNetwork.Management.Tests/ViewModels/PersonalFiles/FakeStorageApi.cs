@@ -8,13 +8,17 @@ using SciFiLarpNetwork.Management.Tests.TestDoubles;
 namespace SciFiLarpNetwork.Management.Tests.ViewModels.PersonalFiles;
 
 /// <summary>
-/// A character's Storages as the backend lists them (SPEC-39): read-only resources, with the same Siren shape and
-/// links, served through a substitute API client.
+/// The character search and the characters' Storages as the backend lists them (SPEC-39): read-only resources, with
+/// the same Siren shape and links, served through a substitute API client. The first character, Kira, holds the
+/// Storages added with <see cref="AddStorage"/>.
 /// </summary>
 internal sealed class FakeStorageApi
 {
+    public const string CharactersHref = "/api/v1/characters";
     public const string StoragesHref = "/api/v1/characters/00000000-0000-0000-0000-00000000000a/storages";
+    private static readonly Guid KiraId = Guid.Parse("00000000-0000-0000-0000-00000000000a");
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
+    private readonly List<FakeStorageCharacter> _characters = [new(KiraId, 1, "Kira")];
     private readonly List<FakeStorage> _storages = [];
 
     public FakeStorageApi()
@@ -23,6 +27,10 @@ internal sealed class FakeStorageApi
             .ReturnsForAnyArgs(call => Get(call.ArgAt<string>(1)));
         Client.GetImageAsync(default!, default!, default!, default)
             .ReturnsForAnyArgs([1, 2, 3]);
+        Client.DiscoverAsync(default!, default!, default)
+            .ReturnsForAnyArgs(new ApiDiscovery(
+                new SirenEntity { Class = ["api"], Properties = Json(new { title = "Administration" }) },
+                [new SirenLink { Rel = [SirenRelations.Navigation, SirenRelations.PersonalFiles], Href = CharactersHref, Title = "Personal files" }]));
     }
 
     public IManagementApiClient Client { get; } = ManagementApiSubstitute.Create();
@@ -33,14 +41,34 @@ internal sealed class FakeStorageApi
     /// <summary>Failures for every read of the given href.</summary>
     public Dictionary<string, Exception> GetFailures { get; } = [];
 
-    public FakeStorage AddStorage(string networkName, bool isOpen = true)
+    /// <summary>The searches sent, as typed.</summary>
+    public List<string> Searches { get; } = [];
+
+    public FakeStorageCharacter Kira => _characters[0];
+
+    public FakeStorageCharacter AddCharacter(string name)
     {
-        var storage = new FakeStorage(Guid.NewGuid(), networkName, networkName.ToLowerInvariant(), isOpen);
+        var character = new FakeStorageCharacter(Guid.NewGuid(), _characters.Count + 1, name);
+        _characters.Add(character);
+        return character;
+    }
+
+    public void RemoveCharacter(FakeStorageCharacter character) => _characters.Remove(character);
+
+    /// <param name="storageId">The Storage's identifier; <see langword="null"/> while nobody has used it.</param>
+    public FakeStorage AddStorage(string networkName, bool isOpen = true, Guid? storageId = null, FakeStorageCharacter? owner = null)
+    {
+        var storage = new FakeStorage((owner ?? Kira).Id, Guid.NewGuid(), networkName, networkName.ToLowerInvariant(), isOpen,
+            storageId);
         _storages.Add(storage);
         return storage;
     }
 
-    public static string StorageHref(FakeStorage storage) => $"{StoragesHref}/{storage.NetworkId:D}";
+    public static string CharacterHref(Guid characterId) => $"{CharactersHref}/{characterId:D}";
+
+    public static string StoragesOf(Guid characterId) => $"{CharacterHref(characterId)}/storages";
+
+    public static string StorageHref(FakeStorage storage) => $"{StoragesOf(storage.CharacterId)}/{storage.NetworkId:D}";
 
     public static string FileHref(FakeStorage storage, FakeStorageFile file) => $"{StorageHref(storage)}/files/{file.Id:D}";
 
@@ -52,9 +80,30 @@ internal sealed class FakeStorageApi
             return Task.FromException<SirenEntity>(failure);
         }
 
-        if (href == StoragesHref)
+        if (href == CharactersHref)
         {
-            return Task.FromResult(Collection());
+            return Task.FromResult(CharacterCollection([]));
+        }
+
+        if (href.StartsWith($"{CharactersHref}?search=", StringComparison.Ordinal))
+        {
+            var search = Uri.UnescapeDataString(href[$"{CharactersHref}?search=".Length..]);
+            Searches.Add(search);
+            return Task.FromResult(CharacterCollection(
+                _characters.Where(character => character.Name.Contains(search, StringComparison.OrdinalIgnoreCase))));
+        }
+
+        foreach (var character in _characters)
+        {
+            if (href == CharacterHref(character.Id))
+            {
+                return Task.FromResult(CharacterEntity(character));
+            }
+
+            if (href == StoragesOf(character.Id))
+            {
+                return Task.FromResult(Collection(character));
+            }
         }
 
         foreach (var storage in _storages)
@@ -73,14 +122,70 @@ internal sealed class FakeStorageApi
         return Task.FromException<SirenEntity>(new ManagementApiException("errors.notFound", HttpStatusCode.NotFound));
     }
 
-    private SirenEntity Collection() =>
+    private static SirenEntity CharacterCollection(IEnumerable<FakeStorageCharacter> characters) =>
+        new()
+        {
+            Class = ["character-collection"],
+            Properties = Json(new { title = "Characters" }),
+            Entities = [.. characters.Select(character => new SirenSubEntity
+            {
+                Rel = ["item"],
+                Class = ["character"],
+                Href = CharacterHref(character.Id),
+                Properties = Json(CharacterProperties(character))
+            })],
+            Actions =
+            [
+                new SirenAction
+                {
+                    Name = "search-characters",
+                    Href = CharactersHref,
+                    Method = "GET",
+                    Fields = [new SirenField { Name = "search", Type = "text" }]
+                }
+            ]
+        };
+
+    private static SirenEntity CharacterEntity(FakeStorageCharacter character) =>
+        new()
+        {
+            Class = ["character"],
+            Properties = Json(CharacterProperties(character)),
+            Links =
+            [
+                new SirenLink { Rel = ["self"], Href = CharacterHref(character.Id) },
+                new SirenLink { Rel = [SirenRelations.CharacterStorages], Href = StoragesOf(character.Id) }
+            ]
+        };
+
+    private static object CharacterProperties(FakeStorageCharacter character) =>
+        new
+        {
+            characterId = character.Id,
+            number = character.Number,
+            playerId = Guid.Empty,
+            playerDisplayName = "Ann",
+            name = character.Name,
+            experiencePoints = 0,
+            status = "active",
+            qrIdentifier = "qr",
+            stats = Array.Empty<object>(),
+            kind = "pc",
+            hasDefaultNetwork = true,
+            networkIds = Array.Empty<Guid>(),
+            inboxes = Array.Empty<object>(),
+            isArchived = false,
+            version = 1
+        };
+
+    private SirenEntity Collection(FakeStorageCharacter character) =>
         new()
         {
             Class = ["character-storage-collection"],
-            Properties = Json(new { characterId = Guid.Empty, count = _storages.Count }),
+            Properties = Json(new { characterId = character.Id, count = _storages.Count(storage => storage.CharacterId == character.Id) }),
             Entities =
             [
-                .. _storages.Select(storage => new SirenSubEntity
+                .. _storages.Where(storage => storage.CharacterId == character.Id).Select(storage => new SirenSubEntity
                 {
                     Rel = [SirenRelations.CharacterStorage],
                     Class = ["character-storage"],
@@ -88,7 +193,7 @@ internal sealed class FakeStorageApi
                     Properties = Json(Summary(storage))
                 })
             ],
-            Links = [new SirenLink { Rel = ["self"], Href = StoragesHref }]
+            Links = [new SirenLink { Rel = ["self"], Href = StoragesOf(character.Id) }]
         };
 
     private static SirenEntity StorageEntity(FakeStorage storage) =>
@@ -107,7 +212,8 @@ internal sealed class FakeStorageApi
                     encryptionLevel = folder.EncryptionLevel,
                     inheritedLevel = folder.InheritedLevel,
                     isGate = folder.EncryptionLevel > folder.InheritedLevel,
-                    createdAtUtc = folder.CreatedAtUtc
+                    createdAtUtc = folder.CreatedAtUtc,
+                    changedAtUtc = folder.ChangedAtUtc
                 }),
                 files = storage.Files.Select(FileSummary)
             }),
@@ -156,7 +262,14 @@ internal sealed class FakeStorageApi
         };
 
     private static object Summary(FakeStorage storage) =>
-        new { networkId = storage.NetworkId, networkName = storage.NetworkName, networkCode = storage.NetworkCode, isOpen = storage.IsOpen };
+        new
+        {
+            networkId = storage.NetworkId,
+            networkName = storage.NetworkName,
+            networkCode = storage.NetworkCode,
+            isOpen = storage.IsOpen,
+            storageId = storage.StorageId
+        };
 
     private static object FileSummary(FakeStorageFile file) =>
         new
@@ -167,7 +280,8 @@ internal sealed class FakeStorageApi
             encryptionLevel = file.EncryptionLevel,
             inheritedLevel = file.InheritedLevel,
             isGate = file.EncryptionLevel > file.InheritedLevel,
-            createdAtUtc = file.CreatedAtUtc
+            createdAtUtc = file.CreatedAtUtc,
+            changedAtUtc = file.ChangedAtUtc
         };
 
     private static object MediaProperties(Guid mediaId) =>
@@ -188,26 +302,32 @@ internal sealed class FakeStorageApi
     private static JsonElement Json(object value) => JsonSerializer.SerializeToElement(value, JsonOptions);
 }
 
-internal sealed record FakeStorage(Guid NetworkId, string NetworkName, string NetworkCode, bool IsOpen)
+internal sealed record FakeStorageCharacter(Guid Id, int Number, string Name);
+
+internal sealed record FakeStorage(Guid CharacterId, Guid NetworkId, string NetworkName, string NetworkCode, bool IsOpen,
+    Guid? StorageId)
 {
     public List<FakeStorageFolder> Folders { get; } = [];
 
     public List<FakeStorageFile> Files { get; } = [];
 
     public FakeStorageFolder AddFolder(string name, FakeStorageFolder? parent = null, int encryptionLevel = 0,
-        int inheritedLevel = 0, DateTimeOffset? createdAtUtc = null)
+        int inheritedLevel = 0, DateTimeOffset? createdAtUtc = null, DateTimeOffset? changedAtUtc = null)
     {
-        var folder = new FakeStorageFolder(Guid.NewGuid(), parent?.Id, name, encryptionLevel, inheritedLevel,
-            createdAtUtc ?? DateTimeOffset.UnixEpoch.AddMinutes(Folders.Count + Files.Count));
+        var created = createdAtUtc ?? DateTimeOffset.UnixEpoch.AddMinutes(Folders.Count + Files.Count);
+        var folder = new FakeStorageFolder(Guid.NewGuid(), parent?.Id, name, encryptionLevel, inheritedLevel, created,
+            changedAtUtc ?? created);
         Folders.Add(folder);
         return folder;
     }
 
     public FakeStorageFile AddFile(string title, FakeStorageFolder? parent = null, string body = "Run.", int encryptionLevel = 0,
-        int inheritedLevel = 0, DateTimeOffset? createdAtUtc = null, params Guid[] mediaIds)
+        int inheritedLevel = 0, DateTimeOffset? createdAtUtc = null, DateTimeOffset? changedAtUtc = null,
+        params Guid[] mediaIds)
     {
-        var file = new FakeStorageFile(Guid.NewGuid(), parent?.Id, title, body, encryptionLevel, inheritedLevel,
-            createdAtUtc ?? DateTimeOffset.UnixEpoch.AddMinutes(Folders.Count + Files.Count), mediaIds);
+        var created = createdAtUtc ?? DateTimeOffset.UnixEpoch.AddMinutes(Folders.Count + Files.Count);
+        var file = new FakeStorageFile(Guid.NewGuid(), parent?.Id, title, body, encryptionLevel, inheritedLevel, created,
+            changedAtUtc ?? created, mediaIds);
         Files.Add(file);
         return file;
     }
@@ -219,7 +339,8 @@ internal sealed record FakeStorageFolder(
     string Name,
     int EncryptionLevel,
     int InheritedLevel,
-    DateTimeOffset CreatedAtUtc);
+    DateTimeOffset CreatedAtUtc,
+    DateTimeOffset ChangedAtUtc);
 
 internal sealed record FakeStorageFile(
     Guid Id,
@@ -229,4 +350,5 @@ internal sealed record FakeStorageFile(
     int EncryptionLevel,
     int InheritedLevel,
     DateTimeOffset CreatedAtUtc,
+    DateTimeOffset ChangedAtUtc,
     Guid[] MediaIds);

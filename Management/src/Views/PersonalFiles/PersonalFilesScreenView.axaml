@@ -1,0 +1,129 @@
+<UserControl
+    x:Class="SciFiLarpNetwork.Management.Views.PersonalFiles.PersonalFilesScreenView"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:bodies="using:SciFiLarpNetwork.Management.Views.ContentBodies"
+    xmlns:conv="using:SciFiLarpNetwork.Management.Views.Converters"
+    xmlns:tree="using:SciFiLarpNetwork.Management.ViewModels.ContentTrees"
+    xmlns:vm="using:SciFiLarpNetwork.Management.ViewModels.PersonalFiles"
+    x:DataType="vm:PersonalFilesScreenViewModel">
+  <UserControl.Styles>
+    <!-- The view model remembers which folders are open, so the tree keeps its shape when it is built again. -->
+    <Style Selector="TreeViewItem" x:DataType="tree:ContentTreeNode">
+      <Setter Property="IsExpanded" Value="{Binding IsExpanded, Mode=TwoWay}" />
+    </Style>
+  </UserControl.Styles>
+  <DockPanel>
+    <TextBlock
+        DockPanel.Dock="Top"
+        AutomationProperties.LiveSetting="Polite"
+        IsVisible="{Binding HasStatusMessage}"
+        Text="{Binding StatusMessage}"
+        TextWrapping="Wrap" />
+    <Grid ColumnDefinitions="*,*" ColumnSpacing="24">
+      <DockPanel Grid.Column="0">
+        <StackPanel DockPanel.Dock="Top" Spacing="8">
+          <TextBlock Classes="heading" Text="{Binding Title, Converter={x:Static conv:UpperCaseConverter.Instance}}" />
+          <TextBlock FontSize="12" Text="{Binding HelpText}" TextWrapping="Wrap" />
+          <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+            <TextBox
+                Grid.Column="0"
+                AutomationProperties.Name="{Binding SearchLabel}"
+                PlaceholderText="{Binding SearchLabel}"
+                Text="{Binding SearchText, Mode=TwoWay}">
+              <TextBox.KeyBindings>
+                <KeyBinding Command="{Binding FindCharactersCommand}" Gesture="Enter" />
+              </TextBox.KeyBindings>
+            </TextBox>
+            <Button Grid.Column="1" Command="{Binding FindCharactersCommand}" Content="{Binding FindLabel}" />
+          </Grid>
+          <TextBlock IsVisible="{Binding HasSearchMessage}" Text="{Binding SearchMessage}" TextWrapping="Wrap" />
+          <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8" IsVisible="{Binding HasFoundCharacters}">
+            <TextBlock Grid.Column="0" VerticalAlignment="Center" Text="{Binding CharacterLabel}" />
+            <ComboBox
+                Grid.Column="1"
+                HorizontalAlignment="Stretch"
+                AutomationProperties.Name="{Binding CharacterLabel}"
+                ItemsSource="{Binding FoundCharacters}"
+                SelectedItem="{Binding SelectedCharacter, Mode=TwoWay}">
+              <!-- Names and Storage labels can be long; the whole label must stay readable to match it. -->
+              <ComboBox.ItemTemplate>
+                <DataTemplate x:DataType="vm:PersonalFilesCharacterChoice">
+                  <TextBlock Text="{Binding DisplayName}" TextWrapping="Wrap" />
+                </DataTemplate>
+              </ComboBox.ItemTemplate>
+            </ComboBox>
+          </Grid>
+          <TextBlock IsVisible="{Binding HasCharacterPlaceholder}" Text="{Binding CharacterPlaceholder}" TextWrapping="Wrap" />
+          <TextBlock IsVisible="{Binding HasStoragesPlaceholder}" Text="{Binding StoragesPlaceholder}" TextWrapping="Wrap" />
+          <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8" IsVisible="{Binding HasStorages}">
+            <TextBlock Grid.Column="0" VerticalAlignment="Center" Text="{Binding StorageLabel}" />
+            <ComboBox
+                Grid.Column="1"
+                HorizontalAlignment="Stretch"
+                AutomationProperties.Name="{Binding StorageLabel}"
+                IsEnabled="{Binding CanChooseStorage}"
+                ItemsSource="{Binding Storages}"
+                SelectedItem="{Binding SelectedStorage, Mode=TwoWay}">
+              <ComboBox.ItemTemplate>
+                <DataTemplate x:DataType="vm:PersonalFilesStorageChoice">
+                  <TextBlock Text="{Binding DisplayName}" TextWrapping="Wrap" />
+                </DataTemplate>
+              </ComboBox.ItemTemplate>
+            </ComboBox>
+          </Grid>
+          <TextBlock IsVisible="{Binding HasStoragePlaceholder}" Text="{Binding StoragePlaceholder}" TextWrapping="Wrap" />
+          <WrapPanel IsVisible="{Binding HasStorage}" ItemSpacing="8" LineSpacing="8">
+            <TextBlock VerticalAlignment="Center" Text="{Binding SortLabel}" />
+            <ComboBox
+                MinWidth="160"
+                AutomationProperties.Name="{Binding SortLabel}"
+                ItemsSource="{Binding SortChoices}"
+                SelectedItem="{Binding SelectedSort, Mode=TwoWay}" />
+            <Button Command="{Binding ReloadCommand}" Content="{Binding ReloadLabel}" />
+          </WrapPanel>
+          <TextBlock Classes="section" IsVisible="{Binding HasStorage}" Text="{Binding TreeHeading, Converter={x:Static conv:UpperCaseConverter.Instance}}" />
+          <TextBlock IsVisible="{Binding HasTreePlaceholder}" Text="{Binding TreePlaceholder}" TextWrapping="Wrap" />
+        </StackPanel>
+        <Border
+            Margin="0,8,0,0"
+            BorderBrush="{DynamicResource HudLineDimBrush}"
+            BorderThickness="1"
+            IsVisible="{Binding HasTree}">
+          <TreeView
+              AutomationProperties.Name="{Binding TreeHeading}"
+              ItemsSource="{Binding TreeRoots}"
+              SelectedItem="{Binding SelectedNode, Mode=TwoWay}">
+            <TreeView.ItemTemplate>
+              <TreeDataTemplate x:DataType="tree:ContentTreeNode" ItemsSource="{Binding Children}">
+                <TextBlock Text="{Binding DisplayName}" />
+              </TreeDataTemplate>
+            </TreeView.ItemTemplate>
+          </TreeView>
+        </Border>
+      </DockPanel>
+      <DockPanel Grid.Column="1">
+        <TextBlock DockPanel.Dock="Top" Classes="heading" Text="{Binding NodeHeading, Converter={x:Static conv:UpperCaseConverter.Instance}}" />
+        <TextBlock
+            Margin="0,8"
+            DockPanel.Dock="Top"
+            IsVisible="{Binding HasNodePlaceholder}"
+            Text="{Binding NodePlaceholder}"
+            TextWrapping="Wrap" />
+        <StackPanel DockPanel.Dock="Top" Margin="0,8,0,0" Spacing="6" IsVisible="{Binding HasNode}">
+          <SelectableTextBlock Classes="section" Text="{Binding NodeName}" TextWrapping="Wrap" />
+          <TextBlock Text="{Binding NodeCreatedText}" TextWrapping="Wrap" />
+          <TextBlock Text="{Binding NodeChangedText}" TextWrapping="Wrap" />
+          <TextBlock Text="{Binding NodeLevelText}" TextWrapping="Wrap" />
+          <TextBlock IsVisible="{Binding IsNodeGate}" Text="{Binding NodeGateText}" TextWrapping="Wrap" />
+        </StackPanel>
+        <!-- A body can hold 10,000 characters and many pictures and videos: the preview scrolls by itself. -->
+        <Border Margin="0,8,0,0" BorderBrush="{DynamicResource HudLineDimBrush}" BorderThickness="1" IsVisible="{Binding HasNodePreview}">
+          <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+            <bodies:ContentPreviewView AutomationProperties.Name="{Binding NodeName}" ItemsSource="{Binding NodePreview}" />
+          </ScrollViewer>
+        </Border>
+      </DockPanel>
+    </Grid>
+  </DockPanel>
+</UserControl>

@@ -9,4 +9,5 @@ internal sealed record CharacterStorageFileProperties(
     int EncryptionLevel,
     int InheritedLevel,
     bool IsGate,
-    DateTimeOffset CreatedAtUtc);
+    DateTimeOffset CreatedAtUtc,
+    DateTimeOffset ChangedAtUtc);

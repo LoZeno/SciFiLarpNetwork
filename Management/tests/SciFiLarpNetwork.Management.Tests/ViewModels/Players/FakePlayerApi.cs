@@ -13,7 +13,7 @@ namespace SciFiLarpNetwork.Management.Tests.ViewModels.Players;
 internal sealed class FakePlayerApi : IManagementApiClient
 {
     public const string PlayersHref = "/api/v1/players";
-    private const string CharactersHref = "/api/v1/characters";
+    public const string CharactersHref = "/api/v1/characters";
     public const string StatsHref = "/api/v1/character-stats";
     private const string NetworksHref = "/api/v1/networks";
     private const string TalentsHref = "/api/v1/talents";
@@ -227,7 +227,8 @@ internal sealed class FakePlayerApi : IManagementApiClient
             new SirenEntity { Class = ["api"], Properties = Json(new { title = "Administration" }) },
             [
                 new SirenLink { Rel = [SirenRelations.Navigation, SirenRelations.Players], Href = PlayersHref, Title = "Players" },
-                new SirenLink { Rel = [SirenRelations.Navigation, SirenRelations.CharacterStats], Href = StatsHref, Title = "Character stats" }
+                new SirenLink { Rel = [SirenRelations.Navigation, SirenRelations.CharacterStats], Href = StatsHref, Title = "Character stats" },
+                new SirenLink { Rel = [SirenRelations.Navigation, SirenRelations.PersonalFiles], Href = CharactersHref, Title = "Personal files" }
             ]));
 
     private SirenEntity Apply(SirenAction action, JsonElement? body)

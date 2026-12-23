@@ -12,6 +12,7 @@ public enum NavigationScreen
     CardTemplates,
     Events,
     Messages,
+    PersonalFiles,
     News,
     Items,
     Substances,
