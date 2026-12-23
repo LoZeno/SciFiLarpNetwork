@@ -263,14 +263,25 @@ public sealed class PlayerRosterViewModelTests
     }
 
     [Theory]
-    [InlineData("en", "Search all characters by name, number or Storage label")]
-    [InlineData("it", "Cerca tra tutti i personaggi per nome, numero o etichetta dell'Archivio")]
+    [InlineData("en", "Name, number or Storage label")]
+    [InlineData("it", "Nome, numero o etichetta dell'Archivio")]
     public async Task CharacterSearchHintNamesStorageLabels(string locale, string expected)
     {
         var roster = await LoadedRosterAsync(new FakePlayerApi());
         roster.Locale = locale;
 
         Assert.Equal(expected, roster.CharacterSearchLabel);
+    }
+
+    [Theory]
+    [InlineData("en", "Name or number")]
+    [InlineData("it", "Nome o numero")]
+    public async Task PlayerSearchHintNamesWhatItFinds(string locale, string expected)
+    {
+        var roster = await LoadedRosterAsync(new FakePlayerApi());
+        roster.Locale = locale;
+
+        Assert.Equal(expected, roster.PlayerSearchLabel);
     }
 
     [Fact]
