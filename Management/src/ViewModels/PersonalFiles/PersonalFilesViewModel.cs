@@ -81,6 +81,8 @@ public sealed class PersonalFilesViewModel : ScreenViewModel
 
             _selectedStorage = value;
             OnPropertyChanged();
+            OnPropertyChanged(nameof(StoragePlaceholder));
+            OnPropertyChanged(nameof(HasStoragePlaceholder));
             _tree.Reset();
             ShowStorage(null);
             _loadTreeCommand.Execute(null);

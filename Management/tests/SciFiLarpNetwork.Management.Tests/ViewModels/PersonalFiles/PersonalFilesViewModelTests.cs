@@ -54,6 +54,21 @@ public sealed class PersonalFilesViewModelTests
     }
 
     [Fact]
+    public async Task ChoosingAStorageHidesTheChoiceHint()
+    {
+        var api = new FakeStorageApi();
+        api.AddStorage("Core");
+        api.AddStorage("Crew");
+        var personalFiles = await LoadedAsync(api);
+        var changed = new List<string?>();
+        personalFiles.PropertyChanged += (_, args) => changed.Add(args.PropertyName);
+
+        await ChooseAsync(personalFiles, "Crew");
+
+        Assert.Contains(nameof(PersonalFilesViewModel.HasStoragePlaceholder), changed);
+    }
+
+    [Fact]
     public async Task ChoosingAStorageShowsItsTree()
     {
         var api = new FakeStorageApi();
