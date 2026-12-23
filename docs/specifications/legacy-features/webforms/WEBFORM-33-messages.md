@@ -26,7 +26,8 @@ Approved with the user on 2026-12-18, during the backlog grooming before Phase F
   - When the connection closes, the client checks its session: an ended one shows the ended-session screen and wipes drafts, while a lost connection with a valid session only reconnects and keeps them.
   - After every reconnect the client reloads the current view and the unread count once, because signals sent meanwhile are lost, as in MANAGER-04.
   - The connection carries only events for the signed-in character's own inbox and network; each event is a bare “inbox changed” or “feed changed” signal with no message, sender or recipient identifiers, and the client reloads through the normal authorized query. It is not the administrator hub.
-  - [SPEC-61](../../SPEC-61-new-message-notice.md) adds a bare “message arrived” signal for the new message notice in the top bar.- A reload keeps the current view, page, open message and its details, as in MANAGER-04; it never closes the message being read.
+  - [SPEC-61](../../SPEC-61-new-message-notice.md) adds a bare “message arrived” signal for the new message notice in the top bar.
+- A reload keeps the current view, page, open message and its details, as in MANAGER-04; it never closes the message being read.
 - The Sent view shows each address as typed, or as the picked contact showed it, when the message was sent. It never follows a rename and gives no delivery information (fire and forget).
 - **Hide** removes a message from this inbox's Inbox or Sent view only, after a confirmation, with no undo. The message itself never changes; administrators still see it.
 - A received message shows its sender only as the inbox's current address. The player API never sends the sender's character name in mailbox or contact responses, so a double agent keeps a separate name in each network (SPEC-48).
