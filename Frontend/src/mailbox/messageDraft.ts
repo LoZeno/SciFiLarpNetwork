@@ -1,4 +1,5 @@
 import { ApiError, type ActionValue } from '../api/client';
+import { newRequestId } from '../api/clientRequests';
 import type { SirenAction } from '../api/siren';
 import type { ContactSummary } from '../contacts/contacts';
 import { replyTitle, type Mailbox, type ReceivedMessage } from './mailbox';
@@ -27,6 +28,8 @@ export interface DraftAttachment {
 
 /** An unsent message. It lives only in the session's memory, never in browser storage (WEBFORM-33). */
 export interface MessageDraft {
+  /** Tells this draft from one written after it, so a late answer to its send changes only this one. */
+  readonly draftId: string;
   readonly send: SirenAction;
   readonly replyToMessageId: string | null;
   readonly recipients: readonly Recipient[];
@@ -50,6 +53,7 @@ const noMarks: DraftMarks = { contactIds: [], fileIds: [], addresses: [] };
 
 export function newDraft(mailbox: Mailbox): MessageDraft {
   return {
+    draftId: newRequestId(),
     send: mailbox.send,
     replyToMessageId: null,
     recipients: [{ kind: 'typed', key: 0, address: '' }],

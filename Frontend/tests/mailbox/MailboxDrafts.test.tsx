@@ -1,13 +1,15 @@
-import { act, cleanup, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { receivedMessage } from '../../stories/fakeApi/fakeMailbox';
+import { receivedMessage, type FakeMessage } from '../../stories/fakeApi/fakeMailbox';
 import { chooseArea, openPane } from '../signedIn/openSignedIn';
 import {
   createWorld,
   mailboxPagePath,
   openApp,
   openMailbox,
+  openMessage,
   press,
+  sends,
   settle,
   texts,
   valueOf,
@@ -156,6 +158,96 @@ describe('Unsent messages and live updates (WEBFORM-33)', () => {
       await screen.findByRole('button', { name: 'Add contact' });
 
       expect(await hasDraftAfterComingBack(world)).toBe(false);
+    });
+  });
+
+  describe('a send still waiting for its answer', () => {
+    async function sendHeld(messages: readonly FakeMessage[] = []) {
+      const world = await openMailbox({ messages });
+      await writeDraft({ title: 'Secret plan' });
+      const release = world.mailbox.holdAnswer('POST /sent');
+      await press('Send');
+      await settle();
+      return { world, release };
+    }
+
+    /** Escape, as Close waits for the answer. */
+    async function dismissPanel() {
+      fireEvent.keyDown(document.body, { key: 'Escape' });
+      await settle();
+    }
+
+    async function leaveAndComeBack() {
+      openPane();
+      chooseArea('Contacts');
+      await screen.findByRole('button', { name: 'Add contact' });
+      openPane();
+      chooseArea('Messages');
+      // The panel is open again in front of the list.
+      await screen.findByRole('heading', { name: 'New message' });
+    }
+
+    async function answer(release: () => void) {
+      await act(async () => release());
+      await settle();
+    }
+
+    it('still waits when the player changes page and comes back', async () => {
+      await sendHeld();
+      await leaveAndComeBack();
+
+      expect(
+        (await screen.findByRole<HTMLButtonElement>('button', { name: 'Send' })).disabled,
+      ).toBe(true);
+    });
+
+    it('clears the draft on a page shown after it was sent', async () => {
+      const { release } = await sendHeld();
+      await leaveAndComeBack();
+      await answer(release);
+
+      expect(await screen.findByRole('button', { name: texts.write })).toBeDefined();
+    });
+
+    it('goes out once when the player changes page meanwhile', async () => {
+      const { world, release } = await sendHeld();
+      await leaveAndComeBack();
+      await answer(release);
+      // A player who still saw the message unsent would press Send again.
+      const send = screen.queryByRole<HTMLButtonElement>('button', { name: 'Send' });
+      if (send?.disabled === false) {
+        fireEvent.click(send);
+        await settle();
+      }
+
+      expect(sends(world)).toHaveLength(1);
+    });
+
+    it('keeps the draft closed and unchangeable when the panel is opened again', async () => {
+      await sendHeld();
+      await dismissPanel();
+      await press(texts.continueDraft);
+
+      expect(screen.getByLabelText<HTMLInputElement>('Title', { selector: 'input' }).disabled).toBe(
+        true,
+      );
+    });
+
+    it('leaves a reply written meanwhile in place', async () => {
+      const { release } = await sendHeld([receivedMessage()]);
+      await dismissPanel();
+      await openMessage('Supply run');
+      await press('Reply');
+      await screen.findByText('You have an unsent message. Discard it and write the reply?');
+      fireEvent.click(
+        within(screen.getAllByRole('dialog').at(-1)!).getByRole('button', {
+          name: 'Discard message',
+        }),
+      );
+      await screen.findByRole('heading', { name: 'Reply to message' });
+      await answer(release);
+
+      expect(await screen.findByRole('heading', { name: 'Reply to message' })).toBeDefined();
     });
   });
 

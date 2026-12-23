@@ -12,7 +12,7 @@ import { errorMessageKey } from '../i18n/messages';
 import { errorCodeOf } from '../networks/useDeviceNetworks';
 import { FrontLayer } from '../signedIn/FrontLayer';
 import { useWarnBeforeUnload } from '../signedIn/unsavedText';
-import type { SetSessionState } from '../signedIn/sessionMemory';
+import { useSessionState, type SetSessionState } from '../signedIn/sessionMemory';
 import { AttachmentPicker } from './AttachmentPicker';
 import { ContactPicker } from './ContactPicker';
 import type { Mailbox } from './mailbox';
@@ -57,11 +57,14 @@ export function ComposePanel({
   readonly storageHref: string | null;
   readonly requestPreview: RequestPreview;
   readonly isLostAccess: (code: string) => boolean;
-  readonly onSent: () => void;
+  /** The send of the draft `draftId` went out; it may no longer be the draft shown. */
+  readonly onSent: (draftId: string) => void;
   readonly onClose: () => void;
 }) {
   const { t } = useLocale();
-  const [sending, setSending] = useState(false);
+  // In the session's memory, so a panel shown again before the answer still waits for it.
+  const [sendingId, setSendingId] = useSessionState<string | null>('mailbox.sending', () => null);
+  const sending = sendingId !== null;
   const [failure, setFailure] = useState<string | null>(null);
   const [picker, setPicker] = useState<Picker>('none');
   useWarnBeforeUnload(hasContent(draft));
@@ -72,27 +75,31 @@ export function ComposePanel({
   const canAttach = draft.attachments.length < mailbox.maximumAttachments;
 
   async function send(isConfirmed: boolean) {
-    setSending(true);
+    const sent = draft.draftId;
+    /** Changes the draft that was sent, and no other written after it. */
+    const changeSent = (update: (draft: MessageDraft) => MessageDraft) =>
+      setDraft((current) => (current?.draftId === sent ? update(current) : current));
+    setSendingId(sent);
     setFailure(null);
     if (isConfirmed) {
-      change((current) => ({ ...current, alreadySent: false }));
+      changeSent((current) => ({ ...current, alreadySent: false }));
     }
     try {
       const outcome = await sendDraft(requests, draft, isConfirmed);
+      setSendingId(null);
       if (outcome === 'alreadySent') {
-        change((current) => ({ ...current, alreadySent: true }));
-        setSending(false);
+        changeSent((current) => ({ ...current, alreadySent: true }));
         return;
       }
-      onSent();
+      onSent(sent);
     } catch (error: unknown) {
+      setSendingId(null);
       const code = errorCodeOf(error);
       if (isLostAccess(code)) {
         return;
       }
-      change((current) => markRefusal(current, error));
+      changeSent((current) => markRefusal(current, error));
       setFailure(code);
-      setSending(false);
     }
   }
 

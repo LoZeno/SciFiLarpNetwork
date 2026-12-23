@@ -295,9 +295,10 @@ function OpenMailbox({
             storageHref={storageHref}
             requestPreview={requestPreview}
             isLostAccess={isLostAccess}
-            onSent={() => {
-              setDraft(null);
-              setComposing(false);
+            onSent={(sentId) => {
+              // The player may have written another message meanwhile; only the one sent is done. With no draft the
+              // panel is closed, and the next draft opens it again.
+              setDraft((current) => (current?.draftId === sentId ? null : current));
               showNotice('mailbox.messageSent', place);
               changed();
             }}

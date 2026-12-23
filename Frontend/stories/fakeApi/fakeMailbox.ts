@@ -110,6 +110,7 @@ export class FakeMailbox {
   private stored: readonly FakeMessage[];
   private readonly requests = new Map<string, KnownRequest>();
   private readonly interruptions = new Map<string, Interruption[]>();
+  private readonly held = new Map<string, Promise<void>[]>();
   private sent = 0;
 
   constructor(
@@ -142,6 +143,19 @@ export class FakeMailbox {
     return this;
   }
 
+  /**
+   * Carries out the next request with this method and route at once, as `interrupt` names them, but holds its answer
+   * until the returned function is called.
+   */
+  holdAnswer(request: string): () => void {
+    let release = () => undefined as void;
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    this.held.set(request, [...(this.held.get(request) ?? []), gate]);
+    return () => release();
+  }
+
   senderOf(messageId: string): FakeSender | null {
     const message = this.find('inbox', messageId);
     return message === undefined
@@ -150,7 +164,7 @@ export class FakeMailbox {
   }
 
   /** @throws a `TypeError`, as `fetch` does, when the request or its answer is lost. */
-  answer(method: string, url: URL, body: unknown): Response {
+  answer(method: string, url: URL, body: unknown): Response | Promise<Response> {
     const route = url.pathname.slice(mailboxPath.length);
     const request = `${method} ${route
       .replace(/^\/(inbox|sent)\/[^/]+/, '/$1/:id')
@@ -167,7 +181,8 @@ export class FakeMailbox {
     if (interruption === 'answerLost') {
       throw new TypeError('Failed to fetch');
     }
-    return response;
+    const gate = this.held.get(request)?.shift();
+    return gate === undefined ? response : gate.then(() => response);
   }
 
   private carryOut(method: string, route: string, url: URL, values: Values): Response {
