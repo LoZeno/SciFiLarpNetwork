@@ -2,10 +2,13 @@ using JasperFx;
 using Marten;
 using SciFiLarpNetwork.Backend.Application.Mailbox;
 using SciFiLarpNetwork.Backend.Application.Messages;
+using SciFiLarpNetwork.Backend.Application.Storages;
 using SciFiLarpNetwork.Backend.Domain.Events.MailboxEvents;
 using SciFiLarpNetwork.Backend.Domain.Mailbox;
+using SciFiLarpNetwork.Backend.Domain.Storages;
 using SciFiLarpNetwork.Backend.Infrastructure.ClientRequests;
 using SciFiLarpNetwork.Backend.Infrastructure.Messages;
+using SciFiLarpNetwork.Backend.Infrastructure.Messages.MessageDocuments;
 using SciFiLarpNetwork.Backend.Infrastructure.Persistence.EventStore;
 
 namespace SciFiLarpNetwork.Backend.Infrastructure.Mailbox;
@@ -17,6 +20,7 @@ namespace SciFiLarpNetwork.Backend.Infrastructure.Mailbox;
 internal sealed class MailboxCommandService(
     AttributedSessionFactory sessions,
     ClientRequestStore requests,
+    IStorageCopyService copies,
     TimeProvider timeProvider) : IMailboxCommandService
 {
     private const string HideAction = "mailbox/hide";
@@ -43,6 +47,30 @@ internal sealed class MailboxCommandService(
         }
 
         return await SummaryAsync(inboxId, cancellationToken);
+    }
+
+    public async Task<StorageResult<SavedStorageItem>> SaveToStorageAsync(MessageOwner owner, Guid requestId,
+        MailboxView view, Guid messageId, Guid? attachmentId, CancellationToken cancellationToken = default)
+    {
+        if (requestId == Guid.Empty)
+        {
+            return new StorageResult<SavedStorageItem>(StorageOutcome.InvalidRequestId, null);
+        }
+
+        StorageCopy? copy;
+        await using (var session = sessions.QuerySession())
+        {
+            var message = await session.FindOpenInboxIdAsync(owner, cancellationToken) is { } inboxId &&
+                await session.FindVisibleEntryAsync(inboxId, view, messageId, cancellationToken) is not null
+                    ? await session.LoadAsync<MessageDocument>(messageId, cancellationToken)
+                    : null;
+            copy = message is null ? null : Copy(message, attachmentId);
+        }
+
+        return copy is null
+            ? new StorageResult<SavedStorageItem>(StorageOutcome.NotFound, null)
+            : await copies.CopyAsync(new StorageOwner(owner.CharacterId, owner.NetworkId), requestId, copy,
+                cancellationToken);
     }
 
     public async Task<MessageResult<MailboxSummary>> HideAsync(MessageOwner owner, Guid requestId, MailboxView view,
@@ -123,4 +151,12 @@ internal sealed class MailboxCommandService(
         await using var query = sessions.QuerySession();
         return MessageResults.Success(new MailboxSummary(await query.CountUnreadAsync(inboxId, cancellationToken)));
     }
+
+    private static StorageCopy? Copy(MessageDocument message, Guid? attachmentId) =>
+        attachmentId is { } id
+            ? message.AttachmentList.FirstOrDefault(attachment => attachment.AttachmentId == id) is { } attachment
+                ? new StorageCopy(attachment.Title, attachment.Body,
+                    new StorageCopySource(StorageCopySourceKind.Attachment, attachment.AttachmentId))
+                : null
+            : new StorageCopy(message.Title, message.Body, new StorageCopySource(StorageCopySourceKind.Message, message.Id));
 }

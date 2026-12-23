@@ -34,6 +34,7 @@ public static class SirenRelations
     public const string Mailbox = "urn:scifilarnetwork:rels:mailbox";
     public const string MailboxInbox = "urn:scifilarnetwork:rels:mailbox-inbox";
     public const string MailboxSent = "urn:scifilarnetwork:rels:mailbox-sent";
+    public const string MailboxAttachment = "urn:scifilarnetwork:rels:mailbox-attachment";
     public const string Storage = "urn:scifilarnetwork:rels:storage";
     public const string StorageFolder = "urn:scifilarnetwork:rels:storage-folder";
     public const string StorageFile = "urn:scifilarnetwork:rels:storage-file";

@@ -7,12 +7,14 @@ using SciFiLarpNetwork.Backend.Domain.Events.MessageEvents;
 using SciFiLarpNetwork.Backend.Domain.Contacts;
 using SciFiLarpNetwork.Backend.Domain.Media;
 using SciFiLarpNetwork.Backend.Domain.Messages;
+using SciFiLarpNetwork.Backend.Domain.Storages;
 using SciFiLarpNetwork.Backend.Infrastructure.ClientRequests;
 using SciFiLarpNetwork.Backend.Infrastructure.ContentBodies;
 using SciFiLarpNetwork.Backend.Infrastructure.Contacts.ContactDocuments;
 using SciFiLarpNetwork.Backend.Infrastructure.Media;
 using SciFiLarpNetwork.Backend.Infrastructure.Messages.MessageDocuments;
 using SciFiLarpNetwork.Backend.Infrastructure.Persistence.EventStore;
+using SciFiLarpNetwork.Backend.Infrastructure.Storages.StorageDocuments;
 using SciFiLarpNetwork.Common.ContentMarkdown;
 
 namespace SciFiLarpNetwork.Backend.Infrastructure.Messages;
@@ -23,7 +25,8 @@ namespace SciFiLarpNetwork.Backend.Infrastructure.Messages;
 /// client chooses only a client request id, saved in the same transaction as the message, so of two copies of one send,
 /// or of a send and the closing of its id, only one commits. Delivery is
 /// decided once, here, by <see cref="MessageRouting"/>; an inbox created or reopened later never gets the message. A
-/// send that places media tells the media through <see cref="MediaReferences"/>.
+/// send that places media, in its body or in an attached file's copy, tells the media through
+/// <see cref="MediaReferences"/>.
 /// </summary>
 internal sealed partial class MessageSending(
     AttributedSessionFactory sessions,
@@ -33,9 +36,10 @@ internal sealed partial class MessageSending(
     ILogger<MessageSending> logger)
 {
     /// <summary>
-    /// Each lost commit means another change was saved. Only one of several sends placing the same media item at the
-    /// same moment commits each round, so a send can lose once for every other such send; five tries cover the few
-    /// administrators of an event. Beyond that the send fails with an error instead of looping without end.
+    /// Each lost commit means another change was saved. Sends placing the same media item lock it and take turns (see
+    /// <see cref="MediaReferences"/>), so many players attaching one picture at once all commit; a commit is lost only to
+    /// a removal of a placed item or to another copy of the same submission. Beyond five tries the send fails with an
+    /// error instead of looping without end.
     /// </summary>
     private const int MaximumSendAttempts = 5;
 
@@ -125,8 +129,15 @@ internal sealed partial class MessageSending(
             return MessageResults.Recast<IReadOnlyList<RoutedRecipient>, MessageDocument>(recipients);
         }
 
+        var attached = await AttachmentsAsync(session, from, message.AttachmentFileIds ?? [], cancellationToken);
+        if (attached.Value is not { } attachments)
+        {
+            return MessageResults.Recast<IReadOnlyList<AttachedFile>, MessageDocument>(attached);
+        }
+
         if (BodyOutcomes.Map(await mediaReferences.PlaceAsync(session, MediaUser.Messages, message.MessageId,
-                body.Embeds, [], cancellationToken)) is { } refused)
+                [.. body.Embeds, .. attachments.SelectMany(attachment => attachment.Embeds)], [], cancellationToken))
+            is { } refused)
         {
             return MessageResults.Failure<MessageDocument>(refused);
         }
@@ -139,8 +150,10 @@ internal sealed partial class MessageSending(
             message.Title,
             message.Body,
             message.ReplyToMessageId,
-            body.MediaIds,
-            timeProvider.GetUtcNow()));
+            [.. body.MediaIds.Concat(attachments.SelectMany(attachment => attachment.Embeds)
+                .Select(embed => embed.MediaId)).Distinct()],
+            timeProvider.GetUtcNow(),
+            [.. attachments.Select(attachment => attachment.Copy)]));
         if (message.Request is { } sent)
         {
             requests.SaveResult(session, sent, new SavedClientRequest(message.MessageId, RecordVersion: 1));
@@ -213,6 +226,39 @@ internal sealed partial class MessageSending(
             })
         ];
         return MessageResults.Success(await routing.TargetsAsync(from, targets, cancellationToken));
+    }
+
+    /// <summary>
+    /// Copies the attached files of the sender's Storage as they are now. A file no longer there refuses the whole send,
+    /// naming every such file, so the draft can mark them. Their pictures and videos, placed by game masters in the
+    /// source of an earlier copy, are kept, and the message then uses them too.
+    /// </summary>
+    private static async Task<MessageResult<IReadOnlyList<AttachedFile>>> AttachmentsAsync(
+        IQuerySession session,
+        RoutedSender from,
+        IReadOnlyList<Guid> fileIds,
+        CancellationToken cancellationToken)
+    {
+        if (fileIds.Count == 0)
+        {
+            return MessageResults.Success<IReadOnlyList<AttachedFile>>([]);
+        }
+
+        var storage = await session.LoadAsync<StorageDocument>(
+            StorageRules.StreamId(from.Inbox.CharacterId, from.Inbox.NetworkId), cancellationToken);
+        var files = (storage?.Files ?? []).ToDictionary(file => file.Id);
+        string[] missing = [.. fileIds.Where(fileId => !files.ContainsKey(fileId)).Select(fileId => fileId.ToString("D"))];
+        if (missing.Length > 0)
+        {
+            return MessageResults.Failure<IReadOnlyList<AttachedFile>>(MessageOutcome.AttachmentNotFound, missing);
+        }
+
+        return MessageResults.Success<IReadOnlyList<AttachedFile>>(
+        [
+            .. fileIds.Select(fileId => files[fileId]).Select(file => new AttachedFile(
+                new MessageAttachment(Guid.NewGuid(), file.Id, file.Title, file.Body),
+                ContentBodyMedia.Check(file.Body, StorageRules.MaximumMediaPerFile).Embeds))
+        ]);
     }
 
     /// <summary>A known player request is answered from its first result, never sent again.</summary>

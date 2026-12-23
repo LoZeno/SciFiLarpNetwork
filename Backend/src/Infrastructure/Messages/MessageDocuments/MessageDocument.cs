@@ -7,7 +7,7 @@ namespace SciFiLarpNetwork.Backend.Infrastructure.Messages.MessageDocuments;
 /// <param name="DeliveredInboxIds">The inboxes the message reached, for the inbox filter.</param>
 /// <param name="DeliveredCharacterIds">The characters of <paramref name="DeliveredInboxIds"/>, for the character filter.</param>
 /// <param name="HasUndelivered">Whether a recipient was not reached, for the undelivered filter.</param>
-/// <param name="MediaIds">The media the body places, each once, in the order the body places them.</param>
+/// <param name="MediaIds">The media the body and the attachments place, each once.</param>
 /// <param name="SentBy">The recorded actor of the send: an administrator account identifier.</param>
 public sealed record MessageDocument(
     Guid Id,
@@ -22,4 +22,9 @@ public sealed record MessageDocument(
     Guid? ReplyToMessageId,
     Guid[] MediaIds,
     DateTimeOffset SentAtUtc,
-    string? SentBy);
+    string? SentBy,
+    MessageAttachment[]? Attachments = null)
+{
+    /// <summary>The attachments; a message stored before attachments existed has none.</summary>
+    public IReadOnlyList<MessageAttachment> AttachmentList => Attachments ?? [];
+}

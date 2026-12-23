@@ -2,13 +2,16 @@ using SciFiLarpNetwork.Backend.Domain.Texts;
 
 namespace SciFiLarpNetwork.Backend.Domain.Messages;
 
-/// <summary>Rules for a message's title, body, and recipient list.</summary>
+/// <summary>Rules for a message's title, body, recipient list and attachments.</summary>
 public static class MessageTexts
 {
     public const int MaximumTitleLength = 128;
     public const int MaximumBodyLength = 10000;
     public const int MaximumMediaPerMessage = 10;
     public const int MaximumRecipients = 200;
+
+    /// <summary>A player can attach up to 5 files of their Storage.</summary>
+    public const int MaximumAttachments = 5;
 
     /// <summary>A title is 1–128 characters after trimming, without control characters.</summary>
     public static bool IsValidTitle(string? title) =>

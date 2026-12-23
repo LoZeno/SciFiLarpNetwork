@@ -6,4 +6,5 @@ public sealed record MailboxProperties(
     int PageSize,
     int MaximumTitleLength,
     int MaximumBodyLength,
-    int MaximumRecipients);
+    int MaximumRecipients,
+    int MaximumAttachments);

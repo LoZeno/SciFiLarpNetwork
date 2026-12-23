@@ -56,11 +56,12 @@ internal sealed class PlayerMessageService(
             draft.ToReplySender,
             draft.Title,
             draft.Body,
-            draft.ReplyToMessageId
+            draft.ReplyToMessageId,
+            AttachmentFileIds = draft.DistinctAttachmentFileIds
         });
         var sent = await sending.SendAsync(
             new OutgoingMessage(Guid.NewGuid(), senderInboxId, [], Recipients(draft), draft.Title!.Trim(), draft.Body!,
-                draft.ReplyToMessageId, request, owner.CharacterId),
+                draft.ReplyToMessageId, request, owner.CharacterId, draft.DistinctAttachmentFileIds),
             cancellationToken);
         return sent.Outcome == MessageOutcome.ClosedSenderInbox
             ? MessageResults.Failure<SentMessageReceipt>(MessageOutcome.NoSenderInbox)

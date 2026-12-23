@@ -81,7 +81,8 @@ internal sealed class MailboxService(AttributedSessionFactory sessions, IContent
             message.SentAtUtc,
             entry.IsRead,
             await contentBlocks.BuildAsync(message.Body, cancellationToken),
-            message.ReplyToMessageId));
+            message.ReplyToMessageId,
+            await AttachmentsAsync(message, cancellationToken)));
     }
 
     public async Task<MessageResult<SentMessage>> GetSentMessageAsync(MessageOwner owner, Guid messageId,
@@ -100,7 +101,21 @@ internal sealed class MailboxService(AttributedSessionFactory sessions, IContent
             Addresses(message),
             message.SentAtUtc,
             await contentBlocks.BuildAsync(message.Body, cancellationToken),
-            message.ReplyToMessageId));
+            message.ReplyToMessageId,
+            await AttachmentsAsync(message, cancellationToken)));
+    }
+
+    private async Task<IReadOnlyList<MailboxAttachment>> AttachmentsAsync(MessageDocument message,
+        CancellationToken cancellationToken)
+    {
+        var attachments = new List<MailboxAttachment>();
+        foreach (var attachment in message.AttachmentList)
+        {
+            attachments.Add(new MailboxAttachment(attachment.AttachmentId, attachment.Title,
+                await contentBlocks.BuildAsync(attachment.Body, cancellationToken)));
+        }
+
+        return attachments;
     }
 
     private static async Task<(MessageOutcome Outcome, MailboxEntryDocument? Entry, MessageDocument? Message)> FindAsync(

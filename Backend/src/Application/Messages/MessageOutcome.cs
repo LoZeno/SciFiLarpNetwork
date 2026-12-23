@@ -73,5 +73,14 @@ public enum MessageOutcome
     /// The picked contacts listed in <see cref="MessageResult{T}.Subjects"/> were removed, lost their inbox link, or were
     /// linked again, since the draft showed them.
     /// </summary>
-    ContactNotFound
+    ContactNotFound,
+
+    /// <summary>More than 5 files are attached, or an attached file identifier is empty.</summary>
+    InvalidAttachments,
+
+    /// <summary>
+    /// The attached files listed in <see cref="MessageResult{T}.Subjects"/> are no longer in the sender's Storage, so
+    /// nothing was sent.
+    /// </summary>
+    AttachmentNotFound
 }

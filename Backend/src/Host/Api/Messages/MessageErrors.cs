@@ -22,6 +22,11 @@ public static class MessageErrors
     public const string MessageIdInUse = "errors.messageIdInUse";
     public const string ContactNotFound = "errors.contactNotFound";
 
+    public const string AttachmentNotFound = "errors.attachmentNotFound";
+
+    /// <summary>The error detail key listing the attached files an error is about.</summary>
+    public const string FileIdsErrorKey = "fileIds";
+
     /// <summary>The error detail key listing the inboxes an error is about.</summary>
     public const string InboxIdsErrorKey = "inboxIds";
 
@@ -59,6 +64,9 @@ public static class MessageErrors
             MessageOutcome.RequestCancelled => Create(StatusCodes.Status409Conflict, ContactErrors.RequestCancelled),
             MessageOutcome.ContactNotFound => WithSubjects(StatusCodes.Status409Conflict, ContactNotFound,
                 ContactErrors.ContactIdsErrorKey, result.Subjects),
+            MessageOutcome.InvalidAttachments => Create(StatusCodes.Status400BadRequest, ApiErrorCodes.Validation),
+            MessageOutcome.AttachmentNotFound => WithSubjects(StatusCodes.Status409Conflict, AttachmentNotFound,
+                FileIdsErrorKey, result.Subjects),
             MessageOutcome.PlayerMediaNotAllowed =>
                 Create(StatusCodes.Status400BadRequest, ContactErrors.PlayerMediaNotAllowed),
             _ => throw new ArgumentOutOfRangeException(nameof(result), result.Outcome, "A successful outcome is not an error.")

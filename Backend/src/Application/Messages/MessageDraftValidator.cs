@@ -19,7 +19,8 @@ public static class MessageDraftValidator
     public static MessageOutcome? Validate(PlayerMessageDraft draft) =>
         draft is { ToReplySender: true, ReplyToMessageId: null }
             ? MessageOutcome.UnknownReplySource
-            : ValidateTexts(draft.Title, draft.Body) ?? ValidateRecipientCount(draft.RecipientCount);
+            : ValidateTexts(draft.Title, draft.Body) ?? ValidateRecipientCount(draft.RecipientCount)
+              ?? ValidateAttachments(draft.DistinctAttachmentFileIds);
 
     /// <summary>The distinct addresses that are not well formed, as given.</summary>
     public static IReadOnlyList<string> MalformedAddresses(PlayerMessageDraft draft) =>
@@ -33,6 +34,11 @@ public static class MessageDraftValidator
         !MessageTexts.IsValidTitle(title) ? MessageOutcome.InvalidTitle
         : !MessageTexts.IsValidBody(body) ? MessageOutcome.InvalidBody
         : null;
+
+    private static MessageOutcome? ValidateAttachments(IReadOnlyList<Guid> fileIds) =>
+        fileIds.Count > MessageTexts.MaximumAttachments || fileIds.Contains(Guid.Empty)
+            ? MessageOutcome.InvalidAttachments
+            : null;
 
     private static MessageOutcome? ValidateRecipientCount(int recipientCount) =>
         recipientCount == 0 ? MessageOutcome.NoRecipients

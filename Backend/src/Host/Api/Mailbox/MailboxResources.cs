@@ -1,8 +1,10 @@
 using SciFiLarpNetwork.Backend.Api.CharacterFeatures;
 using SciFiLarpNetwork.Backend.Api.Contacts;
 using SciFiLarpNetwork.Backend.Api.ContentBodies;
+using SciFiLarpNetwork.Backend.Api.Storages;
 using SciFiLarpNetwork.Backend.Application.Mailbox;
 using SciFiLarpNetwork.Backend.Application.Messages;
+using SciFiLarpNetwork.Backend.Application.Storages;
 using SciFiLarpNetwork.Backend.Domain.Mailbox;
 using SciFiLarpNetwork.Backend.Domain.Messages;
 using SciFiLarpNetwork.Backend.Localization.Text;
@@ -33,7 +35,7 @@ internal sealed class MailboxResources(IApplicationText text, string pathBase)
         {
             Class = ["mailbox"],
             Properties = new MailboxProperties(summary.UnreadCount, MailboxRules.PageSize, MessageTexts.MaximumTitleLength,
-                MessageTexts.MaximumBodyLength, MessageTexts.MaximumRecipients),
+                MessageTexts.MaximumBodyLength, MessageTexts.MaximumRecipients, MessageTexts.MaximumAttachments),
             Links =
             [
                 new SirenLink { Rel = ["self"], Href = MailboxPath },
@@ -71,13 +73,15 @@ internal sealed class MailboxResources(IApplicationText text, string pathBase)
             Properties = new ReceivedMessageProperties(message.MessageId, message.Title, message.Sender.Address,
                 message.Sender.InboxName, message.SentAtUtc, message.IsRead, ContentBlockProperties.From(message.BodyBlocks),
                 message.ReplyToMessageId),
+            Entities = Attachments(MailboxView.Inbox, message.MessageId, message.Attachments),
             Links = [new SirenLink { Rel = ["self"], Href = MessagePath(MailboxView.Inbox, message.MessageId) }, ViewLink(MailboxView.Inbox)],
             Actions =
             [
                 ReadAction(message.MessageId),
                 HideAction(MailboxView.Inbox, message.MessageId),
                 SendAction("reply"),
-                new ContactResources(text, pathBase).AddFromMessageAction()
+                new ContactResources(text, pathBase).AddFromMessageAction(),
+                SaveAction(MessagePath(MailboxView.Inbox, message.MessageId))
             ]
         };
 
@@ -87,9 +91,13 @@ internal sealed class MailboxResources(IApplicationText text, string pathBase)
             Class = ["sent-message"],
             Properties = new SentMessageDetailsProperties(message.MessageId, message.Title, message.RecipientAddresses,
                 message.SentAtUtc, ContentBlockProperties.From(message.BodyBlocks), message.ReplyToMessageId),
+            Entities = Attachments(MailboxView.Sent, message.MessageId, message.Attachments),
             Links = [new SirenLink { Rel = ["self"], Href = SentMessagePath(message.MessageId) }, ViewLink(MailboxView.Sent)],
-            Actions = [HideAction(MailboxView.Sent, message.MessageId)]
+            Actions = [HideAction(MailboxView.Sent, message.MessageId), SaveAction(SentMessagePath(message.MessageId))]
         };
+
+    public SirenEntity<SavedStorageItemProperties> Saved(SavedStorageItem saved) =>
+        new StorageResources(text, pathBase).Saved(saved, isFolder: false);
 
     public SirenEntity<MailboxProperties> Marked(MailboxSummary summary) => Mailbox(summary) with { Class = ["mailbox", "marked"] };
 
@@ -149,7 +157,9 @@ internal sealed class MailboxResources(IApplicationText text, string pathBase)
                 new SirenField { Name = "toReplySender", Type = "checkbox" },
                 new SirenField { Name = "title", Type = "text", Title = text.GetLocalizedText("messages.title") },
                 new SirenField { Name = "body", Type = "text", Title = text.GetLocalizedText("messages.body") },
-                new SirenField { Name = "replyToMessageId", Type = "hidden" }
+                new SirenField { Name = "replyToMessageId", Type = "hidden" },
+                new SirenField { Name = "contacts", Type = "hidden" },
+                new SirenField { Name = "attachmentFileIds", Type = "hidden", Title = text.GetLocalizedText("mailbox.attachments") }
             ]
         };
 
@@ -171,6 +181,31 @@ internal sealed class MailboxResources(IApplicationText text, string pathBase)
             Method = "POST",
             Type = JsonType,
             Title = text.GetLocalizedText("mailbox.hide"),
+            Fields = [RequestIdField()]
+        };
+
+    private IReadOnlyList<SirenSubEntity> Attachments(MailboxView view, Guid messageId,
+        IReadOnlyList<MailboxAttachment> attachments) =>
+    [
+        .. attachments.Select(attachment => new SirenSubEntity
+        {
+            Rel = [SirenRelations.MailboxAttachment],
+            Class = ["attachment"],
+            Properties = SirenJson.ToElement(new MailboxAttachmentProperties(attachment.AttachmentId, attachment.Title,
+                ContentBlockProperties.From(attachment.BodyBlocks))),
+            Actions = [SaveAction($"{MessagePath(view, messageId)}/attachments/{attachment.AttachmentId:D}")]
+        })
+    ];
+
+    /// <summary><b>Save to Storage</b> of a message or an attachment, at <paramref name="sourcePath"/>.</summary>
+    private SirenAction SaveAction(string sourcePath) =>
+        new()
+        {
+            Name = "save-to-storage",
+            Href = $"{sourcePath}/saved-copies",
+            Method = "POST",
+            Type = JsonType,
+            Title = text.GetLocalizedText("mailbox.saveToStorage"),
             Fields = [RequestIdField()]
         };
 

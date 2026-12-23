@@ -4,9 +4,11 @@ using Microsoft.AspNetCore.Mvc;
 using SciFiLarpNetwork.Backend.Api.Devices;
 using SciFiLarpNetwork.Backend.Api.Messages;
 using SciFiLarpNetwork.Backend.Api.NetworkSignIn;
+using SciFiLarpNetwork.Backend.Api.Storages;
 using SciFiLarpNetwork.Backend.Application.Mailbox;
 using SciFiLarpNetwork.Backend.Application.Messages;
 using SciFiLarpNetwork.Backend.Application.NetworkSignIn;
+using SciFiLarpNetwork.Backend.Application.Storages;
 using SciFiLarpNetwork.Backend.Domain.Mailbox;
 using SciFiLarpNetwork.Backend.Localization.Text;
 using SciFiLarpNetwork.Common.Siren;
@@ -120,6 +122,25 @@ public sealed class MailboxController(
         return result.Value is { } summary ? Ok(Resources.Marked(summary)) : Refused(result);
     }
 
+    /// <summary><b>Save to Storage</b>: copies the message to the top folder of the character's Storage.</summary>
+    [HttpPost("{view:regex(^(inbox|sent)$)}/{messageId:guid}/saved-copies")]
+    public Task<ActionResult<SirenEntity<SavedStorageItemProperties>>> SaveMessage(
+        string view,
+        Guid messageId,
+        [FromBody] MailboxSaveRequest request,
+        CancellationToken cancellationToken) =>
+        SaveAsync(view, messageId, null, request, cancellationToken);
+
+    /// <summary><b>Save to Storage</b>: copies one attachment, as the message keeps it, to the top folder.</summary>
+    [HttpPost("{view:regex(^(inbox|sent)$)}/{messageId:guid}/attachments/{attachmentId:guid}/saved-copies")]
+    public Task<ActionResult<SirenEntity<SavedStorageItemProperties>>> SaveAttachment(
+        string view,
+        Guid messageId,
+        Guid attachmentId,
+        [FromBody] MailboxSaveRequest request,
+        CancellationToken cancellationToken) =>
+        SaveAsync(view, messageId, attachmentId, request, cancellationToken);
+
     /// <summary>Settles a request whose answer never arrived, so the client can safely go on with a new one.</summary>
     [HttpPost("closed-requests")]
     public async Task<ActionResult<SirenEntity<ClosedMailboxRequestProperties>>> CloseRequest(
@@ -134,6 +155,16 @@ public sealed class MailboxController(
 
         var result = await messages.CloseSendRequestAsync(Owner, request.RequestId, cancellationToken);
         return result.Value is { } closed ? Ok(Resources.Closed(closed)) : Refused(result);
+    }
+
+    private async Task<ActionResult<SirenEntity<SavedStorageItemProperties>>> SaveAsync(string view, Guid messageId,
+        Guid? attachmentId, MailboxSaveRequest request, CancellationToken cancellationToken)
+    {
+        var result = await commands.SaveToStorageAsync(Owner, request.RequestId,
+            view == "inbox" ? MailboxView.Inbox : MailboxView.Sent, messageId, attachmentId, cancellationToken);
+        return result.Value is { } saved
+            ? Created(new StorageResources(text, Request.PathBase).FilePath(saved.ItemId), Resources.Saved(saved))
+            : DeviceErrorResults.Create(HttpContext, StorageErrors.ToApiException(result.Outcome));
     }
 
     private ObjectResult Refused<T>(MessageResult<T> result)
