@@ -7,6 +7,7 @@ import { Crt, LoadingLine } from '../hud/Crt';
 import { HudButton } from '../hud/HudButton';
 import { StatusMessage } from '../hud/StatusMessage';
 import { useLocale } from '../i18n/LocaleProvider';
+import { DraftUnloadWarning } from '../mailbox/DraftUnloadWarning';
 import type { NavigationArea } from '../navigation/NavigationPane';
 import {
   characterFeatureRoutes,
@@ -239,6 +240,7 @@ function SignedInNetwork({
       controls={{ areas, onSignOut: startSignOut }}
     >
       <SessionMemory key={character.sessionId}>
+        <DraftUnloadWarning />
         <PageStage address={pathname}>
           <CharacterProvider character={character}>{children}</CharacterProvider>
         </PageStage>

@@ -1,4 +1,5 @@
 import { contactsRelation } from '../../src/api/siren';
+import { HeldAnswers } from './heldAnswers';
 import { errorResponse, sessionPath, sirenResponse } from './sirenResources';
 
 export const contactsPath = '/api/v1/device/contacts';
@@ -62,6 +63,7 @@ export class FakeContacts {
   private stored: readonly FakeContact[];
   private readonly requests = new Map<string, KnownRequest>();
   private readonly interruptions = new Map<string, Interruption[]>();
+  private readonly held = new HeldAnswers();
   private added = 0;
   private senderOf: (messageId: string) => FakeSender | null = () => null;
 
@@ -91,7 +93,7 @@ export class FakeContacts {
   }
 
   /** @throws a `TypeError`, as `fetch` does, when the request or its answer is lost. */
-  answer(method: string, path: string, body: unknown): Response {
+  answer(method: string, path: string, body: unknown): Response | Promise<Response> {
     const route = path.slice(contactsPath.length);
     const request = `${method} ${/^\/(closed-requests|notes-preview|from-messages)$/.test(route) || route === '' ? route : route.replace(/^\/[^/]+/, '/:id')}`;
     const interruption = this.interruptions.get(request.trim())?.shift();
@@ -106,7 +108,12 @@ export class FakeContacts {
     if (interruption === 'answerLost') {
       throw new TypeError('Failed to fetch');
     }
-    return response;
+    return this.held.answer(request.trim(), response);
+  }
+
+  /** Carries out the next request named as `interrupt` names them at once, but holds its answer until released. */
+  holdAnswer(request: string): () => void {
+    return this.held.hold(request);
   }
 
   private carryOut(method: string, route: string, values: Values): Response {

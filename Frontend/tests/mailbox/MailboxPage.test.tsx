@@ -16,6 +16,7 @@ import {
   settle,
   texts,
   type,
+  valueOf,
 } from './openMailbox';
 
 const plans = { attachmentId: 'attachment-plans', title: 'Plans', body: '## Deck plans' };
@@ -314,6 +315,69 @@ describe('Mailbox page (WEBFORM-33)', () => {
       await screen.findByText('A copy was saved at the top of your Storage.');
 
       expect(requestsTo(world, 'POST', /\/hidden$/)).toHaveLength(1);
+    });
+  });
+
+  describe('a late answer', () => {
+    const second = receivedMessage({
+      messageId: 'message-second',
+      title: 'Second report',
+      sentAtUtc: '2026-06-02T09:30:00Z',
+    });
+
+    /** Hides Supply run with its answer held, then lets the player go to `path`. */
+    async function hideThenGo(path: string) {
+      const world = await openMailbox({ messages: [receivedMessage(), second] });
+      const release = world.mailbox.holdAnswer('POST /inbox/:id/hidden');
+      await openMessage('Supply run');
+      await confirmHide();
+      await settle();
+      world.navigate(path);
+      await settle();
+      await act(async () => release());
+      await settle();
+      return world;
+    }
+
+    it('to Hide leaves another message open', async () => {
+      const world = await hideThenGo(`${mailboxPagePath}?view=inbox&page=1&message=message-second`);
+
+      expect(new URLSearchParams(world.location().search).get('message')).toBe('message-second');
+    });
+
+    it('to Hide leaves the Sent view in place', async () => {
+      const world = await hideThenGo(`${mailboxPagePath}?view=sent&page=1`);
+
+      expect(new URLSearchParams(world.location().search).get('view')).toBe('sent');
+    });
+
+    it('to Hide leaves another page in place', async () => {
+      const world = await hideThenGo('/networks/public/contacts');
+
+      expect(world.location().pathname).toBe('/networks/public/contacts');
+    });
+
+    it('to Add to contacts leaves the form for another sender open', async () => {
+      const world = await openMailbox({ messages: [receivedMessage(), second] });
+      const release = world.contacts.holdAnswer('POST /from-messages');
+      await openMessage('Supply run');
+      await press('Add to contacts');
+      await screen.findByLabelText('Name', { selector: 'input' });
+      fireEvent.click(
+        within(screen.getAllByRole('dialog').at(-1)!).getByRole('button', { name: 'Save' }),
+      );
+      await settle();
+      fireEvent.keyDown(document.body, { key: 'Escape' });
+      await settle();
+      world.navigate(`${mailboxPagePath}?view=inbox&page=1&message=message-second`);
+      await screen.findByRole('heading', { name: 'Second report' });
+      await press('Add to contacts');
+      await screen.findByLabelText('Name', { selector: 'input' });
+      type('Notes', 'Met at the dock.');
+      await act(async () => release());
+      await settle();
+
+      expect(await valueOf('Notes')).toBe('Met at the dock.');
     });
   });
 

@@ -35,7 +35,13 @@ import { MailboxListPanel, placeSearch, type MailboxPlace } from './MailboxListP
 import { useMailboxNotice } from './mailboxNotice';
 import { newClientRequests, usePageRequests } from './mailboxRequests';
 import { MessageView } from './MessageView';
-import { hasContent, newDraft, replyDraft, type MessageDraft } from './messageDraft';
+import {
+  hasContent,
+  mailboxDraftKey,
+  newDraft,
+  replyDraft,
+  type MessageDraft,
+} from './messageDraft';
 import { SenderContactForm, type SenderSaved } from './SenderContactForm';
 import { useMailbox } from './useMailbox';
 
@@ -167,7 +173,7 @@ function OpenMailbox({
   const contacts = usePageRequests(client);
   hide.close.current = mailbox.last?.close ?? hide.close.current;
   copy.close.current = storage?.close ?? copy.close.current;
-  const [draft, setDraft] = useSessionState<MessageDraft | null>('mailbox.draft', () => null);
+  const [draft, setDraft] = useSessionState<MessageDraft | null>(mailboxDraftKey, () => null);
   const [composing, setComposing] = useSessionState('mailbox.composing', () => false);
   const [replacement, setReplacement] = useState<MessageDraft | null>(null);
   const [sender, setSender] = useState<ReceivedMessage | null>(null);
@@ -193,6 +199,16 @@ function OpenMailbox({
   const last = mailbox.last;
   const isComposing = composing && draft !== null;
   const answeredPage = page.load.state === 'loaded' ? page.load.value.pageNumber : null;
+  const shownNow = useRef({ place, sender, mounted: false });
+  shownNow.current.place = place;
+  shownNow.current.sender = sender;
+  useEffect(() => {
+    const shown = shownNow.current;
+    shown.mounted = true;
+    return () => {
+      shown.mounted = false;
+    };
+  }, []);
 
   useEffect(() => {
     // A page past the end, as one becomes when its last message is hidden, is answered with the last page there is.
@@ -222,9 +238,29 @@ function OpenMailbox({
     }
   }
 
-  function addedSender(saved: SenderSaved) {
+  /** A late answer must not move a player who has gone on to another message, view or page. */
+  function hidden(at: MailboxPlace) {
+    changed();
+    const now = shownNow.current;
+    if (!now.mounted || now.place.view !== at.view || now.place.messageId !== at.messageId) {
+      return;
+    }
+    const list = { ...now.place, messageId: null };
+    goTo(list);
+    showNotice('mailbox.hidden', list);
+  }
+
+  /** A late answer must not close the form the player has since opened for another sender. */
+  function addedSender(saved: SenderSaved, messageId: string) {
+    const shown = shownNow.current.sender;
+    if (shown !== null && shown.messageId !== messageId) {
+      return;
+    }
     setSender(null);
-    showNotice(saved === 'added' ? 'mailbox.addedToContacts' : 'mailbox.linkedContact', place);
+    showNotice(
+      saved === 'added' ? 'mailbox.addedToContacts' : 'mailbox.linkedContact',
+      shownNow.current.place,
+    );
   }
 
   const failedCode = mailbox.load.state === 'failed' ? mailbox.load.code : null;
@@ -270,12 +306,7 @@ function OpenMailbox({
             onRead={changed}
             onReply={(message) => startDraft(replyDraft(last, message))}
             onAddSender={setSender}
-            onHidden={() => {
-              const list = { ...place, messageId: null };
-              goTo(list);
-              showNotice('mailbox.hidden', list);
-              changed();
-            }}
+            onHidden={() => hidden(place)}
             onClose={() => goTo({ ...place, messageId: null })}
           />
         )}
@@ -320,7 +351,7 @@ function OpenMailbox({
             onListRead={(list) => {
               contacts.close.current = list.close;
             }}
-            onSaved={addedSender}
+            onSaved={(saved) => addedSender(saved, sender.messageId)}
             onCancel={() => setSender(null)}
           />
         )}

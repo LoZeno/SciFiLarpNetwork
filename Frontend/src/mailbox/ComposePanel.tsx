@@ -11,7 +11,6 @@ import { useLocale } from '../i18n/LocaleProvider';
 import { errorMessageKey } from '../i18n/messages';
 import { errorCodeOf } from '../networks/useDeviceNetworks';
 import { FrontLayer } from '../signedIn/FrontLayer';
-import { useWarnBeforeUnload } from '../signedIn/unsavedText';
 import { useSessionState, type SetSessionState } from '../signedIn/sessionMemory';
 import { AttachmentPicker } from './AttachmentPicker';
 import { ContactPicker } from './ContactPicker';
@@ -22,7 +21,6 @@ import {
   attach,
   detach,
   editRecipient,
-  hasContent,
   markRefusal,
   pickContact,
   removeRecipient,
@@ -32,9 +30,15 @@ import { RecipientList } from './RecipientList';
 
 type Picker = 'none' | 'contact' | 'file';
 
+/** Why the last send of the draft `draftId` was refused. */
+interface SendFailure {
+  readonly draftId: string;
+  readonly code: string;
+}
+
 /**
  * Where a message or a reply is written. The draft lives in the session's memory, so closing the panel or changing
- * page keeps it, and nothing asks about it; a browser reload loses it, so the browser warns first (SPEC-58). Every
+ * page keeps it, and nothing asks about it; a browser reload loses it, so `DraftUnloadWarning` warns first (SPEC-58). Every
  * refusal keeps the draft and marks what it named.
  */
 export function ComposePanel({
@@ -65,9 +69,13 @@ export function ComposePanel({
   // In the session's memory, so a panel shown again before the answer still waits for it.
   const [sendingId, setSendingId] = useSessionState<string | null>('mailbox.sending', () => null);
   const sending = sendingId !== null;
-  const [failure, setFailure] = useState<string | null>(null);
+  // Also in the session's memory, so a send that fails after the panel was dismissed still says why once reopened.
+  const [failed, setFailed] = useSessionState<SendFailure | null>(
+    'mailbox.sendFailure',
+    () => null,
+  );
+  const failure = failed?.draftId === draft.draftId ? failed.code : null;
   const [picker, setPicker] = useState<Picker>('none');
-  useWarnBeforeUnload(hasContent(draft));
 
   const change = (update: (draft: MessageDraft) => MessageDraft) =>
     setDraft((current) => (current === null ? current : update(current)));
@@ -80,7 +88,7 @@ export function ComposePanel({
     const changeSent = (update: (draft: MessageDraft) => MessageDraft) =>
       setDraft((current) => (current?.draftId === sent ? update(current) : current));
     setSendingId(sent);
-    setFailure(null);
+    setFailed(null);
     if (isConfirmed) {
       changeSent((current) => ({ ...current, alreadySent: false }));
     }
@@ -99,7 +107,7 @@ export function ComposePanel({
         return;
       }
       changeSent((current) => markRefusal(current, error));
-      setFailure(code);
+      setFailed({ draftId: sent, code });
     }
   }
 

@@ -26,6 +26,9 @@ export interface DraftAttachment {
   readonly title: string;
 }
 
+/** Where the session's memory keeps the unsent message. */
+export const mailboxDraftKey = 'mailbox.draft';
+
 /** An unsent message. It lives only in the session's memory, never in browser storage (WEBFORM-33). */
 export interface MessageDraft {
   /** Tells this draft from one written after it, so a late answer to its send changes only this one. */

@@ -161,6 +161,54 @@ describe('Unsent messages and live updates (WEBFORM-33)', () => {
     });
   });
 
+  describe('the reload warning', () => {
+    /** Whether the browser would warn before a reload or a closed tab. */
+    function warnsOnReload(): boolean {
+      const event = new Event('beforeunload', { cancelable: true });
+      window.dispatchEvent(event);
+      return event.defaultPrevented;
+    }
+
+    it('is on while the panel is open', async () => {
+      await openWithDraft();
+
+      expect(warnsOnReload()).toBe(true);
+    });
+
+    it('stays on with the panel closed', async () => {
+      await openWithDraft();
+      await press('Close');
+      await settle();
+
+      expect(warnsOnReload()).toBe(true);
+    });
+
+    it('stays on another page', async () => {
+      await openWithDraft();
+      openPane();
+      chooseArea('Contacts');
+      await screen.findByRole('button', { name: 'Add contact' });
+
+      expect(warnsOnReload()).toBe(true);
+    });
+
+    it('is off once the message is sent', async () => {
+      await openWithDraft();
+      await press('Send');
+      await screen.findByText('Your message was sent.');
+
+      expect(warnsOnReload()).toBe(false);
+    });
+
+    it('is off once the message is discarded', async () => {
+      await openWithDraft();
+      await press('Discard message');
+      await settle();
+
+      expect(warnsOnReload()).toBe(false);
+    });
+  });
+
   describe('a send still waiting for its answer', () => {
     async function sendHeld(messages: readonly FakeMessage[] = []) {
       const world = await openMailbox({ messages });
@@ -231,6 +279,39 @@ describe('Unsent messages and live updates (WEBFORM-33)', () => {
       expect(screen.getByLabelText<HTMLInputElement>('Title', { selector: 'input' }).disabled).toBe(
         true,
       );
+    });
+
+    describe('and then refused', () => {
+      async function refuseHeld() {
+        const world = await openMailbox();
+        await writeDraft({ title: 'Secret plan' });
+        world.mailbox.interrupt('POST /sent', { status: 404, code: 'errors.notFound' });
+        const release = world.mailbox.holdAnswer('POST /sent');
+        await press('Send');
+        await settle();
+        return release;
+      }
+
+      it('says why in the panel opened again after a dismiss', async () => {
+        const release = await refuseHeld();
+        await dismissPanel();
+        await answer(release);
+        await press(texts.continueDraft);
+
+        expect(
+          await screen.findByText('The requested information could not be found.'),
+        ).toBeDefined();
+      });
+
+      it('says why in the panel shown again after a page change', async () => {
+        const release = await refuseHeld();
+        await leaveAndComeBack();
+        await answer(release);
+
+        expect(
+          await screen.findByText('The requested information could not be found.'),
+        ).toBeDefined();
+      });
     });
 
     it('leaves a reply written meanwhile in place', async () => {

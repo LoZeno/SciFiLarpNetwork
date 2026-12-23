@@ -13,6 +13,7 @@ import {
   type Interruption,
 } from './fakeContacts';
 import type { FakeStorage } from './fakeStorage';
+import { HeldAnswers } from './heldAnswers';
 import { errorResponse, sessionPath, sirenResponse } from './sirenResources';
 
 export const mailboxPath = '/api/v1/device/mailbox';
@@ -110,7 +111,7 @@ export class FakeMailbox {
   private stored: readonly FakeMessage[];
   private readonly requests = new Map<string, KnownRequest>();
   private readonly interruptions = new Map<string, Interruption[]>();
-  private readonly held = new Map<string, Promise<void>[]>();
+  private readonly held = new HeldAnswers();
   private sent = 0;
 
   constructor(
@@ -148,12 +149,7 @@ export class FakeMailbox {
    * until the returned function is called.
    */
   holdAnswer(request: string): () => void {
-    let release = () => undefined as void;
-    const gate = new Promise<void>((resolve) => {
-      release = resolve;
-    });
-    this.held.set(request, [...(this.held.get(request) ?? []), gate]);
-    return () => release();
+    return this.held.hold(request);
   }
 
   senderOf(messageId: string): FakeSender | null {
@@ -174,15 +170,17 @@ export class FakeMailbox {
       throw new TypeError('Failed to fetch');
     }
     if (typeof interruption === 'object') {
-      return errorResponse(interruption.status, interruption.code, interruption.errors);
+      return this.held.answer(
+        request,
+        errorResponse(interruption.status, interruption.code, interruption.errors),
+      );
     }
 
     const response = this.carryOut(method, route, url, (body ?? {}) as Values);
     if (interruption === 'answerLost') {
       throw new TypeError('Failed to fetch');
     }
-    const gate = this.held.get(request)?.shift();
-    return gate === undefined ? response : gate.then(() => response);
+    return this.held.answer(request, response);
   }
 
   private carryOut(method: string, route: string, url: URL, values: Values): Response {
