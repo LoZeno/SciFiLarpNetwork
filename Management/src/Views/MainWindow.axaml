@@ -198,7 +198,8 @@
                 </layout:FillViewport>
               </layout:ScreenScrollViewer>
               <layout:ScreenScrollViewer Classes="screen" IsVisible="{Binding IsPlayerRosterOpen}">
-                <layout:FillViewport>
+                <!-- Narrower columns wrap the Italian buttons over the lists; below this size the screen scrolls instead. -->
+                <layout:FillViewport MinWidth="664" MinHeight="567">
                   <players:PlayerRosterView DataContext="{Binding PlayerRoster}" />
                 </layout:FillViewport>
               </layout:ScreenScrollViewer>

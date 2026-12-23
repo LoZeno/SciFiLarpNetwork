@@ -55,6 +55,20 @@ public sealed class ScreenLayoutTests
         return cases;
     }
 
+    public static TheoryData<string, double, double> RosterCases()
+    {
+        var cases = new TheoryData<string, double, double>();
+        foreach (var locale in Locales)
+        {
+            foreach (var (width, height) in WindowSizes)
+            {
+                cases.Add(locale, width, height);
+            }
+        }
+
+        return cases;
+    }
+
     [Theory]
     [MemberData(nameof(Cases))]
     public Task NoControlSticksOutOfItsContainer(NavigationScreen screen, string locale, double width, double height) => AvaloniaUi.Run(async () =>
@@ -71,6 +85,22 @@ public sealed class ScreenLayoutTests
 
         window.Close();
         Assert.Empty(overflowing);
+    });
+
+    [Theory]
+    [MemberData(nameof(RosterCases))]
+    public Task RosterListsAreNotCoveredByTheirButtons(string locale, double width, double height) => AvaloniaUi.Run(async () =>
+    {
+        var window = await ShowScreenAsync(NavigationScreen.PlayerRoster, locale, width, height);
+        var view = ScreenView(window);
+
+        var covered = view.GetVisualDescendants().OfType<DockPanel>()
+            .Where(panel => panel.IsEffectivelyVisible && !IsScrolledContent(view, panel))
+            .SelectMany(CoveredParts)
+            .ToArray();
+
+        window.Close();
+        Assert.Empty(covered);
     });
 
     [Fact]
@@ -463,6 +493,14 @@ public sealed class ScreenLayoutTests
     /// </summary>
     private static bool IsDrawnElsewhereOrScaled(Control control) =>
         control is Avalonia.Controls.Primitives.Popup || control.GetVisualParent() is Viewbox;
+
+    private static IEnumerable<string> CoveredParts(DockPanel panel)
+    {
+        var parts = panel.Children.Where(child => child.IsVisible && child.Bounds.Width > 0 && child.Bounds.Height > 0).ToArray();
+        return parts.SelectMany((part, index) => parts.Skip(index + 1)
+            .Where(other => part.Bounds.Intersect(other.Bounds) is { Width: > Tolerance, Height: > Tolerance })
+            .Select(other => $"{Describe(part)} covers {Describe(other)}"));
+    }
 
     private static bool SticksOutOfItsParent(Control control)
     {
