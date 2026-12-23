@@ -243,7 +243,8 @@ internal sealed class RosterResources(IApplicationText text, string pathBase, bo
                 Rel = ["item"],
                 Class = ["character-stat"],
                 Href = StatPath(stat.StatId),
-                Properties = SirenJson.ToElement(stat)
+                Properties = SirenJson.ToElement(stat),
+                Actions = StatActions(stat)
             }).ToArray(),
             Links =
             [
@@ -265,24 +266,33 @@ internal sealed class RosterResources(IApplicationText text, string pathBase, bo
                 new SirenLink { Rel = ["self"], Href = path },
                 new SirenLink { Rel = ["collection"], Href = StatsPath }
             ],
-            Actions = canWrite
-                ?
-                [
-                    new SirenAction
-                    {
-                        Name = "rename-character-stat",
-                        Href = path,
-                        Method = "PUT",
-                        Type = JsonType,
-                        Title = text.GetLocalizedText("api.renameCharacterStat"),
-                        Fields = [VersionField(stat.Version), Field("name", "text", "stats.name", stat.Name)]
-                    },
-                    stat.IsArchived
-                        ? SimpleAction("unarchive-character-stat", $"{path}/unarchive", "api.unarchiveCharacterStat")
-                        : SimpleAction("archive-character-stat", $"{path}/archive", "api.archiveCharacterStat")
-                ]
-                : null
+            Actions = StatActions(stat)
         };
+    }
+
+    /// <summary>
+    /// A stat's own actions, on the stat and on its entry in the list, so the list alone shows what may change.
+    /// </summary>
+    private SirenAction[]? StatActions(CharacterStatSummary stat)
+    {
+        var path = StatPath(stat.StatId);
+        return canWrite
+            ?
+            [
+                new SirenAction
+                {
+                    Name = "rename-character-stat",
+                    Href = path,
+                    Method = "PUT",
+                    Type = JsonType,
+                    Title = text.GetLocalizedText("api.renameCharacterStat"),
+                    Fields = [VersionField(stat.Version), Field("name", "text", "stats.name", stat.Name)]
+                },
+                stat.IsArchived
+                    ? SimpleAction("unarchive-character-stat", $"{path}/unarchive", "api.unarchiveCharacterStat")
+                    : SimpleAction("archive-character-stat", $"{path}/archive", "api.archiveCharacterStat")
+            ]
+            : null;
     }
 
     private RosterCollectionProperties CollectionProperties<T>(

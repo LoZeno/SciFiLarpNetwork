@@ -37,6 +37,7 @@
             </TextBox>
             <Button Grid.Column="1" Command="{Binding FindCharactersCommand}" Content="{Binding FindLabel}" />
           </Grid>
+          <CheckBox Content="{Binding ShowArchivedCharactersLabel}" IsChecked="{Binding ShowArchivedCharacters}" />
           <TextBlock IsVisible="{Binding HasSearchMessage}" Text="{Binding SearchMessage}" TextWrapping="Wrap" />
           <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8" IsVisible="{Binding HasFoundCharacters}">
             <TextBlock Grid.Column="0" VerticalAlignment="Center" Text="{Binding CharacterLabel}" />

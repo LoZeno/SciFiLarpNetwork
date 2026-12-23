@@ -25,10 +25,13 @@ public sealed class PersonalFilesScreenViewModel : ScreenViewModel
     private readonly AsyncCommand _loadCharacterCommand;
     private readonly AsyncCommand _loadTreeCommand;
     private readonly AsyncCommand _loadFileCommand;
+    private readonly AsyncCommand _repeatSearchCommand;
     private SirenEntity? _characters;
     private CharacterProperties[] _found = [];
     private Dictionary<Guid, string> _foundHrefs = [];
     private bool _hasSearched;
+    private string? _lastSearch;
+    private bool _showArchivedCharacters;
     private string _searchText = string.Empty;
     private PersonalFilesCharacterChoice? _selectedCharacter;
     private string? _storagesHref;
@@ -59,8 +62,9 @@ public sealed class PersonalFilesScreenViewModel : ScreenViewModel
         _loadCharacterCommand = new AsyncCommand(() => RunAsync(LoadCharacterCoreAsync), HandleUnexpectedFailure);
         _loadTreeCommand = new AsyncCommand(() => RunAsync(LoadTreeCoreAsync), HandleUnexpectedFailure);
         _loadFileCommand = new AsyncCommand(() => RunAsync(LoadFileCoreAsync), HandleUnexpectedFailure);
-        FindCharactersCommand = new AsyncCommand(() => RunAsync(FindCharactersAsync), HandleUnexpectedFailure,
-            () => !IsBusy && !string.IsNullOrWhiteSpace(SearchText));
+        FindCharactersCommand = new AsyncCommand(() => RunAsync(() => FindCharactersAsync(SearchText.Trim())),
+            HandleUnexpectedFailure, () => !IsBusy && !string.IsNullOrWhiteSpace(SearchText));
+        _repeatSearchCommand = new AsyncCommand(() => RunAsync(RepeatSearchAsync), HandleUnexpectedFailure);
         ReloadCommand = new AsyncCommand(() => RunAsync(LoadStoragesCoreAsync), HandleUnexpectedFailure,
             () => !IsBusy && _storagesHref is not null);
         ReplaceAll(SortChoices, NewSortChoices());
@@ -92,6 +96,23 @@ public sealed class PersonalFilesScreenViewModel : ScreenViewModel
             _searchText = value;
             OnPropertyChanged();
             FindCharactersCommand.NotifyCanExecuteChanged();
+        }
+    }
+
+    /// <summary>Whether the search also finds archived characters, whose files stay readable.</summary>
+    public bool ShowArchivedCharacters
+    {
+        get => _showArchivedCharacters;
+        set
+        {
+            if (_showArchivedCharacters == value)
+            {
+                return;
+            }
+
+            _showArchivedCharacters = value;
+            OnPropertyChanged();
+            _repeatSearchCommand.Execute(null);
         }
     }
 
@@ -175,6 +196,8 @@ public sealed class PersonalFilesScreenViewModel : ScreenViewModel
     public string SearchLabel => Translate("personalFiles.search");
 
     public string FindLabel => Translate("players.search");
+
+    public string ShowArchivedCharactersLabel => Translate("characters.showArchived");
 
     public string CharacterLabel => Translate("personalFiles.character");
 
@@ -261,12 +284,14 @@ public sealed class PersonalFilesScreenViewModel : ScreenViewModel
         ReplaceAll(SortChoices, NewSortChoices());
         _selectedSort = SortChoices.First(choice => choice.Sort == sort);
         OnPropertyChanged(nameof(SelectedSort));
+        ShowFoundCharacters();
         ShowStorages();
         ShowStorage(_storage);
         RefreshNode();
         foreach (var name in new[]
                  {
-                     nameof(Title), nameof(HelpText), nameof(SearchLabel), nameof(FindLabel), nameof(CharacterLabel),
+                     nameof(Title), nameof(HelpText), nameof(SearchLabel), nameof(FindLabel), nameof(ShowArchivedCharactersLabel),
+                     nameof(CharacterLabel),
                      nameof(StorageLabel), nameof(SortLabel), nameof(TreeHeading), nameof(NodeHeading), nameof(ReloadLabel),
                      nameof(NodeGateText), nameof(SearchMessage), nameof(CharacterPlaceholder)
                  })
@@ -287,11 +312,18 @@ public sealed class PersonalFilesScreenViewModel : ScreenViewModel
         new(ContentTreeSort.CreatedAt, Translate("personalFiles.sortByCreation"))
     ];
 
-    private async Task FindCharactersAsync()
+    private Task RepeatSearchAsync() => _lastSearch is { } search ? FindCharactersAsync(search) : Task.CompletedTask;
+
+    private async Task FindCharactersAsync(string text)
     {
+        _lastSearch = text;
         var characters = _characters ??= await GetAsync(_charactersHref);
         var search = characters.FindAction("search-characters") ?? throw MissingAction();
-        var results = await GetAsync(search.ToQueryHref(new Dictionary<string, string?> { ["search"] = SearchText.Trim() }));
+        var results = await GetAsync(search.ToQueryHref(new Dictionary<string, string?>
+        {
+            ["search"] = text,
+            ["includeArchived"] = ShowArchivedCharacters ? "true" : null
+        }));
         var entities = (results.Entities ?? []).Where(entity => entity.Href is not null).ToArray();
         _found = [.. entities.Select(entity => SirenProperties.Read<CharacterProperties>(entity.Properties))];
         _foundHrefs = _found.Zip(entities).ToDictionary(pair => pair.First.CharacterId, pair => pair.Second.Href!);
@@ -312,7 +344,7 @@ public sealed class PersonalFilesScreenViewModel : ScreenViewModel
         {
             ReplaceAll(FoundCharacters, _found.Select(character =>
                 new PersonalFilesCharacterChoice(character.CharacterId, _foundHrefs[character.CharacterId],
-                    $"#{character.Number} {character.Name} — {character.PlayerDisplayName}")));
+                    CharacterName(character))));
         }
         finally
         {
@@ -336,6 +368,12 @@ public sealed class PersonalFilesScreenViewModel : ScreenViewModel
         {
             OnPropertyChanged(name);
         }
+    }
+
+    private string CharacterName(CharacterProperties character)
+    {
+        var name = $"#{character.Number} {character.Name} — {character.PlayerDisplayName}";
+        return character.IsArchived ? $"{name} {Translate("characters.archivedTag")}" : name;
     }
 
     /// <summary>Drops what was shown of the previous character, so none of it is mistaken for the new one's.</summary>

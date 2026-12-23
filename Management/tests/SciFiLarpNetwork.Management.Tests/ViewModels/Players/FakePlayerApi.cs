@@ -704,7 +704,13 @@ internal sealed class FakePlayerApi : IManagementApiClient
             }),
             Entities = Stats
                 .Where(stat => includeArchived || !stat.IsArchived)
-                .Select(stat => new SirenSubEntity { Rel = ["item"], Href = $"{StatsHref}/{stat.Id:D}", Properties = StatProperties(stat) })
+                .Select(stat => new SirenSubEntity
+                {
+                    Rel = ["item"],
+                    Href = $"{StatsHref}/{stat.Id:D}",
+                    Properties = StatProperties(stat),
+                    Actions = StatActions(stat)
+                })
                 .ToArray(),
             Links = [new SirenLink { Rel = [SirenRelations.WithArchived], Href = $"{StatsHref}?includeArchived=true" }]
         };
@@ -717,16 +723,22 @@ internal sealed class FakePlayerApi : IManagementApiClient
             Class = ["character-stat"],
             Properties = StatProperties(stat),
             Links = [new SirenLink { Rel = ["self"], Href = path }],
-            Actions = CanWrite
-                ?
-                [
-                    Action("rename-character-stat", path, "PUT"),
-                    stat.IsArchived
-                        ? Action("unarchive-character-stat", $"{path}/unarchive", "POST")
-                        : Action("archive-character-stat", $"{path}/archive", "POST")
-                ]
-                : null
+            Actions = StatActions(stat)
         };
+    }
+
+    private SirenAction[]? StatActions(FakeStat stat)
+    {
+        var path = $"{StatsHref}/{stat.Id:D}";
+        return CanWrite
+            ?
+            [
+                Action("rename-character-stat", path, "PUT"),
+                stat.IsArchived
+                    ? Action("unarchive-character-stat", $"{path}/unarchive", "POST")
+                    : Action("archive-character-stat", $"{path}/archive", "POST")
+            ]
+            : null;
     }
 
     private SirenEntity NetworkCollection(bool includeDisabled) =>

@@ -4,6 +4,7 @@ using System.Net;
 using SciFiLarpNetwork.Backend.Application.Networks;
 using SciFiLarpNetwork.Backend.Application.Players;
 using SciFiLarpNetwork.Backend.Application.Storages;
+using SciFiLarpNetwork.Backend.Domain.Characters;
 using SciFiLarpNetwork.Backend.Tests.Integration.Api;
 using SciFiLarpNetwork.Backend.Tests.Integration.Devices;
 using SciFiLarpNetwork.Backend.Tests.Integration.News;
@@ -189,6 +190,38 @@ public sealed class CharacterStorageApiTests(AdministratorAuthenticationFactory 
         var found = await GetAsync(client, token, SearchPath(string.Format(CultureInfo.InvariantCulture, format, stored!.StorageId)));
 
         Assert.Equal([character.CharacterId], FoundIds(found));
+    }
+
+    [Fact]
+    public async Task CharacterSearchFindsAnArchivedCharacterByStorageLabelWhenAsked()
+    {
+        using var client = CreateClient(factory);
+        var token = await ReaderTokenAsync(client);
+        var (character, group) = await CharacterWithGroupAsync();
+        var crew = StorageTestData.On(character, group);
+        await data.FileAsync(crew);
+        var stored = await data.StoredAsync(crew);
+        await ArchiveAsync(character);
+
+        var found = await GetAsync(client, token, $"{SearchPath($"#{stored!.StorageId:D}@crew")}&includeArchived=true");
+
+        Assert.Equal([character.CharacterId], FoundIds(found));
+    }
+
+    [Fact]
+    public async Task CharacterSearchLeavesAnArchivedCharacterOutByDefault()
+    {
+        using var client = CreateClient(factory);
+        var token = await ReaderTokenAsync(client);
+        var (character, group) = await CharacterWithGroupAsync();
+        var crew = StorageTestData.On(character, group);
+        await data.FileAsync(crew);
+        var stored = await data.StoredAsync(crew);
+        await ArchiveAsync(character);
+
+        var found = await GetAsync(client, token, SearchPath($"#{stored!.StorageId:D}@crew"));
+
+        Assert.Empty(FoundIds(found));
     }
 
     [Fact]
@@ -443,6 +476,15 @@ public sealed class CharacterStorageApiTests(AdministratorAuthenticationFactory 
         var inboxes = await data.Roster.CreateNetworkAsync("dock");
         var group = await data.Roster.CreateNetworkAsync("crew");
         return (await data.Roster.CreateCharacterInAsync("Kira", inboxes, true, group), group);
+    }
+
+    /// <summary>Retires the character, since only a retired or dead character can be archived, then archives it.</summary>
+    private async Task ArchiveAsync(CharacterSummary character)
+    {
+        var current = (await data.Roster.Characters.GetCharacterAsync(character.CharacterId, Token))!;
+        var retired = CharacterDefinitions.From(current) with { Status = CharacterStatus.Retired };
+        Assert.NotNull((await data.Roster.Characters.UpdateCharacterAsync(current.CharacterId, current.Version, retired, Token)).Value);
+        Assert.NotNull((await data.Roster.Characters.ArchiveCharacterAsync(character.CharacterId, Token)).Value);
     }
 
     private async Task SetGroupAsync(CharacterSummary character, NetworkSummary group, bool has)

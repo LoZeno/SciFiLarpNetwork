@@ -81,6 +81,17 @@ public sealed class CharacterStatsViewModelTests
     }
 
     [Fact]
+    public async Task LoadingReadsNoSingleStat()
+    {
+        var api = new FakePlayerApi();
+        api.AddStat("Rank", "number");
+
+        await LoadedAsync(api);
+
+        Assert.DoesNotContain(api.Gets, href => href.StartsWith($"{FakePlayerApi.StatsHref}/", StringComparison.Ordinal));
+    }
+
+    [Fact]
     public async Task ItalianLabelsAreFeminine()
     {
         var api = new FakePlayerApi();

@@ -44,11 +44,14 @@ internal sealed class FakeStorageApi
     /// <summary>The searches sent, as typed.</summary>
     public List<string> Searches { get; } = [];
 
+    /// <summary>Whether each search sent asked for archived characters too.</summary>
+    public List<bool> ArchivedSearches { get; } = [];
+
     public FakeStorageCharacter Kira => _characters[0];
 
-    public FakeStorageCharacter AddCharacter(string name)
+    public FakeStorageCharacter AddCharacter(string name, bool isArchived = false)
     {
-        var character = new FakeStorageCharacter(Guid.NewGuid(), _characters.Count + 1, name);
+        var character = new FakeStorageCharacter(Guid.NewGuid(), _characters.Count + 1, name, isArchived);
         _characters.Add(character);
         return character;
     }
@@ -85,12 +88,16 @@ internal sealed class FakeStorageApi
             return Task.FromResult(CharacterCollection([]));
         }
 
-        if (href.StartsWith($"{CharactersHref}?search=", StringComparison.Ordinal))
+        if (href.StartsWith($"{CharactersHref}?", StringComparison.Ordinal))
         {
-            var search = Uri.UnescapeDataString(href[$"{CharactersHref}?search=".Length..]);
+            var query = href[(CharactersHref.Length + 1)..].Split('&').Select(pair => pair.Split('='))
+                .ToDictionary(pair => pair[0], pair => Uri.UnescapeDataString(pair[1]));
+            var search = query.GetValueOrDefault("search", string.Empty);
+            var includeArchived = query.GetValueOrDefault("includeArchived") == "true";
             Searches.Add(search);
-            return Task.FromResult(CharacterCollection(
-                _characters.Where(character => character.Name.Contains(search, StringComparison.OrdinalIgnoreCase))));
+            ArchivedSearches.Add(includeArchived);
+            return Task.FromResult(CharacterCollection(_characters.Where(character =>
+                character.Name.Contains(search, StringComparison.OrdinalIgnoreCase) && (includeArchived || !character.IsArchived))));
         }
 
         foreach (var character in _characters)
@@ -141,7 +148,11 @@ internal sealed class FakeStorageApi
                     Name = "search-characters",
                     Href = CharactersHref,
                     Method = "GET",
-                    Fields = [new SirenField { Name = "search", Type = "text" }]
+                    Fields =
+                    [
+                        new SirenField { Name = "search", Type = "text" },
+                        new SirenField { Name = "includeArchived", Type = "checkbox" }
+                    ]
                 }
             ]
         };
@@ -174,7 +185,7 @@ internal sealed class FakeStorageApi
             hasDefaultNetwork = true,
             networkIds = Array.Empty<Guid>(),
             inboxes = Array.Empty<object>(),
-            isArchived = false,
+            isArchived = character.IsArchived,
             version = 1
         };
 
@@ -302,7 +313,7 @@ internal sealed class FakeStorageApi
     private static JsonElement Json(object value) => JsonSerializer.SerializeToElement(value, JsonOptions);
 }
 
-internal sealed record FakeStorageCharacter(Guid Id, int Number, string Name);
+internal sealed record FakeStorageCharacter(Guid Id, int Number, string Name, bool IsArchived = false);
 
 internal sealed record FakeStorage(Guid CharacterId, Guid NetworkId, string NetworkName, string NetworkCode, bool IsOpen,
     Guid? StorageId)

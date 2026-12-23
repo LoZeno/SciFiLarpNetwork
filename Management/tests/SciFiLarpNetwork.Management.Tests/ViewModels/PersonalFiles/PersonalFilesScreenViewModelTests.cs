@@ -97,6 +97,67 @@ public sealed class PersonalFilesScreenViewModelTests
     }
 
     [Fact]
+    public async Task SearchLeavesArchivedCharactersOutByDefault()
+    {
+        var api = new FakeStorageApi();
+        api.AddCharacter("Kiran", isArchived: true);
+        var personalFiles = await OpenedAsync(api);
+
+        await SearchAsync(personalFiles, "Kir");
+
+        Assert.Equal(["#1 Kira — Ann"], personalFiles.FoundCharacters.Select(character => character.DisplayName));
+    }
+
+    [Fact]
+    public async Task ShowArchivedFindsArchivedCharactersTagged()
+    {
+        var api = new FakeStorageApi();
+        api.AddCharacter("Kiran", isArchived: true);
+        var personalFiles = await OpenedAsync(api);
+        personalFiles.ShowArchivedCharacters = true;
+
+        await SearchAsync(personalFiles, "Kir");
+
+        Assert.Equal(["#1 Kira — Ann", "#2 Kiran — Ann (Archived)"],
+            personalFiles.FoundCharacters.Select(character => character.DisplayName));
+    }
+
+    [Fact]
+    public async Task ShowArchivedRepeatsTheLastSearch()
+    {
+        var api = new FakeStorageApi();
+        api.AddCharacter("Kiran", isArchived: true);
+        var personalFiles = await OpenedAsync(api);
+        await SearchAsync(personalFiles, "Kir");
+
+        personalFiles.ShowArchivedCharacters = true;
+        await IdleAsync(personalFiles);
+
+        Assert.Equal(["#1 Kira — Ann", "#2 Kiran — Ann (Archived)"],
+            personalFiles.FoundCharacters.Select(character => character.DisplayName));
+    }
+
+    [Fact]
+    public async Task ShowArchivedBeforeAnySearchSendsNothing()
+    {
+        var api = new FakeStorageApi();
+        var personalFiles = await OpenedAsync(api);
+
+        personalFiles.ShowArchivedCharacters = true;
+        await IdleAsync(personalFiles);
+
+        Assert.Empty(api.Searches);
+    }
+
+    [Fact]
+    public async Task ShowArchivedLabelIsTranslated()
+    {
+        var personalFiles = await OpenedAsync(new FakeStorageApi());
+
+        Assert.Equal("Show archived", personalFiles.ShowArchivedCharactersLabel);
+    }
+
+    [Fact]
     public async Task ChoosingACharacterShowsItsStorages()
     {
         var api = new FakeStorageApi();

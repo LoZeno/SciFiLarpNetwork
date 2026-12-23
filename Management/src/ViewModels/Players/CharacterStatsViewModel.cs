@@ -134,7 +134,7 @@ public sealed class CharacterStatsViewModel : ScreenViewModel
             .ToDictionary(type => type.Name, type => type.Title);
         var selectedId = SelectedStat?.StatId;
         ReplaceAll(Stats, (collection.Entities ?? []).Select(ToListItem));
-        CanWrite = await OffersChangesAsync();
+        CanWrite = Stats.Any(stat => stat.CanChange);
         IsLoaded = true;
         SelectedStat = Stats.FirstOrDefault(stat => stat.StatId == selectedId);
         OnPropertyChanged(nameof(StatsPlaceholder));
@@ -173,13 +173,6 @@ public sealed class CharacterStatsViewModel : ScreenViewModel
         StatusMessage = Translate("actions.completed");
     }
 
-    /// <summary>
-    /// The list offers no action of its own, because new stats are added from the character dialog; each stat
-    /// offers rename and archive to administrators only, so any one of them shows whether changes are allowed.
-    /// </summary>
-    private async Task<bool> OffersChangesAsync() =>
-        Stats.Count > 0 && (await GetAsync(Stats[0].Href)).FindAction("rename-character-stat") is not null;
-
     private CharacterStatListItem ToListItem(SirenSubEntity entity)
     {
         var stat = SirenProperties.Read<CharacterStatProperties>(entity.Properties);
@@ -190,8 +183,9 @@ public sealed class CharacterStatsViewModel : ScreenViewModel
             stat.Name,
             stat.IsArchived,
             entity.Href ?? throw MissingAction(),
-            $"{stat.Name} ({type}){archived}");
+            $"{stat.Name} ({type}){archived}",
+            entity.Actions?.Any(action => action.Name == "rename-character-stat") == true);
     }
 
-    private bool CanChangeSelected() => CanWrite && !IsBusy && SelectedStat is not null;
+    private bool CanChangeSelected() => !IsBusy && SelectedStat is { CanChange: true };
 }

@@ -653,6 +653,41 @@ public sealed class PlayerApiTests(AdministratorAuthenticationFactory factory) :
         Assert.Equal("rename-character-stat,archive-character-stat", string.Join(',', (await ReadAsync(response)).ActionNames()));
     }
 
+    [Fact]
+    public async Task StatListOffersEachStatsActionsToAdministrators()
+    {
+        using var client = factory.CreateClient();
+        var token = await AdministratorTokenAsync(client);
+        await CreateStatAsync(client, token);
+
+        using var stats = await GetAsync(client, token, StatsPath);
+
+        Assert.Equal("rename-character-stat,archive-character-stat", FirstEntityActionNames(await ReadAsync(stats)));
+    }
+
+    [Fact]
+    public async Task StatListOffersNoStatActionsToReaders()
+    {
+        using var client = factory.CreateClient();
+        var token = await ReaderTokenAsync(client);
+        await CreateStatAsync(client, await AdministratorAuthenticationFactory.SignInAsync(client, "local-admin-password-1"));
+
+        using var stats = await GetAsync(client, token, StatsPath);
+
+        Assert.Equal(string.Empty, FirstEntityActionNames(await ReadAsync(stats)));
+    }
+
+    private static async Task CreateStatAsync(HttpClient client, string token)
+    {
+        var playerId = await CreatePlayerAsync(client, token, "Ann");
+        using var created = await SendAsync(client, token, HttpMethod.Post, $"{PlayersPath}/{playerId:D}/characters",
+            new { name = "Kira", experiencePoints = 0, newStats = new[] { new { name = "Rank", type = "text", text = "high" } } });
+        created.EnsureSuccessStatusCode();
+    }
+
+    private static string FirstEntityActionNames(SirenDocument collection) =>
+        string.Join(",", new SirenDocument(collection.Root.GetProperty("entities")[0]).ActionNames());
+
     private async Task<string> AdministratorTokenAsync(HttpClient client)
     {
         await factory.BootstrapAdministratorAsync();
