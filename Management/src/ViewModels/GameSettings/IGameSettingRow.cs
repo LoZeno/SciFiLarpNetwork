@@ -21,6 +21,4 @@ public interface IGameSettingRow : INotifyPropertyChanged
 
     /// <summary>Shows the texts in the current language, keeping the input.</summary>
     void Relabel();
-
-    void Discard();
 }

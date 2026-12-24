@@ -67,7 +67,5 @@ public sealed class WaitTimeRowViewModel : ObservableViewModel, IGameSettingRow
         OnPropertyChanged(nameof(Error));
     }
 
-    public void Discard() => Text = Format(_saved);
-
     private static string Format(int seconds) => seconds.ToString(CultureInfo.InvariantCulture);
 }

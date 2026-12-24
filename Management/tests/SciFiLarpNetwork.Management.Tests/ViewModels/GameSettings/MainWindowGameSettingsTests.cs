@@ -86,6 +86,47 @@ public sealed class MainWindowGameSettingsTests
     }
 
     [Fact]
+    public async Task DiscardingAnEditKeptOverAVisitShowsWhatAnotherAdministratorSaved()
+    {
+        var api = new FakeGameSettingsApi();
+        var viewModel = await OpenedAsync(api);
+        FirstWait(viewModel).Text = "10";
+        api.WaitTimes.ChangeElsewhere("medicalAnalysisSeconds", 99);
+        VisitAnotherScreen(viewModel);
+
+        await viewModel.GameSettings!.Sections[0].DiscardCommand.ExecuteAsync();
+
+        Assert.Equal("99", FirstWait(viewModel).Text);
+    }
+
+    [Fact]
+    public async Task TypingTheOldValueBackStillOffersDiscardAfterAnotherChange()
+    {
+        var api = new FakeGameSettingsApi();
+        var viewModel = await OpenedAsync(api);
+        FirstWait(viewModel).Text = "10";
+        api.WaitTimes.ChangeElsewhere("medicalAnalysisSeconds", 99);
+        VisitAnotherScreen(viewModel);
+
+        FirstWait(viewModel).Text = "30";
+
+        Assert.True(viewModel.GameSettings!.Sections[0].DiscardCommand.CanExecute(null));
+    }
+
+    [Fact]
+    public async Task RestoreDefaultsIsOfferedWhenAnotherAdministratorChangedTheDefaults()
+    {
+        var api = new FakeGameSettingsApi();
+        var viewModel = await OpenedAsync(api);
+        FirstWait(viewModel).Text = "10";
+        api.WaitTimes.ChangeElsewhere("medicalAnalysisSeconds", 99);
+
+        VisitAnotherScreen(viewModel);
+
+        Assert.True(viewModel.GameSettings!.Sections[0].RestoreDefaultsCommand.CanExecute(null));
+    }
+
+    [Fact]
     public async Task FailedReloadOnReturnClearsTheSelection()
     {
         var api = new FakeGameSettingsApi();

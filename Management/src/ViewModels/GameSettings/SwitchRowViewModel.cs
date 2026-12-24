@@ -51,6 +51,4 @@ public sealed class SwitchRowViewModel : ObservableViewModel, IGameSettingRow
         OnPropertyChanged(nameof(Label));
         OnPropertyChanged(nameof(DefaultText));
     }
-
-    public void Discard() => IsOn = _saved;
 }

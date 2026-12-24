@@ -16,7 +16,9 @@ public sealed class GameSettingsSectionViewModel : ObservableViewModel
 {
     private const string SaveAction = "save-game-settings";
     private readonly GameSettingsScreenViewModel _screen;
-    private GameSettingsSectionProperties? _properties;
+    private SirenEntity? _latest;
+    private GameSettingsSectionProperties? _saved;
+    private long _editedVersion;
 
     internal GameSettingsSectionViewModel(GameSettingsScreenViewModel screen, string href)
     {
@@ -27,14 +29,14 @@ public sealed class GameSettingsSectionViewModel : ObservableViewModel
         RestoreDefaultsCommand = new AsyncCommand(() => screen.RestoreDefaultsAsync(this), screen.ReportUnexpectedFailure,
             () => CanEdit && !HasDefaults);
         DiscardCommand = new AsyncCommand(DiscardAsync, screen.ReportUnexpectedFailure,
-            () => CanEdit && Rows.Any(row => row.IsChanged));
+            () => CanEdit && (Rows.Any(row => row.IsChanged) || _saved?.Version != _editedVersion));
     }
 
     public string Href { get; }
 
-    public string Title => _properties?.Title ?? string.Empty;
+    public string Title => _saved?.Title ?? string.Empty;
 
-    public string Description => _properties?.Description ?? string.Empty;
+    public string Description => _saved?.Description ?? string.Empty;
 
     public ObservableCollection<IGameSettingRow> Rows { get; } = [];
 
@@ -50,12 +52,14 @@ public sealed class GameSettingsSectionViewModel : ObservableViewModel
     /// <summary>The action that saves the section, or <see langword="null"/> for a reader.</summary>
     internal SirenAction? Save { get; private set; }
 
-    private bool HasDefaults => _properties is not { } properties || JsonElement.DeepEquals(properties.Values, properties.Defaults);
+    private bool HasDefaults => _saved is not { } saved || JsonElement.DeepEquals(saved.Values, saved.Defaults);
 
     /// <summary>Shows the saved values, dropping every edit.</summary>
     internal void Show(SirenEntity section)
     {
-        _properties = SirenProperties.Read<GameSettingsSectionProperties>(section.Properties);
+        _latest = section;
+        _saved = SirenProperties.Read<GameSettingsSectionProperties>(section.Properties);
+        _editedVersion = _saved.Version;
         Save = section.FindAction(SaveAction);
         foreach (var row in Rows)
         {
@@ -63,7 +67,7 @@ public sealed class GameSettingsSectionViewModel : ObservableViewModel
         }
 
         Rows.Clear();
-        foreach (var setting in _properties.Values.EnumerateObject())
+        foreach (var setting in _saved.Values.EnumerateObject())
         {
             var row = CreateRow(setting);
             row.PropertyChanged += OnRowChanged;
@@ -76,19 +80,19 @@ public sealed class GameSettingsSectionViewModel : ObservableViewModel
     }
 
     /// <summary>
-    /// Shows the section in another language. Edits stay, and stay based on the version they were made on, so a save
-    /// still notices another administrator's change.
+    /// Takes over the section as it is saved now, in the screen's language. Edits stay, and stay based on the version
+    /// they were made on, so a save still notices another administrator's change; discarding them shows that change.
     /// </summary>
     internal void Relabel(SirenEntity section)
     {
-        if (_properties is not { } current || !Rows.Any(row => row.IsChanged))
+        if (_saved is null || !Rows.Any(row => row.IsChanged))
         {
             Show(section);
             return;
         }
 
-        var translated = SirenProperties.Read<GameSettingsSectionProperties>(section.Properties);
-        _properties = current with { Title = translated.Title, Description = translated.Description };
+        _latest = section;
+        _saved = SirenProperties.Read<GameSettingsSectionProperties>(section.Properties);
         foreach (var row in Rows)
         {
             row.Relabel();
@@ -96,12 +100,13 @@ public sealed class GameSettingsSectionViewModel : ObservableViewModel
 
         OnPropertyChanged(nameof(Title));
         OnPropertyChanged(nameof(Description));
+        NotifyCommandsChanged();
     }
 
     internal JsonElement EditedBody() => Body(Rows.Select(row => KeyValuePair.Create(row.Name, row.Value)));
 
     internal JsonElement DefaultsBody() =>
-        Body(_properties!.Defaults.EnumerateObject().Select(setting => KeyValuePair.Create(setting.Name, (object?)setting.Value)));
+        Body(_saved!.Defaults.EnumerateObject().Select(setting => KeyValuePair.Create(setting.Name, (object?)setting.Value)));
 
     internal void NotifyCommandsChanged()
     {
@@ -113,11 +118,11 @@ public sealed class GameSettingsSectionViewModel : ObservableViewModel
 
     private JsonElement Body(IEnumerable<KeyValuePair<string, object?>> settings) =>
         JsonSerializer.SerializeToElement(
-            new Dictionary<string, object?>(settings) { ["version"] = _properties!.Version });
+            new Dictionary<string, object?>(settings) { ["version"] = _editedVersion });
 
     private IGameSettingRow CreateRow(JsonProperty setting)
     {
-        var defaultValue = _properties!.Defaults.GetProperty(setting.Name);
+        var defaultValue = _saved!.Defaults.GetProperty(setting.Name);
         return setting.Value.ValueKind == JsonValueKind.Number
             ? new WaitTimeRowViewModel(setting.Name, setting.Value.GetInt32(), defaultValue.GetInt32(), _screen.TranslateText)
             : new SwitchRowViewModel(setting.Name, setting.Value.GetBoolean(), defaultValue.GetBoolean(), _screen.TranslateText);
@@ -125,11 +130,7 @@ public sealed class GameSettingsSectionViewModel : ObservableViewModel
 
     private Task DiscardAsync()
     {
-        foreach (var row in Rows)
-        {
-            row.Discard();
-        }
-
+        Show(_latest!);
         return Task.CompletedTask;
     }
 
