@@ -2,12 +2,11 @@ import { useEffect, useRef, useState } from 'react';
 import type { ApiClient } from '../api/client';
 import { useLoad, type Load } from '../api/useLoad';
 import { useLiveUpdates } from '../liveUpdates/liveUpdates';
-import { loadNewsFeed, type NewsFeed } from './newsFeed';
+import { loadNewsFeed, retryAfterFailureSeconds, type NewsFeed } from './newsFeed';
 
 const minimumWaitSeconds = 5;
 /** Also keeps the wait inside what a browser timer can count. */
 const maximumWaitSeconds = 3600;
-const retryAfterFailureSeconds = 30;
 
 export interface NewsFeedState {
   readonly load: Load<NewsFeed>;

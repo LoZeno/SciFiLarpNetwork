@@ -64,7 +64,7 @@ internal sealed class NewsFeedResources(IApplicationText text, string pathBase)
             Class = ["news-story"],
             Href = StoryPath(item.Story.StoryId),
             Properties = SirenJson.ToElement(new NewsHeadlineProperties(item.Story.StoryId, item.Story.Title,
-                item.Story.DisplayAuthor, item.Story.StartsAtUtc, item.IsRead))
+                item.Story.DisplayAuthor, item.Story.StartsAtUtc, item.IsRead, item.Version))
         };
 
     private string StoryPath(Guid storyId) => $"{FeedPath}/{storyId:D}";

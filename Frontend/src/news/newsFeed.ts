@@ -10,6 +10,9 @@ import { readContentBlocks, type ContentBlock } from '../content/contentBlocks';
 import { linkHref } from '../device/deviceApi';
 import { findAction } from '../networks/characterSession';
 
+/** How long the feed, or an open story, waits before it tries again what failed. */
+export const retryAfterFailureSeconds = 30;
+
 export interface Headline {
   readonly storyId: string;
   readonly title: string;
@@ -17,6 +20,7 @@ export interface Headline {
   readonly displayAuthor: string | null;
   readonly startsAtUtc: string;
   readonly isRead: boolean;
+  readonly version: number;
 }
 
 /** The stories active now on the signed-in network, in the server's order: newest start first (WEBFORM-36). */
@@ -30,7 +34,6 @@ export interface NewsFeed {
 }
 
 export interface NewsStory extends Headline {
-  readonly version: number;
   readonly bodyBlocks: readonly ContentBlock[];
   /** Where a picture or video is loaded, with `{mediaId}` to fill in. */
   readonly mediaContent: string | null;
@@ -61,14 +64,12 @@ export async function loadNewsStory(client: ApiClient, href: string): Promise<Ne
   const entity = await client.getResource(href);
   const headline = readHeadline(entity);
   const markRead = findAction(entity, 'mark-read');
-  const { version, bodyBlocks } = entity.properties ?? {};
-  if (headline === null || typeof version !== 'number' || markRead === null) {
+  if (headline === null || markRead === null) {
     throw unreadable();
   }
   return {
     ...headline,
-    version,
-    bodyBlocks: readContentBlocks(bodyBlocks),
+    bodyBlocks: readContentBlocks(entity.properties?.['bodyBlocks']),
     mediaContent: linkHref(entity, mediaContentRelation),
     markRead,
   };
@@ -100,14 +101,18 @@ function comesAfter(headline: Headline, story: Pick<Headline, 'storyId' | 'start
 }
 
 function readHeadline(entity: SirenEntity): Headline | null {
-  const { storyId, title, displayAuthor, startsAtUtc, isRead } = entity.properties ?? {};
-  return typeof storyId === 'string' && typeof title === 'string' && typeof startsAtUtc === 'string'
+  const { storyId, title, displayAuthor, startsAtUtc, isRead, version } = entity.properties ?? {};
+  return typeof storyId === 'string' &&
+    typeof title === 'string' &&
+    typeof startsAtUtc === 'string' &&
+    typeof version === 'number'
     ? {
         storyId,
         title,
         displayAuthor: typeof displayAuthor === 'string' ? displayAuthor : null,
         startsAtUtc,
         isRead: isRead === true,
+        version,
       }
     : null;
 }

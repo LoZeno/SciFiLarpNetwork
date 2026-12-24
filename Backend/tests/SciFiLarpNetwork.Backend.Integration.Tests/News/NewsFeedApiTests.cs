@@ -1,8 +1,11 @@
 using System.Net;
 using System.Text.Json;
+using Marten;
 using Microsoft.Extensions.DependencyInjection;
 using SciFiLarpNetwork.Backend.Application.News;
 using SciFiLarpNetwork.Backend.Application.Players;
+using SciFiLarpNetwork.Backend.Domain.Events.NewsEvents;
+using SciFiLarpNetwork.Backend.Domain.News;
 using SciFiLarpNetwork.Backend.Tests.Integration.Api;
 using SciFiLarpNetwork.Backend.Tests.Integration.Contacts;
 using SciFiLarpNetwork.Backend.Tests.Integration.Devices;
@@ -56,16 +59,18 @@ public sealed class NewsFeedApiTests(AdministratorAuthenticationFactory factory)
     }
 
     [Fact]
-    public async Task StoriesWithTheSameStartKeepTheirOrder()
+    public async Task StoriesWithTheSameStartAreListedHighestIdentifierFirst()
     {
         var kira = await characters.SignedInAsync();
         var startsAt = factory.Clock.GetUtcNow().AddHours(-1);
-        foreach (var title in new[] { "One", "Two", "Three", "Four" })
+        var storyIds = new List<string>();
+        foreach (var title in new[] { "One", "Two", "Three", "Four", "Five", "Six" })
         {
-            await news.CreateAsync(await ContentAsync(kira, title) with { StartsAt = startsAt });
+            var story = await news.CreateAsync(await ContentAsync(kira, title) with { StartsAt = startsAt });
+            storyIds.Add(story.StoryId.ToString("D"));
         }
 
-        Assert.Equal(Titles(await FeedAsync(kira)), Titles(await FeedAsync(kira)));
+        Assert.Equal(storyIds.OrderDescending(StringComparer.Ordinal), StoryIds(await FeedAsync(kira)));
     }
 
     [Fact]
@@ -211,6 +216,29 @@ public sealed class NewsFeedApiTests(AdministratorAuthenticationFactory factory)
     }
 
     [Fact]
+    public async Task ReadOfAnOldVersionSavedLateLeavesTheEditedStoryRead()
+    {
+        var kira = await characters.SignedInAsync();
+        var story = await StoryAsync(kira, "Fleet arrives");
+        await MarkedReadAsync(kira, await EditedAsync(kira, story));
+
+        await SaveReadAsync(kira, story);
+
+        Assert.Equal(0, await UnreadCountAsync(kira));
+    }
+
+    [Fact]
+    public async Task HeadlineCarriesTheVersionOfItsStory()
+    {
+        var kira = await characters.SignedInAsync();
+        var edited = await EditedAsync(kira, await StoryAsync(kira, "Fleet arrives"));
+
+        var headline = Assert.Single((await FeedAsync(kira)).Entities()).GetProperty("properties");
+
+        Assert.Equal(edited.Version, headline.GetProperty("version").GetInt64());
+    }
+
+    [Fact]
     public async Task ReadingAVersionThatDoesNotExistYetDoesNotHideALaterEdit()
     {
         var kira = await characters.SignedInAsync();
@@ -292,6 +320,20 @@ public sealed class NewsFeedApiTests(AdministratorAuthenticationFactory factory)
 
     private static IEnumerable<string?> Titles(SirenDocument feed) =>
         feed.Entities().Select(entity => entity.GetProperty("properties").GetProperty("title").GetString());
+
+    private static IEnumerable<string?> StoryIds(SirenDocument feed) =>
+        feed.Entities().Select(entity => entity.GetProperty("properties").GetProperty("storyId").GetString());
+
+    /// <summary>Saves a read as a device does that checked the read mark before another device's read was saved.</summary>
+    private async Task SaveReadAsync(SignedInCharacter character, NewsStoryDetails story)
+    {
+        var characterId = character.Summary.CharacterId;
+        var markId = NewsFeedRules.ReadMarkId(characterId, story.StoryId);
+        await using var session = factory.Services.GetRequiredService<IDocumentStore>().LightweightSession();
+        session.Events.Append(markId,
+            new NewsStoryRead(markId, characterId, story.StoryId, story.Version, factory.Clock.GetUtcNow()));
+        await session.SaveChangesAsync(Token);
+    }
 
     private async Task<NewsStoryContent> ContentAsync(SignedInCharacter author, string title, int startsIn = -60,
         int endsIn = 60, string body = "The fleet arrives tonight.")

@@ -98,6 +98,7 @@ describe('News updates without reloading (WEBFORM-36)', () => {
     controlTime(clock.deviceNow);
     openNews((news) => [startingIn(news, 600)]);
     await screen.findByText(noNews);
+    await passSeconds(1);
 
     await passSeconds(601);
 
@@ -108,6 +109,7 @@ describe('News updates without reloading (WEBFORM-36)', () => {
     controlTime();
     openNews((news) => [startingIn(news, 600)]);
     await screen.findByText(noNews);
+    await passSeconds(1);
 
     await passSeconds(570);
 
@@ -118,6 +120,7 @@ describe('News updates without reloading (WEBFORM-36)', () => {
     controlTime();
     openNews((news) => [endingIn(news, 600)]);
     await headlines();
+    await passSeconds(1);
 
     await passSeconds(601);
 
@@ -215,6 +218,96 @@ describe('News updates without reloading (WEBFORM-36)', () => {
     expect(await screen.findByRole('heading', { name: 'Harbour closed' })).toBeDefined();
   });
 
+  describe('an open story that was edited', () => {
+    const openPath = { path: `${newsPagePath}?story=story-old` };
+
+    it('shows its new text when another device read the edit first', async () => {
+      const world = openNews([{ ...older, readVersion: 1 }], openPath);
+      await screen.findByText('tonight');
+      await settle();
+
+      world.news.edit('story-old', { body: 'Fresh fruit.' });
+      world.news.answer('POST', '/api/v1/device/news/story-old/read', { version: 2 });
+      world.live.signalFeedChanged();
+
+      expect(await screen.findByText('Fresh fruit.')).toBeDefined();
+    });
+
+    it('shows its new text by itself after a failed read', async () => {
+      controlTime();
+      const world = openNews([{ ...older, readVersion: 1 }], openPath);
+      await screen.findByText('tonight');
+      await passSeconds(1);
+      world.news.edit('story-old', { body: 'Fresh fruit.' });
+      world.news.interrupt('GET /:id', { status: 500, code: 'errors.requestFailed' });
+      world.live.signalFeedChanged();
+      await passSeconds(1);
+
+      await passSeconds(31);
+
+      expect(await screen.findByText('Fresh fruit.')).toBeDefined();
+    });
+
+    it('is tried again after each failed read', async () => {
+      controlTime();
+      const world = openNews([{ ...older, readVersion: 1 }], openPath);
+      await screen.findByText('tonight');
+      await passSeconds(1);
+      world.news.edit('story-old', { body: 'Fresh fruit.' });
+      world.news.interrupt('GET /:id', { status: 500, code: 'errors.requestFailed' });
+      world.news.interrupt('GET /:id', { status: 500, code: 'errors.requestFailed' });
+      world.live.signalFeedChanged();
+      await passSeconds(1);
+
+      await passSeconds(31);
+      await passSeconds(31);
+
+      expect(await screen.findByText('Fresh fruit.')).toBeDefined();
+    });
+
+    it('is marked read by itself when the first try is lost', async () => {
+      controlTime();
+      const world = openNews([{ ...older, readVersion: 1 }], openPath);
+      await screen.findByText('tonight');
+      await passSeconds(1);
+      world.news.edit('story-old', { body: 'Fresh fruit.' });
+      world.news.interrupt('POST /:id/read', 'requestLost');
+      world.live.signalFeedChanged();
+      await screen.findByText('Fresh fruit.');
+      await passSeconds(1);
+
+      await passSeconds(31);
+
+      expect(world.news.stories[0]?.readVersion).toBe(2);
+    });
+  });
+
+  it.each([
+    { name: 'Previous', title: 'Third' },
+    { name: 'Next', title: 'First' },
+  ])(
+    'keeps the place of an ended story among those with its start, so $name leads to $title',
+    async ({ name, title }) => {
+      controlTime();
+      openNews(
+        (news) => [
+          newsStory({ storyId: 'story-1', title: 'First' }),
+          { ...endingIn(news, 600), storyId: 'story-2', title: 'Second' },
+          newsStory({ storyId: 'story-3', title: 'Third' }),
+        ],
+        { path: `${newsPagePath}?story=story-2` },
+      );
+      await screen.findByText('tonight');
+      await passSeconds(1);
+      await passSeconds(601);
+      await screen.findByText('Ended');
+
+      await press(name);
+
+      expect(await screen.findByRole('heading', { name: title })).toBeDefined();
+    },
+  );
+
   describe('a story that ends while it is open', () => {
     async function openAndEnd() {
       controlTime();
@@ -222,6 +315,7 @@ describe('News updates without reloading (WEBFORM-36)', () => {
         path: `${newsPagePath}?story=story-fleet`,
       });
       await screen.findByText('tonight');
+      await passSeconds(1);
       await passSeconds(601);
       await screen.findByText('Ended');
       return world;
@@ -269,6 +363,7 @@ describe('News tile on Home (WEBFORM-36, WEBFORM-38)', () => {
     controlTime();
     openNews((news) => [startingIn(news, 600)], { path: homePath });
     await screen.findByRole('link', { name: 'News: no unread' });
+    await passSeconds(1);
 
     await passSeconds(601);
 
@@ -279,6 +374,7 @@ describe('News tile on Home (WEBFORM-36, WEBFORM-38)', () => {
     controlTime();
     openNews((news) => [endingIn(news, 600)], { path: homePath });
     await screen.findByRole('link', { name: 'News: 1 unread' });
+    await passSeconds(1);
 
     await passSeconds(601);
 

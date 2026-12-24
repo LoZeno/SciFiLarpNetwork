@@ -2,7 +2,13 @@ import { useEffect, useRef, useState } from 'react';
 import type { ApiClient } from '../api/client';
 import { useLoad } from '../api/useLoad';
 import { errorCodeOf } from '../networks/useDeviceNetworks';
-import { loadNewsStory, markStoryRead, type Headline, type NewsStory } from './newsFeed';
+import {
+  loadNewsStory,
+  markStoryRead,
+  retryAfterFailureSeconds,
+  type Headline,
+  type NewsStory,
+} from './newsFeed';
 
 export interface NewsStoryState {
   /** The story as last read, which stays while it is read again and after it ended. */
@@ -13,8 +19,9 @@ export interface NewsStoryState {
 }
 
 /**
- * The open story, marked read once it is shown. It is read again when the feed lists it unread, as it does after an
- * edit, so the player sees the new text before that counts as read. A failed read is tried again with the feed.
+ * The open story, marked read once it is shown. It is read again when the feed lists it unread or in a newer version,
+ * so the player sees an edit before that counts as read, also when another device of the character read it first. What
+ * failed, the read or the mark, is tried again with the feed and after a wait, while the feed lists the story.
  * @param headline The story's headline in the feed as last read; `undefined` when the feed does not list it.
  * @param onRead The story was marked read, so the unread count changed.
  */
@@ -39,6 +46,10 @@ export function useNewsStory(
   const story = last.current?.href === href ? last.current.story : null;
   const failedCode = load.state === 'failed' ? load.code : null;
   const unread = load.state === 'loaded' && !load.value.isRead ? load.value : null;
+  const [unmarked, setUnmarked] = useState<NewsStory | null>(null);
+  const isOutdated = story !== null && headline !== undefined && headline.version > story.version;
+  const needsRetry =
+    headline !== undefined && (failedCode !== null || (unread !== null && unread === unmarked));
   const latest = useRef({ isLostAccess, onRead, hasStory: false, hasFailed: false });
   latest.current = {
     isLostAccess,
@@ -61,12 +72,32 @@ export function useNewsStory(
   }, [headline]);
 
   useEffect(() => {
+    if (isOutdated) {
+      setRereads((count) => count + 1);
+    }
+  }, [headline, isOutdated]);
+
+  useEffect(() => {
+    if (!needsRetry) {
+      return undefined;
+    }
+    const timer = setTimeout(
+      () => setRereads((count) => count + 1),
+      retryAfterFailureSeconds * 1000,
+    );
+    return () => clearTimeout(timer);
+  }, [needsRetry]);
+
+  useEffect(() => {
     if (unread === null) {
       return;
     }
     markStoryRead(client, unread).then(
       () => latest.current.onRead(),
-      (error: unknown) => latest.current.isLostAccess(errorCodeOf(error)),
+      (error: unknown) => {
+        setUnmarked(unread);
+        latest.current.isLostAccess(errorCodeOf(error));
+      },
     );
   }, [client, unread]);
 

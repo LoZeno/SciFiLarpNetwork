@@ -22,13 +22,13 @@ Approved with the user on 2026-12-18, during the backlog grooming before Phase F
   - Device clocks are never used, because venue devices may not match the server.
   - The server keeps no timer, so restarts and edited story times need nothing more.
 - **Previous** leads to the story above in the list (newer) and **Next** to the one below (older); stories that start together are ordered by their identifier.
-- A feed that could not be read is read again after 30 seconds, because the wait it would have brought is unknown; the headlines last read stay in view.
+- A feed that could not be read is read again after 30 seconds, because the wait it would have brought is unknown; the headlines last read stay in view. An open story that could not be read, or marked read, is tried again after 30 seconds too, while the feed lists it.
 - A reload keeps the open story and its **Previous**/**Next** position. The open story is part of the page's address, so a browser reload opens it again. A story that ends while open stays readable with an **Ended** notice until the player closes it.
 - Every signed-in character can read the feed; it needs no skill, and its tile is always on home.
 - The tile shows how many stories the character has not read, as “News: 3 unread” or “News: no unread” (decided by the user on 2026-12-21, [WEBFORM-38](WEBFORM-38-character-home.md)).
   - Decided by the user on 2026-12-24: opening a story, also with **Previous** or **Next**, marks it read for that character on every device. The server keeps this. Only stories active now on the signed-in network count.
   - An edit by a game master makes the story unread again for everyone (this replaces the earlier proposal that an edited story stays read). The server therefore keeps the story version each character has read, and the client says which version it showed, so an edit the player has not seen yet stays unread.
-  - A story that is edited while it is open is shown again with its new text, and only then marked read.
+  - A story that is edited while it is open is shown again with its new text, and only then marked read, also when another device of the character read the edit first: each headline carries its story's version.
 - A story's hacking difficulty is ignored here: it guards editing in Phase G ([WEBFORM-14](WEBFORM-14-hacked-news.md)), not reading.
 
 ## Acceptance criteria

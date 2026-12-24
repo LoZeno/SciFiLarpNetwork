@@ -33,7 +33,8 @@ internal sealed class NewsFeedService(
         var readVersions = await ReadVersionsAsync(session, reader.CharacterId, active, cancellationToken);
         var summaries = await session.SummarizeAsync(active, now, cancellationToken);
         return new NewsFeed(
-            [.. active.Zip(summaries, (story, summary) => new NewsFeedItem(summary, IsRead(readVersions, story)))],
+            [.. active.Zip(summaries, (story, summary) =>
+                new NewsFeedItem(summary, IsRead(readVersions, story), story.Version))],
             NextChangeInSeconds(active, nextToStart, now));
     }
 

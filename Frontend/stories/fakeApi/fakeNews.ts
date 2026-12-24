@@ -201,6 +201,7 @@ function headlineProperties(story: FakeNewsStory) {
     displayAuthor: story.displayAuthor,
     startsAtUtc: story.startsAtUtc,
     isRead: isRead(story),
+    version: story.version,
   };
 }
 
@@ -210,7 +211,6 @@ function storyResource(story: FakeNewsStory) {
     class: ['news-story'],
     properties: {
       ...headlineProperties(story),
-      version: story.version,
       bodyBlocks: [
         ...fakeBlocks(story.body),
         ...(story.media === undefined
