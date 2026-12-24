@@ -473,6 +473,27 @@ public sealed class DatapadScreenViewModelTests
         Assert.Contains(copy.Id.ToString("N"), dialogs.LastConfirmation!.Message, StringComparison.Ordinal);
     }
 
+    [Theory]
+    [InlineData("en", "Only this card's QR code stops working. The access code printed on the card still opens the "
+        + "datapad until you change the datapad's access code. Every other active card still opens it by QR code until "
+        + "you deactivate that card too.")]
+    [InlineData("it", "Smette di funzionare solo il codice QR di questo cartellino. Il codice di accesso stampato sul "
+        + "cartellino apre ancora il datapad finché non cambi il codice di accesso del datapad. Ogni altro cartellino "
+        + "attivo lo apre ancora con il codice QR finché non disattivi anche quello.")]
+    public async Task DeactivatingACopySaysWhatStillOpensTheDatapad(string locale, string expected)
+    {
+        var api = new FakeDatapadApi();
+        api.AddCopy(api.AddDatapad("Captain's log"));
+        var dialogs = new FakeDatapadDialogs();
+        var screen = await LoadedScreenAsync(api, dialogs, locale);
+        Select(screen, screen.Datapads[0]);
+        screen.SelectedCopy = screen.Copies.Single();
+
+        await screen.ToggleCopyActiveCommand.ExecuteAsync();
+
+        Assert.EndsWith(expected, dialogs.LastConfirmation!.Message, StringComparison.Ordinal);
+    }
+
     [Fact]
     public async Task ReadersCanBrowseButNotChange()
     {

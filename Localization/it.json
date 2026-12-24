@@ -1223,7 +1223,7 @@
   "datapads.confirmUnarchive": "Ripristinare il datapad “{0}”?",
   "datapads.confirmRemoveFolder": "Rimuovere la cartella “{0}”? Si può rimuovere solo una cartella vuota.",
   "datapads.confirmRemoveFile": "Rimuovere il file “{0}”? Il suo testo va perso.",
-  "datapads.confirmDeactivateCopy": "Disattivare la copia {0}? Non potrà più essere usata nel gioco.",
+  "datapads.confirmDeactivateCopy": "Disattivare la copia {0}? Smette di funzionare solo il codice QR di questo cartellino. Il codice di accesso stampato sul cartellino apre ancora il datapad finché non cambi il codice di accesso del datapad. Ogni altro cartellino attivo lo apre ancora con il codice QR finché non disattivi anche quello.",
   "datapads.confirmReactivateCopy": "Riattivare la copia {0}?",
   "datapadReader.open": "Apri",
   "datapadReader.protected": "Protetto",

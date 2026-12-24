@@ -1223,7 +1223,7 @@
   "datapads.confirmUnarchive": "Unarchive the datapad “{0}”?",
   "datapads.confirmRemoveFolder": "Remove the folder “{0}”? Only an empty folder can be removed.",
   "datapads.confirmRemoveFile": "Remove the file “{0}”? Its text is lost.",
-  "datapads.confirmDeactivateCopy": "Deactivate the copy {0}? It can no longer be used in the game.",
+  "datapads.confirmDeactivateCopy": "Deactivate the copy {0}? Only this card's QR code stops working. The access code printed on the card still opens the datapad until you change the datapad's access code. Every other active card still opens it by QR code until you deactivate that card too.",
   "datapads.confirmReactivateCopy": "Turn the copy {0} back on?",
   "datapadReader.open": "Open",
   "datapadReader.protected": "Protected",
