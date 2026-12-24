@@ -25,16 +25,19 @@ function classNames(...names: readonly (string | false)[]): string {
  * Navigation pane stay while the pages in the middle change. Panels in front and the open pane dim what is behind.
  *
  * @param offersAbout Cleared only on the About page itself (WEBFORM-37).
+ * @param notice Shown in the bar on a wide screen, and floating under it where the bar has no room (SPEC-61).
  */
 export function SignedInScreen({
   network,
   controls,
   offersAbout,
+  notice,
   children,
 }: {
   readonly network: DeviceNetwork;
   readonly controls?: SignedInControls | undefined;
   readonly offersAbout: boolean;
+  readonly notice?: ReactNode;
   readonly children: ReactNode;
 }) {
   const [isPaneChosenOpen, setPaneOpen] = useState(false);
@@ -55,11 +58,9 @@ export function SignedInScreen({
         <UnsavedTextGuard>
           <div className="signed-in-screen">
             <header
-              className={classNames(
-                'network-bar hud-main-frame hud-cut hud-frame',
-                isPaneOpen && 'dimmed',
-              )}
+              className={classNames('network-bar hud-main-frame hud-frame', isPaneOpen && 'dimmed')}
             >
+              <div className="bar-backing hud-main-frame hud-cut" aria-hidden="true" />
               <h1>{network.name}</h1>
               <div className="bar-actions">
                 <Clock />
@@ -67,6 +68,7 @@ export function SignedInScreen({
                 {offersAbout && <AboutLink />}
                 {controls?.onSignOut !== undefined && <SignOut onSignOut={controls.onSignOut} />}
               </div>
+              {notice}
             </header>
             <div className="hud-ticks" aria-hidden="true" />
             <main

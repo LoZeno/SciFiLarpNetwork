@@ -1,6 +1,7 @@
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { successNoticeDurationMs } from '../../src/hud/SuccessNotice';
 import { DataMemoryRouter } from '../../stories/support/DataMemoryRouter';
+import { QuietLiveUpdates } from '../signedIn/QuietLiveUpdates';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AppRouter } from '../../src/app/AppRouter';
 import { typedAddress } from '../../src/contacts/contacts';
@@ -40,9 +41,11 @@ function openPage(contacts: FakeContacts, options: Partial<TestSession> = {}, lo
   });
   render(
     <LocaleProvider>
-      <DataMemoryRouter initialEntries={['/networks/public/contacts']}>
-        <AppRouter />
-      </DataMemoryRouter>
+      <QuietLiveUpdates>
+        <DataMemoryRouter initialEntries={['/networks/public/contacts']}>
+          <AppRouter />
+        </DataMemoryRouter>
+      </QuietLiveUpdates>
     </LocaleProvider>,
   );
   return requests;
@@ -327,7 +330,7 @@ describe('Contacts page (WEBFORM-34)', () => {
       holdBack('PUT', '/contacts/');
       await press('Save');
 
-      expect(screen.getByRole('status').textContent).toBe('Loading…');
+      expect(document.querySelector('.front-layers [role="status"]')?.textContent).toBe('Loading…');
     });
 
     it('keeps the loading sign until the saved contact has been read again', async () => {
@@ -339,7 +342,7 @@ describe('Contacts page (WEBFORM-34)', () => {
       await waitFor(() => expect(namesOf(contacts)).toEqual(['Vexis']));
       await settle();
 
-      expect(screen.getByRole('status').textContent).toBe('Loading…');
+      expect(document.querySelector('.front-layers [role="status"]')?.textContent).toBe('Loading…');
     });
 
     it('does not send an address the player did not change', async () => {

@@ -21,6 +21,7 @@ Approved with the user on 2026-12-18, during the backlog grooming before Phase F
   - A scheduled story becomes visible, and an ended one disappears, at its time with no write, so the feed response carries the number of seconds, computed by the server, until the next start or end of a story on that network, and the client reloads the feed after that delay, waiting at least 5 seconds between reloads.
   - The server caps the delay at 1 hour and leaves it out when no start or end is coming, so a story scheduled weeks ahead cannot overflow a browser timer.
   - Device clocks are never used, because venue devices may not match the server.
+  - The top bar also tells the player, on every page, how many stories started or were edited since sign-in and are still unread ([SPEC-61](../../SPEC-61-new-message-notice.md)).
   - The server keeps no timer, so restarts and edited story times need nothing more.
 - **Previous** leads to the story above in the list (newer) and **Next** to the one below (older); stories that start together are ordered by their identifier.
 - A feed that could not be read is read again after 30 seconds, because the wait it would have brought is unknown; the headlines last read stay in view. An open story that could not be read, or marked read, is tried again after 30 seconds too, while the feed lists it.

@@ -7,6 +7,7 @@ import {
   helpRelation,
   latestVersionRelation,
   licenseRelation,
+  liveUpdatesRelation,
   sirenMediaType,
   sourceCodeRelation,
 } from '../../src/api/siren';
@@ -32,6 +33,7 @@ export const devicePath = '/api/v1/device';
 export const registrationPath = '/api/v1/device/registration';
 export const networksPath = '/api/v1/device/networks';
 export const sessionPath = '/api/v1/device/character-session';
+export const livePath = '/api/v1/device/live';
 export const aboutApiPath = '/api/v1/about';
 
 /** The sample release the fake server reports; stories and tests pass another web client version to show a mismatch. */
@@ -259,6 +261,7 @@ export function characterSessionResource({ features = [], ...session }: SirenCha
     properties: { sessionId: 's-1', ...session },
     links: [
       { rel: ['self'], href: sessionPath },
+      { rel: [liveUpdatesRelation], href: livePath },
       ...features.map(({ relation, title, href = '/api/v1/sample' }) => ({
         rel: [relation],
         href,

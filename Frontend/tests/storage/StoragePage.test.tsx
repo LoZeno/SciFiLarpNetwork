@@ -10,6 +10,7 @@ import {
   storageFeature,
 } from '../../stories/fakeApi/fakeStorage';
 import { DataMemoryRouter } from '../../stories/support/DataMemoryRouter';
+import { QuietLiveUpdates } from '../signedIn/QuietLiveUpdates';
 import { stubDeviceServer, type TestSession } from '../device/deviceTestServer';
 
 const session: TestSession = {
@@ -45,9 +46,11 @@ function openPage(storage: FakeStorage, locale = 'en') {
   });
   render(
     <LocaleProvider>
-      <DataMemoryRouter initialEntries={['/networks/public/storage']}>
-        <AppRouter />
-      </DataMemoryRouter>
+      <QuietLiveUpdates>
+        <DataMemoryRouter initialEntries={['/networks/public/storage']}>
+          <AppRouter />
+        </DataMemoryRouter>
+      </QuietLiveUpdates>
     </LocaleProvider>,
   );
 }

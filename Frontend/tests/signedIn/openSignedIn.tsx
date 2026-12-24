@@ -5,6 +5,7 @@ import { AppRouter } from '../../src/app/AppRouter';
 import { LocaleProvider } from '../../src/i18n/LocaleProvider';
 import { contactsFeature, FakeContacts, sampleContact } from '../../stories/fakeApi/fakeContacts';
 import { DataMemoryRouter } from '../../stories/support/DataMemoryRouter';
+import { QuietLiveUpdates } from './QuietLiveUpdates';
 import { stubDeviceServer, type TestServerOptions } from '../device/deviceTestServer';
 
 export const homePath = '/networks/public/home';
@@ -54,10 +55,12 @@ export function openApp(path: string, options: Partial<TestServerOptions> = {}) 
   const requests = stubDeviceServer(signedInServer(options));
   render(
     <LocaleProvider>
-      <DataMemoryRouter initialEntries={[path]}>
-        <AppRouter />
-        <HistoryKeys />
-      </DataMemoryRouter>
+      <QuietLiveUpdates>
+        <DataMemoryRouter initialEntries={[path]}>
+          <AppRouter />
+          <HistoryKeys />
+        </DataMemoryRouter>
+      </QuietLiveUpdates>
     </LocaleProvider>,
   );
   return requests;

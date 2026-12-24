@@ -643,7 +643,8 @@ describe('Mailbox page (WEBFORM-33)', () => {
     it('says so when the inbox was closed during the session', async () => {
       const world = await openMailbox();
       await settle();
-      world.mailbox.interrupt('GET', { status: 409, code: 'errors.noSenderInbox' });
+      const closed = { status: 409, code: 'errors.noSenderInbox' };
+      world.mailbox.interrupt('GET', closed).interrupt('GET', closed);
       world.live.signalInboxChanged();
 
       expect(await screen.findByText(texts.noInbox)).toBeDefined();

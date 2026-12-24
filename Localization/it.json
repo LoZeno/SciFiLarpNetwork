@@ -1613,6 +1613,11 @@
   "errors.contactCanBeLinked": "Questo indirizzo è già tra i tuoi contatti. Vuoi invece collegare quel contatto a questo mittente?",
   "connection.connected": "Connesso",
   "connection.lost": "Nessuna connessione",
+  "arrivals.news.one": "1 nuova notizia non letta",
+  "arrivals.news.other": "{0} nuove notizie non lette",
+  "arrivals.messages.one": "1 nuovo messaggio non letto",
+  "arrivals.messages.other": "{0} nuovi messaggi non letti",
+  "arrivals.close": "Chiudi avviso",
   "unsaved.question": "Vuoi salvare le modifiche prima di uscire?",
   "unsaved.discard": "Non salvare",
   "unsaved.stay": "Resta"

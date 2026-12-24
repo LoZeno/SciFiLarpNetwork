@@ -128,7 +128,8 @@
   width: 80px;
 }
 
-/* Only for screen readers while the line pulses. */
+/* Only for screen readers; the loading text only while the line pulses. */
+.spoken-only,
 .loading-line-text {
   position: absolute;
   width: 1px;

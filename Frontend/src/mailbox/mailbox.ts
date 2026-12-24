@@ -1,7 +1,5 @@
 import { ApiError, type ApiClient } from '../api/client';
 import {
-  characterSessionRelation,
-  liveUpdatesRelation,
   mailboxInboxRelation,
   mailboxSentRelation,
   type SirenAction,
@@ -20,8 +18,6 @@ export interface Mailbox {
   readonly maximumRecipients: number;
   readonly maximumAttachments: number;
   readonly viewHrefs: Readonly<Record<MailboxView, string>>;
-  readonly sessionHref: string | null;
-  readonly liveHref: string | null;
   readonly send: SirenAction;
   readonly close: SirenAction;
 }
@@ -115,8 +111,6 @@ export function readMailbox(entity: SirenEntity): Mailbox {
     maximumRecipients,
     maximumAttachments,
     viewHrefs: { inbox, sent },
-    sessionHref: linkHref(entity, characterSessionRelation),
-    liveHref: linkHref(entity, liveUpdatesRelation),
     send: requiredAction(entity, 'send-message'),
     close: requiredAction(entity, 'close-request'),
   };

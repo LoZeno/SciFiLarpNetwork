@@ -5,8 +5,7 @@ import {
   newsFeedRelation,
 } from '../../src/api/siren';
 import { fakeBlocks, type Interruption } from './fakeContacts';
-import { livePath } from './fakeMailbox';
-import { errorResponse, sessionPath, sirenResponse } from './sirenResources';
+import { errorResponse, livePath, sessionPath, sirenResponse } from './sirenResources';
 
 export const newsPath = '/api/v1/device/news';
 

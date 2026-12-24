@@ -1,6 +1,7 @@
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { Route, Routes } from 'react-router-dom';
 import { DataMemoryRouter } from '../../stories/support/DataMemoryRouter';
+import { QuietLiveUpdates } from '../signedIn/QuietLiveUpdates';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AppRouter } from '../../src/app/AppRouter';
 import { LocaleProvider } from '../../src/i18n/LocaleProvider';
@@ -33,9 +34,11 @@ const signedIn = { title: 'Captain', name: 'Kira', networkCode: 'alpha' };
 function renderAt(path: string) {
   return render(
     <LocaleProvider>
-      <DataMemoryRouter initialEntries={[path]}>
-        <AppRouter />
-      </DataMemoryRouter>
+      <QuietLiveUpdates>
+        <DataMemoryRouter initialEntries={[path]}>
+          <AppRouter />
+        </DataMemoryRouter>
+      </QuietLiveUpdates>
     </LocaleProvider>,
   );
 }
@@ -57,16 +60,18 @@ async function openHomeWithPages(session: Partial<TestSession>, code = 'alpha') 
   });
   render(
     <LocaleProvider>
-      <DataMemoryRouter initialEntries={[`/networks/${encodeURIComponent(code)}/home`]}>
-        <Routes>
-          <Route element={<SignedInFrame featureRoutes={samplePages} />}>
-            <Route
-              path="/networks/:code/home"
-              element={<CharacterHomePage featureRoutes={samplePages} />}
-            />
-          </Route>
-        </Routes>
-      </DataMemoryRouter>
+      <QuietLiveUpdates>
+        <DataMemoryRouter initialEntries={[`/networks/${encodeURIComponent(code)}/home`]}>
+          <Routes>
+            <Route element={<SignedInFrame featureRoutes={samplePages} />}>
+              <Route
+                path="/networks/:code/home"
+                element={<CharacterHomePage featureRoutes={samplePages} />}
+              />
+            </Route>
+          </Routes>
+        </DataMemoryRouter>
+      </QuietLiveUpdates>
     </LocaleProvider>,
   );
   await screen.findByRole('heading', { name: 'Captain Kira' });
@@ -384,6 +389,9 @@ function becomeVisible() {
 }
 
 /** Waits until the session was read `count` times and the page shows the last answer. */
+/** A character without an inbox checks the session once more when the live connection opens (SPEC-61). */
+const readsUntilConnected = 2;
+
 async function settleSessionReads(requests: readonly RecordedRequest[], count: number) {
   await vi.waitFor(() =>
     expect(
@@ -413,13 +421,15 @@ async function openTypingPage() {
   });
   render(
     <LocaleProvider>
-      <DataMemoryRouter initialEntries={['/networks/alpha/notes']}>
-        <Routes>
-          <Route element={<SignedInFrame />}>
-            <Route path="/networks/:code/notes" element={<TypingPage />} />
-          </Route>
-        </Routes>
-      </DataMemoryRouter>
+      <QuietLiveUpdates>
+        <DataMemoryRouter initialEntries={['/networks/alpha/notes']}>
+          <Routes>
+            <Route element={<SignedInFrame />}>
+              <Route path="/networks/:code/notes" element={<TypingPage />} />
+            </Route>
+          </Routes>
+        </DataMemoryRouter>
+      </QuietLiveUpdates>
     </LocaleProvider>,
   );
   fireEvent.change(await screen.findByRole('textbox'), { target: { value: 'half a message' } });
@@ -543,18 +553,20 @@ describe('Coming back to the character home (WEBFORM-26)', () => {
     const requests = await openHome({
       endSessionError: { status: 503, code: 'errors.serviceUnavailable' },
     });
+    await settleSessionReads(requests, readsUntilConnected);
     signOut();
     await screen.findByText('Sign-out failed. You are still signed in.');
     comeBack();
-    await settleSessionReads(requests, 2);
+    await settleSessionReads(requests, readsUntilConnected + 1);
 
     expect(screen.getByText('Sign-out failed. You are still signed in.')).toBeDefined();
   });
 
   it('keeps typed text when a visible tab finds the same session', async () => {
     const requests = await openTypingPage();
+    await settleSessionReads(requests, readsUntilConnected);
     becomeVisible();
-    await settleSessionReads(requests, 2);
+    await settleSessionReads(requests, readsUntilConnected + 1);
 
     expect(screen.getByRole('textbox')).toHaveProperty('value', 'half a message');
   });

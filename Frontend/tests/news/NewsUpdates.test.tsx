@@ -4,6 +4,8 @@ import { newsNow, newsStory, type FakeNews } from '../../stories/fakeApi/fakeNew
 import { press, settle } from '../mailbox/openMailbox';
 import {
   controlTime,
+  failNextFeedReads,
+  feedReaders,
   feedReads,
   headlines,
   homePath,
@@ -78,7 +80,7 @@ describe('News updates without reloading (WEBFORM-36)', () => {
     expect(await headlines()).toEqual(['Fleet arrives']);
   });
 
-  it('reads the feed once when the connection comes back by itself', async () => {
+  it('reads the feed once for each reader when the connection comes back by itself', async () => {
     const world = openNews();
     await screen.findByText(noNews);
     await settle();
@@ -87,7 +89,7 @@ describe('News updates without reloading (WEBFORM-36)', () => {
     world.live.reconnect();
     await settle();
 
-    expect(feedReads(world)).toBe(before + 1);
+    expect(feedReads(world)).toBe(before + feedReaders);
   });
 
   it.each([
@@ -151,7 +153,7 @@ describe('News updates without reloading (WEBFORM-36)', () => {
     await passSeconds(3601);
     await passSeconds(3601);
 
-    expect(feedReads(world)).toBe(before + 3);
+    expect(feedReads(world)).toBe(before + 3 * feedReaders);
   });
 
   it('never reads the feed again by itself when nothing is coming', async () => {
@@ -184,7 +186,7 @@ describe('News updates without reloading (WEBFORM-36)', () => {
     await headlines();
     await passSeconds(1);
     world.news.publish(newer);
-    world.news.interrupt('GET', { status: 500, code: 'errors.requestFailed' });
+    failNextFeedReads(world, { status: 500, code: 'errors.requestFailed' });
     world.live.signalFeedChanged();
     await screen.findByText('Market day');
     await screen.findByRole('button', { name: 'Retry' });

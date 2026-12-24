@@ -3,7 +3,7 @@ import { expect, userEvent, within } from 'storybook/test';
 import type { MessageKey } from '../../src/i18n/messages';
 import { MailboxPage } from '../../src/mailbox/MailboxPage';
 import { networkSelectionPath } from '../../src/networks/deviceNetworks';
-import type { FakeMailboxScenario, FakeNetwork } from '../fakeApi/FakeApiScenario';
+import { failure, type FakeMailboxScenario, type FakeNetwork } from '../fakeApi/FakeApiScenario';
 import { contactsFeature, sampleContact, type FakeContact } from '../fakeApi/fakeContacts';
 import {
   mailboxFeature,
@@ -165,9 +165,7 @@ export const Loading: Story = {
 };
 
 export const Failed: Story = {
-  parameters: at({
-    mailbox: { interruptions: { GET: { status: 500, code: 'errors.requestFailed' } } },
-  }),
+  parameters: at({ mailbox: { failure: failure(500, 'errors.requestFailed') } }),
   play: (context) => expectText(context, 'errors.requestFailed'),
 };
 

@@ -11,7 +11,7 @@ import { StatusMessage } from '../hud/StatusMessage';
 import { SuccessNotice } from '../hud/SuccessNotice';
 import { useLocale } from '../i18n/LocaleProvider';
 import type { MessageKey } from '../i18n/messages';
-import type { SignedInCharacter } from '../networks/characterSession';
+import { characterLink, type SignedInCharacter } from '../networks/characterSession';
 import { LoadFailure } from '../networks/PlayerShell';
 import { FrontLayer } from '../signedIn/FrontLayer';
 import { useSessionState } from '../signedIn/sessionMemory';
@@ -53,7 +53,7 @@ const noInboxCode = 'errors.noSenderInbox';
 export function MailboxPage() {
   const { t } = useLocale();
   const character = useSignedInCharacter();
-  const href = linkOf(character, mailboxRelation);
+  const href = characterLink(character, mailboxRelation);
   const opened = useRef(href);
   opened.current ??= href;
   return opened.current === null ? (
@@ -63,10 +63,6 @@ export function MailboxPage() {
   ) : (
     <OpenMailbox href={opened.current} character={character} />
   );
-}
-
-function linkOf(character: SignedInCharacter, relation: string): string | null {
-  return character.links.find((link) => link.rel.includes(relation))?.href ?? null;
 }
 
 /** The view, page and open message, which the page's address keeps, so a reload opens the same ones. */
@@ -186,8 +182,8 @@ function OpenMailbox({
   const [search, setSearch] = useSearchParams();
   const place = readPlace(search);
   const mailbox = useMailbox(client, href, isLostAccess);
-  const contactsHref = linkOf(character, contactsRelation);
-  const storageHref = linkOf(character, storageRelation);
+  const contactsHref = characterLink(character, contactsRelation);
+  const storageHref = characterLink(character, storageRelation);
   const { storage, requestPreview, mediaAddress } = useStorageParts(
     client,
     storageHref,
