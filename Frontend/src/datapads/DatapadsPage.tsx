@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { ApiError, type ApiClient } from '../api/client';
 import { ClientRequests } from '../api/clientRequests';
 import { datapadReaderRelation, storageRelation } from '../api/siren';
@@ -33,22 +33,28 @@ export function DatapadsPage() {
   );
 }
 
-/** Client request ids of saved copies. The Storage is read only when a lost answer has to be settled. */
+/**
+ * Client request ids of saved copies, in the session's memory like the open datapad, so a save whose answer was lost
+ * is still the same save after the player visits another page. The Storage is read only when such a save has to be
+ * settled.
+ */
 function useCopyRequests(client: ApiClient, storageHref: string | null): ClientRequests {
-  return useMemo(
-    () =>
-      new ClientRequests(
-        (action, values) => client.submitAction(action, values, { mayGiveUp: true }),
-        async (kind, requestId) => {
-          if (storageHref === null) {
-            throw new ApiError(500, 'errors.requestFailed');
-          }
-          const { close } = await loadStorage(client, storageHref);
-          return closeStorageRequest(client, close, kind, requestId);
-        },
-      ),
-    [client, storageHref],
-  );
+  const [copies] = useSessionState('datapads.copyRequests', () => {
+    const storage = { href: storageHref };
+    const requests = new ClientRequests(
+      (action, values) => client.submitAction(action, values, { mayGiveUp: true }),
+      async (kind, requestId) => {
+        if (storage.href === null) {
+          throw new ApiError(500, 'errors.requestFailed');
+        }
+        const { close } = await loadStorage(client, storage.href);
+        return closeStorageRequest(client, close, kind, requestId);
+      },
+    );
+    return { storage, requests };
+  });
+  copies.storage.href = storageHref ?? copies.storage.href;
+  return copies.requests;
 }
 
 /** The open datapad stays open for the session, so the player finds it again after visiting another page. */

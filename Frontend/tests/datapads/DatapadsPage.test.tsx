@@ -80,6 +80,11 @@ async function openedPage(datapad: Partial<FakeDatapad> = {}): Promise<World> {
   return world;
 }
 
+async function goTo(name: string) {
+  await press('Navigation');
+  fireEvent.click(await screen.findByRole('link', { name }));
+}
+
 /** The names in the tree, in the order shown, also while a file is open in front of it. */
 async function rows() {
   const tree = await screen.findByRole('list', { name: "Captain's log", hidden: true });
@@ -336,6 +341,23 @@ describe('Datapads page (WEBFORM-17)', () => {
       expect(storage.items.map(({ name }) => name)).toEqual(['Day one']);
     });
 
+    it('makes one copy when the player visited another page after a lost answer', async () => {
+      const { datapads, storage } = await openedPage();
+      datapads.interrupt(saveRoute, 'answerLost');
+      await press('Day one');
+      await press('Save to Storage');
+      await screen.findByRole('alert');
+      await press('Close');
+      await goTo('Storage');
+      await screen.findByRole('button', { name: 'New file' });
+      await goTo('Datapads');
+      await press('Day one');
+      await press('Save to Storage');
+      await screen.findByText('A copy was saved at the top of your Storage.');
+
+      expect(storage.items.map(({ name }) => name)).toEqual(['Day one']);
+    });
+
     it('settles a lost answer before another file is saved', async () => {
       const { datapads, requests } = await openedPage({
         items: [datapadFile(), datapadFile({ itemId: 'file-two', name: 'Day two' })],
@@ -368,11 +390,9 @@ describe('Datapads page (WEBFORM-17)', () => {
 
   it('keeps the datapad open while the player visits another page', async () => {
     const { requests } = await openedPage();
-    await press('Navigation');
-    fireEvent.click(await screen.findByRole('link', { name: 'Storage' }));
+    await goTo('Storage');
     await screen.findByText('Your Storage is empty.');
-    await press('Navigation');
-    fireEvent.click(await screen.findByRole('link', { name: 'Datapads' }));
+    await goTo('Datapads');
     await screen.findByRole('heading', { name: "Captain's log" });
 
     expect(
