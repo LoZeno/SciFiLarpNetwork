@@ -23,8 +23,50 @@
 }
 
 .signed-in-screen > .network-bar {
+  position: relative;
   z-index: 3;
   transition: filter 0.2s;
+}
+
+/* The bar's frame is a layer of its own, because a clipped bar would cut off the notice that floats under it. */
+.bar-backing {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+}
+
+/*
+ * SPEC-61: the notice comes last in the page, so its button is reached after the bar's own controls, but shows between
+ * the network's name and them.
+ */
+.signed-in-screen .bar-actions {
+  order: 1;
+}
+
+.bar-notice {
+  min-width: 0;
+}
+
+.bar-notice-frame {
+  --cut: 7px;
+  --frame-fill: var(--hud-inset);
+
+  display: flex;
+  gap: 10px;
+  padding-left: 14px;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.bar-notice-text {
+  align-self: center;
+  padding-block: 4px;
+}
+
+.button.bar-notice-close {
+  padding: 0 14px;
+  font-size: 1.2rem;
+  letter-spacing: 0;
 }
 
 /* Reaches the screen's edges, so that the glow and the collapsing panels are not cut off. */
@@ -243,6 +285,28 @@
   letter-spacing: 0.08em;
 }
 
+/* Where the bar has no room, the notice floats under it, and pages and panels start lower so it covers no heading. */
+@media (max-width: 1200px) {
+  .bar-notice {
+    position: absolute;
+    top: calc(100% + 4px);
+    right: 0;
+    left: 0;
+    display: flex;
+    justify-content: center;
+    pointer-events: none;
+  }
+
+  .bar-notice-box {
+    pointer-events: auto;
+  }
+
+  .page-region,
+  .front-layer {
+    padding-top: 30px;
+  }
+}
+
 @media (max-width: 720px) {
   .signed-in-screen {
     --screen-edge: 12px;
@@ -265,6 +329,12 @@
 
   .bar-clock {
     display: none;
+  }
+
+  /* The notice takes two lines on a phone. */
+  .page-region,
+  .front-layer {
+    padding-top: 40px;
   }
 
   .front-layer {

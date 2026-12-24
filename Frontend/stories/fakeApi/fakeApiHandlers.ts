@@ -8,6 +8,7 @@ import {
   type FakeApiScenario,
   type FakeNetwork,
 } from './FakeApiScenario';
+import { noteAnswer, prepareArrivals } from './fakeArrivals';
 import { contactsPath, FakeContacts } from './fakeContacts';
 import { FakeMailbox, mailboxPath } from './fakeMailbox';
 import { FakeNews, newsPath } from './fakeNews';
@@ -166,6 +167,10 @@ export function fakeApiHandlers(scenario: FakeApiScenario, theme: () => string):
     if (scenario.mailbox?.pending === true) {
       await delay('infinite');
     }
+    noteAnswer(new URL(request.url).pathname);
+    if (scenario.mailbox?.failure !== undefined) {
+      return errorResponse(scenario.mailbox.failure.status, scenario.mailbox.failure.code);
+    }
     const body = request.method === 'GET' ? null : await request.json();
     try {
       return mailbox.answer(request.method, new URL(request.url), body);
@@ -181,6 +186,10 @@ export function fakeApiHandlers(scenario: FakeApiScenario, theme: () => string):
     if (scenario.news?.pending === true) {
       await delay('infinite');
     }
+    noteAnswer(new URL(request.url).pathname);
+    if (scenario.news?.failure !== undefined) {
+      return errorResponse(scenario.news.failure.status, scenario.news.failure.code);
+    }
     const body = request.method === 'GET' ? null : await request.json();
     try {
       const path = new URL(request.url).pathname;
@@ -193,6 +202,10 @@ export function fakeApiHandlers(scenario: FakeApiScenario, theme: () => string):
       return HttpResponse.error();
     }
   };
+  prepareArrivals(() => {
+    scenario.arrivals?.messages?.forEach((message) => mailbox.deliver(message));
+    scenario.arrivals?.stories?.forEach((story) => news.publish(story));
+  });
   let registration = scenario.registration ?? 'new';
 
   return [

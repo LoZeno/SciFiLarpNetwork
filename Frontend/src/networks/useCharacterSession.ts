@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { ApiError, type ApiClient } from '../api/client';
 import { characterSessionRelation, type SirenAction, type SirenEntity } from '../api/siren';
 import { linkHref } from '../device/deviceApi';
@@ -23,6 +23,12 @@ export type SessionLoad =
   /** The device's character is signed in to another network; a device has one session at a time. */
   | { readonly state: 'elsewhere'; readonly networkCode: string }
   | { readonly state: 'failed'; readonly code: string };
+
+export interface CharacterSessionState {
+  readonly load: SessionLoad;
+  /** Checks the session again now, keeping the content; resolves once the answer has taken effect. */
+  readonly check: () => Promise<void>;
+}
 
 /** Opens the session's network. A session cannot be used on a network closed to this device, so it counts as ended. */
 async function openSessionNetwork(client: ApiClient, network: DeviceNetwork): Promise<SirenEntity> {
@@ -75,10 +81,10 @@ export function useCharacterSession(
   network: DeviceNetwork | undefined,
   attempt: number,
   page: string,
-): SessionLoad {
+): CharacterSessionState {
   const client = useDeviceApiClient();
   const [load, setLoad] = useState<SessionLoad>({ state: 'loading' });
-  const checkNow = useRef<(() => void) | null>(null);
+  const checkNow = useRef<(() => Promise<void>) | null>(null);
   const checkedPage = useRef(page);
 
   useEffect(() => {
@@ -125,7 +131,7 @@ export function useCharacterSession(
     };
 
     readFromStart();
-    checkNow.current = () => void read();
+    checkNow.current = read;
     window.addEventListener('pageshow', readWhenRestored);
     document.addEventListener('visibilitychange', checkWhenVisible);
 
@@ -140,9 +146,10 @@ export function useCharacterSession(
   useEffect(() => {
     if (checkedPage.current !== page) {
       checkedPage.current = page;
-      checkNow.current?.();
+      void checkNow.current?.();
     }
   }, [page]);
 
-  return load;
+  const check = useCallback(async () => checkNow.current?.(), []);
+  return { load, check };
 }

@@ -1,5 +1,6 @@
 import { act, screen } from '@testing-library/react';
 import { vi } from 'vitest';
+import type { Interruption } from '../../stories/fakeApi/fakeContacts';
 import {
   FakeNews,
   newsFeature,
@@ -46,6 +47,16 @@ export async function passSeconds(seconds: number): Promise<void> {
   await act(async () => {
     await vi.advanceTimersByTimeAsync(seconds * 1000);
   });
+}
+
+/** The news page or the Home tile, and the notice in the top bar: each reads the feed for itself (SPEC-61). */
+export const feedReaders = 2;
+
+/** Every reader's next read of the feed fails. */
+export function failNextFeedReads(world: MailboxWorld, failure: Interruption): void {
+  for (let reader = 0; reader < feedReaders; reader += 1) {
+    world.news.interrupt('GET', failure);
+  }
 }
 
 export function feedReads(world: MailboxWorld): number {

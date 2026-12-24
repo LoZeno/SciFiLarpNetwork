@@ -1,12 +1,18 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { Navigate, useLocation, useNavigate, useOutlet, useParams } from 'react-router-dom';
-import type { SirenAction } from '../api/siren';
+import {
+  liveUpdatesRelation,
+  mailboxRelation,
+  newsFeedRelation,
+  type SirenAction,
+} from '../api/siren';
 import { deviceNotRegisteredCode, deviceRegistrationPath } from '../device/deviceApi';
 import { useDeviceApiClient } from '../device/useDeviceApiClient';
 import { Crt, LoadingLine } from '../hud/Crt';
 import { HudButton } from '../hud/HudButton';
 import { StatusMessage } from '../hud/StatusMessage';
 import { useLocale } from '../i18n/LocaleProvider';
+import { LiveConnection, LiveSignals } from '../liveUpdates/LiveSignals';
 import { DraftUnloadWarning } from '../mailbox/DraftUnloadWarning';
 import type { NavigationArea } from '../navigation/NavigationPane';
 import {
@@ -16,6 +22,7 @@ import {
 } from '../networks/characterFeatures';
 import {
   characterHomePath,
+  characterLink,
   characterSessionEndedCode,
   endCharacterSession,
   type SignedInCharacter,
@@ -27,6 +34,7 @@ import { useLastNetwork } from '../networks/lastNetworks';
 import { LoadFailure, PlayerShell } from '../networks/PlayerShell';
 import { useCharacterSession } from '../networks/useCharacterSession';
 import { useDeviceNetworks } from '../networks/useDeviceNetworks';
+import { NewArrivalsNotice } from '../arrivals/NewArrivalsNotice';
 import { PageStage } from './PageStage';
 import { SessionMemory } from './sessionMemory';
 import { SignedInScreen } from './SignedInScreen';
@@ -94,15 +102,16 @@ export function SignedInFrame({
   return networkCode === undefined ? (
     <PlainAbout>{page}</PlainAbout>
   ) : (
-    <SignedInNetwork
-      key={networkCode}
-      code={networkCode}
-      isAbout={code === undefined}
-      featureRoutes={featureRoutes}
-      onNetworkFound={setLastCode}
-    >
-      {page}
-    </SignedInNetwork>
+    <LiveSignals key={networkCode}>
+      <SignedInNetwork
+        code={networkCode}
+        isAbout={code === undefined}
+        featureRoutes={featureRoutes}
+        onNetworkFound={setLastCode}
+      >
+        {page}
+      </SignedInNetwork>
+    </LiveSignals>
   );
 }
 
@@ -142,7 +151,11 @@ function SignedInNetwork({
     networks.state === 'loaded'
       ? networks.networks.find((candidate) => candidate.code === code)
       : undefined;
-  const session = useCharacterSession(network, sessionAttempt, pathname);
+  const { load: session, check: checkSession } = useCharacterSession(
+    network,
+    sessionAttempt,
+    pathname,
+  );
   const { signOut, send } = useSignOut(code);
   const elsewhereCode = session.state === 'elsewhere' ? session.networkCode : null;
   const failedCode =
@@ -233,13 +246,24 @@ function SignedInNetwork({
     { title: t('navigation.home'), address: characterHomePath(code) },
     ...readCharacterFeatures(character.links, featureRoutes, code),
   ];
+  const liveAddress = characterLink(character, liveUpdatesRelation);
   return (
     <SignedInScreen
       network={network}
       offersAbout={!isAbout}
       controls={{ areas, onSignOut: startSignOut }}
+      notice={
+        <NewArrivalsNotice
+          key={character.sessionId}
+          newsHref={characterLink(character, newsFeedRelation)}
+          mailboxHref={characterLink(character, mailboxRelation)}
+        />
+      }
     >
       <SessionMemory key={character.sessionId}>
+        {liveAddress !== null && (
+          <LiveConnection address={liveAddress} checkSession={checkSession} />
+        )}
         <DraftUnloadWarning />
         <PageStage address={pathname}>
           <CharacterProvider character={character}>{children}</CharacterProvider>

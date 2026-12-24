@@ -1,11 +1,5 @@
 import { ApiError, type ApiClient } from '../api/client';
-import {
-  characterSessionRelation,
-  liveUpdatesRelation,
-  mediaContentRelation,
-  type SirenAction,
-  type SirenEntity,
-} from '../api/siren';
+import { mediaContentRelation, type SirenAction, type SirenEntity } from '../api/siren';
 import { readContentBlocks, type ContentBlock } from '../content/contentBlocks';
 import { linkHref } from '../device/deviceApi';
 import { findAction } from '../networks/characterSession';
@@ -29,8 +23,6 @@ export interface NewsFeed {
   readonly unreadCount: number;
   /** Seconds, counted by the server, until a story starts or ends; `null` when none is coming. */
   readonly nextChangeInSeconds: number | null;
-  readonly sessionHref: string | null;
-  readonly liveHref: string | null;
 }
 
 export interface NewsStory extends Headline {
@@ -50,8 +42,6 @@ export async function loadNewsFeed(client: ApiClient, href: string): Promise<New
     headlines: (entity.entities ?? []).map(readHeadline).filter((headline) => headline !== null),
     unreadCount,
     nextChangeInSeconds: typeof nextChangeInSeconds === 'number' ? nextChangeInSeconds : null,
-    sessionHref: linkHref(entity, characterSessionRelation),
-    liveHref: linkHref(entity, liveUpdatesRelation),
   };
 }
 

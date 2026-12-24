@@ -1613,6 +1613,11 @@
   "errors.contactCanBeLinked": "This address is already in your contacts. Link that contact to this sender instead?",
   "connection.connected": "Connected",
   "connection.lost": "No connection",
+  "arrivals.news.one": "1 new unread news",
+  "arrivals.news.other": "{0} new unread news",
+  "arrivals.messages.one": "1 new unread message",
+  "arrivals.messages.other": "{0} new unread messages",
+  "arrivals.close": "Close notice",
   "unsaved.question": "Save your changes before you leave?",
   "unsaved.discard": "Don't save",
   "unsaved.stay": "Stay"

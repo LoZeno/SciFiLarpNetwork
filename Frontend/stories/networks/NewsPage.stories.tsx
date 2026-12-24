@@ -3,7 +3,7 @@ import { expect, userEvent, within } from 'storybook/test';
 import type { MessageKey } from '../../src/i18n/messages';
 import { networkSelectionPath } from '../../src/networks/deviceNetworks';
 import { NewsPage } from '../../src/news/NewsPage';
-import type { FakeNetwork, FakeNewsScenario } from '../fakeApi/FakeApiScenario';
+import { failure, type FakeNetwork, type FakeNewsScenario } from '../fakeApi/FakeApiScenario';
 import { newsFeature, newsStory, type FakeNewsStory } from '../fakeApi/fakeNews';
 import { playerStory, storyText } from '../support/playerStory';
 
@@ -87,7 +87,7 @@ export const Loading: Story = {
 };
 
 export const Failed: Story = {
-  parameters: at({ interruptions: { GET: { status: 500, code: 'errors.requestFailed' } } }),
+  parameters: at({ failure: failure(500, 'errors.requestFailed') }),
   play: (context) => expectText(context, 'errors.requestFailed'),
 };
 

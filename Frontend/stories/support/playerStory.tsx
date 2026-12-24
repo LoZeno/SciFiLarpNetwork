@@ -9,13 +9,21 @@ import type { CharacterFeatureRoute } from '../../src/networks/characterFeatures
 import { SignedInFrame } from '../../src/signedIn/SignedInFrame';
 import { defaultNetworkThemeName } from '../../src/themes/networkThemes';
 import type { FakeApiScenario } from '../fakeApi/FakeApiScenario';
+import { letArrivalsIn } from '../fakeApi/fakeArrivals';
 import { FakeLiveUpdates } from '../fakeApi/fakeLiveUpdates';
 import { DataMemoryRouter } from './DataMemoryRouter';
 
-/** Stories have no hub to connect to; their live updates open and stay quiet. */
+/** Stories have no hub to connect to; their live updates open and stay quiet until `receiveArrivals`. */
 const storyLiveUpdates = new FakeLiveUpdates();
 
-/** Where a story starts: the route pattern its screen is mounted on, and the address it opens. */
+/** Lets the scenario's `arrivals` come in, with the live signals the server would send. */
+export async function receiveArrivals(): Promise<void> {
+  await letArrivalsIn();
+  storyLiveUpdates.signalInboxChanged();
+  storyLiveUpdates.signalFeedChanged();
+}
+
+/** Where a story starts:the route pattern its screen is mounted on, and the address it opens. */
 export interface StoryRoute {
   readonly path: string;
   readonly url: string;

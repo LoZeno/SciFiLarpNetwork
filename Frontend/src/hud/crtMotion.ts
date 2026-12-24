@@ -44,7 +44,8 @@ function play(
   return [parts.tube.animate(tubeFrames, timing), parts.line.animate(lineFrames, timing)];
 }
 
-function whenFinished(animations: readonly Animation[], then: () => void): () => void {
+/** @returns a function that cancels the animations, after which `then` is not called. */
+export function whenFinished(animations: readonly Animation[], then: () => void): () => void {
   let active = true;
   const cancel = () => {
     active = false;

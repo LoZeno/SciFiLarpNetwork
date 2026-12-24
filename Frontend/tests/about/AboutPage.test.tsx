@@ -1,6 +1,7 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { Route, Routes } from 'react-router-dom';
 import { DataMemoryRouter } from '../../stories/support/DataMemoryRouter';
+import { QuietLiveUpdates } from '../signedIn/QuietLiveUpdates';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AboutPage } from '../../src/about/AboutPage';
 import { clientVersion } from '../../src/about/clientVersion';
@@ -15,9 +16,11 @@ const repositoryUrl = 'https://github.com/LoZeno/SciFiLarpNetwork';
 function renderAt(path: string) {
   return render(
     <LocaleProvider>
-      <DataMemoryRouter initialEntries={[path]}>
-        <AppRouter />
-      </DataMemoryRouter>
+      <QuietLiveUpdates>
+        <DataMemoryRouter initialEntries={[path]}>
+          <AppRouter />
+        </DataMemoryRouter>
+      </QuietLiveUpdates>
     </LocaleProvider>,
   );
 }
@@ -26,13 +29,15 @@ function renderAt(path: string) {
 function renderAboutWith(version: string) {
   return render(
     <LocaleProvider>
-      <DataMemoryRouter initialEntries={['/about']}>
-        <Routes>
-          <Route element={<SignedInFrame />}>
-            <Route path="/about" element={<AboutPage clientVersion={version} />} />
-          </Route>
-        </Routes>
-      </DataMemoryRouter>
+      <QuietLiveUpdates>
+        <DataMemoryRouter initialEntries={['/about']}>
+          <Routes>
+            <Route element={<SignedInFrame />}>
+              <Route path="/about" element={<AboutPage clientVersion={version} />} />
+            </Route>
+          </Routes>
+        </DataMemoryRouter>
+      </QuietLiveUpdates>
     </LocaleProvider>,
   );
 }

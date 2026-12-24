@@ -1,5 +1,6 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { DataMemoryRouter } from '../../stories/support/DataMemoryRouter';
+import { QuietLiveUpdates } from '../signedIn/QuietLiveUpdates';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AppRouter } from '../../src/app/AppRouter';
 import { LocaleProvider } from '../../src/i18n/LocaleProvider';
@@ -38,9 +39,11 @@ const signInPath = '/api/v1/device/networks/n-alpha/sign-in';
 function renderAt(path: string) {
   return render(
     <LocaleProvider>
-      <DataMemoryRouter initialEntries={[path]}>
-        <AppRouter />
-      </DataMemoryRouter>
+      <QuietLiveUpdates>
+        <DataMemoryRouter initialEntries={[path]}>
+          <AppRouter />
+        </DataMemoryRouter>
+      </QuietLiveUpdates>
     </LocaleProvider>,
   );
 }

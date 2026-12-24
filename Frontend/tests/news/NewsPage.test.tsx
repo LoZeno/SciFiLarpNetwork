@@ -2,7 +2,7 @@ import { cleanup, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { newsStory } from '../../stories/fakeApi/fakeNews';
 import { follow, press, settle } from '../mailbox/openMailbox';
-import { headlines, newsPagePath, openNews } from './openNews';
+import { failNextFeedReads, headlines, newsPagePath, openNews } from './openNews';
 
 const fleet = newsStory();
 const harbour = newsStory({
@@ -61,7 +61,8 @@ describe('News page (WEBFORM-36)', () => {
 
   it('offers to read the feed again after a failure', async () => {
     const world = openNews(() => []);
-    world.news.interrupt('GET', { status: 500, code: 'errors.requestFailed' });
+    world.live.holdStarts();
+    failNextFeedReads(world, { status: 500, code: 'errors.requestFailed' });
     await press('Retry');
 
     expect(await screen.findByText('There is no news right now.')).toBeDefined();
@@ -239,7 +240,7 @@ describe('News page (WEBFORM-36)', () => {
     await headlines();
     await settle();
 
-    world.news.interrupt('GET', { status: 401, code: 'errors.characterSessionEnded' });
+    failNextFeedReads(world, { status: 401, code: 'errors.characterSessionEnded' });
     world.live.signalFeedChanged();
 
     expect(await screen.findByText('Your session has ended. Sign in again.')).toBeDefined();

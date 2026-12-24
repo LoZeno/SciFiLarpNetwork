@@ -1,5 +1,6 @@
 import { cleanup, render, screen } from '@testing-library/react';
 import { DataMemoryRouter } from '../../stories/support/DataMemoryRouter';
+import { QuietLiveUpdates } from '../signedIn/QuietLiveUpdates';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AppRouter } from '../../src/app/AppRouter';
 import { deviceRegistrationPath } from '../../src/device/deviceApi';
@@ -102,9 +103,11 @@ const pages: readonly PageCase[] = [
 function renderAt(path: string) {
   return render(
     <LocaleProvider>
-      <DataMemoryRouter initialEntries={[path]}>
-        <AppRouter />
-      </DataMemoryRouter>
+      <QuietLiveUpdates>
+        <DataMemoryRouter initialEntries={[path]}>
+          <AppRouter />
+        </DataMemoryRouter>
+      </QuietLiveUpdates>
     </LocaleProvider>,
   );
 }

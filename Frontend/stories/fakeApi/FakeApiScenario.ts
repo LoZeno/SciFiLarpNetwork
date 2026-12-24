@@ -54,6 +54,11 @@ export interface FakeApiScenario {
   readonly mailbox?: FakeMailboxScenario;
   /** The news of the network; none when absent. Each time the story opens it starts like this again. */
   readonly news?: FakeNewsScenario;
+  /** What comes in while the story is open, once its play function calls `receiveArrivals` (SPEC-61). */
+  readonly arrivals?: {
+    readonly messages?: readonly FakeMessage[];
+    readonly stories?: readonly FakeNewsStory[];
+  };
   /**
    * What the server reports about itself on the About page: the version it says it runs, or `beforeAbout` for a
    * server built before the About page, whose version root has no About link.
@@ -83,6 +88,8 @@ export interface FakeMailboxScenario {
   readonly messages?: readonly FakeMessage[];
   /** Keeps the mailbox loading. */
   readonly pending?: boolean;
+  /** Refuses every request. */
+  readonly failure?: FakeFailure;
   /** What happens to requests, by method and route after the mailbox address, such as `POST /sent`. */
   readonly interruptions?: Readonly<Record<string, Interruption>>;
 }
@@ -93,6 +100,8 @@ export interface FakeNewsScenario {
   readonly endsOnceRead?: boolean;
   /** Keeps the feed loading. */
   readonly pending?: boolean;
+  /** Refuses every request. */
+  readonly failure?: FakeFailure;
   /** What happens to requests, by method and route after the news address, such as `GET /:id`. */
   readonly interruptions?: Readonly<Record<string, Interruption>>;
 }

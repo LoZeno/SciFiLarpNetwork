@@ -1,6 +1,7 @@
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { Route, Routes } from 'react-router-dom';
 import { DataMemoryRouter } from '../../stories/support/DataMemoryRouter';
+import { QuietLiveUpdates } from '../signedIn/QuietLiveUpdates';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AppRouter } from '../../src/app/AppRouter';
 import { LocaleProvider } from '../../src/i18n/LocaleProvider';
@@ -33,9 +34,11 @@ const signedIn = { title: 'Captain', name: 'Kira', networkCode: 'alpha' };
 function renderAt(path: string) {
   return render(
     <LocaleProvider>
-      <DataMemoryRouter initialEntries={[path]}>
-        <AppRouter />
-      </DataMemoryRouter>
+      <QuietLiveUpdates>
+        <DataMemoryRouter initialEntries={[path]}>
+          <AppRouter />
+        </DataMemoryRouter>
+      </QuietLiveUpdates>
     </LocaleProvider>,
   );
 }
@@ -57,16 +60,18 @@ async function openHomeWithPages(session: Partial<TestSession>, code = 'alpha') 
   });
   render(
     <LocaleProvider>
-      <DataMemoryRouter initialEntries={[`/networks/${encodeURIComponent(code)}/home`]}>
-        <Routes>
-          <Route element={<SignedInFrame featureRoutes={samplePages} />}>
-            <Route
-              path="/networks/:code/home"
-              element={<CharacterHomePage featureRoutes={samplePages} />}
-            />
-          </Route>
-        </Routes>
-      </DataMemoryRouter>
+      <QuietLiveUpdates>
+        <DataMemoryRouter initialEntries={[`/networks/${encodeURIComponent(code)}/home`]}>
+          <Routes>
+            <Route element={<SignedInFrame featureRoutes={samplePages} />}>
+              <Route
+                path="/networks/:code/home"
+                element={<CharacterHomePage featureRoutes={samplePages} />}
+              />
+            </Route>
+          </Routes>
+        </DataMemoryRouter>
+      </QuietLiveUpdates>
     </LocaleProvider>,
   );
   await screen.findByRole('heading', { name: 'Captain Kira' });
@@ -413,13 +418,15 @@ async function openTypingPage() {
   });
   render(
     <LocaleProvider>
-      <DataMemoryRouter initialEntries={['/networks/alpha/notes']}>
-        <Routes>
-          <Route element={<SignedInFrame />}>
-            <Route path="/networks/:code/notes" element={<TypingPage />} />
-          </Route>
-        </Routes>
-      </DataMemoryRouter>
+      <QuietLiveUpdates>
+        <DataMemoryRouter initialEntries={['/networks/alpha/notes']}>
+          <Routes>
+            <Route element={<SignedInFrame />}>
+              <Route path="/networks/:code/notes" element={<TypingPage />} />
+            </Route>
+          </Routes>
+        </DataMemoryRouter>
+      </QuietLiveUpdates>
     </LocaleProvider>,
   );
   fireEvent.change(await screen.findByRole('textbox'), { target: { value: 'half a message' } });

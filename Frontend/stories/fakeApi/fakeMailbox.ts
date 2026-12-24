@@ -14,10 +14,9 @@ import {
 } from './fakeContacts';
 import type { FakeStorage } from './fakeStorage';
 import { HeldAnswers } from './heldAnswers';
-import { errorResponse, sessionPath, sirenResponse } from './sirenResources';
+import { errorResponse, livePath, sessionPath, sirenResponse } from './sirenResources';
 
 export const mailboxPath = '/api/v1/device/mailbox';
-export const livePath = '/api/v1/device/live';
 
 /** Offered on the character session of a character with an open inbox. */
 export const mailboxFeature = {

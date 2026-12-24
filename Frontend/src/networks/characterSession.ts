@@ -60,6 +60,11 @@ export interface SignedInCharacter {
   readonly links: readonly SirenLink[];
 }
 
+/** The address the session links by `relation`, or `null` when the character may not open it. */
+export function characterLink(character: SignedInCharacter, relation: string): string | null {
+  return character.links.find((link) => link.rel.includes(relation))?.href ?? null;
+}
+
 export function readSignedInCharacter(entity: SirenEntity): SignedInCharacter | null {
   const { sessionId, title, name, inboxAddress, networkCode } = entity.properties ?? {};
   if (

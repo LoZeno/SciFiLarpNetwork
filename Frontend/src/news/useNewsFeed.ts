@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { ApiClient } from '../api/client';
 import { useLoad, type Load } from '../api/useLoad';
-import { useLiveUpdates } from '../liveUpdates/liveUpdates';
+import { useLiveSignal } from '../liveUpdates/LiveSignals';
 import { loadNewsFeed, retryAfterFailureSeconds, type NewsFeed } from './newsFeed';
 
 const minimumWaitSeconds = 5;
@@ -19,14 +19,18 @@ export interface NewsFeedState {
  * The news feed, read again on each live signal, after each reconnect, and when the server said a story starts or
  * ends. The server counts that wait, as a device's clock may be wrong. A read that failed is tried again later, since
  * the wait it would have brought is unknown.
+ * @param href The news feed; `null` for a character without one, whose feed never loads.
  */
 export function useNewsFeed(
   client: ApiClient,
-  href: string,
+  href: string | null,
   isLostAccess: (code: string) => boolean,
 ): NewsFeedState {
   const [attempt, setAttempt] = useState(0);
-  const load = useLoad(() => loadNewsFeed(client, href), attempt);
+  const load = useLoad(
+    () => (href === null ? new Promise<NewsFeed>(() => undefined) : loadNewsFeed(client, href)),
+    attempt,
+  );
   const last = useRef<NewsFeed | null>(null);
   if (load.state === 'loaded') {
     last.current = load.value;
@@ -51,14 +55,7 @@ export function useNewsFeed(
     return () => clearTimeout(timer);
   }, [attempt, waitSeconds]);
 
-  useLiveUpdates(
-    client,
-    last.current?.liveHref ?? null,
-    last.current?.sessionHref ?? null,
-    isLostAccess,
-    'feed',
-    reload,
-  );
+  useLiveSignal('feed', reload);
 
   return { load, last: last.current, reload };
 }
