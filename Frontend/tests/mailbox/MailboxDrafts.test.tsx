@@ -459,6 +459,21 @@ describe('Unsent messages and live updates (WEBFORM-33)', () => {
         expect(await screen.findByText(maybeNotSent)).toBeDefined();
       });
 
+      it('says it may not have been sent when a retry is held back as already sent', async () => {
+        const world = await openMailbox();
+        world.mailbox.interrupt('POST /sent', 'answerLost');
+        await writeDraft({ title: 'Secret plan' });
+        await press('Send');
+        await screen.findByText('The request could not be completed.');
+        const release = world.mailbox.holdAnswer('POST /closed-requests');
+        await press('Send');
+        await settle();
+        await dismissPanel();
+        await answer(release);
+
+        expect(await screen.findByText(maybeNotSent)).toBeDefined();
+      });
+
       it('does not say so on the list when the panel was open', async () => {
         const release = await refuseHeld();
         await answer(release);

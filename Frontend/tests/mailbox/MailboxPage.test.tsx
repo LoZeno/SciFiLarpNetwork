@@ -434,6 +434,21 @@ describe('Mailbox page (WEBFORM-33)', () => {
       expect(world.storage.items.map(({ body }) => body)).toEqual(['## Deck plans']);
     });
 
+    it('makes a second copy when saved again after an answered save', async () => {
+      const world = await openMailbox({ messages: [receivedMessage()] });
+      await openMessage('Supply run');
+      await press('Save to Storage');
+      await screen.findByText('A copy was saved at the top of your Storage.');
+      await press('Save to Storage');
+      await settle();
+      await screen.findByText('A copy was saved at the top of your Storage.');
+
+      expect(world.storage.items.map(({ name }) => name).sort()).toEqual([
+        'Supply run',
+        'Supply run (2)',
+      ]);
+    });
+
     it('copies once when saved again after a lost answer', async () => {
       const world = await openMailbox({ messages: [receivedMessage()] });
       world.mailbox.interrupt('POST /inbox/:id/saved-copies', 'answerLost');

@@ -105,6 +105,8 @@ export function ComposePanel({
       setSendingId(null);
       if (outcome === 'alreadySent') {
         changeSent((current) => ({ ...current, alreadySent: true }));
+        // This draft is held back until the player decides, which a dismissed panel cannot ask.
+        onFailed('unknown');
         return;
       }
       onSent(sent);
