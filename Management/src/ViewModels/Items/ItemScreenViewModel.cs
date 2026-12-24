@@ -856,10 +856,9 @@ public sealed class ItemScreenViewModel : ScreenViewModel
     private async Task OpenReprintAsync(string actionName, object body)
     {
         var pdf = await DownloadAsync(actionName, body);
-        if (!await _dialogs.OpenPdfAsync(pdf, CardsFileName))
-        {
-            StatusMessage = Translate("players.cardsPreviewFailed");
-        }
+        StatusMessage = await _dialogs.OpenPdfAsync(pdf, CardsFileName)
+            ? Translate("items.reprinted")
+            : Translate("players.cardsPreviewFailed");
     }
 
     private Task<byte[]> DownloadAsync(string actionName, object body) =>

@@ -1,6 +1,6 @@
 // Default substance card template, for ingredients, medicines, toxins and drugs. Print on both sides of the paper, turned
 // on the long edge: the odd pages hold the outside of the cards and the even pages the inside. Cut out the cards, fold them
-// like a book and staple them. The outside never tells the name, the role or the effect: the front has the QR code, the
+// like a book and staple them. The outside never prints the name, the role or the effect: the front has the QR code, the
 // back has the code to type and what anyone can see. The card data and the localized labels come from cards.json;
 // docs/architecture/substance-cards.md describes its structure.
 #let data = json("cards.json")

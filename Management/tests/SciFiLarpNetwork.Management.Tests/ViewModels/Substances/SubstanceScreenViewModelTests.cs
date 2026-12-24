@@ -690,6 +690,33 @@ public sealed class SubstanceScreenViewModelTests
     }
 
     [Fact]
+    public async Task PrintingTellsToPrintOnBothSides()
+    {
+        var api = new FakeSubstanceApi();
+        api.AddSubstance("Antidote");
+        var screen = await LoadedScreenAsync(api);
+        Select(screen, screen.Substances[0]);
+
+        await screen.PrintCommand.ExecuteAsync();
+
+        Assert.Contains("on both sides of the paper, flipped on the long edge", screen.StatusMessage, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task ReprintingTellsToPrintOnBothSides()
+    {
+        var api = new FakeSubstanceApi();
+        api.AddCopy(api.AddSubstance("Antidote"));
+        var screen = await LoadedScreenAsync(api);
+        Select(screen, screen.Substances[0]);
+        screen.SelectedCopies.Add(screen.Copies[0]);
+
+        await screen.ReprintCommand.ExecuteAsync();
+
+        Assert.Contains("on both sides of the paper, flipped on the long edge", screen.StatusMessage, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task ReprintSendsTheSelectedCopies()
     {
         var api = new FakeSubstanceApi();

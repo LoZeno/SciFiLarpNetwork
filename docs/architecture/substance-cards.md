@@ -25,7 +25,7 @@ One print, reprint or preview holds one card kind; a selection of both is refuse
 | `labels` | object | Localized labels; see below. |
 | `cards` | list | One entry per card, in print order. |
 
-Both kinds have the labels `documentTitle`, `code`, `useMode`, `type`, `description`, `effect`, `efficacy` and `expires`. Ingredient cards also have `ingredient`, and substance cards `substance`; the default template prints neither, so the outside does not tell the role.
+Both kinds have the labels `documentTitle`, `code`, `useMode`, `type`, `description`, `effect`, `efficacy` and `expires`. Ingredient cards also have `ingredient`, and substance cards `substance`; the default template prints neither, so the role's name is not on the card.
 
 Each card:
 
@@ -56,7 +56,7 @@ The sheet is the one of [item cards](item-cards.md#layout-of-the-default-templat
 | Inside left | Inside, left | The name. |
 | Inside right | Inside, right | The effect when set, the efficacy, and the expiry date when set. |
 
-The outside never tells the name, the role or the effect: players identify the substance, or open the staple when they use it.
+The outside never prints the name, the role or the effect: players identify the substance, or open the staple when they use it. The type is on the outside because the user chose so (2026-12-24). A type belongs to one role, so a type name such as “Nerve agent” tells players the role; administrators choose type names that do not give away more than they want.
 
 ## Uploaded templates
 

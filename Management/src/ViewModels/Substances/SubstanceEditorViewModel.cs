@@ -130,6 +130,8 @@ public sealed class SubstanceEditorViewModel : CatalogEditorViewModel
 
     public string ExpiresOnLabel => Translate("substances.expiresOn");
 
+    public string DescriptionHelp => Translate("substances.descriptionHelp");
+
     public string ImageLabel => Translate("substances.image");
 
     public string ImageHelp => Translate("substances.imageHelp");

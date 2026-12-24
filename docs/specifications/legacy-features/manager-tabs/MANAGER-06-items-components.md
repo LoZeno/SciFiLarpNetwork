@@ -86,6 +86,7 @@ An item is a definition, like a class: it says what a kind of object is. The phy
   - Cards are printed on both sides of the paper, cut, folded in half like a book, and stapled.
   - **Front:** the copy's QR code only. **Back:** the copy's code to type, the type, and the description when set.
   - **Inside:** the name on one page; the effect, the charges, and the expiry date, each when set, on the other.
+  - After a print or a reprint, the Management application says to print the default cards on both sides, flipped on the long edge. The item editor says that the description is on the outside and must not reveal the name or the effect.
 - The **code to type** is for when the QR code cannot be scanned. It looks like the code of a network access card, but it is not tied to an event: it is made together with the QR code, never changes, and works until the copy is deactivated, exactly as the QR code does.
 - Cost, rarity and image are not printed. Labels are localized; user content is printed as entered.
 
