@@ -47,7 +47,7 @@ When a device goes over the sign-in limit, the backend logs one warning per devi
 
 ## Character features
 
-The character home ([WEBFORM-38](../specifications/legacy-features/webforms/WEBFORM-38-character-home.md)) lists the features the server offers the signed-in character. The first is Contacts ([WEBFORM-34](../specifications/legacy-features/webforms/WEBFORM-34-contacts.md)), then Storage ([WEBFORM-08](../specifications/legacy-features/webforms/WEBFORM-08-personal-files.md)), which every signed-in character may open.
+The character home ([WEBFORM-38](../specifications/legacy-features/webforms/WEBFORM-38-character-home.md)) lists the features the server offers the signed-in character. The first is Contacts ([WEBFORM-34](../specifications/legacy-features/webforms/WEBFORM-34-contacts.md)), then Storage ([WEBFORM-08](../specifications/legacy-features/webforms/WEBFORM-08-personal-files.md)) and Datapads ([WEBFORM-17](../specifications/legacy-features/webforms/WEBFORM-17-manual-datapad-reader.md)), which every signed-in character may open.
 
 - A `CharacterFeature` (Host) has a link relation, a path, the localization key of its name, when it needs a skill a `GameFlag`, and `RequiresInbox` when it needs an open inbox on the signed-in network. The endpoints of such a feature check the inbox themselves and refuse with 409 `errors.noSenderInbox`. `CharacterSessionResources` adds one titled link to the session for each feature the character may open, in registration order.
 - `ICharacterGameFlagService` reads the flags on every request from all the skills the character owns: bought, species baseline, and archived ones it still has. A skill change counts from the next request.

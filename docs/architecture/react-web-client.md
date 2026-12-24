@@ -134,6 +134,8 @@ The current backend exposes only API discovery roots, so the shell displays the 
 - `ContentEditor` takes the text and a `requestPreview` function that calls the screen's own preview action. `useContentPreview` asks 400 ms after typing stops, keeps one request in flight and drops late answers.
 - `ContentDisplay` draws a `media` block as a picture or a video when the screen passes `mediaAddress`, built from the resource's `media-content` link (`/api/v1/device/media/{mediaId}/content`). Without it, the block shows its text ([WEBFORM-08](../specifications/legacy-features/webforms/WEBFORM-08-personal-files.md)).
 
+`ContentTreeView` (`src/content/`) draws a tree of folders and files that expands, collapses and sorts; the Storage and the datapads share it, and `contentTree.ts` orders its rows.
+
 ## Client request ids
 
 `ClientRequests` (`src/api/clientRequests.ts`) keeps the client's side of the request id rules in the [event-sourced domain](event-sourced-domain.md) document. Keep one per screen, so that it remembers a request whose answer never arrived.
@@ -141,6 +143,7 @@ The current backend exposes only API discovery roots, so the shell displays the 
 - Call `settle(command)` first, then `send(command)`. `settle` closes an unanswered request that the new command does not repeat, and returns what it had done; change the command to fit before sending it. `src/contacts/contactCommands.ts` shows how.
 - Only a 4xx answer counts as a refusal. After a 5xx, an unreadable answer or no answer, the change may have been saved, so the id is kept.
 - It never sends anything by itself.
+- Every **Save to Storage** uses `useStorageCopies` and `StorageCopyNotice` (`src/storage/storageCopies.tsx`).
 
 ## Version
 
@@ -160,6 +163,7 @@ Every page except `/device-registration`, `/about` and the test pages first chec
 | `/networks/{code}/home` | The signed-in character's home, with a tile for each [feature](network-sign-in.md#character-features) it may open |
 | `/networks/{code}/contacts` | The character's contacts: list, search, details, form and removal ([WEBFORM-34](../specifications/legacy-features/webforms/WEBFORM-34-contacts.md)) |
 | `/networks/{code}/storage` | The character's personal files: the Storage tree, sorted by name or date, and its folders and files ([WEBFORM-08](../specifications/legacy-features/webforms/WEBFORM-08-personal-files.md)) |
+| `/networks/{code}/datapads` | The datapad reader: the access code, then the opened datapad's tree and its files ([WEBFORM-17](../specifications/legacy-features/webforms/WEBFORM-17-manual-datapad-reader.md)). The open datapad, its open folders and its sort are kept until the character signs out or the page is reloaded |
 | `/networks/{code}/mailbox` | The character's messages: the Inbox and Sent views, a message, the compose panel and Add to contacts ([WEBFORM-33](../specifications/legacy-features/webforms/WEBFORM-33-messages.md)). `?view=sent`, `?page=` and `?message=` name the place, so Back and a reload return to it; it reloads on the player hub's `inboxChanged` signal |
 | `/networks/{code}/news` | The active news of the network: the headlines and a story ([WEBFORM-36](../specifications/legacy-features/webforms/WEBFORM-36-news-feed.md)). `?story=` names the open story, so a reload returns to it; it reloads on the player hub's `feedChanged` signal, and after the wait the server gives until a story starts or ends, never by the device's clock |
 | `/device-registration` | Device registration |
