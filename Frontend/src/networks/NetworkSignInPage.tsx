@@ -116,7 +116,7 @@ function SignInPanel({
         {openWay === 'scan' ? (
           <QrCapture
             onScan={(value) => void submit({ accessCode: value })}
-            showManualEntry={false}
+            codeField="none"
             startCameraOnMount
           />
         ) : (

@@ -34,7 +34,7 @@ import {
   type ReceivedMessage,
 } from './mailbox';
 import { MailboxListPanel, placeSearch, type MailboxPlace } from './MailboxListPanel';
-import { useMailboxNotice } from './mailboxNotice';
+import { isSamePlace, useMailboxNotice } from './mailboxNotice';
 import { newClientRequests, usePageRequests } from './mailboxRequests';
 import { MessageView } from './MessageView';
 import {
@@ -266,7 +266,14 @@ function OpenMailbox({
     }
   }, [sendAnswer, setSendAnswer]);
 
+  /** The place of a message just hidden, while the address still names it. */
+  const leaving = useRef<MailboxPlace | null>(null);
   useEffect(() => {
+    // The list can be read again before the address changes; following it then would open the hidden message again.
+    if (leaving.current !== null && isSamePlace(leaving.current, place)) {
+      return;
+    }
+    leaving.current = null;
     // A page past the end, as one becomes when its last message is hidden, is answered with the last page there is.
     if (answeredPage !== null && answeredPage !== place.pageNumber) {
       const answered = { ...place, pageNumber: answeredPage };
@@ -302,6 +309,7 @@ function OpenMailbox({
       return;
     }
     const list = { ...now.place, messageId: null };
+    leaving.current = now.place;
     goTo(list);
     showNotice('mailbox.hidden', list);
   }

@@ -9,6 +9,7 @@ import { DeviceGate } from '../device/DeviceGate';
 import { DeviceRegistrationPage } from '../device/DeviceRegistrationPage';
 import { deviceRegistrationPath } from '../device/deviceApi';
 import { ScreenStage } from '../hud/ScreenStage';
+import { IdentifyItemPage } from '../items/IdentifyItemPage';
 import { CharacterHomePage } from '../networks/CharacterHomePage';
 import { CreateCredentialsPage } from '../networks/CreateCredentialsPage';
 import { networkSelectionPath, type DeviceNetwork } from '../networks/deviceNetworks';
@@ -39,6 +40,7 @@ const signedInPages = [
   { path: `${networkSelectionPath}/:code/contacts`, element: <ContactsPage /> },
   { path: `${networkSelectionPath}/:code/storage`, element: <StoragePage /> },
   { path: `${networkSelectionPath}/:code/datapads`, element: <DatapadsPage /> },
+  { path: `${networkSelectionPath}/:code/identify-item`, element: <IdentifyItemPage /> },
   { path: aboutPath, element: <AboutPage /> },
 ];
 

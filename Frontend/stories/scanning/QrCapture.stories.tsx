@@ -125,8 +125,35 @@ export const Ready: Story = {
 };
 
 export const WithoutManualEntry: Story = {
-  args: { showManualEntry: false },
+  args: { codeField: 'none' },
   play: (context) => expectText(context, 'scanner.descriptionWithoutManualEntry'),
+};
+
+/** For cards that print only a QR code: the field is there for a scanner that works as a keyboard. */
+export const WithScannerInput: Story = {
+  args: { codeField: 'scannerInput' },
+  play: async (context) => {
+    const canvas = within(context.canvasElement);
+    await userEvent.type(
+      await canvas.findByLabelText(storyText(context, 'scanner.scannerInput')),
+      'QX7-41P',
+    );
+    await userEvent.click(
+      canvas.getByRole('button', { name: storyText(context, 'scanner.useCode') }),
+    );
+    await expect(context.args.onScan).toHaveBeenCalledWith('QX7-41P');
+  },
+};
+
+export const WithScannerInputAndNoCamera: Story = {
+  args: {
+    codeField: 'scannerInput',
+    scanner: fakeScanner({ cameraError: new DOMException('None', 'NotFoundError') }),
+  },
+  play: async (context) => {
+    await startCamera(context);
+    await expectText(context, 'scanner.noCameraWithScannerInput');
+  },
 };
 
 export const Scanning: Story = {

@@ -228,6 +228,8 @@ public static class DependencyInjection
         services.AddSingleton<WrongAccessCodeLimit>();
         services.AddSingleton<IDatapadReaderService, DatapadReaderService>();
         services.AddSingleton<ICopyLookup, CopyLookup>();
+        services.AddSingleton<ScannedCards>();
+        services.AddSingleton<IItemIdentificationService, ItemIdentificationService>();
         services.AddSingleton<IEventPrintListService, EventPrintListService>();
         services.AddSingleton<IEventPrintPartService, EventPrintPartService>();
         services.AddHostedService<EventStoreSchemaInitializer>();

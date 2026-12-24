@@ -22,6 +22,7 @@ import {
 } from '../../stories/fakeApi/sirenResources';
 import { contactsPath, type FakeContacts } from '../../stories/fakeApi/fakeContacts';
 import { datapadsPath, type FakeDatapads } from '../../stories/fakeApi/fakeDatapads';
+import { itemIdentificationPath, type FakeItems } from '../../stories/fakeApi/fakeItems';
 import { mailboxPath, type FakeMailbox } from '../../stories/fakeApi/fakeMailbox';
 import { newsPath, type FakeNews } from '../../stories/fakeApi/fakeNews';
 import { storagePath, type FakeStorage } from '../../stories/fakeApi/fakeStorage';
@@ -75,6 +76,8 @@ export interface TestServerOptions {
   readonly mailbox?: FakeMailbox;
   /** The datapads the signed-in character may open. */
   readonly datapads?: FakeDatapads;
+  /** The items whose cards the signed-in character may scan. */
+  readonly items?: FakeItems;
   /** The news of the signed-in network. */
   readonly news?: FakeNews;
   /** The version the server reports on the About page; the sample one when absent. */
@@ -265,6 +268,9 @@ export function stubDeviceServer(options: TestServerOptions = {}): RecordedReque
       }
       if (options.datapads !== undefined && url.pathname.startsWith(datapadsPath)) {
         return options.datapads.answer(method, url.pathname, body);
+      }
+      if (options.items !== undefined && url.pathname.startsWith(itemIdentificationPath)) {
+        return options.items.answer(method, url.pathname, body);
       }
       if (options.storage !== undefined && url.pathname.startsWith(storagePath)) {
         return options.storage.answer(method, url.pathname, body);

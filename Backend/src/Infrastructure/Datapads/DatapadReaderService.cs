@@ -1,6 +1,5 @@
 using Marten;
 using SciFiLarpNetwork.Backend.Application.ContentBodies;
-using SciFiLarpNetwork.Backend.Application.Copies;
 using SciFiLarpNetwork.Backend.Application.Datapads;
 using SciFiLarpNetwork.Backend.Application.Storages;
 using SciFiLarpNetwork.Backend.Domain.Copies;
@@ -10,14 +9,13 @@ using SciFiLarpNetwork.Backend.Domain.Storages;
 using SciFiLarpNetwork.Backend.Infrastructure.Copies;
 using SciFiLarpNetwork.Backend.Infrastructure.Datapads.DatapadDocuments;
 using SciFiLarpNetwork.Backend.Infrastructure.Persistence.EventStore;
-using SciFiLarpNetwork.Backend.Infrastructure.Players.PlayerDocuments;
 
 namespace SciFiLarpNetwork.Backend.Infrastructure.Datapads;
 
 internal sealed class DatapadReaderService(
     AttributedSessionFactory sessions,
     WrongAccessCodeLimit wrongCodes,
-    ICopyLookup printedCopies,
+    ScannedCards cards,
     IContentBlockService contentBlocks,
     IStorageCopyService copies,
     TimeProvider timeProvider) : IDatapadReaderService
@@ -32,22 +30,16 @@ internal sealed class DatapadReaderService(
     private async Task<DatapadReaderResult<OpenedDatapad>> OpenByCardAsync(DatapadReader reader, string qrCode,
         CancellationToken cancellationToken)
     {
-        await using var session = sessions.OpenSession(reader.CharacterId.ToString("D"));
-        if (await printedCopies.FindAsync(qrCode, cancellationToken) is not { } card)
+        var card = await cards.FindAsync(qrCode, cancellationToken);
+        if (card.Copy is not { Kind: CopySubjectKind.Datapad } copy)
         {
             return Failure<OpenedDatapad>(
-                await session.Query<CharacterDocument>().AnyAsync(character => character.QrIdentifier == qrCode, cancellationToken)
-                    ? DatapadReaderOutcome.NotADatapad
-                    : DatapadReaderOutcome.CodeNotRecognized);
+                card.IsKnown ? DatapadReaderOutcome.NotADatapad : DatapadReaderOutcome.CodeNotRecognized);
         }
 
-        if (card.Kind != CopySubjectKind.Datapad)
-        {
-            return Failure<OpenedDatapad>(DatapadReaderOutcome.NotADatapad);
-        }
-
-        return card.IsActive && await session.LoadAsync<DatapadDocument>(card.SubjectId, cancellationToken) is { } datapad
-            ? await RecordOpeningAsync(session, reader, datapad, accessCode: null, card.CopyId, cancellationToken)
+        await using var session = sessions.OpenSession(reader.CharacterId.ToString("D"));
+        return copy.IsActive && await session.LoadAsync<DatapadDocument>(copy.SubjectId, cancellationToken) is { } datapad
+            ? await RecordOpeningAsync(session, reader, datapad, accessCode: null, copy.CopyId, cancellationToken)
             : Failure<OpenedDatapad>(DatapadReaderOutcome.NoLongerWorks);
     }
 

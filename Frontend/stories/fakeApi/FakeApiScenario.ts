@@ -1,5 +1,6 @@
 import type { FakeContact, Interruption } from './fakeContacts';
 import type { FakeDatapad } from './fakeDatapads';
+import type { FakeItem } from './fakeItems';
 import type { FakeMessage } from './fakeMailbox';
 import type { FakeNewsStory } from './fakeNews';
 import type { FakeStorageItem } from './fakeStorage';
@@ -53,6 +54,8 @@ export interface FakeApiScenario {
   readonly storage?: FakeStorageScenario;
   /** The datapads of the event; none when absent. Each time the story opens they start like this again. */
   readonly datapads?: FakeDatapadsScenario;
+  /** The items whose cards the character may scan; none when absent. */
+  readonly items?: FakeItemsScenario;
   /** The character's mailbox; empty when absent. Each time the story opens it starts like this again. */
   readonly mailbox?: FakeMailboxScenario;
   /** The news of the network; none when absent. Each time the story opens it starts like this again. */
@@ -82,6 +85,14 @@ export interface FakeContactsScenario {
 export interface FakeDatapadsScenario {
   readonly stored?: readonly FakeDatapad[];
   /** What happens to requests, by method and route after the datapads address, such as `POST /openings`. */
+  readonly interruptions?: Readonly<Record<string, Interruption>>;
+}
+
+export interface FakeItemsScenario {
+  readonly stored?: readonly FakeItem[];
+  /** Answers every item picture as if its file were missing. */
+  readonly picturesMissing?: boolean;
+  /** What happens to requests: `GET` for the screen or `POST /identifications`. */
   readonly interruptions?: Readonly<Record<string, Interruption>>;
 }
 

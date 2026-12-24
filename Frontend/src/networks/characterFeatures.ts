@@ -1,6 +1,7 @@
 import {
   contactsRelation,
   datapadReaderRelation,
+  itemIdentificationRelation,
   mailboxRelation,
   newsFeedRelation,
   storageRelation,
@@ -31,6 +32,7 @@ export const characterFeatureRoutes: readonly CharacterFeatureRoute[] = [
   { relation: contactsRelation, path: 'contacts' },
   { relation: storageRelation, path: 'storage' },
   { relation: datapadReaderRelation, path: 'datapads' },
+  { relation: itemIdentificationRelation, path: 'identify-item' },
 ];
 
 /**

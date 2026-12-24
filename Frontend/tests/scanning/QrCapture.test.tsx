@@ -289,7 +289,7 @@ describe('QR capture', () => {
     const { scanner } = createScanner();
     render(
       <LocaleProvider>
-        <QrCapture onScan={vi.fn()} scanner={scanner} showManualEntry={false} />
+        <QrCapture onScan={vi.fn()} scanner={scanner} codeField="none" />
       </LocaleProvider>,
     );
 
@@ -299,6 +299,88 @@ describe('QR capture', () => {
     }).toEqual({
       field: null,
       description: 'Camera scanning is optional. You can also decode a local image.',
+    });
+  });
+
+  describe('with a field for a scanner that works as a keyboard', () => {
+    const labels = { en: 'Scanner input', it: 'Codice dal lettore' } as const;
+
+    function renderScannerInput(
+      scanner: QrScanner,
+      { onScan = vi.fn(), locale = 'en' }: { onScan?: () => void; locale?: 'en' | 'it' } = {},
+    ) {
+      window.localStorage.setItem('scifi-larp-network.locale', locale);
+      render(
+        <LocaleProvider>
+          <QrCapture onScan={onScan} scanner={scanner} codeField="scannerInput" />
+        </LocaleProvider>,
+      );
+    }
+
+    afterEach(() => window.localStorage.clear());
+
+    it.each(['en', 'it'] as const)('names the field in %s', (locale) => {
+      renderScannerInput(createScanner().scanner, { locale });
+
+      expect(screen.getByLabelText(labels[locale])).toBeTruthy();
+    });
+
+    it('shows the code, which is printed on the card', () => {
+      vi.stubGlobal('CSS', { supports: () => true });
+      renderScannerInput(createScanner().scanner);
+
+      expect(screen.getByLabelText(labels.en).classList.contains('masked-code')).toBe(false);
+    });
+
+    it('does not submit on Enter alone', () => {
+      const onScan = vi.fn();
+      renderScannerInput(createScanner().scanner, { onScan });
+      const field = screen.getByLabelText(labels.en);
+      fireEvent.change(field, { target: { value: 'card-code' } });
+      fireEvent.keyDown(field, { key: 'Enter' });
+
+      expect(onScan.mock.calls).toEqual([]);
+    });
+
+    it('submits after explicit confirmation', () => {
+      const onScan = vi.fn();
+      renderScannerInput(createScanner().scanner, { onScan });
+      fireEvent.change(screen.getByLabelText(labels.en), { target: { value: 'card-code' } });
+      fireEvent.click(screen.getByRole('button', { name: 'Use code' }));
+
+      expect(onScan.mock.calls).toEqual([['card-code']]);
+    });
+
+    it.each(['insecure-context', 'unsupported'] as const)(
+      'never asks to type the code when the camera is %s',
+      (availability) => {
+        renderScannerInput(createScanner({ availability }).scanner);
+
+        expect(document.body.textContent).toMatch(
+          /[Uu]se an image or a scanner that works as a keyboard\./,
+        );
+      },
+    );
+
+    it('never asks to type the code when there is no camera', async () => {
+      const { scanner } = createScanner({ startError: new DOMException('', 'NotFoundError') });
+      renderScannerInput(scanner);
+      fireEvent.click(screen.getByRole('button', { name: 'Start camera' }));
+
+      expect((await screen.findByText(/^No camera was found/)).textContent).toBe(
+        'No camera was found. Use an image or a scanner that works as a keyboard.',
+      );
+    });
+
+    it('never asks to type the code when an image is unreadable', async () => {
+      renderScannerInput(createScanner({ imageError: new Error('No QR code') }).scanner);
+      fireEvent.change(screen.getByLabelText('Decode a QR code from an image on this device'), {
+        target: { files: [new File(['image'], 'code.png', { type: 'image/png' })] },
+      });
+
+      expect((await screen.findByText(/^No readable QR code/)).textContent).toMatch(
+        /Try another image or a scanner that works as a keyboard\.$/,
+      );
     });
   });
 
