@@ -1,6 +1,6 @@
 import { useRef, useState, type FormEvent } from 'react';
 import { ApiError } from '../api/client';
-import type { ClientRequests } from '../api/clientRequests';
+import { isRefusal, type ClientRequests } from '../api/clientRequests';
 import type { SirenAction } from '../api/siren';
 import { useLoad } from '../api/useLoad';
 import { loadContact, loadContacts, previewNotes, type ContactList } from '../contacts/contacts';
@@ -231,11 +231,6 @@ function SenderFields({
       </div>
     </form>
   );
-}
-
-/** Only a refusal says that nothing was saved; after any other failure the request may have been carried out. */
-function isRefusal(error: unknown): boolean {
-  return error instanceof ApiError && error.status >= 400 && error.status < 500;
 }
 
 /** The one contact the refusal names, with the version it was refused at. */
