@@ -26,7 +26,9 @@ vi.mock('../../src/scanning/qrScanner', () => ({
       if (reads === null) {
         throw new DOMException('Denied', 'NotAllowedError');
       }
-      queueMicrotask(() => onDecoded(reads));
+      if (reads !== 'nothing yet') {
+        queueMicrotask(() => onDecoded(reads));
+      }
       return { stop: () => undefined };
     },
     decodeImage: async () => {
@@ -295,6 +297,43 @@ describe('Identify item page (WEBFORM-19)', () => {
     await press('Scan another item card');
 
     expect(await screen.findByRole('heading', { name: 'Scan a QR code' })).toBeTruthy();
+  });
+
+  describe('keyboard focus', () => {
+    /** The camera is on and has not read a card yet. */
+    const watching = 'nothing yet';
+
+    it('moves to the scanner when it opens', async () => {
+      openPage();
+      await scan(watching);
+
+      await waitFor(() => expect(document.activeElement?.textContent).toBe('Scan a QR code'));
+    });
+
+    it('moves to the scanner when it opens for another card', async () => {
+      await identified();
+      camera.reads = watching;
+      await press('Scan another item card');
+
+      await waitFor(() => expect(document.activeElement?.textContent).toBe('Scan a QR code'));
+    });
+
+    it('moves to the scanner field when the camera is refused', async () => {
+      openPage();
+      await press(words.en.scan);
+
+      await waitFor(() =>
+        expect(document.activeElement).toBe(screen.getByLabelText(words.en.field)),
+      );
+    });
+
+    it('returns to the scan button after a wrong card', async () => {
+      openPage();
+      await scan(sampleQrCode);
+      await screen.findByText('This is not an item.');
+
+      await waitFor(() => expect(document.activeElement?.textContent).toBe(words.en.scan));
+    });
   });
 
   it('sends the player to sign in once the session has ended', async () => {

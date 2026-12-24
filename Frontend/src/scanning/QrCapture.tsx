@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ChangeEvent } from 'react';
 import { HudButton } from '../hud/HudButton';
 import { HudField } from '../hud/HudField';
+import { focusQuietly } from '../hud/focusPanel';
 import { useLocale } from '../i18n/LocaleProvider';
 import { scannerDescriptions, scannerStatusKey, type CodeField } from './codeField';
 import { maskedCodeInputProps } from './maskedCodeInput';
@@ -13,6 +14,14 @@ import {
 } from './qrScanner';
 
 type CaptureState = 'idle' | 'starting' | 'scanning' | 'captured';
+
+const cameraFailureKeys: ReadonlySet<string | null> = new Set([
+  'scanner.permissionDenied',
+  'scanner.noCamera',
+  'scanner.cameraUnavailable',
+  'scanner.secureContextRequired',
+  'scanner.unsupported',
+]);
 
 function cameraErrorKey(error: unknown): string {
   if (error instanceof DOMException) {
@@ -48,6 +57,7 @@ export function QrCapture({
   const { t } = useLocale();
   const [scannerAdapter] = useState(() => scanner ?? createBrowserQrScanner());
   const videoRef = useRef<HTMLVideoElement>(null);
+  const codeInputRef = useRef<HTMLInputElement>(null);
   const sessionRef = useRef<QrScanSession | null>(null);
   const generationRef = useRef(0);
   const decodedRef = useRef(false);
@@ -172,6 +182,17 @@ export function QrCapture({
       }
     }
   }
+
+  // Without a camera, a scanner that works as a keyboard is the next way to read the card, and it types where the focus is.
+  useEffect(() => {
+    if (
+      codeField === 'scannerInput' &&
+      cameraFailureKeys.has(statusKey) &&
+      codeInputRef.current !== null
+    ) {
+      focusQuietly(codeInputRef.current);
+    }
+  }, [codeField, statusKey]);
 
   const startCameraRef = useRef(startCamera);
   startCameraRef.current = startCamera;
@@ -326,6 +347,7 @@ export function QrCapture({
             label={t(codeField === 'manual' ? 'scanner.manualLabel' : 'scanner.scannerInput')}
           >
             <input
+              ref={codeInputRef}
               {...(codeField === 'manual' ? maskedCodeInputProps() : { type: 'text' })}
               autoComplete="off"
               spellCheck={false}

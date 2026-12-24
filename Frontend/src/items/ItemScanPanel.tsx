@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import type { SirenAction } from '../api/siren';
-import { useLoad } from '../api/useLoad';
+import type { Load } from '../api/useLoad';
 import { useDeviceApiClient } from '../device/useDeviceApiClient';
 import { LoadingLine, LoadingSign } from '../hud/Crt';
+import { focusHeading, focusQuietly } from '../hud/focusPanel';
 import { HudButton } from '../hud/HudButton';
 import { StatusMessage } from '../hud/StatusMessage';
 import { TitledPanel } from '../hud/TitledPanel';
@@ -12,43 +13,31 @@ import { errorMessageKey } from '../i18n/messages';
 import { LoadFailure } from '../networks/PlayerShell';
 import { errorCodeOf } from '../networks/useDeviceNetworks';
 import { QrCapture } from '../scanning/QrCapture';
-import { identifyItem, loadIdentification, type IdentifiedItem } from './itemIdentification';
+import { identifyItem, type IdentifiedItem } from './itemIdentification';
 
 /**
  * Scans an item card and asks the server what it is.
  * @param startsScanning Whether the scanner opens at once, for a player who asked to scan another card.
  */
 export function ItemScanPanel({
-  href,
+  load,
+  onRetry,
   startsScanning,
   isLostAccess,
   onIdentified,
 }: {
-  readonly href: string;
+  readonly load: Load<SirenAction>;
+  readonly onRetry: () => void;
   readonly startsScanning: boolean;
   readonly isLostAccess: (code: string) => boolean;
   readonly onIdentified: (item: IdentifiedItem) => void;
 }) {
   const { t } = useLocale();
-  const client = useDeviceApiClient();
-  const [attempt, setAttempt] = useState(0);
-  const load = useLoad(() => loadIdentification(client, href), attempt);
-  const failedCode = load.state === 'failed' ? load.code : null;
-  const isLostAccessRef = useRef(isLostAccess);
-  isLostAccessRef.current = isLostAccess;
-
-  useEffect(() => {
-    if (failedCode !== null) {
-      isLostAccessRef.current(failedCode);
-    }
-  }, [failedCode]);
 
   return (
     <TitledPanel title={t('itemIdentification.identifyItem')} className="network-panel">
       {load.state === 'loading' && <LoadingLine />}
-      {load.state === 'failed' && (
-        <LoadFailure code={load.code} onRetry={() => setAttempt((count) => count + 1)} />
-      )}
+      {load.state === 'failed' && <LoadFailure code={load.code} onRetry={onRetry} />}
       {load.state === 'loaded' && (
         <ItemScanner
           identify={load.value}
@@ -77,6 +66,21 @@ function ItemScanner({
   const [scanning, setScanning] = useState(startsScanning);
   const [identifying, setIdentifying] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
+  const box = useRef<HTMLDivElement>(null);
+
+  // The scanner and its button take each other's place, so without this the keyboard focus would be lost.
+  useEffect(() => {
+    if (scanning && box.current !== null) {
+      focusHeading(box.current);
+    }
+  }, [scanning]);
+
+  useEffect(() => {
+    const scanButton = box.current?.querySelector('button');
+    if (failure !== null && scanButton != null) {
+      focusQuietly(scanButton);
+    }
+  }, [failure]);
 
   async function read(code: string) {
     setScanning(false);
@@ -101,17 +105,19 @@ function ItemScanner({
         </StatusMessage>
       )}
       <Unrolling shown={scanning}>
-        {scanning ? (
-          <QrCapture
-            onScan={(code) => void read(code)}
-            codeField="scannerInput"
-            startCameraOnMount
-          />
-        ) : (
-          <HudButton variant="main" disabled={identifying} onClick={() => setScanning(true)}>
-            {t('itemIdentification.scan')}
-          </HudButton>
-        )}
+        <div ref={box}>
+          {scanning ? (
+            <QrCapture
+              onScan={(code) => void read(code)}
+              codeField="scannerInput"
+              startCameraOnMount
+            />
+          ) : (
+            <HudButton variant="main" disabled={identifying} onClick={() => setScanning(true)}>
+              {t('itemIdentification.scan')}
+            </HudButton>
+          )}
+        </div>
       </Unrolling>
       {identifying && <LoadingSign />}
     </>

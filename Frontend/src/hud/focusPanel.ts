@@ -3,7 +3,8 @@ function isFocusInOpenPane(): boolean {
   return document.activeElement?.closest('.navigation-pane-open') != null;
 }
 
-function focusQuietly(element: HTMLElement): void {
+/** Moves the focus without scrolling, unless the player is choosing another page. */
+export function focusQuietly(element: HTMLElement): void {
   if (isFocusInOpenPane()) {
     return;
   }
