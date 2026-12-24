@@ -6,6 +6,7 @@ namespace SciFiLarpNetwork.Backend.Api.DatapadReaders;
 public static class DatapadReaderErrors
 {
     public const string CodeNotRecognized = "errors.codeNotRecognized";
+    public const string NotADatapad = "errors.notADatapad";
     public const string TooManyAccessCodeAttempts = "errors.tooManyAccessCodeAttempts";
     public const string DatapadNoLongerWorks = "errors.datapadNoLongerWorks";
 
@@ -15,6 +16,7 @@ public static class DatapadReaderErrors
         outcome switch
         {
             DatapadReaderOutcome.CodeNotRecognized => Create(StatusCodes.Status404NotFound, CodeNotRecognized),
+            DatapadReaderOutcome.NotADatapad => Create(StatusCodes.Status409Conflict, NotADatapad),
             DatapadReaderOutcome.TooManyAttempts =>
                 Create(StatusCodes.Status429TooManyRequests, TooManyAccessCodeAttempts),
             DatapadReaderOutcome.NoLongerWorks => NoLongerWorks(),

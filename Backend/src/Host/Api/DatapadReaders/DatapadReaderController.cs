@@ -13,7 +13,7 @@ using SciFiLarpNetwork.Common.Siren;
 namespace SciFiLarpNetwork.Backend.Api.DatapadReaders;
 
 /// <summary>
-/// The datapads the signed-in character reads (WEBFORM-17). Opening one answers with an opening, and every later request
+/// The datapads the signed-in character reads (WEBFORM-17, WEBFORM-18). Opening one answers with an opening, and every later request
 /// names it; the character, the session and the network come from the character session only.
 /// </summary>
 [ApiController]

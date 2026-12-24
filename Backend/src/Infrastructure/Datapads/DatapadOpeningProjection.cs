@@ -12,6 +12,6 @@ public partial class DatapadOpeningProjection : SingleStreamProjection<DatapadOp
     public override DatapadOpeningDocument? Evolve(DatapadOpeningDocument? snapshot, Guid id, IEvent e) =>
         e.Data is DatapadOpened opened
             ? new DatapadOpeningDocument(opened.OpeningId, opened.CharacterSessionId, opened.CharacterId,
-                opened.DatapadId, opened.AccessCode, opened.OccurredAtUtc)
+                opened.DatapadId, opened.AccessCode, opened.CopyId, opened.OccurredAtUtc)
             : snapshot;
 }

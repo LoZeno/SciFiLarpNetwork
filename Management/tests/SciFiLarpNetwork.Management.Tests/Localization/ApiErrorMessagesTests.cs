@@ -166,6 +166,7 @@ public sealed class ApiErrorMessagesTests
         "errors.contactCanBeLinked",
         "errors.attachmentNotFound",
         "errors.codeNotRecognized",
+        "errors.notADatapad",
         "errors.tooManyAccessCodeAttempts",
         "errors.datapadNoLongerWorks"
     ];
