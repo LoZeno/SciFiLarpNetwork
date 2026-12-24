@@ -74,6 +74,7 @@ public sealed class DesktopApplicationBootstrapperTests
             new SciFiLarpNetwork.Management.Views.EventPrints.WindowEventPrintDialogService(() => throw new InvalidOperationException("No dialog is expected.")),
             new SciFiLarpNetwork.Management.Views.AdministratorAccounts.WindowAdministratorAccountDialogService(() => throw new InvalidOperationException("No dialog is expected.")),
             new SciFiLarpNetwork.Management.Views.Devices.WindowDeviceDialogService(() => throw new InvalidOperationException("No dialog is expected.")),
+            new SciFiLarpNetwork.Management.Views.GameSettings.WindowGameSettingsDialogService(() => throw new InvalidOperationException("No dialog is expected.")),
             new ManagementSettings());
         return new MainWindow(viewModel);
     }

@@ -1,0 +1,94 @@
+<UserControl
+    x:Class="SciFiLarpNetwork.Management.Views.GameSettings.GameSettingsScreenView"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:conv="using:SciFiLarpNetwork.Management.Views.Converters"
+    xmlns:vm="using:SciFiLarpNetwork.Management.ViewModels.GameSettings"
+    x:DataType="vm:GameSettingsScreenViewModel">
+  <Grid RowDefinitions="Auto,*" RowSpacing="8">
+    <StackPanel Grid.Row="0" Spacing="8">
+      <TextBlock Classes="heading" Text="{Binding Heading, Converter={x:Static conv:UpperCaseConverter.Instance}}" />
+      <TextBlock
+          AutomationProperties.LiveSetting="Polite"
+          IsVisible="{Binding HasStatusMessage}"
+          Text="{Binding StatusMessage}"
+          TextWrapping="Wrap" />
+    </StackPanel>
+    <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Disabled">
+      <ItemsControl Margin="0,0,12,0" ItemsSource="{Binding Sections}">
+        <ItemsControl.ItemsPanel>
+          <ItemsPanelTemplate>
+            <StackPanel Spacing="24" />
+          </ItemsPanelTemplate>
+        </ItemsControl.ItemsPanel>
+        <ItemsControl.ItemTemplate>
+          <DataTemplate x:DataType="vm:GameSettingsSectionViewModel">
+            <StackPanel Spacing="8">
+              <TextBlock Classes="section" Text="{Binding Title, Converter={x:Static conv:UpperCaseConverter.Instance}}" />
+              <TextBlock Text="{Binding Description}" TextWrapping="Wrap" />
+              <ItemsControl ItemsSource="{Binding Rows}">
+                <ItemsControl.ItemsPanel>
+                  <ItemsPanelTemplate>
+                    <StackPanel Spacing="8" />
+                  </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.DataTemplates>
+                  <DataTemplate x:DataType="vm:WaitTimeRowViewModel">
+                    <StackPanel Spacing="4">
+                      <TextBlock Text="{Binding Label}" TextWrapping="Wrap" />
+                      <Grid ColumnDefinitions="100,*" ColumnSpacing="12">
+                        <TextBox
+                            Grid.Column="0"
+                            AutomationProperties.HelpText="{Binding Error}"
+                            AutomationProperties.Name="{Binding Label}"
+                            IsReadOnly="{Binding !$parent[ItemsControl].((vm:GameSettingsSectionViewModel)DataContext).CanEdit}"
+                            Text="{Binding Text, Mode=TwoWay}" />
+                        <TextBlock
+                            Grid.Column="1"
+                            VerticalAlignment="Center"
+                            Text="{Binding DefaultText}"
+                            TextWrapping="Wrap" />
+                      </Grid>
+                      <TextBlock
+                          AutomationProperties.LiveSetting="Polite"
+                          Classes="unmet"
+                          IsVisible="{Binding HasError}"
+                          Text="{Binding Error}"
+                          TextWrapping="Wrap" />
+                    </StackPanel>
+                  </DataTemplate>
+                  <DataTemplate x:DataType="vm:SwitchRowViewModel">
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                      <CheckBox
+                          Grid.Column="0"
+                          AutomationProperties.Name="{Binding Label}"
+                          IsChecked="{Binding IsOn, Mode=TwoWay}"
+                          IsEnabled="{Binding $parent[ItemsControl].((vm:GameSettingsSectionViewModel)DataContext).CanEdit}">
+                        <TextBlock Text="{Binding Label}" TextWrapping="Wrap" />
+                      </CheckBox>
+                      <TextBlock Grid.Column="1" VerticalAlignment="Center" Text="{Binding DefaultText}" />
+                    </Grid>
+                  </DataTemplate>
+                </ItemsControl.DataTemplates>
+              </ItemsControl>
+              <WrapPanel IsVisible="{Binding $parent[ItemsControl].((vm:GameSettingsScreenViewModel)DataContext).CanWrite}">
+                <Button
+                    Margin="0,0,8,8"
+                    Command="{Binding SaveCommand}"
+                    Content="{Binding $parent[ItemsControl].((vm:GameSettingsScreenViewModel)DataContext).SaveLabel}" />
+                <Button
+                    Margin="0,0,8,8"
+                    Command="{Binding DiscardCommand}"
+                    Content="{Binding $parent[ItemsControl].((vm:GameSettingsScreenViewModel)DataContext).DiscardLabel}" />
+                <Button
+                    Margin="0,0,8,8"
+                    Command="{Binding RestoreDefaultsCommand}"
+                    Content="{Binding $parent[ItemsControl].((vm:GameSettingsScreenViewModel)DataContext).RestoreDefaultsLabel}" />
+              </WrapPanel>
+            </StackPanel>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+    </ScrollViewer>
+  </Grid>
+</UserControl>

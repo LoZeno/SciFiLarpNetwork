@@ -45,7 +45,8 @@ internal sealed class GameSettingsResources(IApplicationText text, string pathBa
         {
             Class = [SectionClass, section],
             Properties = new GameSettingsSectionProperties<TValues>(
-                text.GetLocalizedText(titleKey), current.Version, current.Values, defaults),
+                text.GetLocalizedText(titleKey), text.GetLocalizedText($"{titleKey}Hint"), current.Version, current.Values,
+                defaults),
             Links =
             [
                 new SirenLink { Rel = ["self"], Href = SectionPath(section) },

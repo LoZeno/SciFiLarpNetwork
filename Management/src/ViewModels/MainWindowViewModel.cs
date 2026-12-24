@@ -24,6 +24,7 @@ using SciFiLarpNetwork.Management.ViewModels.EventPrints;
 using SciFiLarpNetwork.Management.ViewModels.Datapads;
 using SciFiLarpNetwork.Management.ViewModels.AdministratorAccounts;
 using SciFiLarpNetwork.Management.ViewModels.Devices;
+using SciFiLarpNetwork.Management.ViewModels.GameSettings;
 
 namespace SciFiLarpNetwork.Management.ViewModels;
 
@@ -46,6 +47,7 @@ public sealed class MainWindowViewModel : ObservableViewModel
     private readonly IEventPrintDialogService _eventPrintDialogs;
     private readonly IAdministratorAccountDialogService _accountDialogs;
     private readonly IDeviceDialogService _deviceDialogs;
+    private readonly IGameSettingsDialogService _gameSettingsDialogs;
     private string _apiBaseUrl;
     private string _locale;
     private string _statusKey = "navigation.empty";
@@ -80,6 +82,7 @@ public sealed class MainWindowViewModel : ObservableViewModel
         IEventPrintDialogService eventPrintDialogs,
         IAdministratorAccountDialogService accountDialogs,
         IDeviceDialogService deviceDialogs,
+        IGameSettingsDialogService gameSettingsDialogs,
         ManagementSettings settings,
         string? startupErrorKey = null)
     {
@@ -100,6 +103,7 @@ public sealed class MainWindowViewModel : ObservableViewModel
         _eventPrintDialogs = eventPrintDialogs;
         _accountDialogs = accountDialogs;
         _deviceDialogs = deviceDialogs;
+        _gameSettingsDialogs = gameSettingsDialogs;
         _apiBaseUrl = settings.ApiBaseUrl ?? new ManagementSettings().ApiBaseUrl;
         _locale = settings.Locale is "en" or "it" ? settings.Locale : "en";
         ConnectCommand = new AsyncCommand(ConnectAsync, HandleCommandException, () => !IsBusy);
@@ -369,6 +373,8 @@ public sealed class MainWindowViewModel : ObservableViewModel
             OnPropertyChanged(nameof(IsAdministratorAccountsOpen));
             OnPropertyChanged(nameof(Devices));
             OnPropertyChanged(nameof(IsDevicesOpen));
+            OnPropertyChanged(nameof(GameSettings));
+            OnPropertyChanged(nameof(IsGameSettingsOpen));
             OnPropertyChanged(nameof(IsResourceSummaryVisible));
         }
     }
@@ -440,6 +446,10 @@ public sealed class MainWindowViewModel : ObservableViewModel
     public DeviceScreenViewModel? Devices => CurrentScreen as DeviceScreenViewModel;
 
     public bool IsDevicesOpen => Devices is not null;
+
+    public GameSettingsScreenViewModel? GameSettings => CurrentScreen as GameSettingsScreenViewModel;
+
+    public bool IsGameSettingsOpen => GameSettings is not null;
 
     public bool IsResourceSummaryVisible => CurrentScreen is null;
 
@@ -671,6 +681,7 @@ public sealed class MainWindowViewModel : ObservableViewModel
         : link.Rel.Contains(SirenRelations.Substances, StringComparer.Ordinal) ? NavigationScreen.Substances
         : link.Rel.Contains(SirenRelations.Datapads, StringComparer.Ordinal) ? NavigationScreen.Datapads
         : link.Rel.Contains(SirenRelations.Conditions, StringComparer.Ordinal) ? NavigationScreen.Conditions
+        : link.Rel.Contains(SirenRelations.GameSettings, StringComparer.Ordinal) ? NavigationScreen.GameSettings
         : NavigationScreen.ResourceSummary;
 
     private IManagementScreen CreateScreen(NavigationItem item) =>
@@ -709,6 +720,8 @@ public sealed class MainWindowViewModel : ObservableViewModel
                 new AdministratorAccountScreenViewModel(_apiClient, _localizer, _accountDialogs, ApiBaseUrl, Locale, item.Href),
             NavigationScreen.Devices =>
                 new DeviceScreenViewModel(_apiClient, _localizer, _deviceDialogs, ApiBaseUrl, Locale, item.Href),
+            NavigationScreen.GameSettings =>
+                new GameSettingsScreenViewModel(_apiClient, _localizer, _gameSettingsDialogs, ApiBaseUrl, Locale, item.Href),
             _ => throw new ArgumentOutOfRangeException(nameof(item), item.Screen, "The entry opens the resource summary.")
         };
 
