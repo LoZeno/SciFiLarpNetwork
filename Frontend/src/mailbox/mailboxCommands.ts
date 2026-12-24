@@ -27,12 +27,9 @@ export async function sendDraft(
 
 /** Hides a message from this inbox's view. A lost hide is closed by the next one, and never sent again unasked. */
 export async function hideMessage(requests: ClientRequests, action: SirenAction): Promise<void> {
-  await settleThenSend(requests, { kind: 'hide', subject: action.href, action, values: {} });
-}
-
-/** **Save to Storage** of a message or an attachment, settled through the Storage's own close action. */
-export async function saveCopy(requests: ClientRequests, action: SirenAction): Promise<void> {
-  await settleThenSend(requests, { kind: 'copy', subject: action.href, action, values: {} });
+  const command = { kind: 'hide', subject: action.href, action, values: {} };
+  await requests.settle(command);
+  await requests.send(command);
 }
 
 /**
@@ -141,9 +138,4 @@ function afterSettled(target: SenderTarget, { command, result }: SettledCommand)
 
 function sendCommand(draft: MessageDraft): RecordCommand {
   return { kind: 'send', subject: 'draft', action: draft.send, values: sendValues(draft) };
-}
-
-async function settleThenSend(requests: ClientRequests, command: RecordCommand): Promise<void> {
-  await requests.settle(command);
-  await requests.send(command);
 }

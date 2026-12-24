@@ -252,8 +252,8 @@ export const HideQuestion: Story = {
 export const SavedToStorage: Story = {
   parameters: at({ mailbox: { messages: inbox }, search: openSupplyRun }),
   play: async (context) => {
-    await press(context, 'mailbox.saveToStorage');
-    await expectText(context, 'mailbox.savedToStorage');
+    await press(context, 'storage.saveToStorage');
+    await expectText(context, 'storage.savedToStorage');
   },
 };
 

@@ -98,7 +98,7 @@ internal sealed class DatapadReaderResources(IApplicationText text, string pathB
                     Href = $"{FilePath(file.OpeningId, file.FileId)}/saved-copies",
                     Method = "POST",
                     Type = JsonType,
-                    Title = text.GetLocalizedText("mailbox.saveToStorage"),
+                    Title = text.GetLocalizedText("storage.saveToStorage"),
                     Fields = [new SirenField { Name = "requestId", Type = "hidden" }]
                 }
             ]

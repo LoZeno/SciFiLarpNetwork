@@ -69,7 +69,7 @@ async function rows() {
   const tree = await screen.findByRole('list', { name: 'Storage' });
   return within(tree)
     .getAllByRole('listitem')
-    .map((row) => row.querySelector('.storage-item-name')?.textContent?.replace(/^[▸▾] /, ''));
+    .map((row) => row.querySelector('.tree-item-name')?.textContent?.replace(/^[▸▾] /, ''));
 }
 
 async function removeOpenFolder() {

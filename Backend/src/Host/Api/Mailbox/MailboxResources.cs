@@ -207,7 +207,7 @@ internal sealed class MailboxResources(IApplicationText text, string pathBase)
             Href = $"{sourcePath}/saved-copies",
             Method = "POST",
             Type = JsonType,
-            Title = text.GetLocalizedText("mailbox.saveToStorage"),
+            Title = text.GetLocalizedText("storage.saveToStorage"),
             Fields = [RequestIdField()]
         };
 

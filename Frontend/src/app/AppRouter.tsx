@@ -3,6 +3,7 @@ import { matchPath, Navigate, Route, Routes, type Location } from 'react-router-
 import { AboutPage } from '../about/AboutPage';
 import { aboutPath } from '../about/serverAbout';
 import { ContactsPage } from '../contacts/ContactsPage';
+import { DatapadsPage } from '../datapads/DatapadsPage';
 import { MailboxPage } from '../mailbox/MailboxPage';
 import { DeviceGate } from '../device/DeviceGate';
 import { DeviceRegistrationPage } from '../device/DeviceRegistrationPage';
@@ -37,6 +38,7 @@ const signedInPages = [
   { path: `${networkSelectionPath}/:code/news`, element: <NewsPage /> },
   { path: `${networkSelectionPath}/:code/contacts`, element: <ContactsPage /> },
   { path: `${networkSelectionPath}/:code/storage`, element: <StoragePage /> },
+  { path: `${networkSelectionPath}/:code/datapads`, element: <DatapadsPage /> },
   { path: aboutPath, element: <AboutPage /> },
 ];
 

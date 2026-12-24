@@ -1,4 +1,5 @@
 import type { FakeContact, Interruption } from './fakeContacts';
+import type { FakeDatapad } from './fakeDatapads';
 import type { FakeMessage } from './fakeMailbox';
 import type { FakeNewsStory } from './fakeNews';
 import type { FakeStorageItem } from './fakeStorage';
@@ -50,6 +51,8 @@ export interface FakeApiScenario {
   readonly contacts?: FakeContactsScenario;
   /** The character's Storage on the network; empty when absent. Each time the story opens it starts like this again. */
   readonly storage?: FakeStorageScenario;
+  /** The datapads of the event; none when absent. Each time the story opens they start like this again. */
+  readonly datapads?: FakeDatapadsScenario;
   /** The character's mailbox; empty when absent. Each time the story opens it starts like this again. */
   readonly mailbox?: FakeMailboxScenario;
   /** The news of the network; none when absent. Each time the story opens it starts like this again. */
@@ -73,6 +76,12 @@ export interface FakeContactsScenario {
   /** Keeps the list loading. */
   readonly pending?: boolean;
   /** What happens to requests, by method and path after the contacts address, such as `POST` or `DELETE /:id`. */
+  readonly interruptions?: Readonly<Record<string, Interruption>>;
+}
+
+export interface FakeDatapadsScenario {
+  readonly stored?: readonly FakeDatapad[];
+  /** What happens to requests, by method and route after the datapads address, such as `POST /openings`. */
   readonly interruptions?: Readonly<Record<string, Interruption>>;
 }
 

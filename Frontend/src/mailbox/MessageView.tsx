@@ -1,21 +1,17 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { ClientRequests } from '../api/clientRequests';
-import type { SirenAction } from '../api/siren';
 import { useLoad } from '../api/useLoad';
 import { ContentDisplay } from '../content/ContentDisplay';
 import { useDeviceApiClient } from '../device/useDeviceApiClient';
 import { LoadingLine, LoadingSign } from '../hud/Crt';
 import { HudButton } from '../hud/HudButton';
-import { StatusMessage } from '../hud/StatusMessage';
-import { SuccessNotice } from '../hud/SuccessNotice';
 import { TitledPanel } from '../hud/TitledPanel';
 import { formatDateTime, useLocale } from '../i18n/LocaleProvider';
-import { errorMessageKey, type MessageKey } from '../i18n/messages';
 import { LoadFailure } from '../networks/PlayerShell';
 import { errorCodeOf } from '../networks/useDeviceNetworks';
 import { FrontLayer } from '../signedIn/FrontLayer';
+import { StorageCopyNotice, useStorageCopies } from '../storage/storageCopies';
 import { loadMessage, markRead, type OpenMessage, type ReceivedMessage } from './mailbox';
-import { saveCopy } from './mailboxCommands';
 import { MessageHiding } from './MessageHiding';
 
 /** The requests a message can make, each closed through its own area when an answer is lost. */
@@ -127,7 +123,7 @@ function MessageDetails({
 }) {
   const { t, locale } = useLocale();
   const [hiding, setHiding] = useState(false);
-  const save = useSave(requests.copy, isLostAccess);
+  const copies = useStorageCopies(requests.copy, isLostAccess);
   const [sentBefore, sentAfter = ''] = t('messages.sentAt').split('{0}');
   return (
     <TitledPanel title={message.title} className="mailbox-panel mailbox-message">
@@ -156,11 +152,11 @@ function MessageDetails({
                 <ContentDisplay blocks={attachment.bodyBlocks} mediaAddress={mediaAddress} />
                 <div className="form-buttons">
                   <HudButton
-                    aria-label={`${t('mailbox.saveToStorage')}: ${attachment.title}`}
-                    disabled={save.saving}
-                    onClick={() => void save.run(attachment.save)}
+                    aria-label={`${t('storage.saveToStorage')}: ${attachment.title}`}
+                    disabled={copies.saving}
+                    onClick={() => void copies.save(attachment.save)}
                   >
-                    {t('mailbox.saveToStorage')}
+                    {t('storage.saveToStorage')}
                   </HudButton>
                 </div>
               </li>
@@ -169,16 +165,7 @@ function MessageDetails({
         </section>
       )}
       {notices}
-      {save.result?.kind === 'success' && (
-        <SuccessNotice key={save.result.id} onClose={save.clear}>
-          <p>{t(save.result.text)}</p>
-        </SuccessNotice>
-      )}
-      {save.result?.kind === 'error' && (
-        <StatusMessage kind="error">
-          <p>{t(save.result.text)}</p>
-        </StatusMessage>
-      )}
+      <StorageCopyNotice copies={copies} />
       <div className="form-buttons">
         {message.view === 'inbox' && (
           <>
@@ -188,12 +175,12 @@ function MessageDetails({
             <HudButton onClick={() => onAddSender(message)}>{t('mailbox.addToContacts')}</HudButton>
           </>
         )}
-        <HudButton disabled={save.saving} onClick={() => void save.run(message.save)}>
-          {t('mailbox.saveToStorage')}
+        <HudButton disabled={copies.saving} onClick={() => void copies.save(message.save)}>
+          {t('storage.saveToStorage')}
         </HudButton>
         <HudButton onClick={() => setHiding(true)}>{t('mailbox.hide')}</HudButton>
         <HudButton onClick={onClose}>{t('common.close')}</HudButton>
-        {save.saving && <LoadingSign />}
+        {copies.saving && <LoadingSign />}
       </div>
       <FrontLayer
         open={hiding}
@@ -211,35 +198,4 @@ function MessageDetails({
       </FrontLayer>
     </TitledPanel>
   );
-}
-
-/** **Save to Storage** of the message or one attachment, with what came of the last one. */
-function useSave(requests: ClientRequests, isLostAccess: (code: string) => boolean) {
-  const [saving, setSaving] = useState(false);
-  const [result, setResult] = useState<{
-    readonly id: number;
-    readonly kind: 'success' | 'error';
-    readonly text: MessageKey;
-  } | null>(null);
-  const saves = useRef(0);
-
-  async function run(action: SirenAction) {
-    setSaving(true);
-    setResult(null);
-    saves.current += 1;
-    const id = saves.current;
-    try {
-      await saveCopy(requests, action);
-      setResult({ id, kind: 'success', text: 'mailbox.savedToStorage' });
-    } catch (error: unknown) {
-      const code = errorCodeOf(error);
-      if (isLostAccess(code)) {
-        return;
-      }
-      setResult({ id, kind: 'error', text: errorMessageKey(code) });
-    }
-    setSaving(false);
-  }
-
-  return { saving, result, run, clear: () => setResult(null) };
 }

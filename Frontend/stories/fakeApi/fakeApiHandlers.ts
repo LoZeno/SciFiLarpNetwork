@@ -10,6 +10,7 @@ import {
 } from './FakeApiScenario';
 import { noteAnswer, prepareArrivals } from './fakeArrivals';
 import { contactsPath, FakeContacts } from './fakeContacts';
+import { datapadsPath, FakeDatapads } from './fakeDatapads';
 import { FakeMailbox, mailboxPath } from './fakeMailbox';
 import { FakeNews, newsPath } from './fakeNews';
 import { FakeStorage, storagePath } from './fakeStorage';
@@ -159,6 +160,18 @@ export function fakeApiHandlers(scenario: FakeApiScenario, theme: () => string):
       return HttpResponse.error();
     }
   };
+  const datapads = new FakeDatapads(scenario.datapads?.stored, storage);
+  for (const [request, interruption] of Object.entries(scenario.datapads?.interruptions ?? {})) {
+    datapads.interrupt(request, interruption);
+  }
+  const answerDatapads = async (request: Request): Promise<Response> => {
+    const body = request.method === 'GET' ? null : await request.json();
+    try {
+      return datapads.answer(request.method, new URL(request.url).pathname, body);
+    } catch {
+      return HttpResponse.error();
+    }
+  };
   const mailbox = new FakeMailbox(scenario.mailbox?.messages, { contacts, storage });
   for (const [request, interruption] of Object.entries(scenario.mailbox?.interruptions ?? {})) {
     mailbox.interrupt(request, interruption);
@@ -287,6 +300,8 @@ export function fakeApiHandlers(scenario: FakeApiScenario, theme: () => string):
     http.all(`*${newsPath}/*`, ({ request }) => answerNews(request)),
     http.all(`*${storagePath}`, ({ request }) => answerStorage(request)),
     http.all(`*${storagePath}/*`, ({ request }) => answerStorage(request)),
+    http.all(`*${datapadsPath}`, ({ request }) => answerDatapads(request)),
+    http.all(`*${datapadsPath}/*`, ({ request }) => answerDatapads(request)),
     http.get(
       '*/api/v1/device/media/:mediaId/content',
       () => new HttpResponse(fakePicture, { headers: { 'Content-Type': 'image/svg+xml' } }),

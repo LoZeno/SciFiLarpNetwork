@@ -1061,13 +1061,13 @@ a {
   min-width: 0;
 }
 
-.storage-sort {
+.tree-sort {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
 }
 
-.storage-tree {
+.tree-list {
   display: grid;
   width: 100%;
   gap: 6px;
@@ -1076,7 +1076,7 @@ a {
   list-style: none;
 }
 
-.storage-row {
+.tree-row {
   display: flex;
   align-items: center;
   min-width: 0;
@@ -1084,7 +1084,7 @@ a {
   margin-left: calc(var(--tree-depth) * 20px);
 }
 
-.storage-item {
+.tree-item {
   display: flex;
   flex: 1 1 auto;
   flex-wrap: wrap;
@@ -1100,32 +1100,49 @@ a {
   white-space: nowrap;
 }
 
-.storage-item-name {
+.tree-item-name {
   flex: 1 1 10em;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
-.storage-item-date {
+.tree-item-date {
   flex: 0 0 auto;
   margin-left: auto;
   color: var(--hud-muted-text);
   font-size: 0.875em;
 }
 
-.storage-item:hover {
+button.tree-item:hover {
   --frame-fill: var(--hud-hover);
 }
 
-.storage-item:focus-visible {
+.tree-item:focus-visible {
   --frame-line: var(--hud-focus);
   --edge: 3px;
 
   outline: none;
 }
 
-.storage-folder-name {
+.tree-item-locked {
+  cursor: default;
+}
+
+.tree-item-lock {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 6px;
+  color: var(--hud-muted-text);
+}
+
+.tree-item-lock svg {
+  width: 1em;
+  height: 1em;
+}
+
+.tree-folder-name {
   color: var(--hud-heading);
   font-weight: 700;
 }

@@ -3,6 +3,7 @@ import type { ApiClient } from '../api/client';
 import { ClientRequests } from '../api/clientRequests';
 import { storageRelation, type SirenAction } from '../api/siren';
 import { useLoad, type Load } from '../api/useLoad';
+import { withFolderToggled, type TreeSort } from '../content/contentTree';
 import { useDeviceApiClient } from '../device/useDeviceApiClient';
 import { LoadingLine } from '../hud/Crt';
 import { StatusMessage } from '../hud/StatusMessage';
@@ -14,7 +15,7 @@ import { useLeave } from '../signedIn/unsavedText';
 import { useLostAccess } from '../signedIn/useLostAccess';
 import { closeStorageRequest, loadStorage, previewBody, type Storage } from './storage';
 import { alreadyRemoved, type StorageItemKind } from './storageCommands';
-import { destinations, foldersAbove, type StorageSort } from './storageTree';
+import { destinations, foldersAbove } from './storageTree';
 import { StorageFileView } from './StorageFileView';
 import { StorageFolderView } from './StorageFolderView';
 import { StorageItemForm } from './StorageItemForm';
@@ -98,7 +99,7 @@ function OpenStorage({
   const leave = useLeave();
   const [front, setFront] = useState<Front | null>(null);
   const [removed, setRemoved] = useState(false);
-  const [sort, setSort] = useState<StorageSort>('name');
+  const [sort, setSort] = useState<TreeSort>('name');
   const [openFolderIds, setOpenFolderIds] = useState<ReadonlySet<string>>(new Set());
   const { load, last, shown, refresh, reload } = useStorageTree(client, href);
   const requests = useStorageRequests(client, load);
@@ -240,15 +241,7 @@ function OpenStorage({
           removed={removed}
           onRemovedClosed={() => setRemoved(false)}
           onSort={setSort}
-          onToggle={({ folderId }) =>
-            setOpenFolderIds((open) => {
-              const next = new Set(open);
-              if (!next.delete(folderId)) {
-                next.add(folderId);
-              }
-              return next;
-            })
-          }
+          onToggle={({ folderId }) => setOpenFolderIds((open) => withFolderToggled(open, folderId))}
           onOpenFolder={({ folderId }) => openInFront({ show: 'folder', folderId })}
           onOpenFile={(file) => openInFront({ show: 'file', href: file.href })}
           onAddFolder={() => addNew('folder')}
