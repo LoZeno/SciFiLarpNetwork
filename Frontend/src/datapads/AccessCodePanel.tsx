@@ -11,6 +11,7 @@ import { useLocale } from '../i18n/LocaleProvider';
 import { errorMessageKey } from '../i18n/messages';
 import { LoadFailure } from '../networks/PlayerShell';
 import { errorCodeOf } from '../networks/useDeviceNetworks';
+import { QrCapture } from '../scanning/QrCapture';
 import {
   datapadNoLongerWorksCode,
   loadDatapadReader,
@@ -19,9 +20,12 @@ import {
   type OpenedDatapad,
 } from './datapads';
 
+/** The one way to open a datapad that is shown; it takes the place of its button, and showing the other closes it. */
+type CodeEntry = 'none' | 'scan' | 'type';
+
 /**
- * Opens a datapad with a typed access code. The code is printed on the card and is no secret, so it stays readable.
- * `hasStopped` says that the datapad just open no longer works.
+ * Opens a datapad with the QR code of its card, scanned, or with its access code, typed. The access code is printed on
+ * the card and is no secret, so it stays readable. `hasStopped` says that the datapad just open no longer works.
  */
 export function AccessCodePanel({
   readerHref,
@@ -79,7 +83,7 @@ function AccessCodeForm({
 }) {
   const { t } = useLocale();
   const client = useDeviceApiClient();
-  const [typing, setTyping] = useState(false);
+  const [entry, setEntry] = useState<CodeEntry>('none');
   const [accessCode, setAccessCode] = useState('');
   const [opening, setOpening] = useState(false);
   const [failure, setFailure] = useState(firstFailure);
@@ -87,23 +91,32 @@ function AccessCodeForm({
 
   // The field replaces the button that opened it, so without this the keyboard focus would be lost.
   useEffect(() => {
-    if (typing) {
+    if (entry === 'type') {
       field.current?.focus();
     }
-  }, [typing]);
+  }, [entry]);
 
-  async function open() {
-    if (opening || accessCode.trim().length === 0) {
+  // A scanner that works as a keyboard then types its next code over the refused one, not after it.
+  useEffect(() => {
+    if (failure !== null) {
+      field.current?.focus();
+      field.current?.select();
+    }
+  }, [failure]);
+
+  async function open(code: string) {
+    if (opening || code.trim().length === 0) {
       return;
     }
     setOpening(true);
     setFailure(null);
+    setEntry((current) => (current === 'scan' ? 'none' : current));
     try {
-      onOpened(await openDatapad(client, reader.open, accessCode));
+      onOpened(await openDatapad(client, reader.open, code));
     } catch (error: unknown) {
-      const code = errorCodeOf(error);
-      if (!isLostAccess(code)) {
-        setFailure(code);
+      const errorCode = errorCodeOf(error);
+      if (!isLostAccess(errorCode)) {
+        setFailure(errorCode);
         setOpening(false);
       }
     }
@@ -116,13 +129,26 @@ function AccessCodeForm({
           <p>{t(errorMessageKey(failure))}</p>
         </StatusMessage>
       )}
-      <Unrolling shown={typing}>
-        {typing ? (
+      <Unrolling shown={entry === 'scan'}>
+        {entry === 'scan' ? (
+          <QrCapture
+            onScan={(code) => void open(code)}
+            showManualEntry={false}
+            startCameraOnMount
+          />
+        ) : (
+          <HudButton variant="main" disabled={opening} onClick={() => setEntry('scan')}>
+            {t('datapadReader.scan')}
+          </HudButton>
+        )}
+      </Unrolling>
+      <Unrolling shown={entry === 'type'}>
+        {entry === 'type' ? (
           <form
             className="network-sign-in-form"
             onSubmit={(event) => {
               event.preventDefault();
-              void open();
+              void open(accessCode);
             }}
           >
             <HudField label={t('datapads.accessCode')}>
@@ -132,7 +158,7 @@ function AccessCodeForm({
                 autoComplete="off"
                 autoCapitalize="characters"
                 spellCheck={false}
-                maxLength={reader.maximumAccessCodeLength}
+                maxLength={reader.maximumCodeLength}
                 value={accessCode}
                 // Read-only rather than disabled, so the keyboard focus stays for the next try.
                 readOnly={opening}
@@ -146,14 +172,14 @@ function AccessCodeForm({
             >
               {t('datapadReader.open')}
             </HudButton>
-            {opening && <LoadingSign />}
           </form>
         ) : (
-          <HudButton variant="main" onClick={() => setTyping(true)}>
+          <HudButton disabled={opening} onClick={() => setEntry('type')}>
             {t('networkSignIn.typeCode')}
           </HudButton>
         )}
       </Unrolling>
+      {opening && <LoadingSign />}
     </>
   );
 }

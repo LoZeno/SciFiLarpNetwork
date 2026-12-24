@@ -23,9 +23,18 @@ export interface FakeDatapadItem {
   readonly isLocked: boolean;
 }
 
+/** The QR code of the sample datapad's card. */
+export const sampleQrCode = '0123456789abcdef0123456789abcdef';
+
+/** The QR code of an item's card. */
+export const itemQrCode = 'aaaabbbbccccddddeeeeffff00001111';
+
 export interface FakeDatapad {
   readonly name: string;
   readonly accessCode: string;
+  /** The QR code of its one card. */
+  readonly qrCode: string;
+  readonly isCardActive: boolean;
   readonly isProtected: boolean;
   readonly items: readonly FakeDatapadItem[];
 }
@@ -59,6 +68,8 @@ export function sampleDatapad(values: Partial<FakeDatapad> = {}): FakeDatapad {
   return {
     name: "Captain's log",
     accessCode: 'LOG123',
+    qrCode: sampleQrCode,
+    isCardActive: true,
     isProtected: false,
     items: [datapadFolder(), datapadFile()],
     ...values,
@@ -131,7 +142,9 @@ export class FakeDatapads {
       /^\/openings\/([^/]+)(?:\/files\/([^/]+)(\/saved-copies)?)?$/.exec(route) ?? [];
     const opening = this.openings.get(openingId);
     const datapad = this.stored.find(
-      ({ name, accessCode }) => name === opening?.name && accessCode === opening.code,
+      ({ name, accessCode, qrCode, isCardActive }) =>
+        name === opening?.name &&
+        (accessCode === opening.code || (qrCode === opening.code && isCardActive)),
     );
     if (datapad === undefined) {
       return errorResponse(410, 'errors.datapadNoLongerWorks');
@@ -152,15 +165,37 @@ export class FakeDatapads {
   }
 
   private open(typed: string): Response {
+    const code = typed.trim();
+    return /^[0-9a-f]{32}$/i.test(code)
+      ? this.openByCard(code.toLowerCase())
+      : this.openByAccessCode(code.toUpperCase());
+  }
+
+  private openByCard(code: string): Response {
+    const datapad = this.stored.find(({ qrCode }) => qrCode === code);
+    if (datapad === undefined) {
+      return code === itemQrCode
+        ? errorResponse(409, 'errors.notADatapad')
+        : errorResponse(404, 'errors.codeNotRecognized');
+    }
+    return datapad.isCardActive
+      ? this.opened(datapad, code)
+      : errorResponse(410, 'errors.datapadNoLongerWorks');
+  }
+
+  private openByAccessCode(code: string): Response {
     if (this.wrongCodes >= maximumWrongCodes) {
       return errorResponse(429, 'errors.tooManyAccessCodeAttempts');
     }
-    const code = typed.trim().toUpperCase();
     const datapad = this.stored.find(({ accessCode }) => accessCode === code);
     if (datapad === undefined) {
       this.wrongCodes += 1;
       return errorResponse(404, 'errors.codeNotRecognized');
     }
+    return this.opened(datapad, code);
+  }
+
+  private opened(datapad: FakeDatapad, code: string): Response {
     const openingId = `opening-${this.openings.size + 1}`;
     this.openings.set(openingId, { name: datapad.name, code });
     return sirenResponse(openedResource(openingId, datapad), 201);
@@ -189,7 +224,7 @@ function action(name: string, href: string, field: string) {
 
 const readerResource = {
   class: ['datapad-reader'],
-  properties: { maximumAccessCodeLength: 16 },
+  properties: { maximumCodeLength: 32 },
   links: [{ rel: ['self'], href: datapadsPath }],
   actions: [action('open-datapad', `${datapadsPath}/openings`, 'accessCode')],
 };

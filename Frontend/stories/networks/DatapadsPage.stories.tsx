@@ -8,7 +8,9 @@ import {
   datapadFile,
   datapadFolder,
   datapadsFeature,
+  itemQrCode,
   sampleDatapad,
+  sampleQrCode,
   type FakeDatapad,
 } from '../fakeApi/fakeDatapads';
 import { storageFeature } from '../fakeApi/fakeStorage';
@@ -81,13 +83,50 @@ async function openWith(context: StoryContext, code = 'LOG123') {
   await press(context, storyText(context, 'datapadReader.open'));
 }
 
-export const AccessCode: Story = {
+/** Scanning the card first, typing its access code below. */
+export const Choices: Story = {
   parameters: at(),
   play: async (context) => {
-    const button = await page(context).findByRole('button', {
-      name: storyText(context, 'networkSignIn.typeCode'),
-    });
-    await expect(button).toBeVisible();
+    await expectText(context, 'datapadReader.scan');
+    await expectText(context, 'networkSignIn.typeCode');
+  },
+};
+
+export const ScannerOpen: Story = {
+  parameters: at(),
+  play: async (context) => {
+    await press(context, storyText(context, 'datapadReader.scan'));
+    await expect(
+      await page(context).findByRole('heading', { name: storyText(context, 'scanner.heading') }),
+    ).toBeVisible();
+  },
+};
+
+/** An item card, read by a scanner that types its QR code into the access code field. */
+export const NotADatapad: Story = {
+  parameters: at(),
+  play: async (context) => {
+    await openWith(context, itemQrCode);
+    await expectText(context, 'errors.notADatapad');
+  },
+};
+
+export const DeactivatedCard: Story = {
+  parameters: at({ isCardActive: false }),
+  play: async (context) => {
+    await openWith(context, sampleQrCode);
+    await expectText(context, 'errors.datapadNoLongerWorks');
+  },
+};
+
+/** The scanner types the next code, and Enter, straight over the refused one. */
+export const ScannerTypesAgainAfterAWrongCard: Story = {
+  parameters: at(),
+  play: async (context) => {
+    await openWith(context, itemQrCode);
+    await expectText(context, 'errors.notADatapad');
+    await userEvent.keyboard(`${sampleQrCode}{Enter}`);
+    await expect(await page(context).findByRole('button', { name: 'Reports' })).toBeVisible();
   },
 };
 

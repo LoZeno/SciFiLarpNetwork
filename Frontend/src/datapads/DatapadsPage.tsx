@@ -13,7 +13,7 @@ import { AccessCodePanel } from './AccessCodePanel';
 import { datapadNoLongerWorksCode, type OpenedDatapad } from './datapads';
 import { firstView, OpenedDatapadPanel, type OpenedDatapadView } from './OpenedDatapadPanel';
 
-/** Datapads, opened with the access code printed on their card (WEBFORM-17). */
+/** Datapads, opened by scanning their card or by typing its access code (WEBFORM-17, WEBFORM-18). */
 export function DatapadsPage() {
   const { t } = useLocale();
   const { links, networkCode } = useSignedInCharacter();

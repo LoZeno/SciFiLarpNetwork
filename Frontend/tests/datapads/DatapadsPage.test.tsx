@@ -2,13 +2,16 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-li
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AppRouter } from '../../src/app/AppRouter';
 import { LocaleProvider } from '../../src/i18n/LocaleProvider';
+import type { QrScanner } from '../../src/scanning/qrScanner';
 import {
   datapadFile,
   datapadFolder,
   datapadsFeature,
   datapadsPath,
   FakeDatapads,
+  itemQrCode,
   sampleDatapad,
+  sampleQrCode,
   type FakeDatapad,
 } from '../../stories/fakeApi/fakeDatapads';
 import { FakeStorage, storageFeature } from '../../stories/fakeApi/fakeStorage';
@@ -16,7 +19,29 @@ import { DataMemoryRouter } from '../../stories/support/DataMemoryRouter';
 import { stubDeviceServer, type RecordedRequest } from '../device/deviceTestServer';
 import { QuietLiveUpdates } from '../signedIn/QuietLiveUpdates';
 
+/** What the camera reads as soon as it starts; `null` while the player refuses the camera. */
+const camera = vi.hoisted((): { reads: string | null } => ({ reads: null }));
+
+vi.mock('../../src/scanning/qrScanner', () => ({
+  createBrowserQrScanner: (): QrScanner => ({
+    getCameraAvailability: () => 'available',
+    listCameras: async () => [],
+    startCamera: async (_video, _deviceId, onDecoded) => {
+      const { reads } = camera;
+      if (reads === null) {
+        throw new DOMException('Denied', 'NotAllowedError');
+      }
+      queueMicrotask(() => onDecoded(reads));
+      return { stop: () => undefined };
+    },
+    decodeImage: async () => {
+      throw new Error('No image is read in these tests');
+    },
+  }),
+}));
+
 const saveRoute = 'POST /openings/:id/files/:id/saved-copies';
+const unknownQrCode = '11112222333344445555666677778888';
 
 interface World {
   readonly datapads: FakeDatapads;
@@ -59,9 +84,24 @@ async function press(name: string | RegExp) {
 }
 
 const words = {
-  en: { type: 'Type access code', field: 'Access code', open: 'Open' },
-  it: { type: 'Digita codice di accesso', field: 'Codice di accesso', open: 'Apri' },
+  en: {
+    scan: 'Scan datapad card',
+    type: 'Type access code',
+    field: 'Access code',
+    open: 'Open',
+  },
+  it: {
+    scan: 'Scansiona cartellino del datapad',
+    type: 'Digita codice di accesso',
+    field: 'Codice di accesso',
+    open: 'Apri',
+  },
 } as const;
+
+async function scan(code: string, locale: 'en' | 'it' = 'en') {
+  camera.reads = code;
+  await press(words[locale].scan);
+}
 
 async function submitCode(code: string, locale: 'en' | 'it' = 'en') {
   fireEvent.change(await screen.findByLabelText(words[locale].field), { target: { value: code } });
@@ -93,14 +133,110 @@ async function rows() {
   );
 }
 
-describe('Datapads page (WEBFORM-17)', () => {
+describe('Datapads page (WEBFORM-17, WEBFORM-18)', () => {
   beforeEach(() => {
     window.localStorage.clear();
+    camera.reads = null;
   });
 
   afterEach(() => {
     cleanup();
     vi.unstubAllGlobals();
+  });
+
+  describe('QR code', () => {
+    it('opens the datapad when its card is scanned', async () => {
+      openPage();
+      await scan(sampleQrCode);
+
+      expect(await rows()).toEqual(['Reports', 'Day one']);
+    });
+
+    it('offers scanning first, then typing the code', async () => {
+      openPage();
+      await screen.findByRole('button', { name: words.en.scan });
+      const names = screen.getAllByRole('button').map(({ textContent }) => textContent);
+
+      expect(names.filter((name) => name === words.en.scan || name === words.en.type)).toEqual([
+        words.en.scan,
+        words.en.type,
+      ]);
+    });
+
+    it('opens the datapad when a scanner types it into the access code field', async () => {
+      openPage();
+      await typeCode(sampleQrCode);
+
+      expect(await rows()).toEqual(['Reports', 'Day one']);
+    });
+
+    it('fits in the access code field', async () => {
+      openPage();
+      await press(words.en.type);
+
+      expect(await screen.findByLabelText(words.en.field)).toHaveProperty(
+        'maxLength',
+        sampleQrCode.length,
+      );
+    });
+
+    it.each([
+      ['en', 'item', itemQrCode, 'This is not a datapad.'],
+      ['it', 'item', itemQrCode, 'Questo non è un datapad.'],
+      ['en', 'unknown', unknownQrCode, 'This code is not recognized.'],
+      ['it', 'unknown', unknownQrCode, 'Questo codice non è riconosciuto.'],
+    ] as const)('says in %s what is wrong with an %s card', async (locale, _, code, message) => {
+      openPage({}, locale);
+      await scan(code, locale);
+
+      expect(await screen.findByText(message)).toBeTruthy();
+    });
+
+    it.each([
+      ['en', 'This datapad no longer works.'],
+      ['it', 'Questo datapad non funziona più.'],
+    ] as const)('says in %s that a card is deactivated', async (locale, message) => {
+      openPage({ isCardActive: false }, locale);
+      await scan(sampleQrCode, locale);
+
+      expect(await screen.findByText(message)).toBeTruthy();
+    });
+
+    it('can be scanned again after a wrong card', async () => {
+      openPage();
+      await scan(itemQrCode);
+      await screen.findByText('This is not a datapad.');
+      await scan(sampleQrCode);
+
+      expect(await rows()).toEqual(['Reports', 'Day one']);
+    });
+
+    it('leaves typing the access code when the camera is refused', async () => {
+      openPage();
+      await press(words.en.scan);
+      await screen.findByText(/^Camera permission was denied/);
+      await typeCode();
+
+      expect(await rows()).toEqual(['Reports', 'Day one']);
+    });
+
+    it('closes the scanner when the player chooses to type', async () => {
+      openPage();
+      await press(words.en.scan);
+      await press(words.en.type);
+
+      expect(screen.queryByRole('heading', { name: 'Scan a QR code' })).toBeNull();
+    });
+
+    it('closes the datapad when its card is deactivated', async () => {
+      const { datapads } = openPage();
+      await scan(sampleQrCode);
+      await rows();
+      datapads.change("Captain's log", { isCardActive: false });
+      await press('Day one');
+
+      expect(await screen.findByText('This datapad no longer works.')).toBeTruthy();
+    });
   });
 
   describe('access code', () => {
@@ -147,6 +283,15 @@ describe('Datapads page (WEBFORM-17)', () => {
       await screen.findByText('This code is not recognized.');
 
       expect(screen.getByLabelText('Access code')).toHaveProperty('value', 'LOG124');
+    });
+
+    it('selects the wrong code, so the next one a scanner types replaces it', async () => {
+      openPage();
+      await typeCode('LOG124');
+      await screen.findByText('This code is not recognized.');
+      const field = screen.getByLabelText<HTMLInputElement>('Access code');
+
+      expect([field.selectionStart, field.selectionEnd]).toEqual([0, 'LOG124'.length]);
     });
 
     it('opens another datapad', async () => {
