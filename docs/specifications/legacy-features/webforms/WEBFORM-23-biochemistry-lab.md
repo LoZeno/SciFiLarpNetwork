@@ -23,7 +23,7 @@ Approved with the user on 2026-12-18, during the backlog grooming before Phase F
 
 ### Inputs
 
-- The player scans each card ([CROSSCUT-01](../../CROSSCUT-01-qr-capture.md)) or, without a camera, reads it with the still-image or keyboard-wedge scanner fallback; cards print only the QR code, so the code cannot be typed.
+- The player scans each card ([CROSSCUT-01](../../CROSSCUT-01-qr-capture.md)) or types the code printed on it, as in [WEBFORM-20](WEBFORM-20-identify-substance.md) (changed by the user on 2026-12-24, when cards got a code to type). A card counts once, whether it is scanned or typed.
   - Each card is one unit: three scans of the same ingredient give a quantity of 3, matched against the recipe quantities of [MANAGER-07](../manager-tabs/MANAGER-07-substances-ingredients.md) and [MANAGER-06](../manager-tabs/MANAGER-06-items-components.md).
 - Refused cards, each with its own code:
 
@@ -122,7 +122,7 @@ Approved with the user on 2026-12-18, during the backlog grooming before Phase F
 ## Acceptance criteria
 
 - Only authorized characters can use the workbench, enforced server-side.
-- Users can scan valid input cards (or read them with the CROSSCUT-01 still-image or keyboard-wedge fallback, the **Scanner input** field; cards print no readable code), see each input with its count, remove/reset entries, and submit an explicit attempt; repeated, used-up and wrong-kind cards are refused. Each refusal has its own code (Inputs), with API tests.
+- Users can scan valid input cards (or read them with the CROSSCUT-01 still-image fallback, or by typing the code printed on them), see each input with its count, remove/reset entries, and submit an explicit attempt; repeated, used-up and wrong-kind cards are refused. Each refusal has its own code (Inputs), with API tests.
 - A card past its expiry date is accepted, with an API test.
 - The server resolves the submitted card copies against configured recipes, quantities and recipe levels; client-supplied names or hidden IDs cannot fabricate a recipe.
 - A success shows the product's name, type, role, description, effect, use mode, efficacy, expiry and picture (cost and rarity stay hidden, as in identification), uses up every input card, and adds a pending product with a pickup code; a mix beyond the character's level and a mix that makes nothing give their own clear outcomes.
@@ -154,4 +154,4 @@ Approved with the user on 2026-12-18, during the backlog grooming before Phase F
 - A character whose workbench access ends after a success can still read its products and pickup codes, with an API test, and sees the **My products** tile, with a web client test.
 - A product made while the Management list is open appears without reloading by hand, with a Management-client test.
 - When another administrator prints a selected product, or a new product moves a selected one to the next page, it leaves the selection with a note and the rest still prints, each with a Management-client test.
-- QR capture follows CROSSCUT-01, with only its still-image or keyboard-wedge fallback (the **Scanner input** field; cards print no readable code); all content remains fictional game data.
+- QR capture follows CROSSCUT-01, with its still-image fallback and the typed code of WEBFORM-20; all content remains fictional game data.

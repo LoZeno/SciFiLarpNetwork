@@ -103,9 +103,12 @@ Effects, durations and costs are written as text in the effect field and the eff
 - The client gives every print an identifier before sending it. Sending the same identifier again with the same substances and number of copies returns the same cards and creates nothing new; with different content it is refused.
 - **Reprint** prints existing copies again, chosen one by one or as a whole earlier print, with the same QR codes. It creates nothing new, and it works for archived substances and deactivated copies. A reprint follows the same one-card rule.
 - **Preview cards** shows the selected substances with a sample QR code and saves nothing.
-- The cards are rendered by Typst like item cards: four cards per A4 page, each row one card with the front on the left and the back on the right. The backend ships one default template per card; administrators can replace them as defined in [SPEC-33](../../SPEC-33-substance-card-templates.md).
-- **Ingredient card.** Front: the label “Ingredient”, the name, the copy's QR code, and the use mode. Back: the type, the description, and the expiry date when set.
-- **Substance card.** Front: the label “Substance”, the copy's QR code, and the use mode. The name is not on the front, so players need to identify the substance. Back: the name, the type, the description, the effect, the efficacy, and the expiry date when set.
+- The cards are rendered by Typst like item cards: four cards per A4 sheet, each row one card. The backend ships one default template for both cards; administrators can replace them as defined in [SPEC-33](../../SPEC-33-substance-card-templates.md).
+- Changed by the user on 2026-12-24, so that a stapled card does not tell what it does until a player identifies it or uses it:
+  - Ingredient cards and substance cards look the same. They are printed on both sides of the paper, cut, folded in half like a book, and stapled.
+  - **Front:** the copy's QR code only. **Back:** the copy's code to type, the use mode, the type, and the description when set. The role is not printed.
+  - **Inside:** the name on one page; the effect when set, the efficacy, and the expiry date when set on the other.
+  - The code to type is the one of item cards ([MANAGER-06](MANAGER-06-items-components.md)).
 - Cost, rarity and image are not printed. Labels are localized; user content is printed as entered.
 
 ### Lists and rights
