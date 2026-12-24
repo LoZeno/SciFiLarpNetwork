@@ -306,6 +306,17 @@ describe('Writing a message (WEBFORM-33)', () => {
       ]);
     });
 
+    it('confirms the reply inside the message it answers', async () => {
+      await reply();
+      await sendAndWait();
+
+      expect(
+        within(screen.getByRole('dialog', { name: 'Messages' })).getByText(
+          'Your message was sent.',
+        ),
+      ).toBeDefined();
+    });
+
     it('names the answered message', async () => {
       const world = await reply();
       await sendAndWait();

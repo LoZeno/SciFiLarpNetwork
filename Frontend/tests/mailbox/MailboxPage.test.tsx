@@ -513,6 +513,31 @@ describe('Mailbox page (WEBFORM-33)', () => {
       ]);
     });
 
+    it('confirms the add inside the open message', async () => {
+      await openSenderForm([]);
+      await press('Save');
+      await screen.findByText('The sender was added to your contacts.');
+
+      expect(
+        within(screen.getByRole('dialog', { name: 'Messages' })).getByText(
+          'The sender was added to your contacts.',
+        ),
+      ).toBeDefined();
+    });
+
+    it('confirms the link inside the open message', async () => {
+      await openSenderForm([sampleContact({ name: 'Old Vex' })]);
+      await press('Save');
+      await press('Link to this sender');
+      await screen.findByText('Your contact now follows this sender.');
+
+      expect(
+        within(screen.getByRole('dialog', { name: 'Messages' })).getByText(
+          'Your contact now follows this sender.',
+        ),
+      ).toBeDefined();
+    });
+
     it('sends the message, never an address', async () => {
       const world = await openSenderForm([]);
       await press('Save');

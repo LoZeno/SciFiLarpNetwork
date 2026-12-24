@@ -1,5 +1,6 @@
 import { act, cleanup, fireEvent, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { successNoticeDurationMs } from '../../src/hud/SuccessNotice';
 import { receivedMessage, type FakeMessage } from '../../stories/fakeApi/fakeMailbox';
 import { chooseArea, openPane } from '../signedIn/openSignedIn';
 import {
@@ -13,11 +14,13 @@ import {
   sends,
   settle,
   texts,
+  type,
   valueOf,
   writeDraft,
   type MailboxWorld,
 } from './openMailbox';
 
+const notSent = 'Your message was not sent. Press Continue your message to see why.';
 const late = receivedMessage({ messageId: 'message-late', title: 'Late news' });
 
 /** Signs the character in again, as the sign-in screen would, so the mailbox can be opened once more. */
@@ -335,6 +338,78 @@ describe('Unsent messages and live updates (WEBFORM-33)', () => {
         expect(
           await screen.findByText('The requested information could not be found.'),
         ).toBeDefined();
+      });
+
+      describe('after a dismiss', () => {
+        afterEach(() => {
+          vi.useRealTimers();
+        });
+
+        async function refuseDismissed() {
+          const release = await refuseHeld();
+          await dismissPanel();
+          await answer(release);
+        }
+
+        it('says so on the list', async () => {
+          await refuseDismissed();
+
+          expect(await screen.findByText(notSent)).toBeDefined();
+        });
+
+        it('keeps saying so longer than a success notice stays', async () => {
+          vi.useFakeTimers({ shouldAdvanceTime: true });
+          await refuseDismissed();
+          await act(async () => {
+            await vi.advanceTimersByTimeAsync(successNoticeDurationMs * 2);
+          });
+
+          expect(screen.getByText(notSent)).toBeDefined();
+        });
+
+        it('stops saying so once the panel is opened again', async () => {
+          await refuseDismissed();
+          await press(texts.continueDraft);
+          await press('Close');
+          await settle();
+
+          expect(screen.queryByText(notSent)).toBeNull();
+        });
+
+        it('stops saying so when the player closes the notice', async () => {
+          await refuseDismissed();
+          const notice = (await screen.findByText(notSent)).closest('section')!;
+          fireEvent.click(within(notice).getByRole('button', { name: 'Close' }));
+          await settle();
+
+          expect(screen.queryByText(notSent)).toBeNull();
+        });
+
+        it('says so inside the message the reply was written from', async () => {
+          const world = await openMailbox({ messages: [receivedMessage()] });
+          await openMessage('Supply run');
+          await press('Reply');
+          type('Text', 'On my way.');
+          world.mailbox.interrupt('POST /sent', { status: 404, code: 'errors.notFound' });
+          const release = world.mailbox.holdAnswer('POST /sent');
+          await press('Send');
+          await settle();
+          await dismissPanel();
+          await answer(release);
+
+          expect(
+            within(screen.getByRole('dialog', { name: 'Messages' })).getByText(notSent),
+          ).toBeDefined();
+        });
+      });
+
+      it('does not say so on the list when the panel was open', async () => {
+        const release = await refuseHeld();
+        await answer(release);
+        await press('Close');
+        await settle();
+
+        expect(screen.queryByText(notSent)).toBeNull();
       });
     });
 

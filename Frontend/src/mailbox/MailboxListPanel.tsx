@@ -3,13 +3,11 @@ import { Link } from 'react-router-dom';
 import type { Load } from '../api/useLoad';
 import { LoadingLine } from '../hud/Crt';
 import { HudButton } from '../hud/HudButton';
-import { SuccessNotice } from '../hud/SuccessNotice';
 import { TitledPanel } from '../hud/TitledPanel';
 import { formatDateTime, formatNumber, useLocale } from '../i18n/LocaleProvider';
 import type { Locale, MessageKey } from '../i18n/messages';
 import { LoadFailure } from '../networks/PlayerShell';
 import type { MailboxView, MessagePage, MessageSummary } from './mailbox';
-import type { ShownNotice } from './mailboxNotice';
 
 /** Where the player is in the mailbox, as the page's address keeps it. */
 export interface MailboxPlace {
@@ -33,7 +31,7 @@ const emptyTexts: Readonly<Record<MailboxView, MessageKey>> = {
 };
 
 /**
- * The Inbox or the Sent view, newest first, one page at a time. `notice` says what the player has just done, and
+ * The Inbox or the Sent view, newest first, one page at a time. `notices` say what the player has just done, and
  * `children` come below the list, such as the error of a mailbox that can no longer be read.
  */
 export function MailboxListPanel({
@@ -41,8 +39,7 @@ export function MailboxListPanel({
   unreadCount,
   page,
   shown,
-  notice,
-  onNoticeClosed,
+  notices,
   hasDraft,
   onRetry,
   onWrite,
@@ -53,8 +50,7 @@ export function MailboxListPanel({
   readonly page: Load<MessagePage>;
   /** The page to show, which stays while the same page is read again after a change. */
   readonly shown: MessagePage | null;
-  readonly notice: ShownNotice | null;
-  readonly onNoticeClosed: () => void;
+  readonly notices: ReactNode;
   readonly hasDraft: boolean;
   readonly onRetry: () => void;
   readonly onWrite: () => void;
@@ -75,11 +71,7 @@ export function MailboxListPanel({
           {t('mailbox.sent')}
         </ViewLink>
       </nav>
-      {notice !== null && (
-        <SuccessNotice key={notice.id} onClose={onNoticeClosed}>
-          <p>{t(notice.text)}</p>
-        </SuccessNotice>
-      )}
+      {notices}
       {children}
       {page.state === 'failed' && <LoadFailure code={page.code} onRetry={onRetry} />}
       {page.state !== 'failed' && shown === null && <LoadingLine />}

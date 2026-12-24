@@ -1534,6 +1534,7 @@
   "mailbox.openDraft": "Open my message",
   "mailbox.replaceDraft": "You have an unsent message. Discard it and write the reply?",
   "mailbox.messageSent": "Your message was sent.",
+  "mailbox.messageNotSent": "Your message was not sent. Press Continue your message to see why.",
   "mailbox.hideConfirmation": "Hide this message? It disappears from this list, and this cannot be undone.",
   "mailbox.hidden": "The message was hidden.",
   "mailbox.savedToStorage": "A copy was saved at the top of your Storage.",

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { ClientRequests } from '../api/clientRequests';
 import type { SirenAction } from '../api/siren';
 import { useLoad } from '../api/useLoad';
@@ -27,10 +27,12 @@ export interface MessageRequests {
 /**
  * One message in a panel in front of the list: who sent it or whom it went to, when, its formatted text and its
  * attachments. Opening a received message marks it read. A received message never shows its other recipients.
+ * `notices` say what the player has just done from it, such as a reply sent.
  */
 export function MessageView({
   href,
   requests,
+  notices,
   mediaAddress,
   isLostAccess,
   onRead,
@@ -41,6 +43,7 @@ export function MessageView({
 }: {
   readonly href: string;
   readonly requests: MessageRequests;
+  readonly notices: ReactNode;
   readonly mediaAddress: (mediaId: string) => string | null;
   readonly isLostAccess: (code: string) => boolean;
   /** The message was marked read, so the unread count changed. */
@@ -88,6 +91,7 @@ export function MessageView({
         <MessageDetails
           message={load.value}
           requests={requests}
+          notices={notices}
           mediaAddress={mediaAddress}
           isLostAccess={isLostAccess}
           onReply={onReply}
@@ -103,6 +107,7 @@ export function MessageView({
 function MessageDetails({
   message,
   requests,
+  notices,
   mediaAddress,
   isLostAccess,
   onReply,
@@ -112,6 +117,7 @@ function MessageDetails({
 }: {
   readonly message: OpenMessage;
   readonly requests: MessageRequests;
+  readonly notices: ReactNode;
   readonly mediaAddress: (mediaId: string) => string | null;
   readonly isLostAccess: (code: string) => boolean;
   readonly onReply: (message: ReceivedMessage) => void;
@@ -162,6 +168,7 @@ function MessageDetails({
           </ul>
         </section>
       )}
+      {notices}
       {save.result?.kind === 'success' && (
         <SuccessNotice key={save.result.id} onClose={save.clear}>
           <p>{t(save.result.text)}</p>

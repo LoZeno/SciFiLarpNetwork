@@ -1534,6 +1534,7 @@
   "mailbox.openDraft": "Apri il mio messaggio",
   "mailbox.replaceDraft": "Hai un messaggio non inviato. Vuoi scartarlo e scrivere la risposta?",
   "mailbox.messageSent": "Il tuo messaggio è stato inviato.",
+  "mailbox.messageNotSent": "Il tuo messaggio non è stato inviato. Premi Continua il messaggio per vedere perché.",
   "mailbox.hideConfirmation": "Vuoi nascondere questo messaggio? Scompare da questo elenco, e non si può annullare.",
   "mailbox.hidden": "Il messaggio è stato nascosto.",
   "mailbox.savedToStorage": "Una copia è stata salvata all'inizio del tuo Archivio.",

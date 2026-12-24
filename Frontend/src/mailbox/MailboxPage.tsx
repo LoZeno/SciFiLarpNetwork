@@ -8,6 +8,7 @@ import { useDeviceApiClient } from '../device/useDeviceApiClient';
 import { LoadingLine } from '../hud/Crt';
 import { HudButton } from '../hud/HudButton';
 import { StatusMessage } from '../hud/StatusMessage';
+import { SuccessNotice } from '../hud/SuccessNotice';
 import { useLocale } from '../i18n/LocaleProvider';
 import type { SignedInCharacter } from '../networks/characterSession';
 import { LoadFailure } from '../networks/PlayerShell';
@@ -207,6 +208,8 @@ function OpenMailbox({
     move: moveNotice,
     clear: clearNotice,
   } = useMailboxNotice(place);
+  // In the session's memory, so a send refused while the player was on another page is still told on return.
+  const [sendRefused, setSendRefused] = useSessionState('mailbox.sendRefused', () => false);
   const [refreshes, setRefreshes] = useState(0);
   const listAttempt = `${place.view} ${place.pageNumber} ${mailbox.last === null} ${mailbox.changes} ${refreshes}`;
   const listAttempts = useRef({ key: listAttempt, count: 0 });
@@ -223,9 +226,10 @@ function OpenMailbox({
   const last = mailbox.last;
   const isComposing = composing && draft !== null;
   const answeredPage = page.load.state === 'loaded' ? page.load.value.pageNumber : null;
-  const shownNow = useRef({ place, sender, mounted: false });
+  const shownNow = useRef({ place, sender, isComposing, mounted: false });
   shownNow.current.place = place;
   shownNow.current.sender = sender;
+  shownNow.current.isComposing = isComposing;
   useEffect(() => {
     const shown = shownNow.current;
     shown.mounted = true;
@@ -233,6 +237,13 @@ function OpenMailbox({
       shown.mounted = false;
     };
   }, []);
+
+  useEffect(() => {
+    // The panel shown again says why the send was refused, so the notice has done its job.
+    if (isComposing) {
+      setSendRefused(false);
+    }
+  }, [isComposing, setSendRefused]);
 
   useEffect(() => {
     // A page past the end, as one becomes when its last message is hidden, is answered with the last page there is.
@@ -287,6 +298,24 @@ function OpenMailbox({
     );
   }
 
+  /** A refusal the panel cannot show, because the player had dismissed it before the answer came. */
+  function refused() {
+    if (!shownNow.current.isComposing) {
+      setSendRefused(true);
+    }
+  }
+
+  // Shown in front: in the open message when there is one, as the list behind it is out of reach.
+  const notices = (
+    <>
+      {notice !== null && (
+        <SuccessNotice key={notice.id} onClose={clearNotice}>
+          <p>{t(notice.text)}</p>
+        </SuccessNotice>
+      )}
+      {sendRefused && <SendRefusedNotice onClose={() => setSendRefused(false)} />}
+    </>
+  );
   const failedCode = mailbox.load.state === 'failed' ? mailbox.load.code : null;
   return (
     <>
@@ -299,8 +328,7 @@ function OpenMailbox({
           unreadCount={last.unreadCount}
           page={page.load}
           shown={page.shown}
-          notice={notice}
-          onNoticeClosed={clearNotice}
+          notices={place.messageId === null ? notices : null}
           hasDraft={draft !== null}
           onRetry={() => setRefreshes((count) => count + 1)}
           onWrite={() => {
@@ -325,6 +353,7 @@ function OpenMailbox({
             key={`${place.view} ${place.messageId}`}
             href={messageHref(last, place.view, place.messageId)}
             requests={{ hide: hide.requests, copy: copy.requests }}
+            notices={notices}
             mediaAddress={mediaAddress}
             isLostAccess={isLostAccess}
             onRead={changed}
@@ -358,6 +387,7 @@ function OpenMailbox({
               showNotice('mailbox.messageSent', shownNow.current.place);
               changed();
             }}
+            onRefused={refused}
             onClose={() => setComposing(false)}
           />
         )}
@@ -395,6 +425,19 @@ function OpenMailbox({
         onCancel={() => setReplacement(null)}
       />
     </>
+  );
+}
+
+/** Stays until the player closes it or opens the message again, unlike a success notice. */
+function SendRefusedNotice({ onClose }: { readonly onClose: () => void }) {
+  const { t } = useLocale();
+  return (
+    <StatusMessage kind="error">
+      <p>{t('mailbox.messageNotSent')}</p>
+      <div className="form-buttons">
+        <HudButton onClick={onClose}>{t('common.close')}</HudButton>
+      </div>
+    </StatusMessage>
   );
 }
 
