@@ -20,6 +20,29 @@ import {
   writeDraft,
 } from './openMailbox';
 
+/** While `held` is a list, a place the player goes to waits there instead of reaching the address. */
+const address = vi.hoisted((): { held: (() => void)[] | null } => ({ held: null }));
+
+vi.mock('react-router-dom', async (importActual) => {
+  const actual = await importActual<typeof import('react-router-dom')>();
+  return {
+    ...actual,
+    useSearchParams: (): ReturnType<typeof actual.useSearchParams> => {
+      const [search, setSearch] = actual.useSearchParams();
+      return [
+        search,
+        (next, options) => {
+          if (address.held !== null && options?.replace !== true) {
+            address.held.push(() => setSearch(next, options));
+          } else {
+            setSearch(next, options);
+          }
+        },
+      ];
+    },
+  };
+});
+
 const plans = { attachmentId: 'attachment-plans', title: 'Plans', body: '## Deck plans' };
 
 function manyMessages(count: number): readonly FakeMessage[] {
@@ -58,6 +81,7 @@ describe('Mailbox page (WEBFORM-33)', () => {
   afterEach(() => {
     cleanup();
     vi.unstubAllGlobals();
+    address.held = null;
   });
 
   describe('views', () => {
@@ -282,6 +306,26 @@ describe('Mailbox page (WEBFORM-33)', () => {
         await hideTheLastPagesOnlyMessage();
 
         expect(await screen.findByText('The message was hidden.')).toBeDefined();
+      });
+
+      it('stays hidden, and says so, when the list is read before the address changes', async () => {
+        const world = createWorld({ messages: manyMessages(21) });
+        openApp(world, `${mailboxPagePath}?view=inbox&page=2`);
+        await openMessage('Report 1');
+        const held: (() => void)[] = [];
+        address.held = held;
+        await confirmHide();
+        await vi.waitFor(() => expect(held).toHaveLength(1));
+        await settle();
+        address.held = null;
+        act(() => held.forEach((change) => change()));
+        await screen.findByText('Report 21');
+        await settle();
+
+        expect({
+          address: world.location().search,
+          notice: screen.queryByText('The message was hidden.') !== null,
+        }).toEqual({ address: '?view=inbox&page=1', notice: true });
       });
     });
 
