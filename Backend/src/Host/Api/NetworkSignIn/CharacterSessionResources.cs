@@ -1,5 +1,6 @@
 using SciFiLarpNetwork.Backend.Api.CharacterFeatures;
 using SciFiLarpNetwork.Backend.Api.Devices;
+using SciFiLarpNetwork.Backend.Api.PlayerLive;
 using SciFiLarpNetwork.Backend.Application.Networks;
 using SciFiLarpNetwork.Backend.Application.NetworkSignIn;
 using SciFiLarpNetwork.Backend.Application.Players;
@@ -10,8 +11,8 @@ using SciFiLarpNetwork.Common.Siren;
 namespace SciFiLarpNetwork.Backend.Api.NetworkSignIn;
 
 /// <summary>
-/// Builds the representation of a character session: who is signed in, and a link for each feature the character may
-/// open now (WEBFORM-38).
+/// Builds the representation of a character session: who is signed in, the player live updates, and a link for each
+/// feature the character may open now (WEBFORM-38).
 /// </summary>
 public sealed class CharacterSessionResources(
     IEnumerable<CharacterFeature> features,
@@ -38,6 +39,7 @@ public sealed class CharacterSessionResources(
                 new SirenLink { Rel = ["self"], Href = resources.CharacterSessionPath },
                 new SirenLink { Rel = [SirenRelations.Network], Href = resources.NetworkPath(network.NetworkId) },
                 new SirenLink { Rel = [SirenRelations.Device], Href = resources.DevicePath },
+                new SirenLink { Rel = [SirenRelations.LiveUpdates], Href = $"{pathBase}{PlayerHub.Path}" },
                 .. await FeatureLinksAsync(session.CharacterId, inboxName is not null, pathBase, cancellationToken)
             ],
             Actions = [resources.EndCharacterSessionAction()]

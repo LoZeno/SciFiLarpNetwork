@@ -63,6 +63,15 @@ public sealed class MailboxLiveUpdatesTests(AdministratorAuthenticationFactory f
     }
 
     [Fact]
+    public async Task CharacterSessionLinksToTheLiveUpdates()
+    {
+        var kira = await data.Characters.SignedInAsync();
+
+        Assert.Equal(LivePath, (await data.DocumentAsync(kira, "/local/api/v1/device/character-session"))
+            .LinkHref(SirenRelations.LiveUpdates));
+    }
+
+    [Fact]
     public async Task RecipientAndSenderHearTheInboxChanged()
     {
         var kira = await data.Characters.SignedInAsync();
