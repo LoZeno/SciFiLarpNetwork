@@ -1,3 +1,4 @@
+using System.Text;
 using Microsoft.Extensions.DependencyInjection;
 using SciFiLarpNetwork.Backend.Application.CardTemplates;
 using SciFiLarpNetwork.Backend.Application.Substances;
@@ -22,4 +23,18 @@ public sealed class IngredientCardTemplateServiceTests(AdministratorAuthenticati
     protected override string CardKind => "ingredient";
 
     protected override string DefaultTemplateStart => "// Default substance card template,";
+
+    [Trait("Category", "Typst")]
+    [Theory]
+    [InlineData("card.effect != none")]
+    [InlineData("card.efficacy == 999")]
+    public async Task TemplateThatFailsOnAFieldIngredientsCanHaveIsRejected(string condition)
+    {
+        var template = Encoding.UTF8.GetBytes(
+            $$"""#for card in json("cards.json").cards { if {{condition}} { panic("not handled") } }""");
+
+        var result = await Templates.UploadAsync(0, template, Sample, TestContext.Current.CancellationToken);
+
+        Assert.Equal(CardTemplateOutcome.InvalidTemplate, result.Outcome);
+    }
 }

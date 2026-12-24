@@ -124,7 +124,7 @@ Approved with the user on 2026-11-30:
 
 - Substances have their own backend types, parallel to items; only small helpers (name and text rules, image checks, Typst) are shared. [SPEC-34](../../SPEC-34-shared-copies-and-printing.md) later replaces the parallel copy and print code with one shared part.
 - The API paths are `/api/v1/substance-types`, `/api/v1/substances`, `/api/v1/substance-copies`, `/api/v1/substance-images` and `/api/v1/substance-cards/{print,reprint,reprint-print,preview}`. The server picks the card from the role.
-- Printing uses the embedded default templates `ingredient-cards.typ` and `substance-cards.typ`; uploading templates is [SPEC-33](../../SPEC-33-substance-card-templates.md).
+- Both kinds of card print with one embedded default template, `substance-cards.typ` (changed on 2026-12-24); `ingredient-cards.typ` is only the download name of the ingredient card's template. Uploading templates is [SPEC-33](../../SPEC-33-substance-card-templates.md).
 - Recipes are unique across all substances, whatever their role.
 - Mixed selections are refused by print, reprint and preview.
 - The Management application has a **Substances** screen (Italian: **Sostanze**) after Items, laid out like the Items screen. A **Substance types** button opens the type list, whose rows read “Name (Role)”; a new type asks for a name and a role, and a rename changes only the name. Rarities stay managed on the Items screen.

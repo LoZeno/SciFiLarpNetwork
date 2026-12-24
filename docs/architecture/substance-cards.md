@@ -67,4 +67,4 @@ Each kind's template follows every rule of the [character-card uploaded template
 | Ingredient card | `/api/v1/card-templates/ingredient` | `SampleIngredientCards` | `ingredient-cards.typ` | `ingredient-cards-preview.pdf` |
 | Substance card | `/api/v1/card-templates/substance` | `SampleSubstanceCards` | `substance-cards.typ` | `substance-cards-preview.pdf` |
 
-An upload is checked by printing four made-up sample cards of its kind: one with every field set, one with very long text (the substance one also has efficacy 999), one with no optional field, and one archived substance. A template that passes this check but fails on real cards at print time answers `errors.cardRenderingFailed`.
+An upload is checked by printing four made-up sample cards of its kind: one with every field set, one with very long text and efficacy 999, one with no optional field, and one archived substance. A template that passes this check but fails on real cards at print time answers `errors.cardRenderingFailed`.
