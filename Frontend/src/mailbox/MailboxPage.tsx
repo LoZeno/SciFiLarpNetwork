@@ -10,6 +10,7 @@ import { HudButton } from '../hud/HudButton';
 import { StatusMessage } from '../hud/StatusMessage';
 import { SuccessNotice } from '../hud/SuccessNotice';
 import { useLocale } from '../i18n/LocaleProvider';
+import type { MessageKey } from '../i18n/messages';
 import type { SignedInCharacter } from '../networks/characterSession';
 import { LoadFailure } from '../networks/PlayerShell';
 import { FrontLayer } from '../signedIn/FrontLayer';
@@ -24,7 +25,7 @@ import {
   storageMediaAddress,
   type Storage,
 } from '../storage/storage';
-import { ComposePanel } from './ComposePanel';
+import { ComposePanel, type SendFailureKind } from './ComposePanel';
 import {
   loadMessagePage,
   messageHref,
@@ -208,8 +209,11 @@ function OpenMailbox({
     move: moveNotice,
     clear: clearNotice,
   } = useMailboxNotice(place);
-  // In the session's memory, so a send refused while the player was on another page is still told on return.
-  const [sendRefused, setSendRefused] = useSessionState('mailbox.sendRefused', () => false);
+  // In the session's memory, so a send that failed while the player was on another page is still told on return.
+  const [sendFailure, setSendFailure] = useSessionState<SendFailureKind | null>(
+    'mailbox.sendFailureNotice',
+    () => null,
+  );
   // Also there, as the answer may come after the player left Messages and came back: the page shown then tells it.
   const [sendAnswer, setSendAnswer] = useSessionState<SendAnswer | null>(
     'mailbox.sendAnswer',
@@ -245,9 +249,9 @@ function OpenMailbox({
   useEffect(() => {
     // The panel shown again says why the send was refused, so the notice has done its job.
     if (isComposing) {
-      setSendRefused(false);
+      setSendFailure(null);
     }
-  }, [isComposing, setSendRefused]);
+  }, [isComposing, setSendFailure]);
 
   const tellSendAnswer = useRef((_answer: SendAnswer) => undefined as void);
   tellSendAnswer.current = (answer) => {
@@ -256,7 +260,7 @@ function OpenMailbox({
       changed();
     } else if (!isComposing) {
       // Only a panel the player dismissed cannot say why itself.
-      setSendRefused(true);
+      setSendFailure(answer);
     }
   };
   useEffect(() => {
@@ -327,7 +331,9 @@ function OpenMailbox({
           <p>{t(notice.text)}</p>
         </SuccessNotice>
       )}
-      {sendRefused && <SendRefusedNotice onClose={() => setSendRefused(false)} />}
+      {sendFailure !== null && (
+        <SendFailedNotice failure={sendFailure} onClose={() => setSendFailure(null)} />
+      )}
     </>
   );
   const failedCode = mailbox.load.state === 'failed' ? mailbox.load.code : null;
@@ -398,7 +404,7 @@ function OpenMailbox({
               // A late answer is confirmed where the player is now, not in the view they have left.
               setSendAnswer('sent');
             }}
-            onRefused={() => setSendAnswer('refused')}
+            onFailed={setSendAnswer}
             onClose={() => setComposing(false)}
           />
         )}
@@ -439,14 +445,25 @@ function OpenMailbox({
   );
 }
 
-type SendAnswer = 'sent' | 'refused';
+type SendAnswer = 'sent' | SendFailureKind;
+
+const failureTexts: Readonly<Record<SendFailureKind, MessageKey>> = {
+  refused: 'mailbox.messageNotSent',
+  unknown: 'mailbox.messageMaybeNotSent',
+};
 
 /** Stays until the player closes it or opens the message again, unlike a success notice. */
-function SendRefusedNotice({ onClose }: { readonly onClose: () => void }) {
+function SendFailedNotice({
+  failure,
+  onClose,
+}: {
+  readonly failure: SendFailureKind;
+  readonly onClose: () => void;
+}) {
   const { t } = useLocale();
   return (
     <StatusMessage kind="error">
-      <p>{t('mailbox.messageNotSent')}</p>
+      <p>{t(failureTexts[failure])}</p>
       <div className="form-buttons">
         <HudButton onClick={onClose}>{t('common.close')}</HudButton>
       </div>

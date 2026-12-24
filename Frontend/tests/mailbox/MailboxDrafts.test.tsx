@@ -22,6 +22,7 @@ import {
 } from './openMailbox';
 
 const notSent = 'Your message was not sent. Press Continue your message to see why.';
+const maybeNotSent = 'Your message may not have been sent. Press Continue your message to check.';
 const late = receivedMessage({ messageId: 'message-late', title: 'Late news' });
 
 /** Signs the character in again, as the sign-in screen would, so the mailbox can be opened once more. */
@@ -443,6 +444,19 @@ describe('Unsent messages and live updates (WEBFORM-33)', () => {
         await answer(release);
 
         expect(screen.queryByText(notSent)).toBeNull();
+      });
+
+      it('says it may not have been sent after a server failure', async () => {
+        const world = await openMailbox();
+        await writeDraft({ title: 'Secret plan' });
+        world.mailbox.interrupt('POST /sent', { status: 503, code: 'errors.requestFailed' });
+        const release = world.mailbox.holdAnswer('POST /sent');
+        await press('Send');
+        await settle();
+        await dismissPanel();
+        await answer(release);
+
+        expect(await screen.findByText(maybeNotSent)).toBeDefined();
       });
 
       it('does not say so on the list when the panel was open', async () => {

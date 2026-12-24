@@ -30,6 +30,8 @@ import { RecipientList } from './RecipientList';
 
 type Picker = 'none' | 'contact' | 'file';
 
+export type SendFailureKind = 'refused' | 'unknown';
+
 /** Why the last send of the draft `draftId` was refused. */
 interface SendFailure {
   readonly draftId: string;
@@ -51,7 +53,7 @@ export function ComposePanel({
   requestPreview,
   isLostAccess,
   onSent,
-  onRefused,
+  onFailed,
   onClose,
 }: {
   readonly draft: MessageDraft;
@@ -64,8 +66,11 @@ export function ComposePanel({
   readonly isLostAccess: (code: string) => boolean;
   /** The send of the draft `draftId` went out; it may no longer be the draft shown. */
   readonly onSent: (draftId: string) => void;
-  /** The server refused the send, so it surely did not go out; the panel may have been dismissed meanwhile. */
-  readonly onRefused: () => void;
+  /**
+   * The send failed: `refused` when the server refused it, so it surely did not go out, `unknown` when it may still
+   * have. The panel may have been dismissed meanwhile.
+   */
+  readonly onFailed: (failure: SendFailureKind) => void;
   readonly onClose: () => void;
 }) {
   const { t } = useLocale();
@@ -111,9 +116,7 @@ export function ComposePanel({
       }
       changeSent((current) => markRefusal(current, error));
       setFailed({ draftId: sent, code });
-      if (isRefusal(error)) {
-        onRefused();
-      }
+      onFailed(isRefusal(error) ? 'refused' : 'unknown');
     }
   }
 
