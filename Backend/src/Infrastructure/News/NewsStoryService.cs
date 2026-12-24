@@ -47,26 +47,14 @@ internal sealed class NewsStoryService(
         var stories = session.Query<NewsStoryDocument>().Where(story => story.NetworkId == networkId);
         if (query.ActiveAt is { } activeAt)
         {
-            var time = NewsStoryTimes.ToStoredPrecision(activeAt);
-            stories = stories.Where(story => story.StartsAtUtc <= time && story.EndsAtUtc > time);
+            stories = stories.ActiveAt(activeAt);
         }
 
         var page = await stories
-            .OrderByDescending(story => story.StartsAtUtc)
-            .ThenByDescending(story => story.Id)
+            .LatestStartFirst()
             .ToPagedListAsync(query.PageNumber, NewsStoryQuery.PageSize, cancellationToken);
-        var authors = await AuthorsAsync(session, page.Select(story => story.AuthorId), cancellationToken);
-        var now = timeProvider.GetUtcNow();
         return new NewsStoryPage(
-            page.Select(story => new NewsStorySummary(
-                    story.Id,
-                    story.NetworkId,
-                    Describe(authors, story.AuthorId),
-                    story.Title,
-                    story.StartsAtUtc,
-                    story.EndsAtUtc,
-                    NewsStoryTimes.StatusAt(story.StartsAtUtc, story.EndsAtUtc, now)))
-                .ToArray(),
+            await session.SummarizeAsync([.. page], timeProvider.GetUtcNow(), cancellationToken),
             (int)page.PageNumber,
             Math.Max(1, (int)page.PageCount),
             page.TotalItemCount);
@@ -273,7 +261,6 @@ internal sealed class NewsStoryService(
         CancellationToken cancellationToken)
     {
         var network = await session.LoadAsync<NetworkDocument>(story.NetworkId, cancellationToken);
-        var authors = await AuthorsAsync(session, [story.AuthorId], cancellationToken);
         var media = story.MediaIds.Length == 0
             ? []
             : (await session.LoadManyAsync<MediaDocument>(cancellationToken, story.MediaIds)).ToDictionary(item => item.Id);
@@ -284,7 +271,7 @@ internal sealed class NewsStoryService(
             network is null
                 ? new NewsNetwork(story.NetworkId, false, null, false)
                 : new NewsNetwork(network.Id, true, network.Name, network.IsEnabled),
-            Describe(authors, story.AuthorId),
+            await session.DescribeAuthorAsync(story.AuthorId, cancellationToken),
             story.Title,
             story.Body,
             story.StartsAtUtc,
@@ -296,22 +283,6 @@ internal sealed class NewsStoryService(
             administrators.Describe(story.SavedBy),
             story.Version);
     }
-
-    private static async Task<IReadOnlyDictionary<Guid, CharacterDocument>> AuthorsAsync(
-        IQuerySession session,
-        IEnumerable<Guid> authorIds,
-        CancellationToken cancellationToken)
-    {
-        Guid[] ids = [.. authorIds.Distinct()];
-        return ids.Length == 0
-            ? new Dictionary<Guid, CharacterDocument>()
-            : (await session.LoadManyAsync<CharacterDocument>(cancellationToken, ids)).ToDictionary(character => character.Id);
-    }
-
-    private static NewsCharacter Describe(IReadOnlyDictionary<Guid, CharacterDocument> authors, Guid authorId) =>
-        authors.TryGetValue(authorId, out var author)
-            ? new NewsCharacter(authorId, true, author.Number, author.Name, author.IsArchived)
-            : new NewsCharacter(authorId, false, null, null, false);
 
     private static NewsResult<NewsStoryDetails> Success(NewsStoryDetails details) =>
         NewsResults.Success(details);

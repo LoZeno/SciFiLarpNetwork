@@ -1,5 +1,4 @@
 using JasperFx;
-using JasperFx.Events;
 using Marten;
 using SciFiLarpNetwork.Backend.Application.Mailbox;
 using SciFiLarpNetwork.Backend.Application.Messages;
@@ -27,32 +26,13 @@ internal sealed class MailboxCommandService(
 {
     private const string HideAction = "mailbox/hide";
 
-    /// <summary>How many times a mark runs before a lost race is let through as a failure.</summary>
-    private const int MarkAttempts = 10;
-
     public Task<MessageResult<MailboxSummary>> MarkReadAsync(MessageOwner owner, Guid messageId,
         CancellationToken cancellationToken = default) =>
-        RetriedAsync(() => MarkReadOnceAsync(owner, messageId, cancellationToken));
+        LostRaces.RetriedAsync(() => MarkReadOnceAsync(owner, messageId, cancellationToken));
 
     public Task<MessageResult<MailboxSummary>> HideAsync(MessageOwner owner, Guid requestId, MailboxView view,
         Guid messageId, CancellationToken cancellationToken = default) =>
-        RetriedAsync(() => HideOnceAsync(owner, requestId, view, messageId, cancellationToken));
-
-    private static async Task<TResult> RetriedAsync<TResult>(Func<Task<TResult>> attempt)
-    {
-        for (var tried = 1; ; tried++)
-        {
-            try
-            {
-                return await attempt();
-            }
-            catch (Exception exception) when (tried < MarkAttempts &&
-                exception is ConcurrencyException or ExistingStreamIdCollisionException)
-            {
-                // Another mark on this inbox was saved first; nothing of this one was written.
-            }
-        }
-    }
+        LostRaces.RetriedAsync(() => HideOnceAsync(owner, requestId, view, messageId, cancellationToken));
 
     private async Task<MessageResult<MailboxSummary>> MarkReadOnceAsync(MessageOwner owner, Guid messageId,
         CancellationToken cancellationToken)

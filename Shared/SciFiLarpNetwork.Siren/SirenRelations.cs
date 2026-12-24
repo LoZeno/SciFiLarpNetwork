@@ -45,6 +45,7 @@ public static class SirenRelations
     public const string ReplySource = "urn:scifilarnetwork:rels:reply-source";
     public const string LiveUpdates = "urn:scifilarnetwork:rels:live-updates";
     public const string News = "urn:scifilarnetwork:rels:news";
+    public const string NewsFeed = "urn:scifilarnetwork:rels:news-feed";
     public const string Media = "urn:scifilarnetwork:rels:media";
     public const string MediaContent = "urn:scifilarnetwork:rels:media-content";
     public const string Network = "urn:scifilarnetwork:rels:network";

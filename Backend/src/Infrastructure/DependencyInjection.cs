@@ -197,6 +197,7 @@ public static class DependencyInjection
         services.TryAddSingleton<IPlayerNotifications, NoPlayerNotifications>();
         services.AddSingleton(new MediaFileStore(MediaRootPath(configuration)));
         services.AddSingleton<INewsStoryService, NewsStoryService>();
+        services.AddSingleton<INewsFeedService, NewsFeedService>();
         services.AddSingleton(StreamLocks.FromConfiguration(configuration));
         services.AddSingleton<MediaReferences>();
         services.AddSingleton<IMediaUseCheck, NewsMediaUseCheck>();
@@ -537,13 +538,15 @@ public static class DependencyInjection
 
             options.Events.AddEventType<NewsStoryCreated>();
             options.Events.AddEventType<NewsStoryEdited>();
+            options.Events.AddEventType<NewsStoryRead>();
             options.Events.AddEventType<MediaUploaded>();
             options.Events.AddEventType<MediaReferenced>();
             options.Events.AddEventType<MediaRemoved>();
 
-            // Saving reads these write models (a repeated submission, media in use), and the list and details show a
-            // story or media item right after it is saved.
+            // Saving reads these write models (a repeated submission, a version already read, media in use), and the lists
+            // and details show a story, its read mark or a media item right after it is saved.
             options.Projections.Add<NewsStoryProjection>(ProjectionLifecycle.Inline);
+            options.Projections.Add<NewsReadMarkProjection>(ProjectionLifecycle.Inline);
             options.Projections.Add<MediaProjection>(ProjectionLifecycle.Inline);
 
             options.Events.AddEventType<PrintCreated>();

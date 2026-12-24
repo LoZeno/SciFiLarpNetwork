@@ -1,5 +1,6 @@
 using SciFiLarpNetwork.Backend.Api.CharacterFeatures;
 using SciFiLarpNetwork.Backend.Api.ContentBodies;
+using SciFiLarpNetwork.Backend.Api.Media;
 using SciFiLarpNetwork.Backend.Application.Storages;
 using SciFiLarpNetwork.Backend.Domain.ContentTrees;
 using SciFiLarpNetwork.Backend.Domain.Storages;
@@ -151,9 +152,7 @@ internal sealed class StorageResources(IApplicationText text, string pathBase)
 
     private SirenLink StorageLink() => new() { Rel = [SirenRelations.Storage], Href = StoragePath };
 
-    /// <summary>Where a client loads the pictures and videos named in a body, with <c>{mediaId}</c> filled in.</summary>
-    private SirenLink MediaContentLink() =>
-        new() { Rel = [SirenRelations.MediaContent], Href = $"{pathBase}/api/v1/device/media/{{mediaId}}/content" };
+    private SirenLink MediaContentLink() => PlayerMediaLinks.Content(pathBase);
 
     private SirenAction AddFolderAction() =>
         new()

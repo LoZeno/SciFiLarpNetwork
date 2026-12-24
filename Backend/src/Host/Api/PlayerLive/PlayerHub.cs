@@ -6,9 +6,9 @@ namespace SciFiLarpNetwork.Backend.Api.PlayerLive;
 /// <summary>
 /// Live updates for signed-in players (WEBFORM-33), apart from the administrator <c>MessageHub</c>. The connection
 /// authenticates with the device and character session cookies, and hears only bare <see cref="InboxChangedMethod"/>
-/// and <see cref="FeedChangedMethod"/> signals for its own character and network, with no arguments, plus one
-/// <see cref="InboxChangedMethod"/> as soon as it is registered. Clients only listen. The server closes the connection
-/// once the character session ends for any reason: it checks the session before each signal and at least once a minute.
+/// and <see cref="FeedChangedMethod"/> signals for its own character and network, with no arguments, plus one of each
+/// as soon as it is registered. Clients only listen. The server closes the connection once the character session ends
+/// for any reason: it checks the session before each signal and at least once a minute.
 /// </summary>
 [AllowAnonymous]
 public sealed class PlayerHub(PlayerConnections connections, PlayerSessionCheck sessions) : Hub
@@ -32,8 +32,9 @@ public sealed class PlayerHub(PlayerConnections connections, PlayerSessionCheck 
 
         connections.Add(connection);
 
-        // The client may read the mailbox before this registration; a change committed in between would then go
-        // unheard, so one signal now makes it read again once every later signal reaches it.
+        // The client may read the feed or the mailbox before this registration; a change committed in between would then
+        // go unheard, so one signal of each now makes it read again once every later signal reaches it.
+        await Clients.Caller.SendAsync(FeedChangedMethod, Context.ConnectionAborted);
         await Clients.Caller.SendAsync(InboxChangedMethod, Context.ConnectionAborted);
         await base.OnConnectedAsync();
     }
