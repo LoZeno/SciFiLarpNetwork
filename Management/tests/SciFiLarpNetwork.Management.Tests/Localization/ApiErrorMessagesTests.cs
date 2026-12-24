@@ -168,6 +168,8 @@ public sealed class ApiErrorMessagesTests
         "errors.codeNotRecognized",
         "errors.notADatapad",
         "errors.notAnItem",
+        "errors.notASubstance",
+        "errors.substanceNotIdentifiable",
         "errors.tooManyAccessCodeAttempts",
         "errors.datapadNoLongerWorks"
     ];

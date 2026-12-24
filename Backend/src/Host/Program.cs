@@ -32,6 +32,7 @@ using SciFiLarpNetwork.Backend.Localization.Text;
 using SciFiLarpNetwork.Common.Siren;
 using SciFiLarpNetwork.Backend.Api.EventPrints;
 using SciFiLarpNetwork.Backend.Api.Storages;
+using SciFiLarpNetwork.Backend.Api.SubstanceIdentification;
 
 var operatorCommand = args.SingleOrDefault(argument => argument is "--bootstrap-admin" or "--recover-admin");
 var hostArguments = operatorCommand is null
@@ -88,6 +89,7 @@ builder.Services.AddSingleton(ContactResources.Feature);
 builder.Services.AddSingleton(StorageResources.Feature);
 builder.Services.AddSingleton(DatapadReaderResources.Feature);
 builder.Services.AddSingleton(ItemIdentificationResources.Feature);
+builder.Services.AddSingleton(SubstanceIdentificationResources.Feature);
 builder.Services.AddSingleton<IApiErrorResponseFactory, ApiErrorResponseFactory>();
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddSingleton<IEventActorContext, HttpEventActorContext>();
