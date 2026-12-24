@@ -12,15 +12,28 @@ public sealed partial class PlayerConnectionSweep(
 {
     public static readonly TimeSpan Interval = TimeSpan.FromMinutes(1);
 
-    /// <summary>Closes each open connection whose session ended.</summary>
+    /// <summary>Closes each open connection whose session ended; a connection that cannot be checked is left for the next
+    /// sweep, and the others are still checked.</summary>
     public async Task SweepAsync(CancellationToken cancellationToken)
     {
         foreach (var connection in connections.Current)
         {
-            if (!await sessions.IsCurrentAsync(connection, cancellationToken))
+            try
             {
-                connections.Close(connection);
+                await CloseIfEndedAsync(connection, cancellationToken);
             }
+            catch (Exception failure) when (failure is not OperationCanceledException)
+            {
+                LogCheckFailed(failure, connection.Context.ConnectionId);
+            }
+        }
+    }
+
+    private async Task CloseIfEndedAsync(PlayerConnection connection, CancellationToken cancellationToken)
+    {
+        if (!await sessions.IsCurrentAsync(connection, cancellationToken))
+        {
+            connections.Close(connection);
         }
     }
 
@@ -42,4 +55,8 @@ public sealed partial class PlayerConnectionSweep(
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "Could not check the open player connections; trying again next minute.")]
     private partial void LogSweepFailed(Exception exception);
+
+    [LoggerMessage(Level = LogLevel.Warning,
+        Message = "Could not check player connection {ConnectionId}; trying again next minute.")]
+    private partial void LogCheckFailed(Exception exception, string connectionId);
 }

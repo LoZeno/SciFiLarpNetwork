@@ -6,16 +6,18 @@ namespace SciFiLarpNetwork.Backend.Api.PlayerLive;
 
 /// <summary>
 /// Sends each signal to the open <see cref="PlayerHub"/> connections of its characters and networks, after checking
-/// each connection's session; a connection whose session ended is closed instead.
+/// each connection's session; a connection whose session ended is closed instead. A connection that cannot be checked
+/// or reached is skipped, so the others still hear the signal.
 /// </summary>
 /// <remarks>
 /// The event store builds the subscription that calls this class while it is itself being built, and the session check
 /// reads that store, so the check is resolved on the first signal instead of in the constructor.
 /// </remarks>
-public sealed class SignalRPlayerNotifications(
+public sealed partial class SignalRPlayerNotifications(
     IHubContext<PlayerHub> hub,
     PlayerConnections connections,
-    IServiceProvider services) : IPlayerNotifications
+    IServiceProvider services,
+    ILogger<SignalRPlayerNotifications> logger) : IPlayerNotifications
 {
     private PlayerSessionCheck Sessions => services.GetRequiredService<PlayerSessionCheck>();
 
@@ -32,14 +34,29 @@ public sealed class SignalRPlayerNotifications(
     {
         foreach (var connection in connections.Current.Where(isAudience))
         {
-            if (await Sessions.IsCurrentAsync(connection, cancellationToken))
+            try
             {
-                await hub.Clients.Client(connection.Context.ConnectionId).SendAsync(method, cancellationToken);
+                await SignalConnectionAsync(method, connection, cancellationToken);
             }
-            else
+            catch (Exception failure) when (failure is not OperationCanceledException)
             {
-                connections.Close(connection);
+                LogSignalFailed(failure, method, connection.Context.ConnectionId);
             }
         }
     }
+
+    private async Task SignalConnectionAsync(string method, PlayerConnection connection, CancellationToken cancellationToken)
+    {
+        if (await Sessions.IsCurrentAsync(connection, cancellationToken))
+        {
+            await hub.Clients.Client(connection.Context.ConnectionId).SendAsync(method, cancellationToken);
+        }
+        else
+        {
+            connections.Close(connection);
+        }
+    }
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Could not send {Method} to player connection {ConnectionId}.")]
+    private partial void LogSignalFailed(Exception exception, string method, string connectionId);
 }

@@ -1,12 +1,20 @@
+using System.Security.Claims;
 using JasperFx.Events;
 using Marten;
 using Marten.Events;
 using Marten.Events.Daemon.Coordination;
 using Microsoft.AspNetCore.Http.Connections;
+using Microsoft.AspNetCore.Http.Features;
+using Microsoft.AspNetCore.SignalR;
 using Microsoft.AspNetCore.SignalR.Client;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging.Abstractions;
 using SciFiLarpNetwork.Backend.Api.PlayerLive;
+using SciFiLarpNetwork.Backend.Application.Devices;
+using SciFiLarpNetwork.Backend.Application.Messages;
 using SciFiLarpNetwork.Backend.Application.Networks;
+using SciFiLarpNetwork.Backend.Application.NetworkSignIn;
+using SciFiLarpNetwork.Backend.Domain.Events.CharacterSessionEvents;
 using SciFiLarpNetwork.Backend.Application.News;
 using SciFiLarpNetwork.Backend.Application.Players;
 using SciFiLarpNetwork.Backend.Domain.Networks;
@@ -216,6 +224,83 @@ public sealed class MailboxLiveUpdatesTests(AdministratorAuthenticationFactory f
 
         await live.InboxChanged.WaitAsync(Patience, Token);
         Assert.Equal(0, live.FeedSignals);
+    }
+
+    [Fact]
+    public async Task FailedCheckOfOneConnectionDoesNotStopTheSignalForTheOthers()
+    {
+        var kira = await data.Characters.SignedInAsync();
+        await using var live = await ListenAsync(kira);
+        var open = Assert.Single(Connections.Current);
+        var connections = WithFailingConnection(open);
+        var notifications = new SignalRPlayerNotifications(
+            factory.Services.GetRequiredService<IHubContext<PlayerHub>>(), connections, FailingCheckServices(),
+            NullLogger<SignalRPlayerNotifications>.Instance);
+
+        await notifications.InboxChangedAsync([new MessageOwner(open.CharacterId, open.NetworkId)], Token);
+
+        await live.InboxChanged.WaitAsync(Patience, Token);
+    }
+
+    [Fact]
+    public async Task FailedCheckOfOneConnectionDoesNotStopTheSweepOfTheOthers()
+    {
+        var kira = await data.Characters.SignedInAsync();
+        await using var live = await ListenAsync(kira);
+        var connections = WithFailingConnection(Assert.Single(Connections.Current));
+        var sweep = new PlayerConnectionSweep(connections, FailingCheck(), TimeProvider.System,
+            NullLogger<PlayerConnectionSweep>.Instance);
+        await data.Characters.PrintCardAgainAsync(kira);
+
+        await sweep.SweepAsync(Token);
+
+        await live.Closed.WaitAsync(Patience, Token);
+    }
+
+    private const string FailingSessionToken = "failing";
+
+    /// <summary>The open connection, and another of the same character whose session check throws.</summary>
+    private static PlayerConnections WithFailingConnection(PlayerConnection open)
+    {
+        var connections = new PlayerConnections();
+        connections.Add(open with { Context = new StubCallerContext(), SessionToken = FailingSessionToken });
+        connections.Add(open);
+        return connections;
+    }
+
+    private PlayerSessionCheck FailingCheck() =>
+        new(factory.Services.GetRequiredService<IDeviceAccessService>(),
+            new FailingSessions(factory.Services.GetRequiredService<ICharacterSessionService>()));
+
+    private ServiceProvider FailingCheckServices() =>
+        new ServiceCollection().AddSingleton(FailingCheck()).BuildServiceProvider();
+
+    /// <summary>The real sessions, except that looking up <see cref="FailingSessionToken"/> fails as a lost database would.</summary>
+    private sealed class FailingSessions(ICharacterSessionService sessions) : ICharacterSessionService
+    {
+        public Task<CharacterSession?> FindAsync(string? token, Guid deviceId, CancellationToken cancellationToken = default) =>
+            token == FailingSessionToken
+                ? throw new InvalidOperationException("The database is out of reach.")
+                : sessions.FindAsync(token, deviceId, cancellationToken);
+
+        public Task EndDeviceSessionsAsync(Guid deviceId, CharacterSessionEndReason reason,
+            CancellationToken cancellationToken = default) =>
+            sessions.EndDeviceSessionsAsync(deviceId, reason, cancellationToken);
+    }
+
+    private sealed class StubCallerContext : HubCallerContext
+    {
+        public override string ConnectionId { get; } = Guid.NewGuid().ToString();
+        public override string? UserIdentifier => null;
+        public override ClaimsPrincipal? User => null;
+        public override IDictionary<object, object?> Items { get; } = new Dictionary<object, object?>();
+        public override IFeatureCollection Features { get; } = new FeatureCollection();
+        public override CancellationToken ConnectionAborted => CancellationToken.None;
+
+        public override void Abort()
+        {
+            // Nothing is open behind it.
+        }
     }
 
     private INewsStoryService Stories => factory.Services.GetRequiredService<INewsStoryService>();
