@@ -1,13 +1,16 @@
 using SciFiLarpNetwork.Backend.Application.Substances;
+using SciFiLarpNetwork.Backend.Infrastructure.Copies;
 
 namespace SciFiLarpNetwork.Backend.Infrastructure.Substances.SubstanceCards;
 
-/// <param name="UseMode">The localized name of the use mode.</param>
+/// <param name="Code">The code to type when the QR code cannot be scanned, in groups of four.</param>
 /// <param name="QrSvg">The QR code drawn as an SVG image.</param>
+/// <param name="UseMode">The localized name of the use mode.</param>
 internal sealed record TemplateSubstanceCard(
     string SubstanceType,
     string Name,
     string QrCode,
+    string Code,
     string QrSvg,
     string UseMode,
     string? Description,
@@ -17,6 +20,6 @@ internal sealed record TemplateSubstanceCard(
     bool IsArchived)
 {
     public static TemplateSubstanceCard From(SubstanceCard card, string useMode, string qrSvg) =>
-        new(card.SubstanceType, card.Name, card.QrCode, qrSvg, useMode, card.Description, card.Effect, card.Efficacy,
-            card.ExpiresOn, card.IsArchived);
+        new(card.SubstanceType, card.Name, card.QrCode, CopyCodes.PrintedCode(card.QrCode), qrSvg, useMode, card.Description,
+            card.Effect, card.Efficacy, card.ExpiresOn, card.IsArchived);
 }

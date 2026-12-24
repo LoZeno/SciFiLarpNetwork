@@ -1,4 +1,5 @@
 using SciFiLarpNetwork.Backend.Api.CharacterFeatures;
+using SciFiLarpNetwork.Backend.Api.ScannedCards;
 using SciFiLarpNetwork.Backend.Application.Items;
 using SciFiLarpNetwork.Backend.Localization.Text;
 using SciFiLarpNetwork.Common.Siren;
@@ -16,36 +17,8 @@ internal sealed class ItemIdentificationResources(IApplicationText text, string 
     private string Path => $"{pathBase}{Route}";
 
     public SirenEntity<ItemIdentificationProperties> Identification() =>
-        new()
-        {
-            Class = ["item-identification"],
-            Properties = new ItemIdentificationProperties(),
-            Links =
-            [
-                new SirenLink { Rel = ["self"], Href = Path },
-                new SirenLink { Rel = [SirenRelations.CharacterSession], Href = $"{pathBase}/api/v1/device/character-session" }
-            ],
-            Actions =
-            [
-                new SirenAction
-                {
-                    Name = "identify-item",
-                    Href = $"{Path}/identifications",
-                    Method = "POST",
-                    Type = "application/json",
-                    Title = text.GetLocalizedText("itemIdentification.identifyItem"),
-                    Fields =
-                    [
-                        new SirenField
-                        {
-                            Name = "code",
-                            Type = "text",
-                            Title = text.GetLocalizedText("scanner.scannerInput")
-                        }
-                    ]
-                }
-            ]
-        };
+        CardIdentificationEntities.Create("item", new ItemIdentificationProperties(), Path, pathBase,
+            "itemIdentification.identifyItem", text);
 
     /// <summary>An identification is not kept, so it has no address of its own.</summary>
     public SirenEntity<IdentifiedItemProperties> Identified(IdentifiedItem item) =>

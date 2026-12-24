@@ -1,5 +1,7 @@
-// Default substance card template, for medicines, toxins and drugs. The name is only on the back, so players must
-// identify the substance. The card data and the localized labels come from cards.json;
+// Default substance card template, for ingredients, medicines, toxins and drugs. Print on both sides of the paper, turned
+// on the long edge: the odd pages hold the outside of the cards and the even pages the inside. Cut out the cards, fold them
+// like a book and staple them. The outside never tells the name, the role or the effect: the front has the QR code, the
+// back has the code to type and what anyone can see. The card data and the localized labels come from cards.json;
 // docs/architecture/substance-cards.md describes its structure.
 #let data = json("cards.json")
 #let labels = data.labels
@@ -7,8 +9,10 @@
 #let card-width = 105mm
 #let card-height = 297mm / 4
 #let card-padding = 5mm
-#let largest-text = 8pt
+#let largest-text = 9pt
 #let smallest-text = 5pt
+#let cut-line = 0.3pt + luma(160)
+#let fold-line = (paint: luma(160), thickness: 0.3pt, dash: "dashed")
 
 #set document(title: labels.documentTitle)
 #set page(paper: "a4", margin: 0pt)
@@ -30,24 +34,31 @@
   }
 })
 
-#let front(card) = {
-  set align(center)
-  text(size: 12pt, weight: "bold", upper(labels.substance))
-  v(1fr)
-  image(bytes(card.qrSvg), format: "svg", width: 30mm)
-  v(1fr)
-  [*#labels.useMode:* #card.useMode]
-}
+#let front(card) = align(center + horizon, image(bytes(card.qrSvg), format: "svg", width: 55mm))
 
-#let back(card) = fit-to-box({
-  text(size: 10pt, weight: "bold", card.name)
-  parbreak()
-  [*#labels.type:* #card.substanceType]
-  parbreak()
-  if card.description != none {
-    [*#labels.description:* #card.description]
+#let back(card) = grid(
+  columns: 100%,
+  rows: (auto, 1fr),
+  row-gutter: 4mm,
+  align(center, {
+    text(size: 8pt, upper(labels.code))
+    linebreak()
+    text(font: "DejaVu Sans Mono", size: 14pt, weight: "bold", card.code)
+  }),
+  fit-to-box({
+    [*#labels.useMode:* #card.useMode]
     parbreak()
-  }
+    [*#labels.type:* #card.substanceType]
+    parbreak()
+    if card.description != none {
+      [*#labels.description:* #card.description]
+    }
+  }),
+)
+
+#let name-page(card) = align(center + horizon, text(size: 14pt, weight: "bold", card.name))
+
+#let effect-page(card) = fit-to-box({
   if card.effect != none {
     [*#labels.effect:* #card.effect]
     parbreak()
@@ -56,18 +67,28 @@
   parbreak()
   if card.expiresOn != none {
     [*#labels.expires:* #card.expiresOn]
-    parbreak()
   }
 })
 
-#let card-cell(body) = block(width: 100%, height: 100%, inset: card-padding, body)
+// One page of the sheet: every card is a row of two panels, and the fold runs between them.
+#let side(cards, left-panel, right-panel, stroke: none) = grid(
+  columns: (card-width, card-width),
+  rows: card-height,
+  stroke: stroke,
+  ..cards.map(card => (left-panel(card), right-panel(card))).flatten().map(body =>
+    block(width: 100%, height: 100%, inset: card-padding, body)),
+)
 
-#for (index, page-cards) in data.cards.chunks(4).enumerate() {
+// Lines are only on the outside: a printer that shifts the second side a little then leaves no line beside the cut.
+#let outside-lines(column, row) = (
+  y: cut-line,
+  left: if column == 0 { cut-line } else { fold-line },
+  right: if column == 0 { fold-line } else { cut-line },
+)
+
+#for (index, sheet-cards) in data.cards.chunks(4).enumerate() {
   if index > 0 { pagebreak() }
-  grid(
-    columns: (card-width, card-width),
-    rows: card-height,
-    stroke: 0.3pt + luma(160),
-    ..page-cards.map(card => (card-cell(front(card)), card-cell(back(card)))).flatten(),
-  )
+  side(sheet-cards, back, front, stroke: outside-lines)
+  pagebreak()
+  side(sheet-cards, name-page, effect-page)
 }

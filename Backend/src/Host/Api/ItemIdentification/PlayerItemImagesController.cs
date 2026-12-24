@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using SciFiLarpNetwork.Backend.Api.Devices;
 using SciFiLarpNetwork.Backend.Api.Items;
+using SciFiLarpNetwork.Backend.Api.Media;
 using SciFiLarpNetwork.Backend.Api.NetworkSignIn;
 using SciFiLarpNetwork.Backend.Application.Items;
 
@@ -26,8 +27,7 @@ public sealed class PlayerItemImagesController(IItemImageService images) : Contr
             return DeviceErrorResults.Create(HttpContext, ItemErrors.ToApiException(ItemOutcome.NotFound));
         }
 
-        Response.Headers.XContentTypeOptions = "nosniff";
-        Response.Headers.CacheControl = "private, max-age=31536000, immutable";
+        Response.MarkAsUnchangingFile();
         return File(image.Content, image.MediaType);
     }
 }

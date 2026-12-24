@@ -3,6 +3,7 @@ using System.Net.Http.Headers;
 using System.Text;
 using System.Text.Json;
 using SciFiLarpNetwork.Backend.Tests.Integration.Api;
+using SciFiLarpNetwork.Backend.Tests.Integration.Copies;
 using SciFiLarpNetwork.Common.Siren;
 using UglyToad.PdfPig;
 
@@ -15,9 +16,6 @@ public sealed class ItemsApiTests(AdministratorAuthenticationFactory factory) : 
     private const string ItemTypesPath = "/local/api/v1/item-types";
     private const string RaritiesPath = "/local/api/v1/rarities";
     private const string CardsPath = "/local/api/v1/item-cards";
-
-    private static readonly string[] FrontAndBackWords =
-        ["TYPE", "Medkit", "Description:", "kit.", "Effect:", "wounds.", "Charges:", "3", "Expires:", "2027-05-01"];
 
     private static CancellationToken Token => ItemTestData.Token;
 
@@ -210,29 +208,48 @@ public sealed class ItemsApiTests(AdministratorAuthenticationFactory factory) : 
 
     [Trait("Category", "Typst")]
     [Fact]
-    public async Task PrintedCardShowsTheFrontAndTheBack()
+    public async Task PrintedCardHidesItsNameAndEffectOnTheOutside()
     {
         using var client = factory.CreateClient();
         var token = await AdministratorTokenAsync(client);
         var itemId = await ItemIdAsync(client, token, "Medkit");
 
         using var response = await PdfRequestAsync(client, token, "print", new { printId = Guid.NewGuid(), itemIds = new[] { itemId }, copiesPerItem = 1 });
+        var card = await FoldedCard.ReadAsync(response);
 
-        Assert.Empty(FrontAndBackWords.Except(await PdfWordsAsync(response)));
+        Assert.Equal(($"CODE {await PrintedCodeAsync(client, token, itemId)} Type: Type Medkit Description: A small kit.", string.Empty), (card.Back, card.Front));
     }
 
     [Trait("Category", "Typst")]
     [Fact]
-    public async Task PrintedPdfHasOnePagePerFourCards()
+    public async Task PrintedCardHasTheNameAndTheEffectOnTheTwoInsidePages()
     {
         using var client = factory.CreateClient();
         var token = await AdministratorTokenAsync(client);
         var itemId = await ItemIdAsync(client, token, "Medkit");
 
-        using var response = await PdfRequestAsync(client, token, "print", new { printId = Guid.NewGuid(), itemIds = new[] { itemId }, copiesPerItem = 5 });
+        using var response = await PdfRequestAsync(client, token, "print", new { printId = Guid.NewGuid(), itemIds = new[] { itemId }, copiesPerItem = 1 });
+        var card = await FoldedCard.ReadAsync(response);
+
+        Assert.Equal(
+            ("Medkit", "Effect: Heals two wounds. Charges: 3 Expires: 2027-05-01"),
+            (card.NamePage, card.EffectPage));
+    }
+
+    [Trait("Category", "Typst")]
+    [Theory]
+    [InlineData(4, 2)]
+    [InlineData(5, 4)]
+    public async Task PrintedPdfHasAnOutsideAndAnInsidePagePerFourCards(int copies, int pages)
+    {
+        using var client = factory.CreateClient();
+        var token = await AdministratorTokenAsync(client);
+        var itemId = await ItemIdAsync(client, token, "Medkit");
+
+        using var response = await PdfRequestAsync(client, token, "print", new { printId = Guid.NewGuid(), itemIds = new[] { itemId }, copiesPerItem = copies });
 
         using var pdf = PdfDocument.Open(await response.Content.ReadAsByteArrayAsync(Token));
-        Assert.Equal(2, pdf.NumberOfPages);
+        Assert.Equal(pages, pdf.NumberOfPages);
     }
 
     [Fact]
@@ -415,10 +432,12 @@ public sealed class ItemsApiTests(AdministratorAuthenticationFactory factory) : 
         return await client.SendAsync(request, Token);
     }
 
-    private static async Task<string[]> PdfWordsAsync(HttpResponseMessage response)
+    /// <summary>The code to type of the item's only copy.</summary>
+    private async Task<string> PrintedCodeAsync(HttpClient client, string token, Guid itemId)
     {
-        using var pdf = PdfDocument.Open(await response.Content.ReadAsByteArrayAsync(Token));
-        return [.. pdf.GetPages().SelectMany(page => page.GetWords()).Select(word => word.Text)];
+        using var copies = await AdministratorAuthenticationFactory.SendAuthorizedAsync(client, HttpMethod.Get, $"{ItemsPath}/{itemId:D}/copies", token);
+        var qrCode = Property((await JsonAsync(copies)).GetProperty("entities")[0], "qrCode").GetString()!;
+        return await PrintedCodes.OfAsync(factory, qrCode);
     }
 
     private static async Task<JsonElement> JsonAsync(HttpResponseMessage response) =>

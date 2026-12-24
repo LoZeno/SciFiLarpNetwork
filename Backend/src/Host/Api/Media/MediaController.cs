@@ -65,8 +65,7 @@ public sealed class MediaController(IMediaLibraryService media, IApplicationText
     {
         var stored = await media.OpenMediaAsync(mediaId, cancellationToken)
             ?? throw MediaErrors.ToApiException(MediaOutcome.NotFound);
-        Response.Headers.XContentTypeOptions = "nosniff";
-        Response.Headers.CacheControl = "private, max-age=31536000, immutable";
+        Response.MarkAsUnchangingFile();
         return File(stored.Content, stored.MediaType, enableRangeProcessing: true);
     }
 

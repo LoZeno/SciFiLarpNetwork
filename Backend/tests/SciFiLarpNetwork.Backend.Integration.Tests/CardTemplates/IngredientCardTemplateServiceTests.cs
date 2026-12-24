@@ -21,5 +21,5 @@ public sealed class IngredientCardTemplateServiceTests(AdministratorAuthenticati
 
     protected override string CardKind => "ingredient";
 
-    protected override string DefaultTemplateStart => "// Default ingredient card template.";
+    protected override string DefaultTemplateStart => "// Default substance card template,";
 }
