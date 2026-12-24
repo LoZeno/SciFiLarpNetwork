@@ -535,6 +535,46 @@ describe('Mailbox page (WEBFORM-33)', () => {
 
       expect(await screen.findByText('This address is already in your contacts.')).toBeDefined();
     });
+
+    describe('after a lost answer', () => {
+      it('saves a changed name as a change of the contact the add made', async () => {
+        const world = await openSenderForm([]);
+        world.contacts.interrupt('POST /from-messages', 'answerLost');
+        await press('Save');
+        await screen.findByText('The request could not be completed.');
+        type('Name', 'Vex the trader');
+        await press('Save');
+        await screen.findByText('The sender was added to your contacts.');
+
+        expect(world.contacts.contacts.map(({ name, linkVersion }) => [name, linkVersion])).toEqual(
+          [['Vex the trader', 1]],
+        );
+      });
+
+      it('keeps the offer to link', async () => {
+        const world = await openSenderForm([sampleContact({ name: 'Old Vex' })]);
+        await press('Save');
+        world.contacts.interrupt('POST /:id/link', 'answerLost');
+        await press('Link to this sender');
+        await screen.findByText('The request could not be completed.');
+
+        expect(screen.getByRole('button', { name: 'Link to this sender' })).toBeDefined();
+      });
+
+      it('finishes a link that was saved', async () => {
+        const world = await openSenderForm([sampleContact({ name: 'Old Vex' })]);
+        await press('Save');
+        world.contacts.interrupt('POST /:id/link', 'answerLost');
+        await press('Link to this sender');
+        await screen.findByText('The request could not be completed.');
+        await press('Link to this sender');
+        await screen.findByText('Your contact now follows this sender.');
+
+        expect(world.contacts.contacts.map(({ name, linkVersion }) => [name, linkVersion])).toEqual(
+          [['Old Vex', 1]],
+        );
+      });
+    });
   });
 
   describe('without an open inbox', () => {

@@ -1,5 +1,6 @@
-import type { ClientRequests, RecordCommand } from '../api/clientRequests';
+import type { ClientRequests, RecordCommand, SettledCommand } from '../api/clientRequests';
 import type { SirenAction } from '../api/siren';
+import { readSaved, requiredAction } from '../contacts/contacts';
 import { sendValues, type MessageDraft } from './messageDraft';
 
 export type SendOutcome = 'sent' | 'alreadySent';
@@ -34,35 +35,108 @@ export async function saveCopy(requests: ClientRequests, action: SirenAction): P
   await settleThenSend(requests, { kind: 'copy', subject: action.href, action, values: {} });
 }
 
-/** **Add to contacts**: the server takes the sender's inbox from the message, so no address is sent. */
+/**
+ * What **Add to contacts** on one message is about, as far as this client knows what the server holds: no contact
+ * yet, or the contact an earlier add of this form made, whose answer was lost.
+ */
+export type SenderTarget =
+  | {
+      readonly state: 'new';
+      readonly add: SirenAction;
+      readonly messageId: string;
+    }
+  | {
+      readonly state: 'added';
+      readonly messageId: string;
+      readonly contactId: string;
+      readonly version: number;
+      readonly edit: SirenAction;
+    };
+
+export type SenderSaved = 'added' | 'linked';
+
+/**
+ * **Add to contacts**: the server takes the sender's inbox from the message, so no address is sent. When an earlier
+ * add or link of this form turns out to have been saved, a changed name or notes go out as a change of that contact,
+ * which keeps it linked, and a link finishes as linked (WEBFORM-34).
+ * @param onSettled Receives what the server holds now, to be used when saving has to be tried again.
+ */
 export async function addSender(
   requests: ClientRequests,
-  action: SirenAction,
-  messageId: string,
+  target: SenderTarget,
   name: string,
   notes: string,
-): Promise<void> {
-  await settleThenSend(requests, {
-    kind: 'addFromMessage',
-    subject: messageId,
-    action,
-    values: { messageId, name, notes },
-  });
+  onSettled: (target: SenderTarget) => void,
+): Promise<SenderSaved> {
+  const settled = await requests.settle(senderCommand(target, name, notes));
+  if (settled !== null && isLinkOf(settled, target.messageId)) {
+    return 'linked';
+  }
+  const current = settled === null ? target : afterSettled(target, settled);
+  onSettled(current);
+  await requests.send(senderCommand(current, name, notes));
+  return 'added';
 }
 
-/** Links a contact added by hand to the sender of the message, keeping its name and notes. */
+/**
+ * Links a contact added by hand to the sender of the message, keeping its name and notes. A lost link is sent again
+ * with its request id, so it is never refused for having worked.
+ */
 export async function linkSender(
   requests: ClientRequests,
   action: SirenAction,
   version: number,
   messageId: string,
 ): Promise<void> {
-  await settleThenSend(requests, {
+  const command: RecordCommand = {
     kind: 'link',
     subject: action.href,
     action,
     values: { version, messageId },
-  });
+  };
+  const settled = await requests.settle(command);
+  if (settled !== null && isLinkOf(settled, messageId)) {
+    return;
+  }
+  await requests.send(command);
+}
+
+function senderCommand(target: SenderTarget, name: string, notes: string): RecordCommand {
+  return target.state === 'new'
+    ? {
+        kind: 'addFromMessage',
+        subject: target.messageId,
+        action: target.add,
+        values: { messageId: target.messageId, name, notes },
+      }
+    : {
+        kind: 'edit',
+        subject: target.contactId,
+        action: target.edit,
+        values: { version: target.version, name, notes },
+      };
+}
+
+function isLinkOf({ command }: SettledCommand, messageId: string): boolean {
+  return command.kind === 'link' && command.values.messageId === messageId;
+}
+
+/** The contact this form's own earlier add or change saved, when the settled request was one of them. */
+function afterSettled(target: SenderTarget, { command, result }: SettledCommand): SenderTarget {
+  const isOwnAdd = command.kind === 'addFromMessage' && command.subject === target.messageId;
+  const isOwnEdit =
+    command.kind === 'edit' && target.state === 'added' && command.subject === target.contactId;
+  if (!isOwnAdd && !isOwnEdit) {
+    return target;
+  }
+  const { contactId, version } = readSaved(result);
+  return {
+    state: 'added',
+    messageId: target.messageId,
+    contactId,
+    version: Math.max(version, target.state === 'added' ? target.version : 0),
+    edit: requiredAction(result, 'edit-contact'),
+  };
 }
 
 function sendCommand(draft: MessageDraft): RecordCommand {

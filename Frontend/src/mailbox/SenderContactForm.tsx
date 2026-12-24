@@ -1,6 +1,7 @@
 import { useRef, useState, type FormEvent } from 'react';
 import { ApiError } from '../api/client';
 import type { ClientRequests } from '../api/clientRequests';
+import type { SirenAction } from '../api/siren';
 import { useLoad } from '../api/useLoad';
 import { loadContact, loadContacts, previewNotes, type ContactList } from '../contacts/contacts';
 import { ContentEditor } from '../content/ContentEditor';
@@ -16,11 +17,11 @@ import { LoadFailure } from '../networks/PlayerShell';
 import { errorCodeOf } from '../networks/useDeviceNetworks';
 import { useUnsavedText } from '../signedIn/unsavedText';
 import type { ReceivedMessage } from './mailbox';
-import { addSender, linkSender } from './mailboxCommands';
+import { addSender, linkSender, type SenderSaved, type SenderTarget } from './mailboxCommands';
+
+export type { SenderSaved } from './mailboxCommands';
 
 const canBeLinkedCode = 'errors.contactCanBeLinked';
-
-export type SenderSaved = 'added' | 'linked';
 
 /** A contact added by hand with the sender's address, which **Add to contacts** offers to link instead. */
 interface Linkable {
@@ -105,28 +106,36 @@ function SenderFields({
   const [failure, setFailure] = useState<string | null>(null);
   const [linkable, setLinkable] = useState<Linkable | null>(null);
   const pending = useRef<Promise<boolean> | null>(null);
+  const target = useRef<SenderTarget>({
+    state: 'new',
+    add: message.addToContacts,
+    messageId: message.messageId,
+  });
+  const linkAction = useRef<{ readonly contactId: string; readonly action: SirenAction } | null>(
+    null,
+  );
+  const add = () =>
+    addSender(requests, target.current, name, notes, (current) => {
+      target.current = current;
+    });
   useUnsavedText(!finished && (name !== message.senderInboxName || notes !== ''), {
-    save: () =>
-      save(
-        () => addSender(requests, message.addToContacts, message.messageId, name, notes),
-        'added',
-      ),
+    save: () => save(add),
     isSaving: () => pending.current !== null,
   });
 
   /** Joins a save that is still waiting for its answer, so the same contact is never sent twice. */
-  function save(command: () => Promise<void>, saved: SenderSaved): Promise<boolean> {
-    pending.current ??= carryOut(command, saved).finally(() => {
+  function save(command: () => Promise<SenderSaved>): Promise<boolean> {
+    pending.current ??= carryOut(command).finally(() => {
       pending.current = null;
     });
     return pending.current;
   }
 
-  async function carryOut(command: () => Promise<void>, saved: SenderSaved): Promise<boolean> {
+  async function carryOut(command: () => Promise<SenderSaved>): Promise<boolean> {
     setSaving(true);
     setFailure(null);
     try {
-      await command();
+      const saved = await command();
       setFinished(true);
       onSaved(saved);
       return true;
@@ -135,29 +144,37 @@ function SenderFields({
       if (isLostAccess(code)) {
         return false;
       }
-      setLinkable(code === canBeLinkedCode ? linkableOf(error) : null);
+      if (code === canBeLinkedCode) {
+        setLinkable(linkableOf(error));
+      } else if (isRefusal(error)) {
+        setLinkable(null);
+      }
+      // After a lost answer the link offer stays: the link may not have been saved, and sending it again is safe.
       setFailure(code);
       setSaving(false);
       return false;
     }
   }
 
-  async function link(target: Linkable) {
-    const contact = list.contacts.find(({ contactId }) => contactId === target.contactId);
-    const action = contact === undefined ? null : (await loadContact(client, contact.href)).link;
-    if (action === null) {
-      throw new ApiError(404, 'errors.notFound');
+  async function link(linked: Linkable): Promise<SenderSaved> {
+    // A link whose answer was lost may have been saved, and a linked contact no longer offers the action; the one
+    // read first is kept so the repeat goes out with the same request id.
+    if (linkAction.current?.contactId !== linked.contactId) {
+      const contact = list.contacts.find(({ contactId }) => contactId === linked.contactId);
+      const action = contact === undefined ? null : (await loadContact(client, contact.href)).link;
+      if (action === null) {
+        throw new ApiError(404, 'errors.notFound');
+      }
+      linkAction.current = { contactId: linked.contactId, action };
     }
-    await linkSender(requests, action, target.version, message.messageId);
+    await linkSender(requests, linkAction.current.action, linked.version, message.messageId);
+    return 'linked';
   }
 
   function submit(event: FormEvent) {
     event.preventDefault();
     if (!saving && !finished) {
-      void save(
-        () => addSender(requests, message.addToContacts, message.messageId, name, notes),
-        'added',
-      );
+      void save(add);
     }
   }
 
@@ -190,7 +207,7 @@ function SenderFields({
             <HudButton
               variant="main"
               disabled={disabled}
-              onClick={() => void save(() => link(linkable), 'linked')}
+              onClick={() => void save(() => link(linkable))}
             >
               {t('contacts.link')}
             </HudButton>
@@ -214,6 +231,11 @@ function SenderFields({
       </div>
     </form>
   );
+}
+
+/** Only a refusal says that nothing was saved; after any other failure the request may have been carried out. */
+function isRefusal(error: unknown): boolean {
+  return error instanceof ApiError && error.status >= 400 && error.status < 500;
 }
 
 /** The one contact the refusal names, with the version it was refused at. */
