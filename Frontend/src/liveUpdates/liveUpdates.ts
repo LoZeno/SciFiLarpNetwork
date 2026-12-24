@@ -4,9 +4,10 @@ import type { ApiClient } from '../api/client';
 import { resolveApiAddress } from '../device/deviceApi';
 import { errorCodeOf } from '../networks/useDeviceNetworks';
 
-/** What the player live-update connection tells the page; its signals are bare, with nothing about any message. */
+/** What the player live-update connection tells the page; its signals are bare, with nothing about what changed. */
 export interface LiveHandlers {
   readonly onInboxChanged: () => void;
+  readonly onFeedChanged: () => void;
   /** The connection is open; signals sent before it are lost. */
   readonly onStarted: () => void;
   /** The connection came back by itself; signals sent while it was down are lost. */
@@ -25,8 +26,10 @@ export interface LiveUpdates {
   readonly retryDelayMs: number;
 }
 
+/** What a page listens for: changes in the character's inbox, or in the news feed of the signed-in network. */
+export type LiveSignal = 'inbox' | 'feed';
+
 const inboxChangedMethod = 'inboxChanged';
-/** Signalled for the news feed, which row 73 builds; heard here only so the client does not warn about it. */
 const feedChangedMethod = 'feedChanged';
 
 /**
@@ -50,7 +53,7 @@ export function connectSignalR(address: string, handlers: LiveHandlers): LiveCon
     .configureLogging(LogLevel.Warning)
     .build();
   connection.on(inboxChangedMethod, unlessStopped(handlers.onInboxChanged));
-  connection.on(feedChangedMethod, () => undefined);
+  connection.on(feedChangedMethod, unlessStopped(handlers.onFeedChanged));
   connection.onreconnected(unlessStopped(handlers.onReconnected));
   connection.onclose(unlessStopped(handlers.onClosed));
   connection.start().then(unlessStopped(handlers.onStarted), unlessStopped(handlers.onClosed));
@@ -68,11 +71,10 @@ export const LiveUpdatesContext = createContext<LiveUpdates>({
 });
 
 /**
- * Listens to the player live updates while the component is shown, and calls `onChanged` for each "inbox changed"
- * signal and once each time the connection opens or comes back, the first time too, because signals sent before it
- * was open are lost. When the connection closes, it
- * checks the character session: an ended one goes to the ended-session screen through `isLostAccess`, which drops
- * the session's memory; with a valid one it only connects again.
+ * Listens to the player live updates while the component is shown, and calls `onChanged` for each `signal` and once
+ * each time the connection opens or comes back, the first time too, because signals sent before it was open are lost.
+ * When the connection closes, it checks the character session: an ended one goes to the ended-session screen through
+ * `isLostAccess`, which drops the session's memory; with a valid one it only connects again.
  * @param address The live-updates link; `null` until it is known.
  * @param sessionHref The character session, checked when the connection closes.
  */
@@ -81,6 +83,7 @@ export function useLiveUpdates(
   address: string | null,
   sessionHref: string | null,
   isLostAccess: (code: string) => boolean,
+  signal: LiveSignal,
   onChanged: () => void,
 ): void {
   const { connect, retryDelayMs } = useContext(LiveUpdatesContext);
@@ -100,7 +103,8 @@ export function useLiveUpdates(
       }
     };
     const connection = connect(address, {
-      onInboxChanged: changed,
+      onInboxChanged: signal === 'inbox' ? changed : () => undefined,
+      onFeedChanged: signal === 'feed' ? changed : () => undefined,
       onStarted: changed,
       onReconnected: changed,
       onClosed: () => {
@@ -116,7 +120,7 @@ export function useLiveUpdates(
       clearTimeout(retry);
       connection.stop();
     };
-  }, [address, client, connect, retryDelayMs, round, sessionHref]);
+  }, [address, client, connect, retryDelayMs, round, sessionHref, signal]);
 }
 
 async function hasSessionEnded(

@@ -3,7 +3,7 @@ import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { FORCE_REMOUNT } from 'storybook/internal/core-events';
 import { addons } from 'storybook/preview-api';
 import { LocaleProvider } from '../../src/i18n/LocaleProvider';
-import { LiveUpdatesContext } from '../../src/mailbox/liveUpdates';
+import { LiveUpdatesContext } from '../../src/liveUpdates/liveUpdates';
 import { isLocale, translate, type Locale, type MessageKey } from '../../src/i18n/messages';
 import type { CharacterFeatureRoute } from '../../src/networks/characterFeatures';
 import { SignedInFrame } from '../../src/signedIn/SignedInFrame';

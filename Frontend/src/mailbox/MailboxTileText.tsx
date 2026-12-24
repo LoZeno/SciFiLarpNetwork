@@ -1,6 +1,6 @@
 import { useDeviceApiClient } from '../device/useDeviceApiClient';
-import { formatNumber, useLocale } from '../i18n/LocaleProvider';
-import { translatePlural, type Locale } from '../i18n/messages';
+import { useLocale } from '../i18n/LocaleProvider';
+import { unreadText } from '../networks/unreadText';
 import { useSignedInCharacter } from '../signedIn/signedInCharacter';
 import { useLostAccess } from '../signedIn/useLostAccess';
 import { useMailbox } from './useMailbox';
@@ -21,20 +21,4 @@ export function MailboxTileText({
   const isLostAccess = useLostAccess(useSignedInCharacter().networkCode);
   const { last } = useMailbox(client, href, isLostAccess);
   return last === null ? title : unreadText(title, last.unreadCount, t, locale);
-}
-
-/** The shared tile text of an area that can have something unread, such as “Messages: 3 unread”. */
-export function unreadText(
-  title: string,
-  count: number,
-  t: (key: string) => string,
-  locale: Locale,
-): string {
-  return (
-    count === 0
-      ? t('characterHome.noUnread')
-      : translatePlural(locale, 'characterHome.unread', count)
-  )
-    .replace('{0}', title)
-    .replace('{1}', formatNumber(count, locale));
 }

@@ -10,6 +10,7 @@ interface StoryRun {
 }
 
 const failOnConsoleError = './tests/storiesBrowser/failOnConsoleError.ts';
+const waitForBusyBrowser = './tests/storiesBrowser/waitForBusyBrowser.ts';
 const windowWithoutFocus = './tests/storiesBrowser/windowWithoutFocus.ts';
 
 function storyRun({ name, globals, setupFiles }: StoryRun): TestProjectInlineConfiguration {
@@ -36,12 +37,12 @@ export default defineConfig({
       storyRun({
         name: 'English, Blue',
         globals: { theme: 'blue', language: 'en' },
-        setupFiles: [failOnConsoleError],
+        setupFiles: [failOnConsoleError, waitForBusyBrowser],
       }),
       storyRun({
         name: 'Italian, Red, window without focus',
         globals: { theme: 'red', language: 'it' },
-        setupFiles: [failOnConsoleError, windowWithoutFocus],
+        setupFiles: [failOnConsoleError, waitForBusyBrowser, windowWithoutFocus],
       }),
     ],
   },

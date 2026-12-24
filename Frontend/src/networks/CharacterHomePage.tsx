@@ -1,8 +1,9 @@
 import { Link } from 'react-router-dom';
-import { mailboxRelation } from '../api/siren';
+import { mailboxRelation, newsFeedRelation } from '../api/siren';
 import { TitledPanel } from '../hud/TitledPanel';
 import { useLocale } from '../i18n/LocaleProvider';
 import { MailboxTileText } from '../mailbox/MailboxTileText';
+import { NewsTileText } from '../news/NewsTileText';
 import { useSignedInCharacter } from '../signedIn/signedInCharacter';
 import {
   characterFeatureRoutes,
@@ -48,11 +49,27 @@ function FeatureMenu({ features }: { readonly features: readonly CharacterFeatur
         {features.map(({ title, address, relation, href }) => (
           <li key={address} className="hud-glow">
             <Link className="button button-secondary feature-tile" to={address}>
-              {relation === mailboxRelation ? <MailboxTileText title={title} href={href} /> : title}
+              <TileText relation={relation} title={title} href={href} />
             </Link>
           </li>
         ))}
       </ul>
     </nav>
   );
+}
+
+/** An area that can have something unread says how much beside its name. */
+function TileText({
+  relation,
+  title,
+  href,
+}: Pick<CharacterFeature, 'relation' | 'title' | 'href'>) {
+  switch (relation) {
+    case mailboxRelation:
+      return <MailboxTileText title={title} href={href} />;
+    case newsFeedRelation:
+      return <NewsTileText title={title} href={href} />;
+    default:
+      return title;
+  }
 }

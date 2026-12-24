@@ -17,7 +17,9 @@ using SciFiLarpNetwork.Backend.Application.NetworkSignIn;
 using SciFiLarpNetwork.Backend.Domain.Events.CharacterSessionEvents;
 using SciFiLarpNetwork.Backend.Application.News;
 using SciFiLarpNetwork.Backend.Application.Players;
+using SciFiLarpNetwork.Backend.Domain.Events.NewsEvents;
 using SciFiLarpNetwork.Backend.Domain.Networks;
+using SciFiLarpNetwork.Backend.Domain.News;
 using SciFiLarpNetwork.Backend.Tests.Integration.Api;
 using SciFiLarpNetwork.Backend.Tests.Integration.Contacts;
 using SciFiLarpNetwork.Common.Siren;
@@ -206,6 +208,83 @@ public sealed class MailboxLiveUpdatesTests(AdministratorAuthenticationFactory f
         await live.FeedChanged.WaitAsync(Patience, Token);
     }
 
+    [Fact]
+    public async Task MovingAStoryToAnotherNetworkTellsThePlayersOfTheNetworkItLeft()
+    {
+        var kira = await data.Characters.SignedInAsync();
+        var story = await StoryAsync(kira, await NetworkIdAsync(kira));
+        var other = await OtherNetworkIdAsync();
+        await using var live = await ListenAsync(kira);
+
+        Assert.True((await Stories.EditStoryAsync(story.StoryId, story.Version, StoryContent(kira, other), Token))
+            .Value is not null);
+
+        await live.FeedChanged.WaitAsync(Patience, Token);
+    }
+
+    [Fact]
+    public async Task ReadingAStoryTellsTheCharactersOtherDevices()
+    {
+        var kira = await data.Characters.SignedInAsync();
+        var story = await StoryAsync(kira, await NetworkIdAsync(kira));
+        await using var live = await ListenAsync(kira);
+
+        await ReadStoryAsync(kira, story);
+
+        await live.FeedChanged.WaitAsync(Patience, Token);
+    }
+
+    /// <remarks>
+    /// One transaction puts the edit and the read on one page. As in <see cref="StoryOfAnotherNetworkTellsNothing"/>,
+    /// the inbox signal comes after any for them.
+    /// </remarks>
+    [Fact]
+    public async Task EditAndReadOnOnePageSendOneSignal()
+    {
+        var kira = await data.Characters.SignedInAsync();
+        var story = await StoryAsync(kira, await NetworkIdAsync(kira));
+        await using var live = await ListenAsync(kira);
+
+        await EditAndReadTogetherAsync(kira, story);
+        await SettledAsync();
+        await data.Characters.ChangeInboxAsync(kira, "kira", isOpen: false);
+
+        await live.InboxChanged.WaitAsync(Patience, Token);
+        Assert.Equal(1, live.FeedSignals);
+    }
+
+    /// <remarks>As in <see cref="StoryOfAnotherNetworkTellsNothing"/>, the inbox signal comes after any for the read.</remarks>
+    [Fact]
+    public async Task ReadingAStoryTellsNoOtherCharacter()
+    {
+        var kira = await data.Characters.SignedInAsync();
+        var vex = await data.Characters.SignedInAsync("Vex", "vex");
+        var story = await StoryAsync(kira, await NetworkIdAsync(kira));
+        await using var vexLive = await ListenAsync(vex);
+
+        await ReadStoryAsync(kira, story);
+        await SettledAsync();
+        await data.Characters.ChangeInboxAsync(vex, "vex", isOpen: false);
+
+        await vexLive.InboxChanged.WaitAsync(Patience, Token);
+        Assert.Equal(0, vexLive.FeedSignals);
+    }
+
+    [Fact]
+    public async Task NewConnectionHearsTheFeedChangedOnceItIsRegistered()
+    {
+        var kira = await data.Characters.SignedInAsync();
+        await SettledAsync();
+        await using var connection = Connect(kira.Cookies);
+        var registeredAtSignal = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+        connection.On(PlayerHub.FeedChangedMethod,
+            () => registeredAtSignal.TrySetResult(Connections.Current.Count == 1));
+
+        await connection.StartAsync(Token);
+
+        Assert.True(await registeredAtSignal.Task.WaitAsync(Patience, Token));
+    }
+
     /// <remarks>
     /// The story's events are settled before the inbox changes, so the inbox signal goes out on a later page, after any
     /// signal for the story; once it is heard, such a signal would have been too.
@@ -214,11 +293,10 @@ public sealed class MailboxLiveUpdatesTests(AdministratorAuthenticationFactory f
     public async Task StoryOfAnotherNetworkTellsNothing()
     {
         var kira = await data.Characters.SignedInAsync();
-        var other = (await factory.Services.GetRequiredService<INetworkService>().CreateNetworkAsync("other",
-            new NetworkDefinition("Other network", null, NetworkTheme.Blue), Token)).Value!;
+        var other = await OtherNetworkIdAsync();
         await using var live = await ListenAsync(kira);
 
-        await StoryAsync(kira, other.NetworkId);
+        await StoryAsync(kira, other);
         await SettledAsync();
         await data.Characters.ChangeInboxAsync(kira, "kira", isOpen: false);
 
@@ -309,6 +387,26 @@ public sealed class MailboxLiveUpdatesTests(AdministratorAuthenticationFactory f
         (await factory.Services.GetRequiredService<ICharacterService>()
             .GetCharacterAsync(character.Summary.CharacterId, Token))!.Inboxes.Single().NetworkId;
 
+    private async Task<Guid> OtherNetworkIdAsync() =>
+        (await factory.Services.GetRequiredService<INetworkService>().CreateNetworkAsync("other",
+            new NetworkDefinition("Other network", null, NetworkTheme.Blue), Token)).Value!.NetworkId;
+
+    private async Task ReadStoryAsync(SignedInCharacter reader, NewsStoryDetails story) =>
+        Assert.NotNull(await factory.Services.GetRequiredService<INewsFeedService>().MarkReadAsync(
+            new NewsReader(reader.Summary.CharacterId, story.Network.NetworkId), story.StoryId, story.Version, Token));
+
+    private async Task EditAndReadTogetherAsync(SignedInCharacter reader, NewsStoryDetails story)
+    {
+        var characterId = reader.Summary.CharacterId;
+        var markId = NewsFeedRules.ReadMarkId(characterId, story.StoryId);
+        var now = factory.Clock.GetUtcNow();
+        await using var session = factory.Services.GetRequiredService<IDocumentStore>().LightweightSession();
+        session.Events.Append(story.StoryId, new NewsStoryEdited(story.StoryId, story.Network.NetworkId, characterId,
+            "Fleet arrives", "The fleet is late.", now.AddHours(-1), now.AddHours(1), 2, [], now));
+        session.Events.Append(markId, new NewsStoryRead(markId, characterId, story.StoryId, story.Version, now));
+        await session.SaveChangesAsync(Token);
+    }
+
     private NewsStoryContent StoryContent(SignedInCharacter author, Guid networkId, string body = "The fleet arrives.")
     {
         var now = factory.Clock.GetUtcNow();
@@ -355,7 +453,10 @@ public sealed class MailboxLiveUpdatesTests(AdministratorAuthenticationFactory f
         return closed.Task;
     }
 
-    /// <summary>Counts the bare signals one connection hears after the one that says it is registered.</summary>
+    /// <summary>
+    /// Counts the bare signals one connection hears after the two that say it is registered, of which the inbox one
+    /// comes last.
+    /// </summary>
     private sealed class LiveListener : IAsyncDisposable
     {
         private readonly HubConnection connection;
@@ -371,6 +472,11 @@ public sealed class MailboxLiveUpdatesTests(AdministratorAuthenticationFactory f
             Closed = closed;
             connection.On(PlayerHub.FeedChangedMethod, () =>
             {
+                if (!registered.Task.IsCompleted)
+                {
+                    return;
+                }
+
                 Interlocked.Increment(ref feedSignals);
                 feedChanged.TrySetResult();
             });

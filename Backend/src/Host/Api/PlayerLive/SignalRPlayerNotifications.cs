@@ -26,8 +26,11 @@ public sealed partial class SignalRPlayerNotifications(
             connection => owners.Contains(new MessageOwner(connection.CharacterId, connection.NetworkId)),
             cancellationToken);
 
-    public Task FeedChangedAsync(IReadOnlyCollection<Guid> networkIds, CancellationToken cancellationToken) =>
-        SignalAsync(PlayerHub.FeedChangedMethod, connection => networkIds.Contains(connection.NetworkId), cancellationToken);
+    public Task FeedChangedAsync(IReadOnlyCollection<Guid> networkIds, IReadOnlyCollection<Guid> readerIds,
+        CancellationToken cancellationToken) =>
+        SignalAsync(PlayerHub.FeedChangedMethod,
+            connection => networkIds.Contains(connection.NetworkId) || readerIds.Contains(connection.CharacterId),
+            cancellationToken);
 
     private async Task SignalAsync(string method, Func<PlayerConnection, bool> isAudience,
         CancellationToken cancellationToken)

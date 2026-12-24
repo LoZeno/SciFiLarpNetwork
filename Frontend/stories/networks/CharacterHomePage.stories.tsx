@@ -1,10 +1,10 @@
 import type { Meta, StoryContext, StoryObj } from '@storybook/react-vite';
 import { expect, userEvent, within } from 'storybook/test';
 import type { MessageKey } from '../../src/i18n/messages';
-import { unreadText } from '../../src/mailbox/MailboxTileText';
 import { CharacterHomePage } from '../../src/networks/CharacterHomePage';
 import { characterHomePath, characterSessionEndedCode } from '../../src/networks/characterSession';
 import { networkSelectionPath, networkSignInPath } from '../../src/networks/deviceNetworks';
+import { unreadText } from '../../src/networks/unreadText';
 import {
   failure,
   pending,
@@ -12,6 +12,7 @@ import {
   type FakeNetwork,
 } from '../fakeApi/FakeApiScenario';
 import { mailboxFeature, receivedMessage } from '../fakeApi/fakeMailbox';
+import { newsFeature, newsStory } from '../fakeApi/fakeNews';
 import { playerStory, storyLocale, storyText } from '../support/playerStory';
 
 const meta = {
@@ -166,6 +167,19 @@ export const SessionEnded: Story = {
   },
 };
 
+async function expectUnread(context: StoryContext, title: string, unread: number) {
+  await expect(
+    await within(context.canvasElement).findByRole('link', {
+      name: unreadText(
+        title,
+        unread,
+        (key) => storyText(context, key as MessageKey),
+        storyLocale(context.globals),
+      ),
+    }),
+  ).toBeVisible();
+}
+
 function withMessages(unread: number) {
   return {
     parameters: at({
@@ -181,21 +195,28 @@ function withMessages(unread: number) {
         ),
       },
     }),
-    play: async (context) => {
-      await expect(
-        await within(context.canvasElement).findByRole('link', {
-          name: unreadText(
-            mailboxFeature.title,
-            unread,
-            (key) => storyText(context, key as MessageKey),
-            storyLocale(context.globals),
-          ),
-        }),
-      ).toBeVisible();
-    },
+    play: (context) => expectUnread(context, mailboxFeature.title, unread),
   } satisfies Story;
 }
 
 export const MessagesUnread: Story = withMessages(3);
 
 export const MessagesNoUnread: Story = withMessages(0);
+
+function withNews(unread: number) {
+  return {
+    parameters: at({
+      session: { title: 'Captain', name: 'Kira', features: [newsFeature] },
+      news: {
+        stories: Array.from({ length: unread }, (_, index) =>
+          newsStory({ storyId: `story-${index}`, title: `Story ${index + 1}` }),
+        ),
+      },
+    }),
+    play: (context) => expectUnread(context, newsFeature.title, unread),
+  } satisfies Story;
+}
+
+export const NewsUnread: Story = withNews(3);
+
+export const NewsNoUnread: Story = withNews(0);

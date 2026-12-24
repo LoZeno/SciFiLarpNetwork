@@ -1,4 +1,10 @@
-import { contactsRelation, mailboxRelation, storageRelation, type SirenLink } from '../api/siren';
+import {
+  contactsRelation,
+  mailboxRelation,
+  newsFeedRelation,
+  storageRelation,
+  type SirenLink,
+} from '../api/siren';
 import { networkSelectionPath } from './deviceNetworks';
 
 /** The page of a feature the server links on the character session by its relation. */
@@ -20,6 +26,7 @@ export interface CharacterFeature {
 /** The features this client has a page for; the row that builds a page adds its route here. */
 export const characterFeatureRoutes: readonly CharacterFeatureRoute[] = [
   { relation: mailboxRelation, path: 'mailbox' },
+  { relation: newsFeedRelation, path: 'news' },
   { relation: contactsRelation, path: 'contacts' },
   { relation: storageRelation, path: 'storage' },
 ];

@@ -10,6 +10,7 @@ import {
 } from './FakeApiScenario';
 import { contactsPath, FakeContacts } from './fakeContacts';
 import { FakeMailbox, mailboxPath } from './fakeMailbox';
+import { FakeNews, newsPath } from './fakeNews';
 import { FakeStorage, storagePath } from './fakeStorage';
 import {
   aboutApiPath,
@@ -172,6 +173,26 @@ export function fakeApiHandlers(scenario: FakeApiScenario, theme: () => string):
       return HttpResponse.error();
     }
   };
+  const news = new FakeNews(scenario.news?.stories);
+  for (const [request, interruption] of Object.entries(scenario.news?.interruptions ?? {})) {
+    news.interrupt(request, interruption);
+  }
+  const answerNews = async (request: Request): Promise<Response> => {
+    if (scenario.news?.pending === true) {
+      await delay('infinite');
+    }
+    const body = request.method === 'GET' ? null : await request.json();
+    try {
+      const path = new URL(request.url).pathname;
+      const answer = news.answer(request.method, path, body);
+      if (scenario.news?.endsOnceRead === true && request.method === 'POST') {
+        news.end(path.split('/').at(-2) ?? '');
+      }
+      return answer;
+    } catch {
+      return HttpResponse.error();
+    }
+  };
   let registration = scenario.registration ?? 'new';
 
   return [
@@ -249,6 +270,8 @@ export function fakeApiHandlers(scenario: FakeApiScenario, theme: () => string):
     http.all(`*${contactsPath}/*`, ({ request }) => answerContacts(request)),
     http.all(`*${mailboxPath}`, ({ request }) => answerMailbox(request)),
     http.all(`*${mailboxPath}/*`, ({ request }) => answerMailbox(request)),
+    http.all(`*${newsPath}`, ({ request }) => answerNews(request)),
+    http.all(`*${newsPath}/*`, ({ request }) => answerNews(request)),
     http.all(`*${storagePath}`, ({ request }) => answerStorage(request)),
     http.all(`*${storagePath}/*`, ({ request }) => answerStorage(request)),
     http.get(

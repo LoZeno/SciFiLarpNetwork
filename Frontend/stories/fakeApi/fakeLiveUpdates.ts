@@ -1,4 +1,4 @@
-import type { LiveHandlers, LiveUpdates } from '../../src/mailbox/liveUpdates';
+import type { LiveHandlers, LiveUpdates } from '../../src/liveUpdates/liveUpdates';
 
 /**
  * The player live-update hub, in memory, for stories and tests: the browser has no server to connect to, and SignalR
@@ -59,6 +59,11 @@ export class FakeLiveUpdates implements LiveUpdates {
   /** The bare signal the server sends when something changed in the character's inbox. */
   signalInboxChanged(): void {
     [...this.open].forEach((handlers) => handlers.onInboxChanged());
+  }
+
+  /** The bare signal the server sends when the news of the signed-in network changed, or the character read some. */
+  signalFeedChanged(): void {
+    [...this.open].forEach((handlers) => handlers.onFeedChanged());
   }
 
   /** The server closes every connection, as it does when the character session ends. */

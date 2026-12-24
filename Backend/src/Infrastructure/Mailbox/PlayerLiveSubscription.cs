@@ -10,6 +10,7 @@ using SciFiLarpNetwork.Backend.Domain.Events.MailboxEvents;
 using SciFiLarpNetwork.Backend.Domain.Events.MessageEvents;
 using SciFiLarpNetwork.Backend.Domain.Events.NewsEvents;
 using SciFiLarpNetwork.Backend.Infrastructure.Inboxes.InboxDocuments;
+using SciFiLarpNetwork.Backend.Infrastructure.News.NewsDocuments;
 
 namespace SciFiLarpNetwork.Backend.Infrastructure.Mailbox;
 
@@ -20,7 +21,8 @@ namespace SciFiLarpNetwork.Backend.Infrastructure.Mailbox;
 /// </summary>
 /// <remarks>
 /// A message tells its sender and the inboxes it reached, never an inbox it did not reach. A news story tells its
-/// network whenever it is written; when it starts to show is the feed's own rule (WEBFORM-36).
+/// network whenever it is written, and also the network an edit moved it from; when it starts to show is the feed's own
+/// rule (WEBFORM-36). Reading a story tells only the character that read it.
 /// </remarks>
 internal sealed partial class PlayerLiveSubscription : SubscriptionBase
 {
@@ -40,6 +42,7 @@ internal sealed partial class PlayerLiveSubscription : SubscriptionBase
         IncludeType<InboxReopened>();
         IncludeType<NewsStoryCreated>();
         IncludeType<NewsStoryEdited>();
+        IncludeType<NewsStoryRead>();
         Options.SubscribeFromPresent();
     }
 
@@ -52,6 +55,8 @@ internal sealed partial class PlayerLiveSubscription : SubscriptionBase
         var inboxIds = new HashSet<Guid>();
         var owners = new HashSet<MessageOwner>();
         var networkIds = new HashSet<Guid>();
+        var edits = new List<(Guid StoryId, long Version)>();
+        var newsReaderIds = new HashSet<Guid>();
         foreach (var stored in page.Events)
         {
             switch (stored.Data)
@@ -82,6 +87,10 @@ internal sealed partial class PlayerLiveSubscription : SubscriptionBase
                     break;
                 case NewsStoryEdited edited:
                     networkIds.Add(edited.NetworkId);
+                    edits.Add((edited.StoryId, stored.Version));
+                    break;
+                case NewsStoryRead storyRead:
+                    newsReaderIds.Add(storyRead.CharacterId);
                     break;
             }
         }
@@ -99,9 +108,19 @@ internal sealed partial class PlayerLiveSubscription : SubscriptionBase
                 await _notifications.InboxChangedAsync(owners, cancellationToken);
             }
 
-            if (networkIds.Count > 0)
+            foreach (var (storyId, version) in edits)
             {
-                await _notifications.FeedChangedAsync(networkIds, cancellationToken);
+                var before = await operations.Events.AggregateStreamAsync<NewsStoryDocument>(storyId, version - 1,
+                    token: cancellationToken);
+                if (before is not null)
+                {
+                    networkIds.Add(before.NetworkId);
+                }
+            }
+
+            if (networkIds.Count > 0 || newsReaderIds.Count > 0)
+            {
+                await _notifications.FeedChangedAsync(networkIds, newsReaderIds, cancellationToken);
             }
         }
         catch (Exception failure) when (failure is not OperationCanceledException)
