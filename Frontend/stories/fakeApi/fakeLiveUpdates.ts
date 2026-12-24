@@ -20,7 +20,7 @@ export class FakeLiveUpdates implements LiveUpdates {
       }
       if (this.reachable) {
         this.open.add(handlers);
-        handlers.onStarted();
+        this.sendFirstSignals(handlers);
       } else {
         handlers.onClosed();
       }
@@ -85,6 +85,16 @@ export class FakeLiveUpdates implements LiveUpdates {
 
   /** The connection drops and comes back by itself, as SignalR's automatic reconnect does. */
   reconnect(): void {
-    [...this.open].forEach((handlers) => handlers.onReconnected());
+    [...this.open].forEach((handlers) => this.sendFirstSignals(handlers));
+  }
+
+  /** The server sends one signal of each kind to a connection it has just registered, a moment after it opens. */
+  private sendFirstSignals(handlers: LiveHandlers): void {
+    setTimeout(() => {
+      if (this.open.has(handlers)) {
+        handlers.onFeedChanged();
+        handlers.onInboxChanged();
+      }
+    }, 0);
   }
 }

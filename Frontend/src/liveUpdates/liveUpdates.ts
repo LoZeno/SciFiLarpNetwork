@@ -2,14 +2,13 @@ import { HubConnectionBuilder, LogLevel } from '@microsoft/signalr';
 import { createContext } from 'react';
 import { resolveApiAddress } from '../device/deviceApi';
 
-/** What the player live-update connection tells the client; its signals are bare, with nothing about what changed. */
+/**
+ * What the player live-update connection tells the client; its signals are bare, with nothing about what changed. The
+ * server also sends one of each when a connection opens or comes back, because signals sent before that are lost.
+ */
 export interface LiveHandlers {
   readonly onInboxChanged: () => void;
   readonly onFeedChanged: () => void;
-  /** The connection is open; signals sent before it are lost. */
-  readonly onStarted: () => void;
-  /** The connection came back by itself; signals sent while it was down are lost. */
-  readonly onReconnected: () => void;
   /** The connection is gone for good, because the server closed it or could not be reached. */
   readonly onClosed: () => void;
 }
@@ -49,9 +48,8 @@ export function connectSignalR(address: string, handlers: LiveHandlers): LiveCon
     .build();
   connection.on(inboxChangedMethod, unlessStopped(handlers.onInboxChanged));
   connection.on(feedChangedMethod, unlessStopped(handlers.onFeedChanged));
-  connection.onreconnected(unlessStopped(handlers.onReconnected));
   connection.onclose(unlessStopped(handlers.onClosed));
-  connection.start().then(unlessStopped(handlers.onStarted), unlessStopped(handlers.onClosed));
+  connection.start().catch(unlessStopped(handlers.onClosed));
   return {
     stop: () => {
       stopped = true;

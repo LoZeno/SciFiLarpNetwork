@@ -26,14 +26,16 @@ function newArrivalsText(news: number, messages: number, locale: Locale): string
 export function NewArrivalsNotice({
   newsHref,
   mailboxHref,
+  checkSession,
 }: {
   readonly newsHref: string | null;
   readonly mailboxHref: string | null;
+  readonly checkSession: () => Promise<void>;
 }) {
   const { locale } = useLocale();
   const client = useDeviceApiClient();
   const news = useNewStories(client, newsHref);
-  const messages = useNewMessages(client, mailboxHref);
+  const messages = useNewMessages(client, mailboxHref, checkSession);
   return (
     <TopBarNotice
       text={newArrivalsText(news.count, messages.count, locale)}

@@ -54,9 +54,11 @@ describe('Frame of the signed-in pages (SPEC-58)', () => {
     const requests = await openHome();
     const sessionReads = () =>
       requests.filter(({ path }) => path === '/api/v1/device/character-session').length;
+    await settle();
+    const before = sessionReads();
     goTo('Contacts');
 
-    await waitFor(() => expect(sessionReads()).toBe(2));
+    await waitFor(() => expect(sessionReads()).toBe(before + 1));
   });
 
   it('goes to sign-in when the session turns out to have ended', async () => {

@@ -257,6 +257,7 @@ function SignedInNetwork({
           key={character.sessionId}
           newsHref={characterLink(character, newsFeedRelation)}
           mailboxHref={characterLink(character, mailboxRelation)}
+          checkSession={checkSession}
         />
       }
     >

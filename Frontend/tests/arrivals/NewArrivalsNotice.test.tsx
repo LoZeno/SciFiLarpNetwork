@@ -19,6 +19,7 @@ import {
   createWorld,
   mailboxPagePath,
   openApp,
+  requestsTo,
   settle,
   type MailboxWorld,
 } from '../mailbox/openMailbox';
@@ -293,6 +294,43 @@ describe('New arrivals notice (SPEC-61)', () => {
     await publish(world, newsStory());
 
     expect(notice()).toBe('1 new unread news');
+  });
+
+  it('counts messages of an inbox opened after sign-in, without a page change', async () => {
+    const world = await open({ hasInbox: false });
+    world.session = { ...world.session!, features: [mailboxFeature, newsFeature] };
+    world.live.signalInboxChanged();
+    await settle();
+
+    await deliver(world, message(1));
+
+    expect(notice()).toBe('1 new unread message');
+  });
+
+  it('does not count what an inbox opened after sign-in already held', async () => {
+    const world = await open({ hasInbox: false, messages: messages(1, 2) });
+    world.session = { ...world.session!, features: [mailboxFeature, newsFeature] };
+
+    world.live.signalInboxChanged();
+    await settle();
+
+    expect(notice()).toBeNull();
+  });
+
+  it('reads the inbox once when it opens and once when the connection does', async () => {
+    const world = await open();
+
+    expect(requestsTo(world, 'GET', /\/mailbox\/inbox$/)).toHaveLength(2);
+  });
+
+  it('reads the inbox once more when the connection comes back by itself', async () => {
+    const world = await open();
+    const before = requestsTo(world, 'GET', /\/mailbox\/inbox$/).length;
+
+    world.live.reconnect();
+    await settle();
+
+    expect(requestsTo(world, 'GET', /\/mailbox\/inbox$/)).toHaveLength(before + 1);
   });
 
   it('stays when the player opens another page', async () => {

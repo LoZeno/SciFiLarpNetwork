@@ -56,6 +56,8 @@ Decided with the user on 2026-12-23 and 2026-12-24.
 - After each signal and each reconnect, the client reads the feed and the newest inbox messages through the normal authorized queries, and compares them with the ones it had first read, or had when **×** was pressed. So nothing that came in while the connection was down is missed.
 - The inbox is read page by page until it reaches a message that is not new, so the number is right beyond one page of 20.
 - A read that fails keeps the last numbers and is tried again after 30 seconds.
+- The server sends one signal of each kind whenever a connection opens or comes back, and the client relies on them to catch up, without a second round of its own.
+- When an “inbox changed” signal reaches a character without an inbox, the client reads the session again, because an administrator may have just opened one. What that inbox holds when the client first reads it is not counted, because a reopened inbox can hold old messages.
 
 ### Where it sits
 

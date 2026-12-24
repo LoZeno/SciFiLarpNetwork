@@ -40,8 +40,7 @@ export function LiveSignals({ children }: { readonly children: ReactNode }) {
 }
 
 /**
- * Calls `onSignal` for each `signal`, and once each time the connection opens or comes back, because signals sent
- * before that are lost.
+ * Calls `onSignal` for each `signal`, also for the one the server sends each time the connection opens or comes back.
  */
 export function useLiveSignal(signal: LiveSignal, onSignal: () => void): void {
   const board = useSignalBoard();
@@ -71,15 +70,9 @@ export function LiveConnection({
   useEffect(() => {
     let active = true;
     let retry: ReturnType<typeof setTimeout> | undefined;
-    const catchUp = () => {
-      board.send('inbox');
-      board.send('feed');
-    };
     const connection = connect(address, {
       onInboxChanged: () => board.send('inbox'),
       onFeedChanged: () => board.send('feed'),
-      onStarted: catchUp,
-      onReconnected: catchUp,
       onClosed: () => {
         void checkSession().then(() => {
           if (active) {

@@ -389,6 +389,9 @@ function becomeVisible() {
 }
 
 /** Waits until the session was read `count` times and the page shows the last answer. */
+/** A character without an inbox checks the session once more when the live connection opens (SPEC-61). */
+const readsUntilConnected = 2;
+
 async function settleSessionReads(requests: readonly RecordedRequest[], count: number) {
   await vi.waitFor(() =>
     expect(
@@ -550,18 +553,20 @@ describe('Coming back to the character home (WEBFORM-26)', () => {
     const requests = await openHome({
       endSessionError: { status: 503, code: 'errors.serviceUnavailable' },
     });
+    await settleSessionReads(requests, readsUntilConnected);
     signOut();
     await screen.findByText('Sign-out failed. You are still signed in.');
     comeBack();
-    await settleSessionReads(requests, 2);
+    await settleSessionReads(requests, readsUntilConnected + 1);
 
     expect(screen.getByText('Sign-out failed. You are still signed in.')).toBeDefined();
   });
 
   it('keeps typed text when a visible tab finds the same session', async () => {
     const requests = await openTypingPage();
+    await settleSessionReads(requests, readsUntilConnected);
     becomeVisible();
-    await settleSessionReads(requests, 2);
+    await settleSessionReads(requests, readsUntilConnected + 1);
 
     expect(screen.getByRole('textbox')).toHaveProperty('value', 'half a message');
   });

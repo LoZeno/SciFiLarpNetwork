@@ -15,15 +15,21 @@ const noInboxCode = 'errors.noSenderInbox';
  * each live signal. A read that failed keeps the last count and is tried again later; an inbox closed meanwhile has
  * nothing new.
  * @param mailboxHref The mailbox; `null` for a character without an open inbox.
+ * @param checkSession Reads the session again. An inbox signal without a mailbox may mean that the inbox was just
+ * opened, and only the session has its link.
  */
-export function useNewMessages(client: ApiClient, mailboxHref: string | null): NewArrivals {
+export function useNewMessages(
+  client: ApiClient,
+  mailboxHref: string | null,
+  checkSession: () => Promise<void>,
+): NewArrivals {
   const [attempt, setAttempt] = useState(0);
   const [top, setTop] = useState<InboxTop | null>(null);
   const [baseline, reset] = useBaseline(top);
   const latestBaseline = useRef(baseline);
   latestBaseline.current = baseline;
   const readAgain = () => setAttempt((count) => count + 1);
-  useLiveSignal('inbox', readAgain);
+  useLiveSignal('inbox', mailboxHref === null ? () => void checkSession() : readAgain);
 
   useEffect(() => {
     if (mailboxHref === null) {
