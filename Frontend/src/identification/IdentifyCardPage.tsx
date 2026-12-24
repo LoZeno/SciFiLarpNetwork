@@ -3,6 +3,7 @@ import { useLoad } from '../api/useLoad';
 import { useDeviceApiClient } from '../device/useDeviceApiClient';
 import { StatusMessage } from '../hud/StatusMessage';
 import { useLocale } from '../i18n/LocaleProvider';
+import { FrontLayer } from '../signedIn/FrontLayer';
 import { useSignedInCharacter } from '../signedIn/signedInCharacter';
 import { useLostAccess } from '../signedIn/useLostAccess';
 import { loadIdentification, type CardKind, type IdentifiedCard } from './cardIdentification';
@@ -29,10 +30,7 @@ export function IdentifyCardPage<Card extends IdentifiedCard>({
   );
 }
 
-/**
- * The result takes the place of the scanner, so it is never shown beside the outcome of another card. The action is
- * loaded once: loading it again for the next card would show the whole page again and take the focus off the scanner.
- */
+/** The card opens in front of the scan panel, which is ready for the next card behind it. */
 function CardIdentification<Card extends IdentifiedCard>({
   kind,
   href,
@@ -42,6 +40,7 @@ function CardIdentification<Card extends IdentifiedCard>({
   readonly href: string;
   readonly networkCode: string;
 }) {
+  const { t } = useLocale();
   const isLostAccess = useLostAccess(networkCode);
   const client = useDeviceApiClient();
   const [attempt, setAttempt] = useState(0);
@@ -57,24 +56,19 @@ function CardIdentification<Card extends IdentifiedCard>({
   }, [failedCode]);
 
   const [card, setCard] = useState<Card | null>(null);
-  const [scansAnother, setScansAnother] = useState(false);
-  return card === null ? (
-    <CardScanPanel
-      kind={kind}
-      load={load}
-      onRetry={() => setAttempt((count) => count + 1)}
-      startsScanning={scansAnother}
-      isLostAccess={isLostAccess}
-      onIdentified={setCard}
-    />
-  ) : (
-    <IdentifiedCardPanel
-      kind={kind}
-      card={card}
-      onScanAnother={() => {
-        setScansAnother(true);
-        setCard(null);
-      }}
-    />
+  const close = () => setCard(null);
+  return (
+    <>
+      <CardScanPanel
+        kind={kind}
+        load={load}
+        onRetry={() => setAttempt((count) => count + 1)}
+        isLostAccess={isLostAccess}
+        onIdentified={setCard}
+      />
+      <FrontLayer open={card !== null} label={t(kind.words.title)} onDismiss={close}>
+        {card !== null && <IdentifiedCardPanel kind={kind} card={card} onClose={close} />}
+      </FrontLayer>
+    </>
   );
 }

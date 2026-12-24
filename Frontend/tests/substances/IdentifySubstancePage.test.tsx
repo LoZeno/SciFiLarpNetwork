@@ -231,13 +231,21 @@ describe('Identify substance page (WEBFORM-20)', () => {
     expect(await screen.findByText(message)).toBeTruthy();
   });
 
+  it('opens the substance in front of the scan panel', async () => {
+    await identified();
+
+    expect(
+      screen.getByRole('heading', { name: 'Antidote' }).closest('[role="dialog"]'),
+    ).not.toBeNull();
+  });
+
   it('does not leave the substance scanned before on screen', async () => {
     await identified();
-    camera.reads = toxinQrCode;
-    await press('Scan another substance card');
+    await press('Close');
+    await scan(toxinQrCode);
     await screen.findByText("You can't identify this substance.");
 
-    expect(screen.queryByText('Antidote')).toBeNull();
+    await waitFor(() => expect(screen.queryByText('Antidote')).toBeNull());
   });
 
   it('can scan again after a card it cannot read', async () => {

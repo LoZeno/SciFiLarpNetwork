@@ -18,7 +18,6 @@ const itemCards: CardKind<IdentifiedItem> = {
   words: {
     title: 'itemIdentification.identifyItem',
     scan: 'itemIdentification.scan',
-    scanAnother: 'itemIdentification.scanAnother',
     usedUp: 'itemIdentification.usedUp',
   },
   read: readItem,

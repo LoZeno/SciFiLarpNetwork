@@ -28,7 +28,6 @@ export interface CardKind<Card extends IdentifiedCard> {
   readonly words: {
     readonly title: MessageKey;
     readonly scan: MessageKey;
-    readonly scanAnother: MessageKey;
     readonly usedUp: MessageKey;
   };
   /** Reads the server's answer; it throws an `ApiError` when it cannot. */

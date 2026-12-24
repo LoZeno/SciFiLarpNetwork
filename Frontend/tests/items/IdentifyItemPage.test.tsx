@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AppRouter } from '../../src/app/AppRouter';
 import { LocaleProvider } from '../../src/i18n/LocaleProvider';
@@ -275,11 +275,11 @@ describe('Identify item page (WEBFORM-19)', () => {
 
     it('does not leave the item scanned before on screen', async () => {
       await identified();
-      camera.reads = sampleQrCode;
-      await press('Scan another item card');
+      await press('Close');
+      await scan(sampleQrCode);
       await screen.findByText('This is not an item.');
 
-      expect(screen.queryByText('Medkit')).toBeNull();
+      await waitFor(() => expect(screen.queryByText('Medkit')).toBeNull());
     });
 
     it('can be followed by another scan', async () => {
@@ -292,12 +292,51 @@ describe('Identify item page (WEBFORM-19)', () => {
     });
   });
 
-  it('opens the scanner at once to scan another card', async () => {
-    await identified();
-    camera.reads = null;
-    await press('Scan another item card');
+  describe('identified item', () => {
+    it('opens in front of the scan panel', async () => {
+      await identified();
 
-    expect(await screen.findByRole('heading', { name: 'Scan a QR code' })).toBeTruthy();
+      expect(
+        within(screen.getByRole('dialog', { name: 'Identify item' })).getByRole('heading', {
+          name: 'Medkit',
+        }),
+      ).toBeTruthy();
+    });
+
+    it('leaves the scan button on the panel behind it', async () => {
+      await identified();
+
+      expect(screen.getByText(words.en.scan).closest('[role="dialog"]')).toBeNull();
+    });
+
+    it('has closed the scanner behind it', async () => {
+      await identified();
+
+      expect(screen.queryByText('Scan a QR code')).toBeNull();
+    });
+
+    it('closes with its button', async () => {
+      await identified();
+      await press('Close');
+
+      await waitFor(() => expect(screen.queryByText('Medkit')).toBeNull());
+    });
+
+    it('closes with Escape', async () => {
+      await identified();
+      fireEvent.keyDown(document.activeElement ?? document.body, { key: 'Escape' });
+
+      await waitFor(() => expect(screen.queryByText('Medkit')).toBeNull());
+    });
+
+    it('can be followed by the same card', async () => {
+      await identified();
+      await press('Close');
+      await waitFor(() => expect(screen.queryByText('Medkit')).toBeNull());
+      await scan(itemQrCode);
+
+      expect(await screen.findByRole('heading', { name: 'Medkit' })).toBeTruthy();
+    });
   });
 
   describe('keyboard focus', () => {
@@ -311,12 +350,11 @@ describe('Identify item page (WEBFORM-19)', () => {
       await waitFor(() => expect(document.activeElement?.textContent).toBe('Scan a QR code'));
     });
 
-    it('moves to the scanner when it opens for another card', async () => {
+    it('returns to the scan button when the item is closed', async () => {
       await identified();
-      camera.reads = watching;
-      await press('Scan another item card');
+      await press('Close');
 
-      await waitFor(() => expect(document.activeElement?.textContent).toBe('Scan a QR code'));
+      await waitFor(() => expect(document.activeElement?.textContent).toBe(words.en.scan));
     });
 
     it('moves to the scanner field when the camera is refused', async () => {

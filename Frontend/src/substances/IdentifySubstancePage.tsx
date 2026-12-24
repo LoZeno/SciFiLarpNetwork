@@ -28,7 +28,6 @@ const substanceCards: CardKind<IdentifiedSubstance> = {
   words: {
     title: 'substanceIdentification.identifySubstance',
     scan: 'substanceIdentification.scan',
-    scanAnother: 'substanceIdentification.scanAnother',
     usedUp: 'substanceIdentification.usedUp',
   },
   read: readSubstance,

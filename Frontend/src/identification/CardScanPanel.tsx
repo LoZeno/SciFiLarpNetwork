@@ -15,22 +15,24 @@ import { errorCodeOf } from '../networks/useDeviceNetworks';
 import { QrCapture } from '../scanning/QrCapture';
 import { identifyCard, type CardKind, type IdentifiedCard } from './cardIdentification';
 
+/** What came of the last scan: a card, or the code of an error. */
+type Outcome<Card> = { readonly card: Card } | { readonly failure: string };
+
 /**
- * Scans a card and asks the server what is on it.
- * @param startsScanning Whether the scanner opens at once, for a player who asked to scan another card.
+ * Scans a card and asks the server what is on it. The scan button is back, with the focus, before the card is handed
+ * over.
+ * @param onIdentified Must stay the same function between renders.
  */
 export function CardScanPanel<Card extends IdentifiedCard>({
   kind,
   load,
   onRetry,
-  startsScanning,
   isLostAccess,
   onIdentified,
 }: {
   readonly kind: CardKind<Card>;
   readonly load: Load<SirenAction>;
   readonly onRetry: () => void;
-  readonly startsScanning: boolean;
   readonly isLostAccess: (code: string) => boolean;
   readonly onIdentified: (card: Card) => void;
 }) {
@@ -44,7 +46,6 @@ export function CardScanPanel<Card extends IdentifiedCard>({
         <CardScanner
           kind={kind}
           identify={load.value}
-          startsScanning={startsScanning}
           isLostAccess={isLostAccess}
           onIdentified={onIdentified}
         />
@@ -56,21 +57,19 @@ export function CardScanPanel<Card extends IdentifiedCard>({
 function CardScanner<Card extends IdentifiedCard>({
   kind,
   identify,
-  startsScanning,
   isLostAccess,
   onIdentified,
 }: {
   readonly kind: CardKind<Card>;
   readonly identify: SirenAction;
-  readonly startsScanning: boolean;
   readonly isLostAccess: (code: string) => boolean;
   readonly onIdentified: (card: Card) => void;
 }) {
   const { t } = useLocale();
   const client = useDeviceApiClient();
-  const [scanning, setScanning] = useState(startsScanning);
+  const [scanning, setScanning] = useState(false);
   const [identifying, setIdentifying] = useState(false);
-  const [failure, setFailure] = useState<string | null>(null);
+  const [outcome, setOutcome] = useState<Outcome<Card> | null>(null);
   const box = useRef<HTMLDivElement>(null);
 
   // The scanner and its button take each other's place, so without this the keyboard focus would be lost.
@@ -81,22 +80,29 @@ function CardScanner<Card extends IdentifiedCard>({
   }, [scanning]);
 
   useEffect(() => {
+    if (outcome === null) {
+      return;
+    }
     const scanButton = box.current?.querySelector('button');
-    if (failure !== null && scanButton != null) {
+    if (scanButton != null) {
       focusQuietly(scanButton);
     }
-  }, [failure]);
+    if ('card' in outcome) {
+      onIdentified(outcome.card);
+    }
+  }, [outcome, onIdentified]);
 
   async function read(code: string) {
     setScanning(false);
-    setFailure(null);
+    setOutcome(null);
     setIdentifying(true);
     try {
-      onIdentified(await identifyCard(client, identify, code, kind.read));
+      setOutcome({ card: await identifyCard(client, identify, code, kind.read) });
+      setIdentifying(false);
     } catch (error: unknown) {
       const errorCode = errorCodeOf(error);
       if (!isLostAccess(errorCode)) {
-        setFailure(errorCode);
+        setOutcome({ failure: errorCode });
         setIdentifying(false);
       }
     }
@@ -104,9 +110,9 @@ function CardScanner<Card extends IdentifiedCard>({
 
   return (
     <>
-      {failure !== null && (
+      {outcome !== null && 'failure' in outcome && (
         <StatusMessage kind="error">
-          <p>{t(errorMessageKey(failure))}</p>
+          <p>{t(errorMessageKey(outcome.failure))}</p>
         </StatusMessage>
       )}
       <Unrolling shown={scanning}>
