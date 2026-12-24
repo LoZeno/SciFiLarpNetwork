@@ -21,7 +21,8 @@ Approved with the user on 2026-12-18, during the backlog grooming before Phase F
   - The mailbox ([WEBFORM-33](WEBFORM-33-messages.md), row 71) adds this button; this row builds only the by-hand path.
 - A contact added from a received message keeps the inbox it came from, so a later rename shows the new name (SPEC-49).
   - The server takes that inbox from the received message, never from the client.
-  - Changing the address, before or after saving, drops the link: the contact becomes one added by hand and sends to the address as typed.
+  - Changing the address drops the link: the contact becomes one added by hand and sends to the address as typed.
+  - The **Add to contacts** form shows the address as fixed text, so the address can only be changed after saving, in Contacts. Decided with the user on 2026-12-24, during the review of row 71.
   - Changing only the name or notes keeps the link.
   - An address counts as changed only when the player edited it: the client sends an address only then, and the server never compares it with the inbox's current one. So an inbox renamed while a contact form, or the **Add to contacts** form, is open never drops the link.
 - When **Add to contacts** meets a contact added by hand with the sender's address, it offers to link that contact instead of refusing: the name and the notes stay, and the contact then follows the inbox as one added from a message.

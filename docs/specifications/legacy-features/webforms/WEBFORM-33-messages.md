@@ -33,6 +33,7 @@ Approved with the user on 2026-12-18, during the backlog grooming before Phase F
 - A received message shows its sender only as the inbox's current address. The player API never sends the sender's character name in mailbox or contact responses, so a double agent keeps a separate name in each network (SPEC-48).
 - A received message never shows its other recipients, or how many there were; only the Sent view lists recipients. Who else was written to could expose a double agent or a plot, and the legacy page showed recipients on sent messages only.
 - A received message offers **Add to contacts** on its sender, which opens the contact form of [WEBFORM-34](WEBFORM-34-contacts.md) with the address filled in, and the inbox name (for example `shadow`) as the name. The contact keeps the sender's inbox unless the player changes the address (WEBFORM-34).
+  - In that form the address is fixed text, not a field, so the form always adds a contact linked to the sender's inbox. A player who wants another address saves first, then changes it in Contacts, which drops the link. Decided with the user on 2026-12-24, during the review of row 71.
 
 ### Compose and reply
 
