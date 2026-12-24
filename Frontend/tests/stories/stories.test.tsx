@@ -22,6 +22,8 @@ const server = setupServer();
 const annotations = setProjectAnnotations(preview);
 
 beforeAll(async () => {
+  // jsdom draws nothing: it gives every element an empty box, but has no box at all for a range.
+  Range.prototype.getBoundingClientRect ??= () => document.body.getBoundingClientRect();
   server.listen({ onUnhandledFrame: 'error' });
   setFakeBackend(server);
   await annotations.beforeAll();

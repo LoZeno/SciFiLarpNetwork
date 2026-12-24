@@ -1132,12 +1132,13 @@ button.tree-item:hover {
 .tree-item-lock {
   display: inline-flex;
   flex: 0 0 auto;
-  align-items: center;
+  align-items: baseline;
   gap: 6px;
   color: var(--hud-muted-text);
 }
 
 .tree-item-lock svg {
+  align-self: center;
   width: 1em;
   height: 1em;
 }

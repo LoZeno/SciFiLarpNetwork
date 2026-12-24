@@ -120,6 +120,43 @@ export const Opened: Story = {
   },
 };
 
+function middleOf(box: DOMRect) {
+  return (box.top + box.bottom) / 2;
+}
+
+function textBox(element: Element) {
+  const text = document.createRange();
+  text.selectNodeContents(element.lastChild ?? element);
+  return text.getBoundingClientRect();
+}
+
+/**
+ * The word next to the lock sits on the same line as the name of the locked folder. The panel may still
+ * be growing open, so the gaps are compared with the height of the text at that moment, not with pixels.
+ */
+export const LockedInLine: Story = {
+  parameters: at(),
+  play: async (context) => {
+    await openWith(context);
+    const name = await page(context).findByText('Vault');
+    const lock = name.closest('li')!.querySelector('.tree-item-lock')!;
+    const word = textBox(lock);
+    await expect(Math.abs(word.top - textBox(name).top)).toBeLessThanOrEqual(word.height * 0.03);
+  },
+};
+
+export const LockIconInLine: Story = {
+  parameters: at(),
+  play: async (context) => {
+    await openWith(context);
+    const name = await page(context).findByText('Vault');
+    const lock = name.closest('li')!.querySelector('.tree-item-lock')!;
+    const icon = lock.querySelector('svg')!.getBoundingClientRect();
+    const word = textBox(lock);
+    await expect(Math.abs(middleOf(icon) - middleOf(word))).toBeLessThanOrEqual(word.height * 0.1);
+  },
+};
+
 export const Protected: Story = {
   parameters: at({ isProtected: true }),
   play: async (context) => {
