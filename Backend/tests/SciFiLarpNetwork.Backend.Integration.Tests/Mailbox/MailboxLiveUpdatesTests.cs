@@ -6,6 +6,10 @@ using Microsoft.AspNetCore.Http.Connections;
 using Microsoft.AspNetCore.SignalR.Client;
 using Microsoft.Extensions.DependencyInjection;
 using SciFiLarpNetwork.Backend.Api.PlayerLive;
+using SciFiLarpNetwork.Backend.Application.Networks;
+using SciFiLarpNetwork.Backend.Application.News;
+using SciFiLarpNetwork.Backend.Application.Players;
+using SciFiLarpNetwork.Backend.Domain.Networks;
 using SciFiLarpNetwork.Backend.Tests.Integration.Api;
 using SciFiLarpNetwork.Backend.Tests.Integration.Contacts;
 using SciFiLarpNetwork.Common.Siren;
@@ -169,6 +173,67 @@ public sealed class MailboxLiveUpdatesTests(AdministratorAuthenticationFactory f
         Assert.True(await registeredAtSignal.Task.WaitAsync(Patience, Token));
     }
 
+    [Fact]
+    public async Task WritingAStoryTellsThePlayersOfItsNetwork()
+    {
+        var kira = await data.Characters.SignedInAsync();
+        await using var live = await ListenAsync(kira);
+
+        await StoryAsync(kira, await NetworkIdAsync(kira));
+
+        await live.FeedChanged.WaitAsync(Patience, Token);
+    }
+
+    [Fact]
+    public async Task EditingAStoryTellsThePlayersOfItsNetwork()
+    {
+        var kira = await data.Characters.SignedInAsync();
+        var networkId = await NetworkIdAsync(kira);
+        var story = await StoryAsync(kira, networkId);
+        await using var live = await ListenAsync(kira);
+
+        Assert.True((await Stories.EditStoryAsync(story.StoryId, story.Version,
+            StoryContent(kira, networkId, "The fleet is late."), Token)).Value is not null);
+
+        await live.FeedChanged.WaitAsync(Patience, Token);
+    }
+
+    /// <remarks>
+    /// The story's events are settled before the inbox changes, so the inbox signal goes out on a later page, after any
+    /// signal for the story; once it is heard, such a signal would have been too.
+    /// </remarks>
+    [Fact]
+    public async Task StoryOfAnotherNetworkTellsNothing()
+    {
+        var kira = await data.Characters.SignedInAsync();
+        var other = (await factory.Services.GetRequiredService<INetworkService>().CreateNetworkAsync("other",
+            new NetworkDefinition("Other network", null, NetworkTheme.Blue), Token)).Value!;
+        await using var live = await ListenAsync(kira);
+
+        await StoryAsync(kira, other.NetworkId);
+        await SettledAsync();
+        await data.Characters.ChangeInboxAsync(kira, "kira", isOpen: false);
+
+        await live.InboxChanged.WaitAsync(Patience, Token);
+        Assert.Equal(0, live.FeedSignals);
+    }
+
+    private INewsStoryService Stories => factory.Services.GetRequiredService<INewsStoryService>();
+
+    private async Task<Guid> NetworkIdAsync(SignedInCharacter character) =>
+        (await factory.Services.GetRequiredService<ICharacterService>()
+            .GetCharacterAsync(character.Summary.CharacterId, Token))!.Inboxes.Single().NetworkId;
+
+    private NewsStoryContent StoryContent(SignedInCharacter author, Guid networkId, string body = "The fleet arrives.")
+    {
+        var now = factory.Clock.GetUtcNow();
+        return new NewsStoryContent(networkId, author.Summary.CharacterId, "Fleet arrives", body, now.AddHours(-1),
+            now.AddHours(1), 2);
+    }
+
+    private async Task<NewsStoryDetails> StoryAsync(SignedInCharacter author, Guid networkId) =>
+        (await Stories.CreateStoryAsync(Guid.NewGuid(), StoryContent(author, networkId), Token)).Value!;
+
     /// <summary>Opens a connection and waits for the signal the hub sends once it is registered.</summary>
     private async Task<LiveListener> ListenAsync(SignedInCharacter character)
     {
@@ -211,12 +276,19 @@ public sealed class MailboxLiveUpdatesTests(AdministratorAuthenticationFactory f
         private readonly HubConnection connection;
         private readonly TaskCompletionSource registered = new(TaskCreationOptions.RunContinuationsAsynchronously);
         private readonly TaskCompletionSource inboxChanged = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        private readonly TaskCompletionSource feedChanged = new(TaskCreationOptions.RunContinuationsAsynchronously);
         private int inboxSignals;
+        private int feedSignals;
 
         public LiveListener(HubConnection connection, Task closed)
         {
             this.connection = connection;
             Closed = closed;
+            connection.On(PlayerHub.FeedChangedMethod, () =>
+            {
+                Interlocked.Increment(ref feedSignals);
+                feedChanged.TrySetResult();
+            });
             connection.On(PlayerHub.InboxChangedMethod, () =>
             {
                 if (registered.TrySetResult())
@@ -233,9 +305,13 @@ public sealed class MailboxLiveUpdatesTests(AdministratorAuthenticationFactory f
 
         public Task InboxChanged => inboxChanged.Task;
 
+        public Task FeedChanged => feedChanged.Task;
+
         public Task Closed { get; }
 
         public int InboxSignals => Volatile.Read(ref inboxSignals);
+
+        public int FeedSignals => Volatile.Read(ref feedSignals);
 
         public ValueTask DisposeAsync() => connection.DisposeAsync();
     }
