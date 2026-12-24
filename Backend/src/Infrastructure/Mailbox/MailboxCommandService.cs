@@ -89,10 +89,14 @@ internal sealed class MailboxCommandService(
         StorageCopy? copy;
         await using (var session = sessions.QuerySession())
         {
-            var message = await session.FindOpenInboxIdAsync(owner, cancellationToken) is { } inboxId &&
-                await session.FindVisibleEntryAsync(inboxId, view, messageId, cancellationToken) is not null
-                    ? await session.LoadAsync<MessageDocument>(messageId, cancellationToken)
-                    : null;
+            if (await session.FindOpenInboxIdAsync(owner, cancellationToken) is not { } inboxId)
+            {
+                return new StorageResult<SavedStorageItem>(StorageOutcome.NoSenderInbox, null);
+            }
+
+            var message = await session.FindVisibleEntryAsync(inboxId, view, messageId, cancellationToken) is not null
+                ? await session.LoadAsync<MessageDocument>(messageId, cancellationToken)
+                : null;
             copy = message is null ? null : Copy(message, attachmentId);
         }
 

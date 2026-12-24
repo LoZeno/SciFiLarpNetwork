@@ -57,5 +57,8 @@ public enum StorageOutcome
     RequestCancelled,
 
     /// <summary>Other changes to the same Storage kept being saved first.</summary>
-    ConcurrentChange
+    ConcurrentChange,
+
+    /// <summary>The character has no open inbox, so there is no message to save from (WEBFORM-33).</summary>
+    NoSenderInbox
 }

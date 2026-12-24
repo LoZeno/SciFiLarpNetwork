@@ -554,6 +554,18 @@ describe('Mailbox page (WEBFORM-33)', () => {
       expect(await screen.findByText(texts.noInbox)).toBeDefined();
     });
 
+    it('says so when a save to Storage is refused for it', async () => {
+      const world = await openMailbox({ messages: [receivedMessage()] });
+      world.mailbox.interrupt('POST /inbox/:id/saved-copies', {
+        status: 409,
+        code: 'errors.noSenderInbox',
+      });
+      await openMessage('Supply run');
+      await press('Save to Storage');
+
+      expect(await screen.findByText(texts.noInbox)).toBeDefined();
+    });
+
     it('keeps the draft when a send is refused for it', async () => {
       const world = await openMailbox({ files: [sampleFile()] });
       await press(texts.write);

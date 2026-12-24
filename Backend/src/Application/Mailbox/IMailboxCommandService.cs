@@ -26,8 +26,9 @@ public interface IMailboxCommandService
     /// <summary>
     /// <b>Save to Storage</b>: copies a message in the view, or one of its attachments when
     /// <paramref name="attachmentId"/> is set, to the top folder of the owner's Storage on the network, by the copy rules
-    /// of <see cref="IStorageCopyService"/>. A message not in the view, hidden from it, or without that attachment, and
-    /// an inbox that is not open, answer <see cref="StorageOutcome.NotFound"/>. A save whose answer never arrived is
+    /// of <see cref="IStorageCopyService"/>. An inbox that is not open answers <see cref="StorageOutcome.NoSenderInbox"/>,
+    /// like every other mailbox request; a message not in the view, hidden from it, or without that attachment answers
+    /// <see cref="StorageOutcome.NotFound"/>. A save whose answer never arrived is
     /// settled with the Storage's own closing of a <see cref="StorageAction.Copy"/> request.
     /// </summary>
     Task<StorageResult<SavedStorageItem>> SaveToStorageAsync(MessageOwner owner, Guid requestId, MailboxView view,
