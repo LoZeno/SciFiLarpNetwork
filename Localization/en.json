@@ -1546,6 +1546,8 @@
   "newsFeed.empty": "There is no news right now.",
   "newsFeed.previous": "Previous",
   "newsFeed.next": "Next",
+  "newsFeed.reportedBy": "Reported by: {0}",
+  "newsFeed.sentOn": "Sent on: {0}",
   "newsFeed.ended": "Ended",
   "newsFeed.endedDetails": "This story has ended. You can read it until you close it.",
   "newsFeed.notInTheNews": "This story is no longer in the news.",

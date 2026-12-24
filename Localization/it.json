@@ -1546,6 +1546,8 @@
   "newsFeed.empty": "Al momento non ci sono notizie.",
   "newsFeed.previous": "Precedente",
   "newsFeed.next": "Successiva",
+  "newsFeed.reportedBy": "Riportato da: {0}",
+  "newsFeed.sentOn": "Inviato il: {0}",
   "newsFeed.ended": "Terminata",
   "newsFeed.endedDetails": "Questa notizia è terminata. Puoi leggerla finché non la chiudi.",
   "newsFeed.notInTheNews": "Questa notizia non è più tra le notizie.",

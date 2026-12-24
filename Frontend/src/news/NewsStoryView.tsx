@@ -100,6 +100,7 @@ function StoryDetails({
   readonly hasEnded: boolean;
 }) {
   const { t, locale } = useLocale();
+  const [sentBefore, sentAfter = ''] = t('newsFeed.sentOn').split('{0}');
   return (
     <>
       {hasEnded && (
@@ -107,11 +108,19 @@ function StoryDetails({
           <p>{t('newsFeed.endedDetails')}</p>
         </StatusMessage>
       )}
-      {story.displayAuthor !== null && <p className="mailbox-address">{story.displayAuthor}</p>}
-      <p>
-        <time dateTime={story.startsAtUtc}>
-          {formatDateTime(new Date(story.startsAtUtc), locale)}
-        </time>
+      <p className="news-story-origin">
+        {story.displayAuthor !== null && (
+          <strong>
+            {t('newsFeed.reportedBy').replace('{0}', () => story.displayAuthor ?? '')}
+          </strong>
+        )}
+        <span>
+          {sentBefore}
+          <time dateTime={story.startsAtUtc}>
+            {formatDateTime(new Date(story.startsAtUtc), locale)}
+          </time>
+          {sentAfter}
+        </span>
       </p>
       <section className="mailbox-body" aria-label={t('messages.body')}>
         <ContentDisplay

@@ -75,11 +75,32 @@ describe('News page (WEBFORM-36)', () => {
     expect(await screen.findByText('Nobody leaves.')).toBeDefined();
   });
 
-  it('shows who wrote the story', async () => {
-    openNews([harbour], at('story-harbour'));
+  it.each([
+    { locale: 'en', text: 'Reported by: Harbour Authority' },
+    { locale: 'it', text: 'Riportato da: Harbour Authority' },
+  ])('shows in $locale who reported the story, in bold', async ({ locale, text }) => {
+    openNews([harbour], { ...at('story-harbour'), locale });
+
+    expect((await screen.findByText(text)).tagName).toBe('STRONG');
+  });
+
+  it.each([
+    { locale: 'en', text: /^Sent on: .*2026/ },
+    { locale: 'it', text: /^Inviato il: .*2026/ },
+  ])('shows in $locale when the story was sent', async ({ locale, text }) => {
+    openNews([harbour], { ...at('story-harbour'), locale });
     await screen.findByText('Nobody leaves.');
 
-    expect(screen.getAllByText('Harbour Authority')).toHaveLength(2);
+    const line = document.querySelector('.news-story-origin span');
+
+    expect(line?.textContent).toMatch(text);
+  });
+
+  it('names nobody when the author no longer exists', async () => {
+    openNews([{ ...harbour, displayAuthor: null }], at('story-harbour'));
+    await screen.findByText('Nobody leaves.');
+
+    expect(screen.queryByText(/Reported by/)).toBeNull();
   });
 
   it('gives a picture its text for screen readers', async () => {

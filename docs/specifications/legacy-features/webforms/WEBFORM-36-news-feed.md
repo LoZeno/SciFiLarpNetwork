@@ -13,6 +13,7 @@ Approved with the user on 2026-12-18, during the backlog grooming before Phase F
 - The feed is a list of headlines, newest start first. Tapping one opens the full story, with **Previous** and **Next** inside it.
 - It shows the stories active now on the signed-in network, using the active-stories query of [MANAGER-05](../manager-tabs/MANAGER-05-news.md). The server decides the network and the time.
 - A story shows its title, author, start time, and body drawn from the server-parsed content of [WEBFORM-34](WEBFORM-34-contacts.md), with its pictures and videos.
+- An open story starts with one line: “Reported by: {author}” in bold on the left (“Riportato da:” in Italian) and “Sent on: {start time}” on the right (“Inviato il:”). A dividing line separates it from the body (decided by the user on 2026-12-24).
 - The feed shows each story's display author: the author character's name, or the story's byline when it has one ([SPEC-56](../../SPEC-56-planting-fake-news.md), Phase G). The story read model carries the display author, so planted stories need no feed change.
 - The legacy random reporter picture is dropped; stories carry their own pictures.
 - New stories appear without reloading, by the player live-update contract of [WEBFORM-33](WEBFORM-33-messages.md): the signal is “feed changed” for the signed-in network, and the feed is reloaded once after every reconnect.

@@ -1237,6 +1237,25 @@ a {
   text-transform: uppercase;
 }
 
+.news-story-origin {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 24px;
+  width: 100%;
+  margin: 0 0 16px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--hud-line);
+}
+
+.news-story-origin strong {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.news-story-origin span {
+  margin-left: auto;
+}
+
 .mailbox-address,
 .mailbox-recipient-contact {
   min-width: 0;
