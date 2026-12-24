@@ -1,6 +1,8 @@
 using Marten;
 using SciFiLarpNetwork.Backend.Application.Players;
+using SciFiLarpNetwork.Backend.Domain.GameSettings;
 using SciFiLarpNetwork.Backend.Domain.Skills;
+using SciFiLarpNetwork.Backend.Infrastructure.GameSettings.GameSettingsDocuments;
 using SciFiLarpNetwork.Backend.Infrastructure.Persistence.EventStore;
 using SciFiLarpNetwork.Backend.Infrastructure.Players.PlayerDocuments;
 using SciFiLarpNetwork.Backend.Infrastructure.Skills.SkillDocuments;
@@ -15,10 +17,18 @@ internal sealed class CharacterGameFlagService(AttributedSessionFactory sessions
     {
         await using var query = sessions.QuerySession();
         var character = await query.LoadAsync<CharacterDocument>(characterId, cancellationToken);
-        Guid[] skillIds = character is null ? [] : [.. CharacterSkillCatalog.StateOf(character).OwnedSkillIds];
+        if (character is null)
+        {
+            return new HashSet<GameFlag>();
+        }
+
+        var open = await query.LoadAsync<OpenToEveryoneDocument>(OpenToEveryoneDocument.StreamId, cancellationToken);
+        Guid[] skillIds = [.. CharacterSkillCatalog.StateOf(character).OwnedSkillIds];
         var skills = skillIds.Length == 0
             ? []
             : await query.LoadManyAsync<SkillDocument>(cancellationToken, skillIds);
-        return skills.SelectMany(skill => skill.GameFlags).ToHashSet();
+        return CountingGameFlags.Of(
+            skills.SelectMany(skill => skill.GameFlags),
+            (open?.Values ?? OpenToEveryone.Default).WaivedAccessFlags());
     }
 }

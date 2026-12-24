@@ -24,6 +24,7 @@ using SciFiLarpNetwork.Management.ViewModels.EventPrints;
 using SciFiLarpNetwork.Management.ViewModels.Datapads;
 using SciFiLarpNetwork.Management.ViewModels.AdministratorAccounts;
 using SciFiLarpNetwork.Management.ViewModels.Devices;
+using SciFiLarpNetwork.Management.ViewModels.GameSettings;
 
 namespace SciFiLarpNetwork.Management.ViewModels;
 
@@ -46,6 +47,7 @@ public sealed class MainWindowViewModel : ObservableViewModel
     private readonly IEventPrintDialogService _eventPrintDialogs;
     private readonly IAdministratorAccountDialogService _accountDialogs;
     private readonly IDeviceDialogService _deviceDialogs;
+    private readonly IGameSettingsDialogService _gameSettingsDialogs;
     private string _apiBaseUrl;
     private string _locale;
     private string _statusKey = "navigation.empty";
@@ -60,6 +62,7 @@ public sealed class MainWindowViewModel : ObservableViewModel
     private SirenEntity? _selectedResource;
     private IManagementScreen? _currentScreen;
     private (string Href, EventPrintScreenViewModel Screen)? _eventPrintScreen;
+    private (string Href, GameSettingsScreenViewModel Screen)? _gameSettingsScreen;
     private int _openGeneration;
 
     public MainWindowViewModel(
@@ -80,6 +83,7 @@ public sealed class MainWindowViewModel : ObservableViewModel
         IEventPrintDialogService eventPrintDialogs,
         IAdministratorAccountDialogService accountDialogs,
         IDeviceDialogService deviceDialogs,
+        IGameSettingsDialogService gameSettingsDialogs,
         ManagementSettings settings,
         string? startupErrorKey = null)
     {
@@ -100,6 +104,7 @@ public sealed class MainWindowViewModel : ObservableViewModel
         _eventPrintDialogs = eventPrintDialogs;
         _accountDialogs = accountDialogs;
         _deviceDialogs = deviceDialogs;
+        _gameSettingsDialogs = gameSettingsDialogs;
         _apiBaseUrl = settings.ApiBaseUrl ?? new ManagementSettings().ApiBaseUrl;
         _locale = settings.Locale is "en" or "it" ? settings.Locale : "en";
         ConnectCommand = new AsyncCommand(ConnectAsync, HandleCommandException, () => !IsBusy);
@@ -369,6 +374,8 @@ public sealed class MainWindowViewModel : ObservableViewModel
             OnPropertyChanged(nameof(IsAdministratorAccountsOpen));
             OnPropertyChanged(nameof(Devices));
             OnPropertyChanged(nameof(IsDevicesOpen));
+            OnPropertyChanged(nameof(GameSettings));
+            OnPropertyChanged(nameof(IsGameSettingsOpen));
             OnPropertyChanged(nameof(IsResourceSummaryVisible));
         }
     }
@@ -441,6 +448,10 @@ public sealed class MainWindowViewModel : ObservableViewModel
 
     public bool IsDevicesOpen => Devices is not null;
 
+    public GameSettingsScreenViewModel? GameSettings => CurrentScreen as GameSettingsScreenViewModel;
+
+    public bool IsGameSettingsOpen => GameSettings is not null;
+
     public bool IsResourceSummaryVisible => CurrentScreen is null;
 
     private async Task ConnectAsync()
@@ -456,6 +467,7 @@ public sealed class MainWindowViewModel : ObservableViewModel
         _selectedResource = null;
         CurrentScreen = null;
         _eventPrintScreen = null;
+        _gameSettingsScreen = null;
         OnPropertyChanged(nameof(ResourceTitle));
         OnPropertyChanged(nameof(ResourceSummary));
 
@@ -671,6 +683,7 @@ public sealed class MainWindowViewModel : ObservableViewModel
         : link.Rel.Contains(SirenRelations.Substances, StringComparer.Ordinal) ? NavigationScreen.Substances
         : link.Rel.Contains(SirenRelations.Datapads, StringComparer.Ordinal) ? NavigationScreen.Datapads
         : link.Rel.Contains(SirenRelations.Conditions, StringComparer.Ordinal) ? NavigationScreen.Conditions
+        : link.Rel.Contains(SirenRelations.GameSettings, StringComparer.Ordinal) ? NavigationScreen.GameSettings
         : NavigationScreen.ResourceSummary;
 
     private IManagementScreen CreateScreen(NavigationItem item) =>
@@ -709,6 +722,7 @@ public sealed class MainWindowViewModel : ObservableViewModel
                 new AdministratorAccountScreenViewModel(_apiClient, _localizer, _accountDialogs, ApiBaseUrl, Locale, item.Href),
             NavigationScreen.Devices =>
                 new DeviceScreenViewModel(_apiClient, _localizer, _deviceDialogs, ApiBaseUrl, Locale, item.Href),
+            NavigationScreen.GameSettings => GameSettingsScreen(item.Href),
             _ => throw new ArgumentOutOfRangeException(nameof(item), item.Screen, "The entry opens the resource summary.")
         };
 
@@ -729,11 +743,30 @@ public sealed class MainWindowViewModel : ObservableViewModel
         return screen;
     }
 
+    /// <summary>
+    /// The game settings screen, kept for the session: its settings are edited on the screen itself, so unsaved edits
+    /// must survive a visit to another screen.
+    /// </summary>
+    private GameSettingsScreenViewModel GameSettingsScreen(string href)
+    {
+        if (_gameSettingsScreen is { } kept && kept.Href == href)
+        {
+            kept.Screen.Locale = Locale;
+            return kept.Screen;
+        }
+
+        var screen = new GameSettingsScreenViewModel(_apiClient, _localizer, _gameSettingsDialogs, ApiBaseUrl, Locale, href);
+        _gameSettingsScreen = (href, screen);
+        return screen;
+    }
+
     private async Task<bool> OpenScreenAsync(IManagementScreen screen)
     {
         CurrentScreen = screen;
         SetStatus("app.apiConnected");
-        if (!screen.IsLoaded)
+
+        // Reloading the game settings keeps the edited sections and shows the saved values of the others.
+        if (!screen.IsLoaded || screen is GameSettingsScreenViewModel)
         {
             await screen.LoadAsync();
         }
@@ -777,6 +810,7 @@ public sealed class MainWindowViewModel : ObservableViewModel
         _selectedResource = null;
         CurrentScreen = null;
         _eventPrintScreen = null;
+        _gameSettingsScreen = null;
         OnPropertyChanged(nameof(ResourceTitle));
         OnPropertyChanged(nameof(ResourceSummary));
         OnPropertyChanged(nameof(HasAvailableActions));

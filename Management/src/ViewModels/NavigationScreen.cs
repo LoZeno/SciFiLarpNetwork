@@ -20,5 +20,6 @@ public enum NavigationScreen
     Conditions,
     EventPrints,
     AdministratorAccounts,
-    Devices
+    Devices,
+    GameSettings
 }

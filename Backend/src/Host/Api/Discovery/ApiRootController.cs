@@ -184,6 +184,12 @@ public sealed class ApiRootController(IApplicationText text) : ControllerBase
                 Href = ApiPath("/api/v1/card-templates"),
                 Title = text.GetLocalizedText("api.cardTemplates")
             });
+            links.Add(new SirenLink
+            {
+                Rel = [SirenRelations.Navigation, SirenRelations.GameSettings],
+                Href = ApiPath("/api/v1/game-settings"),
+                Title = text.GetLocalizedText("api.gameSettings")
+            });
         }
 
         return Ok(new SirenEntity<ApiVersionProperties>

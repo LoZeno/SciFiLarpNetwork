@@ -5,10 +5,12 @@ using Microsoft.Extensions.DependencyInjection;
 using SciFiLarpNetwork.Backend.Api.CharacterFeatures;
 using SciFiLarpNetwork.Backend.Api.NetworkSignIn;
 using SciFiLarpNetwork.Backend.Application.CharacterCategories;
+using SciFiLarpNetwork.Backend.Application.GameSettings;
 using SciFiLarpNetwork.Backend.Application.Players;
 using SciFiLarpNetwork.Backend.Application.Skills;
 using SciFiLarpNetwork.Backend.Domain.CharacterCategories;
 using SciFiLarpNetwork.Backend.Domain.CharacterSkills;
+using SciFiLarpNetwork.Backend.Domain.GameSettings;
 using SciFiLarpNetwork.Backend.Domain.Skills;
 using SciFiLarpNetwork.Backend.Tests.Integration.Api;
 using SciFiLarpNetwork.Backend.Tests.Integration.Devices;
@@ -59,9 +61,89 @@ public sealed class CharacterHomeApiTests(AdministratorAuthenticationFactory fac
     public async Task SessionDoesNotLinkAFeatureForAnotherSkill()
     {
         var setup = await SignedInAsync();
-        await BuySkillAsync(setup, GameFlag.ImprovesHacking);
+        await BuySkillAsync(setup, GameFlag.ImprovesItemCreation);
 
         Assert.Equal([SampleCharacterFeatures.OpenToEveryone.Relation], await FeatureRelationsAsync(setup));
+    }
+
+    [Fact]
+    public async Task SessionLinksAFeatureOpenToEveryoneWithoutItsSkill()
+    {
+        var setup = await SignedInAsync();
+        await OpenToEveryoneAsync(0, isOpen: true);
+
+        Assert.Contains(SampleCharacterFeatures.NeedsASkill.Relation, await FeatureRelationsAsync(setup));
+    }
+
+    [Fact]
+    public async Task SessionStopsLinkingAFeatureWhenItIsNoLongerOpenToEveryone()
+    {
+        var setup = await SignedInAsync();
+        await OpenToEveryoneAsync(0, isOpen: true);
+        await OpenToEveryoneAsync(1, isOpen: false);
+
+        Assert.DoesNotContain(SampleCharacterFeatures.NeedsASkill.Relation, await FeatureRelationsAsync(setup));
+    }
+
+    [Fact]
+    public async Task ActionOpenToEveryoneRunsWithoutItsSkill()
+    {
+        var setup = await SignedInAsync();
+        await OpenToEveryoneAsync(0, isOpen: true);
+
+        using var response = await ActWithASkillAsync(setup, setup.Cookies);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task ActionIsRefusedAgainWhenItIsNoLongerOpenToEveryone()
+    {
+        var setup = await SignedInAsync();
+        await OpenToEveryoneAsync(0, isOpen: true);
+        await OpenToEveryoneAsync(1, isOpen: false);
+
+        using var response = await ActWithASkillAsync(setup, setup.Cookies);
+
+        Assert.Equal(new ErrorSnapshot(HttpStatusCode.Forbidden, "errors.characterSkillRequired"), await ErrorAsync(response));
+    }
+
+    [Fact]
+    public async Task ActionOpenToEveryoneStillNeedsASignedInCharacter()
+    {
+        var setup = await SignedInAsync();
+        await OpenToEveryoneAsync(0, isOpen: true);
+
+        using var response = await ActWithASkillAsync(setup, setup.DeviceCookie);
+
+        Assert.Equal(new ErrorSnapshot(HttpStatusCode.Unauthorized, "errors.characterSessionEnded"), await ErrorAsync(response));
+    }
+
+    [Fact]
+    public async Task ImprovementCountsWhenItsFeatureIsOpenToEveryone()
+    {
+        var setup = await SignedInAsync();
+        await BuySkillAsync(setup, GameFlag.ImprovesItemCreation);
+        await OpenToEveryoneAsync(0, isOpen: true);
+
+        Assert.Contains(GameFlag.ImprovesItemCreation, await GameFlagsAsync(setup.Character.CharacterId));
+    }
+
+    [Fact]
+    public async Task ImprovementDoesNotCountWithoutItsAccessFlag()
+    {
+        var setup = await SignedInAsync();
+        await BuySkillAsync(setup, GameFlag.ImprovesItemCreation);
+
+        Assert.Empty(await GameFlagsAsync(setup.Character.CharacterId));
+    }
+
+    [Fact]
+    public async Task UnknownCharacterGetsNoWaivedFlag()
+    {
+        await OpenToEveryoneAsync(0, isOpen: true);
+
+        Assert.Empty(await GameFlagsAsync(Guid.NewGuid()));
     }
 
     [Fact]
@@ -270,6 +352,20 @@ public sealed class CharacterHomeApiTests(AdministratorAuthenticationFactory fac
         {
             Inboxes = [new InboxInput(setup.Network, isOpen, "kira")]
         });
+
+    /// <summary>Switches the sample feature's flag, as a game master does between two player requests.</summary>
+    private async Task OpenToEveryoneAsync(long version, bool isOpen)
+    {
+        var result = await factory.Services.GetRequiredService<IGameSettingsService<OpenToEveryone>>()
+            .SaveAsync(version, OpenToEveryone.Default with { TechnicalWorkbench = isOpen }, Token);
+        if (result.Outcome != GameSettingsOutcome.Succeeded)
+        {
+            throw new InvalidOperationException(result.Outcome.ToString());
+        }
+    }
+
+    private Task<IReadOnlySet<GameFlag>> GameFlagsAsync(Guid characterId) =>
+        factory.Services.GetRequiredService<ICharacterGameFlagService>().GetGameFlagsAsync(characterId, Token);
 
     private async Task<SkillSummary> CreateSkillAsync(GameFlag gameFlag, params Guid[] talentIds) =>
         (await Skills.CreateSkillAsync(

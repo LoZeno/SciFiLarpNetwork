@@ -44,6 +44,9 @@ public sealed class DevicesDatabaseCollection : ICollectionFixture<Administrator
 [CollectionDefinition("EventPrints database")]
 public sealed class EventPrintsDatabaseCollection : ICollectionFixture<AdministratorAuthenticationFactory>;
 
+[CollectionDefinition("GameSettings database")]
+public sealed class GameSettingsDatabaseCollection : ICollectionFixture<AdministratorAuthenticationFactory>;
+
 [CollectionDefinition("Items database")]
 public sealed class ItemsDatabaseCollection : ICollectionFixture<AdministratorAuthenticationFactory>;
 

@@ -74,6 +74,7 @@ public static class SirenRelations
     public const string OpenedDatapad = "urn:scifilarnetwork:rels:opened-datapad";
     public const string Conditions = "urn:scifilarnetwork:rels:conditions";
     public const string CharacterConditions = "urn:scifilarnetwork:rels:character-conditions";
+    public const string GameSettings = "urn:scifilarnetwork:rels:game-settings";
     public const string About = "urn:scifilarnetwork:rels:about";
     public const string SourceCode = "urn:scifilarnetwork:rels:source-code";
     public const string License = "license";

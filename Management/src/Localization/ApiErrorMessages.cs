@@ -114,6 +114,8 @@ public static class ApiErrorMessages
         "errors.cardTemplateTooLarge",
         "errors.cardTemplateNotSaved",
         "errors.accessCardsNotSaved",
+        "errors.invalidWaitTime",
+        "errors.gameSettingsNotSaved",
         "errors.invalidDescription",
         "errors.invalidExperienceValue",
         "errors.awardNotAllowed",

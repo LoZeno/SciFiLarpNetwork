@@ -11,6 +11,7 @@ using SciFiLarpNetwork.Management.Tests.ViewModels.AdministratorAccounts;
 using SciFiLarpNetwork.Management.Tests.ViewModels.CardTemplates;
 using SciFiLarpNetwork.Management.Tests.ViewModels.Conditions;
 using SciFiLarpNetwork.Management.Tests.ViewModels.EventPrints;
+using SciFiLarpNetwork.Management.Tests.ViewModels.GameSettings;
 using SciFiLarpNetwork.Management.Tests.ViewModels.Datapads;
 using SciFiLarpNetwork.Management.Tests.ViewModels.Items;
 using SciFiLarpNetwork.Management.Tests.ViewModels.LarpEvents;
@@ -189,6 +190,37 @@ public sealed class ScreenLayoutTests
         Assert.Empty(cutOff);
     });
 
+    [Theory]
+    [InlineData("en")]
+    [InlineData("it")]
+    public Task GameSettingsFitInsideTheirRows(string locale) => AvaloniaUi.Run(async () =>
+    {
+        var window = await ShowScreenAsync(NavigationScreen.GameSettings, locale, 720, 480);
+        var cutOff = ScreenView(window).GetVisualDescendants().OfType<Control>()
+            .Where(control => control.IsEffectivelyVisible && !IsInsideTextField(control)
+                && (IsCutOffText(control) || DrawsTextOutsideItself(control)))
+            .Select(Describe)
+            .ToArray();
+
+        window.Close();
+        Assert.Empty(cutOff);
+    });
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public Task GameSettingsAreEditableOnlyByAdministrators(bool canWrite) => AvaloniaUi.Run(async () =>
+    {
+        var window = await ShowScreenAsync(new FakeGameSettingsApi { CanWrite = canWrite }, NavigationScreen.GameSettings, "en", 1080, 720);
+        var inputs = ScreenView(window).GetVisualDescendants().OfType<Control>()
+            .Where(control => control is TextBox or CheckBox)
+            .Select(control => control is TextBox box ? !box.IsReadOnly : control.IsEnabled)
+            .ToArray();
+
+        window.Close();
+        Assert.Equal(Enumerable.Repeat(canWrite, 13), inputs);
+    });
+
     private static IEnumerable<string> MisalignedHeadings(Control view, string headingsName, string listName)
     {
         var headings = view.FindControl<Grid>(headingsName)!;
@@ -213,7 +245,7 @@ public sealed class ScreenLayoutTests
     {
         var viewModel = new MainWindowViewModel(api, new NullSettingsStore(), new JsonLocalizer(),
             new FakeCatalogDialogs(), new FakeNetworkDialogs(), new FakePlayerDialogs(), new FakeCardTemplateDialogs(),
-            new FakeLarpEventDialogs(), new FakeMessageDialogs(), new FakeNewsDialogs(), new FakeItemDialogs(), new SciFiLarpNetwork.Management.Tests.ViewModels.Substances.FakeSubstanceDialogs(), new SciFiLarpNetwork.Management.Tests.ViewModels.Datapads.FakeDatapadDialogs(), new SciFiLarpNetwork.Management.Tests.TestDoubles.FakeConditionDialogs(), new SciFiLarpNetwork.Management.Tests.TestDoubles.FakeEventPrintDialogs(), new SciFiLarpNetwork.Management.Tests.TestDoubles.FakeAdministratorAccountDialogs(), new SciFiLarpNetwork.Management.Tests.TestDoubles.FakeDeviceDialogs(),
+            new FakeLarpEventDialogs(), new FakeMessageDialogs(), new FakeNewsDialogs(), new FakeItemDialogs(), new SciFiLarpNetwork.Management.Tests.ViewModels.Substances.FakeSubstanceDialogs(), new SciFiLarpNetwork.Management.Tests.ViewModels.Datapads.FakeDatapadDialogs(), new SciFiLarpNetwork.Management.Tests.TestDoubles.FakeConditionDialogs(), new SciFiLarpNetwork.Management.Tests.TestDoubles.FakeEventPrintDialogs(), new SciFiLarpNetwork.Management.Tests.TestDoubles.FakeAdministratorAccountDialogs(), new SciFiLarpNetwork.Management.Tests.TestDoubles.FakeDeviceDialogs(), new SciFiLarpNetwork.Management.Tests.TestDoubles.FakeGameSettingsDialogs(),
             new ManagementSettings(Locale: locale));
         var window = new MainWindow(viewModel) { Width = width, Height = height };
         window.Show();
@@ -261,6 +293,7 @@ public sealed class ScreenLayoutTests
         NavigationScreen.EventPrints => EventPrintsApi(),
         NavigationScreen.AdministratorAccounts => AdministratorAccountsApi(),
         NavigationScreen.Devices => DevicesApi(),
+        NavigationScreen.GameSettings => new FakeGameSettingsApi(),
         _ => throw new ArgumentOutOfRangeException(nameof(screen), screen, "Add a fake API for this screen.")
     };
 
