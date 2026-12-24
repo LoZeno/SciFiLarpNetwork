@@ -31,6 +31,19 @@ internal sealed class DatapadReaderTestData(AdministratorAuthenticationFactory f
         string body = "Run **now**.") =>
         await Datapads.FileAsync(await DatapadAsync(), DatapadTestData.File(title: title, body: body));
 
+    /// <summary>Prints one more card of the datapad.</summary>
+    public async Task<DatapadCopySummary> CardAsync(DatapadDetails datapad)
+    {
+        var printed = await Datapads.Prints.PrintAsync(Guid.NewGuid(), [datapad.DatapadId], 1, DatapadTestData.Token);
+        var qrCode = Assert.Single(printed.Value!).QrCode;
+        return (await Datapads.Copies.GetCopiesAsync(datapad.DatapadId, DatapadTestData.Token))!
+            .Single(copy => copy.QrCode == qrCode);
+    }
+
+    public async Task DeactivateAsync(DatapadCopySummary card) =>
+        Assert.Equal(DatapadOutcome.Succeeded,
+            (await Datapads.Copies.DeactivateCopyAsync(card.CopyId, DatapadTestData.Token)).Outcome);
+
     public Task<HttpResponseMessage> OpenAsync(SignedInCharacter character, string? accessCode = Code) =>
         Characters.SendAsync(character, HttpMethod.Post, $"{ReaderPath}/openings", new { accessCode });
 
@@ -42,8 +55,8 @@ internal sealed class DatapadReaderTestData(AdministratorAuthenticationFactory f
         return await ReadAsync(response);
     }
 
-    public async Task<Guid> OpeningIdAsync(SignedInCharacter character) =>
-        (await OpenedAsync(character)).Property("openingId").GetGuid();
+    public async Task<Guid> OpeningIdAsync(SignedInCharacter character, string code = Code) =>
+        (await OpenedAsync(character, code)).Property("openingId").GetGuid();
 
     public async Task TypeWrongCodesAsync(SignedInCharacter character, int count)
     {

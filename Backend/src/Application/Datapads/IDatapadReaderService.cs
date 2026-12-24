@@ -3,13 +3,15 @@ using SciFiLarpNetwork.Backend.Application.Storages;
 namespace SciFiLarpNetwork.Backend.Application.Datapads;
 
 /// <summary>
-/// Datapads as players read them (WEBFORM-17). A player opens a datapad first; everything after that names the opening,
-/// which works only for the session that made it and only while its access code is the datapad's current one.
+/// Datapads as players read them (WEBFORM-17, WEBFORM-18). A player opens a datapad first; everything after that names
+/// the opening, which works only for the session that made it and only while the code it was made with still works: the
+/// card scanned is active, or the access code typed is the datapad's current one.
 /// </summary>
 public interface IDatapadReaderService
 {
-    /// <summary>Opens the datapad with the access code and records the opening. An archived datapad opens too.</summary>
-    Task<DatapadReaderResult<OpenedDatapad>> OpenAsync(DatapadReader reader, string? accessCode,
+    /// <summary>Opens the datapad and records the opening. An archived datapad opens too.</summary>
+    /// <param name="code">The datapad's access code, or the QR code of one of its cards; their lengths tell them apart.</param>
+    Task<DatapadReaderResult<OpenedDatapad>> OpenAsync(DatapadReader reader, string? code,
         CancellationToken cancellationToken = default);
 
     Task<DatapadReaderResult<OpenedDatapad>> GetOpenedAsync(DatapadReader reader, Guid openingId,

@@ -14,6 +14,9 @@ The decisions of [WEBFORM-17](WEBFORM-17-manual-datapad-reader.md) (approved 202
   - The server tells them apart by length: a QR code has 32 hexadecimal digits, an access code 6–16 letters and digits ([MANAGER-08](../manager-tabs/MANAGER-08-datapads-files.md)).
   - A QR code entered there follows the rules of a scanned one, a deactivated card included.
 - A known card of another kind, scanned or entered in that field, answers `errors.notADatapad`: “This is not a datapad.” (Italian “Questo non è un datapad.”). An unknown code answers `errors.codeNotRecognized` (WEBFORM-17).
+  - Cards of another kind are item, substance and character cards. A network access card's code is a secret, so it answers like an unknown code.
+- Text written like neither code, such as another QR code a player scans, is not recognized and does not count as a wrong access code, so scanning never stops a character from typing.
+- After a refused code, the field selects it, so the next code a keyboard-wedge scanner types replaces it.
 
 ## Acceptance criteria
 

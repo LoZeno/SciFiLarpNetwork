@@ -5,12 +5,13 @@ import type { TreeFile, TreeFolder } from '../content/contentTree';
 import { linkHref } from '../device/deviceApi';
 import { findAction } from '../networks/characterSession';
 
-/** The opening was refused for good: its access code changed, or it belongs to an earlier session. */
+/** Refused for good: the card is deactivated, the access code changed, or the opening is of an earlier session. */
 export const datapadNoLongerWorksCode = 'errors.datapadNoLongerWorks';
 
 export interface DatapadReader {
   readonly open: SirenAction;
-  readonly maximumAccessCodeLength: number;
+  /** Long enough for a QR code, which a scanner that works as a keyboard types into the field. */
+  readonly maximumCodeLength: number;
 }
 
 export interface DatapadFolder extends TreeFolder {
@@ -44,19 +45,20 @@ export interface DatapadFile {
 export async function loadDatapadReader(client: ApiClient, href: string): Promise<DatapadReader> {
   const entity = await client.getResource(href);
   const open = findAction(entity, 'open-datapad');
-  const maximumAccessCodeLength = entity.properties?.maximumAccessCodeLength;
-  if (open === null || typeof maximumAccessCodeLength !== 'number') {
+  const maximumCodeLength = entity.properties?.maximumCodeLength;
+  if (open === null || typeof maximumCodeLength !== 'number') {
     throw unreadable();
   }
-  return { open, maximumAccessCodeLength };
+  return { open, maximumCodeLength };
 }
 
+/** @param code The access code, or the QR code of a card; the server tells them apart. */
 export async function openDatapad(
   client: ApiClient,
   action: SirenAction,
-  accessCode: string,
+  code: string,
 ): Promise<OpenedDatapad> {
-  const entity = await client.submitAction(action, { accessCode }, { mayGiveUp: true });
+  const entity = await client.submitAction(action, { accessCode: code }, { mayGiveUp: true });
   if (entity === null) {
     throw unreadable();
   }

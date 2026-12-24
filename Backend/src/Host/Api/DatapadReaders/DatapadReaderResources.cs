@@ -2,13 +2,13 @@ using SciFiLarpNetwork.Backend.Api.CharacterFeatures;
 using SciFiLarpNetwork.Backend.Api.ContentBodies;
 using SciFiLarpNetwork.Backend.Api.Media;
 using SciFiLarpNetwork.Backend.Application.Datapads;
-using SciFiLarpNetwork.Backend.Domain.Datapads;
+using SciFiLarpNetwork.Backend.Domain.Copies;
 using SciFiLarpNetwork.Backend.Localization.Text;
 using SciFiLarpNetwork.Common.Siren;
 
 namespace SciFiLarpNetwork.Backend.Api.DatapadReaders;
 
-/// <summary>Builds the Siren representations of the datapads a character reads (WEBFORM-17).</summary>
+/// <summary>Builds the Siren representations of the datapads a character reads (WEBFORM-17, WEBFORM-18).</summary>
 internal sealed class DatapadReaderResources(IApplicationText text, string pathBase)
 {
     private const string JsonType = "application/json";
@@ -26,7 +26,7 @@ internal sealed class DatapadReaderResources(IApplicationText text, string pathB
         new()
         {
             Class = ["datapad-reader"],
-            Properties = new DatapadReaderProperties(DatapadAccessCodes.MaximumLength),
+            Properties = new DatapadReaderProperties(CopyQrCodes.Length),
             Links =
             [
                 new SirenLink { Rel = ["self"], Href = ReaderPath },
