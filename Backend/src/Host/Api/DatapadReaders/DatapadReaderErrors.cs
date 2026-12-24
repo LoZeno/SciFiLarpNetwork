@@ -1,3 +1,4 @@
+using SciFiLarpNetwork.Backend.Api.ScannedCards;
 using SciFiLarpNetwork.Backend.Application.Datapads;
 
 namespace SciFiLarpNetwork.Backend.Api.DatapadReaders;
@@ -5,7 +6,6 @@ namespace SciFiLarpNetwork.Backend.Api.DatapadReaders;
 /// <summary>Maps the outcomes of reading a datapad to stable Siren error codes, which are also localization keys.</summary>
 public static class DatapadReaderErrors
 {
-    public const string CodeNotRecognized = "errors.codeNotRecognized";
     public const string NotADatapad = "errors.notADatapad";
     public const string TooManyAccessCodeAttempts = "errors.tooManyAccessCodeAttempts";
     public const string DatapadNoLongerWorks = "errors.datapadNoLongerWorks";
@@ -15,7 +15,7 @@ public static class DatapadReaderErrors
     public static ApiException ToApiException(DatapadReaderOutcome outcome) =>
         outcome switch
         {
-            DatapadReaderOutcome.CodeNotRecognized => Create(StatusCodes.Status404NotFound, CodeNotRecognized),
+            DatapadReaderOutcome.CodeNotRecognized => ScannedCardErrors.NotRecognized(),
             DatapadReaderOutcome.NotADatapad => Create(StatusCodes.Status409Conflict, NotADatapad),
             DatapadReaderOutcome.TooManyAttempts =>
                 Create(StatusCodes.Status429TooManyRequests, TooManyAccessCodeAttempts),

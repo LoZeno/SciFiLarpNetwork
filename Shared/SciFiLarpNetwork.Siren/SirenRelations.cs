@@ -59,6 +59,7 @@ public static class SirenRelations
     public const string Rarities = "urn:scifilarnetwork:rels:rarities";
     public const string ItemCopies = "urn:scifilarnetwork:rels:item-copies";
     public const string ItemImage = "urn:scifilarnetwork:rels:item-image";
+    public const string ItemIdentification = "urn:scifilarnetwork:rels:item-identification";
     public const string Component = "urn:scifilarnetwork:rels:component";
     public const string Substances = "urn:scifilarnetwork:rels:substances";
     public const string SubstanceTypes = "urn:scifilarnetwork:rels:substance-types";
