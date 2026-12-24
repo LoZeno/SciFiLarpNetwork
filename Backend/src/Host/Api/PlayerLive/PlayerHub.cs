@@ -7,8 +7,8 @@ namespace SciFiLarpNetwork.Backend.Api.PlayerLive;
 /// Live updates for signed-in players (WEBFORM-33), apart from the administrator <c>MessageHub</c>. The connection
 /// authenticates with the device and character session cookies, and hears only bare <see cref="InboxChangedMethod"/>
 /// and <see cref="FeedChangedMethod"/> signals for its own character and network, with no arguments, plus one
-/// <see cref="InboxChangedMethod"/> as soon as it is registered. Clients only listen. The server closes the connection once the character session ends for any reason: it checks the session
-/// before each signal and at least once a minute.
+/// <see cref="InboxChangedMethod"/> as soon as it is registered. Clients only listen. The server closes the connection
+/// once the character session ends for any reason: it checks the session before each signal and at least once a minute.
 /// </summary>
 [AllowAnonymous]
 public sealed class PlayerHub(PlayerConnections connections, PlayerSessionCheck sessions) : Hub
