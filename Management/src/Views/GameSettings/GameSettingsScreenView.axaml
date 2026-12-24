@@ -58,16 +58,16 @@
                     </StackPanel>
                   </DataTemplate>
                   <DataTemplate x:DataType="vm:SwitchRowViewModel">
-                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                    <WrapPanel>
                       <CheckBox
-                          Grid.Column="0"
+                          Margin="0,0,12,0"
                           AutomationProperties.Name="{Binding Label}"
                           IsChecked="{Binding IsOn, Mode=TwoWay}"
                           IsEnabled="{Binding $parent[ItemsControl].((vm:GameSettingsSectionViewModel)DataContext).CanEdit}">
                         <TextBlock Text="{Binding Label}" TextWrapping="Wrap" />
                       </CheckBox>
-                      <TextBlock Grid.Column="1" VerticalAlignment="Center" Text="{Binding DefaultText}" />
-                    </Grid>
+                      <TextBlock VerticalAlignment="Center" Text="{Binding DefaultText}" />
+                    </WrapPanel>
                   </DataTemplate>
                 </ItemsControl.DataTemplates>
               </ItemsControl>
