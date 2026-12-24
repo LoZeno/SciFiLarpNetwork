@@ -132,6 +132,19 @@ public sealed class MailboxContactLinkApiTests(AdministratorAuthenticationFactor
     }
 
     [Fact]
+    public async Task AddingWithAnInboxChosenByTheClientIsRefusedAndAddsNothing()
+    {
+        var (_, vex, message) = await ReceivedAsync();
+
+        using var response = await data.Characters.SendAsync(vex, HttpMethod.Post,
+            $"{ContactsTestData.ContactsPath}/from-messages",
+            new { requestId = Guid.NewGuid(), messageId = message, name = "Shadow", notes = (string?)null, linkedInboxId = Guid.NewGuid() });
+
+        Assert.Equal((HttpStatusCode.BadRequest, 0),
+            (response.StatusCode, (await data.DocumentAsync(vex, ContactsTestData.ContactsPath)).Entities().Length));
+    }
+
+    [Fact]
     public async Task HandAddedContactTakingALinkedContactsNewNameCanStillBeEdited()
     {
         var (kira, vex, message) = await ReceivedAsync();
