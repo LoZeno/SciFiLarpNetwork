@@ -1,5 +1,5 @@
 import type { Meta, StoryContext, StoryObj } from '@storybook/react-vite';
-import { expect, userEvent, within } from 'storybook/test';
+import { expect, userEvent, waitFor, within } from 'storybook/test';
 import type { MessageKey } from '../../src/i18n/messages';
 import { MailboxPage } from '../../src/mailbox/MailboxPage';
 import { networkSelectionPath } from '../../src/networks/deviceNetworks';
@@ -114,8 +114,9 @@ function page(context: StoryContext) {
   return within(context.canvasElement.ownerDocument.body);
 }
 
+/** Looks the text up on every try: the first live signal reads the page again, which draws the same text anew. */
 async function expectText(context: StoryContext, key: MessageKey) {
-  await expect(await page(context).findByText(storyText(context, key))).toBeVisible();
+  await waitFor(() => expect(page(context).getByText(storyText(context, key))).toBeVisible());
 }
 
 async function press(context: StoryContext, key: MessageKey) {
