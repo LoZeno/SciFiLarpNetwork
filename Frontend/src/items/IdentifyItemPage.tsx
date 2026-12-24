@@ -1,73 +1,54 @@
-import { useEffect, useRef, useState } from 'react';
-import { itemIdentificationRelation } from '../api/siren';
-import { useLoad } from '../api/useLoad';
-import { useDeviceApiClient } from '../device/useDeviceApiClient';
-import { StatusMessage } from '../hud/StatusMessage';
-import { useLocale } from '../i18n/LocaleProvider';
-import { useSignedInCharacter } from '../signedIn/signedInCharacter';
-import { useLostAccess } from '../signedIn/useLostAccess';
-import { IdentifiedItemPanel } from './IdentifiedItemPanel';
-import { loadIdentification, type IdentifiedItem } from './itemIdentification';
-import { ItemScanPanel } from './ItemScanPanel';
+import { itemIdentificationRelation, itemImageRelation, type SirenEntity } from '../api/siren';
+import { formatNumber, useLocale } from '../i18n/LocaleProvider';
+import {
+  readIdentifiedCard,
+  type CardKind,
+  type IdentifiedCard,
+} from '../identification/cardIdentification';
+import { DateFact, Fact } from '../identification/Fact';
+import { IdentifyCardPage } from '../identification/IdentifyCardPage';
+
+interface IdentifiedItem extends IdentifiedCard {
+  readonly charges: number | null;
+}
+
+const itemCards: CardKind<IdentifiedItem> = {
+  relation: itemIdentificationRelation,
+  actionName: 'identify-item',
+  words: {
+    title: 'itemIdentification.identifyItem',
+    scan: 'itemIdentification.scan',
+    scanAnother: 'itemIdentification.scanAnother',
+    usedUp: 'itemIdentification.usedUp',
+  },
+  read: readItem,
+  Facts: ItemFacts,
+};
 
 /** Identify item: scans an item card and shows the item, for every signed-in character (WEBFORM-19). */
 export function IdentifyItemPage() {
-  const { t } = useLocale();
-  const { links, networkCode } = useSignedInCharacter();
-  const linked = links.find(({ rel }) => rel.includes(itemIdentificationRelation))?.href;
-  const href = useRef(linked);
-  href.current ??= linked;
-  return href.current === undefined ? (
-    <StatusMessage kind="error">
-      <p>{t('errors.notFound')}</p>
-    </StatusMessage>
-  ) : (
-    <ItemIdentification href={href.current} networkCode={networkCode} />
+  return <IdentifyCardPage kind={itemCards} />;
+}
+
+function ItemFacts({ card: item }: { readonly card: IdentifiedItem }) {
+  const { t, locale } = useLocale();
+  return (
+    <>
+      <Fact term={t('items.type')}>{item.typeName}</Fact>
+      {item.description !== null && <Fact term={t('items.description')}>{item.description}</Fact>}
+      {item.effect !== null && <Fact term={t('items.effect')}>{item.effect}</Fact>}
+      {item.charges !== null && (
+        <Fact term={t('items.charges')}>{formatNumber(item.charges, locale)}</Fact>
+      )}
+      {item.expiresOn !== null && <DateFact term={t('items.expiresOn')} date={item.expiresOn} />}
+    </>
   );
 }
 
-/**
- * The item takes the place of the scanner, so an item is never shown beside the outcome of another card. The action is
- * loaded once: loading it again for the next card would show the whole page again and take the focus off the scanner.
- */
-function ItemIdentification({
-  href,
-  networkCode,
-}: {
-  readonly href: string;
-  readonly networkCode: string;
-}) {
-  const isLostAccess = useLostAccess(networkCode);
-  const client = useDeviceApiClient();
-  const [attempt, setAttempt] = useState(0);
-  const load = useLoad(() => loadIdentification(client, href), attempt);
-  const failedCode = load.state === 'failed' ? load.code : null;
-  const isLostAccessRef = useRef(isLostAccess);
-  isLostAccessRef.current = isLostAccess;
-
-  useEffect(() => {
-    if (failedCode !== null) {
-      isLostAccessRef.current(failedCode);
-    }
-  }, [failedCode]);
-
-  const [item, setItem] = useState<IdentifiedItem | null>(null);
-  const [scansAnother, setScansAnother] = useState(false);
-  return item === null ? (
-    <ItemScanPanel
-      load={load}
-      onRetry={() => setAttempt((count) => count + 1)}
-      startsScanning={scansAnother}
-      isLostAccess={isLostAccess}
-      onIdentified={setItem}
-    />
-  ) : (
-    <IdentifiedItemPanel
-      item={item}
-      onScanAnother={() => {
-        setScansAnother(true);
-        setItem(null);
-      }}
-    />
-  );
+function readItem(entity: SirenEntity): IdentifiedItem {
+  const charges = entity.properties?.charges;
+  return {
+    ...readIdentifiedCard(entity, itemImageRelation),
+    charges: typeof charges === 'number' ? charges : null,
+  };
 }

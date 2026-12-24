@@ -5,10 +5,11 @@ import { LocaleProvider } from '../../src/i18n/LocaleProvider';
 import type { QrScanner } from '../../src/scanning/qrScanner';
 import { itemQrCode, sampleQrCode } from '../../stories/fakeApi/fakeDatapads';
 import {
-  FakeItems,
+  fakeItems,
   itemIdentificationFeature,
   sampleItem,
   type FakeItem,
+  type FakeItems,
 } from '../../stories/fakeApi/fakeItems';
 import { DataMemoryRouter } from '../../stories/support/DataMemoryRouter';
 import { stubDeviceServer, type RecordedRequest } from '../device/deviceTestServer';
@@ -60,7 +61,7 @@ function openPage(
   {
     locale = 'en',
     page = 'identify-item',
-    items = new FakeItems([sampleItem(item)]),
+    items = fakeItems([sampleItem(item)]),
     hasFeature = true,
   }: {
     readonly locale?: TestLocale;
@@ -351,7 +352,7 @@ describe('Identify item page (WEBFORM-19)', () => {
     openPage(
       {},
       {
-        items: new FakeItems([sampleItem()]).interrupt('GET', {
+        items: fakeItems([sampleItem()]).interrupt('GET', {
           status: 500,
           code: 'errors.requestFailed',
         }),

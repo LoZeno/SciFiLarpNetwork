@@ -13,33 +13,36 @@ import { errorMessageKey } from '../i18n/messages';
 import { LoadFailure } from '../networks/PlayerShell';
 import { errorCodeOf } from '../networks/useDeviceNetworks';
 import { QrCapture } from '../scanning/QrCapture';
-import { identifyItem, type IdentifiedItem } from './itemIdentification';
+import { identifyCard, type CardKind, type IdentifiedCard } from './cardIdentification';
 
 /**
- * Scans an item card and asks the server what it is.
+ * Scans a card and asks the server what is on it.
  * @param startsScanning Whether the scanner opens at once, for a player who asked to scan another card.
  */
-export function ItemScanPanel({
+export function CardScanPanel<Card extends IdentifiedCard>({
+  kind,
   load,
   onRetry,
   startsScanning,
   isLostAccess,
   onIdentified,
 }: {
+  readonly kind: CardKind<Card>;
   readonly load: Load<SirenAction>;
   readonly onRetry: () => void;
   readonly startsScanning: boolean;
   readonly isLostAccess: (code: string) => boolean;
-  readonly onIdentified: (item: IdentifiedItem) => void;
+  readonly onIdentified: (card: Card) => void;
 }) {
   const { t } = useLocale();
 
   return (
-    <TitledPanel title={t('itemIdentification.identifyItem')} className="network-panel">
+    <TitledPanel title={t(kind.words.title)} className="network-panel">
       {load.state === 'loading' && <LoadingLine />}
       {load.state === 'failed' && <LoadFailure code={load.code} onRetry={onRetry} />}
       {load.state === 'loaded' && (
-        <ItemScanner
+        <CardScanner
+          kind={kind}
           identify={load.value}
           startsScanning={startsScanning}
           isLostAccess={isLostAccess}
@@ -50,16 +53,18 @@ export function ItemScanPanel({
   );
 }
 
-function ItemScanner({
+function CardScanner<Card extends IdentifiedCard>({
+  kind,
   identify,
   startsScanning,
   isLostAccess,
   onIdentified,
 }: {
+  readonly kind: CardKind<Card>;
   readonly identify: SirenAction;
   readonly startsScanning: boolean;
   readonly isLostAccess: (code: string) => boolean;
-  readonly onIdentified: (item: IdentifiedItem) => void;
+  readonly onIdentified: (card: Card) => void;
 }) {
   const { t } = useLocale();
   const client = useDeviceApiClient();
@@ -87,7 +92,7 @@ function ItemScanner({
     setFailure(null);
     setIdentifying(true);
     try {
-      onIdentified(await identifyItem(client, identify, code));
+      onIdentified(await identifyCard(client, identify, code, kind.read));
     } catch (error: unknown) {
       const errorCode = errorCodeOf(error);
       if (!isLostAccess(errorCode)) {
@@ -114,7 +119,7 @@ function ItemScanner({
             />
           ) : (
             <HudButton variant="main" disabled={identifying} onClick={() => setScanning(true)}>
-              {t('itemIdentification.scan')}
+              {t(kind.words.scan)}
             </HudButton>
           )}
         </div>

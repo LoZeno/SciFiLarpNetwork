@@ -1,0 +1,95 @@
+import { substanceIdentificationRelation, substanceImageRelation } from '../../src/api/siren';
+import {
+  FakeCardIdentification,
+  identificationResource,
+  type FakeCard,
+} from './fakeCardIdentification';
+import { sampleQrCode } from './fakeDatapads';
+import { errorResponse, sirenResponse } from './sirenResources';
+
+export const substanceIdentificationPath = '/api/v1/device/substance-identification';
+
+export const substanceImagesPath = '/api/v1/device/substance-images';
+
+/** Offered on the session of a character that can identify substances. */
+export const substanceIdentificationFeature = {
+  relation: substanceIdentificationRelation,
+  title: 'Identify substance',
+  href: substanceIdentificationPath,
+};
+
+export const substanceQrCode = 'bbbbccccddddeeeeffff000011112222';
+
+/** The QR code of the card of a toxin, which the character cannot read. */
+export const toxinQrCode = 'ccccddddeeeeffff0000111122223333';
+
+export interface FakeSubstance extends FakeCard {
+  readonly isCardActive: boolean;
+  readonly name: string;
+  readonly typeName: string;
+  readonly role: 'ingredient' | 'medicine' | 'toxin' | 'drug';
+  readonly description?: string | undefined;
+  readonly effect?: string | undefined;
+  readonly useMode: 'inert' | 'contact' | 'ingestion' | 'inhalation' | 'injection';
+  readonly efficacy: number;
+  readonly expiresOn?: string | undefined;
+  readonly imageId?: string | undefined;
+}
+
+export function sampleSubstance(values: Partial<FakeSubstance> = {}): FakeSubstance {
+  return {
+    qrCode: substanceQrCode,
+    isCardActive: true,
+    name: 'Antidote',
+    typeName: 'Serum',
+    role: 'medicine',
+    description: 'A clear liquid.\nIt smells of mint.',
+    effect: 'Ends one poisoning.',
+    useMode: 'injection',
+    efficacy: 3,
+    expiresOn: '2027-05-01',
+    imageId: 'image-antidote',
+    ...values,
+  };
+}
+
+export function sampleToxin(): FakeSubstance {
+  return sampleSubstance({ qrCode: toxinQrCode, name: 'Nightshade', role: 'toxin' });
+}
+
+export type FakeSubstances = FakeCardIdentification<FakeSubstance>;
+
+/**
+ * The server's substances as a character with Gives Chemical Identification identifies them; the card of the sample
+ * datapad is known, but is no substance.
+ */
+export function fakeSubstances(stored?: readonly FakeSubstance[]): FakeSubstances {
+  return new FakeCardIdentification(
+    {
+      path: substanceIdentificationPath,
+      resource: identificationResource(substanceIdentificationPath, 'substance-identification', {
+        name: 'identify-substance',
+        title: 'Identify substance',
+      }),
+      identify: (substance) =>
+        substance.role === 'ingredient' || substance.role === 'medicine'
+          ? sirenResponse(substanceResource(substance))
+          : errorResponse(403, 'errors.substanceNotIdentifiable'),
+      otherCard: { qrCode: sampleQrCode, error: 'errors.notASubstance' },
+    },
+    stored,
+  );
+}
+
+function substanceResource({ qrCode: _qrCode, isCardActive, imageId, ...facts }: FakeSubstance) {
+  return {
+    class: ['identified-substance'],
+    properties: { ...facts, isUsedUp: !isCardActive },
+    links: [
+      { rel: [substanceIdentificationRelation], href: substanceIdentificationPath },
+      ...(imageId === undefined
+        ? []
+        : [{ rel: [substanceImageRelation], href: `${substanceImagesPath}/${imageId}` }]),
+    ],
+  };
+}

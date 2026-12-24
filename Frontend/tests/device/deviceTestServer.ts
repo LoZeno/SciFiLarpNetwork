@@ -26,6 +26,10 @@ import { itemIdentificationPath, type FakeItems } from '../../stories/fakeApi/fa
 import { mailboxPath, type FakeMailbox } from '../../stories/fakeApi/fakeMailbox';
 import { newsPath, type FakeNews } from '../../stories/fakeApi/fakeNews';
 import { storagePath, type FakeStorage } from '../../stories/fakeApi/fakeStorage';
+import {
+  substanceIdentificationPath,
+  type FakeSubstances,
+} from '../../stories/fakeApi/fakeSubstances';
 
 export interface TestNetwork {
   readonly networkId: string;
@@ -78,6 +82,8 @@ export interface TestServerOptions {
   readonly datapads?: FakeDatapads;
   /** The items whose cards the signed-in character may scan. */
   readonly items?: FakeItems;
+  /** The substances whose cards the signed-in character may scan. */
+  readonly substances?: FakeSubstances;
   /** The news of the signed-in network. */
   readonly news?: FakeNews;
   /** The version the server reports on the About page; the sample one when absent. */
@@ -271,6 +277,12 @@ export function stubDeviceServer(options: TestServerOptions = {}): RecordedReque
       }
       if (options.items !== undefined && url.pathname.startsWith(itemIdentificationPath)) {
         return options.items.answer(method, url.pathname, body);
+      }
+      if (
+        options.substances !== undefined &&
+        url.pathname.startsWith(substanceIdentificationPath)
+      ) {
+        return options.substances.answer(method, url.pathname, body);
       }
       if (options.storage !== undefined && url.pathname.startsWith(storagePath)) {
         return options.storage.answer(method, url.pathname, body);
