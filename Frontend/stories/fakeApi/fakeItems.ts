@@ -18,6 +18,9 @@ export const itemIdentificationFeature = {
   href: itemIdentificationPath,
 };
 
+/** The code printed on the sample item's card. */
+export const itemPrintedCode = '7MJR-UKTX-YC5E';
+
 export interface FakeItem extends FakeCard {
   readonly isCardActive: boolean;
   readonly name: string;
@@ -32,6 +35,7 @@ export interface FakeItem extends FakeCard {
 export function sampleItem(values: Partial<FakeItem> = {}): FakeItem {
   return {
     qrCode: itemQrCode,
+    printedCode: itemPrintedCode,
     isCardActive: true,
     name: 'Medkit',
     typeName: 'Tool',
@@ -62,7 +66,13 @@ export function fakeItems(stored?: readonly FakeItem[]): FakeItems {
   );
 }
 
-function itemResource({ qrCode: _qrCode, isCardActive, imageId, ...facts }: FakeItem) {
+function itemResource({
+  qrCode: _qrCode,
+  printedCode: _printedCode,
+  isCardActive,
+  imageId,
+  ...facts
+}: FakeItem) {
   return {
     class: ['identified-item'],
     properties: { ...facts, isUsedUp: !isCardActive },

@@ -1,55 +1,31 @@
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { AppRouter } from '../../src/app/AppRouter';
-import { LocaleProvider } from '../../src/i18n/LocaleProvider';
-import type { QrScanner } from '../../src/scanning/qrScanner';
 import { itemQrCode, sampleQrCode } from '../../stories/fakeApi/fakeDatapads';
 import {
   fakeItems,
   itemIdentificationFeature,
+  itemPrintedCode,
   sampleItem,
   type FakeItem,
   type FakeItems,
 } from '../../stories/fakeApi/fakeItems';
-import { DataMemoryRouter } from '../../stories/support/DataMemoryRouter';
-import { stubDeviceServer, type RecordedRequest } from '../device/deviceTestServer';
-import { QuietLiveUpdates } from '../signedIn/QuietLiveUpdates';
+import type { RecordedRequest } from '../device/deviceTestServer';
+import {
+  facts,
+  openPlayerPage,
+  press,
+  scanWith,
+  submitCode,
+  typeCode,
+  typingWords,
+  unknownQrCode,
+  type TestLocale,
+} from '../identification/cardPage';
+import { camera, nothingYet } from '../scanning/fakeCamera';
 
-/** What the camera reads as soon as it starts; `null` while the player refuses the camera. */
-const camera = vi.hoisted((): { reads: string | null } => ({ reads: null }));
+vi.mock('../../src/scanning/qrScanner', () => import('../scanning/fakeCamera'));
 
-vi.mock('../../src/scanning/qrScanner', () => ({
-  createBrowserQrScanner: (): QrScanner => ({
-    getCameraAvailability: () => 'available',
-    listCameras: async () => [],
-    startCamera: async (_video, _deviceId, onDecoded) => {
-      const { reads } = camera;
-      if (reads === null) {
-        throw new DOMException('Denied', 'NotAllowedError');
-      }
-      if (reads !== 'nothing yet') {
-        queueMicrotask(() => onDecoded(reads));
-      }
-      return { stop: () => undefined };
-    },
-    decodeImage: async () => {
-      throw new Error('No image is read in these tests');
-    },
-  }),
-}));
-
-const unknownQrCode = '11112222333344445555666677778888';
-
-const words = {
-  en: { scan: 'Scan item card', field: 'Scanner input', use: 'Use code' },
-  it: {
-    scan: "Scansiona cartellino dell'oggetto",
-    field: 'Codice dal lettore',
-    use: 'Usa il codice',
-  },
-} as const;
-
-type TestLocale = keyof typeof words;
+const scanButton = { en: 'Scan item card', it: "Scansiona cartellino dell'oggetto" } as const;
 
 interface World {
   readonly items: FakeItems;
@@ -70,52 +46,18 @@ function openPage(
     readonly hasFeature?: boolean;
   } = {},
 ): World {
-  window.localStorage.setItem('scifi-larp-network.locale', locale);
-  const requests = stubDeviceServer({
-    registered: true,
-    deviceNetworks: [{ networkId: 'n-public', code: 'public', name: 'Public Net', theme: 'blue' }],
-    session: {
-      title: null,
-      name: 'Kira',
-      networkCode: 'public',
-      features: hasFeature ? [itemIdentificationFeature] : [],
-    },
-    items,
-  });
-  render(
-    <LocaleProvider>
-      <QuietLiveUpdates>
-        <DataMemoryRouter initialEntries={[`/networks/public/${page}`]}>
-          <AppRouter />
-        </DataMemoryRouter>
-      </QuietLiveUpdates>
-    </LocaleProvider>,
-  );
-  return { items, requests };
+  const features = hasFeature ? [itemIdentificationFeature] : [];
+  return { items, requests: openPlayerPage({ locale, page, features, server: { items } }) };
 }
 
-async function press(name: string) {
-  const button = await screen.findByRole('button', { name });
-  await waitFor(() => expect(button).toHaveProperty('disabled', false));
-  fireEvent.click(button);
-}
-
-async function scan(code: string, locale: TestLocale = 'en') {
-  camera.reads = code;
-  await press(words[locale].scan);
+function scan(code: string, locale: TestLocale = 'en') {
+  return scanWith(scanButton[locale], code);
 }
 
 async function identified(item: Partial<FakeItem> = {}, locale: TestLocale = 'en') {
   openPage(item, { locale });
   await scan(itemQrCode, locale);
   await screen.findByRole('heading', { name: item.name ?? 'Medkit' });
-}
-
-function facts() {
-  return [...document.querySelectorAll('.property-row')].map((row) => [
-    row.querySelector('dt')?.textContent,
-    row.querySelector('dd')?.textContent,
-  ]);
 }
 
 describe('Identify item page (WEBFORM-19)', () => {
@@ -187,19 +129,60 @@ describe('Identify item page (WEBFORM-19)', () => {
     expect(document.querySelector('#planted')).toBeNull();
   });
 
-  it.each(['en', 'it'] as const)(
-    'identifies a code entered in the scanner field in %s',
-    async (locale) => {
+  describe('printed code', () => {
+    it.each(['en', 'it'] as const)('identifies the item when typed in %s', async (locale) => {
       openPage({}, { locale });
-      await press(words[locale].scan);
-      fireEvent.change(await screen.findByLabelText(words[locale].field), {
-        target: { value: itemQrCode },
-      });
-      await press(words[locale].use);
+      await typeCode(itemPrintedCode, locale);
 
       expect(await screen.findByRole('heading', { name: 'Medkit' })).toBeTruthy();
-    },
-  );
+    });
+
+    it('can be typed in small letters without hyphens', async () => {
+      openPage();
+      await typeCode(itemPrintedCode.toLowerCase().replaceAll('-', ''));
+
+      expect(await screen.findByRole('heading', { name: 'Medkit' })).toBeTruthy();
+    });
+
+    it('can be a QR code from a scanner that works as a keyboard', async () => {
+      openPage();
+      await typeCode(itemQrCode);
+
+      expect(await screen.findByRole('heading', { name: 'Medkit' })).toBeTruthy();
+    });
+
+    it('stays readable', async () => {
+      openPage();
+      await press(typingWords.en.type);
+
+      expect(await screen.findByLabelText(typingWords.en.field)).toHaveProperty('type', 'text');
+    });
+
+    it('cannot be sent while the field is empty', async () => {
+      openPage();
+      await press(typingWords.en.type);
+      const button = await screen.findByRole('button', { name: typingWords.en.identify });
+
+      expect(button).toHaveProperty('disabled', true);
+    });
+
+    it('can be corrected after an unknown one', async () => {
+      openPage();
+      await typeCode('ZZZZ-ZZZZ-ZZZZ');
+      await screen.findByText('This code is not recognized.');
+      await submitCode(itemPrintedCode);
+
+      expect(await screen.findByRole('heading', { name: 'Medkit' })).toBeTruthy();
+    });
+
+    it('is gone from the panel once the item is identified', async () => {
+      openPage();
+      await typeCode(itemPrintedCode);
+      await screen.findByRole('heading', { name: 'Medkit' });
+
+      expect(document.querySelector('input')).toBeNull();
+    });
+  });
 
   it('keeps the code out of the addresses it asks for', async () => {
     const { requests } = openPage();
@@ -306,7 +289,7 @@ describe('Identify item page (WEBFORM-19)', () => {
     it('leaves the scan button on the panel behind it', async () => {
       await identified();
 
-      expect(screen.getByText(words.en.scan).closest('[role="dialog"]')).toBeNull();
+      expect(screen.getByText(scanButton.en).closest('[role="dialog"]')).toBeNull();
     });
 
     it('has closed the scanner behind it', async () => {
@@ -340,12 +323,9 @@ describe('Identify item page (WEBFORM-19)', () => {
   });
 
   describe('keyboard focus', () => {
-    /** The camera is on and has not read a card yet. */
-    const watching = 'nothing yet';
-
     it('moves to the scanner when it opens', async () => {
       openPage();
-      await scan(watching);
+      await scan(nothingYet);
 
       await waitFor(() => expect(document.activeElement?.textContent).toBe('Scan a QR code'));
     });
@@ -354,15 +334,33 @@ describe('Identify item page (WEBFORM-19)', () => {
       await identified();
       await press('Close');
 
-      await waitFor(() => expect(document.activeElement?.textContent).toBe(words.en.scan));
+      await waitFor(() => expect(document.activeElement?.textContent).toBe(scanButton.en));
     });
 
-    it('moves to the scanner field when the camera is refused', async () => {
+    it('moves to the code field when it opens', async () => {
       openPage();
-      await press(words.en.scan);
+      await press(typingWords.en.type);
 
       await waitFor(() =>
-        expect(document.activeElement).toBe(screen.getByLabelText(words.en.field)),
+        expect(document.activeElement).toBe(screen.getByLabelText(typingWords.en.field)),
+      );
+    });
+
+    it('returns to the typing button when an item found by its typed code is closed', async () => {
+      openPage();
+      await typeCode(itemPrintedCode);
+      await press('Close');
+
+      await waitFor(() => expect(document.activeElement?.textContent).toBe(typingWords.en.type));
+    });
+
+    it('stays in the code field, with the text selected, after an unknown code', async () => {
+      openPage();
+      await typeCode('ZZZZ-ZZZZ-ZZZZ');
+      await screen.findByText('This code is not recognized.');
+
+      await waitFor(() =>
+        expect(document.activeElement).toMatchObject({ selectionStart: 0, selectionEnd: 14 }),
       );
     });
 
@@ -371,7 +369,7 @@ describe('Identify item page (WEBFORM-19)', () => {
       await scan(sampleQrCode);
       await screen.findByText('This is not an item.');
 
-      await waitFor(() => expect(document.activeElement?.textContent).toBe(words.en.scan));
+      await waitFor(() => expect(document.activeElement?.textContent).toBe(scanButton.en));
     });
   });
 
@@ -398,7 +396,7 @@ describe('Identify item page (WEBFORM-19)', () => {
     );
     await press('Retry');
 
-    expect(await screen.findByRole('button', { name: words.en.scan })).toBeTruthy();
+    expect(await screen.findByRole('button', { name: scanButton.en })).toBeTruthy();
   });
 
   it('is refused when the session does not offer it', async () => {
@@ -411,6 +409,6 @@ describe('Identify item page (WEBFORM-19)', () => {
     openPage({}, { page: 'home' });
     fireEvent.click(await screen.findByRole('link', { name: 'Identify item' }));
 
-    expect(await screen.findByRole('button', { name: words.en.scan })).toBeTruthy();
+    expect(await screen.findByRole('button', { name: scanButton.en })).toBeTruthy();
   });
 });

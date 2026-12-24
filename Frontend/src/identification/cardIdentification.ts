@@ -49,7 +49,7 @@ export async function loadIdentification(
   return identify;
 }
 
-/** @param code What the scanner read; the server tells whether it is the QR code of the right kind of card. */
+/** @param code The QR code or the printed code of a card; the server tells whether the card is of the right kind. */
 export async function identifyCard<Card extends IdentifiedCard>(
   client: ApiClient,
   action: SirenAction,

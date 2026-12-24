@@ -1,19 +1,17 @@
-import type { Meta, StoryContext, StoryObj } from '@storybook/react-vite';
-import { expect, userEvent, within } from 'storybook/test';
-import type { MessageKey } from '../../src/i18n/messages';
-import { networkSelectionPath } from '../../src/networks/deviceNetworks';
+import type { Meta, StoryObj } from '@storybook/react-vite';
+import { expect, within } from 'storybook/test';
 import { IdentifySubstancePage } from '../../src/substances/IdentifySubstancePage';
-import { failure, type FakeNetwork, type FakeSubstancesScenario } from '../fakeApi/FakeApiScenario';
+import { failure, type FakeSubstancesScenario } from '../fakeApi/FakeApiScenario';
 import { sampleQrCode } from '../fakeApi/fakeDatapads';
 import {
   sampleSubstance,
   sampleToxin,
   substanceIdentificationFeature,
-  substanceQrCode,
-  toxinQrCode,
+  substancePrintedCode,
+  toxinPrintedCode,
   type FakeSubstance,
 } from '../fakeApi/fakeSubstances';
-import { playerStory, storyText } from '../support/playerStory';
+import { expectText, identifyCardStory, typeCode } from '../support/identifyCardStory';
 
 const meta = {
   title: 'Player/Identify substance',
@@ -23,43 +21,10 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-const publicNet: FakeNetwork = { code: 'public', name: 'Public Net' };
-
 function at(substance: Partial<FakeSubstance> = {}, scenario: FakeSubstancesScenario = {}) {
-  return playerStory({
-    route: {
-      path: `${networkSelectionPath}/:code/identify-substance`,
-      isSignedInPage: true,
-      url: `${networkSelectionPath}/${publicNet.code}/identify-substance`,
-    },
-    fakeApi: {
-      device: [publicNet],
-      session: { title: 'Doctor', name: 'Kira', features: [substanceIdentificationFeature] },
-      substances: { stored: [sampleSubstance(substance), sampleToxin()], ...scenario },
-    },
+  return identifyCardStory('identify-substance', [substanceIdentificationFeature], {
+    substances: { stored: [sampleSubstance(substance), sampleToxin()], ...scenario },
   });
-}
-
-async function expectText(context: StoryContext, key: MessageKey) {
-  await expect(
-    await within(context.canvasElement).findByText(storyText(context, key)),
-  ).toBeVisible();
-}
-
-async function press(context: StoryContext, key: MessageKey) {
-  await userEvent.click(
-    await within(context.canvasElement).findByRole('button', { name: storyText(context, key) }),
-  );
-}
-
-/** Reads a card with a scanner that works as a keyboard, since a story has no camera. */
-async function read(context: StoryContext, code = substanceQrCode) {
-  await press(context, 'substanceIdentification.scan');
-  await userEvent.type(
-    await within(context.canvasElement).findByLabelText(storyText(context, 'scanner.scannerInput')),
-    code,
-  );
-  await press(context, 'scanner.useCode');
 }
 
 export const Ready: Story = {
@@ -70,7 +35,7 @@ export const Ready: Story = {
 export const Identified: Story = {
   parameters: at(),
   play: async (context) => {
-    await read(context);
+    await typeCode(context, substancePrintedCode);
     await expect(
       await within(context.canvasElement).findByRole('img', { name: 'Antidote' }),
     ).toBeVisible();
@@ -80,7 +45,7 @@ export const Identified: Story = {
 export const UsedUp: Story = {
   parameters: at({ isCardActive: false }),
   play: async (context) => {
-    await read(context);
+    await typeCode(context, substancePrintedCode);
     await expectText(context, 'substanceIdentification.usedUp');
   },
 };
@@ -99,7 +64,7 @@ export const PlainIngredient: Story = {
     imageId: undefined,
   }),
   play: async (context) => {
-    await read(context);
+    await typeCode(context, substancePrintedCode);
     await expectText(context, 'substances.role.ingredient');
   },
 };
@@ -113,7 +78,7 @@ export const LongTexts: Story = {
     effect: `Batch${'0123456789'.repeat(12)}`,
   }),
   play: async (context) => {
-    await read(context);
+    await typeCode(context, substancePrintedCode);
     const effect = await within(context.canvasElement).findByText(/^Batch/);
     await expect(effect.scrollWidth).toBeLessThanOrEqual(effect.clientWidth);
   },
@@ -122,7 +87,7 @@ export const LongTexts: Story = {
 export const NotIdentifiable: Story = {
   parameters: at(),
   play: async (context) => {
-    await read(context, toxinQrCode);
+    await typeCode(context, toxinPrintedCode);
     await expectText(context, 'errors.substanceNotIdentifiable');
   },
 };
@@ -130,7 +95,7 @@ export const NotIdentifiable: Story = {
 export const NotASubstance: Story = {
   parameters: at(),
   play: async (context) => {
-    await read(context, sampleQrCode);
+    await typeCode(context, sampleQrCode);
     await expectText(context, 'errors.notASubstance');
   },
 };
@@ -138,7 +103,7 @@ export const NotASubstance: Story = {
 export const UnknownCode: Story = {
   parameters: at(),
   play: async (context) => {
-    await read(context, '11112222333344445555666677778888');
+    await typeCode(context, '11112222333344445555666677778888');
     await expectText(context, 'errors.codeNotRecognized');
   },
 };

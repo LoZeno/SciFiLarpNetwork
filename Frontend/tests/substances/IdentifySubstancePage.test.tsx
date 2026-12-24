@@ -1,56 +1,36 @@
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { AppRouter } from '../../src/app/AppRouter';
-import { LocaleProvider } from '../../src/i18n/LocaleProvider';
-import type { QrScanner } from '../../src/scanning/qrScanner';
 import { sampleQrCode } from '../../stories/fakeApi/fakeDatapads';
 import {
   fakeSubstances,
   sampleSubstance,
   sampleToxin,
   substanceIdentificationFeature,
+  substancePrintedCode,
   substanceQrCode,
+  toxinPrintedCode,
   toxinQrCode,
   type FakeSubstance,
   type FakeSubstances,
 } from '../../stories/fakeApi/fakeSubstances';
-import { DataMemoryRouter } from '../../stories/support/DataMemoryRouter';
-import { stubDeviceServer, type RecordedRequest } from '../device/deviceTestServer';
-import { QuietLiveUpdates } from '../signedIn/QuietLiveUpdates';
+import type { RecordedRequest } from '../device/deviceTestServer';
+import {
+  facts,
+  openPlayerPage,
+  press,
+  scanWith,
+  typeCode,
+  unknownQrCode,
+  type TestLocale,
+} from '../identification/cardPage';
+import { camera } from '../scanning/fakeCamera';
 
-/** What the camera reads as soon as it starts; `null` while the player refuses the camera. */
-const camera = vi.hoisted((): { reads: string | null } => ({ reads: null }));
+vi.mock('../../src/scanning/qrScanner', () => import('../scanning/fakeCamera'));
 
-vi.mock('../../src/scanning/qrScanner', () => ({
-  createBrowserQrScanner: (): QrScanner => ({
-    getCameraAvailability: () => 'available',
-    listCameras: async () => [],
-    startCamera: async (_video, _deviceId, onDecoded) => {
-      const { reads } = camera;
-      if (reads === null) {
-        throw new DOMException('Denied', 'NotAllowedError');
-      }
-      queueMicrotask(() => onDecoded(reads));
-      return { stop: () => undefined };
-    },
-    decodeImage: async () => {
-      throw new Error('No image is read in these tests');
-    },
-  }),
-}));
-
-const unknownQrCode = '11112222333344445555666677778888';
-
-const words = {
-  en: { scan: 'Scan substance card', field: 'Scanner input', use: 'Use code' },
-  it: {
-    scan: 'Scansiona cartellino della sostanza',
-    field: 'Codice dal lettore',
-    use: 'Usa il codice',
-  },
+const scanButton = {
+  en: 'Scan substance card',
+  it: 'Scansiona cartellino della sostanza',
 } as const;
-
-type TestLocale = keyof typeof words;
 
 interface World {
   readonly substances: FakeSubstances;
@@ -69,53 +49,22 @@ function openPage(
     readonly hasFeature?: boolean;
   } = {},
 ): World {
-  window.localStorage.setItem('scifi-larp-network.locale', locale);
   const substances = fakeSubstances([sampleSubstance(substance), sampleToxin()]);
-  const requests = stubDeviceServer({
-    registered: true,
-    deviceNetworks: [{ networkId: 'n-public', code: 'public', name: 'Public Net', theme: 'blue' }],
-    session: {
-      title: null,
-      name: 'Kira',
-      networkCode: 'public',
-      features: hasFeature ? [substanceIdentificationFeature] : [],
-    },
+  const features = hasFeature ? [substanceIdentificationFeature] : [];
+  return {
     substances,
-  });
-  render(
-    <LocaleProvider>
-      <QuietLiveUpdates>
-        <DataMemoryRouter initialEntries={[`/networks/public/${page}`]}>
-          <AppRouter />
-        </DataMemoryRouter>
-      </QuietLiveUpdates>
-    </LocaleProvider>,
-  );
-  return { substances, requests };
+    requests: openPlayerPage({ locale, page, features, server: { substances } }),
+  };
 }
 
-async function press(name: string) {
-  const button = await screen.findByRole('button', { name });
-  await waitFor(() => expect(button).toHaveProperty('disabled', false));
-  fireEvent.click(button);
-}
-
-async function scan(code: string, locale: TestLocale = 'en') {
-  camera.reads = code;
-  await press(words[locale].scan);
+function scan(code: string, locale: TestLocale = 'en') {
+  return scanWith(scanButton[locale], code);
 }
 
 async function identified(substance: Partial<FakeSubstance> = {}, locale: TestLocale = 'en') {
   openPage(substance, { locale });
   await scan(substanceQrCode, locale);
   await screen.findByRole('heading', { name: 'Antidote' });
-}
-
-function facts() {
-  return [...document.querySelectorAll('.property-row')].map((row) => [
-    row.querySelector('dt')?.textContent,
-    row.querySelector('dd')?.textContent,
-  ]);
 }
 
 describe('Identify substance page (WEBFORM-20)', () => {
@@ -186,19 +135,19 @@ describe('Identify substance page (WEBFORM-20)', () => {
     );
   });
 
-  it.each(['en', 'it'] as const)(
-    'identifies a code entered in the scanner field in %s',
-    async (locale) => {
-      openPage({}, { locale });
-      await press(words[locale].scan);
-      fireEvent.change(await screen.findByLabelText(words[locale].field), {
-        target: { value: substanceQrCode },
-      });
-      await press(words[locale].use);
+  it.each(['en', 'it'] as const)('identifies a printed code typed in %s', async (locale) => {
+    openPage({}, { locale });
+    await typeCode(substancePrintedCode, locale);
 
-      expect(await screen.findByRole('heading', { name: 'Antidote' })).toBeTruthy();
-    },
-  );
+    expect(await screen.findByRole('heading', { name: 'Antidote' })).toBeTruthy();
+  });
+
+  it('refuses the printed code of a card it cannot read', async () => {
+    openPage();
+    await typeCode(toxinPrintedCode);
+
+    expect(await screen.findByText("You can't identify this substance.")).toBeTruthy();
+  });
 
   it('keeps the code out of the addresses it asks for', async () => {
     const { requests } = openPage();
@@ -280,6 +229,6 @@ describe('Identify substance page (WEBFORM-20)', () => {
     openPage({}, { page: 'home' });
     fireEvent.click(await screen.findByRole('link', { name: 'Identify substance' }));
 
-    expect(await screen.findByRole('button', { name: words.en.scan })).toBeTruthy();
+    expect(await screen.findByRole('button', { name: scanButton.en })).toBeTruthy();
   });
 });

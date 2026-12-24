@@ -20,8 +20,14 @@ export const substanceIdentificationFeature = {
 
 export const substanceQrCode = 'bbbbccccddddeeeeffff000011112222';
 
+/** The code printed on the sample substance's card. */
+export const substancePrintedCode = 'EJ7P-4VJM-UHYU';
+
 /** The QR code of the card of a toxin, which the character cannot read. */
 export const toxinQrCode = 'ccccddddeeeeffff0000111122223333';
+
+/** The code printed on the toxin's card. */
+export const toxinPrintedCode = 'KJP4-XU6B-AEQU';
 
 export interface FakeSubstance extends FakeCard {
   readonly isCardActive: boolean;
@@ -39,6 +45,7 @@ export interface FakeSubstance extends FakeCard {
 export function sampleSubstance(values: Partial<FakeSubstance> = {}): FakeSubstance {
   return {
     qrCode: substanceQrCode,
+    printedCode: substancePrintedCode,
     isCardActive: true,
     name: 'Antidote',
     typeName: 'Serum',
@@ -54,7 +61,12 @@ export function sampleSubstance(values: Partial<FakeSubstance> = {}): FakeSubsta
 }
 
 export function sampleToxin(): FakeSubstance {
-  return sampleSubstance({ qrCode: toxinQrCode, name: 'Nightshade', role: 'toxin' });
+  return sampleSubstance({
+    qrCode: toxinQrCode,
+    printedCode: toxinPrintedCode,
+    name: 'Nightshade',
+    role: 'toxin',
+  });
 }
 
 export type FakeSubstances = FakeCardIdentification<FakeSubstance>;
@@ -81,7 +93,13 @@ export function fakeSubstances(stored?: readonly FakeSubstance[]): FakeSubstance
   );
 }
 
-function substanceResource({ qrCode: _qrCode, isCardActive, imageId, ...facts }: FakeSubstance) {
+function substanceResource({
+  qrCode: _qrCode,
+  printedCode: _printedCode,
+  isCardActive,
+  imageId,
+  ...facts
+}: FakeSubstance) {
   return {
     class: ['identified-substance'],
     properties: { ...facts, isUsedUp: !isCardActive },

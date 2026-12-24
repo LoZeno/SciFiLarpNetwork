@@ -1248,6 +1248,7 @@
   "errors.notADatapad": "Questo non è un datapad.",
   "cardIdentification.code": "Codice",
   "cardIdentification.identify": "Identifica",
+  "cardIdentification.typeCode": "Digita codice",
   "itemIdentification.identifyItem": "Identifica oggetto",
   "itemIdentification.scan": "Scansiona cartellino dell'oggetto",
   "itemIdentification.usedUp": "Esaurito",

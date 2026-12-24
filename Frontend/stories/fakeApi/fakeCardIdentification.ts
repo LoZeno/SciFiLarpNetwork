@@ -4,6 +4,8 @@ import { errorResponse, sirenResponse } from './sirenResources';
 export interface FakeCard {
   /** The QR code of the one card. */
   readonly qrCode: string;
+  /** The code printed on it, for typing. */
+  readonly printedCode: string;
 }
 
 /** One kind of card as the server identifies it. */
@@ -11,7 +13,7 @@ export interface FakeCardKind<Card extends FakeCard> {
   /** The address of the screen. */
   readonly path: string;
   readonly resource: object;
-  /** Answers a scan of a stored card. */
+  /** Answers a code of a stored card. */
   readonly identify: (card: Card) => Response;
   /** The QR code of a card of another kind, and the error it gets. */
   readonly otherCard: { readonly qrCode: string; readonly error: string };
@@ -50,9 +52,11 @@ export class FakeCardIdentification<Card extends FakeCard> {
       : errorResponse(404, 'errors.notFound');
   }
 
-  private identify(scanned: unknown): Response {
-    const code = String(scanned).trim().toLowerCase();
-    const card = this.stored.find(({ qrCode }) => qrCode === code);
+  private identify(entered: unknown): Response {
+    const code = String(entered).trim().toLowerCase();
+    const card = this.stored.find(
+      ({ qrCode, printedCode }) => qrCode === code || bare(printedCode) === bare(code),
+    );
     if (card !== undefined) {
       return this.kind.identify(card);
     }
@@ -60,6 +64,11 @@ export class FakeCardIdentification<Card extends FakeCard> {
       ? errorResponse(409, this.kind.otherCard.error)
       : errorResponse(404, 'errors.codeNotRecognized');
   }
+}
+
+/** The code as the server compares it: without case, spaces and hyphens. */
+function bare(code: string): string {
+  return code.toLowerCase().replace(/[\s-]/g, '');
 }
 
 export function identificationResource(
