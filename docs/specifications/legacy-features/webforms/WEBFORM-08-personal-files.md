@@ -70,7 +70,7 @@ Approved with the user on 2026-12-18, during the backlog grooming before Phase F
   - The administrator media endpoint does not change.
 - The owner can edit title and body, move, and remove files and folders by the shared tree rules; removing asks for confirmation and the history keeps the item.
   - As in MANAGER-08, a removed folder or file stays in the Storage record, marked, so its identifier is never used again; a removed file keeps no body and no media there, and only the event history keeps them.
-  - When a move would lower the effective level (the highest level on the path) of the moved file or folder, or of anything inside the folder, the player is shown the old and new level of the moved item and must confirm. Built with row 85.
+  - When a move would lower the effective level (the highest level on the path) of the moved file or folder, or of anything inside the folder, the player is shown the old and new level of the moved item and must confirm. Built with row 86.
   - Every move carries the effective levels the client compared, and the server works them out again when it saves. If they differ, for example because a folder was encrypted on another device, nothing is saved and the new comparison is shown.
 - A character can be signed in on two devices. An edit, move or removal of a folder or file that changed since it was read is refused with its own code, `errors.changedOnAnotherDevice`, and overwrites nothing, as in MANAGER-08.
   - `errors.concurrentChange` keeps its shared text, which tells people to save again and would be wrong here.
@@ -94,7 +94,7 @@ Approved with the user on 2026-12-18, during the backlog grooming before Phase F
 
 ### Encryption
 
-- Built with row 85 ([WEBFORM-22 Computer](WEBFORM-22-computer-console.md)); row 68 builds personal files without **Encrypt**.
+- Built with row 86 ([WEBFORM-22 Computer](WEBFORM-22-computer-console.md)); row 68 builds personal files without **Encrypt**.
 - **Encrypt** on a folder or a file opens a pop-over that creates an **encryption request** and shows its request code (WEBFORM-22).
   - A helper approves it on their own signed-in session, on the **Computer** screen. The helper's password and access card never reach the owner's device.
   - An owner who has **Access Cybersecurity** can be their own helper: the pop-over offers **Approve it myself**, which runs the minigame in place and takes the level from the owner's skills on the server, with no credentials.
@@ -131,12 +131,12 @@ Decided while building SPEC-22 row 68, on 2026-12-22:
 - A save that places a media item takes that item's row lock, so many saves of one picture at the same moment all succeed; a removal of the picture conflicts only with them. This holds for news, datapads, messages and personal files.
 - Uses of media are listed apart from upload origins: `personalFiles` is a user of media, never an origin.
 - The server creates the identifiers of folders and files; the client request id makes a repeat safe. Moves have their own endpoints, for folders and for files.
-- Every folder and file stores encryption level 0 until row 85.
+- Every folder and file stores encryption level 0 until row 86.
 
 ## Acceptance criteria
 
-- Every criterion below about encryption is built with row 85, not row 68: **Encrypt**, its request, approval, confirmation and retry, the warning when copying a source above level 0, and the warning when a move lowers protection. Until then every folder and file has level 0.
-- Row 68 builds the copy rules on the server and tests them there. The **Save to Storage** buttons that use them come with row 71 (messages) and row 74 (datapad files).
+- Every criterion below about encryption is built with row 86, not row 68: **Encrypt**, its request, approval, confirmation and retry, the warning when copying a source above level 0, and the warning when a move lowers protection. Until then every folder and file has level 0.
+- Row 68 builds the copy rules on the server and tests them there. The **Save to Storage** buttons that use them come with row 71 (messages) and row 75 (datapad files).
 - A character can list, create, and read only the personal files in their Storage on the signed-in network; Storage ownership is enforced server-side for every operation.
 - Every Storage has its own random GUID, different for one character's Storages on two networks and unchanged when a network is lost and regained. It is stored at first use and never changes after, with tests for a PC's Storage on the default network, for one after Make default, and for two first uses at the same time.
 - A character can create, rename, move and remove folders, and move files between them, by the shared tree rules above.
@@ -147,7 +147,7 @@ Decided while building SPEC-22 row 68, on 2026-12-22:
 - An owner with Access Cybersecurity approves their own request with **Approve it myself** on the same device, tested.
 - Moving a level-0 file out of an encrypted folder shows the old and new level and moves nothing until confirmed, and a move that lowers nothing asks nothing, with web client tests.
 - A move sent after the level of the destination folder changed saves nothing and shows the new comparison, with an API test.
-- In row 85 a first level on an item at the top of the Storage is announced as raising it, and an item inside a folder is compared with the folders above it, each with a test.
+- In row 86 a first level on an item at the top of the Storage is announced as raising it, and an item inside a folder is compared with the folders above it, each with a test.
 - An item encrypted again, or moved, on another device between the approval and the confirmation saves nothing and shows the new comparison; a removed item answers `errors.notFound` and cancels the request, each with an API test.
 - A request that expires while the pop-over is open shows that the code has expired and offers **New code**, which keeps the item or the draft, with web client tests for a file and for a message.
 - The approval saves nothing; the level is saved only when the owner confirms an approved, unexpired request.
@@ -163,11 +163,11 @@ Decided while building SPEC-22 row 68, on 2026-12-22:
 - The saved request data of a removed file holds none of its title or body, with an integration test.
 - A new file whose reply is lost, then saved with a changed title and body, ends as one file with the changed text, with a web client test.
 - A removal that never arrived, followed by an edit of the same file, leaves the file in place with the edit saved, with a web client test.
-- A second tap on **Save to Storage** after an answered save makes a second copy; after a save with no answer it ends as one copy. Web client tests cover both, built with the buttons of rows 71 and 74.
+- A second tap on **Save to Storage** after an answered save makes a second copy; after a save with no answer it ends as one copy. Web client tests cover both, built with the buttons of rows 71 and 75.
 - When 30 characters save a copy with the same picture at the same moment, all 30 copies are saved, with an integration test; the existing race test of a removal against a first use still passes.
 - The player media route serves a library item to a signed-in character, refuses anonymous requests, and offers no list; a character session is still refused by the administrator media endpoint. Each is an API test.
 - A video placed without options reaches the web client as a video, and a picture as a picture, by the content tree of [WEBFORM-34](WEBFORM-34-contacts.md), with an API test and a web client test.
 - A file body that places a picture or video the file did not already have is refused with `errors.playerMediaNotAllowed`.
-- A copy into a top folder that already has its title takes the first free numbered suffix within 128 characters; every Storage file body, written or copied, holds up to 20,000 characters; a copy keeps the pictures and videos of its source, with a server test of the copy rule in row 68, an API test for a message and one for an attachment (built with row 71), and one for a datapad file (built with row 74); copying a source above level 0 warns and needs confirmation; a Storage with 200 items refuses new files, folders and copies with `errors.storageFull`.
+- A copy into a top folder that already has its title takes the first free numbered suffix within 128 characters; every Storage file body, written or copied, holds up to 20,000 characters; a copy keeps the pictures and videos of its source, with a server test of the copy rule in row 68, an API test for a message and one for an attachment (built with row 71), and one for a datapad file (built with row 75); copying a source above level 0 warns and needs confirmation; a Storage with 200 items refuses new files, folders and copies with `errors.storageFull`.
 - Save, retry, and error states do not lose the user's draft or create duplicate files after repeated submission: every create, copy, edit, move, removal and level confirmation is idempotent per request id, with API tests that repeat a successful edit, move, removal and confirmation.
 - Players upload no media. If player uploads are added later, they are stored in their own subfolder of the media folder and use the shared media library, as decided in [SPEC-30](../../SPEC-30-uploaded-file-storage-review.md).

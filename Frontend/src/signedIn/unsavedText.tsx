@@ -69,24 +69,35 @@ export function useUnsavedText(isUnsaved: boolean, text: TypedText): void {
   const textRef = useRef(text);
   textRef.current = text;
 
+  useEffect(
+    () =>
+      isUnsaved
+        ? hold({
+            save: () => textRef.current.save(),
+            isSaving: () => textRef.current.isSaving(),
+          })
+        : undefined,
+    [hold, isUnsaved],
+  );
+  useWarnBeforeUnload(isUnsaved);
+}
+
+/**
+ * Has the browser warn before the tab is closed or reloaded, for as long as `isUnsaved`, because that loses what the
+ * page holds in memory. Browsers do not allow our text there (SPEC-58).
+ */
+export function useWarnBeforeUnload(isUnsaved: boolean): void {
   useEffect(() => {
     if (!isUnsaved) {
       return undefined;
     }
-    const release = hold({
-      save: () => textRef.current.save(),
-      isSaving: () => textRef.current.isSaving(),
-    });
     const warnBeforeUnload = (event: BeforeUnloadEvent) => {
       event.preventDefault();
       event.returnValue = ''; // NOSONAR: Chromium before 119 shows its warning only when this deprecated flag is set.
     };
     window.addEventListener('beforeunload', warnBeforeUnload);
-    return () => {
-      release();
-      window.removeEventListener('beforeunload', warnBeforeUnload);
-    };
-  }, [hold, isUnsaved]);
+    return () => window.removeEventListener('beforeunload', warnBeforeUnload);
+  }, [isUnsaved]);
 }
 
 interface Leaving {

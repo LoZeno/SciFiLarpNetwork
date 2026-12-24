@@ -21,6 +21,7 @@ import {
   type SirenNetwork,
 } from '../../stories/fakeApi/sirenResources';
 import { contactsPath, type FakeContacts } from '../../stories/fakeApi/fakeContacts';
+import { mailboxPath, type FakeMailbox } from '../../stories/fakeApi/fakeMailbox';
 import { storagePath, type FakeStorage } from '../../stories/fakeApi/fakeStorage';
 
 export interface TestNetwork {
@@ -68,6 +69,8 @@ export interface TestServerOptions {
   readonly contacts?: FakeContacts;
   /** The Storage of the signed-in character on the signed-in network. */
   readonly storage?: FakeStorage;
+  /** The mailbox of the signed-in character on the signed-in network. */
+  readonly mailbox?: FakeMailbox;
   /** The version the server reports on the About page; the sample one when absent. */
   readonly serverVersion?: string;
   /** Answers reading the server's About resource with this error instead. */
@@ -247,6 +250,9 @@ export function stubDeviceServer(options: TestServerOptions = {}): RecordedReque
 
       if (options.contacts !== undefined && url.pathname.startsWith(contactsPath)) {
         return options.contacts.answer(method, url.pathname, body);
+      }
+      if (options.mailbox !== undefined && url.pathname.startsWith(mailboxPath)) {
+        return options.mailbox.answer(method, url, body);
       }
       if (options.storage !== undefined && url.pathname.startsWith(storagePath)) {
         return options.storage.answer(method, url.pathname, body);

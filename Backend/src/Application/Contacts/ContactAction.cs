@@ -5,5 +5,7 @@ public enum ContactAction
 {
     Add,
     Edit,
-    Remove
+    Remove,
+    AddFromMessage,
+    Link
 }

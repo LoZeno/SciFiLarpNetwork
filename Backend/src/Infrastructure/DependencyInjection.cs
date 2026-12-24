@@ -34,6 +34,7 @@ using SciFiLarpNetwork.Backend.Application.LarpEvents;
 using SciFiLarpNetwork.Backend.Application.Messages;
 using SciFiLarpNetwork.Backend.Application.NetworkSignIn;
 using SciFiLarpNetwork.Backend.Application.Networks;
+using SciFiLarpNetwork.Backend.Application.Mailbox;
 using SciFiLarpNetwork.Backend.Application.Media;
 using SciFiLarpNetwork.Backend.Application.News;
 using SciFiLarpNetwork.Backend.Application.Players;
@@ -54,6 +55,7 @@ using SciFiLarpNetwork.Backend.Domain.Events.InboxEvents;
 using SciFiLarpNetwork.Backend.Domain.Events.ItemEvents;
 using SciFiLarpNetwork.Backend.Domain.Events.ItemTypeEvents;
 using SciFiLarpNetwork.Backend.Domain.Events.LarpEventEvents;
+using SciFiLarpNetwork.Backend.Domain.Events.MailboxEvents;
 using SciFiLarpNetwork.Backend.Domain.Events.MessageEvents;
 using SciFiLarpNetwork.Backend.Domain.Events.NetworkEvents;
 using SciFiLarpNetwork.Backend.Domain.Events.MediaEvents;
@@ -86,6 +88,8 @@ using SciFiLarpNetwork.Backend.Infrastructure.Items.ItemDocuments;
 using SciFiLarpNetwork.Backend.Infrastructure.LarpEvents;
 using SciFiLarpNetwork.Backend.Infrastructure.LarpEvents.LarpEventDocuments;
 using SciFiLarpNetwork.Backend.Infrastructure.Media;
+using SciFiLarpNetwork.Backend.Infrastructure.Mailbox;
+using SciFiLarpNetwork.Backend.Infrastructure.Mailbox.MailboxDocuments;
 using SciFiLarpNetwork.Backend.Infrastructure.Messages;
 using SciFiLarpNetwork.Backend.Infrastructure.NetworkSignIn;
 using SciFiLarpNetwork.Backend.Infrastructure.NetworkSignIn.CharacterSessionDocuments;
@@ -187,7 +191,10 @@ public static class DependencyInjection
         services.AddSingleton<MessageSending>();
         services.AddSingleton<IMessageService, MessageService>();
         services.AddSingleton<IPlayerMessageService, PlayerMessageService>();
+        services.AddSingleton<IMailboxService, MailboxService>();
+        services.AddSingleton<IMailboxCommandService, MailboxCommandService>();
         services.TryAddSingleton<IMessageNotifications, NoMessageNotifications>();
+        services.TryAddSingleton<IPlayerNotifications, NoPlayerNotifications>();
         services.AddSingleton(new MediaFileStore(MediaRootPath(configuration)));
         services.AddSingleton<INewsStoryService, NewsStoryService>();
         services.AddSingleton(StreamLocks.FromConfiguration(configuration));
@@ -444,6 +451,7 @@ public static class DependencyInjection
             options.Events.AddEventType<ContactAdded>();
             options.Events.AddEventType<ContactEdited>();
             options.Events.AddEventType<ContactRemoved>();
+            options.Events.AddEventType<ContactLinked>();
 
             // Contact commands decide on this write model (the limit, used addresses, a contact's version), and the list
             // shows a change right after it is saved.
@@ -516,6 +524,16 @@ public static class DependencyInjection
             // show a message right after it is sent. Live updates rely on it too: the document commits with the event,
             // so a client that reloads when MessageSentSubscription announces the event always finds the message.
             options.Projections.Add<MessageProjection>(ProjectionLifecycle.Inline);
+
+            options.Events.AddEventType<MailboxMessageRead>();
+            options.Events.AddEventType<MailboxMessageHidden>();
+
+            // A player's mailbox shows a message, its read mark and its hiding right after they are saved. Marten advises
+            // Async for multi-stream projections because overlapping updates of one document can overwrite each other;
+            // here a sent message only creates entries, and each entry then changes only through its own inbox's mailbox
+            // stream, whose marks are idempotent, so Inline is safe.
+            options.Projections.Add<MailboxEntryProjection>(ProjectionLifecycle.Inline);
+            options.Schema.For<MailboxEntryDocument>().Index(entry => entry.InboxId);
 
             options.Events.AddEventType<NewsStoryCreated>();
             options.Events.AddEventType<NewsStoryEdited>();
@@ -629,6 +647,7 @@ public static class DependencyInjection
                 .UniqueIndex(UniqueIndexType.Computed, datapad => datapad.AccessCode);
         })
         .AddSubscriptionWithServices<MessageSentSubscription>(ServiceLifetime.Singleton)
+        .AddSubscriptionWithServices<PlayerLiveSubscription>(ServiceLifetime.Singleton)
         .AddAsyncDaemon(DaemonMode.Solo);
 
         services.TryAddSingleton<IEventActorContext, BackgroundEventActorContext>();

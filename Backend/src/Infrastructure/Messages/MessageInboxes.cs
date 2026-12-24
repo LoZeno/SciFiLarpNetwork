@@ -45,6 +45,12 @@ internal sealed class MessageInboxes(
         return new MessageInbox(inboxId, address, inbox?.IsOpen ?? false, DescribeCharacter(inbox?.CharacterId ?? characterId));
     }
 
+    /// <summary>The inbox's current address and name, for players, who never learn its character.</summary>
+    public (string Address, string Name) AddressAndName(Guid inboxId) =>
+        inboxes.GetValueOrDefault(inboxId) is { } inbox && networkCodes.TryGetValue(inbox.NetworkId, out var code)
+            ? (InboxAddresses.Format(inbox.Name, code), inbox.Name)
+            : ("", "");
+
     private MessageCharacter DescribeCharacter(Guid characterId) =>
         characters.TryGetValue(characterId, out var character)
             ? new MessageCharacter(characterId, true, character.Number, character.Name, character.IsArchived)

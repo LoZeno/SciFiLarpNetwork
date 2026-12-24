@@ -5,8 +5,11 @@ using Marten.Events;
 using SciFiLarpNetwork.Backend.Application.Contacts;
 using SciFiLarpNetwork.Backend.Domain.Contacts;
 using SciFiLarpNetwork.Backend.Domain.Events.ContactEvents;
+using SciFiLarpNetwork.Backend.Domain.Mailbox;
 using SciFiLarpNetwork.Backend.Infrastructure.ClientRequests;
 using SciFiLarpNetwork.Backend.Infrastructure.Contacts.ContactDocuments;
+using SciFiLarpNetwork.Backend.Infrastructure.Mailbox;
+using SciFiLarpNetwork.Backend.Infrastructure.Messages.MessageDocuments;
 using SciFiLarpNetwork.Backend.Infrastructure.Persistence.EventStore;
 
 namespace SciFiLarpNetwork.Backend.Infrastructure.Contacts;
@@ -14,7 +17,8 @@ namespace SciFiLarpNetwork.Backend.Infrastructure.Contacts;
 /// <summary>
 /// Every change is appended to the one stream of the inbox's contacts, so two overlapping changes can never both pass
 /// the limit or add the same address. A change that loses that race runs again on the contacts that won; a contact edited
-/// meanwhile is then found by its own version.
+/// meanwhile is then found by its own version. Commands decide on the contacts as players see them, with a linked
+/// contact showing its inbox's current address.
 /// </summary>
 internal sealed class ContactCommandService(
     AttributedSessionFactory sessions,
@@ -26,17 +30,33 @@ internal sealed class ContactCommandService(
     public Task<ContactResult<SavedContact>> AddAsync(ContactOwner owner, Guid requestId, NewContact contact,
         CancellationToken cancellationToken = default) =>
         ChangeAsync(owner, ContactAction.Add, requestId, new { owner.NetworkId, contact },
-            list => Add(list, contact), cancellationToken);
+            (list, _, _) => Task.FromResult(Add(list, contact)), cancellationToken);
 
     public Task<ContactResult<SavedContact>> EditAsync(ContactOwner owner, Guid requestId, Guid contactId, ContactEdit edit,
         CancellationToken cancellationToken = default) =>
         ChangeAsync(owner, ContactAction.Edit, requestId, new { owner.NetworkId, contactId, edit },
-            list => Edit(list, contactId, edit), cancellationToken);
+            (list, _, _) => Task.FromResult(Edit(list, contactId, edit)), cancellationToken);
 
     public Task<ContactResult<SavedContact>> RemoveAsync(ContactOwner owner, Guid requestId, Guid contactId,
         long expectedVersion, CancellationToken cancellationToken = default) =>
         ChangeAsync(owner, ContactAction.Remove, requestId, new { owner.NetworkId, contactId, expectedVersion },
-            list => Remove(list, contactId, expectedVersion), cancellationToken);
+            (list, _, _) => Task.FromResult(Remove(list, contactId, expectedVersion)), cancellationToken);
+
+    public Task<ContactResult<SavedContact>> AddFromMessageAsync(ContactOwner owner, Guid requestId,
+        NewContactFromMessage contact, CancellationToken cancellationToken = default) =>
+        ChangeAsync(owner, ContactAction.AddFromMessage, requestId, new { owner.NetworkId, contact },
+            async (list, session, token) => await SenderInboxIdAsync(session, list, contact.MessageId, token) is { } senderInboxId
+                ? await AddFromMessageAsync(session, list, contact, senderInboxId, token)
+                : ContactDecision.Refused(ContactOutcome.NotFound),
+            cancellationToken);
+
+    public Task<ContactResult<SavedContact>> LinkAsync(ContactOwner owner, Guid requestId, ContactLink link,
+        CancellationToken cancellationToken = default) =>
+        ChangeAsync(owner, ContactAction.Link, requestId, new { owner.NetworkId, link },
+            async (list, session, token) => await SenderInboxIdAsync(session, list, link.MessageId, token) is { } senderInboxId
+                ? await LinkAsync(session, list, link, senderInboxId, token)
+                : ContactDecision.Refused(ContactOutcome.NotFound),
+            cancellationToken);
 
     public async Task<ContactResult<ClosedContactRequest>> CloseRequestAsync(ContactOwner owner, ContactAction action,
         Guid requestId, CancellationToken cancellationToken = default)
@@ -66,7 +86,7 @@ internal sealed class ContactCommandService(
         ContactAction action,
         Guid requestId,
         TContent content,
-        Func<ContactList, ContactDecision> decide,
+        Func<ContactList, IQuerySession, CancellationToken, Task<ContactDecision>> decide,
         CancellationToken cancellationToken)
     {
         if (requestId == Guid.Empty)
@@ -90,7 +110,7 @@ internal sealed class ContactCommandService(
     private async Task<ContactResult<SavedContact>?> TryChangeAsync(
         ContactOwner owner,
         ClientRequest request,
-        Func<ContactList, ContactDecision> decide,
+        Func<ContactList, IQuerySession, CancellationToken, Task<ContactDecision>> decide,
         CancellationToken cancellationToken)
     {
         await using var session = sessions.OpenSession(owner.CharacterId.ToString("D"));
@@ -109,10 +129,11 @@ internal sealed class ContactCommandService(
         var stream = await session.LoadAsync<ContactListDocument>(listId, cancellationToken) is null
             ? null
             : await session.Events.FetchForWriting<ContactListDocument>(listId, cancellationToken);
-        var decision = decide(new ContactList(listId, inboxId, stream?.Aggregate?.Contacts ?? []));
-        if (decision.Saved is not { } saved)
+        var shown = await session.ShownAsync(stream?.Aggregate?.Contacts ?? [], cancellationToken);
+        var decision = await decide(new ContactList(listId, inboxId, shown), session, cancellationToken);
+        if (decision is not { Outcome: ContactOutcome.Succeeded, Saved: { } saved })
         {
-            return await RefuseAsync(session, request, decision.Outcome, cancellationToken);
+            return await RefuseAsync(session, request, decision, cancellationToken);
         }
 
         if (decision.Change is { } change)
@@ -131,11 +152,13 @@ internal sealed class ContactCommandService(
     private static async Task<ContactResult<SavedContact>> RefuseAsync(
         IQuerySession session,
         ClientRequest request,
-        ContactOutcome refusal,
+        ContactDecision refusal,
         CancellationToken cancellationToken)
     {
         var (match, first) = await ClientRequestStore.FindAsync(session, request, cancellationToken);
-        return match == ClientRequestMatch.New ? Failure(refusal) : Known(match, first);
+        return match == ClientRequestMatch.New
+            ? new ContactResult<SavedContact>(refusal.Outcome, refusal.Saved)
+            : Known(match, first);
     }
 
     private static void Append(IDocumentSession session, IEventStream<ContactListDocument>? stream, Guid listId, object change)
@@ -212,14 +235,64 @@ internal sealed class ContactCommandService(
         {
             Name = edit.Name!.Trim(),
             Address = address,
-            Notes = ContactFields.NormalizeNotes(edit.Notes)
+            Notes = ContactFields.NormalizeNotes(edit.Notes),
+            LinkedInboxId = edit.Address is null ? current.LinkedInboxId : null
         };
         return edited == current
             ? ContactDecision.Unchanged(new SavedContact(contactId, current.Version))
             : ContactDecision.Changed(
                 new SavedContact(contactId, current.Version + 1),
-                new ContactEdited(list.ListId, contactId, edited.Name, edited.Address, edited.Notes, timeProvider.GetUtcNow()));
+                new ContactEdited(list.ListId, contactId, edited.Name, edited.Address, edited.Notes, edited.LinkedInboxId,
+                    timeProvider.GetUtcNow()));
     }
+
+    private async Task<ContactDecision> AddFromMessageAsync(IQuerySession session, ContactList list,
+        NewContactFromMessage contact, Guid senderInboxId, CancellationToken cancellationToken)
+    {
+        if (ContactFields.Check(contact.Name, null, contact.Notes) is { } invalid)
+        {
+            return ContactDecision.Refused(invalid);
+        }
+
+        var address = await session.CurrentAddressAsync(senderInboxId, cancellationToken);
+        if (list.Contacts.FirstOrDefault(other => other.Address == address) is { } existing)
+        {
+            return existing.LinkedInboxId is null
+                ? new ContactDecision(ContactOutcome.LinkableContactExists, new SavedContact(existing.ContactId, existing.Version), null)
+                : ContactDecision.Refused(ContactOutcome.AddressAlreadyUsed);
+        }
+
+        if (list.Contacts.Count >= ContactRules.MaximumContacts)
+        {
+            return ContactDecision.Refused(ContactOutcome.TooManyContacts);
+        }
+
+        var contactId = Guid.NewGuid();
+        return ContactDecision.Changed(
+            new SavedContact(contactId, Version: 1),
+            new ContactAdded(list.ListId, list.InboxId, contactId, contact.Name!.Trim(), address,
+                ContactFields.NormalizeNotes(contact.Notes), timeProvider.GetUtcNow(), senderInboxId));
+    }
+
+    private async Task<ContactDecision> LinkAsync(IQuerySession session, ContactList list, ContactLink link,
+        Guid senderInboxId, CancellationToken cancellationToken)
+    {
+        var address = await session.CurrentAddressAsync(senderInboxId, cancellationToken);
+        return list.Find(link.ContactId, link.ExpectedVersion) is { LinkedInboxId: null } current && current.Address == address
+            ? ContactDecision.Changed(
+                new SavedContact(current.ContactId, current.Version + 1),
+                new ContactLinked(list.ListId, current.ContactId, senderInboxId, timeProvider.GetUtcNow()))
+            : ContactDecision.Refused(ContactOutcome.ChangedSinceRead);
+    }
+
+    /// <returns>
+    /// The sender's inbox of a message the list's inbox received and still shows; <see langword="null"/> otherwise.
+    /// </returns>
+    private static async Task<Guid?> SenderInboxIdAsync(IQuerySession session, ContactList list, Guid messageId,
+        CancellationToken cancellationToken) =>
+        await session.FindVisibleEntryAsync(list.InboxId, MailboxView.Inbox, messageId, cancellationToken) is null
+            ? null
+            : (await session.LoadAsync<MessageDocument>(messageId, cancellationToken))?.SenderInboxId;
 
     private ContactDecision Remove(ContactList list, Guid contactId, long expectedVersion) =>
         list.Find(contactId, expectedVersion) is { } current
@@ -242,6 +315,8 @@ internal sealed class ContactCommandService(
             ContactAction.Add => "contact/add",
             ContactAction.Edit => "contact/edit",
             ContactAction.Remove => "contact/remove",
+            ContactAction.AddFromMessage => "contact/add-from-message",
+            ContactAction.Link => "contact/link",
             _ => throw new ArgumentOutOfRangeException(nameof(action), action, "Not a contact action.")
         };
 

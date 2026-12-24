@@ -6,7 +6,12 @@ namespace SciFiLarpNetwork.Backend.Domain.Events.MessageEvents;
 /// <param name="Recipients">The recipients in the order they were given, each once, with delivery decided at sending.</param>
 /// <param name="Body">The Markdown body exactly as typed.</param>
 /// <param name="ReplyToMessageId">The message this one replies to; <see langword="null"/> for a new message.</param>
-/// <param name="MediaIds">The media the body places, each once, in the order the body places them.</param>
+/// <param name="MediaIds">
+/// The media the body and the attachments place, each once, the body's first, so the in-use check covers both.
+/// </param>
+/// <param name="Attachments">
+/// The copies of the attached Storage files; <see langword="null"/> in messages sent before attachments existed.
+/// </param>
 public sealed record MessageSent(
     Guid MessageId,
     Guid SenderInboxId,
@@ -16,4 +21,5 @@ public sealed record MessageSent(
     string Body,
     Guid? ReplyToMessageId,
     IReadOnlyList<Guid> MediaIds,
-    DateTimeOffset OccurredAtUtc);
+    DateTimeOffset OccurredAtUtc,
+    IReadOnlyList<MessageAttachment>? Attachments = null);

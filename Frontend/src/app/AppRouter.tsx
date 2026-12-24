@@ -3,6 +3,7 @@ import { matchPath, Navigate, Route, Routes, type Location } from 'react-router-
 import { AboutPage } from '../about/AboutPage';
 import { aboutPath } from '../about/serverAbout';
 import { ContactsPage } from '../contacts/ContactsPage';
+import { MailboxPage } from '../mailbox/MailboxPage';
 import { DeviceGate } from '../device/DeviceGate';
 import { DeviceRegistrationPage } from '../device/DeviceRegistrationPage';
 import { deviceRegistrationPath } from '../device/deviceApi';
@@ -31,6 +32,7 @@ const ThemeBackgroundsTestPage = lazy(() =>
 
 const signedInPages = [
   { path: `${networkSelectionPath}/:code/home`, element: <CharacterHomePage /> },
+  { path: `${networkSelectionPath}/:code/mailbox`, element: <MailboxPage /> },
   { path: `${networkSelectionPath}/:code/contacts`, element: <ContactsPage /> },
   { path: `${networkSelectionPath}/:code/storage`, element: <StoragePage /> },
   { path: aboutPath, element: <AboutPage /> },

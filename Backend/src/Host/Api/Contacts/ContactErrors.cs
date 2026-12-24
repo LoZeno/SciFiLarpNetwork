@@ -16,6 +16,21 @@ public static class ContactErrors
     public const string ChangedOnAnotherDevice = "errors.changedOnAnotherDevice";
     public const string RequestIdInUse = "errors.requestIdInUse";
     public const string RequestCancelled = "errors.requestCancelled";
+    public const string ContactCanBeLinked = "errors.contactCanBeLinked";
+
+    /// <summary>The error detail keys naming the contact that <b>Add to contacts</b> can link instead.</summary>
+    public const string ContactIdsErrorKey = "contactIds";
+    public const string VersionsErrorKey = "versions";
+
+    public static ApiException ToApiException(ContactResult<SavedContact> result) =>
+        result is { Outcome: ContactOutcome.LinkableContactExists, Value: { } linkable }
+            ? new ApiException(StatusCodes.Status409Conflict, ContactCanBeLinked, ContactCanBeLinked,
+                new Dictionary<string, IReadOnlyList<string>>
+                {
+                    [ContactIdsErrorKey] = [linkable.ContactId.ToString("D")],
+                    [VersionsErrorKey] = [linkable.Version.ToString(System.Globalization.CultureInfo.InvariantCulture)]
+                })
+            : ToApiException(result.Outcome);
 
     public static ApiException ToApiException(ContactOutcome outcome) =>
         outcome switch
@@ -33,6 +48,7 @@ public static class ContactErrors
             ContactOutcome.RequestIdInUse => Create(StatusCodes.Status409Conflict, RequestIdInUse),
             ContactOutcome.RequestCancelled => Create(StatusCodes.Status409Conflict, RequestCancelled),
             ContactOutcome.ConcurrentChange => Create(StatusCodes.Status409Conflict, CatalogErrors.ConcurrentChange),
+            ContactOutcome.LinkableContactExists => Create(StatusCodes.Status409Conflict, ContactCanBeLinked),
             _ => throw new ArgumentOutOfRangeException(nameof(outcome), outcome, "A successful outcome is not an error.")
         };
 

@@ -95,6 +95,19 @@ export class FakeStorage {
     return this;
   }
 
+  hasFile(fileId: string): boolean {
+    return this.find('file', fileId) !== undefined;
+  }
+
+  /**
+   * **Save to Storage** from the mailbox: a new file at the top, with the copy's own request id, which the Storage's
+   * close action settles.
+   * @param source What is copied, so the same id for another source is refused.
+   */
+  saveCopy(values: Values, source: string, title: string, body: string): Response {
+    return this.once('copy', values, source, () => this.addCopy(title, body));
+  }
+
   /** @throws a `TypeError`, as `fetch` does, when the request or its answer is lost. */
   answer(method: string, path: string, body: unknown): Response {
     const route = path.slice(storagePath.length);
@@ -186,7 +199,34 @@ export class FakeStorage {
       return result;
     }
     this.requests.set(key, { content, result });
-    return sirenResponse(savedResource(result, kind), kind.startsWith('add') ? 201 : 200);
+    return sirenResponse(
+      savedResource(result, kind),
+      kind.startsWith('add') || kind === 'copy' ? 201 : 200,
+    );
+  }
+
+  /** A copy whose title is already used at the top gets a number, as the copy rules of WEBFORM-08 say. */
+  private addCopy(title: string, body: string): FakeStorageItem {
+    const isUsed = (name: string) =>
+      this.stored.some(
+        (item) => item.parentFolderId === null && item.name.toLowerCase() === name.toLowerCase(),
+      );
+    let name = title;
+    for (let number = 2; isUsed(name); number++) {
+      name = `${title} (${number})`;
+    }
+    this.added += 1;
+    const item: FakeStorageItem = {
+      kind: 'file',
+      itemId: `file-copy-${this.added}`,
+      parentFolderId: null,
+      name,
+      body,
+      createdAtUtc: new Date(Date.UTC(2026, 5, 1, 12, this.added)).toISOString(),
+      version: this.nextVersion(),
+    };
+    this.stored = [...this.stored, item];
+    return item;
   }
 
   /** As the server: a preview may keep the media of the file being edited, and a new file has none. */

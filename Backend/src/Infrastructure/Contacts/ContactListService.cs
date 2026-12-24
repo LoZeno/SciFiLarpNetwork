@@ -29,7 +29,9 @@ internal sealed class ContactListService(AttributedSessionFactory sessions, ICon
 
     private static ContactSummary Summary(StoredContact contact) =>
         new(contact.ContactId, contact.Name, contact.Address, contact.NotesText.Text, contact.NotesText.FirstLine,
-            contact.Version);
+            contact.Version, LinkVersion(contact));
+
+    private static long? LinkVersion(StoredContact contact) => contact.LinkedInboxId is null ? null : contact.LinkVersion;
 
     public async Task<ContactResult<ContactDetails>> GetContactAsync(ContactOwner owner, Guid contactId,
         CancellationToken cancellationToken = default)
@@ -41,7 +43,8 @@ internal sealed class ContactListService(AttributedSessionFactory sessions, ICon
 
         return contacts.FirstOrDefault(contact => contact.ContactId == contactId) is { } found
             ? new ContactResult<ContactDetails>(ContactOutcome.Succeeded, new ContactDetails(found.ContactId, found.Name,
-                found.Address, found.Notes, await BlocksAsync(found.Notes, cancellationToken), found.Version))
+                found.Address, found.Notes, await BlocksAsync(found.Notes, cancellationToken), found.Version,
+                LinkVersion(found)))
             : new ContactResult<ContactDetails>(ContactOutcome.NotFound, null);
     }
 
@@ -59,7 +62,7 @@ internal sealed class ContactListService(AttributedSessionFactory sessions, ICon
             : new ContactResult<IReadOnlyList<ContentBlock>>(ContactOutcome.Succeeded, await BlocksAsync(notes, cancellationToken));
     }
 
-    /// <returns><see langword="null"/> when the owner has no open inbox.</returns>
+    /// <returns>The contacts as players see them; <see langword="null"/> when the owner has no open inbox.</returns>
     private async Task<StoredContact[]?> ContactsAsync(ContactOwner owner, CancellationToken cancellationToken)
     {
         await using var query = sessions.QuerySession();
@@ -68,7 +71,9 @@ internal sealed class ContactListService(AttributedSessionFactory sessions, ICon
             return null;
         }
 
-        return (await query.LoadAsync<ContactListDocument>(ContactRules.ListId(inboxId), cancellationToken))?.Contacts ?? [];
+        return await query.ShownAsync(
+            (await query.LoadAsync<ContactListDocument>(ContactRules.ListId(inboxId), cancellationToken))?.Contacts ?? [],
+            cancellationToken);
     }
 
     private async Task<IReadOnlyList<ContentBlock>> BlocksAsync(string? notes, CancellationToken cancellationToken) =>

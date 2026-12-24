@@ -16,18 +16,29 @@ public static class MessageDraftValidator
 
     /// <inheritdoc cref="Validate(MessageDraft)"/>
     /// <remarks>Malformed addresses are reported by <see cref="MalformedAddresses"/> after these checks.</remarks>
-    public static MessageOutcome? Validate(AddressedMessageDraft draft) =>
-        Validate(draft.MessageId, draft.Title, draft.Body, draft.DistinctRecipientAddresses.Count);
+    public static MessageOutcome? Validate(PlayerMessageDraft draft) =>
+        draft is { ToReplySender: true, ReplyToMessageId: null }
+            ? MessageOutcome.UnknownReplySource
+            : ValidateTexts(draft.Title, draft.Body) ?? ValidateRecipientCount(draft.RecipientCount)
+              ?? ValidateAttachments(draft.DistinctAttachmentFileIds);
 
     /// <summary>The distinct addresses that are not well formed, as given.</summary>
-    public static IReadOnlyList<string> MalformedAddresses(AddressedMessageDraft draft) =>
+    public static IReadOnlyList<string> MalformedAddresses(PlayerMessageDraft draft) =>
         [.. draft.DistinctRecipientAddresses.Where(address => !InboxAddresses.TryParse(address, out _))];
 
     private static MessageOutcome? Validate(Guid messageId, string? title, string? body, int recipientCount) =>
         messageId == Guid.Empty ? MessageOutcome.InvalidMessageId
-        : !MessageTexts.IsValidTitle(title) ? MessageOutcome.InvalidTitle
+        : ValidateTexts(title, body) ?? ValidateRecipientCount(recipientCount);
+
+    private static MessageOutcome? ValidateTexts(string? title, string? body) =>
+        !MessageTexts.IsValidTitle(title) ? MessageOutcome.InvalidTitle
         : !MessageTexts.IsValidBody(body) ? MessageOutcome.InvalidBody
-        : ValidateRecipientCount(recipientCount);
+        : null;
+
+    private static MessageOutcome? ValidateAttachments(IReadOnlyList<Guid> fileIds) =>
+        fileIds.Count > MessageTexts.MaximumAttachments || fileIds.Contains(Guid.Empty)
+            ? MessageOutcome.InvalidAttachments
+            : null;
 
     private static MessageOutcome? ValidateRecipientCount(int recipientCount) =>
         recipientCount == 0 ? MessageOutcome.NoRecipients

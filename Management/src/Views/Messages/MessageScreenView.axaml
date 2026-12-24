@@ -130,7 +130,24 @@
         </StackPanel>
         <Border Margin="0,8,0,0" BorderBrush="{DynamicResource HudLineDimBrush}" BorderThickness="1" IsVisible="{Binding HasDetails}">
           <ScrollViewer HorizontalScrollBarVisibility="Disabled">
-            <bodies:ContentPreviewView AutomationProperties.Name="{Binding DetailTitle}" ItemsSource="{Binding DetailPreview}" />
+            <StackPanel Spacing="8">
+              <bodies:ContentPreviewView AutomationProperties.Name="{Binding DetailTitle}" ItemsSource="{Binding DetailPreview}" />
+              <StackPanel Margin="8,0,8,8" Spacing="8" IsVisible="{Binding HasAttachments}">
+                <TextBlock Classes="section" Text="{Binding AttachmentsHeading}" TextWrapping="Wrap" />
+                <ItemsControl AutomationProperties.Name="{Binding AttachmentsHeading}" ItemsSource="{Binding DetailAttachments}">
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:MessageAttachmentLine">
+                      <Border Margin="0,0,0,8" BorderBrush="{DynamicResource HudLineDimBrush}" BorderThickness="1">
+                        <StackPanel Spacing="4">
+                          <SelectableTextBlock Classes="section" Margin="8,8,8,0" Text="{Binding Title}" TextWrapping="Wrap" />
+                          <bodies:ContentPreviewView AutomationProperties.Name="{Binding Title}" ItemsSource="{Binding Preview}" />
+                        </StackPanel>
+                      </Border>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+              </StackPanel>
+            </StackPanel>
           </ScrollViewer>
         </Border>
       </DockPanel>

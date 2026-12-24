@@ -1,19 +1,25 @@
 namespace SciFiLarpNetwork.Backend.Application.Messages;
 
 /// <summary>
-/// Messages players send to typed addresses. Sending is fire and forget: the answer never tells whether an address
-/// exists or was reached; only malformed addresses are refused. The sender is the signed-in character's inbox on the
-/// signed-in network (see <see cref="AddressedMessageDraft"/>); a character without an inbox there gets
-/// <see cref="MessageOutcome.NoSenderInbox"/>, and a reply to a message that never reached that inbox gets
+/// Messages players send. Sending is fire and forget: the answer never tells whether an address exists or was reached;
+/// only malformed addresses are refused. Every request needs an open inbox of the owner on its network, and otherwise
+/// answers <see cref="MessageOutcome.NoSenderInbox"/>. A reply to a message that never reached that inbox gets
 /// <see cref="MessageOutcome.UnknownReplySource"/>.
 /// </summary>
 public interface IPlayerMessageService
 {
     /// <summary>
-    /// Sends a message. Sending the same <see cref="AddressedMessageDraft.MessageId"/> again with the same content returns
-    /// the receipt already given and sends nothing new; with different content it reports
-    /// <see cref="MessageOutcome.MessageIdInUse"/>.
+    /// Sends a message. The request id is recognised before any recipient is resolved: the same id with the same draft
+    /// returns the first receipt and sends nothing more; with another draft it answers
+    /// <see cref="MessageOutcome.RequestIdInUse"/>, and after it was closed <see cref="MessageOutcome.RequestCancelled"/>.
+    /// The server chooses the message identifier.
     /// </summary>
-    Task<MessageResult<SentMessageReceipt>> SendMessageAsync(AddressedMessageDraft draft,
+    Task<MessageResult<SentMessageReceipt>> SendMessageAsync(MessageOwner owner, Guid requestId, PlayerMessageDraft draft,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Settles a send whose answer never arrived: gives the message it sent, or makes sure a late copy of it is refused.
+    /// </summary>
+    Task<MessageResult<ClosedMessageRequest>> CloseSendRequestAsync(MessageOwner owner, Guid requestId,
         CancellationToken cancellationToken = default);
 }

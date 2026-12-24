@@ -80,6 +80,14 @@ Decided by the user on 2026-12-21 for Contacts; later pages that are one list fo
 - **Questions.** The removal question and the unsaved text question show in a small panel in front, which dims the contact or the form. When a removal is refused because the contact changed on another device, closing that message by Escape or a click beside it reads the contact again, as **Reload** does.
 - **After saving.** A new or edited contact shows its details. After a removal the front panel closes, and the list says that the contact was removed.
 
+### Notices of what the player did
+
+Decided by the user on 2026-12-23, after the hand test of [WEBFORM-33](legacy-features/webforms/WEBFORM-33-messages.md).
+
+- A green notice that says what the player has just done, such as “The contact was removed.”, “Your message was sent.” or “A copy was saved at the top of your Storage.”, closes by itself after 6 seconds. Contacts, Storage and Messages use one shared component for it.
+- On Messages it also closes when the player opens the other view, another page or a message, and it does not come back when the player returns.
+- Error notices stay until the player acts, because they say what to do next.
+
 ### Page changes
 
 - On every change between two pages of the signed-in character, by the pane, a Home tile, a link, or the browser's Back and Forward:

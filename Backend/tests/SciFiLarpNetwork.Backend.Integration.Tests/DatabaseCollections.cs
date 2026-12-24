@@ -53,6 +53,9 @@ public sealed class LarpEventsDatabaseCollection : ICollectionFixture<Administra
 [CollectionDefinition("Media database")]
 public sealed class MediaDatabaseCollection : ICollectionFixture<AdministratorAuthenticationFactory>;
 
+[CollectionDefinition("Mailbox database")]
+public sealed class MailboxDatabaseCollection : ICollectionFixture<AdministratorAuthenticationFactory>;
+
 [CollectionDefinition("Messages database")]
 public sealed class MessagesDatabaseCollection : ICollectionFixture<AdministratorAuthenticationFactory>;
 

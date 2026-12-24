@@ -283,9 +283,12 @@ public sealed class MessageScreenViewModel : ScreenViewModel, IDisposable
         ? string.Format(CultureInfo.CurrentCulture, Translate("messages.sentAt"), FormatTime(details.SentAtUtc))
         : string.Empty;
 
-    public string DetailSentBy => _details is { } details
-        ? string.Format(CultureInfo.CurrentCulture, Translate("messages.sentBy"), details.SentBy ?? "?")
-        : string.Empty;
+    public string DetailSentBy => _details switch
+    {
+        { SentByPlayer: true } => Translate("messages.sentByPlayer"),
+        { } details => string.Format(CultureInfo.CurrentCulture, Translate("messages.sentBy"), details.SentBy ?? "?"),
+        _ => string.Empty
+    };
 
     public string DetailReplyTo => _details?.ReplyTo is { } source
         ? string.Format(CultureInfo.CurrentCulture, Translate("messages.inReplyTo"), source.Title)
@@ -301,6 +304,14 @@ public sealed class MessageScreenViewModel : ScreenViewModel, IDisposable
 
     /// <summary>The body as players will see it.</summary>
     public IReadOnlyList<ContentBlock> DetailPreview { get; private set; } = [];
+
+    /// <summary>The attached files' copies, read-only, as players see them.</summary>
+    public IReadOnlyList<MessageAttachmentLine> DetailAttachments { get; private set; } = [];
+
+    public bool HasAttachments => DetailAttachments.Count > 0;
+
+    public string AttachmentsHeading => string.Format(
+        CultureInfo.CurrentCulture, Translate("messages.attachmentsCount"), DetailAttachments.Count);
 
     public string MessagesHeading => Translate("api.messages");
 
@@ -661,11 +672,15 @@ public sealed class MessageScreenViewModel : ScreenViewModel, IDisposable
     {
         DetailRecipients = _details?.Recipients.Select(Line).ToArray() ?? [];
         DetailPreview = _details is { } details ? _media.Preview(details.Body, Translate) : [];
+        DetailAttachments = _details?.Attachments?
+            .Select(attachment => new MessageAttachmentLine(attachment.Title, _media.Preview(attachment.Body, Translate)))
+            .ToArray() ?? [];
         foreach (var name in new[]
                  {
                      nameof(HasDetails), nameof(DetailTitle), nameof(DetailSender), nameof(DetailSentAt), nameof(DetailSentBy),
                      nameof(DetailReplyTo), nameof(HasReplyTo), nameof(RecipientsHeading), nameof(DetailRecipients),
-                     nameof(DetailPreview), nameof(DetailsPlaceholder), nameof(HasDetailsPlaceholder)
+                     nameof(DetailPreview), nameof(DetailAttachments), nameof(HasAttachments), nameof(AttachmentsHeading),
+                     nameof(DetailsPlaceholder), nameof(HasDetailsPlaceholder)
                  })
         {
             OnPropertyChanged(name);

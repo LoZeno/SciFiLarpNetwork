@@ -238,6 +238,7 @@ function OpenStorage({
           sort={sort}
           openFolderIds={openFolderIds}
           removed={removed}
+          onRemovedClosed={() => setRemoved(false)}
           onSort={setSort}
           onToggle={({ folderId }) =>
             setOpenFolderIds((open) => {

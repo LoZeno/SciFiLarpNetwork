@@ -131,6 +131,8 @@ internal sealed class MessageService(
             : (await session.LoadManyAsync<MediaDocument>(cancellationToken, message.MediaIds)).ToDictionary(item => item.Id);
         var administrators = await AdministratorNames.LoadAsync(
             session, [message.SentBy, .. media.Values.Select(item => item.UploadedBy)], cancellationToken);
+        // A player's send records the signed-in character as its actor (see PlayerMessageService).
+        var sentByPlayer = message.SentBy == message.SenderCharacterId.ToString("D");
         return new MessageDetails(
             message.Id,
             inboxes.Describe(message.SenderInboxId, message.SenderCharacterId),
@@ -143,8 +145,13 @@ internal sealed class MessageService(
             message.Title,
             message.Body,
             message.SentAtUtc,
-            administrators.Describe(message.SentBy),
+            sentByPlayer ? null : administrators.Describe(message.SentBy),
             source is null ? null : new MessageReference(source.Id, source.Title),
-            [.. message.MediaIds.Where(media.ContainsKey).Select(id => media[id].ToSummary(administrators))]);
+            [.. message.MediaIds.Where(media.ContainsKey).Select(id => media[id].ToSummary(administrators))],
+            sentByPlayer,
+            [
+                .. message.AttachmentList.Select(attachment =>
+                    new MessageAttachmentDetails(attachment.AttachmentId, attachment.Title, attachment.Body))
+            ]);
     }
 }

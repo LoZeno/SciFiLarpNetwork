@@ -161,7 +161,10 @@ public sealed class ApiErrorMessagesTests
         "errors.unknownStorageFolder",
         "errors.storageMoveIntoItself",
         "errors.storageFolderNotEmpty",
-        "errors.storageFull"
+        "errors.storageFull",
+        "errors.contactNotFound",
+        "errors.contactCanBeLinked",
+        "errors.attachmentNotFound"
     ];
 
     private static readonly string[] Locales = ["en", "it"];

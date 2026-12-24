@@ -48,6 +48,7 @@
     "minimatch": "^11.0.3"
   },
   "dependencies": {
+    "@microsoft/signalr": "^11.0.0",
     "@zxing/browser": "0.2.1",
     "@zxing/library": "0.23.0",
     "markdown-toolbar-actions": "0.1.1",

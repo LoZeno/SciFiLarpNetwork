@@ -6,10 +6,14 @@ import {
   type SirenEntity,
 } from './siren';
 
+/** What a refusal names, by detail key, such as the contacts or files it is about. */
+export type ErrorDetails = Readonly<Record<string, readonly string[]>>;
+
 export class ApiError extends Error {
   constructor(
     readonly status: number,
     readonly code: string,
+    readonly details: ErrorDetails = {},
   ) {
     super(code);
     this.name = 'ApiError';
@@ -88,7 +92,33 @@ function errorCode(value: unknown): string {
   return 'errors.requestFailed';
 }
 
-export type ActionValue = string | number | boolean | readonly string[];
+function errorDetails(value: unknown): ErrorDetails {
+  if (typeof value !== 'object' || value === null || !('properties' in value)) {
+    return {};
+  }
+  const { properties } = value;
+  if (typeof properties !== 'object' || properties === null || !('errors' in properties)) {
+    return {};
+  }
+  const { errors } = properties;
+  if (typeof errors !== 'object' || errors === null) {
+    return {};
+  }
+  return Object.fromEntries(
+    Object.entries(errors).flatMap(([key, list]: [string, unknown]) =>
+      Array.isArray(list) && list.every((item) => typeof item === 'string')
+        ? [[key, list as readonly string[]]]
+        : [],
+    ),
+  );
+}
+
+export type ActionValue =
+  | string
+  | number
+  | boolean
+  | readonly string[]
+  | readonly Readonly<Record<string, string | number>>[];
 
 /** A signed-in administrator session. The token stays in memory only. */
 export interface ApiSession {
@@ -167,7 +197,7 @@ export function createApiClient(
         payload = null;
       }
 
-      throw new ApiError(response.status, errorCode(payload));
+      throw new ApiError(response.status, errorCode(payload), errorDetails(payload));
     }
 
     if (response.status === 204 || response.headers.get('content-length') === '0') {

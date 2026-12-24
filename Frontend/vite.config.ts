@@ -11,6 +11,7 @@ export default defineConfig(({ command, mode }) => {
     [apiBasePath]: {
       target: backendOrigin,
       changeOrigin: false,
+      ws: true,
     },
   };
 

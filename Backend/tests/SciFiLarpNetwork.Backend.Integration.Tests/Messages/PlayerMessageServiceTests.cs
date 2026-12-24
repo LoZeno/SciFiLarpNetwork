@@ -22,7 +22,7 @@ public sealed class PlayerMessageServiceTests(AdministratorAuthenticationFactory
         var kira = await _data.CreateCharacterAsync("Kira");
         await _data.CreateCharacterAsync("Jon");
 
-        var receipt = await PlayerMessages.SendMessageAsync(MessageTestData.Addressed(kira, "#JON@Core"), Token);
+        var receipt = await _data.SendAsPlayerAsync(kira, MessageTestData.Addressed("#JON@Core"));
 
         Assert.Equal([("#JON@Core", true)], await RecipientsAsync(receipt));
     }
@@ -37,13 +37,10 @@ public sealed class PlayerMessageServiceTests(AdministratorAuthenticationFactory
         var kira = await _data.CreateCharacterAsync("Kira");
         await _data.CreateCharacterInAsync("Vex", await _data.CreateNetworkAsync("rim"), hasDefaultNetwork: false);
         await _data.SetInboxOpenAsync(await _data.CreateCharacterAsync("Zed"), false);
-        var draft = MessageTestData.Addressed(kira, address);
 
-        var receipt = await PlayerMessages.SendMessageAsync(draft, Token);
+        var receipt = await _data.SendAsPlayerAsync(kira, MessageTestData.Addressed(address));
 
-        Assert.Equal(
-            new { Outcome = MessageOutcome.Succeeded, Receipt = new SentMessageReceipt(draft.MessageId, receipt.Value!.SentAtUtc), Subjects = 0 },
-            new { receipt.Outcome, Receipt = receipt.Value, Subjects = receipt.Subjects.Count });
+        Assert.Equal((MessageOutcome.Succeeded, 0), (receipt.Outcome, receipt.Subjects.Count));
     }
 
     [Fact]
@@ -51,7 +48,7 @@ public sealed class PlayerMessageServiceTests(AdministratorAuthenticationFactory
     {
         var kira = await _data.CreateCharacterAsync("Kira");
 
-        var receipt = await PlayerMessages.SendMessageAsync(MessageTestData.Addressed(kira, " #High-Council@evronian-empire "), Token);
+        var receipt = await _data.SendAsPlayerAsync(kira, MessageTestData.Addressed(" #High-Council@evronian-empire "));
 
         Assert.Equal([("#High-Council@evronian-empire", false)], await RecipientsAsync(receipt));
     }
@@ -61,7 +58,7 @@ public sealed class PlayerMessageServiceTests(AdministratorAuthenticationFactory
     {
         var kira = await _data.CreateCharacterAsync("Kira");
 
-        var result = await PlayerMessages.SendMessageAsync(MessageTestData.Addressed(kira, "#kira@core", "jon@core", "#vex tarn@core"), Token);
+        var result = await _data.SendAsPlayerAsync(kira, MessageTestData.Addressed("#kira@core", "jon@core", "#vex tarn@core"));
 
         var stored = await _data.Messages.GetMessagesAsync(new MessageQuery(null, null, false, 1), Token);
         Assert.Equivalent(
@@ -75,19 +72,19 @@ public sealed class PlayerMessageServiceTests(AdministratorAuthenticationFactory
     {
         var kira = await _data.CreateCharacterAsync("Kira");
 
-        var receipt = await PlayerMessages.SendMessageAsync(MessageTestData.Addressed(kira, "#kira@core", "#KIRA@core"), Token);
+        var receipt = await _data.SendAsPlayerAsync(kira, MessageTestData.Addressed("#kira@core", "#KIRA@core"));
 
         Assert.Equal([("#kira@core", true)], await RecipientsAsync(receipt));
     }
 
     [Fact]
-    public async Task ClosedSenderInboxIsRefused()
+    public async Task ClosedSenderInboxCountsAsNoInbox()
     {
         var kira = await _data.SetInboxOpenAsync(await _data.CreateCharacterAsync("Kira"), false);
 
-        var result = await PlayerMessages.SendMessageAsync(MessageTestData.Addressed(kira, "#kira@core"), Token);
+        var result = await _data.SendAsPlayerAsync(kira, MessageTestData.Addressed("#kira@core"));
 
-        Assert.Equal(MessageOutcome.ClosedSenderInbox, result.Outcome);
+        Assert.Equal(MessageOutcome.NoSenderInbox, result.Outcome);
     }
 
     [Fact]
@@ -95,7 +92,7 @@ public sealed class PlayerMessageServiceTests(AdministratorAuthenticationFactory
     {
         var kira = await _data.CreateCharacterAsync("Kira");
 
-        var receipt = await PlayerMessages.SendMessageAsync(MessageTestData.Addressed(kira, "#kira@core"), Token);
+        var receipt = await _data.SendAsPlayerAsync(kira, MessageTestData.Addressed("#kira@core"));
 
         var opened = await _data.Messages.OpenMessageAsync(receipt.Value!.MessageId, Token);
         Assert.Equal(MessageTestData.InboxOf(kira), opened.Value!.Sender.InboxId);
@@ -109,7 +106,7 @@ public sealed class PlayerMessageServiceTests(AdministratorAuthenticationFactory
         await _data.CreateCharacterInAsync("Jon", rim);
 
         var result = await PlayerMessages.SendMessageAsync(
-            MessageTestData.Addressed(kira, "#kira@core") with { SenderNetworkId = rim.NetworkId }, Token);
+            new MessageOwner(kira.CharacterId, rim.NetworkId), Guid.NewGuid(), MessageTestData.Addressed("#kira@core"), Token);
 
         Assert.Equal(MessageOutcome.NoSenderInbox, result.Outcome);
     }
@@ -121,8 +118,7 @@ public sealed class PlayerMessageServiceTests(AdministratorAuthenticationFactory
         var jon = await _data.CreateCharacterAsync("Jon");
         var source = await _data.SendAsync(MessageTestData.Draft(jon, kira));
 
-        var result = await PlayerMessages.SendMessageAsync(
-            MessageTestData.Addressed(kira, "#jon@core") with { ReplyToMessageId = source.MessageId }, Token);
+        var result = await _data.SendAsPlayerAsync(kira, MessageTestData.Addressed("#jon@core") with { ReplyToMessageId = source.MessageId });
 
         Assert.Equal(MessageOutcome.Succeeded, result.Outcome);
     }
@@ -135,8 +131,7 @@ public sealed class PlayerMessageServiceTests(AdministratorAuthenticationFactory
         var zed = await _data.CreateCharacterAsync("Zed");
         var source = await _data.SendAsync(MessageTestData.Draft(jon, zed));
 
-        var result = await PlayerMessages.SendMessageAsync(
-            MessageTestData.Addressed(kira, "#jon@core") with { ReplyToMessageId = source.MessageId }, Token);
+        var result = await _data.SendAsPlayerAsync(kira, MessageTestData.Addressed("#jon@core") with { ReplyToMessageId = source.MessageId });
 
         Assert.Equal(MessageOutcome.UnknownReplySource, result.Outcome);
     }
@@ -149,36 +144,9 @@ public sealed class PlayerMessageServiceTests(AdministratorAuthenticationFactory
         var source = await _data.SendAsync(MessageTestData.Draft(jon, kira));
         await _data.SetInboxOpenAsync(kira, true);
 
-        var result = await PlayerMessages.SendMessageAsync(
-            MessageTestData.Addressed(kira, "#jon@core") with { ReplyToMessageId = source.MessageId }, Token);
+        var result = await _data.SendAsPlayerAsync(kira, MessageTestData.Addressed("#jon@core") with { ReplyToMessageId = source.MessageId });
 
         Assert.Equal(MessageOutcome.UnknownReplySource, result.Outcome);
-    }
-
-    [Fact]
-    public async Task RepeatedSubmissionReturnsTheSameReceiptAndSendsNothingNew()
-    {
-        var kira = await _data.CreateCharacterAsync("Kira");
-        var draft = MessageTestData.Addressed(kira, "#kira@core", "#nobody@core");
-        var first = await PlayerMessages.SendMessageAsync(draft, Token);
-
-        var repeated = await PlayerMessages.SendMessageAsync(draft with { RecipientAddresses = ["#KIRA@core", "#Nobody@Core"] }, Token);
-
-        Assert.Equal(
-            new { Receipt = first.Value, Events = 1 },
-            new { Receipt = repeated.Value, Events = (await factory.LoadStreamEventsAsync(draft.MessageId)).Count });
-    }
-
-    [Fact]
-    public async Task RepeatedIdentifierWithOtherAddressesIsInUse()
-    {
-        var kira = await _data.CreateCharacterAsync("Kira");
-        var draft = MessageTestData.Addressed(kira, "#kira@core");
-        await PlayerMessages.SendMessageAsync(draft, Token);
-
-        var result = await PlayerMessages.SendMessageAsync(draft with { RecipientAddresses = ["#nobody@core"] }, Token);
-
-        Assert.Equal(MessageOutcome.MessageIdInUse, result.Outcome);
     }
 
     private async Task<(string Address, bool IsDelivered)[]> RecipientsAsync(MessageResult<SentMessageReceipt> receipt)

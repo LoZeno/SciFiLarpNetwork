@@ -49,13 +49,61 @@ internal sealed class MessageRouting(IQuerySession session, Guid? defaultNetwork
             return MessageResults.Failure<IReadOnlyList<RoutedRecipient>>(MessageOutcome.UnknownInboxes, unknown);
         }
 
+        return MessageResults.Success(await RouteInboxesAsync(sender, inboxIds, inboxes, cancellationToken));
+    }
+
+    /// <summary>
+    /// Routes a player's resolved recipients in the order given. An inbox named more than once, by an address or
+    /// directly, gets the message once. Inboxes are never removed, so an inbox identifier with no inbox can only be a
+    /// bug elsewhere; it is left out rather than routed.
+    /// </summary>
+    public async Task<IReadOnlyList<RoutedRecipient>> TargetsAsync(
+        RoutedSender sender,
+        IReadOnlyList<RecipientTarget> targets,
+        CancellationToken cancellationToken)
+    {
+        string[] addresses = [.. targets.Select(target => target.Address).OfType<string>()];
+        Guid[] inboxIds = [.. targets.Select(target => target.InboxId).OfType<Guid>()];
+        var byAddress = new Queue<RoutedRecipient>(addresses.Length == 0
+            ? []
+            : await AddressesAsync(sender, addresses, cancellationToken));
+        var inboxes = inboxIds.Length == 0
+            ? []
+            : (await session.LoadManyAsync<InboxDocument>(cancellationToken, inboxIds.Distinct())).ToDictionary(inbox => inbox.Id);
+        var byInbox = new Queue<RoutedRecipient>(
+            await RouteInboxesAsync(sender, [.. inboxIds.Where(inboxes.ContainsKey)], inboxes, cancellationToken));
+        var reached = new HashSet<Guid>();
+        List<RoutedRecipient> routed = [];
+        foreach (var target in targets)
+        {
+            if (target.InboxId is { } inboxId && !inboxes.ContainsKey(inboxId))
+            {
+                continue;
+            }
+
+            var next = target.InboxId is null ? byAddress.Dequeue() : byInbox.Dequeue();
+            if (next.Recipient.InboxId is not { } id || reached.Add(id))
+            {
+                routed.Add(next);
+            }
+        }
+
+        return routed;
+    }
+
+    private async Task<IReadOnlyList<RoutedRecipient>> RouteInboxesAsync(
+        RoutedSender sender,
+        IReadOnlyList<Guid> inboxIds,
+        IReadOnlyDictionary<Guid, InboxDocument> inboxes,
+        CancellationToken cancellationToken)
+    {
         var codes = await NetworkCodesAsync(inboxes.Values.Select(inbox => inbox.NetworkId), cancellationToken);
         var characters = await CharactersAsync(inboxes.Values, cancellationToken);
-        return MessageResults.Success<IReadOnlyList<RoutedRecipient>>(
+        return
         [
             .. inboxIds.Select(id => inboxes[id]).Select(inbox =>
                 Route(sender, inbox, InboxAddresses.Format(inbox.Name, codes.GetValueOrDefault(inbox.NetworkId, "")), characters))
-        ]);
+        ];
     }
 
     /// <summary>Routes well-formed typed addresses; an address no inbox has is simply not delivered.</summary>

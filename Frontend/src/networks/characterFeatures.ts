@@ -1,4 +1,4 @@
-import { contactsRelation, storageRelation, type SirenLink } from '../api/siren';
+import { contactsRelation, mailboxRelation, storageRelation, type SirenLink } from '../api/siren';
 import { networkSelectionPath } from './deviceNetworks';
 
 /** The page of a feature the server links on the character session by its relation. */
@@ -12,10 +12,14 @@ export interface CharacterFeatureRoute {
 export interface CharacterFeature {
   readonly title: string;
   readonly address: string;
+  /** The relation the server links the feature by, and the link's address in the API. */
+  readonly relation: string;
+  readonly href: string;
 }
 
 /** The features this client has a page for; the row that builds a page adds its route here. */
 export const characterFeatureRoutes: readonly CharacterFeatureRoute[] = [
+  { relation: mailboxRelation, path: 'mailbox' },
   { relation: contactsRelation, path: 'contacts' },
   { relation: storageRelation, path: 'storage' },
 ];
@@ -30,10 +34,10 @@ export function readCharacterFeatures(
   networkCode: string,
 ): readonly CharacterFeature[] {
   const networkPath = `${networkSelectionPath}/${encodeURIComponent(networkCode)}`;
-  return links.flatMap(({ rel, title }) => {
+  return links.flatMap(({ rel, title, href }) => {
     const route = routes.find(({ relation }) => rel.includes(relation));
     return route === undefined || title === undefined
       ? []
-      : [{ title, address: `${networkPath}/${route.path}` }];
+      : [{ title, address: `${networkPath}/${route.path}`, relation: route.relation, href }];
   });
 }

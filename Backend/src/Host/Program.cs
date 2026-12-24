@@ -13,12 +13,15 @@ using Microsoft.AspNetCore.Mvc.Formatters;
 using Microsoft.OpenApi;
 using SciFiLarpNetwork.Backend.Api;
 using SciFiLarpNetwork.Backend.Api.Contacts;
+using SciFiLarpNetwork.Backend.Api.Mailbox;
 using SciFiLarpNetwork.Backend.Api.Devices;
 using SciFiLarpNetwork.Backend.Api.ErrorResponses;
 using SciFiLarpNetwork.Backend.Api.Messages;
+using SciFiLarpNetwork.Backend.Api.PlayerLive;
 using SciFiLarpNetwork.Backend.Api.NetworkSignIn;
 using SciFiLarpNetwork.Backend.Application.Administration;
 using SciFiLarpNetwork.Backend.Application.EventSourcing;
+using SciFiLarpNetwork.Backend.Application.Mailbox;
 using SciFiLarpNetwork.Backend.Application.Messages;
 using SciFiLarpNetwork.Backend.Infrastructure;
 using SciFiLarpNetwork.Backend.Infrastructure.CharacterCards;
@@ -76,6 +79,7 @@ builder.Services.Configure<MvcOptions>(options =>
 builder.Services.AddSingleton<IApplicationText, ApplicationText>();
 builder.Services.AddSingleton<EventPrintCatalogs>();
 builder.Services.AddSingleton<CharacterSessionResources>();
+builder.Services.AddSingleton(MailboxResources.Feature);
 builder.Services.AddSingleton(ContactResources.Feature);
 builder.Services.AddSingleton(StorageResources.Feature);
 builder.Services.AddSingleton<IApiErrorResponseFactory, ApiErrorResponseFactory>();
@@ -84,6 +88,11 @@ builder.Services.AddSingleton<IEventActorContext, HttpEventActorContext>();
 builder.Services.AddEventStore(builder.Configuration);
 builder.Services.AddSignalR();
 builder.Services.AddSingleton<IMessageNotifications, SignalRMessageNotifications>();
+builder.Services.AddSingleton<PlayerConnections>();
+builder.Services.AddSingleton<PlayerSessionCheck>();
+builder.Services.AddSingleton<IPlayerNotifications, SignalRPlayerNotifications>();
+builder.Services.AddSingleton<PlayerConnectionSweep>();
+builder.Services.AddHostedService(services => services.GetRequiredService<PlayerConnectionSweep>());
 builder.Services.AddCardPrinting(builder.Configuration);
 builder.Services.AddExceptionHandler<ApiExceptionHandler>();
 builder.Services.AddAdministratorSignInRateLimit(builder.Configuration);
@@ -160,6 +169,7 @@ app.UseStatusCodePages(async statusCodeContext =>
 app.MapOpenApi().AllowAnonymous();
 app.MapControllers();
 app.MapHub<MessageHub>(MessageHub.Path, options => options.CloseOnAuthenticationExpiration = true);
+app.MapHub<PlayerHub>(PlayerHub.Path);
 app.MapHealthChecks(
     "/health/ready",
     new HealthCheckOptions

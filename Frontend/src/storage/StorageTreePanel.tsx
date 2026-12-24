@@ -1,6 +1,6 @@
 import type { CSSProperties } from 'react';
 import { HudButton } from '../hud/HudButton';
-import { StatusMessage } from '../hud/StatusMessage';
+import { SuccessNotice } from '../hud/SuccessNotice';
 import { TitledPanel } from '../hud/TitledPanel';
 import { formatDateTime, useLocale } from '../i18n/LocaleProvider';
 import type { Storage, StorageFileSummary, StorageFolder } from './storage';
@@ -15,6 +15,7 @@ export function StorageTreePanel({
   sort,
   openFolderIds,
   removed,
+  onRemovedClosed,
   onSort,
   onToggle,
   onOpenFolder,
@@ -26,6 +27,7 @@ export function StorageTreePanel({
   readonly sort: StorageSort;
   readonly openFolderIds: ReadonlySet<string>;
   readonly removed: boolean;
+  readonly onRemovedClosed: () => void;
   readonly onSort: (sort: StorageSort) => void;
   readonly onToggle: (folder: StorageFolder) => void;
   readonly onOpenFolder: (folder: StorageFolder) => void;
@@ -38,9 +40,9 @@ export function StorageTreePanel({
   return (
     <TitledPanel title={t('storage.title')} className="storage-panel list-panel">
       {removed && (
-        <StatusMessage kind="success">
+        <SuccessNotice onClose={onRemovedClosed}>
           <p>{t('storage.removed')}</p>
-        </StatusMessage>
+        </SuccessNotice>
       )}
       {rows.length === 0 ? (
         <p role="status">{t('storage.empty')}</p>

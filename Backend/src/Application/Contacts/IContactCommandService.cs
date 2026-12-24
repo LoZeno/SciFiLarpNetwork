@@ -17,6 +17,21 @@ public interface IContactCommandService
         CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// <b>Add to contacts</b>: adds the sender of a message the owner's inbox received. The contact follows the sender's
+    /// inbox, taken from the message; a message not in the owner's Inbox view answers <see cref="ContactOutcome.NotFound"/>.
+    /// A contact added by hand that shows the sender's address answers <see cref="ContactOutcome.LinkableContactExists"/>.
+    /// </summary>
+    Task<ContactResult<SavedContact>> AddFromMessageAsync(ContactOwner owner, Guid requestId, NewContactFromMessage contact,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Links a contact added by hand to the sender of a received message: its name and notes stay. The contact must still
+    /// be unlinked, at the version read, and show the sender's address.
+    /// </summary>
+    Task<ContactResult<SavedContact>> LinkAsync(ContactOwner owner, Guid requestId, ContactLink link,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Settles a request whose answer never arrived: gives its first result when it succeeded, and otherwise makes sure
     /// a late copy of it is refused.
     /// </summary>

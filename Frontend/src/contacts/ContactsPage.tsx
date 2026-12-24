@@ -168,6 +168,7 @@ function OpenContacts({
           contacts={shown.contacts}
           search={search}
           removed={removed}
+          onRemovedClosed={() => setRemoved(false)}
           onSearch={setSearch}
           onOpen={(contact) => openInFront({ show: 'contact', href: contact.href })}
           onAdd={() => {

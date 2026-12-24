@@ -37,7 +37,7 @@ internal sealed class ContactResources(IApplicationText text, string pathBase)
                     Href = ContactPath(contact.ContactId),
                     Properties = SirenJson.ToElement(new ContactSummaryProperties(
                         contact.ContactId, contact.Name, contact.Address, contact.NotesText, contact.NotesFirstLine,
-                        contact.Version))
+                        contact.Version, contact.LinkVersion))
                 })
             ],
             Links =
@@ -53,9 +53,11 @@ internal sealed class ContactResources(IApplicationText text, string pathBase)
         {
             Class = ["contact"],
             Properties = new ContactProperties(contact.ContactId, contact.Name, contact.Address, contact.Notes ?? "",
-                ContentBlockProperties.From(contact.NotesBlocks), contact.Version),
+                ContentBlockProperties.From(contact.NotesBlocks), contact.Version, contact.LinkVersion),
             Links = [new SirenLink { Rel = ["self"], Href = ContactPath(contact.ContactId) }, ListLink()],
-            Actions = ChangeActions(contact.ContactId)
+            Actions = contact.LinkVersion is null
+                ? [.. ChangeActions(contact.ContactId), LinkAction(contact.ContactId)]
+                : ChangeActions(contact.ContactId)
         };
 
     public SirenEntity<SavedContactProperties> Saved(SavedContact contact) =>
@@ -105,6 +107,37 @@ internal sealed class ContactResources(IApplicationText text, string pathBase)
             Type = JsonType,
             Title = text.GetLocalizedText("contacts.add"),
             Fields = [RequestIdField(), .. ContactFields()]
+        };
+
+    public string FromMessagesPath => $"{ListPath}/from-messages";
+
+    /// <summary><b>Add to contacts</b> on a received message, offered by the mailbox.</summary>
+    public SirenAction AddFromMessageAction() =>
+        new()
+        {
+            Name = "add-to-contacts",
+            Href = FromMessagesPath,
+            Method = "POST",
+            Type = JsonType,
+            Title = text.GetLocalizedText("mailbox.addToContacts"),
+            Fields =
+            [
+                RequestIdField(),
+                new SirenField { Name = "messageId", Type = "hidden" },
+                new SirenField { Name = "name", Type = "text", Title = text.GetLocalizedText("contacts.name") },
+                new SirenField { Name = "notes", Type = "text", Title = text.GetLocalizedText("contacts.notes") }
+            ]
+        };
+
+    private SirenAction LinkAction(Guid contactId) =>
+        new()
+        {
+            Name = "link-contact",
+            Href = $"{ContactPath(contactId)}/link",
+            Method = "POST",
+            Type = JsonType,
+            Title = text.GetLocalizedText("contacts.link"),
+            Fields = [RequestIdField(), VersionField(), new SirenField { Name = "messageId", Type = "hidden" }]
         };
 
     private SirenAction[] ChangeActions(Guid contactId) => [EditAction(contactId), RemoveAction(contactId)];

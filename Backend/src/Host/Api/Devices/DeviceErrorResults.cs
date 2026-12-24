@@ -12,7 +12,7 @@ internal static class DeviceErrorResults
 {
     public static ObjectResult Create(HttpContext context, ApiException error) =>
         new(context.RequestServices.GetRequiredService<IApiErrorResponseFactory>()
-            .Create(context, error.StatusCode, error.Code, error.MessageKey))
+            .Create(context, error.StatusCode, error.Code, error.MessageKey, error.Errors))
         {
             StatusCode = error.StatusCode,
             ContentTypes = { SirenMediaTypes.Json }

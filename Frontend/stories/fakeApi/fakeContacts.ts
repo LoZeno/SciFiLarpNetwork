@@ -1,4 +1,5 @@
 import { contactsRelation } from '../../src/api/siren';
+import { HeldAnswers } from './heldAnswers';
 import { errorResponse, sessionPath, sirenResponse } from './sirenResources';
 
 export const contactsPath = '/api/v1/device/contacts';
@@ -16,6 +17,14 @@ export interface FakeContact {
   readonly address: string;
   readonly notes: string;
   readonly version: number;
+  /** Set for a contact that follows an inbox, as one added from a received message does. */
+  readonly linkVersion?: number;
+}
+
+/** The sender of a received message, as **Add to contacts** takes it from the message. */
+export interface FakeSender {
+  readonly address: string;
+  readonly inboxName: string;
 }
 
 /** What happens to one later request instead of a normal answer. */
@@ -24,8 +33,12 @@ export type Interruption =
   | 'answerLost'
   /** The request never reaches the server. */
   | 'requestLost'
-  /** The server refuses it with this status and code. */
-  | { readonly status: number; readonly code: string };
+  /** The server refuses it with this status and code, and the details of the refusal, such as the missing files. */
+  | {
+      readonly status: number;
+      readonly code: string;
+      readonly errors?: Readonly<Record<string, readonly string[]>>;
+    };
 
 interface KnownRequest {
   readonly content: string;
@@ -50,10 +63,18 @@ export class FakeContacts {
   private stored: readonly FakeContact[];
   private readonly requests = new Map<string, KnownRequest>();
   private readonly interruptions = new Map<string, Interruption[]>();
+  private readonly held = new HeldAnswers();
   private added = 0;
+  private senderOf: (messageId: string) => FakeSender | null = () => null;
 
   constructor(contacts: readonly FakeContact[] = []) {
     this.stored = contacts;
+  }
+
+  /** Where **Add to contacts** and linking find the sender of a received message. */
+  readSendersFrom(senderOf: (messageId: string) => FakeSender | null): this {
+    this.senderOf = senderOf;
+    return this;
   }
 
   get contacts(): readonly FakeContact[] {
@@ -72,9 +93,9 @@ export class FakeContacts {
   }
 
   /** @throws a `TypeError`, as `fetch` does, when the request or its answer is lost. */
-  answer(method: string, path: string, body: unknown): Response {
+  answer(method: string, path: string, body: unknown): Response | Promise<Response> {
     const route = path.slice(contactsPath.length);
-    const request = `${method} ${/^\/(closed-requests|notes-preview)$/.test(route) || route === '' ? route : '/:id'}`;
+    const request = `${method} ${/^\/(closed-requests|notes-preview|from-messages)$/.test(route) || route === '' ? route : route.replace(/^\/[^/]+/, '/:id')}`;
     const interruption = this.interruptions.get(request.trim())?.shift();
     if (interruption === 'requestLost') {
       throw new TypeError('Failed to fetch');
@@ -87,7 +108,12 @@ export class FakeContacts {
     if (interruption === 'answerLost') {
       throw new TypeError('Failed to fetch');
     }
-    return response;
+    return this.held.answer(request.trim(), response);
+  }
+
+  /** Carries out the next request named as `interrupt` names them at once, but holds its answer until released. */
+  holdAnswer(request: string): () => void {
+    return this.held.hold(request);
   }
 
   private carryOut(method: string, route: string, values: Values): Response {
@@ -99,11 +125,17 @@ export class FakeContacts {
         return this.once('add', values, '', () => this.add(values));
       case 'POST /closed-requests':
         return this.close(values);
+      case 'POST /from-messages':
+        return this.once('addFromMessage', values, '', () => this.addFromMessage(values));
       case 'POST /notes-preview':
         return sirenResponse({
           class: ['content-preview'],
           properties: { blocks: fakeBlocks(text(values.text)) },
         });
+    }
+    if (method === 'POST' && contactId.endsWith('/link')) {
+      const linked = contactId.slice(0, -'/link'.length);
+      return this.once('link', values, linked, () => this.link(linked, values));
     }
     switch (method) {
       case 'GET': {
@@ -144,7 +176,52 @@ export class FakeContacts {
       return result;
     }
     this.requests.set(key, { content, result });
-    return sirenResponse(savedResource(result!), kind === 'add' ? 201 : 200);
+    return sirenResponse(savedResource(result!), kind.startsWith('add') ? 201 : 200);
+  }
+
+  /** As the server: a linked contact with the sender is already there; one added by hand can be linked instead. */
+  private addFromMessage(values: Values): KnownRequest['result'] | Response {
+    const sender = this.senderOf(text(values.messageId));
+    if (sender === null) {
+      return errorResponse(404, 'errors.notFound');
+    }
+    if (text(values.name).trim() === '') {
+      return errorResponse(400, 'errors.invalidName');
+    }
+    const existing = this.stored.find((contact) => contact.address === sender.address);
+    if (existing !== undefined) {
+      return existing.linkVersion === undefined
+        ? errorResponse(409, 'errors.contactCanBeLinked', {
+            contactIds: [existing.contactId],
+            versions: [String(existing.version)],
+          })
+        : errorResponse(409, 'errors.contactAlreadyExists');
+    }
+    this.added += 1;
+    const contact: FakeContact = {
+      contactId: `contact-added-${this.added}`,
+      name: text(values.name).trim(),
+      address: sender.address,
+      notes: text(values.notes),
+      version: 1,
+      linkVersion: 1,
+    };
+    this.stored = [...this.stored, contact];
+    return contact;
+  }
+
+  private link(contactId: string, values: Values): KnownRequest['result'] | Response {
+    const contact = this.current(contactId, values);
+    if (contact === null) {
+      return errorResponse(409, 'errors.changedOnAnotherDevice');
+    }
+    const sender = this.senderOf(text(values.messageId));
+    if (sender === null || sender.address !== contact.address) {
+      return errorResponse(404, 'errors.notFound');
+    }
+    const linked = { ...contact, version: contact.version + 1, linkVersion: 1 };
+    this.stored = this.stored.map((other) => (other === contact ? linked : other));
+    return linked;
   }
 
   private add(values: Values): KnownRequest['result'] | Response {
@@ -173,8 +250,11 @@ export class FakeContacts {
     if (refusal !== null) {
       return refusal;
     }
-    const edited = {
-      ...contact,
+    const { linkVersion, ...unlinked } = contact;
+    const edited: FakeContact = {
+      ...(typeof values.address === 'string' || linkVersion === undefined
+        ? unlinked
+        : { ...unlinked, linkVersion }),
       name: text(values.name).trim(),
       address: typeof values.address === 'string' ? values.address.toLowerCase() : contact.address,
       notes: text(values.notes),
@@ -260,7 +340,7 @@ function listResource(contacts: readonly FakeContact[]) {
     properties: { maximumNameLength: 64, maximumNotesLength: 2000, maximumContacts: 200 },
     entities: [...contacts]
       .sort((one, other) => one.name.localeCompare(other.name))
-      .map(({ contactId, name, address, notes, version }) => ({
+      .map(({ contactId, name, address, notes, version, linkVersion }) => ({
         rel: ['item'],
         class: ['contact'],
         href: contactHref(contactId),
@@ -269,6 +349,7 @@ function listResource(contacts: readonly FakeContact[]) {
           name,
           address,
           version,
+          ...(linkVersion === undefined ? {} : { linkVersion }),
           notesText: fakePlainText(notes),
           notesFirstLine: fakePlainText(notes.trimStart().split('\n')[0] ?? ''),
         },
@@ -291,7 +372,19 @@ function contactResource(contact: FakeContact) {
       { rel: ['collection'], href: contactsPath },
       { rel: ['up'], href: sessionPath },
     ],
-    actions: changeActions(contact.contactId),
+    actions: [
+      ...changeActions(contact.contactId),
+      ...(contact.linkVersion === undefined
+        ? [
+            action(
+              'link-contact',
+              'Link to this sender',
+              `${contactHref(contact.contactId)}/link`,
+              'POST',
+            ),
+          ]
+        : []),
+    ],
   };
 }
 

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { HudButton } from '../hud/HudButton';
 import { HudField } from '../hud/HudField';
-import { StatusMessage } from '../hud/StatusMessage';
+import { SuccessNotice } from '../hud/SuccessNotice';
 import { TitledPanel } from '../hud/TitledPanel';
 import { useLocale } from '../i18n/LocaleProvider';
 import { searchContacts, type ContactSummary } from './contacts';
@@ -14,6 +14,7 @@ export function ContactListPanel({
   contacts,
   search,
   removed,
+  onRemovedClosed,
   onSearch,
   onOpen,
   onAdd,
@@ -21,6 +22,7 @@ export function ContactListPanel({
   readonly contacts: readonly ContactSummary[];
   readonly search: string;
   readonly removed: boolean;
+  readonly onRemovedClosed: () => void;
   readonly onSearch: (search: string) => void;
   readonly onOpen: (contact: ContactSummary) => void;
   readonly onAdd: () => void;
@@ -31,9 +33,9 @@ export function ContactListPanel({
   return (
     <TitledPanel title={t('contacts.title')} className="contacts-panel list-panel">
       {removed && (
-        <StatusMessage kind="success">
+        <SuccessNotice onClose={onRemovedClosed}>
           <p>{t('contacts.removed')}</p>
-        </StatusMessage>
+        </SuccessNotice>
       )}
       {contacts.length === 0 ? (
         <p role="status">{t('contacts.empty')}</p>
