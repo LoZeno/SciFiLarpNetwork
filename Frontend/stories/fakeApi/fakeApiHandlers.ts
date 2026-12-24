@@ -11,6 +11,7 @@ import {
 import { noteAnswer, prepareArrivals } from './fakeArrivals';
 import { contactsPath, FakeContacts } from './fakeContacts';
 import { datapadsPath, FakeDatapads } from './fakeDatapads';
+import { FakeItems, itemIdentificationPath, itemImagesPath } from './fakeItems';
 import { FakeMailbox, mailboxPath } from './fakeMailbox';
 import { FakeNews, newsPath } from './fakeNews';
 import { FakeStorage, storagePath } from './fakeStorage';
@@ -172,6 +173,18 @@ export function fakeApiHandlers(scenario: FakeApiScenario, theme: () => string):
       return HttpResponse.error();
     }
   };
+  const items = new FakeItems(scenario.items?.stored);
+  for (const [request, interruption] of Object.entries(scenario.items?.interruptions ?? {})) {
+    items.interrupt(request, interruption);
+  }
+  const answerItems = async (request: Request): Promise<Response> => {
+    const body = request.method === 'GET' ? null : await request.json();
+    try {
+      return items.answer(request.method, new URL(request.url).pathname, body);
+    } catch {
+      return HttpResponse.error();
+    }
+  };
   const mailbox = new FakeMailbox(scenario.mailbox?.messages, { contacts, storage });
   for (const [request, interruption] of Object.entries(scenario.mailbox?.interruptions ?? {})) {
     mailbox.interrupt(request, interruption);
@@ -302,6 +315,13 @@ export function fakeApiHandlers(scenario: FakeApiScenario, theme: () => string):
     http.all(`*${storagePath}/*`, ({ request }) => answerStorage(request)),
     http.all(`*${datapadsPath}`, ({ request }) => answerDatapads(request)),
     http.all(`*${datapadsPath}/*`, ({ request }) => answerDatapads(request)),
+    http.all(`*${itemIdentificationPath}`, ({ request }) => answerItems(request)),
+    http.all(`*${itemIdentificationPath}/*`, ({ request }) => answerItems(request)),
+    http.get(`*${itemImagesPath}/:imageId`, () =>
+      scenario.items?.picturesMissing === true
+        ? errorResponse(404, 'errors.notFound')
+        : new HttpResponse(fakePicture, { headers: { 'Content-Type': 'image/svg+xml' } }),
+    ),
     http.get(
       '*/api/v1/device/media/:mediaId/content',
       () => new HttpResponse(fakePicture, { headers: { 'Content-Type': 'image/svg+xml' } }),

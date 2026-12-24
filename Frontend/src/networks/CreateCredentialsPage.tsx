@@ -118,7 +118,7 @@ function CreateCredentialsPanel({ network, entity }: OpenedNetwork) {
               change({ accessCode });
               setScanning(false);
             }}
-            showManualEntry={false}
+            codeField="none"
             startCameraOnMount
           />
         ) : (

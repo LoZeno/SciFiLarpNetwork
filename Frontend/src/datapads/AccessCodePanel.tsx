@@ -131,11 +131,7 @@ function AccessCodeForm({
       )}
       <Unrolling shown={entry === 'scan'}>
         {entry === 'scan' ? (
-          <QrCapture
-            onScan={(code) => void open(code)}
-            showManualEntry={false}
-            startCameraOnMount
-          />
+          <QrCapture onScan={(code) => void open(code)} codeField="none" startCameraOnMount />
         ) : (
           <HudButton variant="main" disabled={opening} onClick={() => setEntry('scan')}>
             {t('datapadReader.scan')}

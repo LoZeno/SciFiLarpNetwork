@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type ChangeEvent } from 'react';
 import { HudButton } from '../hud/HudButton';
 import { HudField } from '../hud/HudField';
 import { useLocale } from '../i18n/LocaleProvider';
+import { scannerDescriptions, scannerStatusKey, type CodeField } from './codeField';
 import { maskedCodeInputProps } from './maskedCodeInput';
 import {
   createBrowserQrScanner,
@@ -28,19 +29,20 @@ function cameraErrorKey(error: unknown): string {
 }
 
 /**
- * @param showManualEntry Whether to offer its own field for typing the code; a screen with its own field turns it off.
+ * @param codeField What its own text field is for. Only a `scannerInput` shows its text, since a QR code printed on a
+ * card is no secret.
  * @param startCameraOnMount Whether the camera starts as soon as the scanner is shown, for a screen that shows the
  * scanner only after the user asked to scan.
  */
 export function QrCapture({
   onScan,
   scanner,
-  showManualEntry = true,
+  codeField = 'manual',
   startCameraOnMount = false,
 }: {
   readonly onScan: (value: string) => void;
   readonly scanner?: QrScanner;
-  readonly showManualEntry?: boolean;
+  readonly codeField?: CodeField;
   readonly startCameraOnMount?: boolean;
 }) {
   const { t } = useLocale();
@@ -233,9 +235,7 @@ export function QrCapture({
   return (
     <section className="qr-capture hud-inset hud-cut hud-frame" aria-labelledby="scanner-heading">
       <h2 id="scanner-heading">{t('scanner.heading')}</h2>
-      <p className="scanner-description">
-        {t(showManualEntry ? 'scanner.description' : 'scanner.descriptionWithoutManualEntry')}
-      </p>
+      <p className="scanner-description">{t(scannerDescriptions[codeField])}</p>
 
       <div className="scanner-camera">
         <video
@@ -297,12 +297,16 @@ export function QrCapture({
       </div>
 
       {availability === 'insecure-context' && (
-        <p className="scanner-hint">{t('scanner.secureContextRequired')}</p>
+        <p className="scanner-hint">
+          {t(scannerStatusKey(codeField, 'scanner.secureContextRequired'))}
+        </p>
       )}
-      {availability === 'unsupported' && <p className="scanner-hint">{t('scanner.unsupported')}</p>}
+      {availability === 'unsupported' && (
+        <p className="scanner-hint">{t(scannerStatusKey(codeField, 'scanner.unsupported'))}</p>
+      )}
       {statusKey !== null && (
         <p className="scanner-status" role="status">
-          {t(statusKey)}
+          {t(scannerStatusKey(codeField, statusKey))}
         </p>
       )}
 
@@ -316,11 +320,13 @@ export function QrCapture({
         />
       </label>
 
-      {showManualEntry && (
+      {codeField !== 'none' && (
         <div className="scanner-manual-entry">
-          <HudField label={t('scanner.manualLabel')}>
+          <HudField
+            label={t(codeField === 'manual' ? 'scanner.manualLabel' : 'scanner.scannerInput')}
+          >
             <input
-              {...maskedCodeInputProps()}
+              {...(codeField === 'manual' ? maskedCodeInputProps() : { type: 'text' })}
               autoComplete="off"
               spellCheck={false}
               value={manualValue}
