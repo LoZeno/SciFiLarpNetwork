@@ -1,3 +1,6 @@
+using JasperFx.Events;
+using Marten;
+using Marten.Events;
 using Marten.Events.Daemon.Coordination;
 using Microsoft.AspNetCore.Http.Connections;
 using Microsoft.AspNetCore.SignalR.Client;
@@ -151,23 +154,35 @@ public sealed class MailboxLiveUpdatesTests(AdministratorAuthenticationFactory f
         Assert.False(live.Closed.IsCompleted);
     }
 
-    private async Task<LiveListener> ListenAsync(SignedInCharacter character)
+    [Fact]
+    public async Task NewConnectionHearsTheInboxChangedOnceItIsRegistered()
     {
-        var connection = Connect(character.Cookies);
-        var listener = new LiveListener(connection, Closed(connection));
-        var registered = Connections.Current.Count;
+        var kira = await data.Characters.SignedInAsync();
+        await SettledAsync();
+        await using var connection = Connect(kira.Cookies);
+        var registeredAtSignal = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+        connection.On(PlayerHub.InboxChangedMethod,
+            () => registeredAtSignal.TrySetResult(Connections.Current.Count == 1));
+
         await connection.StartAsync(Token);
 
-        // The hub registers a connection just after its handshake, so a signal sent at once could miss it.
-        using var patience = CancellationTokenSource.CreateLinkedTokenSource(Token);
-        patience.CancelAfter(Patience);
-        while (Connections.Current.Count == registered)
-        {
-            await Task.Delay(TimeSpan.FromMilliseconds(20), patience.Token);
-        }
+        Assert.True(await registeredAtSignal.Task.WaitAsync(Patience, Token));
+    }
 
+    /// <summary>Opens a connection and waits for the signal the hub sends once it is registered.</summary>
+    private async Task<LiveListener> ListenAsync(SignedInCharacter character)
+    {
+        await SettledAsync();
+        var connection = Connect(character.Cookies);
+        var listener = new LiveListener(connection, Closed(connection));
+        await connection.StartAsync(Token);
+        await listener.Registered.WaitAsync(Patience, Token);
         return listener;
     }
+
+    /// <summary>Waits until the setup's own events have gone through, so no signal of theirs arrives later.</summary>
+    private Task SettledAsync() =>
+        factory.Services.GetRequiredService<IDocumentStore>().WaitForNonStaleProjectionDataAsync(Patience);
 
     private HubConnection Connect(string cookies) =>
         new HubConnectionBuilder()
@@ -190,10 +205,11 @@ public sealed class MailboxLiveUpdatesTests(AdministratorAuthenticationFactory f
         return closed.Task;
     }
 
-    /// <summary>Counts the bare signals one connection hears.</summary>
+    /// <summary>Counts the bare signals one connection hears after the one that says it is registered.</summary>
     private sealed class LiveListener : IAsyncDisposable
     {
         private readonly HubConnection connection;
+        private readonly TaskCompletionSource registered = new(TaskCreationOptions.RunContinuationsAsynchronously);
         private readonly TaskCompletionSource inboxChanged = new(TaskCreationOptions.RunContinuationsAsynchronously);
         private int inboxSignals;
 
@@ -203,10 +219,17 @@ public sealed class MailboxLiveUpdatesTests(AdministratorAuthenticationFactory f
             Closed = closed;
             connection.On(PlayerHub.InboxChangedMethod, () =>
             {
+                if (registered.TrySetResult())
+                {
+                    return;
+                }
+
                 Interlocked.Increment(ref inboxSignals);
                 inboxChanged.TrySetResult();
             });
         }
+
+        public Task Registered => registered.Task;
 
         public Task InboxChanged => inboxChanged.Task;
 
