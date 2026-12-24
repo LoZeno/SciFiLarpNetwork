@@ -46,7 +46,7 @@ export function useMailboxNotice(place: MailboxPlace): MailboxNotice {
   };
 }
 
-function isSamePlace(first: MailboxPlace, second: MailboxPlace): boolean {
+export function isSamePlace(first: MailboxPlace, second: MailboxPlace): boolean {
   return (
     first.view === second.view &&
     first.pageNumber === second.pageNumber &&
