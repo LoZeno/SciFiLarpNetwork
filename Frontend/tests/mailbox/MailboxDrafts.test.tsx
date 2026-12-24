@@ -11,6 +11,7 @@ import {
   openMailbox,
   openMessage,
   press,
+  requestsTo,
   sends,
   settle,
   texts,
@@ -204,6 +205,17 @@ describe('Unsent messages and live updates (WEBFORM-33)', () => {
       expect(warnsOnReload()).toBe(false);
     });
 
+    it('is off for a reply the player did not change', async () => {
+      await openMailbox({ messages: [receivedMessage()] });
+      await openMessage('Supply run');
+      await press('Reply');
+      await screen.findByRole('heading', { name: 'Reply to message' });
+      await press('Close');
+      await settle();
+
+      expect(warnsOnReload()).toBe(false);
+    });
+
     it('is off once the message is discarded', async () => {
       await openWithDraft();
       await press('Discard message');
@@ -259,6 +271,14 @@ describe('Unsent messages and live updates (WEBFORM-33)', () => {
       await answer(release);
 
       expect(await screen.findByRole('button', { name: texts.write })).toBeDefined();
+    });
+
+    it('is confirmed on a page shown after it was sent', async () => {
+      const { release } = await sendHeld();
+      await leaveAndComeBack();
+      await answer(release);
+
+      expect(await screen.findByText('Your message was sent.')).toBeDefined();
     });
 
     it('goes out once when the player changes page meanwhile', async () => {
@@ -403,6 +423,28 @@ describe('Unsent messages and live updates (WEBFORM-33)', () => {
         });
       });
 
+      it('says so on a page shown after it, once the panel there is dismissed', async () => {
+        const release = await refuseHeld();
+        await leaveAndComeBack();
+        await dismissPanel();
+        await answer(release);
+
+        expect(await screen.findByText(notSent)).toBeDefined();
+      });
+
+      it('does not say so after a server failure, as the message may have gone out', async () => {
+        const world = await openMailbox();
+        await writeDraft({ title: 'Secret plan' });
+        world.mailbox.interrupt('POST /sent', { status: 503, code: 'errors.requestFailed' });
+        const release = world.mailbox.holdAnswer('POST /sent');
+        await press('Send');
+        await settle();
+        await dismissPanel();
+        await answer(release);
+
+        expect(screen.queryByText(notSent)).toBeNull();
+      });
+
       it('does not say so on the list when the panel was open', async () => {
         const release = await refuseHeld();
         await answer(release);
@@ -480,6 +522,30 @@ describe('Unsent messages and live updates (WEBFORM-33)', () => {
       world.live.reconnect();
 
       expect(await screen.findByText('Late news')).toBeDefined();
+    });
+
+    it('keeps the messages in view when the read after a signal fails', async () => {
+      const world = await openMailbox({ messages: [receivedMessage()] });
+      await screen.findByText('Supply run');
+      world.mailbox.interrupt('GET /inbox', { status: 503, code: 'errors.requestFailed' });
+      world.live.signalInboxChanged();
+      await screen.findByRole('button', { name: 'Retry' });
+
+      expect(screen.getByText('Supply run')).toBeDefined();
+    });
+
+    it('reads the mailbox again too on the Retry of a failed list read', async () => {
+      const world = await openMailbox({ messages: [receivedMessage()] });
+      await screen.findByText('Supply run');
+      world.mailbox.interrupt('GET /inbox', { status: 503, code: 'errors.requestFailed' });
+      world.live.signalInboxChanged();
+      await screen.findByRole('button', { name: 'Retry' });
+      await settle();
+      const before = requestsTo(world, 'GET', /\/mailbox$/).length;
+      await press('Retry');
+      await settle();
+
+      expect(requestsTo(world, 'GET', /\/mailbox$/).length).toBeGreaterThan(before);
     });
 
     it('shows the ended-session screen when the connection closes with the session', async () => {

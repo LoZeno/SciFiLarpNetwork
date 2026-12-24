@@ -85,7 +85,7 @@ export class ClientRequests {
 }
 
 /** Only a refusal says that nothing was saved; after any other failure the command may still have been carried out. */
-function isRefusal(error: unknown): boolean {
+export function isRefusal(error: unknown): boolean {
   return error instanceof ApiError && error.status >= 400 && error.status < 500;
 }
 

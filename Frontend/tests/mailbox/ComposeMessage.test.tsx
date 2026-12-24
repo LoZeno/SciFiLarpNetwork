@@ -343,6 +343,35 @@ describe('Writing a message (WEBFORM-33)', () => {
       expect(sentTitles(world)).toEqual(['About the run']);
     });
 
+    it('does not ask before it takes the place of a reply the player did not change', async () => {
+      await openMailbox({ messages: [receivedMessage()] });
+      await openMessage('Supply run');
+      await press('Reply');
+      await screen.findByRole('heading', { name: 'Reply to message' });
+      await press('Close');
+      await settle();
+      await press('Reply');
+      await screen.findByRole('heading', { name: 'Reply to message' });
+
+      expect(
+        screen.queryByText('You have an unsent message. Discard it and write the reply?'),
+      ).toBeNull();
+    });
+
+    it('asks before it takes the place of a reply whose title was changed', async () => {
+      await openMailbox({ messages: [receivedMessage()] });
+      await openMessage('Supply run');
+      await press('Reply');
+      type('Title', 'About the run');
+      await press('Close');
+      await settle();
+      await press('Reply');
+
+      expect(
+        await screen.findByText('You have an unsent message. Discard it and write the reply?'),
+      ).toBeDefined();
+    });
+
     it('asks before it takes the place of an unsent message', async () => {
       await openMailbox({ messages: [receivedMessage()] });
       await writeDraft();

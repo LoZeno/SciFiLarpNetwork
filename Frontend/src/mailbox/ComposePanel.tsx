@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import type { ClientRequests } from '../api/clientRequests';
+import { isRefusal, type ClientRequests } from '../api/clientRequests';
 import { ContentEditor } from '../content/ContentEditor';
 import type { RequestPreview } from '../content/useContentPreview';
 import { LoadingSign } from '../hud/Crt';
@@ -64,7 +64,7 @@ export function ComposePanel({
   readonly isLostAccess: (code: string) => boolean;
   /** The send of the draft `draftId` went out; it may no longer be the draft shown. */
   readonly onSent: (draftId: string) => void;
-  /** The send was refused; the panel may have been dismissed meanwhile. */
+  /** The server refused the send, so it surely did not go out; the panel may have been dismissed meanwhile. */
   readonly onRefused: () => void;
   readonly onClose: () => void;
 }) {
@@ -111,7 +111,9 @@ export function ComposePanel({
       }
       changeSent((current) => markRefusal(current, error));
       setFailed({ draftId: sent, code });
-      onRefused();
+      if (isRefusal(error)) {
+        onRefused();
+      }
     }
   }
 

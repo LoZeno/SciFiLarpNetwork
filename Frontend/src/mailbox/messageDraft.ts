@@ -37,6 +37,8 @@ export interface MessageDraft {
   readonly replyToMessageId: string | null;
   readonly recipients: readonly Recipient[];
   readonly title: string;
+  /** The title a reply was given, which is not something the player wrote. */
+  readonly filledTitle: string;
   readonly body: string;
   readonly attachments: readonly DraftAttachment[];
   /** What the last refusal named, so the draft marks it until the player removes or changes it. */
@@ -61,6 +63,7 @@ export function newDraft(mailbox: Mailbox): MessageDraft {
     replyToMessageId: null,
     recipients: [{ kind: 'typed', key: 0, address: '' }],
     title: '',
+    filledTitle: '',
     body: '',
     attachments: [],
     marks: noMarks,
@@ -70,22 +73,26 @@ export function newDraft(mailbox: Mailbox): MessageDraft {
 }
 
 export function replyDraft(mailbox: Mailbox, message: ReceivedMessage): MessageDraft {
+  const title = replyTitle(message.title, mailbox.maximumTitleLength);
   return {
     ...newDraft(mailbox),
     send: message.reply,
     replyToMessageId: message.messageId,
     recipients: [{ kind: 'replySender', key: 0, address: message.senderAddress }],
-    title: replyTitle(message.title, mailbox.maximumTitleLength),
+    title,
+    filledTitle: title,
   };
 }
 
-/** Whether the player has written anything worth keeping. */
+/** Whether the player has written anything worth keeping; what a reply filled in does not count. */
 export function hasContent(draft: MessageDraft): boolean {
   return (
-    draft.title.trim() !== '' ||
+    draft.title.trim() !== draft.filledTitle.trim() ||
     draft.body.trim() !== '' ||
     draft.attachments.length > 0 ||
-    draft.recipients.some((recipient) => recipient.address.trim() !== '')
+    draft.recipients.some(
+      (recipient) => recipient.kind !== 'replySender' && recipient.address.trim() !== '',
+    )
   );
 }
 

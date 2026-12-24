@@ -1,6 +1,5 @@
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import type { Load } from '../api/useLoad';
 import { LoadingLine } from '../hud/Crt';
 import { HudButton } from '../hud/HudButton';
 import { TitledPanel } from '../hud/TitledPanel';
@@ -25,36 +24,38 @@ export function placeSearch({ view, pageNumber, messageId }: MailboxPlace): stri
   return `?${search.toString()}`;
 }
 
+/** The inbox is closed, so the messages shown are no longer the player's to read. */
+const noInboxCode = 'errors.noSenderInbox';
+
 const emptyTexts: Readonly<Record<MailboxView, MessageKey>> = {
   inbox: 'mailbox.emptyInbox',
   sent: 'mailbox.emptySent',
 };
 
 /**
- * The Inbox or the Sent view, newest first, one page at a time. `notices` say what the player has just done, and
- * `children` come below the list, such as the error of a mailbox that can no longer be read.
+ * The Inbox or the Sent view, newest first, one page at a time. `notices` say what the player has just done. A
+ * failed read keeps the messages last read in view, as one may fail on a weak network.
  */
 export function MailboxListPanel({
   place,
   unreadCount,
-  page,
   shown,
+  failure,
   notices,
   hasDraft,
   onRetry,
   onWrite,
-  children,
 }: {
   readonly place: MailboxPlace;
   readonly unreadCount: number;
-  readonly page: Load<MessagePage>;
-  /** The page to show, which stays while the same page is read again after a change. */
+  /** The page to show, which stays while the same page is read again after a change, and after a failed read. */
   readonly shown: MessagePage | null;
+  /** Why the mailbox or the page could not be read; `onRetry` reads both again. */
+  readonly failure: string | null;
   readonly notices: ReactNode;
   readonly hasDraft: boolean;
   readonly onRetry: () => void;
   readonly onWrite: () => void;
-  readonly children?: ReactNode;
 }) {
   const { t, locale } = useLocale();
   const inboxLabel =
@@ -72,10 +73,9 @@ export function MailboxListPanel({
         </ViewLink>
       </nav>
       {notices}
-      {children}
-      {page.state === 'failed' && <LoadFailure code={page.code} onRetry={onRetry} />}
-      {page.state !== 'failed' && shown === null && <LoadingLine />}
-      {page.state !== 'failed' && shown !== null && (
+      {failure !== null && <LoadFailure code={failure} onRetry={onRetry} />}
+      {failure === null && shown === null && <LoadingLine />}
+      {shown !== null && failure !== noInboxCode && (
         <>
           {shown.messages.length === 0 ? (
             <p role="status">{t(emptyTexts[place.view])}</p>
