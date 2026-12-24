@@ -6,6 +6,7 @@ using SciFiLarpNetwork.Backend.Api.NetworkSignIn;
 using SciFiLarpNetwork.Backend.Api.Storages;
 using SciFiLarpNetwork.Backend.Application.Datapads;
 using SciFiLarpNetwork.Backend.Application.NetworkSignIn;
+using SciFiLarpNetwork.Backend.Domain.Datapads;
 using SciFiLarpNetwork.Backend.Localization.Text;
 using SciFiLarpNetwork.Common.Siren;
 
@@ -43,6 +44,11 @@ public sealed class DatapadReaderController(IDatapadReaderService datapads, IApp
         CancellationToken cancellationToken)
     {
         var result = await datapads.OpenAsync(Reader, request.AccessCode, cancellationToken);
+        if (result.RetryAfter is { } retryAfter)
+        {
+            await RecordGuessingAsync(retryAfter, cancellationToken);
+        }
+
         return result.Value is { } opened
             ? Created(Resources.OpeningPath(opened.OpeningId), Resources.Opened(opened))
             : Refused(result.Outcome);
@@ -82,6 +88,16 @@ public sealed class DatapadReaderController(IDatapadReaderService datapads, IApp
         return result.Value is { } saved
             ? Created(storage.FilePath(saved.ItemId), storage.Saved(saved, isFolder: false))
             : DeviceErrorResults.Create(HttpContext, StorageErrors.ToApiException(result.Outcome));
+    }
+
+    /// <summary>Names the character in the warning, so game masters can tell who is guessing codes.</summary>
+    private ValueTask RecordGuessingAsync(TimeSpan retryAfter, CancellationToken cancellationToken)
+    {
+        var character = HttpContext.Features.GetRequiredFeature<CurrentCharacterSession>().Session;
+        var source =
+            $"character \"{character.Name}\" ({character.CharacterId}) at {RateLimitRejections.ClientAddress(HttpContext)}";
+        return RateLimitRejections.RecordAsync(HttpContext, DatapadAccessCodes.WrongCodeWindow, retryAfter,
+            "datapad access code", character.CharacterId.ToString("D"), _ => Task.FromResult(source), cancellationToken);
     }
 
     private ObjectResult Refused(DatapadReaderOutcome outcome) =>

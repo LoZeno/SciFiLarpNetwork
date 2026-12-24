@@ -12,6 +12,9 @@ public static class DatapadAccessCodes
     public const int MaximumLength = 16;
     public const int NewCodeLength = 8;
 
+    /// <summary>How long a character's wrong codes count against it (WEBFORM-17).</summary>
+    public static readonly TimeSpan WrongCodeWindow = TimeSpan.FromMinutes(1);
+
     private const string Characters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
 
     /// <summary>The stored form: trimmed and upper-cased.</summary>

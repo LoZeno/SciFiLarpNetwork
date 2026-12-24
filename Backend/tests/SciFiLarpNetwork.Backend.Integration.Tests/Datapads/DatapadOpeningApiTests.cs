@@ -143,6 +143,49 @@ public sealed class DatapadOpeningApiTests(AdministratorAuthenticationFactory fa
     }
 
     [Fact]
+    public async Task RefusedCodeSaysHowLongIsLeftToWait()
+    {
+        var kira = await data.Characters.SignedInAsync();
+        await data.TypeWrongCodesAsync(kira, 10);
+        factory.Clock.Advance(TimeSpan.FromSeconds(40));
+
+        using var response = await data.OpenAsync(kira);
+
+        Assert.InRange(response.Headers.RetryAfter?.Delta ?? TimeSpan.Zero, TimeSpan.FromSeconds(1), TimeSpan.FromSeconds(20));
+    }
+
+    [Fact]
+    public async Task RefusedCodesWriteOneWarningPerMinuteWithoutTheCode()
+    {
+        var kira = await data.Characters.SignedInAsync();
+        await data.TypeWrongCodesAsync(kira, 10);
+        for (var index = 0; index < 3; index++)
+        {
+            using var refused = await data.OpenAsync(kira, "GUESSED");
+        }
+
+        Assert.Equal(
+            [$"Too many datapad access code attempts from character \"Kira\" ({kira.Summary.CharacterId}) at {factory.ClientAddress} on {ReaderPath}/openings; refusing them for up to 60 seconds."],
+            factory.LogMessages.Messages.Where(message =>
+                message.StartsWith("Too many", StringComparison.Ordinal) || message.Contains("GUESSED", StringComparison.Ordinal)));
+    }
+
+    [Fact]
+    public async Task EachRefusedCharacterHasItsOwnWarning()
+    {
+        var kira = await data.Characters.SignedInAsync();
+        var vex = await data.Characters.SignedInAsync("Vex", "vex");
+        foreach (var character in new[] { kira, vex })
+        {
+            await data.TypeWrongCodesAsync(character, 10);
+            using var refused = await data.OpenAsync(character, "NOTHERE");
+        }
+
+        Assert.Equal(2, factory.LogMessages.Messages.Count(message =>
+            message.StartsWith("Too many datapad access code attempts", StringComparison.Ordinal)));
+    }
+
+    [Fact]
     public async Task AnotherCharacterIsNotHeldBackByWrongCodes()
     {
         var kira = await data.Characters.SignedInAsync();

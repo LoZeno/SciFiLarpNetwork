@@ -22,9 +22,9 @@ internal sealed class DatapadReaderService(
     {
         await using var session = sessions.OpenSession(reader.CharacterId.ToString("D"));
         var datapad = await FindByCodeAsync(session, accessCode, cancellationToken);
-        if (!wrongCodes.Admits(reader.CharacterId, isKnownCode: datapad is not null))
+        if (wrongCodes.WaitFor(reader.CharacterId, isKnownCode: datapad is not null) is { } wait)
         {
-            return Failure<OpenedDatapad>(DatapadReaderOutcome.TooManyAttempts);
+            return new DatapadReaderResult<OpenedDatapad>(DatapadReaderOutcome.TooManyAttempts, null, wait);
         }
 
         if (datapad is null)

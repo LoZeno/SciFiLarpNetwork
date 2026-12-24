@@ -1,33 +1,34 @@
+using SciFiLarpNetwork.Backend.Domain.Datapads;
+
 namespace SciFiLarpNetwork.Backend.Infrastructure.Datapads;
 
 /// <summary>
 /// Stops a character from guessing access codes: after <see cref="MaximumWrongCodes"/> wrong ones within
-/// <see cref="Window"/>, every typed code is refused until the window has passed (WEBFORM-17). Kept in memory, since a
+/// <see cref="DatapadAccessCodes.WrongCodeWindow"/>, every typed code is refused until the window has passed (WEBFORM-17). Kept in memory, since a
 /// restart only forgives the last minute.
 /// </summary>
 internal sealed class WrongAccessCodeLimit(TimeProvider timeProvider)
 {
     private const int MaximumWrongCodes = 10;
 
-    private static readonly TimeSpan Window = TimeSpan.FromMinutes(1);
-
     private readonly Lock gate = new();
     private readonly Dictionary<Guid, Queue<DateTimeOffset>> wrongCodes = [];
 
     /// <summary>
-    /// Whether the character may have the answer to a code just looked up. The check and the count are one step, so
-    /// codes sent at the same moment cannot get more answers than the limit allows. A refused code is not counted.
+    /// How long the character must wait for the answer to a code just looked up; <see langword="null"/> when it may have
+    /// it now. The check and the count are one step, so codes sent at the same moment cannot get more answers than the
+    /// limit allows. A refused code is not counted.
     /// </summary>
-    public bool Admits(Guid characterId, bool isKnownCode)
+    public TimeSpan? WaitFor(Guid characterId, bool isKnownCode)
     {
         var now = timeProvider.GetUtcNow();
         lock (gate)
         {
-            Forget(now - Window);
+            Forget(now - DatapadAccessCodes.WrongCodeWindow);
             var wrong = wrongCodes.GetValueOrDefault(characterId);
             if (wrong is { Count: >= MaximumWrongCodes })
             {
-                return false;
+                return wrong.Peek() + DatapadAccessCodes.WrongCodeWindow - now;
             }
 
             if (!isKnownCode)
@@ -36,7 +37,7 @@ internal sealed class WrongAccessCodeLimit(TimeProvider timeProvider)
                 wrong.Enqueue(now);
             }
 
-            return true;
+            return null;
         }
     }
 
