@@ -29,6 +29,7 @@ using SciFiLarpNetwork.Backend.Application.ContentBodies;
 using SciFiLarpNetwork.Backend.Application.EventPrints;
 using SciFiLarpNetwork.Backend.Application.EventSourcing;
 using SciFiLarpNetwork.Backend.Application.Copies;
+using SciFiLarpNetwork.Backend.Application.GameSettings;
 using SciFiLarpNetwork.Backend.Application.Items;
 using SciFiLarpNetwork.Backend.Application.LarpEvents;
 using SciFiLarpNetwork.Backend.Application.Messages;
@@ -51,6 +52,7 @@ using SciFiLarpNetwork.Backend.Domain.Events.ConditionEvents;
 using SciFiLarpNetwork.Backend.Domain.Events.ContactEvents;
 using SciFiLarpNetwork.Backend.Domain.Events.EventPrintListEvents;
 using SciFiLarpNetwork.Backend.Domain.Events.CopyEvents;
+using SciFiLarpNetwork.Backend.Domain.Events.GameSettingsEvents;
 using SciFiLarpNetwork.Backend.Domain.Events.InboxEvents;
 using SciFiLarpNetwork.Backend.Domain.Events.ItemEvents;
 using SciFiLarpNetwork.Backend.Domain.Events.ItemTypeEvents;
@@ -81,6 +83,7 @@ using SciFiLarpNetwork.Backend.Infrastructure.Contacts;
 using SciFiLarpNetwork.Backend.Infrastructure.ContentBodies;
 using SciFiLarpNetwork.Backend.Infrastructure.EventPrints;
 using SciFiLarpNetwork.Backend.Infrastructure.Copies;
+using SciFiLarpNetwork.Backend.Infrastructure.GameSettings;
 using SciFiLarpNetwork.Backend.Infrastructure.Inboxes;
 using SciFiLarpNetwork.Backend.Infrastructure.Inboxes.InboxDocuments;
 using SciFiLarpNetwork.Backend.Infrastructure.Items;
@@ -146,6 +149,9 @@ public static class DependencyInjection
         services.AddSingleton<ICharacterStatService, CharacterStatService>();
         services.AddSingleton<ICharacterSkillService, CharacterSkillService>();
         services.AddSingleton<ICharacterGameFlagService, CharacterGameFlagService>();
+        AddGameSettings(services, GameSettingsStreams.WaitTimes);
+        AddGameSettings(services, GameSettingsStreams.FailureUsesUpInputs);
+        AddGameSettings(services, GameSettingsStreams.OpenToEveryone);
         services.AddSingleton<ICharacterInboxService, CharacterInboxService>();
         services.AddSingleton<IConditionService, ConditionService>();
         services.AddSingleton<ICharacterConditionService, CharacterConditionService>();
@@ -305,6 +311,16 @@ public static class DependencyInjection
                 .UniqueIndex(UniqueIndexType.Computed, skill => skill.NormalizedName);
             options.Schema.For<CardFlagDocument>()
                 .UniqueIndex(UniqueIndexType.Computed, cardFlag => cardFlag.NormalizedName);
+
+            options.Events.AddEventType<WaitTimesSaved>();
+            options.Events.AddEventType<FailureUsesUpInputsSaved>();
+            options.Events.AddEventType<OpenToEveryoneSaved>();
+
+            // Every player request that needs a game flag reads the open features, so a change applies at once, and the
+            // screen shows a section right after it is saved.
+            options.Projections.Add<WaitTimesProjection>(ProjectionLifecycle.Inline);
+            options.Projections.Add<FailureUsesUpInputsProjection>(ProjectionLifecycle.Inline);
+            options.Projections.Add<OpenToEveryoneProjection>(ProjectionLifecycle.Inline);
 
             options.Events.AddEventType<SpeciesCreated>();
             options.Events.AddEventType<SpeciesDetailsChanged>();
@@ -682,6 +698,15 @@ public static class DependencyInjection
         services.AddKeyedSingleton<ICardTemplateService<TDocument>>(kind.Name, (provider, _) =>
             new CardTemplateService<TDocument>(provider.GetRequiredService<CardTemplateStore>(), kind,
                 render(provider.GetRequiredService<TRenderer>())));
+
+    /// <summary>Registers the service of one section of the game settings.</summary>
+    private static void AddGameSettings<TValues, TDocument>(
+        IServiceCollection services,
+        GameSettingsStream<TValues, TDocument> stream)
+        where TValues : class
+        where TDocument : class =>
+        services.AddSingleton<IGameSettingsService<TValues>>(provider => new GameSettingsService<TValues, TDocument>(
+            provider.GetRequiredService<AttributedSessionFactory>(), provider.GetRequiredService<TimeProvider>(), stream));
 
     /// <summary>
     /// The folder of uploaded media: <c>Media:RootPath</c>, relative to the backend's own files unless absolute;

@@ -11,8 +11,9 @@ namespace SciFiLarpNetwork.Backend.Api.CharacterFeatures;
 /// <param name="Relation">The link relation clients recognise the feature by.</param>
 /// <param name="Path">The address of its resource, without the path base.</param>
 /// <param name="TitleKey">The localization key of its name.</param>
-/// <param name="RequiredFlag">The game flag a character needs; <see langword="null"/> when every character may open
-/// it. An improvement flag is refused.</param>
+/// <param name="RequiredFlag">The game flag a character needs, unless game masters opened the flag's feature to
+/// everyone (SPEC-55); <see langword="null"/> when every character may always open it. An improvement flag is
+/// refused.</param>
 /// <param name="RequiresInbox">Whether the character needs an open inbox on the signed-in network. Its endpoints
 /// check this themselves and answer <c>errors.noSenderInbox</c>.</param>
 public sealed record CharacterFeature(

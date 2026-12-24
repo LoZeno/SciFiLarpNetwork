@@ -4,7 +4,7 @@ namespace SciFiLarpNetwork.Backend.Domain.Skills;
 
 /// <summary>
 /// Product-defined skill flags used by player-facing features. An improvement flag only counts when the
-/// character also owns a skill with the matching access flag.
+/// character also owns a skill with the matching access flag, or the feature is open to everyone (SPEC-55).
 /// </summary>
 /// <remarks>
 /// Members are persisted by name, so renaming a member is a breaking change to stored events.
@@ -27,5 +27,6 @@ public enum GameFlag
     ImprovesItemCreation,
     GivesChemicalIdentification,
     GivesToxinIdentification,
+    GivesMedicalAnalysis,
     GivesExtraTalent
 }

@@ -6,7 +6,8 @@ namespace SciFiLarpNetwork.Backend.Tests.Integration.NetworkSignIn;
 /// <summary>Made-up features, so the character home's rules are tested apart from the real features.</summary>
 internal static class SampleCharacterFeatures
 {
-    public const GameFlag RequiredFlag = GameFlag.AccessHacking;
+    /// <summary>A flag that game masters can waive with an Open to everyone switch (SPEC-55).</summary>
+    public const GameFlag RequiredFlag = GameFlag.AccessTechnicalWorkbench;
 
     public static CharacterFeature OpenToEveryone { get; } =
         new("urn:scifilarnetwork:rels:sample-open", "/api/v1/contract-test/character-action", "networkSignIn.signIn");

@@ -48,6 +48,21 @@ public sealed class MissingRequiredFieldTests(AdministratorAuthenticationFactory
             {
                 "POST", $"{ApiPath}/events/{Guid.NewGuid():D}/close",
                 $$"""{"version":1,"awards":[{"characterId":"{{Guid.NewGuid():D}}","dayIds":[]}]}"""
+            },
+            {
+                "PUT", $"{ApiPath}/game-settings/wait-times",
+                """{"version":0,"medicalAnalysisSeconds":30,"medicalChemistryLabSeconds":45,"biochemistryLabSeconds":45}"""
+            },
+            {
+                "PUT", $"{ApiPath}/game-settings/failure-uses-up-inputs",
+                """{"version":0,"medicalChemistryLab":true,"biochemistryLab":true}"""
+            },
+            {
+                "PUT", $"{ApiPath}/game-settings/open-to-everyone",
+                """
+                {"version":0,"substanceIdentification":true,"toxinIdentification":true,"medicalAnalysis":true,
+                "medicalChemistryLab":true,"biochemistryLab":true}
+                """
             }
         };
         foreach (var kind in CardTemplateKinds)
