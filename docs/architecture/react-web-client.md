@@ -159,6 +159,7 @@ Every page except `/device-registration`, `/about` and the test pages first chec
 | `/networks/{code}/contacts` | The character's contacts: list, search, details, form and removal ([WEBFORM-34](../specifications/legacy-features/webforms/WEBFORM-34-contacts.md)) |
 | `/networks/{code}/storage` | The character's personal files: the Storage tree, sorted by name or date, and its folders and files ([WEBFORM-08](../specifications/legacy-features/webforms/WEBFORM-08-personal-files.md)) |
 | `/networks/{code}/mailbox` | The character's messages: the Inbox and Sent views, a message, the compose panel and Add to contacts ([WEBFORM-33](../specifications/legacy-features/webforms/WEBFORM-33-messages.md)). `?view=sent`, `?page=` and `?message=` name the place, so Back and a reload return to it; it reloads on the player hub's `inboxChanged` signal |
+| `/networks/{code}/news` | The active news of the network: the headlines and a story ([WEBFORM-36](../specifications/legacy-features/webforms/WEBFORM-36-news-feed.md)). `?story=` names the open story, so a reload returns to it; it reloads on the player hub's `feedChanged` signal, and after the wait the server gives until a story starts or ends, never by the device's clock |
 | `/device-registration` | Device registration |
 | `/about` | Product name, web client and server versions, copyright, licence and links ([WEBFORM-37](../specifications/legacy-features/webforms/WEBFORM-37-about.md)); every player screen's bar links to it |
 | `/api-browser` | The generic Siren API browser described above |

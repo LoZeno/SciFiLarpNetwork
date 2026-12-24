@@ -21,10 +21,14 @@ Approved with the user on 2026-12-18, during the backlog grooming before Phase F
   - The server caps the delay at 1 hour and leaves it out when no start or end is coming, so a story scheduled weeks ahead cannot overflow a browser timer.
   - Device clocks are never used, because venue devices may not match the server.
   - The server keeps no timer, so restarts and edited story times need nothing more.
-- A reload keeps the open story and its **Previous**/**Next** position. A story that ends while open stays readable with an **Ended** notice until the player closes it.
+- **Previous** leads to the story above in the list (newer) and **Next** to the one below (older); stories that start together are ordered by their identifier.
+- A feed that could not be read is read again after 30 seconds, because the wait it would have brought is unknown; the headlines last read stay in view.
+- A reload keeps the open story and its **Previous**/**Next** position. The open story is part of the page's address, so a browser reload opens it again. A story that ends while open stays readable with an **Ended** notice until the player closes it.
 - Every signed-in character can read the feed; it needs no skill, and its tile is always on home.
 - The tile shows how many stories the character has not read, as “News: 3 unread” or “News: no unread” (decided by the user on 2026-12-21, [WEBFORM-38](WEBFORM-38-character-home.md)).
-  - Proposed, to be confirmed with the user when this row starts: opening a story, also with **Previous** or **Next**, marks it read for that character on every device. The server keeps this. Only stories active now on the signed-in network count, and a story edited after it was read stays read.
+  - Decided by the user on 2026-12-24: opening a story, also with **Previous** or **Next**, marks it read for that character on every device. The server keeps this. Only stories active now on the signed-in network count.
+  - An edit by a game master makes the story unread again for everyone (this replaces the earlier proposal that an edited story stays read). The server therefore keeps the story version each character has read, and the client says which version it showed, so an edit the player has not seen yet stays unread.
+  - A story that is edited while it is open is shown again with its new text, and only then marked read.
 - A story's hacking difficulty is ignored here: it guards editing in Phase G ([WEBFORM-14](WEBFORM-14-hacked-news.md)), not reading.
 
 ## Acceptance criteria
@@ -35,5 +39,6 @@ Approved with the user on 2026-12-18, during the backlog grooming before Phase F
 - New, scheduled and ended stories appear or disappear without reloading: live updates are bare “feed changed” signals for the signed-in network only, and the client reloads after the server-computed delay to the next start or end, at least 5 seconds apart and at most 1 hour, with no reload scheduled when nothing is coming; web client tests cover a device clock ahead of and behind the server, a story scheduled beyond the browser timer limit, no upcoming change, and a story published while the connection is down, which appears after the reconnect. Another test schedules a story while a feed with nothing coming is open, and checks that it appears at its start time.
 - A reload keeps the open story and its Previous/Next position; a story that ends while open stays readable with an **Ended** notice; a UI-level test reloads while a story is open.
 - Refreshing does not unexpectedly reorder the feed.
-- Home's news tile shows the number of unread stories, and changes without reloading when a story starts, ends or is read.
+- Home's news tile shows the number of unread stories, and changes without reloading when a story starts, ends, is read or is edited.
+- A story read on one device is read on the character's other devices, and unread again for every character after an edit.
 - Story content is rendered safely and network scope is checked server-side.
