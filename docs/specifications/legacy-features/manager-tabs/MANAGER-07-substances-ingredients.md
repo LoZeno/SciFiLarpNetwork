@@ -106,7 +106,7 @@ Effects, durations and costs are written as text in the effect field and the eff
 - The cards are rendered by Typst like item cards: four cards per A4 sheet, each row one card. The backend ships one default template for both cards; administrators can replace them as defined in [SPEC-33](../../SPEC-33-substance-card-templates.md).
 - Changed by the user on 2026-12-24, so that a stapled card does not tell what it does until a player identifies it or uses it:
   - Ingredient cards and substance cards look the same. They are printed on both sides of the paper, cut, folded in half like a book, and stapled.
-  - **Front:** the copy's QR code only. **Back:** the copy's code to type, the use mode, the type, and the description when set. The role is not printed, but the type can tell it: a type belongs to one role, so administrators choose type names that do not give away more than they want.
+  - **Front:** the copy's QR code only. **Back:** the copy's code to type, the use mode, the type, and the description when set. The role is not printed, but the type can tell it: a type belongs to one role, so administrators choose type names that do not give away more than they want. The type editor says so under the name, also for a rename.
   - **Inside:** the name on one page; the effect when set, the efficacy, and the expiry date when set on the other.
   - The code to type, the message after a print or a reprint, and the help under the description are those of items ([MANAGER-06](MANAGER-06-items-components.md)).
 - Cost, rarity and image are not printed. Labels are localized; user content is printed as entered.

@@ -17,6 +17,7 @@
         AutomationProperties.Name="{Binding NameLabel}"
         MaxLength="64"
         Text="{Binding Name, Mode=TwoWay}" />
+    <TextBlock FontSize="12" Text="{Binding NameHelp}" TextWrapping="Wrap" />
     <StackPanel IsVisible="{Binding ChoosesRole}" Spacing="10">
       <TextBlock Text="{Binding RoleLabel}" />
       <ComboBox

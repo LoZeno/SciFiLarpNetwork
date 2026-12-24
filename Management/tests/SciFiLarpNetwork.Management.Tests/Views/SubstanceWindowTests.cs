@@ -1,5 +1,6 @@
 using Avalonia.Controls;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
 using SciFiLarpNetwork.Management.Localization;
 using SciFiLarpNetwork.Management.Tests.ViewModels.Substances;
 using SciFiLarpNetwork.Management.ViewModels.Substances;
@@ -116,6 +117,35 @@ public sealed class SubstanceWindowTests
         await catalogRunning;
 
         Assert.Equal((typeof(SubstanceTypeEditorWindow), "New substance type"), result);
+    });
+
+    [Fact]
+    public Task RenamingATypeWarnsThatTheNameIsPrintedOutside() => AvaloniaUi.Run(async () =>
+    {
+        var owner = ShowOwner();
+        var api = new FakeSubstanceApi();
+        api.AddType("Nerve agent", "toxin");
+        var screen = await LoadedScreenAsync(api, owner);
+        var catalogRunning = screen.ManageTypesCommand.ExecuteAsync();
+        Dispatcher.UIThread.RunJobs();
+        var catalogWindow = owner.OwnedWindows.Single();
+        var catalog = (SubstanceTypeCatalogViewModel)catalogWindow.DataContext!;
+        catalog.SelectedEntry = catalog.Entries[0];
+
+        var running = catalog.RenameCommand.ExecuteAsync();
+        Dispatcher.UIThread.RunJobs();
+        var typeWindow = catalogWindow.OwnedWindows.Single();
+        var texts = typeWindow.GetVisualDescendants().OfType<TextBlock>()
+            .Where(block => block.IsEffectivelyVisible).Select(block => block.Text).ToArray();
+        typeWindow.Close();
+        await running;
+        catalog.CloseCommand.Execute(null);
+        Dispatcher.UIThread.RunJobs();
+        await catalogRunning;
+
+        Assert.Contains(
+            "Printed on the outside of the default card, where everyone can read it. Choose a name that does not give away the role.",
+            texts);
     });
 
     private static async Task<(Type, string?)> OpenAsync(Window owner, Task running)

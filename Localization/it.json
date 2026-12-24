@@ -1014,6 +1014,7 @@
   "substances.role.toxin": "Tossina",
   "substances.role.drug": "Droga",
   "substances.roleHelp": "Il ruolo non si potrà cambiare in seguito.",
+  "substances.typeNameHelp": "Stampato all'esterno del cartellino predefinito, dove tutti possono leggerlo. Scegli un nome che non riveli il ruolo.",
   "substances.rarity": "Rarità",
   "substances.description": "Descrizione",
   "substances.descriptionHelp": "Stampata all'esterno del cartellino predefinito, dove tutti possono leggerla. Non rivelare il nome o l'effetto.",
