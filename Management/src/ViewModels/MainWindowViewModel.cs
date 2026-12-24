@@ -62,6 +62,7 @@ public sealed class MainWindowViewModel : ObservableViewModel
     private SirenEntity? _selectedResource;
     private IManagementScreen? _currentScreen;
     private (string Href, EventPrintScreenViewModel Screen)? _eventPrintScreen;
+    private (string Href, GameSettingsScreenViewModel Screen)? _gameSettingsScreen;
     private int _openGeneration;
 
     public MainWindowViewModel(
@@ -466,6 +467,7 @@ public sealed class MainWindowViewModel : ObservableViewModel
         _selectedResource = null;
         CurrentScreen = null;
         _eventPrintScreen = null;
+        _gameSettingsScreen = null;
         OnPropertyChanged(nameof(ResourceTitle));
         OnPropertyChanged(nameof(ResourceSummary));
 
@@ -720,8 +722,7 @@ public sealed class MainWindowViewModel : ObservableViewModel
                 new AdministratorAccountScreenViewModel(_apiClient, _localizer, _accountDialogs, ApiBaseUrl, Locale, item.Href),
             NavigationScreen.Devices =>
                 new DeviceScreenViewModel(_apiClient, _localizer, _deviceDialogs, ApiBaseUrl, Locale, item.Href),
-            NavigationScreen.GameSettings =>
-                new GameSettingsScreenViewModel(_apiClient, _localizer, _gameSettingsDialogs, ApiBaseUrl, Locale, item.Href),
+            NavigationScreen.GameSettings => GameSettingsScreen(item.Href),
             _ => throw new ArgumentOutOfRangeException(nameof(item), item.Screen, "The entry opens the resource summary.")
         };
 
@@ -742,11 +743,30 @@ public sealed class MainWindowViewModel : ObservableViewModel
         return screen;
     }
 
+    /// <summary>
+    /// The game settings screen, kept for the session: its settings are edited on the screen itself, so unsaved edits
+    /// must survive a visit to another screen.
+    /// </summary>
+    private GameSettingsScreenViewModel GameSettingsScreen(string href)
+    {
+        if (_gameSettingsScreen is { } kept && kept.Href == href)
+        {
+            kept.Screen.Locale = Locale;
+            return kept.Screen;
+        }
+
+        var screen = new GameSettingsScreenViewModel(_apiClient, _localizer, _gameSettingsDialogs, ApiBaseUrl, Locale, href);
+        _gameSettingsScreen = (href, screen);
+        return screen;
+    }
+
     private async Task<bool> OpenScreenAsync(IManagementScreen screen)
     {
         CurrentScreen = screen;
         SetStatus("app.apiConnected");
-        if (!screen.IsLoaded)
+
+        // Reloading the game settings keeps the edited sections and shows the saved values of the others.
+        if (!screen.IsLoaded || screen is GameSettingsScreenViewModel)
         {
             await screen.LoadAsync();
         }
@@ -790,6 +810,7 @@ public sealed class MainWindowViewModel : ObservableViewModel
         _selectedResource = null;
         CurrentScreen = null;
         _eventPrintScreen = null;
+        _gameSettingsScreen = null;
         OnPropertyChanged(nameof(ResourceTitle));
         OnPropertyChanged(nameof(ResourceSummary));
         OnPropertyChanged(nameof(HasAvailableActions));

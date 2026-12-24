@@ -190,6 +190,37 @@ public sealed class ScreenLayoutTests
         Assert.Empty(cutOff);
     });
 
+    [Theory]
+    [InlineData("en")]
+    [InlineData("it")]
+    public Task GameSettingsFitInsideTheirRows(string locale) => AvaloniaUi.Run(async () =>
+    {
+        var window = await ShowScreenAsync(NavigationScreen.GameSettings, locale, 720, 480);
+        var cutOff = ScreenView(window).GetVisualDescendants().OfType<Control>()
+            .Where(control => control.IsEffectivelyVisible && !IsInsideTextField(control)
+                && (IsCutOffText(control) || DrawsTextOutsideItself(control)))
+            .Select(Describe)
+            .ToArray();
+
+        window.Close();
+        Assert.Empty(cutOff);
+    });
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public Task GameSettingsAreEditableOnlyByAdministrators(bool canWrite) => AvaloniaUi.Run(async () =>
+    {
+        var window = await ShowScreenAsync(new FakeGameSettingsApi { CanWrite = canWrite }, NavigationScreen.GameSettings, "en", 1080, 720);
+        var inputs = ScreenView(window).GetVisualDescendants().OfType<Control>()
+            .Where(control => control is TextBox or CheckBox)
+            .Select(control => control is TextBox box ? !box.IsReadOnly : control.IsEnabled)
+            .ToArray();
+
+        window.Close();
+        Assert.Equal(Enumerable.Repeat(canWrite, 13), inputs);
+    });
+
     private static IEnumerable<string> MisalignedHeadings(Control view, string headingsName, string listName)
     {
         var headings = view.FindControl<Grid>(headingsName)!;

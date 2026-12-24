@@ -2,6 +2,7 @@ using JasperFx;
 using JasperFx.Events;
 using Marten;
 using Marten.Exceptions;
+using Microsoft.Extensions.Logging;
 using Npgsql;
 using SciFiLarpNetwork.Backend.Application.GameSettings;
 using SciFiLarpNetwork.Backend.Infrastructure.Persistence.EventStore;
@@ -12,10 +13,11 @@ namespace SciFiLarpNetwork.Backend.Infrastructure.GameSettings;
 /// Saves follow Marten's command handler workflow: <c>FetchForWriting</c> with the client's expected version, then one
 /// commit. Each section has its own stream, so sections never conflict with each other.
 /// </summary>
-internal sealed class GameSettingsService<TValues, TDocument>(
+internal sealed partial class GameSettingsService<TValues, TDocument>(
     AttributedSessionFactory sessions,
     TimeProvider timeProvider,
-    GameSettingsStream<TValues, TDocument> stream) : IGameSettingsService<TValues>
+    GameSettingsStream<TValues, TDocument> stream,
+    ILogger<GameSettingsService<TValues, TDocument>> logger) : IGameSettingsService<TValues>
     where TValues : class
     where TDocument : class
 {
@@ -51,6 +53,8 @@ internal sealed class GameSettingsService<TValues, TDocument>(
         }
         catch (Exception exception) when (exception is NpgsqlException or MartenCommandException)
         {
+            var sqlState = (exception as PostgresException ?? exception.InnerException as PostgresException)?.SqlState;
+            LogNotSaved(exception, typeof(TValues).Name, stream.StreamId, exception.GetType().Name, sqlState ?? "none");
             return Failure(GameSettingsOutcome.PersistenceFailed);
         }
 
@@ -60,4 +64,8 @@ internal sealed class GameSettingsService<TValues, TDocument>(
     }
 
     private static GameSettingsResult<TValues> Failure(GameSettingsOutcome outcome) => new(outcome, null);
+
+    [LoggerMessage(Level = LogLevel.Warning,
+        Message = "Game settings {Section} (stream {StreamId}) were not saved: {Failure} (SQL state {SqlState}).")]
+    private partial void LogNotSaved(Exception exception, string section, Guid streamId, string failure, string sqlState);
 }

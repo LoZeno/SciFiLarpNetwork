@@ -1,13 +1,18 @@
-using SciFiLarpNetwork.Management.Tests.ViewModels.News;
 using SciFiLarpNetwork.Management.Localization;
 using SciFiLarpNetwork.Management.Settings;
+using SciFiLarpNetwork.Management.Tests.TestDoubles;
+using SciFiLarpNetwork.Management.Tests.ViewModels.CardTemplates;
+using SciFiLarpNetwork.Management.Tests.ViewModels.Datapads;
+using SciFiLarpNetwork.Management.Tests.ViewModels.Items;
+using SciFiLarpNetwork.Management.Tests.ViewModels.LarpEvents;
 using SciFiLarpNetwork.Management.Tests.ViewModels.Messages;
 using SciFiLarpNetwork.Management.Tests.ViewModels.Networks;
+using SciFiLarpNetwork.Management.Tests.ViewModels.News;
 using SciFiLarpNetwork.Management.Tests.ViewModels.Players;
 using SciFiLarpNetwork.Management.Tests.ViewModels.Skills;
+using SciFiLarpNetwork.Management.Tests.ViewModels.Substances;
 using SciFiLarpNetwork.Management.ViewModels;
-using SciFiLarpNetwork.Management.Tests.ViewModels.LarpEvents;
-using SciFiLarpNetwork.Management.Tests.ViewModels.CardTemplates;
+using SciFiLarpNetwork.Management.ViewModels.GameSettings;
 
 namespace SciFiLarpNetwork.Management.Tests.ViewModels.GameSettings;
 
@@ -20,8 +25,8 @@ public sealed class MainWindowGameSettingsTests
 
         await viewModel.ConnectCommand.ExecuteAsync();
 
-        Assert.Equal(
-            [new NavigationItem("Game settings", FakeGameSettingsApi.SettingsHref, NavigationScreen.GameSettings)],
+        Assert.Contains(
+            new NavigationItem("Game settings", FakeGameSettingsApi.SettingsHref, NavigationScreen.GameSettings),
             viewModel.NavigationItems);
     }
 
@@ -43,7 +48,76 @@ public sealed class MainWindowGameSettingsTests
             });
     }
 
+    [Fact]
+    public async Task UnsavedEditSurvivesAVisitToAnotherScreen()
+    {
+        var viewModel = await OpenedAsync(new FakeGameSettingsApi());
+        FirstWait(viewModel).Text = "10";
+
+        VisitAnotherScreen(viewModel);
+
+        Assert.Equal("10", FirstWait(viewModel).Text);
+    }
+
+    [Fact]
+    public async Task ReturningShowsWhatAnotherAdministratorSaved()
+    {
+        var api = new FakeGameSettingsApi();
+        var viewModel = await OpenedAsync(api);
+        api.WaitTimes.ChangeElsewhere("medicalAnalysisSeconds", 99);
+
+        VisitAnotherScreen(viewModel);
+
+        Assert.Equal("99", FirstWait(viewModel).Text);
+    }
+
+    [Fact]
+    public async Task EditKeptOverAVisitNeverOverwritesAnotherChange()
+    {
+        var api = new FakeGameSettingsApi();
+        var viewModel = await OpenedAsync(api);
+        FirstWait(viewModel).Text = "10";
+        api.WaitTimes.ChangeElsewhere("medicalAnalysisSeconds", 99);
+        VisitAnotherScreen(viewModel);
+
+        await viewModel.GameSettings!.Sections[0].SaveCommand.ExecuteAsync();
+
+        Assert.Equal(99, api.WaitTimes.Values["medicalAnalysisSeconds"]!.GetValue<int>());
+    }
+
+    [Fact]
+    public async Task ConnectingAgainDropsUnsavedEdits()
+    {
+        var viewModel = await OpenedAsync(new FakeGameSettingsApi());
+        FirstWait(viewModel).Text = "10";
+
+        await viewModel.ConnectCommand.ExecuteAsync();
+        viewModel.SelectedNavigationItem = viewModel.NavigationItems[0];
+
+        Assert.Equal("30", FirstWait(viewModel).Text);
+    }
+
+    private static void VisitAnotherScreen(MainWindowViewModel viewModel)
+    {
+        viewModel.SelectedNavigationItem = viewModel.NavigationItems[1];
+        viewModel.SelectedNavigationItem = viewModel.NavigationItems[0];
+    }
+
+    private static WaitTimeRowViewModel FirstWait(MainWindowViewModel viewModel) =>
+        (WaitTimeRowViewModel)viewModel.GameSettings!.Sections[0].Rows[0];
+
+    private static async Task<MainWindowViewModel> OpenedAsync(FakeGameSettingsApi api)
+    {
+        var viewModel = CreateViewModel(api);
+        await viewModel.ConnectCommand.ExecuteAsync();
+        viewModel.SelectedNavigationItem = viewModel.NavigationItems[0];
+        return viewModel;
+    }
+
     private static MainWindowViewModel CreateViewModel(FakeGameSettingsApi api) =>
-        new(api, new NullSettingsStore(), new JsonLocalizer(), new FakeCatalogDialogs(), new FakeNetworkDialogs(), new FakePlayerDialogs(),
-            new FakeCardTemplateDialogs(), new FakeLarpEventDialogs(), new FakeMessageDialogs(), new FakeNewsDialogs(), new SciFiLarpNetwork.Management.Tests.ViewModels.Items.FakeItemDialogs(), new SciFiLarpNetwork.Management.Tests.ViewModels.Substances.FakeSubstanceDialogs(), new SciFiLarpNetwork.Management.Tests.ViewModels.Datapads.FakeDatapadDialogs(), new SciFiLarpNetwork.Management.Tests.TestDoubles.FakeConditionDialogs(), new SciFiLarpNetwork.Management.Tests.TestDoubles.FakeEventPrintDialogs(), new SciFiLarpNetwork.Management.Tests.TestDoubles.FakeAdministratorAccountDialogs(), new SciFiLarpNetwork.Management.Tests.TestDoubles.FakeDeviceDialogs(), new SciFiLarpNetwork.Management.Tests.TestDoubles.FakeGameSettingsDialogs(), new ManagementSettings());
+        new(api, new NullSettingsStore(), new JsonLocalizer(), new FakeCatalogDialogs(),
+            new FakeNetworkDialogs(), new FakePlayerDialogs(), new FakeCardTemplateDialogs(), new FakeLarpEventDialogs(),
+            new FakeMessageDialogs(), new FakeNewsDialogs(), new FakeItemDialogs(), new FakeSubstanceDialogs(), new FakeDatapadDialogs(),
+            new FakeConditionDialogs(), new FakeEventPrintDialogs(), new FakeAdministratorAccountDialogs(), new FakeDeviceDialogs(),
+            new FakeGameSettingsDialogs(), new ManagementSettings());
 }

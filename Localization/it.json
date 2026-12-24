@@ -172,7 +172,7 @@
   "skills.gameFlag.improvesItemCreation": "Migliora la creazione di oggetti",
   "skills.gameFlag.givesChemicalIdentification": "Consente l'identificazione chimica",
   "skills.gameFlag.givesToxinIdentification": "Consente l'identificazione delle tossine",
-  "skills.gameFlag.givesMedicalAnalysis": "Consente l'analisi medica",
+  "skills.gameFlag.givesMedicalAnalysis": "Consente analisi medica",
   "skills.gameFlag.givesExtraTalent": "Concede attitudine extra",
   "api.talents": "Attitudini e abilità",
   "api.talentsDescription": "Le attitudini raggruppano le abilità che i personaggi possono apprendere.",

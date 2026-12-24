@@ -706,7 +706,8 @@ public static class DependencyInjection
         where TValues : class
         where TDocument : class =>
         services.AddSingleton<IGameSettingsService<TValues>>(provider => new GameSettingsService<TValues, TDocument>(
-            provider.GetRequiredService<AttributedSessionFactory>(), provider.GetRequiredService<TimeProvider>(), stream));
+            provider.GetRequiredService<AttributedSessionFactory>(), provider.GetRequiredService<TimeProvider>(), stream,
+            provider.GetRequiredService<ILogger<GameSettingsService<TValues, TDocument>>>()));
 
     /// <summary>
     /// The folder of uploaded media: <c>Media:RootPath</c>, relative to the backend's own files unless absolute;

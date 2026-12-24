@@ -49,7 +49,9 @@ internal sealed class FakeGameSettingsApi : IManagementApiClient
     private FakeGameSettingsSection[] Sections => [WaitTimes, FailureUsesUpInputs, OpenToEveryone];
 
     public Task<SirenEntity> GetResourceAsync(string apiBaseUrl, string href, string locale, CancellationToken cancellationToken = default) =>
-        href == SettingsHref
+        !href.StartsWith(SettingsHref, StringComparison.Ordinal)
+            ? Task.FromException<SirenEntity>(new ManagementApiException("errors.notFound", HttpStatusCode.NotFound))
+            : href == SettingsHref
             ? Task.FromResult(new SirenEntity
             {
                 Class = ["game-settings"],
@@ -81,7 +83,10 @@ internal sealed class FakeGameSettingsApi : IManagementApiClient
     public Task<ApiDiscovery> DiscoverAsync(string apiBaseUrl, string locale, CancellationToken cancellationToken = default) =>
         Task.FromResult(new ApiDiscovery(
             new SirenEntity { Class = ["api"], Properties = JsonSerializer.SerializeToElement(new { title = "Administration" }) },
-            [new SirenLink { Rel = [SirenRelations.Navigation, SirenRelations.GameSettings], Href = SettingsHref, Title = "Game settings" }]));
+            [
+                new SirenLink { Rel = [SirenRelations.Navigation, SirenRelations.GameSettings], Href = SettingsHref, Title = "Game settings" },
+                new SirenLink { Rel = [SirenRelations.Navigation, SirenRelations.CardTemplates], Href = "/api/v1/card-templates", Title = "Card templates" }
+            ]));
 
     public Task<byte[]> GetFileAsync(string apiBaseUrl, string href, string mediaType, string locale,
         CancellationToken cancellationToken = default) =>
