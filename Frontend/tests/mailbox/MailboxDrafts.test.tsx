@@ -4,6 +4,7 @@ import { receivedMessage, type FakeMessage } from '../../stories/fakeApi/fakeMai
 import { chooseArea, openPane } from '../signedIn/openSignedIn';
 import {
   createWorld,
+  follow,
   mailboxPagePath,
   openApp,
   openMailbox,
@@ -269,6 +270,29 @@ describe('Unsent messages and live updates (WEBFORM-33)', () => {
       }
 
       expect(sends(world)).toHaveLength(1);
+    });
+
+    describe('answered after the player opened another view', () => {
+      async function sendThenOpenSent() {
+        const { release } = await sendHeld();
+        await dismissPanel();
+        await follow('Sent');
+        await answer(release);
+      }
+
+      it('confirms it in the view the player is in', async () => {
+        await sendThenOpenSent();
+
+        expect(await screen.findByText('Your message was sent.')).toBeDefined();
+      });
+
+      it('does not confirm it again back in the first view', async () => {
+        await sendThenOpenSent();
+        await follow('Inbox');
+        await settle();
+
+        expect(screen.queryByText('Your message was sent.')).toBeNull();
+      });
     });
 
     it('keeps the draft closed and unchangeable when the panel is opened again', async () => {

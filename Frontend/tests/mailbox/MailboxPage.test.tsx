@@ -17,6 +17,7 @@ import {
   texts,
   type,
   valueOf,
+  writeDraft,
 } from './openMailbox';
 
 const plans = { attachmentId: 'attachment-plans', title: 'Plans', body: '## Deck plans' };
@@ -459,6 +460,20 @@ describe('Mailbox page (WEBFORM-33)', () => {
           ({ body }) => (body as { action: string }).action,
         ),
       ).toEqual(['copy']);
+    });
+  });
+
+  describe('after the first Storage read failed', () => {
+    it('reads it again for the next preview', async () => {
+      const world = createWorld();
+      world.storage.interrupt('GET', 'requestLost');
+      openApp(world);
+      await screen.findByRole('button', { name: texts.write });
+      await writeDraft({ body: 'Pier four.' });
+
+      expect(
+        await screen.findByText('Pier four.', { selector: '.content-preview span' }),
+      ).toBeDefined();
     });
   });
 

@@ -80,17 +80,37 @@ function readPlace(search: URLSearchParams): MailboxPlace {
 /**
  * What the page reads from the Storage: where pictures load, the preview of a body, and the close action of a lost
  * **Save to Storage**. A mailbox works without it.
+ * @param changes Counts the mailbox's changes; a read that failed, as one may on a weak network, is tried again on
+ * the next one, and on the next preview.
  */
-function useStorageParts(client: ApiClient, href: string | null) {
-  const load = useLoad(
-    () => (href === null ? Promise.resolve(null) : loadStorage(client, href)),
-    0,
-  );
-  const storage: Storage | null = load.state === 'loaded' ? load.value : null;
+function useStorageParts(client: ApiClient, href: string | null, changes: number) {
+  const [storage, setStorage] = useState<Storage | null>(null);
+  const reading = useRef<Promise<Storage | null> | null>(null);
+  const read = useRef(() => Promise.resolve<Storage | null>(null));
+  read.current = () => {
+    reading.current ??= (href === null ? Promise.resolve(null) : loadStorage(client, href)).then(
+      (loaded) => {
+        setStorage(loaded);
+        return loaded;
+      },
+      (error: unknown) => {
+        reading.current = null;
+        throw error;
+      },
+    );
+    return reading.current;
+  };
+  useEffect(() => {
+    read.current().catch(() => undefined);
+  }, [changes]);
   const requestPreview: RequestPreview = (body) =>
-    storage === null
-      ? Promise.reject(new ApiError(404, 'errors.notFound'))
-      : previewBody(client, storage.preview, null, body);
+    read
+      .current()
+      .then((loaded) =>
+        loaded === null
+          ? Promise.reject(new ApiError(404, 'errors.notFound'))
+          : previewBody(client, loaded.preview, null, body),
+      );
   return {
     storage,
     requestPreview,
@@ -166,7 +186,11 @@ function OpenMailbox({
   const mailbox = useMailbox(client, href, isLostAccess);
   const contactsHref = linkOf(character, contactsRelation);
   const storageHref = linkOf(character, storageRelation);
-  const { storage, requestPreview, mediaAddress } = useStorageParts(client, storageHref);
+  const { storage, requestPreview, mediaAddress } = useStorageParts(
+    client,
+    storageHref,
+    mailbox.changes,
+  );
   const sendRequests = useSendRequests(client, mailbox.last);
   const hide = usePageRequests(client);
   const copy = usePageRequests(client, closeStorageRequest);
@@ -330,7 +354,8 @@ function OpenMailbox({
               // The player may have written another message meanwhile; only the one sent is done. With no draft the
               // panel is closed, and the next draft opens it again.
               setDraft((current) => (current?.draftId === sentId ? null : current));
-              showNotice('mailbox.messageSent', place);
+              // A late answer is confirmed where the player is now, not in the view they have left.
+              showNotice('mailbox.messageSent', shownNow.current.place);
               changed();
             }}
             onClose={() => setComposing(false)}
