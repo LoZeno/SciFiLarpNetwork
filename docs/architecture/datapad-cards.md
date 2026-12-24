@@ -1,6 +1,6 @@
 # Datapad cards
 
-Datapad cards ([MANAGER-08](../specifications/legacy-features/manager-tabs/MANAGER-08-datapads-files.md)) are PDFs made by the backend with [Typst](https://typst.app), in the same sandbox as [item cards](item-cards.md). Each card is one copy of a datapad, with the copy's own QR code. A player scans the code and types the access code to open the datapad.
+Datapad cards ([MANAGER-08](../specifications/legacy-features/manager-tabs/MANAGER-08-datapads-files.md)) are PDFs made by the backend with [Typst](https://typst.app), in the same sandbox as [item cards](item-cards.md). Each card is one copy of a datapad, with the copy's own QR code. The access code, printed on every card of the datapad, opens the datapad by itself ([WEBFORM-17](../specifications/legacy-features/webforms/WEBFORM-17-manual-datapad-reader.md)). Scanning a card's QR code is a separate way in, still to be built ([WEBFORM-18](../specifications/legacy-features/webforms/WEBFORM-18-qr-datapad-reader.md)). Deactivating a card stops only its QR code; to stop the access code, change it on the datapad.
 
 | Card | Default template | File |
 |---|---|---|

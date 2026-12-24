@@ -1,4 +1,5 @@
 using SciFiLarpNetwork.Backend.Api.Contacts;
+using SciFiLarpNetwork.Backend.Api.DatapadReaders;
 using SciFiLarpNetwork.Backend.Api.Datapads;
 using SciFiLarpNetwork.Backend.Api.Messages;
 using SciFiLarpNetwork.Backend.Api.News;
@@ -46,6 +47,7 @@ public static class StorageErrors
             StorageOutcome.RequestCancelled => Create(StatusCodes.Status409Conflict, ContactErrors.RequestCancelled),
             StorageOutcome.ConcurrentChange => Create(StatusCodes.Status409Conflict, CatalogErrors.ConcurrentChange),
             StorageOutcome.NoSenderInbox => Create(StatusCodes.Status409Conflict, MessageErrors.NoSenderInbox),
+            StorageOutcome.DatapadNoLongerWorks => DatapadReaderErrors.NoLongerWorks(),
             _ => throw new ArgumentOutOfRangeException(nameof(outcome), outcome, "A successful outcome is not an error.")
         };
 

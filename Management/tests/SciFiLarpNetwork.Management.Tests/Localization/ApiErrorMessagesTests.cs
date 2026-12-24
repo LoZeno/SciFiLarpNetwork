@@ -123,7 +123,7 @@ public sealed class ApiErrorMessagesTests
     ];
 
     /// <summary>
-    /// Codes only the player messaging, contacts, device and network sign-in endpoints send, or only the web client
+    /// Codes only the player messaging, contacts, datapad, device and network sign-in endpoints send, or only the web client
     /// shows; the Management app never receives them.
     /// </summary>
     private static readonly string[] CodesTheManagementAppNeverReceives =
@@ -164,7 +164,10 @@ public sealed class ApiErrorMessagesTests
         "errors.storageFull",
         "errors.contactNotFound",
         "errors.contactCanBeLinked",
-        "errors.attachmentNotFound"
+        "errors.attachmentNotFound",
+        "errors.codeNotRecognized",
+        "errors.tooManyAccessCodeAttempts",
+        "errors.datapadNoLongerWorks"
     ];
 
     private static readonly string[] Locales = ["en", "it"];

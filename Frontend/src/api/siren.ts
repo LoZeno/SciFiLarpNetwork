@@ -12,6 +12,7 @@ export const mailboxRelation = 'urn:scifilarnetwork:rels:mailbox';
 export const mailboxInboxRelation = 'urn:scifilarnetwork:rels:mailbox-inbox';
 export const mailboxSentRelation = 'urn:scifilarnetwork:rels:mailbox-sent';
 export const newsFeedRelation = 'urn:scifilarnetwork:rels:news-feed';
+export const datapadReaderRelation = 'urn:scifilarnetwork:rels:datapad-reader';
 export const liveUpdatesRelation = 'urn:scifilarnetwork:rels:live-updates';
 export const mediaContentRelation = 'urn:scifilarnetwork:rels:media-content';
 export const aboutRelation = 'urn:scifilarnetwork:rels:about';

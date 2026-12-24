@@ -60,5 +60,8 @@ public enum StorageOutcome
     ConcurrentChange,
 
     /// <summary>The character has no open inbox, so there is no message to save from (WEBFORM-33).</summary>
-    NoSenderInbox
+    NoSenderInbox,
+
+    /// <summary>The opening of the datapad to save from no longer works (WEBFORM-17).</summary>
+    DatapadNoLongerWorks
 }
