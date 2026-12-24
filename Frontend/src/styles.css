@@ -1141,6 +1141,7 @@ a {
   width: 100%;
 }
 
+/* The mailbox; the news feed shares its panel, list and rows. */
 .mailbox-panel {
   width: min(100%, 960px);
 }

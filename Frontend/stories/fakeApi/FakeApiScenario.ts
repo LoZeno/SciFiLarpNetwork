@@ -1,5 +1,6 @@
 import type { FakeContact, Interruption } from './fakeContacts';
 import type { FakeMessage } from './fakeMailbox';
+import type { FakeNewsStory } from './fakeNews';
 import type { FakeStorageItem } from './fakeStorage';
 import type { SirenFeature } from './sirenResources';
 
@@ -51,6 +52,8 @@ export interface FakeApiScenario {
   readonly storage?: FakeStorageScenario;
   /** The character's mailbox; empty when absent. Each time the story opens it starts like this again. */
   readonly mailbox?: FakeMailboxScenario;
+  /** The news of the network; none when absent. Each time the story opens it starts like this again. */
+  readonly news?: FakeNewsScenario;
   /**
    * What the server reports about itself on the About page: the version it says it runs, or `beforeAbout` for a
    * server built before the About page, whose version root has no About link.
@@ -81,6 +84,16 @@ export interface FakeMailboxScenario {
   /** Keeps the mailbox loading. */
   readonly pending?: boolean;
   /** What happens to requests, by method and route after the mailbox address, such as `POST /sent`. */
+  readonly interruptions?: Readonly<Record<string, Interruption>>;
+}
+
+export interface FakeNewsScenario {
+  readonly stories?: readonly FakeNewsStory[];
+  /** Ends a story as soon as it was opened and marked read. */
+  readonly endsOnceRead?: boolean;
+  /** Keeps the feed loading. */
+  readonly pending?: boolean;
+  /** What happens to requests, by method and route after the news address, such as `GET /:id`. */
   readonly interruptions?: Readonly<Record<string, Interruption>>;
 }
 

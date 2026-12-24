@@ -14,6 +14,7 @@ import { networkSelectionPath, type DeviceNetwork } from '../networks/deviceNetw
 import { LastNetworksContext } from '../networks/lastNetworks';
 import { NetworkSelectionPage } from '../networks/NetworkSelectionPage';
 import { NetworkSignInPage } from '../networks/NetworkSignInPage';
+import { NewsPage } from '../news/NewsPage';
 import { SignedInFrame } from '../signedIn/SignedInFrame';
 import { apiBrowserPath } from './apiBrowserPath';
 import { App } from './App';
@@ -33,6 +34,7 @@ const ThemeBackgroundsTestPage = lazy(() =>
 const signedInPages = [
   { path: `${networkSelectionPath}/:code/home`, element: <CharacterHomePage /> },
   { path: `${networkSelectionPath}/:code/mailbox`, element: <MailboxPage /> },
+  { path: `${networkSelectionPath}/:code/news`, element: <NewsPage /> },
   { path: `${networkSelectionPath}/:code/contacts`, element: <ContactsPage /> },
   { path: `${networkSelectionPath}/:code/storage`, element: <StoragePage /> },
   { path: aboutPath, element: <AboutPage /> },

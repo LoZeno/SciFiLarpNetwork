@@ -2,7 +2,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react';
 import { useLocation, useNavigate, type Location, type NavigateFunction } from 'react-router-dom';
 import { AppRouter } from '../../src/app/AppRouter';
 import { LocaleProvider } from '../../src/i18n/LocaleProvider';
-import { LiveUpdatesContext } from '../../src/mailbox/liveUpdates';
+import { LiveUpdatesContext } from '../../src/liveUpdates/liveUpdates';
 import {
   contactsFeature,
   FakeContacts,
@@ -15,6 +15,7 @@ import {
   storageFeature,
   type FakeStorageItem,
 } from '../../stories/fakeApi/fakeStorage';
+import { FakeNews } from '../../stories/fakeApi/fakeNews';
 import type { SirenFeature } from '../../stories/fakeApi/sirenResources';
 import { DataMemoryRouter } from '../../stories/support/DataMemoryRouter';
 import {
@@ -38,6 +39,7 @@ export interface MailboxWorld {
   readonly mailbox: FakeMailbox;
   readonly contacts: FakeContacts;
   readonly storage: FakeStorage;
+  readonly news: FakeNews;
   readonly live: FakeLiveUpdates;
   readonly requests: RecordedRequest[];
   /** The character session the device reads now; `null` once it has ended. */
@@ -52,6 +54,7 @@ export interface WorldOptions {
   readonly messages?: readonly FakeMessage[];
   readonly contacts?: readonly FakeContact[];
   readonly files?: readonly FakeStorageItem[];
+  readonly news?: FakeNews;
   readonly features?: readonly SirenFeature[];
   readonly locale?: string;
   /** The address the app opens, such as a page of the mailbox with its query. */
@@ -70,6 +73,7 @@ function RouterProbe() {
 export function createWorld(options: WorldOptions = {}): MailboxWorld {
   const contacts = new FakeContacts(options.contacts);
   const storage = new FakeStorage(options.files);
+  const news = options.news ?? new FakeNews();
   const mailbox = new FakeMailbox(options.messages, { contacts, storage });
   const changing: Pick<MailboxWorld, 'session' | 'sessionError'> = {
     session: {
@@ -94,11 +98,13 @@ export function createWorld(options: WorldOptions = {}): MailboxWorld {
     contacts,
     storage,
     mailbox,
+    news,
   });
   return Object.assign(changing, {
     mailbox,
     contacts,
     storage,
+    news,
     live: new FakeLiveUpdates(),
     requests,
     location: () => location!,

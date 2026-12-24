@@ -1,0 +1,117 @@
+import { ApiError, type ApiClient } from '../api/client';
+import {
+  characterSessionRelation,
+  liveUpdatesRelation,
+  mediaContentRelation,
+  type SirenAction,
+  type SirenEntity,
+} from '../api/siren';
+import { readContentBlocks, type ContentBlock } from '../content/contentBlocks';
+import { linkHref } from '../device/deviceApi';
+import { findAction } from '../networks/characterSession';
+
+export interface Headline {
+  readonly storyId: string;
+  readonly title: string;
+  /** `null` when the story's author no longer exists. */
+  readonly displayAuthor: string | null;
+  readonly startsAtUtc: string;
+  readonly isRead: boolean;
+}
+
+/** The stories active now on the signed-in network, in the server's order: newest start first (WEBFORM-36). */
+export interface NewsFeed {
+  readonly headlines: readonly Headline[];
+  readonly unreadCount: number;
+  /** Seconds, counted by the server, until a story starts or ends; `null` when none is coming. */
+  readonly nextChangeInSeconds: number | null;
+  readonly sessionHref: string | null;
+  readonly liveHref: string | null;
+}
+
+export interface NewsStory extends Headline {
+  readonly version: number;
+  readonly bodyBlocks: readonly ContentBlock[];
+  /** Where a picture or video is loaded, with `{mediaId}` to fill in. */
+  readonly mediaContent: string | null;
+  readonly markRead: SirenAction;
+}
+
+export async function loadNewsFeed(client: ApiClient, href: string): Promise<NewsFeed> {
+  const entity = await client.getResource(href);
+  const { unreadCount, nextChangeInSeconds } = entity.properties ?? {};
+  if (typeof unreadCount !== 'number') {
+    throw unreadable();
+  }
+  return {
+    headlines: (entity.entities ?? []).map(readHeadline).filter((headline) => headline !== null),
+    unreadCount,
+    nextChangeInSeconds: typeof nextChangeInSeconds === 'number' ? nextChangeInSeconds : null,
+    sessionHref: linkHref(entity, characterSessionRelation),
+    liveHref: linkHref(entity, liveUpdatesRelation),
+  };
+}
+
+/** The address of a story, which the page's own address names, so it can be asked for after it left the feed. */
+export function storyHref(feedHref: string, storyId: string): string {
+  return `${feedHref}/${encodeURIComponent(storyId)}`;
+}
+
+export async function loadNewsStory(client: ApiClient, href: string): Promise<NewsStory> {
+  const entity = await client.getResource(href);
+  const headline = readHeadline(entity);
+  const markRead = findAction(entity, 'mark-read');
+  const { version, bodyBlocks } = entity.properties ?? {};
+  if (headline === null || typeof version !== 'number' || markRead === null) {
+    throw unreadable();
+  }
+  return {
+    ...headline,
+    version,
+    bodyBlocks: readContentBlocks(bodyBlocks),
+    mediaContent: linkHref(entity, mediaContentRelation),
+    markRead,
+  };
+}
+
+/** Marks the version the player was shown read, so an edit they have not seen stays unread. */
+export async function markStoryRead(client: ApiClient, story: NewsStory): Promise<void> {
+  await client.submitAction(story.markRead, { version: story.version }, { mayGiveUp: true });
+}
+
+/** The stories next to one in the feed, also when that one has left it: its place follows from its start. */
+export function neighboursOf(
+  headlines: readonly Headline[],
+  story: Pick<Headline, 'storyId' | 'startsAtUtc'>,
+): { readonly newer: Headline | null; readonly older: Headline | null } {
+  const index = headlines.findIndex(({ storyId }) => storyId === story.storyId);
+  if (index >= 0) {
+    return { newer: headlines[index - 1] ?? null, older: headlines[index + 1] ?? null };
+  }
+  const following = headlines.findIndex((headline) => comesAfter(headline, story));
+  const place = following < 0 ? headlines.length : following;
+  return { newer: headlines[place - 1] ?? null, older: headlines[place] ?? null };
+}
+
+/** The server's order: newest start first, and the highest id first among stories that start together. */
+function comesAfter(headline: Headline, story: Pick<Headline, 'storyId' | 'startsAtUtc'>): boolean {
+  const difference = Date.parse(headline.startsAtUtc) - Date.parse(story.startsAtUtc);
+  return difference < 0 || (difference === 0 && headline.storyId < story.storyId);
+}
+
+function readHeadline(entity: SirenEntity): Headline | null {
+  const { storyId, title, displayAuthor, startsAtUtc, isRead } = entity.properties ?? {};
+  return typeof storyId === 'string' && typeof title === 'string' && typeof startsAtUtc === 'string'
+    ? {
+        storyId,
+        title,
+        displayAuthor: typeof displayAuthor === 'string' ? displayAuthor : null,
+        startsAtUtc,
+        isRead: isRead === true,
+      }
+    : null;
+}
+
+function unreadable(): ApiError {
+  return new ApiError(500, 'errors.requestFailed');
+}

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { ApiClient } from '../api/client';
 import { useLoad, type Load } from '../api/useLoad';
-import { useLiveUpdates } from './liveUpdates';
+import { useLiveUpdates } from '../liveUpdates/liveUpdates';
 import { loadMailbox, type Mailbox } from './mailbox';
 
 export interface MailboxState {
@@ -45,6 +45,7 @@ export function useMailbox(
     last.current?.liveHref ?? null,
     last.current?.sessionHref ?? null,
     isLostAccess,
+    'inbox',
     () => {
       reload();
       setChanges((count) => count + 1);
