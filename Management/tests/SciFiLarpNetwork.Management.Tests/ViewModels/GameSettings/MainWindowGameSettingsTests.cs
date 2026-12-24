@@ -86,6 +86,46 @@ public sealed class MainWindowGameSettingsTests
     }
 
     [Fact]
+    public async Task FailedReloadOnReturnClearsTheSelection()
+    {
+        var api = new FakeGameSettingsApi();
+        var viewModel = await OpenedAsync(api);
+        api.NextLoadFailure = new HttpRequestException("Lost");
+
+        VisitAnotherScreen(viewModel);
+
+        Assert.Null(viewModel.SelectedNavigationItem);
+    }
+
+    [Fact]
+    public async Task SelectingAgainAfterAFailedReloadShowsWhatWasSaved()
+    {
+        var api = new FakeGameSettingsApi();
+        var viewModel = await OpenedAsync(api);
+        api.WaitTimes.ChangeElsewhere("medicalAnalysisSeconds", 99);
+        api.NextLoadFailure = new HttpRequestException("Lost");
+        VisitAnotherScreen(viewModel);
+
+        viewModel.SelectedNavigationItem = viewModel.NavigationItems[0];
+
+        Assert.Equal("99", FirstWait(viewModel).Text);
+    }
+
+    [Fact]
+    public async Task SelectingAgainAfterAFailedReloadKeepsAnUnsavedEdit()
+    {
+        var api = new FakeGameSettingsApi();
+        var viewModel = await OpenedAsync(api);
+        FirstWait(viewModel).Text = "10";
+        api.NextLoadFailure = new HttpRequestException("Lost");
+        VisitAnotherScreen(viewModel);
+
+        viewModel.SelectedNavigationItem = viewModel.NavigationItems[0];
+
+        Assert.Equal("10", FirstWait(viewModel).Text);
+    }
+
+    [Fact]
     public async Task ConnectingAgainDropsUnsavedEdits()
     {
         var viewModel = await OpenedAsync(new FakeGameSettingsApi());

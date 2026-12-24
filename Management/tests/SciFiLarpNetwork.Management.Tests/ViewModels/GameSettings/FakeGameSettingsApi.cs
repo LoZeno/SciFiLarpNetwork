@@ -46,10 +46,20 @@ internal sealed class FakeGameSettingsApi : IManagementApiClient
     /// <summary>One-shot failure for the next save.</summary>
     public Exception? NextSaveFailure { get; set; }
 
+    /// <summary>One-shot failure for the next read of the settings.</summary>
+    public Exception? NextLoadFailure { get; set; }
+
     private FakeGameSettingsSection[] Sections => [WaitTimes, FailureUsesUpInputs, OpenToEveryone];
 
-    public Task<SirenEntity> GetResourceAsync(string apiBaseUrl, string href, string locale, CancellationToken cancellationToken = default) =>
-        !href.StartsWith(SettingsHref, StringComparison.Ordinal)
+    public Task<SirenEntity> GetResourceAsync(string apiBaseUrl, string href, string locale, CancellationToken cancellationToken = default)
+    {
+        if (href.StartsWith(SettingsHref, StringComparison.Ordinal) && NextLoadFailure is { } failure)
+        {
+            NextLoadFailure = null;
+            return Task.FromException<SirenEntity>(failure);
+        }
+
+        return !href.StartsWith(SettingsHref, StringComparison.Ordinal)
             ? Task.FromException<SirenEntity>(new ManagementApiException("errors.notFound", HttpStatusCode.NotFound))
             : href == SettingsHref
             ? Task.FromResult(new SirenEntity
@@ -58,6 +68,7 @@ internal sealed class FakeGameSettingsApi : IManagementApiClient
                 Entities = [.. Sections.Select(section => new SirenSubEntity { Rel = ["item"], Href = section.Href })]
             })
             : Task.FromResult(Entity(Sections.Single(section => section.Href == href), locale));
+    }
 
     public Task<SirenEntity> SubmitActionAsync(string apiBaseUrl, SirenAction action, JsonElement? body, string locale,
         CancellationToken cancellationToken = default)

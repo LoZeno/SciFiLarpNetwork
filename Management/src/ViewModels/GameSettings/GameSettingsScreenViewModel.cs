@@ -74,6 +74,8 @@ public sealed class GameSettingsScreenViewModel : ScreenViewModel
 
     private async Task LoadSectionsAsync()
     {
+        // The screen is reloaded on every visit, and a failed reload must be offered again like a failed first load.
+        IsLoaded = false;
         var settings = await GetAsync(_settingsHref);
         var hrefs = (settings.Entities ?? []).Select(entity => entity.Href ?? throw MissingAction()).ToList();
         if (hrefs.Count == 0)
