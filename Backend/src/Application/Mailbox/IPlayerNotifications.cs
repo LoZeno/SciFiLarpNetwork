@@ -13,9 +13,10 @@ public interface IPlayerNotifications
     /// there, or the inbox was opened, closed or reopened.</summary>
     Task InboxChangedAsync(IReadOnlyCollection<MessageOwner> owners, CancellationToken cancellationToken);
 
-    /// <summary>The news feed of each network changed.</summary>
-    Task FeedChangedAsync(IReadOnlyCollection<Guid> networkIds, CancellationToken cancellationToken);
-
-    /// <summary>Each character read a news story, so its feed changed on all its devices, and on no other's.</summary>
-    Task FeedReadAsync(IReadOnlyCollection<Guid> characterIds, CancellationToken cancellationToken);
+    /// <summary>
+    /// The news feed changed for everyone on each network, and for each character that read a story, on all its devices.
+    /// A client that both concern hears it once.
+    /// </summary>
+    Task FeedChangedAsync(IReadOnlyCollection<Guid> networkIds, IReadOnlyCollection<Guid> readerIds,
+        CancellationToken cancellationToken);
 }

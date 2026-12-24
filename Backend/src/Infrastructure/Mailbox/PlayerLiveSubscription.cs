@@ -118,14 +118,9 @@ internal sealed partial class PlayerLiveSubscription : SubscriptionBase
                 }
             }
 
-            if (networkIds.Count > 0)
+            if (networkIds.Count > 0 || newsReaderIds.Count > 0)
             {
-                await _notifications.FeedChangedAsync(networkIds, cancellationToken);
-            }
-
-            if (newsReaderIds.Count > 0)
-            {
-                await _notifications.FeedReadAsync(newsReaderIds, cancellationToken);
+                await _notifications.FeedChangedAsync(networkIds, newsReaderIds, cancellationToken);
             }
         }
         catch (Exception failure) when (failure is not OperationCanceledException)
