@@ -31,16 +31,9 @@ internal sealed class ContactsTestData(AdministratorAuthenticationFactory factor
             networkId = await data.DefaultNetworkAsync();
         }
 
-        var deviceCookie = $"device={await RegisterAsync(client, administratorToken, $"Terminal of {name}", networkId)}";
-
         var signedUp = await data.SignedUpAsync(name);
-        using var response = await DeviceApi.SendAsync(client, HttpMethod.Post,
-            $"{DevicePath}/networks/{networkId:D}/sign-in", null,
-            payload: new { accessCode = signedUp.Code }, header: ("Cookie", deviceCookie));
-        var sessionCookie = response.Headers.GetValues("Set-Cookie")
-            .Single(value => value.StartsWith(SessionCookiePrefix, StringComparison.Ordinal))
-            .Split(';')[0];
-        var character = new SignedInCharacter(signedUp.Character, $"{deviceCookie}; {sessionCookie}", signedUp.Event);
+        var cookies = await SignInAsync(signedUp.Code, $"Terminal of {name}");
+        var character = new SignedInCharacter(signedUp.Character, cookies, signedUp.Event, signedUp.Code);
         if (inbox is not null)
         {
             await ChangeInboxAsync(character, inbox, isOpen: true);
@@ -48,6 +41,10 @@ internal sealed class ContactsTestData(AdministratorAuthenticationFactory factor
 
         return character;
     }
+
+    /// <summary>The same character signed in again with the same card on another device, so in another session.</summary>
+    public async Task<SignedInCharacter> SignedInAgainAsync(SignedInCharacter character) =>
+        character with { Cookies = await SignInAsync(character.CardCode!, "Spare terminal") };
 
     public Task<CharacterSummary> ChangeInboxAsync(SignedInCharacter character, string name, bool isOpen) =>
         data.ChangeAsync(character.Summary, definition => definition with
@@ -116,11 +113,29 @@ internal sealed class ContactsTestData(AdministratorAuthenticationFactory factor
         return Text(Assert.Single((await ReadAsync(response)).Entities()).GetProperty("properties"), "notesFirstLine");
     }
 
+    /// <summary>Registers a device of that name and signs in on it; returns the cookies of both.</summary>
+    private async Task<string> SignInAsync(string cardCode, string deviceName)
+    {
+        var deviceCookie = $"device={await RegisterAsync(client!, administratorToken, deviceName, networkId)}";
+        using var response = await DeviceApi.SendAsync(client!, HttpMethod.Post,
+            $"{DevicePath}/networks/{networkId:D}/sign-in", null,
+            payload: new { accessCode = cardCode }, header: ("Cookie", deviceCookie));
+        var sessionCookie = response.Headers.GetValues("Set-Cookie")
+            .Single(value => value.StartsWith(SessionCookiePrefix, StringComparison.Ordinal))
+            .Split(';')[0];
+        return $"{deviceCookie}; {sessionCookie}";
+    }
+
     private static string Text(JsonElement contact, string name) => contact.GetProperty(name).GetString()!;
 }
 
 /// <param name="Event">The event the character is registered for today; its card was printed for it.</param>
-internal sealed record SignedInCharacter(CharacterSummary Summary, string Cookies, LarpEventSummary? Event = null);
+/// <param name="CardCode">The code of the access card the character signed in with.</param>
+internal sealed record SignedInCharacter(
+    CharacterSummary Summary,
+    string Cookies,
+    LarpEventSummary? Event = null,
+    string? CardCode = null);
 
 internal sealed record SavedContactSnapshot(Guid ContactId, long Version);
 

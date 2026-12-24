@@ -225,6 +225,8 @@ public static class DependencyInjection
         services.AddSingleton<IDatapadTreeService, DatapadTreeService>();
         services.AddSingleton<IDatapadCopyService, DatapadCopyService>();
         services.AddSingleton<IDatapadPrintService, DatapadPrintService>();
+        services.AddSingleton<WrongAccessCodeLimit>();
+        services.AddSingleton<IDatapadReaderService, DatapadReaderService>();
         services.AddSingleton<ICopyLookup, CopyLookup>();
         services.AddSingleton<IEventPrintListService, EventPrintListService>();
         services.AddSingleton<IEventPrintPartService, EventPrintPartService>();
@@ -648,6 +650,11 @@ public static class DependencyInjection
             options.Schema.For<DatapadDocument>()
                 .UniqueIndex(UniqueIndexType.Computed, datapad => datapad.NormalizedName)
                 .UniqueIndex(UniqueIndexType.Computed, datapad => datapad.AccessCode);
+
+            options.Events.AddEventType<DatapadOpened>();
+
+            // A player reads the datapad right after opening it, and each of those requests loads its opening first.
+            options.Projections.Add<DatapadOpeningProjection>(ProjectionLifecycle.Inline);
         })
         .AddSubscriptionWithServices<MessageSentSubscription>(ServiceLifetime.Singleton)
         .AddSubscriptionWithServices<PlayerLiveSubscription>(ServiceLifetime.Singleton)
