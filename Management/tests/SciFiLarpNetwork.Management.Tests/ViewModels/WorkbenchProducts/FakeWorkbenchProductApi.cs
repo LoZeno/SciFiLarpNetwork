@@ -31,6 +31,9 @@ internal sealed class FakeWorkbenchProductApi : IManagementApiClient
     /// <summary>One-shot failures of the named action, before anything is done.</summary>
     public Dictionary<string, Exception> Failures { get; } = [];
 
+    /// <summary>When set, every load fails with it.</summary>
+    public Exception? LoadFailure { get; set; }
+
     /// <summary>Actions that are carried out once while their answer is lost.</summary>
     public HashSet<string> LostAnswers { get; } = [];
 
@@ -79,6 +82,11 @@ internal sealed class FakeWorkbenchProductApi : IManagementApiClient
 
     public Task<SirenEntity> GetResourceAsync(string apiBaseUrl, string href, string locale, CancellationToken cancellationToken = default)
     {
+        if (LoadFailure is { } failure)
+        {
+            return Task.FromException<SirenEntity>(failure);
+        }
+
         var parts = href.Split('?');
         var query = parts.Length > 1
             ? parts[1].Split('&').Select(pair => pair.Split('=')).ToDictionary(pair => pair[0], pair => Uri.UnescapeDataString(pair[1]))

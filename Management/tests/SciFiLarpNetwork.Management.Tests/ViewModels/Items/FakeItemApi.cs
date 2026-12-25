@@ -37,6 +37,9 @@ internal sealed class FakeItemApi : IManagementApiClient
     /// <summary>One-shot failures for the next submission of the named action.</summary>
     public Dictionary<string, Exception> SubmitFailures { get; } = [];
 
+    /// <summary>When set, every load fails with it.</summary>
+    public Exception? LoadFailure { get; set; }
+
     /// <summary>When set, the next GET of an href starting with this text waits for the task before answering.</summary>
     public (string Prefix, TaskCompletionSource Gate)? HeldGet { get; set; }
 
@@ -72,6 +75,11 @@ internal sealed class FakeItemApi : IManagementApiClient
 
     public async Task<SirenEntity> GetResourceAsync(string apiBaseUrl, string href, string locale, CancellationToken cancellationToken = default)
     {
+        if (LoadFailure is { } failure)
+        {
+            throw failure;
+        }
+
         Gets.Add(href);
         if (HeldGet is { } held && href.StartsWith(held.Prefix, StringComparison.Ordinal))
         {

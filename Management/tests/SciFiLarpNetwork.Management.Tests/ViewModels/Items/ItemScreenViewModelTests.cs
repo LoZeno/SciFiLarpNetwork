@@ -646,6 +646,20 @@ public sealed class ItemScreenViewModelTests
     }
 
     [Fact]
+    public async Task PrintedCardsAreOpenedEvenWhenTheReloadFails()
+    {
+        var api = new FakeItemApi();
+        api.AddItem("Medkit");
+        var dialogs = new FakeItemDialogs();
+        var screen = await SelectedScreenAsync(api, dialogs);
+        api.LoadFailure = new HttpRequestException("offline");
+
+        await screen.PrintCommand.ExecuteAsync();
+
+        Assert.Single(dialogs.OpenedPdfs);
+    }
+
+    [Fact]
     public async Task PrintedCardsAreOpened()
     {
         var api = new FakeItemApi();

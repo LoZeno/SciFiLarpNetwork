@@ -152,6 +152,20 @@ public sealed class WorkbenchProductScreenViewModelTests
     }
 
     [Fact]
+    public async Task PrintedCardsAreOpenedEvenWhenTheReloadFails()
+    {
+        var api = ApiWithThreeWaiting();
+        var dialogs = new FakeWorkbenchProductDialogs();
+        var screen = await OpenAsync(api, dialogs);
+        SelectFirst(screen, 1);
+        api.LoadFailure = new HttpRequestException("offline");
+
+        await screen.PrintCommand.ExecuteAsync();
+
+        Assert.Single(dialogs.OpenedPdfs);
+    }
+
+    [Fact]
     public async Task CardsThatCannotBeOpenedPointToReprint()
     {
         var screen = await OpenAsync(ApiWithThreeWaiting(), new FakeWorkbenchProductDialogs { CanOpenPdf = false });

@@ -12,6 +12,8 @@ internal sealed class FakeWorkbenchProductDialogs : IWorkbenchProductDialogServi
 
     public bool CanOpenPdf { get; init; } = true;
 
+    public List<byte[]> OpenedPdfs { get; } = [];
+
     /// <summary>Runs while a confirmation is open.</summary>
     public Func<Task> OnConfirm { get; init; } = () => Task.CompletedTask;
 
@@ -32,5 +34,9 @@ internal sealed class FakeWorkbenchProductDialogs : IWorkbenchProductDialogServi
         return ConfirmResult;
     }
 
-    public Task<bool> OpenPdfAsync(byte[] pdf, string fileName) => Task.FromResult(CanOpenPdf);
+    public Task<bool> OpenPdfAsync(byte[] pdf, string fileName)
+    {
+        OpenedPdfs.Add(pdf);
+        return Task.FromResult(CanOpenPdf);
+    }
 }

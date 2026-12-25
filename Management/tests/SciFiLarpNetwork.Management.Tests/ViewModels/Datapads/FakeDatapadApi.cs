@@ -34,6 +34,9 @@ internal sealed class FakeDatapadApi : IManagementApiClient
     /// <summary>One-shot failures for the next submission of the named action.</summary>
     public Dictionary<string, Exception> SubmitFailures { get; } = [];
 
+    /// <summary>When set, every load fails with it.</summary>
+    public Exception? LoadFailure { get; set; }
+
     /// <summary>Runs before the named action is applied, to change the data as another administrator would.</summary>
     public Dictionary<string, Action> BeforeSubmit { get; } = [];
 
@@ -72,6 +75,11 @@ internal sealed class FakeDatapadApi : IManagementApiClient
 
     public Task<SirenEntity> GetResourceAsync(string apiBaseUrl, string href, string locale, CancellationToken cancellationToken = default)
     {
+        if (LoadFailure is { } failure)
+        {
+            return Task.FromException<SirenEntity>(failure);
+        }
+
         Requests.Add(href);
         var parts = href.Split('?');
         var query = parts.Length > 1

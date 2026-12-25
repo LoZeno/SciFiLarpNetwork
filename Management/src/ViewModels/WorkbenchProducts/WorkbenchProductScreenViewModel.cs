@@ -395,10 +395,10 @@ public sealed class WorkbenchProductScreenViewModel : ScreenViewModel, IDisposab
         _unansweredPrint = (printId, productIds);
         var pdf = await DownloadAsync(_products?.FindAction("print-products"), new { printId, productIds });
         _unansweredPrint = null;
-        await LoadPageAsync(ShownHref, keepSelection: false);
         StatusMessage = await _dialogs.OpenPdfAsync(pdf, CardsFileName)
             ? Translate("workbenchProducts.printed")
             : Translate("workbenchProducts.printedNotOpened");
+        await LoadPageAsync(ShownHref, keepSelection: false);
     }
 
     /// <summary>The reprint every selected product offers, or <see langword="null"/> when one has no card to reprint.</summary>

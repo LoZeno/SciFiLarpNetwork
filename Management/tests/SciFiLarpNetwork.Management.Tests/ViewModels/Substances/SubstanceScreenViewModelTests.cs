@@ -644,6 +644,21 @@ public sealed class SubstanceScreenViewModelTests
     }
 
     [Fact]
+    public async Task PrintedCardsAreOpenedEvenWhenTheReloadFails()
+    {
+        var api = new FakeSubstanceApi();
+        api.AddSubstance("Antidote");
+        var dialogs = new FakeSubstanceDialogs();
+        var screen = await LoadedScreenAsync(api, dialogs);
+        Select(screen, screen.Substances[0]);
+        api.LoadFailure = new HttpRequestException("offline");
+
+        await screen.PrintCommand.ExecuteAsync();
+
+        Assert.Single(dialogs.OpenedPdfs);
+    }
+
+    [Fact]
     public async Task UnansweredPrintIsResentWithTheSameIdentifier()
     {
         var api = new FakeSubstanceApi();

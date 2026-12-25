@@ -1020,10 +1020,10 @@ public sealed class DatapadScreenViewModel : ScreenViewModel
         var pdf = await DownloadAsync("print-datapad-cards", new { printId, datapadIds, copiesPerDatapad = copies });
         _unansweredPrint = null;
         _printToSelect = printId;
-        await LoadDetailsCoreAsync();
         StatusMessage = await _dialogs.OpenPdfAsync(pdf, CardsFileName)
             ? Translate("datapads.printed")
             : Translate("datapads.printedNotOpened");
+        await LoadDetailsCoreAsync();
     }
 
     private Task ReprintAsync() =>
