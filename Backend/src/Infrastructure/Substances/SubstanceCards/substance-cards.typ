@@ -30,7 +30,8 @@
   }
   let fits(size) = measure(block(width: available.width, text(size: size, everything))).height <= available.height
   let sizes = range(int(largest-text.pt() * 2), int(smallest-text.pt() * 2) - 1, step: -1).map(half => half * 0.5pt)
-  let size = sizes.find(fits)
+  // The smallest size goes first, because a very long text is slow to lay out at every size.
+  let size = if fits(smallest-text) { sizes.find(fits) }
   if size != none {
     text(size: size, everything)
   } else {
