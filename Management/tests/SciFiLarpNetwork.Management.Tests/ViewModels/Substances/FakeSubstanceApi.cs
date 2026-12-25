@@ -249,6 +249,7 @@ internal sealed class FakeSubstanceApi : IManagementApiClient
         substance.Description = body.TryGetProperty("description", out var description) ? description.GetString() : null;
         substance.Effect = body.TryGetProperty("effect", out var effect) ? effect.GetString() : null;
         substance.Cost = body.GetProperty("cost").GetInt32();
+        substance.RecipeLevel = body.GetProperty("recipeLevel").GetInt32();
         substance.ExpiresOn = body.TryGetProperty("expiresOn", out var expires)
             ? DateOnly.Parse(expires.GetString()!, CultureInfo.InvariantCulture)
             : null;
@@ -527,6 +528,7 @@ internal sealed class FakeSubstanceApi : IManagementApiClient
             description = substance.Description,
             effect = substance.Effect,
             cost = substance.Cost,
+            recipeLevel = substance.RecipeLevel,
             expiresOn = substance.ExpiresOn,
             useMode = substance.UseMode,
             efficacy = substance.Efficacy,

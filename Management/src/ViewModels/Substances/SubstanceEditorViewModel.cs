@@ -27,6 +27,8 @@ public sealed class SubstanceEditorViewModel : CatalogEditorViewModel
     private readonly SubstanceRecipeLimits _recipeLimits;
     private string _effect = string.Empty;
     private string _costText = "0";
+    private string _recipeLevelText = "0";
+    private bool _hasSavedRecipe;
     private string _efficacyText = string.Empty;
     private DateTime? _expiresOn;
     private SubstanceChoice? _selectedType;
@@ -68,6 +70,7 @@ public sealed class SubstanceEditorViewModel : CatalogEditorViewModel
         ChangeQuantityCommand = new AsyncCommand(ChangeQuantityAsync, _ => ErrorMessage = Translate("common.error"),
             () => CanEditRecipe() && SelectedIngredient is not null);
         RemoveIngredientCommand = new DelegateCommand(RemoveIngredient, () => CanEditRecipe() && SelectedIngredient is not null);
+        Ingredients.CollectionChanged += (_, _) => UpdateRecipeLevel();
     }
 
     public IReadOnlyList<SubstanceChoice> Types { get; }
@@ -160,6 +163,18 @@ public sealed class SubstanceEditorViewModel : CatalogEditorViewModel
         set => Set(ref _efficacyText, value);
     }
 
+    public string RecipeLevelLabel => Translate("substances.recipeLevel");
+
+    /// <summary>The level a character needs at the workbench to make the substance.</summary>
+    public string RecipeLevelText
+    {
+        get => _recipeLevelText;
+        set => Set(ref _recipeLevelText, value);
+    }
+
+    /// <summary>Whether the dialog shows the recipe level: only for a substance with a recipe.</summary>
+    public bool HasRecipeLevel => EditsRecipe ? Ingredients.Count > 0 : _hasSavedRecipe;
+
     public DateTime? ExpiresOn
     {
         get => _expiresOn;
@@ -194,6 +209,7 @@ public sealed class SubstanceEditorViewModel : CatalogEditorViewModel
             }
 
             OnPropertyChanged(nameof(EditsRecipe));
+            OnPropertyChanged(nameof(HasRecipeLevel));
             NotifyRecipeCommandsChanged();
         }
     }
@@ -257,6 +273,9 @@ public sealed class SubstanceEditorViewModel : CatalogEditorViewModel
         Effect = substance.Effect ?? string.Empty;
         CostText = substance.Cost.ToString(CultureInfo.CurrentCulture);
         EfficacyText = substance.Efficacy.ToString(CultureInfo.CurrentCulture);
+        RecipeLevelText = substance.RecipeLevel.ToString(CultureInfo.CurrentCulture);
+        _hasSavedRecipe = substance.Ingredients.Count > 0;
+        OnPropertyChanged(nameof(HasRecipeLevel));
         ExpiresOn = substance.ExpiresOn is { } date ? date.ToDateTime(TimeOnly.MinValue) : null;
         SelectedType = Types.FirstOrDefault(type => type.Id == substance.SubstanceTypeId);
         SelectedRarity = Rarities.FirstOrDefault(rarity => rarity.Id == substance.RarityId);
@@ -312,6 +331,8 @@ public sealed class SubstanceEditorViewModel : CatalogEditorViewModel
             : SelectedUseMode is null ? "errors.invalidUseMode"
             : !int.TryParse(CostText.Trim(), NumberStyles.Integer, CultureInfo.CurrentCulture, out _) ? "errors.invalidSubstanceCost"
             : !int.TryParse(EfficacyText.Trim(), NumberStyles.Integer, CultureInfo.CurrentCulture, out _) ? "errors.invalidEfficacy"
+            : HasRecipeLevel && !int.TryParse(RecipeLevelText.Trim(), NumberStyles.Integer, CultureInfo.CurrentCulture, out _)
+                ? "errors.invalidRecipeLevel"
             : null;
         if (error is null)
         {
@@ -339,6 +360,7 @@ public sealed class SubstanceEditorViewModel : CatalogEditorViewModel
                 expiresOn = ExpiresOn is { } date ? DateOnly.FromDateTime(date) : (DateOnly?)null,
                 useMode = SelectedUseMode?.Value,
                 efficacy = int.Parse(EfficacyText.Trim(), NumberStyles.Integer, CultureInfo.CurrentCulture),
+                recipeLevel = HasRecipeLevel ? int.Parse(RecipeLevelText.Trim(), NumberStyles.Integer, CultureInfo.CurrentCulture) : 0,
                 ingredients = ingredients?.Select(ingredient => new { substanceId = ingredient.SubstanceId, quantity = ingredient.Quantity })
                     .ToArray(),
                 clonedFromSubstanceId
@@ -432,6 +454,17 @@ public sealed class SubstanceEditorViewModel : CatalogEditorViewModel
     private SubstanceIngredientListItem ToIngredientItem(Guid substanceId, string name, int quantity, bool isArchived) =>
         new(substanceId, name, quantity, isArchived,
             isArchived ? $"{quantity} × {name} {Translate("substances.archivedIngredientTag")}" : $"{quantity} × {name}");
+
+    /// <summary>An emptied recipe has no level, so one added later starts again from 0.</summary>
+    private void UpdateRecipeLevel()
+    {
+        if (Ingredients.Count == 0)
+        {
+            RecipeLevelText = "0";
+        }
+
+        OnPropertyChanged(nameof(HasRecipeLevel));
+    }
 
     private void NotifyRecipeCommandsChanged()
     {

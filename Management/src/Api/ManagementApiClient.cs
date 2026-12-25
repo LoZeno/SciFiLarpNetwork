@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.SignalR.Client;
 using SciFiLarpNetwork.Common.ApiLinkPolicy;
 using SciFiLarpNetwork.Common.Siren;
 using SciFiLarpNetwork.Management.Api.Messages;
+using SciFiLarpNetwork.Management.Api.WorkbenchProducts;
 using SciFiLarpNetwork.Management.Api.Players.Refusals;
 
 namespace SciFiLarpNetwork.Management.Api;
@@ -247,16 +248,34 @@ public sealed class ManagementApiClient(HttpClient httpClient) : IManagementApiC
         return await response.Content.ReadAsByteArrayAsync(cancellationToken);
     }
 
-    /// <remarks>
-    /// The session token is sent in the <c>Authorization</c> header, never in the address, and is read again on every
-    /// reconnect, so a renewed session is used. <see cref="MessageReconnectPolicy"/> reconnects after a network failure
-    /// for as long as the connection is open.
-    /// </remarks>
-    public async Task<IAsyncDisposable> ListenForMessagesAsync(
+    public Task<IAsyncDisposable> ListenForMessagesAsync(
         string apiBaseUrl,
         string href,
         MessageLiveHandlers handlers,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default) =>
+        ListenAsync(apiBaseUrl, href, connection => connection.On("messageSent", handlers.OnMessageSent),
+            handlers.OnReconnected, handlers.OnConnectionLost, cancellationToken);
+
+    public Task<IAsyncDisposable> ListenForWorkbenchProductsAsync(
+        string apiBaseUrl,
+        string href,
+        WorkbenchProductLiveHandlers handlers,
+        CancellationToken cancellationToken = default) =>
+        ListenAsync(apiBaseUrl, href, connection => connection.On("productsChanged", handlers.OnProductsChanged),
+            handlers.OnReconnected, handlers.OnConnectionLost, cancellationToken);
+
+    /// <remarks>
+    /// The session token is sent in the <c>Authorization</c> header, never in the address, and is read again on every
+    /// reconnect, so a renewed session is used. <see cref="LiveReconnectPolicy"/> reconnects after a network failure
+    /// for as long as the connection is open.
+    /// </remarks>
+    private async Task<IAsyncDisposable> ListenAsync(
+        string apiBaseUrl,
+        string href,
+        Action<HubConnection> subscribe,
+        Func<Task> onReconnected,
+        Func<bool, Task> onConnectionLost,
+        CancellationToken cancellationToken)
     {
         var apiRoot = ApiLinkPolicy.CreateApiRoot(apiBaseUrl);
         if (!ApiLinkPolicy.TryResolve(apiRoot, href, out var target))
@@ -272,13 +291,13 @@ public sealed class ManagementApiClient(HttpClient httpClient) : IManagementApiC
 
         var connection = new HubConnectionBuilder()
             .WithUrl(target, options => options.AccessTokenProvider = () => Task.FromResult<string?>(_sessionToken))
-            .WithAutomaticReconnect(new MessageReconnectPolicy())
+            .WithAutomaticReconnect(new LiveReconnectPolicy())
             .Build();
         var listening = new LiveConnection(connection);
-        connection.On("messageSent", handlers.OnMessageSent);
-        connection.Reconnecting += _ => handlers.OnConnectionLost(true);
-        connection.Reconnected += _ => handlers.OnReconnected();
-        connection.Closed += _ => listening.IsClosing ? Task.CompletedTask : handlers.OnConnectionLost(false);
+        subscribe(connection);
+        connection.Reconnecting += _ => onConnectionLost(true);
+        connection.Reconnected += _ => onReconnected();
+        connection.Closed += _ => listening.IsClosing ? Task.CompletedTask : onConnectionLost(false);
         try
         {
             await connection.StartAsync(cancellationToken);

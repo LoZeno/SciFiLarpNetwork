@@ -23,6 +23,8 @@ public sealed class ItemEditorViewModel : CatalogEditorViewModel
     private readonly int _maximumImageByteCount;
     private string _effect = string.Empty;
     private string _costText = "0";
+    private string _recipeLevelText = "0";
+    private bool _hasSavedComponents;
     private string _chargesText = string.Empty;
     private DateTime? _expiresOn;
     private ItemChoice? _selectedType;
@@ -62,6 +64,7 @@ public sealed class ItemEditorViewModel : CatalogEditorViewModel
             () => _showComponentEditor is not null && !_isCreated && SelectedComponent is not null);
         RemoveComponentCommand = new DelegateCommand(RemoveComponent,
             () => _showComponentEditor is not null && !_isCreated && SelectedComponent is not null);
+        Components.CollectionChanged += (_, _) => UpdateRecipeLevel();
     }
 
     public IReadOnlyList<ItemChoice> Types { get; }
@@ -150,6 +153,18 @@ public sealed class ItemEditorViewModel : CatalogEditorViewModel
         set => Set(ref _chargesText, value);
     }
 
+    public string RecipeLevelLabel => Translate("items.recipeLevel");
+
+    /// <summary>The level a character needs at the workbench to make the item.</summary>
+    public string RecipeLevelText
+    {
+        get => _recipeLevelText;
+        set => Set(ref _recipeLevelText, value);
+    }
+
+    /// <summary>Whether the dialog shows the recipe level: only for an item with components.</summary>
+    public bool HasRecipeLevel => EditsComponents ? Components.Count > 0 : _hasSavedComponents;
+
     public DateTime? ExpiresOn
     {
         get => _expiresOn;
@@ -218,6 +233,9 @@ public sealed class ItemEditorViewModel : CatalogEditorViewModel
         Description = item.Description ?? string.Empty;
         Effect = item.Effect ?? string.Empty;
         CostText = item.Cost.ToString(CultureInfo.CurrentCulture);
+        RecipeLevelText = item.RecipeLevel.ToString(CultureInfo.CurrentCulture);
+        _hasSavedComponents = item.Components.Count > 0;
+        OnPropertyChanged(nameof(HasRecipeLevel));
         ChargesText = item.Charges?.ToString(CultureInfo.CurrentCulture) ?? string.Empty;
         ExpiresOn = item.ExpiresOn is { } date ? date.ToDateTime(TimeOnly.MinValue) : null;
         SelectedType = Types.FirstOrDefault(type => type.Id == item.ItemTypeId);
@@ -250,6 +268,7 @@ public sealed class ItemEditorViewModel : CatalogEditorViewModel
         }
 
         OnPropertyChanged(nameof(EditsComponents));
+        OnPropertyChanged(nameof(HasRecipeLevel));
         NotifyComponentCommandsChanged();
     }
 
@@ -275,6 +294,8 @@ public sealed class ItemEditorViewModel : CatalogEditorViewModel
             : !int.TryParse(CostText.Trim(), NumberStyles.Integer, CultureInfo.CurrentCulture, out _) ? "errors.invalidItemCost"
             : ChargesText.Trim().Length > 0 && !int.TryParse(ChargesText.Trim(), NumberStyles.Integer, CultureInfo.CurrentCulture, out _)
                 ? "errors.invalidCharges"
+            : HasRecipeLevel && !int.TryParse(RecipeLevelText.Trim(), NumberStyles.Integer, CultureInfo.CurrentCulture, out _)
+                ? "errors.invalidRecipeLevel"
             : null;
         if (error is null)
         {
@@ -300,6 +321,7 @@ public sealed class ItemEditorViewModel : CatalogEditorViewModel
                 cost = int.Parse(CostText.Trim(), NumberStyles.Integer, CultureInfo.CurrentCulture),
                 charges = ChargesText.Trim().Length == 0 ? (int?)null : int.Parse(ChargesText.Trim(), NumberStyles.Integer, CultureInfo.CurrentCulture),
                 expiresOn = ExpiresOn is { } date ? DateOnly.FromDateTime(date) : (DateOnly?)null,
+                recipeLevel = HasRecipeLevel ? int.Parse(RecipeLevelText.Trim(), NumberStyles.Integer, CultureInfo.CurrentCulture) : 0,
                 components = components?.Select(component => new { itemId = component.ItemId, quantity = component.Quantity }).ToArray(),
                 clonedFromItemId
             },
@@ -376,6 +398,17 @@ public sealed class ItemEditorViewModel : CatalogEditorViewModel
     private ItemComponentListItem ToComponentItem(Guid itemId, string name, int quantity, bool isArchived) =>
         new(itemId, name, quantity, isArchived,
             isArchived ? $"{quantity} × {name} {Translate("items.archivedTag")}" : $"{quantity} × {name}");
+
+    /// <summary>An item left without components has no level, so components added later start again from 0.</summary>
+    private void UpdateRecipeLevel()
+    {
+        if (Components.Count == 0)
+        {
+            RecipeLevelText = "0";
+        }
+
+        OnPropertyChanged(nameof(HasRecipeLevel));
+    }
 
     private void NotifyComponentCommandsChanged()
     {

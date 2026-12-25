@@ -21,6 +21,7 @@ using SciFiLarpNetwork.Management.Tests.ViewModels.PersonalFiles;
 using SciFiLarpNetwork.Management.Tests.ViewModels.Players;
 using SciFiLarpNetwork.Management.Tests.ViewModels.Skills;
 using SciFiLarpNetwork.Management.Tests.ViewModels.Substances;
+using SciFiLarpNetwork.Management.Tests.ViewModels.WorkbenchProducts;
 using SciFiLarpNetwork.Management.ViewModels;
 using SciFiLarpNetwork.Management.Views;
 
@@ -174,6 +175,26 @@ public sealed class ScreenLayoutTests
         Assert.Empty(misaligned);
     });
 
+    [Theory]
+    [InlineData("en", 1080, 720)]
+    [InlineData("it", 1080, 720)]
+    [InlineData("it", 720, 480)]
+    public Task ProductHeadingsStartWhereTheirColumnsStart(string locale, double width, double height) => AvaloniaUi.Run(async () =>
+    {
+        var window = await ShowScreenAsync(NavigationScreen.WorkbenchProducts, locale, width, height);
+        var view = ScreenView(window);
+        var headings = view.FindControl<Grid>("ProductHeadings")!;
+        var row = view.FindControl<ListBox>("ProductList")!.GetVisualDescendants().OfType<ListBoxItem>().First()
+            .GetVisualDescendants().OfType<Grid>().First();
+        var misaligned = headings.Children
+            .Where(heading => Math.Abs(LeftEdge(heading, view) - LeftEdge(row.Children[headings.Children.IndexOf(heading)], view)) > 1)
+            .Select(heading => $"{((TextBlock)heading).Text} at {LeftEdge(heading, view):F1}, its values at {LeftEdge(row.Children[headings.Children.IndexOf(heading)], view):F1}")
+            .ToArray();
+
+        window.Close();
+        Assert.Empty(misaligned);
+    });
+
     /// <summary>The check above skips scrolled content, so the device rows are checked here at the smallest window.</summary>
     [Theory]
     [InlineData("en")]
@@ -245,7 +266,7 @@ public sealed class ScreenLayoutTests
     {
         var viewModel = new MainWindowViewModel(api, new NullSettingsStore(), new JsonLocalizer(),
             new FakeCatalogDialogs(), new FakeNetworkDialogs(), new FakePlayerDialogs(), new FakeCardTemplateDialogs(),
-            new FakeLarpEventDialogs(), new FakeMessageDialogs(), new FakeNewsDialogs(), new FakeItemDialogs(), new SciFiLarpNetwork.Management.Tests.ViewModels.Substances.FakeSubstanceDialogs(), new SciFiLarpNetwork.Management.Tests.ViewModels.Datapads.FakeDatapadDialogs(), new SciFiLarpNetwork.Management.Tests.TestDoubles.FakeConditionDialogs(), new SciFiLarpNetwork.Management.Tests.TestDoubles.FakeEventPrintDialogs(), new SciFiLarpNetwork.Management.Tests.TestDoubles.FakeAdministratorAccountDialogs(), new SciFiLarpNetwork.Management.Tests.TestDoubles.FakeDeviceDialogs(), new SciFiLarpNetwork.Management.Tests.TestDoubles.FakeGameSettingsDialogs(),
+            new FakeLarpEventDialogs(), new FakeMessageDialogs(), new FakeNewsDialogs(), new FakeItemDialogs(), new SciFiLarpNetwork.Management.Tests.ViewModels.Substances.FakeSubstanceDialogs(), new SciFiLarpNetwork.Management.Tests.ViewModels.Datapads.FakeDatapadDialogs(), new SciFiLarpNetwork.Management.Tests.TestDoubles.FakeConditionDialogs(), new SciFiLarpNetwork.Management.Tests.TestDoubles.FakeEventPrintDialogs(), new SciFiLarpNetwork.Management.Tests.TestDoubles.FakeAdministratorAccountDialogs(), new SciFiLarpNetwork.Management.Tests.TestDoubles.FakeDeviceDialogs(), new SciFiLarpNetwork.Management.Tests.TestDoubles.FakeGameSettingsDialogs(), new SciFiLarpNetwork.Management.Tests.TestDoubles.FakeWorkbenchProductDialogs(),
             new ManagementSettings(Locale: locale));
         var window = new MainWindow(viewModel) { Width = width, Height = height };
         window.Show();
@@ -294,8 +315,17 @@ public sealed class ScreenLayoutTests
         NavigationScreen.AdministratorAccounts => AdministratorAccountsApi(),
         NavigationScreen.Devices => DevicesApi(),
         NavigationScreen.GameSettings => new FakeGameSettingsApi(),
+        NavigationScreen.WorkbenchProducts => WorkbenchProductsApi(),
         _ => throw new ArgumentOutOfRangeException(nameof(screen), screen, "Add a fake API for this screen.")
     };
+
+    private static FakeWorkbenchProductApi WorkbenchProductsApi()
+    {
+        var api = new FakeWorkbenchProductApi();
+        api.Add("Calm drops");
+        api.Add($"Sleeping gas of the long night {new string('g', 30)}", "WWWWWW");
+        return api;
+    }
 
     private static FakeCatalogApi TalentCatalogApi()
     {

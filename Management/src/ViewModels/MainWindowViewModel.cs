@@ -19,6 +19,7 @@ using SciFiLarpNetwork.Management.ViewModels.News;
 using SciFiLarpNetwork.Management.ViewModels.Players;
 using SciFiLarpNetwork.Management.ViewModels.Skills;
 using SciFiLarpNetwork.Management.ViewModels.Substances;
+using SciFiLarpNetwork.Management.ViewModels.WorkbenchProducts;
 using SciFiLarpNetwork.Management.ViewModels.Conditions;
 using SciFiLarpNetwork.Management.ViewModels.EventPrints;
 using SciFiLarpNetwork.Management.ViewModels.Datapads;
@@ -48,6 +49,7 @@ public sealed class MainWindowViewModel : ObservableViewModel
     private readonly IAdministratorAccountDialogService _accountDialogs;
     private readonly IDeviceDialogService _deviceDialogs;
     private readonly IGameSettingsDialogService _gameSettingsDialogs;
+    private readonly IWorkbenchProductDialogService _workbenchProductDialogs;
     private string _apiBaseUrl;
     private string _locale;
     private string _statusKey = "navigation.empty";
@@ -84,6 +86,7 @@ public sealed class MainWindowViewModel : ObservableViewModel
         IAdministratorAccountDialogService accountDialogs,
         IDeviceDialogService deviceDialogs,
         IGameSettingsDialogService gameSettingsDialogs,
+        IWorkbenchProductDialogService workbenchProductDialogs,
         ManagementSettings settings,
         string? startupErrorKey = null)
     {
@@ -105,6 +108,7 @@ public sealed class MainWindowViewModel : ObservableViewModel
         _accountDialogs = accountDialogs;
         _deviceDialogs = deviceDialogs;
         _gameSettingsDialogs = gameSettingsDialogs;
+        _workbenchProductDialogs = workbenchProductDialogs;
         _apiBaseUrl = settings.ApiBaseUrl ?? new ManagementSettings().ApiBaseUrl;
         _locale = settings.Locale is "en" or "it" ? settings.Locale : "en";
         ConnectCommand = new AsyncCommand(ConnectAsync, HandleCommandException, () => !IsBusy);
@@ -376,6 +380,8 @@ public sealed class MainWindowViewModel : ObservableViewModel
             OnPropertyChanged(nameof(IsDevicesOpen));
             OnPropertyChanged(nameof(GameSettings));
             OnPropertyChanged(nameof(IsGameSettingsOpen));
+            OnPropertyChanged(nameof(WorkbenchProducts));
+            OnPropertyChanged(nameof(IsWorkbenchProductsOpen));
             OnPropertyChanged(nameof(IsResourceSummaryVisible));
         }
     }
@@ -451,6 +457,10 @@ public sealed class MainWindowViewModel : ObservableViewModel
     public GameSettingsScreenViewModel? GameSettings => CurrentScreen as GameSettingsScreenViewModel;
 
     public bool IsGameSettingsOpen => GameSettings is not null;
+
+    public WorkbenchProductScreenViewModel? WorkbenchProducts => CurrentScreen as WorkbenchProductScreenViewModel;
+
+    public bool IsWorkbenchProductsOpen => WorkbenchProducts is not null;
 
     public bool IsResourceSummaryVisible => CurrentScreen is null;
 
@@ -684,6 +694,7 @@ public sealed class MainWindowViewModel : ObservableViewModel
         : link.Rel.Contains(SirenRelations.Datapads, StringComparer.Ordinal) ? NavigationScreen.Datapads
         : link.Rel.Contains(SirenRelations.Conditions, StringComparer.Ordinal) ? NavigationScreen.Conditions
         : link.Rel.Contains(SirenRelations.GameSettings, StringComparer.Ordinal) ? NavigationScreen.GameSettings
+        : link.Rel.Contains(SirenRelations.WorkbenchProducts, StringComparer.Ordinal) ? NavigationScreen.WorkbenchProducts
         : NavigationScreen.ResourceSummary;
 
     private IManagementScreen CreateScreen(NavigationItem item) =>
@@ -723,6 +734,8 @@ public sealed class MainWindowViewModel : ObservableViewModel
             NavigationScreen.Devices =>
                 new DeviceScreenViewModel(_apiClient, _localizer, _deviceDialogs, ApiBaseUrl, Locale, item.Href),
             NavigationScreen.GameSettings => GameSettingsScreen(item.Href),
+            NavigationScreen.WorkbenchProducts =>
+                new WorkbenchProductScreenViewModel(_apiClient, _localizer, _workbenchProductDialogs, ApiBaseUrl, Locale, item.Href),
             _ => throw new ArgumentOutOfRangeException(nameof(item), item.Screen, "The entry opens the resource summary.")
         };
 

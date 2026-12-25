@@ -1,6 +1,7 @@
 using System.Text.Json;
 using SciFiLarpNetwork.Common.Siren;
 using SciFiLarpNetwork.Management.Api.Messages;
+using SciFiLarpNetwork.Management.Api.WorkbenchProducts;
 
 namespace SciFiLarpNetwork.Management.Api;
 
@@ -112,6 +113,17 @@ public interface IManagementApiClient
         string apiBaseUrl,
         string href,
         MessageLiveHandlers handlers,
+        CancellationToken cancellationToken = default) =>
+        Task.FromResult<IAsyncDisposable>(NoListening.Instance);
+
+    /// <summary>
+    /// Listens to the live workbench product updates advertised at <paramref name="href"/>, as
+    /// <see cref="ListenForMessagesAsync"/> does for messages.
+    /// </summary>
+    Task<IAsyncDisposable> ListenForWorkbenchProductsAsync(
+        string apiBaseUrl,
+        string href,
+        WorkbenchProductLiveHandlers handlers,
         CancellationToken cancellationToken = default) =>
         Task.FromResult<IAsyncDisposable>(NoListening.Instance);
 

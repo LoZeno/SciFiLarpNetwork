@@ -83,6 +83,15 @@
               AutomationProperties.Name="{Binding ExpiresOnLabel}"
               SelectedDate="{Binding ExpiresOn, Mode=TwoWay}" />
         </Grid>
+        <StackPanel IsVisible="{Binding HasRecipeLevel}" Spacing="10">
+          <TextBlock Text="{Binding RecipeLevelLabel}" />
+          <TextBox
+              HorizontalAlignment="Left"
+              MinWidth="120"
+              AutomationProperties.Name="{Binding RecipeLevelLabel}"
+              MaxLength="2"
+              Text="{Binding RecipeLevelText, Mode=TwoWay}" />
+        </StackPanel>
         <TextBlock Text="{Binding DescriptionLabel}" />
         <TextBox
             Height="110"

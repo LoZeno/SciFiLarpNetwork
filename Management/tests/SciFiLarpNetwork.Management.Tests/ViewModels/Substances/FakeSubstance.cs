@@ -16,6 +16,8 @@ internal sealed class FakeSubstance(Guid id, string name, Guid substanceTypeId, 
 
     public int Cost { get; set; }
 
+    public int RecipeLevel { get; set; }
+
     public DateOnly? ExpiresOn { get; set; }
 
     public string UseMode { get; set; } = "contact";

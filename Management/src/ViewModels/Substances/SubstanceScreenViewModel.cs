@@ -297,6 +297,11 @@ public sealed class SubstanceScreenViewModel : ScreenViewModel
 
     public string DetailEfficacy => _details?.Efficacy.ToString(CultureInfo.CurrentCulture) ?? string.Empty;
 
+    /// <summary>Whether the selected substance can be made at a workbench, so its recipe level means something.</summary>
+    public bool HasRecipeLevel => _details is { Ingredients.Count: > 0 };
+
+    public string DetailRecipeLevel => _details?.RecipeLevel.ToString(CultureInfo.CurrentCulture) ?? string.Empty;
+
     public string DetailCost => _details?.Cost.ToString(CultureInfo.CurrentCulture) ?? string.Empty;
 
     public string DetailExpires =>
@@ -366,6 +371,8 @@ public sealed class SubstanceScreenViewModel : ScreenViewModel
     public string UseModeLabel => Translate("substances.useMode");
 
     public string EfficacyLabel => Translate("substances.efficacy");
+
+    public string RecipeLevelLabel => Translate("substances.recipeLevel");
 
     public string CostLabel => Translate("substances.cost");
 
@@ -546,6 +553,7 @@ public sealed class SubstanceScreenViewModel : ScreenViewModel
                  {
                      nameof(HasDetails), nameof(HasRecipe), nameof(DetailName), nameof(DetailType), nameof(DetailRole),
                      nameof(DetailRarity), nameof(DetailUseMode), nameof(DetailEfficacy), nameof(DetailCost),
+                     nameof(HasRecipeLevel), nameof(DetailRecipeLevel),
                      nameof(DetailExpires), nameof(DetailDescription), nameof(DetailEffect), nameof(DetailImage),
                      nameof(HasDetailImage), nameof(DetailsPlaceholder), nameof(HasDetailsPlaceholder)
                  })

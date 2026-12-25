@@ -1,0 +1,100 @@
+<UserControl
+    x:Class="SciFiLarpNetwork.Management.Views.WorkbenchProducts.WorkbenchProductScreenView"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:conv="using:SciFiLarpNetwork.Management.Views.Converters"
+    xmlns:vm="using:SciFiLarpNetwork.Management.ViewModels.WorkbenchProducts"
+    x:DataType="vm:WorkbenchProductScreenViewModel">
+  <DockPanel>
+    <TextBlock
+        DockPanel.Dock="Top"
+        AutomationProperties.LiveSetting="Polite"
+        IsVisible="{Binding HasStatusMessage}"
+        Text="{Binding StatusMessage}"
+        TextWrapping="Wrap" />
+    <TextBlock
+        DockPanel.Dock="Top"
+        AutomationProperties.LiveSetting="Polite"
+        IsVisible="{Binding HasLiveUpdatesNote}"
+        Text="{Binding LiveUpdatesNote}"
+        TextWrapping="Wrap" />
+    <TextBlock
+        DockPanel.Dock="Top"
+        AutomationProperties.LiveSetting="Polite"
+        IsVisible="{Binding HasSelectionNote}"
+        Text="{Binding SelectionNote}"
+        TextWrapping="Wrap" />
+    <StackPanel DockPanel.Dock="Top" Spacing="8">
+      <TextBlock Classes="heading" Text="{Binding Heading, Converter={x:Static conv:UpperCaseConverter.Instance}}" />
+      <WrapPanel ItemSpacing="8" LineSpacing="8">
+        <TextBox
+            MinWidth="200"
+            AutomationProperties.Name="{Binding PickupCodeLabel}"
+            FontFamily="Consolas,Menlo,monospace"
+            MaxLength="32"
+            PlaceholderText="{Binding PickupCodeLabel}"
+            Text="{Binding PickupCodeText, Mode=TwoWay}">
+          <TextBox.KeyBindings>
+            <KeyBinding Command="{Binding FindByCodeCommand}" Gesture="Enter" />
+          </TextBox.KeyBindings>
+        </TextBox>
+        <Button Command="{Binding FindByCodeCommand}" Content="{Binding FindByCodeLabel}" />
+        <CheckBox Content="{Binding ShowAllLabel}" IsChecked="{Binding ShowAll, Mode=TwoWay}" />
+      </WrapPanel>
+    </StackPanel>
+    <StackPanel DockPanel.Dock="Bottom" Margin="0,8,0,0" Spacing="8">
+      <WrapPanel ItemSpacing="8" LineSpacing="8">
+        <Button Command="{Binding PreviousPageCommand}" Content="{Binding PreviousLabel}" />
+        <TextBlock VerticalAlignment="Center" Text="{Binding PageText}" TextWrapping="Wrap" />
+        <Button Command="{Binding NextPageCommand}" Content="{Binding NextLabel}" />
+        <Button Command="{Binding ReloadCommand}" Content="{Binding ReloadLabel}" />
+      </WrapPanel>
+      <WrapPanel IsVisible="{Binding CanWrite}" ItemSpacing="8" LineSpacing="8">
+        <Button Command="{Binding PrintCommand}" Content="{Binding PrintLabel}" />
+        <Button Command="{Binding HandOverCommand}" Content="{Binding HandOverLabel}" />
+        <Button Command="{Binding ReprintCommand}" Content="{Binding ReprintLabel}" />
+        <Button Command="{Binding CancelProductCommand}" Content="{Binding CancelProductLabel}" />
+      </WrapPanel>
+    </StackPanel>
+    <!-- The margin is the border and padding of the list and its rows, so the headings start where their columns start. -->
+    <Grid
+        Name="ProductHeadings"
+        Margin="14,12,10,0"
+        ColumnDefinitions="3*,3*,3*,4*,2*,3*"
+        ColumnSpacing="12"
+        DockPanel.Dock="Top">
+      <TextBlock Grid.Column="0" FontWeight="SemiBold" Text="{Binding MadeAtLabel}" TextWrapping="Wrap" />
+      <TextBlock Grid.Column="1" FontWeight="SemiBold" Text="{Binding CharacterLabel}" TextWrapping="Wrap" />
+      <TextBlock Grid.Column="2" FontWeight="SemiBold" Text="{Binding WorkbenchLabel}" TextWrapping="Wrap" />
+      <TextBlock Grid.Column="3" FontWeight="SemiBold" Text="{Binding ProductLabel}" TextWrapping="Wrap" />
+      <TextBlock Grid.Column="4" FontWeight="SemiBold" Text="{Binding PickupCodeLabel}" TextWrapping="Wrap" />
+      <TextBlock Grid.Column="5" FontWeight="SemiBold" Text="{Binding StateLabel}" TextWrapping="Wrap" />
+    </Grid>
+    <TextBlock
+        Margin="0,8"
+        DockPanel.Dock="Top"
+        IsVisible="{Binding HasPlaceholder}"
+        Text="{Binding Placeholder}"
+        TextWrapping="Wrap" />
+    <ListBox
+        Name="ProductList"
+        Margin="0,8,0,0"
+        AutomationProperties.Name="{Binding Heading}"
+        ItemsSource="{Binding Products}"
+        SelectedItems="{Binding SelectedProducts}"
+        SelectionMode="Multiple,Toggle">
+      <ListBox.ItemTemplate>
+        <DataTemplate x:DataType="vm:WorkbenchProductListItem">
+          <Grid AutomationProperties.Name="{Binding DisplayName}" ColumnDefinitions="3*,3*,3*,4*,2*,3*" ColumnSpacing="12">
+            <TextBlock Grid.Column="0" Text="{Binding MadeAt}" TextWrapping="Wrap" />
+            <TextBlock Grid.Column="1" Text="{Binding CharacterName}" TextWrapping="Wrap" />
+            <TextBlock Grid.Column="2" Text="{Binding Workbench}" TextWrapping="Wrap" />
+            <TextBlock Grid.Column="3" Text="{Binding ProductName}" TextWrapping="Wrap" />
+            <TextBlock Grid.Column="4" FontFamily="Consolas,Menlo,monospace" Text="{Binding PickupCode}" TextWrapping="Wrap" />
+            <TextBlock Grid.Column="5" Text="{Binding State}" TextWrapping="Wrap" />
+          </Grid>
+        </DataTemplate>
+      </ListBox.ItemTemplate>
+    </ListBox>
+  </DockPanel>
+</UserControl>

@@ -289,6 +289,11 @@ public sealed class ItemScreenViewModel : ScreenViewModel
 
     public string DetailRarity => _details is { } item ? EntryName(_rarities, item.RarityId) : string.Empty;
 
+    /// <summary>Whether the selected item can be made at a workbench, so its recipe level means something.</summary>
+    public bool HasRecipeLevel => _details is { Components.Count: > 0 };
+
+    public string DetailRecipeLevel => _details?.RecipeLevel.ToString(CultureInfo.CurrentCulture) ?? string.Empty;
+
     public string DetailCost => _details?.Cost.ToString(CultureInfo.CurrentCulture) ?? string.Empty;
 
     public string DetailCharges => _details?.Charges?.ToString(CultureInfo.CurrentCulture) ?? Translate("items.notSet");
@@ -357,6 +362,8 @@ public sealed class ItemScreenViewModel : ScreenViewModel
     public string NameLabel => Translate("items.name");
 
     public string RarityLabel => Translate("items.rarity");
+
+    public string RecipeLevelLabel => Translate("items.recipeLevel");
 
     public string CostLabel => Translate("items.cost");
 
@@ -504,6 +511,7 @@ public sealed class ItemScreenViewModel : ScreenViewModel
 
         foreach (var name in new[]
                  {
+                     nameof(HasRecipeLevel), nameof(DetailRecipeLevel),
                      nameof(HasDetails), nameof(DetailName), nameof(DetailType), nameof(DetailRarity), nameof(DetailCost),
                      nameof(DetailCharges), nameof(DetailExpires), nameof(DetailDescription), nameof(DetailEffect),
                      nameof(DetailImage), nameof(HasDetailImage), nameof(DetailsPlaceholder), nameof(HasDetailsPlaceholder)
