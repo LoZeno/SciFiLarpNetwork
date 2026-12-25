@@ -55,6 +55,7 @@ public static class SubstanceErrors
             SubstanceOutcome.InvalidCost => BadRequest(InvalidSubstanceCost),
             SubstanceOutcome.InvalidUseMode => BadRequest(InvalidUseMode),
             SubstanceOutcome.InvalidEfficacy => BadRequest(InvalidEfficacy),
+            SubstanceOutcome.InvalidRecipeLevel => BadRequest(ItemErrors.InvalidRecipeLevel),
             SubstanceOutcome.UnknownSubstanceType => BadRequest(UnknownSubstanceType),
             SubstanceOutcome.SubstanceTypeArchived => BadRequest(SubstanceTypeArchived),
             SubstanceOutcome.DifferentRole => BadRequest(DifferentRole),

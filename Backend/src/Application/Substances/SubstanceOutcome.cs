@@ -13,6 +13,7 @@ public enum SubstanceOutcome
     InvalidCost,
     InvalidUseMode,
     InvalidEfficacy,
+    InvalidRecipeLevel,
     UnknownSubstanceType,
     SubstanceTypeArchived,
 

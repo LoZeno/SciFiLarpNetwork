@@ -30,7 +30,7 @@ public sealed class ItemServiceTests(AdministratorAuthenticationFactory factory)
         var item = (await data.CreateAsync(definition)).Value!;
 
         var expected = new ItemSummary(item.ItemId, "Medkit", definition.ItemTypeId, definition.RarityId, "A small kit.",
-            "Heals two wounds.", 25, 3, new DateOnly(2027, 5, 1), null, [], false, 1);
+            "Heals two wounds.", 25, 3, new DateOnly(2027, 5, 1), 0, null, [], false, 1);
 
         Assert.Equal(expected, item with { Components = item.Components.Count == 0 ? expected.Components : item.Components });
     }
@@ -242,7 +242,7 @@ public sealed class ItemServiceTests(AdministratorAuthenticationFactory factory)
         await using var session = factory.Services.GetRequiredService<IDocumentStore>().LightweightSession();
         ItemComponent[] components = [new(cell.ItemId, 2)];
         session.Events.StartStream<ItemDocument>(itemId, new ItemCreated(itemId, "Rifle", "RIFLE", blaster.ItemTypeId,
-            blaster.RarityId, null, null, 0, null, null, components, ItemRecipes.Key(itemId, components), null, DateTimeOffset.UtcNow));
+            blaster.RarityId, null, null, 0, null, null, components, ItemRecipes.Key(itemId, components), 0, null, DateTimeOffset.UtcNow));
 
         var exception = await Record.ExceptionAsync(() => session.SaveChangesAsync(Token));
 

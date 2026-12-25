@@ -133,6 +133,7 @@ internal sealed class SubstanceService(AttributedSessionFactory sessions, TimePr
                 definition.Efficacy,
                 ingredients,
                 recipeKey,
+                RecipeLevels.ForRecipe(definition.RecipeLevel, ingredients.Length > 0),
                 source?.Id,
                 now)
         ];
@@ -186,6 +187,7 @@ internal sealed class SubstanceService(AttributedSessionFactory sessions, TimePr
             definition.ExpiresOn,
             definition.UseMode,
             definition.Efficacy,
+            RecipeLevels.ForRecipe(definition.RecipeLevel, current.Ingredients.Length > 0),
             timeProvider.GetUtcNow());
         if (SameDetails(current, changed))
         {
@@ -356,7 +358,8 @@ internal sealed class SubstanceService(AttributedSessionFactory sessions, TimePr
         current.Cost == changed.Cost &&
         current.ExpiresOn == changed.ExpiresOn &&
         current.UseMode == changed.UseMode &&
-        current.Efficacy == changed.Efficacy;
+        current.Efficacy == changed.Efficacy &&
+        current.RecipeLevel == changed.RecipeLevel;
 
     private static Task<bool> IsNameUsedAsync(IQuerySession session, string normalizedName, Guid substanceId,
         CancellationToken cancellationToken) =>

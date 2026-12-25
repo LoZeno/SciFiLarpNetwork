@@ -20,6 +20,7 @@ public sealed class SubstanceErrorsTests
     [InlineData(SubstanceOutcome.InvalidCost, 400, "errors.invalidSubstanceCost")]
     [InlineData(SubstanceOutcome.InvalidUseMode, 400, "errors.invalidUseMode")]
     [InlineData(SubstanceOutcome.InvalidEfficacy, 400, "errors.invalidEfficacy")]
+    [InlineData(SubstanceOutcome.InvalidRecipeLevel, 400, "errors.invalidRecipeLevel")]
     [InlineData(SubstanceOutcome.UnknownSubstanceType, 400, "errors.unknownSubstanceType")]
     [InlineData(SubstanceOutcome.SubstanceTypeArchived, 400, "errors.substanceTypeArchived")]
     [InlineData(SubstanceOutcome.DifferentRole, 400, "errors.differentRole")]

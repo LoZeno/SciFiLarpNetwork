@@ -121,6 +121,7 @@ internal sealed class SubstanceResources(IApplicationText text, string pathBase,
                 SubstanceTexts.MaximumEfficacy,
                 SubstanceRecipes.MaximumQuantity,
                 SubstanceRecipes.MaximumIngredients,
+                RecipeLevels.Maximum,
                 ISubstancePrintService.MaxCopiesPerSubstance,
                 ISubstancePrintService.MaxCards,
                 NetworkImageFormats.MaximumByteCount,
@@ -449,7 +450,8 @@ internal sealed class SubstanceResources(IApplicationText text, string pathBase,
         Field("cost", "number", "substances.cost", substance?.Cost),
         Field("expiresOn", "date", "substances.expiresOn", substance?.ExpiresOn),
         Field("useMode", "text", "substances.useMode", substance?.UseMode),
-        Field("efficacy", "number", "substances.efficacy", substance?.Efficacy)
+        Field("efficacy", "number", "substances.efficacy", substance?.Efficacy),
+        Field("recipeLevel", "number", "substances.recipeLevel", substance?.RecipeLevel ?? 0)
     ];
 
     private SirenField Field<T>(string name, string type, string titleKey, T? value) =>

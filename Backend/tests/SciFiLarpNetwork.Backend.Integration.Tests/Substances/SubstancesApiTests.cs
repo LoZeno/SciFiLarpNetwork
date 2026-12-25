@@ -195,6 +195,17 @@ public sealed class SubstancesApiTests(AdministratorAuthenticationFactory factor
     }
 
     [Fact]
+    public async Task InvalidRecipeLevelReturnsItsCode()
+    {
+        using var client = factory.CreateClient();
+        var token = await AdministratorTokenAsync(client);
+
+        using var response = await CreateSubstanceAsync(client, token, "Antidote", "medicine", recipeLevel: 100);
+
+        Assert.Equal((HttpStatusCode.BadRequest, "errors.invalidRecipeLevel"), await ErrorAsync(response));
+    }
+
+    [Fact]
     public async Task SearchFiltersTheList()
     {
         using var client = factory.CreateClient();
@@ -499,7 +510,7 @@ public sealed class SubstancesApiTests(AdministratorAuthenticationFactory factor
     }
 
     private static async Task<HttpResponseMessage> CreateSubstanceAsync(HttpClient client, string token, string name, string role,
-        object[]? ingredients = null, int efficacy = 7)
+        object[]? ingredients = null, int efficacy = 7, int recipeLevel = 0)
     {
         var typeId = await CreateIdAsync(client, token, TypesPath, new { name = $"Type {name}", role }, "substanceTypeId");
         var rarityId = await CreateIdAsync(client, token, RaritiesPath, new { name = $"Rarity {name}" }, "rarityId");
@@ -514,6 +525,7 @@ public sealed class SubstancesApiTests(AdministratorAuthenticationFactory factor
             expiresOn = "2027-05-01",
             useMode = "contact",
             efficacy,
+            recipeLevel,
             ingredients
         });
     }

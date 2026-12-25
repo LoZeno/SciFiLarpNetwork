@@ -18,7 +18,9 @@ public sealed class ItemDefinitionValidatorTests
         { Valid with { Cost = -1 }, ItemOutcome.InvalidCost },
         { Valid with { Cost = 1_000_000 }, ItemOutcome.InvalidCost },
         { Valid with { Charges = 0 }, ItemOutcome.InvalidCharges },
-        { Valid with { Charges = 1000 }, ItemOutcome.InvalidCharges }
+        { Valid with { Charges = 1000 }, ItemOutcome.InvalidCharges },
+        { Valid with { RecipeLevel = -1 }, ItemOutcome.InvalidRecipeLevel },
+        { Valid with { RecipeLevel = 100 }, ItemOutcome.InvalidRecipeLevel }
     };
 
     [Theory]

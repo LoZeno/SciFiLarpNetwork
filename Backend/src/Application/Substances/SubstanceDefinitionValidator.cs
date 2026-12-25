@@ -15,5 +15,6 @@ public static class SubstanceDefinitionValidator
         : !ItemTexts.IsValidCost(definition.Cost) ? SubstanceOutcome.InvalidCost
         : !SubstanceTexts.IsValidUseMode(definition.UseMode) ? SubstanceOutcome.InvalidUseMode
         : !SubstanceTexts.IsValidEfficacy(definition.Efficacy) ? SubstanceOutcome.InvalidEfficacy
+        : !RecipeLevels.IsValid(definition.RecipeLevel) ? SubstanceOutcome.InvalidRecipeLevel
         : SubstanceOutcome.Succeeded;
 }

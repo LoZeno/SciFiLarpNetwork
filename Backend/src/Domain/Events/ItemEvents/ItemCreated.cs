@@ -3,6 +3,7 @@ using SciFiLarpNetwork.Backend.Domain.Items;
 namespace SciFiLarpNetwork.Backend.Domain.Events.ItemEvents;
 
 /// <param name="RecipeKey">The <see cref="ItemRecipes.Key"/> of <paramref name="Components"/>.</param>
+/// <param name="RecipeLevel">The level a character needs to make the item; 0 while it has no recipe.</param>
 /// <param name="ClonedFromItemId">The item this one was cloned from, if any.</param>
 public sealed record ItemCreated(
     Guid ItemId,
@@ -17,5 +18,6 @@ public sealed record ItemCreated(
     DateOnly? ExpiresOn,
     ItemComponent[] Components,
     string RecipeKey,
+    int RecipeLevel,
     Guid? ClonedFromItemId,
     DateTimeOffset OccurredAtUtc);

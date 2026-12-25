@@ -18,6 +18,7 @@ public sealed record ItemCollectionProperties(
     int MaximumCharges,
     int MaximumQuantity,
     int MaximumComponents,
+    int MaximumRecipeLevel,
     int MaximumCopiesPerItem,
     int MaximumCards,
     int MaximumImageByteCount);

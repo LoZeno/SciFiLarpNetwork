@@ -106,6 +106,7 @@ internal sealed class ItemResources(IApplicationText text, string pathBase, bool
                 ItemTexts.MaximumCharges,
                 ItemRecipes.MaximumQuantity,
                 ItemRecipes.MaximumComponents,
+                RecipeLevels.Maximum,
                 IItemPrintService.MaxCopiesPerItem,
                 IItemPrintService.MaxCards,
                 NetworkImageFormats.MaximumByteCount),
@@ -420,7 +421,8 @@ internal sealed class ItemResources(IApplicationText text, string pathBase, bool
         Field("effect", "textarea", "items.effect", item?.Effect),
         Field("cost", "number", "items.cost", item?.Cost),
         Field("charges", "number", "items.charges", item?.Charges),
-        Field("expiresOn", "date", "items.expiresOn", item?.ExpiresOn)
+        Field("expiresOn", "date", "items.expiresOn", item?.ExpiresOn),
+        Field("recipeLevel", "number", "items.recipeLevel", item?.RecipeLevel ?? 0)
     ];
 
     private SirenField Field<T>(string name, string type, string titleKey, T? value) =>

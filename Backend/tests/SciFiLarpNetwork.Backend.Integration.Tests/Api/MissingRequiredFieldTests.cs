@@ -50,6 +50,14 @@ public sealed class MissingRequiredFieldTests(AdministratorAuthenticationFactory
                 $$"""{"version":1,"awards":[{"characterId":"{{Guid.NewGuid():D}}","dayIds":[]}]}"""
             },
             {
+                "PUT", $"{ApiPath}/items/{Guid.NewGuid():D}",
+                $$"""{"version":1,"name":"X","itemTypeId":"{{Guid.NewGuid():D}}","rarityId":"{{Guid.NewGuid():D}}","cost":0}"""
+            },
+            {
+                "PUT", $"{ApiPath}/substances/{Guid.NewGuid():D}",
+                $$"""{"version":1,"name":"X","substanceTypeId":"{{Guid.NewGuid():D}}","rarityId":"{{Guid.NewGuid():D}}","cost":0,"useMode":"contact","efficacy":0}"""
+            },
+            {
                 "PUT", $"{ApiPath}/game-settings/wait-times",
                 """{"version":0,"medicalAnalysisSeconds":30,"medicalChemistryLabSeconds":45,"biochemistryLabSeconds":45}"""
             },

@@ -17,8 +17,9 @@ public sealed record SubstanceUpdateRequest(
     [property: JsonRequired] int Cost,
     DateOnly? ExpiresOn,
     [property: JsonRequired] SubstanceUseMode UseMode,
-    [property: JsonRequired] int Efficacy)
+    [property: JsonRequired] int Efficacy,
+    [property: JsonRequired] int RecipeLevel)
 {
     public SubstanceDefinition ToDefinition() =>
-        new(Name, SubstanceTypeId, RarityId, Description, Effect, Cost, ExpiresOn, UseMode, Efficacy);
+        new(Name, SubstanceTypeId, RarityId, Description, Effect, Cost, ExpiresOn, UseMode, Efficacy, RecipeLevel);
 }

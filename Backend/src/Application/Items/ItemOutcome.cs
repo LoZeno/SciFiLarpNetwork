@@ -11,6 +11,7 @@ public enum ItemOutcome
     InvalidEffect,
     InvalidCost,
     InvalidCharges,
+    InvalidRecipeLevel,
     UnknownItemType,
     ItemTypeArchived,
     UnknownRarity,

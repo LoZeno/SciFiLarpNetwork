@@ -3,6 +3,7 @@ using SciFiLarpNetwork.Backend.Domain.Items;
 namespace SciFiLarpNetwork.Backend.Infrastructure.Items.ItemDocuments;
 
 /// <param name="RecipeKey">The <see cref="ItemRecipes.Key"/> of the components; unique, so no two items share a recipe.</param>
+/// <param name="RecipeLevel">The level a character needs to make the item; 0 while it has no recipe.</param>
 /// <param name="SearchText">The normalized name, description and effect, searched by the item list.</param>
 /// <param name="ImageId">The current picture, or <see langword="null"/> when the item has none.</param>
 public sealed record ItemDocument(
@@ -18,6 +19,7 @@ public sealed record ItemDocument(
     DateOnly? ExpiresOn,
     ItemComponent[] Components,
     string RecipeKey,
+    int RecipeLevel,
     string SearchText,
     Guid? ImageId,
     bool IsArchived)

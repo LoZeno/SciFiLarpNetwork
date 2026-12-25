@@ -895,7 +895,7 @@ public sealed class CardTemplatesApiTests(AdministratorAuthenticationFactory fac
         var typeId = (await JsonAsync(type)).GetProperty("properties").GetProperty("substanceTypeId").GetGuid();
         var rarityId = await CreateCatalogEntryAsync(client, token, "/local/api/v1/rarities", "rarityId");
         using var substance = await AdministratorAuthenticationFactory.SendAuthorizedJsonAsync(client, HttpMethod.Post, SubstancesPath, token,
-            new { name = "Sample", substanceTypeId = typeId, rarityId, cost = 5, useMode = "contact", efficacy = 3 });
+            new { name = "Sample", substanceTypeId = typeId, rarityId, cost = 5, useMode = "contact", efficacy = 3, recipeLevel = 0 });
         return (await JsonAsync(substance)).GetProperty("properties").GetProperty("substanceId").GetGuid();
     }
 
@@ -914,7 +914,7 @@ public sealed class CardTemplatesApiTests(AdministratorAuthenticationFactory fac
         var typeId = await CreateCatalogEntryAsync(client, token, "/local/api/v1/item-types", "itemTypeId");
         var rarityId = await CreateCatalogEntryAsync(client, token, "/local/api/v1/rarities", "rarityId");
         using var item = await AdministratorAuthenticationFactory.SendAuthorizedJsonAsync(client, HttpMethod.Post, ItemsPath, token,
-            new { name = "Medkit", itemTypeId = typeId, rarityId, cost = 25 });
+            new { name = "Medkit", itemTypeId = typeId, rarityId, cost = 25, recipeLevel = 0 });
         return (await JsonAsync(item)).GetProperty("properties").GetProperty("itemId").GetGuid();
     }
 
