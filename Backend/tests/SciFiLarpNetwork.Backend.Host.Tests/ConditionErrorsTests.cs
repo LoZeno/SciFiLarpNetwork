@@ -12,6 +12,8 @@ public sealed class ConditionErrorsTests
     [InlineData(ConditionOutcome.NameAlreadyUsed, 409, "errors.nameAlreadyUsed")]
     [InlineData(ConditionOutcome.InvalidName, 400, "errors.invalidName")]
     [InlineData(ConditionOutcome.InvalidDescription, 400, "errors.invalidConditionDescription")]
+    [InlineData(ConditionOutcome.InvalidSampleCode, 400, "errors.invalidSampleCode")]
+    [InlineData(ConditionOutcome.SampleCodeAlreadyUsed, 409, "errors.sampleCodeAlreadyUsed")]
     [InlineData(ConditionOutcome.UnknownCondition, 400, "errors.unknownCondition")]
     [InlineData(ConditionOutcome.ConditionArchived, 400, "errors.conditionArchived")]
     [InlineData(ConditionOutcome.ConditionAlreadyAssigned, 409, "errors.conditionAlreadyAssigned")]

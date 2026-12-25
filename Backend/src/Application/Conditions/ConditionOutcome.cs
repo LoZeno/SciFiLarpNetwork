@@ -11,6 +11,10 @@ public enum ConditionOutcome
     InvalidName,
     NameAlreadyUsed,
     InvalidDescription,
+    InvalidSampleCode,
+
+    /// <summary>Another condition, perhaps an archived one, has the sample code.</summary>
+    SampleCodeAlreadyUsed,
 
     /// <summary>The condition to assign does not exist.</summary>
     UnknownCondition,

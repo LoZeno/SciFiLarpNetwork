@@ -2,6 +2,7 @@ import type { FakeContact, Interruption } from './fakeContacts';
 import type { FakeDatapad } from './fakeDatapads';
 import type { FakeItem } from './fakeItems';
 import type { FakeMessage } from './fakeMailbox';
+import type { FakeMedicalAnalysesOptions } from './fakeMedicalAnalyses';
 import type { FakeNewsStory } from './fakeNews';
 import type { FakeStorageItem } from './fakeStorage';
 import type { FakeSubstance } from './fakeSubstances';
@@ -59,6 +60,8 @@ export interface FakeApiScenario {
   readonly items?: FakeItemsScenario;
   /** The substances whose cards the character may scan; none when absent. */
   readonly substances?: FakeSubstancesScenario;
+  /** The samples the character may analyse, and the wait. */
+  readonly medicalAnalyses?: FakeMedicalAnalysesScenario;
   /** The character's mailbox; empty when absent. Each time the story opens it starts like this again. */
   readonly mailbox?: FakeMailboxScenario;
   /** The news of the network; none when absent. Each time the story opens it starts like this again. */
@@ -96,6 +99,11 @@ export type FakeItemsScenario = FakeCardsScenario<FakeItem>;
 export interface FakeSubstancesScenario extends FakeCardsScenario<FakeSubstance> {
   /** The roles the character reads; those of Gives Chemical Identification when absent. */
   readonly readableRoles?: readonly FakeSubstance['role'][];
+}
+
+export interface FakeMedicalAnalysesScenario extends FakeMedicalAnalysesOptions {
+  /** What happens to requests: `GET`, `POST /analyses`, or `GET /analyses/:id`. */
+  readonly interruptions?: Readonly<Record<string, Interruption>>;
 }
 
 export interface FakeCardsScenario<Card> {

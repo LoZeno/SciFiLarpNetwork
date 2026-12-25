@@ -11,10 +11,18 @@ public static class ConditionErrors
     public const string NameAlreadyUsed = "errors.nameAlreadyUsed";
     public const string InvalidName = "errors.invalidName";
     public const string InvalidDescription = "errors.invalidConditionDescription";
+    public const string InvalidSampleCode = "errors.invalidSampleCode";
+    public const string SampleCodeAlreadyUsed = "errors.sampleCodeAlreadyUsed";
     public const string UnknownCondition = "errors.unknownCondition";
     public const string ConditionArchived = "errors.conditionArchived";
     public const string ConditionAlreadyAssigned = "errors.conditionAlreadyAssigned";
     public const string ConditionNotAssigned = "errors.conditionNotAssigned";
+
+    /// <summary>The error detail with the sample code that is already used.</summary>
+    public const string SampleCodeErrorKey = "sampleCode";
+
+    /// <summary>The error detail naming the condition that already has a sample code.</summary>
+    public const string SampleCodeHolderErrorKey = "sampleCodeHolder";
 
     public static ApiException ToApiException(ConditionOutcome outcome) =>
         outcome switch
@@ -24,6 +32,8 @@ public static class ConditionErrors
             ConditionOutcome.NameAlreadyUsed => Create(StatusCodes.Status409Conflict, NameAlreadyUsed),
             ConditionOutcome.InvalidName => Create(StatusCodes.Status400BadRequest, InvalidName),
             ConditionOutcome.InvalidDescription => Create(StatusCodes.Status400BadRequest, InvalidDescription),
+            ConditionOutcome.InvalidSampleCode => Create(StatusCodes.Status400BadRequest, InvalidSampleCode),
+            ConditionOutcome.SampleCodeAlreadyUsed => Create(StatusCodes.Status409Conflict, SampleCodeAlreadyUsed),
             ConditionOutcome.UnknownCondition => Create(StatusCodes.Status400BadRequest, UnknownCondition),
             ConditionOutcome.ConditionArchived => Create(StatusCodes.Status400BadRequest, ConditionArchived),
             ConditionOutcome.ConditionAlreadyAssigned => Create(StatusCodes.Status409Conflict, ConditionAlreadyAssigned),
@@ -35,7 +45,16 @@ public static class ConditionErrors
         where T : class =>
         result.Outcome == ConditionOutcome.Succeeded && result.Value is { } value
             ? value
-            : throw ToApiException(result.Outcome);
+            : throw (result.SampleCodeHolder is { } holder ? CodeAlreadyUsedBy(holder) : ToApiException(result.Outcome));
+
+    private static ApiException CodeAlreadyUsedBy(SampleCodeHolder holder) =>
+        new(StatusCodes.Status409Conflict, SampleCodeAlreadyUsed, SampleCodeAlreadyUsed,
+            new Dictionary<string, IReadOnlyList<string>>
+            {
+                [SampleCodeErrorKey] = [holder.SampleCode],
+                [SampleCodeHolderErrorKey] = [holder.ConditionName]
+            },
+            messageArguments: [holder.ConditionName, holder.SampleCode]);
 
     private static ApiException Create(int statusCode, string code) => new(statusCode, code, code);
 }

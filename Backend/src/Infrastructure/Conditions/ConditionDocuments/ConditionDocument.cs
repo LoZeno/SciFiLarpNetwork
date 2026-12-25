@@ -7,6 +7,9 @@ public sealed record ConditionDocument(
     string Description,
     bool IsArchived)
 {
+    /// <summary>In alphabetical order. A condition saved before sample codes existed has none.</summary>
+    public IReadOnlyList<string> SampleCodes { get; init; } = [];
+
     /// <summary>The condition stream version, set by Marten for aggregate projection documents.</summary>
     public long Version { get; set; }
 }

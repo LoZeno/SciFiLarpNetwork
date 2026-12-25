@@ -6,10 +6,6 @@
 
 Requires the legacy medical-analysis ability (skill ID 3), accepts a manually entered enzyme code, simulates a 30-second analysis, and displays the linked infection name/description or an unrecognized-enzyme result.
 
-## Open design note
-
-The legacy enzyme codes (a code mapped to one condition) were entered directly in the database. [MANAGER-09](../manager-tabs/MANAGER-09-infections.md) defines the condition catalog but not these sample codes, so this specification must define how sample codes are stored and administered before it is implemented.
-
 ## Legacy check
 
 Analysed in the Holonet3 repository on 2026-12-18 (`AnalisiMedica\AnalisiMedica.aspx.cs`, `AnalisiMedica\NewAnalisiMedica.aspx.cs`): the manual page needed skill 3, looked the typed code up in the enzyme table (`EnzimaInfezione`), waited 30 seconds, and showed that one condition or “Impossibile identificare l'enzima.” The QR page scanned a character's card code as a blood sample, waited 30 seconds, and listed all that character's conditions, “healthy”, or “not blood”; it checked no skill.
@@ -25,7 +21,7 @@ Approved with the user on 2026-12-18, during the backlog grooming before Phase F
   - Codes are 3–16 letters and digits, unique across all conditions, and not case-sensitive.
   - An archived condition's codes still answer.
   - A malformed code is refused with `errors.invalidSampleCode`: “Use 3 to 16 letters and digits for a sample code.” (Italian “Usa da 3 a 16 lettere e cifre per il codice campione.”).
-  - A code another condition has, archived ones included, is refused with `errors.sampleCodeAlreadyUsed`: “The condition {name} already has this code.” (Italian “La condizione {name} ha già questo codice.”).
+  - A code another condition has, archived ones included, is refused with `errors.sampleCodeAlreadyUsed`: “The condition {name} already has the code {code}.” (Italian “La condizione {name} ha già il codice {code}.”). The code was added to the approved text on 2026-12-25, because one save can add several codes.
   - Two saves of one code on two conditions at the same moment never both succeed.
 - A known code shows its condition's name and description.
   - An unknown code answers “Sample not recognized.” (Italian “Campione non riconosciuto.”). This is a normal result after the wait, not an error.
@@ -35,12 +31,22 @@ Approved with the user on 2026-12-18, during the backlog grooming before Phase F
 - The result is fixed when the analysis starts, like the mix at a workbench ([WEBFORM-23](WEBFORM-23-biochemistry-lab.md)): it shows the conditions, names and descriptions of that moment, for a sample code and for a blood sample, and a change during the wait shows only in the next analysis.
   - The server still sends nothing of it before the wait ends.
   - Asking again for a completed analysis returns the same result until the character starts another one or the session ends.
-- Starting an analysis carries a client request id, recognised before the running analysis and the limit of starts are checked, by the client request id rules of the [event-sourced domain](../../../architecture/event-sourced-domain.md) document.
+- Starting an analysis carries a client request id, recognised before the running analysis and the limit of starts are checked, by the client request id rules of the [event-sourced domain](../../../architecture/event-sourced-domain.md) document, with the exception for analysis starts listed there: the client does not close an old id.
   - A retry after a lost reply returns the same analysis, by the **Make** rule of [WEBFORM-23](WEBFORM-23-biochemistry-lab.md).
   - Every answer about a running analysis carries the seconds left, worked out by the server, and asking for the result too early returns them and changes nothing, as in WEBFORM-23.
 - A character has one running analysis at a time: starting a new one, by code or by scan, cancels the old one.
   - A character can start at most 10 analyses a minute, so codes cannot be guessed by trying them all, even with the wait time at 0. Over the limit, the server answers `errors.tooManyAnalysisAttempts`: "Too many analyses. Wait a minute and try again." / "Troppe analisi. Attendi un minuto e riprova.".
 - Asking for the result of a cancelled analysis answers `errors.analysisStopped`: “This analysis was stopped. Start it again.” (Italian “Questa analisi è stata interrotta. Avviala di nuovo.”), never “Sample not recognized.” This happens, for example, when the character starts another analysis on a second device.
+
+Chosen when this row was built (2026-12-25), for the user to check in the pull request:
+
+- Sample codes are stored and shown in upper case.
+- Creating or changing a condition must always send its sample codes, so that no client removes them by leaving them out.
+- A malformed typed code is refused at once, without a wait, and uses up no start.
+- An analysis belongs to the session that started it. Another session of the same character gets `errors.analysisStopped`.
+- A start has no close request, the exception recorded in the client request id rules of the [event-sourced domain](../../../architecture/event-sourced-domain.md) document. A late copy of an old start can only stop the newer analysis, which the player sees and can start again.
+- While an analysis runs, the screen says "Analysis in progress" without the seconds left, and has a **Stop analysis** button (Italian: **Interrompi analisi**).
+- When the result cannot be reached, the screen offers **Retry**, which asks for the result again and starts nothing.
 
 ## Acceptance criteria
 

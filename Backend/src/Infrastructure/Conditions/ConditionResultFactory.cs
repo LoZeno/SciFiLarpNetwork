@@ -10,5 +10,8 @@ internal static class ConditionResultFactory
         public static ConditionResult<T> Success(T value) => new(ConditionOutcome.Succeeded, value);
 
         public static ConditionResult<T> Failure(ConditionOutcome outcome) => new(outcome, null);
+
+        public static ConditionResult<T> SampleCodeAlreadyUsed(SampleCodeHolder holder) =>
+            new(ConditionOutcome.SampleCodeAlreadyUsed, null, holder);
     }
 }

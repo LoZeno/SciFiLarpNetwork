@@ -50,7 +50,7 @@ public sealed class ConditionCatalogViewModelTests
 
         await catalog.NewCommand.ExecuteAsync();
 
-        Assert.Equal(("New condition", """{"name":"Fever","description":"Feels weak"}""", "Fever", true),
+        Assert.Equal(("New condition", """{"name":"Fever","description":"Feels weak","sampleCodes":[]}""", "Fever", true),
             (dialogs.LastEditor!.Title, api.Submissions.Single().Body,
                 string.Join(", ", catalog.Entries.Select(entry => entry.Name)), catalog.IsChanged));
     }
@@ -95,7 +95,7 @@ public sealed class ConditionCatalogViewModelTests
 
         await catalog.EditCommand.ExecuteAsync();
 
-        Assert.Equal(("Edit condition", """{"version":1,"name":"Fever","description":"Feels very weak"}""", "Feels very weak"),
+        Assert.Equal(("Edit condition", """{"version":1,"name":"Fever","description":"Feels very weak","sampleCodes":[]}""", "Feels very weak"),
             (dialogs.LastEditor!.Title, api.Submissions.Single().Body, catalog.SelectedDescription));
     }
 

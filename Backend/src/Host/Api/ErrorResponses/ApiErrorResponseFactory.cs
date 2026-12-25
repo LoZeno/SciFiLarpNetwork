@@ -1,3 +1,4 @@
+using System.Globalization;
 using Microsoft.AspNetCore.Mvc.ModelBinding;
 using SciFiLarpNetwork.Backend.Application.Players.Refusals;
 using SciFiLarpNetwork.Backend.Localization.Text;
@@ -13,14 +14,15 @@ public sealed class ApiErrorResponseFactory(IApplicationText text) : IApiErrorRe
         string code,
         string messageKey,
         IReadOnlyDictionary<string, IReadOnlyList<string>>? errors = null,
-        IReadOnlyList<AffectedEntry>? affectedEntries = null) =>
+        IReadOnlyList<AffectedEntry>? affectedEntries = null,
+        IReadOnlyList<string>? messageArguments = null) =>
         new()
         {
             Class = ["error"],
             Properties = new ApiErrorProperties(
                 code,
                 text.GetLocalizedText("common.error"),
-                text.GetLocalizedText(messageKey),
+                Message(messageKey, messageArguments),
                 context.TraceIdentifier,
                 statusCode,
                 errors,
@@ -34,6 +36,11 @@ public sealed class ApiErrorResponseFactory(IApplicationText text) : IApiErrorRe
                 }
             ]
         };
+
+    private string Message(string messageKey, IReadOnlyList<string>? arguments) =>
+        arguments is { Count: > 0 }
+            ? string.Format(CultureInfo.CurrentCulture, text.GetLocalizedText(messageKey), [.. arguments])
+            : text.GetLocalizedText(messageKey);
 
     public SirenEntity<ApiErrorProperties> CreateFromModelState(
         HttpContext context,

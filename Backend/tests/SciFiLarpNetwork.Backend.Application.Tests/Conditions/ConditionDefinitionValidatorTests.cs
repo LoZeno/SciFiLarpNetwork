@@ -12,6 +12,7 @@ public sealed class ConditionDefinitionValidatorTests
         { new ConditionDefinition("Fever", " "), ConditionOutcome.InvalidDescription },
         { new ConditionDefinition("Fever", "a\0b"), ConditionOutcome.InvalidDescription },
         { new ConditionDefinition("Fever", new string('d', 2001)), ConditionOutcome.InvalidDescription },
+        { new ConditionDefinition("Fever", "Weakness") { SampleCodes = ["XK42", "X"] }, ConditionOutcome.InvalidSampleCode },
         { new ConditionDefinition(" ", " "), ConditionOutcome.InvalidName }
     };
 

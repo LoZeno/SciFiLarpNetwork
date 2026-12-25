@@ -32,6 +32,7 @@ using SciFiLarpNetwork.Backend.Application.Copies;
 using SciFiLarpNetwork.Backend.Application.GameSettings;
 using SciFiLarpNetwork.Backend.Application.Items;
 using SciFiLarpNetwork.Backend.Application.LarpEvents;
+using SciFiLarpNetwork.Backend.Application.MedicalAnalyses;
 using SciFiLarpNetwork.Backend.Application.Messages;
 using SciFiLarpNetwork.Backend.Application.NetworkSignIn;
 using SciFiLarpNetwork.Backend.Application.Networks;
@@ -98,6 +99,8 @@ using SciFiLarpNetwork.Backend.Infrastructure.NetworkSignIn;
 using SciFiLarpNetwork.Backend.Infrastructure.NetworkSignIn.CharacterSessionDocuments;
 using SciFiLarpNetwork.Backend.Infrastructure.Networks;
 using SciFiLarpNetwork.Backend.Infrastructure.Networks.NetworkDocuments;
+using SciFiLarpNetwork.Backend.Domain.Events.MedicalAnalysisEvents;
+using SciFiLarpNetwork.Backend.Infrastructure.MedicalAnalyses;
 using SciFiLarpNetwork.Backend.Infrastructure.News;
 using SciFiLarpNetwork.Backend.Infrastructure.Persistence.EventStore;
 using SciFiLarpNetwork.Backend.Infrastructure.Players;
@@ -237,6 +240,7 @@ public static class DependencyInjection
         services.AddSingleton<ScannedCards>();
         services.AddSingleton<IItemIdentificationService, ItemIdentificationService>();
         services.AddSingleton<ISubstanceIdentificationService, SubstanceIdentificationService>();
+        services.AddSingleton<IMedicalAnalysisService, MedicalAnalysisService>();
         services.AddSingleton<IEventPrintListService, EventPrintListService>();
         services.AddSingleton<IEventPrintPartService, EventPrintPartService>();
         services.AddHostedService<EventStoreSchemaInitializer>();
@@ -503,6 +507,8 @@ public static class DependencyInjection
 
             options.Events.AddEventType<ConditionCreated>();
             options.Events.AddEventType<ConditionDetailsChanged>();
+            options.Events.AddEventType<ConditionSampleCodeAdded>();
+            options.Events.AddEventType<ConditionSampleCodeRemoved>();
             options.Events.AddEventType<ConditionArchived>();
             options.Events.AddEventType<ConditionUnarchived>();
 
@@ -510,8 +516,17 @@ public static class DependencyInjection
             // and lists show a change right after it is saved.
             options.Projections.Add<ConditionProjection>(ProjectionLifecycle.Inline);
 
+            // In the same transaction as the event, so two conditions saved at the same moment never both get one code.
+            options.Projections.Add<ConditionSampleCodeProjection>(ProjectionLifecycle.Inline);
+
             options.Schema.For<ConditionDocument>()
                 .UniqueIndex(UniqueIndexType.Computed, condition => condition.NormalizedName);
+
+            options.Events.AddEventType<MedicalAnalysisStarted>();
+            options.Events.AddEventType<MedicalAnalysisStopped>();
+
+            // A start decides on the character's latest analysis and recent starts, and its answer is read right after it.
+            options.Projections.Add<MedicalAnalysisProjection>(ProjectionLifecycle.Inline);
 
             options.Events.AddEventType<CardTemplateUploaded>();
             options.Events.AddEventType<CardTemplateReset>();

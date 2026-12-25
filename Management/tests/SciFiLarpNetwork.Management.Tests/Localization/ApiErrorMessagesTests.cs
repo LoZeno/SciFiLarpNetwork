@@ -171,7 +171,9 @@ public sealed class ApiErrorMessagesTests
         "errors.notASubstance",
         "errors.substanceNotIdentifiable",
         "errors.tooManyAccessCodeAttempts",
-        "errors.datapadNoLongerWorks"
+        "errors.datapadNoLongerWorks",
+        "errors.tooManyAnalysisAttempts",
+        "errors.analysisStopped"
     ];
 
     private static readonly string[] Locales = ["en", "it"];

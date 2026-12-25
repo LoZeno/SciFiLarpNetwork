@@ -7,9 +7,9 @@
     x:DataType="vm:ConditionCatalogViewModel"
     Title="{Binding Title}"
     Width="560"
-    Height="640"
+    Height="700"
     MinWidth="400"
-    MinHeight="440"
+    MinHeight="520"
     WindowStartupLocation="CenterOwner">
   <DockPanel Margin="24">
     <StackPanel DockPanel.Dock="Top" Spacing="8">
@@ -28,6 +28,13 @@
           AutomationProperties.Name="{Binding DescriptionLabel}"
           IsReadOnly="True"
           Text="{Binding SelectedDescription}"
+          TextWrapping="Wrap" />
+      <TextBlock Text="{Binding SampleCodesLabel}" />
+      <TextBox
+          MaxHeight="80"
+          AutomationProperties.Name="{Binding SampleCodesLabel}"
+          IsReadOnly="True"
+          Text="{Binding SelectedSampleCodes}"
           TextWrapping="Wrap" />
       <WrapPanel IsVisible="{Binding CanWrite}">
         <Button Margin="0,0,8,8" Command="{Binding NewCommand}" Content="{Binding NewLabel}" />

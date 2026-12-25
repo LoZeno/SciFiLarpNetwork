@@ -181,6 +181,18 @@ internal sealed class FakeConditionApi : IManagementApiClient
             throw new ManagementApiException("errors.nameAlreadyUsed", HttpStatusCode.Conflict);
         }
 
+        string[] sampleCodes = [.. body.GetProperty("sampleCodes").EnumerateArray().Select(code => code.GetString()!)];
+        if (ConditionList.FirstOrDefault(other => other != condition && other.SampleCodes.Intersect(sampleCodes).Any()) is { } holder)
+        {
+            throw new ManagementApiException("errors.sampleCodeAlreadyUsed", HttpStatusCode.Conflict,
+                new Dictionary<string, IReadOnlyList<string>>
+                {
+                    ["sampleCode"] = [holder.SampleCodes.Intersect(sampleCodes).First()],
+                    ["sampleCodeHolder"] = [holder.Name]
+                });
+        }
+
+        condition.SampleCodes = sampleCodes;
         condition.Name = name;
         condition.Description = body.GetProperty("description").GetString()!.Trim();
     }
@@ -355,6 +367,7 @@ internal sealed class FakeConditionApi : IManagementApiClient
             conditionId = condition.Id,
             name = condition.Name,
             description = condition.Description,
+            sampleCodes = condition.SampleCodes,
             isArchived = condition.IsArchived,
             version = condition.Version
         });
@@ -385,6 +398,8 @@ internal sealed class FakeCondition(Guid id, string name, string description)
     public string Name { get; set; } = name;
 
     public string Description { get; set; } = description;
+
+    public IReadOnlyList<string> SampleCodes { get; set; } = [];
 
     public bool IsArchived { get; set; }
 

@@ -1,6 +1,7 @@
 using JasperFx;
 using Marten;
 using SciFiLarpNetwork.Backend.Application.Conditions;
+using SciFiLarpNetwork.Backend.Domain.Conditions;
 using SciFiLarpNetwork.Backend.Domain.Events.ConditionEvents;
 using SciFiLarpNetwork.Backend.Domain.Skills;
 using SciFiLarpNetwork.Backend.Infrastructure.Catalogs;
@@ -51,13 +52,19 @@ internal sealed class ConditionService(AttributedSessionFactory sessions, TimePr
         }
 
         var conditionId = Guid.NewGuid();
-        session.Events.StartStream<ConditionDocument>(conditionId, new ConditionCreated(
-            conditionId,
-            definition.Name.Trim(),
-            normalizedName,
-            definition.Description.Trim(),
-            timeProvider.GetUtcNow()));
-        return await SaveAsync(session, conditionId, cancellationToken);
+        var codes = StoredCodes(definition);
+        if (await FindCodeHolderAsync(session, codes, conditionId, cancellationToken) is { } holder)
+        {
+            return ConditionResult<ConditionSummary>.SampleCodeAlreadyUsed(holder);
+        }
+
+        var now = timeProvider.GetUtcNow();
+        session.Events.StartStream<ConditionDocument>(conditionId,
+        [
+            new ConditionCreated(conditionId, definition.Name.Trim(), normalizedName, definition.Description.Trim(), now),
+            .. CodeChanges(conditionId, [], codes, now)
+        ]);
+        return await SaveAsync(session, conditionId, codes, cancellationToken);
     }
 
     public async Task<ConditionResult<ConditionSummary>> UpdateConditionAsync(
@@ -84,15 +91,29 @@ internal sealed class ConditionService(AttributedSessionFactory sessions, TimePr
             return ConditionResult<ConditionSummary>.Failure(ConditionOutcome.NameAlreadyUsed);
         }
 
+        var codes = StoredCodes(definition);
+        if (await FindCodeHolderAsync(session, codes, conditionId, cancellationToken) is { } holder)
+        {
+            return ConditionResult<ConditionSummary>.SampleCodeAlreadyUsed(holder);
+        }
+
         var name = definition.Name.Trim();
         var description = definition.Description.Trim();
-        if (current.Name == name && current.Description == description)
+        var now = timeProvider.GetUtcNow();
+        object[] changes =
+        [
+            .. current.Name == name && current.Description == description
+                ? Array.Empty<object>()
+                : [new ConditionDetailsChanged(conditionId, name, normalizedName, description, now)],
+            .. CodeChanges(conditionId, current.SampleCodes, codes, now)
+        ];
+        if (changes.Length == 0)
         {
             return ConditionResult<ConditionSummary>.Success(ToSummary(current));
         }
 
-        stream.AppendOne(new ConditionDetailsChanged(conditionId, name, normalizedName, description, timeProvider.GetUtcNow()));
-        return await SaveAsync(session, conditionId, cancellationToken);
+        stream.AppendMany(changes);
+        return await SaveAsync(session, conditionId, codes, cancellationToken);
     }
 
     public Task<ConditionResult<ConditionSummary>> ArchiveConditionAsync(Guid conditionId,
@@ -120,7 +141,7 @@ internal sealed class ConditionService(AttributedSessionFactory sessions, TimePr
 
         var now = timeProvider.GetUtcNow();
         stream.AppendOne(archived ? new ConditionArchived(conditionId, now) : new ConditionUnarchived(conditionId, now));
-        return await SaveAsync(session, conditionId, cancellationToken);
+        return await SaveAsync(session, conditionId, [], cancellationToken);
     }
 
     private static ConditionOutcome ToOutcome(EditFetch fetch) =>
@@ -135,7 +156,30 @@ internal sealed class ConditionService(AttributedSessionFactory sessions, TimePr
             : sameName.AnyAsync(cancellationToken);
     }
 
-    private static async Task<ConditionResult<ConditionSummary>> SaveAsync(IDocumentSession session, Guid conditionId,
+    /// <summary>In alphabetical order, so two saves that take the same codes wait for each other instead of deadlocking.</summary>
+    private static string[] StoredCodes(ConditionDefinition definition) =>
+        [.. definition.SampleCodes.Select(SampleCodes.Normalize).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal)];
+
+    private static IEnumerable<object> CodeChanges(Guid conditionId, IReadOnlyList<string> current,
+        IReadOnlyList<string> wanted, DateTimeOffset now) =>
+    [
+        .. current.Except(wanted).Select(code => new ConditionSampleCodeRemoved(conditionId, code, now)),
+        .. wanted.Except(current).Select(code => new ConditionSampleCodeAdded(conditionId, code, now))
+    ];
+
+    /// <returns>One of the codes that another condition has, with that condition, or <see langword="null"/>.</returns>
+    private static async Task<SampleCodeHolder?> FindCodeHolderAsync(IQuerySession session, string[] codes, Guid conditionId,
+        CancellationToken cancellationToken)
+    {
+        var used = await session.LoadManyAsync<ConditionSampleCodeDocument>(cancellationToken, codes);
+        return used.FirstOrDefault(code => code.ConditionId != conditionId) is { } taken
+               && await session.LoadAsync<ConditionDocument>(taken.ConditionId, cancellationToken) is { } holder
+            ? new SampleCodeHolder(taken.Id, holder.Name)
+            : null;
+    }
+
+    /// <param name="codes">The sample codes the save may add.</param>
+    private async Task<ConditionResult<ConditionSummary>> SaveAsync(IDocumentSession session, Guid conditionId, string[] codes,
         CancellationToken cancellationToken)
     {
         try
@@ -147,7 +191,13 @@ internal sealed class ConditionService(AttributedSessionFactory sessions, TimePr
         }
         catch (DocumentAlreadyExistsException)
         {
-            // The unique index on NormalizedName rejects a concurrent command that claimed the same name.
+            // A concurrent command took one of the codes or, by the unique index on NormalizedName, the name.
+            await using var query = sessions.QuerySession();
+            if (await FindCodeHolderAsync(query, codes, conditionId, cancellationToken) is { } holder)
+            {
+                return ConditionResult<ConditionSummary>.SampleCodeAlreadyUsed(holder);
+            }
+
             return ConditionResult<ConditionSummary>.Failure(ConditionOutcome.NameAlreadyUsed);
         }
 
@@ -157,5 +207,5 @@ internal sealed class ConditionService(AttributedSessionFactory sessions, TimePr
     }
 
     private static ConditionSummary ToSummary(ConditionDocument condition) =>
-        new(condition.Id, condition.Name, condition.Description, condition.IsArchived, condition.Version);
+        new(condition.Id, condition.Name, condition.Description, condition.SampleCodes, condition.IsArchived, condition.Version);
 }

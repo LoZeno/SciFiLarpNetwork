@@ -5,6 +5,7 @@ import { aboutPath } from '../about/serverAbout';
 import { ContactsPage } from '../contacts/ContactsPage';
 import { DatapadsPage } from '../datapads/DatapadsPage';
 import { MailboxPage } from '../mailbox/MailboxPage';
+import { MedicalAnalysisPage } from '../medicalAnalysis/MedicalAnalysisPage';
 import { DeviceGate } from '../device/DeviceGate';
 import { DeviceRegistrationPage } from '../device/DeviceRegistrationPage';
 import { deviceRegistrationPath } from '../device/deviceApi';
@@ -43,6 +44,7 @@ const signedInPages = [
   { path: `${networkSelectionPath}/:code/datapads`, element: <DatapadsPage /> },
   { path: `${networkSelectionPath}/:code/identify-item`, element: <IdentifyItemPage /> },
   { path: `${networkSelectionPath}/:code/identify-substance`, element: <IdentifySubstancePage /> },
+  { path: `${networkSelectionPath}/:code/medical-analysis`, element: <MedicalAnalysisPage /> },
   { path: aboutPath, element: <AboutPage /> },
 ];
 

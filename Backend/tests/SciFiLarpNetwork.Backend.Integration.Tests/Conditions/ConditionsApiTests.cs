@@ -60,6 +60,21 @@ public sealed class ConditionsApiTests(AdministratorAuthenticationFactory factor
     }
 
     [Fact]
+    public async Task ReaderSeesTheSampleCodes()
+    {
+        using var client = factory.CreateClient();
+        await factory.CreateReaderAccountAsync(client);
+        await factory.Services.GetRequiredService<IConditionService>().CreateConditionAsync(
+            new ConditionDefinition("Fever", "Feels weak") { SampleCodes = ["XK42"] }, Token);
+        var token = await AdministratorAuthenticationFactory.SignInReaderAsync(client);
+
+        using var response = await GetAsync(client, token, ConditionsPath);
+
+        var fever = (await ReadAsync(response)).Root.GetProperty("entities")[0].GetProperty("properties");
+        Assert.Equal("XK42", fever.GetProperty("sampleCodes")[0].GetString());
+    }
+
+    [Fact]
     public async Task ReaderCannotCreateAConditionOrAssignOne()
     {
         using var client = factory.CreateClient();
@@ -68,7 +83,7 @@ public sealed class ConditionsApiTests(AdministratorAuthenticationFactory factor
         var conditionId = await CreateConditionAsync("Fever");
         var token = await AdministratorAuthenticationFactory.SignInReaderAsync(client);
 
-        using var create = await PostAsync(client, token, ConditionsPath, new { name = "Rash", description = "Itches" });
+        using var create = await PostAsync(client, token, ConditionsPath, new { name = "Rash", description = "Itches", sampleCodes = Array.Empty<string>() });
         using var assign = await PostAsync(client, token, AssignPath(characterId), new { version = 1, conditionId });
         using var conditions = await GetAsync(client, token, AssignPath(characterId));
 
@@ -82,7 +97,7 @@ public sealed class ConditionsApiTests(AdministratorAuthenticationFactory factor
         using var client = factory.CreateClient();
         var token = await AdministratorTokenAsync(client);
 
-        using var response = await PostAsync(client, token, ConditionsPath, new { name = " Fever ", description = "Feels weak" });
+        using var response = await PostAsync(client, token, ConditionsPath, new { name = " Fever ", description = "Feels weak", sampleCodes = Array.Empty<string>() });
 
         var document = await ReadAsync(response);
         Assert.Equal((HttpStatusCode.Created, "Fever", "update-condition,archive-condition"),
@@ -106,7 +121,7 @@ public sealed class ConditionsApiTests(AdministratorAuthenticationFactory factor
         using var client = factory.CreateClient();
         var token = await AdministratorTokenAsync(client);
 
-        using var response = await PostAsync(client, token, ConditionsPath, new { name = "Fever", description = new string('d', 2001) });
+        using var response = await PostAsync(client, token, ConditionsPath, new { name = "Fever", description = new string('d', 2001), sampleCodes = Array.Empty<string>() });
 
         Assert.Equal(new ErrorSnapshot(HttpStatusCode.BadRequest, "errors.invalidConditionDescription"), await ErrorAsync(response));
     }
@@ -118,7 +133,7 @@ public sealed class ConditionsApiTests(AdministratorAuthenticationFactory factor
         var token = await AdministratorTokenAsync(client);
         await CreateConditionAsync("Fever");
 
-        using var response = await PostAsync(client, token, ConditionsPath, new { name = "fever", description = "Again" });
+        using var response = await PostAsync(client, token, ConditionsPath, new { name = "fever", description = "Again", sampleCodes = Array.Empty<string>() });
 
         Assert.Equal(new ErrorSnapshot(HttpStatusCode.Conflict, "errors.nameAlreadyUsed"), await ErrorAsync(response));
     }
@@ -130,10 +145,10 @@ public sealed class ConditionsApiTests(AdministratorAuthenticationFactory factor
         var token = await AdministratorTokenAsync(client);
         var conditionId = await CreateConditionAsync("Fever");
         using var first = await PutAsync(client, token, $"{ConditionsPath}/{conditionId:D}",
-            new { version = 1, name = "Chill", description = "Cold" });
+            new { version = 1, name = "Chill", description = "Cold", sampleCodes = Array.Empty<string>() });
 
         using var response = await PutAsync(client, token, $"{ConditionsPath}/{conditionId:D}",
-            new { version = 1, name = "Heat", description = "Hot" });
+            new { version = 1, name = "Heat", description = "Hot", sampleCodes = Array.Empty<string>() });
 
         Assert.Equal(new ErrorSnapshot(HttpStatusCode.Conflict, "errors.staleVersion"), await ErrorAsync(response));
     }

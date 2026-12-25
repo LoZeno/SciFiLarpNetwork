@@ -24,6 +24,10 @@ import { contactsPath, type FakeContacts } from '../../stories/fakeApi/fakeConta
 import { datapadsPath, type FakeDatapads } from '../../stories/fakeApi/fakeDatapads';
 import { itemIdentificationPath, type FakeItems } from '../../stories/fakeApi/fakeItems';
 import { mailboxPath, type FakeMailbox } from '../../stories/fakeApi/fakeMailbox';
+import {
+  medicalAnalysisPath,
+  type FakeMedicalAnalyses,
+} from '../../stories/fakeApi/fakeMedicalAnalyses';
 import { newsPath, type FakeNews } from '../../stories/fakeApi/fakeNews';
 import { storagePath, type FakeStorage } from '../../stories/fakeApi/fakeStorage';
 import {
@@ -84,6 +88,8 @@ export interface TestServerOptions {
   readonly items?: FakeItems;
   /** The substances whose cards the signed-in character may scan. */
   readonly substances?: FakeSubstances;
+  /** The medical analyses of the signed-in character. */
+  readonly medicalAnalyses?: FakeMedicalAnalyses;
   /** The news of the signed-in network. */
   readonly news?: FakeNews;
   /** The version the server reports on the About page; the sample one when absent. */
@@ -283,6 +289,9 @@ export function stubDeviceServer(options: TestServerOptions = {}): RecordedReque
         url.pathname.startsWith(substanceIdentificationPath)
       ) {
         return options.substances.answer(method, url.pathname, body);
+      }
+      if (options.medicalAnalyses !== undefined && url.pathname.startsWith(medicalAnalysisPath)) {
+        return options.medicalAnalyses.answer(method, url.pathname, body);
       }
       if (options.storage !== undefined && url.pathname.startsWith(storagePath)) {
         return options.storage.answer(method, url.pathname, body);

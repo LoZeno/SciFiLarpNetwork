@@ -59,6 +59,9 @@ public sealed class MediaDatabaseCollection : ICollectionFixture<AdministratorAu
 [CollectionDefinition("Mailbox database")]
 public sealed class MailboxDatabaseCollection : ICollectionFixture<AdministratorAuthenticationFactory>;
 
+[CollectionDefinition("MedicalAnalyses database")]
+public sealed class MedicalAnalysesDatabaseCollection : ICollectionFixture<AdministratorAuthenticationFactory>;
+
 [CollectionDefinition("Messages database")]
 public sealed class MessagesDatabaseCollection : ICollectionFixture<AdministratorAuthenticationFactory>;
 

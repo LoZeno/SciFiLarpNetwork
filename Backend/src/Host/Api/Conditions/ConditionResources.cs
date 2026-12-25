@@ -142,7 +142,8 @@ internal sealed class ConditionResources(IApplicationText text, string pathBase,
     private SirenField[] ConditionFields(ConditionSummary? condition) =>
     [
         Field("name", "text", "conditions.name", condition?.Name),
-        Field("description", "textarea", "conditions.description", condition?.Description)
+        Field("description", "textarea", "conditions.description", condition?.Description),
+        Field("sampleCodes", "text", "conditions.sampleCodes", condition?.SampleCodes)
     ];
 
     private SirenField Field<T>(string name, string type, string titleKey, T? value) =>

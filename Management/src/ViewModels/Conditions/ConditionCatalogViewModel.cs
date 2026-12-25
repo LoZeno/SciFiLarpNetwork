@@ -14,6 +14,14 @@ namespace SciFiLarpNetwork.Management.ViewModels.Conditions;
 /// </summary>
 public sealed class ConditionCatalogViewModel : ScreenViewModel
 {
+    private const string SampleCodeAlreadyUsedCode = "errors.sampleCodeAlreadyUsed";
+
+    /// <summary>The error detail with the sample code that is already used.</summary>
+    private const string SampleCodeKey = "sampleCode";
+
+    /// <summary>The error detail naming the condition that already has a sample code.</summary>
+    private const string SampleCodeHolderKey = "sampleCodeHolder";
+
     private readonly IConditionDialogService _dialogs;
     private readonly string _href;
     private readonly AsyncCommand _reloadCommand;
@@ -68,6 +76,7 @@ public sealed class ConditionCatalogViewModel : ScreenViewModel
             OnPropertyChanged();
             OnPropertyChanged(nameof(ToggleArchivedLabel));
             OnPropertyChanged(nameof(SelectedDescription));
+            OnPropertyChanged(nameof(SelectedSampleCodes));
             NotifyCommandsChanged();
         }
     }
@@ -100,15 +109,26 @@ public sealed class ConditionCatalogViewModel : ScreenViewModel
 
     public string DescriptionLabel => Translate("conditions.description");
 
+    public string SampleCodesLabel => Translate("conditions.sampleCodes");
+
     public string ToggleArchivedLabel => Translate(SelectedEntry is { IsArchived: true } ? "skills.unarchive" : "skills.archive");
 
     public string SelectedDescription => SelectedEntry?.Description ?? string.Empty;
+
+    public string SelectedSampleCodes => string.Join(", ", SelectedEntry?.SampleCodes ?? []);
 
     public string? Placeholder => Entries.Count == 0 ? Translate("common.noResults") : null;
 
     public bool HasPlaceholder => Placeholder is not null;
 
     public override Task LoadAsync() => RunAsync(LoadCoreAsync);
+
+    private protected override string Describe(ManagementApiException failure) =>
+        failure.ErrorCode == SampleCodeAlreadyUsedCode
+        && failure.Errors.TryGetValue(SampleCodeHolderKey, out var names)
+        && failure.Errors.TryGetValue(SampleCodeKey, out var codes)
+            ? string.Format(CultureInfo.CurrentCulture, base.Describe(failure), string.Join(", ", names), string.Join(", ", codes))
+            : base.Describe(failure);
 
     private protected override void OnLocaleChanged() => _reloadCommand.Execute(null);
 
@@ -207,6 +227,7 @@ public sealed class ConditionCatalogViewModel : ScreenViewModel
     {
         editor.Name = condition.Name;
         editor.Description = condition.Description;
+        editor.ShowSampleCodes(condition.SampleCodes);
     }
 
     private ConditionListItem ToListItem(SirenSubEntity entity)
@@ -218,7 +239,10 @@ public sealed class ConditionCatalogViewModel : ScreenViewModel
             condition.Description,
             condition.IsArchived,
             entity.Href ?? throw MissingAction(),
-            condition.IsArchived ? $"{condition.Name} {Translate("conditions.archivedTag")}" : condition.Name);
+            condition.IsArchived ? $"{condition.Name} {Translate("conditions.archivedTag")}" : condition.Name)
+        {
+            SampleCodes = condition.SampleCodes
+        };
     }
 
     private bool CanChange() => CanWrite && !IsBusy && SelectedEntry is not null;

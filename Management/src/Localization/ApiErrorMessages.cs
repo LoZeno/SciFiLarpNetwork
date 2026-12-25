@@ -28,6 +28,8 @@ public static class ApiErrorMessages
         "errors.unknownCondition",
         "errors.conditionArchived",
         "errors.conditionAlreadyAssigned",
+        "errors.invalidSampleCode",
+        "errors.sampleCodeAlreadyUsed",
         "errors.conditionNotAssigned",
         "errors.unknownCardFlag",
         "errors.invalidCardFlagName",
