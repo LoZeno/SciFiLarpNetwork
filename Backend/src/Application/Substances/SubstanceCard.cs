@@ -8,6 +8,7 @@ namespace SciFiLarpNetwork.Backend.Application.Substances;
 public sealed record SubstanceCard(
     string SubstanceType,
     string Name,
+    SubstanceRole Role,
     string QrCode,
     SubstanceUseMode UseMode,
     string? Description,

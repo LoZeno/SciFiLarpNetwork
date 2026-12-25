@@ -1,5 +1,6 @@
 using Avalonia.Controls;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
 using SciFiLarpNetwork.Management.Localization;
 using SciFiLarpNetwork.Management.Tests.ViewModels.Items;
 using SciFiLarpNetwork.Management.ViewModels.Items;
@@ -114,6 +115,25 @@ public sealed class ItemWindowTests
         await catalogRunning;
 
         Assert.Equal((typeof(ItemCatalogEntryWindow), "New rarity"), result);
+    });
+
+    [Fact]
+    public Task ItemFormSaysThatTheDescriptionIsPublic() => AvaloniaUi.Run(async () =>
+    {
+        var owner = ShowOwner();
+        var screen = await LoadedScreenAsync(new FakeItemApi(), owner);
+        var running = screen.NewCommand.ExecuteAsync();
+        Dispatcher.UIThread.RunJobs();
+        var window = owner.OwnedWindows.Single();
+        var texts = window.GetVisualDescendants().OfType<TextBlock>()
+            .Where(block => block.IsEffectivelyVisible).Select(block => block.Text).ToArray();
+        window.Close();
+        Dispatcher.UIThread.RunJobs();
+        await running;
+
+        Assert.Contains(
+            "Public: every player sees it when they pick up the card. Describe what the item looks like, not what it does.",
+            texts);
     });
 
     private static async Task<(Type, string?)> OpenAsync(Window owner, Task running)

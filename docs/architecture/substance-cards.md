@@ -25,20 +25,21 @@ One print, reprint or preview holds one card kind; a selection of both is refuse
 | `labels` | object | Localized labels; see below. |
 | `cards` | list | One entry per card, in print order. |
 
-Both kinds have the labels `documentTitle`, `code`, `useMode`, `type`, `description`, `effect`, `efficacy` and `expires`. Ingredient cards also have `ingredient`, and substance cards `substance`; the default template prints neither, so the role's name is not on the card.
+Both kinds have the labels `documentTitle`, `code`, `useMode`, `type`, `description`, `effect`, `efficacy` and `expires`. Ingredient cards also have `ingredient`, and substance cards `substance`; the default template prints it on the front, and takes from it which kind of card it is printing.
 
 Each card:
 
 | Member | Type | Meaning |
 |---|---|---|
-| `substanceType` | text | The substance type's current name. |
+| `substanceType` | text | The substance type's current name. It can give away the role, so keep it off the outside of the card. |
 | `name` | text | The substance's name. |
+| `role` | text | The role in the label language, for example “Toxin”. Keep it off the outside of the card. |
 | `qrCode` | text | The copy's QR code: 32 lower-case hexadecimal digits. |
 | `code` | text | The copy's code to type, for example `7MJR-UKTX-YC5E`. |
 | `qrSvg` | text | The QR code drawn as SVG; use `image(bytes(card.qrSvg), format: "svg")`. |
 | `useMode` | text | The use mode in the label language, for example “Contact”. |
-| `description` | text or `none` | The description, when set. |
-| `effect` | text or `none` | The effect, when set. |
+| `description` | text or `none` | The public description, when set: what the substance looks like, not what it does. |
+| `effect` | text or `none` | The effect, when set: what it does. Keep it off the outside of the card. |
 | `efficacy` | number | The efficacy, 0 to 999. |
 | `expiresOn` | text or `none` | The expiry date as `YYYY-MM-DD`, when set. |
 | `isArchived` | true/false | Whether the substance is archived (only reprints include archived substances). |
@@ -47,16 +48,16 @@ User content is printed as entered; cost, rarity and the picture are not in the 
 
 ## Layout of the default template
 
-The sheet is the one of [item cards](item-cards.md#layout-of-the-default-template): printed on both sides, turned on the long edge, four cards per sheet, cut, folded and stapled. Text that does not fit is shrunk, then cut with “…”. An uploaded template keeps its own layout until it is replaced or reset; the data only gained members and labels on 2026-12-24.
+The sheet is the one of [item cards](item-cards.md#layout-of-the-default-template): printed on both sides, turned on the long edge, four cards per sheet, cut, folded and stapled. Text that does not fit is shrunk, then cut with “…”. The efficacy and the expiry date are never cut. An uploaded template keeps its own layout until it is replaced or reset; the data only gained members and labels on 2026-12-24, and `role` on 2026-12-25.
 
 | Panel | Place in the PDF | Content |
 |---|---|---|
-| Front | Outside, right | The QR code only. |
-| Back | Outside, left | The code to type, the use mode, the type, and the description when set. |
-| Inside left | Inside, left | The name. |
-| Inside right | Inside, right | The effect when set, the efficacy, and the expiry date when set. |
+| Front | Outside, right | “Ingredient” or “Substance”, the QR code, and the use mode. |
+| Back | Outside, left | The code to type, and the public description when set. |
+| Inside left | Inside, left | The name, and the role under it. |
+| Inside right | Inside, right | The type, the effect when set, the efficacy, and the expiry date when set. |
 
-The outside never prints the name, the role or the effect: players identify the substance, or open the staple when they use it. The type is on the outside because the user chose so (2026-12-24). A type belongs to one role, so a type name such as “Nerve agent” tells players the role; administrators choose type names that do not give away more than they want.
+The outside never prints the name, the type or the effect, and tells the role of ingredients only: players identify the substance, or open the staple when they use it. The type is inside because a type belongs to one role, so a type name such as “Nerve agent” would tell players the role (changed by the user on 2026-12-25). The description is public: it tells what the substance looks like, and every player sees it when they pick up the card.
 
 ## Uploaded templates
 

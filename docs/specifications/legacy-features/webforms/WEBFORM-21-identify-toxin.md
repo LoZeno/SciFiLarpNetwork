@@ -8,7 +8,7 @@ Requires the legacy identification skill (ID 2), scans a substance QR code, and 
 
 ## Decisions
 
-The decisions of [WEBFORM-20](WEBFORM-20-identify-substance.md) (approved 2026-12-18) apply: there is one **Identify substance** screen, and this row lets characters with **Gives Toxin Identification** read ingredients, toxins and drugs there.
+The decisions of [WEBFORM-20](WEBFORM-20-identify-substance.md) (approved 2026-12-18) apply: there is one **Identify substance** screen, and this row lets characters with **Gives Toxin Identification** read ingredients, toxins and drugs there. As there, the description is public and tells what the substance looks like, not what it does.
 
 ## Acceptance criteria
 

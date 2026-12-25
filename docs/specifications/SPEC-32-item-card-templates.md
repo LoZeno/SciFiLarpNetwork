@@ -39,6 +39,9 @@ Approved with the user on 2026-11-28:
 Changed by the user on 2026-12-24: the default template prints folded two-sided cards with a code to type (MANAGER-06). The card data gained `code`, and the labels gained `code` and `type`; nothing was removed, so uploaded templates still work and keep their own layout until an administrator replaces or resets them.
 
 
+Changed by the user on 2026-12-25: the default template prints the type above the QR code on the front, and the description and the charges on the back (MANAGER-06). The description is a public field: it tells what the item looks like, not what it does, so a template may print it on the outside; the effect belongs inside. The card data did not change.
+
+
 ## Verification
 
 - xUnit and integration tests cover the item-card kind as SPEC-29 does for character cards, and show that changing one kind leaves the other unchanged.

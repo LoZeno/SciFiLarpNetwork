@@ -28,6 +28,7 @@ public static class SubstanceCardPdf
             cards.Kind,
             CultureInfo.CurrentUICulture.TwoLetterISOLanguageName,
             SubstanceCardLabels.Localize(cards.Kind, text),
+            SubstanceCardLabels.Roles(text),
             SubstanceCardLabels.UseModes(text),
             cards.Cards);
         var templates = cards.Kind == SubstanceCardKind.Ingredient ? ingredientTemplates : substanceTemplates;

@@ -217,7 +217,7 @@ public sealed class ItemsApiTests(AdministratorAuthenticationFactory factory) : 
         using var response = await PdfRequestAsync(client, token, "print", new { printId = Guid.NewGuid(), itemIds = new[] { itemId }, copiesPerItem = 1 });
         var card = await FoldedCard.ReadAsync(response);
 
-        Assert.Equal(($"CODE {await PrintedCodeAsync(client, token, itemId)} Type: Type Medkit Description: A small kit.", string.Empty), (card.Back, card.Front));
+        Assert.Equal(($"CODE {await PrintedCodeAsync(client, token, itemId)} Description: A small kit. Charges: 3", "Type Medkit"), (card.Back, card.Front));
     }
 
     [Trait("Category", "Typst")]
@@ -232,7 +232,7 @@ public sealed class ItemsApiTests(AdministratorAuthenticationFactory factory) : 
         var card = await FoldedCard.ReadAsync(response);
 
         Assert.Equal(
-            ("Medkit", "Effect: Heals two wounds. Charges: 3 Expires: 2027-05-01"),
+            ("Medkit", "Effect: Heals two wounds. Expires: 2027-05-01"),
             (card.NamePage, card.EffectPage));
     }
 

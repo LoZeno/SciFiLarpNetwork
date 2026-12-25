@@ -250,11 +250,11 @@ public sealed class SubstancesApiTests(AdministratorAuthenticationFactory factor
 
     [Trait("Category", "Typst")]
     [Theory]
-    [InlineData("ingredient")]
-    [InlineData("medicine")]
-    [InlineData("toxin")]
-    [InlineData("drug")]
-    public async Task CardHidesItsNameRoleAndEffectOnTheOutside(string role)
+    [InlineData("ingredient", "INGREDIENT")]
+    [InlineData("medicine", "SUBSTANCE")]
+    [InlineData("toxin", "SUBSTANCE")]
+    [InlineData("drug", "SUBSTANCE")]
+    public async Task CardHidesItsNameRoleTypeAndEffectOnTheOutside(string role, string cardKind)
     {
         using var client = factory.CreateClient();
         var token = await AdministratorTokenAsync(client);
@@ -264,17 +264,17 @@ public sealed class SubstancesApiTests(AdministratorAuthenticationFactory factor
             new { printId = Guid.NewGuid(), substanceIds = new[] { substanceId }, copiesPerSubstance = 1 });
         var card = await FoldedCard.ReadAsync(response);
 
-        Assert.Equal(($"CODE {await PrintedCodeAsync(client, token, substanceId)} Use: Contact Type: Type Antidote Description: A clear liquid.", string.Empty),
+        Assert.Equal(($"CODE {await PrintedCodeAsync(client, token, substanceId)} Description: A clear liquid.", $"{cardKind} Contact"),
             (card.Back, card.Front));
     }
 
     [Trait("Category", "Typst")]
     [Theory]
-    [InlineData("ingredient")]
-    [InlineData("medicine")]
-    [InlineData("toxin")]
-    [InlineData("drug")]
-    public async Task CardHasTheNameAndTheEffectOnTheTwoInsidePages(string role)
+    [InlineData("ingredient", "Ingredient")]
+    [InlineData("medicine", "Medicine")]
+    [InlineData("toxin", "Toxin")]
+    [InlineData("drug", "Drug")]
+    public async Task CardHasTheNameWithTheRoleAndTheEffectOnTheTwoInsidePages(string role, string printedRole)
     {
         using var client = factory.CreateClient();
         var token = await AdministratorTokenAsync(client);
@@ -285,7 +285,7 @@ public sealed class SubstancesApiTests(AdministratorAuthenticationFactory factor
         var card = await FoldedCard.ReadAsync(response);
 
         Assert.Equal(
-            ("Antidote", "Effect: Heals two wounds. Efficacy: 7 Expires: 2027-05-01"),
+            ($"Antidote {printedRole}", "TYPE ANTIDOTE Effect: Heals two wounds. Efficacy: 7 Expires: 2027-05-01"),
             (card.NamePage, card.EffectPage));
     }
 
@@ -307,9 +307,9 @@ public sealed class SubstancesApiTests(AdministratorAuthenticationFactory factor
 
     [Trait("Category", "Typst")]
     [Theory]
-    [InlineData("ingredient")]
-    [InlineData("medicine")]
-    public async Task ItalianCardsUseItalianLabelsAndUseModes(string role)
+    [InlineData("ingredient", "INGREDIENTE", "Ingrediente")]
+    [InlineData("medicine", "SOSTANZA", "Medicinale")]
+    public async Task ItalianCardsUseItalianLabelsRolesAndUseModes(string role, string cardKind, string printedRole)
     {
         using var client = factory.CreateClient();
         var token = await AdministratorTokenAsync(client);
@@ -320,9 +320,9 @@ public sealed class SubstancesApiTests(AdministratorAuthenticationFactory factor
         var card = await FoldedCard.ReadAsync(response);
 
         Assert.Equal(
-            ("CODICE 2222-2222-2222 Uso: Contatto Tipo: Type Antidote Descrizione: A clear liquid.", "Antidote",
-                "Effetto: Heals two wounds. Efficacia: 7 Scadenza: 2027-05-01"),
-            (card.Back, card.NamePage, card.EffectPage));
+            ("CODICE 2222-2222-2222 Descrizione: A clear liquid.", $"{cardKind} Contatto", $"Antidote {printedRole}",
+                "TYPE ANTIDOTE Effetto: Heals two wounds. Efficacia: 7 Scadenza: 2027-05-01"),
+            (card.Back, card.Front, card.NamePage, card.EffectPage));
     }
 
     [Trait("Category", "Typst")]
