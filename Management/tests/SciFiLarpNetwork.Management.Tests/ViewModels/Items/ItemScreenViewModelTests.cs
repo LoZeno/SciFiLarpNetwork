@@ -731,6 +731,31 @@ public sealed class ItemScreenViewModelTests
     }
 
     [Fact]
+    public async Task PrintingTellsToPrintOnBothSides()
+    {
+        var api = new FakeItemApi();
+        api.AddItem("Medkit");
+        var screen = await SelectedScreenAsync(api);
+
+        await screen.PrintCommand.ExecuteAsync();
+
+        Assert.Contains("on both sides of the paper, flipped on the long edge", screen.StatusMessage, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task ReprintingTellsToPrintOnBothSides()
+    {
+        var api = new FakeItemApi();
+        api.AddCopy(api.AddItem("Medkit"));
+        var screen = await SelectedScreenAsync(api);
+        screen.SelectedCopies.Add(screen.Copies[0]);
+
+        await screen.ReprintCommand.ExecuteAsync();
+
+        Assert.Contains("on both sides of the paper, flipped on the long edge", screen.StatusMessage, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task ReprintSendsTheSelectedCopies()
     {
         var api = new FakeItemApi();

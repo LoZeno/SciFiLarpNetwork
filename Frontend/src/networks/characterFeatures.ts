@@ -5,6 +5,7 @@ import {
   mailboxRelation,
   newsFeedRelation,
   storageRelation,
+  substanceIdentificationRelation,
   type SirenLink,
 } from '../api/siren';
 import { networkSelectionPath } from './deviceNetworks';
@@ -33,6 +34,7 @@ export const characterFeatureRoutes: readonly CharacterFeatureRoute[] = [
   { relation: storageRelation, path: 'storage' },
   { relation: datapadReaderRelation, path: 'datapads' },
   { relation: itemIdentificationRelation, path: 'identify-item' },
+  { relation: substanceIdentificationRelation, path: 'identify-substance' },
 ];
 
 /**

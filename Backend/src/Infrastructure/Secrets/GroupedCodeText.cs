@@ -3,7 +3,7 @@ using System.Security.Cryptography;
 namespace SciFiLarpNetwork.Backend.Infrastructure.Secrets;
 
 /// <summary>
-/// Codes people read and type: random characters from the letters and digits without the look-alikes 0, O, 1, I and L,
+/// Codes people read and type: characters from the letters and digits without the look-alikes 0, O, 1, I and L,
 /// shown in groups of four joined by hyphens. Entry ignores case, spaces and hyphens.
 /// </summary>
 /// <param name="length">The number of code characters, a multiple of four.</param>
@@ -17,6 +17,28 @@ internal sealed class GroupedCodeText(int length)
 
     /// <returns>A new code from a cryptographically secure random generator, without hyphens.</returns>
     public string Create() => new(RandomNumberGenerator.GetItems<char>(Alphabet, length));
+
+    /// <returns><paramref name="number"/> written with the code characters as digits, without hyphens.</returns>
+    /// <exception cref="ArgumentOutOfRangeException">The number needs more characters than the code has.</exception>
+    public string FromNumber(ulong number)
+    {
+        var digits = new char[length];
+        var rest = number;
+        for (var index = length - 1; index >= 0; index--)
+        {
+            (rest, var digit) = Math.DivRem(rest, (ulong)Alphabet.Length);
+            digits[index] = Alphabet[(int)digit];
+        }
+
+        return rest == 0
+            ? new string(digits)
+            : throw new ArgumentOutOfRangeException(nameof(number), number, "The number does not fit in the code.");
+    }
+
+    /// <summary>The number <see cref="FromNumber"/> wrote as <paramref name="code"/>.</summary>
+    /// <param name="code">A normalized code of at most twelve characters.</param>
+    public static ulong ToNumber(string code) =>
+        code.Aggregate(0UL, (number, character) => (number * (ulong)Alphabet.Length) + (ulong)Alphabet.IndexOf(character));
 
     public static string Format(string code) => string.Join('-', code.Chunk(GroupLength).Select(group => new string(group)));
 

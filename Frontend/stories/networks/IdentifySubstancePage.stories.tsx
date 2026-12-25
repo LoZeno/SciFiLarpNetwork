@@ -1,0 +1,114 @@
+import type { Meta, StoryObj } from '@storybook/react-vite';
+import { expect, within } from 'storybook/test';
+import { IdentifySubstancePage } from '../../src/substances/IdentifySubstancePage';
+import { failure, type FakeSubstancesScenario } from '../fakeApi/FakeApiScenario';
+import { sampleQrCode } from '../fakeApi/fakeDatapads';
+import {
+  sampleSubstance,
+  sampleToxin,
+  substanceIdentificationFeature,
+  substancePrintedCode,
+  toxinPrintedCode,
+  type FakeSubstance,
+} from '../fakeApi/fakeSubstances';
+import { expectText, identifyCardStory, typeCode } from '../support/identifyCardStory';
+
+const meta = {
+  title: 'Player/Identify substance',
+  component: IdentifySubstancePage,
+} satisfies Meta<typeof IdentifySubstancePage>;
+
+export default meta;
+type Story = StoryObj<typeof meta>;
+
+function at(substance: Partial<FakeSubstance> = {}, scenario: FakeSubstancesScenario = {}) {
+  return identifyCardStory('identify-substance', [substanceIdentificationFeature], {
+    substances: { stored: [sampleSubstance(substance), sampleToxin()], ...scenario },
+  });
+}
+
+export const Ready: Story = {
+  parameters: at(),
+  play: (context) => expectText(context, 'substanceIdentification.scan'),
+};
+
+export const Identified: Story = {
+  parameters: at(),
+  play: async (context) => {
+    await typeCode(context, substancePrintedCode);
+    await expect(
+      await within(context.canvasElement).findByRole('img', { name: 'Antidote' }),
+    ).toBeVisible();
+  },
+};
+
+export const UsedUp: Story = {
+  parameters: at({ isCardActive: false }),
+  play: async (context) => {
+    await typeCode(context, substancePrintedCode);
+    await expectText(context, 'substanceIdentification.usedUp');
+  },
+};
+
+/** An ingredient with nothing but what every substance has. */
+export const PlainIngredient: Story = {
+  parameters: at({
+    name: 'Blue moss',
+    typeName: 'Herb',
+    role: 'ingredient',
+    description: undefined,
+    effect: undefined,
+    useMode: 'inert',
+    efficacy: 0,
+    expiresOn: undefined,
+    imageId: undefined,
+  }),
+  play: async (context) => {
+    await typeCode(context, substancePrintedCode);
+    await expectText(context, 'substances.role.ingredient');
+  },
+};
+
+export const LongTexts: Story = {
+  parameters: at({
+    name: 'Concentrated reconstruction serum with an auxiliary stabiliser',
+    description: 'A heavy vial with a cracked lid and a warning label in four languages. '.repeat(
+      8,
+    ),
+    effect: `Batch${'0123456789'.repeat(12)}`,
+  }),
+  play: async (context) => {
+    await typeCode(context, substancePrintedCode);
+    const effect = await within(context.canvasElement).findByText(/^Batch/);
+    await expect(effect.scrollWidth).toBeLessThanOrEqual(effect.clientWidth);
+  },
+};
+
+export const NotIdentifiable: Story = {
+  parameters: at(),
+  play: async (context) => {
+    await typeCode(context, toxinPrintedCode);
+    await expectText(context, 'errors.substanceNotIdentifiable');
+  },
+};
+
+export const NotASubstance: Story = {
+  parameters: at(),
+  play: async (context) => {
+    await typeCode(context, sampleQrCode);
+    await expectText(context, 'errors.notASubstance');
+  },
+};
+
+export const UnknownCode: Story = {
+  parameters: at(),
+  play: async (context) => {
+    await typeCode(context, '11112222333344445555666677778888');
+    await expectText(context, 'errors.codeNotRecognized');
+  },
+};
+
+export const CouldNotLoad: Story = {
+  parameters: at({}, { interruptions: { GET: failure(500, 'errors.requestFailed') } }),
+  play: (context) => expectText(context, 'common.retry'),
+};

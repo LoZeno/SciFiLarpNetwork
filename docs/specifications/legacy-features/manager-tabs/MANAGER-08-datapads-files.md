@@ -97,7 +97,7 @@ The datapad's hacking difficulty and the folders' and files' encryption levels f
 - The client gives every print an identifier, with the MANAGER-06 repeated-request rules.
 - **Reprint** prints existing copies again, one by one or as a whole earlier print, with the same QR codes, and creates nothing new. It works for archived datapads and deactivated copies.
 - **Preview cards** shows the selected datapads with a sample QR code and saves nothing.
-- The cards are rendered by Typst like item cards: four cards per A4 page, each row one card with the front on the left and the back on the right. The backend ships the default template `datapad-cards.typ`; administrators can replace it as defined in [SPEC-36](../../SPEC-36-datapad-card-templates.md).
+- The cards are rendered by Typst and printed on one side of the paper: four cards per A4 page, each row one card with the front on the left and the back on the right. The backend ships the default template `datapad-cards.typ`; administrators can replace it as defined in [SPEC-36](../../SPEC-36-datapad-card-templates.md).
 - **Datapad card.** Front: the label “Datapad”, the name, the copy's QR code, and the access code. Back: the description, when set.
 - Folders, files, hacking difficulty and encryption levels are not printed. Labels are localized; user content is printed as entered.
 

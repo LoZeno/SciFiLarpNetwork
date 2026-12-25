@@ -103,9 +103,12 @@ Effects, durations and costs are written as text in the effect field and the eff
 - The client gives every print an identifier before sending it. Sending the same identifier again with the same substances and number of copies returns the same cards and creates nothing new; with different content it is refused.
 - **Reprint** prints existing copies again, chosen one by one or as a whole earlier print, with the same QR codes. It creates nothing new, and it works for archived substances and deactivated copies. A reprint follows the same one-card rule.
 - **Preview cards** shows the selected substances with a sample QR code and saves nothing.
-- The cards are rendered by Typst like item cards: four cards per A4 page, each row one card with the front on the left and the back on the right. The backend ships one default template per card; administrators can replace them as defined in [SPEC-33](../../SPEC-33-substance-card-templates.md).
-- **Ingredient card.** Front: the label “Ingredient”, the name, the copy's QR code, and the use mode. Back: the type, the description, and the expiry date when set.
-- **Substance card.** Front: the label “Substance”, the copy's QR code, and the use mode. The name is not on the front, so players need to identify the substance. Back: the name, the type, the description, the effect, the efficacy, and the expiry date when set.
+- The cards are rendered by Typst like item cards: four cards per A4 sheet, each row one card. The backend ships one default template for both cards; administrators can replace them as defined in [SPEC-33](../../SPEC-33-substance-card-templates.md).
+- Changed by the user on 2026-12-24, so that a stapled card does not tell what it does until a player identifies it or uses it:
+  - Ingredient cards and substance cards look the same. They are printed on both sides of the paper, cut, folded in half like a book, and stapled.
+  - **Front:** the copy's QR code only. **Back:** the copy's code to type, the use mode, the type, and the description when set. The role is not printed, but the type can tell it: a type belongs to one role, so administrators choose type names that do not give away more than they want. The type editor says so under the name, also for a rename.
+  - **Inside:** the name on one page; the effect when set, the efficacy, and the expiry date when set on the other.
+  - The code to type, the message after a print or a reprint, and the help under the description are those of items ([MANAGER-06](MANAGER-06-items-components.md)).
 - Cost, rarity and image are not printed. Labels are localized; user content is printed as entered.
 
 ### Lists and rights
@@ -121,7 +124,7 @@ Approved with the user on 2026-11-30:
 
 - Substances have their own backend types, parallel to items; only small helpers (name and text rules, image checks, Typst) are shared. [SPEC-34](../../SPEC-34-shared-copies-and-printing.md) later replaces the parallel copy and print code with one shared part.
 - The API paths are `/api/v1/substance-types`, `/api/v1/substances`, `/api/v1/substance-copies`, `/api/v1/substance-images` and `/api/v1/substance-cards/{print,reprint,reprint-print,preview}`. The server picks the card from the role.
-- Printing uses the embedded default templates `ingredient-cards.typ` and `substance-cards.typ`; uploading templates is [SPEC-33](../../SPEC-33-substance-card-templates.md).
+- Both kinds of card print with one embedded default template, `substance-cards.typ` (changed on 2026-12-24); `ingredient-cards.typ` is only the download name of the ingredient card's template. Uploading templates is [SPEC-33](../../SPEC-33-substance-card-templates.md).
 - Recipes are unique across all substances, whatever their role.
 - Mixed selections are refused by print, reprint and preview.
 - The Management application has a **Substances** screen (Italian: **Sostanze**) after Items, laid out like the Items screen. A **Substance types** button opens the type list, whose rows read “Name (Role)”; a new type asks for a name and a role, and a rename changes only the name. Rarities stay managed on the Items screen.
@@ -130,7 +133,7 @@ Approved with the user on 2026-11-30:
 - In a new or cloned substance, the recipe is a draft sent with the first save. Removing a draft ingredient does not ask for confirmation, because nothing is saved yet. The draft checks the quantity (1 to 99) and the 20-ingredient limit in the ingredient dialog.
 - A clone leaves a type or rarity archived since unselected, because a new substance cannot use it. Items clone the same way.
 - The details show the role, the use mode and the efficacy.
-- The card data labels are `documentTitle`, `ingredient`, `useMode`, `type`, `description` and `expires` for ingredient cards, and `documentTitle`, `substance`, `useMode`, `type`, `description`, `effect`, `efficacy` and `expires` for substance cards. The use mode is sent as localized text. The files are `ingredient-cards.pdf` and `substance-cards.pdf`.
+- The card data and its labels are described in [Ingredient and substance cards](../../../architecture/substance-cards.md#the-cardsjson-data). The use mode is sent as localized text. The files are `ingredient-cards.pdf` and `substance-cards.pdf`.
 - Error texts that name items get substance codes of their own; neutral codes are reused. Item and substance descriptions use `errors.invalidLongDescription` (4,000 characters).
 
 ## Acceptance criteria

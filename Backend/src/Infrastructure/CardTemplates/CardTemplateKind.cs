@@ -17,7 +17,7 @@ internal sealed record CardTemplateKind(string Name, Guid StreamId, string Defau
 
     public static readonly CardTemplateKind Ingredient = new(CardTemplateKeys.Ingredient,
         CardTemplateDocuments.CardTemplateDocument.IngredientStreamId,
-        "SciFiLarpNetwork.Backend.Infrastructure.Substances.SubstanceCards.ingredient-cards.typ");
+        "SciFiLarpNetwork.Backend.Infrastructure.Substances.SubstanceCards.substance-cards.typ");
 
     public static readonly CardTemplateKind Substance = new(CardTemplateKeys.Substance,
         CardTemplateDocuments.CardTemplateDocument.SubstanceStreamId,

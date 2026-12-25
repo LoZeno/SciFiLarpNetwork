@@ -13,10 +13,10 @@ namespace SciFiLarpNetwork.Backend.Api.Substances;
 public static class SubstanceCardLabels
 {
     public static readonly IReadOnlyList<string> IngredientNames =
-        ["documentTitle", "ingredient", "useMode", "type", "description", "expires"];
+        ["documentTitle", "ingredient", "code", "useMode", "type", "description", "effect", "efficacy", "expires"];
 
     public static readonly IReadOnlyList<string> SubstanceNames =
-        ["documentTitle", "substance", "useMode", "type", "description", "effect", "efficacy", "expires"];
+        ["documentTitle", "substance", "code", "useMode", "type", "description", "effect", "efficacy", "expires"];
 
     public static IReadOnlyDictionary<string, string> Localize(SubstanceCardKind kind, IApplicationText text) =>
         kind == SubstanceCardKind.Ingredient

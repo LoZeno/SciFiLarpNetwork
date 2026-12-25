@@ -36,6 +36,9 @@ Approved with the user on 2026-11-28:
 - An uploaded template that fails on real data at print time gives `errors.cardRenderingFailed`, as for character cards.
 
 
+Changed by the user on 2026-12-24: the default template prints folded two-sided cards with a code to type (MANAGER-06). The card data gained `code`, and the labels gained `code` and `type`; nothing was removed, so uploaded templates still work and keep their own layout until an administrator replaces or resets them.
+
+
 ## Verification
 
 - xUnit and integration tests cover the item-card kind as SPEC-29 does for character cards, and show that changing one kind leaves the other unchanged.

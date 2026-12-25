@@ -38,7 +38,7 @@ The folders, files and levels are not on the card: players read them on their de
 
 ## Layout of the default template
 
-An A4 page holds four cards; each row is one card, 105 × 74.25 mm per side, as on item cards.
+An A4 page holds four cards; each row is one card, 105 × 74.25 mm per side, with the front on the left and the back on the right. The sheet is printed on one side only, then cut and folded; unlike item cards, nothing is printed inside.
 
 - **Front:** “DATAPAD”, the name, the QR code and the access code in a fixed-width font.
 - **Back:** the description, when set. Text that does not fit is shrunk, then cut with “…”.

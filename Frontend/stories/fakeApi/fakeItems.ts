@@ -1,7 +1,11 @@
 import { itemIdentificationRelation, itemImageRelation } from '../../src/api/siren';
-import type { Interruption } from './fakeContacts';
+import {
+  FakeCardIdentification,
+  identificationResource,
+  type FakeCard,
+} from './fakeCardIdentification';
 import { itemQrCode, sampleQrCode } from './fakeDatapads';
-import { errorResponse, sirenResponse } from './sirenResources';
+import { sirenResponse } from './sirenResources';
 
 export const itemIdentificationPath = '/api/v1/device/item-identification';
 
@@ -14,9 +18,10 @@ export const itemIdentificationFeature = {
   href: itemIdentificationPath,
 };
 
-export interface FakeItem {
-  /** The QR code of its one card. */
-  readonly qrCode: string;
+/** The code printed on the sample item's card. */
+export const itemPrintedCode = '7MJR-UKTX-YC5E';
+
+export interface FakeItem extends FakeCard {
   readonly isCardActive: boolean;
   readonly name: string;
   readonly typeName: string;
@@ -30,6 +35,7 @@ export interface FakeItem {
 export function sampleItem(values: Partial<FakeItem> = {}): FakeItem {
   return {
     qrCode: itemQrCode,
+    printedCode: itemPrintedCode,
     isCardActive: true,
     name: 'Medkit',
     typeName: 'Tool',
@@ -42,65 +48,31 @@ export function sampleItem(values: Partial<FakeItem> = {}): FakeItem {
   };
 }
 
+export type FakeItems = FakeCardIdentification<FakeItem>;
+
 /** The server's items as a player identifies them; the card of the sample datapad is known, but is no item. */
-export class FakeItems {
-  private readonly interruptions = new Map<string, Interruption[]>();
-
-  constructor(private readonly stored: readonly FakeItem[] = []) {}
-
-  /** Interrupts the next request with this method and route: `GET` or `POST /identifications`. */
-  interrupt(request: string, interruption: Interruption): this {
-    this.interruptions.set(request, [...(this.interruptions.get(request) ?? []), interruption]);
-    return this;
-  }
-
-  /** @throws a `TypeError`, as `fetch` does, when the request or its answer is lost. */
-  answer(method: string, path: string, body: unknown): Response {
-    const request = `${method} ${path.slice(itemIdentificationPath.length)}`.trim();
-    const interruption = this.interruptions.get(request)?.shift();
-    if (typeof interruption === 'object') {
-      return errorResponse(interruption.status, interruption.code);
-    }
-    if (interruption !== undefined) {
-      throw new TypeError('Failed to fetch');
-    }
-    if (request === 'GET') {
-      return sirenResponse(identificationResource);
-    }
-    return request === 'POST /identifications'
-      ? this.identify((body as { readonly code?: unknown }).code)
-      : errorResponse(404, 'errors.notFound');
-  }
-
-  private identify(scanned: unknown): Response {
-    const code = String(scanned).trim().toLowerCase();
-    const item = this.stored.find(({ qrCode }) => qrCode === code);
-    if (item !== undefined) {
-      return sirenResponse(itemResource(item));
-    }
-    return code === sampleQrCode
-      ? errorResponse(409, 'errors.notAnItem')
-      : errorResponse(404, 'errors.codeNotRecognized');
-  }
+export function fakeItems(stored?: readonly FakeItem[]): FakeItems {
+  return new FakeCardIdentification(
+    {
+      path: itemIdentificationPath,
+      resource: identificationResource(itemIdentificationPath, 'item-identification', {
+        name: 'identify-item',
+        title: 'Identify item',
+      }),
+      identify: (item) => sirenResponse(itemResource(item)),
+      otherCard: { qrCode: sampleQrCode, error: 'errors.notAnItem' },
+    },
+    stored,
+  );
 }
 
-const identificationResource = {
-  class: ['item-identification'],
-  properties: {},
-  links: [{ rel: ['self'], href: itemIdentificationPath }],
-  actions: [
-    {
-      name: 'identify-item',
-      title: 'Identify item',
-      href: `${itemIdentificationPath}/identifications`,
-      method: 'POST',
-      type: 'application/json',
-      fields: [{ name: 'code', type: 'text' }],
-    },
-  ],
-};
-
-function itemResource({ qrCode: _qrCode, isCardActive, imageId, ...facts }: FakeItem) {
+function itemResource({
+  qrCode: _qrCode,
+  printedCode: _printedCode,
+  isCardActive,
+  imageId,
+  ...facts
+}: FakeItem) {
   return {
     class: ['identified-item'],
     properties: { ...facts, isUsedUp: !isCardActive },

@@ -29,8 +29,7 @@ public sealed class PlayerMediaController(IMediaLibraryService media) : Controll
             return DeviceErrorResults.Create(HttpContext, MediaErrors.ToApiException(MediaOutcome.NotFound));
         }
 
-        Response.Headers.XContentTypeOptions = "nosniff";
-        Response.Headers.CacheControl = "private, max-age=31536000, immutable";
+        Response.MarkAsUnchangingFile();
         return File(stored.Content, stored.MediaType, enableRangeProcessing: true);
     }
 }

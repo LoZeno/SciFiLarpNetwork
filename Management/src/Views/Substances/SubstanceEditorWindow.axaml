@@ -101,6 +101,7 @@
             MaxLength="4000"
             Text="{Binding Description, Mode=TwoWay}"
             TextWrapping="Wrap" />
+        <TextBlock FontSize="12" Text="{Binding DescriptionHelp}" TextWrapping="Wrap" />
         <TextBlock Text="{Binding EffectLabel}" />
         <TextBox
             Height="110"

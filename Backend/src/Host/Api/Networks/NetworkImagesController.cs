@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using SciFiLarpNetwork.Backend.Api.Media;
 using SciFiLarpNetwork.Backend.Application.Administration;
 using SciFiLarpNetwork.Backend.Application.Networks;
 
@@ -18,8 +19,7 @@ public sealed class NetworkImagesController(INetworkBackgroundImageService image
     {
         var image = await imageService.GetImageAsync(imageId, cancellationToken)
             ?? throw NetworkErrors.ToApiException(NetworkOutcome.NotFound);
-        Response.Headers.XContentTypeOptions = "nosniff";
-        Response.Headers.CacheControl = "private, max-age=31536000, immutable";
+        Response.MarkAsUnchangingFile();
         return File(image.Content, image.MediaType);
     }
 }

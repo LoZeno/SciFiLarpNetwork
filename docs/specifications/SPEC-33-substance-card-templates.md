@@ -39,6 +39,9 @@ Approved with the user on 2026-12-01:
 - The Management application already lists every kind the API returns; only the reset texts are added.
 
 
+Changed by the user on 2026-12-24: the default cards are folded, two-sided, and have a code to type (MANAGER-07). Ingredient cards and substance cards now share one default template and the same card data, and stay two kinds with their own uploaded templates. The data only gained members and labels, so uploaded templates still work and keep their own layout until an administrator replaces or resets them.
+
+
 ## Verification
 
 - xUnit and integration tests cover the ingredient-card and substance-card kinds as SPEC-29 does for character cards, and show that changing one kind leaves the other kinds unchanged.

@@ -85,4 +85,57 @@ public sealed class CopyLookupTests(AdministratorAuthenticationFactory factory) 
 
         Assert.Null(found);
     }
+
+    [Trait("Category", "Typst")]
+    [Theory]
+    [InlineData("00000000000000000000000000000000", "2222-2222-2222")]
+    [InlineData("3f2a9c4e7b1d4e8a9c6b2d5e8f1a3c7b", "7MJR-UKTX-YC5E")]
+    [InlineData("ffffffffffff4fffbfffffffffffffff", "RQBX-AC35-4KQH")]
+    public async Task PrintedCodeOfAQrCodeNeverChanges(string qrCode, string printedCode)
+    {
+        Assert.Equal(printedCode, await PrintedCodes.OfAsync(factory, qrCode));
+    }
+
+    [Trait("Category", "Typst")]
+    [Fact]
+    public async Task EveryCopyIsFoundByItsPrintedCode()
+    {
+        var medkit = await items.ItemAsync("Medkit");
+        var cards = (await items.Prints.PrintAsync(Guid.NewGuid(), [medkit.ItemId], 5, Token)).Value!.Cards;
+
+        List<string> found = [];
+        foreach (var card in cards)
+        {
+            var copy = await Lookup.FindByCodeAsync(await PrintedCodes.OfAsync(factory, card.QrCode), Token);
+            found.Add(copy!.CopyId.ToString("N"));
+        }
+
+        Assert.Equal(cards.Select(card => card.QrCode), found);
+    }
+
+    [Trait("Category", "Typst")]
+    [Fact]
+    public async Task PrintedCodeIsFoundInAnyCaseAndSpacing()
+    {
+        var medkit = await items.ItemAsync("Medkit");
+        var card = (await items.Prints.PrintAsync(Guid.NewGuid(), [medkit.ItemId], 1, Token)).Value!.Cards.Single();
+        var code = await PrintedCodes.OfAsync(factory, card.QrCode);
+
+        var found = await Lookup.FindByCodeAsync($" {code.ToLowerInvariant().Replace('-', ' ')} ", Token);
+
+        Assert.Equal(medkit.ItemId, found!.SubjectId);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("7KQM-3XFA")]
+    [InlineData("7KQM-3XFA-V9TR")]
+    [InlineData("ZZZZ-ZZZZ-ZZZZ")]
+    [InlineData("0123456789abcdef0123456789abcdef")]
+    public async Task TextThatIsNoPrintedCodeOfACopyIsNotFound(string text)
+    {
+        var found = await Lookup.FindByCodeAsync(text, Token);
+
+        Assert.Null(found);
+    }
 }

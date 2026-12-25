@@ -236,6 +236,7 @@ public static class DependencyInjection
         services.AddSingleton<ICopyLookup, CopyLookup>();
         services.AddSingleton<ScannedCards>();
         services.AddSingleton<IItemIdentificationService, ItemIdentificationService>();
+        services.AddSingleton<ISubstanceIdentificationService, SubstanceIdentificationService>();
         services.AddSingleton<IEventPrintListService, EventPrintListService>();
         services.AddSingleton<IEventPrintPartService, EventPrintPartService>();
         services.AddHostedService<EventStoreSchemaInitializer>();

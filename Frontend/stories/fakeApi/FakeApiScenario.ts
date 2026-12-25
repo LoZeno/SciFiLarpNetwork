@@ -4,6 +4,7 @@ import type { FakeItem } from './fakeItems';
 import type { FakeMessage } from './fakeMailbox';
 import type { FakeNewsStory } from './fakeNews';
 import type { FakeStorageItem } from './fakeStorage';
+import type { FakeSubstance } from './fakeSubstances';
 import type { SirenFeature } from './sirenResources';
 
 /** A refusal the fake API answers with: an HTTP status and the stable error code in a Siren error entity. */
@@ -56,6 +57,8 @@ export interface FakeApiScenario {
   readonly datapads?: FakeDatapadsScenario;
   /** The items whose cards the character may scan; none when absent. */
   readonly items?: FakeItemsScenario;
+  /** The substances whose cards the character may scan; none when absent. */
+  readonly substances?: FakeSubstancesScenario;
   /** The character's mailbox; empty when absent. Each time the story opens it starts like this again. */
   readonly mailbox?: FakeMailboxScenario;
   /** The news of the network; none when absent. Each time the story opens it starts like this again. */
@@ -88,9 +91,13 @@ export interface FakeDatapadsScenario {
   readonly interruptions?: Readonly<Record<string, Interruption>>;
 }
 
-export interface FakeItemsScenario {
-  readonly stored?: readonly FakeItem[];
-  /** Answers every item picture as if its file were missing. */
+export type FakeItemsScenario = FakeCardsScenario<FakeItem>;
+
+export type FakeSubstancesScenario = FakeCardsScenario<FakeSubstance>;
+
+export interface FakeCardsScenario<Card> {
+  readonly stored?: readonly Card[];
+  /** Answers every picture of these cards as if its file were missing. */
   readonly picturesMissing?: boolean;
   /** What happens to requests: `GET` for the screen or `POST /identifications`. */
   readonly interruptions?: Readonly<Record<string, Interruption>>;

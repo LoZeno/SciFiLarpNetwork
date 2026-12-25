@@ -3,6 +3,7 @@ using System.Net.Http.Headers;
 using System.Text;
 using System.Text.Json;
 using SciFiLarpNetwork.Backend.Tests.Integration.Api;
+using SciFiLarpNetwork.Backend.Tests.Integration.Copies;
 using SciFiLarpNetwork.Backend.Tests.Integration.Items;
 using SciFiLarpNetwork.Common.Siren;
 using UglyToad.PdfPig;
@@ -16,18 +17,6 @@ public sealed class SubstancesApiTests(AdministratorAuthenticationFactory factor
     private const string TypesPath = "/local/api/v1/substance-types";
     private const string RaritiesPath = "/local/api/v1/rarities";
     private const string CardsPath = "/local/api/v1/substance-cards";
-
-    private static readonly string[] IngredientCardWords =
-        ["INGREDIENT", "Salt", "Use:", "Contact", "Type:", "Description:", "liquid.", "Expires:", "2027-05-01"];
-
-    private static readonly string[] SubstanceOnlyLabels = ["Effect:", "Efficacy:"];
-
-    private static readonly string[] SubstanceFrontWords = ["SUBSTANCE", "Use:", "Contact"];
-
-    private static readonly string[] SubstanceBackWords =
-        ["Antidote", "Type:", "Description:", "Effect:", "wounds.", "Efficacy:", "7", "Expires:", "2027-05-01"];
-
-    private static readonly string[] ItalianCardWords = ["SOSTANZA", "Uso:", "Contatto", "Efficacia:", "Scadenza:"];
 
     private static CancellationToken Token => SubstanceTestData.Token;
 
@@ -260,77 +249,97 @@ public sealed class SubstancesApiTests(AdministratorAuthenticationFactory factor
     }
 
     [Trait("Category", "Typst")]
-    [Fact]
-    public async Task IngredientCardShowsTheNameOnTheFrontAndTheDetailsOnTheBack()
+    [Theory]
+    [InlineData("ingredient")]
+    [InlineData("medicine")]
+    [InlineData("toxin")]
+    [InlineData("drug")]
+    public async Task CardHidesItsNameRoleAndEffectOnTheOutside(string role)
     {
         using var client = factory.CreateClient();
         var token = await AdministratorTokenAsync(client);
-        var saltId = await SubstanceIdAsync(client, token, "Salt", "ingredient");
+        var substanceId = await SubstanceIdAsync(client, token, "Antidote", role);
 
         using var response = await PdfRequestAsync(client, token, "print",
-            new { printId = Guid.NewGuid(), substanceIds = new[] { saltId }, copiesPerSubstance = 1 });
+            new { printId = Guid.NewGuid(), substanceIds = new[] { substanceId }, copiesPerSubstance = 1 });
+        var card = await FoldedCard.ReadAsync(response);
 
-        Assert.Empty(IngredientCardWords.Except(await PdfWordsAsync(response)));
+        Assert.Equal(($"CODE {await PrintedCodeAsync(client, token, substanceId)} Use: Contact Type: Type Antidote Description: A clear liquid.", string.Empty),
+            (card.Back, card.Front));
+    }
+
+    [Trait("Category", "Typst")]
+    [Theory]
+    [InlineData("ingredient")]
+    [InlineData("medicine")]
+    [InlineData("toxin")]
+    [InlineData("drug")]
+    public async Task CardHasTheNameAndTheEffectOnTheTwoInsidePages(string role)
+    {
+        using var client = factory.CreateClient();
+        var token = await AdministratorTokenAsync(client);
+        var substanceId = await SubstanceIdAsync(client, token, "Antidote", role);
+
+        using var response = await PdfRequestAsync(client, token, "print",
+            new { printId = Guid.NewGuid(), substanceIds = new[] { substanceId }, copiesPerSubstance = 1 });
+        var card = await FoldedCard.ReadAsync(response);
+
+        Assert.Equal(
+            ("Antidote", "Effect: Heals two wounds. Efficacy: 7 Expires: 2027-05-01"),
+            (card.NamePage, card.EffectPage));
     }
 
     [Trait("Category", "Typst")]
     [Fact]
-    public async Task IngredientCardHasNoEffectOrEfficacy()
+    public async Task ReprintedCardHasTheSameCode()
     {
         using var client = factory.CreateClient();
         var token = await AdministratorTokenAsync(client);
-        var saltId = await SubstanceIdAsync(client, token, "Salt", "ingredient");
+        var substanceId = await SubstanceIdAsync(client, token, "Antidote", "medicine");
+        var printId = Guid.NewGuid();
+        using var first = await PdfRequestAsync(client, token, "print",
+            new { printId, substanceIds = new[] { substanceId }, copiesPerSubstance = 1 });
 
-        using var response = await PdfRequestAsync(client, token, "print",
-            new { printId = Guid.NewGuid(), substanceIds = new[] { saltId }, copiesPerSubstance = 1 });
+        using var second = await PdfRequestAsync(client, token, "reprint-print", new { printId });
 
-        Assert.Empty(SubstanceOnlyLabels.Intersect(await PdfWordsAsync(response)));
+        Assert.Equal((await FoldedCard.ReadAsync(first)).Back, (await FoldedCard.ReadAsync(second)).Back);
     }
 
     [Trait("Category", "Typst")]
-    [Fact]
-    public async Task SubstanceCardShowsTheNameOnlyOnTheBack()
+    [Theory]
+    [InlineData("ingredient")]
+    [InlineData("medicine")]
+    public async Task ItalianCardsUseItalianLabelsAndUseModes(string role)
     {
         using var client = factory.CreateClient();
         var token = await AdministratorTokenAsync(client);
-        var antidoteId = await SubstanceIdAsync(client, token, "Antidote", "medicine");
-
-        using var response = await PdfRequestAsync(client, token, "print",
-            new { printId = Guid.NewGuid(), substanceIds = new[] { antidoteId }, copiesPerSubstance = 1 });
-
-        var (front, back) = await FrontAndBackWordsAsync(response, [.. SubstanceFrontWords, "Antidote"], SubstanceBackWords);
-
-        Assert.Equal((string.Join(' ', SubstanceFrontWords), string.Join(' ', SubstanceBackWords)),
-            (string.Join(' ', front), string.Join(' ', back)));
-    }
-
-    [Trait("Category", "Typst")]
-    [Fact]
-    public async Task ItalianCardsUseItalianLabelsAndUseModes()
-    {
-        using var client = factory.CreateClient();
-        var token = await AdministratorTokenAsync(client);
-        var antidoteId = await SubstanceIdAsync(client, token, "Antidote", "medicine");
+        var antidoteId = await SubstanceIdAsync(client, token, "Antidote", role);
 
         using var response = await PdfRequestAsync(client, token, "preview",
             new { substanceIds = new[] { antidoteId }, copiesPerSubstance = 1 }, "it");
+        var card = await FoldedCard.ReadAsync(response);
 
-        Assert.Empty(ItalianCardWords.Except(await PdfWordsAsync(response)));
+        Assert.Equal(
+            ("CODICE 2222-2222-2222 Uso: Contatto Tipo: Type Antidote Descrizione: A clear liquid.", "Antidote",
+                "Effetto: Heals two wounds. Efficacia: 7 Scadenza: 2027-05-01"),
+            (card.Back, card.NamePage, card.EffectPage));
     }
 
     [Trait("Category", "Typst")]
-    [Fact]
-    public async Task PrintedPdfHasOnePagePerFourCards()
+    [Theory]
+    [InlineData(4, 2)]
+    [InlineData(5, 4)]
+    public async Task PrintedPdfHasAnOutsideAndAnInsidePagePerFourCards(int copies, int pages)
     {
         using var client = factory.CreateClient();
         var token = await AdministratorTokenAsync(client);
         var antidoteId = await SubstanceIdAsync(client, token, "Antidote", "medicine");
 
         using var response = await PdfRequestAsync(client, token, "print",
-            new { printId = Guid.NewGuid(), substanceIds = new[] { antidoteId }, copiesPerSubstance = 5 });
+            new { printId = Guid.NewGuid(), substanceIds = new[] { antidoteId }, copiesPerSubstance = copies });
 
         using var pdf = PdfDocument.Open(await response.Content.ReadAsByteArrayAsync(Token));
-        Assert.Equal(2, pdf.NumberOfPages);
+        Assert.Equal(pages, pdf.NumberOfPages);
     }
 
     [Trait("Category", "Typst")]
@@ -531,26 +540,13 @@ public sealed class SubstancesApiTests(AdministratorAuthenticationFactory factor
         return await client.SendAsync(request, Token);
     }
 
-    private static async Task<string[]> PdfWordsAsync(HttpResponseMessage response)
+    /// <summary>The code to type of the substance's only copy.</summary>
+    private async Task<string> PrintedCodeAsync(HttpClient client, string token, Guid substanceId)
     {
-        using var pdf = PdfDocument.Open(await response.Content.ReadAsByteArrayAsync(Token));
-        return [.. pdf.GetPages().SelectMany(page => page.GetWords()).Select(word => word.Text)];
-    }
-
-    /// <summary>
-    /// Which of <paramref name="frontWords"/> are on the card's front (left half) and which of <paramref name="backWords"/>
-    /// are on its back (right half).
-    /// </summary>
-    private static async Task<(string[] Front, string[] Back)> FrontAndBackWordsAsync(HttpResponseMessage response,
-        string[] frontWords, string[] backWords)
-    {
-        using var pdf = PdfDocument.Open(await response.Content.ReadAsByteArrayAsync(Token));
-        var page = pdf.GetPage(1);
-        var words = page.GetWords().ToArray();
-        var middle = page.Width / 2;
-        var front = words.Where(word => word.BoundingBox.Left < middle).Select(word => word.Text).ToHashSet();
-        var back = words.Where(word => word.BoundingBox.Left >= middle).Select(word => word.Text).ToHashSet();
-        return ([.. frontWords.Where(front.Contains)], [.. backWords.Where(back.Contains)]);
+        using var copies = await AdministratorAuthenticationFactory.SendAuthorizedAsync(client, HttpMethod.Get,
+            $"{SubstancesPath}/{substanceId:D}/copies", token);
+        var qrCode = Property((await JsonAsync(copies)).GetProperty("entities")[0], "qrCode").GetString()!;
+        return await PrintedCodes.OfAsync(factory, qrCode);
     }
 
     private static async Task<JsonElement> JsonAsync(HttpResponseMessage response) =>

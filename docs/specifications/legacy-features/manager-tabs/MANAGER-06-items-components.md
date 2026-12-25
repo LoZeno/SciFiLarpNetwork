@@ -81,8 +81,14 @@ An item is a definition, like a class: it says what a kind of object is. The phy
 - The client gives every print an identifier before sending it. Sending the same identifier again with the same items and number of copies returns the same cards and creates nothing new; with different content it is refused.
 - **Reprint** prints existing copies again, chosen one by one or as a whole earlier print, with the same QR codes. It creates nothing new, and it works for archived items and deactivated copies.
 - **Preview cards** shows the selected items with a sample QR code and saves nothing.
-- The cards are rendered by Typst like character cards ([MANAGER-13](MANAGER-13-character-cards.md)): four cards per A4 page, each row one card with the front on the left and the back on the right. The backend ships one default item-card template; administrators can replace it as defined in [SPEC-32](../../SPEC-32-item-card-templates.md).
-- **Front:** the type, the name, and the copy's QR code. **Back:** the description, the effect, the charges, and the expiry date when set. Cost, rarity and image are not printed. Labels are localized; user content is printed as entered.
+- The cards are rendered by Typst like character cards ([MANAGER-13](MANAGER-13-character-cards.md)): four cards per A4 sheet, each row one card. The backend ships one default item-card template; administrators can replace it as defined in [SPEC-32](../../SPEC-32-item-card-templates.md).
+- Changed by the user on 2026-12-24, so that a stapled card does not tell what it does until a player identifies it or uses it:
+  - Cards are printed on both sides of the paper, cut, folded in half like a book, and stapled.
+  - **Front:** the copy's QR code only. **Back:** the copy's code to type, the type, and the description when set.
+  - **Inside:** the name on one page; the effect, the charges, and the expiry date, each when set, on the other.
+  - After a print or a reprint, the Management application says to print the default cards on both sides, flipped on the long edge. The item editor says that the description is on the outside and must not reveal the name or the effect.
+- The **code to type** is for when the QR code cannot be scanned. It looks like the code of a network access card, but it is not tied to an event: it is made together with the QR code, never changes, and works until the copy is deactivated, exactly as the QR code does.
+- Cost, rarity and image are not printed. Labels are localized; user content is printed as entered.
 
 ### Lists and rights
 

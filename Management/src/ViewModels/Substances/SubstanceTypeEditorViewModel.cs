@@ -29,6 +29,8 @@ public sealed class SubstanceTypeEditorViewModel : CatalogEditorViewModel
 
     public bool ChoosesRole => Roles.Count > 0;
 
+    public string NameHelp => Translate("substances.typeNameHelp");
+
     public string RoleLabel => Translate("substances.role");
 
     public string RoleHelp => Translate("substances.roleHelp");

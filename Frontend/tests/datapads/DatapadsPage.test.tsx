@@ -2,7 +2,6 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-li
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AppRouter } from '../../src/app/AppRouter';
 import { LocaleProvider } from '../../src/i18n/LocaleProvider';
-import type { QrScanner } from '../../src/scanning/qrScanner';
 import {
   datapadFile,
   datapadFolder,
@@ -17,28 +16,10 @@ import {
 import { FakeStorage, storageFeature } from '../../stories/fakeApi/fakeStorage';
 import { DataMemoryRouter } from '../../stories/support/DataMemoryRouter';
 import { stubDeviceServer, type RecordedRequest } from '../device/deviceTestServer';
+import { camera } from '../scanning/fakeCamera';
 import { QuietLiveUpdates } from '../signedIn/QuietLiveUpdates';
 
-/** What the camera reads as soon as it starts; `null` while the player refuses the camera. */
-const camera = vi.hoisted((): { reads: string | null } => ({ reads: null }));
-
-vi.mock('../../src/scanning/qrScanner', () => ({
-  createBrowserQrScanner: (): QrScanner => ({
-    getCameraAvailability: () => 'available',
-    listCameras: async () => [],
-    startCamera: async (_video, _deviceId, onDecoded) => {
-      const { reads } = camera;
-      if (reads === null) {
-        throw new DOMException('Denied', 'NotAllowedError');
-      }
-      queueMicrotask(() => onDecoded(reads));
-      return { stop: () => undefined };
-    },
-    decodeImage: async () => {
-      throw new Error('No image is read in these tests');
-    },
-  }),
-}));
+vi.mock('../../src/scanning/qrScanner', () => import('../scanning/fakeCamera'));
 
 const saveRoute = 'POST /openings/:id/files/:id/saved-copies';
 const unknownQrCode = '11112222333344445555666677778888';

@@ -5,7 +5,6 @@ using Microsoft.Extensions.DependencyInjection;
 using SciFiLarpNetwork.Backend.Api.CharacterFeatures;
 using SciFiLarpNetwork.Backend.Api.NetworkSignIn;
 using SciFiLarpNetwork.Backend.Application.CharacterCategories;
-using SciFiLarpNetwork.Backend.Application.GameSettings;
 using SciFiLarpNetwork.Backend.Application.Players;
 using SciFiLarpNetwork.Backend.Application.Skills;
 using SciFiLarpNetwork.Backend.Domain.CharacterCategories;
@@ -27,10 +26,9 @@ public sealed class CharacterHomeApiTests(AdministratorAuthenticationFactory fac
     private const string SessionCookiePrefix = "character-session=";
 
     private readonly NetworkSignInTestData data = new(factory);
+    private readonly GameFlagTestData gameFlags = new(factory);
 
     private static CancellationToken Token => TestContext.Current.CancellationToken;
-
-    private ICharacterSkillService CharacterSkills => factory.Services.GetRequiredService<ICharacterSkillService>();
 
     private ISkillService Skills => factory.Services.GetRequiredService<ISkillService>();
 
@@ -150,7 +148,7 @@ public sealed class CharacterHomeApiTests(AdministratorAuthenticationFactory fac
     public async Task SessionLinksAFeatureWhoseSkillTheSpeciesGives()
     {
         var setup = await SignedInAsync();
-        var skill = await CreateSkillAsync(SampleCharacterFeatures.RequiredFlag);
+        var skill = await gameFlags.CreateSkillAsync(SampleCharacterFeatures.RequiredFlag);
         await factory.Services.GetRequiredService<ICharacterCategoryService>().CreateEntryAsync(
             CharacterCategoryList.Species,
             new CharacterCategoryDefinition("Synthetic", null, null, [new BaselineSkill(skill.SkillId, 1)]), Token);
@@ -354,43 +352,17 @@ public sealed class CharacterHomeApiTests(AdministratorAuthenticationFactory fac
         });
 
     /// <summary>Switches the sample feature's flag, as a game master does between two player requests.</summary>
-    private async Task OpenToEveryoneAsync(long version, bool isOpen)
-    {
-        var result = await factory.Services.GetRequiredService<IGameSettingsService<OpenToEveryone>>()
-            .SaveAsync(version, OpenToEveryone.Default with { TechnicalWorkbench = isOpen }, Token);
-        if (result.Outcome != GameSettingsOutcome.Succeeded)
-        {
-            throw new InvalidOperationException(result.Outcome.ToString());
-        }
-    }
+    private Task OpenToEveryoneAsync(long version, bool isOpen) =>
+        gameFlags.SaveOpenToEveryoneAsync(version, OpenToEveryone.Default with { TechnicalWorkbench = isOpen });
 
     private Task<IReadOnlySet<GameFlag>> GameFlagsAsync(Guid characterId) =>
         factory.Services.GetRequiredService<ICharacterGameFlagService>().GetGameFlagsAsync(characterId, Token);
 
-    private async Task<SkillSummary> CreateSkillAsync(GameFlag gameFlag, params Guid[] talentIds) =>
-        (await Skills.CreateSkillAsync(
-            new SkillDefinition("Slicing", null, 0, false, false, talentIds, [gameFlag], [], [], []), Token)).Value!;
+    private Task<SkillSummary> BuySkillAsync(Setup setup, GameFlag gameFlag) =>
+        gameFlags.BuySkillAsync(setup.Character.CharacterId, gameFlag);
 
-    private async Task<SkillSummary> BuySkillAsync(Setup setup, GameFlag gameFlag)
-    {
-        var talent = (await factory.Services.GetRequiredService<ITalentService>()
-            .CreateTalentAsync(new TalentDefinition("Technology", null, [], [], []), Token)).Value!;
-        var skill = await CreateSkillAsync(gameFlag, talent.TalentId);
-        await SaveSkillsAsync(setup, new CharacterSkillsDefinition(
-            [talent.TalentId], [new SkillPurchase(skill.SkillId, talent.TalentId, 1, null)]));
-        return skill;
-    }
-
-    private async Task SaveSkillsAsync(Setup setup, CharacterSkillsDefinition definition)
-    {
-        var characterId = setup.Character.CharacterId;
-        var current = (await CharacterSkills.GetCharacterSkillsAsync(characterId, Token))!;
-        var result = await CharacterSkills.SaveCharacterSkillsAsync(characterId, current.Version, definition, Token);
-        if (result.Outcome != RosterOutcome.Succeeded)
-        {
-            throw new InvalidOperationException(result.Outcome.ToString());
-        }
-    }
+    private Task SaveSkillsAsync(Setup setup, CharacterSkillsDefinition definition) =>
+        gameFlags.SaveSkillsAsync(setup.Character.CharacterId, definition);
 
     private sealed record Setup(
         HttpClient Client,
