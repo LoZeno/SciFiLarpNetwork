@@ -292,10 +292,11 @@ public sealed class CharacterHomeApiTests(AdministratorAuthenticationFactory fac
                 yield return $"{endpoint.DisplayName}: no character session check";
             }
 
-            if (feature.RequiredFlag is { } flag
-                && !endpoint.Metadata.GetOrderedMetadata<RequireGameFlagAttribute>().Any(guard => guard.GameFlag == flag))
+            if (feature.RequiredFlags.Count > 0
+                && !endpoint.Metadata.GetOrderedMetadata<RequireGameFlagAttribute>()
+                    .Any(guard => guard.GameFlags.ToHashSet().SetEquals(feature.RequiredFlags)))
             {
-                yield return $"{endpoint.DisplayName}: no check for {flag}";
+                yield return $"{endpoint.DisplayName}: no check for {string.Join(" or ", feature.RequiredFlags)}";
             }
         }
     }

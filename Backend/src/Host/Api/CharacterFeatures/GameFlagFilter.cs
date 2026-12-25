@@ -7,7 +7,9 @@ using SciFiLarpNetwork.Backend.Domain.Skills;
 
 namespace SciFiLarpNetwork.Backend.Api.CharacterFeatures;
 
-internal sealed class GameFlagFilter(ICharacterGameFlagService characterGameFlags, GameFlag requiredFlag) : IAsyncActionFilter
+/// <param name="requiredFlags">The flags that open the action; any one of them is enough.</param>
+internal sealed class GameFlagFilter(ICharacterGameFlagService characterGameFlags, GameFlag[] requiredFlags)
+    : IAsyncActionFilter
 {
     public async Task OnActionExecutionAsync(ActionExecutingContext context, ActionExecutionDelegate next)
     {
@@ -15,7 +17,7 @@ internal sealed class GameFlagFilter(ICharacterGameFlagService characterGameFlag
         var current = httpContext.Features.GetRequiredFeature<CurrentCharacterSession>();
         var gameFlags = await characterGameFlags.GetGameFlagsAsync(
             current.Session.CharacterId, httpContext.RequestAborted);
-        if (!gameFlags.Contains(requiredFlag))
+        if (!requiredFlags.Any(gameFlags.Contains))
         {
             context.Result = DeviceErrorResults.Create(httpContext, CharacterFeatureErrors.SkillRequired());
             return;

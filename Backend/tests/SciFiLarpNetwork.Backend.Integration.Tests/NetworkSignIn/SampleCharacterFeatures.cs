@@ -14,5 +14,5 @@ internal static class SampleCharacterFeatures
 
     public static CharacterFeature NeedsASkill { get; } =
         new("urn:scifilarnetwork:rels:sample-skilled", "/api/v1/contract-test/character-action/skilled",
-            "networkSignIn.accessCode", RequiredFlag);
+            "networkSignIn.accessCode", [RequiredFlag]);
 }

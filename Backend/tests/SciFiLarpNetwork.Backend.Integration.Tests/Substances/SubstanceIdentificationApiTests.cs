@@ -15,7 +15,7 @@ using static SciFiLarpNetwork.Backend.Tests.Integration.Substances.SubstanceTest
 
 namespace SciFiLarpNetwork.Backend.Tests.Integration.Substances;
 
-/// <summary>Identifying substances by a code on their card over HTTP, and the player route for their pictures (WEBFORM-20).</summary>
+/// <summary>Identifying substances by a code on their card over HTTP, and the player route for their pictures (WEBFORM-20, WEBFORM-21).</summary>
 [Collection("Substances database")]
 public sealed class SubstanceIdentificationApiTests(AdministratorAuthenticationFactory factory)
     : CardIdentificationApiTestsBase(factory, "substance", "errors.notASubstance")
@@ -32,10 +32,12 @@ public sealed class SubstanceIdentificationApiTests(AdministratorAuthenticationF
 
     private readonly SubstanceTestData substances = new(factory);
 
-    [Fact]
-    public async Task HomeOffersIdentifyingSubstancesToACharacterWithTheSkill()
+    [Theory]
+    [InlineData(GameFlag.GivesChemicalIdentification)]
+    [InlineData(GameFlag.GivesToxinIdentification)]
+    public async Task HomeOffersIdentifyingSubstancesToACharacterWithTheSkill(GameFlag gameFlag)
     {
-        var kira = await IdentifierAsync();
+        var kira = await IdentifierAsync(gameFlag);
 
         Assert.Equal(IdentificationPath, (await SessionAsync(kira)).LinkHref(IdentificationRelation));
     }
@@ -48,21 +50,26 @@ public sealed class SubstanceIdentificationApiTests(AdministratorAuthenticationF
         Assert.DoesNotContain(IdentificationRelation, (await SessionAsync(kira)).Root.GetRawText(), StringComparison.Ordinal);
     }
 
-    [Fact]
-    public async Task HomeOffersIdentifyingSubstancesWhenItIsOpenToEveryone()
+    [Theory]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    public async Task HomeOffersIdentifyingSubstancesWhenItIsOpenToEveryone(bool substancesOpen, bool toxinsOpen)
     {
         var kira = await Characters.SignedInAsync();
-        await OpenToEveryoneAsync();
+        await OpenToEveryoneAsync(substancesOpen, toxinsOpen);
 
         Assert.Equal(IdentificationPath, (await SessionAsync(kira)).LinkHref(IdentificationRelation));
     }
 
     [Theory]
-    [InlineData(SubstanceRole.Medicine, "medicine")]
-    [InlineData(SubstanceRole.Ingredient, "ingredient")]
-    public async Task CardShowsItsSubstance(SubstanceRole role, string roleName)
+    [InlineData(GameFlag.GivesChemicalIdentification, SubstanceRole.Medicine, "medicine")]
+    [InlineData(GameFlag.GivesChemicalIdentification, SubstanceRole.Ingredient, "ingredient")]
+    [InlineData(GameFlag.GivesToxinIdentification, SubstanceRole.Ingredient, "ingredient")]
+    [InlineData(GameFlag.GivesToxinIdentification, SubstanceRole.Toxin, "toxin")]
+    [InlineData(GameFlag.GivesToxinIdentification, SubstanceRole.Drug, "drug")]
+    public async Task CardShowsItsSubstance(GameFlag gameFlag, SubstanceRole role, string roleName)
     {
-        var kira = await IdentifierAsync();
+        var kira = await IdentifierAsync(gameFlag);
         var card = await CardAsync(await substances.SubstanceAsync("Antidote", role));
 
         var substance = await IdentifiedAsync(kira, card.QrCode);
@@ -77,11 +84,13 @@ public sealed class SubstanceIdentificationApiTests(AdministratorAuthenticationF
                 substance.Property("isUsedUp").GetBoolean()));
     }
 
-    [Fact]
-    public async Task AdministratorDataIsNeverSent()
+    [Theory]
+    [InlineData(GameFlag.GivesChemicalIdentification, SubstanceRole.Medicine)]
+    [InlineData(GameFlag.GivesToxinIdentification, SubstanceRole.Toxin)]
+    public async Task AdministratorDataIsNeverSent(GameFlag gameFlag, SubstanceRole role)
     {
-        var kira = await IdentifierAsync();
-        var card = await CardAsync(await AntidoteWithARecipeAsync());
+        var kira = await IdentifierAsync(gameFlag);
+        var card = await CardAsync(await SubstanceWithARecipeAsync(role));
 
         using var response = await IdentifyAsync(kira, card.QrCode);
         using var body = JsonDocument.Parse(await response.Content.ReadAsStringAsync(Token));
@@ -91,11 +100,13 @@ public sealed class SubstanceIdentificationApiTests(AdministratorAuthenticationF
             body.RootElement.GetProperty("properties").EnumerateObject().Select(property => property.Name).Order());
     }
 
-    [Fact]
-    public async Task RecipeIsNotSentAsEntitiesEither()
+    [Theory]
+    [InlineData(GameFlag.GivesChemicalIdentification, SubstanceRole.Medicine)]
+    [InlineData(GameFlag.GivesToxinIdentification, SubstanceRole.Toxin)]
+    public async Task RecipeIsNotSentAsEntitiesEither(GameFlag gameFlag, SubstanceRole role)
     {
-        var kira = await IdentifierAsync();
-        var card = await CardAsync(await AntidoteWithARecipeAsync());
+        var kira = await IdentifierAsync(gameFlag);
+        var card = await CardAsync(await SubstanceWithARecipeAsync(role));
 
         using var response = await IdentifyAsync(kira, card.QrCode);
 
@@ -103,11 +114,12 @@ public sealed class SubstanceIdentificationApiTests(AdministratorAuthenticationF
     }
 
     [Theory]
-    [InlineData(SubstanceRole.Toxin)]
-    [InlineData(SubstanceRole.Drug)]
-    public async Task SubstanceOfARoleTheCharacterCannotReadIsRefused(SubstanceRole role)
+    [InlineData(GameFlag.GivesChemicalIdentification, SubstanceRole.Toxin)]
+    [InlineData(GameFlag.GivesChemicalIdentification, SubstanceRole.Drug)]
+    [InlineData(GameFlag.GivesToxinIdentification, SubstanceRole.Medicine)]
+    public async Task SubstanceOfARoleTheCharacterCannotReadIsRefused(GameFlag gameFlag, SubstanceRole role)
     {
-        var kira = await IdentifierAsync();
+        var kira = await IdentifierAsync(gameFlag);
         var card = await CardAsync(await substances.SubstanceAsync("Nightshade", role));
 
         using var response = await IdentifyAsync(kira, card.QrCode);
@@ -153,7 +165,7 @@ public sealed class SubstanceIdentificationApiTests(AdministratorAuthenticationF
     public async Task EveryCharacterIdentifiesASubstanceWhenItIsOpenToEveryone()
     {
         var kira = await Characters.SignedInAsync();
-        await OpenToEveryoneAsync();
+        await OpenToEveryoneAsync(substances: true, toxins: false);
 
         var substance = await IdentifiedAsync(kira, (await CardAsync()).QrCode);
 
@@ -161,15 +173,44 @@ public sealed class SubstanceIdentificationApiTests(AdministratorAuthenticationF
     }
 
     [Fact]
-    public async Task OpeningItToEveryoneDoesNotOpenToxins()
+    public async Task EveryCharacterIdentifiesAToxinWhenToxinsAreOpenToEveryone()
     {
         var kira = await Characters.SignedInAsync();
-        await OpenToEveryoneAsync();
+        await OpenToEveryoneAsync(substances: false, toxins: true);
         var card = await CardAsync(await substances.SubstanceAsync("Nightshade", SubstanceRole.Toxin));
+
+        var toxin = await IdentifiedAsync(kira, card.QrCode);
+
+        Assert.Equal("Nightshade", toxin.Property("name").GetString());
+    }
+
+    [Theory]
+    [InlineData(true, false, SubstanceRole.Toxin)]
+    [InlineData(false, true, SubstanceRole.Medicine)]
+    public async Task OpeningOneIdentificationToEveryoneDoesNotOpenTheOther(
+        bool substancesOpen, bool toxinsOpen, SubstanceRole role)
+    {
+        var kira = await Characters.SignedInAsync();
+        await OpenToEveryoneAsync(substancesOpen, toxinsOpen);
+        var card = await CardAsync(await substances.SubstanceAsync("Nightshade", role));
 
         using var response = await IdentifyAsync(kira, card.QrCode);
 
         Assert.Equal(NotIdentifiable, await ErrorAsync(response));
+    }
+
+    [Theory]
+    [InlineData(SubstanceRole.Medicine)]
+    [InlineData(SubstanceRole.Toxin)]
+    public async Task OpenIdentificationAddsToTheCharactersOwn(SubstanceRole role)
+    {
+        var kira = await IdentifierAsync(GameFlag.GivesChemicalIdentification);
+        await OpenToEveryoneAsync(substances: false, toxins: true);
+        var card = await CardAsync(await substances.SubstanceAsync("Nightshade", role));
+
+        var substance = await IdentifiedAsync(kira, card.QrCode);
+
+        Assert.Equal("Nightshade", substance.Property("name").GetString());
     }
 
     [Fact]
@@ -213,10 +254,13 @@ public sealed class SubstanceIdentificationApiTests(AdministratorAuthenticationF
     }
 
     /// <summary>A signed-in character that owns a skill with Gives Chemical Identification.</summary>
-    private protected override async Task<SignedInCharacter> IdentifierAsync()
+    private protected override Task<SignedInCharacter> IdentifierAsync() =>
+        IdentifierAsync(GameFlag.GivesChemicalIdentification);
+
+    private async Task<SignedInCharacter> IdentifierAsync(GameFlag gameFlag)
     {
         var character = await Characters.SignedInAsync();
-        await gameFlags.BuySkillAsync(character.Summary.CharacterId, GameFlag.GivesChemicalIdentification);
+        await gameFlags.BuySkillAsync(character.Summary.CharacterId, gameFlag);
         return character;
     }
 
@@ -233,8 +277,12 @@ public sealed class SubstanceIdentificationApiTests(AdministratorAuthenticationF
     private protected override Task DeactivateAsync(IdentifiableCard card) =>
         substances.Copies.DeactivateCopyAsync(card.CopyId, Token);
 
-    private Task OpenToEveryoneAsync() =>
-        gameFlags.SaveOpenToEveryoneAsync(0, OpenToEveryone.Default with { SubstanceIdentification = true });
+    private Task OpenToEveryoneAsync(bool substances, bool toxins) =>
+        gameFlags.SaveOpenToEveryoneAsync(0, OpenToEveryone.Default with
+        {
+            SubstanceIdentification = substances,
+            ToxinIdentification = toxins
+        });
 
     private async Task<SirenDocument> SessionAsync(SignedInCharacter character) =>
         await ReadAsync(await Characters.SendAsync(character, HttpMethod.Get, "/local/api/v1/device/character-session"));
@@ -247,10 +295,10 @@ public sealed class SubstanceIdentificationApiTests(AdministratorAuthenticationF
         return new IdentifiableCard(copy.CopyId, copy.QrCode);
     }
 
-    private async Task<SubstanceSummary> AntidoteWithARecipeAsync()
+    private async Task<SubstanceSummary> SubstanceWithARecipeAsync(SubstanceRole role)
     {
         var moss = await substances.IngredientAsync("Blue moss");
-        return await substances.SubstanceAsync("Antidote", SubstanceRole.Medicine,
+        return await substances.SubstanceAsync("Antidote", role,
             new SubstanceIngredient(moss.SubstanceId, 2));
     }
 }

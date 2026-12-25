@@ -5,12 +5,13 @@ namespace SciFiLarpNetwork.Backend.Api.CharacterFeatures;
 internal static class FeatureGameFlags
 {
     /// <summary>
-    /// Refuses an improvement flag as the flag a feature needs: it counts only with its access flag, which is the one
-    /// that opens the feature.
+    /// Refuses an improvement flag as a flag that opens a feature: it counts only with its access flag, which is the
+    /// one that opens the feature.
     /// </summary>
-    public static GameFlag Checked(GameFlag flag, string parameterName) =>
-        flag.IsImprovement
+    public static IReadOnlyList<GameFlag> Checked(IReadOnlyList<GameFlag> flags, string parameterName) =>
+        flags.Any(flag => flag.IsImprovement)
             ? throw new ArgumentException(
-                $"{flag} raises a level and does not open a feature; require its access flag instead.", parameterName)
-            : flag;
+                $"{string.Join(", ", flags.Where(flag => flag.IsImprovement))} raises a level and does not open a feature; require its access flag instead.",
+                parameterName)
+            : flags;
 }
