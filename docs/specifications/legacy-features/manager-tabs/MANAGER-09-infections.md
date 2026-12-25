@@ -31,7 +31,12 @@
 
 ### Sample codes
 
-Sample codes that map to conditions (the legacy enzyme codes) are not part of this specification. [WEBFORM-06](../webforms/WEBFORM-06-manual-medical-analysis.md) defines them when the medical analysis is built: on 2026-12-18 the user approved adding zero or more codes to each condition in the **Condition catalog** dialog.
+[WEBFORM-06](../webforms/WEBFORM-06-manual-medical-analysis.md) defines the sample codes (the legacy enzyme codes) and added them to this catalog.
+
+- A condition has zero or more codes of 3–16 letters and digits, stored in upper case. A code belongs to one condition only, archived ones included.
+- Administrators add and remove codes in the condition editor of the **Condition catalog** dialog; they are saved with the condition. A code typed but not yet added is saved too.
+- The catalog lists the codes of the selected condition, for readers too.
+- A malformed code is refused with `errors.invalidSampleCode`, and a code of another condition with `errors.sampleCodeAlreadyUsed`, which names that condition.
 
 ## Decisions
 
@@ -52,7 +57,7 @@ Approved by the user on 2026-12-04.
 | 11 | Concurrency | Every change is checked against the version; a stale change gets `errors.staleVersion`. |
 | 12 | Error codes | Reuse `errors.invalidName`, `errors.nameAlreadyUsed`, and `errors.staleVersion`. New: `errors.conditionArchived`, `errors.conditionAlreadyAssigned`, `errors.conditionNotAssigned`, `errors.invalidConditionDescription`, and `errors.unknownCondition` for a condition that does not exist (approved separately on 2026-12-04). |
 | 13 | Words | English “Conditions”, Italian “Condizioni”. |
-| 14 | Sample codes | Not in this specification; WEBFORM-06 defines them. |
+| 14 | Sample codes | Zero or more per condition, by the rules of WEBFORM-06 (approved on 2026-12-18). |
 | 15 | Character card and web client | No change. |
 
 ## Acceptance criteria

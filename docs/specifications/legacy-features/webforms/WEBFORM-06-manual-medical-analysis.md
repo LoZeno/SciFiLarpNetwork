@@ -6,10 +6,6 @@
 
 Requires the legacy medical-analysis ability (skill ID 3), accepts a manually entered enzyme code, simulates a 30-second analysis, and displays the linked infection name/description or an unrecognized-enzyme result.
 
-## Open design note
-
-The legacy enzyme codes (a code mapped to one condition) were entered directly in the database. [MANAGER-09](../manager-tabs/MANAGER-09-infections.md) defines the condition catalog but not these sample codes, so this specification must define how sample codes are stored and administered before it is implemented.
-
 ## Legacy check
 
 Analysed in the Holonet3 repository on 2026-12-18 (`AnalisiMedica\AnalisiMedica.aspx.cs`, `AnalisiMedica\NewAnalisiMedica.aspx.cs`): the manual page needed skill 3, looked the typed code up in the enzyme table (`EnzimaInfezione`), waited 30 seconds, and showed that one condition or “Impossibile identificare l'enzima.” The QR page scanned a character's card code as a blood sample, waited 30 seconds, and listed all that character's conditions, “healthy”, or “not blood”; it checked no skill.
@@ -41,6 +37,16 @@ Approved with the user on 2026-12-18, during the backlog grooming before Phase F
 - A character has one running analysis at a time: starting a new one, by code or by scan, cancels the old one.
   - A character can start at most 10 analyses a minute, so codes cannot be guessed by trying them all, even with the wait time at 0. Over the limit, the server answers `errors.tooManyAnalysisAttempts`: "Too many analyses. Wait a minute and try again." / "Troppe analisi. Attendi un minuto e riprova.".
 - Asking for the result of a cancelled analysis answers `errors.analysisStopped`: “This analysis was stopped. Start it again.” (Italian “Questa analisi è stata interrotta. Avviala di nuovo.”), never “Sample not recognized.” This happens, for example, when the character starts another analysis on a second device.
+
+Chosen when this row was built (2026-12-25), for the user to check in the pull request:
+
+- Sample codes are stored and shown in upper case.
+- Creating or changing a condition must always send its sample codes, so that no client removes them by leaving them out.
+- A malformed typed code is refused at once, without a wait, and uses up no start.
+- An analysis belongs to the session that started it. Another session of the same character gets `errors.analysisStopped`.
+- A start has no close request. A late copy of an old start can only stop the newer analysis, which the player sees and can start again.
+- While an analysis runs, the screen says "Analysis in progress" without the seconds left, and has a **Stop analysis** button (Italian: **Interrompi analisi**).
+- When the result cannot be reached, the screen offers **Retry**, which asks for the result again and starts nothing.
 
 ## Acceptance criteria
 
