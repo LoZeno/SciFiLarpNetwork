@@ -30,8 +30,12 @@
   }
   let fits(size) = measure(block(width: available.width, text(size: size, everything))).height <= available.height
   let sizes = range(int(largest-text.pt() * 2), int(smallest-text.pt() * 2) - 1, step: -1).map(half => half * 0.5pt)
-  // The smallest size goes first, because a very long text is slow to lay out at every size.
-  let size = if fits(smallest-text) { sizes.find(fits) }
+  // A very long text is slow to lay out, so the smallest size goes first and the search then halves the sizes that are left.
+  let largest-fitting(sizes) = if sizes.len() == 1 { sizes.first() } else {
+    let half = calc.quo(sizes.len(), 2)
+    largest-fitting(if fits(sizes.at(half - 1)) { sizes.slice(0, half) } else { sizes.slice(half) })
+  }
+  let size = if fits(smallest-text) { largest-fitting(sizes) }
   if size != none {
     text(size: size, everything)
   } else {
