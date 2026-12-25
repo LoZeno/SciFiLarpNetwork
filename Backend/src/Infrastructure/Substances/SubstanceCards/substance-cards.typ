@@ -49,15 +49,16 @@
   }
 })
 
-// A label and a long text of which every line can break: non-breaking spaces become normal ones, and a run of characters that
-// could be wider than the panel may break anywhere. Lines do not break at a space next to some marks, as in ". . . .", so a
-// text with a line that fills the whole panel, or would cross its edge, may break after every space.
+// A label and a long text of which every line can break. Non-breaking spaces become normal ones, and so do tabs, which Typst
+// prints with no width. A run of characters that could be wider than the panel may break anywhere. Lines do not break at a
+// space next to some marks, as in ". . . .", so a text with a line that fills the whole panel, or would cross its edge, may
+// break after every space.
 #let labelled(label, body) = context {
   let panel-width = card-width - 2 * card-padding
   let paragraph(body) = [*#label:* #body]
   let words = (
     body
-      .replace(regex("[\u{A0}\u{2007}\u{202F}]"), " ")
+      .replace(regex("[\t\u{A0}\u{2007}\u{202F}]"), " ")
       .replace(regex("\S{28,}"), run => run.text.clusters().join("\u{200B}"))
   )
   let fits = measure(width: panel-width, paragraph(words)).width < panel-width

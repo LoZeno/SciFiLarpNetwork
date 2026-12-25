@@ -162,11 +162,47 @@ public sealed class DefaultCardFitTests(AdministratorAuthenticationFactory facto
 
     [Trait("Category", "Typst")]
     [Fact]
+    public async Task TabInItemDescriptionPrintsAsSpace()
+    {
+        using var pdf = await PrintAsync(Item with { Description = "red\tbox" });
+
+        Assert.Equal(["box", "red"], WordsOnPanel(pdf.GetPage(Outside), isLeft: true, "box", "red"));
+    }
+
+    [Trait("Category", "Typst")]
+    [Fact]
+    public async Task TabInItemEffectPrintsAsSpace()
+    {
+        using var pdf = await PrintAsync(Item with { Effect = "red\tbox" });
+
+        Assert.Equal(["box", "red"], WordsOnPanel(pdf.GetPage(Inside), isLeft: false, "box", "red"));
+    }
+
+    [Trait("Category", "Typst")]
+    [Fact]
+    public async Task TabInSubstanceDescriptionPrintsAsSpace()
+    {
+        using var pdf = await PrintAsync(Substance with { Description = "red\tbox" });
+
+        Assert.Equal(["box", "red"], WordsOnPanel(pdf.GetPage(Outside), isLeft: true, "box", "red"));
+    }
+
+    [Trait("Category", "Typst")]
+    [Fact]
+    public async Task TabInSubstanceEffectPrintsAsSpace()
+    {
+        using var pdf = await PrintAsync(Substance with { Effect = "red\tbox" });
+
+        Assert.Equal(["box", "red"], WordsOnPanel(pdf.GetPage(Inside), isLeft: false, "box", "red"));
+    }
+
+    [Trait("Category", "Typst")]
+    [Fact]
     public async Task LongestDescriptionLeavesTheChargesOnTheBack()
     {
         using var pdf = await PrintAsync(Item with { Description = LongestText, Charges = 3 });
 
-        Assert.Equal(["Charges:"], LabelsOnPanel(pdf.GetPage(Outside), isLeft: true, "Charges:"));
+        Assert.Equal(["Charges:"], WordsOnPanel(pdf.GetPage(Outside), isLeft: true, "Charges:"));
     }
 
     [Trait("Category", "Typst")]
@@ -175,7 +211,7 @@ public sealed class DefaultCardFitTests(AdministratorAuthenticationFactory facto
     {
         using var pdf = await PrintAsync(Item with { Effect = LongestText, ExpiresOn = new DateOnly(2027, 5, 1) });
 
-        Assert.Equal(["Expires:"], LabelsOnPanel(pdf.GetPage(Inside), isLeft: false, "Expires:"));
+        Assert.Equal(["Expires:"], WordsOnPanel(pdf.GetPage(Inside), isLeft: false, "Expires:"));
     }
 
     [Trait("Category", "Typst")]
@@ -184,11 +220,11 @@ public sealed class DefaultCardFitTests(AdministratorAuthenticationFactory facto
     {
         using var pdf = await PrintAsync(Substance with { Effect = LongestText, ExpiresOn = new DateOnly(2027, 5, 1) });
 
-        Assert.Equal(["Efficacy:", "Expires:"], LabelsOnPanel(pdf.GetPage(Inside), isLeft: false, "Efficacy:", "Expires:"));
+        Assert.Equal(["Efficacy:", "Expires:"], WordsOnPanel(pdf.GetPage(Inside), isLeft: false, "Efficacy:", "Expires:"));
     }
 
-    private static string[] LabelsOnPanel(Page page, bool isLeft, params string[] labels) =>
-        [.. page.GetWords().Where(word => labels.Contains(word.Text) && IsOnPanel(page, word.BoundingBox, isLeft))
+    private static string[] WordsOnPanel(Page page, bool isLeft, params string[] wanted) =>
+        [.. page.GetWords().Where(word => wanted.Contains(word.Text) && IsOnPanel(page, word.BoundingBox, isLeft))
             .Select(word => word.Text).Order(StringComparer.Ordinal)];
 
     /// <remarks>The PDF keeps a letter and the invisible line-break mark after it as one value.</remarks>
