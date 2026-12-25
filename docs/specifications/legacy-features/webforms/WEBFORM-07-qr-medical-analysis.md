@@ -24,7 +24,7 @@ Chosen when this row was built (2026-12-25), for the user to check in the pull r
 - A character without conditions gives “The subject is healthy.” (Italian “Il soggetto è sano.”).
 - Several conditions are shown in name order. A condition archived after it was assigned still shows, like an archived condition's sample codes.
 - A scan uses its own API action, so a typed QR identifier is still refused as a malformed sample code.
-- The stored event records which character was scanned; no screen shows it. The text of a code that is no sample is not recorded, because it can be the secret code of an access card.
+- The stored event records which character was scanned; no screen shows it. The text of a code, typed or scanned, is recorded only when a condition has that sample code, because any other text can be the secret code of an access card.
 
 ## Acceptance criteria
 

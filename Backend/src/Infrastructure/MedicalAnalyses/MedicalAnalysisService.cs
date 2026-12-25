@@ -121,7 +121,7 @@ internal sealed class MedicalAnalysisService(
 
         var analysisId = Guid.NewGuid();
         stream.AppendOne(new MedicalAnalysisStarted(analysisId, analyst.CharacterId, analyst.CharacterSessionId,
-            sample.SampleCode, examined.Finding, examined.Conditions, wait, now)
+            examined.SampleCode, examined.Finding, examined.Conditions, wait, now)
         {
             ScannedCharacterId = examined.ScannedCharacterId
         });

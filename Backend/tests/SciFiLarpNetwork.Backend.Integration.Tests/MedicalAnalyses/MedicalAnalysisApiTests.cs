@@ -1,4 +1,6 @@
 using System.Net;
+using System.Text.Json;
+using Marten;
 using Microsoft.Extensions.DependencyInjection;
 using SciFiLarpNetwork.Backend.Application.Conditions;
 using SciFiLarpNetwork.Backend.Application.GameSettings;
@@ -693,6 +695,24 @@ public sealed class MedicalAnalysisApiTests(AdministratorAuthenticationFactory f
         using var response = await ScanAsync(medic, other, RequestId);
 
         Assert.Equal(new ErrorSnapshot(HttpStatusCode.Conflict, "errors.requestIdInUse"), await ErrorAsync(response));
+    }
+
+    /// <summary>It can be the secret code of an access card, which is accepted without its hyphens too.</summary>
+    [Theory]
+    [InlineData(AnalysesPath)]
+    [InlineData(ScannedAnalysesPath)]
+    public async Task UnrecognizedCodeIsNotStored(string path)
+    {
+        const string accessCode = "AB12CD34EF56";
+        var medic = await MedicAsync();
+        using var response = path == AnalysesPath
+            ? await StartAsync(medic, accessCode)
+            : await ScanAsync(medic, accessCode);
+
+        await using var query = factory.Services.GetRequiredService<IDocumentStore>().QuerySession();
+        var started = Assert.Single((await query.Events.QueryAllRawEvents().ToListAsync(Token))
+            .Select(stored => stored.Data).OfType<MedicalAnalysisStarted>());
+        Assert.DoesNotContain(accessCode, JsonSerializer.Serialize(started), StringComparison.OrdinalIgnoreCase);
     }
 
     [Fact]

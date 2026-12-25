@@ -24,7 +24,7 @@ internal static class SampleExamination
         CancellationToken cancellationToken) =>
         await session.LoadAsync<ConditionSampleCodeDocument>(code, cancellationToken) is { } sample
         && await session.LoadAsync<ConditionDocument>(sample.ConditionId, cancellationToken) is { } condition
-            ? new ExaminedSample(MedicalAnalysisFinding.Conditions, [ToAnalysed(condition)])
+            ? new ExaminedSample(MedicalAnalysisFinding.Conditions, [ToAnalysed(condition)], SampleCode: code)
             : NotRecognized;
 
     /// <summary>The character may have any status and may be archived, so a dead character can be examined.</summary>
@@ -41,14 +41,14 @@ internal static class SampleExamination
         var conditionIds = character.Conditions.Select(assignment => assignment.ConditionId).ToArray();
         if (conditionIds.Length == 0)
         {
-            return new ExaminedSample(MedicalAnalysisFinding.Healthy, [], character.Id);
+            return new ExaminedSample(MedicalAnalysisFinding.Healthy, [], ScannedCharacterId: character.Id);
         }
 
         var conditions = await session.LoadManyAsync<ConditionDocument>(cancellationToken, conditionIds);
         return new ExaminedSample(
             MedicalAnalysisFinding.Conditions,
             [.. conditions.OrderBy(condition => condition.NormalizedName, StringComparer.Ordinal).Select(ToAnalysed)],
-            character.Id);
+            ScannedCharacterId: character.Id);
     }
 
     private static AnalysedCondition ToAnalysed(ConditionDocument condition) =>
