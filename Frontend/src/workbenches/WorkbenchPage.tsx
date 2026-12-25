@@ -88,6 +88,8 @@ function OpenWorkbench({
     setBench(next);
   }
 
+  const failureUsesUpCards =
+    attempt.wasToldOfUsingUp || (load.state === 'loaded' && load.value.failureUsesUpCards);
   const title = t(kind.title);
   const productsState: MyProductsState | undefined =
     load.state === 'loaded' ? { productsHref: load.value.productsHref } : undefined;
@@ -123,7 +125,7 @@ function OpenWorkbench({
               </StatusMessage>
             )}
             <BenchList bench={bench} disabled={isStarting} onChange={changeBench} />
-            {load.value.failureUsesUpCards && (
+            {failureUsesUpCards && (
               <StatusMessage kind="warning">
                 <p>{t('workbenches.failureUsesUpCards')}</p>
               </StatusMessage>
@@ -133,7 +135,7 @@ function OpenWorkbench({
                 variant="main"
                 // A card still being read would be missing from the mix, which can cost the player the others.
                 disabled={bench.length === 0 || isStarting || isReading}
-                onClick={() => void attempt.start(load.value, bench)}
+                onClick={() => void attempt.start(load.value, bench, failureUsesUpCards)}
               >
                 {t('workbenches.make')}
               </HudButton>

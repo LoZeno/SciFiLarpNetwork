@@ -79,8 +79,16 @@ export class FakeWorkbench {
   private readonly closed = new Set<string>();
   private current: FakeAttempt | null = null;
   private count = 0;
+  private failureUsesUpCards: boolean;
 
-  constructor(private readonly options: FakeWorkbenchOptions = {}) {}
+  constructor(private readonly options: FakeWorkbenchOptions = {}) {
+    this.failureUsesUpCards = options.failureUsesUpCards ?? false;
+  }
+
+  /** Makes failures use up the cards from now on, as a game master does in Game settings. */
+  turnOnFailureUsesUpCards(): void {
+    this.failureUsesUpCards = true;
+  }
 
   /** Interrupts the next request with this method and route, such as `GET` or `POST /attempts/:id/result`. */
   interrupt(request: string, interruption: Interruption): this {
@@ -131,7 +139,11 @@ export class FakeWorkbench {
       case 'POST /cards':
         return this.readCard(String(values.code), values.benchCardIds as readonly string[]);
       case 'POST /attempts':
-        return this.start(String(values.requestId), values.cardIds as readonly string[]);
+        return this.start(
+          String(values.requestId),
+          values.cardIds as readonly string[],
+          values.sawFailureWarning === true,
+        );
       case 'POST /attempts/:id/result':
         return this.finish(id);
       case 'DELETE /attempts/:id':
@@ -167,7 +179,11 @@ export class FakeWorkbench {
         });
   }
 
-  private start(requestId: string, cardIds: readonly string[]): Response {
+  private start(
+    requestId: string,
+    cardIds: readonly string[],
+    sawFailureWarning: boolean,
+  ): Response {
     if (this.closed.has(requestId)) {
       return errorResponse(409, 'errors.requestCancelled');
     }
@@ -179,6 +195,9 @@ export class FakeWorkbench {
     const conflict = this.usedUpConflict(cardIds);
     if (conflict !== null) {
       return conflict;
+    }
+    if (this.failureUsesUpCards && !sawFailureWarning) {
+      return errorResponse(409, 'errors.failureNowUsesUpCards');
     }
     const { waitSeconds = 45, clockAheadMs = 0 } = this.options;
     this.count += 1;
@@ -215,11 +234,11 @@ export class FakeWorkbench {
   }
 
   private outcome(): Outcome {
-    const { comesTo = 'made', failureUsesUpCards = false } = this.options;
+    const { comesTo = 'made' } = this.options;
     if (comesTo !== 'nothing') {
       return comesTo;
     }
-    return failureUsesUpCards ? 'nothingMadeUsedUp' : 'nothingMade';
+    return this.failureUsesUpCards ? 'nothingMadeUsedUp' : 'nothingMade';
   }
 
   private closeStart(requestId: string): Response {
@@ -276,7 +295,8 @@ export class FakeWorkbench {
   }
 
   private screen() {
-    const { failureUsesUpCards = false, maximumCards = 100 } = this.options;
+    const { failureUsesUpCards } = this;
+    const { maximumCards = 100 } = this.options;
     return {
       class: ['workbench-screen'],
       properties: { title: 'Biochemistry lab', failureUsesUpCards, maximumCards },

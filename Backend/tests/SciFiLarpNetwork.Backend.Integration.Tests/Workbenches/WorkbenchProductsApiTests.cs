@@ -92,6 +92,17 @@ public sealed class WorkbenchProductsApiTests(AdministratorAuthenticationFactory
     }
 
     [Fact]
+    public async Task ProductPageAfterTheLastOneIsTheLastOne()
+    {
+        var kira = await data.BiochemistAsync();
+        var recipe = await data.RecipeAsync(quantity: 1);
+        await data.MakeManyAsync(kira, recipe, 50);
+        await data.MakeManyAsync(kira, recipe, 1);
+
+        Assert.Equal((2, 2, 51, 1), PageOf(await data.ProductsAsync("?page=4")));
+    }
+
+    [Fact]
     public async Task ReaderSeesProductsWithoutActions()
     {
         await ProductAsync();
@@ -515,6 +526,15 @@ public sealed class WorkbenchProductsApiTests(AdministratorAuthenticationFactory
     }
 
     [Fact]
+    public async Task MyProductsPageAfterTheLastOneIsTheLastOne()
+    {
+        var kira = await data.BiochemistAsync();
+        await data.MakeManyAsync(kira, await data.RecipeAsync(quantity: 1), 21);
+
+        Assert.Equal((2, 2, 21, 1), PageOf(await MyProductsAsync(kira, "?page=4")));
+    }
+
+    [Fact]
     public async Task MyProductsHidesThoseOfOtherCharacters()
     {
         await data.MadeAsync(await data.BiochemistAsync(), await data.RecipeAsync());
@@ -522,6 +542,10 @@ public sealed class WorkbenchProductsApiTests(AdministratorAuthenticationFactory
 
         Assert.Empty((await MyProductsAsync(zed, "?all=true")).Entities());
     }
+
+    private static (int Number, int Count, int Total, int Shown) PageOf(SirenDocument page) =>
+        (page.Property("pageNumber").GetInt32(), page.Property("pageCount").GetInt32(),
+            page.Property("totalCount").GetInt32(), page.Entities().Length);
 
     private async Task<(string Code, Guid ProductId)> ProductAsync()
     {

@@ -62,16 +62,17 @@ internal sealed class WorkbenchService(
     }
 
     public async Task<WorkbenchAttemptAnswer> StartAsync(Guid characterId, Workbench workbench, Guid requestId,
-        IReadOnlyList<Guid> cardIds, CancellationToken cancellationToken = default)
+        IReadOnlyList<Guid> cardIds, bool sawFailureWarning, CancellationToken cancellationToken = default)
     {
         if (requestId == Guid.Empty)
         {
             return WorkbenchAttemptAnswer.Refused(WorkbenchAnswerOutcome.InvalidRequestId);
         }
 
-        var request = ClientRequest.Create(characterId, StartAction(workbench), requestId, cardIds.Order());
+        var request = ClientRequest.Create(characterId, StartAction(workbench), requestId,
+            new { CardIds = cardIds.Order(), sawFailureWarning });
         return await RetriedAsync(() =>
-            TryStartAsync(characterId, WorkbenchDefinition.Of(workbench), request, cardIds, cancellationToken));
+            TryStartAsync(characterId, WorkbenchDefinition.Of(workbench), request, cardIds, sawFailureWarning, cancellationToken));
     }
 
     public Task<WorkbenchAttemptAnswer> FinishAsync(Guid characterId, Workbench workbench, Guid attemptId,
@@ -109,7 +110,7 @@ internal sealed class WorkbenchService(
 
     /// <returns><see langword="null"/> when another change was saved first and nothing was written.</returns>
     private async Task<WorkbenchAttemptAnswer?> TryStartAsync(Guid characterId, WorkbenchDefinition workbench,
-        ClientRequest request, IReadOnlyList<Guid> cardIds, CancellationToken cancellationToken)
+        ClientRequest request, IReadOnlyList<Guid> cardIds, bool sawFailureWarning, CancellationToken cancellationToken)
     {
         await using var session = OpenSession(characterId);
         if (await FindRepeatedAsync(session, characterId, workbench.Workbench, request, cancellationToken) is { } repeated)
@@ -120,6 +121,12 @@ internal sealed class WorkbenchService(
         var stream = await session.Events.FetchForWriting<WorkbenchBenchDocument>(
             WorkbenchRules.StreamId(characterId), cancellationToken);
         var (subjectIds, refusal) = await session.ReadMixAsync(cardIds, cancellationToken);
+        var usesUp = await FailureUsesUpCardsAsync(workbench.Workbench, cancellationToken);
+        if (refusal is null && usesUp && !sawFailureWarning)
+        {
+            refusal = WorkbenchAttemptAnswer.Refused(WorkbenchAnswerOutcome.FailureNowUsesUpCards);
+        }
+
         var now = timeProvider.GetUtcNow();
         if (refusal is null && CharacterStartLimit.WaitBeforeStart(stream.Aggregate?.RecentStarts ?? [], now) is { } retryAfter)
         {
@@ -142,7 +149,6 @@ internal sealed class WorkbenchService(
         var level = await characterGameFlags.GetLevelAsync(characterId, workbench.ImprovementFlag, cancellationToken);
         var mix = await session.MatchAsync(workbench, subjectIds, level, cancellationToken);
         var waitSeconds = workbench.WaitSeconds((await waitTimes.GetAsync(cancellationToken)).Values);
-        var usesUp = workbench.FailureUsesUpInputs((await failureSwitches.GetAsync(cancellationToken)).Values);
         var started = new WorkbenchAttemptStarted(Guid.NewGuid(), characterId, workbench.Workbench, [.. cardIds], mix.Match,
             mix.ProductKind, mix.ProductSubjectId, mix.RecipeLevel, level, waitSeconds, usesUp, now);
         stream.AppendOne(started);

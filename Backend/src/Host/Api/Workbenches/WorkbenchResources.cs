@@ -38,7 +38,7 @@ internal sealed class WorkbenchResources(IApplicationText text, string pathBase,
                 Action("read-card", $"{ScreenPath}/cards", "POST", "workbenches.addCard",
                     Field("code", "text", "cardIdentification.code"), Field("benchCardIds", "hidden")),
                 Action("start-attempt", $"{ScreenPath}/attempts", "POST", "workbenches.make",
-                    Field("requestId", "hidden"), Field("cardIds", "hidden")),
+                    Field("requestId", "hidden"), Field("cardIds", "hidden"), Field("sawFailureWarning", "hidden")),
                 Action("close-start", $"{ScreenPath}/closed-requests", "POST", "workbenches.stop",
                     Field("requestId", "hidden"))
             ]

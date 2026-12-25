@@ -110,9 +110,10 @@ internal sealed class WorkbenchTestData(AdministratorAuthenticationFactory facto
     public Task<HttpResponseMessage> ReadCardAsync(SignedInCharacter character, string? code, params Guid[] benchCardIds) =>
         Characters.SendAsync(character, HttpMethod.Post, $"{ScreenPath}/cards", new { code, benchCardIds });
 
-    public Task<HttpResponseMessage> StartAsync(SignedInCharacter character, Guid[] cardIds, Guid? requestId = null) =>
+    public Task<HttpResponseMessage> StartAsync(SignedInCharacter character, Guid[] cardIds, Guid? requestId = null,
+        bool sawFailureWarning = true) =>
         Characters.SendAsync(character, HttpMethod.Post, $"{ScreenPath}/attempts",
-            new { requestId = requestId ?? Guid.NewGuid(), cardIds });
+            new { requestId = requestId ?? Guid.NewGuid(), cardIds, sawFailureWarning });
 
     public async Task<Guid> StartedAsync(SignedInCharacter character, Guid[] cardIds, Guid? requestId = null)
     {
@@ -150,7 +151,7 @@ internal sealed class WorkbenchTestData(AdministratorAuthenticationFactory facto
         var characterId = character.Summary.CharacterId;
         foreach (var card in await CardsAsync(recipe.Ingredient, count))
         {
-            var started = await workbenches.StartAsync(characterId, Workbench.BiochemistryLab, Guid.NewGuid(), [card], Token);
+            var started = await workbenches.StartAsync(characterId, Workbench.BiochemistryLab, Guid.NewGuid(), [card], false, Token);
             factory.Clock.Advance(DefaultWait);
             var made = await workbenches.FinishAsync(
                 characterId, Workbench.BiochemistryLab, started.Attempt!.AttemptId, Token);

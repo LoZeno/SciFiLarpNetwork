@@ -64,6 +64,9 @@ export async function loadWorkbench(client: ApiClient, href: string): Promise<Wo
   return { failureUsesUpCards, maximumCards, productsHref, readCard, start, closeStart };
 }
 
+/** Refuses a start when a mix that makes nothing now uses up its cards and the player was not told. */
+export const failureNowUsesUpCards = 'errors.failureNowUsesUpCards';
+
 /** Asks what a scanned or typed card is, before it goes on the bench. */
 export async function readBenchCard(
   client: ApiClient,
@@ -88,8 +91,13 @@ export function idsOf(bench: readonly BenchCard[]): readonly string[] {
 }
 
 /** The start of an attempt; the same cards after a lost answer make the same command, so it repeats the same start. */
-export function startCommand({ start }: Workbench, cardIds: readonly string[]): RecordCommand {
-  return { kind: 'start', subject: start.href, action: start, values: { cardIds } };
+export function startCommand(
+  { start }: Workbench,
+  cardIds: readonly string[],
+  sawFailureWarning: boolean,
+): RecordCommand {
+  const values = { cardIds, sawFailureWarning };
+  return { kind: 'start', subject: start.href, action: start, values };
 }
 
 /** @returns the closed start's answer when it had started an attempt, which can then be cancelled; otherwise `null`. */

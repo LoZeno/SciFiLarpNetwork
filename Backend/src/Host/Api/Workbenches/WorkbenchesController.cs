@@ -54,7 +54,7 @@ public sealed class WorkbenchesController(IWorkbenchService workbenches, IApplic
         CancellationToken cancellationToken)
     {
         var answer = await workbenches.StartAsync(
-            Character.CharacterId, Workbench, request.RequestId, request.CardIds, cancellationToken);
+            Character.CharacterId, Workbench, request.RequestId, request.CardIds, request.SawFailureWarning, cancellationToken);
         if (answer.RetryAfter is { } retryAfter)
         {
             await RecordGuessingAsync(retryAfter, cancellationToken);

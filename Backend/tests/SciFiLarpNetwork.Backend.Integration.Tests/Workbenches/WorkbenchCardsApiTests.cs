@@ -52,7 +52,7 @@ public sealed class WorkbenchCardsApiTests(AdministratorAuthenticationFactory fa
             path switch
             {
                 "/cards" => new { code = "X" },
-                "/attempts" => new { requestId = Guid.NewGuid(), cardIds = new[] { Guid.NewGuid() } },
+                "/attempts" => new { requestId = Guid.NewGuid(), cardIds = new[] { Guid.NewGuid() }, sawFailureWarning = false },
                 "/closed-requests" => new { requestId = Guid.NewGuid() },
                 _ => null
             });

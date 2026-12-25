@@ -1314,6 +1314,7 @@
   "errors.benchCardUsedUp": "Un cartellino sul banco è stato esaurito altrove. Sostituiscilo e riprova.",
   "errors.tooManyWorkbenchAttempts": "Troppi tentativi. Attendi un minuto e riprova.",
   "errors.workbenchAttemptStopped": "Questo tentativo è stato interrotto. Non è stato consumato nulla. Riprova.",
+  "errors.failureNowUsesUpCards": "Il rischio è cambiato. Non è stato consumato nulla. Leggi l'avviso, poi premi di nuovo Crea.",
   "api.workbenchProducts": "Prodotti dei banchi di lavoro",
   "api.workbenchProductsDescription": "I prodotti creati dai personaggi ai banchi di lavoro, dal più recente.",
   "workbenchProducts.showAll": "Mostra tutti i prodotti",

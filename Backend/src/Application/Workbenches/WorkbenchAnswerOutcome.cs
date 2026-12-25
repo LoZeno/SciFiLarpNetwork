@@ -24,6 +24,9 @@ public enum WorkbenchAnswerOutcome
     /// <summary>Cards of the mix are used up; the answer names them.</summary>
     BenchCardsUsedUp,
 
+    /// <summary>A mix that makes nothing now uses up its cards, and the player was not told; nothing was started.</summary>
+    FailureNowUsesUpCards,
+
     /// <summary>The character started too many attempts within a minute.</summary>
     TooManyStarts,
 

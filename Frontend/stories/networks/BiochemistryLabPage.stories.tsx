@@ -199,6 +199,18 @@ export const ResultNotReceived: Story = {
   },
 };
 
+/** A game master turned the switch on while the bench was open. */
+export const FailureUsesUpTheCardsFromNowOn: Story = {
+  parameters: at({
+    interruptions: { 'POST /attempts': failure(409, 'errors.failureNowUsesUpCards') },
+  }),
+  play: async (context) => {
+    await make(context);
+    await expectText(context, 'errors.failureNowUsesUpCards');
+    await expectText(context, 'workbenches.failureUsesUpCards');
+  },
+};
+
 export const TooManyAttempts: Story = {
   parameters: at({
     interruptions: { 'POST /attempts': failure(429, 'errors.tooManyWorkbenchAttempts') },

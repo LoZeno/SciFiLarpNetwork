@@ -74,7 +74,7 @@ Approved with the user on 2026-12-18, during the backlog grooming before Phase F
   - **Make** checks the cards too: a list with a used-up card is refused at once with the same answer, starts no attempt, cancels nothing and does not count as a start.
 - On failure, the workbench answers “These parts don't make anything.” and keeps the list, to fix and retry. By default nothing is used up; the workbench's **Failure uses up the inputs** switch of SPEC-55 makes a failure use up every scanned card.
 - When the switch is on (as it was when the attempt started), the failure answer is instead “These parts don't make anything. They were used up.”, and the list is cleared, because those cards no longer work.
-  - While the switch is on, the bench says before **Make** that a failure uses up the cards; the player API sends only that effect, never the settings.
+  - While the switch is on, the bench says before **Make** that a failure uses up the cards; the player API sends only that effect, never the settings. A switch turned on while the bench is open is told before anything starts (see [Chosen when this row was built](#chosen-when-this-row-was-built)).
 - Every attempt records the character, the workbench, the cards, the time and the outcome; a success also records the product.
 - The outcomes of a finished attempt are normal results, not errors.
   - Their Italian texts are “Queste parti creano qualcosa al di là delle tue capacità.” (beyond the character's skill), “Queste parti non creano nulla.” (nothing made) and “Queste parti non creano nulla. Sono state consumate.” (nothing made, cards used up).
@@ -130,6 +130,8 @@ Chosen on 2026-12-25, for the user to check in the pull request:
 - A cancelled attempt is recorded. One that expires leaves no event, because nothing happens at that moment.
 - A handed-over product in a print is refused with `errors.productAlreadyPrinted`.
 - **Reprint** works for several selected products at once.
+- When the failure switch is turned on while a bench is open, **Make** is refused with `errors.failureNowUsesUpCards` until the player has seen the warning: “The risk changed. Nothing was used up. Read the warning, then press Make again.” (Italian “Il rischio è cambiato. Non è stato consumato nulla. Leggi l'avviso, poi premi di nuovo Crea.”). A switch turned off refuses nothing: the old warning stays until the screen is opened again.
+- A page past the end of the Workbench products or My products list answers with the last page there is, as in the mailbox.
 - In the Management list, a reload that comes from a live update waits while the administrator's own action or dialog is open. **Show all** ends a pickup code search. A page past the end gives way to the last one. **Reload** loads the list by hand.
 - The web client's scan button is **Scan card** (Italian: **Scansiona cartellino**), beside **Type card code**.
 - Used-up cards get a row of their own on the bench, marked **Used up**, until the player removes them.

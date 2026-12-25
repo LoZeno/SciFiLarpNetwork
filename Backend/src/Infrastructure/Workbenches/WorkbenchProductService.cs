@@ -2,7 +2,6 @@ using JasperFx;
 using JasperFx.Events;
 using Marten;
 using Marten.Events;
-using Marten.Pagination;
 using SciFiLarpNetwork.Backend.Application.Workbenches;
 using SciFiLarpNetwork.Backend.Domain.Events.CopyEvents;
 using SciFiLarpNetwork.Backend.Domain.Events.WorkbenchEvents;
@@ -44,7 +43,7 @@ internal sealed class WorkbenchProductService(
         var page = await products
             .OrderByDescending(product => product.MadeAtUtc)
             .ThenBy(product => product.Id)
-            .ToPagedListAsync(query.PageNumber, WorkbenchProductQuery.PageSize, cancellationToken);
+            .ToExistingPageAsync(query.PageNumber, WorkbenchProductQuery.PageSize, cancellationToken);
         return new WorkbenchProductPage(
             await SummarizeAsync(session, [.. page], cancellationToken),
             (int)page.PageNumber,

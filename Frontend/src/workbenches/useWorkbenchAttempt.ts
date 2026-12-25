@@ -8,6 +8,7 @@ import {
   cancelActionOf,
   cancelAttempt,
   closeStartRequest,
+  failureNowUsesUpCards,
   idsOf,
   readAttempt,
   startCommand,
@@ -47,6 +48,7 @@ export function useWorkbenchAttempt(
   const [shown, setShown] = useState<ShownAttempt | null>(null);
   const [isStarting, setIsStarting] = useState(false);
   const [startFailure, setStartFailure] = useState<string | null>(null);
+  const [wasToldOfUsingUp, setWasToldOfUsingUp] = useState(false);
   const { requests, close: closeStart } = usePageRequests(client, closeStartRequest);
   const hasLeft = useRef(false);
   const latest = useRef({ client, changeBench, isLostAccess, shown });
@@ -98,9 +100,13 @@ export function useWorkbenchAttempt(
     };
   }, [shown]);
 
-  async function start(workbench: Workbench, bench: readonly BenchCard[]): Promise<void> {
+  async function start(
+    workbench: Workbench,
+    bench: readonly BenchCard[],
+    sawFailureWarning: boolean,
+  ): Promise<void> {
     const cardIds = idsOf(bench);
-    const command = startCommand(workbench, cardIds);
+    const command = startCommand(workbench, cardIds, sawFailureWarning);
     closeStart.current = workbench.closeStart;
     setIsStarting(true);
     setStartFailure(null);
@@ -118,6 +124,9 @@ export function useWorkbenchAttempt(
     } catch (error: unknown) {
       changeBench(markUsedUp(usedUpCardIds(error)));
       const code = errorCodeOf(error);
+      if (code === failureNowUsesUpCards) {
+        setWasToldOfUsingUp(true);
+      }
       if (!hasLeft.current && !isLostAccess(code)) {
         setStartFailure(code);
       }
@@ -131,6 +140,8 @@ export function useWorkbenchAttempt(
     /** Why the last start was refused, until the bench changes. */
     startFailure,
     clearStartFailure: () => setStartFailure(null),
+    /** The server refused a start because a failure uses up the cards now, which the screen did not say. */
+    wasToldOfUsingUp,
     /** Starts an attempt with the cards on the bench. */
     start,
     askAgain(): void {

@@ -96,7 +96,7 @@ public sealed class WorkbenchProductLiveUpdatesTests(AdministratorAuthentication
         var characterId = (await new MessageTestData(factory).CreateCharacterAsync("Kira")).CharacterId;
         await data.SaveWaitAsync(0);
         var cards = await data.CardsForAsync(await data.RecipeAsync());
-        var started = await workbenches.StartAsync(characterId, Workbench.BiochemistryLab, Guid.NewGuid(), cards, Token);
+        var started = await workbenches.StartAsync(characterId, Workbench.BiochemistryLab, Guid.NewGuid(), cards, false, Token);
         var made = await workbenches.FinishAsync(
             characterId, Workbench.BiochemistryLab, started.Attempt!.AttemptId, Token);
         return await data.ProductIdAsync(made.Attempt!.Result!.Product!.PickupCode);

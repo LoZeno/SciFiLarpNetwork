@@ -365,6 +365,53 @@ describe('Biochemistry lab page (WEBFORM-23)', () => {
     });
   });
 
+  describe('a switch turned on while the bench is open', () => {
+    const warning = 'If these parts make nothing, the cards are used up.';
+
+    async function makeAfterTheSwitch(locale: TestLocale = 'en') {
+      const world = openPage({ comesTo: 'nothing' }, { locale });
+      await lay([nightRoot1], locale);
+      world.lab.turnOnFailureUsesUpCards();
+      await press(words[locale].make);
+      return world;
+    }
+
+    it.each([
+      ['en', 'The risk changed. Nothing was used up. Read the warning, then press Make again.'],
+      [
+        'it',
+        "Il rischio è cambiato. Non è stato consumato nulla. Leggi l'avviso, poi premi di nuovo Crea.",
+      ],
+    ] as const)('refuses Make in %s', async (locale, text) => {
+      await makeAfterTheSwitch(locale);
+
+      expect(await screen.findByText(text)).toBeTruthy();
+    });
+
+    it('shows the warning', async () => {
+      await makeAfterTheSwitch();
+
+      expect(await screen.findByText(warning)).toBeTruthy();
+    });
+
+    it('keeps the cards on the bench', async () => {
+      await makeAfterTheSwitch();
+      await screen.findByText(warning);
+
+      expect(countOnBench()).toBe(1);
+    });
+
+    it('lets the warned player make it', async () => {
+      await makeAfterTheSwitch();
+      await screen.findByText(warning);
+      await press('Make');
+
+      expect(
+        await screen.findByText("These parts don't make anything. They were used up."),
+      ).toBeTruthy();
+    });
+  });
+
   describe('a card used up elsewhere', () => {
     it('is marked when Make is refused, and the others are kept', async () => {
       const { lab } = openPage();

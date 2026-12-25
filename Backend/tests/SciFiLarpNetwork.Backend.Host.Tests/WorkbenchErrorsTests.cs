@@ -15,6 +15,7 @@ public sealed class WorkbenchErrorsTests
     [InlineData(WorkbenchAnswerOutcome.CardUsedUp, 409, "errors.cardUsedUp")]
     [InlineData(WorkbenchAnswerOutcome.CardAlreadyOnBench, 409, "errors.cardAlreadyOnBench")]
     [InlineData(WorkbenchAnswerOutcome.BenchCardsUsedUp, 409, "errors.benchCardUsedUp")]
+    [InlineData(WorkbenchAnswerOutcome.FailureNowUsesUpCards, 409, "errors.failureNowUsesUpCards")]
     [InlineData(WorkbenchAnswerOutcome.TooManyStarts, 429, "errors.tooManyWorkbenchAttempts")]
     [InlineData(WorkbenchAnswerOutcome.Stopped, 410, "errors.workbenchAttemptStopped")]
     [InlineData(WorkbenchAnswerOutcome.ConcurrentChange, 409, "errors.concurrentChange")]

@@ -1314,6 +1314,7 @@
   "errors.benchCardUsedUp": "A card on the bench was used up elsewhere. Replace it and try again.",
   "errors.tooManyWorkbenchAttempts": "Too many attempts. Wait a minute and try again.",
   "errors.workbenchAttemptStopped": "This attempt was stopped. Nothing was used up. Try again.",
+  "errors.failureNowUsesUpCards": "The risk changed. Nothing was used up. Read the warning, then press Make again.",
   "api.workbenchProducts": "Workbench products",
   "api.workbenchProductsDescription": "Products characters made at the workbenches, newest first.",
   "workbenchProducts.showAll": "Show all products",

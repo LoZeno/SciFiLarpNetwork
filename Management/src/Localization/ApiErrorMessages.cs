@@ -244,6 +244,7 @@ public static class ApiErrorMessages
         "errors.benchCardUsedUp",
         "errors.tooManyWorkbenchAttempts",
         "errors.workbenchAttemptStopped",
+        "errors.failureNowUsesUpCards",
         "errors.productAlreadyPrinted",
         "errors.productNotPrinted",
         "errors.productAlreadyHandedOver",

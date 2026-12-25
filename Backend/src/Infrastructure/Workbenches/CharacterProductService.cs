@@ -1,5 +1,4 @@
 using Marten;
-using Marten.Pagination;
 using SciFiLarpNetwork.Backend.Application.Workbenches;
 using SciFiLarpNetwork.Backend.Infrastructure.Persistence.EventStore;
 using SciFiLarpNetwork.Backend.Infrastructure.Workbenches.WorkbenchDocuments;
@@ -22,7 +21,7 @@ internal sealed class CharacterProductService(AttributedSessionFactory sessions)
         var page = await products
             .OrderByDescending(product => product.MadeAtUtc)
             .ThenBy(product => product.Id)
-            .ToPagedListAsync(pageNumber, CharacterProductPage.PageSize, cancellationToken);
+            .ToExistingPageAsync(pageNumber, CharacterProductPage.PageSize, cancellationToken);
         var names = await session.LoadProductNamesAsync([.. page], cancellationToken);
         return new CharacterProductPage(
             [

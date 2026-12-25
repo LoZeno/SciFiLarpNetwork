@@ -23,6 +23,7 @@ public sealed class WorkbenchAttemptApiTests(AdministratorAuthenticationFactory 
     private static readonly Guid RequestId = new("5f0d7a11-93c4-4c6e-9b1e-0f2f6f2f7a01");
     private static readonly ErrorSnapshot Stopped = new(HttpStatusCode.Gone, "errors.workbenchAttemptStopped");
     private static readonly ErrorSnapshot BenchCardUsedUp = new(HttpStatusCode.Conflict, "errors.benchCardUsedUp");
+    private static readonly ErrorSnapshot NotWarned = new(HttpStatusCode.Conflict, "errors.failureNowUsesUpCards");
     private static readonly ErrorSnapshot TooMany = new(HttpStatusCode.TooManyRequests, "errors.tooManyWorkbenchAttempts");
 
     private readonly WorkbenchTestData data = new(factory);
@@ -308,6 +309,44 @@ public sealed class WorkbenchAttemptApiTests(AdministratorAuthenticationFactory 
         factory.Clock.Advance(DefaultWait);
 
         Assert.Equal("made", await data.OutcomeAsync(kira, running));
+    }
+
+    [Fact]
+    public async Task MakeIsRefusedWhenFailuresUseUpCardsAndThePlayerWasNotWarned()
+    {
+        var kira = await data.BiochemistAsync();
+        var cards = await data.CardsForAsync(await data.RecipeAsync());
+        await data.SaveFailureUsesUpAsync(true);
+
+        using var response = await data.StartAsync(kira, cards, sawFailureWarning: false);
+
+        Assert.Equal(NotWarned, await ErrorAsync(response));
+    }
+
+    [Fact]
+    public async Task MakeRefusedForTheMissingWarningLeavesTheRunningAttemptAlone()
+    {
+        var kira = await data.BiochemistAsync();
+        var recipe = await data.RecipeAsync();
+        var running = await data.StartedAsync(kira, await data.CardsForAsync(recipe));
+        await data.SaveFailureUsesUpAsync(true);
+        using var refused = await data.StartAsync(kira, await data.CardsForAsync(recipe), sawFailureWarning: false);
+        factory.Clock.Advance(DefaultWait);
+
+        Assert.Equal("made", await data.OutcomeAsync(kira, running));
+    }
+
+    [Fact]
+    public async Task RepeatedMakeReturnsItsAttemptEvenWhenTheSwitchWasTurnedOnSince()
+    {
+        var kira = await data.BiochemistAsync();
+        var cards = await data.CardsForAsync(await data.RecipeAsync());
+        using var first = await data.StartAsync(kira, cards, RequestId, sawFailureWarning: false);
+        await data.SaveFailureUsesUpAsync(true);
+
+        using var repeated = await data.StartAsync(kira, cards, RequestId, sawFailureWarning: false);
+
+        Assert.Equal(await IdentityAsync(first), await IdentityAsync(repeated));
     }
 
     [Fact]

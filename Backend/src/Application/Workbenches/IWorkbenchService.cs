@@ -21,8 +21,9 @@ public interface IWorkbenchService
     /// Matches the mix and starts an attempt, which cancels the character's running one. The same
     /// <paramref name="requestId"/> again returns the first attempt and changes nothing.
     /// </summary>
+    /// <param name="sawFailureWarning">Whether the player was told that a mix that makes nothing uses up its cards.</param>
     Task<WorkbenchAttemptAnswer> StartAsync(Guid characterId, Workbench workbench, Guid requestId,
-        IReadOnlyList<Guid> cardIds, CancellationToken cancellationToken = default);
+        IReadOnlyList<Guid> cardIds, bool sawFailureWarning, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Completes the attempt once its wait is over, and returns the recorded outcome when asked again. Before that it

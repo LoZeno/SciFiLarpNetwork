@@ -12,6 +12,7 @@ public static class WorkbenchErrors
     public const string CardUsedUp = "errors.cardUsedUp";
     public const string WrongCardKind = "errors.wrongCardKind";
     public const string BenchCardUsedUp = "errors.benchCardUsedUp";
+    public const string FailureNowUsesUpCards = "errors.failureNowUsesUpCards";
     public const string TooManyWorkbenchAttempts = "errors.tooManyWorkbenchAttempts";
     public const string WorkbenchAttemptStopped = "errors.workbenchAttemptStopped";
 
@@ -39,6 +40,7 @@ public static class WorkbenchErrors
             WorkbenchAnswerOutcome.CardUsedUp => Create(StatusCodes.Status409Conflict, CardUsedUp),
             WorkbenchAnswerOutcome.CardAlreadyOnBench => Create(StatusCodes.Status409Conflict, CardAlreadyOnBench),
             WorkbenchAnswerOutcome.BenchCardsUsedUp => Create(StatusCodes.Status409Conflict, BenchCardUsedUp),
+            WorkbenchAnswerOutcome.FailureNowUsesUpCards => Create(StatusCodes.Status409Conflict, FailureNowUsesUpCards),
             WorkbenchAnswerOutcome.TooManyStarts =>
                 Create(StatusCodes.Status429TooManyRequests, TooManyWorkbenchAttempts),
             WorkbenchAnswerOutcome.Stopped => Create(StatusCodes.Status410Gone, WorkbenchAttemptStopped),
