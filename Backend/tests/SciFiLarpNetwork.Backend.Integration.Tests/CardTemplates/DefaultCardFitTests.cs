@@ -38,6 +38,20 @@ public sealed class DefaultCardFitTests(AdministratorAuthenticationFactory facto
         string.Join('\u202F', Enumerable.Repeat("WWWWWWW", LongestName / 8))
     ];
 
+    /// <summary>
+    /// Texts of several lines that need help to break: the ones above, and marks with spaces between them, because a line
+    /// does not normally break at a space next to them. No other text on these cards has these marks.
+    /// </summary>
+    public static TheoryData<string> UnbreakableLines =>
+    [
+        .. UnbreakableTexts,
+        string.Join(' ', Enumerable.Repeat('/', 150)),
+        string.Join(' ', Enumerable.Repeat('.', 150)),
+        string.Join(' ', Enumerable.Repeat('!', 150)),
+        string.Join(' ', Enumerable.Repeat('(', 150)),
+        string.Join(' ', Enumerable.Repeat('\u2014', 150))
+    ];
+
     private static CancellationToken Token => TestContext.Current.CancellationToken;
 
     public async ValueTask InitializeAsync() => await factory.ResetAsync();
@@ -73,7 +87,7 @@ public sealed class DefaultCardFitTests(AdministratorAuthenticationFactory facto
     {
         using var pdf = await PrintAsync(Item with { ItemType = text });
 
-        Assert.Equal(text.Count(letter => letter == 'W'), WideLettersOnPanel(pdf.GetPage(Outside), isLeft: false));
+        Assert.Equal(text.Count(letter => letter == text[0]), LettersOnPanel(pdf.GetPage(Outside), text[0], isLeft: false));
     }
 
     [Trait("Category", "Typst")]
@@ -83,7 +97,7 @@ public sealed class DefaultCardFitTests(AdministratorAuthenticationFactory facto
     {
         using var pdf = await PrintAsync(Substance with { SubstanceType = text });
 
-        Assert.Equal(text.Count(letter => letter == 'W'), WideLettersOnPanel(pdf.GetPage(Inside), isLeft: false));
+        Assert.Equal(text.Count(letter => letter == text[0]), LettersOnPanel(pdf.GetPage(Inside), text[0], isLeft: false));
     }
 
     [Trait("Category", "Typst")]
@@ -93,7 +107,7 @@ public sealed class DefaultCardFitTests(AdministratorAuthenticationFactory facto
     {
         using var pdf = await PrintAsync(Item with { Name = text });
 
-        Assert.Equal(text.Count(letter => letter == 'W'), WideLettersOnPanel(pdf.GetPage(Inside), isLeft: true));
+        Assert.Equal(text.Count(letter => letter == text[0]), LettersOnPanel(pdf.GetPage(Inside), text[0], isLeft: true));
     }
 
     [Trait("Category", "Typst")]
@@ -103,47 +117,47 @@ public sealed class DefaultCardFitTests(AdministratorAuthenticationFactory facto
     {
         using var pdf = await PrintAsync(Substance with { Name = text });
 
-        Assert.Equal(text.Count(letter => letter == 'W'), WideLettersOnPanel(pdf.GetPage(Inside), isLeft: true));
+        Assert.Equal(text.Count(letter => letter == text[0]), LettersOnPanel(pdf.GetPage(Inside), text[0], isLeft: true));
     }
 
     [Trait("Category", "Typst")]
     [Theory]
-    [MemberData(nameof(UnbreakableTexts))]
+    [MemberData(nameof(UnbreakableLines))]
     public async Task UnbreakableItemDescriptionStaysOnTheBack(string text)
     {
         using var pdf = await PrintAsync(Item with { Description = text });
 
-        Assert.Equal(text.Count(letter => letter == 'W'), WideLettersOnPanel(pdf.GetPage(Outside), isLeft: true));
+        Assert.Equal(text.Count(letter => letter == text[0]), LettersOnPanel(pdf.GetPage(Outside), text[0], isLeft: true));
     }
 
     [Trait("Category", "Typst")]
     [Theory]
-    [MemberData(nameof(UnbreakableTexts))]
+    [MemberData(nameof(UnbreakableLines))]
     public async Task UnbreakableItemEffectStaysOnTheEffectPage(string text)
     {
         using var pdf = await PrintAsync(Item with { Effect = text });
 
-        Assert.Equal(text.Count(letter => letter == 'W'), WideLettersOnPanel(pdf.GetPage(Inside), isLeft: false));
+        Assert.Equal(text.Count(letter => letter == text[0]), LettersOnPanel(pdf.GetPage(Inside), text[0], isLeft: false));
     }
 
     [Trait("Category", "Typst")]
     [Theory]
-    [MemberData(nameof(UnbreakableTexts))]
+    [MemberData(nameof(UnbreakableLines))]
     public async Task UnbreakableSubstanceDescriptionStaysOnTheBack(string text)
     {
         using var pdf = await PrintAsync(Substance with { Description = text });
 
-        Assert.Equal(text.Count(letter => letter == 'W'), WideLettersOnPanel(pdf.GetPage(Outside), isLeft: true));
+        Assert.Equal(text.Count(letter => letter == text[0]), LettersOnPanel(pdf.GetPage(Outside), text[0], isLeft: true));
     }
 
     [Trait("Category", "Typst")]
     [Theory]
-    [MemberData(nameof(UnbreakableTexts))]
+    [MemberData(nameof(UnbreakableLines))]
     public async Task UnbreakableSubstanceEffectStaysOnTheEffectPage(string text)
     {
         using var pdf = await PrintAsync(Substance with { Effect = text });
 
-        Assert.Equal(text.Count(letter => letter == 'W'), WideLettersOnPanel(pdf.GetPage(Inside), isLeft: false));
+        Assert.Equal(text.Count(letter => letter == text[0]), LettersOnPanel(pdf.GetPage(Inside), text[0], isLeft: false));
     }
 
     [Trait("Category", "Typst")]
@@ -178,8 +192,8 @@ public sealed class DefaultCardFitTests(AdministratorAuthenticationFactory facto
             .Select(word => word.Text).Order(StringComparer.Ordinal)];
 
     /// <remarks>The PDF keeps a letter and the invisible line-break mark after it as one value.</remarks>
-    private static int WideLettersOnPanel(Page page, bool isLeft) =>
-        page.Letters.Count(letter => letter.Value.StartsWith('W') && IsOnPanel(page, letter.BoundingBox, isLeft));
+    private static int LettersOnPanel(Page page, char wanted, bool isLeft) =>
+        page.Letters.Count(letter => letter.Value.StartsWith(wanted) && IsOnPanel(page, letter.BoundingBox, isLeft));
 
     private static bool IsOnPanel(Page page, PdfRectangle box, bool isLeft)
     {

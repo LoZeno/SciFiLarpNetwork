@@ -43,13 +43,20 @@
   }
 })
 
-// Lets every line of a long text break: non-breaking spaces become normal ones, and a run of characters that could be wider
-// than the panel may break anywhere.
-#let breakable(body) = (
-  body
-    .replace(regex("[\u{A0}\u{2007}\u{202F}]"), " ")
-    .replace(regex("\S{28,}"), run => run.text.clusters().join("\u{200B}"))
-)
+// A label and a long text of which every line can break: non-breaking spaces become normal ones, and a run of characters that
+// could be wider than the panel may break anywhere. Lines do not break at a space next to some marks, as in ". . . .", so a
+// text with a line that fills the whole panel, or would cross its edge, may break after every space.
+#let labelled(label, body) = context {
+  let panel-width = card-width - 2 * card-padding
+  let paragraph(body) = [*#label:* #body]
+  let words = (
+    body
+      .replace(regex("[\u{A0}\u{2007}\u{202F}]"), " ")
+      .replace(regex("\S{28,}"), run => run.text.clusters().join("\u{200B}"))
+  )
+  let fits = measure(width: panel-width, paragraph(words)).width < panel-width
+  paragraph(if fits { words } else { words.replace(regex("\s+"), space => space.text + "\u{200B}") })
+}
 
 // Bold text that wraps between words. Words wider than the panel are shrunk, so that they never cross the fold. Lines do not
 // break at non-breaking spaces, so the words around one count as a single word.
@@ -77,7 +84,7 @@
   }),
   fit-to-box({
     if card.description != none {
-      [*#labels.description:* #breakable(card.description)]
+      labelled(labels.description, card.description)
     }
   }),
   if card.charges != none {
@@ -89,7 +96,7 @@
 
 #let effect-page(card) = fit-to-box(
   if card.effect != none {
-    [*#labels.effect:* #breakable(card.effect)]
+    labelled(labels.effect, card.effect)
   },
   footer: if card.expiresOn != none {
     [*#labels.expires:* #card.expiresOn]
