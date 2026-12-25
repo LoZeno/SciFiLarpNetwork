@@ -2,11 +2,25 @@ import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   FakeMedicalAnalyses,
+  healthyPatient,
   medicalAnalysisFeature,
+  sickPatient,
   type FakeMedicalAnalysesOptions,
 } from '../../stories/fakeApi/fakeMedicalAnalyses';
 import type { RecordedRequest } from '../device/deviceTestServer';
-import { facts, openPlayerPage, press, type TestLocale } from '../identification/cardPage';
+import {
+  facts,
+  openPlayerPage,
+  press,
+  scanWith,
+  unknownQrCode,
+  type TestLocale,
+} from '../identification/cardPage';
+import { camera, nothingYet } from '../scanning/fakeCamera';
+
+vi.mock('../../src/scanning/qrScanner', () => import('../scanning/fakeCamera'));
+
+const scanButton = { en: 'Scan sample', it: 'Scansiona campione' } as const;
 
 const words = {
   en: { type: 'Type sample code', field: 'Sample code', analyse: 'Analyse' },
@@ -67,9 +81,10 @@ function requestIds(requests: readonly RecordedRequest[]) {
   return sent(requests, 'POST').map(({ body }) => (body as { requestId: string }).requestId);
 }
 
-describe('Medical analysis page (WEBFORM-06)', () => {
+describe('Medical analysis page (WEBFORM-06, WEBFORM-07)', () => {
   beforeEach(() => {
     window.localStorage.clear();
+    camera.reads = null;
     vi.useFakeTimers({ shouldAdvanceTime: true });
   });
 
@@ -259,11 +274,120 @@ describe('Medical analysis page (WEBFORM-06)', () => {
     ).toBeTruthy();
   });
 
-  it('does not offer a scan', async () => {
-    openPage();
-    await screen.findByRole('button', { name: 'Type sample code' });
+  describe('with a scanned code (WEBFORM-07)', () => {
+    it('shows every condition of the character on the card', async () => {
+      openPage();
+      await scanWith(scanButton.en, sickPatient.qrCode);
+      await screen.findByText('Void cough');
 
-    expect(screen.queryByRole('button', { name: /scan/i })).toBeNull();
+      expect(facts()).toEqual(
+        sickPatient.conditions.flatMap(({ name, description }) => [
+          ['Name', name],
+          ['Description', description],
+        ]),
+      );
+    });
+
+    it.each([
+      ['en', 'The subject is healthy.'],
+      ['it', 'Il soggetto è sano.'],
+    ] as const)('says in %s that the subject is healthy', async (locale, text) => {
+      openPage({}, { locale });
+      await scanWith(scanButton[locale], healthyPatient.qrCode);
+
+      expect(await screen.findByText(text)).toBeTruthy();
+    });
+
+    it.each([
+      ['en', 'This is not a blood sample.'],
+      ['it', 'Questo non è un campione di sangue.'],
+    ] as const)('says in %s that a code is no blood sample', async (locale, text) => {
+      openPage({}, { locale });
+      await scanWith(scanButton[locale], unknownQrCode);
+
+      expect(await screen.findByText(text)).toBeTruthy();
+    });
+
+    it('does not show another code as an error', async () => {
+      openPage();
+      await scanWith(scanButton.en, unknownQrCode);
+      await screen.findByText('This is not a blood sample.');
+
+      expect(screen.queryByRole('alert')).toBeNull();
+    });
+
+    it('takes a sample code printed as a QR code', async () => {
+      openPage();
+      await scanWith(scanButton.en, 'XK42');
+
+      expect(await screen.findByText('Red fever')).toBeTruthy();
+    });
+
+    it('waits for the result of a scan', async () => {
+      openPage({ waitSeconds: 30 });
+      await scanWith(scanButton.en, healthyPatient.qrCode);
+
+      expect(await screen.findByText('Analysis in progress')).toBeTruthy();
+    });
+
+    it.each([
+      ['en', 'Scanner input', 'Use code'],
+      ['it', 'Codice dal lettore', 'Usa il codice'],
+    ] as const)(
+      'takes in %s a scanner that works as a keyboard when the camera is refused',
+      async (locale, field, use) => {
+        openPage({}, { locale });
+        await press(scanButton[locale]);
+        const input = await screen.findByLabelText(field);
+        await waitFor(() => expect(document.activeElement).toBe(input));
+        fireEvent.change(input, { target: { value: sickPatient.qrCode } });
+        await press(use);
+
+        expect(await screen.findByText('Void cough')).toBeTruthy();
+      },
+    );
+
+    it('does not leave the result before on screen', async () => {
+      openPage();
+      await scanWith(scanButton.en, sickPatient.qrCode);
+      await screen.findByText('Void cough');
+      await press('Close');
+      await scanWith(scanButton.en, healthyPatient.qrCode);
+      await screen.findByText('The subject is healthy.');
+
+      expect(screen.queryByText('Void cough')).toBeNull();
+    });
+
+    it('closes the scanner when typing is chosen instead', async () => {
+      openPage();
+      await scanWith(scanButton.en, nothingYet);
+      await screen.findByText('Scan a QR code');
+      await press('Type sample code');
+
+      await waitFor(() => expect(screen.queryByText('Scan a QR code')).toBeNull());
+    });
+
+    it('repeats a scan whose answer was lost with the same request id', async () => {
+      const { analyses, requests } = openPage();
+      analyses.interrupt('POST /scanned-analyses', 'answerLost');
+      await scanWith(scanButton.en, healthyPatient.qrCode);
+      await screen.findByRole('alert');
+      await scanWith(scanButton.en, healthyPatient.qrCode);
+      await screen.findByText('The subject is healthy.');
+
+      expect(new Set(requestIds(requests)).size).toBe(1);
+    });
+
+    it('gives a typed code a new request id after the answer to its scan was lost', async () => {
+      const { analyses, requests } = openPage();
+      analyses.interrupt('POST /scanned-analyses', 'answerLost');
+      await scanWith(scanButton.en, 'XK42');
+      await screen.findByRole('alert');
+      await analyse('XK42');
+      await screen.findByText('Red fever');
+
+      expect(new Set(requestIds(requests)).size).toBe(2);
+    });
   });
 
   it('is refused when the session does not offer it', async () => {

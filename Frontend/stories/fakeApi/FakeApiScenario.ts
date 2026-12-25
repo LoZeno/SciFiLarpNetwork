@@ -102,7 +102,7 @@ export interface FakeSubstancesScenario extends FakeCardsScenario<FakeSubstance>
 }
 
 export interface FakeMedicalAnalysesScenario extends FakeMedicalAnalysesOptions {
-  /** What happens to requests: `GET`, `POST /analyses`, or `GET /analyses/:id`. */
+  /** What happens to requests: `GET`, `POST /analyses`, `POST /scanned-analyses`, or `GET /analyses/:id`. */
   readonly interruptions?: Readonly<Record<string, Interruption>>;
 }
 

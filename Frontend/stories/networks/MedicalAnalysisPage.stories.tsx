@@ -2,7 +2,12 @@ import type { Meta, StoryContext, StoryObj } from '@storybook/react-vite';
 import { expect, userEvent, within } from 'storybook/test';
 import { MedicalAnalysisPage } from '../../src/medicalAnalysis/MedicalAnalysisPage';
 import { failure, type FakeMedicalAnalysesScenario } from '../fakeApi/FakeApiScenario';
-import { medicalAnalysisFeature, sampleFever } from '../fakeApi/fakeMedicalAnalyses';
+import {
+  healthyPatient,
+  medicalAnalysisFeature,
+  sampleFever,
+  sickPatient,
+} from '../fakeApi/fakeMedicalAnalyses';
 import { expectText, identifyCardStory, press } from '../support/identifyCardStory';
 import { storyText } from '../support/playerStory';
 
@@ -32,9 +37,59 @@ async function analyse(context: StoryContext, code: string) {
   await press(context, 'medicalAnalysis.analyse');
 }
 
+/** Enters a scanned code in the field for a scanner that works as a keyboard, since a story has no camera. */
+async function scan(context: StoryContext, code: string) {
+  await press(context, 'medicalAnalysis.scan');
+  await userEvent.type(
+    await within(context.canvasElement).findByLabelText(storyText(context, 'scanner.scannerInput')),
+    code,
+  );
+  await press(context, 'scanner.useCode');
+}
+
 export const Ready: Story = {
   parameters: at(),
-  play: (context) => expectText(context, 'medicalAnalysis.typeCode'),
+  play: (context) => expectText(context, 'medicalAnalysis.scan'),
+};
+
+export const ScannerOpen: Story = {
+  parameters: at(),
+  play: async (context) => {
+    await press(context, 'medicalAnalysis.scan');
+    await expectText(context, 'scanner.scannerInput');
+  },
+};
+
+export const ScannedSeveralConditions: Story = {
+  parameters: at(),
+  play: async (context) => {
+    await scan(context, sickPatient.qrCode);
+    await expect(await within(context.canvasElement).findByText('Void cough')).toBeVisible();
+  },
+};
+
+export const ScannedHealthy: Story = {
+  parameters: at(),
+  play: async (context) => {
+    await scan(context, healthyPatient.qrCode);
+    await expectText(context, 'medicalAnalysis.healthy');
+  },
+};
+
+export const ScannedNoBloodSample: Story = {
+  parameters: at(),
+  play: async (context) => {
+    await scan(context, '11112222333344445555666677778888');
+    await expectText(context, 'medicalAnalysis.notBloodSample');
+  },
+};
+
+export const ScannedSampleCode: Story = {
+  parameters: at(),
+  play: async (context) => {
+    await scan(context, sampleFever.code);
+    await expect(await within(context.canvasElement).findByText(sampleFever.name)).toBeVisible();
+  },
 };
 
 export const Running: Story = {

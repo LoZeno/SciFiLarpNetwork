@@ -64,8 +64,8 @@ function Failure({
 
 function Finding({ finding }: { readonly finding: AnalysisFinding }) {
   const { t } = useLocale();
-  if (finding.kind === 'notRecognized') {
-    return <p role="status">{t('medicalAnalysis.notRecognized')}</p>;
+  if (finding.kind !== 'conditions') {
+    return <p role="status">{t(`medicalAnalysis.${finding.kind}`)}</p>;
   }
   return (
     <div role="status">
