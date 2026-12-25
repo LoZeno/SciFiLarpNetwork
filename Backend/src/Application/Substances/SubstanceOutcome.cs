@@ -49,6 +49,11 @@ public enum SubstanceOutcome
     NoCopiesSelected,
     UnknownCopies,
 
+    /// <summary>A workbench product to print does not exist, or is not a substance.</summary>
+    UnknownProducts,
+    ProductAlreadyPrinted,
+    ProductCancelled,
+
     /// <summary>
     /// Another command changed shared data first (an ingredient, a type or a rarity), but not the edited substance
     /// itself; nothing was saved, and saving again re-checks every rule.

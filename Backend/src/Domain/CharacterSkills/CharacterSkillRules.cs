@@ -16,8 +16,14 @@ public static class CharacterSkillRules
 
     /// <summary>One extra talent for each purchase, and each baseline count, of a skill with Gives Extra Talent.</summary>
     public static int ExtraTalents(CharacterSkillState state, Func<Guid, bool> givesExtraTalent) =>
-        state.Purchases.Where(purchase => givesExtraTalent(purchase.SkillId)).Sum(purchase => purchase.Count) +
-        state.BaselineSkills.Where(skill => givesExtraTalent(skill.SkillId)).Sum(skill => skill.Count);
+        CountSkills(state, givesExtraTalent);
+
+    /// <summary>
+    /// How many times the character has the skills that match: each purchase and each baseline count adds 1 (MANAGER-02).
+    /// </summary>
+    public static int CountSkills(CharacterSkillState state, Func<Guid, bool> matches) =>
+        state.Purchases.Where(purchase => matches(purchase.SkillId)).Sum(purchase => purchase.Count) +
+        state.BaselineSkills.Where(skill => matches(skill.SkillId)).Sum(skill => skill.Count);
 
     /// <summary>
     /// Finds the first broken rule, in this order: talents, skill and talent references, archived skills,

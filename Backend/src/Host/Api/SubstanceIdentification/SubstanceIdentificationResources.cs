@@ -27,17 +27,16 @@ internal sealed class SubstanceIdentificationResources(IApplicationText text, st
         new()
         {
             Class = ["identified-substance"],
-            Properties = new IdentifiedSubstanceProperties(substance.Name, substance.TypeName, substance.Role,
-                substance.Description, substance.Effect, substance.UseMode, substance.Efficacy, substance.ExpiresOn,
-                substance.IsUsedUp),
+            Properties = IdentifiedSubstanceProperties.Of(substance),
             Links =
             [
                 new SirenLink { Rel = [SirenRelations.SubstanceIdentification], Href = Path },
-                .. ImageLinks(substance.ImageId)
+                .. ImageLinks(substance.ImageId, pathBase)
             ]
         };
 
-    private IEnumerable<SirenLink> ImageLinks(Guid? imageId) =>
+    /// <returns>The picture for players, or no link when the substance has none.</returns>
+    public static IEnumerable<SirenLink> ImageLinks(Guid? imageId, string pathBase) =>
         imageId is { } id
             ?
             [

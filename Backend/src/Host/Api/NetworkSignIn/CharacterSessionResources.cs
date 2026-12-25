@@ -4,6 +4,7 @@ using SciFiLarpNetwork.Backend.Api.PlayerLive;
 using SciFiLarpNetwork.Backend.Application.Networks;
 using SciFiLarpNetwork.Backend.Application.NetworkSignIn;
 using SciFiLarpNetwork.Backend.Application.Players;
+using SciFiLarpNetwork.Backend.Application.Workbenches;
 using SciFiLarpNetwork.Backend.Domain.Inboxes;
 using SciFiLarpNetwork.Backend.Localization.Text;
 using SciFiLarpNetwork.Common.Siren;
@@ -18,6 +19,7 @@ public sealed class CharacterSessionResources(
     IEnumerable<CharacterFeature> features,
     ICharacterGameFlagService characterGameFlags,
     ICharacterInboxService inboxes,
+    ICharacterProductService products,
     IApplicationText text)
 {
     public async Task<SirenEntity<CharacterSessionProperties>> CreateAsync(
@@ -52,9 +54,12 @@ public sealed class CharacterSessionResources(
         string pathBase,
         CancellationToken cancellationToken)
     {
-        var gameFlags = await characterGameFlags.GetGameFlagsAsync(characterId, cancellationToken);
+        var access = new CharacterAccess(
+            await characterGameFlags.GetGameFlagsAsync(characterId, cancellationToken),
+            hasOpenInbox,
+            await products.HasProductToCollectAsync(characterId, cancellationToken));
         return features
-            .Where(feature => feature.IsOpenTo(gameFlags, hasOpenInbox))
+            .Where(feature => feature.IsOpenTo(access))
             .Select(feature => new SirenLink
             {
                 Rel = [feature.Relation],

@@ -71,6 +71,16 @@ public sealed class MissingRequiredFieldTests(AdministratorAuthenticationFactory
                 {"version":0,"substanceIdentification":true,"toxinIdentification":true,"medicalAnalysis":true,
                 "medicalChemistryLab":true,"biochemistryLab":true}
                 """
+            },
+            { "POST", $"{ApiPath}/workbench-products/print", $$"""{"printId":"{{Guid.NewGuid():D}}"}""" },
+            { "POST", $"{ApiPath}/workbench-products/{Guid.NewGuid():D}/hand-over", """{"pickupCode":"ABC234"}""" },
+            {
+                "POST", $"{ApiPath}/workbench-products/{Guid.NewGuid():D}/cancel",
+                $$"""{"requestId":"{{Guid.NewGuid():D}}"}"""
+            },
+            {
+                "POST", $"{ApiPath}/workbench-products/closed-requests",
+                $$"""{"requestId":"{{Guid.NewGuid():D}}"}"""
             }
         };
         foreach (var kind in CardTemplateKinds)

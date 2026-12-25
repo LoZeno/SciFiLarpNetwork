@@ -4,9 +4,9 @@ namespace SciFiLarpNetwork.Backend.Infrastructure.Secrets;
 
 /// <summary>
 /// Codes people read and type: characters from the letters and digits without the look-alikes 0, O, 1, I and L,
-/// shown in groups of four joined by hyphens. Entry ignores case, spaces and hyphens.
+/// longer ones shown in groups of four joined by hyphens. Entry ignores case, spaces and hyphens.
 /// </summary>
-/// <param name="length">The number of code characters, a multiple of four.</param>
+/// <param name="length">The number of code characters; a multiple of four for a code shown in groups.</param>
 internal sealed class GroupedCodeText(int length)
 {
     private const string Alphabet = "23456789ABCDEFGHJKMNPQRSTUVWXYZ";

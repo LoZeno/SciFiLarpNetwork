@@ -67,6 +67,10 @@ public static class SirenRelations
     public const string SubstanceImage = "urn:scifilarnetwork:rels:substance-image";
     public const string SubstanceIdentification = "urn:scifilarnetwork:rels:substance-identification";
     public const string MedicalAnalysis = "urn:scifilarnetwork:rels:medical-analysis";
+    public const string BiochemistryLab = "urn:scifilarnetwork:rels:biochemistry-lab";
+    public const string CharacterProducts = "urn:scifilarnetwork:rels:character-products";
+    public const string WorkbenchProducts = "urn:scifilarnetwork:rels:workbench-products";
+    public const string MadeSubstance = "urn:scifilarnetwork:rels:made-substance";
     public const string Ingredient = "urn:scifilarnetwork:rels:ingredient";
     public const string Datapads = "urn:scifilarnetwork:rels:datapads";
     public const string DatapadCopies = "urn:scifilarnetwork:rels:datapad-copies";

@@ -47,6 +47,9 @@ public sealed class SubstanceErrorsTests
     [InlineData(SubstanceOutcome.InvalidPrintId, 400, "errors.invalidPrintId")]
     [InlineData(SubstanceOutcome.NoCopiesSelected, 400, "errors.noCopiesSelected")]
     [InlineData(SubstanceOutcome.UnknownCopies, 400, "errors.unknownCopies")]
+    [InlineData(SubstanceOutcome.UnknownProducts, 400, "errors.unknownProducts")]
+    [InlineData(SubstanceOutcome.ProductAlreadyPrinted, 409, "errors.productAlreadyPrinted")]
+    [InlineData(SubstanceOutcome.ProductCancelled, 409, "errors.productCancelled")]
     public void OutcomeHasItsStableCode(SubstanceOutcome outcome, int statusCode, string code)
     {
         var exception = SubstanceErrors.ToApiException(outcome);

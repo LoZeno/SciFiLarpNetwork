@@ -6,8 +6,8 @@ using SciFiLarpNetwork.Backend.Api.Devices;
 using SciFiLarpNetwork.Backend.Api.NetworkSignIn;
 using SciFiLarpNetwork.Backend.Application.MedicalAnalyses;
 using SciFiLarpNetwork.Backend.Application.NetworkSignIn;
-using SciFiLarpNetwork.Backend.Domain.MedicalAnalyses;
 using SciFiLarpNetwork.Backend.Domain.Skills;
+using SciFiLarpNetwork.Backend.Domain.StartLimits;
 using SciFiLarpNetwork.Backend.Localization.Text;
 using SciFiLarpNetwork.Common.Siren;
 
@@ -91,7 +91,7 @@ public sealed class MedicalAnalysisController(IMedicalAnalysisService analyses, 
         var character = Character;
         var source =
             $"character \"{character.Name}\" ({character.CharacterId}) at {RateLimitRejections.ClientAddress(HttpContext)}";
-        return RateLimitRejections.RecordAsync(HttpContext, MedicalAnalysisRules.StartWindow, retryAfter,
+        return RateLimitRejections.RecordAsync(HttpContext, CharacterStartLimit.Window, retryAfter,
             "medical analysis", character.CharacterId.ToString("D"), _ => Task.FromResult(source), cancellationToken);
     }
 

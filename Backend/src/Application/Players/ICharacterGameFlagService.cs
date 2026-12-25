@@ -9,4 +9,9 @@ public interface ICharacterGameFlagService
     /// got them; and the access flags of the features open to everyone (SPEC-55). An improvement flag is returned
     /// only with its access flag, owned or waived. Empty for an unknown character.</returns>
     Task<IReadOnlySet<GameFlag>> GetGameFlagsAsync(Guid characterId, CancellationToken cancellationToken = default);
+
+    /// <param name="improvementFlag">The flag that raises the level; it counts by the same rule as above.</param>
+    /// <returns>The character's level: 1 for each time it has a skill with the flag. 0 when the flag does not
+    /// count.</returns>
+    Task<int> GetLevelAsync(Guid characterId, GameFlag improvementFlag, CancellationToken cancellationToken = default);
 }

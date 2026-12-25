@@ -21,7 +21,8 @@ public partial class PrintProjection : SingleStreamProjection<PrintDocument, Gui
                 created.CopiesPerSubject,
                 [.. created.CopyIds],
                 created.SubjectCopies is { } copies ? [.. copies] : null,
-                created.LarpEventId),
+                created.LarpEventId,
+                created.ProductIds),
             _ => snapshot
         };
 }

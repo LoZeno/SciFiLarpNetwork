@@ -2,7 +2,10 @@ using JasperFx.Events;
 using Marten;
 using SciFiLarpNetwork.Backend.Application.Copies;
 using SciFiLarpNetwork.Backend.Domain.Events.CopyEvents;
+using SciFiLarpNetwork.Backend.Domain.Events.WorkbenchEvents;
+using SciFiLarpNetwork.Backend.Domain.Workbenches;
 using SciFiLarpNetwork.Backend.Infrastructure.Persistence.EventStore;
+using SciFiLarpNetwork.Backend.Infrastructure.Workbenches.WorkbenchDocuments;
 
 namespace SciFiLarpNetwork.Backend.Infrastructure.Copies;
 
@@ -22,6 +25,8 @@ internal sealed class CopyPrinter<TSubject, TRefusal>(
     where TSubject : class
     where TRefusal : struct
 {
+    private const int ProductAttempts = 5;
+
     public Task<PrintOutcome<TSubject, TRefusal>> PrintAsync(Guid printId, IReadOnlyList<Guid> subjectIds,
         int copiesPerSubject, CancellationToken cancellationToken) =>
         PrintAsync(new PrintRequest(printId, [.. subjectIds.Select(id => new PrintLine(id, copiesPerSubject))], copiesPerSubject, null),
@@ -89,6 +94,106 @@ internal sealed class CopyPrinter<TSubject, TRefusal>(
 
         return PrintOutcome<TSubject, TRefusal>.Printed(
             [.. copies.Select(copy => new PrintedCard<TSubject>(subjects[copy.SubjectId], CopyCodes.Format(copy.CopyId)))]);
+    }
+
+    /// <summary>
+    /// Prints one card for each workbench product and marks the products as printed, all or nothing. A product whose
+    /// subject was archived still prints, because the player already paid for it (WEBFORM-23).
+    /// </summary>
+    public async Task<PrintOutcome<TSubject, TRefusal>> PrintProductsAsync(Guid printId, IReadOnlyList<Guid> productIds,
+        CancellationToken cancellationToken)
+    {
+        if (printId == Guid.Empty)
+        {
+            return PrintOutcome<TSubject, TRefusal>.Failed(CopyOutcome.InvalidPrintId);
+        }
+
+        Guid[] products = [.. productIds.Distinct()];
+        if (products.Length == 0 || products.Length > rules.MaxCards)
+        {
+            return PrintOutcome<TSubject, TRefusal>.Failed(
+                products.Length == 0 ? CopyOutcome.NoSubjectsSelected : CopyOutcome.TooManyCards);
+        }
+
+        for (var attempt = 0; attempt < ProductAttempts; attempt++)
+        {
+            if (await TryPrintProductsAsync(printId, products, cancellationToken) is { } outcome)
+            {
+                return outcome;
+            }
+        }
+
+        return PrintOutcome<TSubject, TRefusal>.Failed(CopyOutcome.ConcurrentChange);
+    }
+
+    /// <returns><see langword="null"/> when another change was saved first and nothing was written.</returns>
+    private async Task<PrintOutcome<TSubject, TRefusal>?> TryPrintProductsAsync(Guid printId, Guid[] productIds,
+        CancellationToken cancellationToken)
+    {
+        await using var session = sessions.OpenSession();
+        if (await FindRepeatedProductsAsync(session, printId, productIds, cancellationToken) is { } repeated)
+        {
+            return repeated;
+        }
+
+        var streams = await session.Events.FetchManyForWriting<WorkbenchProductDocument>(productIds, cancellationToken);
+        Guid[] unknown = [.. productIds.Where((_, index) => streams[index].Aggregate?.SubjectKind != rules.Kind)];
+        if (unknown.Length > 0)
+        {
+            return PrintOutcome<TSubject, TRefusal>.Unknown(CopyOutcome.UnknownProducts, unknown);
+        }
+
+        WorkbenchProductDocument[] products = [.. streams.Select(stream => stream.Aggregate!)];
+        if (products.FirstOrDefault(product => product.State != WorkbenchProductState.Waiting) is { } closed)
+        {
+            // Another copy of this request may have printed the products after its identifier was looked up.
+            return await FindRepeatedProductsAsync(session, printId, productIds, cancellationToken)
+                ?? PrintOutcome<TSubject, TRefusal>.Failed(closed.State == WorkbenchProductState.Cancelled
+                    ? CopyOutcome.ProductCancelled
+                    : CopyOutcome.ProductAlreadyPrinted);
+        }
+
+        Guid[] subjectIds = [.. products.Select(product => product.SubjectId)];
+        var now = timeProvider.GetUtcNow();
+        Guid[] copyIds = [.. products.Select(_ => Guid.NewGuid())];
+        session.Events.StartStream<PrintDocument>(printId, new PrintCreated(
+            printId, rules.Kind, subjectIds, CopiesPerSubject: 1, copyIds, now, ProductIds: productIds));
+        for (var index = 0; index < products.Length; index++)
+        {
+            session.Events.StartStream<CopyDocument>(copyIds[index],
+                new CopyPrinted(copyIds[index], rules.Kind, subjectIds[index], printId, now));
+            streams[index].AppendOne(new WorkbenchProductPrinted(productIds[index], printId, copyIds[index], now));
+        }
+
+        var cards = await ExistingCardsAsync(session,
+            [.. subjectIds.Select((subjectId, index) => (subjectId, CopyCodes.Format(copyIds[index])))], cancellationToken);
+        if (cards.Cards is null)
+        {
+            return cards;
+        }
+
+        try
+        {
+            return await session.TrySaveChangesAsync(cancellationToken) ? cards : null;
+        }
+        catch (ExistingStreamIdCollisionException)
+        {
+            return null;
+        }
+    }
+
+    /// <returns>The answer to a print identifier used before, or <see langword="null"/> when it is new.</returns>
+    private async Task<PrintOutcome<TSubject, TRefusal>?> FindRepeatedProductsAsync(IQuerySession session, Guid printId,
+        Guid[] productIds, CancellationToken cancellationToken)
+    {
+        if (await session.LoadAsync<PrintDocument>(printId, cancellationToken) is not { } existing)
+        {
+            return null;
+        }
+
+        return existing.Kind == rules.Kind && existing.ProductIds is { } printed && printed.SequenceEqual(productIds)
+            ? await PrintedCardsAsync(session, existing, cancellationToken)
+            : PrintOutcome<TSubject, TRefusal>.Failed(CopyOutcome.PrintIdInUse);
     }
 
     public async Task<PrintOutcome<TSubject, TRefusal>> ReprintAsync(IReadOnlyList<Guid> copyIds, CancellationToken cancellationToken)
@@ -185,11 +290,18 @@ internal sealed class CopyPrinter<TSubject, TRefusal>(
     private async Task<PrintOutcome<TSubject, TRefusal>> RepeatedAsync(IQuerySession session, PrintDocument print,
         PrintRequest request, CancellationToken cancellationToken)
     {
-        if (print.Kind != rules.Kind || !print.Lines.SequenceEqual(request.Lines) || print.LarpEventId != request.LarpEventId)
+        if (print.Kind != rules.Kind || !print.Lines.SequenceEqual(request.Lines) || print.LarpEventId != request.LarpEventId
+            || print.ProductIds is not null)
         {
             return PrintOutcome<TSubject, TRefusal>.Failed(CopyOutcome.PrintIdInUse);
         }
 
+        return await PrintedCardsAsync(session, print, cancellationToken);
+    }
+
+    private async Task<PrintOutcome<TSubject, TRefusal>> PrintedCardsAsync(IQuerySession session, PrintDocument print,
+        CancellationToken cancellationToken)
+    {
         var copies = (await session.LoadManyAsync<CopyDocument>(cancellationToken, print.CopyIds)).ToDictionary(copy => copy.Id);
         return await ExistingCardsAsync(session, [.. print.CopyIds.Select(id => (copies[id].SubjectId, CopyCodes.Format(id)))],
             cancellationToken);

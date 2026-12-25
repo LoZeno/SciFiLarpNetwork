@@ -118,6 +118,10 @@ using SciFiLarpNetwork.Backend.Infrastructure.Datapads;
 using SciFiLarpNetwork.Backend.Infrastructure.Datapads.DatapadDocuments;
 using SciFiLarpNetwork.Backend.Application.Datapads;
 using SciFiLarpNetwork.Backend.Domain.Events.DatapadEvents;
+using SciFiLarpNetwork.Backend.Application.Workbenches;
+using SciFiLarpNetwork.Backend.Domain.Events.WorkbenchEvents;
+using SciFiLarpNetwork.Backend.Infrastructure.Workbenches;
+using SciFiLarpNetwork.Backend.Infrastructure.Workbenches.WorkbenchDocuments;
 using Weasel.Core;
 
 namespace SciFiLarpNetwork.Backend.Infrastructure;
@@ -241,6 +245,10 @@ public static class DependencyInjection
         services.AddSingleton<IItemIdentificationService, ItemIdentificationService>();
         services.AddSingleton<ISubstanceIdentificationService, SubstanceIdentificationService>();
         services.AddSingleton<IMedicalAnalysisService, MedicalAnalysisService>();
+        services.AddSingleton<IWorkbenchService, WorkbenchService>();
+        services.AddSingleton<IWorkbenchProductService, WorkbenchProductService>();
+        services.AddSingleton<ICharacterProductService, CharacterProductService>();
+        services.TryAddSingleton<IWorkbenchProductNotifications, NoWorkbenchProductNotifications>();
         services.AddSingleton<IEventPrintListService, EventPrintListService>();
         services.AddSingleton<IEventPrintPartService, EventPrintPartService>();
         services.AddHostedService<EventStoreSchemaInitializer>();
@@ -528,6 +536,25 @@ public static class DependencyInjection
             // A start decides on the character's latest analysis and recent starts, and its answer is read right after it.
             options.Projections.Add<MedicalAnalysisProjection>(ProjectionLifecycle.Inline);
 
+            options.Events.AddEventType<WorkbenchAttemptStarted>();
+            options.Events.AddEventType<WorkbenchAttemptCancelled>();
+            options.Events.AddEventType<WorkbenchAttemptCompleted>();
+            options.Events.AddEventType<WorkbenchProductMade>();
+            options.Events.AddEventType<WorkbenchProductPrinted>();
+            options.Events.AddEventType<WorkbenchProductHandedOver>();
+            options.Events.AddEventType<WorkbenchProductCancelled>();
+
+            // Workbench commands decide on the character's latest attempt, and a client that reloads when
+            // WorkbenchProductSubscription announces a change always finds it.
+            options.Projections.Add<WorkbenchBenchProjection>(ProjectionLifecycle.Inline);
+            options.Projections.Add<WorkbenchAttemptProjection>(ProjectionLifecycle.Inline);
+            options.Projections.Add<WorkbenchProductProjection>(ProjectionLifecycle.Inline);
+
+            // PostgreSQL never counts two missing values as equal, so only products still to collect need their own code.
+            options.Schema.For<WorkbenchProductDocument>()
+                .UniqueIndex(UniqueIndexType.Computed, product => product.OpenPickupCode!)
+                .Index(product => product.CharacterId);
+
             options.Events.AddEventType<CardTemplateUploaded>();
             options.Events.AddEventType<CardTemplateReset>();
 
@@ -692,6 +719,7 @@ public static class DependencyInjection
         })
         .AddSubscriptionWithServices<MessageSentSubscription>(ServiceLifetime.Singleton)
         .AddSubscriptionWithServices<PlayerLiveSubscription>(ServiceLifetime.Singleton)
+        .AddSubscriptionWithServices<WorkbenchProductSubscription>(ServiceLifetime.Singleton)
         .AddAsyncDaemon(DaemonMode.Solo);
 
         services.TryAddSingleton<IEventActorContext, BackgroundEventActorContext>();

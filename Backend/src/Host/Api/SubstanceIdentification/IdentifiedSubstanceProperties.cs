@@ -1,3 +1,4 @@
+using SciFiLarpNetwork.Backend.Application.Substances;
 using SciFiLarpNetwork.Backend.Domain.Substances;
 
 namespace SciFiLarpNetwork.Backend.Api.SubstanceIdentification;
@@ -12,4 +13,9 @@ public sealed record IdentifiedSubstanceProperties(
     SubstanceUseMode UseMode,
     int Efficacy,
     DateOnly? ExpiresOn,
-    bool IsUsedUp);
+    bool IsUsedUp)
+{
+    public static IdentifiedSubstanceProperties Of(IdentifiedSubstance substance) =>
+        new(substance.Name, substance.TypeName, substance.Role, substance.Description, substance.Effect,
+            substance.UseMode, substance.Efficacy, substance.ExpiresOn, substance.IsUsedUp);
+}

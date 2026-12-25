@@ -7,6 +7,7 @@ using SciFiLarpNetwork.Backend.Domain.Conditions;
 using SciFiLarpNetwork.Backend.Domain.Events.MedicalAnalysisEvents;
 using SciFiLarpNetwork.Backend.Domain.GameSettings;
 using SciFiLarpNetwork.Backend.Domain.MedicalAnalyses;
+using SciFiLarpNetwork.Backend.Domain.StartLimits;
 using SciFiLarpNetwork.Backend.Infrastructure.ClientRequests;
 using SciFiLarpNetwork.Backend.Infrastructure.MedicalAnalyses.MedicalAnalysisDocuments;
 using SciFiLarpNetwork.Backend.Infrastructure.Persistence.EventStore;
@@ -112,7 +113,7 @@ internal sealed class MedicalAnalysisService(
         var wait = (await waitTimes.GetAsync(cancellationToken)).Values.MedicalAnalysisSeconds;
         var examined = await SampleExamination.ExamineAsync(session, sample, cancellationToken);
         var now = timeProvider.GetUtcNow();
-        if (MedicalAnalysisRules.WaitBeforeStart(stream.Aggregate?.RecentStarts ?? [], now) is { } retryAfter)
+        if (CharacterStartLimit.WaitBeforeStart(stream.Aggregate?.RecentStarts ?? [], now) is { } retryAfter)
         {
             // The latest start may be another copy of this request, saved after its id was looked up.
             return await FindRepeatedAsync(session, analyst, request, cancellationToken)

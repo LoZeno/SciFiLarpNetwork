@@ -19,6 +19,9 @@ using SciFiLarpNetwork.Backend.Api.Devices;
 using SciFiLarpNetwork.Backend.Api.ErrorResponses;
 using SciFiLarpNetwork.Backend.Api.ItemIdentification;
 using SciFiLarpNetwork.Backend.Api.MedicalAnalyses;
+using SciFiLarpNetwork.Backend.Api.WorkbenchProducts;
+using SciFiLarpNetwork.Backend.Api.Workbenches;
+using SciFiLarpNetwork.Backend.Application.Workbenches;
 using SciFiLarpNetwork.Backend.Api.Messages;
 using SciFiLarpNetwork.Backend.Api.NewsFeeds;
 using SciFiLarpNetwork.Backend.Api.PlayerLive;
@@ -92,12 +95,15 @@ builder.Services.AddSingleton(DatapadReaderResources.Feature);
 builder.Services.AddSingleton(ItemIdentificationResources.Feature);
 builder.Services.AddSingleton(SubstanceIdentificationResources.Feature);
 builder.Services.AddSingleton(MedicalAnalysisResources.Feature);
+builder.Services.AddSingleton(WorkbenchRoute.BiochemistryLab.Feature);
+builder.Services.AddSingleton(CharacterProductResources.Feature);
 builder.Services.AddSingleton<IApiErrorResponseFactory, ApiErrorResponseFactory>();
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddSingleton<IEventActorContext, HttpEventActorContext>();
 builder.Services.AddEventStore(builder.Configuration);
 builder.Services.AddSignalR();
 builder.Services.AddSingleton<IMessageNotifications, SignalRMessageNotifications>();
+builder.Services.AddSingleton<IWorkbenchProductNotifications, SignalRWorkbenchProductNotifications>();
 builder.Services.AddSingleton<PlayerConnections>();
 builder.Services.AddSingleton<PlayerSessionCheck>();
 builder.Services.AddSingleton<IPlayerNotifications, SignalRPlayerNotifications>();
@@ -179,6 +185,7 @@ app.UseStatusCodePages(async statusCodeContext =>
 app.MapOpenApi().AllowAnonymous();
 app.MapControllers();
 app.MapHub<MessageHub>(MessageHub.Path, options => options.CloseOnAuthenticationExpiration = true);
+app.MapHub<WorkbenchProductHub>(WorkbenchProductHub.Path, options => options.CloseOnAuthenticationExpiration = true);
 app.MapHub<PlayerHub>(PlayerHub.Path);
 app.MapHealthChecks(
     "/health/ready",
