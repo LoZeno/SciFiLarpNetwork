@@ -7,4 +7,7 @@ public sealed record ConditionListItem(
     string Description,
     bool IsArchived,
     string Href,
-    string DisplayName);
+    string DisplayName)
+{
+    public IReadOnlyList<string> SampleCodes { get; init; } = [];
+}

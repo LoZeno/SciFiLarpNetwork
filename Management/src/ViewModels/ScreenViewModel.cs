@@ -192,7 +192,7 @@ public abstract class ScreenViewModel : ObservableViewModel, IManagementScreen
                     SessionExpired?.Invoke(this, EventArgs.Empty);
                 }
 
-                return Localizer.TranslateApiError(apiFailure.ErrorCode, Locale);
+                return Describe(apiFailure);
             case HttpRequestException:
                 return Translate("app.connectionError");
             case UriFormatException:
@@ -205,6 +205,10 @@ public abstract class ScreenViewModel : ObservableViewModel, IManagementScreen
                 return Translate("common.error");
         }
     }
+
+    /// <summary>The localized text of an API failure. Override it for a text that names something from the error details.</summary>
+    private protected virtual string Describe(ManagementApiException failure) =>
+        Localizer.TranslateApiError(failure.ErrorCode, Locale);
 
     private protected static InvalidOperationException MissingAction() => new MissingApiLinkException();
 

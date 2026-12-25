@@ -7,39 +7,75 @@
     x:DataType="vm:ConditionEditorViewModel"
     Title="{Binding Title}"
     Width="520"
-    CanResize="False"
-    SizeToContent="Height"
+    Height="640"
+    MinWidth="400"
+    MinHeight="420"
     WindowStartupLocation="CenterOwner">
-  <StackPanel Margin="24" Spacing="10">
-    <TextBlock Classes="heading" Text="{Binding Title, Converter={x:Static conv:UpperCaseConverter.Instance}}" />
-    <TextBlock Text="{Binding NameLabel}" />
-    <TextBox
-        AutomationProperties.Name="{Binding NameLabel}"
-        MaxLength="64"
-        Text="{Binding Name, Mode=TwoWay}" />
-    <TextBlock Text="{Binding DescriptionLabel}" />
-    <TextBox
-        Height="160"
-        AcceptsReturn="True"
-        AutomationProperties.Name="{Binding DescriptionLabel}"
-        MaxLength="2000"
-        Text="{Binding Description, Mode=TwoWay}"
-        TextWrapping="Wrap" />
-    <TextBlock
-        AutomationProperties.LiveSetting="Assertive"
-        Foreground="{DynamicResource SystemControlErrorTextForegroundBrush}"
-        IsVisible="{Binding HasError}"
-        Text="{Binding ErrorMessage}"
-        TextWrapping="Wrap" />
-    <StackPanel HorizontalAlignment="Right" Orientation="Horizontal" Spacing="8">
-      <Button
-          Command="{Binding SaveCommand}"
-          Content="{Binding SaveLabel}"
-          IsDefault="True" />
-      <Button
-          Command="{Binding CancelCommand}"
-          Content="{Binding CancelLabel}"
-          IsCancel="True" />
+  <DockPanel Margin="24">
+    <StackPanel
+        Margin="0,12,0,0"
+        DockPanel.Dock="Bottom"
+        Spacing="10">
+      <TextBlock
+          AutomationProperties.LiveSetting="Assertive"
+          Foreground="{DynamicResource SystemControlErrorTextForegroundBrush}"
+          IsVisible="{Binding HasError}"
+          Text="{Binding ErrorMessage}"
+          TextWrapping="Wrap" />
+      <StackPanel HorizontalAlignment="Right" Orientation="Horizontal" Spacing="8">
+        <Button
+            Command="{Binding SaveCommand}"
+            Content="{Binding SaveLabel}"
+            IsDefault="True" />
+        <Button
+            Command="{Binding CancelCommand}"
+            Content="{Binding CancelLabel}"
+            IsCancel="True" />
+      </StackPanel>
     </StackPanel>
-  </StackPanel>
+    <ScrollViewer>
+      <StackPanel Margin="0,0,12,0" Spacing="10">
+        <TextBlock Classes="heading" Text="{Binding Title, Converter={x:Static conv:UpperCaseConverter.Instance}}" />
+        <TextBlock Text="{Binding NameLabel}" />
+        <TextBox
+            AutomationProperties.Name="{Binding NameLabel}"
+            MaxLength="64"
+            Text="{Binding Name, Mode=TwoWay}" />
+        <TextBlock Text="{Binding DescriptionLabel}" />
+        <TextBox
+            Height="160"
+            AcceptsReturn="True"
+            AutomationProperties.Name="{Binding DescriptionLabel}"
+            MaxLength="2000"
+            Text="{Binding Description, Mode=TwoWay}"
+            TextWrapping="Wrap" />
+        <TextBlock Text="{Binding SampleCodesLabel}" />
+        <TextBlock IsVisible="{Binding HasNoSampleCodes}" Text="{Binding NoSampleCodesText}" TextWrapping="Wrap" />
+        <ItemsControl AutomationProperties.Name="{Binding SampleCodesLabel}" ItemsSource="{Binding SampleCodes}">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="vm:SampleCodeRowViewModel">
+              <Grid Margin="0,2" ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                <TextBlock Grid.Column="0" VerticalAlignment="Center" Text="{Binding Code}" />
+                <Button
+                    Grid.Column="1"
+                    AutomationProperties.Name="{Binding RemoveName}"
+                    Command="{Binding RemoveCommand}"
+                    Content="{Binding $parent[ItemsControl].((vm:ConditionEditorViewModel)DataContext).RemoveLabel}" />
+              </Grid>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+          <TextBox
+              Grid.Column="0"
+              AutomationProperties.HelpText="{Binding SampleCodesHelp}"
+              AutomationProperties.Name="{Binding NewSampleCodeLabel}"
+              MaxLength="16"
+              Text="{Binding NewSampleCode, Mode=TwoWay}" />
+          <Button Grid.Column="1" Command="{Binding AddSampleCodeCommand}" Content="{Binding AddSampleCodeLabel}" />
+        </Grid>
+        <TextBlock FontSize="12" Text="{Binding SampleCodesHelp}" TextWrapping="Wrap" />
+      </StackPanel>
+    </ScrollViewer>
+  </DockPanel>
 </Window>
