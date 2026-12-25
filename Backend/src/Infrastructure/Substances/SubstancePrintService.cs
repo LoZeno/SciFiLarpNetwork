@@ -93,6 +93,7 @@ internal sealed class SubstancePrintService(AttributedSessionFactory sessions, T
         new(
             types.GetValueOrDefault(substance.SubstanceTypeId, string.Empty),
             substance.Name,
+            substance.Role,
             qrCode,
             substance.UseMode,
             substance.Description,

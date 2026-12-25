@@ -31,8 +31,8 @@ Each card:
 | `qrCode` | text | The copy's QR code: 32 lower-case hexadecimal digits. |
 | `code` | text | The copy's code to type, for example `7MJR-UKTX-YC5E`. |
 | `qrSvg` | text | The QR code drawn as SVG; use `image(bytes(card.qrSvg), format: "svg")`. |
-| `description` | text or `none` | The description, when set. |
-| `effect` | text or `none` | The effect, when set. |
+| `description` | text or `none` | The public description, when set: what the item looks like, not what it does. |
+| `effect` | text or `none` | The effect, when set: what it does. Keep it off the outside of the card. |
 | `charges` | number or `none` | The charges, when set. |
 | `expiresOn` | text or `none` | The expiry date as `YYYY-MM-DD`, when set. |
 | `isArchived` | true/false | Whether the item is archived (only reprints include archived items). |
@@ -45,10 +45,12 @@ A sheet is an A4 page printed on both sides, turned on the long edge, so the PDF
 
 | Panel | Place in the PDF | Content |
 |---|---|---|
-| Front | Outside, right | The QR code only. |
-| Back | Outside, left | The code to type, the type, and the description when set. |
+| Front | Outside, right | The type and the QR code. |
+| Back | Outside, left | The code to type, and the public description and the charges, each when set. |
 | Inside left | Inside, left | The name. |
-| Inside right | Inside, right | The effect, the charges and the expiry date, each when set. |
+| Inside right | Inside, right | The effect and the expiry date, each when set. |
+
+The outside never prints the name or the effect. The description is public: it tells what the item looks like, and every player sees it when they pick up the card.
 
 Text that does not fit is shrunk, then cut with “…”, as on character cards. An uploaded template keeps its own layout until it is replaced or reset; `code` and the labels `code` and `type` were added to the data on 2026-12-24, and nothing was removed.
 

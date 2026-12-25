@@ -16,7 +16,8 @@ public sealed class IngredientCardTemplateServiceTests(AdministratorAuthenticati
         Factory.Services.GetRequiredKeyedService<ICardTemplateService<SubstanceCardDocument>>(CardTemplateKeys.Ingredient);
 
     protected override SubstanceCardDocument Sample { get; } = new(SubstanceCardKind.Ingredient, "en",
-        new Dictionary<string, string>(), new Dictionary<SubstanceUseMode, string>(), SampleIngredientCards.Cards);
+        new Dictionary<string, string>(), new Dictionary<SubstanceRole, string>(), new Dictionary<SubstanceUseMode, string>(),
+        SampleIngredientCards.Cards);
 
     protected override Guid StreamId => CardTemplateDocument.IngredientStreamId;
 

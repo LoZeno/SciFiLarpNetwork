@@ -42,6 +42,9 @@ Approved with the user on 2026-12-01:
 Changed by the user on 2026-12-24: the default cards are folded, two-sided, and have a code to type (MANAGER-07). Ingredient cards and substance cards now share one default template and the same card data, and stay two kinds with their own uploaded templates. The data only gained members and labels, so uploaded templates still work and keep their own layout until an administrator replaces or resets them.
 
 
+Changed by the user on 2026-12-25: the default template prints “Ingredient” or “Substance”, the QR code and the use mode on the front, the description on the back, and the role (under the name) and the type inside (MANAGER-07). The description is a public field: it tells what the ingredient or substance looks like, not what it does, so a template may print it on the outside; the role, the type and the effect belong inside. The card data gained `role`; nothing was removed, so uploaded templates still work.
+
+
 ## Verification
 
 - xUnit and integration tests cover the ingredient-card and substance-card kinds as SPEC-29 does for character cards, and show that changing one kind leaves the other kinds unchanged.

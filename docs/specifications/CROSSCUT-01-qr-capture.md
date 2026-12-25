@@ -4,6 +4,8 @@
 
 > **Changed by the user on 2026-12-24:** item and substance cards also print a code to type (MANAGER-06, MANAGER-07). **Identify item** and **Identify substance** therefore have two buttons, like **Datapads**: one scans the card, and **Type code** (Italian: **Digita codice**) opens a readable **Code** field (Italian: **Codice**) with **Identify** (Italian: **Identifica**). The field also takes the QR code from a keyboard-wedge scanner. The three screens share `CodeEntry`, and their scanner has no text field of its own. WEBFORM-21, WEBFORM-23, WEBFORM-24 and WEBFORM-25 read the same cards, so they take typed codes too. Only WEBFORM-07, whose character cards print no code to type, still needs the **Scanner input** field.
 
+> **Stated by the user on 2026-12-25:** the outside of an item or substance card can be read without scanning it. It has the QR code, the code to type, and the **description**, a public field that tells what the item, ingredient or substance looks like, not what it does. The name and the effect are inside the card or on the identification screens (MANAGER-06, MANAGER-07).
+
 ## Legacy behavior
 
 The Web Forms QR control initializes a jQuery `WebcamQRCode` plugin, reads from a webcam, writes decoded content to a hidden field, and submits a synthetic postback. QR scans are used for character login, character/sample analysis, item and substance identification, ingredient/component selection, and datapad lookup. A standalone add-on route is only a decode prototype.

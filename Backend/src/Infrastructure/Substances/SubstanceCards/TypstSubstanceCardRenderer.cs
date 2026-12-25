@@ -13,9 +13,13 @@ internal sealed class TypstSubstanceCardRenderer(TypstRenderer typst) : ISubstan
                 document.Language,
                 document.Labels,
                 [.. document.Cards.Select(card =>
-                    TemplateSubstanceCard.From(card, UseMode(document, card), TypstRenderer.QrSvg(card.QrCode)))]),
+                    TemplateSubstanceCard.From(card, Role(document, card), UseMode(document, card),
+                        TypstRenderer.QrSvg(card.QrCode)))]),
             templateSource,
             cancellationToken);
+
+    private static string Role(SubstanceCardDocument document, SubstanceCard card) =>
+        document.Roles.GetValueOrDefault(card.Role, card.Role.ToString());
 
     private static string UseMode(SubstanceCardDocument document, SubstanceCard card) =>
         document.UseModes.GetValueOrDefault(card.UseMode, card.UseMode.ToString());

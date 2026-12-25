@@ -30,10 +30,12 @@ public sealed class CardTemplateKindIsolationTests(AdministratorAuthenticationFa
     private static readonly ItemCardDocument ItemSample = new("en", new Dictionary<string, string>(), SampleItemCards.Cards);
 
     private static readonly SubstanceCardDocument IngredientSample = new(SubstanceCardKind.Ingredient, "en",
-        new Dictionary<string, string>(), new Dictionary<SubstanceUseMode, string>(), SampleIngredientCards.Cards);
+        new Dictionary<string, string>(), new Dictionary<SubstanceRole, string>(), new Dictionary<SubstanceUseMode, string>(),
+        SampleIngredientCards.Cards);
 
     private static readonly SubstanceCardDocument SubstanceSample = new(SubstanceCardKind.Substance, "en",
-        new Dictionary<string, string>(), new Dictionary<SubstanceUseMode, string>(), SampleSubstanceCards.Cards);
+        new Dictionary<string, string>(), new Dictionary<SubstanceRole, string>(), new Dictionary<SubstanceUseMode, string>(),
+        SampleSubstanceCards.Cards);
 
     private static readonly DatapadCardDocument DatapadSample = new("en", new Dictionary<string, string>(), SampleDatapadCards.Cards);
 

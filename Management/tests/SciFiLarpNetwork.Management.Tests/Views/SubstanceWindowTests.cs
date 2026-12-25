@@ -120,31 +120,21 @@ public sealed class SubstanceWindowTests
     });
 
     [Fact]
-    public Task RenamingATypeWarnsThatTheNameIsPrintedOutside() => AvaloniaUi.Run(async () =>
+    public Task SubstanceFormSaysThatTheDescriptionIsPublic() => AvaloniaUi.Run(async () =>
     {
         var owner = ShowOwner();
-        var api = new FakeSubstanceApi();
-        api.AddType("Nerve agent", "toxin");
-        var screen = await LoadedScreenAsync(api, owner);
-        var catalogRunning = screen.ManageTypesCommand.ExecuteAsync();
+        var screen = await LoadedScreenAsync(new FakeSubstanceApi(), owner);
+        var running = screen.NewCommand.ExecuteAsync();
         Dispatcher.UIThread.RunJobs();
-        var catalogWindow = owner.OwnedWindows.Single();
-        var catalog = (SubstanceTypeCatalogViewModel)catalogWindow.DataContext!;
-        catalog.SelectedEntry = catalog.Entries[0];
-
-        var running = catalog.RenameCommand.ExecuteAsync();
-        Dispatcher.UIThread.RunJobs();
-        var typeWindow = catalogWindow.OwnedWindows.Single();
-        var texts = typeWindow.GetVisualDescendants().OfType<TextBlock>()
+        var window = owner.OwnedWindows.Single();
+        var texts = window.GetVisualDescendants().OfType<TextBlock>()
             .Where(block => block.IsEffectivelyVisible).Select(block => block.Text).ToArray();
-        typeWindow.Close();
-        await running;
-        catalog.CloseCommand.Execute(null);
+        window.Close();
         Dispatcher.UIThread.RunJobs();
-        await catalogRunning;
+        await running;
 
         Assert.Contains(
-            "Printed on the outside of the default card, where everyone can read it. Choose a name that does not give away the role.",
+            "Public: every player sees it when they pick up the card. Describe what the substance looks like, not what it does.",
             texts);
     });
 

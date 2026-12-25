@@ -1,8 +1,9 @@
 // Default substance card template, for ingredients, medicines, toxins and drugs. Print on both sides of the paper, turned
 // on the long edge: the odd pages hold the outside of the cards and the even pages the inside. Cut out the cards, fold them
-// like a book and staple them. The outside never prints the name, the role or the effect: the front has the QR code, the
-// back has the code to type and what anyone can see. The card data and the localized labels come from cards.json;
-// docs/architecture/substance-cards.md describes its structure.
+// like a book and staple them. The outside never prints the name, the type or the effect, and does not tell medicines, toxins
+// and drugs apart: the front has the kind of card (ingredient or substance), the QR code and the use mode, the back has the
+// code to type and the public description (what the substance looks like). The card data and the localized labels come from
+// cards.json; docs/architecture/substance-cards.md describes its structure.
 #let data = json("cards.json")
 #let labels = data.labels
 
@@ -34,7 +35,15 @@
   }
 })
 
-#let front(card) = align(center + horizon, image(bytes(card.qrSvg), format: "svg", width: 55mm))
+// Ingredient cards have only the ingredient label, and the cards of the other roles only the substance label.
+#let card-kind = labels.at("ingredient", default: labels.at("substance", default: ""))
+
+#let front(card) = align(center + horizon, stack(
+  spacing: 3mm,
+  text(size: 11pt, weight: "bold", upper(card-kind)),
+  image(bytes(card.qrSvg), format: "svg", width: 42mm),
+  text(size: 11pt, weight: "bold", card.useMode),
+))
 
 #let back(card) = grid(
   columns: 100%,
@@ -46,19 +55,20 @@
     text(font: "DejaVu Sans Mono", size: 14pt, weight: "bold", card.code)
   }),
   fit-to-box({
-    [*#labels.useMode:* #card.useMode]
-    parbreak()
-    [*#labels.type:* #card.substanceType]
-    parbreak()
     if card.description != none {
       [*#labels.description:* #card.description]
     }
   }),
 )
 
-#let name-page(card) = align(center + horizon, text(size: 14pt, weight: "bold", card.name))
+#let name-page(card) = align(center + horizon, {
+  text(size: 14pt, weight: "bold", card.name)
+  parbreak()
+  text(size: 11pt, card.role)
+})
 
 #let effect-page(card) = fit-to-box({
+  align(center, text(weight: "bold", upper(card.substanceType)))
   if card.effect != none {
     [*#labels.effect:* #card.effect]
     parbreak()

@@ -38,6 +38,7 @@ An item is a definition, like a class: it says what a kind of object is. The phy
 - An item has a generated identifier, a name, a type, a rarity, an optional description, an optional effect, an optional image, a cost, an optional number of charges, an optional expiry date, and its components.
 - Names are required, 1–64 characters after trimming, without control characters, and unique among all items, archived ones included (case- and Unicode-normalization–insensitive).
 - The type and the rarity are required. When an item is created, or its type or rarity changes, the new one must exist and not be archived. An edit may keep a type or rarity archived since.
+- The **description is public**: it tells what the item **looks like**, not what it does. Every player sees it on the outside of the card when they pick it up. What the item does goes in the effect, which is inside the card. (Stated by the user on 2026-12-25.)
 - The description and the effect are each up to 4,000 characters after trimming, without U+0000. Line breaks are kept. Blank means not set.
 - The cost is a whole number from 0 to 999,999 (0 for priceless items).
 - Charges, when set, are a whole number from 1 to 999.
@@ -82,11 +83,11 @@ An item is a definition, like a class: it says what a kind of object is. The phy
 - **Reprint** prints existing copies again, chosen one by one or as a whole earlier print, with the same QR codes. It creates nothing new, and it works for archived items and deactivated copies.
 - **Preview cards** shows the selected items with a sample QR code and saves nothing.
 - The cards are rendered by Typst like character cards ([MANAGER-13](MANAGER-13-character-cards.md)): four cards per A4 sheet, each row one card. The backend ships one default item-card template; administrators can replace it as defined in [SPEC-32](../../SPEC-32-item-card-templates.md).
-- Changed by the user on 2026-12-24, so that a stapled card does not tell what it does until a player identifies it or uses it:
+- Changed by the user on 2026-12-24 and 2026-12-25, so that a stapled card does not tell what it does until a player identifies it or uses it:
   - Cards are printed on both sides of the paper, cut, folded in half like a book, and stapled.
-  - **Front:** the copy's QR code only. **Back:** the copy's code to type, the type, and the description when set.
-  - **Inside:** the name on one page; the effect, the charges, and the expiry date, each when set, on the other.
-  - After a print or a reprint, the Management application says to print the default cards on both sides, flipped on the long edge. The item editor says that the description is on the outside and must not reveal the name or the effect.
+  - **Front:** the type and the copy's QR code. **Back:** the copy's code to type, and the public description and the charges, each when set.
+  - **Inside:** the name on one page; the effect and the expiry date, each when set, on the other.
+  - After a print or a reprint, the Management application says to print the default cards on both sides, flipped on the long edge. Under **Description**, the form to create, edit or clone an item says that the description is public, that every player sees it when they pick up the card, and that it tells what the item looks like, not what it does.
 - The **code to type** is for when the QR code cannot be scanned. It looks like the code of a network access card, but it is not tied to an event: it is made together with the QR code, never changes, and works until the copy is deactivated, exactly as the QR code does.
 - Cost, rarity and image are not printed. Labels are localized; user content is printed as entered.
 

@@ -1,7 +1,8 @@
 // Default item card template. Print on both sides of the paper, turned on the long edge: the odd pages hold the outside
 // of the cards and the even pages the inside. Cut out the cards, fold them like a book and staple them. The outside never
-// tells the name or the effect: the front has the QR code, the back has the code to type and what anyone can see. The card
-// data and the localized labels come from cards.json; docs/architecture/item-cards.md describes its structure.
+// tells the name or the effect: the front has the type and the QR code, the back has the code to type, the public
+// description (what the item looks like) and the charges. The card data and the localized labels come from cards.json;
+// docs/architecture/item-cards.md describes its structure.
 #let data = json("cards.json")
 #let labels = data.labels
 
@@ -33,24 +34,37 @@
   }
 })
 
-#let front(card) = align(center + horizon, image(bytes(card.qrSvg), format: "svg", width: 55mm))
+// The type wraps between words; a single word wider than the panel is shrunk, so that it never crosses the fold.
+#let type-line(card) = layout(available => {
+  let line(size, body) = text(size: size, weight: "bold", body)
+  let widest = calc.max(..card.itemType.split().map(word => measure(line(11pt, word)).width))
+  line(11pt * calc.min(1, available.width / widest), card.itemType)
+})
 
+#let front(card) = align(center + horizon, stack(
+  spacing: 3mm,
+  type-line(card),
+  image(bytes(card.qrSvg), format: "svg", width: 42mm),
+))
+
+// The charges have a row of their own, so that a long description never pushes them off the card.
 #let back(card) = grid(
   columns: 100%,
-  rows: (auto, 1fr),
-  row-gutter: 4mm,
+  rows: (auto, 1fr, auto),
+  row-gutter: (4mm, 2mm),
   align(center, {
     text(size: 8pt, upper(labels.code))
     linebreak()
     text(font: "DejaVu Sans Mono", size: 14pt, weight: "bold", card.code)
   }),
   fit-to-box({
-    [*#labels.type:* #card.itemType]
-    parbreak()
     if card.description != none {
       [*#labels.description:* #card.description]
     }
   }),
+  if card.charges != none {
+    [*#labels.charges:* #card.charges]
+  },
 )
 
 #let name-page(card) = align(center + horizon, text(size: 14pt, weight: "bold", card.name))
@@ -58,10 +72,6 @@
 #let effect-page(card) = fit-to-box({
   if card.effect != none {
     [*#labels.effect:* #card.effect]
-    parbreak()
-  }
-  if card.charges != none {
-    [*#labels.charges:* #card.charges]
     parbreak()
   }
   if card.expiresOn != none {

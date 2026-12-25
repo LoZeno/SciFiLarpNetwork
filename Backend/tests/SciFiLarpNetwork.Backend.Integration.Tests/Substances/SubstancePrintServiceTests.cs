@@ -334,7 +334,7 @@ public sealed class SubstancePrintServiceTests(AdministratorAuthenticationFactor
         var result = await Prints.PreviewAsync([antidote.SubstanceId], 1, Token);
 
         Assert.Equal(
-            new SubstanceCard("Type of Antidote", "Antidote", ISubstancePrintService.SampleQrCode, SubstanceUseMode.Ingestion,
+            new SubstanceCard("Type of Antidote", "Antidote", SubstanceRole.Medicine, ISubstancePrintService.SampleQrCode, SubstanceUseMode.Ingestion,
                 "A clear liquid.", "Heals two wounds.", 3, new DateOnly(2027, 5, 1), false),
             result.Value!.Cards.Single());
     }

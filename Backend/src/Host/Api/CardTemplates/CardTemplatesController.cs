@@ -345,7 +345,7 @@ public sealed class CardTemplatesController(
 
     private SubstanceCardDocument SubstanceSample(SubstanceCardKind kind, IReadOnlyList<SubstanceCard> cards) =>
         new(kind, CultureInfo.CurrentUICulture.TwoLetterISOLanguageName, SubstanceCardLabels.Localize(kind, text),
-            SubstanceCardLabels.UseModes(text), cards);
+            SubstanceCardLabels.Roles(text), SubstanceCardLabels.UseModes(text), cards);
 
     private DatapadCardDocument DatapadSample() =>
         new(CultureInfo.CurrentUICulture.TwoLetterISOLanguageName, DatapadCardLabels.Localize(text), SampleDatapadCards.Cards);
