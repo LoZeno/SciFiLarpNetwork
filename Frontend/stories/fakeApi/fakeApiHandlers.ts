@@ -313,7 +313,7 @@ export function fakeApiHandlers(scenario: FakeApiScenario, theme: () => string):
       itemImagesPath,
     ),
     ...cardIdentificationHandlers(
-      fakeSubstances(scenario.substances?.stored),
+      fakeSubstances(scenario.substances?.stored, scenario.substances?.readableRoles),
       scenario.substances,
       substanceIdentificationPath,
       substanceImagesPath,
