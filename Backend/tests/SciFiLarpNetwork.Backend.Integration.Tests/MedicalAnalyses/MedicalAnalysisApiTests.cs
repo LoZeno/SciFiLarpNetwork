@@ -1,7 +1,11 @@
 using System.Net;
+using System.Text.Json;
+using Marten;
 using Microsoft.Extensions.DependencyInjection;
 using SciFiLarpNetwork.Backend.Application.Conditions;
 using SciFiLarpNetwork.Backend.Application.GameSettings;
+using SciFiLarpNetwork.Backend.Application.Players;
+using SciFiLarpNetwork.Backend.Domain.Characters;
 using SciFiLarpNetwork.Backend.Domain.Events.MedicalAnalysisEvents;
 using SciFiLarpNetwork.Backend.Domain.GameSettings;
 using SciFiLarpNetwork.Backend.Domain.Skills;
@@ -9,16 +13,18 @@ using SciFiLarpNetwork.Backend.Tests.Integration.Api;
 using SciFiLarpNetwork.Backend.Tests.Integration.Contacts;
 using SciFiLarpNetwork.Backend.Tests.Integration.Devices;
 using SciFiLarpNetwork.Backend.Tests.Integration.NetworkSignIn;
+using SciFiLarpNetwork.Backend.Tests.Integration.Players;
 using static SciFiLarpNetwork.Backend.Tests.Integration.Devices.DeviceApi;
 
 namespace SciFiLarpNetwork.Backend.Tests.Integration.MedicalAnalyses;
 
-/// <summary>Medical analyses of typed sample codes over HTTP (WEBFORM-06).</summary>
+/// <summary>Medical analyses of typed sample codes (WEBFORM-06) and of scanned codes (WEBFORM-07) over HTTP.</summary>
 [Collection("MedicalAnalyses database")]
 public sealed class MedicalAnalysisApiTests(AdministratorAuthenticationFactory factory) : IAsyncLifetime
 {
     private const string ScreenPath = "/local/api/v1/device/medical-analysis";
     private const string AnalysesPath = $"{ScreenPath}/analyses";
+    private const string ScannedAnalysesPath = $"{ScreenPath}/scanned-analyses";
     private const string Relation = "urn:scifilarnetwork:rels:medical-analysis";
 
     private static readonly Guid RequestId = new("5f0d7a11-93c4-4c6e-9b1e-0f2f6f2f7a01");
@@ -31,6 +37,10 @@ public sealed class MedicalAnalysisApiTests(AdministratorAuthenticationFactory f
     private readonly GameFlagTestData gameFlags = new(factory);
 
     private static CancellationToken Token => TestContext.Current.CancellationToken;
+
+    private ICharacterService Characters => factory.Services.GetRequiredService<ICharacterService>();
+
+    private ICharacterConditionService CharacterConditions => factory.Services.GetRequiredService<ICharacterConditionService>();
 
     private IConditionService Conditions => factory.Services.GetRequiredService<IConditionService>();
 
@@ -57,6 +67,7 @@ public sealed class MedicalAnalysisApiTests(AdministratorAuthenticationFactory f
     [Theory]
     [InlineData("GET", ScreenPath)]
     [InlineData("POST", AnalysesPath)]
+    [InlineData("POST", ScannedAnalysesPath)]
     [InlineData("GET", $"{AnalysesPath}/5f0d7a11-93c4-4c6e-9b1e-0f2f6f2f7a01")]
     [InlineData("DELETE", $"{AnalysesPath}/5f0d7a11-93c4-4c6e-9b1e-0f2f6f2f7a01")]
     public async Task CharacterWithoutTheSkillIsRefused(string method, string path)
@@ -64,7 +75,12 @@ public sealed class MedicalAnalysisApiTests(AdministratorAuthenticationFactory f
         var kira = await characters.SignedInAsync();
 
         using var response = await characters.SendAsync(kira, new HttpMethod(method), path,
-            method == "POST" ? new { requestId = RequestId, sampleCode = "XK42" } : null);
+            path switch
+            {
+                AnalysesPath => new { requestId = RequestId, sampleCode = "XK42" },
+                ScannedAnalysesPath => new { requestId = RequestId, scannedCode = "XK42" },
+                _ => null
+            });
 
         Assert.Equal(SkillRequired, await ErrorAsync(response));
     }
@@ -466,6 +482,260 @@ public sealed class MedicalAnalysisApiTests(AdministratorAuthenticationFactory f
         Assert.Equal(new ErrorSnapshot(HttpStatusCode.BadRequest, "errors.validation"), await ErrorAsync(response));
     }
 
+    [Fact]
+    public async Task ScannedCharacterShowsItsConditionsInNameOrder()
+    {
+        var medic = await MedicAsync();
+        var patient = await PatientAsync();
+        await AssignAsync(patient, await ConditionAsync("Rash", "Itches"));
+        await AssignAsync(patient, await FeverAsync());
+
+        Assert.Equal(("conditions", "Fever: Feels weak; Rash: Itches"), await ScanResultAsync(medic, patient.QrIdentifier));
+    }
+
+    [Fact]
+    public async Task ScannedCharacterWithoutConditionsIsHealthy()
+    {
+        var medic = await MedicAsync();
+        var patient = await PatientAsync();
+
+        Assert.Equal(("healthy", ""), await ScanResultAsync(medic, patient.QrIdentifier));
+    }
+
+    [Fact]
+    public async Task MedicCanScanTheirOwnCard()
+    {
+        var medic = await MedicAsync();
+
+        Assert.Equal(("healthy", ""), await ScanResultAsync(medic, medic.Summary.QrIdentifier));
+    }
+
+    [Theory]
+    [InlineData(CharacterStatus.Retired)]
+    [InlineData(CharacterStatus.Dead)]
+    public async Task ScannedCharacterCanHaveAnyStatus(CharacterStatus status)
+    {
+        var medic = await MedicAsync();
+        var patient = await PatientAsync();
+        await AssignAsync(patient, await FeverAsync());
+        await ChangeStatusAsync(patient, status);
+
+        Assert.Equal(("conditions", "Fever: Feels weak"), await ScanResultAsync(medic, patient.QrIdentifier));
+    }
+
+    [Fact]
+    public async Task ScannedCharacterCanBeArchived()
+    {
+        var medic = await MedicAsync();
+        var patient = await PatientAsync();
+        await AssignAsync(patient, await FeverAsync());
+        await ChangeStatusAsync(patient, CharacterStatus.Dead);
+        Assert.True((await Characters.ArchiveCharacterAsync(patient.CharacterId, Token)).Value!.IsArchived);
+
+        Assert.Equal(("conditions", "Fever: Feels weak"), await ScanResultAsync(medic, patient.QrIdentifier));
+    }
+
+    [Fact]
+    public async Task ArchivedConditionOfAScannedCharacterStillShows()
+    {
+        var medic = await MedicAsync();
+        var patient = await PatientAsync();
+        var fever = await FeverAsync();
+        await AssignAsync(patient, fever);
+        await Conditions.ArchiveConditionAsync(fever.ConditionId, Token);
+
+        Assert.Equal(("conditions", "Fever: Feels weak"), await ScanResultAsync(medic, patient.QrIdentifier));
+    }
+
+    [Fact]
+    public async Task ReplacedQrIdentifierIsNotABloodSample()
+    {
+        var medic = await MedicAsync();
+        var patient = await PatientAsync();
+        await Characters.RegenerateQrIdentifierAsync(patient.CharacterId, Token);
+
+        Assert.Equal(("notBloodSample", ""), await ScanResultAsync(medic, patient.QrIdentifier));
+    }
+
+    [Theory]
+    [InlineData("11112222333344445555666677778888")]
+    [InlineData("AB12-CD34-EF56")]
+    [InlineData("https://example.com/")]
+    [InlineData("")]
+    public async Task AnyOtherScannedCodeIsNotABloodSample(string scanned)
+    {
+        var medic = await MedicAsync();
+
+        Assert.Equal(("notBloodSample", ""), await ScanResultAsync(medic, scanned));
+    }
+
+    [Theory]
+    [InlineData("XK42", "conditions", "Fever: Feels weak")]
+    [InlineData(" xk42 ", "conditions", "Fever: Feels weak")]
+    [InlineData("NOTHERE", "notRecognized", "")]
+    public async Task ScannedSampleCodeGivesTheResultOfATypedOne(string scanned, string finding, string conditions)
+    {
+        var medic = await MedicAsync();
+        await FeverAsync();
+
+        Assert.Equal((finding, conditions), await ScanResultAsync(medic, scanned));
+    }
+
+    [Fact]
+    public async Task QrIdentifierCannotBeTyped()
+    {
+        var medic = await MedicAsync();
+        var patient = await PatientAsync();
+
+        using var response = await StartAsync(medic, patient.QrIdentifier);
+
+        Assert.Equal(new ErrorSnapshot(HttpStatusCode.BadRequest, "errors.invalidSampleCode"), await ErrorAsync(response));
+    }
+
+    [Fact]
+    public async Task RunningScanTellsNothingOfItsResult()
+    {
+        var medic = await MedicAsync();
+        var patient = await PatientAsync();
+
+        using var response = await ScanAsync(medic, patient.QrIdentifier);
+
+        var properties = (await ReadAsync(response)).Root.GetProperty("properties");
+        Assert.Equal(["analysisId", "secondsLeft", "startedAtUtc"],
+            properties.EnumerateObject().Select(property => property.Name).Order());
+    }
+
+    [Fact]
+    public async Task ScanResultTellsNothingElseAboutTheCharacter()
+    {
+        var medic = await MedicAsync();
+        var patient = await PatientAsync();
+        var analysisId = await ScannedAsync(medic, patient.QrIdentifier);
+        factory.Clock.Advance(DefaultWait);
+
+        using var response = await AskAsync(medic, analysisId);
+
+        var body = (await ReadAsync(response)).Root.GetRawText();
+        Assert.DoesNotContain(
+            [patient.Name, patient.CharacterId.ToString("D"), patient.QrIdentifier],
+            text => body.Contains(text, StringComparison.OrdinalIgnoreCase));
+    }
+
+    [Fact]
+    public async Task AssigningAConditionDuringTheWaitLeavesTheResultUnchanged()
+    {
+        var medic = await MedicAsync();
+        var patient = await PatientAsync();
+        var analysisId = await ScannedAsync(medic, patient.QrIdentifier);
+        await AssignAsync(patient, await FeverAsync());
+        factory.Clock.Advance(DefaultWait);
+
+        Assert.Equal(("healthy", ""), await ResultAsync(medic, analysisId));
+    }
+
+    [Fact]
+    public async Task RemovingAConditionDuringTheWaitLeavesTheResultUnchanged()
+    {
+        var medic = await MedicAsync();
+        var patient = await PatientAsync();
+        var fever = await FeverAsync();
+        await AssignAsync(patient, fever);
+        var analysisId = await ScannedAsync(medic, patient.QrIdentifier);
+        var version = (await CharacterConditions.GetCharacterConditionsAsync(patient.CharacterId, Token))!.Version;
+        Assert.Equal(ConditionOutcome.Succeeded, (await CharacterConditions.RemoveConditionAsync(
+            patient.CharacterId, version, fever.ConditionId, Token)).Outcome);
+        factory.Clock.Advance(DefaultWait);
+
+        Assert.Equal(("conditions", "Fever: Feels weak"), await ResultAsync(medic, analysisId));
+    }
+
+    [Fact]
+    public async Task ScanStopsTheRunningAnalysisOfATypedCode()
+    {
+        var medic = await MedicAsync();
+        var typed = await StartedAsync(medic);
+        await ScannedAsync(medic, medic.Summary.QrIdentifier);
+
+        using var response = await AskAsync(medic, typed);
+
+        Assert.Equal(Stopped, await ErrorAsync(response));
+    }
+
+    [Fact]
+    public async Task ScansCountForTheLimitOfStarts()
+    {
+        var medic = await MedicAsync();
+        await StartManyAsync(medic, 10);
+
+        using var response = await ScanAsync(medic, medic.Summary.QrIdentifier);
+
+        Assert.Equal(TooMany, await ErrorAsync(response));
+    }
+
+    [Fact]
+    public async Task RepeatedScanReturnsTheSameAnalysisAndStartTime()
+    {
+        var medic = await MedicAsync();
+        using var first = await ScanAsync(medic, medic.Summary.QrIdentifier, RequestId);
+        factory.Clock.Advance(TimeSpan.FromSeconds(5));
+
+        using var repeated = await ScanAsync(medic, medic.Summary.QrIdentifier, RequestId);
+
+        Assert.Equal(await IdentityAsync(first), await IdentityAsync(repeated));
+    }
+
+    [Theory]
+    [InlineData("XK42")]
+    [InlineData("AB12-CD34-EF57")]
+    public async Task SameRequestIdWithAnotherScannedCodeIsRefused(string other)
+    {
+        var medic = await MedicAsync();
+        using var first = await ScanAsync(medic, "AB12-CD34-EF56", RequestId);
+
+        using var response = await ScanAsync(medic, other, RequestId);
+
+        Assert.Equal(new ErrorSnapshot(HttpStatusCode.Conflict, "errors.requestIdInUse"), await ErrorAsync(response));
+    }
+
+    /// <summary>It can be the secret code of an access card, which is accepted without its hyphens too.</summary>
+    [Theory]
+    [InlineData(AnalysesPath)]
+    [InlineData(ScannedAnalysesPath)]
+    public async Task UnrecognizedCodeIsNotStored(string path)
+    {
+        const string accessCode = "AB12CD34EF56";
+        var medic = await MedicAsync();
+        using var response = path == AnalysesPath
+            ? await StartAsync(medic, accessCode)
+            : await ScanAsync(medic, accessCode);
+
+        await using var query = factory.Services.GetRequiredService<IDocumentStore>().QuerySession();
+        var started = Assert.Single((await query.Events.QueryAllRawEvents().ToListAsync(Token))
+            .Select(stored => stored.Data).OfType<MedicalAnalysisStarted>());
+        Assert.DoesNotContain(accessCode, JsonSerializer.Serialize(started), StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public async Task ScanWithAnEmptyRequestIdIsRefused()
+    {
+        var medic = await MedicAsync();
+
+        using var response = await ScanAsync(medic, "XK42", Guid.Empty);
+
+        Assert.Equal(new ErrorSnapshot(HttpStatusCode.BadRequest, "errors.validation"), await ErrorAsync(response));
+    }
+
+    [Fact]
+    public async Task ScanWithoutACodeIsRefused()
+    {
+        var medic = await MedicAsync();
+
+        using var response = await characters.SendAsync(medic, HttpMethod.Post, ScannedAnalysesPath,
+            new { requestId = RequestId, scannedCode = (string?)null });
+
+        Assert.Equal(new ErrorSnapshot(HttpStatusCode.BadRequest, "errors.validation"), await ErrorAsync(response));
+    }
+
     /// <summary>A signed-in character that owns a skill with Gives Medical Analysis.</summary>
     private async Task<SignedInCharacter> MedicAsync()
     {
@@ -473,6 +743,29 @@ public sealed class MedicalAnalysisApiTests(AdministratorAuthenticationFactory f
         await gameFlags.BuySkillAsync(character.Summary.CharacterId, GameFlag.GivesMedicalAnalysis);
         return character;
     }
+
+    private async Task<CharacterSummary> PatientAsync() => (await characters.SignedInAsync("Zedekiah", "zed")).Summary;
+
+    private async Task ChangeStatusAsync(CharacterSummary character, CharacterStatus status)
+    {
+        var current = (await Characters.GetCharacterAsync(character.CharacterId, Token))!;
+        Assert.Equal(RosterOutcome.Succeeded, (await Characters.UpdateCharacterAsync(current.CharacterId, current.Version,
+            CharacterDefinitions.From(current) with
+            {
+                Status = status,
+                DeathDate = status == CharacterStatus.Dead ? new DateOnly(2030, 1, 5) : null
+            }, Token)).Outcome);
+    }
+
+    private async Task AssignAsync(CharacterSummary character, ConditionSummary condition)
+    {
+        var version = (await CharacterConditions.GetCharacterConditionsAsync(character.CharacterId, Token))!.Version;
+        Assert.Equal(ConditionOutcome.Succeeded, (await CharacterConditions.AssignConditionAsync(
+            character.CharacterId, version, condition.ConditionId, Token)).Outcome);
+    }
+
+    private async Task<ConditionSummary> ConditionAsync(string name, string description) =>
+        (await Conditions.CreateConditionAsync(new ConditionDefinition(name, description), Token)).Value!;
 
     private async Task<ConditionSummary> FeverAsync() =>
         (await Conditions.CreateConditionAsync(
@@ -497,6 +790,25 @@ public sealed class MedicalAnalysisApiTests(AdministratorAuthenticationFactory f
         using var response = await StartAsync(character, sampleCode, requestId);
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
         return (await ReadAsync(response)).Property("analysisId").GetGuid();
+    }
+
+    private Task<HttpResponseMessage> ScanAsync(SignedInCharacter character, string scannedCode, Guid? requestId = null) =>
+        characters.SendAsync(character, HttpMethod.Post, ScannedAnalysesPath,
+            new { requestId = requestId ?? Guid.NewGuid(), scannedCode });
+
+    private async Task<Guid> ScannedAsync(SignedInCharacter character, string scannedCode)
+    {
+        using var response = await ScanAsync(character, scannedCode);
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+        return (await ReadAsync(response)).Property("analysisId").GetGuid();
+    }
+
+    /// <summary>Scans the code, waits, and returns what was found.</summary>
+    private async Task<(string? Finding, string Conditions)> ScanResultAsync(SignedInCharacter character, string scannedCode)
+    {
+        var analysisId = await ScannedAsync(character, scannedCode);
+        factory.Clock.Advance(DefaultWait);
+        return await ResultAsync(character, analysisId);
     }
 
     private async Task StartManyAsync(SignedInCharacter character, int count)

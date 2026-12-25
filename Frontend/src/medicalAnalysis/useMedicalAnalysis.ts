@@ -1,14 +1,15 @@
 import { useEffect, useRef, useState } from 'react';
 import type { ApiClient } from '../api/client';
 import { isRefusal, newRequestId } from '../api/clientRequests';
-import type { SirenAction } from '../api/siren';
 import { errorCodeOf } from '../networks/useDeviceNetworks';
+import type { CodeSource } from '../scanning/CodeEntry';
 import {
   askForResult,
   startAnalysis,
   stopAnalysis,
   type AnalysisStart,
   type MedicalAnalysis,
+  type MedicalAnalysisScreen,
 } from './medicalAnalysis';
 
 /** Why the result could not be read; a refusal is final, after anything else the player may ask again. */
@@ -78,14 +79,18 @@ export function useMedicalAnalysis(client: ApiClient, isLostAccess: (code: strin
   return {
     shown,
     /** Starts an analysis; the same code after a lost answer repeats the same start. */
-    async start(action: SirenAction, sampleCode: string): Promise<MedicalAnalysis> {
+    async start(
+      screen: MedicalAnalysisScreen,
+      code: string,
+      source: CodeSource,
+    ): Promise<MedicalAnalysis> {
       const request =
-        unanswered.current?.sampleCode === sampleCode
+        unanswered.current?.code === code && unanswered.current.source === source
           ? unanswered.current
-          : { requestId: newRequestId(), sampleCode };
+          : { requestId: newRequestId(), source, code };
       unanswered.current = request;
       try {
-        const analysis = await startAnalysis(client, action, request);
+        const analysis = await startAnalysis(client, screen, request);
         unanswered.current = null;
         if (hasLeft.current) {
           stopAnalysis(client, analysis);

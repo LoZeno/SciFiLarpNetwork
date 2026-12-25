@@ -14,7 +14,7 @@ using SciFiLarpNetwork.Common.Siren;
 namespace SciFiLarpNetwork.Backend.Api.MedicalAnalyses;
 
 /// <summary>
-/// Fictional medical analyses for characters with Gives Medical Analysis (WEBFORM-06). The character and the session come
+/// Fictional medical analyses for characters with Gives Medical Analysis (WEBFORM-06, WEBFORM-07). The character and the session come
 /// from the character session only, and the result is sent only after the wait.
 /// </summary>
 [ApiController]
@@ -41,6 +41,22 @@ public sealed class MedicalAnalysisController(IMedicalAnalysisService analyses, 
         CancellationToken cancellationToken)
     {
         var answer = await analyses.StartAsync(Analyst, request.RequestId, request.SampleCode, cancellationToken);
+        return await StartedAsync(answer, cancellationToken);
+    }
+
+    /// <summary>Analyses a scanned card or sample. A code that is no sample is analysed too, and found out after the wait.</summary>
+    [HttpPost("scanned-analyses")]
+    public async Task<ActionResult<SirenEntity<MedicalAnalysisProperties>>> StartScanned(
+        [FromBody] ScannedAnalysisStartRequest request,
+        CancellationToken cancellationToken)
+    {
+        var answer = await analyses.StartScannedAsync(Analyst, request.RequestId, request.ScannedCode, cancellationToken);
+        return await StartedAsync(answer, cancellationToken);
+    }
+
+    private async Task<ActionResult<SirenEntity<MedicalAnalysisProperties>>> StartedAsync(MedicalAnalysisAnswer answer,
+        CancellationToken cancellationToken)
+    {
         if (answer.RetryAfter is { } retryAfter)
         {
             await RecordGuessingAsync(retryAfter, cancellationToken);

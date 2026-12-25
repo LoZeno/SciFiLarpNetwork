@@ -7,13 +7,17 @@ namespace SciFiLarpNetwork.Backend.Domain.Events.MedicalAnalysisEvents;
 /// to the condition or to the wait time never reaches a running analysis.
 /// </summary>
 /// <param name="CharacterSessionId">The only session that may ask for the result.</param>
-/// <param name="SampleCode">The code in its stored form.</param>
+/// <param name="SampleCode">The code in its stored form; <see langword="null"/> unless a condition has it.</param>
 public sealed record MedicalAnalysisStarted(
     Guid AnalysisId,
     Guid CharacterId,
     Guid CharacterSessionId,
-    string SampleCode,
+    string? SampleCode,
     MedicalAnalysisFinding Finding,
     IReadOnlyList<AnalysedCondition> Conditions,
     int WaitSeconds,
-    DateTimeOffset OccurredAtUtc);
+    DateTimeOffset OccurredAtUtc)
+{
+    /// <summary>The character whose card was scanned as a blood sample, or <see langword="null"/>.</summary>
+    public Guid? ScannedCharacterId { get; init; }
+}

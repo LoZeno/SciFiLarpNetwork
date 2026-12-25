@@ -16,12 +16,16 @@ import { loadMedicalAnalysisScreen } from './medicalAnalysis';
 import { useMedicalAnalysis } from './useMedicalAnalysis';
 
 const words = {
+  scan: 'medicalAnalysis.scan',
   type: 'medicalAnalysis.typeCode',
   field: 'medicalAnalysis.sampleCode',
   submit: 'medicalAnalysis.analyse',
 } as const;
 
-/** Analyses samples by their code, while the session offers it to the character (WEBFORM-06). */
+/**
+ * Analyses samples, typed by their code (WEBFORM-06) or scanned (WEBFORM-07), while the session offers it to the
+ * character. A character's card prints no code to type, so the scanner has a field for a scanner that works as a keyboard.
+ */
 export function MedicalAnalysisPage() {
   const { t } = useLocale();
   const { links, networkCode } = useSignedInCharacter();
@@ -72,7 +76,8 @@ function SampleAnalysis({
           <CodeEntry
             words={words}
             maximumLength={load.value.maximumCodeLength}
-            request={(code) => start(load.value.start, code)}
+            scannerField="scannerInput"
+            request={(code, source) => start(load.value, code, source)}
             isLostAccess={isLostAccess}
             onAnswered={show}
           />

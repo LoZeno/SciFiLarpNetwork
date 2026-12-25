@@ -8,36 +8,43 @@ import { Unrolling } from '../hud/Unrolling';
 import { useLocale } from '../i18n/LocaleProvider';
 import { errorMessageKey, type MessageKey } from '../i18n/messages';
 import { errorCodeOf } from '../networks/useDeviceNetworks';
+import type { CodeField } from './codeField';
 import { QrCapture } from './QrCapture';
 
+/** How a code was entered. */
+export type CodeSource = 'scan' | 'type';
+
 /** The one way to enter a code that is shown; it takes the place of its button, and showing the other closes it. */
-type Entry = 'none' | 'scan' | 'type';
+type Entry = 'none' | CodeSource;
 
 /** What came of the last code: an answer, or the code of an error. */
 type Outcome<Answer> = { readonly answer: Answer } | { readonly failure: string };
 
 /**
  * Asks the server about a printed card by the QR code on it, scanned, or by its code, typed. The printed code is no
- * secret, so it stays readable. Without a word for scanning, a code can only be typed. The buttons are back, with the focus, before an answer is handed over.
+ * secret, so it stays readable. The buttons are back, with the focus, before an answer is handed over.
  */
 export function CodeEntry<Answer>({
   words,
   maximumLength,
+  scannerField = 'none',
   firstFailure = null,
   request,
   isLostAccess,
   onAnswered,
 }: {
   readonly words: {
-    readonly scan?: MessageKey;
+    readonly scan: MessageKey;
     readonly type: MessageKey;
     readonly field: MessageKey;
     readonly submit: MessageKey;
   };
   readonly maximumLength?: number | undefined;
+  /** The scanner's own text field, for a card whose QR code the typing field does not take. */
+  readonly scannerField?: CodeField;
   /** The code of an error that is shown before any code is entered. */
   readonly firstFailure?: string | null;
-  readonly request: (code: string) => Promise<Answer>;
+  readonly request: (code: string, source: CodeSource) => Promise<Answer>;
   readonly isLostAccess: (code: string) => boolean;
   readonly onAnswered: (answer: Answer) => void;
 }) {
@@ -80,7 +87,7 @@ export function CodeEntry<Answer>({
     }
   }, [outcome]);
 
-  async function send(code: string, from: Entry) {
+  async function send(code: string, from: CodeSource) {
     if (requesting || code.trim().length === 0) {
       return;
     }
@@ -90,7 +97,7 @@ export function CodeEntry<Answer>({
     setOutcome(null);
     setEntry((current) => (current === 'scan' ? 'none' : current));
     try {
-      const answer = await request(code);
+      const answer = await request(code, from);
       setEntry('none');
       setTyped('');
       setOutcome({ answer });
@@ -112,23 +119,21 @@ export function CodeEntry<Answer>({
           <p>{t(errorMessageKey(failure))}</p>
         </StatusMessage>
       )}
-      {words.scan !== undefined && (
-        <Unrolling shown={entry === 'scan'}>
-          <div ref={scanBox}>
-            {entry === 'scan' ? (
-              <QrCapture
-                onScan={(code) => void send(code, 'scan')}
-                codeField="none"
-                startCameraOnMount
-              />
-            ) : (
-              <HudButton variant="main" disabled={requesting} onClick={() => setEntry('scan')}>
-                {t(words.scan)}
-              </HudButton>
-            )}
-          </div>
-        </Unrolling>
-      )}
+      <Unrolling shown={entry === 'scan'}>
+        <div ref={scanBox}>
+          {entry === 'scan' ? (
+            <QrCapture
+              onScan={(code) => void send(code, 'scan')}
+              codeField={scannerField}
+              startCameraOnMount
+            />
+          ) : (
+            <HudButton variant="main" disabled={requesting} onClick={() => setEntry('scan')}>
+              {t(words.scan)}
+            </HudButton>
+          )}
+        </div>
+      </Unrolling>
       <Unrolling shown={entry === 'type'}>
         <div ref={typeBox}>
           {entry === 'type' ? (

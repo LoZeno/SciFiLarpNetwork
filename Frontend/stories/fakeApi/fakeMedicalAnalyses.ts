@@ -23,20 +23,44 @@ export const sampleFever: FakeSample = {
   description: 'The skin glows red.\nIt spreads by touch.',
 };
 
+/** A character's card, scanned as a blood sample. */
+export interface FakePatient {
+  readonly qrCode: string;
+  readonly conditions: readonly Omit<FakeSample, 'code'>[];
+}
+
+export const healthyPatient: FakePatient = {
+  qrCode: 'aaaabbbbccccddddeeeeffff00001111',
+  conditions: [],
+};
+
+export const sickPatient: FakePatient = {
+  qrCode: '0123456789abcdef0123456789abcdef',
+  conditions: [
+    { name: 'Red fever', description: 'The skin glows red.\nIt spreads by touch.' },
+    { name: 'Void cough', description: 'A dry cough that gets worse in zero gravity.' },
+  ],
+};
+
 export interface FakeMedicalAnalysesOptions {
   readonly stored?: readonly FakeSample[];
+  readonly patients?: readonly FakePatient[];
   /** The wait time in force. */
   readonly waitSeconds?: number;
   /** How far the server's clock is ahead of this device's, in milliseconds. */
   readonly clockAheadMs?: number;
 }
 
+type FakeFinding =
+  | { readonly kind: 'notRecognized' | 'healthy' | 'notBloodSample' }
+  | { readonly kind: 'conditions'; readonly conditions: FakePatient['conditions'] };
+
 interface RunningAnalysis {
   readonly id: string;
   readonly requestId: string;
   readonly startedAtUtc: string;
   readonly endsAtMs: number;
-  readonly sample: FakeSample | undefined;
+  readonly found: FakeFinding;
   readonly isStopped: boolean;
 }
 
@@ -48,7 +72,8 @@ export class FakeMedicalAnalyses {
 
   constructor(private readonly options: FakeMedicalAnalysesOptions = {}) {}
 
-  /** Interrupts the next request with this method and route: `GET`, `POST /analyses`, or `GET /analyses/:id`. */
+  /** Interrupts the next request with this method and route: `GET`, `POST /analyses`, `POST /scanned-analyses`, or
+   * `GET /analyses/:id`. */
   interrupt(request: string, interruption: Interruption): this {
     this.interruptions.set(request, [...(this.interruptions.get(request) ?? []), interruption]);
     return this;
@@ -85,7 +110,11 @@ export class FakeMedicalAnalyses {
       case 'GET':
         return sirenResponse(screenResource);
       case 'POST /analyses':
-        return this.start(body as { readonly requestId: string; readonly sampleCode: string });
+        return this.startTyped(body as { readonly requestId: string; readonly sampleCode: string });
+      case 'POST /scanned-analyses':
+        return this.startScanned(
+          body as { readonly requestId: string; readonly scannedCode: string },
+        );
       case 'GET /analyses/:id':
         return this.current === null || this.current.id !== id || this.current.isStopped
           ? errorResponse(410, 'errors.analysisStopped')
@@ -100,30 +129,66 @@ export class FakeMedicalAnalyses {
     }
   }
 
-  private start({
+  private startTyped({
     requestId,
     sampleCode,
   }: {
     readonly requestId: string;
     readonly sampleCode: string;
   }): Response {
+    const code = readSampleCode(sampleCode);
+    return code === null
+      ? errorResponse(400, 'errors.invalidSampleCode')
+      : this.start(requestId, this.analyseSampleCode(code));
+  }
+
+  private startScanned({
+    requestId,
+    scannedCode,
+  }: {
+    readonly requestId: string;
+    readonly scannedCode: string;
+  }): Response {
+    const code = readSampleCode(scannedCode);
+    return this.start(
+      requestId,
+      code === null ? this.analyseBlood(scannedCode) : this.analyseSampleCode(code),
+    );
+  }
+
+  private analyseSampleCode(code: string): FakeFinding {
+    const { stored = [sampleFever] } = this.options;
+    const sample = stored.find((known) => known.code === code);
+    return sample === undefined
+      ? { kind: 'notRecognized' }
+      : { kind: 'conditions', conditions: [sample] };
+  }
+
+  private analyseBlood(qrCode: string): FakeFinding {
+    const { patients = [healthyPatient, sickPatient] } = this.options;
+    const patient = patients.find((known) => known.qrCode === qrCode.trim().toLowerCase());
+    if (patient === undefined) {
+      return { kind: 'notBloodSample' };
+    }
+    return patient.conditions.length === 0
+      ? { kind: 'healthy' }
+      : { kind: 'conditions', conditions: patient.conditions };
+  }
+
+  private start(requestId: string, found: FakeFinding): Response {
     if (this.current?.requestId === requestId) {
       return this.current.isStopped
         ? errorResponse(410, 'errors.analysisStopped')
         : sirenResponse(this.resource(this.current), 201);
     }
-    const code = sampleCode.trim().toUpperCase();
-    if (!/^[A-Z0-9]{3,16}$/.test(code)) {
-      return errorResponse(400, 'errors.invalidSampleCode');
-    }
-    const { stored = [sampleFever], waitSeconds = 30, clockAheadMs = 0 } = this.options;
+    const { waitSeconds = 30, clockAheadMs = 0 } = this.options;
     this.count += 1;
     this.current = {
       id: `analysis-${this.count}`,
       requestId,
       startedAtUtc: new Date(Date.now() + clockAheadMs).toISOString(),
       endsAtMs: performance.now() + waitSeconds * 1000,
-      sample: stored.find((sample) => sample.code === code),
+      found,
       isStopped: false,
     };
     return sirenResponse(this.resource(this.current), 201);
@@ -134,7 +199,7 @@ export class FakeMedicalAnalyses {
   }
 
   private resource(analysis: RunningAnalysis) {
-    const { id, startedAtUtc, sample } = analysis;
+    const { id, startedAtUtc, found } = analysis;
     const secondsLeft = this.secondsLeft(analysis);
     const isComplete = secondsLeft === 0;
     const href = `${medicalAnalysisPath}/analyses/${id}`;
@@ -144,10 +209,10 @@ export class FakeMedicalAnalyses {
         analysisId: id,
         startedAtUtc,
         secondsLeft,
-        finding: isComplete ? (sample === undefined ? 'notRecognized' : 'conditions') : null,
+        finding: isComplete ? found.kind : null,
         conditions:
-          isComplete && sample !== undefined
-            ? [{ name: sample.name, description: sample.description }]
+          isComplete && found.kind === 'conditions'
+            ? found.conditions.map(({ name, description }) => ({ name, description }))
             : null,
       },
       links: [
@@ -169,6 +234,12 @@ export class FakeMedicalAnalyses {
   }
 }
 
+/** @returns the stored form of a sample code, or `null` for any other text. */
+function readSampleCode(text: string): string | null {
+  const code = text.trim().toUpperCase();
+  return /^[A-Z0-9]{3,16}$/.test(code) ? code : null;
+}
+
 const screenResource = {
   class: ['medical-analysis-screen'],
   properties: { maximumCodeLength: 16 },
@@ -183,6 +254,17 @@ const screenResource = {
       fields: [
         { name: 'requestId', type: 'text' },
         { name: 'sampleCode', type: 'text' },
+      ],
+    },
+    {
+      name: 'start-scanned-analysis',
+      title: 'Scan sample',
+      href: `${medicalAnalysisPath}/scanned-analyses`,
+      method: 'POST',
+      type: 'application/json',
+      fields: [
+        { name: 'requestId', type: 'text' },
+        { name: 'scannedCode', type: 'text' },
       ],
     },
   ],
