@@ -16,6 +16,9 @@ public sealed class ConditionCatalogViewModel : ScreenViewModel
 {
     private const string SampleCodeAlreadyUsedCode = "errors.sampleCodeAlreadyUsed";
 
+    /// <summary>The error detail with the sample code that is already used.</summary>
+    private const string SampleCodeKey = "sampleCode";
+
     /// <summary>The error detail naming the condition that already has a sample code.</summary>
     private const string SampleCodeHolderKey = "sampleCodeHolder";
 
@@ -121,8 +124,10 @@ public sealed class ConditionCatalogViewModel : ScreenViewModel
     public override Task LoadAsync() => RunAsync(LoadCoreAsync);
 
     private protected override string Describe(ManagementApiException failure) =>
-        failure.ErrorCode == SampleCodeAlreadyUsedCode && failure.Errors.TryGetValue(SampleCodeHolderKey, out var names)
-            ? string.Format(CultureInfo.CurrentCulture, base.Describe(failure), string.Join(", ", names))
+        failure.ErrorCode == SampleCodeAlreadyUsedCode
+        && failure.Errors.TryGetValue(SampleCodeHolderKey, out var names)
+        && failure.Errors.TryGetValue(SampleCodeKey, out var codes)
+            ? string.Format(CultureInfo.CurrentCulture, base.Describe(failure), string.Join(", ", names), string.Join(", ", codes))
             : base.Describe(failure);
 
     private protected override void OnLocaleChanged() => _reloadCommand.Execute(null);

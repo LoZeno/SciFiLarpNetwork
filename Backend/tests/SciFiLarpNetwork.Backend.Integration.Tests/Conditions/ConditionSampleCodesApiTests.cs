@@ -81,15 +81,17 @@ public sealed class ConditionSampleCodesApiTests(AdministratorAuthenticationFact
     }
 
     [Fact]
-    public async Task RefusedCodeNamesTheConditionThatHasIt()
+    public async Task RefusedCodeIsNamedWithTheConditionThatHasIt()
     {
         await CreatedAsync("Fever", "XK42");
 
-        using var response = await CreateAsync("Rash", "XK42");
+        using var response = await CreateAsync("Rash", "AB1", "xk42");
 
         var error = await ReadAsync(response);
-        Assert.Equal(("Fever", "The condition Fever already has this code."),
-            (error.Property("errors").GetProperty("sampleCodeHolder")[0].GetString(), error.Property("detail").GetString()));
+        var details = error.Property("errors");
+        Assert.Equal(("XK42", "Fever", "The condition Fever already has the code XK42."),
+            (details.GetProperty("sampleCode")[0].GetString(), details.GetProperty("sampleCodeHolder")[0].GetString(),
+                error.Property("detail").GetString()));
     }
 
     [Fact]

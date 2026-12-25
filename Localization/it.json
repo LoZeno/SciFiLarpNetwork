@@ -1290,7 +1290,7 @@
   "conditions.addSampleCode": "Aggiungi codice",
   "conditions.removeSampleCode": "Rimuovi il codice campione {0}",
   "errors.invalidSampleCode": "Usa da 3 a 16 lettere e cifre per il codice campione.",
-  "errors.sampleCodeAlreadyUsed": "La condizione {0} ha già questo codice.",
+  "errors.sampleCodeAlreadyUsed": "La condizione {0} ha già il codice {1}.",
   "conditions.version": "Versione",
   "conditions.condition": "Condizione",
   "conditions.conditions": "Condizioni",

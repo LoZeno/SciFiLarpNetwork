@@ -82,14 +82,15 @@ public sealed class ConditionSampleCodesTests
     }
 
     [Theory]
-    [InlineData("en", "The condition Rash already has this code.")]
-    [InlineData("it", "La condizione Rash ha già questo codice.")]
-    public async Task CodeOfAnotherConditionIsRefusedWithItsName(string locale, string message)
+    [InlineData("en", "The condition Rash already has the code RR9.")]
+    [InlineData("it", "La condizione Rash ha già il codice RR9.")]
+    public async Task CodeOfAnotherConditionIsRefusedNamingBoth(string locale, string message)
     {
         var api = new FakeConditionApi();
         api.AddCondition("Rash", isArchived: true).SampleCodes = ["RR9"];
         var editor = await EditFeverAsync(async editor =>
         {
+            Add(editor, "MM7");
             Add(editor, "rr9");
             await editor.SaveCommand.ExecuteAsync();
         }, api, locale);

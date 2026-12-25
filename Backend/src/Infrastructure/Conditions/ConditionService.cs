@@ -167,13 +167,14 @@ internal sealed class ConditionService(AttributedSessionFactory sessions, TimePr
         .. wanted.Except(current).Select(code => new ConditionSampleCodeAdded(conditionId, code, now))
     ];
 
-    /// <returns>The name of another condition that has one of the codes, or <see langword="null"/>.</returns>
-    private static async Task<string?> FindCodeHolderAsync(IQuerySession session, string[] codes, Guid conditionId,
+    /// <returns>One of the codes that another condition has, with that condition, or <see langword="null"/>.</returns>
+    private static async Task<SampleCodeHolder?> FindCodeHolderAsync(IQuerySession session, string[] codes, Guid conditionId,
         CancellationToken cancellationToken)
     {
         var used = await session.LoadManyAsync<ConditionSampleCodeDocument>(cancellationToken, codes);
         return used.FirstOrDefault(code => code.ConditionId != conditionId) is { } taken
-            ? (await session.LoadAsync<ConditionDocument>(taken.ConditionId, cancellationToken))?.Name
+               && await session.LoadAsync<ConditionDocument>(taken.ConditionId, cancellationToken) is { } holder
+            ? new SampleCodeHolder(taken.Id, holder.Name)
             : null;
     }
 

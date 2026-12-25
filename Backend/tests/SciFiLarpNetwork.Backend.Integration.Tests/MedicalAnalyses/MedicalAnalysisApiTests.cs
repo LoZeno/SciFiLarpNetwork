@@ -270,6 +270,29 @@ public sealed class MedicalAnalysisApiTests(AdministratorAuthenticationFactory f
     }
 
     [Fact]
+    public async Task AnotherSessionOfTheCharacterCannotReadTheAnalysis()
+    {
+        var medic = await MedicAsync();
+        var analysisId = await StartedAsync(medic);
+
+        using var response = await AskAsync(await characters.SignedInAgainAsync(medic), analysisId);
+
+        Assert.Equal(Stopped, await ErrorAsync(response));
+    }
+
+    [Fact]
+    public async Task AnotherSessionOfTheCharacterCannotStopTheAnalysis()
+    {
+        var medic = await MedicAsync();
+        await FeverAsync();
+        var analysisId = await StartedAsync(medic);
+        using var stop = await StopAsync(await characters.SignedInAgainAsync(medic), analysisId);
+        factory.Clock.Advance(DefaultWait);
+
+        Assert.Equal(("conditions", "Fever: Feels weak"), await ResultAsync(medic, analysisId));
+    }
+
+    [Fact]
     public async Task OfTwoOverlappingStartsTheSecondReplacesTheFirst()
     {
         var medic = await MedicAsync();

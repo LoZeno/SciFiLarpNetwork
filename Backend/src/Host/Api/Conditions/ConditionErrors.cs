@@ -18,6 +18,9 @@ public static class ConditionErrors
     public const string ConditionAlreadyAssigned = "errors.conditionAlreadyAssigned";
     public const string ConditionNotAssigned = "errors.conditionNotAssigned";
 
+    /// <summary>The error detail with the sample code that is already used.</summary>
+    public const string SampleCodeErrorKey = "sampleCode";
+
     /// <summary>The error detail naming the condition that already has a sample code.</summary>
     public const string SampleCodeHolderErrorKey = "sampleCodeHolder";
 
@@ -44,10 +47,14 @@ public static class ConditionErrors
             ? value
             : throw (result.SampleCodeHolder is { } holder ? CodeAlreadyUsedBy(holder) : ToApiException(result.Outcome));
 
-    private static ApiException CodeAlreadyUsedBy(string conditionName) =>
+    private static ApiException CodeAlreadyUsedBy(SampleCodeHolder holder) =>
         new(StatusCodes.Status409Conflict, SampleCodeAlreadyUsed, SampleCodeAlreadyUsed,
-            new Dictionary<string, IReadOnlyList<string>> { [SampleCodeHolderErrorKey] = [conditionName] },
-            messageArguments: [conditionName]);
+            new Dictionary<string, IReadOnlyList<string>>
+            {
+                [SampleCodeErrorKey] = [holder.SampleCode],
+                [SampleCodeHolderErrorKey] = [holder.ConditionName]
+            },
+            messageArguments: [holder.ConditionName, holder.SampleCode]);
 
     private static ApiException Create(int statusCode, string code) => new(statusCode, code, code);
 }

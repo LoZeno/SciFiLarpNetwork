@@ -185,7 +185,11 @@ internal sealed class FakeConditionApi : IManagementApiClient
         if (ConditionList.FirstOrDefault(other => other != condition && other.SampleCodes.Intersect(sampleCodes).Any()) is { } holder)
         {
             throw new ManagementApiException("errors.sampleCodeAlreadyUsed", HttpStatusCode.Conflict,
-                new Dictionary<string, IReadOnlyList<string>> { ["sampleCodeHolder"] = [holder.Name] });
+                new Dictionary<string, IReadOnlyList<string>>
+                {
+                    ["sampleCode"] = [holder.SampleCodes.Intersect(sampleCodes).First()],
+                    ["sampleCodeHolder"] = [holder.Name]
+                });
         }
 
         condition.SampleCodes = sampleCodes;

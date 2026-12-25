@@ -1290,7 +1290,7 @@
   "conditions.addSampleCode": "Add code",
   "conditions.removeSampleCode": "Remove sample code {0}",
   "errors.invalidSampleCode": "Use 3 to 16 letters and digits for a sample code.",
-  "errors.sampleCodeAlreadyUsed": "The condition {0} already has this code.",
+  "errors.sampleCodeAlreadyUsed": "The condition {0} already has the code {1}.",
   "conditions.version": "Version",
   "conditions.condition": "Condition",
   "conditions.conditions": "Conditions",
