@@ -8,7 +8,6 @@ using SciFiLarpNetwork.Backend.Domain.Events.MedicalAnalysisEvents;
 using SciFiLarpNetwork.Backend.Domain.GameSettings;
 using SciFiLarpNetwork.Backend.Domain.MedicalAnalyses;
 using SciFiLarpNetwork.Backend.Infrastructure.ClientRequests;
-using SciFiLarpNetwork.Backend.Infrastructure.Conditions.ConditionDocuments;
 using SciFiLarpNetwork.Backend.Infrastructure.MedicalAnalyses.MedicalAnalysisDocuments;
 using SciFiLarpNetwork.Backend.Infrastructure.Persistence.EventStore;
 
@@ -42,16 +41,20 @@ internal sealed class MedicalAnalysisService(
         }
 
         var code = SampleCodes.Normalize(sampleCode!);
-        var request = ClientRequest.Create(analyst.CharacterId, StartAction, requestId, code);
-        for (var attempt = 0; attempt < Attempts; attempt++)
+        return await StartAsync(analyst, requestId, new AnalysedSample(code, null), code, cancellationToken);
+    }
+
+    public async Task<MedicalAnalysisAnswer> StartScannedAsync(MedicalAnalyst analyst, Guid requestId,
+        string scannedCode, CancellationToken cancellationToken = default)
+    {
+        if (requestId == Guid.Empty)
         {
-            if (await TryStartAsync(analyst, request, code, cancellationToken) is { } answer)
-            {
-                return answer;
-            }
+            return Refused(MedicalAnalysisOutcome.InvalidRequestId);
         }
 
-        return Refused(MedicalAnalysisOutcome.ConcurrentChange);
+        var sample = AnalysedSample.FromScan(scannedCode);
+        return await StartAsync(analyst, requestId, sample, sample.SampleCode ?? sample.QrIdentifier ?? scannedCode,
+            cancellationToken);
     }
 
     public async Task<MedicalAnalysisAnswer> GetAsync(MedicalAnalyst analyst, Guid analysisId,
@@ -78,8 +81,24 @@ internal sealed class MedicalAnalysisService(
             return true;
         });
 
+    /// <param name="requestContent">What tells this start apart from another one with the same request id.</param>
+    private async Task<MedicalAnalysisAnswer> StartAsync(MedicalAnalyst analyst, Guid requestId, AnalysedSample sample,
+        string requestContent, CancellationToken cancellationToken)
+    {
+        var request = ClientRequest.Create(analyst.CharacterId, StartAction, requestId, requestContent);
+        for (var attempt = 0; attempt < Attempts; attempt++)
+        {
+            if (await TryStartAsync(analyst, request, sample, cancellationToken) is { } answer)
+            {
+                return answer;
+            }
+        }
+
+        return Refused(MedicalAnalysisOutcome.ConcurrentChange);
+    }
+
     /// <returns><see langword="null"/> when another start was saved first and nothing was written.</returns>
-    private async Task<MedicalAnalysisAnswer?> TryStartAsync(MedicalAnalyst analyst, ClientRequest request, string code,
+    private async Task<MedicalAnalysisAnswer?> TryStartAsync(MedicalAnalyst analyst, ClientRequest request, AnalysedSample sample,
         CancellationToken cancellationToken)
     {
         await using var session = OpenSession(analyst);
@@ -91,7 +110,7 @@ internal sealed class MedicalAnalysisService(
         var stream = await session.Events.FetchForWriting<MedicalAnalysisDocument>(
             MedicalAnalysisRules.StreamId(analyst.CharacterId), cancellationToken);
         var wait = (await waitTimes.GetAsync(cancellationToken)).Values.MedicalAnalysisSeconds;
-        var conditions = await FindConditionsAsync(session, code, cancellationToken);
+        var examined = await SampleExamination.ExamineAsync(session, sample, cancellationToken);
         var now = timeProvider.GetUtcNow();
         if (MedicalAnalysisRules.WaitBeforeStart(stream.Aggregate?.RecentStarts ?? [], now) is { } retryAfter)
         {
@@ -101,9 +120,11 @@ internal sealed class MedicalAnalysisService(
         }
 
         var analysisId = Guid.NewGuid();
-        stream.AppendOne(new MedicalAnalysisStarted(analysisId, analyst.CharacterId, analyst.CharacterSessionId, code,
-            conditions.Length == 0 ? MedicalAnalysisFinding.NotRecognized : MedicalAnalysisFinding.Conditions, conditions,
-            wait, now));
+        stream.AppendOne(new MedicalAnalysisStarted(analysisId, analyst.CharacterId, analyst.CharacterSessionId,
+            sample.SampleCode, examined.Finding, examined.Conditions, wait, now)
+        {
+            ScannedCharacterId = examined.ScannedCharacterId
+        });
         requests.SaveResult(session, request, new SavedClientRequest(analysisId, RecordVersion: 1));
         return await TrySaveAsync(session, cancellationToken)
             ? await GetAsync(analyst, analysisId, CancellationToken.None)
@@ -123,14 +144,6 @@ internal sealed class MedicalAnalysisService(
             _ => Refused(MedicalAnalysisOutcome.RequestIdInUse)
         };
     }
-
-    /// <summary>An archived condition's codes still answer.</summary>
-    private static async Task<AnalysedCondition[]> FindConditionsAsync(IQuerySession session, string code,
-        CancellationToken cancellationToken) =>
-        await session.LoadAsync<ConditionSampleCodeDocument>(code, cancellationToken) is { } sample
-        && await session.LoadAsync<ConditionDocument>(sample.ConditionId, cancellationToken) is { } condition
-            ? [new AnalysedCondition(condition.Id, condition.Name, condition.Description)]
-            : [];
 
     private async Task<MedicalAnalysisAnswer> ReadAsync(IQuerySession session, MedicalAnalyst analyst, Guid analysisId,
         CancellationToken cancellationToken)

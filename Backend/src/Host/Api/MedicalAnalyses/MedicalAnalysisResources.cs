@@ -7,7 +7,7 @@ using SciFiLarpNetwork.Common.Siren;
 
 namespace SciFiLarpNetwork.Backend.Api.MedicalAnalyses;
 
-/// <summary>Builds the Siren representations of medical analyses (WEBFORM-06).</summary>
+/// <summary>Builds the Siren representations of medical analyses (WEBFORM-06, WEBFORM-07).</summary>
 internal sealed class MedicalAnalysisResources(IApplicationText text, string pathBase)
 {
     private const string Route = "/api/v1/device/medical-analysis";
@@ -46,6 +46,24 @@ internal sealed class MedicalAnalysisResources(IApplicationText text, string pat
                             Name = "sampleCode",
                             Type = "text",
                             Title = text.GetLocalizedText("medicalAnalysis.sampleCode")
+                        }
+                    ]
+                },
+                new SirenAction
+                {
+                    Name = "start-scanned-analysis",
+                    Href = $"{ScreenPath}/scanned-analyses",
+                    Method = "POST",
+                    Type = "application/json",
+                    Title = text.GetLocalizedText("medicalAnalysis.scan"),
+                    Fields =
+                    [
+                        new SirenField { Name = "requestId", Type = "hidden" },
+                        new SirenField
+                        {
+                            Name = "scannedCode",
+                            Type = "text",
+                            Title = text.GetLocalizedText("scanner.scannerInput")
                         }
                     ]
                 }
