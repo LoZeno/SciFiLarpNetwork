@@ -44,6 +44,14 @@
   }
 })
 
+// Lets every line of a long text break: non-breaking spaces become normal ones, and a run of characters that could be wider
+// than the panel may break anywhere.
+#let breakable(body) = (
+  body
+    .replace(regex("[\u{A0}\u{2007}\u{202F}]"), " ")
+    .replace(regex("\S{28,}"), run => run.text.clusters().join("\u{200B}"))
+)
+
 // Bold text that wraps between words. Words wider than the panel are shrunk, so that they never cross the fold. Lines do not
 // break at non-breaking spaces, so the words around one count as a single word.
 #let fit-words(size, body) = layout(available => {
@@ -73,7 +81,7 @@
   }),
   fit-to-box({
     if card.description != none {
-      [*#labels.description:* #card.description]
+      [*#labels.description:* #breakable(card.description)]
     }
   }),
 )
@@ -88,7 +96,7 @@
   {
     align(center, fit-words(1em, upper(card.substanceType)))
     if card.effect != none {
-      [*#labels.effect:* #card.effect]
+      [*#labels.effect:* #breakable(card.effect)]
     }
   },
   footer: {

@@ -107,6 +107,46 @@ public sealed class DefaultCardFitTests(AdministratorAuthenticationFactory facto
     }
 
     [Trait("Category", "Typst")]
+    [Theory]
+    [MemberData(nameof(UnbreakableTexts))]
+    public async Task UnbreakableItemDescriptionStaysOnTheBack(string text)
+    {
+        using var pdf = await PrintAsync(Item with { Description = text });
+
+        Assert.Equal(text.Count(letter => letter == 'W'), WideLettersOnPanel(pdf.GetPage(Outside), isLeft: true));
+    }
+
+    [Trait("Category", "Typst")]
+    [Theory]
+    [MemberData(nameof(UnbreakableTexts))]
+    public async Task UnbreakableItemEffectStaysOnTheEffectPage(string text)
+    {
+        using var pdf = await PrintAsync(Item with { Effect = text });
+
+        Assert.Equal(text.Count(letter => letter == 'W'), WideLettersOnPanel(pdf.GetPage(Inside), isLeft: false));
+    }
+
+    [Trait("Category", "Typst")]
+    [Theory]
+    [MemberData(nameof(UnbreakableTexts))]
+    public async Task UnbreakableSubstanceDescriptionStaysOnTheBack(string text)
+    {
+        using var pdf = await PrintAsync(Substance with { Description = text });
+
+        Assert.Equal(text.Count(letter => letter == 'W'), WideLettersOnPanel(pdf.GetPage(Outside), isLeft: true));
+    }
+
+    [Trait("Category", "Typst")]
+    [Theory]
+    [MemberData(nameof(UnbreakableTexts))]
+    public async Task UnbreakableSubstanceEffectStaysOnTheEffectPage(string text)
+    {
+        using var pdf = await PrintAsync(Substance with { Effect = text });
+
+        Assert.Equal(text.Count(letter => letter == 'W'), WideLettersOnPanel(pdf.GetPage(Inside), isLeft: false));
+    }
+
+    [Trait("Category", "Typst")]
     [Fact]
     public async Task LongestDescriptionLeavesTheChargesOnTheBack()
     {
@@ -137,8 +177,9 @@ public sealed class DefaultCardFitTests(AdministratorAuthenticationFactory facto
         [.. page.GetWords().Where(word => labels.Contains(word.Text) && IsOnPanel(page, word.BoundingBox, isLeft))
             .Select(word => word.Text).Order(StringComparer.Ordinal)];
 
+    /// <remarks>The PDF keeps a letter and the invisible line-break mark after it as one value.</remarks>
     private static int WideLettersOnPanel(Page page, bool isLeft) =>
-        page.Letters.Count(letter => letter.Value == "W" && IsOnPanel(page, letter.BoundingBox, isLeft));
+        page.Letters.Count(letter => letter.Value.StartsWith('W') && IsOnPanel(page, letter.BoundingBox, isLeft));
 
     private static bool IsOnPanel(Page page, PdfRectangle box, bool isLeft)
     {
