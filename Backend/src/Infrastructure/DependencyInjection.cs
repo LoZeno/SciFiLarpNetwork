@@ -503,12 +503,17 @@ public static class DependencyInjection
 
             options.Events.AddEventType<ConditionCreated>();
             options.Events.AddEventType<ConditionDetailsChanged>();
+            options.Events.AddEventType<ConditionSampleCodeAdded>();
+            options.Events.AddEventType<ConditionSampleCodeRemoved>();
             options.Events.AddEventType<ConditionArchived>();
             options.Events.AddEventType<ConditionUnarchived>();
 
             // Condition commands query this write model (unique names), assigning reads whether a condition is archived,
             // and lists show a change right after it is saved.
             options.Projections.Add<ConditionProjection>(ProjectionLifecycle.Inline);
+
+            // In the same transaction as the event, so two conditions saved at the same moment never both get one code.
+            options.Projections.Add<ConditionSampleCodeProjection>(ProjectionLifecycle.Inline);
 
             options.Schema.For<ConditionDocument>()
                 .UniqueIndex(UniqueIndexType.Computed, condition => condition.NormalizedName);

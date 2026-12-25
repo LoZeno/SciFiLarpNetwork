@@ -12,7 +12,8 @@ public interface IApiErrorResponseFactory
         string code,
         string messageKey,
         IReadOnlyDictionary<string, IReadOnlyList<string>>? errors = null,
-        IReadOnlyList<AffectedEntry>? affectedEntries = null);
+        IReadOnlyList<AffectedEntry>? affectedEntries = null,
+        IReadOnlyList<string>? messageArguments = null);
 
     SirenEntity<ApiErrorProperties> CreateFromModelState(
         HttpContext context,

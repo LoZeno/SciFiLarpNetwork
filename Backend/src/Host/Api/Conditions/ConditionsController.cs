@@ -34,7 +34,7 @@ public sealed class ConditionsController(IConditionService conditionService, IAp
         CancellationToken cancellationToken)
     {
         var condition = ConditionErrors.Unwrap(await conditionService.CreateConditionAsync(
-            new ConditionDefinition(request.Name, request.Description), cancellationToken));
+            new ConditionDefinition(request.Name, request.Description) { SampleCodes = request.SampleCodes }, cancellationToken));
         return StatusCode(StatusCodes.Status201Created, Resources.Condition(condition));
     }
 
@@ -47,7 +47,7 @@ public sealed class ConditionsController(IConditionService conditionService, IAp
         Ok(Resources.Condition(ConditionErrors.Unwrap(await conditionService.UpdateConditionAsync(
             conditionId,
             request.Version,
-            new ConditionDefinition(request.Name, request.Description),
+            new ConditionDefinition(request.Name, request.Description) { SampleCodes = request.SampleCodes },
             cancellationToken))));
 
     [Authorize(Policy = AdministratorAuthorizationPolicies.Write)]

@@ -13,7 +13,7 @@ public interface IConditionService
         CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Replaces the condition's name and description if it is still at <paramref name="expectedVersion"/>; otherwise
+    /// Replaces the condition's name, description and sample codes if it is still at <paramref name="expectedVersion"/>; otherwise
     /// reports <see cref="ConditionOutcome.StaleVersion"/> and changes nothing.
     /// </summary>
     Task<ConditionResult<ConditionSummary>> UpdateConditionAsync(

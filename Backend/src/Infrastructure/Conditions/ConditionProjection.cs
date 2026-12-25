@@ -11,6 +11,8 @@ public partial class ConditionProjection : SingleStreamProjection<ConditionDocum
     {
         IncludeType<ConditionCreated>();
         IncludeType<ConditionDetailsChanged>();
+        IncludeType<ConditionSampleCodeAdded>();
+        IncludeType<ConditionSampleCodeRemoved>();
         IncludeType<ConditionArchived>();
         IncludeType<ConditionUnarchived>();
     }
@@ -29,6 +31,14 @@ public partial class ConditionProjection : SingleStreamProjection<ConditionDocum
                 Name = changed.Name,
                 NormalizedName = changed.NormalizedName,
                 Description = changed.Description
+            },
+            ConditionSampleCodeAdded added when snapshot is not null => snapshot with
+            {
+                SampleCodes = [.. snapshot.SampleCodes.Append(added.SampleCode).Order(StringComparer.Ordinal)]
+            },
+            ConditionSampleCodeRemoved removed when snapshot is not null => snapshot with
+            {
+                SampleCodes = [.. snapshot.SampleCodes.Where(code => code != removed.SampleCode)]
             },
             ConditionArchived when snapshot is not null => snapshot with { IsArchived = true },
             ConditionUnarchived when snapshot is not null => snapshot with { IsArchived = false },
