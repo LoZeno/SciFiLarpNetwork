@@ -23,7 +23,7 @@ internal sealed class CharacterProductResources(IApplicationText text, string pa
         };
         if (page.PageNumber > 1)
         {
-            links.Add(Link(SirenRelations.Previous, includeAll, Math.Min(page.PageNumber - 1, page.PageCount)));
+            links.Add(Link(SirenRelations.Previous, includeAll, page.PageNumber - 1));
         }
 
         if (page.PageNumber < page.PageCount)

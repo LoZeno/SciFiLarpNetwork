@@ -1,6 +1,5 @@
 using JasperFx.Events;
 using Marten;
-using Marten.Pagination;
 using SciFiLarpNetwork.Backend.Application.Substances;
 using SciFiLarpNetwork.Backend.Domain.Events.SubstanceEvents;
 using SciFiLarpNetwork.Backend.Domain.Items;
@@ -50,7 +49,7 @@ internal sealed class SubstanceService(AttributedSessionFactory sessions, TimePr
         var page = await substances
             .OrderBy(substance => substance.NormalizedName)
             .ThenBy(substance => substance.Id)
-            .ToPagedListAsync(query.PageNumber, SubstanceQuery.PageSize, cancellationToken);
+            .ToExistingPageAsync(query.PageNumber, SubstanceQuery.PageSize, cancellationToken);
         return new SubstancePage(
             await session.SummarizeAsync([.. page], cancellationToken),
             (int)page.PageNumber,

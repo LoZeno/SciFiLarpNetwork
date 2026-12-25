@@ -1,6 +1,5 @@
 using JasperFx.Events;
 using Marten;
-using Marten.Pagination;
 using SciFiLarpNetwork.Backend.Application.Players;
 using SciFiLarpNetwork.Backend.Domain.Characters;
 using SciFiLarpNetwork.Backend.Domain.Events.CharacterEvents;
@@ -40,7 +39,7 @@ internal sealed class PlayerService(AttributedSessionFactory sessions, TimeProvi
         }
 
         var page = await players.OrderBy(player => player.Number)
-            .ToPagedListAsync(query.PageNumber, RosterQuery.PageSize, cancellationToken);
+            .ToExistingPageAsync(query.PageNumber, RosterQuery.PageSize, cancellationToken);
         return RosterSearch.ToPage(page, page.Select(player => player.ToSummary()).ToArray());
     }
 

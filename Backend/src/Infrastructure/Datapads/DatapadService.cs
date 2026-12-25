@@ -1,7 +1,6 @@
 using JasperFx;
 using JasperFx.Events;
 using Marten;
-using Marten.Pagination;
 using SciFiLarpNetwork.Backend.Application.Datapads;
 using SciFiLarpNetwork.Backend.Domain.Datapads;
 using SciFiLarpNetwork.Backend.Domain.Events.DatapadEvents;
@@ -42,7 +41,7 @@ internal sealed class DatapadService(AttributedSessionFactory sessions, TimeProv
             .ThenBy(datapad => datapad.Id)
             .Select(datapad => new DatapadSummary(datapad.Id, datapad.Name, datapad.AccessCode, datapad.HackingDifficulty,
                 datapad.IsArchived))
-            .ToPagedListAsync(query.PageNumber, DatapadQuery.PageSize, cancellationToken);
+            .ToExistingPageAsync(query.PageNumber, DatapadQuery.PageSize, cancellationToken);
         return new DatapadPage(
             [.. page],
             (int)page.PageNumber,

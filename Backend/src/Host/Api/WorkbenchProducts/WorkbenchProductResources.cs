@@ -126,7 +126,7 @@ internal sealed class WorkbenchProductResources(IApplicationText text, string pa
     {
         var links = new List<SirenLink>
         {
-            new() { Rel = ["self"], Href = PageHref(query) },
+            new() { Rel = ["self"], Href = PageHref(query with { PageNumber = page.PageNumber }) },
             new() { Rel = [SirenRelations.First], Href = PageHref(query with { PageNumber = 1 }) },
             new() { Rel = [SirenRelations.Last], Href = PageHref(query with { PageNumber = page.PageCount }) },
             new() { Rel = [SirenRelations.LiveUpdates], Href = $"{pathBase}{WorkbenchProductHub.Path}" }
@@ -136,7 +136,7 @@ internal sealed class WorkbenchProductResources(IApplicationText text, string pa
             links.Add(new SirenLink
             {
                 Rel = [SirenRelations.Previous],
-                Href = PageHref(query with { PageNumber = Math.Min(page.PageNumber - 1, page.PageCount) })
+                Href = PageHref(query with { PageNumber = page.PageNumber - 1 })
             });
         }
 

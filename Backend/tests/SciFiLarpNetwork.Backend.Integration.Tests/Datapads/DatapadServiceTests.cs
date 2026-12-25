@@ -304,15 +304,17 @@ public sealed class DatapadServiceTests(AdministratorAuthenticationFactory facto
         Assert.Equal(0, page.TotalCount);
     }
 
-    [Fact]
-    public async Task ListIsSplitIntoPagesOfFifty()
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task ListIsSplitIntoPagesOfFiftyAndALaterPageIsTheLastOne(int pageNumber)
     {
         for (var index = 0; index < DatapadQuery.PageSize + 1; index++)
         {
             await Datapads.CreateDatapadAsync(Guid.NewGuid(), new DatapadDefinition($"Pad {index:D2}", null, null, 0), Token);
         }
 
-        var page = await Datapads.GetDatapadsAsync(new DatapadQuery(null, false, 2), Token);
+        var page = await Datapads.GetDatapadsAsync(new DatapadQuery(null, false, pageNumber), Token);
 
         Assert.Equal(("Pad 50", 2, 2, 51L),
             (string.Join(',', page.Items.Select(item => item.Name)), page.PageNumber, page.PageCount, page.TotalCount));

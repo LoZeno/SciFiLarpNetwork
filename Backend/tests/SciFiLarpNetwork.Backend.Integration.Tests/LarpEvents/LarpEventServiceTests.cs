@@ -161,16 +161,20 @@ public sealed class LarpEventServiceTests(AdministratorAuthenticationFactory fac
         Assert.Equal(["Also unscheduled", "Unscheduled", "Late", "Early"], page.Items.Select(larpEvent => larpEvent.Name));
     }
 
-    [Fact]
-    public async Task ListIsPagedBy50()
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task ListIsPagedBy50AndALaterPageIsTheLastOne(int pageNumber)
     {
         for (var index = 0; index < 51; index++)
         {
             await _data.CreateEventAsync($"Event {index}");
         }
 
-        var page = await Events.GetEventsAsync(new LarpEventQuery(false, 2), Token);
+        var page = await Events.GetEventsAsync(new LarpEventQuery(false, pageNumber), Token);
 
-        Assert.Equal(new { Count = 1, PageCount = 2, Total = 51L }, new { page.Items.Count, page.PageCount, Total = page.TotalCount });
+        Assert.Equal(
+            new { Count = 1, PageNumber = 2, PageCount = 2, Total = 51L },
+            new { page.Items.Count, page.PageNumber, page.PageCount, Total = page.TotalCount });
     }
 }

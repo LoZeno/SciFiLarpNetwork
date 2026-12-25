@@ -1,6 +1,5 @@
 using JasperFx.Events;
 using Marten;
-using Marten.Pagination;
 using SciFiLarpNetwork.Backend.Application.Items;
 using SciFiLarpNetwork.Backend.Domain.Events.ItemEvents;
 using SciFiLarpNetwork.Backend.Domain.Items;
@@ -42,7 +41,7 @@ internal sealed class ItemService(AttributedSessionFactory sessions, TimeProvide
         var page = await items
             .OrderBy(item => item.NormalizedName)
             .ThenBy(item => item.Id)
-            .ToPagedListAsync(query.PageNumber, ItemQuery.PageSize, cancellationToken);
+            .ToExistingPageAsync(query.PageNumber, ItemQuery.PageSize, cancellationToken);
         return new ItemPage(
             await session.SummarizeAsync([.. page], cancellationToken),
             (int)page.PageNumber,

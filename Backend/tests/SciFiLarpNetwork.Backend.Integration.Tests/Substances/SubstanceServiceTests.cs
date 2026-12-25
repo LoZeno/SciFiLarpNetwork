@@ -586,8 +586,10 @@ public sealed class SubstanceServiceTests(AdministratorAuthenticationFactory fac
         Assert.Equal(["Antidote"], page.Substances.Select(substance => substance.Name));
     }
 
-    [Fact]
-    public async Task SubstancesAreListedByNameInPagesOfFifty()
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task SubstancesAreListedByNameInPagesOfFiftyAndALaterPageIsTheLastOne(int pageNumber)
     {
         var type = await data.TypeAsync("Salt", SubstanceRole.Ingredient);
         var rarity = await data.RarityAsync();
@@ -596,9 +598,10 @@ public sealed class SubstanceServiceTests(AdministratorAuthenticationFactory fac
             await data.CreateAsync(SubstanceTestData.Definition($"Ingredient {index:00}", type.SubstanceTypeId, rarity.RarityId));
         }
 
-        var page = await Substances.GetSubstancesAsync(new SubstanceQuery(null, null, false, 2), Token);
+        var page = await Substances.GetSubstancesAsync(new SubstanceQuery(null, null, false, pageNumber), Token);
 
-        Assert.Equal(("Ingredient 51", 2, 51L), (string.Join(',', page.Substances.Select(substance => substance.Name)), page.PageCount, page.TotalCount));
+        Assert.Equal(("Ingredient 51", 2, 2, 51L),
+            (string.Join(',', page.Substances.Select(substance => substance.Name)), page.PageNumber, page.PageCount, page.TotalCount));
     }
 
     [Fact]

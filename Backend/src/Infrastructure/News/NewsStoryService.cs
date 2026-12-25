@@ -1,7 +1,6 @@
 using JasperFx;
 using JasperFx.Events;
 using Marten;
-using Marten.Pagination;
 using SciFiLarpNetwork.Backend.Application.News;
 using SciFiLarpNetwork.Backend.Domain.Events.NewsEvents;
 using SciFiLarpNetwork.Backend.Domain.Media;
@@ -52,7 +51,7 @@ internal sealed class NewsStoryService(
 
         var page = await stories
             .LatestStartFirst()
-            .ToPagedListAsync(query.PageNumber, NewsStoryQuery.PageSize, cancellationToken);
+            .ToExistingPageAsync(query.PageNumber, NewsStoryQuery.PageSize, cancellationToken);
         return new NewsStoryPage(
             await session.SummarizeAsync([.. page], timeProvider.GetUtcNow(), cancellationToken),
             (int)page.PageNumber,

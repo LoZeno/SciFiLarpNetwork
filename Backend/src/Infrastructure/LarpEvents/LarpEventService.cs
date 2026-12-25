@@ -1,5 +1,4 @@
 using Marten;
-using Marten.Pagination;
 using SciFiLarpNetwork.Backend.Application.LarpEvents;
 using SciFiLarpNetwork.Backend.Domain.Events.CharacterEvents;
 using SciFiLarpNetwork.Backend.Domain.Events.LarpEventEvents;
@@ -31,7 +30,7 @@ internal sealed class LarpEventService(AttributedSessionFactory sessions, TimePr
         var page = await events
             .OrderByDescending(larpEvent => larpEvent.FirstDayNumber)
             .ThenByDescending(larpEvent => larpEvent.Number)
-            .ToPagedListAsync(query.PageNumber, LarpEventQuery.PageSize, cancellationToken);
+            .ToExistingPageAsync(query.PageNumber, LarpEventQuery.PageSize, cancellationToken);
         return new LarpEventPage(
             page.Select(larpEvent => larpEvent.ToSummary()).ToArray(),
             (int)page.PageNumber,

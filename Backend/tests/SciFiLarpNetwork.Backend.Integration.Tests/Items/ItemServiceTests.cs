@@ -512,8 +512,10 @@ public sealed class ItemServiceTests(AdministratorAuthenticationFactory factory)
         Assert.Equal(["Grenade"], page.Items.Select(item => item.Name));
     }
 
-    [Fact]
-    public async Task ItemsAreListedByNameInPagesOfFifty()
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task ItemsAreListedByNameInPagesOfFiftyAndALaterPageIsTheLastOne(int pageNumber)
     {
         var type = await data.TypeAsync();
         var rarity = await data.RarityAsync();
@@ -522,9 +524,10 @@ public sealed class ItemServiceTests(AdministratorAuthenticationFactory factory)
             await data.CreateAsync(ItemTestData.Definition($"Item {number:D2}", type.ItemTypeId, rarity.RarityId));
         }
 
-        var page = await Items.GetItemsAsync(new ItemQuery(null, null, false, 2), Token);
+        var page = await Items.GetItemsAsync(new ItemQuery(null, null, false, pageNumber), Token);
 
-        Assert.Equal(("Item 51", 2, 51L), (string.Join(',', page.Items.Select(item => item.Name)), page.PageCount, page.TotalCount));
+        Assert.Equal(("Item 51", 2, 2, 51L),
+            (string.Join(',', page.Items.Select(item => item.Name)), page.PageNumber, page.PageCount, page.TotalCount));
     }
 
     [Fact]

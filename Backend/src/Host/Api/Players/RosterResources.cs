@@ -325,7 +325,7 @@ internal sealed class RosterResources(IApplicationText text, string pathBase, bo
     {
         var links = new List<SirenLink>
         {
-            new() { Rel = ["self"], Href = PageHref(path, query) },
+            new() { Rel = ["self"], Href = PageHref(path, query with { PageNumber = page.PageNumber }) },
             new() { Rel = [SirenRelations.First], Href = PageHref(path, query with { PageNumber = 1 }) },
             new() { Rel = [SirenRelations.Last], Href = PageHref(path, query with { PageNumber = page.PageCount }) },
             new() { Rel = [SirenRelations.WithArchived], Href = PageHref(path, query with { IncludeArchived = true, PageNumber = 1 }) },
@@ -336,7 +336,7 @@ internal sealed class RosterResources(IApplicationText text, string pathBase, bo
             links.Add(new SirenLink
             {
                 Rel = [SirenRelations.Previous],
-                Href = PageHref(path, query with { PageNumber = Math.Min(page.PageNumber - 1, page.PageCount) })
+                Href = PageHref(path, query with { PageNumber = page.PageNumber - 1 })
             });
         }
 
