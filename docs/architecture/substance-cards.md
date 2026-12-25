@@ -31,7 +31,7 @@ Each card:
 
 | Member | Type | Meaning |
 |---|---|---|
-| `substanceType` | text | The substance type's current name. |
+| `substanceType` | text | The substance type's current name. It can give away the role, so keep it off the outside of the card. |
 | `name` | text | The substance's name. |
 | `role` | text | The role in the label language, for example “Toxin”. Keep it off the outside of the card. |
 | `qrCode` | text | The copy's QR code: 32 lower-case hexadecimal digits. |
@@ -48,7 +48,7 @@ User content is printed as entered; cost, rarity and the picture are not in the 
 
 ## Layout of the default template
 
-The sheet is the one of [item cards](item-cards.md#layout-of-the-default-template): printed on both sides, turned on the long edge, four cards per sheet, cut, folded and stapled. Text that does not fit is shrunk, then cut with “…”. An uploaded template keeps its own layout until it is replaced or reset; the data only gained members and labels on 2026-12-24, and `role` on 2026-12-25.
+The sheet is the one of [item cards](item-cards.md#layout-of-the-default-template): printed on both sides, turned on the long edge, four cards per sheet, cut, folded and stapled. Text that does not fit is shrunk, then cut with “…”. The efficacy and the expiry date are never cut. An uploaded template keeps its own layout until it is replaced or reset; the data only gained members and labels on 2026-12-24, and `role` on 2026-12-25.
 
 | Panel | Place in the PDF | Content |
 |---|---|---|

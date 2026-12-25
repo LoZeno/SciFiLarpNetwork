@@ -19,14 +19,24 @@ public sealed class DefaultCardFitTests(AdministratorAuthenticationFactory facto
     private const int Outside = 1;
     private const int Inside = 2;
 
-    /// <summary>No other text on these cards has a W, so its letters can be told apart.</summary>
-    private static readonly string LongestWord = new('W', LongestName);
+    private static readonly string LongestText = string.Concat(Enumerable.Repeat("a red box\n", 400));
 
     private static readonly ItemCard Item =
         new("Tool", "Medkit", new string('0', 32), null, null, null, null, IsArchived: false);
 
     private static readonly SubstanceCard Substance = new("Serum", "Antidote", SubstanceRole.Medicine, new string('0', 32),
         SubstanceUseMode.Contact, null, null, 1, null, IsArchived: false);
+
+    /// <summary>
+    /// Texts without a place to break the line: one word, and words joined by non-breaking spaces. No other text on these
+    /// cards has a W, so their letters can be told apart.
+    /// </summary>
+    public static TheoryData<string> UnbreakableTexts =>
+    [
+        new string('W', LongestName),
+        string.Join('\u00A0', Enumerable.Repeat("WWWWWWW", LongestName / 8)),
+        string.Join('\u202F', Enumerable.Repeat("WWWWWWW", LongestName / 8))
+    ];
 
     private static CancellationToken Token => TestContext.Current.CancellationToken;
 
@@ -57,54 +67,77 @@ public sealed class DefaultCardFitTests(AdministratorAuthenticationFactory facto
     }
 
     [Trait("Category", "Typst")]
-    [Fact]
-    public async Task LongestOneWordItemTypeStaysOnTheFront()
+    [Theory]
+    [MemberData(nameof(UnbreakableTexts))]
+    public async Task UnbreakableItemTypeStaysOnTheFront(string text)
     {
-        using var pdf = await PrintAsync(Item with { ItemType = LongestWord });
+        using var pdf = await PrintAsync(Item with { ItemType = text });
 
-        Assert.Equal(LongestName, LongWordLettersOnPanel(pdf.GetPage(Outside), isLeft: false));
+        Assert.Equal(text.Count(letter => letter == 'W'), WideLettersOnPanel(pdf.GetPage(Outside), isLeft: false));
     }
 
     [Trait("Category", "Typst")]
-    [Fact]
-    public async Task LongestOneWordSubstanceTypeStaysOnTheEffectPage()
+    [Theory]
+    [MemberData(nameof(UnbreakableTexts))]
+    public async Task UnbreakableSubstanceTypeStaysOnTheEffectPage(string text)
     {
-        using var pdf = await PrintAsync(Substance with { SubstanceType = LongestWord });
+        using var pdf = await PrintAsync(Substance with { SubstanceType = text });
 
-        Assert.Equal(LongestName, LongWordLettersOnPanel(pdf.GetPage(Inside), isLeft: false));
+        Assert.Equal(text.Count(letter => letter == 'W'), WideLettersOnPanel(pdf.GetPage(Inside), isLeft: false));
     }
 
     [Trait("Category", "Typst")]
-    [Fact]
-    public async Task LongestOneWordItemNameStaysOnTheNamePage()
+    [Theory]
+    [MemberData(nameof(UnbreakableTexts))]
+    public async Task UnbreakableItemNameStaysOnTheNamePage(string text)
     {
-        using var pdf = await PrintAsync(Item with { Name = LongestWord });
+        using var pdf = await PrintAsync(Item with { Name = text });
 
-        Assert.Equal(LongestName, LongWordLettersOnPanel(pdf.GetPage(Inside), isLeft: true));
+        Assert.Equal(text.Count(letter => letter == 'W'), WideLettersOnPanel(pdf.GetPage(Inside), isLeft: true));
     }
 
     [Trait("Category", "Typst")]
-    [Fact]
-    public async Task LongestOneWordSubstanceNameStaysOnTheNamePage()
+    [Theory]
+    [MemberData(nameof(UnbreakableTexts))]
+    public async Task UnbreakableSubstanceNameStaysOnTheNamePage(string text)
     {
-        using var pdf = await PrintAsync(Substance with { Name = LongestWord });
+        using var pdf = await PrintAsync(Substance with { Name = text });
 
-        Assert.Equal(LongestName, LongWordLettersOnPanel(pdf.GetPage(Inside), isLeft: true));
+        Assert.Equal(text.Count(letter => letter == 'W'), WideLettersOnPanel(pdf.GetPage(Inside), isLeft: true));
     }
 
     [Trait("Category", "Typst")]
     [Fact]
     public async Task LongestDescriptionLeavesTheChargesOnTheBack()
     {
-        var description = string.Concat(Enumerable.Repeat("a red box. ", 400))[..4000];
+        using var pdf = await PrintAsync(Item with { Description = LongestText, Charges = 3 });
 
-        using var pdf = await PrintAsync(Item with { Description = description, Charges = 3 });
-
-        var page = pdf.GetPage(Outside);
-        Assert.Single(page.GetWords(), word => word.Text == "Charges:" && IsOnPanel(page, word.BoundingBox, isLeft: true));
+        Assert.Equal(["Charges:"], LabelsOnPanel(pdf.GetPage(Outside), isLeft: true, "Charges:"));
     }
 
-    private static int LongWordLettersOnPanel(Page page, bool isLeft) =>
+    [Trait("Category", "Typst")]
+    [Fact]
+    public async Task LongestEffectLeavesTheExpiryDateOnTheItemCard()
+    {
+        using var pdf = await PrintAsync(Item with { Effect = LongestText, ExpiresOn = new DateOnly(2027, 5, 1) });
+
+        Assert.Equal(["Expires:"], LabelsOnPanel(pdf.GetPage(Inside), isLeft: false, "Expires:"));
+    }
+
+    [Trait("Category", "Typst")]
+    [Fact]
+    public async Task LongestEffectLeavesTheEfficacyAndTheExpiryDateOnTheSubstanceCard()
+    {
+        using var pdf = await PrintAsync(Substance with { Effect = LongestText, ExpiresOn = new DateOnly(2027, 5, 1) });
+
+        Assert.Equal(["Efficacy:", "Expires:"], LabelsOnPanel(pdf.GetPage(Inside), isLeft: false, "Efficacy:", "Expires:"));
+    }
+
+    private static string[] LabelsOnPanel(Page page, bool isLeft, params string[] labels) =>
+        [.. page.GetWords().Where(word => labels.Contains(word.Text) && IsOnPanel(page, word.BoundingBox, isLeft))
+            .Select(word => word.Text).Order(StringComparer.Ordinal)];
+
+    private static int WideLettersOnPanel(Page page, bool isLeft) =>
         page.Letters.Count(letter => letter.Value == "W" && IsOnPanel(page, letter.BoundingBox, isLeft));
 
     private static bool IsOnPanel(Page page, PdfRectangle box, bool isLeft)

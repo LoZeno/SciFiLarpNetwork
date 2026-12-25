@@ -20,25 +20,35 @@
 #set text(font: "Libertinus Serif", size: largest-text, lang: data.language)
 #set par(spacing: 0.6em, leading: 0.45em)
 
-// Shrinks the body, half a point at a time, until it fits; below the smallest size it is cut and ends with "…".
-#let fit-to-box(body) = layout(available => {
-  let fits(size) = measure(block(width: available.width, text(size: size, body))).height <= available.height
+// Shrinks the body and the footer under it, half a point at a time, until they fit; below the smallest size the body is cut
+// and ends with "…", and the footer stays whole.
+#let fit-to-box(body, footer: none) = layout(available => {
+  let everything = {
+    body
+    parbreak()
+    footer
+  }
+  let fits(size) = measure(block(width: available.width, text(size: size, everything))).height <= available.height
   let sizes = range(int(largest-text.pt() * 2), int(smallest-text.pt() * 2) - 1, step: -1).map(half => half * 0.5pt)
   let size = sizes.find(fits)
   if size != none {
-    text(size: size, body)
+    text(size: size, everything)
   } else {
-    block(width: available.width, height: available.height, {
-      block(height: available.height, clip: true, text(size: smallest-text, body))
+    let last-lines = block(width: available.width, spacing: 0pt, inset: (top: 1mm), text(size: smallest-text, [#footer]))
+    let room = available.height - if footer == none { 0pt } else { measure(last-lines).height }
+    block(width: available.width, height: room, spacing: 0pt, {
+      block(height: room, clip: true, text(size: smallest-text, body))
       place(bottom + right, box(fill: white, inset: (left: 2pt, top: 1pt), text(size: largest-text)[…]))
     })
+    if footer != none { last-lines }
   }
 })
 
-// Bold text that wraps between words. A single word wider than the panel is shrunk, so that it never crosses the fold.
+// Bold text that wraps between words. Words wider than the panel are shrunk, so that they never cross the fold. Lines do not
+// break at non-breaking spaces, so the words around one count as a single word.
 #let fit-words(size, body) = layout(available => {
   let line(size, body) = text(size: size, weight: "bold", body)
-  let widest = calc.max(1pt, ..body.split().map(word => measure(line(size, word)).width))
+  let widest = calc.max(1pt, ..body.split(regex("[\s--\u{A0}\u{2007}\u{202F}]+")).map(word => measure(line(size, word)).width))
   line(size * calc.min(1, available.width / widest), body)
 })
 
@@ -74,18 +84,21 @@
   text(size: 11pt, card.role)
 })
 
-#let effect-page(card) = fit-to-box({
-  align(center, fit-words(1em, upper(card.substanceType)))
-  if card.effect != none {
-    [*#labels.effect:* #card.effect]
+#let effect-page(card) = fit-to-box(
+  {
+    align(center, fit-words(1em, upper(card.substanceType)))
+    if card.effect != none {
+      [*#labels.effect:* #card.effect]
+    }
+  },
+  footer: {
+    [*#labels.efficacy:* #card.efficacy]
     parbreak()
-  }
-  [*#labels.efficacy:* #card.efficacy]
-  parbreak()
-  if card.expiresOn != none {
-    [*#labels.expires:* #card.expiresOn]
-  }
-})
+    if card.expiresOn != none {
+      [*#labels.expires:* #card.expiresOn]
+    }
+  },
+)
 
 // One page of the sheet: every card is a row of two panels, and the fold runs between them.
 #let side(cards, left-panel, right-panel, stroke: none) = grid(

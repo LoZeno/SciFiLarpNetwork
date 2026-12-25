@@ -52,7 +52,7 @@ A sheet is an A4 page printed on both sides, turned on the long edge, so the PDF
 
 The outside never prints the name or the effect. The description is public: it tells what the item looks like, and every player sees it when they pick up the card.
 
-Text that does not fit is shrunk, then cut with “…”, as on character cards. An uploaded template keeps its own layout until it is replaced or reset; `code` and the labels `code` and `type` were added to the data on 2026-12-24, and nothing was removed.
+Text that does not fit is shrunk, then cut with “…”, as on character cards. The charges and the expiry date are never cut. An uploaded template keeps its own layout until it is replaced or reset; `code` and the labels `code` and `type` were added to the data on 2026-12-24, and nothing was removed.
 
 ## The code to type
 
