@@ -7,14 +7,14 @@ using SciFiLarpNetwork.Common.Siren;
 
 namespace SciFiLarpNetwork.Backend.Api.SubstanceIdentification;
 
-/// <summary>Builds the Siren representations of identifying substances (WEBFORM-20).</summary>
+/// <summary>Builds the Siren representations of identifying substances (WEBFORM-20, WEBFORM-21).</summary>
 internal sealed class SubstanceIdentificationResources(IApplicationText text, string pathBase)
 {
     private const string Route = "/api/v1/device/substance-identification";
 
     public static CharacterFeature Feature { get; } =
         new(SirenRelations.SubstanceIdentification, Route, "substanceIdentification.identifySubstance",
-            GameFlag.GivesChemicalIdentification);
+            [GameFlag.GivesChemicalIdentification, GameFlag.GivesToxinIdentification]);
 
     private string Path => $"{pathBase}{Route}";
 

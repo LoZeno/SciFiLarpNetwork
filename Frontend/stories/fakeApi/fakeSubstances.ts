@@ -23,7 +23,7 @@ export const substanceQrCode = 'bbbbccccddddeeeeffff000011112222';
 /** The code printed on the sample substance's card. */
 export const substancePrintedCode = 'EJ7P-4VJM-UHYU';
 
-/** The QR code of the card of a toxin, which the character cannot read. */
+/** The QR code of the card of a toxin, which only a character with Gives Toxin Identification can read. */
 export const toxinQrCode = 'ccccddddeeeeffff0000111122223333';
 
 /** The code printed on the toxin's card. */
@@ -65,17 +65,32 @@ export function sampleToxin(): FakeSubstance {
     qrCode: toxinQrCode,
     printedCode: toxinPrintedCode,
     name: 'Nightshade',
+    typeName: 'Poison',
     role: 'toxin',
+    description: 'A dark powder in a paper sachet.',
+    effect: 'Whoever swallows it falls asleep for ten minutes.',
+    useMode: 'ingestion',
   });
 }
 
 export type FakeSubstances = FakeCardIdentification<FakeSubstance>;
 
+type SubstanceRole = FakeSubstance['role'];
+
+/** The roles a character with Gives Chemical Identification reads. */
+export const chemicalRoles: readonly SubstanceRole[] = ['ingredient', 'medicine'];
+
+/** The roles a character with Gives Toxin Identification reads. */
+export const toxinRoles: readonly SubstanceRole[] = ['ingredient', 'toxin', 'drug'];
+
 /**
- * The server's substances as a character with Gives Chemical Identification identifies them; the card of the sample
- * datapad is known, but is no substance.
+ * The server's substances as a character who reads these roles identifies them; the card of the sample datapad is
+ * known, but is no substance.
  */
-export function fakeSubstances(stored?: readonly FakeSubstance[]): FakeSubstances {
+export function fakeSubstances(
+  stored?: readonly FakeSubstance[],
+  readableRoles: readonly SubstanceRole[] = chemicalRoles,
+): FakeSubstances {
   return new FakeCardIdentification(
     {
       path: substanceIdentificationPath,
@@ -84,7 +99,7 @@ export function fakeSubstances(stored?: readonly FakeSubstance[]): FakeSubstance
         title: 'Identify substance',
       }),
       identify: (substance) =>
-        substance.role === 'ingredient' || substance.role === 'medicine'
+        readableRoles.includes(substance.role)
           ? sirenResponse(substanceResource(substance))
           : errorResponse(403, 'errors.substanceNotIdentifiable'),
       otherCard: { qrCode: sampleQrCode, error: 'errors.notASubstance' },

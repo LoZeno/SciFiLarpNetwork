@@ -9,6 +9,7 @@ import {
   substanceIdentificationFeature,
   substancePrintedCode,
   toxinPrintedCode,
+  toxinRoles,
   type FakeSubstance,
 } from '../fakeApi/fakeSubstances';
 import { expectText, identifyCardStory, typeCode } from '../support/identifyCardStory';
@@ -50,6 +51,15 @@ export const UsedUp: Story = {
   },
 };
 
+/** For a character with Gives Toxin Identification. */
+export const IdentifiedToxin: Story = {
+  parameters: at({}, { readableRoles: toxinRoles }),
+  play: async (context) => {
+    await typeCode(context, toxinPrintedCode);
+    await expectText(context, 'substances.role.toxin');
+  },
+};
+
 /** An ingredient with nothing but what every substance has. */
 export const PlainIngredient: Story = {
   parameters: at({
@@ -88,6 +98,15 @@ export const NotIdentifiable: Story = {
   parameters: at(),
   play: async (context) => {
     await typeCode(context, toxinPrintedCode);
+    await expectText(context, 'errors.substanceNotIdentifiable');
+  },
+};
+
+/** A medicine is as closed to a character with only Gives Toxin Identification as a toxin is to the others. */
+export const MedicineNotIdentifiable: Story = {
+  parameters: at({}, { readableRoles: toxinRoles }),
+  play: async (context) => {
+    await typeCode(context, substancePrintedCode);
     await expectText(context, 'errors.substanceNotIdentifiable');
   },
 };

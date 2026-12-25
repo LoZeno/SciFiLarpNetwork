@@ -93,7 +93,10 @@ export interface FakeDatapadsScenario {
 
 export type FakeItemsScenario = FakeCardsScenario<FakeItem>;
 
-export type FakeSubstancesScenario = FakeCardsScenario<FakeSubstance>;
+export interface FakeSubstancesScenario extends FakeCardsScenario<FakeSubstance> {
+  /** The roles the character reads; those of Gives Chemical Identification when absent. */
+  readonly readableRoles?: readonly FakeSubstance['role'][];
+}
 
 export interface FakeCardsScenario<Card> {
   readonly stored?: readonly Card[];

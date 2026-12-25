@@ -13,15 +13,16 @@ using SciFiLarpNetwork.Common.Siren;
 namespace SciFiLarpNetwork.Backend.Api.SubstanceIdentification;
 
 /// <summary>
-/// Identifies the substance on a scanned card, for characters with Gives Chemical Identification (WEBFORM-20). The code
-/// travels in the body, so it never appears in an address.
+/// Identifies the substance on a scanned card, for characters with Gives Chemical Identification (WEBFORM-20) or Gives
+/// Toxin Identification (WEBFORM-21); the flags decide which roles a character reads. The code travels in the body, so
+/// it never appears in an address.
 /// </summary>
 [ApiController]
 [Route("api/v1/device/substance-identification")]
 [Produces(SirenMediaTypes.Json)]
 [AllowAnonymous]
 [RequireCharacterSession]
-[RequireGameFlag(GameFlag.GivesChemicalIdentification)]
+[RequireGameFlag(GameFlag.GivesChemicalIdentification, GameFlag.GivesToxinIdentification)]
 public sealed class SubstanceIdentificationController(ISubstanceIdentificationService substances, IApplicationText text)
     : ControllerBase
 {

@@ -10,6 +10,7 @@ import {
   substanceQrCode,
   toxinPrintedCode,
   toxinQrCode,
+  toxinRoles,
   type FakeSubstance,
   type FakeSubstances,
 } from '../../stories/fakeApi/fakeSubstances';
@@ -43,13 +44,15 @@ function openPage(
     locale = 'en',
     page = 'identify-substance',
     hasFeature = true,
+    readableRoles,
   }: {
     readonly locale?: TestLocale;
     readonly page?: string;
     readonly hasFeature?: boolean;
+    readonly readableRoles?: readonly FakeSubstance['role'][];
   } = {},
 ): World {
-  const substances = fakeSubstances([sampleSubstance(substance), sampleToxin()]);
+  const substances = fakeSubstances([sampleSubstance(substance), sampleToxin()], readableRoles);
   const features = hasFeature ? [substanceIdentificationFeature] : [];
   return {
     substances,
@@ -67,7 +70,7 @@ async function identified(substance: Partial<FakeSubstance> = {}, locale: TestLo
   await screen.findByRole('heading', { name: 'Antidote' });
 }
 
-describe('Identify substance page (WEBFORM-20)', () => {
+describe('Identify substance page (WEBFORM-20, WEBFORM-21)', () => {
   beforeEach(() => {
     window.localStorage.clear();
     camera.reads = null;
@@ -125,6 +128,25 @@ describe('Identify substance page (WEBFORM-20)', () => {
       ['Use mode', 'Inert'],
       ['Efficacy', '0'],
     ]);
+  });
+
+  it.each([
+    ['en', 'toxin', 'Toxin'],
+    ['it', 'toxin', 'Tossina'],
+    ['en', 'drug', 'Drug'],
+    ['it', 'drug', 'Droga'],
+  ] as const)('shows in %s the role of a %s it can read', async (locale, role, name) => {
+    openPage({ role }, { locale, readableRoles: toxinRoles });
+    await scan(substanceQrCode, locale);
+
+    expect(await screen.findByText(name)).toBeTruthy();
+  });
+
+  it('refuses a medicine when it reads only toxins', async () => {
+    openPage({}, { readableRoles: toxinRoles });
+    await scan(substanceQrCode);
+
+    expect(await screen.findByText("You can't identify this substance.")).toBeTruthy();
   });
 
   it('shows the picture of the substance', async () => {

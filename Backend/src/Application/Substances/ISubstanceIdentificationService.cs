@@ -1,6 +1,6 @@
 namespace SciFiLarpNetwork.Backend.Application.Substances;
 
-/// <summary>Substances as players identify them (WEBFORM-20).</summary>
+/// <summary>Substances as players identify them (WEBFORM-20, WEBFORM-21).</summary>
 public interface ISubstanceIdentificationService
 {
     /// <summary>

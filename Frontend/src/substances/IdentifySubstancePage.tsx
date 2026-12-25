@@ -35,8 +35,8 @@ const substanceCards: CardKind<IdentifiedSubstance> = {
 };
 
 /**
- * Identify substance: scans a substance card and shows the substance (WEBFORM-20). The server decides who may open the
- * page and which substances the character can read.
+ * Identify substance: scans a substance card and shows the substance (WEBFORM-20, WEBFORM-21). The server decides who
+ * may open the page and which substances the character can read.
  */
 export function IdentifySubstancePage() {
   return <IdentifyCardPage kind={substanceCards} />;
