@@ -34,16 +34,16 @@
   }
 })
 
-// The type wraps between words; a single word wider than the panel is shrunk, so that it never crosses the fold.
-#let type-line(card) = layout(available => {
+// Bold text that wraps between words. A single word wider than the panel is shrunk, so that it never crosses the fold.
+#let fit-words(size, body) = layout(available => {
   let line(size, body) = text(size: size, weight: "bold", body)
-  let widest = calc.max(..card.itemType.split().map(word => measure(line(11pt, word)).width))
-  line(11pt * calc.min(1, available.width / widest), card.itemType)
+  let widest = calc.max(1pt, ..body.split().map(word => measure(line(size, word)).width))
+  line(size * calc.min(1, available.width / widest), body)
 })
 
 #let front(card) = align(center + horizon, stack(
   spacing: 3mm,
-  type-line(card),
+  fit-words(11pt, card.itemType),
   image(bytes(card.qrSvg), format: "svg", width: 42mm),
 ))
 
@@ -67,7 +67,7 @@
   },
 )
 
-#let name-page(card) = align(center + horizon, text(size: 14pt, weight: "bold", card.name))
+#let name-page(card) = align(center + horizon, fit-words(14pt, card.name))
 
 #let effect-page(card) = fit-to-box({
   if card.effect != none {

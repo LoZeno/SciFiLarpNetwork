@@ -35,6 +35,13 @@
   }
 })
 
+// Bold text that wraps between words. A single word wider than the panel is shrunk, so that it never crosses the fold.
+#let fit-words(size, body) = layout(available => {
+  let line(size, body) = text(size: size, weight: "bold", body)
+  let widest = calc.max(1pt, ..body.split().map(word => measure(line(size, word)).width))
+  line(size * calc.min(1, available.width / widest), body)
+})
+
 // Ingredient cards have only the ingredient label, and the cards of the other roles only the substance label.
 #let card-kind = labels.at("ingredient", default: labels.at("substance", default: ""))
 
@@ -62,13 +69,13 @@
 )
 
 #let name-page(card) = align(center + horizon, {
-  text(size: 14pt, weight: "bold", card.name)
-  parbreak()
+  set block(spacing: 8.4pt)
+  fit-words(14pt, card.name)
   text(size: 11pt, card.role)
 })
 
 #let effect-page(card) = fit-to-box({
-  align(center, text(weight: "bold", upper(card.substanceType)))
+  align(center, fit-words(1em, upper(card.substanceType)))
   if card.effect != none {
     [*#labels.effect:* #card.effect]
     parbreak()
