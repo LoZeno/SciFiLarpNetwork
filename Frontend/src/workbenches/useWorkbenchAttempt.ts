@@ -1,0 +1,160 @@
+import { useEffect, useRef, useState } from 'react';
+import type { ApiClient } from '../api/client';
+import { isRefusal } from '../api/clientRequests';
+import { usePageRequests } from '../mailbox/mailboxRequests';
+import { errorCodeOf } from '../networks/useDeviceNetworks';
+import {
+  askForResult,
+  cancelActionOf,
+  cancelAttempt,
+  closeStartRequest,
+  idsOf,
+  readAttempt,
+  startCommand,
+  usedUpCardIds,
+  type BenchCard,
+  type Workbench,
+  type WorkbenchAttempt,
+} from './workbench';
+
+/** Why the result could not be read; a refusal is final, after anything else the player may ask again. */
+export interface ResultFailure {
+  readonly code: string;
+  readonly isFinal: boolean;
+}
+
+/** The attempt on screen. */
+export interface ShownAttempt {
+  readonly attempt: WorkbenchAttempt;
+  readonly cardIds: readonly string[];
+  readonly failure: ResultFailure | null;
+  /** The player asked again after a failure, so the seconds left are not waited for once more. */
+  readonly asksNow: boolean;
+}
+
+type ChangeBench = (change: (bench: readonly BenchCard[]) => readonly BenchCard[]) => void;
+
+/**
+ * Runs one attempt at a time and takes the cards it used up off the bench. The result is asked for after the seconds
+ * the server says are left, never by comparing this device's clock with the server's. Leaving the screen cancels the
+ * running attempt.
+ */
+export function useWorkbenchAttempt(
+  client: ApiClient,
+  changeBench: ChangeBench,
+  isLostAccess: (code: string) => boolean,
+) {
+  const [shown, setShown] = useState<ShownAttempt | null>(null);
+  const [isStarting, setIsStarting] = useState(false);
+  const [startFailure, setStartFailure] = useState<string | null>(null);
+  const { requests, close: closeStart } = usePageRequests(client, closeStartRequest);
+  const hasLeft = useRef(false);
+  const latest = useRef({ client, changeBench, isLostAccess, shown });
+  latest.current = { client, changeBench, isLostAccess, shown };
+
+  useEffect(() => {
+    hasLeft.current = false;
+    return () => {
+      hasLeft.current = true;
+      cancelAttempt(latest.current.client, latest.current.shown?.attempt.cancel ?? null);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (shown === null || shown.failure !== null || shown.attempt.outcome !== null) {
+      return undefined;
+    }
+    const { attempt, cardIds, asksNow } = shown;
+    let active = true;
+    const ask = async () => {
+      try {
+        const answer = await askForResult(latest.current.client, attempt);
+        const isComplete = answer.outcome !== null;
+        if (answer.outcome?.kind === 'made' || answer.outcome?.kind === 'nothingMadeUsedUp') {
+          latest.current.changeBench(without(cardIds));
+        }
+        // The result can overtake the player's Stop. The cards are used up then, so what they made is still told.
+        const cameAfterStop = isComplete && latest.current.shown === null && !hasLeft.current;
+        if (active || cameAfterStop) {
+          setShown(running(answer, cardIds));
+        }
+      } catch (error: unknown) {
+        latest.current.changeBench(markUsedUp(usedUpCardIds(error)));
+        const code = errorCodeOf(error);
+        if (active && !latest.current.isLostAccess(code)) {
+          setShown({
+            attempt,
+            cardIds,
+            failure: { code, isFinal: isRefusal(error) },
+            asksNow: false,
+          });
+        }
+      }
+    };
+    const timer = setTimeout(() => void ask(), asksNow ? 0 : attempt.secondsLeft * 1000);
+    return () => {
+      active = false;
+      clearTimeout(timer);
+    };
+  }, [shown]);
+
+  async function start(workbench: Workbench, bench: readonly BenchCard[]): Promise<void> {
+    const cardIds = idsOf(bench);
+    const command = startCommand(workbench, cardIds);
+    closeStart.current = workbench.closeStart;
+    setIsStarting(true);
+    setStartFailure(null);
+    try {
+      const settled = await requests.settle(command);
+      if (settled !== null) {
+        cancelAttempt(client, cancelActionOf(settled.result));
+      }
+      const attempt = readAttempt(await requests.send(command));
+      if (hasLeft.current) {
+        cancelAttempt(client, attempt.cancel);
+      } else {
+        setShown(running(attempt, cardIds));
+      }
+    } catch (error: unknown) {
+      changeBench(markUsedUp(usedUpCardIds(error)));
+      const code = errorCodeOf(error);
+      if (!hasLeft.current && !isLostAccess(code)) {
+        setStartFailure(code);
+      }
+    }
+    setIsStarting(false);
+  }
+
+  return {
+    shown,
+    isStarting,
+    /** Why the last start was refused, until the bench changes. */
+    startFailure,
+    clearStartFailure: () => setStartFailure(null),
+    /** Starts an attempt with the cards on the bench. */
+    start,
+    askAgain(): void {
+      setShown((current) =>
+        current === null ? null : { ...current, failure: null, asksNow: true },
+      );
+    },
+    /** Puts the attempt away, and cancels it when it still runs. */
+    close(): void {
+      cancelAttempt(client, shown?.attempt.cancel ?? null);
+      setShown(null);
+    },
+  };
+}
+
+function running(attempt: WorkbenchAttempt, cardIds: readonly string[]): ShownAttempt {
+  return { attempt, cardIds, failure: null, asksNow: false };
+}
+
+function without(cardIds: readonly string[]) {
+  return (bench: readonly BenchCard[]) => bench.filter(({ cardId }) => !cardIds.includes(cardId));
+}
+
+function markUsedUp(cardIds: readonly string[]) {
+  return (bench: readonly BenchCard[]) =>
+    bench.map((card) => (cardIds.includes(card.cardId) ? { ...card, isUsedUp: true } : card));
+}
