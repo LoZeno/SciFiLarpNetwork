@@ -16,6 +16,7 @@ import type { FakeCard, FakeCardIdentification } from './fakeCardIdentification'
 import { fakeItems, itemIdentificationPath, itemImagesPath } from './fakeItems';
 import { fakeSubstances, substanceIdentificationPath, substanceImagesPath } from './fakeSubstances';
 import { FakeMailbox, mailboxPath } from './fakeMailbox';
+import { FakeMedicalAnalyses, medicalAnalysisPath } from './fakeMedicalAnalyses';
 import { FakeNews, newsPath } from './fakeNews';
 import { FakeStorage, storagePath } from './fakeStorage';
 import {
@@ -219,6 +220,20 @@ export function fakeApiHandlers(scenario: FakeApiScenario, theme: () => string):
       return HttpResponse.error();
     }
   };
+  const medicalAnalyses = new FakeMedicalAnalyses(scenario.medicalAnalyses);
+  for (const [request, interruption] of Object.entries(
+    scenario.medicalAnalyses?.interruptions ?? {},
+  )) {
+    medicalAnalyses.interrupt(request, interruption);
+  }
+  const answerMedicalAnalyses = async (request: Request): Promise<Response> => {
+    const body = request.method === 'GET' ? null : await request.json();
+    try {
+      return medicalAnalyses.answer(request.method, new URL(request.url).pathname, body);
+    } catch {
+      return HttpResponse.error();
+    }
+  };
   prepareArrivals(() => {
     scenario.arrivals?.messages?.forEach((message) => mailbox.deliver(message));
     scenario.arrivals?.stories?.forEach((story) => news.publish(story));
@@ -318,6 +333,8 @@ export function fakeApiHandlers(scenario: FakeApiScenario, theme: () => string):
       substanceIdentificationPath,
       substanceImagesPath,
     ),
+    http.all(`*${medicalAnalysisPath}`, ({ request }) => answerMedicalAnalyses(request)),
+    http.all(`*${medicalAnalysisPath}/*`, ({ request }) => answerMedicalAnalyses(request)),
     http.get(
       '*/api/v1/device/media/:mediaId/content',
       () => new HttpResponse(fakePicture, { headers: { 'Content-Type': 'image/svg+xml' } }),

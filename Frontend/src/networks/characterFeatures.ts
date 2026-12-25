@@ -3,6 +3,7 @@ import {
   datapadReaderRelation,
   itemIdentificationRelation,
   mailboxRelation,
+  medicalAnalysisRelation,
   newsFeedRelation,
   storageRelation,
   substanceIdentificationRelation,
@@ -35,6 +36,7 @@ export const characterFeatureRoutes: readonly CharacterFeatureRoute[] = [
   { relation: datapadReaderRelation, path: 'datapads' },
   { relation: itemIdentificationRelation, path: 'identify-item' },
   { relation: substanceIdentificationRelation, path: 'identify-substance' },
+  { relation: medicalAnalysisRelation, path: 'medical-analysis' },
 ];
 
 /**
