@@ -22,7 +22,7 @@ type Outcome<Answer> = { readonly answer: Answer } | { readonly failure: string 
 
 /**
  * Asks the server about a printed card by the QR code on it, scanned, or by its code, typed. The printed code is no
- * secret, so it stays readable. Without a word for scanning, a code can only be typed. The buttons are back, with the focus, before an answer is handed over.
+ * secret, so it stays readable. The buttons are back, with the focus, before an answer is handed over.
  */
 export function CodeEntry<Answer>({
   words,
@@ -34,7 +34,7 @@ export function CodeEntry<Answer>({
   onAnswered,
 }: {
   readonly words: {
-    readonly scan?: MessageKey;
+    readonly scan: MessageKey;
     readonly type: MessageKey;
     readonly field: MessageKey;
     readonly submit: MessageKey;
@@ -119,23 +119,21 @@ export function CodeEntry<Answer>({
           <p>{t(errorMessageKey(failure))}</p>
         </StatusMessage>
       )}
-      {words.scan !== undefined && (
-        <Unrolling shown={entry === 'scan'}>
-          <div ref={scanBox}>
-            {entry === 'scan' ? (
-              <QrCapture
-                onScan={(code) => void send(code, 'scan')}
-                codeField={scannerField}
-                startCameraOnMount
-              />
-            ) : (
-              <HudButton variant="main" disabled={requesting} onClick={() => setEntry('scan')}>
-                {t(words.scan)}
-              </HudButton>
-            )}
-          </div>
-        </Unrolling>
-      )}
+      <Unrolling shown={entry === 'scan'}>
+        <div ref={scanBox}>
+          {entry === 'scan' ? (
+            <QrCapture
+              onScan={(code) => void send(code, 'scan')}
+              codeField={scannerField}
+              startCameraOnMount
+            />
+          ) : (
+            <HudButton variant="main" disabled={requesting} onClick={() => setEntry('scan')}>
+              {t(words.scan)}
+            </HudButton>
+          )}
+        </div>
+      </Unrolling>
       <Unrolling shown={entry === 'type'}>
         <div ref={typeBox}>
           {entry === 'type' ? (
