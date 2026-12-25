@@ -119,6 +119,24 @@ Approved with the user on 2026-12-18, during the backlog grooming before Phase F
   - A cancellation carries a client request id, as a hand-over does. It also carries the state the administrator saw: if a Waiting product was printed meanwhile, it is refused with `errors.productAlreadyPrinted`, so nobody cancels a new card without knowing.
 - Readers see the screen; only administrators print, hand over and cancel. This row builds the screen; rows 84 and 85 add their products.
 
+### Chosen when this row was built
+
+Chosen on 2026-12-25, for the user to check in the pull request:
+
+- An attempt belongs to the character, not to the session that started it. Signing in on another device does not stop it.
+- **Make** checks the cards before the limit of starts, so a refused list never counts as a start.
+- A used-up card is refused as used up even when it is already on the bench. Card identifiers the server does not know are refused with `errors.codeNotRecognized`.
+- A repeated **Make** returns the attempt, never its result; the client always asks for the result separately.
+- A cancelled attempt is recorded. One that expires leaves no event, because nothing happens at that moment.
+- A handed-over product in a print is refused with `errors.productAlreadyPrinted`.
+- **Reprint** works for several selected products at once.
+- In the Management list, a reload that comes from a live update waits while the administrator's own action or dialog is open. **Show all** ends a pickup code search. A page past the end gives way to the last one. **Reload** loads the list by hand.
+- The web client's scan button is **Scan card** (Italian: **Scansiona cartellino**), beside **Type card code**.
+- Used-up cards get a row of their own on the bench, marked **Used up**, until the player removes them.
+- The bench keeps its cards while the player looks at another page, until sign-out or a reload of the page. A running attempt is still cancelled when the player leaves the screen.
+- A result that arrives just after the player pressed **Stop** is shown, because its cards are used up.
+- The server links **My products** on home only while there is something to collect. The workbench screen always links it, so the products already collected stay in reach there.
+
 ## Acceptance criteria
 
 - Only authorized characters can use the workbench, enforced server-side.
