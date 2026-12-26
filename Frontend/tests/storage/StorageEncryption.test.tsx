@@ -15,6 +15,7 @@ import { openPlayerPage, press, type TestLocale } from '../identification/cardPa
 
 const lockedFolder = sampleFolder({ encryptionLevel: 2 });
 const fileInside = sampleFile({ parentFolderId: 'folder-notes' });
+const proofInvalid = 'This check is no longer valid. Ask your helper to check again.';
 
 interface World {
   readonly storage: FakeStorage;
@@ -329,6 +330,40 @@ describe('Encrypting personal files (WEBFORM-08, WEBFORM-22)', () => {
       fireEvent.click(confirm);
 
       expect(await screen.findByRole('button', { name: 'New code' })).toBeTruthy();
+    });
+
+    it('drops the old refusal once a new code is asked for', async () => {
+      const { encryption } = await encrypt([sampleFile()], 2);
+      const confirm = await screen.findByRole('button', { name: 'Confirm encryption' });
+      encryption.endLast('expired');
+      fireEvent.click(confirm);
+      await screen.findByText(proofInvalid);
+      await press('New code');
+      await screen.findByRole('button', { name: 'Confirm encryption' });
+
+      expect(screen.queryByText(proofInvalid)).toBeNull();
+    });
+
+    it('does not cancel a confirmation on its way when the player leaves the page', async () => {
+      const { storage, requests } = await encrypt([sampleFile()], 2);
+      storage.holdAnswer('POST /files/:id/encryption');
+      await press('Confirm encryption');
+      await waitFor(() => expect(sent(requests, 'POST', /\/encryption$/)).toHaveLength(1));
+      cleanup();
+      await pass(0);
+
+      expect(sent(requests, 'DELETE', /encryption-requests/)).toEqual([]);
+    });
+
+    it('does not cancel a confirmation without an answer when the player leaves the page', async () => {
+      const { storage, requests } = await encrypt([sampleFile()], 2);
+      storage.interrupt('POST /files/:id/encryption', 'answerLost');
+      await press('Confirm encryption');
+      await screen.findByRole('alert');
+      cleanup();
+      await pass(0);
+
+      expect(sent(requests, 'DELETE', /encryption-requests/)).toEqual([]);
     });
   });
 

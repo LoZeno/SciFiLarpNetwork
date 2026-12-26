@@ -1,13 +1,15 @@
-import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { encryptionCheckIntervalMs } from '../../src/encryption/useEncryptionRequest';
 import { receivedMessage } from '../../stories/fakeApi/fakeMailbox';
 import { sampleFile, sampleFolder } from '../../stories/fakeApi/fakeStorage';
 import { playMinigame } from '../encryption/playMinigame';
 import {
+  mailboxPagePath,
   openMailbox,
   openMessage,
   press,
+  requestsTo,
   sends,
   sentTitles,
   settle,
@@ -20,6 +22,7 @@ import {
 
 const encryptAndSend = 'Encrypt and send';
 const messageLevel = 'This message will be encrypted at level 2.';
+const proofInvalid = 'This check is no longer valid. Ask your helper to check again.';
 const lockedFolder = sampleFolder({ encryptionLevel: 3 });
 const fileInside = sampleFile({ parentFolderId: 'folder-notes' });
 
@@ -38,6 +41,19 @@ async function attachMemo() {
   await press('Attach file');
   await press(/Notes/);
   await press(/Memo/);
+}
+
+/** Dismisses the panel and answers a received message, whose reply takes the place of the draft. */
+async function replaceWithReply() {
+  fireEvent.keyDown(document.body, { key: 'Escape' });
+  await settle();
+  await openMessage('Supply run');
+  await press('Reply');
+  await screen.findByText('You have an unsent message. Discard it and write the reply?');
+  fireEvent.click(
+    within(screen.getAllByRole('dialog').at(-1)!).getByRole('button', { name: 'Discard message' }),
+  );
+  await screen.findByRole('heading', { name: 'Reply to message' });
 }
 
 /** Writes a message and asks for its encryption, which a helper approves at once at level 2. */
@@ -148,6 +164,50 @@ describe('Encrypted messages (WEBFORM-33, WEBFORM-22)', () => {
       await pressLast(encryptAndSend);
 
       expect(await screen.findByRole('button', { name: 'New code' })).toBeTruthy();
+    });
+
+    it('drops the old refusal once a new code is asked for', async () => {
+      const world = await writeApproved();
+      world.encryption.endLast('expired');
+      await pressLast(encryptAndSend);
+      await screen.findAllByText(proofInvalid);
+      await press('New code');
+      await screen.findByText(messageLevel);
+
+      expect(screen.queryAllByText(proofInvalid)).toEqual([]);
+    });
+
+    describe('an approval kept with the message', () => {
+      async function keepApproval() {
+        const world = await writeApproved({ messages: [receivedMessage()] });
+        await pressLast('Back to message');
+        await waitFor(() => expect(screen.queryByText(messageLevel)).toBeNull());
+        return world;
+      }
+
+      it.each([
+        ['is sent without encryption', () => press('Send')],
+        ['is discarded', () => press('Discard message')],
+        ['is replaced by a reply', replaceWithReply],
+      ])('is cancelled when the message %s', async (_, giveUp) => {
+        const world = await keepApproval();
+        await giveUp();
+
+        await waitFor(() => expect(world.encryption.requests[0]?.state).toBe('cancelled'));
+      });
+    });
+
+    it('does not cancel a send on its way when a reply replaces the message', async () => {
+      const world = await writeApproved({ messages: [receivedMessage()] });
+      world.mailbox.holdAnswer('POST /sent');
+      await pressLast(encryptAndSend);
+      world.navigate('/networks/public/contacts');
+      await screen.findByRole('button', { name: 'Add contact' });
+      world.navigate(mailboxPagePath);
+      await screen.findByRole('heading', { name: 'New message' });
+      await replaceWithReply();
+
+      expect(requestsTo(world, 'DELETE', /encryption-requests/)).toEqual([]);
     });
 
     it('confirms the draft as it is now when the first message had not arrived', async () => {

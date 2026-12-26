@@ -128,6 +128,33 @@ public sealed class MessageEncryptionApiTests(AdministratorAuthenticationFactory
             (again.Property("messageId").GetGuid(), (await DocumentAsync(vex, $"{MailboxPath}/inbox")).Entities().Length));
     }
 
+    [Fact]
+    public async Task OfTwoSendsAtTheSameMomentOneUsesTheApproval()
+    {
+        var (kira, vex) = await SenderAndHelperAsync();
+        var approved = await ApprovedAsync(kira, vex);
+
+        var answers = await Task.WhenAll(SendAsync(kira, approved.Id), SendAsync(kira, approved.Id));
+
+        var refused = Assert.Single(answers, answer => answer.StatusCode != HttpStatusCode.Created);
+        Assert.Equal((ProofInvalid, 1),
+            (await ErrorAsync(refused), (await DocumentAsync(vex, $"{MailboxPath}/inbox")).Entities().Length));
+    }
+
+    [Fact]
+    public async Task TwoCopiesOfOneSendAtTheSameMomentAnswerTheSameMessage()
+    {
+        var (kira, vex) = await SenderAndHelperAsync();
+        var approved = await ApprovedAsync(kira, vex);
+        var requestId = Guid.NewGuid();
+
+        var answers = await Task.WhenAll(SendAsync(kira, approved.Id, requestId), SendAsync(kira, approved.Id, requestId));
+
+        var first = (await ReadAsync(answers[0])).Property("messageId").GetGuid();
+        var second = (await ReadAsync(answers[1])).Property("messageId").GetGuid();
+        Assert.Equal((first, 1), (second, (await DocumentAsync(vex, $"{MailboxPath}/inbox")).Entities().Length));
+    }
+
     [Theory]
     [InlineData("unapproved")]
     [InlineData("expired")]

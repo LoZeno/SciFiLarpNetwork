@@ -74,9 +74,14 @@ function OpenEncryption({
     isPaused: confirming || isUnanswered,
     isLostAccess,
   });
-  const cancel = useRef(requesting.cancel);
-  cancel.current = requesting.cancel;
-  useEffect(() => () => cancel.current(), []);
+  const leave = useRef(() => undefined as void);
+  leave.current = () => {
+    // Cancelling could overtake a confirmation the server has yet to handle, and make it refuse that one.
+    if (!confirming && !isUnanswered) {
+      requesting.cancel();
+    }
+  };
+  useEffect(() => () => leave.current(), []);
 
   const isGone = failure === notFoundCode || requesting.failure?.code === notFoundCode;
 
@@ -87,6 +92,11 @@ function OpenEncryption({
     }
   }
   dismiss.current = close;
+
+  function startAgain() {
+    setFailure(null);
+    requesting.start();
+  }
 
   async function confirm(request: EncryptionRequest, comparison: EncryptionComparison) {
     setConfirming(true);
@@ -150,7 +160,10 @@ function OpenEncryption({
           </StatusMessage>
         )}
         {failure !== notFoundCode && (
-          <EncryptionProgress requesting={requesting} isLostAccess={isLostAccess}>
+          <EncryptionProgress
+            requesting={{ ...requesting, start: startAgain }}
+            isLostAccess={isLostAccess}
+          >
             {renderConfirmation}
           </EncryptionProgress>
         )}

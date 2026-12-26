@@ -37,6 +37,7 @@ export function MessageEncryption({
   dismiss,
   isLostAccess,
   onHold,
+  onStartAgain,
   onRefused,
   onConfirm,
   onClose,
@@ -49,6 +50,8 @@ export function MessageEncryption({
   readonly isLostAccess: (code: string) => boolean;
   /** Keeps the request with the draft, or takes it away. */
   readonly onHold: (request: EncryptionRequest | null) => void;
+  /** The sender asked for a new request, so why the last send failed no longer matters. */
+  readonly onStartAgain: () => void;
   /** The server found something in the draft that cannot be sent. */
   readonly onRefused: (error: unknown) => void;
   readonly onConfirm: (approved: EncryptionRequest) => void;
@@ -75,6 +78,11 @@ export function MessageEncryption({
   }
   dismiss.current = giveUp;
 
+  function startAgain() {
+    onStartAgain();
+    requesting.start();
+  }
+
   return (
     <div className="front-panel">
       <TitledPanel title={t('encryption.encryptAndSend')} className="encryption-panel">
@@ -89,7 +97,10 @@ export function MessageEncryption({
             </p>
           </StatusMessage>
         )}
-        <EncryptionProgress requesting={requesting} isLostAccess={isLostAccess}>
+        <EncryptionProgress
+          requesting={{ ...requesting, start: startAgain }}
+          isLostAccess={isLostAccess}
+        >
           {(approved) => (
             <Confirmation
               level={approved.level ?? 0}

@@ -131,11 +131,11 @@ Decided while building SPEC-22 row 68, on 2026-12-22:
 - A save that places a media item takes that item's row lock, so many saves of one picture at the same moment all succeed; a removal of the picture conflicts only with them. This holds for news, datapads, messages and personal files.
 - Uses of media are listed apart from upload origins: `personalFiles` is a user of media, never an origin.
 - The server creates the identifiers of folders and files; the client request id makes a repeat safe. Moves have their own endpoints, for folders and for files.
-- Every folder and file stores encryption level 0 until row 86.
+- Every folder and file starts at encryption level 0; row 86 added **Encrypt**, which raises or lowers it.
 
 ## Acceptance criteria
 
-- Every criterion below about encryption is built with row 86, not row 68: **Encrypt**, its request, approval, confirmation and retry, the warning when copying a source above level 0, and the warning when a move lowers protection. Until then every folder and file has level 0.
+- Every criterion below about encryption was built with row 86, not row 68: **Encrypt**, its request, approval, confirmation and retry, the warning when copying a source above level 0, and the warning when a move lowers protection.
 - Row 68 builds the copy rules on the server and tests them there. The **Save to Storage** buttons that use them come with row 71 (messages) and row 75 (datapad files).
 - A character can list, create, and read only the personal files in their Storage on the signed-in network; Storage ownership is enforced server-side for every operation.
 - Every Storage has its own random GUID, different for one character's Storages on two networks and unchanged when a network is lost and regained. It is stored at first use and never changes after, with tests for a PC's Storage on the default network, for one after Make default, and for two first uses at the same time.

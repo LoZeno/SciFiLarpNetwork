@@ -1,4 +1,5 @@
 using System.Net;
+using SciFiLarpNetwork.Backend.Domain.Events.EncryptionEvents;
 using SciFiLarpNetwork.Backend.Tests.Integration.Api;
 using SciFiLarpNetwork.Backend.Tests.Integration.Contacts;
 using SciFiLarpNetwork.Backend.Tests.Integration.Devices;
@@ -116,6 +117,20 @@ public sealed class StorageEncryptionApiTests(AdministratorAuthenticationFactory
         using var second = await data.ConfirmAsync(kira, file, approved);
 
         Assert.Equal(ProofInvalid, await ErrorAsync(second));
+    }
+
+    [Fact]
+    public async Task OfTwoConfirmationsAtTheSameMomentOneIsSaved()
+    {
+        var (kira, vex) = await OwnerAndHelperAsync();
+        var file = await data.FileAsync(kira);
+        var approved = await data.ApprovedAsync(kira, vex, file);
+
+        var answers = await Task.WhenAll(data.ConfirmAsync(kira, file, approved), data.ConfirmAsync(kira, file, approved));
+
+        var refused = Assert.Single(answers, answer => answer.StatusCode != HttpStatusCode.OK);
+        Assert.Equal((ProofInvalid, 1),
+            (await ErrorAsync(refused), (await data.EventsAsync<EncryptionRequestUsed>(approved.Id)).Count));
     }
 
     [Fact]

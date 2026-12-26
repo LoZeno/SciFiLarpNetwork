@@ -36,7 +36,7 @@ import {
 } from './mailbox';
 import { MailboxListPanel, placeSearch, type MailboxPlace } from './MailboxListPanel';
 import { isSamePlace, useMailboxNotice } from './mailboxNotice';
-import { newClientRequests, usePageRequests } from './mailboxRequests';
+import { newClientRequests, usePageRequests, useSendingDraftId } from './mailboxRequests';
 import { MessageView } from './MessageView';
 import {
   hasContent,
@@ -198,6 +198,7 @@ function OpenMailbox({
   copy.close.current = storage?.close ?? copy.close.current;
   const [draft, setDraft] = useSessionState<MessageDraft | null>(mailboxDraftKey, () => null);
   const [composing, setComposing] = useSessionState('mailbox.composing', () => false);
+  const [sendingId] = useSendingDraftId();
   const [replacement, setReplacement] = useState<MessageDraft | null>(null);
   const [sender, setSender] = useState<ReceivedMessage | null>(null);
   const {
@@ -437,7 +438,8 @@ function OpenMailbox({
         replacement={replacement}
         onReplace={(next) => {
           setReplacement(null);
-          if (draft !== null && draft.encryption !== null) {
+          // Cancelling could overtake a send on its way, and make the server refuse it.
+          if (draft !== null && draft.encryption !== null && sendingId !== draft.draftId) {
             cancelEncryptionRequest(client, draft.encryption);
           }
           setDraft(next);

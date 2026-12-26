@@ -21,6 +21,7 @@ import { AttachmentPicker } from './AttachmentPicker';
 import { ContactPicker } from './ContactPicker';
 import type { Mailbox } from './mailbox';
 import { sendDraft, wasSent } from './mailboxCommands';
+import { useSendingDraftId } from './mailboxRequests';
 import { AttachmentsAbove, MessageEncryption, type SendFailure } from './MessageEncryption';
 import {
   addTypedRecipient,
@@ -83,10 +84,9 @@ export function ComposePanel({
   readonly onClose: () => void;
 }) {
   const { t } = useLocale();
-  // In the session's memory, so a panel shown again before the answer still waits for it.
-  const [sendingId, setSendingId] = useSessionState<string | null>('mailbox.sending', () => null);
+  const [sendingId, setSendingId] = useSendingDraftId();
   const sending = sendingId !== null;
-  // Also in the session's memory, so a send that fails after the panel was dismissed still says why once reopened.
+  // In the session's memory, so a send that fails after the panel was dismissed still says why once reopened.
   const [failed, setFailed] = useSessionState<SendFailure | null>(
     'mailbox.sendFailure',
     () => null,
@@ -369,6 +369,7 @@ export function ComposePanel({
             dismiss={dismiss}
             isLostAccess={isLostAccess}
             onHold={(encryption) => changeThis((current) => ({ ...current, encryption }))}
+            onStartAgain={() => setFailed(null)}
             onRefused={(error) => changeThis((current) => markRefusal(current, error))}
             onConfirm={(approved) => void send(false, approved)}
             onClose={() => setEncrypting(false)}

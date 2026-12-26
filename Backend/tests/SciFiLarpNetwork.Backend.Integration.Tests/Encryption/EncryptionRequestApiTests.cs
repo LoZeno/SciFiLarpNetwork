@@ -316,6 +316,19 @@ public sealed class EncryptionRequestApiTests(AdministratorAuthenticationFactory
     }
 
     [Fact]
+    public async Task CancellationAtTheMomentOfAnApprovalStillEndsTheRequest()
+    {
+        var (kira, request) = await FileRequestAsync();
+        var vex = await data.HelperAsync();
+
+        var answers = await Task.WhenAll(data.ApproveAsync(vex, request.Id), data.CancelAsync(kira, request.Id));
+
+        var recorded = (await data.EventsAsync<EncryptionRequestApproved>(request.Id)).Count;
+        Assert.Equal(("cancelled", answers[0].StatusCode == HttpStatusCode.OK ? 1 : 0),
+            ((await data.CheckAsync(kira, request.Id)).State, recorded));
+    }
+
+    [Fact]
     public async Task OwnerWithTheSkillApprovesTheirOwnRequest()
     {
         var kira = await data.HelperAsync("Kira", "kira", level: 2);

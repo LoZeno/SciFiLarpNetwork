@@ -1,6 +1,7 @@
 import { mediaContentRelation, storageRelation } from '../../src/api/siren';
 import { fakeBlocks, type Interruption } from './fakeContacts';
 import { FakeEncryption, type FakeComparison } from './fakeEncryption';
+import { HeldAnswers } from './heldAnswers';
 import { errorResponse, sirenResponse } from './sirenResources';
 
 export const storagePath = '/api/v1/device/storage';
@@ -66,6 +67,7 @@ export class FakeStorage {
   private stored: readonly FakeStorageItem[];
   private readonly requests = new Map<string, KnownRequest>();
   private readonly interruptions = new Map<string, Interruption[]>();
+  private readonly held = new HeldAnswers();
   private treeFromBefore: readonly FakeStorageItem[] | null = null;
   private added = 0;
   private version = 10;
@@ -102,6 +104,11 @@ export class FakeStorage {
     return this;
   }
 
+  /** Carries out the next request, named as in `interrupt`, but holds its answer until the returned function is called. */
+  holdAnswer(request: string): () => void {
+    return this.held.hold(request);
+  }
+
   /** The highest level on the item's path, as if it had `changes`. */
   effectiveLevel(item: FakeStorageItem, changes: Partial<FakeStorageItem> = {}): number {
     const { encryptionLevel = 0, parentFolderId } = { ...item, ...changes };
@@ -123,7 +130,7 @@ export class FakeStorage {
   }
 
   /** @throws a `TypeError`, as `fetch` does, when the request or its answer is lost. */
-  answer(method: string, path: string, body: unknown): Response {
+  answer(method: string, path: string, body: unknown): Response | Promise<Response> {
     const route = path.slice(storagePath.length);
     const request = `${method} ${route.replace(/^\/(files|folders)\/[^/]+/, '/$1/:id')}`;
     const interruption = this.interruptions.get(request.trim())?.shift();
@@ -141,7 +148,7 @@ export class FakeStorage {
     if (interruption === 'answerLost') {
       throw new TypeError('Failed to fetch');
     }
-    return response;
+    return this.held.answer(request.trim(), response);
   }
 
   private carryOut(method: string, route: string, values: Values): Response {
