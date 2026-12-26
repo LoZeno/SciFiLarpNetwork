@@ -30,7 +30,8 @@ public partial class MessageProjection : SingleStreamProjection<MessageDocument,
                 [.. sent.MediaIds],
                 sent.OccurredAtUtc,
                 e.UserName,
-                [.. sent.Attachments ?? []]),
+                [.. sent.Attachments ?? []],
+                sent.EncryptionLevel),
             _ => snapshot
         };
 }

@@ -177,8 +177,8 @@ public sealed class StorageServiceTests(AdministratorAuthenticationFactory facto
         var folder = await data.FolderAsync(owner);
         var saved = await data.FileAsync(owner);
         factory.Clock.Advance(TimeSpan.FromHours(1));
-        await data.Commands.MoveAsync(owner, StorageAction.MoveFile, Guid.NewGuid(), saved.ItemId, saved.Version,
-            folder.ItemId, Token);
+        await data.Commands.MoveAsync(owner, StorageAction.MoveFile, Guid.NewGuid(), saved.ItemId,
+            new StorageItemMove(saved.Version, folder.ItemId, 0, 0), Token);
 
         var file = Assert.Single((await data.TreeAsync(owner)).Files);
 

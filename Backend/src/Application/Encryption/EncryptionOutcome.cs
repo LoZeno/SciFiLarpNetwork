@@ -1,0 +1,31 @@
+namespace SciFiLarpNetwork.Backend.Application.Encryption;
+
+public enum EncryptionOutcome
+{
+    Succeeded,
+
+    /// <summary>The owner has no such request, or the folder or file to encrypt does not exist.</summary>
+    NotFound,
+
+    /// <summary>The character does not have the network, so its Storage there is closed.</summary>
+    StorageClosed,
+
+    /// <summary>No request has the code a helper entered.</summary>
+    UnknownCode,
+
+    /// <summary>
+    /// The request expired, was approved, used or cancelled, or was made on another network; the helper is not told which.
+    /// </summary>
+    NoLongerValid,
+
+    InvalidRequestId,
+
+    /// <summary>The client request id was already used for another approval.</summary>
+    RequestIdInUse,
+
+    /// <summary>The client closed this request id before the approval arrived.</summary>
+    RequestCancelled,
+
+    /// <summary>Other changes to the same request kept being saved first.</summary>
+    ConcurrentChange
+}

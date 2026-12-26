@@ -1,0 +1,325 @@
+using JasperFx;
+using Marten;
+using SciFiLarpNetwork.Backend.Application.Encryption;
+using SciFiLarpNetwork.Backend.Application.Messages;
+using SciFiLarpNetwork.Backend.Application.Players;
+using SciFiLarpNetwork.Backend.Application.Storages;
+using SciFiLarpNetwork.Backend.Domain.Encryption;
+using SciFiLarpNetwork.Backend.Domain.Events.EncryptionEvents;
+using SciFiLarpNetwork.Backend.Domain.Skills;
+using SciFiLarpNetwork.Backend.Domain.Storages;
+using SciFiLarpNetwork.Backend.Infrastructure.ClientRequests;
+using SciFiLarpNetwork.Backend.Infrastructure.Encryption.EncryptionDocuments;
+using SciFiLarpNetwork.Backend.Infrastructure.Inboxes.InboxDocuments;
+using SciFiLarpNetwork.Backend.Infrastructure.Messages;
+using SciFiLarpNetwork.Backend.Infrastructure.NetworkSignIn.CharacterSessionDocuments;
+using SciFiLarpNetwork.Backend.Infrastructure.Persistence.EventStore;
+using SciFiLarpNetwork.Backend.Infrastructure.Secrets;
+using SciFiLarpNetwork.Backend.Infrastructure.Storages;
+using SciFiLarpNetwork.Backend.Infrastructure.Storages.StorageDocuments;
+
+namespace SciFiLarpNetwork.Backend.Infrastructure.Encryption;
+
+/// <summary>
+/// Each request is its own stream, so an opening, an approval, a cancellation and the owner's confirmation race for its next
+/// version and only one commits; the others run again on the request as the winner left it. A request ends with its owner's
+/// session, because the session's document is deleted then.
+/// </summary>
+internal sealed class EncryptionRequestService(
+    AttributedSessionFactory sessions,
+    ClientRequestStore requests,
+    ICharacterGameFlagService gameFlags,
+    TimeProvider timeProvider) : IEncryptionRequestService
+{
+    private const string ApproveAction = "encryption/approve";
+    private const int Attempts = 5;
+
+    private static readonly GroupedCodeText Codes = new(EncryptionRules.RequestCodeLength);
+
+    public async Task<EncryptionResult<EncryptionRequest>> RequestForItemAsync(EncryptionOwner owner,
+        EncryptedItemKind itemKind, Guid itemId, CancellationToken cancellationToken = default)
+    {
+        await using (var query = sessions.QuerySession())
+        {
+            if (!await query.HasStorageNetworkAsync(new StorageOwner(owner.CharacterId, owner.NetworkId), cancellationToken))
+            {
+                return Failure<EncryptionRequest>(EncryptionOutcome.StorageClosed);
+            }
+
+            var storage = await LoadStorageAsync(query, owner.CharacterId, owner.NetworkId, cancellationToken);
+            if (StorageTrees.VersionOf(storage, itemKind, itemId) is null)
+            {
+                return Failure<EncryptionRequest>(EncryptionOutcome.NotFound);
+            }
+        }
+
+        return await RequestAsync(owner, itemKind, itemId, inboxId: null, cancellationToken);
+    }
+
+    public Task<EncryptionResult<EncryptionRequest>> RequestForMessageAsync(EncryptionOwner owner, Guid inboxId,
+        CancellationToken cancellationToken = default) =>
+        RequestAsync(owner, EncryptedItemKind.Message, itemId: null, inboxId, cancellationToken);
+
+    public async Task<EncryptionResult<EncryptionRequest>> GetAsync(EncryptionOwner owner, Guid encryptionRequestId,
+        CancellationToken cancellationToken = default)
+    {
+        await using var query = sessions.QuerySession();
+        return await query.LoadAsync<EncryptionRequestDocument>(encryptionRequestId, cancellationToken) is { } request
+            && IsOwnedBy(request, owner)
+                ? Success(await ToRequestAsync(query, request, cancellationToken))
+                : Failure<EncryptionRequest>(EncryptionOutcome.NotFound);
+    }
+
+    public Task CancelAsync(EncryptionOwner owner, Guid encryptionRequestId,
+        CancellationToken cancellationToken = default) =>
+        LostRaces.RetriedAsync(async () =>
+        {
+            await using var session = sessions.OpenSession(owner.CharacterId.ToString("D"));
+            var request = await session.LoadAsync<EncryptionRequestDocument>(encryptionRequestId, cancellationToken);
+            if (request is null || !IsOwnedBy(request, owner) || !IsLive(request))
+            {
+                return false;
+            }
+
+            var stream = await session.Events.FetchForWriting<EncryptionRequestDocument>(encryptionRequestId, cancellationToken);
+            if (stream.Aggregate is not { } current || !IsLive(current))
+            {
+                return false;
+            }
+
+            stream.AppendOne(new EncryptionRequestCancelled(encryptionRequestId, timeProvider.GetUtcNow()));
+            await session.SaveChangesAsync(cancellationToken);
+            return true;
+        });
+
+    public async Task<EncryptionResult<OpenedEncryptionRequest>> OpenAsync(EncryptionHelper helper, string? code,
+        CancellationToken cancellationToken = default)
+    {
+        if (string.IsNullOrWhiteSpace(code) || Codes.Normalize(code) is not { } normalized)
+        {
+            return Failure<OpenedEncryptionRequest>(EncryptionOutcome.UnknownCode);
+        }
+
+        var level = await LevelAsync(helper.CharacterId, cancellationToken);
+        return await LostRaces.RetriedAsync(() => OpenOnceAsync(helper, normalized, level, cancellationToken));
+    }
+
+    public async Task<EncryptionResult<EncryptionApproval>> ApproveAsync(EncryptionHelper helper, Guid requestId,
+        Guid encryptionRequestId, CancellationToken cancellationToken = default)
+    {
+        if (requestId == Guid.Empty)
+        {
+            return Failure<EncryptionApproval>(EncryptionOutcome.InvalidRequestId);
+        }
+
+        var request = ClientRequest.Create(helper.CharacterId, ApproveAction, requestId,
+            new { helper.NetworkId, encryptionRequestId });
+        var level = await LevelAsync(helper.CharacterId, cancellationToken);
+        for (var attempt = 0; attempt < Attempts; attempt++)
+        {
+            if (await TryApproveAsync(helper, request, encryptionRequestId, level, cancellationToken) is { } answer)
+            {
+                return answer;
+            }
+        }
+
+        return Failure<EncryptionApproval>(EncryptionOutcome.ConcurrentChange);
+    }
+
+    /// <summary>A code already taken, live or not, is replaced by a new one.</summary>
+    private async Task<EncryptionResult<EncryptionRequest>> RequestAsync(EncryptionOwner owner, EncryptedItemKind itemKind,
+        Guid? itemId, Guid? inboxId, CancellationToken cancellationToken)
+    {
+        for (var attempt = 0; attempt < Attempts; attempt++)
+        {
+            var id = Guid.NewGuid();
+            var now = timeProvider.GetUtcNow();
+            await using var session = sessions.OpenSession(owner.CharacterId.ToString("D"));
+            session.Events.StartStream<EncryptionRequestDocument>(id, new EncryptionRequested(id, Codes.Create(),
+                owner.CharacterId, owner.NetworkId, owner.SessionId, itemKind, itemId, inboxId,
+                now + EncryptionRules.RequestLifetime, now));
+            try
+            {
+                await session.SaveChangesAsync(cancellationToken);
+            }
+            catch (DocumentAlreadyExistsException)
+            {
+                continue;
+            }
+
+            await using var query = sessions.QuerySession();
+            var created = await query.LoadAsync<EncryptionRequestDocument>(id, cancellationToken);
+            return Success(await ToRequestAsync(query, created!, cancellationToken));
+        }
+
+        return Failure<EncryptionRequest>(EncryptionOutcome.ConcurrentChange);
+    }
+
+    private async Task<EncryptionResult<OpenedEncryptionRequest>> OpenOnceAsync(EncryptionHelper helper, string code,
+        int level, CancellationToken cancellationToken)
+    {
+        await using var session = sessions.OpenSession(helper.CharacterId.ToString("D"));
+        var found = await session.Query<EncryptionRequestDocument>()
+            .FirstOrDefaultAsync(request => request.Code == code, cancellationToken);
+        if (found is null)
+        {
+            return Failure<OpenedEncryptionRequest>(EncryptionOutcome.UnknownCode);
+        }
+
+        var stream = await session.Events.FetchForWriting<EncryptionRequestDocument>(found.Id, cancellationToken);
+        var request = stream.Aggregate!;
+        if (!await CanBeApprovedAsync(session, request, helper, cancellationToken))
+        {
+            return Failure<OpenedEncryptionRequest>(EncryptionOutcome.NoLongerValid);
+        }
+
+        if (!request.IsOpened)
+        {
+            var now = timeProvider.GetUtcNow();
+            stream.AppendOne(new EncryptionRequestOpened(request.Id, helper.CharacterId,
+                now + EncryptionRules.RequestLifetime, now));
+            await session.SaveChangesAsync(cancellationToken);
+        }
+
+        return Success(new OpenedEncryptionRequest(request.Id, request.ItemKind,
+            await OwnerInboxNameAsync(request, cancellationToken), level));
+    }
+
+    /// <returns><see langword="null"/> when another change was saved first and nothing was written.</returns>
+    private async Task<EncryptionResult<EncryptionApproval>?> TryApproveAsync(EncryptionHelper helper, ClientRequest request,
+        Guid encryptionRequestId, int level, CancellationToken cancellationToken)
+    {
+        await using var session = sessions.OpenSession(helper.CharacterId.ToString("D"));
+        if (await KnownAsync(session, request, cancellationToken) is { } known)
+        {
+            return known;
+        }
+
+        if (await session.LoadAsync<EncryptionRequestDocument>(encryptionRequestId, cancellationToken) is null)
+        {
+            return Failure<EncryptionApproval>(EncryptionOutcome.NoLongerValid);
+        }
+
+        var stream = await session.Events.FetchForWriting<EncryptionRequestDocument>(encryptionRequestId, cancellationToken);
+        var current = stream.Aggregate!;
+        if (!await CanBeApprovedAsync(session, current, helper, cancellationToken))
+        {
+            // Another copy of this approval may have been saved after its id was looked up.
+            return await KnownAsync(session, request, cancellationToken)
+                ?? Failure<EncryptionApproval>(EncryptionOutcome.NoLongerValid);
+        }
+
+        var now = timeProvider.GetUtcNow();
+        stream.AppendOne(new EncryptionRequestApproved(encryptionRequestId, helper.CharacterId, current.OwnerCharacterId,
+            level, now + EncryptionRules.RequestLifetime, now));
+        requests.SaveResult(session, request, new SavedClientRequest(encryptionRequestId, RecordVersion: 1));
+        try
+        {
+            return await session.TrySaveChangesAsync(cancellationToken)
+                ? Success(new EncryptionApproval(encryptionRequestId, level))
+                : null;
+        }
+        catch (DocumentAlreadyExistsException)
+        {
+            return null;
+        }
+    }
+
+    /// <returns>The answer to a client request id already saved, or <see langword="null"/> for a new one.</returns>
+    private static async Task<EncryptionResult<EncryptionApproval>?> KnownAsync(IQuerySession session,
+        ClientRequest request, CancellationToken cancellationToken)
+    {
+        var (match, first) = await ClientRequestStore.FindAsync(session, request, cancellationToken);
+        return match switch
+        {
+            ClientRequestMatch.New => null,
+            ClientRequestMatch.Cancelled => Failure<EncryptionApproval>(EncryptionOutcome.RequestCancelled),
+            ClientRequestMatch.Repeated when first is not null &&
+                await session.LoadAsync<EncryptionRequestDocument>(first.RecordId, cancellationToken) is { Level: { } level } =>
+                Success(new EncryptionApproval(first.RecordId, level)),
+            _ => Failure<EncryptionApproval>(EncryptionOutcome.RequestIdInUse)
+        };
+    }
+
+    private async Task<bool> CanBeApprovedAsync(IQuerySession session, EncryptionRequestDocument request,
+        EncryptionHelper helper, CancellationToken cancellationToken)
+    {
+        var now = timeProvider.GetUtcNow();
+        return request.NetworkId == helper.NetworkId
+            && request.StateAt(now) == EncryptionRequestState.Open
+            && await session.LoadAsync<CharacterSessionDocument>(request.OwnerSessionId, cancellationToken) is { } ownerSession
+            && ownerSession.ExpiresAtUtc > now;
+    }
+
+    private async Task<string?> OwnerInboxNameAsync(EncryptionRequestDocument request, CancellationToken cancellationToken)
+    {
+        await using var query = sessions.QuerySession();
+        var inboxId = await query.FindOpenInboxIdAsync(
+            new MessageOwner(request.OwnerCharacterId, request.NetworkId), cancellationToken);
+        return inboxId is { } id ? (await query.LoadAsync<InboxDocument>(id, cancellationToken))?.Name : null;
+    }
+
+    private async Task<EncryptionRequest> ToRequestAsync(IQuerySession query, EncryptionRequestDocument request,
+        CancellationToken cancellationToken)
+    {
+        var now = timeProvider.GetUtcNow();
+        var state = request.StateAt(now);
+        var isLive = state is EncryptionRequestState.Open or EncryptionRequestState.Approved;
+        return new EncryptionRequest(
+            request.Id,
+            request.Code,
+            request.ItemKind,
+            state,
+            isLive ? (int)Math.Ceiling((request.ExpiresAtUtc - now).TotalSeconds) : 0,
+            request.Level,
+            state == EncryptionRequestState.Open
+                ? await OwnLevelAsync(request.OwnerCharacterId, cancellationToken)
+                : null,
+            state == EncryptionRequestState.Approved
+                ? await ComparisonAsync(query, request, cancellationToken)
+                : null);
+    }
+
+    private static async Task<EncryptionComparison?> ComparisonAsync(IQuerySession query, EncryptionRequestDocument request,
+        CancellationToken cancellationToken)
+    {
+        if (request.ItemId is not { } itemId || request.Level is not { } level)
+        {
+            return null;
+        }
+
+        var storage = await LoadStorageAsync(query, request.OwnerCharacterId, request.NetworkId, cancellationToken);
+        return StorageTrees.VersionOf(storage, request.ItemKind, itemId) is { } version
+            ? StorageTrees.CompareEncryption(storage!, itemId, version, level)
+            : null;
+    }
+
+    private async Task<int?> OwnLevelAsync(Guid characterId, CancellationToken cancellationToken) =>
+        (await gameFlags.GetGameFlagsAsync(characterId, cancellationToken)).Contains(GameFlag.AccessCybersecurity)
+            ? await LevelAsync(characterId, cancellationToken)
+            : null;
+
+    private async Task<int> LevelAsync(Guid characterId, CancellationToken cancellationToken) =>
+        EncryptionRules.LevelOf(
+            await gameFlags.GetLevelAsync(characterId, GameFlag.ImprovesCybersecurity, cancellationToken));
+
+    private static Task<StorageDocument?> LoadStorageAsync(IQuerySession query, Guid characterId, Guid networkId,
+        CancellationToken cancellationToken) =>
+        query.LoadAsync<StorageDocument>(StorageRules.StreamId(characterId, networkId), cancellationToken);
+
+    private bool IsLive(EncryptionRequestDocument request) =>
+        request.StateAt(timeProvider.GetUtcNow()) is EncryptionRequestState.Open or EncryptionRequestState.Approved;
+
+    private static bool IsOwnedBy(EncryptionRequestDocument request, EncryptionOwner owner) =>
+        request.OwnerCharacterId == owner.CharacterId
+        && request.NetworkId == owner.NetworkId
+        && request.OwnerSessionId == owner.SessionId;
+
+    private static EncryptionResult<T> Success<T>(T value)
+        where T : class =>
+        new(EncryptionOutcome.Succeeded, value);
+
+    private static EncryptionResult<T> Failure<T>(EncryptionOutcome outcome)
+        where T : class =>
+        new(outcome, null);
+}

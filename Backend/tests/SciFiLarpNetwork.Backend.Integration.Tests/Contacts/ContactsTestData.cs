@@ -46,6 +46,14 @@ internal sealed class ContactsTestData(AdministratorAuthenticationFactory factor
     public async Task<SignedInCharacter> SignedInAgainAsync(SignedInCharacter character) =>
         character with { Cookies = await SignInAsync(character.CardCode!, "Spare terminal") };
 
+    /// <summary>The same character signed in on a device of another network, which is made and given to it.</summary>
+    public async Task<SignedInCharacter> SignedInElsewhereAsync(SignedInCharacter character, string networkCode)
+    {
+        var otherNetworkId = await data.NetworkAsync(networkCode);
+        await data.ChangeAsync(character.Summary, definition => definition with { NetworkIds = [otherNetworkId] });
+        return character with { Cookies = await SignInAsync(character.CardCode!, $"Terminal of {networkCode}", otherNetworkId) };
+    }
+
     public Task<CharacterSummary> ChangeInboxAsync(SignedInCharacter character, string name, bool isOpen) =>
         data.ChangeAsync(character.Summary, definition => definition with
         {
@@ -114,11 +122,13 @@ internal sealed class ContactsTestData(AdministratorAuthenticationFactory factor
     }
 
     /// <summary>Registers a device of that name and signs in on it; returns the cookies of both.</summary>
-    private async Task<string> SignInAsync(string cardCode, string deviceName)
+    /// <param name="signInNetworkId">The network to sign in to; the default network when left out.</param>
+    private async Task<string> SignInAsync(string cardCode, string deviceName, Guid? signInNetworkId = null)
     {
-        var deviceCookie = $"device={await RegisterAsync(client!, administratorToken, deviceName, networkId)}";
+        var id = signInNetworkId ?? networkId;
+        var deviceCookie = $"device={await RegisterAsync(client!, administratorToken, deviceName, id)}";
         using var response = await DeviceApi.SendAsync(client!, HttpMethod.Post,
-            $"{DevicePath}/networks/{networkId:D}/sign-in", null,
+            $"{DevicePath}/networks/{id:D}/sign-in", null,
             payload: new { accessCode = cardCode }, header: ("Cookie", deviceCookie));
         var sessionCookie = response.Headers.GetValues("Set-Cookie")
             .Single(value => value.StartsWith(SessionCookiePrefix, StringComparison.Ordinal))

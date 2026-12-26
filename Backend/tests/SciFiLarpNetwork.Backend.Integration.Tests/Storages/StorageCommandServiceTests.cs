@@ -92,8 +92,8 @@ public sealed class StorageCommandServiceTests(AdministratorAuthenticationFactor
         var parent = await data.FolderAsync(owner, "Parent");
         var child = await data.FolderAsync(owner, "Child", parent.ItemId);
 
-        var result = await Commands.MoveAsync(owner, StorageAction.MoveFolder, Guid.NewGuid(), parent.ItemId, parent.Version,
-            child.ItemId, Token);
+        var result = await Commands.MoveAsync(owner, StorageAction.MoveFolder, Guid.NewGuid(), parent.ItemId,
+            new StorageItemMove(parent.Version, child.ItemId, 0, 0), Token);
 
         Assert.Equal(StorageOutcome.MoveIntoItself, result.Outcome);
     }
@@ -106,7 +106,7 @@ public sealed class StorageCommandServiceTests(AdministratorAuthenticationFactor
         var file = await data.FileAsync(owner);
 
         var moved = StorageTestData.Saved(await Commands.MoveAsync(owner, StorageAction.MoveFile, Guid.NewGuid(), file.ItemId,
-            file.Version, folder.ItemId, Token));
+            new StorageItemMove(file.Version, folder.ItemId, 0, 0), Token));
 
         var listed = Assert.Single((await data.TreeAsync(owner)).Files);
         Assert.Equal((folder.ItemId, moved.Version), (listed.ParentFolderId, listed.Version));
@@ -235,8 +235,10 @@ public sealed class StorageCommandServiceTests(AdministratorAuthenticationFactor
         var file = await data.FileAsync(owner);
         var requestId = Guid.NewGuid();
 
-        var first = await Commands.MoveAsync(owner, StorageAction.MoveFile, requestId, file.ItemId, file.Version, folder.ItemId, Token);
-        var again = await Commands.MoveAsync(owner, StorageAction.MoveFile, requestId, file.ItemId, file.Version, folder.ItemId, Token);
+        var move = new StorageItemMove(file.Version, folder.ItemId, 0, 0);
+
+        var first = await Commands.MoveAsync(owner, StorageAction.MoveFile, requestId, file.ItemId, move, Token);
+        var again = await Commands.MoveAsync(owner, StorageAction.MoveFile, requestId, file.ItemId, move, Token);
 
         Assert.Equal(first.Value, again.Value);
     }

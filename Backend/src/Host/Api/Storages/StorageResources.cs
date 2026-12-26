@@ -86,7 +86,7 @@ internal sealed class StorageResources(IApplicationText text, string pathBase)
     public SirenEntity<ClosedStorageRequestProperties> Closed(StorageAction action, ClosedStorageRequest request)
     {
         var isFolder = action is StorageAction.AddFolder or StorageAction.RenameFolder or StorageAction.MoveFolder
-            or StorageAction.RemoveFolder;
+            or StorageAction.RemoveFolder or StorageAction.EncryptFolder;
         var isRemoval = action is StorageAction.RemoveFolder or StorageAction.RemoveFile;
         return new SirenEntity<ClosedStorageRequestProperties>
         {
@@ -132,7 +132,8 @@ internal sealed class StorageResources(IApplicationText text, string pathBase)
             Fields = [RequestIdField(), VersionField(), NameField()]
         },
         MoveAction("move-folder", FolderPath(folderId), "storage.moveFolder"),
-        RemoveAction("remove-folder", FolderPath(folderId), "storage.removeFolder")
+        RemoveAction("remove-folder", FolderPath(folderId), "storage.removeFolder"),
+        .. EncryptActions("folder", FolderPath(folderId))
     ];
 
     private SirenAction[] FileActions(Guid fileId) =>
@@ -147,7 +148,8 @@ internal sealed class StorageResources(IApplicationText text, string pathBase)
             Fields = [RequestIdField(), VersionField(), .. FileFields()]
         },
         MoveAction("move-file", FilePath(fileId), "storage.moveFile"),
-        RemoveAction("remove-file", FilePath(fileId), "storage.removeFile")
+        RemoveAction("remove-file", FilePath(fileId), "storage.removeFile"),
+        .. EncryptActions("file", FilePath(fileId))
     ];
 
     private SirenLink StorageLink() => new() { Rel = [SirenRelations.Storage], Href = StoragePath };
@@ -184,8 +186,35 @@ internal sealed class StorageResources(IApplicationText text, string pathBase)
             Method = "POST",
             Type = JsonType,
             Title = text.GetLocalizedText(titleKey),
-            Fields = [RequestIdField(), VersionField(), ParentField()]
+            Fields = [RequestIdField(), VersionField(), ParentField(), .. LevelFields()]
         };
+
+    private SirenAction[] EncryptActions(string itemName, string href) =>
+    [
+        new SirenAction
+        {
+            Name = $"request-{itemName}-encryption",
+            Href = $"{href}/encryption-requests",
+            Method = "POST",
+            Type = JsonType,
+            Title = text.GetLocalizedText("encryption.encrypt")
+        },
+        new SirenAction
+        {
+            Name = $"encrypt-{itemName}",
+            Href = $"{href}/encryption",
+            Method = "POST",
+            Type = JsonType,
+            Title = text.GetLocalizedText("encryption.confirm"),
+            Fields =
+            [
+                RequestIdField(),
+                new SirenField { Name = "encryptionRequestId", Type = "hidden" },
+                VersionField(),
+                .. LevelFields()
+            ]
+        }
+    ];
 
     private SirenAction RemoveAction(string name, string href, string titleKey) =>
         new()
@@ -234,6 +263,12 @@ internal sealed class StorageResources(IApplicationText text, string pathBase)
     ];
 
     private static SirenField ParentField() => new() { Name = "parentFolderId", Type = "hidden" };
+
+    private static SirenField[] LevelFields() =>
+    [
+        new SirenField { Name = "levelBefore", Type = "hidden" },
+        new SirenField { Name = "levelAfter", Type = "hidden" }
+    ];
 
     private static SirenField RequestIdField() => new() { Name = "requestId", Type = "hidden" };
 

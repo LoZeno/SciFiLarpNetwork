@@ -23,6 +23,7 @@ public partial class StorageProjection : SingleStreamProjection<StorageDocument,
         IncludeType<StorageFileAdded>();
         IncludeType<StorageFileEdited>();
         IncludeType<StorageFileRemoved>();
+        IncludeType<StorageItemEncrypted>();
     }
 
     public override StorageDocument? Evolve(StorageDocument? snapshot, Guid id, IEvent e) =>
@@ -69,6 +70,21 @@ public partial class StorageProjection : SingleStreamProjection<StorageDocument,
                 Files = ReplaceFile(snapshot, moved.ItemId,
                     file => file with { ParentFolderId = moved.ParentFolderId, Version = e.Version })
             },
+            StorageItemEncrypted encrypted when snapshot is not null => snapshot with
+            {
+                Folders = ReplaceFolder(snapshot, encrypted.ItemId, folder => folder with
+                {
+                    EncryptionLevel = encrypted.Level,
+                    Encryptions = WithEncryption(folder.Encryptions, encrypted),
+                    Version = e.Version
+                }),
+                Files = ReplaceFile(snapshot, encrypted.ItemId, file => file with
+                {
+                    EncryptionLevel = encrypted.Level,
+                    Encryptions = WithEncryption(file.Encryptions, encrypted),
+                    Version = e.Version
+                })
+            },
             StorageFolderRemoved removed when snapshot is not null => snapshot with
             {
                 Folders = [.. snapshot.Folders.Where(folder => folder.Id != removed.FolderId)],
@@ -111,6 +127,9 @@ public partial class StorageProjection : SingleStreamProjection<StorageDocument,
     private static StoredStorageFile[] ReplaceFile(StorageDocument storage, Guid fileId,
         Func<StoredStorageFile, StoredStorageFile> change) =>
         [.. storage.Files.Select(file => file.Id == fileId ? change(file) : file)];
+
+    private static StoredEncryption[] WithEncryption(StoredEncryption[]? earlier, StorageItemEncrypted encrypted) =>
+        [.. earlier ?? [], new StoredEncryption(encrypted.HelperCharacterId, encrypted.Level, encrypted.OccurredAtUtc)];
 
     private static Guid[] Remembered(Guid[] removedIds, Guid removedId) =>
         [.. removedIds.TakeLast(StorageRules.RemovedIdsKept - 1), removedId];

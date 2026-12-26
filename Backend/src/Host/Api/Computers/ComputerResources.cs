@@ -1,0 +1,77 @@
+using SciFiLarpNetwork.Backend.Api.CharacterFeatures;
+using SciFiLarpNetwork.Backend.Application.Encryption;
+using SciFiLarpNetwork.Backend.Domain.Encryption;
+using SciFiLarpNetwork.Backend.Domain.Skills;
+using SciFiLarpNetwork.Backend.Localization.Text;
+using SciFiLarpNetwork.Common.Siren;
+
+namespace SciFiLarpNetwork.Backend.Api.Computers;
+
+/// <summary>Builds the Siren representations of the Computer screen (WEBFORM-22).</summary>
+internal sealed class ComputerResources(IApplicationText text, string pathBase)
+{
+    private const string Route = "/api/v1/device/computer";
+    private const string JsonType = "application/json";
+
+    public static CharacterFeature Feature { get; } =
+        new(SirenRelations.Computer, Route, "computer.title", [GameFlag.AccessCybersecurity]);
+
+    private string ScreenPath => $"{pathBase}{Route}";
+
+    public SirenEntity<ComputerScreenProperties> Screen() =>
+        new()
+        {
+            Class = ["computer-screen"],
+            Properties = new ComputerScreenProperties(EncryptionRules.RequestCodeLength),
+            Links =
+            [
+                new SirenLink { Rel = ["self"], Href = ScreenPath },
+                new SirenLink { Rel = [SirenRelations.CharacterSession], Href = $"{pathBase}/api/v1/device/character-session" }
+            ],
+            Actions =
+            [
+                new SirenAction
+                {
+                    Name = "open-encryption-request",
+                    Href = $"{ScreenPath}/encryption-requests",
+                    Method = "POST",
+                    Type = JsonType,
+                    Title = text.GetLocalizedText("computer.openRequest"),
+                    Fields =
+                    [
+                        new SirenField { Name = "code", Type = "text", Title = text.GetLocalizedText("encryption.requestCode") }
+                    ]
+                }
+            ]
+        };
+
+    public SirenEntity<OpenedEncryptionRequestProperties> Opened(OpenedEncryptionRequest request) =>
+        new()
+        {
+            Class = ["opened-encryption-request"],
+            Properties = new OpenedEncryptionRequestProperties(
+                request.EncryptionRequestId, request.ItemKind, request.OwnerInboxName, request.Level),
+            Links = [new SirenLink { Rel = [SirenRelations.Computer], Href = ScreenPath }],
+            Actions = [ApproveAction(request.EncryptionRequestId, "computer.approve")]
+        };
+
+    public SirenEntity<EncryptionApprovalProperties> Approved(EncryptionApproval approval) =>
+        new()
+        {
+            Class = ["encryption-approval"],
+            Properties = new EncryptionApprovalProperties(approval.EncryptionRequestId, approval.Level),
+            Links = [new SirenLink { Rel = [SirenRelations.Computer], Href = ScreenPath }]
+        };
+
+    /// <summary>A helper's approval, which is also the owner's <b>Approve it myself</b>.</summary>
+    public SirenAction ApproveAction(Guid encryptionRequestId, string titleKey) =>
+        new()
+        {
+            Name = "approve-encryption-request",
+            Href = $"{ScreenPath}/encryption-requests/{encryptionRequestId:D}/approval",
+            Method = "POST",
+            Type = JsonType,
+            Title = text.GetLocalizedText(titleKey),
+            Fields = [new SirenField { Name = "requestId", Type = "hidden" }]
+        };
+}

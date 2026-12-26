@@ -19,9 +19,6 @@ namespace SciFiLarpNetwork.Backend.Infrastructure.Storages;
 /// </summary>
 internal sealed class CharacterStorageService(AttributedSessionFactory sessions) : ICharacterStorageService
 {
-    /// <summary>The level the top of a Storage opens at, until Phase G gives accounts a protection level (WEBFORM-13).</summary>
-    private const int RootLevel = 0;
-
     public async Task<IReadOnlyList<CharacterStorageSummary>?> GetStoragesAsync(Guid characterId,
         CancellationToken cancellationToken = default)
     {
@@ -58,11 +55,15 @@ internal sealed class CharacterStorageService(AttributedSessionFactory sessions)
 
         var (summary, storage) = loaded;
         var gates = Gates(storage);
+        var helpers = await HelpersAsync(query, [
+            .. (storage?.Folders ?? []).SelectMany(folder => folder.Encryptions ?? []),
+            .. (storage?.Files ?? []).SelectMany(file => file.Encryptions ?? [])
+        ], cancellationToken);
         return new CharacterStorageDetails(
             characterId,
             summary,
-            [.. (storage?.Folders ?? []).Select(folder => ToFolder(folder, gates))],
-            [.. (storage?.Files ?? []).Select(file => ToFile(file, gates))]);
+            [.. (storage?.Folders ?? []).Select(folder => ToFolder(folder, gates, helpers))],
+            [.. (storage?.Files ?? []).Select(file => ToFile(file, gates, helpers))]);
     }
 
     public async Task<CharacterStorageFileDetails?> GetFileAsync(Guid characterId, Guid networkId, Guid fileId,
@@ -83,7 +84,8 @@ internal sealed class CharacterStorageService(AttributedSessionFactory sessions)
         return new CharacterStorageFileDetails(
             characterId,
             networkId,
-            ToFile(file, Gates(loaded.Storage)),
+            ToFile(file, Gates(loaded.Storage),
+                await HelpersAsync(query, file.Encryptions ?? [], cancellationToken)),
             file.Body,
             [.. file.MediaIds.Where(media.ContainsKey).Select(id => media[id].ToSummary(administrators))]);
     }
@@ -127,24 +129,47 @@ internal sealed class CharacterStorageService(AttributedSessionFactory sessions)
         new(network.Id, network.Name, network.Code, held.Contains(network.Id), storageId);
 
     private static IReadOnlyDictionary<Guid, ContentNodeGate> Gates(StorageDocument? storage) =>
-        ContentTree.Gates(StorageTrees.CurrentNodes(storage), RootLevel);
+        ContentTree.Gates(StorageTrees.CurrentNodes(storage), StorageTrees.RootLevel);
+
+    private static async Task<IReadOnlyDictionary<Guid, CharacterDocument>> HelpersAsync(IQuerySession query,
+        IEnumerable<StoredEncryption> encryptions, CancellationToken cancellationToken)
+    {
+        Guid[] helperIds = [.. encryptions.Select(encryption => encryption.HelperCharacterId).Distinct()];
+        return helperIds.Length == 0
+            ? new Dictionary<Guid, CharacterDocument>()
+            : (await query.LoadManyAsync<CharacterDocument>(cancellationToken, helperIds)).ToDictionary(helper => helper.Id);
+    }
+
+    private static IReadOnlyList<CharacterStorageEncryption> ToHistory(StoredEncryption[]? encryptions,
+        IReadOnlyDictionary<Guid, CharacterDocument> helpers) =>
+        [
+            .. (encryptions ?? []).Reverse().Select(encryption =>
+            {
+                var helper = helpers.GetValueOrDefault(encryption.HelperCharacterId);
+                return new CharacterStorageEncryption(encryption.HelperCharacterId, helper?.Number, helper?.Name,
+                    encryption.Level, encryption.EncryptedAtUtc);
+            })
+        ];
 
     private static CharacterStorageFolder ToFolder(StoredStorageFolder folder,
-        IReadOnlyDictionary<Guid, ContentNodeGate> gates)
+        IReadOnlyDictionary<Guid, ContentNodeGate> gates, IReadOnlyDictionary<Guid, CharacterDocument> helpers)
     {
         var gate = GateOf(gates, folder.Id, folder.EncryptionLevel);
         return new CharacterStorageFolder(folder.Id, folder.ParentFolderId, folder.Name, folder.EncryptionLevel,
-            gate.InheritedLevel, gate.IsGate, folder.CreatedAtUtc, folder.ChangedAtUtc);
+            gate.InheritedLevel, gate.IsGate, folder.CreatedAtUtc, folder.ChangedAtUtc,
+            ToHistory(folder.Encryptions, helpers));
     }
 
-    private static CharacterStorageFile ToFile(StoredStorageFile file, IReadOnlyDictionary<Guid, ContentNodeGate> gates)
+    private static CharacterStorageFile ToFile(StoredStorageFile file, IReadOnlyDictionary<Guid, ContentNodeGate> gates,
+        IReadOnlyDictionary<Guid, CharacterDocument> helpers)
     {
         var gate = GateOf(gates, file.Id, file.EncryptionLevel);
         return new CharacterStorageFile(file.Id, file.ParentFolderId, file.Title, file.EncryptionLevel,
-            gate.InheritedLevel, gate.IsGate, file.CreatedAtUtc, file.ChangedAtUtc);
+            gate.InheritedLevel, gate.IsGate, file.CreatedAtUtc, file.ChangedAtUtc,
+            ToHistory(file.Encryptions, helpers));
     }
 
     /// <summary>The tree rules keep every current node reachable from the top; this fallback is never expected.</summary>
     private static ContentNodeGate GateOf(IReadOnlyDictionary<Guid, ContentNodeGate> gates, Guid nodeId, int level) =>
-        gates.TryGetValue(nodeId, out var gate) ? gate : new ContentNodeGate(nodeId, RootLevel, level > RootLevel);
+        gates.TryGetValue(nodeId, out var gate) ? gate : new ContentNodeGate(nodeId, StorageTrees.RootLevel, level > StorageTrees.RootLevel);
 }

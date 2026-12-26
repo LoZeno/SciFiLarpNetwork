@@ -33,6 +33,7 @@ using SciFiLarpNetwork.Backend.Application.GameSettings;
 using SciFiLarpNetwork.Backend.Application.Items;
 using SciFiLarpNetwork.Backend.Application.LarpEvents;
 using SciFiLarpNetwork.Backend.Application.MedicalAnalyses;
+using SciFiLarpNetwork.Backend.Application.Encryption;
 using SciFiLarpNetwork.Backend.Application.Messages;
 using SciFiLarpNetwork.Backend.Application.NetworkSignIn;
 using SciFiLarpNetwork.Backend.Application.Networks;
@@ -99,7 +100,10 @@ using SciFiLarpNetwork.Backend.Infrastructure.NetworkSignIn;
 using SciFiLarpNetwork.Backend.Infrastructure.NetworkSignIn.CharacterSessionDocuments;
 using SciFiLarpNetwork.Backend.Infrastructure.Networks;
 using SciFiLarpNetwork.Backend.Infrastructure.Networks.NetworkDocuments;
+using SciFiLarpNetwork.Backend.Domain.Events.EncryptionEvents;
 using SciFiLarpNetwork.Backend.Domain.Events.MedicalAnalysisEvents;
+using SciFiLarpNetwork.Backend.Infrastructure.Encryption;
+using SciFiLarpNetwork.Backend.Infrastructure.Encryption.EncryptionDocuments;
 using SciFiLarpNetwork.Backend.Infrastructure.MedicalAnalyses;
 using SciFiLarpNetwork.Backend.Infrastructure.News;
 using SciFiLarpNetwork.Backend.Infrastructure.Persistence.EventStore;
@@ -217,6 +221,7 @@ public static class DependencyInjection
         services.AddSingleton<IMediaUseCheck, DatapadMediaUseCheck>();
         services.AddSingleton<IMediaUseCheck, MessageMediaUseCheck>();
         services.AddSingleton<IMediaUseCheck, StorageMediaUseCheck>();
+        services.AddSingleton<IEncryptionRequestService, EncryptionRequestService>();
         services.AddSingleton<StorageChanges>();
         services.AddSingleton<IStorageService, StorageService>();
         services.AddSingleton<IStorageCommandService, StorageCommandService>();
@@ -499,6 +504,7 @@ public static class DependencyInjection
             options.Events.AddEventType<StorageFileAdded>();
             options.Events.AddEventType<StorageFileEdited>();
             options.Events.AddEventType<StorageFileRemoved>();
+            options.Events.AddEventType<StorageItemEncrypted>();
 
             // Storage commands decide on this write model (the tree, an item's version, media in use), the tree shows a
             // change right after it is saved, Make default finds the Storages that hold something on a network, and the
@@ -509,6 +515,18 @@ public static class DependencyInjection
                 .Index(storage => storage.NetworkId)
                 .Index(storage => storage.CharacterId)
                 .UniqueIndex(UniqueIndexType.Computed, storage => storage.StorageId);
+
+            options.Events.AddEventType<EncryptionRequested>();
+            options.Events.AddEventType<EncryptionRequestOpened>();
+            options.Events.AddEventType<EncryptionRequestApproved>();
+            options.Events.AddEventType<EncryptionRequestUsed>();
+            options.Events.AddEventType<EncryptionRequestCancelled>();
+
+            // Helpers and owners decide on this write model, and the owner's device reads an approval right after it. One code
+            // names one request.
+            options.Projections.Add<EncryptionRequestProjection>(ProjectionLifecycle.Inline);
+            options.Schema.For<EncryptionRequestDocument>()
+                .UniqueIndex(UniqueIndexType.Computed, request => request.Code);
 
             // The daily clean-up deletes by age.
             options.Schema.For<ClientRequestDocument>().Index(request => request.SavedAtUtc);

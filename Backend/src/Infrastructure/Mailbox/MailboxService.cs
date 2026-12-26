@@ -43,7 +43,8 @@ internal sealed class MailboxService(AttributedSessionFactory sessions, IContent
             messages[entry.MessageId].Title,
             Sender(senders, messages[entry.MessageId]),
             entry.SentAtUtc,
-            entry.IsRead)));
+            entry.IsRead,
+            messages[entry.MessageId].EncryptionLevel)));
     }
 
     public async Task<MessageResult<MailboxPage<SentMessageSummary>>> GetSentAsync(MessageOwner owner, int pageNumber,
@@ -60,7 +61,8 @@ internal sealed class MailboxService(AttributedSessionFactory sessions, IContent
             entry.MessageId,
             messages[entry.MessageId].Title,
             Addresses(messages[entry.MessageId]),
-            entry.SentAtUtc)));
+            entry.SentAtUtc,
+            messages[entry.MessageId].EncryptionLevel)));
     }
 
     public async Task<MessageResult<ReceivedMessage>> GetReceivedMessageAsync(MessageOwner owner, Guid messageId,
@@ -82,7 +84,8 @@ internal sealed class MailboxService(AttributedSessionFactory sessions, IContent
             entry.IsRead,
             await contentBlocks.BuildAsync(message.Body, cancellationToken),
             message.ReplyToMessageId,
-            await AttachmentsAsync(message, cancellationToken)));
+            await AttachmentsAsync(message, cancellationToken),
+            message.EncryptionLevel));
     }
 
     public async Task<MessageResult<SentMessage>> GetSentMessageAsync(MessageOwner owner, Guid messageId,
@@ -102,7 +105,8 @@ internal sealed class MailboxService(AttributedSessionFactory sessions, IContent
             message.SentAtUtc,
             await contentBlocks.BuildAsync(message.Body, cancellationToken),
             message.ReplyToMessageId,
-            await AttachmentsAsync(message, cancellationToken)));
+            await AttachmentsAsync(message, cancellationToken),
+            message.EncryptionLevel));
     }
 
     private async Task<IReadOnlyList<MailboxAttachment>> AttachmentsAsync(MessageDocument message,

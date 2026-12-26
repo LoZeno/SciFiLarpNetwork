@@ -45,7 +45,7 @@ internal sealed class MailboxResources(IApplicationText text, string pathBase)
                 new SirenLink { Rel = [SirenRelations.CharacterSession], Href = $"{pathBase}/api/v1/device/character-session" },
                 new SirenLink { Rel = [SirenRelations.LiveUpdates], Href = $"{pathBase}{PlayerHub.Path}" }
             ],
-            Actions = [SendAction(), CloseAction()]
+            Actions = [SendAction(), RequestEncryptionAction(), CloseAction()]
         };
 
     public SirenEntity<MailboxPageProperties> Inbox(MailboxPage<ReceivedMessageSummary> page) =>
@@ -55,7 +55,8 @@ internal sealed class MailboxResources(IApplicationText text, string pathBase)
             Class = ["received-message"],
             Href = MessagePath(MailboxView.Inbox, message.MessageId),
             Properties = SirenJson.ToElement(new ReceivedMessageSummaryProperties(
-                message.MessageId, message.Title, message.Sender.Address, message.SentAtUtc, message.IsRead))
+                message.MessageId, message.Title, message.Sender.Address, message.SentAtUtc, message.IsRead,
+                message.EncryptionLevel))
         });
 
     public SirenEntity<MailboxPageProperties> Sent(MailboxPage<SentMessageSummary> page) =>
@@ -65,7 +66,8 @@ internal sealed class MailboxResources(IApplicationText text, string pathBase)
             Class = ["sent-message"],
             Href = MessagePath(MailboxView.Sent, message.MessageId),
             Properties = SirenJson.ToElement(new SentMessageSummaryProperties(
-                message.MessageId, message.Title, message.RecipientAddresses, message.SentAtUtc))
+                message.MessageId, message.Title, message.RecipientAddresses, message.SentAtUtc,
+                message.EncryptionLevel))
         });
 
     public SirenEntity<ReceivedMessageProperties> Received(ReceivedMessage message) =>
@@ -74,7 +76,7 @@ internal sealed class MailboxResources(IApplicationText text, string pathBase)
             Class = ["received-message"],
             Properties = new ReceivedMessageProperties(message.MessageId, message.Title, message.Sender.Address,
                 message.Sender.InboxName, message.SentAtUtc, message.IsRead, ContentBlockProperties.From(message.BodyBlocks),
-                message.ReplyToMessageId),
+                message.ReplyToMessageId, message.EncryptionLevel),
             Entities = Attachments(MailboxView.Inbox, message.MessageId, message.Attachments),
             Links = [new SirenLink { Rel = ["self"], Href = MessagePath(MailboxView.Inbox, message.MessageId) }, ViewLink(MailboxView.Inbox)],
             Actions =
@@ -92,7 +94,8 @@ internal sealed class MailboxResources(IApplicationText text, string pathBase)
         {
             Class = ["sent-message"],
             Properties = new SentMessageDetailsProperties(message.MessageId, message.Title, message.RecipientAddresses,
-                message.SentAtUtc, ContentBlockProperties.From(message.BodyBlocks), message.ReplyToMessageId),
+                message.SentAtUtc, ContentBlockProperties.From(message.BodyBlocks), message.ReplyToMessageId,
+                message.EncryptionLevel),
             Entities = Attachments(MailboxView.Sent, message.MessageId, message.Attachments),
             Links = [new SirenLink { Rel = ["self"], Href = SentMessagePath(message.MessageId) }, ViewLink(MailboxView.Sent)],
             Actions = [HideAction(MailboxView.Sent, message.MessageId), SaveAction(SentMessagePath(message.MessageId))]
@@ -155,15 +158,34 @@ internal sealed class MailboxResources(IApplicationText text, string pathBase)
             Fields =
             [
                 RequestIdField(),
-                new SirenField { Name = "addresses", Type = "text", Title = text.GetLocalizedText("messages.recipients") },
-                new SirenField { Name = "toReplySender", Type = "checkbox" },
-                new SirenField { Name = "title", Type = "text", Title = text.GetLocalizedText("messages.title") },
-                new SirenField { Name = "body", Type = "text", Title = text.GetLocalizedText("messages.body") },
-                new SirenField { Name = "replyToMessageId", Type = "hidden" },
-                new SirenField { Name = "contacts", Type = "hidden" },
-                new SirenField { Name = "attachmentFileIds", Type = "hidden", Title = text.GetLocalizedText("mailbox.attachments") }
+                .. DraftFields(),
+                new SirenField { Name = "encryptionRequestId", Type = "hidden" },
+                new SirenField { Name = "attachmentLevels", Type = "hidden" }
             ]
         };
+
+    /// <summary><b>Encrypt and send</b> asks for a helper with the draft as it is, new message or reply.</summary>
+    private SirenAction RequestEncryptionAction() =>
+        new()
+        {
+            Name = "request-message-encryption",
+            Href = $"{MailboxPath}/encryption-requests",
+            Method = "POST",
+            Type = JsonType,
+            Title = text.GetLocalizedText("encryption.encryptAndSend"),
+            Fields = DraftFields()
+        };
+
+    private SirenField[] DraftFields() =>
+    [
+        new SirenField { Name = "addresses", Type = "text", Title = text.GetLocalizedText("messages.recipients") },
+        new SirenField { Name = "toReplySender", Type = "checkbox" },
+        new SirenField { Name = "title", Type = "text", Title = text.GetLocalizedText("messages.title") },
+        new SirenField { Name = "body", Type = "text", Title = text.GetLocalizedText("messages.body") },
+        new SirenField { Name = "replyToMessageId", Type = "hidden" },
+        new SirenField { Name = "contacts", Type = "hidden" },
+        new SirenField { Name = "attachmentFileIds", Type = "hidden", Title = text.GetLocalizedText("mailbox.attachments") }
+    ];
 
     private SirenAction ReadAction(Guid messageId) =>
         new()

@@ -151,6 +151,7 @@ internal sealed class MessageService(
             [
                 .. message.AttachmentList.Select(attachment =>
                     new MessageAttachmentDetails(attachment.AttachmentId, attachment.Title, attachment.Body))
-            ]);
+            ],
+            message.EncryptionLevel);
     }
 }

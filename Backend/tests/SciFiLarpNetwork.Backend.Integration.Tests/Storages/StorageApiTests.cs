@@ -100,7 +100,7 @@ public sealed class StorageApiTests(AdministratorAuthenticationFactory factory) 
         await EditAsync(kira, file, "Orders");
 
         using var response = await data.SendAsync(kira, HttpMethod.Post, $"{StoragePath}/files/{file.ItemId:D}/move",
-            new { requestId = Guid.NewGuid(), version = file.Version, parentFolderId = folder.ItemId });
+            new { requestId = Guid.NewGuid(), version = file.Version, parentFolderId = folder.ItemId, levelBefore = 0, levelAfter = 0 });
 
         Assert.Equal(new ErrorSnapshot(HttpStatusCode.Conflict, "errors.changedOnAnotherDevice"), await ErrorAsync(response));
     }
@@ -138,7 +138,7 @@ public sealed class StorageApiTests(AdministratorAuthenticationFactory factory) 
         var kira = await data.SignedInAsync();
         var folder = await AddedAsync(kira, "/folders", new { requestId = Guid.NewGuid(), name = "Notes" });
         var file = await AddedAsync(kira, "/files", new { requestId = Guid.NewGuid(), title = "Memo", body = "Run." });
-        var move = new { requestId = Guid.NewGuid(), version = file.Version, parentFolderId = folder.ItemId };
+        var move = new { requestId = Guid.NewGuid(), version = file.Version, parentFolderId = folder.ItemId, levelBefore = 0, levelAfter = 0 };
         var path = $"{StoragePath}/files/{file.ItemId:D}/move";
         var first = await SavedAsync(await data.SendAsync(kira, HttpMethod.Post, path, move));
 
