@@ -29,10 +29,12 @@ A defender need not be signed in.
 
 ### The chance
 
-- Every full 3 minutes of a breach, each defender who has no alert for it yet gets a roll of their own on the server.
+- The server adds up the time a hacker spends inside a network over the game day, across all their breaches of it, local and remote. Leaving stops the count and coming back goes on with it. Each network and each hacker has its own count, and a new game day starts from zero.
+- Each time that total passes another full 3 minutes, each defender who has no alert for the breach going on gets a roll of their own on the server.
 - The chance is `min(100, alertChancePerLevel × cybersecurity level)` percent. The cybersecurity level is 1 plus the skills with **Improves Cybersecurity**, as for encryption.
 - A defender gets one alert for each breach, and then no more rolls for it.
-- A breach shorter than the interval is never noticed. This is intended: low risk, little loot.
+- One fast raid, shorter than the interval, is never noticed. This is intended: low risk, little loot. Many fast raids in a row can be, because their time adds up (decided with the user on 2026-12-26).
+- An alert is about the breach going on when it was rolled, and tracking finds what was done in that breach.
 - The rolls start when the network opens, also at level 0. Trying and failing to break in raises no alert, and neither does hacking a datapad.
 - A roll missed while the server was down is not made up.
 
@@ -41,7 +43,7 @@ A defender need not be signed in.
 | Alert interval (`alertIntervalMinutes`, Italian: **Intervallo degli avvisi**) | 3 min | 1–60 |
 | Alert chance per level (`alertChancePerLevel`, Italian: **Probabilità di avviso per livello**) | 10 % | 0–100, 0 turns alerts off |
 
-Both are in the **Hacking** section of the Game settings. A breach keeps the values in force when it started. A LARP with many defenders can lower the chance:
+Both are in the **Hacking** section of the Game settings. A breach keeps the values in force when it started: its rolls come when the day's total passes the next multiple of its own interval. A LARP with many defenders can lower the chance:
 
 | Cybersecurity level | One roll | After 5 rolls (15 min) |
 |---:|---:|---:|
@@ -104,7 +106,8 @@ Both are in the **Hacking** section of the Game settings. A breach keeps the val
 ## Acceptance criteria
 
 - Each condition on a defender has a test, the hacker with cybersecurity skills and a defender registered only for another day of the event included.
-- With a fixed random source: no roll before 3 minutes, one roll for each defender at each interval, one alert at most, and none after the breach ends.
+- With a fixed random source: no roll before a total of 3 minutes, one roll for each defender at each interval, one alert at most for a breach, and none while no breach is going on.
+- Two breaches of 2 minutes by the same hacker in the same network on one game day give each defender one roll, 1 minute into the second. Two such breaches of different networks, by different hackers, or on different game days give none. Each has a test, and one covers a server restart between the two.
 - A chance of 0 never alerts and one of 100 alerts every defender at the first roll. A setting changed during a breach does not change that breach.
 - An alert reaches a signed-in defender without reloading, and the others at their next sign-in to that network, also on the next day of the event, and never in another event or another network.
 - The notice shows alerts, news and messages together in that order, and an alert closed on one device is not new on another.
