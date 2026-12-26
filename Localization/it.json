@@ -1280,6 +1280,7 @@
   "medicalAnalysis.notBloodSample": "Questo non è un campione di sangue.",
   "errors.tooManyAnalysisAttempts": "Troppe analisi. Attendi un minuto e riprova.",
   "errors.analysisStopped": "Questa analisi è stata interrotta. Avviala di nuovo.",
+  "workbenches.medicalChemistryLab": "Laboratorio di chimica medica",
   "workbenches.biochemistryLab": "Laboratorio biochimico",
   "workbenches.myProducts": "I miei prodotti",
   "workbenches.addCard": "Aggiungi cartellino",

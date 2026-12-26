@@ -13,10 +13,14 @@ public sealed record WorkbenchRoute(string Name, WorkbenchDefinition Definition,
     /// <summary>The route value that holds <see cref="Name"/>.</summary>
     public const string Parameter = "workbench";
 
+    public static WorkbenchRoute MedicalChemistryLab { get; } = new(
+        "medical-chemistry-lab", WorkbenchDefinition.MedicalChemistryLab, SirenRelations.MedicalChemistryLab,
+        "workbenches.medicalChemistryLab");
+
     public static WorkbenchRoute BiochemistryLab { get; } = new(
         "biochemistry-lab", WorkbenchDefinition.BiochemistryLab, SirenRelations.BiochemistryLab, "workbenches.biochemistryLab");
 
-    private static readonly WorkbenchRoute[] All = [BiochemistryLab];
+    private static readonly WorkbenchRoute[] All = [MedicalChemistryLab, BiochemistryLab];
 
     public string Path => $"{Root}/{Name}";
 

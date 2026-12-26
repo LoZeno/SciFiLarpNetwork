@@ -30,11 +30,11 @@ public sealed class WorkbenchCardsApiTests(AdministratorAuthenticationFactory fa
     [Fact]
     public async Task HomeOffersTheLabToABiochemist()
     {
-        var kira = await data.BiochemistAsync();
+        var kira = await data.SpecialistAsync();
 
         using var session = await data.Characters.SendAsync(kira, HttpMethod.Get, "/local/api/v1/device/character-session");
 
-        Assert.Equal(WorkbenchTestData.ScreenPath, (await ReadAsync(session)).LinkHref(Relation));
+        Assert.Equal(data.ScreenPath, (await ReadAsync(session)).LinkHref(Relation));
     }
 
     [Theory]
@@ -48,7 +48,7 @@ public sealed class WorkbenchCardsApiTests(AdministratorAuthenticationFactory fa
     {
         var kira = await data.Characters.SignedInAsync();
 
-        using var response = await data.Characters.SendAsync(kira, new HttpMethod(method), $"{WorkbenchTestData.ScreenPath}{path}",
+        using var response = await data.Characters.SendAsync(kira, new HttpMethod(method), $"{data.ScreenPath}{path}",
             path switch
             {
                 "/cards" => new { code = "X" },
@@ -66,7 +66,7 @@ public sealed class WorkbenchCardsApiTests(AdministratorAuthenticationFactory fa
         var kira = await data.Characters.SignedInAsync();
         await data.GameFlags.BuySkillAsync(kira.Summary.CharacterId, GameFlag.ImprovesBiochemistry);
 
-        using var response = await data.Characters.SendAsync(kira, HttpMethod.Get, WorkbenchTestData.ScreenPath);
+        using var response = await data.Characters.SendAsync(kira, HttpMethod.Get, data.ScreenPath);
 
         Assert.Equal(SkillRequired, await ErrorAsync(response));
     }
@@ -77,7 +77,7 @@ public sealed class WorkbenchCardsApiTests(AdministratorAuthenticationFactory fa
         var kira = await data.Characters.SignedInAsync();
         await data.GameFlags.SaveOpenToEveryoneAsync(0, OpenToEveryone.Default with { BiochemistryLab = true });
 
-        using var response = await data.Characters.SendAsync(kira, HttpMethod.Get, WorkbenchTestData.ScreenPath);
+        using var response = await data.Characters.SendAsync(kira, HttpMethod.Get, data.ScreenPath);
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
     }
@@ -85,7 +85,7 @@ public sealed class WorkbenchCardsApiTests(AdministratorAuthenticationFactory fa
     [Fact]
     public async Task UnknownWorkbenchIsNotFound()
     {
-        var kira = await data.BiochemistAsync();
+        var kira = await data.SpecialistAsync();
 
         using var response = await data.Characters.SendAsync(kira, HttpMethod.Get, "/local/api/v1/device/workbenches/kitchen");
 
@@ -97,10 +97,10 @@ public sealed class WorkbenchCardsApiTests(AdministratorAuthenticationFactory fa
     [InlineData(false)]
     public async Task ScreenSaysWhetherAFailureUsesUpTheCards(bool usesUp)
     {
-        var kira = await data.BiochemistAsync();
+        var kira = await data.SpecialistAsync();
         await data.SaveFailureUsesUpAsync(usesUp);
 
-        using var response = await data.Characters.SendAsync(kira, HttpMethod.Get, WorkbenchTestData.ScreenPath);
+        using var response = await data.Characters.SendAsync(kira, HttpMethod.Get, data.ScreenPath);
 
         Assert.Equal(usesUp, (await ReadAsync(response)).Property("failureUsesUpCards").GetBoolean());
     }
@@ -108,7 +108,7 @@ public sealed class WorkbenchCardsApiTests(AdministratorAuthenticationFactory fa
     [Fact]
     public async Task ScannedCardShowsItsIngredient()
     {
-        var kira = await data.BiochemistAsync();
+        var kira = await data.SpecialistAsync();
         var code = Assert.Single(await data.PrintedCodesAsync(await data.Substances.IngredientAsync("Salt")));
 
         using var response = await data.ReadCardAsync(kira, code);
@@ -120,7 +120,7 @@ public sealed class WorkbenchCardsApiTests(AdministratorAuthenticationFactory fa
     [Fact]
     public async Task TypedCodeIsTheSameCard()
     {
-        var kira = await data.BiochemistAsync();
+        var kira = await data.SpecialistAsync();
         var code = Assert.Single(await data.PrintedCodesAsync(await data.Substances.IngredientAsync("Salt")));
         var typed = await PrintedCodes.OfAsync(factory, code);
 
@@ -132,7 +132,7 @@ public sealed class WorkbenchCardsApiTests(AdministratorAuthenticationFactory fa
     [Fact]
     public async Task CardScannedTwiceIsRefused()
     {
-        var kira = await data.BiochemistAsync();
+        var kira = await data.SpecialistAsync();
         var code = Assert.Single(await data.PrintedCodesAsync(await data.Substances.IngredientAsync("Salt")));
 
         using var response = await data.ReadCardAsync(kira, code, Guid.Parse(code));
@@ -143,7 +143,7 @@ public sealed class WorkbenchCardsApiTests(AdministratorAuthenticationFactory fa
     [Fact]
     public async Task UsedUpCardIsRefused()
     {
-        var kira = await data.BiochemistAsync();
+        var kira = await data.SpecialistAsync();
         var code = Assert.Single(await data.PrintedCodesAsync(await data.Substances.IngredientAsync("Salt")));
         await data.UseUpAsync(Guid.Parse(code));
 
@@ -158,7 +158,7 @@ public sealed class WorkbenchCardsApiTests(AdministratorAuthenticationFactory fa
     [InlineData(SubstanceRole.Drug)]
     public async Task CardOfAProductIsRefused(SubstanceRole role)
     {
-        var kira = await data.BiochemistAsync();
+        var kira = await data.SpecialistAsync();
         var code = Assert.Single(await data.PrintedCodesAsync(await data.Substances.SubstanceAsync("Stim", role)));
 
         using var response = await data.ReadCardAsync(kira, code);
@@ -169,7 +169,7 @@ public sealed class WorkbenchCardsApiTests(AdministratorAuthenticationFactory fa
     [Fact]
     public async Task ItemCardIsRefused()
     {
-        var kira = await data.BiochemistAsync();
+        var kira = await data.SpecialistAsync();
         var items = new ItemTestData(factory);
         var printed = await items.Prints.PrintAsync(Guid.NewGuid(), [(await items.ItemAsync()).ItemId], 1, Token);
 
@@ -185,7 +185,7 @@ public sealed class WorkbenchCardsApiTests(AdministratorAuthenticationFactory fa
     [InlineData(null)]
     public async Task UnknownCodeIsRefused(string? code)
     {
-        var kira = await data.BiochemistAsync();
+        var kira = await data.SpecialistAsync();
 
         using var response = await data.ReadCardAsync(kira, code);
 
@@ -195,7 +195,7 @@ public sealed class WorkbenchCardsApiTests(AdministratorAuthenticationFactory fa
     [Fact]
     public async Task CardPastItsExpiryDateIsAccepted()
     {
-        var kira = await data.BiochemistAsync();
+        var kira = await data.SpecialistAsync();
         var definition = (await data.Substances.DefinitionAsync("Old salt", SubstanceRole.Ingredient))
             with
         { ExpiresOn = new DateOnly(2020, 1, 1) };
@@ -209,7 +209,7 @@ public sealed class WorkbenchCardsApiTests(AdministratorAuthenticationFactory fa
     [Fact]
     public async Task CardOfAnArchivedIngredientIsAccepted()
     {
-        var kira = await data.BiochemistAsync();
+        var kira = await data.SpecialistAsync();
         var salt = await data.Substances.IngredientAsync("Salt");
         var code = Assert.Single(await data.PrintedCodesAsync(salt));
         await data.Substances.ArchivedAsync(salt);

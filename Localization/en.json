@@ -1280,6 +1280,7 @@
   "medicalAnalysis.notBloodSample": "This is not a blood sample.",
   "errors.tooManyAnalysisAttempts": "Too many analyses. Wait a minute and try again.",
   "errors.analysisStopped": "This analysis was stopped. Start it again.",
+  "workbenches.medicalChemistryLab": "Medical chemistry lab",
   "workbenches.biochemistryLab": "Biochemistry lab",
   "workbenches.myProducts": "My products",
   "workbenches.addCard": "Add card",
