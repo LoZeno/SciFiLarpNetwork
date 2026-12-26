@@ -22,6 +22,7 @@ deployment/
 docs/
   architecture/
   specifications/
+  wiki-animations/  Scripts that record the animations of the wiki
 ```
 
 Each application owns its source and tests, so its project, tests, and tooling can be opened and worked on together in the appropriate IDE without mixing in other applications' source trees. Shared repository policy files and the root solution remain at the repository root.

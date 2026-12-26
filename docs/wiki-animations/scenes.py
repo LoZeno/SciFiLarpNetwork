@@ -1,0 +1,259 @@
+"""What happens in each animation: the happy path of the main thing a page of the web client is for."""
+
+import re
+import secrets
+from collections.abc import Callable
+from dataclasses import dataclass
+
+HOME = "/networks/core-planets/home"
+HIDDEN_KEYS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
+
+
+@dataclass(frozen=True)
+class Scene:
+    play: Callable
+    start: str
+    character: str | None = None
+    prepare: Callable | None = None
+    is_registered: bool = True
+
+
+def page_of(name):
+    return f"/networks/core-planets/{name}"
+
+
+def overview(stage):
+    stage.pause(1)
+    for area in ("mailbox.title", "storage.title", "navigation.home"):
+        stage.click(stage.button("navigation.heading"))
+        stage.pause(0.6)
+        stage.click(stage.navigation_link(area))
+        stage.pause(1.6)
+
+
+def issue_registration_code(stage):
+    stage.registration_code = stage.issue_registration_code()
+
+
+def device_registration(stage):
+    stage.pause(0.8)
+    stage.type(stage.field("deviceRegistration.code"), stage.registration_code)
+    stage.type(stage.field("deviceRegistration.deviceName"), stage.texts["device"])
+    stage.click(stage.button("deviceRegistration.register"))
+    stage.see(stage.button("deviceRegistration.continue"))
+    stage.pause(1.6)
+    stage.click(stage.button("deviceRegistration.continue"))
+    stage.see(stage.heading("networkSelection.title"))
+    stage.pause(1)
+
+
+def network_selection(stage):
+    tiles = stage.page.locator(".network-tile")
+    for index in range(1, tiles.count()):
+        stage.point_at(tiles.nth(index))
+        stage.pause(0.5)
+    stage.click(tiles.first)
+    stage.see(stage.button("networkSignIn.scan"))
+    stage.pause(1.2)
+
+
+def arrive_home(stage):
+    stage.page.wait_for_url(f"**{HOME}")
+    stage.see(stage.page.locator("main.page-region a").last)
+    stage.pause(2)
+
+
+def network_sign_in(stage):
+    stage.pause(0.8)
+    stage.scan("networkSignIn.scan", stage.access_codes["Kira Nox"])
+    arrive_home(stage)
+
+
+def sign_in_credentials(stage):
+    password = secrets.token_urlsafe(9)
+    stage.pause(0.6)
+    stage.type(stage.field("networkSignIn.accessCode"), stage.access_codes["Jade Moro"])
+    stage.type(stage.field("networkSignIn.userName"), "jade")
+    stage.type(stage.field("networkSignIn.password"), password)
+    stage.type(stage.field("accounts.confirmPassword"), password)
+    stage.click(stage.button("networkSignIn.createCredentials"))
+    arrive_home(stage)
+
+
+def character_home(stage):
+    stage.pause(1)
+    tiles = stage.page.locator("main.page-region a")
+    for name in ("contacts.title", "storage.title", "medicalAnalysis.medicalAnalysis"):
+        stage.point_at(tiles.filter(has_text=stage.text(name)))
+        stage.pause(0.5)
+    stage.click(tiles.filter(has_text=stage.text("newsFeed.title")))
+    stage.see(stage.row(stage.texts["strike"][0]))
+    stage.pause(1.2)
+
+
+def messages(stage):
+    stage.pause(1)
+    stage.click(stage.row(stage.texts["manifest"][0]))
+    stage.see(stage.button("mailbox.reply"))
+    stage.pause(2)
+    stage.click(stage.button("mailbox.reply"))
+    stage.pause(0.8)
+    stage.type(stage.field("messages.body"), stage.texts["reply"])
+    stage.click(stage.button("mailbox.send"))
+    stage.see(stage.page.get_by_text(stage.text("mailbox.messageSent")).first)
+    stage.pause(1)
+
+
+def news(stage):
+    stage.pause(1)
+    stage.click(stage.row(stage.texts["strike"][0]))
+    stage.see(stage.button("common.close"))
+    stage.pause(2.5)
+    stage.click(stage.button("common.close"))
+    stage.pause(1)
+
+
+def contacts(stage):
+    name, notes = stage.texts["contact"]
+    stage.pause(0.8)
+    stage.click(stage.button("contacts.add"))
+    stage.pause(0.6)
+    stage.type(stage.field("contacts.name"), name)
+    stage.type(stage.field("contacts.address"), "#vex-tarn@core-planets")
+    stage.type(stage.field("contacts.notes"), notes)
+    stage.click(stage.button("common.save"))
+    stage.see(stage.page.get_by_text(name).first)
+    stage.pause(1.5)
+
+
+def storage(stage):
+    title, body = stage.texts["new_file"]
+    stage.pause(0.8)
+    stage.click(stage.button("storage.addFile"))
+    stage.pause(0.6)
+    stage.type(stage.field("storage.fileTitle"), title)
+    stage.type(stage.field("storage.body"), body)
+    stage.click(stage.button("common.save"))
+    stage.see(stage.page.get_by_text(title, exact=True).first)
+    stage.pause(1.5)
+
+
+def datapads(stage):
+    stage.pause(0.8)
+    stage.scan("datapadReader.scan", stage.cards["datapad"][0])
+    stage.click(stage.tree_item(stage.texts["security"]))
+    stage.pause(0.6)
+    stage.click(stage.tree_item(stage.texts["station_map"][0]))
+    stage.see(stage.button("common.close"))
+    stage.pause(1.5)
+
+
+def read_to_the_end(stage):
+    stage.pause(1.5)
+    stage.point_at(stage.button("common.close"))
+    stage.pause(1)
+
+
+def identify_item(stage):
+    stage.pause(0.8)
+    stage.scan("itemIdentification.scan", stage.cards["pistol"][0])
+    stage.see(stage.heading_named(stage.texts["pistol"][0]))
+    read_to_the_end(stage)
+
+
+def identify_substance(stage):
+    stage.pause(0.8)
+    stage.scan("substanceIdentification.scan", stage.cards["serum"][0])
+    stage.see(stage.heading_named(stage.texts["serum"][0]))
+    read_to_the_end(stage)
+
+
+def medical_analysis(stage):
+    stage.pause(0.8)
+    stage.scan("medicalAnalysis.scan", stage.cards["blood"][0])
+    stage.see(stage.page.get_by_text(stage.texts["fever"][1]))
+    stage.pause(1.5)
+
+
+def make_product(*parts, card=0):
+    """Two scenes with a part in common need a different `card` each, since the work uses it up."""
+
+    def play(stage):
+        stage.pause(0.8)
+        for part in parts:
+            stage.scan("workbenches.scanCard", stage.cards[part][card])
+            stage.see(stage.page.get_by_role("listitem").filter(has_text=stage.texts[part]))
+            stage.pause(0.6)
+        stage.click(stage.button("workbenches.make"))
+        stage.see(stage.page.locator(".pickup-code"))
+        stage.pause(1.5)
+
+    return play
+
+
+def ask_for_encryption(stage):
+    """Another character asks for help on their own device, and waits there."""
+    owner = stage.other_device("Kira Nox", page_of("storage"))
+    owner.click(owner.tree_item(owner.texts["supplies"][0]))
+    owner.click(owner.button("encryption.encrypt"))
+    code = owner.page.locator(".encryption-code strong")
+    owner.see(code)
+    stage.request_code = code.inner_text()
+
+
+def computer(stage):
+    stage.pause(0.8)
+    stage.scan("computer.scan", stage.request_code)
+    stage.see(stage.button("computer.start"))
+    stage.pause(1.2)
+    stage.click(stage.button("computer.start"))
+    terminal = stage.page.locator(".hacking-terminal")
+    stage.click(terminal)
+    outcome = stage.page.locator(".hacking-outcome")
+    for key in HIDDEN_KEYS * 2:
+        if outcome.count() > 0 or stage.page.locator("progress[value='2']").count() > 0:
+            break
+        stage.page.keyboard.press(key)
+        stage.pause(0.06)
+    stage.see(outcome)
+    stage.pause(1)
+
+
+def my_products(stage):
+    stage.pause(1.5)
+    stage.click(stage.page.get_by_text(stage.text("workbenches.showAll"), exact=True))
+    stage.see(stage.page.get_by_text(stage.text("workbenches.stateHandedOver")).first)
+    stage.pause(1.5)
+
+
+def about(stage):
+    stage.pause(0.8)
+    stage.click(stage.page.get_by_role("link", name=stage.text("about.title"), exact=True))
+    stage.see(stage.page.get_by_text(re.compile(r"\+[0-9a-f]{7}")).first)
+    stage.pause(1.5)
+
+
+SCENES = {
+    "web-overview": Scene(overview, HOME, "Kira Nox"),
+    "device-registration": Scene(
+        device_registration, "/device-registration", prepare=issue_registration_code, is_registered=False
+    ),
+    "network-selection": Scene(network_selection, "/networks"),
+    "network-sign-in": Scene(network_sign_in, page_of("sign-in")),
+    "sign-in-credentials": Scene(sign_in_credentials, page_of("create-credentials")),
+    "character-home": Scene(character_home, HOME, "Kira Nox"),
+    "messages": Scene(messages, page_of("mailbox"), "Kira Nox"),
+    "web-news": Scene(news, page_of("news"), "Kira Nox"),
+    "contacts": Scene(contacts, page_of("contacts"), "Kira Nox"),
+    "storage": Scene(storage, page_of("storage"), "Kira Nox"),
+    "web-datapads": Scene(datapads, page_of("datapads"), "Kira Nox"),
+    "web-identify-item": Scene(identify_item, page_of("identify-item"), "Kira Nox"),
+    "web-identify-substance": Scene(identify_substance, page_of("identify-substance"), "Kira Nox"),
+    "web-medical-analysis": Scene(medical_analysis, page_of("medical-analysis"), "Odo Rell"),
+    "web-medical-chemistry-lab": Scene(make_product("salt", "moss"), page_of("medical-chemistry-lab"), "Vex Tarn"),
+    "web-biochemistry-lab": Scene(make_product("salt", "root", card=1), page_of("biochemistry-lab"), "Jade Moro"),
+    "web-technical-workbench": Scene(make_product("coil", "cell"), page_of("technical-workbench"), "Tomas Ferro"),
+    "web-computer": Scene(computer, page_of("computer"), "Vex Tarn", prepare=ask_for_encryption),
+    "web-my-products": Scene(my_products, page_of("my-products"), "Odo Rell"),
+    "about": Scene(about, HOME, "Kira Nox"),
+}
