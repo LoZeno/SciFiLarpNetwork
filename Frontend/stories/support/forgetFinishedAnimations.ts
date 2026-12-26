@@ -3,7 +3,7 @@ type CollectGarbage = (options: {
   readonly execution: 'async';
 }) => Promise<void>;
 
-function isFinite({ effect }: Animation): boolean {
+function endsByItself({ effect }: Animation): boolean {
   return effect !== null && effect.getComputedTiming().endTime !== Infinity;
 }
 
@@ -20,7 +20,7 @@ export async function forgetFinishedAnimations(): Promise<void> {
   await Promise.allSettled(
     document
       .getAnimations()
-      .filter(isFinite)
+      .filter(endsByItself)
       .map((animation) => animation.finished),
   );
   await gc({ type: 'major', execution: 'async' });

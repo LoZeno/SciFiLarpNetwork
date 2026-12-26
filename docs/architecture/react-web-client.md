@@ -88,6 +88,8 @@ It fails when a story throws, its play function fails, or anything logs `console
 
 Playwright always pretends its window has the focus, so the second run drops the browser's own focus events (`tests/storiesBrowser/windowWithoutFocus.ts`). Without those events `userEvent.type` fills a field but React is never told; `focusWithoutWindowFocus.ts` sends them instead.
 
+The run starts Chromium with `--js-flags=--expose-gc`, and every story file fails without it (`tests/storiesBrowser/canCollectGarbage.ts`). A story calls `forgetFinishedAnimations` (`stories/support/`) to let the browser throw away finished animations at a set moment, which the fault of [SPEC-62](../specifications/SPEC-62-web-client-panel-ignores-input.md) needs.
+
 Run it after adding or changing a story, a play function, the fake API, or Storybook's configuration, and after updating Storybook, MSW, Vitest or Playwright. It is not part of `npm run check`, which needs no browser. CI runs both on every pull request.
 
 ## Sci-fi HUD look
