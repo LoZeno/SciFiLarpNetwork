@@ -1,0 +1,109 @@
+"""What the sample data says, in the language of the wiki pages it is recorded for."""
+
+TEXTS = {
+    "en": {
+        "manifest": (
+            "Cargo manifest",
+            "The crates are in **bay 4**.\n\n- 12 power cells\n- 3 focusing coils\n\nCan you collect them tonight?",
+        ),
+        "dock": ("Landing slot confirmed", "Dock 7 is yours until midnight."),
+        "debt": ("About the debt", "We should talk. Come alone."),
+        "reply": "I will be there at nine.",
+        "strike": (
+            "Dock strike ends",
+            "Workers return to the **orbital docks** after three days.\n\n"
+            "The first shuttles leave tonight. Expect long queues at the gates.",
+        ),
+        "storm": ("Ion storm warning", "Pilots should stay docked until morning."),
+        "logs": "Mission logs",
+        "day_one": ("Day one", "We reached the **orbital dock** at dawn."),
+        "supplies": ("Supply list", "Rope, fuel, water."),
+        "harbour": ("Harbour master", "Ask for Ilo at dock 7."),
+        "new_file": ("Secret passage", "Behind the third locker."),
+        "contact": ("Vex the smuggler", "Knows every dock."),
+        "device": "Cantina terminal",
+        "datapad": "Overseer's Datapad",
+        "security": "Security",
+        "station_map": (
+            "Station map",
+            "The hidden vault is **behind the reactor**.\n\n"
+            "1. Take the service lift\n2. Follow the red pipes\n3. Knock twice",
+        ),
+        "roster": ("Shift roster", "Day shift: Kira, Vex."),
+        "pistol": ("Plasma Pistol", "A compact sidearm.", "Deals 2 damage per shot."),
+        "coil": "Focusing Coil",
+        "cell": "Power Cell",
+        "salt": "Cobalt Salt",
+        "moss": "Glow Moss",
+        "root": "Ember Root",
+        "serum": (
+            "Void Fever Serum",
+            "A clear amber liquid in a small vial.",
+            "Cures Void Fever after ten minutes.",
+        ),
+        "dust": (
+            "Night Dust",
+            "A fine grey powder in a glass vial.",
+            "The target sleeps for five minutes.",
+        ),
+        "fever": (
+            "Void Fever",
+            "A slow fever caught in deep space. The skin turns cold and pale.",
+        ),
+        "types": ("Component", "Weapon", "Mineral", "Antidote", "Nerve agent"),
+        "rarities": ("Common", "Rare"),
+    },
+    "it": {
+        "manifest": (
+            "Lista del carico",
+            "Le casse sono nella **stiva 4**.\n\n- 12 celle di energia\n- 3 bobine di focalizzazione\n\n"
+            "Puoi ritirarle stasera?",
+        ),
+        "dock": ("Attracco confermato", "Il molo 7 è tuo fino a mezzanotte."),
+        "debt": ("A proposito del debito", "Dobbiamo parlare, a quattr'occhi."),
+        "reply": "Ci vediamo alle nove.",
+        "strike": (
+            "Finisce lo sciopero dei moli",
+            "I lavoratori tornano ai **moli orbitali** dopo tre giorni.\n\n"
+            "Le prime navette partono stasera. Ci saranno lunghe code ai cancelli.",
+        ),
+        "storm": ("Allerta tempesta ionica", "I piloti restino attraccati fino al mattino."),
+        "logs": "Diari di missione",
+        "day_one": ("Primo giorno", "Abbiamo raggiunto il **molo orbitale** all'alba."),
+        "supplies": ("Lista delle provviste", "Corda, carburante, acqua."),
+        "harbour": ("Capitano del porto", "Chiedi di Ilo al molo 7."),
+        "new_file": ("Passaggio segreto", "Dietro il terzo armadietto."),
+        "contact": ("Vex il contrabbandiere", "Conosce ogni molo."),
+        "device": "Terminale della cantina",
+        "datapad": "Datapad del sovrintendente",
+        "security": "Sicurezza",
+        "station_map": (
+            "Mappa della stazione",
+            "La camera segreta è **dietro il reattore**.\n\n"
+            "1. Prendi il montacarichi\n2. Segui i tubi rossi\n3. Bussa due volte",
+        ),
+        "roster": ("Turni", "Turno di giorno: Kira, Vex."),
+        "pistol": ("Pistola al plasma", "Un'arma compatta da fianco.", "Infligge 2 danni per colpo."),
+        "coil": "Bobina di focalizzazione",
+        "cell": "Cella di energia",
+        "salt": "Sale di cobalto",
+        "moss": "Muschio luminoso",
+        "root": "Radice di brace",
+        "serum": (
+            "Siero della febbre del vuoto",
+            "Un liquido ambrato in una piccola fiala.",
+            "Cura la febbre del vuoto dopo dieci minuti.",
+        ),
+        "dust": (
+            "Polvere notturna",
+            "Una fine polvere grigia in una fiala di vetro.",
+            "Il bersaglio dorme per cinque minuti.",
+        ),
+        "fever": (
+            "Febbre del vuoto",
+            "Una febbre lenta presa nello spazio profondo. La pelle diventa fredda e pallida.",
+        ),
+        "types": ("Componente", "Arma", "Minerale", "Antidoto", "Agente nervino"),
+        "rarities": ("Comune", "Raro"),
+    },
+}

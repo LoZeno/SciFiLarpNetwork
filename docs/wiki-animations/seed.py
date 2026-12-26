@@ -1,0 +1,372 @@
+# /// script
+# requires-python = ">=3.12"
+# dependencies = ["pillow", "pymupdf", "segno"]
+# ///
+"""Fills an empty database with the sample data that record.py plays with. See README.md."""
+
+import argparse
+import base64
+import datetime
+import json
+import os
+import pathlib
+import re
+import urllib.error
+import urllib.request
+import uuid
+
+import pymupdf
+
+import pictures
+from sample_texts import TEXTS
+
+ACCESS_CODE = r"\b[2-9A-Z]{4}-[2-9A-Z]{4}-[2-9A-Z]{4}\b"
+WORK_SECONDS = 5
+
+
+def new_id():
+    return str(uuid.uuid4())
+
+
+def self_id(entity):
+    href = entity.get("href") or next(link["href"] for link in entity["links"] if "self" in link["rel"])
+    return href.rstrip("/").split("/")[-1]
+
+
+class Api:
+    """The backend's API, as the administrator or, with `cookie`, as a device."""
+
+    def __init__(self, address, password):
+        self.address = f"{address}/api/v1"
+        self.token = None
+        headers, _ = self.send("POST", "/admin/session", {"userName": "admin", "password": password})
+        self.token = headers["Authorization"]
+
+    def send(self, method, path, body=None, cookie=None):
+        data = None if body is None else json.dumps(body).encode()
+        request = urllib.request.Request(self.address + path, method=method, data=data)
+        request.add_header("Accept", "application/vnd.siren+json, application/json, application/pdf")
+        request.add_header("Content-Type", "application/json")
+        if cookie is not None:
+            request.add_header("Cookie", cookie)
+        elif self.token is not None:
+            request.add_header("Authorization", self.token)
+        try:
+            with urllib.request.urlopen(request) as answer:
+                return answer.headers, answer.read()
+        except urllib.error.HTTPError as error:
+            raise SystemExit(f"{method} {path}: {error.code} {error.read().decode()[:500]}") from error
+
+    def call(self, method, path, body=None, cookie=None):
+        content = self.send(method, path, body, cookie)[1]
+        return json.loads(content) if content else None
+
+    def make(self, path, **body):
+        return self_id(self.call("POST", path, body))
+
+    def version(self, path):
+        return self.call("GET", path)["properties"]["version"]
+
+
+class Seed:
+    def __init__(self, api, texts):
+        self.api = api
+        self.texts = texts
+        self.networks = []
+        self.characters = {}
+
+    def run(self):
+        self.add_networks()
+        self.add_skills()
+        self.add_characters()
+        access_codes = self.print_access_cards()
+        self.add_conditions()
+        self.add_messages()
+        self.add_news()
+        cards = self.add_items() | self.add_substances() | self.add_datapad()
+        cards["blood"] = [self.character("Tomas Ferro")["qrIdentifier"]]
+        self.add_personal_files(access_codes["Kira Nox"])
+        self.set_wait(0)
+        self.make_products(access_codes["Odo Rell"], cards)
+        self.set_wait(WORK_SECONDS)
+        return {"networks": self.networks, "accessCodes": access_codes, "cards": cards}
+
+    def add_networks(self):
+        for code, name, theme in (
+            ("core-planets", "Core Planets Network", "blue"),
+            ("free-traders", "Free Traders Exchange", "green"),
+            ("frontier", "Frontier Relay", "amber"),
+        ):
+            self.networks.append(self.api.make("/networks", code=code, name=name, description=None, theme=theme))
+        path = f"/networks/{self.networks[0]}"
+        self.api.call("POST", f"{path}/make-default", {"version": self.api.version(path)})
+
+    def add_skills(self):
+        self.talent = self.api.make(
+            "/talents", name="Specialist", description=None, speciesIds=[], characterTypeIds=[], prerequisiteGroups=[]
+        )
+        flags = {
+            "Field Surgery": "givesMedicalAnalysis",
+            "Substance Lore": "givesChemicalIdentification",
+            "Medical Chemistry": "accessMedicalChemistryLab",
+            "Biochemistry": "accessBiochemistryLab",
+            "Technical Assembly": "accessTechnicalWorkbench",
+            "Cybersecurity": "accessCybersecurity",
+            "Advanced Cybersecurity": "improvesCybersecurity",
+        }
+        self.skills = [self.add_skill(name, flag) for name, flag in flags.items()]
+
+    def add_skill(self, name, flag):
+        return self.api.make(
+            "/skills",
+            name=name,
+            description=None,
+            cost=1,
+            isMultiPurchase=False,
+            isAdvanced=False,
+            talentIds=[self.talent],
+            gameFlags=[flag],
+            cardFlagIds=[],
+            newCardFlagNames=[],
+            prerequisiteGroups=[],
+        )
+
+    def add_characters(self):
+        for name in ("Kira Nox", "Vex Tarn", "Jade Moro", "Tomas Ferro", "Odo Rell"):
+            player = self.api.make(
+                "/players", displayName=f"Player of {name}", email=None, phone=None, notes=None, type="player"
+            )
+            inbox = {"networkId": self.networks[0], "isOpen": True, "name": name.lower().replace(" ", "-")}
+            self.characters[name] = self.api.make(
+                f"/players/{player}/characters",
+                name=name,
+                title=None,
+                species=None,
+                gender=None,
+                characterType=None,
+                experiencePoints=20,
+                kind="pc",
+                hasDefaultNetwork=True,
+                networkIds=[self.networks[1]],
+                statValues=[],
+                newStats=[],
+                inboxes=[inbox],
+            )
+            self.buy_every_skill(self.characters[name])
+
+    def buy_every_skill(self, character):
+        path = f"/characters/{character}/skills"
+        bought = [{"skillId": skill, "talentId": self.talent, "count": 1, "specifics": None} for skill in self.skills]
+        change = {"version": self.api.version(path), "talentIds": [self.talent], "skills": bought}
+        self.api.call("PUT", path, change)
+
+    def character(self, name):
+        return self.api.call("GET", f"/characters/{self.characters[name]}")["properties"]
+
+    def print_access_cards(self):
+        event = self.api.make("/events", name="Outpost Zero", description=None, baseExperience=None)
+        day = {"date": str(datetime.date.today()), "experience": 2}
+        days = self.api.call("POST", f"/events/{event}/days", day)["properties"]["days"]
+        codes = {}
+        for name, character in self.characters.items():
+            participant = {"characterId": character, "dayIds": [each["dayId"] for each in days]}
+            self.api.call("POST", f"/events/{event}/participants", participant)
+            _, pdf = self.api.send("POST", f"/events/{event}/access-cards", {"characterIds": [character]})
+            text = "\n".join(page.get_text() for page in pymupdf.open(stream=pdf, filetype="pdf"))
+            codes[name] = re.findall(ACCESS_CODE, text)[-1]
+        return codes
+
+    def add_conditions(self):
+        name, description = self.texts["fever"]
+        condition = self.api.make("/conditions", name=name, description=description, sampleCodes=["XK42"])
+        path = f"/characters/{self.characters['Tomas Ferro']}"
+        self.api.call("POST", f"{path}/conditions", {"version": self.api.version(path), "conditionId": condition})
+
+    def add_messages(self):
+        def inbox_of(name):
+            return self.character(name)["inboxes"][0]["inboxId"]
+
+        for sender, key in (("Odo Rell", "debt"), ("Jade Moro", "dock"), ("Vex Tarn", "manifest")):
+            title, body = self.texts[key]
+            message = {
+                "messageId": new_id(),
+                "senderInboxId": inbox_of(sender),
+                "recipientInboxIds": [inbox_of("Kira Nox")],
+                "title": title,
+                "body": body,
+                "replyToMessageId": None,
+            }
+            self.api.call("POST", "/messages", message)
+
+    def add_news(self):
+        now = datetime.datetime.now(datetime.UTC)
+        for key, hours_ago in (("storm", 5), ("strike", 1)):
+            title, body = self.texts[key]
+            story = {
+                "storyId": new_id(),
+                "networkId": self.networks[0],
+                "authorId": self.characters["Jade Moro"],
+                "title": title,
+                "body": body,
+                "hackingDifficulty": 1,
+                "startsAt": (now - datetime.timedelta(hours=hours_ago)).isoformat(),
+                "endsAt": (now + datetime.timedelta(days=30)).isoformat(),
+            }
+            self.api.call("POST", "/news", story)
+
+    def add_items(self):
+        component, weapon, *_ = self.texts["types"]
+        component_type, weapon_type = (self.api.make("/item-types", name=name) for name in (component, weapon))
+        self.common, self.rare = (self.api.make("/rarities", name=name) for name in self.texts["rarities"])
+
+        def item(texts, item_type, rarity, charges=None, parts=()):
+            name, description, effect = texts
+            return self.api.make(
+                "/items",
+                name=name,
+                itemTypeId=item_type,
+                rarityId=rarity,
+                description=description,
+                effect=effect,
+                cost=20,
+                charges=charges,
+                expiresOn=None,
+                recipeLevel=0,
+                components=[{"itemId": part, "quantity": 1} for part in parts],
+                clonedFromItemId=None,
+            )
+
+        coil, cell = (item((self.texts[key], None, None), component_type, self.common) for key in ("coil", "cell"))
+        pistol = item(self.texts["pistol"], weapon_type, self.rare, 6, (coil, cell))
+        self.add_picture(f"/items/{pistol}", pictures.pistol())
+        printed = {"coil": coil, "cell": cell, "pistol": pistol}
+        return {key: self.print_cards("item", entity) for key, entity in printed.items()}
+
+    def add_substances(self):
+        _, _, mineral, antidote, nerve_agent = self.texts["types"]
+        types = {
+            role: self.api.make("/substance-types", name=name, role=role)
+            for name, role in ((mineral, "ingredient"), (antidote, "medicine"), (nerve_agent, "toxin"))
+        }
+
+        def substance(texts, role, rarity, use="inert", efficacy=0, recipe=()):
+            name, description, effect = texts
+            return self.api.make(
+                "/substances",
+                name=name,
+                substanceTypeId=types[role],
+                rarityId=rarity,
+                description=description,
+                effect=effect,
+                cost=5,
+                expiresOn=None,
+                recipeLevel=0,
+                useMode=use,
+                efficacy=efficacy,
+                ingredients=[{"substanceId": part, "quantity": 1} for part in recipe],
+                clonedFromSubstanceId=None,
+            )
+
+        salt, moss, root = (
+            substance((self.texts[key], None, None), "ingredient", self.common) for key in ("salt", "moss", "root")
+        )
+        serum = substance(self.texts["serum"], "medicine", self.rare, "injection", 3, (salt, moss))
+        dust = substance(self.texts["dust"], "toxin", self.rare, "inhalation", 2, (salt, root))
+        self.add_picture(f"/substances/{serum}", pictures.vial("#c9a23a", "#e0c063"))
+        self.add_picture(f"/substances/{dust}", pictures.vial("#7d7a8c", "#9a97a8"))
+        printed = {"salt": salt, "moss": moss, "root": root, "serum": serum}
+        return {key: self.print_cards("substance", entity) for key, entity in printed.items()}
+
+    def add_datapad(self):
+        datapad, folder = new_id(), new_id()
+        details = {"name": self.texts["datapad"], "description": None, "accessCode": None, "hackingDifficulty": 0}
+        self.api.call("POST", "/datapads", {"datapadId": datapad, **details})
+        details = {"parentFolderId": None, "name": self.texts["security"], "encryptionLevel": 0}
+        self.api.call("POST", f"/datapads/{datapad}/folders", {"folderId": folder, **details})
+        for key, parent in (("station_map", folder), ("roster", None)):
+            title, body = self.texts[key]
+            details = {"parentFolderId": parent, "title": title, "body": body, "encryptionLevel": 0}
+            self.api.call("POST", f"/datapads/{datapad}/files", {"fileId": new_id(), **details})
+        return {"datapad": self.print_cards("datapad", datapad)}
+
+    def add_picture(self, path, content):
+        picture = {"version": self.api.version(path), "content": base64.b64encode(content).decode()}
+        self.api.call("PUT", f"{path}/image", picture)
+
+    def print_cards(self, kind, entity):
+        """Prints cards and returns the text of their QR codes."""
+        order = {"printId": new_id(), f"{kind}Ids": [entity], f"copiesPer{kind.capitalize()}": 8}
+        self.api.send("POST", f"/{kind}-cards/print", order)
+        copies = self.api.call("GET", f"/{kind}s/{entity}/copies")["entities"]
+        return [copy["properties"]["qrCode"] for copy in copies]
+
+    def signed_in(self, access_code):
+        """The cookies of a new device on which the character is signed in."""
+        issued = self.api.call("POST", "/devices/registration-codes", {"networkIds": self.networks})
+        registration = {"code": issued["properties"]["code"], "name": f"Seed {new_id()}"}
+        headers, _ = self.api.send("POST", "/device/registration", registration, cookie="")
+        device = headers["Set-Cookie"].split(";")[0]
+        path = f"/device/networks/{self.networks[0]}/sign-in"
+        headers, _ = self.api.send("POST", path, {"accessCode": access_code}, device)
+        return "; ".join([device, *(cookie.split(";")[0] for cookie in headers.get_all("Set-Cookie"))])
+
+    def add_personal_files(self, access_code):
+        session = self.signed_in(access_code)
+
+        def add(what, **body):
+            answer = self.api.call("POST", f"/device/storage/{what}", {"requestId": new_id(), **body}, session)
+            return answer["properties"]["itemId"]
+
+        logs = add("folders", name=self.texts["logs"])
+        for key, parent in (("day_one", logs), ("harbour", None), ("supplies", None)):
+            title, body = self.texts[key]
+            add("files", parentFolderId=parent, title=title, body=body)
+
+    def set_wait(self, seconds):
+        path = "/game-settings/wait-times"
+        names = ("medicalAnalysis", "medicalChemistryLab", "biochemistryLab", "technicalWorkbench")
+        waits = {f"{name}Seconds": seconds for name in names}
+        self.api.call("PUT", path, {"version": self.api.version(path), **waits})
+
+    def make_products(self, access_code, cards):
+        """Two products to collect, and one that was handed over."""
+        session = self.signed_in(access_code)
+        serum = self.make_product(session, "medical-chemistry-lab", [cards["salt"].pop(), cards["moss"].pop()])
+        self.make_product(session, "biochemistry-lab", [cards["salt"].pop(), cards["root"].pop()])
+        self.make_product(session, "technical-workbench", [cards["coil"].pop(), cards["cell"].pop()])
+        self.hand_over(serum)
+
+    def make_product(self, session, workbench, codes):
+        path = f"/device/workbenches/{workbench}"
+        bench = []
+        for code in codes:
+            card = self.api.call("POST", f"{path}/cards", {"code": code, "benchCardIds": bench}, session)
+            bench = [*bench, card["properties"]["cardId"]]
+        start = {"requestId": new_id(), "cardIds": bench, "sawFailureWarning": False}
+        attempt = self.api.call("POST", f"{path}/attempts", start, session)["properties"]["attemptId"]
+        return self.api.call("POST", f"{path}/attempts/{attempt}/result", {}, session)["properties"]["pickupCode"]
+
+    def hand_over(self, pickup_code):
+        listed = self.api.call("GET", "/workbench-products?all=true")["entities"]
+        product = next(
+            each["properties"]["productId"] for each in listed if each["properties"]["pickupCode"] == pickup_code
+        )
+        self.api.send("POST", "/workbench-products/print", {"printId": new_id(), "productIds": [product]})
+        receipt = {"requestId": new_id(), "pickupCode": pickup_code}
+        self.api.call("POST", f"/workbench-products/{product}/hand-over", receipt)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("language", choices=sorted(TEXTS))
+    parser.add_argument("state", type=pathlib.Path, help="the JSON file to write for record.py")
+    parser.add_argument("--api", default="http://127.0.0.1:5000")
+    arguments = parser.parse_args()
+    api = Api(arguments.api, os.environ["WIKI_ADMIN_PASSWORD"])
+    state = {"language": arguments.language, **Seed(api, TEXTS[arguments.language]).run()}
+    arguments.state.write_text(json.dumps(state, indent=2), encoding="utf-8")
+    print("seeded", arguments.state)
+
+
+if __name__ == "__main__":
+    main()
