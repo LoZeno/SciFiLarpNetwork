@@ -2,11 +2,8 @@ using System.ComponentModel.DataAnnotations;
 using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.Extensions.DependencyInjection;
 using SciFiLarpNetwork.Backend.Api.Substances;
 using SciFiLarpNetwork.Backend.Application.Administration;
-using SciFiLarpNetwork.Backend.Application.CardTemplates;
-using SciFiLarpNetwork.Backend.Application.Substances;
 using SciFiLarpNetwork.Backend.Application.Workbenches;
 using SciFiLarpNetwork.Backend.Localization.Text;
 using SciFiLarpNetwork.Common.Siren;
@@ -51,26 +48,17 @@ public sealed class WorkbenchProductsController(IWorkbenchProductService product
             : throw WorkbenchProductErrors.ToApiException(WorkbenchProductOutcome.NotFound);
 
     /// <summary>
-    /// Prints one card for each waiting product. The same print identifier with the same products returns the same cards.
+    /// Prints one card for each waiting product; items and substances print separately. The same print identifier with the
+    /// same products returns the same cards.
     /// </summary>
     [Authorize(Policy = AdministratorAuthorizationPolicies.Write)]
     [HttpPost("print")]
     [ProducesResponseType(typeof(FileContentResult), StatusCodes.Status200OK, SubstanceCardsController.PdfMediaType)]
     public async Task<IActionResult> Print(
         [FromBody] WorkbenchProductPrintRequest request,
-        [FromServices] ISubstancePrintService printService,
-        [FromServices] ISubstanceCardRenderer renderer,
-        [FromKeyedServices(CardTemplateKeys.Ingredient)] ICardTemplateService<SubstanceCardDocument> ingredientTemplates,
-        [FromKeyedServices(CardTemplateKeys.Substance)] ICardTemplateService<SubstanceCardDocument> substanceTemplates,
-        CancellationToken cancellationToken)
-    {
-        var cards = SubstanceErrors.Unwrap(
-            await printService.PrintProductsAsync(request.PrintId, request.ProductIds, cancellationToken));
-        return File(
-            await SubstanceCardPdf.RenderAsync(cards, renderer, ingredientTemplates, substanceTemplates, text, cancellationToken),
-            SubstanceCardsController.PdfMediaType,
-            SubstanceCardsController.SubstanceFileName);
-    }
+        [FromServices] WorkbenchProductCards cards,
+        CancellationToken cancellationToken) =>
+        await cards.PrintAsync(request.PrintId, request.ProductIds, cancellationToken);
 
     [Authorize(Policy = AdministratorAuthorizationPolicies.Write)]
     [HttpPost("{productId:guid}/hand-over")]

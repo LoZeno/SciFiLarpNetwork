@@ -1,10 +1,8 @@
 using Marten;
-using SciFiLarpNetwork.Backend.Domain.Copies;
 using SciFiLarpNetwork.Backend.Domain.Events.CopyEvents;
 using SciFiLarpNetwork.Backend.Domain.Events.WorkbenchEvents;
 using SciFiLarpNetwork.Backend.Domain.Workbenches;
 using SciFiLarpNetwork.Backend.Infrastructure.Copies;
-using SciFiLarpNetwork.Backend.Infrastructure.Substances.SubstanceDocuments;
 using SciFiLarpNetwork.Backend.Infrastructure.Workbenches.WorkbenchDocuments;
 
 namespace SciFiLarpNetwork.Backend.Infrastructure.Workbenches;
@@ -60,11 +58,11 @@ internal static class WorkbenchCompletion
                     return attempt.FailureUsesUpInputs ? WorkbenchOutcome.NothingMadeUsedUp : WorkbenchOutcome.NothingMade;
             }
 
-            var product = await session.Events.FetchForWriting<SubstanceDocument>(attempt.ProductSubjectId!.Value, cancellationToken);
-            product.AlwaysEnforceConsistency = true;
-
             // The mix was right, so a product archived during the wait never costs the player the cards.
-            return product.Aggregate is { IsArchived: false } ? WorkbenchOutcome.Made : WorkbenchOutcome.NothingMade;
+            return await WorkbenchCatalogs.Of(attempt.ProductKind!.Value)
+                .CanStillBeMadeAsync(session, attempt.ProductSubjectId!.Value, cancellationToken)
+                ? WorkbenchOutcome.Made
+                : WorkbenchOutcome.NothingMade;
         }
 
         private Guid StartProduct(WorkbenchAttemptDocument attempt, DateTimeOffset now)

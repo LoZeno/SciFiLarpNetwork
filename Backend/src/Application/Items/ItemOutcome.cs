@@ -38,6 +38,9 @@ public enum ItemOutcome
     PrintIdInUse,
     NoCopiesSelected,
     UnknownCopies,
+    UnknownProducts,
+    ProductAlreadyPrinted,
+    ProductCancelled,
 
     /// <summary>
     /// Another command changed shared data first (the item composition, a component, a type or a rarity), but not the

@@ -3,6 +3,7 @@ using JasperFx.Events;
 using Marten;
 using Marten.Events;
 using SciFiLarpNetwork.Backend.Application.Workbenches;
+using SciFiLarpNetwork.Backend.Domain.Copies;
 using SciFiLarpNetwork.Backend.Domain.Events.CopyEvents;
 using SciFiLarpNetwork.Backend.Domain.Events.WorkbenchEvents;
 using SciFiLarpNetwork.Backend.Domain.Workbenches;
@@ -55,6 +56,14 @@ internal sealed class WorkbenchProductService(
     {
         await using var session = sessions.QuerySession();
         return await FindSummaryAsync(session, productId, cancellationToken);
+    }
+
+    public async Task<CopySubjectKind?> FindKindAsync(IReadOnlyList<Guid> productIds, CancellationToken cancellationToken = default)
+    {
+        await using var session = sessions.QuerySession();
+        var kinds = (await session.LoadManyAsync<WorkbenchProductDocument>(cancellationToken, [.. productIds.Distinct()]))
+            .ToDictionary(product => product.Id, product => product.SubjectKind);
+        return productIds.Where(kinds.ContainsKey).Select(id => (CopySubjectKind?)kinds[id]).FirstOrDefault();
     }
 
     public Task<WorkbenchProductResult> HandOverAsync(Guid administratorId, Guid requestId, Guid productId, string? pickupCode,

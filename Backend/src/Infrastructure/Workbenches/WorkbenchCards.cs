@@ -1,10 +1,7 @@
 using Marten;
 using SciFiLarpNetwork.Backend.Application.Workbenches;
-using SciFiLarpNetwork.Backend.Domain.Copies;
-using SciFiLarpNetwork.Backend.Domain.Substances;
 using SciFiLarpNetwork.Backend.Domain.Workbenches;
 using SciFiLarpNetwork.Backend.Infrastructure.Copies;
-using SciFiLarpNetwork.Backend.Infrastructure.Substances.SubstanceDocuments;
 
 namespace SciFiLarpNetwork.Backend.Infrastructure.Workbenches;
 
@@ -20,6 +17,7 @@ internal static class WorkbenchCards
         /// </summary>
         /// <returns>The mixed inputs, one for each card; or why the mix is refused, with the used-up cards.</returns>
         public async Task<(IReadOnlyList<Guid> SubjectIds, WorkbenchAttemptAnswer? Refusal)> ReadMixAsync(
+            WorkbenchDefinition workbench,
             IReadOnlyList<Guid> cardIds,
             CancellationToken cancellationToken)
         {
@@ -41,8 +39,8 @@ internal static class WorkbenchCards
             }
 
             Guid[] subjectIds = [.. cardIds.Select(id => copies[id].SubjectId)];
-            if (copies.Values.Any(copy => copy.Kind != CopySubjectKind.Substance)
-                || !await session.AreIngredientsAsync([.. subjectIds.Distinct()], cancellationToken))
+            if (copies.Values.Any(copy => copy.Kind != workbench.SubjectKind)
+                || !await session.AreInputsAsync(workbench, [.. subjectIds.Distinct()], cancellationToken))
             {
                 return Refused(WorkbenchAnswerOutcome.WrongCardKind);
             }
@@ -51,31 +49,10 @@ internal static class WorkbenchCards
             return usedUp.Length > 0 ? ([], WorkbenchAttemptAnswer.UsedUp(usedUp)) : (subjectIds, null);
         }
 
-        /// <summary>Matches the mix against the recipes in force now. Archived products match nothing.</summary>
-        /// <param name="subjectIds">The mixed inputs, one for each card.</param>
-        public async Task<WorkbenchMix> MatchAsync(
-            WorkbenchDefinition workbench,
-            IReadOnlyList<Guid> subjectIds,
-            int characterLevel,
-            CancellationToken cancellationToken)
-        {
-            SubstanceIngredient[] mix =
-                [.. subjectIds.CountBy(id => id).Select(input => new SubstanceIngredient(input.Key, input.Value))];
-            var recipeKey = SubstanceRecipes.Key(Guid.Empty, mix);
-            var product = await session.Query<SubstanceDocument>()
-                .FirstOrDefaultAsync(substance => substance.RecipeKey == recipeKey, cancellationToken);
-            return product is null || product.IsArchived || !workbench.MadeRoles.Contains(product.Role)
-                ? WorkbenchMix.Nothing
-                : new WorkbenchMix(
-                    product.RecipeLevel > characterLevel ? WorkbenchMatch.BeyondSkill : WorkbenchMatch.Product,
-                    CopySubjectKind.Substance,
-                    product.Id,
-                    product.RecipeLevel);
-        }
-
-        private async Task<bool> AreIngredientsAsync(Guid[] substanceIds, CancellationToken cancellationToken) =>
-            (await session.LoadManyAsync<SubstanceDocument>(cancellationToken, substanceIds))
-            .All(substance => substance.Role == SubstanceRole.Ingredient);
+        private async Task<bool> AreInputsAsync(WorkbenchDefinition workbench, Guid[] subjectIds,
+            CancellationToken cancellationToken) =>
+            (await WorkbenchCatalogs.Of(workbench.SubjectKind).LoadInputNamesAsync(session, subjectIds, cancellationToken))
+            .Count == subjectIds.Length;
     }
 
     private static (IReadOnlyList<Guid>, WorkbenchAttemptAnswer?) Refused(WorkbenchAnswerOutcome outcome) =>

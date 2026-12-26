@@ -1,3 +1,5 @@
+using SciFiLarpNetwork.Backend.Domain.Copies;
+
 namespace SciFiLarpNetwork.Backend.Application.Workbenches;
 
 /// <summary>
@@ -9,6 +11,9 @@ public interface IWorkbenchProductService
     Task<WorkbenchProductPage> GetProductsAsync(WorkbenchProductQuery query, CancellationToken cancellationToken = default);
 
     Task<WorkbenchProductSummary?> GetProductAsync(Guid productId, CancellationToken cancellationToken = default);
+
+    /// <returns>What the first of these products that exists is; <see langword="null"/> when none does.</returns>
+    Task<CopySubjectKind?> FindKindAsync(IReadOnlyList<Guid> productIds, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Hands over a printed product for the code its player shows. The same <paramref name="requestId"/> again returns

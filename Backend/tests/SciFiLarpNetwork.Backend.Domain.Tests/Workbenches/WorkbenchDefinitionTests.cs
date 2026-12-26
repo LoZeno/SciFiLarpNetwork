@@ -30,4 +30,15 @@ public sealed class WorkbenchDefinitionTests
     [InlineData(false)]
     public void BiochemistryLabHasItsOwnFailureSwitch(bool usesUp) =>
         Assert.Equal(usesUp, WorkbenchDefinition.BiochemistryLab.FailureUsesUpInputs(new FailureUsesUpInputs(!usesUp, usesUp, !usesUp)));
+
+    [Fact]
+    public void TechnicalWorkbenchHasItsOwnWaitTime() =>
+        Assert.Equal(4, WorkbenchDefinition.TechnicalWorkbench.WaitSeconds(new WaitTimes(1, 2, 3, 4)));
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void TechnicalWorkbenchHasItsOwnFailureSwitch(bool usesUp) =>
+        Assert.Equal(usesUp,
+            WorkbenchDefinition.TechnicalWorkbench.FailureUsesUpInputs(new FailureUsesUpInputs(!usesUp, !usesUp, usesUp)));
 }

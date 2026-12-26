@@ -20,9 +20,8 @@ internal sealed class ItemIdentificationService(AttributedSessionFactory session
         await using var query = sessions.QuerySession();
         var item = await query.LoadAsync<ItemDocument>(copy.SubjectId, cancellationToken)
                    ?? throw new InvalidOperationException($"Copy {copy.CopyId} names the missing item {copy.SubjectId}.");
-        var type = await query.LoadAsync<ItemTypeDocument>(item.ItemTypeId, cancellationToken)
-                   ?? throw new InvalidOperationException($"Item {item.Id} names the missing item type {item.ItemTypeId}.");
-        return new ItemIdentificationResult(ItemIdentificationOutcome.Succeeded, new IdentifiedItem(item.Name, type.Name,
-            item.Description, item.Effect, item.Charges, item.ExpiresOn, item.ImageId, IsUsedUp: !copy.IsActive));
+        return new ItemIdentificationResult(
+            ItemIdentificationOutcome.Succeeded,
+            await query.DescribeForPlayersAsync(item, isUsedUp: !copy.IsActive, cancellationToken));
     }
 }

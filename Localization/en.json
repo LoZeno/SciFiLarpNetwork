@@ -1282,6 +1282,7 @@
   "errors.analysisStopped": "This analysis was stopped. Start it again.",
   "workbenches.medicalChemistryLab": "Medical chemistry lab",
   "workbenches.biochemistryLab": "Biochemistry lab",
+  "workbenches.technicalWorkbench": "Technical workbench",
   "workbenches.myProducts": "My products",
   "workbenches.addCard": "Add card",
   "workbenches.scanCard": "Scan card",

@@ -1,6 +1,7 @@
 using SciFiLarpNetwork.Backend.Api.CharacterCards;
 using SciFiLarpNetwork.Backend.Api.Networks;
 using SciFiLarpNetwork.Backend.Api.Skills;
+using SciFiLarpNetwork.Backend.Api.WorkbenchProducts;
 using SciFiLarpNetwork.Backend.Application.Items;
 
 namespace SciFiLarpNetwork.Backend.Api.Items;
@@ -85,6 +86,10 @@ public static class ItemErrors
             ItemOutcome.InvalidPrintId => BadRequest(InvalidPrintId),
             ItemOutcome.NoCopiesSelected => BadRequest(NoCopiesSelected),
             ItemOutcome.UnknownCopies => BadRequest(UnknownCopies),
+            ItemOutcome.UnknownProducts => BadRequest(WorkbenchProductErrors.UnknownProducts),
+            ItemOutcome.ProductAlreadyPrinted =>
+                Create(StatusCodes.Status409Conflict, WorkbenchProductErrors.ProductAlreadyPrinted),
+            ItemOutcome.ProductCancelled => Create(StatusCodes.Status409Conflict, WorkbenchProductErrors.ProductCancelled),
             _ => throw new ArgumentOutOfRangeException(nameof(outcome), outcome, "A successful outcome is not an error.")
         };
 
@@ -95,6 +100,8 @@ public static class ItemErrors
             { Outcome: ItemOutcome.Succeeded, Value: { } value } => value,
             { Outcome: ItemOutcome.UnknownItems } => throw WithIds(UnknownItems, ItemIdsErrorKey, result.UnknownIds),
             { Outcome: ItemOutcome.UnknownCopies } => throw WithIds(UnknownCopies, CopyIdsErrorKey, result.UnknownIds),
+            { Outcome: ItemOutcome.UnknownProducts } =>
+                throw WithIds(WorkbenchProductErrors.UnknownProducts, WorkbenchProductErrors.ProductIdsErrorKey, result.UnknownIds),
             _ => throw ToApiException(result.Outcome)
         };
 

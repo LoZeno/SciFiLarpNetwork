@@ -86,6 +86,7 @@ builder.Services.Configure<MvcOptions>(options =>
 
 builder.Services.AddSingleton<IApplicationText, ApplicationText>();
 builder.Services.AddSingleton<EventPrintCatalogs>();
+builder.Services.AddSingleton<WorkbenchProductCards>();
 builder.Services.AddSingleton<CharacterSessionResources>();
 builder.Services.AddSingleton(MailboxResources.Feature);
 builder.Services.AddSingleton(NewsFeedResources.Feature);
@@ -97,6 +98,7 @@ builder.Services.AddSingleton(SubstanceIdentificationResources.Feature);
 builder.Services.AddSingleton(MedicalAnalysisResources.Feature);
 builder.Services.AddSingleton(WorkbenchRoute.MedicalChemistryLab.Feature);
 builder.Services.AddSingleton(WorkbenchRoute.BiochemistryLab.Feature);
+builder.Services.AddSingleton(WorkbenchRoute.TechnicalWorkbench.Feature);
 builder.Services.AddSingleton(CharacterProductResources.Feature);
 builder.Services.AddSingleton<IApiErrorResponseFactory, ApiErrorResponseFactory>();
 builder.Services.AddHttpContextAccessor();

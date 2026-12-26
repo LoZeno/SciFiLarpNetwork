@@ -25,16 +25,16 @@ internal sealed class ItemIdentificationResources(IApplicationText text, string 
         new()
         {
             Class = ["identified-item"],
-            Properties = new IdentifiedItemProperties(item.Name, item.TypeName, item.Description, item.Effect,
-                item.Charges, item.ExpiresOn, item.IsUsedUp),
+            Properties = IdentifiedItemProperties.Of(item),
             Links =
             [
                 new SirenLink { Rel = [SirenRelations.ItemIdentification], Href = Path },
-                .. ImageLinks(item.ImageId)
+                .. ImageLinks(item.ImageId, pathBase)
             ]
         };
 
-    private IEnumerable<SirenLink> ImageLinks(Guid? imageId) =>
+    /// <returns>The picture for players, or no link when the item has none.</returns>
+    public static IEnumerable<SirenLink> ImageLinks(Guid? imageId, string pathBase) =>
         imageId is { } id
             ? [new SirenLink { Rel = [SirenRelations.ItemImage], Href = $"{pathBase}/api/v1/device/item-images/{id:D}" }]
             : [];
