@@ -42,7 +42,8 @@ Approved with the user on 2026-12-26.
 
 - Only the character who encrypted it. Everyone else must hack it, friends included, and everyone who had it open loses it at once. Copies they saved stay theirs.
 - That character keeps this access with no time limit, on every device, after scanning or typing the datapad as always. It covers the item and what opens with it, not the higher gates inside, unless those were open for them too when they encrypted.
-- The access ends when a game master changes the item's level, or when another character encrypts it again.
+- The access needs the way to the item to be open. While the datapad or a folder above it is locked for that character, for example because another character encrypted it or a hack of it ended with the game day, the access waits. Once that lock is opened, the item needs no hack of its own.
+- The access ends when the item's level changes, when another character encrypts it again, or when a game master moves it, as for a hacked item (SPEC-37).
 - One datapad can have many printed cards. Encrypting it locks all of them.
 - An encrypted datapad no longer takes stolen copies, because only one at level 0 does ([SPEC-68](SPEC-68-network-breach.md)). A datapad with only some encrypted folders or files still does.
 
@@ -52,6 +53,7 @@ Approved with the user on 2026-12-26.
 - A character encrypts an open datapad, folder and file, each with a test. A locked item, a read-only datapad, and a level equal to or below the effective one are refused, also when the client asks for them directly.
 - A level above the character's own is refused.
 - After it is saved, the encrypting character still reads the item on a second device and on the next game day, and a character who had it open before does not.
+- When another character then encrypts the datapad or a folder above the item, the first one cannot reach the item until that lock is opened, and then reads it without a hack of its own. When a game master moves the item, the access ends. Each has a test.
 - Two characters who encrypt the same item at the same moment: the first saved wins, and the second is checked against the new level.
 - No answer of this section holds the text of a file.
 - Management shows the new level as any other, and administrators can still change it.

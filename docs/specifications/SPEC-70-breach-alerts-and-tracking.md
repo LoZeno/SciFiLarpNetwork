@@ -115,6 +115,7 @@ Both are in the **Hacking** section of the Game settings. A breach keeps the val
 - **Track the origin** is offered only for a remote breach, and its win gives the device name.
 - A failed track blocks both choices for the cooldown.
 - Rolls go on after a server restart during a breach.
+- Every alert, every tracking challenge with its result, and every finding is in the Hacking log.
 - All labels and messages are in English and Italian.
 
 ## Verification

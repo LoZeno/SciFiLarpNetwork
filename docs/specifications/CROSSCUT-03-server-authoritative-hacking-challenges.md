@@ -23,7 +23,7 @@ The challenge is a LARP mechanic, not a real security boundary. It must not be u
 
 ## Keys
 
-- The client numbers the keys of a challenge from 1 and sends them in groups: whenever no request is on its way, it sends every key waiting, up to 5 seconds' worth at the cap. So a slow connection delays the answer but does not cost the player any keys.
+- The client numbers the keys of a challenge from 1 and sends them in groups: whenever no request is on its way, it sends every key waiting, up to 5 seconds' worth at the cap. So a slow connection, or an outage of up to 5 seconds, delays the answer but costs the player no keys. After a longer outage, the keys beyond those 5 seconds have to wait, and some may not fit before the end.
 - The server works through a group in order. For each key, a hit adds one to progress, a penalty character takes one away, never below zero, and any other key changes nothing. After every key it draws a new target character and new penalty characters from a cryptographically secure random source.
 - A group is one event, with the numbers of its first and last key, the progress after it, and the characters drawn for the next key.
 - The server knows the number of the next key.
@@ -31,7 +31,7 @@ The challenge is a LARP mechanic, not a real security boundary. It must not be u
   - When only the first part of a group was handled, the server plays the rest.
   - A group that skips a number is refused, and the client sends the missing keys again.
   - Two groups at the same moment are saved one after the other, each checked on the state the first one left.
-- **Cap.** The server lets keys in at the SPEC-26 rate, counted from the start of the challenge, and saves up at most 5 seconds' worth. Keys above that are throttled: they do not count, change nothing, trigger no consequence, and the answer says how many were taken. A separate flood limit above the cap bounds abusive traffic.
+- **Cap.** The server lets keys in at the SPEC-26 rate, counted from the start of the challenge, and saves up at most 5 seconds' worth. Keys above that are throttled: they do not count, change nothing, and trigger no consequence. Their numbers are not used up: the answer gives the number of the next key as always, and the client keeps the keys from that number on and sends them again at the pace of the cap. A separate flood limit above the cap bounds abusive traffic.
 - **End of the time.** The server's clock decides. Every answer carries the seconds left, never a clock time. Keys that reach the server up to 2 seconds after the end still count, so a player is not robbed by the network, but no new keys are saved up in those 2 seconds. After that the challenge has failed.
 
 ## Outcomes
@@ -63,7 +63,7 @@ The challenge is a LARP mechanic, not a real security boundary. It must not be u
 - Formula tests use the SPEC-26 test vectors and cover both kinds of challenge, very high levels and difficulties, the refusal without the access flag, plug effects from SPEC-27, and a level 0 target.
 - Cooldown tests prove that each way to fail blocks the same character on the same target for exactly the proportional time, that other characters and other targets are not blocked, that successes and refused starts set no cooldown, that 0 turns it off, and that a settings change does not alter a running cooldown.
 - Key tests prove that a repeated group counts once, a half-handled group is finished, a group with a gap is refused, and two groups at the same moment give the same result as one after the other.
-- Cap tests prove that groups sent every second and groups sent every 4 seconds let the same number of keys in at the cap, that more than that is throttled, and that throttled keys change nothing.
+- Cap tests prove that groups sent every second and groups sent every 4 seconds let the same number of keys in at the cap, that more than that is throttled, and that throttled keys change nothing. After an 8-second outage at 3 keys per second, the first 15 waiting keys are taken and the other 9 count once each when they are sent again. When the answer to a partly throttled group is lost, sending the group again plays only the keys not taken before.
 - Time tests prove that a group arriving 1 second after the end counts and one arriving 3 seconds after does not.
 - API tests prove that a client cannot set the actor, target, difficulty, level, hits, progress, target character, time, or result, and that another character or another session of the same character cannot play the challenge.
 - Integration tests prove a refused second start, one terminal event, the success and its access saved together or not at all, a target whose level rose during the challenge, a challenge that ends while the player and then the server are away, and recovery from events.

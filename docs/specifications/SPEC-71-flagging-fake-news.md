@@ -38,6 +38,7 @@ Approved with the user on 2026-12-26.
 - Two characters who flag the same story at the same moment leave one flag.
 - A story that has ended can no longer be checked.
 - An administrator removes the flag, and it can be set again.
+- Every check, successful or not, and every removed flag is in the Hacking log.
 - All labels and messages are in English and Italian.
 
 ## Verification

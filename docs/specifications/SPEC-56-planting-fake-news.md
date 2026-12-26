@@ -66,6 +66,7 @@ In the **Hacking** section of the Game settings:
 - A body with a picture or video is refused with `errors.playerMediaNotAllowed`.
 - A second story while the first lives is refused, and allowed once it has ended, also when a game master ended it.
 - Game masters see every planted story with its real author and can end it.
+- Every planted story is in the Hacking log, with its real author, and appears there without reloading.
 - A changed setting applies to the next planting, never to a story already online.
 - All labels and messages are in English and Italian.
 

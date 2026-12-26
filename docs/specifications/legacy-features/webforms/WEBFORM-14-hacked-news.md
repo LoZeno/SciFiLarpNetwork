@@ -17,7 +17,7 @@ Displays active stories for the breached account's network, allows previous/next
 
 ### Reading
 
-- The breached network's page offers **News**: the stories active now on that network, as the feed shows them, with no challenge. Reading marks nothing as read, for anyone.
+- The breached network's page offers **News**: the stories active now on that network, as the feed shows them, with no challenge. The display author is shown too, the one exception to the SPEC-68 rule on names, but never the author's identifier or running number. Reading marks nothing as read, for anyone.
 
 ### Changing a story
 
@@ -35,7 +35,7 @@ Displays active stories for the breached account's network, allows previous/next
 ### For game masters
 
 - The Management News screen marks the story **Changed by a hacker** (Italian: **Modificata da un hacker**) and shows who changed it, when, and the text before the first of the hackers' changes.
-- Administrators get **Put the text back** (Italian: **Ripristina il testo**), which saves that earlier title and body as a new edit and clears the mark. An edit by an administrator also clears it.
+- Administrators get **Put the text back** (Italian: **Ripristina il testo**), which saves that earlier title and body as a new edit and clears the mark. An administrator's edit clears it only when it changes the title or the body; one that changes only other fields, such as the end time, keeps the mark and the earlier text.
 - The change is in the Hacking log, and counts for tracking ([SPEC-70](../../SPEC-70-breach-alerts-and-tracking.md)).
 
 ## Acceptance criteria
@@ -46,6 +46,8 @@ Displays active stories for the breached account's network, allows previous/next
 - No player answer tells that a story was changed, with an API test for the feed.
 - Two hackers, or a hacker and a game master, who save at the same moment never overwrite each other unseen.
 - **Put the text back** brings back the title and body from before the first hacker's change after two changes, with a test. Readers see the mark and cannot use it.
+- An administrator's edit of only the end time keeps the mark and **Put the text back**; one of the body clears them. Each has a test.
+- Every story changed by a hacker, and every one put back, is in the Hacking log.
 - The text is shown safely, as content Markdown, everywhere.
 - All labels and messages are in English and Italian.
 

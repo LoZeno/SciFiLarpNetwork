@@ -24,7 +24,7 @@ This row builds the screen with the entries of the challenge itself ([CROSSCUT-0
 | Story changed by a hacker, or put back | [WEBFORM-14](legacy-features/webforms/WEBFORM-14-hacked-news.md) |
 | Alert given, tracking tried and its result | [SPEC-70](SPEC-70-breach-alerts-and-tracking.md) |
 | Story planted | [SPEC-56](SPEC-56-planting-fake-news.md) |
-| Story flagged | [SPEC-71](SPEC-71-flagging-fake-news.md) |
+| Story checked, with the result; flag removed | [SPEC-71](SPEC-71-flagging-fake-news.md) |
 
 - Each entry shows the time, the acting character with its running number and name, what happened, the target, the network and device when there is one, and the difficulty and level of a challenge.
 - Targets are shown with real names, because only game masters read the log: for example the inbox address and the character it belongs to.

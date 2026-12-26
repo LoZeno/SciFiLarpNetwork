@@ -87,7 +87,7 @@ A new breach starts from nothing: what was open before must be opened again. An 
 
 - **No character names.** A node is shown by the address of the character's open inbox (`#<inbox name>@<network code>`) and marked **Inbox** or **Storage** (Italian: **Casella** or **Archivio**), so a breach cannot give away a double agent.
   - The Storage of a character with no open inbox there is shown by its own GUID, as `#<guid>@<network code>`. The GUID differs on every network, so it links no covers.
-- No answer to a hacker holds a character's name, running number, identifier or QR identifier: not the target's, a sender's or a recipient's.
+- No answer to a hacker holds a character's name, running number, identifier or QR identifier: not the target's, a sender's or a recipient's. The one exception is a news story, which shows its display author as every reader of that network sees it ([WEBFORM-36](legacy-features/webforms/WEBFORM-36-news-feed.md)): that name is already public there.
 - A received message shows its sender by inbox address, and neither its other recipients nor their number. A sent message lists its recipients as the Sent view does, with no delivery state ([WEBFORM-33](legacy-features/webforms/WEBFORM-33-messages.md)).
 - A locked message shows its sender or recipients, its time and a padlock. Its title, body and attachments are not sent before it is open.
 
@@ -115,7 +115,7 @@ A new breach starts from nothing: what was open before must be opened again. An 
 - A hacking session is refused by every player page and route outside hacking, and a character session by the breach routes.
 - Each way a breach ends has a test; a reload within 2 minutes goes on, one after 2 minutes does not.
 - The node rules above each have an API test: Active, registered today, open inbox with no messages, empty Storage, own nodes, both labels, and a direct request for an unlisted node.
-- No answer to a hacker holds a character's name, running number or identifier, with a test for characters whose inbox names differ from their names.
+- No answer to a hacker holds a character's name, running number or identifier, the display author of a news story excepted, with a test for characters whose inbox names differ from their names.
 - A copy to a read-only, an encrypted and a full datapad is refused, and a good one arrives in the top folder, with API tests that use the test source.
 - Breach start and end are in the Hacking log.
 - All labels and messages are in English and Italian.
