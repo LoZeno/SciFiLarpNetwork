@@ -194,7 +194,8 @@ export const EncryptedItems: Story = {
   parameters: at({ stored: encrypted }),
   play: async (context) => {
     await press(context, 'Notes');
-    await expect(await within(context.canvasElement).findByText(/3$/)).toBeInTheDocument();
+    const mark = storyText(context, 'encryption.lockLevel').replace('{0}', '3');
+    await expect(await within(context.canvasElement).findByText(mark)).toBeInTheDocument();
   },
 };
 
