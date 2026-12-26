@@ -1,5 +1,7 @@
 # SPEC-48: Character networks, inboxes, and PC/NPC
 
+> **Changed on 2026-12-26 (Phase G grooming):** each inbox gets its own protection level, 0 by default ([SPEC-69](SPEC-69-inbox-and-storage-protection.md)).
+
 ## Purpose and scope
 
 Messages, contacts, and simulated hacking become network-based: a character receives messages in an **inbox** that lives in one network, and a breach of a network reaches the inboxes in it. This specification changes the character model of [MANAGER-01](legacy-features/manager-tabs/MANAGER-01-players-characters.md) to give characters several networks, inboxes with their own names, and a **PC/NPC** choice. Messages between inboxes are [SPEC-49](SPEC-49-messages-between-inboxes.md).

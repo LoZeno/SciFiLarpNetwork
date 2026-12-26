@@ -14,20 +14,20 @@ These specifications were derived from the active `.aspx` files and code-behind 
 | `AnalisiMedica\AnalisiMedica.aspx` | [06](webforms/WEBFORM-06-manual-medical-analysis.md) |
 | `AnalisiMedica\NewAnalisiMedica.aspx` | [07](webforms/WEBFORM-07-qr-medical-analysis.md) |
 | `CartellaPersonale\FilePersonali.aspx` | [08](webforms/WEBFORM-08-personal-files.md) |
-| `Hacking\HackedAccount.aspx` | [09](webforms/WEBFORM-09-hacked-account-menu.md) |
-| `Hacking\HackedContacts.aspx` | [10](webforms/WEBFORM-10-hacked-contacts.md) |
+| `Hacking\HackedAccount.aspx` | [09](webforms/WEBFORM-09-hacked-account-menu.md), merged into [WEBFORM-16](webforms/WEBFORM-16-network-account-list.md) |
+| `Hacking\HackedContacts.aspx` | [10](webforms/WEBFORM-10-hacked-contacts.md), retired |
 | `Hacking\HackedFiles.aspx` | [11](webforms/WEBFORM-11-hacked-files.md) |
 | `Hacking\HackedIncoming.aspx` | [12](webforms/WEBFORM-12-hacked-inbox.md) |
-| `Hacking\HackedNetwork.aspx` | [13](webforms/WEBFORM-13-hack-network-account.md) |
+| `Hacking\HackedNetwork.aspx` | [13](webforms/WEBFORM-13-hack-network-account.md), merged into [WEBFORM-16](webforms/WEBFORM-16-network-account-list.md) |
 | `Hacking\HackedNews.aspx` | [14](webforms/WEBFORM-14-hacked-news.md) |
-| `Hacking\HackedOutgoing.aspx` | [15](webforms/WEBFORM-15-hacked-outbox.md) |
+| `Hacking\HackedOutgoing.aspx` | [15](webforms/WEBFORM-15-hacked-outbox.md), merged into [WEBFORM-12](webforms/WEBFORM-12-hacked-inbox.md) |
 | `Hacking\NewHackedNetwork.aspx` | [16](webforms/WEBFORM-16-network-account-list.md) |
 | `Holodischi\LetturaDischi.aspx` | [17](webforms/WEBFORM-17-manual-datapad-reader.md) |
 | `Holodischi\NewLetturaDischi.aspx` | [18](webforms/WEBFORM-18-qr-datapad-reader.md) |
 | `IdentificaOggetti\NewIdentificaOggetti.aspx` | [19](webforms/WEBFORM-19-identify-item.md) |
 | `IdentificazioneSostanze\NewIdentificazioneSostanze.aspx` | [20](webforms/WEBFORM-20-identify-substance.md) |
 | `IdentificazioneTossine\NewIdentificazioneTossine.aspx` | [21](webforms/WEBFORM-21-identify-toxin.md) |
-| `Informatica\Informatica.aspx` | [22](webforms/WEBFORM-22-computer-console.md) Computer (encryption requests; hacking and [SPEC-56](../SPEC-56-planting-fake-news.md) in Phase G) |
+| `Informatica\Informatica.aspx` | [22](webforms/WEBFORM-22-computer-console.md) Computer (encryption requests; in Phase G also datapads, alerts and tracking, and [remote hacking](../SPEC-50-remote-hacking-bridges.md)) |
 | `LaboratorioBiochimico\NewLaboratorioBiochimico.aspx` | [23](webforms/WEBFORM-23-biochemistry-lab.md) |
 | `LaboratorioChimico\NewLaboratorioChimico.aspx` | [24](webforms/WEBFORM-24-chemistry-lab.md) |
 | `LaboratorioTecnico\NewCreazioneOggetti.aspx` | [25](webforms/WEBFORM-25-technical-workbench.md) |
@@ -51,5 +51,8 @@ These specifications were derived from the active `.aspx` files and code-behind 
 - [QR capture and identity/code scanning](../CROSSCUT-01-qr-capture.md)
 - [Theatrical hacking interaction](../CROSSCUT-02-cinematic-hacking.md)
 - [Server-authoritative hacking challenges](../CROSSCUT-03-server-authoritative-hacking-challenges.md)
+- [Hacking and encryption interaction rules](../CROSSCUT-04-hacking-simulation-rules-update.md)
+- [Hacking challenge screen](../SPEC-64-hacking-challenge-screen.md)
+- [Breaching a network](../SPEC-68-network-breach.md), the rules every hacked page follows
 
 Reusable `.ascx` controls are included as supporting behavior in these page specifications rather than treated as independent Web Forms routes.

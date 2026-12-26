@@ -1,5 +1,7 @@
 # Web feature: Identify a toxin or drug
 
+> **Changed on 2026-12-26 (Phase G grooming):** the result shows after a short wait, the same as for other substances ([SPEC-63](../../SPEC-63-identification-wait.md)).
+
 **Legacy route:** `IdentificazioneTossine\NewIdentificazioneTossine.aspx`.
 
 ## Observed behavior

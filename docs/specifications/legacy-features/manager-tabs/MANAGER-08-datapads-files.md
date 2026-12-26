@@ -1,5 +1,7 @@
 # Manager tab: Datapads and files
 
+> **Changed on 2026-12-26 (Phase G grooming):** a datapad is **read-only** (the default) or **read-write**; players can delete from and copy to a read-write one, and administrators can restore what was deleted ([SPEC-66](../../SPEC-66-datapads-as-drives.md)). Cybersecurity characters can raise the levels of a datapad, a folder or a file ([SPEC-67](../../SPEC-67-datapad-encryption.md)). Each arrives with its own Phase G row.
+
 **Legacy entry:** `HolonetManager` → “DataPad & Holodisk” (`HolonetWinControls\Holodischi\ControlHolodischi`, `CreaDatapad`, `AggiungiFile`; data access in `CommonBusiness\HoloDischi\HoloDischiManager`; cards in `Reports\CartelliniDatapad`).
 
 ## Observed behavior

@@ -1,4 +1,6 @@
-# Web feature: News on a breached network
+# Web feature: Changing news on a breached network
+
+> **Rewritten on 2026-12-26 (Phase G grooming, approved by the user)** with the breach rules of [SPEC-68](../../SPEC-68-network-breach.md), the mark for game masters and the way to put a story back.
 
 **Legacy route:** `Hacking\HackedNews.aspx`.
 
@@ -6,10 +8,48 @@
 
 Displays active stories for the breached account's network, allows previous/next navigation, and offers an edit action protected by the shared hacking challenge. Successful challenge opens an editor populated with the selected story; submit updates title/body while preserving author, network, dates, and difficulty. A reload action returns to the first story.
 
+## Dependencies
+
+- The breach of SPEC-68 and the challenge of [CROSSCUT-03](../../CROSSCUT-03-server-authoritative-hacking-challenges.md) and [SPEC-64](../../SPEC-64-hacking-challenge-screen.md).
+- News ([MANAGER-05](../manager-tabs/MANAGER-05-news.md)) and the feed ([WEBFORM-36](WEBFORM-36-news-feed.md)).
+
+## Decisions
+
+### Reading
+
+- The breached network's page offers **News**: the stories active now on that network, as the feed shows them, with no challenge. Reading marks nothing as read, for anyone.
+
+### Changing a story
+
+- **Change story** (Italian: **Modifica notizia**) on an open story starts a challenge at the story's hacking difficulty, which is 1 or more. No plug is accepted. The story is its own cooldown target.
+- A success opens the editor and lets the hacker change that story until the breach ends.
+- The hacker changes the title and the body only, by the MANAGER-05 rules. The author, network, times and difficulty stay.
+- The body follows the player rule for media: pictures and videos already in the story may stay or go, and new ones are refused with `errors.playerMediaNotAllowed`.
+- A story changed by someone else since it was read is refused with `errors.changedOnAnotherDevice` and keeps the typed text. A story that has ended can no longer be changed.
+- A save carries a client request id, by the rules of the [event-sourced domain](../../../architecture/event-sourced-domain.md) document.
+
+### What readers see
+
+- The changed story, with no sign that it was changed, under its author's name. Like any edit, it makes the story unread again.
+
+### For game masters
+
+- The Management News screen marks the story **Changed by a hacker** (Italian: **Modificata da un hacker**) and shows who changed it, when, and the text before the first of the hackers' changes.
+- Administrators get **Put the text back** (Italian: **Ripristina il testo**), which saves that earlier title and body as a new edit and clears the mark. An edit by an administrator also clears it.
+- The change is in the Hacking log, and counts for tracking ([SPEC-70](../../SPEC-70-breach-alerts-and-tracking.md)).
+
 ## Acceptance criteria
 
-- News is filtered to the breached network and configured active-time rules; navigation handles no stories and first/last boundaries.
-- A story can be edited only after a successful, authorized category challenge; the target network/story is revalidated at submit time.
-- Save validates title/body, preserves immutable metadata unless separately authorized, and appends an auditable edit event with before/after values.
-- Challenge failure returns to the story view without applying changes; reload returns to the defined first result.
-- Story content is rendered as safe text/rich content and fake code/animation never executes user input.
+- Only active stories of the breached network are listed. No stories, one story, first and last are clear.
+- A story can be saved only after its own won challenge, in the same breach. Another story needs another challenge. Each has an API test.
+- A client cannot change the author, network, times or difficulty.
+- No player answer tells that a story was changed, with an API test for the feed.
+- Two hackers, or a hacker and a game master, who save at the same moment never overwrite each other unseen.
+- **Put the text back** brings back the title and body from before the first hacker's change after two changes, with a test. Readers see the mark and cannot use it.
+- The text is shown safely, as content Markdown, everywhere.
+- All labels and messages are in English and Italian.
+
+## Verification
+
+- Integration and API tests cover the rules above.
+- Web client tests cover the list, the challenge, the editor, its refusals, and English and Italian; Management-client tests cover the mark, the earlier text and putting it back. Storybook gets stories for the breached news and its editor ([SPEC-52](../../SPEC-52-storybook.md)).

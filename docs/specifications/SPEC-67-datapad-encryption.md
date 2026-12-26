@@ -1,0 +1,65 @@
+# SPEC-67: Encrypting datapads
+
+## Purpose and scope
+
+A character with cybersecurity skills can encrypt a datapad, or a folder or file on it, from the **Computer** screen ([WEBFORM-22](legacy-features/webforms/WEBFORM-22-computer-console.md)). Until now only game masters set these levels ([MANAGER-08](legacy-features/manager-tabs/MANAGER-08-datapads-files.md)).
+
+Unlike personal files and messages, there is no request code from another player: whoever holds the datapad scans it or types its code.
+
+Requested by the user on 2026-12-26, during the backlog grooming before Phase G.
+
+## Dependencies
+
+- The gates and openings of [SPEC-37](SPEC-37-datapad-hacking.md), and its tree on the Computer screen.
+- The read-write setting of [SPEC-66](SPEC-66-datapads-as-drives.md).
+- The encryption minigame and level choice of [CROSSCUT-04](CROSSCUT-04-hacking-simulation-rules-update.md).
+
+## Product model
+
+Approved with the user on 2026-12-26.
+
+### On the Computer screen
+
+- A character with **Access Cybersecurity** gets the section **Encrypt a datapad** (Italian: **Cifra un datapad**).
+- They scan or type the datapad, as in **Hack a datapad**, and go through its folders and files. Only names and padlocks are shown, never the text of a file; the **Datapads** screen is there for reading.
+- They can encrypt the datapad itself, a folder, or a file, when it is open for them. Something locked must be hacked first, on the same screen, by a character with Access Hacking.
+- A read-only datapad shows its mark and offers no **Encrypt**.
+
+### The level
+
+- The character chooses the level, from 1 to their own encryption level, but always **higher than the item's effective level now**: the highest level on its path, the datapad included. The screen offers only those levels.
+- When none is left, it says “You can't protect this any better.” (Italian “Non puoi proteggerlo meglio di così.”).
+- Players can only raise a level. Otherwise a weak helper could turn a level 5 into a level 1 and skip the hack. Only game masters lower one, in the Management application.
+- Encrypting the datapad sets its hacking difficulty. Encrypting a folder covers everything inside it, by the gate rule.
+
+### The game and saving
+
+- The character plays the show-only minigame. When the server accepts the result, the new level is saved at once and the screen shows **ENCRYPTED**. There is no owner to confirm.
+- The saving carries a client request id, by the WEBFORM-22 rules, with **Try again** after a lost answer.
+- The server checks again when it saves: the flag, the character's own level, that the item is still open for them, that the datapad is read-write, and that the level is still higher than the effective one. When the item was changed or removed meanwhile, nothing is saved and `errors.changedOnAnotherDevice` is shown.
+
+### Who can read it afterwards
+
+- Only the character who encrypted it. Everyone else must hack it, friends included, and everyone who had it open loses it at once. Copies they saved stay theirs.
+- That character keeps this access with no time limit, on every device, after scanning or typing the datapad as always. It covers the item and what opens with it, not the higher gates inside, unless those were open for them too when they encrypted.
+- The access ends when a game master changes the item's level, or when another character encrypts it again.
+- One datapad can have many printed cards. Encrypting it locks all of them.
+- An encrypted datapad no longer takes stolen copies, because only one at level 0 does ([SPEC-68](SPEC-68-network-breach.md)). A datapad with only some encrypted folders or files still does.
+
+## Acceptance criteria
+
+- Only a character with Access Cybersecurity sees the section, and the server checks it on every request.
+- A character encrypts an open datapad, folder and file, each with a test. A locked item, a read-only datapad, and a level equal to or below the effective one are refused, also when the client asks for them directly.
+- A level above the character's own is refused.
+- After it is saved, the encrypting character still reads the item on a second device and on the next game day, and a character who had it open before does not.
+- Two characters who encrypt the same item at the same moment: the first saved wins, and the second is checked against the new level.
+- No answer of this section holds the text of a file.
+- Management shows the new level as any other, and administrators can still change it.
+- Each encryption is in the Hacking log, with the character, the item, the old and the new level, and the time.
+- All labels and messages are in English and Italian.
+
+## Verification
+
+- Domain and integration tests cover the level rule on nested folders, the access of the encrypting character, how it ends, and concurrent changes.
+- API tests cover each refusal and a repeated saving.
+- Web client tests cover the section, the level choice, the game, **Try again**, and a character with both hacking and cybersecurity. Storybook gets stories for the section ([SPEC-52](SPEC-52-storybook.md)).

@@ -1,5 +1,7 @@
 # Web feature: QR datapad reader
 
+> **Changed on 2026-12-26 (Phase G grooming):** see the note at the top of [WEBFORM-17](WEBFORM-17-manual-datapad-reader.md), which covers both readers.
+
 **Legacy route:** `Holodischi\NewLetturaDischi.aspx`.
 
 ## Observed behavior

@@ -1,5 +1,7 @@
 # Manager capability: Configurable networks
 
+> **Changed on 2026-12-26 (Phase G grooming):** a network gets a **protection level**, 1 by default, set only in this tab. At 0 the dialog shows a warning, and saving is still allowed. [SPEC-68](../../SPEC-68-network-breach.md) defines it and adds it with its Phase G row.
+
 This capability is a new product prerequisite derived from the network-scoped workflows in WEBFORM-39 and the network-dependent manager and player features. It is not a request to reproduce franchise-specific factions.
 
 ## Purpose

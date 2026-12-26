@@ -1,5 +1,7 @@
 # Web feature: Compromised contacts
 
+> **Retired on 2026-12-26.** The legacy page did nothing, and the [scope guide](../../../architecture/domain-language-and-scope.md) leaves this feature out. A breached inbox offers no contacts ([WEBFORM-16](WEBFORM-16-network-account-list.md)). This page is kept as a record; its acceptance criteria no longer apply.
+
 **Legacy route:** `Hacking\HackedContacts.aspx`.
 
 ## Observed behavior

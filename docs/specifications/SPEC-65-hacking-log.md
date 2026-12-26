@@ -1,0 +1,55 @@
+# SPEC-65: Hacking log
+
+## Purpose and scope
+
+Game masters need to see what hackers and defenders do: to answer questions at the table, to settle disputes, and to react to a break-in in the story. This specification adds a read-only **Hacking log** screen (Italian: **Registro hacking**) to the Management application.
+
+Requested by the user on 2026-12-26, during the backlog grooming before Phase G. It replaces the challenge history that [SPEC-37](SPEC-37-datapad-hacking.md) wanted on each datapad.
+
+This row builds the screen with the entries of the challenge itself ([CROSSCUT-03](CROSSCUT-03-server-authoritative-hacking-challenges.md)). Every later row of Phase G adds its own entries, and lists them in its acceptance criteria.
+
+## Product model
+
+### Entries
+
+| Entry | Added by |
+|---|---|
+| Challenge started, succeeded, failed (and how), with the plug used | This row |
+| Datapad, folder or file opened | [SPEC-37](SPEC-37-datapad-hacking.md) |
+| File deleted or restored on a datapad | [SPEC-66](SPEC-66-datapads-as-drives.md) |
+| Datapad, folder or file encrypted | [SPEC-67](SPEC-67-datapad-encryption.md) |
+| Network breached, breach ended | [SPEC-68](SPEC-68-network-breach.md) |
+| Inbox or Storage given a level | [SPEC-69](SPEC-69-inbox-and-storage-protection.md) |
+| Inbox, Storage, file or message opened or copied | [WEBFORM-16](legacy-features/webforms/WEBFORM-16-network-account-list.md), [WEBFORM-11](legacy-features/webforms/WEBFORM-11-hacked-files.md), [WEBFORM-12](legacy-features/webforms/WEBFORM-12-hacked-inbox.md) |
+| Story changed by a hacker, or put back | [WEBFORM-14](legacy-features/webforms/WEBFORM-14-hacked-news.md) |
+| Alert given, tracking tried and its result | [SPEC-70](SPEC-70-breach-alerts-and-tracking.md) |
+| Story planted | [SPEC-56](SPEC-56-planting-fake-news.md) |
+| Story flagged | [SPEC-71](SPEC-71-flagging-fake-news.md) |
+
+- Each entry shows the time, the acting character with its running number and name, what happened, the target, the network and device when there is one, and the difficulty and level of a challenge.
+- Targets are shown with real names, because only game masters read the log: for example the inbox address and the character it belongs to.
+- An entry never holds a plug code, an access code, or the text of a message, file or story.
+
+### Screen
+
+- The Management navigation gets **Hacking log**, visible to readers and administrators. Nobody can change or remove an entry.
+- Entries are listed newest first, 50 per page.
+- Filters: event (default: the event of the current game day, else the last one), game day, acting character, network, kind of entry, and a search on the target's name.
+- Selecting an entry shows its details. The entries of one network breach can be shown together.
+- New entries appear without reloading while the first page is shown, by the live-update rules of the Management application. This is how game masters learn at once of a planted story or a break-in.
+- The Datapads screen gets **Show in Hacking log** for the selected datapad.
+
+## Acceptance criteria
+
+- Every started and ended challenge is in the log once, with the right character, target, result and plug name.
+- Filters, paging and the search work together, and a live update keeps the selected entry and the filters.
+- Readers see the same as administrators. A character session is refused.
+- No entry holds a code or player text, with a test that reads the stored entry.
+- The log can be rebuilt from events.
+- All labels are in English and Italian.
+
+## Verification
+
+- Integration tests cover each entry of this row, the filters, paging and rebuilding.
+- Management-client tests cover the screen, its filters, live updates, an empty log, and English and Italian labels.
+- Each later row tests its own entries.

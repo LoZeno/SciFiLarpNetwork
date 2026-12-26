@@ -1,5 +1,7 @@
 # SPEC-39: Personal files in the Management application
 
+> **Changed on 2026-12-26 (Phase G grooming):** each Storage gets its own protection level, which administrators can set on this screen ([SPEC-69](SPEC-69-inbox-and-storage-protection.md)). Folders and files stay read-only here, their levels included.
+
 
 ## Purpose and scope
 
@@ -27,9 +29,9 @@ Approved with the user on 2026-12-02:
 - Selecting a folder shows its name, creation and last change times, level and gate state. Selecting a file shows the same for its title, and its body as the character sees it, with its pictures and videos from the shared media library. The last change is the last addition, edit or rename; a move is no change (WEBFORM-08).
 - Administrators see every folder and file, including what sits behind gates. Removed folders and files are not shown.
 - Personal files live in one **Storage** per network of the character (WEBFORM-08, decided 2026-12-18). The screen chooses the Storage by network; a character with one Storage has it chosen at once and the choice is shown but cannot change, and a closed Storage is marked "(closed)".
-- Each Storage shows its label, `#<guid>@<network code>`, the one hackers see for an account with no open inbox ([SPEC-50](SPEC-50-remote-hacking-bridges.md)), so a game master can tell whose account a player means.
+- Each Storage shows its label, `#<guid>@<network code>`, the one hackers see for a Storage whose character has no open inbox there ([SPEC-68](SPEC-68-network-breach.md)), so a game master can tell whose Storage a player means.
   - The character search, shared with the Characters column, also finds a character by that label or by the GUID alone. A label whose network code is not the Storage's own finds nothing.
-  - Row 70 builds the label and the search with the screen (moved from row 92 with the user on 2026-12-23); row 92 ([WEBFORM-16](legacy-features/webforms/WEBFORM-16-network-account-list.md)) first shows the label to hackers.
+  - Row 70 builds the label and the search with the screen (moved from the WEBFORM-16 row with the user on 2026-12-23); row 100 ([WEBFORM-16](legacy-features/webforms/WEBFORM-16-network-account-list.md)) first shows the label to hackers.
   - A Storage that nobody has used has no GUID yet (WEBFORM-08): it shows **Not used yet** (Italian: **Non ancora usato**) instead, as no hacker can have seen a label for it. Opening this screen never creates one.
 - Selecting an encrypted folder or file also shows its encryption history: helper, time and level, newest first. Encryption arrives with row 86 (WEBFORM-22), which adds the history to this view with its tests; row 70 builds the view without it.
 - The view is read-only: administrators cannot create, edit, move or remove personal files here.

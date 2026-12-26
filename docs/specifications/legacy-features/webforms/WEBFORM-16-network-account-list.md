@@ -1,23 +1,63 @@
-# Web feature: Browse accounts on a breached network
+# Web feature: Nodes of a breached network
 
-> **Changed by [SPEC-50 Remote hacking through bridges](../../SPEC-50-remote-hacking-bridges.md) on 2026-12-06:** breachable accounts are open inboxes in the target network of Active characters registered for the current game day, and a breach may reach a bridged network. Where this page differs, SPEC-50 applies.
->
-> **Changed by [WEBFORM-08 Personal files](WEBFORM-08-personal-files.md) on 2026-12-18:** the target list also holds the **Storages** of Active characters registered for the current game day, even where the character has no inbox. A character's inbox and Storage are one target, shown by the inbox address, or as `#<guid>@<network code>` with no open inbox. No target shows its character's name (SPEC-50). An account with an empty Storage and no open inbox is not a target (SPEC-50, 2026-12-19).
+> **Merged on 2026-12-26 (Phase G grooming, approved by the user).** This page now covers the list of nodes, breaking into one, and moving around in it. [WEBFORM-13](WEBFORM-13-hack-network-account.md) and [WEBFORM-09](WEBFORM-09-hacked-account-menu.md) are merged into it, because the three were steps of one flow. An inbox and a Storage are separate nodes, each with its own level.
 
-**Legacy route:** `Hacking\NewHackedNetwork.aspx`.
+**Legacy routes:** `Hacking\NewHackedNetwork.aspx`, `Hacking\HackedNetwork.aspx`, `Hacking\HackedAccount.aspx`.
 
 ## Observed behavior
 
-Lists available accounts for the current hacking network, supports paging and account selection, then starts a challenge using the target's protection level. Successful attempts open the compromised-account menu; failures are recorded and return to the list.
+- Two pages listed the living characters of the breached network, with paging or by typing a character number, and started a challenge at the target's protection level. Failures were recorded and returned to the list.
+- After a success, a menu showed the target's owner and offered news, incoming and outgoing messages, contacts and files. Each category had its own difficulty, and some took an override code. Contacts did nothing.
+
+## Dependencies
+
+- The breach, its node rules, its labels and what a hacker never sees: [SPEC-68](../../SPEC-68-network-breach.md).
+- The levels of inboxes and Storages: [SPEC-69](../../SPEC-69-inbox-and-storage-protection.md).
+- The challenge and its screen: [CROSSCUT-03](../../CROSSCUT-03-server-authoritative-hacking-challenges.md), [SPEC-64](../../SPEC-64-hacking-challenge-screen.md).
+
+## Decisions
+
+Approved with the user on 2026-12-26.
+
+### The list
+
+- The breached network's page shows **Nodes** (Italian: **Nodi**): each breachable inbox and Storage by the rules of SPEC-68, with its address, its kind (**Inbox** or **Storage**), and a padlock when its level is 1 or more.
+- An inbox and a Storage with the same address stand next to each other, the inbox first.
+- The list is sorted by address, 20 per page, with a search on the address.
+- A node opened in this breach is marked **Open** (Italian: **Aperto**).
+- The list is read again when the hacker comes back to it, so a new inbox, or a level raised meanwhile, shows.
+
+### Breaking in
+
+- Pressing a node at level 0 opens it at once.
+- Pressing a node with a padlock starts the challenge at its level. A plug can be used. The node is its own cooldown target.
+- After a failure the hacker is back at the list. The node shows the time until the next try.
+- There is no challenge for a category: the open node opens everything in it but the locked messages, folders and files.
+
+### Inside a node
+
+- An open inbox offers **Inbox** and **Sent** (Italian: **In arrivo** and **Inviati**), built by [WEBFORM-12](WEBFORM-12-hacked-inbox.md). An open Storage shows its files, built by [WEBFORM-11](WEBFORM-11-hacked-files.md). Until those rows, this row shows the open node with the text “Nothing to show yet.” in its place.
+- The title shows the node's address and kind. **Back to nodes** (Italian: **Torna ai nodi**) and **Leave** are always there.
+- Contacts are not offered: they are out of scope ([WEBFORM-10](WEBFORM-10-hacked-contacts.md)).
+
+### Recorded
+
+- Opening a node, by a challenge or at level 0, is recorded with the hacker, the node and the time, for the Hacking log and for tracking ([SPEC-70](../../SPEC-70-breach-alerts-and-tracking.md)).
 
 ## Acceptance criteria
 
-- Row 92 builds the list. The criteria below about starting a challenge, its outcome and its presentation are built with row 93 ([WEBFORM-13](WEBFORM-13-hack-network-account.md)), which defines the account's protection level.
-- The Management application already shows the Storage label and finds a character by it ([SPEC-39](../../SPEC-39-management-personal-files.md), row 70).
-- This row starts only after the open decisions of [SPEC-50](../../SPEC-50-remote-hacking-bridges.md) are settled: accounts at level 0, where a network breach starts, and a network's own protection. The decision on where a network breach starts also names the row that builds the network breach, which comes before this list and is in neither row 92 nor row 93.
-- The paged account list is scoped to the active network and displays only fields allowed by game rules.
-- Selecting an account starts a challenge with server-derived protection and a stable target identity; paging/reload preserves network scope.
-- Successful and failed attempts are recorded against the correct actor/target and cannot be replayed as a new success.
-- A successful breach opens WEBFORM-09 or its successor; failure returns to the list with a clear status and respects cooldowns.
-- Network-specific labels/themes are configuration-driven and generic, not hard-coded franchise faction names.
-- Challenge presentation follows CROSSCUT-02 and remains strictly an in-game visual simulation.
+- The list holds exactly the nodes SPEC-68 allows, page by page and by search, for this network only.
+- Changing the identifier in a request never reaches a node of another network, a node not listed, or a locked one.
+- The level comes from the server. Without **Show levels to hackers**, no answer holds a number, only whether there is a padlock; with it on, the list shows the number. Each has an API test.
+- A level 0 inbox opens at once, and a level 2 Storage of the same character still needs its challenge.
+- A Storage emptied, an inbox closed, or a character retired after the list was shown is refused with the text for a node that does not exist.
+- An opened node stays open for the rest of the breach and is closed in the next one. It closes when its level is raised.
+- A failure returns to the list with the cooldown, and other nodes can still be tried.
+- An ended breach leads to the SPEC-68 text from every page.
+- Openings are in the Hacking log.
+- All labels and messages are in English and Italian.
+
+## Verification
+
+- Integration and API tests cover the rules above.
+- Web client tests cover the list, paging, search, both ways to open, the cooldown, the way back, and English and Italian. Storybook gets stories for the list and an open node ([SPEC-52](../../SPEC-52-storybook.md)).

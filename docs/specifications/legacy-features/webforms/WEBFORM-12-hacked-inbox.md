@@ -1,23 +1,65 @@
-# Web feature: Compromised incoming messages
+# Web feature: Breached messages
 
-> **Changed by [SPEC-50 Remote hacking through bridges](../../SPEC-50-remote-hacking-bridges.md) on 2026-12-06:** breachable accounts are open inboxes in the target network of Active characters registered for the current game day, and a breach may reach a bridged network. Where this page differs, SPEC-50 applies.
->
-> **Changed by [WEBFORM-08 Personal files](WEBFORM-08-personal-files.md) on 2026-12-18:** personal files belong to one **Storage** per network. A stolen copy goes to the top folder of the hacker's Storage on the network the hacker is signed in to, and follows the WEBFORM-08 copy rules (level 0, numbered title suffix, `errors.storageFull`, kept pictures and videos). Which Storage receives a copy taken through a SPEC-50 bridge is an open decision for the Phase G grooming.
+> **Merged on 2026-12-26 (Phase G grooming, approved by the user).** This page now covers incoming and outgoing messages; [WEBFORM-15](WEBFORM-15-hacked-outbox.md) is merged into it. Hidden messages are listed with a mark and are one level harder. Stolen copies go to a datapad.
 
-**Legacy route:** `Hacking\HackedIncoming.aspx`.
+**Legacy routes:** `Hacking\HackedIncoming.aspx`, `Hacking\HackedOutgoing.aspx`.
 
 ## Observed behavior
 
-Lists target inbox entries, including recently deleted entries from the prior six months; deleted entries receive increased hacking difficulty. Selecting a message shows sender/title/body, supports simulated decryption, and allows copying after a successful hacking challenge. Legacy outgoing-display and crypto callbacks include unimplemented methods.
+Two pages list the target's incoming and outgoing messages, including entries deleted in the prior six months; deleted entries are harder to hack. Selecting a message shows its sender or recipients, title and body, supports simulated decryption, and allows copying after a successful challenge. Several legacy callbacks are not implemented.
+
+## Dependencies
+
+- An open inbox node: [WEBFORM-16](WEBFORM-16-network-account-list.md), and the breach rules of [SPEC-68](../../SPEC-68-network-breach.md), what a hacker never sees included.
+- The mailbox: [WEBFORM-33](WEBFORM-33-messages.md). The decoding effect: [SPEC-37](../../SPEC-37-datapad-hacking.md). Datapads as drives: [SPEC-66](../../SPEC-66-datapads-as-drives.md).
+
+## Decisions
+
+### Lists
+
+- An open inbox has two views, **Inbox** and **Sent**, newest first, 20 per page, with the messages delivered to and sent from that inbox only.
+- An open message's row shows the sender or recipients, the title and the time. A locked one shows a padlock in place of the title.
+
+### Hidden messages
+
+- A message the owner hid from a view still shows there to a hacker, with the mark **Hidden** (Italian: **Nascosto**). Hidden messages are never dropped with age.
+- Hiding makes it harder: its level becomes **the higher of its own level and the inbox's level, plus 1**. So it always needs a challenge.
+
+  | Message | Inbox | Not hidden | Hidden |
+  |---:|---:|---|---|
+  | 0 | 0 | Open | Challenge at 1 |
+  | 0 | 3 | Open with the inbox | Challenge at 4 |
+  | 5 | 3 | Challenge at 5 | Challenge at 6 |
+
+- It counts for each view and inbox apart: a message the sender hid is not harder in the inboxes that received it.
+
+### Locked messages
+
+- A message with a higher level than the inbox needs its own challenge at its own level. A plug can be used. Each message is its own cooldown target.
+- Before that, the hacker sees only the sender or recipients, the time and the padlock.
+- The challenge opens the title, the body and the attachments together. The first time, the text decodes on screen.
+
+### Reading and copying
+
+- Reading never marks a message as read and changes no unread count. The owner sees no sign.
+- The hacker cannot reply, hide or add a contact.
+- **Copy to datapad** copies an open message, title and body, by the SPEC-68 rules. Each attachment is copied on its own.
+- Opening and copying are each recorded with the hacker, the message and the time, for the Hacking log and for tracking ([SPEC-70](../../SPEC-70-breach-alerts-and-tracking.md)). A level 0 message counts as opened when the hacker reads it, not when the list shows it.
 
 ## Acceptance criteria
 
-- One breach opens the account, messages included. Only a message with a higher encryption level than the account needs its own challenge, at its own level ([SPEC-50](../../SPEC-50-remote-hacking-bridges.md)).
-- Whether hidden or deleted messages keep extra protection, as in the legacy pages, is an open decision for the Phase G grooming.
-- A breached account's incoming message list is target-scoped and filtered according to configurable retention/deletion rules.
-- Senders and recipients are shown by the rule of [SPEC-50](../../SPEC-50-remote-hacking-bridges.md): the sender only by inbox address, no other recipients, and no character names, in the copy too. A locked message shows its sender, time and lock, never its title, by the same spec.
-- Deleted-message status and any additional protection are applied by the domain service; client parameters cannot lower difficulty.
-- Message details are not revealed until required decryption/gameplay rules pass; successful decryption has a complete, tested outcome.
-- A successful copy records the message in the hacker's personal files and appends an auditable event; failure does not expose content.
-- Paging, empty inbox, missing/expired breach context, deleted messages, and long content are handled accessibly.
-- Any unsupported legacy response/decryption behavior is resolved explicitly instead of retaining a `NotImplemented` path.
+- Both views hold the messages of the breached inbox only, hidden ones included and marked.
+- The three rows of the hidden table each have a test for both views, and one test shows that the other side of the same message is not harder.
+- No answer holds the title, body, attachment names or level number of a locked message, in the lists or in its details, with an API test for each view.
+- A received message shows no other recipient and not how many there were; a sent one shows its recipients and no delivery state.
+- The unread count and read state of the owner are the same after a breach.
+- A message hidden, or an inbox whose level is raised, during the breach follows its new state at the next request.
+- Message and attachment copies arrive on the datapad with their media. Refusals and repeats behave as in [WEBFORM-11](WEBFORM-11-hacked-files.md).
+- Paging, an empty view, a long message and an ended breach are clear and accessible.
+- Openings and copies are in the Hacking log.
+- All labels and messages are in English and Italian.
+
+## Verification
+
+- Integration and API tests cover the rules above.
+- Web client tests cover both views, the marks, the challenge, reading, copying, and English and Italian. Storybook gets stories for both views and an open message ([SPEC-52](../../SPEC-52-storybook.md)).

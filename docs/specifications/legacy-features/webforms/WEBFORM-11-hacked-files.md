@@ -1,6 +1,6 @@
-# Web feature: Compromised personal files
+# Web feature: Breached personal files
 
-> **Changed by [WEBFORM-08 Personal files](WEBFORM-08-personal-files.md) on 2026-12-18:** personal files belong to one **Storage** per network. A breach reaches only the target's Storage on the breached network, never the target's Storages on other networks. A stolen copy goes to the top folder of the hacker's Storage on the network the hacker is signed in to, and follows the WEBFORM-08 copy rules (level 0, numbered title suffix, `errors.storageFull`, kept pictures and videos). Which Storage receives a copy taken through a SPEC-50 bridge is an open decision for the Phase G grooming. Storage and inbox are independent (decided with the user on 2026-12-18): a breach can reach a character's Storage on a network where the character has no inbox, so a Storage breach targets a character and a network, not an inbox. Decided with the user on 2026-12-18: such a Storage is a target in the same list as inboxes, shown as `#<guid>@<network code>`, while a character's inbox and Storage on one network are one target (SPEC-50); its character must be Active and registered for the current game day, as for an inbox (SPEC-50); and the top of the Storage follows the same protection rule as an inbox, 0 unless raised through Cybersecurity. SPEC-50 has a matching change note.
+> **Changed on 2026-12-26 (Phase G grooming, approved by the user):** a Storage is a node of its own, and stolen copies go to a datapad, not to the hacker's Storage. The former notes and open decisions are settled here and in [SPEC-68](../../SPEC-68-network-breach.md).
 
 **Legacy route:** `Hacking\HackedFiles.aspx`.
 
@@ -8,12 +8,36 @@
 
 Loads the target account's saved files, shows encrypted content as generated filler, offers a decryption control, and lets the hacker attempt to copy a selected file into their own saved files. Success/failure is intended to be recorded, although the legacy file-attempt registration method is empty.
 
+## Dependencies
+
+- An open Storage node: [WEBFORM-16](WEBFORM-16-network-account-list.md), and the breach rules of SPEC-68.
+- Personal files and their tree: [WEBFORM-08](WEBFORM-08-personal-files.md). The gate rule and the decoding effect: [SPEC-37](../../SPEC-37-datapad-hacking.md).
+- Datapads as drives: [SPEC-66](../../SPEC-66-datapads-as-drives.md).
+
+## Decisions
+
+- An open Storage shows its folder tree, by the shared tree rules, read-only.
+- **Gates.** The top of the tree has the Storage's level. A folder or file with a higher effective level is locked and needs its own challenge at its own level. A plug can be used. Each folder and file is its own cooldown target.
+- A locked folder shows its name and a padlock; the names inside it are not sent. A locked file shows its title and a padlock; its text is not sent.
+- An open file shows its text, pictures and videos. The first time after a won challenge it decodes on screen.
+- **Copy to datapad** on an open file copies it by the SPEC-68 rules. Folders cannot be copied.
+- The hacker can change nothing in the Storage, and its owner sees no sign.
+- Opening a file or folder and copying a file are each recorded with the hacker, the item and the time, for the Hacking log and for tracking ([SPEC-70](../../SPEC-70-breach-alerts-and-tracking.md)).
+
 ## Acceptance criteria
 
-- Only a successfully breached target's files are listed; every read/copy action validates target context and permissions server-side.
-- Encrypted files remain locked until the configured game challenge succeeds; ciphertext/display masking is clearly distinguished from real data encryption.
-- Folder and file encryption levels work as gates from the parent down, by the rule of [SPEC-37](../../SPEC-37-datapad-hacking.md) (approved 2026-12-02). The top of the target's tree inherits the level of the breached account: the breach opens every folder and file whose level is not higher than it, and each higher folder or file needs its own challenge at its own level. A locked folder shows its name only; the names inside it are not sent until it is opened. Each folder and file is its own cooldown target.
-- A successful, authorized theft/copy creates an attributable copy in the hacker's personal files and records the source, actor, target, time, and outcome in the event stream.
-- Failed attempts record failure and follow configured cooldown/alert rules; they do not disclose the file contents.
-- The user can distinguish empty, encrypted, copied, and unavailable files, with no silent no-op action.
-- Challenge presentation follows CROSSCUT-02 and cannot cause real system commands or execute displayed code.
+- Only files of an open Storage of the breached network are listed and read. The same character's Storages on other networks are never reached.
+- Nothing locked is sent before its challenge is won: not a text, not a name inside a locked folder, and not a picture or video identifier. Each has an API test.
+- In a level 3 Storage, a level 2 folder is open and a level 4 file needs a challenge at 4.
+- A file encrypted again, moved or removed during the breach follows its new state at the next request.
+- A copy lands on the chosen datapad with its media, at level 0. A read-only, encrypted or full datapad refuses it with its own message, and the hacker can choose another and try again.
+- Repeating a copy with the same request id makes no second file.
+- The owner's Storage, its dates and its order are unchanged after a breach.
+- An empty folder, a locked item and a file that is gone each look different.
+- Openings and copies are in the Hacking log.
+- All labels and messages are in English and Italian.
+
+## Verification
+
+- Integration and API tests cover the rules above.
+- Web client tests cover the tree, padlocks, the challenge, reading, copying, each refusal, and English and Italian. Storybook gets stories for the tree and an open file ([SPEC-52](../../SPEC-52-storybook.md)).
