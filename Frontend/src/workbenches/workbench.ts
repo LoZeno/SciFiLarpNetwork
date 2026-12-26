@@ -3,6 +3,7 @@ import type { RecordCommand } from '../api/clientRequests';
 import { characterProductsRelation, type SirenAction, type SirenEntity } from '../api/siren';
 import { linkHref } from '../device/deviceApi';
 import { unreadable } from '../identification/cardIdentification';
+import { readItem, type IdentifiedItem } from '../items/identifiedItem';
 import { findAction } from '../networks/characterSession';
 import { readSubstance, type IdentifiedSubstance } from '../substances/identifiedSubstance';
 
@@ -25,11 +26,16 @@ export interface BenchCard {
   readonly isUsedUp: boolean;
 }
 
+/** What a mix made: a substance at the labs, an item at the technical workbench. */
+export type MadeProduct =
+  | { readonly kind: 'substance'; readonly card: IdentifiedSubstance }
+  | { readonly kind: 'item'; readonly card: IdentifiedItem };
+
 /** What came of an attempt once its wait is over. */
 export type AttemptOutcome =
   | {
       readonly kind: 'made';
-      readonly substance: IdentifiedSubstance;
+      readonly product: MadeProduct;
       readonly pickupCode: string;
     }
   | { readonly kind: 'beyondSkill' | 'nothingMade' | 'nothingMadeUsedUp' };
@@ -166,6 +172,19 @@ export function readAttempt(entity: SirenEntity): WorkbenchAttempt {
   return { secondsLeft, outcome, getResult, cancel: cancelActionOf(entity) };
 }
 
+function readProduct({ entities = [] }: SirenEntity): MadeProduct {
+  const ofClass = (name: string) => entities.find((entry) => entry.class?.includes(name));
+  const substance = ofClass('identified-substance');
+  if (substance !== undefined) {
+    return { kind: 'substance', card: readSubstance(substance) };
+  }
+  const item = ofClass('identified-item');
+  if (item === undefined) {
+    throw unreadable();
+  }
+  return { kind: 'item', card: readItem(item) };
+}
+
 function readOutcome(entity: SirenEntity): AttemptOutcome | null {
   const { outcome, pickupCode } = entity.properties ?? {};
   switch (outcome) {
@@ -177,11 +196,10 @@ function readOutcome(entity: SirenEntity): AttemptOutcome | null {
     case 'nothingMadeUsedUp':
       return { kind: outcome };
     case 'made': {
-      const made = entity.entities?.find((entry) => entry.class?.includes('identified-substance'));
-      if (made === undefined || typeof pickupCode !== 'string') {
+      if (typeof pickupCode !== 'string') {
         throw unreadable();
       }
-      return { kind: 'made', substance: readSubstance(made), pickupCode };
+      return { kind: 'made', product: readProduct(entity), pickupCode };
     }
     default:
       throw unreadable();

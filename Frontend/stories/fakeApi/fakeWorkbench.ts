@@ -2,9 +2,11 @@ import {
   biochemistryLabRelation,
   characterProductsRelation,
   medicalChemistryLabRelation,
+  technicalWorkbenchRelation,
 } from '../../src/api/siren';
 import { characterProductsPath } from './fakeCharacterProducts';
 import type { Interruption } from './fakeContacts';
+import { itemFacts, itemImageLinks, sampleItem, type FakeItem } from './fakeItems';
 import {
   sampleSubstance,
   sampleToxin,
@@ -26,6 +28,13 @@ export const medicalChemistryLabFeature = {
   relation: medicalChemistryLabRelation,
   title: 'Medical chemistry lab',
   href: '/api/v1/device/workbenches/medical-chemistry-lab',
+};
+
+/** Offered on the session of a character with access to the technical workbench. */
+export const technicalWorkbenchFeature = {
+  relation: technicalWorkbenchRelation,
+  title: 'Technical workbench',
+  href: '/api/v1/device/workbenches/technical-workbench',
 };
 
 export type WorkbenchFeature = typeof biochemistryLabFeature;
@@ -57,13 +66,28 @@ export const wrongCard: FakeInputCard = {
 
 export const sampleInputs = [nightRoot1, nightRoot2, blackSalt, usedUpCard, wrongCard] as const;
 
+export const copperWire1: FakeInputCard = {
+  cardId: 'card-6',
+  code: 'WIRE-1',
+  name: 'Copper wire',
+};
+export const copperWire2: FakeInputCard = {
+  cardId: 'card-7',
+  code: 'WIRE-2',
+  name: 'Copper wire',
+};
+export const powerCell: FakeInputCard = { cardId: 'card-8', code: 'CELL-1', name: 'Power cell' };
+
+/** The item cards that the technical workbench takes. */
+export const sampleComponents = [copperWire1, copperWire2, powerCell] as const;
+
 export const samplePickupCode = 'K7QM2X';
 
 export interface FakeWorkbenchOptions {
   readonly cards?: readonly FakeInputCard[];
   /** What every mix comes to; it makes `product` when absent. */
   readonly comesTo?: 'made' | 'beyondSkill' | 'nothing';
-  readonly product?: FakeSubstance;
+  readonly product?: FakeSubstance | FakeItem;
   readonly failureUsesUpCards?: boolean;
   readonly maximumCards?: number;
   /** The wait time in force. */
@@ -179,7 +203,7 @@ export class FakeWorkbench {
   }
 
   private readCard(code: string, benchCardIds: readonly string[]): Response {
-    const { cards = sampleInputs } = this.options;
+    const { cards = this.sampleCards() } = this.options;
     const card = cards.find((known) => known.code === code.trim().toUpperCase());
     if (card === undefined) {
       return errorResponse(404, 'errors.codeNotRecognized');
@@ -293,14 +317,7 @@ export class FakeWorkbench {
       },
       ...(isMade
         ? {
-            entities: [
-              {
-                rel: ['urn:scifilarnetwork:rels:made-substance'],
-                class: ['identified-substance'],
-                properties: substanceFacts(product),
-                links: substanceImageLinks(product),
-              },
-            ],
+            entities: [madeEntity(product)],
           }
         : {}),
       links: [this.screenLink()],
@@ -332,7 +349,14 @@ export class FakeWorkbench {
     };
   }
 
-  private sampleProduct(): FakeSubstance {
+  private sampleCards(): readonly FakeInputCard[] {
+    return this.feature === technicalWorkbenchFeature ? sampleComponents : sampleInputs;
+  }
+
+  private sampleProduct(): FakeSubstance | FakeItem {
+    if (this.feature === technicalWorkbenchFeature) {
+      return sampleItem();
+    }
     return this.feature === medicalChemistryLabFeature ? sampleSubstance() : sampleToxin();
   }
 
@@ -347,6 +371,22 @@ export class FakeWorkbench {
   private jsonAction(name: string, route: string, method: string, title: string) {
     return { name, title, href: `${this.path}${route}`, method, type: 'application/json' };
   }
+}
+
+function madeEntity(product: FakeSubstance | FakeItem) {
+  return 'role' in product
+    ? {
+        rel: ['urn:scifilarnetwork:rels:made-substance'],
+        class: ['identified-substance'],
+        properties: substanceFacts(product),
+        links: substanceImageLinks(product),
+      }
+    : {
+        rel: ['urn:scifilarnetwork:rels:made-item'],
+        class: ['identified-item'],
+        properties: itemFacts(product),
+        links: itemImageLinks(product),
+      };
 }
 
 function secondsLeft({ endsAtMs }: FakeAttempt): number {

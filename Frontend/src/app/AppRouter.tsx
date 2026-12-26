@@ -24,6 +24,7 @@ import { SignedInFrame } from '../signedIn/SignedInFrame';
 import { BiochemistryLabPage } from '../workbenches/BiochemistryLabPage';
 import { MedicalChemistryLabPage } from '../workbenches/MedicalChemistryLabPage';
 import { MyProductsPage } from '../workbenches/MyProductsPage';
+import { TechnicalWorkbenchPage } from '../workbenches/TechnicalWorkbenchPage';
 import { apiBrowserPath } from './apiBrowserPath';
 import { App } from './App';
 import { StoragePage } from '../storage/StoragePage';
@@ -54,6 +55,10 @@ const signedInPages = [
     element: <MedicalChemistryLabPage />,
   },
   { path: `${networkSelectionPath}/:code/biochemistry-lab`, element: <BiochemistryLabPage /> },
+  {
+    path: `${networkSelectionPath}/:code/technical-workbench`,
+    element: <TechnicalWorkbenchPage />,
+  },
   { path: `${networkSelectionPath}/:code/${myProductsPath}`, element: <MyProductsPage /> },
   { path: aboutPath, element: <AboutPage /> },
 ];

@@ -6,10 +6,11 @@ import { useLocale } from '../i18n/LocaleProvider';
 import { errorMessageKey, type MessageKey } from '../i18n/messages';
 import { CardPicture } from '../identification/CardPicture';
 import { Fact } from '../identification/Fact';
+import { ItemFacts } from '../items/ItemFacts';
 import { LoadFailure } from '../networks/PlayerShell';
 import { SubstanceFacts } from '../substances/SubstanceFacts';
 import type { ResultFailure, ShownAttempt } from './useWorkbenchAttempt';
-import type { AttemptOutcome } from './workbench';
+import type { AttemptOutcome, MadeProduct } from './workbench';
 
 /** A running attempt, and then what came of it, in a panel in front of the bench. */
 export function AttemptPanel({
@@ -78,21 +79,35 @@ function Outcome({ outcome }: { readonly outcome: AttemptOutcome }) {
   if (outcome.kind !== 'made') {
     return <p role="status">{t(`workbenches.${outcome.kind}`)}</p>;
   }
-  const { substance, pickupCode } = outcome;
+  const { product, pickupCode } = outcome;
   return (
     <>
       <StatusMessage kind="success">
-        <p>{t('workbenches.made').replace('{0}', () => substance.name)}</p>
+        <p>{t('workbenches.made').replace('{0}', () => product.card.name)}</p>
         <p>
           {t('workbenches.pickupCode')}: <strong className="pickup-code">{pickupCode}</strong>
         </p>
         <p>{t('workbenches.showPickupCode')}</p>
       </StatusMessage>
-      <CardPicture card={substance} />
+      <CardPicture card={product.card} />
       <dl className="property-list">
-        <Fact term={t('substances.name')}>{substance.name}</Fact>
-        <SubstanceFacts card={substance} />
+        <ProductFacts product={product} />
       </dl>
+    </>
+  );
+}
+
+function ProductFacts({ product }: { readonly product: MadeProduct }) {
+  const { t } = useLocale();
+  return product.kind === 'item' ? (
+    <>
+      <Fact term={t('items.name')}>{product.card.name}</Fact>
+      <ItemFacts card={product.card} />
+    </>
+  ) : (
+    <>
+      <Fact term={t('substances.name')}>{product.card.name}</Fact>
+      <SubstanceFacts card={product.card} />
     </>
   );
 }

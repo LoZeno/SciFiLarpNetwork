@@ -16,6 +16,7 @@ import {
   biochemistryLabFeature,
   FakeWorkbench,
   medicalChemistryLabFeature,
+  technicalWorkbenchFeature,
   type WorkbenchFeature,
 } from './fakeWorkbench';
 import { contactsPath, FakeContacts } from './fakeContacts';
@@ -356,6 +357,7 @@ export function fakeApiHandlers(scenario: FakeApiScenario, theme: () => string):
     http.all(`*${medicalAnalysisPath}/*`, ({ request }) => answerMedicalAnalyses(request)),
     ...workbenchHandlers(scenario.medicalChemistryLab, medicalChemistryLabFeature),
     ...workbenchHandlers(scenario.biochemistryLab, biochemistryLabFeature),
+    ...workbenchHandlers(scenario.technicalWorkbench, technicalWorkbenchFeature),
     http.get(`*${characterProductsPath}`, ({ request }) => answerProducts(request)),
     http.get(
       '*/api/v1/device/media/:mediaId/content',
