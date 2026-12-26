@@ -21,7 +21,7 @@ internal static class WorkbenchCards
             IReadOnlyList<Guid> cardIds,
             CancellationToken cancellationToken)
         {
-            if (cardIds.Count is 0 or > WorkbenchRules.MaximumCards)
+            if (cardIds.Count == 0 || cardIds.Count > WorkbenchRules.MaximumCards)
             {
                 return Refused(WorkbenchAnswerOutcome.InvalidCardCount);
             }
