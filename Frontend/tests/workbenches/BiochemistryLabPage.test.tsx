@@ -27,27 +27,9 @@ import {
   type TestLocale,
 } from '../identification/cardPage';
 import { camera } from '../scanning/fakeCamera';
+import { bench, countOnBench, enter, lay, make, words } from './benchActions';
 
 vi.mock('../../src/scanning/qrScanner', () => import('../scanning/fakeCamera'));
-
-const words = {
-  en: {
-    scan: 'Scan card',
-    type: 'Type card code',
-    field: 'Code',
-    add: 'Add card',
-    make: 'Make',
-    reset: 'Reset',
-  },
-  it: {
-    scan: 'Scansiona cartellino',
-    type: 'Digita il codice del cartellino',
-    field: 'Codice',
-    add: 'Aggiungi cartellino',
-    make: 'Crea',
-    reset: 'Svuota',
-  },
-} as const;
 
 const stoppedText = 'This attempt was stopped. Nothing was used up. Try again.';
 const usedUpText = 'A card on the bench was used up elsewhere. Replace it and try again.';
@@ -78,42 +60,9 @@ function openPage(
       locale,
       page,
       features,
-      server: { biochemistryLab: lab, products },
+      server: { workbenches: [lab], products },
     }),
   };
-}
-
-async function enter({ code }: Pick<FakeInputCard, 'code'>, locale: TestLocale = 'en') {
-  const { type, field, add } = words[locale];
-  if (screen.queryByLabelText(field) === null) {
-    await press(type);
-  }
-  fireEvent.change(await screen.findByLabelText(field), { target: { value: code } });
-  await press(add);
-}
-
-/** Puts cards on the bench, one after the other. */
-async function lay(cards: readonly FakeInputCard[], locale: TestLocale = 'en') {
-  for (const [index, card] of cards.entries()) {
-    await enter(card, locale);
-    await waitFor(() => expect(countOnBench()).toBe(index + 1));
-  }
-}
-
-/** Each row of the bench: the input, its mark, its count and its button. */
-function bench() {
-  return [...document.querySelectorAll('.bench-row')].map((row) => row.textContent);
-}
-
-function countOnBench() {
-  return [...document.querySelectorAll('.bench-row-count')]
-    .map((count) => Number(count.textContent?.replace('× ', '')))
-    .reduce((sum, count) => sum + count, 0);
-}
-
-async function make(cards: readonly FakeInputCard[] = [nightRoot1], locale: TestLocale = 'en') {
-  await lay(cards, locale);
-  await press(words[locale].make);
 }
 
 async function startWaiting(cards: readonly FakeInputCard[] = [nightRoot1]) {
@@ -671,7 +620,7 @@ describe('Biochemistry lab page (WEBFORM-23)', () => {
       locale: 'en',
       page: 'biochemistry-lab',
       features: [biochemistryLabFeature],
-      server: { biochemistryLab: lab },
+      server: { workbenches: [lab] },
     });
     await press('Retry');
 

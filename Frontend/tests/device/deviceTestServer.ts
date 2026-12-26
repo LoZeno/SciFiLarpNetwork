@@ -25,7 +25,7 @@ import {
   characterProductsPath,
   type FakeCharacterProducts,
 } from '../../stories/fakeApi/fakeCharacterProducts';
-import { biochemistryLabPath, type FakeWorkbench } from '../../stories/fakeApi/fakeWorkbench';
+import type { FakeWorkbench } from '../../stories/fakeApi/fakeWorkbench';
 import { datapadsPath, type FakeDatapads } from '../../stories/fakeApi/fakeDatapads';
 import { itemIdentificationPath, type FakeItems } from '../../stories/fakeApi/fakeItems';
 import { mailboxPath, type FakeMailbox } from '../../stories/fakeApi/fakeMailbox';
@@ -95,8 +95,8 @@ export interface TestServerOptions {
   readonly substances?: FakeSubstances;
   /** The medical analyses of the signed-in character. */
   readonly medicalAnalyses?: FakeMedicalAnalyses;
-  /** The biochemistry lab, as it is for the signed-in character. */
-  readonly biochemistryLab?: FakeWorkbench;
+  /** The workbenches, as they are for the signed-in character. */
+  readonly workbenches?: readonly FakeWorkbench[];
   /** What the signed-in character made at every workbench. */
   readonly products?: FakeCharacterProducts;
   /** The news of the signed-in network. */
@@ -302,8 +302,9 @@ export function stubDeviceServer(options: TestServerOptions = {}): RecordedReque
       if (options.medicalAnalyses !== undefined && url.pathname.startsWith(medicalAnalysisPath)) {
         return options.medicalAnalyses.answer(method, url.pathname, body);
       }
-      if (options.biochemistryLab !== undefined && url.pathname.startsWith(biochemistryLabPath)) {
-        return options.biochemistryLab.answer(method, url.pathname, body);
+      const workbench = options.workbenches?.find(({ path }) => url.pathname.startsWith(path));
+      if (workbench !== undefined) {
+        return workbench.answer(method, url.pathname, body);
       }
       if (options.products !== undefined && url.pathname === characterProductsPath) {
         return options.products.answer(url);
