@@ -25,7 +25,8 @@ Approved with the user on 2026-12-26.
 - Every player screen that shows the datapad marks a read-only one with **Read-only** (Italian **Sola lettura**).
 - A change to a read-only datapad is refused with `errors.datapadReadOnly`: “This datapad is read-only.” (Italian “Questo datapad è in sola lettura.”).
 - The setting never limits game masters. It is not printed on the card.
-- All cards of a datapad show the same files, so a file copied to one shows on all of them. The dialog's note goes on: “Make one datapad for each hacker, because all its cards share the same files.” (Italian “Crea un datapad per ogni hacker, perché tutti i suoi cartellini condividono gli stessi file.”).
+- All cards of a datapad show the same files, so a file copied to one shows on all of them. That is wanted: it lets a setting have linked devices that share files at once. The dialog's note goes on: “All its cards share the same files. Print only one card if you don't want that.” (Italian “Tutti i suoi cartellini condividono gli stessi file. Stampane uno solo se non lo vuoi.”).
+- [SPEC-72](SPEC-72-workbench-datapads.md) lets players make empty read-write datapads at the technical workbench.
 
 ### Deleting files
 

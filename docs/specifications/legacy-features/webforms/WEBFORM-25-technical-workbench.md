@@ -1,5 +1,7 @@
 # Web feature: Technical assembly workbench
 
+> **Changed on 2026-12-26 (Phase G grooming):** the product of an item marked **Makes an empty datapad** prints as a new datapad with its own card, not as an item card ([SPEC-72](../../SPEC-72-workbench-datapads.md)).
+
 **Legacy route:** `LaboratorioTecnico\NewCreazioneOggetti.aspx`.
 
 ## Observed behavior
