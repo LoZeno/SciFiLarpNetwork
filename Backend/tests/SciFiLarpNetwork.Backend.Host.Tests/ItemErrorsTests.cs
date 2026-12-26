@@ -18,6 +18,7 @@ public sealed class ItemErrorsTests
     [InlineData(ItemOutcome.InvalidEffect, 400, "errors.invalidEffect")]
     [InlineData(ItemOutcome.InvalidCost, 400, "errors.invalidItemCost")]
     [InlineData(ItemOutcome.InvalidCharges, 400, "errors.invalidCharges")]
+    [InlineData(ItemOutcome.InvalidRecipeLevel, 400, "errors.invalidRecipeLevel")]
     [InlineData(ItemOutcome.UnknownItemType, 400, "errors.unknownItemType")]
     [InlineData(ItemOutcome.ItemTypeArchived, 400, "errors.itemTypeArchived")]
     [InlineData(ItemOutcome.UnknownRarity, 400, "errors.unknownRarity")]

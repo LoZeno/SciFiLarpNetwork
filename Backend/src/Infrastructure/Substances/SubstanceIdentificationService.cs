@@ -34,12 +34,9 @@ internal sealed class SubstanceIdentificationService(
             return Refused(SubstanceIdentificationOutcome.NotIdentifiable);
         }
 
-        var type = await query.LoadAsync<SubstanceTypeDocument>(substance.SubstanceTypeId, cancellationToken)
-                   ?? throw new InvalidOperationException(
-                       $"Substance {substance.Id} names the missing substance type {substance.SubstanceTypeId}.");
-        return new SubstanceIdentificationResult(SubstanceIdentificationOutcome.Succeeded, new IdentifiedSubstance(
-            substance.Name, type.Name, substance.Role, substance.Description, substance.Effect, substance.UseMode,
-            substance.Efficacy, substance.ExpiresOn, substance.ImageId, IsUsedUp: !copy.IsActive));
+        return new SubstanceIdentificationResult(
+            SubstanceIdentificationOutcome.Succeeded,
+            await query.DescribeForPlayersAsync(substance, isUsedUp: !copy.IsActive, cancellationToken));
     }
 
     private static SubstanceIdentificationResult Refused(SubstanceIdentificationOutcome outcome) => new(outcome, null);

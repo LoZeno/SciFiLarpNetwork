@@ -10,6 +10,8 @@ import {
   type FakeNetwork,
 } from './FakeApiScenario';
 import { noteAnswer, prepareArrivals } from './fakeArrivals';
+import { characterProductsPath, FakeCharacterProducts } from './fakeCharacterProducts';
+import { biochemistryLabPath, FakeWorkbench } from './fakeWorkbench';
 import { contactsPath, FakeContacts } from './fakeContacts';
 import { datapadsPath, FakeDatapads } from './fakeDatapads';
 import type { FakeCard, FakeCardIdentification } from './fakeCardIdentification';
@@ -234,6 +236,31 @@ export function fakeApiHandlers(scenario: FakeApiScenario, theme: () => string):
       return HttpResponse.error();
     }
   };
+  const biochemistryLab = new FakeWorkbench(scenario.biochemistryLab);
+  for (const [request, interruption] of Object.entries(
+    scenario.biochemistryLab?.interruptions ?? {},
+  )) {
+    biochemistryLab.interrupt(request, interruption);
+  }
+  const answerBiochemistryLab = async (request: Request): Promise<Response> => {
+    const body = request.method === 'GET' ? null : await request.json();
+    try {
+      return biochemistryLab.answer(request.method, new URL(request.url).pathname, body);
+    } catch {
+      return HttpResponse.error();
+    }
+  };
+  const products = new FakeCharacterProducts(scenario.products?.stored);
+  if (scenario.products?.interruption !== undefined) {
+    products.interrupt(scenario.products.interruption);
+  }
+  const answerProducts = (request: Request): Response => {
+    try {
+      return products.answer(new URL(request.url));
+    } catch {
+      return HttpResponse.error();
+    }
+  };
   prepareArrivals(() => {
     scenario.arrivals?.messages?.forEach((message) => mailbox.deliver(message));
     scenario.arrivals?.stories?.forEach((story) => news.publish(story));
@@ -335,6 +362,9 @@ export function fakeApiHandlers(scenario: FakeApiScenario, theme: () => string):
     ),
     http.all(`*${medicalAnalysisPath}`, ({ request }) => answerMedicalAnalyses(request)),
     http.all(`*${medicalAnalysisPath}/*`, ({ request }) => answerMedicalAnalyses(request)),
+    http.all(`*${biochemistryLabPath}`, ({ request }) => answerBiochemistryLab(request)),
+    http.all(`*${biochemistryLabPath}/*`, ({ request }) => answerBiochemistryLab(request)),
+    http.get(`*${characterProductsPath}`, ({ request }) => answerProducts(request)),
     http.get(
       '*/api/v1/device/media/:mediaId/content',
       () => new HttpResponse(fakePicture, { headers: { 'Content-Type': 'image/svg+xml' } }),

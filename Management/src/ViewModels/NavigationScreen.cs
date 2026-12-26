@@ -21,5 +21,6 @@ public enum NavigationScreen
     EventPrints,
     AdministratorAccounts,
     Devices,
-    GameSettings
+    GameSettings,
+    WorkbenchProducts
 }

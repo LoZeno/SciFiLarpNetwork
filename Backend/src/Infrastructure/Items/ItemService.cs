@@ -1,6 +1,5 @@
 using JasperFx.Events;
 using Marten;
-using Marten.Pagination;
 using SciFiLarpNetwork.Backend.Application.Items;
 using SciFiLarpNetwork.Backend.Domain.Events.ItemEvents;
 using SciFiLarpNetwork.Backend.Domain.Items;
@@ -42,7 +41,7 @@ internal sealed class ItemService(AttributedSessionFactory sessions, TimeProvide
         var page = await items
             .OrderBy(item => item.NormalizedName)
             .ThenBy(item => item.Id)
-            .ToPagedListAsync(query.PageNumber, ItemQuery.PageSize, cancellationToken);
+            .ToExistingPageAsync(query.PageNumber, ItemQuery.PageSize, cancellationToken);
         return new ItemPage(
             await session.SummarizeAsync([.. page], cancellationToken),
             (int)page.PageNumber,
@@ -122,6 +121,7 @@ internal sealed class ItemService(AttributedSessionFactory sessions, TimeProvide
             definition.ExpiresOn,
             components,
             recipeKey,
+            RecipeLevels.ForRecipe(definition.RecipeLevel, components.Length > 0),
             source?.Id,
             now)];
         if (source?.ImageId is { } imageId &&
@@ -173,6 +173,7 @@ internal sealed class ItemService(AttributedSessionFactory sessions, TimeProvide
             definition.Cost,
             definition.Charges,
             definition.ExpiresOn,
+            RecipeLevels.ForRecipe(definition.RecipeLevel, current.Components.Length > 0),
             timeProvider.GetUtcNow());
         if (SameDetails(current, changed))
         {
@@ -338,7 +339,8 @@ internal sealed class ItemService(AttributedSessionFactory sessions, TimeProvide
         current.Effect == changed.Effect &&
         current.Cost == changed.Cost &&
         current.Charges == changed.Charges &&
-        current.ExpiresOn == changed.ExpiresOn;
+        current.ExpiresOn == changed.ExpiresOn &&
+        current.RecipeLevel == changed.RecipeLevel;
 
     private static Task<bool> IsNameUsedAsync(IQuerySession session, string normalizedName, Guid itemId,
         CancellationToken cancellationToken) =>

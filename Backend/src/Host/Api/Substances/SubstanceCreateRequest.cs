@@ -18,12 +18,13 @@ public sealed record SubstanceCreateRequest(
     DateOnly? ExpiresOn,
     [property: JsonRequired] SubstanceUseMode UseMode,
     [property: JsonRequired] int Efficacy,
+    [property: JsonRequired] int RecipeLevel,
     IReadOnlyList<SubstanceIngredientRequest>? Ingredients,
     Guid? ClonedFromSubstanceId)
 {
     public SubstanceCreation ToCreation() =>
         new(
-            new SubstanceDefinition(Name, SubstanceTypeId, RarityId, Description, Effect, Cost, ExpiresOn, UseMode, Efficacy),
+            new SubstanceDefinition(Name, SubstanceTypeId, RarityId, Description, Effect, Cost, ExpiresOn, UseMode, Efficacy, RecipeLevel),
             [.. (Ingredients ?? []).Select(ingredient => new SubstanceIngredient(ingredient.SubstanceId, ingredient.Quantity))],
             ClonedFromSubstanceId);
 }

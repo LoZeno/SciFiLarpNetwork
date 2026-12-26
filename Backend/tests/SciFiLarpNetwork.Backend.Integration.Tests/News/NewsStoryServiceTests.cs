@@ -351,8 +351,10 @@ public sealed class NewsStoryServiceTests(AdministratorAuthenticationFactory fac
         Assert.Equal(new { Items = 0, Pages = 1, Total = 0L }, new { Items = page.Items.Count, Pages = page.PageCount, Total = page.TotalCount });
     }
 
-    [Fact]
-    public async Task StoriesAreListedInPagesOfFifty()
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task StoriesAreListedInPagesOfFiftyAndALaterPageIsTheLastOne(int pageNumber)
     {
         var network = await _data.CreateNetworkAsync();
         var author = await _data.CreateCharacterAsync();
@@ -361,9 +363,11 @@ public sealed class NewsStoryServiceTests(AdministratorAuthenticationFactory fac
             await _data.CreateAsync(_data.Content(network, author));
         }
 
-        var page = await Stories.GetStoriesAsync(new NewsStoryQuery(network.NetworkId, null, 2), Token);
+        var page = await Stories.GetStoriesAsync(new NewsStoryQuery(network.NetworkId, null, pageNumber), Token);
 
-        Assert.Equal(new { Items = 1, Pages = 2, Total = 51L }, new { Items = page.Items.Count, Pages = page.PageCount, Total = page.TotalCount });
+        Assert.Equal(
+            new { Items = 1, PageNumber = 2, Pages = 2, Total = 51L },
+            new { Items = page.Items.Count, page.PageNumber, Pages = page.PageCount, Total = page.TotalCount });
     }
 
     [Fact]

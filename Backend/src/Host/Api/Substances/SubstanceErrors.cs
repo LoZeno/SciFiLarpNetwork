@@ -2,6 +2,7 @@ using SciFiLarpNetwork.Backend.Api.CharacterCards;
 using SciFiLarpNetwork.Backend.Api.Items;
 using SciFiLarpNetwork.Backend.Api.Networks;
 using SciFiLarpNetwork.Backend.Api.Skills;
+using SciFiLarpNetwork.Backend.Api.WorkbenchProducts;
 using SciFiLarpNetwork.Backend.Application.Substances;
 
 namespace SciFiLarpNetwork.Backend.Api.Substances;
@@ -55,6 +56,7 @@ public static class SubstanceErrors
             SubstanceOutcome.InvalidCost => BadRequest(InvalidSubstanceCost),
             SubstanceOutcome.InvalidUseMode => BadRequest(InvalidUseMode),
             SubstanceOutcome.InvalidEfficacy => BadRequest(InvalidEfficacy),
+            SubstanceOutcome.InvalidRecipeLevel => BadRequest(ItemErrors.InvalidRecipeLevel),
             SubstanceOutcome.UnknownSubstanceType => BadRequest(UnknownSubstanceType),
             SubstanceOutcome.SubstanceTypeArchived => BadRequest(SubstanceTypeArchived),
             SubstanceOutcome.DifferentRole => BadRequest(DifferentRole),
@@ -81,6 +83,11 @@ public static class SubstanceErrors
             SubstanceOutcome.InvalidPrintId => BadRequest(ItemErrors.InvalidPrintId),
             SubstanceOutcome.NoCopiesSelected => BadRequest(ItemErrors.NoCopiesSelected),
             SubstanceOutcome.UnknownCopies => BadRequest(ItemErrors.UnknownCopies),
+            SubstanceOutcome.UnknownProducts => BadRequest(WorkbenchProductErrors.UnknownProducts),
+            SubstanceOutcome.ProductAlreadyPrinted =>
+                Create(StatusCodes.Status409Conflict, WorkbenchProductErrors.ProductAlreadyPrinted),
+            SubstanceOutcome.ProductCancelled =>
+                Create(StatusCodes.Status409Conflict, WorkbenchProductErrors.ProductCancelled),
             _ => throw new ArgumentOutOfRangeException(nameof(outcome), outcome, "A successful outcome is not an error.")
         };
 
@@ -93,6 +100,8 @@ public static class SubstanceErrors
                 throw WithIds(UnknownSubstances, SubstanceIdsErrorKey, result.UnknownIds),
             { Outcome: SubstanceOutcome.UnknownCopies } =>
                 throw WithIds(ItemErrors.UnknownCopies, ItemErrors.CopyIdsErrorKey, result.UnknownIds),
+            { Outcome: SubstanceOutcome.UnknownProducts } =>
+                throw WithIds(WorkbenchProductErrors.UnknownProducts, WorkbenchProductErrors.ProductIdsErrorKey, result.UnknownIds),
             _ => throw ToApiException(result.Outcome)
         };
 

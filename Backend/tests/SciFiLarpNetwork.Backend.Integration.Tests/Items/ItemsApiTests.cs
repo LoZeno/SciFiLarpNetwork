@@ -129,6 +129,17 @@ public sealed class ItemsApiTests(AdministratorAuthenticationFactory factory) : 
     }
 
     [Fact]
+    public async Task InvalidRecipeLevelReturnsItsCode()
+    {
+        using var client = factory.CreateClient();
+        var token = await AdministratorTokenAsync(client);
+
+        using var response = await CreateItemAsync(client, token, "Medkit", recipeLevel: 100);
+
+        Assert.Equal((HttpStatusCode.BadRequest, "errors.invalidRecipeLevel"), await ErrorAsync(response));
+    }
+
+    [Fact]
     public async Task ComponentIsOfferedQuantityAndRemovalActions()
     {
         using var client = factory.CreateClient();
@@ -395,7 +406,7 @@ public sealed class ItemsApiTests(AdministratorAuthenticationFactory factory) : 
     }
 
     private static async Task<HttpResponseMessage> CreateItemAsync(HttpClient client, string token, string name,
-        object[]? components = null, int cost = 25)
+        object[]? components = null, int cost = 25, int recipeLevel = 0)
     {
         var typeId = await CreateCatalogEntryAsync(client, token, ItemTypesPath, $"Type {name}");
         var rarityId = await CreateCatalogEntryAsync(client, token, RaritiesPath, $"Rarity {name}");
@@ -409,6 +420,7 @@ public sealed class ItemsApiTests(AdministratorAuthenticationFactory factory) : 
             cost,
             charges = 3,
             expiresOn = "2027-05-01",
+            recipeLevel,
             components
         });
     }

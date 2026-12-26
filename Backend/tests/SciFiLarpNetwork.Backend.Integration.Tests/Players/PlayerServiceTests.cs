@@ -249,15 +249,17 @@ public sealed class PlayerServiceTests(AdministratorAuthenticationFactory factor
         Assert.Equal(["Bob_100%"], await NamesAsync(new RosterQuery("_100%", false, 1)));
     }
 
-    [Fact]
-    public async Task PagesHoldFiftyPlayersInRunningNumberOrder()
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task PagesHoldFiftyPlayersInRunningNumberOrderAndALaterPageIsTheLastOne(int pageNumber)
     {
         for (var index = 1; index <= RosterQuery.PageSize + 1; index++)
         {
             await CreatePlayerAsync($"Player {index}");
         }
 
-        var page = await Players.GetPlayersAsync(new RosterQuery(null, false, 2), TestContext.Current.CancellationToken);
+        var page = await Players.GetPlayersAsync(new RosterQuery(null, false, pageNumber), TestContext.Current.CancellationToken);
 
         Assert.Equal(
             new { Names = "Player 51", PageNumber = 2, PageCount = 2, TotalCount = 51L },

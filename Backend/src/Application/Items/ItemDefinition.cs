@@ -1,6 +1,7 @@
 namespace SciFiLarpNetwork.Backend.Application.Items;
 
 /// <summary>The details of an item an administrator types; components and the image are changed separately.</summary>
+/// <param name="RecipeLevel">The level a character needs to make the item; stored as 0 while it has no components.</param>
 public sealed record ItemDefinition(
     string Name,
     Guid ItemTypeId,
@@ -9,4 +10,5 @@ public sealed record ItemDefinition(
     string? Effect,
     int Cost,
     int? Charges,
-    DateOnly? ExpiresOn);
+    DateOnly? ExpiresOn,
+    int RecipeLevel = 0);

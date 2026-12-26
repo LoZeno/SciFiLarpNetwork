@@ -401,8 +401,10 @@ public sealed class MessageServiceTests(AdministratorAuthenticationFactory facto
             strict: true);
     }
 
-    [Fact]
-    public async Task MessagesArePagedByFifty()
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task MessagesArePagedByFiftyAndALaterPageIsTheLastOne(int pageNumber)
     {
         var kira = await _data.CreateCharacterAsync();
         for (var index = 0; index < 51; index++)
@@ -410,7 +412,7 @@ public sealed class MessageServiceTests(AdministratorAuthenticationFactory facto
             await _data.SendAsync(MessageTestData.Draft(kira, kira));
         }
 
-        var page = await Messages.GetMessagesAsync(AllMessages with { PageNumber = 2 }, Token);
+        var page = await Messages.GetMessagesAsync(AllMessages with { PageNumber = pageNumber }, Token);
 
         Assert.Equal(
             new { Count = 1, PageNumber = 2, PageCount = 2, Total = 51L },

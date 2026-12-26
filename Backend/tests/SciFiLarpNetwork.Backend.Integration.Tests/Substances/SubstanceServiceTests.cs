@@ -33,7 +33,7 @@ public sealed class SubstanceServiceTests(AdministratorAuthenticationFactory fac
         Assert.Equal(
             new SubstanceSummary(substance.SubstanceId, "Antidote", definition.SubstanceTypeId, SubstanceRole.Medicine,
                 definition.RarityId, "A clear liquid.", "Heals two wounds.", 25, new DateOnly(2027, 5, 1),
-                SubstanceUseMode.Ingestion, 3, null, substance.Ingredients, false, 1),
+                SubstanceUseMode.Ingestion, 3, 0, null, substance.Ingredients, false, 1),
             substance);
     }
 
@@ -306,7 +306,7 @@ public sealed class SubstanceServiceTests(AdministratorAuthenticationFactory fac
         SubstanceIngredient[] ingredients = [new(salt.SubstanceId, 2)];
         session.Events.StartStream<SubstanceDocument>(substanceId, new SubstanceCreated(substanceId, "Serum", "SERUM",
             antidote.SubstanceTypeId, SubstanceRole.Medicine, antidote.RarityId, null, null, 0, null, SubstanceUseMode.Inert, 0,
-            ingredients, SubstanceRecipes.Key(substanceId, ingredients), null, DateTimeOffset.UtcNow));
+            ingredients, SubstanceRecipes.Key(substanceId, ingredients), 0, null, DateTimeOffset.UtcNow));
 
         var exception = await Record.ExceptionAsync(() => session.SaveChangesAsync(Token));
 
@@ -586,8 +586,10 @@ public sealed class SubstanceServiceTests(AdministratorAuthenticationFactory fac
         Assert.Equal(["Antidote"], page.Substances.Select(substance => substance.Name));
     }
 
-    [Fact]
-    public async Task SubstancesAreListedByNameInPagesOfFifty()
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task SubstancesAreListedByNameInPagesOfFiftyAndALaterPageIsTheLastOne(int pageNumber)
     {
         var type = await data.TypeAsync("Salt", SubstanceRole.Ingredient);
         var rarity = await data.RarityAsync();
@@ -596,9 +598,10 @@ public sealed class SubstanceServiceTests(AdministratorAuthenticationFactory fac
             await data.CreateAsync(SubstanceTestData.Definition($"Ingredient {index:00}", type.SubstanceTypeId, rarity.RarityId));
         }
 
-        var page = await Substances.GetSubstancesAsync(new SubstanceQuery(null, null, false, 2), Token);
+        var page = await Substances.GetSubstancesAsync(new SubstanceQuery(null, null, false, pageNumber), Token);
 
-        Assert.Equal(("Ingredient 51", 2, 51L), (string.Join(',', page.Substances.Select(substance => substance.Name)), page.PageCount, page.TotalCount));
+        Assert.Equal(("Ingredient 51", 2, 2, 51L),
+            (string.Join(',', page.Substances.Select(substance => substance.Name)), page.PageNumber, page.PageCount, page.TotalCount));
     }
 
     [Fact]

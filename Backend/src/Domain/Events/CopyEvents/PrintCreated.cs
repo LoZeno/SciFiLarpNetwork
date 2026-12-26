@@ -13,6 +13,8 @@ namespace SciFiLarpNetwork.Backend.Domain.Events.CopyEvents;
 /// differ, as in an event print; <see langword="null"/> otherwise. Added later as optional, so earlier prints load
 /// unchanged.</param>
 /// <param name="LarpEventId">The event whose print list made the print; <see langword="null"/> for a catalog print.</param>
+/// <param name="ProductIds">The workbench products the copies are for, one for each copy and in the same order;
+/// <see langword="null"/> for any other print.</param>
 public sealed record PrintCreated(
     Guid PrintId,
     CopySubjectKind Kind,
@@ -21,4 +23,5 @@ public sealed record PrintCreated(
     Guid[] CopyIds,
     DateTimeOffset OccurredAtUtc,
     int[]? SubjectCopies = null,
-    Guid? LarpEventId = null);
+    Guid? LarpEventId = null,
+    Guid[]? ProductIds = null);

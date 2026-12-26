@@ -22,7 +22,7 @@ public sealed class CharacterFeatureTests
         var feature = new CharacterFeature("urn:sample", "/api/v1/sample", "sample.title",
             [GameFlag.AccessHacking, GameFlag.AccessCybersecurity]);
 
-        Assert.Equal(isOpen, feature.IsOpenTo(new HashSet<GameFlag> { owned }, hasOpenInbox: false));
+        Assert.Equal(isOpen, feature.IsOpenTo(Access(owned)));
     }
 
     [Fact]
@@ -40,7 +40,17 @@ public sealed class CharacterFeatureTests
     {
         var feature = new CharacterFeature("urn:sample", "/api/v1/sample", "sample.title", RequiresInbox: true);
 
-        Assert.Equal(isOpen, feature.IsOpenTo(new HashSet<GameFlag>(), hasOpenInbox));
+        Assert.Equal(isOpen, feature.IsOpenTo(Access() with { HasOpenInbox = hasOpenInbox }));
+    }
+
+    [Theory]
+    [InlineData(true, true)]
+    [InlineData(false, false)]
+    public void FeatureThatNeedsAProductToCollectOpensOnlyWithOne(bool hasProductToCollect, bool isOpen)
+    {
+        var feature = new CharacterFeature("urn:sample", "/api/v1/sample", "sample.title", RequiresProductToCollect: true);
+
+        Assert.Equal(isOpen, feature.IsOpenTo(Access() with { HasProductToCollect = hasProductToCollect }));
     }
 
     [Fact]
@@ -55,4 +65,7 @@ public sealed class CharacterFeatureTests
         Assert.Throws<ArgumentException>(() =>
             new RequireGameFlagAttribute(GameFlag.AccessHacking, GameFlag.ImprovesHacking));
     }
+
+    private static CharacterAccess Access(params GameFlag[] gameFlags) =>
+        new(gameFlags.ToHashSet(), HasOpenInbox: false, HasProductToCollect: false);
 }

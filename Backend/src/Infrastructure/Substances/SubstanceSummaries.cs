@@ -38,6 +38,7 @@ internal static class SubstanceSummaries
             substance.ExpiresOn,
             substance.UseMode,
             substance.Efficacy,
+            substance.RecipeLevel,
             substance.ImageId,
             [
                 .. substance.Ingredients

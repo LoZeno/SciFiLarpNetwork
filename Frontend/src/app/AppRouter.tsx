@@ -14,12 +14,15 @@ import { IdentifyItemPage } from '../items/IdentifyItemPage';
 import { IdentifySubstancePage } from '../substances/IdentifySubstancePage';
 import { CharacterHomePage } from '../networks/CharacterHomePage';
 import { CreateCredentialsPage } from '../networks/CreateCredentialsPage';
+import { myProductsPath } from '../networks/characterFeatures';
 import { networkSelectionPath, type DeviceNetwork } from '../networks/deviceNetworks';
 import { LastNetworksContext } from '../networks/lastNetworks';
 import { NetworkSelectionPage } from '../networks/NetworkSelectionPage';
 import { NetworkSignInPage } from '../networks/NetworkSignInPage';
 import { NewsPage } from '../news/NewsPage';
 import { SignedInFrame } from '../signedIn/SignedInFrame';
+import { BiochemistryLabPage } from '../workbenches/BiochemistryLabPage';
+import { MyProductsPage } from '../workbenches/MyProductsPage';
 import { apiBrowserPath } from './apiBrowserPath';
 import { App } from './App';
 import { StoragePage } from '../storage/StoragePage';
@@ -45,6 +48,8 @@ const signedInPages = [
   { path: `${networkSelectionPath}/:code/identify-item`, element: <IdentifyItemPage /> },
   { path: `${networkSelectionPath}/:code/identify-substance`, element: <IdentifySubstancePage /> },
   { path: `${networkSelectionPath}/:code/medical-analysis`, element: <MedicalAnalysisPage /> },
+  { path: `${networkSelectionPath}/:code/biochemistry-lab`, element: <BiochemistryLabPage /> },
+  { path: `${networkSelectionPath}/:code/${myProductsPath}`, element: <MyProductsPage /> },
   { path: aboutPath, element: <AboutPage /> },
 ];
 

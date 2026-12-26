@@ -1,6 +1,7 @@
 using JasperFx.Events;
 using Marten.Events.Aggregation;
 using SciFiLarpNetwork.Backend.Domain.Events.ItemEvents;
+using SciFiLarpNetwork.Backend.Domain.Items;
 using SciFiLarpNetwork.Backend.Infrastructure.Items.ItemDocuments;
 
 namespace SciFiLarpNetwork.Backend.Infrastructure.Items;
@@ -34,6 +35,7 @@ public partial class ItemProjection : SingleStreamProjection<ItemDocument, Guid>
                 created.ExpiresOn,
                 [.. created.Components],
                 created.RecipeKey,
+                created.RecipeLevel,
                 ItemSearch.Text(created.Name, created.Description, created.Effect),
                 ImageId: null,
                 IsArchived: false),
@@ -48,12 +50,14 @@ public partial class ItemProjection : SingleStreamProjection<ItemDocument, Guid>
                 Cost = changed.Cost,
                 Charges = changed.Charges,
                 ExpiresOn = changed.ExpiresOn,
+                RecipeLevel = changed.RecipeLevel,
                 SearchText = ItemSearch.Text(changed.Name, changed.Description, changed.Effect)
             },
             ItemComponentsChanged changed when snapshot is not null => snapshot with
             {
                 Components = [.. changed.Components],
-                RecipeKey = changed.RecipeKey
+                RecipeKey = changed.RecipeKey,
+                RecipeLevel = RecipeLevels.ForRecipe(snapshot.RecipeLevel, changed.Components.Length > 0)
             },
             ItemImageSet set when snapshot is not null => snapshot with { ImageId = set.ImageId },
             ItemImageRemoved when snapshot is not null => snapshot with { ImageId = null },

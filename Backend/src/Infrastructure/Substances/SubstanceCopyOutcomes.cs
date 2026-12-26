@@ -18,6 +18,9 @@ internal static class SubstanceCopyOutcomes
             CopyOutcome.UnknownSubjects => SubstanceOutcome.UnknownSubstances,
             CopyOutcome.NoCopiesSelected => SubstanceOutcome.NoCopiesSelected,
             CopyOutcome.UnknownCopies => SubstanceOutcome.UnknownCopies,
+            CopyOutcome.UnknownProducts => SubstanceOutcome.UnknownProducts,
+            CopyOutcome.ProductAlreadyPrinted => SubstanceOutcome.ProductAlreadyPrinted,
+            CopyOutcome.ProductCancelled => SubstanceOutcome.ProductCancelled,
             _ => throw new ArgumentOutOfRangeException(nameof(outcome), outcome, null)
         };
 }

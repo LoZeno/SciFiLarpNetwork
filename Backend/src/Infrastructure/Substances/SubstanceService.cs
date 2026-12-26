@@ -1,6 +1,5 @@
 using JasperFx.Events;
 using Marten;
-using Marten.Pagination;
 using SciFiLarpNetwork.Backend.Application.Substances;
 using SciFiLarpNetwork.Backend.Domain.Events.SubstanceEvents;
 using SciFiLarpNetwork.Backend.Domain.Items;
@@ -50,7 +49,7 @@ internal sealed class SubstanceService(AttributedSessionFactory sessions, TimePr
         var page = await substances
             .OrderBy(substance => substance.NormalizedName)
             .ThenBy(substance => substance.Id)
-            .ToPagedListAsync(query.PageNumber, SubstanceQuery.PageSize, cancellationToken);
+            .ToExistingPageAsync(query.PageNumber, SubstanceQuery.PageSize, cancellationToken);
         return new SubstancePage(
             await session.SummarizeAsync([.. page], cancellationToken),
             (int)page.PageNumber,
@@ -133,6 +132,7 @@ internal sealed class SubstanceService(AttributedSessionFactory sessions, TimePr
                 definition.Efficacy,
                 ingredients,
                 recipeKey,
+                RecipeLevels.ForRecipe(definition.RecipeLevel, ingredients.Length > 0),
                 source?.Id,
                 now)
         ];
@@ -186,6 +186,7 @@ internal sealed class SubstanceService(AttributedSessionFactory sessions, TimePr
             definition.ExpiresOn,
             definition.UseMode,
             definition.Efficacy,
+            RecipeLevels.ForRecipe(definition.RecipeLevel, current.Ingredients.Length > 0),
             timeProvider.GetUtcNow());
         if (SameDetails(current, changed))
         {
@@ -356,7 +357,8 @@ internal sealed class SubstanceService(AttributedSessionFactory sessions, TimePr
         current.Cost == changed.Cost &&
         current.ExpiresOn == changed.ExpiresOn &&
         current.UseMode == changed.UseMode &&
-        current.Efficacy == changed.Efficacy;
+        current.Efficacy == changed.Efficacy &&
+        current.RecipeLevel == changed.RecipeLevel;
 
     private static Task<bool> IsNameUsedAsync(IQuerySession session, string normalizedName, Guid substanceId,
         CancellationToken cancellationToken) =>

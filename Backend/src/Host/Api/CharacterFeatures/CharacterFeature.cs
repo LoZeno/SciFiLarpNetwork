@@ -16,17 +16,21 @@ namespace SciFiLarpNetwork.Backend.Api.CharacterFeatures;
 /// An improvement flag is refused.</param>
 /// <param name="RequiresInbox">Whether the character needs an open inbox on the signed-in network. Its endpoints
 /// check this themselves and answer <c>errors.noSenderInbox</c>.</param>
+/// <param name="RequiresProductToCollect">Whether the home lists the feature only while a workbench product waits for the
+/// character. Its endpoints stay open.</param>
 public sealed record CharacterFeature(
     string Relation,
     string Path,
     string TitleKey,
     IReadOnlyList<GameFlag>? RequiredFlags = null,
-    bool RequiresInbox = false)
+    bool RequiresInbox = false,
+    bool RequiresProductToCollect = false)
 {
     public IReadOnlyList<GameFlag> RequiredFlags { get; } =
         FeatureGameFlags.Checked(RequiredFlags ?? [], nameof(RequiredFlags));
 
-    public bool IsOpenTo(IReadOnlySet<GameFlag> gameFlags, bool hasOpenInbox) =>
-        (hasOpenInbox || !RequiresInbox)
-        && (RequiredFlags.Count == 0 || RequiredFlags.Any(gameFlags.Contains));
+    public bool IsOpenTo(CharacterAccess access) =>
+        (access.HasOpenInbox || !RequiresInbox)
+        && (access.HasProductToCollect || !RequiresProductToCollect)
+        && (RequiredFlags.Count == 0 || RequiredFlags.Any(access.GameFlags.Contains));
 }

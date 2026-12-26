@@ -113,6 +113,10 @@
             <Image Source="{Binding DetailImage, Converter={x:Static conv:ImageBytesConverter.Instance}}" Stretch="Uniform" />
           </Border>
           <TextBlock Margin="0,8,0,0" Classes="section" Text="{Binding ComponentsHeading, Converter={x:Static conv:UpperCaseConverter.Instance}}" />
+          <StackPanel IsVisible="{Binding HasRecipeLevel}" Orientation="Horizontal" Spacing="12">
+            <TextBlock FontWeight="SemiBold" Text="{Binding RecipeLevelLabel}" />
+            <TextBlock Text="{Binding DetailRecipeLevel}" />
+          </StackPanel>
           <ListBox
               Height="120"
               AutomationProperties.Name="{Binding ComponentsHeading}"

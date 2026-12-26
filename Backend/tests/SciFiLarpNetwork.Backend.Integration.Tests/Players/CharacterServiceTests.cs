@@ -287,8 +287,10 @@ public sealed class CharacterServiceTests(AdministratorAuthenticationFactory fac
         Assert.Empty((await Characters.GetCharacterPageOfPlayerAsync(player.PlayerId, false, 1, TestContext.Current.CancellationToken)).Items);
     }
 
-    [Fact]
-    public async Task PlayerCharacterPagesHoldFiftyCharactersInRunningNumberOrder()
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task PlayerCharacterPagesHoldFiftyCharactersInRunningNumberOrderAndALaterPageIsTheLastOne(int pageNumber)
     {
         var player = await CreatePlayerAsync("Ann");
         for (var index = 1; index <= RosterQuery.PageSize + 1; index++)
@@ -296,7 +298,25 @@ public sealed class CharacterServiceTests(AdministratorAuthenticationFactory fac
             await CreateCharacterAsync(player, $"Character {index}");
         }
 
-        var page = await Characters.GetCharacterPageOfPlayerAsync(player.PlayerId, false, 2, TestContext.Current.CancellationToken);
+        var page = await Characters.GetCharacterPageOfPlayerAsync(player.PlayerId, false, pageNumber, TestContext.Current.CancellationToken);
+
+        Assert.Equal(
+            new { Names = "Character 51", PageNumber = 2, PageCount = 2, TotalCount = 51L },
+            new { Names = string.Join(", ", page.Items.Select(character => character.Name)), page.PageNumber, page.PageCount, page.TotalCount });
+    }
+
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task CharacterPagesHoldFiftyCharactersInRunningNumberOrderAndALaterPageIsTheLastOne(int pageNumber)
+    {
+        var player = await CreatePlayerAsync("Ann");
+        for (var index = 1; index <= RosterQuery.PageSize + 1; index++)
+        {
+            await CreateCharacterAsync(player, $"Character {index}");
+        }
+
+        var page = await Characters.SearchCharactersAsync(new RosterQuery(null, false, pageNumber), TestContext.Current.CancellationToken);
 
         Assert.Equal(
             new { Names = "Character 51", PageNumber = 2, PageCount = 2, TotalCount = 51L },

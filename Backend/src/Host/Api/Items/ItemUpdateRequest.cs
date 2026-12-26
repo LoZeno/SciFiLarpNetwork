@@ -15,7 +15,8 @@ public sealed record ItemUpdateRequest(
     string? Effect,
     [property: JsonRequired] int Cost,
     int? Charges,
-    DateOnly? ExpiresOn)
+    DateOnly? ExpiresOn,
+    [property: JsonRequired] int RecipeLevel)
 {
-    public ItemDefinition ToDefinition() => new(Name, ItemTypeId, RarityId, Description, Effect, Cost, Charges, ExpiresOn);
+    public ItemDefinition ToDefinition() => new(Name, ItemTypeId, RarityId, Description, Effect, Cost, Charges, ExpiresOn, RecipeLevel);
 }

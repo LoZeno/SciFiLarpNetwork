@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
 using SciFiLarpNetwork.Backend.Api.CharacterFeatures;
 using SciFiLarpNetwork.Backend.Api.NetworkSignIn;
+using SciFiLarpNetwork.Backend.Api.Workbenches;
 using SciFiLarpNetwork.Backend.Application.CharacterCategories;
 using SciFiLarpNetwork.Backend.Application.Players;
 using SciFiLarpNetwork.Backend.Application.Skills;
@@ -292,17 +293,27 @@ public sealed class CharacterHomeApiTests(AdministratorAuthenticationFactory fac
                 yield return $"{endpoint.DisplayName}: no character session check";
             }
 
-            if (feature.RequiredFlags.Count > 0
-                && !endpoint.Metadata.GetOrderedMetadata<RequireGameFlagAttribute>()
-                    .Any(guard => guard.GameFlags.ToHashSet().SetEquals(feature.RequiredFlags)))
+            if (feature.RequiredFlags.Count > 0 && !ChecksFlags(endpoint, feature))
             {
                 yield return $"{endpoint.DisplayName}: no check for {string.Join(" or ", feature.RequiredFlags)}";
             }
         }
     }
 
+    /// <summary>The workbench check takes the flag of the workbench in the address, which the feature has too.</summary>
+    private static bool ChecksFlags(RouteEndpoint endpoint, CharacterFeature feature) =>
+        endpoint.Metadata.GetMetadata<RequireWorkbenchAccessAttribute>() is not null
+        || endpoint.Metadata.GetOrderedMetadata<RequireGameFlagAttribute>()
+            .Any(guard => guard.GameFlags.ToHashSet().SetEquals(feature.RequiredFlags));
+
+    /// <summary>One controller serves every workbench, so its address holds a parameter in place of the name.</summary>
     private static bool IsUnder(RouteEndpoint endpoint, string path)
     {
+        if (path.StartsWith($"{WorkbenchRoute.Root}/", StringComparison.Ordinal))
+        {
+            path = $"{WorkbenchRoute.Root}/{{{WorkbenchRoute.Parameter}}}";
+        }
+
         var route = $"/{endpoint.RoutePattern.RawText?.TrimStart('/')}";
         return route == path || route.StartsWith($"{path}/", StringComparison.Ordinal);
     }

@@ -192,6 +192,14 @@ describe('Siren API client', () => {
     });
   });
 
+  it('gives an action without a type the default media type of Siren', () => {
+    const action = { name: 'filter', title: 'Filter', href: '/api/v1/items', method: 'GET' };
+
+    expect(parseSirenEntity({ actions: [action] })?.actions?.[0]?.type).toBe(
+      'application/x-www-form-urlencoded',
+    );
+  });
+
   it('does not execute an unsupported action format', async () => {
     const request = vi.fn<typeof fetch>();
     const client = createApiClient(createApiBaseUrl('/api', 'https://network.test'), request);

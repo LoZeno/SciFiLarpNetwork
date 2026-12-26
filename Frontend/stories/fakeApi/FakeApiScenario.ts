@@ -6,6 +6,8 @@ import type { FakeMedicalAnalysesOptions } from './fakeMedicalAnalyses';
 import type { FakeNewsStory } from './fakeNews';
 import type { FakeStorageItem } from './fakeStorage';
 import type { FakeSubstance } from './fakeSubstances';
+import type { FakeCharacterProduct } from './fakeCharacterProducts';
+import type { FakeWorkbenchOptions } from './fakeWorkbench';
 import type { SirenFeature } from './sirenResources';
 
 /** A refusal the fake API answers with: an HTTP status and the stable error code in a Siren error entity. */
@@ -62,6 +64,10 @@ export interface FakeApiScenario {
   readonly substances?: FakeSubstancesScenario;
   /** The samples the character may analyse, and the wait. */
   readonly medicalAnalyses?: FakeMedicalAnalysesScenario;
+  /** The biochemistry lab, and what a mix comes to there. */
+  readonly biochemistryLab?: FakeWorkbenchScenario;
+  /** What the character made at every workbench; nothing when absent. */
+  readonly products?: FakeProductsScenario;
   /** The character's mailbox; empty when absent. Each time the story opens it starts like this again. */
   readonly mailbox?: FakeMailboxScenario;
   /** The news of the network; none when absent. Each time the story opens it starts like this again. */
@@ -104,6 +110,17 @@ export interface FakeSubstancesScenario extends FakeCardsScenario<FakeSubstance>
 export interface FakeMedicalAnalysesScenario extends FakeMedicalAnalysesOptions {
   /** What happens to requests: `GET`, `POST /analyses`, `POST /scanned-analyses`, or `GET /analyses/:id`. */
   readonly interruptions?: Readonly<Record<string, Interruption>>;
+}
+
+export interface FakeWorkbenchScenario extends FakeWorkbenchOptions {
+  /** What happens to requests, such as `GET`, `POST /cards`, `POST /attempts` or `POST /attempts/:id/result`. */
+  readonly interruptions?: Readonly<Record<string, Interruption>>;
+}
+
+export interface FakeProductsScenario {
+  readonly stored?: readonly FakeCharacterProduct[];
+  /** What happens to the first read of the list. */
+  readonly interruption?: Interruption;
 }
 
 export interface FakeCardsScenario<Card> {

@@ -14,6 +14,7 @@ internal sealed record SubstanceProperties(
     DateOnly? ExpiresOn,
     string UseMode,
     int Efficacy,
+    int RecipeLevel,
     Guid? ImageId,
     IReadOnlyList<SubstanceIngredientProperties> Ingredients,
     bool IsArchived,

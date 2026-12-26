@@ -73,6 +73,23 @@ export function sampleToxin(): FakeSubstance {
   });
 }
 
+/** What a player learns of a substance, as the server sends it. */
+export function substanceFacts({
+  qrCode: _qrCode,
+  printedCode: _printedCode,
+  isCardActive,
+  imageId: _imageId,
+  ...facts
+}: FakeSubstance) {
+  return { ...facts, isUsedUp: !isCardActive };
+}
+
+export function substanceImageLinks({ imageId }: FakeSubstance) {
+  return imageId === undefined
+    ? []
+    : [{ rel: [substanceImageRelation], href: `${substanceImagesPath}/${imageId}` }];
+}
+
 export type FakeSubstances = FakeCardIdentification<FakeSubstance>;
 
 type SubstanceRole = FakeSubstance['role'];
@@ -108,21 +125,13 @@ export function fakeSubstances(
   );
 }
 
-function substanceResource({
-  qrCode: _qrCode,
-  printedCode: _printedCode,
-  isCardActive,
-  imageId,
-  ...facts
-}: FakeSubstance) {
+function substanceResource(substance: FakeSubstance) {
   return {
     class: ['identified-substance'],
-    properties: { ...facts, isUsedUp: !isCardActive },
+    properties: substanceFacts(substance),
     links: [
       { rel: [substanceIdentificationRelation], href: substanceIdentificationPath },
-      ...(imageId === undefined
-        ? []
-        : [{ rel: [substanceImageRelation], href: `${substanceImagesPath}/${imageId}` }]),
+      ...substanceImageLinks(substance),
     ],
   };
 }

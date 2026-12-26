@@ -30,7 +30,7 @@ public sealed class ItemServiceTests(AdministratorAuthenticationFactory factory)
         var item = (await data.CreateAsync(definition)).Value!;
 
         var expected = new ItemSummary(item.ItemId, "Medkit", definition.ItemTypeId, definition.RarityId, "A small kit.",
-            "Heals two wounds.", 25, 3, new DateOnly(2027, 5, 1), null, [], false, 1);
+            "Heals two wounds.", 25, 3, new DateOnly(2027, 5, 1), 0, null, [], false, 1);
 
         Assert.Equal(expected, item with { Components = item.Components.Count == 0 ? expected.Components : item.Components });
     }
@@ -242,7 +242,7 @@ public sealed class ItemServiceTests(AdministratorAuthenticationFactory factory)
         await using var session = factory.Services.GetRequiredService<IDocumentStore>().LightweightSession();
         ItemComponent[] components = [new(cell.ItemId, 2)];
         session.Events.StartStream<ItemDocument>(itemId, new ItemCreated(itemId, "Rifle", "RIFLE", blaster.ItemTypeId,
-            blaster.RarityId, null, null, 0, null, null, components, ItemRecipes.Key(itemId, components), null, DateTimeOffset.UtcNow));
+            blaster.RarityId, null, null, 0, null, null, components, ItemRecipes.Key(itemId, components), 0, null, DateTimeOffset.UtcNow));
 
         var exception = await Record.ExceptionAsync(() => session.SaveChangesAsync(Token));
 
@@ -512,8 +512,10 @@ public sealed class ItemServiceTests(AdministratorAuthenticationFactory factory)
         Assert.Equal(["Grenade"], page.Items.Select(item => item.Name));
     }
 
-    [Fact]
-    public async Task ItemsAreListedByNameInPagesOfFifty()
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task ItemsAreListedByNameInPagesOfFiftyAndALaterPageIsTheLastOne(int pageNumber)
     {
         var type = await data.TypeAsync();
         var rarity = await data.RarityAsync();
@@ -522,9 +524,10 @@ public sealed class ItemServiceTests(AdministratorAuthenticationFactory factory)
             await data.CreateAsync(ItemTestData.Definition($"Item {number:D2}", type.ItemTypeId, rarity.RarityId));
         }
 
-        var page = await Items.GetItemsAsync(new ItemQuery(null, null, false, 2), Token);
+        var page = await Items.GetItemsAsync(new ItemQuery(null, null, false, pageNumber), Token);
 
-        Assert.Equal(("Item 51", 2, 51L), (string.Join(',', page.Items.Select(item => item.Name)), page.PageCount, page.TotalCount));
+        Assert.Equal(("Item 51", 2, 2, 51L),
+            (string.Join(',', page.Items.Select(item => item.Name)), page.PageNumber, page.PageCount, page.TotalCount));
     }
 
     [Fact]

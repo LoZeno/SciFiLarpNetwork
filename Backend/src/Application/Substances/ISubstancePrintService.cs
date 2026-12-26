@@ -49,6 +49,15 @@ public interface ISubstancePrintService
     Task<SubstanceResult<SubstanceCardSet>> PrintLinesAsync(Guid printId, IReadOnlyList<PrintLine> lines, Guid larpEventId,
         CancellationToken cancellationToken = default);
 
+    /// <summary>
+    /// Prints one card for each workbench product, in the requested order, and marks the products as printed; all or
+    /// nothing (WEBFORM-23). An archived substance still prints, because the player already paid for it. Sending the same
+    /// <paramref name="printId"/> again with the same products returns the cards already made; with different ones it
+    /// reports <see cref="SubstanceOutcome.PrintIdInUse"/>.
+    /// </summary>
+    Task<SubstanceResult<SubstanceCardSet>> PrintProductsAsync(Guid printId, IReadOnlyList<Guid> productIds,
+        CancellationToken cancellationToken = default);
+
     /// <summary>The cards <see cref="PrintLinesAsync"/> would make, with <see cref="SampleQrCode"/>. Saves nothing.</summary>
     Task<SubstanceResult<SubstanceCardSet>> PreviewLinesAsync(IReadOnlyList<PrintLine> lines, CancellationToken cancellationToken = default);
 }

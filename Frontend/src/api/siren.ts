@@ -18,12 +18,17 @@ export const itemImageRelation = 'urn:scifilarnetwork:rels:item-image';
 export const substanceIdentificationRelation = 'urn:scifilarnetwork:rels:substance-identification';
 export const substanceImageRelation = 'urn:scifilarnetwork:rels:substance-image';
 export const medicalAnalysisRelation = 'urn:scifilarnetwork:rels:medical-analysis';
+export const biochemistryLabRelation = 'urn:scifilarnetwork:rels:biochemistry-lab';
+export const characterProductsRelation = 'urn:scifilarnetwork:rels:character-products';
 export const liveUpdatesRelation = 'urn:scifilarnetwork:rels:live-updates';
 export const mediaContentRelation = 'urn:scifilarnetwork:rels:media-content';
 export const aboutRelation = 'urn:scifilarnetwork:rels:about';
 export const sourceCodeRelation = 'urn:scifilarnetwork:rels:source-code';
 export const helpRelation = 'help';
 export const licenseRelation = 'license';
+
+/** The media type Siren gives an action that names none. */
+const defaultActionType = 'application/x-www-form-urlencoded';
 
 export interface SirenLink {
   readonly rel: readonly string[];
@@ -104,7 +109,7 @@ function parseAction(value: unknown): SirenAction | null {
     typeof value.title !== 'string' ||
     typeof value.href !== 'string' ||
     typeof value.method !== 'string' ||
-    typeof value.type !== 'string'
+    (value.type !== undefined && typeof value.type !== 'string')
   ) {
     return null;
   }
@@ -123,7 +128,7 @@ function parseAction(value: unknown): SirenAction | null {
     title: value.title,
     href: value.href,
     method: value.method,
-    type: value.type,
+    type: value.type ?? defaultActionType,
     ...(parsedFields === undefined
       ? {}
       : { fields: parsedFields.filter((field): field is SirenField => field !== null) }),

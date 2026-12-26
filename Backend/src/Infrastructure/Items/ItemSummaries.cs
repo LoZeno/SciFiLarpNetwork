@@ -34,6 +34,7 @@ internal static class ItemSummaries
             item.Cost,
             item.Charges,
             item.ExpiresOn,
+            item.RecipeLevel,
             item.ImageId,
             [
                 .. item.Components

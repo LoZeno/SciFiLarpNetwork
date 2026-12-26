@@ -21,6 +21,7 @@ public sealed record SubstanceCollectionProperties(
     int MaximumEfficacy,
     int MaximumQuantity,
     int MaximumIngredients,
+    int MaximumRecipeLevel,
     int MaximumCopiesPerSubstance,
     int MaximumCards,
     int MaximumImageByteCount,

@@ -25,7 +25,9 @@ public sealed class SubstanceDefinitionValidatorTests
         { Valid with { Cost = 1_000_000 }, SubstanceOutcome.InvalidCost },
         { Valid with { UseMode = (SubstanceUseMode)99 }, SubstanceOutcome.InvalidUseMode },
         { Valid with { Efficacy = -1 }, SubstanceOutcome.InvalidEfficacy },
-        { Valid with { Efficacy = 1000 }, SubstanceOutcome.InvalidEfficacy }
+        { Valid with { Efficacy = 1000 }, SubstanceOutcome.InvalidEfficacy },
+        { Valid with { RecipeLevel = -1 }, SubstanceOutcome.InvalidRecipeLevel },
+        { Valid with { RecipeLevel = 100 }, SubstanceOutcome.InvalidRecipeLevel }
     };
 
     [Theory]

@@ -13,6 +13,7 @@ public enum SubstanceOutcome
     InvalidCost,
     InvalidUseMode,
     InvalidEfficacy,
+    InvalidRecipeLevel,
     UnknownSubstanceType,
     SubstanceTypeArchived,
 
@@ -47,6 +48,11 @@ public enum SubstanceOutcome
     PrintIdInUse,
     NoCopiesSelected,
     UnknownCopies,
+
+    /// <summary>A workbench product to print does not exist, or is not a substance.</summary>
+    UnknownProducts,
+    ProductAlreadyPrinted,
+    ProductCancelled,
 
     /// <summary>
     /// Another command changed shared data first (an ingredient, a type or a rarity), but not the edited substance

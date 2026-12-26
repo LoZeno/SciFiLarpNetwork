@@ -85,4 +85,7 @@ public sealed class StoragesDatabaseCollection : ICollectionFixture<Administrato
 
 [CollectionDefinition("Substances database")]
 public sealed class SubstancesDatabaseCollection : ICollectionFixture<AdministratorAuthenticationFactory>;
+
+[CollectionDefinition("Workbenches database")]
+public sealed class WorkbenchesDatabaseCollection : ICollectionFixture<AdministratorAuthenticationFactory>;
 #pragma warning restore CA1711

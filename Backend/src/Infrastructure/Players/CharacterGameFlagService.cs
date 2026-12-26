@@ -1,5 +1,6 @@
 using Marten;
 using SciFiLarpNetwork.Backend.Application.Players;
+using SciFiLarpNetwork.Backend.Domain.CharacterSkills;
 using SciFiLarpNetwork.Backend.Domain.GameSettings;
 using SciFiLarpNetwork.Backend.Domain.Skills;
 using SciFiLarpNetwork.Backend.Infrastructure.GameSettings.GameSettingsDocuments;
@@ -13,22 +14,41 @@ internal sealed class CharacterGameFlagService(AttributedSessionFactory sessions
 {
     public async Task<IReadOnlySet<GameFlag>> GetGameFlagsAsync(
         Guid characterId,
+        CancellationToken cancellationToken = default) =>
+        (await LoadAsync(characterId, cancellationToken)).Counting;
+
+    public async Task<int> GetLevelAsync(
+        Guid characterId,
+        GameFlag improvementFlag,
         CancellationToken cancellationToken = default)
+    {
+        var (counting, state, skills) = await LoadAsync(characterId, cancellationToken);
+        return state is not null && counting.Contains(improvementFlag)
+            ? CharacterSkillRules.CountSkills(state, skillId =>
+                skills.TryGetValue(skillId, out var skill) && skill.GameFlags.Contains(improvementFlag))
+            : 0;
+    }
+
+    /// <returns>The flags with an effect, and the character's skills; no state for an unknown character.</returns>
+    private async Task<(IReadOnlySet<GameFlag> Counting, CharacterSkillState? State, IReadOnlyDictionary<Guid, SkillDocument> Skills)>
+        LoadAsync(Guid characterId, CancellationToken cancellationToken)
     {
         await using var query = sessions.QuerySession();
         var character = await query.LoadAsync<CharacterDocument>(characterId, cancellationToken);
         if (character is null)
         {
-            return new HashSet<GameFlag>();
+            return (new HashSet<GameFlag>(), null, new Dictionary<Guid, SkillDocument>());
         }
 
         var open = await query.LoadAsync<OpenToEveryoneDocument>(OpenToEveryoneDocument.StreamId, cancellationToken);
-        Guid[] skillIds = [.. CharacterSkillCatalog.StateOf(character).OwnedSkillIds];
+        var state = CharacterSkillCatalog.StateOf(character);
+        Guid[] skillIds = [.. state.OwnedSkillIds];
         var skills = skillIds.Length == 0
             ? []
             : await query.LoadManyAsync<SkillDocument>(cancellationToken, skillIds);
-        return CountingGameFlags.Of(
+        var counting = CountingGameFlags.Of(
             skills.SelectMany(skill => skill.GameFlags),
             (open?.Values ?? OpenToEveryone.Default).WaivedAccessFlags());
+        return (counting, state, skills.ToDictionary(skill => skill.Id));
     }
 }

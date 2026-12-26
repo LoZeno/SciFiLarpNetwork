@@ -280,7 +280,7 @@ internal sealed class DatapadResources(IApplicationText text, string pathBase, b
     {
         var links = new List<SirenLink>
         {
-            Self(PageHref(query)),
+            Self(PageHref(query with { PageNumber = page.PageNumber })),
             new() { Rel = [SirenRelations.First], Href = PageHref(query with { PageNumber = 1 }) },
             new() { Rel = [SirenRelations.Last], Href = PageHref(query with { PageNumber = page.PageCount }) },
             new() { Rel = [SirenRelations.WithArchived], Href = PageHref(query with { IncludeArchived = true, PageNumber = 1 }) },
@@ -291,7 +291,7 @@ internal sealed class DatapadResources(IApplicationText text, string pathBase, b
             links.Add(new SirenLink
             {
                 Rel = [SirenRelations.Previous],
-                Href = PageHref(query with { PageNumber = Math.Min(page.PageNumber - 1, page.PageCount) })
+                Href = PageHref(query with { PageNumber = page.PageNumber - 1 })
             });
         }
 

@@ -1,6 +1,7 @@
 using JasperFx.Events;
 using Marten.Events.Aggregation;
 using SciFiLarpNetwork.Backend.Domain.Events.SubstanceEvents;
+using SciFiLarpNetwork.Backend.Domain.Items;
 using SciFiLarpNetwork.Backend.Infrastructure.Items;
 using SciFiLarpNetwork.Backend.Infrastructure.Substances.SubstanceDocuments;
 
@@ -37,6 +38,7 @@ public partial class SubstanceProjection : SingleStreamProjection<SubstanceDocum
                 created.Efficacy,
                 [.. created.Ingredients],
                 created.RecipeKey,
+                created.RecipeLevel,
                 ItemSearch.Text(created.Name, created.Description, created.Effect),
                 ImageId: null,
                 IsArchived: false),
@@ -52,12 +54,14 @@ public partial class SubstanceProjection : SingleStreamProjection<SubstanceDocum
                 ExpiresOn = changed.ExpiresOn,
                 UseMode = changed.UseMode,
                 Efficacy = changed.Efficacy,
+                RecipeLevel = changed.RecipeLevel,
                 SearchText = ItemSearch.Text(changed.Name, changed.Description, changed.Effect)
             },
             SubstanceRecipeChanged changed when snapshot is not null => snapshot with
             {
                 Ingredients = [.. changed.Ingredients],
-                RecipeKey = changed.RecipeKey
+                RecipeKey = changed.RecipeKey,
+                RecipeLevel = RecipeLevels.ForRecipe(snapshot.RecipeLevel, changed.Ingredients.Length > 0)
             },
             SubstanceImageSet set when snapshot is not null => snapshot with { ImageId = set.ImageId },
             SubstanceImageRemoved when snapshot is not null => snapshot with { ImageId = null },

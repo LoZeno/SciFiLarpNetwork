@@ -1,4 +1,6 @@
 import {
+  biochemistryLabRelation,
+  characterProductsRelation,
   contactsRelation,
   datapadReaderRelation,
   itemIdentificationRelation,
@@ -27,6 +29,9 @@ export interface CharacterFeature {
   readonly href: string;
 }
 
+/** The last part of the address of My products, which every workbench screen links too. */
+export const myProductsPath = 'my-products';
+
 /** The features this client has a page for; the row that builds a page adds its route here. */
 export const characterFeatureRoutes: readonly CharacterFeatureRoute[] = [
   { relation: mailboxRelation, path: 'mailbox' },
@@ -37,6 +42,8 @@ export const characterFeatureRoutes: readonly CharacterFeatureRoute[] = [
   { relation: itemIdentificationRelation, path: 'identify-item' },
   { relation: substanceIdentificationRelation, path: 'identify-substance' },
   { relation: medicalAnalysisRelation, path: 'medical-analysis' },
+  { relation: biochemistryLabRelation, path: 'biochemistry-lab' },
+  { relation: characterProductsRelation, path: myProductsPath },
 ];
 
 /**

@@ -13,6 +13,9 @@ public static class ItemErrors
     public const string InvalidEffect = "errors.invalidEffect";
     public const string InvalidItemCost = "errors.invalidItemCost";
     public const string InvalidCharges = "errors.invalidCharges";
+
+    /// <summary>A recipe level outside 0 to 99, shared by items and substances.</summary>
+    public const string InvalidRecipeLevel = "errors.invalidRecipeLevel";
     public const string UnknownItemType = "errors.unknownItemType";
     public const string ItemTypeArchived = "errors.itemTypeArchived";
     public const string UnknownRarity = "errors.unknownRarity";
@@ -57,6 +60,7 @@ public static class ItemErrors
             ItemOutcome.InvalidEffect => BadRequest(InvalidEffect),
             ItemOutcome.InvalidCost => BadRequest(InvalidItemCost),
             ItemOutcome.InvalidCharges => BadRequest(InvalidCharges),
+            ItemOutcome.InvalidRecipeLevel => BadRequest(InvalidRecipeLevel),
             ItemOutcome.UnknownItemType => BadRequest(UnknownItemType),
             ItemOutcome.ItemTypeArchived => BadRequest(ItemTypeArchived),
             ItemOutcome.UnknownRarity => BadRequest(UnknownRarity),

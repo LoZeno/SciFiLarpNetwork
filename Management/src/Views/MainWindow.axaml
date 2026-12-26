@@ -19,6 +19,7 @@
     xmlns:accounts="using:SciFiLarpNetwork.Management.Views.AdministratorAccounts"
     xmlns:datapads="using:SciFiLarpNetwork.Management.Views.Datapads"
     xmlns:devices="using:SciFiLarpNetwork.Management.Views.Devices"
+    xmlns:workbenchProducts="using:SciFiLarpNetwork.Management.Views.WorkbenchProducts"
     xmlns:gameSettings="using:SciFiLarpNetwork.Management.Views.GameSettings"
     xmlns:hud="using:SciFiLarpNetwork.Management.Views.Hud"
     xmlns:layout="using:SciFiLarpNetwork.Management.Views.Layout"
@@ -276,6 +277,11 @@
               <layout:ScreenScrollViewer Classes="screen" IsVisible="{Binding IsGameSettingsOpen}">
                 <layout:FillViewport>
                   <gameSettings:GameSettingsScreenView DataContext="{Binding GameSettings}" />
+                </layout:FillViewport>
+              </layout:ScreenScrollViewer>
+              <layout:ScreenScrollViewer Classes="screen" IsVisible="{Binding IsWorkbenchProductsOpen}">
+                <layout:FillViewport>
+                  <workbenchProducts:WorkbenchProductScreenView DataContext="{Binding WorkbenchProducts}" />
                 </layout:FillViewport>
               </layout:ScreenScrollViewer>
             </Grid>

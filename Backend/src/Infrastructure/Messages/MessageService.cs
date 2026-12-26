@@ -1,5 +1,4 @@
 using Marten;
-using Marten.Pagination;
 using SciFiLarpNetwork.Backend.Application.Messages;
 using SciFiLarpNetwork.Backend.Domain.Events.MessageEvents;
 using SciFiLarpNetwork.Backend.Infrastructure.Administration;
@@ -39,7 +38,7 @@ internal sealed class MessageService(
         var page = await messages
             .OrderByDescending(message => message.SentAtUtc)
             .ThenByDescending(message => message.Id)
-            .ToPagedListAsync(query.PageNumber, MessageQuery.PageSize, cancellationToken);
+            .ToExistingPageAsync(query.PageNumber, MessageQuery.PageSize, cancellationToken);
         var inboxes = await MessageInboxes.LoadAsync(session, page.Select(message => message.SenderInboxId), cancellationToken);
         return new MessagePage(
             page.Select(message => new MessageSummary(

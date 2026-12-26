@@ -304,9 +304,12 @@ public sealed class PlayerApiTests(AdministratorAuthenticationFactory factory) :
     {
         using var client = factory.CreateClient();
         var token = await AdministratorTokenAsync(client);
-        await CreatePlayerAsync(client, token, "Ann");
+        for (var index = 0; index < 51; index++)
+        {
+            await CreatePlayerAsync(client, token, $"Ana B {index}");
+        }
 
-        using var response = await GetAsync(client, token, $"{PlayersPath}?search=a+b&includeArchived=true&page=3");
+        using var response = await GetAsync(client, token, $"{PlayersPath}?search=a+b&includeArchived=true&page=2");
 
         Assert.Equal($"{PlayersPath}?search=a%20b&includeArchived=true",
             (await ReadAsync(response)).LinkHrefOrNull(SirenRelations.Previous));

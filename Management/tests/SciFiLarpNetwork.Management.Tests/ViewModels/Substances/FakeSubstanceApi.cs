@@ -41,6 +41,9 @@ internal sealed class FakeSubstanceApi : IManagementApiClient
     /// <summary>One-shot failures for the next submission of the named action.</summary>
     public Dictionary<string, Exception> SubmitFailures { get; } = [];
 
+    /// <summary>When set, every load fails with it.</summary>
+    public Exception? LoadFailure { get; set; }
+
     public FakeSubstanceType AddType(string name, string role, bool isArchived = false)
     {
         var type = new FakeSubstanceType(Guid.NewGuid(), name, role) { IsArchived = isArchived };
@@ -78,6 +81,11 @@ internal sealed class FakeSubstanceApi : IManagementApiClient
 
     public Task<SirenEntity> GetResourceAsync(string apiBaseUrl, string href, string locale, CancellationToken cancellationToken = default)
     {
+        if (LoadFailure is { } failure)
+        {
+            return Task.FromException<SirenEntity>(failure);
+        }
+
         var parts = href.Split('?');
         var query = parts.Length > 1
             ? parts[1].Split('&').Select(pair => pair.Split('=')).ToDictionary(pair => pair[0], pair => Uri.UnescapeDataString(pair[1]))
@@ -249,6 +257,7 @@ internal sealed class FakeSubstanceApi : IManagementApiClient
         substance.Description = body.TryGetProperty("description", out var description) ? description.GetString() : null;
         substance.Effect = body.TryGetProperty("effect", out var effect) ? effect.GetString() : null;
         substance.Cost = body.GetProperty("cost").GetInt32();
+        substance.RecipeLevel = body.GetProperty("recipeLevel").GetInt32();
         substance.ExpiresOn = body.TryGetProperty("expiresOn", out var expires)
             ? DateOnly.Parse(expires.GetString()!, CultureInfo.InvariantCulture)
             : null;
@@ -527,6 +536,7 @@ internal sealed class FakeSubstanceApi : IManagementApiClient
             description = substance.Description,
             effect = substance.Effect,
             cost = substance.Cost,
+            recipeLevel = substance.RecipeLevel,
             expiresOn = substance.ExpiresOn,
             useMode = substance.UseMode,
             efficacy = substance.Efficacy,

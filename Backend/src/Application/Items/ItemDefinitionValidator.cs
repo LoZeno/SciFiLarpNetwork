@@ -13,5 +13,6 @@ public static class ItemDefinitionValidator
         : !ItemTexts.IsValidText(definition.Effect) ? ItemOutcome.InvalidEffect
         : !ItemTexts.IsValidCost(definition.Cost) ? ItemOutcome.InvalidCost
         : !ItemTexts.IsValidCharges(definition.Charges) ? ItemOutcome.InvalidCharges
+        : !RecipeLevels.IsValid(definition.RecipeLevel) ? ItemOutcome.InvalidRecipeLevel
         : ItemOutcome.Succeeded;
 }

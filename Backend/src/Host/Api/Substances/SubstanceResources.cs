@@ -121,6 +121,7 @@ internal sealed class SubstanceResources(IApplicationText text, string pathBase,
                 SubstanceTexts.MaximumEfficacy,
                 SubstanceRecipes.MaximumQuantity,
                 SubstanceRecipes.MaximumIngredients,
+                RecipeLevels.Maximum,
                 ISubstancePrintService.MaxCopiesPerSubstance,
                 ISubstancePrintService.MaxCards,
                 NetworkImageFormats.MaximumByteCount,
@@ -352,7 +353,7 @@ internal sealed class SubstanceResources(IApplicationText text, string pathBase,
     {
         var links = new List<SirenLink>
         {
-            Self(PageHref(query)),
+            Self(PageHref(query with { PageNumber = page.PageNumber })),
             new() { Rel = [SirenRelations.First], Href = PageHref(query with { PageNumber = 1 }) },
             new() { Rel = [SirenRelations.Last], Href = PageHref(query with { PageNumber = page.PageCount }) },
             new() { Rel = [SirenRelations.WithArchived], Href = PageHref(query with { IncludeArchived = true, PageNumber = 1 }) },
@@ -363,7 +364,7 @@ internal sealed class SubstanceResources(IApplicationText text, string pathBase,
             links.Add(new SirenLink
             {
                 Rel = [SirenRelations.Previous],
-                Href = PageHref(query with { PageNumber = Math.Min(page.PageNumber - 1, page.PageCount) })
+                Href = PageHref(query with { PageNumber = page.PageNumber - 1 })
             });
         }
 
@@ -449,7 +450,8 @@ internal sealed class SubstanceResources(IApplicationText text, string pathBase,
         Field("cost", "number", "substances.cost", substance?.Cost),
         Field("expiresOn", "date", "substances.expiresOn", substance?.ExpiresOn),
         Field("useMode", "text", "substances.useMode", substance?.UseMode),
-        Field("efficacy", "number", "substances.efficacy", substance?.Efficacy)
+        Field("efficacy", "number", "substances.efficacy", substance?.Efficacy),
+        Field("recipeLevel", "number", "substances.recipeLevel", substance?.RecipeLevel ?? 0)
     ];
 
     private SirenField Field<T>(string name, string type, string titleKey, T? value) =>

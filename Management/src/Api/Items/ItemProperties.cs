@@ -8,6 +8,7 @@ internal sealed record ItemProperties(
     string? Description,
     string? Effect,
     int Cost,
+    int RecipeLevel,
     int? Charges,
     DateOnly? ExpiresOn,
     Guid? ImageId,

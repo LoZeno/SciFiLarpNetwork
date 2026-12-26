@@ -145,7 +145,7 @@ internal sealed class MessageResources(IApplicationText text, string pathBase, b
     {
         var links = new List<SirenLink>
         {
-            new() { Rel = ["self"], Href = PageHref(query) },
+            new() { Rel = ["self"], Href = PageHref(query with { PageNumber = page.PageNumber }) },
             new() { Rel = [SirenRelations.First], Href = PageHref(query with { PageNumber = 1 }) },
             new() { Rel = [SirenRelations.Last], Href = PageHref(query with { PageNumber = page.PageCount }) },
             new() { Rel = [SirenRelations.Characters], Href = CharactersPath },
@@ -158,7 +158,7 @@ internal sealed class MessageResources(IApplicationText text, string pathBase, b
             links.Add(new SirenLink
             {
                 Rel = [SirenRelations.Previous],
-                Href = PageHref(query with { PageNumber = Math.Min(page.PageNumber - 1, page.PageCount) })
+                Href = PageHref(query with { PageNumber = page.PageNumber - 1 })
             });
         }
 

@@ -1,5 +1,4 @@
 using System.Collections.ObjectModel;
-using System.Diagnostics;
 using System.Globalization;
 using System.Text.Json;
 using SciFiLarpNetwork.Common.Siren;
@@ -32,13 +31,7 @@ public sealed class MessageScreenViewModel : ScreenViewModel, IDisposable
     private readonly AsyncCommand _openMessageCommand;
     private readonly AsyncCommand _filterCommand;
     private readonly AsyncCommand _liveReloadCommand;
-    private SynchronizationContext? _uiContext;
-    private IAsyncDisposable? _liveUpdates;
-    private bool _isListening;
-    private bool _isDisposed;
-    private string? _liveUpdatesNoteKey;
-    private bool _liveReloadPending;
-    private int _userListLoads;
+    private readonly ScreenLiveUpdates _liveUpdates;
     private SirenEntity? _messages;
     private SirenEntity? _message;
     private SirenEntity? _sent;
@@ -80,6 +73,8 @@ public sealed class MessageScreenViewModel : ScreenViewModel, IDisposable
         _openMessageCommand = new AsyncCommand(() => RunAsync(() => OpenAsync(SelectedMessage?.Href)), HandleUnexpectedFailure);
         _filterCommand = new AsyncCommand(() => RunAsync(() => LoadMessagesCoreAsync(null)), HandleUnexpectedFailure);
         _liveReloadCommand = new AsyncCommand(ReloadShownPageAsync, HandleUnexpectedFailure);
+        _liveUpdates = new ScreenLiveUpdates("messages.liveUpdatesInterrupted", "messages.liveUpdatesUnavailable",
+            NotifyLiveUpdatesNoteChanged, () => _liveReloadCommand.Execute(null));
         PreviousMessagesCommand = new AsyncCommand(
             () => RunAsync(() => LoadMessagesCoreAsync(_messages?.FindLinkHref(SirenRelations.Previous))),
             HandleUnexpectedFailure,
@@ -136,9 +131,9 @@ public sealed class MessageScreenViewModel : ScreenViewModel, IDisposable
     /// Whether live updates are interrupted or unavailable. It has its own line, apart from <see cref="StatusMessage"/>,
     /// so the user's own actions do not hide it and a reconnect clears nothing else.
     /// </summary>
-    public string? LiveUpdatesNote => _liveUpdatesNoteKey is { } key ? Translate(key) : null;
+    public string? LiveUpdatesNote => _liveUpdates.NoteKey is { } key ? Translate(key) : null;
 
-    public bool HasLiveUpdatesNote => _liveUpdatesNoteKey is not null;
+    public bool HasLiveUpdatesNote => _liveUpdates.NoteKey is not null;
 
     public string MessagePage { get; private set; } = string.Empty;
 
@@ -357,15 +352,8 @@ public sealed class MessageScreenViewModel : ScreenViewModel, IDisposable
         await StartListeningAsync();
     });
 
-    /// <summary>Stops listening to live updates. The connection closes in the background.</summary>
-    public void Dispose()
-    {
-        _isDisposed = true;
-        if (Interlocked.Exchange(ref _liveUpdates, null) is { } liveUpdates)
-        {
-            _ = CloseAsync(liveUpdates);
-        }
-    }
+    /// <summary>Stops listening to live updates.</summary>
+    public void Dispose() => _liveUpdates.Dispose();
 
     private protected override void OnLocaleChanged()
     {
@@ -404,28 +392,7 @@ public sealed class MessageScreenViewModel : ScreenViewModel, IDisposable
     /// message or of the filter character's incoming messages. Only the newest load is shown, so a live reload asked
     /// for while the user's own load runs waits for it; otherwise its older page or filter could replace the user's.
     /// </summary>
-    private async Task LoadMessagesCoreAsync(string? href, bool isLiveReload = false)
-    {
-        if (isLiveReload)
-        {
-            await LoadPageAsync(href);
-            return;
-        }
-
-        _userListLoads++;
-        try
-        {
-            await LoadPageAsync(href);
-        }
-        finally
-        {
-            if (--_userListLoads == 0 && _liveReloadPending)
-            {
-                _liveReloadPending = false;
-                _liveReloadCommand.Execute(null);
-            }
-        }
-    }
+    private Task LoadMessagesCoreAsync(string? href) => _liveUpdates.HoldReloadsAsync(() => LoadPageAsync(href));
 
     private async Task LoadPageAsync(string? href)
     {
@@ -479,120 +446,26 @@ public sealed class MessageScreenViewModel : ScreenViewModel, IDisposable
         }
     }
 
-    /// <summary>
-    /// Starts listening once, when the list advertises live updates. Without them the screen still works and shows a
-    /// note that new messages appear only when the list is loaded again.
-    /// </summary>
-    private async Task StartListeningAsync()
-    {
-        if (_isListening || _isDisposed || _messages?.FindLinkHref(SirenRelations.LiveUpdates) is not { } href)
-        {
-            return;
-        }
-
-        _isListening = true;
-        _uiContext = SynchronizationContext.Current;
-        try
-        {
-            var liveUpdates = await ApiClient.ListenForMessagesAsync(ApiBaseUrl, href,
-                new MessageLiveHandlers(OnMessageSentAsync, OnReconnectedAsync, OnConnectionLostAsync));
-            if (_isDisposed)
-            {
-                await CloseAsync(liveUpdates);
-                return;
-            }
-
-            _liveUpdates = liveUpdates;
-            ShowLiveUpdatesNote(null);
-        }
-        catch (Exception failure) when (failure is not OperationCanceledException)
-        {
-            Trace.TraceWarning("Live message updates are unavailable: {0}", failure);
-            _isListening = false;
-            ShowLiveUpdatesNote("messages.liveUpdatesUnavailable");
-        }
-    }
+    private Task StartListeningAsync() =>
+        _liveUpdates.StartAsync(_messages?.FindLinkHref(SirenRelations.LiveUpdates), href =>
+            ApiClient.ListenForMessagesAsync(ApiBaseUrl, href,
+                new MessageLiveHandlers(OnMessageSentAsync, _liveUpdates.OnReconnectedAsync, _liveUpdates.OnConnectionLostAsync)));
 
     /// <summary>
     /// Reloads the shown page when the message belongs on it: it reached the listed character and inbox, if any, and
     /// missed an address when only such messages are listed.
     /// </summary>
-    private Task OnMessageSentAsync(MessageSentNotice notice)
+    private Task OnMessageSentAsync(MessageSentNotice notice) =>
+        (FilterCharacter is not { } character || notice.RecipientIds.Contains(character.CharacterId)) &&
+        (FilterInbox is not { } inbox || notice.RecipientInboxIds.Contains(inbox.InboxId)) &&
+        (!OnlyUndelivered || notice.HasUndelivered)
+            ? _liveUpdates.RequestReloadAsync()
+            : Task.CompletedTask;
+
+    private void NotifyLiveUpdatesNoteChanged()
     {
-        if ((FilterCharacter is not { } character || notice.RecipientIds.Contains(character.CharacterId)) &&
-            (FilterInbox is not { } inbox || notice.RecipientInboxIds.Contains(inbox.InboxId)) &&
-            (!OnlyUndelivered || notice.HasUndelivered))
-        {
-            OnScreen(() => _liveReloadCommand.Execute(null));
-        }
-
-        return Task.CompletedTask;
-    }
-
-    /// <summary>
-    /// Notices sent while the connection was down are lost, so the shown page is loaded again; the interruption note,
-    /// if it is still shown, goes away.
-    /// </summary>
-    private Task OnReconnectedAsync()
-    {
-        OnScreen(() =>
-        {
-            if (_liveUpdatesNoteKey == "messages.liveUpdatesInterrupted")
-            {
-                ShowLiveUpdatesNote(null);
-            }
-
-            _liveReloadCommand.Execute(null);
-        });
-        return Task.CompletedTask;
-    }
-
-    /// <summary>
-    /// Says that live updates stopped. While the connection is still retrying the note says so; once it has stopped
-    /// for good the connection is released, so the next load of the screen listens again.
-    /// </summary>
-    private Task OnConnectionLostAsync(bool stillRetrying)
-    {
-        OnScreen(() =>
-        {
-            if (_isDisposed)
-            {
-                return;
-            }
-
-            ShowLiveUpdatesNote(stillRetrying ? "messages.liveUpdatesInterrupted" : "messages.liveUpdatesUnavailable");
-            if (stillRetrying)
-            {
-                return;
-            }
-
-            _isListening = false;
-            if (Interlocked.Exchange(ref _liveUpdates, null) is { } liveUpdates)
-            {
-                _ = CloseAsync(liveUpdates);
-            }
-        });
-        return Task.CompletedTask;
-    }
-
-    private void ShowLiveUpdatesNote(string? key)
-    {
-        _liveUpdatesNoteKey = key;
         OnPropertyChanged(nameof(LiveUpdatesNote));
         OnPropertyChanged(nameof(HasLiveUpdatesNote));
-    }
-
-    /// <summary>Live updates arrive on a background thread; the screen changes on the thread that opened it.</summary>
-    private void OnScreen(Action change)
-    {
-        if (_uiContext is { } context)
-        {
-            context.Post(_ => change(), null);
-        }
-        else
-        {
-            change();
-        }
     }
 
     /// <summary>
@@ -601,36 +474,18 @@ public sealed class MessageScreenViewModel : ScreenViewModel, IDisposable
     /// </summary>
     private async Task ReloadShownPageAsync()
     {
-        if (_isDisposed || _messages?.FindLinkHref("self") is not { } shown)
+        if (!_liveUpdates.MayReload() || _messages?.FindLinkHref("self") is not { } shown)
         {
-            return;
-        }
-
-        if (_userListLoads > 0)
-        {
-            _liveReloadPending = true;
             return;
         }
 
         try
         {
-            await LoadMessagesCoreAsync(shown, isLiveReload: true);
+            await LoadPageAsync(shown);
         }
         catch (Exception failure) when (IsExpectedFailure(failure))
         {
             StatusMessage = Report(failure);
-        }
-    }
-
-    private static async Task CloseAsync(IAsyncDisposable liveUpdates)
-    {
-        try
-        {
-            await liveUpdates.DisposeAsync();
-        }
-        catch (Exception failure)
-        {
-            Trace.TraceWarning("Closing the live message updates failed: {0}", failure);
         }
     }
 

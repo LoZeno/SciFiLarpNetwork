@@ -1159,6 +1159,93 @@ button.tree-item:hover {
   width: 100%;
 }
 
+/* The workbenches; My products shares the mailbox's panel and list. */
+.bench {
+  display: grid;
+  width: 100%;
+  gap: 10px;
+}
+
+.bench :is(h3, p) {
+  margin: 0;
+}
+
+.bench-rows {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.bench-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  padding: 8px 8px 8px 16px;
+}
+
+.bench-row-name {
+  min-width: 0;
+  flex: 1 1 140px;
+  overflow-wrap: anywhere;
+}
+
+.bench-row-used-up,
+.product-row-state {
+  color: var(--hud-heading);
+  text-transform: uppercase;
+}
+
+.bench-row-count,
+.pickup-code {
+  font-variant-numeric: tabular-nums;
+}
+
+.pickup-code {
+  font-size: 1.2em;
+  letter-spacing: 0.12em;
+}
+
+a.workbench-link {
+  display: inline-flex;
+  align-items: center;
+  text-decoration: none;
+}
+
+.products-show-all {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  gap: 10px;
+}
+
+.products-show-all input {
+  width: 18px;
+  height: 18px;
+}
+
+.product-row {
+  display: grid;
+  gap: 6px;
+  padding: 12px 16px;
+}
+
+.product-row-heading {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 2px 12px;
+}
+
+.product-row-name {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  color: var(--hud-heading);
+  font-weight: 700;
+}
+
 /* The mailbox; the news feed shares its panel, list and rows. */
 .mailbox-panel {
   width: min(100%, 960px);

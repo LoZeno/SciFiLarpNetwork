@@ -12,5 +12,10 @@ internal enum CopyOutcome
     TooManyCards,
     UnknownSubjects,
     NoCopiesSelected,
-    UnknownCopies
+    UnknownCopies,
+
+    /// <summary>A workbench product of the print does not exist, or is not of the catalog's kind.</summary>
+    UnknownProducts,
+    ProductAlreadyPrinted,
+    ProductCancelled
 }

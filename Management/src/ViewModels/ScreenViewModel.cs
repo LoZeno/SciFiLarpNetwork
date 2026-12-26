@@ -152,6 +152,25 @@ public abstract class ScreenViewModel : ObservableViewModel, IManagementScreen
     }
 
     /// <summary>
+    /// Tells the user what was done and loads what the screen shows again. What was done is told even when only the
+    /// reload fails, or the user would do it once more. An ended session is reported like everywhere else.
+    /// </summary>
+    /// <param name="notReloadedKey">The text added to <paramref name="result"/> when the reload fails.</param>
+    private protected async Task ReportAndReloadAsync(string result, Func<Task> reload, string notReloadedKey)
+    {
+        StatusMessage = result;
+        try
+        {
+            await reload();
+        }
+        catch (Exception failure) when (IsExpectedFailure(failure)
+                                        && failure is not ManagementApiException { StatusCode: HttpStatusCode.Unauthorized })
+        {
+            StatusMessage = $"{result} {Translate(notReloadedKey)}";
+        }
+    }
+
+    /// <summary>
     /// Submits a dialog's change. A failure is shown in the dialog, which stays open; after a stale-version conflict
     /// <paramref name="reloadAfterConflict"/> loads the latest values into the dialog.
     /// </summary>
@@ -178,9 +197,13 @@ public abstract class ScreenViewModel : ObservableViewModel, IManagementScreen
         }
     }
 
+    /// <summary>
+    /// Whether a screen can tell the user about the failure. Screens pass no cancellation token, so a
+    /// <see cref="TaskCanceledException"/> can only be the HTTP client's timeout.
+    /// </summary>
     private protected static bool IsExpectedFailure(Exception failure) =>
-        failure is ManagementApiException or HttpRequestException or JsonException or InvalidOperationException
-            or UriFormatException;
+        failure is ManagementApiException or HttpRequestException or TaskCanceledException or JsonException
+            or InvalidOperationException or UriFormatException;
 
     private protected string Report(Exception failure)
     {
@@ -193,7 +216,7 @@ public abstract class ScreenViewModel : ObservableViewModel, IManagementScreen
                 }
 
                 return Describe(apiFailure);
-            case HttpRequestException:
+            case HttpRequestException or TaskCanceledException:
                 return Translate("app.connectionError");
             case UriFormatException:
                 return Translate("validation.invalid");

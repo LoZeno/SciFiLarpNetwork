@@ -16,6 +16,8 @@ internal sealed class FakeItem(Guid id, string name, Guid itemTypeId, Guid rarit
 
     public int Cost { get; set; }
 
+    public int RecipeLevel { get; set; }
+
     public int? Charges { get; set; }
 
     public DateOnly? ExpiresOn { get; set; }

@@ -1,11 +1,11 @@
-import { useState } from 'react';
 import { HudButton } from '../hud/HudButton';
 import { StatusMessage } from '../hud/StatusMessage';
 import { TitledPanel } from '../hud/TitledPanel';
 import { useLocale } from '../i18n/LocaleProvider';
+import { CardPicture } from './CardPicture';
 import type { CardKind, IdentifiedCard } from './cardIdentification';
 
-/** What the player learns from a card, in a panel in front of the scan panel. A picture that cannot be loaded is left out. */
+/** What the player learns from a card, in a panel in front of the scan panel. */
 export function IdentifiedCardPanel<Card extends IdentifiedCard>({
   kind: { words, Facts },
   card,
@@ -16,7 +16,6 @@ export function IdentifiedCardPanel<Card extends IdentifiedCard>({
   readonly onClose: () => void;
 }) {
   const { t } = useLocale();
-  const [hasPicture, setHasPicture] = useState(card.pictureAddress !== null);
 
   return (
     <div className="front-panel">
@@ -26,14 +25,7 @@ export function IdentifiedCardPanel<Card extends IdentifiedCard>({
             <p>{t(words.usedUp)}</p>
           </StatusMessage>
         )}
-        {hasPicture && card.pictureAddress !== null && (
-          <img
-            className="content-picture"
-            src={card.pictureAddress}
-            alt={card.name}
-            onError={() => setHasPicture(false)}
-          />
-        )}
+        <CardPicture card={card} />
         <dl className="property-list">
           <Facts card={card} />
         </dl>
