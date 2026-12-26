@@ -3,7 +3,11 @@ import { expect, userEvent, within } from 'storybook/test';
 import type { MessageKey } from '../../src/i18n/messages';
 import { networkSelectionPath } from '../../src/networks/deviceNetworks';
 import { StoragePage } from '../../src/storage/StoragePage';
-import type { FakeNetwork, FakeStorageScenario } from '../fakeApi/FakeApiScenario';
+import type {
+  FakeEncryptionScenario,
+  FakeNetwork,
+  FakeStorageScenario,
+} from '../fakeApi/FakeApiScenario';
 import { sampleFile, sampleFolder, storageFeature } from '../fakeApi/fakeStorage';
 import { playerStory, storyText } from '../support/playerStory';
 
@@ -41,7 +45,12 @@ const stored = [
   }),
 ];
 
-function at(storage: FakeStorageScenario) {
+const encrypted = [
+  sampleFolder({ encryptionLevel: 2 }),
+  sampleFile({ parentFolderId: 'folder-notes', encryptionLevel: 3 }),
+];
+
+function at(storage: FakeStorageScenario, encryption: FakeEncryptionScenario = {}) {
   return playerStory({
     route: {
       path: `${networkSelectionPath}/:code/storage`,
@@ -52,6 +61,7 @@ function at(storage: FakeStorageScenario) {
       device: [publicNet],
       session: { title: 'Captain', name: 'Kira', features: [storageFeature] },
       storage,
+      encryption,
     },
   });
 }
@@ -167,5 +177,92 @@ export const Full: Story = {
     await userEvent.type(await field(context, 'storage.folderName'), 'Plans');
     await press(context, storyText(context, 'common.save'));
     await expectText(context, 'errors.storageFull');
+  },
+};
+
+/** Opens the encryption of a file, whose pop-over is in front of the page. */
+async function encryptFile(context: StoryContext, name: string) {
+  await press(context, name);
+  await press(context, storyText(context, 'encryption.encrypt'));
+}
+
+function inFront(context: StoryContext) {
+  return within(context.canvasElement.ownerDocument.body);
+}
+
+export const EncryptedItems: Story = {
+  parameters: at({ stored: encrypted }),
+  play: async (context) => {
+    await press(context, 'Notes');
+    await expect(await within(context.canvasElement).findByText(/3$/)).toBeInTheDocument();
+  },
+};
+
+export const EncryptionCode: Story = {
+  parameters: at({ stored }, { canApproveOwn: true }),
+  play: async (context) => {
+    await encryptFile(context, 'Supply run');
+    await expect(await inFront(context).findByText('K7M2Q1')).toBeVisible();
+  },
+};
+
+export const EncryptionRaisesLevel: Story = {
+  parameters: at({ stored }, { helperLevel: 2 }),
+  play: async (context) => {
+    await encryptFile(context, 'Supply run');
+    await expect(
+      await inFront(context).findByRole('button', {
+        name: storyText(context, 'encryption.confirm'),
+      }),
+    ).toBeVisible();
+  },
+};
+
+export const EncryptionLowersLevel: Story = {
+  parameters: at({ stored: encrypted }, { helperLevel: 2 }),
+  play: async (context) => {
+    await press(context, 'Notes');
+    await encryptFile(context, 'Memo');
+    await expect(
+      await inFront(context).findByRole('button', {
+        name: storyText(context, 'encryption.confirmAnyway'),
+      }),
+    ).toBeVisible();
+  },
+};
+
+/** The first answer already says that the code has expired. */
+export const EncryptionCodeExpired: Story = {
+  parameters: at(
+    { stored },
+    { interruptions: { 'GET /encryption-requests/:id': { status: 404, code: 'errors.notFound' } } },
+  ),
+  play: async (context) => {
+    await encryptFile(context, 'Supply run');
+    await expect(
+      await inFront(context).findByRole(
+        'button',
+        { name: storyText(context, 'encryption.newCode') },
+        { timeout: 5000 },
+      ),
+    ).toBeVisible();
+  },
+};
+
+export const MoveLowersProtection: Story = {
+  parameters: at({
+    stored: [sampleFolder({ encryptionLevel: 2 }), sampleFile({ parentFolderId: 'folder-notes' })],
+  }),
+  play: async (context) => {
+    await press(context, 'Notes');
+    await press(context, 'Memo');
+    await press(context, storyText(context, 'storage.moveFile'));
+    await userEvent.selectOptions(await inFront(context).findByRole('combobox'), '');
+    await press(context, storyText(context, 'storage.move'));
+    await expect(
+      await inFront(context).findByRole('button', {
+        name: storyText(context, 'encryption.moveAnyway'),
+      }),
+    ).toBeVisible();
   },
 };

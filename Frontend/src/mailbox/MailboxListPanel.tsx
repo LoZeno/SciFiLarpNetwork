@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
+import { EncryptionMark } from '../encryption/EncryptionMark';
 import { LoadingLine } from '../hud/Crt';
 import { HudButton } from '../hud/HudButton';
 import { TitledPanel } from '../hud/TitledPanel';
@@ -142,6 +143,7 @@ function MessageRow({
       <span className="mailbox-row-heading">
         {isUnread && <span className="mailbox-unread-mark">{t('mailbox.unread')}</span>}
         <span className="mailbox-row-title">{message.title}</span>
+        <EncryptionMark level={message.encryptionLevel} />
       </span>
       <span className="mailbox-row-details">
         <span className="mailbox-row-address">

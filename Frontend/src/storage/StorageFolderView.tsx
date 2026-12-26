@@ -1,12 +1,15 @@
 import { useState } from 'react';
 import type { ClientRequests } from '../api/clientRequests';
 import type { RequestPreview } from '../content/useContentPreview';
+import { EncryptionMark } from '../encryption/EncryptionMark';
 import { HudButton } from '../hud/HudButton';
+import { SuccessNotice } from '../hud/SuccessNotice';
 import { TitledPanel } from '../hud/TitledPanel';
 import { usePanelResize } from '../hud/usePanelResize';
 import { useLocale } from '../i18n/LocaleProvider';
-import type { StorageFolder } from './storage';
+import type { Storage, StorageFolder } from './storage';
 import { alreadyRemoved, existingItem } from './storageCommands';
+import { StorageEncryption } from './StorageEncryption';
 import { StorageItemForm } from './StorageItemForm';
 import { StorageMoveForm } from './StorageMoveForm';
 import { StorageRemoval } from './StorageRemoval';
@@ -21,8 +24,10 @@ type Mode = 'details' | 'rename' | 'move';
  */
 export function StorageFolderView({
   folder,
+  folders,
   destinations,
   requests,
+  readStorage,
   requestPreview,
   isLostAccess,
   onChanged,
@@ -31,9 +36,11 @@ export function StorageFolderView({
   onClose,
 }: {
   readonly folder: StorageFolder;
+  readonly folders: readonly StorageFolder[];
   /** Where the folder can go: never into itself or a folder inside it. */
   readonly destinations: readonly StorageDestination[];
   readonly requests: ClientRequests;
+  readonly readStorage: () => Promise<Storage>;
   readonly requestPreview: RequestPreview;
   readonly isLostAccess: (code: string) => boolean;
   readonly onChanged: () => void;
@@ -44,6 +51,8 @@ export function StorageFolderView({
   const { t } = useLocale();
   const [mode, setMode] = useState<Mode>('details');
   const [confirming, setConfirming] = useState(false);
+  const [encrypting, setEncrypting] = useState(false);
+  const [savedLevel, setSavedLevel] = useState<number | null>(null);
   const [savedVersion, setSavedVersion] = useState(0);
   const { box, rememberHeight } = usePanelResize(mode !== 'details');
   const target = existingItem(
@@ -56,6 +65,8 @@ export function StorageFolderView({
   function show(next: Mode) {
     rememberHeight();
     setConfirming(false);
+    setEncrypting(false);
+    setSavedLevel(null);
     setMode(next);
   }
 
@@ -90,9 +101,11 @@ export function StorageFolderView({
           key={target.version}
           target={target}
           name={folder.name}
-          parentFolderId={folder.parentFolderId}
+          placed={folder}
+          folders={folders}
           destinations={destinations}
           requests={requests}
+          readStorage={readStorage}
           isLostAccess={isLostAccess}
           onMoved={changed}
           onRemoved={onRemoved}
@@ -102,11 +115,18 @@ export function StorageFolderView({
       )}
       {mode === 'details' && (
         <TitledPanel title={folder.name} className="storage-panel">
+          <EncryptionMark level={folder.encryptionLevel} />
+          {savedLevel !== null && (
+            <SuccessNotice key={savedVersion} onClose={() => setSavedLevel(null)}>
+              <p>{t('encryption.saved').replace('{0}', String(savedLevel))}</p>
+            </SuccessNotice>
+          )}
           <div className="form-buttons">
             <HudButton variant="main" onClick={() => show('rename')}>
               {t('storage.renameFolder')}
             </HudButton>
             <HudButton onClick={() => show('move')}>{t('storage.moveFolder')}</HudButton>
+            <HudButton onClick={() => setEncrypting(true)}>{t('encryption.encrypt')}</HudButton>
             <HudButton onClick={() => setConfirming(true)}>{t('storage.removeFolder')}</HudButton>
             <HudButton onClick={onClose}>{t('common.close')}</HudButton>
           </div>
@@ -119,6 +139,18 @@ export function StorageFolderView({
             onRemoved={onRemoved}
             onReload={reload}
             onCancel={() => setConfirming(false)}
+          />
+          <StorageEncryption
+            open={encrypting}
+            target={target}
+            name={folder.name}
+            requests={requests}
+            isLostAccess={isLostAccess}
+            onEncrypted={(version, level) => {
+              changed(version);
+              setSavedLevel(level);
+            }}
+            onClose={(isOutdated) => (isOutdated ? reload() : setEncrypting(false))}
           />
         </TitledPanel>
       )}

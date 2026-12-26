@@ -946,6 +946,47 @@ a {
   width: 100%;
 }
 
+.encryption-panel {
+  width: min(100%, 720px);
+}
+
+.encryption-panel .hud-panel > * {
+  max-width: 100%;
+}
+
+.encryption-panel .hacking-simulation {
+  width: 100%;
+}
+
+.encryption-panel .hacking-terminal {
+  height: min(320px, 40vh);
+}
+
+.encryption-code {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 20px;
+}
+
+.encryption-code p {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+}
+
+.encryption-code strong {
+  color: var(--hud-heading);
+  font-size: 2rem;
+  letter-spacing: 0.15em;
+}
+
+.qr-code {
+  width: 180px;
+  max-width: 100%;
+  height: auto;
+}
+
 /* A text field drawn as dots: browsers offer to save only password fields, and these terminals are shared. */
 .masked-code {
   -webkit-text-security: disc;
@@ -1129,7 +1170,7 @@ button.tree-item:hover {
   cursor: default;
 }
 
-.tree-item-lock {
+.lock-mark {
   display: inline-flex;
   flex: 0 0 auto;
   align-items: baseline;
@@ -1137,7 +1178,7 @@ button.tree-item:hover {
   color: var(--hud-muted-text);
 }
 
-.tree-item-lock svg {
+.lock-mark svg {
   align-self: center;
   width: 1em;
   height: 1em;

@@ -12,6 +12,7 @@ import {
   type FakeSender,
   type Interruption,
 } from './fakeContacts';
+import type { FakeEncryption } from './fakeEncryption';
 import type { FakeStorage } from './fakeStorage';
 import { HeldAnswers } from './heldAnswers';
 import { errorResponse, livePath, sessionPath, sirenResponse } from './sirenResources';
@@ -46,6 +47,8 @@ export interface FakeMessage {
   readonly isRead: boolean;
   readonly attachments: readonly FakeAttachment[];
   readonly hidden?: boolean;
+  /** Not encrypted when left out. */
+  readonly encryptionLevel?: number;
 }
 
 export function receivedMessage(values: Partial<FakeMessage> = {}): FakeMessage {
@@ -91,8 +94,7 @@ interface KnownRequest {
 
 type Values = Readonly<Record<string, unknown>>;
 
-const sendFields = [
-  'requestId',
+const draftFields = [
   'addresses',
   'toReplySender',
   'title',
@@ -101,6 +103,8 @@ const sendFields = [
   'contacts',
   'attachmentFileIds',
 ];
+
+const sendFields = [...draftFields, 'requestId', 'encryptionRequestId', 'attachmentLevels'];
 
 /**
  * The server's mailbox of the signed-in character, kept in memory, with the client request id rules of the real one.
@@ -118,6 +122,7 @@ export class FakeMailbox {
     private readonly parts: {
       readonly contacts?: FakeContacts;
       readonly storage?: FakeStorage;
+      readonly encryption?: FakeEncryption;
     } = {},
   ) {
     this.stored = messages;
@@ -198,6 +203,14 @@ export class FakeMailbox {
         return Object.keys(values).every((field) => sendFields.includes(field))
           ? this.once('send', values, '', () => this.send(values))
           : errorResponse(400, 'errors.validation');
+      case 'POST /encryption-requests': {
+        const checked = Object.keys(values).every((field) => draftFields.includes(field))
+          ? this.check(values)
+          : errorResponse(400, 'errors.validation');
+        return checked instanceof Response
+          ? checked
+          : (this.parts.encryption?.create('message', '') ?? errorResponse(404, 'errors.notFound'));
+      }
       case 'POST /closed-requests':
         return this.close(values);
     }
@@ -278,8 +291,53 @@ export class FakeMailbox {
       : sirenResponse({ ...this.mailboxResource(), class: ['mailbox', 'marked'] });
   }
 
-  /** Checks the draft as the server does, and refuses the whole send for anything it cannot resolve. */
   private send(values: Values): FakeMessage | Response {
+    const checked = this.check(values);
+    if (checked instanceof Response) {
+      return checked;
+    }
+    const isEncrypted = values.encryptionRequestId !== undefined;
+    const level = isEncrypted
+      ? (this.parts.encryption?.approvedLevel(values.encryptionRequestId, '') ?? null)
+      : 0;
+    if (level === null) {
+      return errorResponse(409, 'errors.encryptionProofInvalid');
+    }
+    const changed = this.filesAboveShown(values, level);
+    if (changed.length > 0) {
+      return errorResponse(409, 'errors.attachmentLevelsChanged', { fileIds: changed });
+    }
+    this.parts.encryption?.use(values.encryptionRequestId);
+    this.sent += 1;
+    const message = sentMessage({
+      messageId: `message-sent-${this.sent}`,
+      title: text(values.title),
+      body: text(values.body),
+      sentAtUtc: new Date(Date.UTC(2026, 11, 23, 12, this.sent)).toISOString(),
+      encryptionLevel: level,
+      ...checked,
+    });
+    this.stored = [...this.stored, message];
+    return message;
+  }
+
+  /** The attached files that are more protected now than both the message and the draft show. */
+  private filesAboveShown(values: Values, level: number): readonly string[] {
+    const shown = list(values.attachmentLevels) as readonly Values[];
+    return list(values.attachmentFileIds)
+      .map(text)
+      .filter((fileId) => {
+        const file = this.parts.storage?.items.find(({ itemId }) => itemId === fileId);
+        const now = file === undefined ? 0 : this.parts.storage!.effectiveLevel(file);
+        const seen = shown.find((entry) => entry.fileId === fileId)?.level;
+        return now > level && now > (typeof seen === 'number' ? seen : 0);
+      });
+  }
+
+  /** Checks the draft as the server does, and refuses the whole send for anything it cannot resolve. */
+  private check(
+    values: Values,
+  ): Pick<FakeMessage, 'recipientAddresses' | 'attachments'> | Response {
     const title = text(values.title);
     if (title.trim() === '' || title.length > maximumTitleLength) {
       return errorResponse(400, 'errors.invalidMessageTitle');
@@ -320,17 +378,7 @@ export class FakeMailbox {
     if (recipients.length > maximumRecipients) {
       return errorResponse(400, 'errors.tooManyRecipients');
     }
-    this.sent += 1;
-    const message = sentMessage({
-      messageId: `message-sent-${this.sent}`,
-      title,
-      body: text(values.body),
-      recipientAddresses: recipients,
-      sentAtUtc: new Date(Date.UTC(2026, 11, 23, 12, this.sent)).toISOString(),
-      attachments,
-    });
-    this.stored = [...this.stored, message];
-    return message;
+    return { recipientAddresses: recipients, attachments };
   }
 
   /** A picked contact goes to its inbox only while it shows the link version the draft showed. */
@@ -428,6 +476,7 @@ export class FakeMailbox {
       ],
       actions: [
         sendAction('send-message'),
+        action('request-message-encryption', `${mailboxPath}/encryption-requests`),
         action('close-request', `${mailboxPath}/closed-requests`),
       ],
     };
@@ -455,6 +504,7 @@ export class FakeMailbox {
                   title: message.title,
                   senderAddress: message.senderAddress,
                   sentAtUtc: message.sentAtUtc,
+                  encryptionLevel: message.encryptionLevel ?? 0,
                   isRead: message.isRead,
                 }
               : {
@@ -462,6 +512,7 @@ export class FakeMailbox {
                   title: message.title,
                   recipientAddresses: message.recipientAddresses,
                   sentAtUtc: message.sentAtUtc,
+                  encryptionLevel: message.encryptionLevel ?? 0,
                 },
         })),
       links: [
@@ -502,6 +553,7 @@ function messageResource(message: FakeMessage) {
     sentAtUtc: message.sentAtUtc,
     bodyBlocks: fakeBlocks(message.body),
     replyToMessageId: null,
+    encryptionLevel: message.encryptionLevel ?? 0,
   };
   return {
     class: [message.view === 'inbox' ? 'received-message' : 'sent-message'],

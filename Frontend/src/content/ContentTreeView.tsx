@@ -1,5 +1,7 @@
 import type { CSSProperties, ReactNode } from 'react';
+import { EncryptionMark } from '../encryption/EncryptionMark';
 import { HudButton } from '../hud/HudButton';
+import { LockMark } from '../hud/LockMark';
 import { formatDateTime, useLocale } from '../i18n/LocaleProvider';
 import type { MessageKey } from '../i18n/messages';
 import { treeRows, type TreeFile, type TreeFolder, type TreeSort } from './contentTree';
@@ -7,6 +9,8 @@ import { treeRows, type TreeFile, type TreeFolder, type TreeSort } from './conte
 /** A locked folder or file shows its name and a lock, and does nothing. */
 interface Lockable {
   readonly isLocked?: boolean;
+  /** The item's own level, shown with a lock to its owner; left out where players are not told. */
+  readonly encryptionLevel?: number;
 }
 
 /**
@@ -121,11 +125,12 @@ function TreeItemRow({
   readonly onClick: () => void;
   readonly children: ReactNode;
 }) {
+  const { t } = useLocale();
   if (item.isLocked === true) {
     return (
       <div className="tree-item tree-item-locked hud-cut hud-frame hud-inset">
         <span className="tree-item-name">{children}</span>
-        <LockedSign />
+        <LockMark>{t('datapadReader.locked')}</LockMark>
         <ItemDate id={id} item={item} sort={sort} />
       </div>
     );
@@ -136,28 +141,16 @@ function TreeItemRow({
       className="tree-item hud-cut hud-frame hud-inset"
       aria-expanded={isOpen}
       aria-labelledby={nameId(id)}
-      aria-describedby={dateId(id)}
+      aria-describedby={`${levelId(id)} ${dateId(id)}`}
       onClick={onClick}
     >
       <span className="tree-item-name">
         {isOpen !== undefined && <span aria-hidden="true">{isOpen ? '▾' : '▸'} </span>}
         {children}
       </span>
+      <EncryptionMark id={levelId(id)} level={item.encryptionLevel ?? 0} />
       <ItemDate id={id} item={item} sort={sort} />
     </button>
-  );
-}
-
-function LockedSign() {
-  const { t } = useLocale();
-  return (
-    <span className="tree-item-lock">
-      <svg viewBox="0 0 16 16" aria-hidden="true">
-        <path d="M5 7V5a3 3 0 0 1 6 0v2" fill="none" stroke="currentColor" strokeWidth="2" />
-        <rect x="3" y="7" width="10" height="7" fill="currentColor" />
-      </svg>
-      {t('datapadReader.locked')}
-    </span>
   );
 }
 
@@ -184,6 +177,10 @@ function ItemDate({
 
 function nameId(itemId: string): string {
   return `tree-name-${itemId}`;
+}
+
+function levelId(itemId: string): string {
+  return `tree-level-${itemId}`;
 }
 
 function dateId(itemId: string): string {

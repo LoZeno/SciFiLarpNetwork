@@ -1,4 +1,5 @@
 import { sortedFoldersIn } from '../content/contentTree';
+import type { LevelChange } from '../encryption/encryptionRequest';
 import type { StorageFolder } from './storage';
 
 /** A folder a folder or file can go into; `null` is the top of the Storage. */
@@ -30,6 +31,38 @@ export function destinations(
   };
   visit(null, 1);
   return choices;
+}
+
+/** Where a folder or file is, and its own encryption level. */
+export interface PlacedItem {
+  readonly parentFolderId: string | null;
+  readonly encryptionLevel: number;
+}
+
+/** The highest level on the item's path: its own and every folder's above it. The top of the Storage counts as 0. */
+export function effectiveLevel(folders: readonly StorageFolder[], item: PlacedItem): number {
+  const above = foldersAbove(folders, item.parentFolderId);
+  return Math.max(
+    item.encryptionLevel,
+    ...folders
+      .filter(({ folderId }) => above.includes(folderId))
+      .map(({ encryptionLevel }) => encryptionLevel),
+  );
+}
+
+/**
+ * What a move does to the level of the moved item. When it stays the same, nothing inside a moved folder is less
+ * protected either, since everything there has at least the folder's own level.
+ */
+export function levelsOfMove(
+  folders: readonly StorageFolder[],
+  item: PlacedItem,
+  parentFolderId: string | null,
+): LevelChange {
+  return {
+    levelBefore: effectiveLevel(folders, item),
+    levelAfter: effectiveLevel(folders, { ...item, parentFolderId }),
+  };
 }
 
 /** The folders that hold `folderId`, from the top down, so they can be opened to show it. */

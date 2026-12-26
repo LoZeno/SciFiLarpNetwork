@@ -5,6 +5,7 @@ import { contactsRelation, mailboxRelation, storageRelation, type SirenAction } 
 import { useLoad } from '../api/useLoad';
 import type { RequestPreview } from '../content/useContentPreview';
 import { useDeviceApiClient } from '../device/useDeviceApiClient';
+import { cancelEncryptionRequest } from '../encryption/encryptionRequest';
 import { LoadingLine } from '../hud/Crt';
 import { HudButton } from '../hud/HudButton';
 import { StatusMessage } from '../hud/StatusMessage';
@@ -436,6 +437,9 @@ function OpenMailbox({
         replacement={replacement}
         onReplace={(next) => {
           setReplacement(null);
+          if (draft !== null && draft.encryption !== null) {
+            cancelEncryptionRequest(client, draft.encryption);
+          }
           setDraft(next);
           setComposing(true);
         }}

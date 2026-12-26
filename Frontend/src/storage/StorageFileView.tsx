@@ -4,15 +4,24 @@ import { useLoad } from '../api/useLoad';
 import { ContentDisplay } from '../content/ContentDisplay';
 import type { RequestPreview } from '../content/useContentPreview';
 import { useDeviceApiClient } from '../device/useDeviceApiClient';
+import { EncryptionMark } from '../encryption/EncryptionMark';
 import { LoadingLine } from '../hud/Crt';
 import { HudButton } from '../hud/HudButton';
+import { SuccessNotice } from '../hud/SuccessNotice';
 import { TitledPanel } from '../hud/TitledPanel';
 import { usePanelResize } from '../hud/usePanelResize';
 import { useLocale } from '../i18n/LocaleProvider';
 import { LoadFailure } from '../networks/PlayerShell';
-import { loadStorageFile, storageMediaAddress, type StorageFile } from './storage';
+import {
+  loadStorageFile,
+  storageMediaAddress,
+  type Storage,
+  type StorageFile,
+  type StorageFolder,
+} from './storage';
 import { alreadyRemoved, existingItem } from './storageCommands';
 import type { StorageDestination } from './storageTree';
+import { StorageEncryption } from './StorageEncryption';
 import { StorageItemForm } from './StorageItemForm';
 import { StorageMoveForm } from './StorageMoveForm';
 import { StorageRemoval } from './StorageRemoval';
@@ -22,8 +31,10 @@ type Mode = 'details' | 'edit' | 'move';
 /** One file in a panel in front of the tree: its text, and its edit or move form while it is changed. */
 export function StorageFileView({
   href,
+  folders,
   destinations,
   requests,
+  readStorage,
   requestPreview,
   isLostAccess,
   onChanged,
@@ -31,8 +42,10 @@ export function StorageFileView({
   onClose,
 }: {
   readonly href: string;
+  readonly folders: readonly StorageFolder[];
   readonly destinations: readonly StorageDestination[];
   readonly requests: ClientRequests;
+  readonly readStorage: () => Promise<Storage>;
   readonly requestPreview: (fileId: string) => RequestPreview;
   readonly isLostAccess: (code: string) => boolean;
   readonly onChanged: () => void;
@@ -44,6 +57,8 @@ export function StorageFileView({
   const [attempt, setAttempt] = useState(0);
   const [mode, setMode] = useState<Mode>('details');
   const [confirming, setConfirming] = useState(false);
+  const [encrypting, setEncrypting] = useState(false);
+  const [savedLevel, setSavedLevel] = useState<number | null>(null);
   const load = useLoad(() => loadStorageFile(client, href), attempt);
   const failedCode = load.state === 'failed' ? load.code : null;
   const isLostAccessRef = useRef(isLostAccess);
@@ -59,6 +74,8 @@ export function StorageFileView({
   function show(next: Mode) {
     rememberHeight();
     setConfirming(false);
+    setEncrypting(false);
+    setSavedLevel(null);
     setMode(next);
   }
 
@@ -99,9 +116,11 @@ export function StorageFileView({
         <StorageMoveForm
           target={targetOf(file)}
           name={file.title}
-          parentFolderId={file.parentFolderId}
+          placed={file}
+          folders={folders}
           destinations={destinations}
           requests={requests}
+          readStorage={readStorage}
           isLostAccess={isLostAccess}
           onMoved={changed}
           onRemoved={onRemoved}
@@ -111,17 +130,24 @@ export function StorageFileView({
       )}
       {file !== null && mode === 'details' && (
         <TitledPanel title={file.title} className="storage-panel">
+          <EncryptionMark level={file.encryptionLevel} />
           <section className="storage-file-body" aria-label={t('storage.body')}>
             <ContentDisplay
               blocks={file.bodyBlocks}
               mediaAddress={storageMediaAddress(file.mediaContent)}
             />
           </section>
+          {savedLevel !== null && (
+            <SuccessNotice key={file.version} onClose={() => setSavedLevel(null)}>
+              <p>{t('encryption.saved').replace('{0}', String(savedLevel))}</p>
+            </SuccessNotice>
+          )}
           <div className="form-buttons">
             <HudButton variant="main" onClick={() => show('edit')}>
               {t('storage.editFile')}
             </HudButton>
             <HudButton onClick={() => show('move')}>{t('storage.moveFile')}</HudButton>
+            <HudButton onClick={() => setEncrypting(true)}>{t('encryption.encrypt')}</HudButton>
             <HudButton onClick={() => setConfirming(true)}>{t('storage.removeFile')}</HudButton>
             <HudButton onClick={onClose}>{t('common.close')}</HudButton>
           </div>
@@ -133,6 +159,18 @@ export function StorageFileView({
             onRemoved={onRemoved}
             onReload={reload}
             onCancel={() => setConfirming(false)}
+          />
+          <StorageEncryption
+            open={encrypting}
+            target={targetOf(file)}
+            name={file.title}
+            requests={requests}
+            isLostAccess={isLostAccess}
+            onEncrypted={(_version, level) => {
+              changed();
+              setSavedLevel(level);
+            }}
+            onClose={(isOutdated) => (isOutdated ? changed() : setEncrypting(false))}
           />
         </TitledPanel>
       )}

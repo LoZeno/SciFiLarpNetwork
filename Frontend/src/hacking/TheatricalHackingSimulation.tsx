@@ -1,6 +1,7 @@
-import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useLocale } from '../i18n/LocaleProvider';
-import { fictionalCode } from './fictionalCode';
+import { HackingKeypad } from './HackingKeypad';
+import { HackingTerminal } from './HackingTerminal';
 
 export type HackingOutcome = 'active' | 'succeeded' | 'expired';
 
@@ -19,14 +20,8 @@ export interface HackingAttemptResult {
   readonly outcome: HackingOutcome;
 }
 
-const keypadCharacters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789'.split('');
-
 function isPrintableCodeKey(key: string): boolean {
   return /^[a-z0-9]$/i.test(key);
-}
-
-function isTerminalInputKey(key: string): boolean {
-  return isPrintableCodeKey(key) || key === "'";
 }
 
 export function TheatricalHackingSimulation({
@@ -43,14 +38,11 @@ export function TheatricalHackingSimulation({
   readonly showTestOnlyFeatures?: boolean;
 }) {
   const { t } = useLocale();
-  const terminalRef = useRef<HTMLDivElement>(null);
-  const codeViewportRef = useRef<HTMLDivElement>(null);
   const [remainingSeconds, setRemainingSeconds] = useState(() =>
     Math.max(0, Math.ceil((challenge.deadline - Date.now()) / 1000)),
   );
-  const [displayedCode, setDisplayedCode] = useState('');
+  const [typedCount, setTypedCount] = useState(0);
   const [penaltyCharacters, setPenaltyCharacters] = useState(challenge.penaltyCharacters);
-  const [showKeypad, setShowKeypad] = useState(false);
   const [hint, setHint] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [feedback, setFeedback] = useState<string | null>(null);
@@ -59,21 +51,8 @@ export function TheatricalHackingSimulation({
   const expiredRef = useRef<string | null>(null);
 
   useEffect(() => {
-    if (challenge.outcome === 'active') {
-      terminalRef.current?.focus();
-    }
-  }, [challenge.id, challenge.outcome]);
-
-  useEffect(() => {
     setPenaltyCharacters(challenge.penaltyCharacters);
   }, [challenge.id, challenge.penaltyCharacters]);
-
-  useLayoutEffect(() => {
-    const viewport = codeViewportRef.current;
-    if (viewport !== null) {
-      viewport.scrollTop = viewport.scrollHeight;
-    }
-  }, [displayedCode]);
 
   useEffect(() => {
     if (challenge.outcome !== 'active') {
@@ -93,19 +72,12 @@ export function TheatricalHackingSimulation({
   }, [challenge.deadline, challenge.id, challenge.outcome, onExpired]);
 
   async function submitCharacter(character: string) {
-    if (
-      challenge.outcome !== 'active' ||
-      remainingSeconds === 0 ||
-      !isTerminalInputKey(character)
-    ) {
+    if (challenge.outcome !== 'active' || remainingSeconds === 0) {
       return;
     }
 
-    queuedCharactersRef.current.push(character.toUpperCase());
-    setDisplayedCode((current) => {
-      const nextCharacter = fictionalCode[current.length % fictionalCode.length] ?? '';
-      return current + nextCharacter;
-    });
+    queuedCharactersRef.current.push(character);
+    setTypedCount((count) => count + 1);
     if (drainingQueueRef.current) {
       return;
     }
@@ -175,22 +147,6 @@ export function TheatricalHackingSimulation({
     }
   }
 
-  function handleStageKeyDown(event: KeyboardEvent<HTMLElement>) {
-    if (
-      event.target !== event.currentTarget ||
-      event.repeat ||
-      event.altKey ||
-      event.ctrlKey ||
-      event.metaKey ||
-      !isTerminalInputKey(event.key)
-    ) {
-      return;
-    }
-
-    event.preventDefault();
-    void submitCharacter(event.key);
-  }
-
   return (
     <section className="hacking-simulation" aria-labelledby="hacking-heading">
       <div className="hacking-heading-row">
@@ -200,19 +156,13 @@ export function TheatricalHackingSimulation({
         </p>
       </div>
 
-      <div
-        ref={terminalRef}
-        className="hacking-terminal"
-        role="group"
-        aria-label={t('hacking.terminal')}
-        tabIndex={challenge.outcome === 'active' ? 0 : -1}
-        onKeyDown={handleStageKeyDown}
-      >
-        <div ref={codeViewportRef} className="hacking-code-viewport" aria-hidden="true">
-          <pre className="hacking-code">{displayedCode}</pre>
-        </div>
-        <p className="hacking-terminal-prompt">{t('hacking.focusPrompt')}</p>
-      </div>
+      <HackingTerminal
+        key={challenge.id}
+        isActive={challenge.outcome === 'active'}
+        prompt={t('hacking.focusPrompt')}
+        typedCount={typedCount}
+        onCharacter={(character) => void submitCharacter(character)}
+      />
 
       <div className="hacking-progress">
         <progress
@@ -260,7 +210,11 @@ export function TheatricalHackingSimulation({
         </p>
       )}
 
-      <div className="hacking-actions">
+      <HackingKeypad
+        isActive={challenge.outcome === 'active' && remainingSeconds > 0}
+        disabled={busy}
+        onCharacter={(character) => void submitCharacter(character)}
+      >
         {showTestOnlyFeatures && (
           <button
             className="button button-secondary"
@@ -271,33 +225,7 @@ export function TheatricalHackingSimulation({
             {t('hacking.requestHint')}
           </button>
         )}
-        <button
-          className="button button-secondary"
-          type="button"
-          aria-expanded={showKeypad}
-          disabled={challenge.outcome !== 'active' || remainingSeconds === 0 || busy}
-          onClick={() => setShowKeypad((current) => !current)}
-        >
-          {showKeypad ? t('hacking.hideKeypad') : t('hacking.showKeypad')}
-        </button>
-      </div>
-
-      {showKeypad && challenge.outcome === 'active' && (
-        <div className="hacking-keypad" role="group" aria-label={t('hacking.keypad')}>
-          {keypadCharacters.map((character) => (
-            <button
-              className="hacking-key"
-              type="button"
-              key={character}
-              disabled={busy}
-              aria-label={t('hacking.pressKey').replace('{0}', character)}
-              onClick={() => void submitCharacter(character)}
-            >
-              {character}
-            </button>
-          ))}
-        </div>
-      )}
+      </HackingKeypad>
     </section>
   );
 }

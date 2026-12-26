@@ -2,6 +2,9 @@ import { useState, type FormEvent } from 'react';
 import { isRefusal, type ClientRequests } from '../api/clientRequests';
 import { ContentEditor } from '../content/ContentEditor';
 import type { RequestPreview } from '../content/useContentPreview';
+import { useDeviceApiClient } from '../device/useDeviceApiClient';
+import { EncryptionLayer } from '../encryption/EncryptionLayer';
+import { cancelEncryptionRequest, type EncryptionRequest } from '../encryption/encryptionRequest';
 import { LoadingSign } from '../hud/Crt';
 import { HudButton } from '../hud/HudButton';
 import { HudField } from '../hud/HudField';
@@ -12,13 +15,18 @@ import { errorMessageKey } from '../i18n/messages';
 import { errorCodeOf } from '../networks/useDeviceNetworks';
 import { FrontLayer } from '../signedIn/FrontLayer';
 import { useSessionState, type SetSessionState } from '../signedIn/sessionMemory';
+import { loadStorage } from '../storage/storage';
+import { effectiveLevel } from '../storage/storageTree';
 import { AttachmentPicker } from './AttachmentPicker';
 import { ContactPicker } from './ContactPicker';
 import type { Mailbox } from './mailbox';
-import { sendDraft } from './mailboxCommands';
+import { sendDraft, wasSent } from './mailboxCommands';
+import { AttachmentsAbove, MessageEncryption, type SendFailure } from './MessageEncryption';
 import {
   addTypedRecipient,
   attach,
+  attachmentLevelsChangedCode,
+  attachmentsAbove,
   detach,
   editRecipient,
   markRefusal,
@@ -32,10 +40,11 @@ type Picker = 'none' | 'contact' | 'file';
 
 export type SendFailureKind = 'refused' | 'unknown';
 
-/** Why the last send of the draft `draftId` was refused. */
-interface SendFailure {
-  readonly draftId: string;
-  readonly code: string;
+/** A send without encryption that waits for the player, since it carries files that are more protected now. */
+interface LevelQuestion {
+  readonly isConfirmed: boolean;
+  /** The levels the player saw before were out of date. */
+  readonly hasChanged: boolean;
 }
 
 /**
@@ -82,50 +91,139 @@ export function ComposePanel({
     'mailbox.sendFailure',
     () => null,
   );
-  const failure = failed?.draftId === draft.draftId ? failed.code : null;
+  const failure = failed?.draftId === draft.draftId ? failed : null;
   const [picker, setPicker] = useState<Picker>('none');
+  const [encrypting, setEncrypting] = useState(false);
+  const [question, setQuestion] = useState<LevelQuestion | null>(null);
+  const client = useDeviceApiClient();
 
   const change = (update: (draft: MessageDraft) => MessageDraft) =>
     setDraft((current) => (current === null ? current : update(current)));
   const canAddRecipient = draft.recipients.length < mailbox.maximumRecipients;
   const canAttach = draft.attachments.length < mailbox.maximumAttachments;
 
-  async function send(isConfirmed: boolean) {
-    const sent = draft.draftId;
-    /** Changes the draft that was sent, and no other written after it. */
-    const changeSent = (update: (draft: MessageDraft) => MessageDraft) =>
-      setDraft((current) => (current?.draftId === sent ? update(current) : current));
-    setSendingId(sent);
+  /** Changes this draft, and no other written after it. */
+  const changeThis = (update: (draft: MessageDraft) => MessageDraft) =>
+    setDraft((current) => (current?.draftId === draft.draftId ? update(current) : current));
+
+  function dropEncryption() {
+    if (draft.encryption !== null) {
+      cancelEncryptionRequest(client, draft.encryption);
+      changeThis((current) => ({ ...current, encryption: null }));
+    }
+  }
+
+  function discard() {
+    dropEncryption();
+    setDraft(null);
+  }
+
+  /** The first send went out after all, so the player decides about this one, with a new encryption request. */
+  function askAboutSecond(wantsEncryption: boolean) {
+    dropEncryption();
+    setEncrypting(false);
+    changeThis((current) => ({ ...current, alreadySent: true, wantsEncryption }));
+    // This draft is held back until the player decides, which a dismissed panel cannot ask.
+    onFailed('unknown');
+  }
+
+  /** @returns whether an attached file is still more protected than a message without encryption. */
+  async function readLevelsAgain(): Promise<boolean> {
+    if (storageHref === null) {
+      return false;
+    }
+    const { folders, files } = await loadStorage(client, storageHref);
+    const levels = new Map(files.map((file) => [file.fileId, effectiveLevel(folders, file)]));
+    changeThis((current) => ({
+      ...current,
+      attachments: current.attachments.map((file) => ({
+        ...file,
+        level: levels.get(file.fileId) ?? file.level,
+      })),
+    }));
+    return draft.attachments.some(({ fileId, level }) => (levels.get(fileId) ?? level) > 0);
+  }
+
+  function fail(error: unknown) {
+    const code = errorCodeOf(error);
+    if (!isLostAccess(code)) {
+      const isRefused = isRefusal(error);
+      changeThis((current) => markRefusal(current, error));
+      setFailed({ draftId: draft.draftId, code, isRefused });
+      onFailed(isRefused ? 'refused' : 'unknown');
+    }
+  }
+
+  /** @param encryption The approved request to send with; `null` sends without encryption. */
+  async function send(isConfirmed: boolean, encryption: EncryptionRequest | null = null) {
+    setSendingId(draft.draftId);
     setFailed(null);
+    setQuestion(null);
     if (isConfirmed) {
-      changeSent((current) => ({ ...current, alreadySent: false }));
+      changeThis((current) => ({ ...current, alreadySent: false }));
     }
     try {
-      const outcome = await sendDraft(requests, draft, isConfirmed);
+      const encryptionRequestId = encryption?.encryptionRequestId ?? null;
+      const outcome = await sendDraft(requests, draft, isConfirmed, encryptionRequestId);
       setSendingId(null);
       if (outcome === 'alreadySent') {
-        changeSent((current) => ({ ...current, alreadySent: true }));
-        // This draft is held back until the player decides, which a dismissed panel cannot ask.
-        onFailed('unknown');
+        askAboutSecond(encryption !== null);
         return;
       }
-      onSent(sent);
+      if (encryption === null) {
+        dropEncryption();
+      }
+      onSent(draft.draftId);
     } catch (error: unknown) {
-      setSendingId(null);
-      const code = errorCodeOf(error);
-      if (isLostAccess(code)) {
-        return;
+      if (errorCodeOf(error) === attachmentLevelsChangedCode) {
+        const isAbove = await readLevelsAgain().catch(() => false);
+        if (encryption === null && isAbove) {
+          setQuestion({ isConfirmed, hasChanged: true });
+        }
       }
-      changeSent((current) => markRefusal(current, error));
-      setFailed({ draftId: sent, code });
-      onFailed(isRefusal(error) ? 'refused' : 'unknown');
+      setSendingId(null);
+      fail(error);
+    }
+  }
+
+  /** Sends without encryption, after a warning about files that are more protected where they are now. */
+  function sendPlain(isConfirmed: boolean) {
+    if (attachmentsAbove(draft, 0).length > 0) {
+      setQuestion({ isConfirmed, hasChanged: false });
+    } else {
+      void send(isConfirmed);
+    }
+  }
+
+  /** **Encrypt and send**: an earlier send with no answer is closed first, as **Send** does. */
+  async function encrypt() {
+    setSendingId(draft.draftId);
+    setFailed(null);
+    try {
+      if (await wasSent(requests, draft)) {
+        askAboutSecond(true);
+      } else {
+        setEncrypting(true);
+      }
+    } catch (error: unknown) {
+      fail(error);
+    }
+    setSendingId(null);
+  }
+
+  function sendSecond() {
+    if (draft.wantsEncryption) {
+      changeThis((current) => ({ ...current, alreadySent: false }));
+      setEncrypting(true);
+    } else {
+      sendPlain(true);
     }
   }
 
   function submit(event: FormEvent) {
     event.preventDefault();
     if (!sending && !draft.alreadySent) {
-      void send(false);
+      sendPlain(false);
     }
   }
 
@@ -173,17 +271,17 @@ export function ComposePanel({
         />
         {failure !== null && (
           <StatusMessage kind="error">
-            <p>{t(errorMessageKey(failure))}</p>
+            <p>{t(errorMessageKey(failure.code))}</p>
           </StatusMessage>
         )}
         {draft.alreadySent ? (
           <StatusMessage kind="warning" role="alert">
             <p>{t('mailbox.alreadySent')}</p>
             <div className="form-buttons">
-              <HudButton variant="main" disabled={sending} onClick={() => void send(true)}>
+              <HudButton variant="main" disabled={sending} onClick={sendSecond}>
                 {t('mailbox.sendToo')}
               </HudButton>
-              <HudButton disabled={sending} onClick={() => setDraft(null)}>
+              <HudButton disabled={sending} onClick={discard}>
                 {t('mailbox.discardDraft')}
               </HudButton>
               {sending && <LoadingSign />}
@@ -194,10 +292,13 @@ export function ComposePanel({
             <HudButton variant="main" type="submit" disabled={sending}>
               {t('mailbox.send')}
             </HudButton>
+            <HudButton disabled={sending} onClick={() => void encrypt()}>
+              {t('encryption.encryptAndSend')}
+            </HudButton>
             <HudButton disabled={sending} onClick={onClose}>
               {t('common.close')}
             </HudButton>
-            <HudButton disabled={sending} onClick={() => setDraft(null)}>
+            <HudButton disabled={sending} onClick={discard}>
               {t('mailbox.discardDraft')}
             </HudButton>
             {sending && <LoadingSign />}
@@ -230,13 +331,50 @@ export function ComposePanel({
             href={storageHref}
             attachedFileIds={draft.attachments.map(({ fileId }) => fileId)}
             onPick={(file) => {
-              change((current) => attach(current, { fileId: file.fileId, title: file.title }));
+              change((current) => attach(current, file));
               setPicker('none');
             }}
             onClose={() => setPicker('none')}
           />
         )}
       </FrontLayer>
+      <FrontLayer
+        open={question !== null}
+        size="question"
+        label={t('encryption.sendAnyway')}
+        onDismiss={() => setQuestion(null)}
+      >
+        {question !== null && (
+          <StatusMessage kind="warning" role="alert">
+            {question.hasChanged && <p>{t('encryption.levelsChanged')}</p>}
+            <AttachmentsAbove attachments={attachmentsAbove(draft, 0)} />
+            <div className="form-buttons">
+              <HudButton variant="main" onClick={() => void send(question.isConfirmed)}>
+                {t('encryption.sendAnyway')}
+              </HudButton>
+              <HudButton onClick={() => setQuestion(null)}>
+                {t('encryption.backToMessage')}
+              </HudButton>
+            </div>
+          </StatusMessage>
+        )}
+      </FrontLayer>
+      <EncryptionLayer open={encrypting} label={t('encryption.encryptAndSend')}>
+        {(dismiss) => (
+          <MessageEncryption
+            draft={draft}
+            mailbox={mailbox}
+            sending={sending}
+            failure={failure}
+            dismiss={dismiss}
+            isLostAccess={isLostAccess}
+            onHold={(encryption) => changeThis((current) => ({ ...current, encryption }))}
+            onRefused={(error) => changeThis((current) => markRefusal(current, error))}
+            onConfirm={(approved) => void send(false, approved)}
+            onClose={() => setEncrypting(false)}
+          />
+        )}
+      </EncryptionLayer>
     </TitledPanel>
   );
 }

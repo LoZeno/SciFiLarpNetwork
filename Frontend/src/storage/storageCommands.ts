@@ -2,6 +2,7 @@ import { ApiError, type ActionValue } from '../api/client';
 import type { ClientRequests, RecordCommand, SettledCommand } from '../api/clientRequests';
 import type { SirenAction } from '../api/siren';
 import { linkHref } from '../device/deviceApi';
+import type { EncryptionComparison, LevelChange } from '../encryption/encryptionRequest';
 import { itemActions, readSaved, type StorageItemActions } from './storage';
 
 export type StorageItemKind = 'file' | 'folder';
@@ -76,20 +77,45 @@ export async function saveItem(
   return { ...readSaved(answer), href };
 }
 
-/** @param parentFolderId The folder to move into; `null` for the top of the Storage. */
+/**
+ * @param parentFolderId The folder to move into; `null` for the top of the Storage.
+ * @param levels The levels the player was shown; the server refuses the move when they are others now.
+ */
 export async function moveItem(
   requests: ClientRequests,
   target: ExistingStorageItem,
   parentFolderId: string | null,
+  levels: LevelChange,
   onSettled: (target: ExistingStorageItem) => void,
 ): Promise<typeof alreadyRemoved | number> {
-  const current = await settled(requests, target, moveCommand(target, parentFolderId));
+  const current = await settled(requests, target, moveCommand(target, parentFolderId, levels));
   if (current === alreadyRemoved || current.state === 'new') {
     return alreadyRemoved;
   }
 
   onSettled(current);
-  return readSaved(await requests.send(moveCommand(current, parentFolderId))).version;
+  return readSaved(await requests.send(moveCommand(current, parentFolderId, levels))).version;
+}
+
+/**
+ * Confirms an approved encryption request, which saves its level on the item.
+ * @param comparison What the player was shown; the server refuses the confirmation when it is out of date.
+ * @returns the item's version after the encryption.
+ */
+export async function encryptItem(
+  requests: ClientRequests,
+  target: ExistingStorageItem,
+  encryptionRequestId: string,
+  { version, levelBefore, levelAfter }: EncryptionComparison,
+): Promise<number> {
+  const command: RecordCommand = {
+    kind: target.item === 'file' ? 'encryptFile' : 'encryptFolder',
+    subject: target.subject,
+    action: target.actions.encrypt,
+    values: { encryptionRequestId, version, levelBefore, levelAfter },
+  };
+  await requests.settle(command);
+  return readSaved(await requests.send(command)).version;
 }
 
 export async function removeItem(
@@ -132,12 +158,16 @@ function saveCommand(target: StorageTarget, values: StorageItemValues): RecordCo
       };
 }
 
-function moveCommand(target: ExistingStorageItem, parentFolderId: string | null): RecordCommand {
+function moveCommand(
+  target: ExistingStorageItem,
+  parentFolderId: string | null,
+  { levelBefore, levelAfter }: LevelChange,
+): RecordCommand {
   return {
     kind: target.item === 'file' ? 'moveFile' : 'moveFolder',
     subject: target.subject,
     action: target.actions.move,
-    values: { version: target.version, ...parent(parentFolderId) },
+    values: { version: target.version, ...parent(parentFolderId), levelBefore, levelAfter },
   };
 }
 

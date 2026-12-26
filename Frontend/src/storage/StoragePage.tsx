@@ -159,11 +159,13 @@ function OpenStorage({
   function renderFront(storage: Storage, opened: Front) {
     const topName = t('storage.top');
     const shared = { requests, isLostAccess };
+    const levels = { folders: storage.folders, readStorage: () => loadStorage(client, href) };
     switch (opened.show) {
       case 'file':
         return (
           <StorageFileView
             {...shared}
+            {...levels}
             key={openings.current}
             href={opened.href}
             destinations={destinations(storage.folders, topName, locale)}
@@ -180,6 +182,7 @@ function OpenStorage({
         return folder === undefined ? null : (
           <StorageFolderView
             {...shared}
+            {...levels}
             key={openings.current}
             folder={folder}
             destinations={destinations(storage.folders, topName, locale, folder.folderId)}
