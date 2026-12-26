@@ -1,4 +1,5 @@
 import { useCallback, useLayoutEffect, useRef } from 'react';
+import { animate } from './animate';
 import { canAnimate } from './crtMotion';
 import { focusPanel } from './focusPanel';
 import { growFrom, growTiming } from './growFrom';
@@ -9,8 +10,9 @@ function frameIn(box: HTMLElement | null): HTMLElement | null {
 
 function resize(frame: HTMLElement, fromHeight: number): void {
   growFrom(frame, fromHeight);
-  if (canAnimate(frame)) {
-    frame.querySelector('.hud-panel')?.animate([{ opacity: 0.2 }, { opacity: 1 }], growTiming);
+  const panel = frame.querySelector('.hud-panel');
+  if (panel !== null && canAnimate(panel)) {
+    animate(panel, [{ opacity: 0.2 }, { opacity: 1 }], growTiming);
   }
 }
 

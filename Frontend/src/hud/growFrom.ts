@@ -1,3 +1,4 @@
+import { animate } from './animate';
 import { canAnimate } from './crtMotion';
 
 export const growTiming: KeyframeAnimationOptions = { duration: 250, easing: 'ease-out' };
@@ -8,7 +9,8 @@ export function growFrom(element: HTMLElement, height: number): void {
     return;
   }
 
-  element.animate(
+  animate(
+    element,
     [
       { height: `${height}px`, overflow: 'hidden' },
       { height: `${element.offsetHeight}px`, overflow: 'hidden' },

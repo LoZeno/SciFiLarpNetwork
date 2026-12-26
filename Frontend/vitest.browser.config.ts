@@ -9,6 +9,7 @@ interface StoryRun {
   readonly setupFiles: string[];
 }
 
+const canCollectGarbage = './tests/storiesBrowser/canCollectGarbage.ts';
 const failOnConsoleError = './tests/storiesBrowser/failOnConsoleError.ts';
 const waitForBusyBrowser = './tests/storiesBrowser/waitForBusyBrowser.ts';
 const windowWithoutFocus = './tests/storiesBrowser/windowWithoutFocus.ts';
@@ -23,7 +24,7 @@ function storyRun({ name, globals, setupFiles }: StoryRun): TestProjectInlineCon
       browser: {
         enabled: true,
         headless: true,
-        provider: playwright(),
+        provider: playwright({ launchOptions: { args: ['--js-flags=--expose-gc'] } }),
         instances: [{ browser: 'chromium' }],
         screenshotFailures: false,
       },
@@ -37,12 +38,12 @@ export default defineConfig({
       storyRun({
         name: 'English, Blue',
         globals: { theme: 'blue', language: 'en' },
-        setupFiles: [failOnConsoleError, waitForBusyBrowser],
+        setupFiles: [canCollectGarbage, failOnConsoleError, waitForBusyBrowser],
       }),
       storyRun({
         name: 'Italian, Red, window without focus',
         globals: { theme: 'red', language: 'it' },
-        setupFiles: [failOnConsoleError, waitForBusyBrowser, windowWithoutFocus],
+        setupFiles: [canCollectGarbage, failOnConsoleError, waitForBusyBrowser, windowWithoutFocus],
       }),
     ],
   },
