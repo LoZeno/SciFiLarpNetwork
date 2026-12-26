@@ -179,6 +179,31 @@ public sealed class WorkbenchProductScreenViewModelTests
     }
 
     [Fact]
+    public async Task PrintThatTimesOutSaysThatCardsMayBeMade()
+    {
+        var api = ApiWithThreeWaiting();
+        api.Failures["print-products"] = new TaskCanceledException("The request timed out.");
+        var screen = await OpenAsync(api);
+        SelectFirst(screen, 1);
+
+        await screen.PrintCommand.ExecuteAsync();
+
+        Assert.Contains("may already be made", screen.StatusMessage, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task ListThatTimesOutSaysThatTheServiceIsUnavailable()
+    {
+        var api = ApiWithThreeWaiting();
+        var screen = await OpenAsync(api);
+        api.LoadFailure = new TaskCanceledException("The request timed out.");
+
+        await screen.ReloadCommand.ExecuteAsync();
+
+        Assert.Equal("The network service is unavailable", screen.StatusMessage);
+    }
+
+    [Fact]
     public async Task RefusedPrintDoesNotSayThatCardsMayBeMade()
     {
         var api = ApiWithThreeWaiting();
@@ -326,6 +351,32 @@ public sealed class WorkbenchProductScreenViewModelTests
         await screen.CancelProductCommand.ExecuteAsync();
 
         Assert.Equal(expected, api.Sent("cancel-product").Single().GetProperty("sawPrinted").GetBoolean());
+    }
+
+    [Theory]
+    [InlineData("en", "Action completed. The list could not be loaded again. Choose Reload.")]
+    [InlineData("it", "Azione completata. Non è stato possibile caricare di nuovo l'elenco. Scegli Ricarica.")]
+    public async Task HandOverIsReportedEvenWhenTheReloadFails(string locale, string expected)
+    {
+        var api = new FakeWorkbenchProductApi();
+        var screen = await OpenPrintedAsync(api, HandingOver("ABC234"), locale);
+        api.LoadFailure = new HttpRequestException("offline");
+
+        await screen.HandOverCommand.ExecuteAsync();
+
+        Assert.Equal(expected, screen.StatusMessage);
+    }
+
+    [Fact]
+    public async Task CancellationIsReportedEvenWhenTheReloadFails()
+    {
+        var api = new FakeWorkbenchProductApi();
+        var screen = await OpenPrintedAsync(api, new FakeWorkbenchProductDialogs());
+        api.LoadFailure = new HttpRequestException("offline");
+
+        await screen.CancelProductCommand.ExecuteAsync();
+
+        Assert.Equal("Action completed. The list could not be loaded again. Choose Reload.", screen.StatusMessage);
     }
 
     [Fact]

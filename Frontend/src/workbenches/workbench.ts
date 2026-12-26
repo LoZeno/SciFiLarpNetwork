@@ -127,10 +127,21 @@ export async function askForResult(
 /**
  * Cancels a running attempt. One that cannot be cancelled expires by itself and uses up nothing, so a failure is not
  * reported.
+ *
+ * @returns whether the server answered, so the attempt can no longer complete.
  */
-export function cancelAttempt(client: ApiClient, cancel: SirenAction | null): void {
-  if (cancel !== null) {
-    client.submitAction(cancel, {}, { mayGiveUp: true }).catch(() => undefined);
+export async function cancelAttempt(
+  client: ApiClient,
+  cancel: SirenAction | null,
+): Promise<boolean> {
+  if (cancel === null) {
+    return false;
+  }
+  try {
+    await client.submitAction(cancel, {}, { mayGiveUp: true });
+    return true;
+  } catch {
+    return false;
   }
 }
 

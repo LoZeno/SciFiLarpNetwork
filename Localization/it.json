@@ -1336,6 +1336,7 @@
   "workbenchProducts.printed": "I cartellini sono stati creati e aperti. Stampa i cartellini predefiniti su entrambi i lati del foglio, capovolgendo sul lato lungo.",
   "workbenchProducts.printedNotOpened": "I cartellini sono stati creati, ma non si sono potuti aprire. Mostra tutti i prodotti, seleziona quelli stampati e scegli Ristampa.",
   "workbenchProducts.printUnanswered": "La stampa non è terminata. I cartellini potrebbero essere già stati creati. Mostra tutti i prodotti. Se i tuoi sono stampati, selezionali e scegli Ristampa.",
+  "workbenchProducts.notReloaded": "Non è stato possibile caricare di nuovo l'elenco. Scegli Ricarica.",
   "workbenchProducts.alreadyDone": "Una richiesta precedente per questo prodotto era già andata a buon fine, quindi non è stato fatto altro. Controlla l'elenco.",
   "workbenchProducts.dropped.one": "1 prodotto selezionato è cambiato o non è più in questa pagina, quindi non è più selezionato.",
   "workbenchProducts.dropped.other": "{0} prodotti selezionati sono cambiati o non sono più in questa pagina, quindi non sono più selezionati.",

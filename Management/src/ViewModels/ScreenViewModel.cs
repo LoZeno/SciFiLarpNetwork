@@ -178,9 +178,13 @@ public abstract class ScreenViewModel : ObservableViewModel, IManagementScreen
         }
     }
 
+    /// <summary>
+    /// Whether a screen can tell the user about the failure. Screens pass no cancellation token, so a
+    /// <see cref="TaskCanceledException"/> can only be the HTTP client's timeout.
+    /// </summary>
     private protected static bool IsExpectedFailure(Exception failure) =>
-        failure is ManagementApiException or HttpRequestException or JsonException or InvalidOperationException
-            or UriFormatException;
+        failure is ManagementApiException or HttpRequestException or TaskCanceledException or JsonException
+            or InvalidOperationException or UriFormatException;
 
     private protected string Report(Exception failure)
     {
@@ -193,7 +197,7 @@ public abstract class ScreenViewModel : ObservableViewModel, IManagementScreen
                 }
 
                 return Describe(apiFailure);
-            case HttpRequestException:
+            case HttpRequestException or TaskCanceledException:
                 return Translate("app.connectionError");
             case UriFormatException:
                 return Translate("validation.invalid");

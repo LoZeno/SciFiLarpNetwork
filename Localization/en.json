@@ -1336,6 +1336,7 @@
   "workbenchProducts.printed": "The cards were made and opened. Print the default cards on both sides of the paper, flipped on the long edge.",
   "workbenchProducts.printedNotOpened": "The cards were made, but could not be opened. Show all products, select the printed ones and choose Reprint.",
   "workbenchProducts.printUnanswered": "The print did not finish. The cards may already be made. Show all products. If yours are printed, select them and choose Reprint.",
+  "workbenchProducts.notReloaded": "The list could not be loaded again. Choose Reload.",
   "workbenchProducts.alreadyDone": "An earlier request for this product had already gone through, so nothing else was done. Check the list.",
   "workbenchProducts.dropped.one": "1 selected product changed or left this page, so it is no longer selected.",
   "workbenchProducts.dropped.other": "{0} selected products changed or left this page, so they are no longer selected.",

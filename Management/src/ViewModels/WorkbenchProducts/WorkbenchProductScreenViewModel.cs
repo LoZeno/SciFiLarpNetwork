@@ -235,6 +235,24 @@ public sealed class WorkbenchProductScreenViewModel : ScreenViewModel, IDisposab
             return operation();
         }));
 
+    /// <summary>
+    /// Tells the user what was done and loads the shown page again. What was done is told even when only the reload
+    /// fails, or the user would do it once more. An ended session is reported like everywhere else.
+    /// </summary>
+    private async Task ReportAndReloadAsync(string result)
+    {
+        StatusMessage = result;
+        try
+        {
+            await LoadPageAsync(ShownHref, keepSelection: false);
+        }
+        catch (Exception failure) when (IsExpectedFailure(failure)
+                                        && failure is not ManagementApiException { StatusCode: HttpStatusCode.Unauthorized })
+        {
+            StatusMessage = $"{result} {Translate("workbenchProducts.notReloaded")}";
+        }
+    }
+
     /// <summary>Loads the shown page again and, when the connection was lost for good, listens again.</summary>
     private Task ReloadAsync() => RunUserOperationAsync(async () =>
     {
@@ -399,7 +417,7 @@ public sealed class WorkbenchProductScreenViewModel : ScreenViewModel, IDisposab
         {
             pdf = await DownloadAsync(_products?.FindAction("print-products"), new { printId, productIds });
         }
-        catch (Exception failure) when (failure is HttpRequestException
+        catch (Exception failure) when (failure is HttpRequestException or TaskCanceledException
                                             or ManagementApiException { StatusCode: >= HttpStatusCode.InternalServerError })
         {
             StatusMessage = Translate("workbenchProducts.printUnanswered");
@@ -407,10 +425,9 @@ public sealed class WorkbenchProductScreenViewModel : ScreenViewModel, IDisposab
         }
 
         _unansweredPrint = null;
-        StatusMessage = await _dialogs.OpenPdfAsync(pdf, CardsFileName)
+        await ReportAndReloadAsync(await _dialogs.OpenPdfAsync(pdf, CardsFileName)
             ? Translate("workbenchProducts.printed")
-            : Translate("workbenchProducts.printedNotOpened");
-        await LoadPageAsync(ShownHref, keepSelection: false);
+            : Translate("workbenchProducts.printedNotOpened"));
     }
 
     /// <summary>The reprint every selected product offers, or <see langword="null"/> when one has no card to reprint.</summary>
@@ -453,8 +470,7 @@ public sealed class WorkbenchProductScreenViewModel : ScreenViewModel, IDisposab
         await _dialogs.ShowHandOverAsync(handOver);
         if (handOver.IsSaved)
         {
-            await LoadPageAsync(ShownHref, keepSelection: false);
-            StatusMessage = result;
+            await ReportAndReloadAsync(result);
         }
     }
 
@@ -475,8 +491,7 @@ public sealed class WorkbenchProductScreenViewModel : ScreenViewModel, IDisposab
         var sawPrinted = product.Product.State == WorkbenchProductProperties.Printed;
         var result = await SubmitOnceAsync(product, "cancel-product", CancelAction, sawPrinted.ToString(),
             requestId => new { requestId, sawPrinted });
-        await LoadPageAsync(ShownHref, keepSelection: false);
-        StatusMessage = result;
+        await ReportAndReloadAsync(result);
     }
 
     /// <summary>
@@ -534,8 +549,7 @@ public sealed class WorkbenchProductScreenViewModel : ScreenViewModel, IDisposab
 
         if (anySucceeded)
         {
-            await LoadPageAsync(ShownHref, keepSelection: false);
-            StatusMessage = Translate("workbenchProducts.alreadyDone");
+            await ReportAndReloadAsync(Translate("workbenchProducts.alreadyDone"));
         }
 
         return anySucceeded;

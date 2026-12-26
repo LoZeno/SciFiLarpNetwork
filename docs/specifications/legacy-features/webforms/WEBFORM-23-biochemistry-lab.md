@@ -133,6 +133,8 @@ Chosen on 2026-12-25, for the user to check in the pull request:
 - When the failure switch is turned on while a bench is open, **Make** is refused with `errors.failureNowUsesUpCards` until the player has seen the warning: “The risk changed. Nothing was used up. Read the warning, then press Make again.” (Italian “Il rischio è cambiato. Non è stato consumato nulla. Leggi l'avviso, poi premi di nuovo Crea.”). A switch turned off refuses nothing: the old warning stays until the screen is opened again.
 - A page past the end of the Workbench products or My products list answers with the last page there is, as in the mailbox.
 - In the Management list, a reload that comes from a live update waits while the administrator's own action or dialog is open. **Show all** ends a pickup code search. A page past the end gives way to the last one. **Reload** loads the list by hand.
+- When the answer with the result was lost and the player presses **Stop**, the client cancels the attempt and then asks for the result once more. If the attempt was complete already, the player still sees what was made.
+- A hand-over, cancellation or print is reported even when the list cannot be loaded again afterwards. A request that times out counts as a lost answer.
 - A print whose answer is lost says that the cards may already be made, and points to **Show all products** and **Reprint**: the products may be printed by then, which takes them out of the selection.
 - The web client's scan button is **Scan card** (Italian: **Scansiona cartellino**), beside **Type card code**.
 - Used-up cards get a row of their own on the bench, marked **Used up**, until the player removes them.

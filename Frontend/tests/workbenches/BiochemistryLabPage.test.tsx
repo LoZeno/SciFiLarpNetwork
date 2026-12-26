@@ -562,6 +562,42 @@ describe('Biochemistry lab page (WEBFORM-23)', () => {
       expect(await screen.findByText(samplePickupCode)).toBeTruthy();
     });
 
+    it('still tells what was made when the result was lost before Stop', async () => {
+      const { lab } = openPage({ waitSeconds: 5 });
+      lab.interrupt('POST /attempts/:id/result', 'answerLost');
+      await startWaiting();
+      await pass(5000);
+      await screen.findByRole('button', { name: 'Retry' });
+      await press('Stop');
+
+      expect(await screen.findByText(samplePickupCode)).toBeTruthy();
+    });
+
+    it('makes nothing after Stop when the server never got the request', async () => {
+      const { lab, requests } = openPage({ waitSeconds: 5 });
+      lab.interrupt('POST /attempts/:id/result', 'requestLost');
+      await startWaiting();
+      await pass(5000);
+      await screen.findByRole('button', { name: 'Retry' });
+      await press('Stop');
+      await waitFor(() => expect(sent(requests, 'POST', /result$/)).toHaveLength(2));
+
+      expect(bench()).toEqual(['Night root× 1−1']);
+    });
+
+    it('does not ask for the result when Stop did not reach the server', async () => {
+      const { lab, requests } = openPage({ waitSeconds: 5 });
+      lab.interrupt('POST /attempts/:id/result', 'requestLost');
+      lab.interrupt('DELETE /attempts/:id', 'requestLost');
+      await startWaiting();
+      await pass(5000);
+      await screen.findByRole('button', { name: 'Retry' });
+      await press('Stop');
+      await pass(1000);
+
+      expect(sent(requests, 'POST', /result$/)).toHaveLength(1);
+    });
+
     it('cancels the attempt when the player leaves the page', async () => {
       const { requests } = openPage({ waitSeconds: 30 });
       await startWaiting();
