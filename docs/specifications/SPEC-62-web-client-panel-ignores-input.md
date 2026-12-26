@@ -11,7 +11,7 @@ Requested by the user on 2026-12-26, from the review of row 84. The user placed 
 Seen on 2026-12-25, in the scripted live check of row 83 ([WEBFORM-23](legacy-features/webforms/WEBFORM-23-biochemistry-lab.md)), and on 2026-12-26, in the one of row 84 ([WEBFORM-24](legacy-features/webforms/WEBFORM-24-chemistry-lab.md)). Both used real Chrome. It came again on 2026-12-26 in the one of row 85 ([WEBFORM-25](legacy-features/webforms/WEBFORM-25-technical-workbench.md)), in Playwright's Chromium. The test suites have never shown it.
 
 - **After a result closes.** Right after a result panel closed on a lab page, **Type card code** opened its field, but the field stayed empty, nothing had the focus, and **Add card** stayed disabled.
-- **What the browser reports.** The `.hud-stack` of `Unrolling` and everything in it had the computed `interactivity` `inert`. Its parent `.hud-panel` had `auto`, no element around it had the `inert` attribute, and no animation was running on them. So Chrome keeps part of the page inert. What sets it off is unknown.
+- **What the browser reports.** The `.hud-stack` of `Unrolling` and everything in it had the computed `interactivity` `inert`. Its parent `.hud-panel` had `auto`, no element around it had the `inert` attribute, and no animation was running on them. So Chrome keeps part of the page inert. What sets it off was unknown then.
 - **How often.** With the real server, 4 of the 5 scripted runs of row 84 that got that far stopped on it. In Storybook, without the server, it came 2 times in 340 tries, with and without a change of window size. In row 83 it came back twice in 13 fast repeats, then not in 72 more, and not in about 140 with event listeners added, which may change the timing. A small page with only `inert` and an animated box did not fail in 800 tries.
 - **Row 85, without pauses.** Both scripted runs at the technical workbench stopped on it, each time at the first **Type card code** after the panel of a made item closed. The computed styles were the same as above: `inert` from the field up to `.hud-stack`, `auto` from `.hud-panel` up, no `inert` attribute around the field, no running animation.
 - **Row 85, with pauses.** One run waited 1.5 seconds after each result closed and before each code was typed. It did not have the fault. One run is too few to say that the pauses prevent it.
@@ -22,12 +22,62 @@ Seen on 2026-12-25, in the scripted live check of row 83 ([WEBFORM-23](legacy-fe
 
 - **A flaky story, not this fault.** On 2026-12-26 the browser story `player-news--ended-while-open` failed in 3 of 4 full runs in a row, then in none of 4. The story before it opens the same news item and marks it read. When that request comes late, the fake API of the next story gets it and ends the item too early. Sending such a late request on purpose made it fail each time. The story now has a news item of its own and passes with the late request. Only the test was wrong, not the page. If a story fails now and then, look first for a late request of the one before it.
 
-Unproven guess: Chrome keeps part of the page inert after the `inert` attribute is removed while a [SPEC-58](SPEC-58-web-client-layout-and-navigation.md) animation runs. Other pages could then have the fault too.
+The guess at the time was that Chrome keeps part of the page inert when the `inert` attribute is removed while a [SPEC-58](SPEC-58-web-client-layout-and-navigation.md) animation runs. That was wrong: see the next section.
 
-## Where to start
+## The cause
 
-- In Storybook, open the story `player-medical-chemistry-lab--empty`, make something, close the result, and click **Type card code**. Record the computed `interactivity` of the field and its parents when it fails.
-- Read `SignedInScreen.tsx`, `layers.tsx`, `Crt.tsx` and `Unrolling.tsx` in `Frontend/src`.
+Found on 2026-12-26. The fault is in Chrome. It needs these steps, in this order:
+
+1. `Unrolling` animates its `.hud-stack` with `element.animate`, for example when a typed code is accepted.
+2. A panel opens in front, so the page behind it becomes `inert`.
+3. While the panel is open, Chrome's garbage collector throws away the finished animation.
+4. The panel closes, and the page is no longer `inert`. The part still looks right: its computed `interactivity` is `auto`.
+5. The part is animated again, for example by **Type card code**. Now it and everything in it is `inert`, until the element is replaced.
+
+**Proof.** A small page with only these steps failed 4 times in 4. Leaving out any one of them gave 0 in 4: no first animation, no second animation, no garbage collection, or a collection before or after the inert time. Playwright's Chromium 161 and Edge 159 behave the same. The garbage collector was started on purpose, with `--js-flags=--expose-gc`. It normally runs at a time of its own, which is why the fault seemed random.
+
+**Why Chrome does it.** This is read from the source of Chromium 161, not stepped through in a debugger. An animated element keeps a copy of its style without the animation (`StyleBaseData`). When only `interactivity` changes on a parent, `Element::PropagateInheritedProperties` takes a short way: it copies the new value into the element's style, but not into that copy. It skips the short way for an element that has animations. Once those are collected, it no longer skips it, and the copy stays `inert`. The next animation starts from the copy.
+
+**Which pages.** Every page was compared by closing a panel after a garbage collection and then animating every element of the page:
+
+| Page | Uses `Unrolling` | Fault before the fix | After the fix |
+| --- | --- | --- | --- |
+| Computer, both chemistry labs, Medical analysis, Identify item, Identify substance | yes | yes, in `.hud-stack` | no |
+| Contacts, News, Storage, Messages | no | no | no |
+
+The technical workbench and Datapads were not in this comparison. Both use the same `CodeEntry`, so they had the same `Unrolling`. The other animated element of a page, `.crt-tube`, is safe because it declares a custom property, which also makes Chrome skip the short way.
+
+## The fix
+
+`animate` in `Frontend/src/hud/animate.ts` starts every animation and keeps a reference to the last one of each element, for as long as the element exists. Chrome then never throws it away, so step 3 cannot happen.
+
+Two other fixes also worked on the small page. A new element for each animation would mount the fields again. A custom property on `.hud-stack` would be a trick that protects only that class.
+
+## Tries against the real server
+
+All on 2026-12-26 with Playwright's Chromium, before and after the fix.
+
+| Steps | Before | After |
+| --- | --- | --- |
+| Biochemistry lab, like the live checks: lay cards, **Make**, picture, close, type; as fast as possible | 7 of 13 failed | 0 of 11 |
+| The same with pauses of 1 to 2 seconds before each step, like a person | 6 of 10 failed | 0 of 9 |
+| Computer page, garbage collected on purpose while the request is open | 14 of 14 failed | 0 of 79 |
+| The same, with 1.5 seconds between closing and typing | 10 of 10 failed | 0 of 26 |
+
+- **A person can cause it.** Pauses do not prevent the fault.
+- **What clears it.** Waiting a second never helped (0 of 13). Opening another page and coming back did (9 of 9), and so did reloading (4 of 4).
+- **The lab.** The rows 84 and 85 databases were gone, so the biochemistry lab stood in for the other two. All three are the same page. The mix made nothing, so that the cards could be used again.
+- **Unfinished tries.** 13 more tries in the lab, 5 before and 8 after the fix, are not counted: after **Make** no result came within 20 seconds, so they never reached the typing. The likely reason is the limit on attempts, but that was not checked.
+
+**The test.** The browser story `player-computer--next-code-after-closing` runs the steps with a garbage collection. It failed in both story runs without the fix and passes with it. `tests/storiesBrowser/canCollectGarbage.ts` stops the run when the page cannot collect garbage, because the story would then prove nothing. `tests/hud/animate.test.ts` fails when other code starts an animation by itself.
+
+## The `.crt` layer that took clicks
+
+This was another fault, and its cause is not proven. It happened once, on 2026-12-25 at 21:48, right after sign-in, in two browsers at the same moment.
+
+- **Not the same fault.** No panel had been open on that page, so nothing around the tile had been inert.
+- **What fits.** A click lands on `.crt` when the `.crt-tube` in it cannot be hit. Holding the tube's beam-out animation at its first frame gives exactly that. So the animation may not have moved on, for example because both browsers got no time to draw. This is a guess.
+- **If it comes back.** Record `document.getAnimations()` with each `playState` and `currentTime`, and the computed `transform` and `interactivity` of `.crt-tube`.
 
 ## Acceptance criteria
 
