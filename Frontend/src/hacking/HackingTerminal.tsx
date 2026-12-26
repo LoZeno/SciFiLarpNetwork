@@ -56,7 +56,7 @@ export function HackingTerminal({
       className="hacking-terminal"
       role="group"
       aria-label={t('hacking.terminal')}
-      tabIndex={isActive ? 0 : -1}
+      tabIndex={isActive ? 0 : -1} // NOSONAR: it takes typed keys, which needs the focus; the keypad has them as buttons.
       onKeyDown={handleKeyDown}
     >
       <div ref={viewport} className="hacking-code-viewport" aria-hidden="true">
