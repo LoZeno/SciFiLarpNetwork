@@ -83,7 +83,10 @@ function OpenEncryption({
   };
   useEffect(() => () => leave.current(), []);
 
-  const isGone = failure === notFoundCode || requesting.failure?.code === notFoundCode;
+  const isGone =
+    failure === notFoundCode ||
+    requesting.failure?.code === notFoundCode ||
+    (held !== null && isForRemovedItem(held));
 
   function close() {
     if (!confirming) {
@@ -175,6 +178,11 @@ function OpenEncryption({
       </TitledPanel>
     </div>
   );
+}
+
+/** The server compares levels for every approved request whose item is still there. */
+function isForRemovedItem({ state, comparison }: EncryptionRequest): boolean {
+  return state === 'approved' && comparison === null;
 }
 
 /** Says what the approved level does to the highest level on the item's path. */

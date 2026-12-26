@@ -157,6 +157,18 @@ describe('Encrypting personal files (WEBFORM-08, WEBFORM-22)', () => {
       await waitFor(() => expect(encryption.requests[0]?.state).toBe('cancelled'));
     });
 
+    it('drops a file removed before the approval once the pop-over is closed', async () => {
+      const { storage, encryption } = await encryptMemo();
+      await screen.findByText('K7M2Q1');
+      storage.changeElsewhere(() => []);
+      encryption.approveLast(2);
+      await pass(encryptionCheckIntervalMs);
+      await screen.findByText('The requested information could not be found.');
+      fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Close' }));
+
+      await waitFor(() => expect(screen.queryAllByText('Memo')).toEqual([]));
+    });
+
     it('lets a skilled owner approve it on the same device', async () => {
       const { storage } = await encryptMemo({ canApproveOwn: true, level: 2 });
       await press('Approve it myself');
