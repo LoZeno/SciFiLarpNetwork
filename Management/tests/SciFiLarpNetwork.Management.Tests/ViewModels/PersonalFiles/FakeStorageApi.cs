@@ -247,7 +247,8 @@ internal sealed class FakeStorageApi
                     inheritedLevel = folder.InheritedLevel,
                     isGate = folder.EncryptionLevel > folder.InheritedLevel,
                     createdAtUtc = folder.CreatedAtUtc,
-                    changedAtUtc = folder.ChangedAtUtc
+                    changedAtUtc = folder.ChangedAtUtc,
+                    encryptions = folder.Encryptions
                 }),
                 files = storage.Files.Select(FileSummary)
             }),
@@ -315,7 +316,8 @@ internal sealed class FakeStorageApi
             inheritedLevel = file.InheritedLevel,
             isGate = file.EncryptionLevel > file.InheritedLevel,
             createdAtUtc = file.CreatedAtUtc,
-            changedAtUtc = file.ChangedAtUtc
+            changedAtUtc = file.ChangedAtUtc,
+            encryptions = file.Encryptions
         };
 
     private static object MediaProperties(Guid mediaId) =>
@@ -374,7 +376,11 @@ internal sealed record FakeStorageFolder(
     int EncryptionLevel,
     int InheritedLevel,
     DateTimeOffset CreatedAtUtc,
-    DateTimeOffset ChangedAtUtc);
+    DateTimeOffset ChangedAtUtc)
+{
+    /// <summary>Newest first, as the backend answers them.</summary>
+    public List<FakeStorageEncryption> Encryptions { get; } = [];
+}
 
 internal sealed record FakeStorageFile(
     Guid Id,
@@ -385,4 +391,14 @@ internal sealed record FakeStorageFile(
     int InheritedLevel,
     DateTimeOffset CreatedAtUtc,
     DateTimeOffset ChangedAtUtc,
-    Guid[] MediaIds);
+    Guid[] MediaIds)
+{
+    /// <summary>Newest first, as the backend answers them.</summary>
+    public List<FakeStorageEncryption> Encryptions { get; } = [];
+}
+
+/// <summary>One encryption; a helper who is not a known character has no number and no name.</summary>
+internal sealed record FakeStorageEncryption(int? HelperNumber, string? HelperName, int Level, DateTimeOffset EncryptedAtUtc)
+{
+    public Guid HelperCharacterId { get; } = Guid.NewGuid();
+}

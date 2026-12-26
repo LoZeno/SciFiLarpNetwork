@@ -1,6 +1,7 @@
 import {
   biochemistryLabRelation,
   characterProductsRelation,
+  computerRelation,
   contactsRelation,
   datapadReaderRelation,
   itemIdentificationRelation,
@@ -48,6 +49,7 @@ export const characterFeatureRoutes: readonly CharacterFeatureRoute[] = [
   { relation: biochemistryLabRelation, path: 'biochemistry-lab' },
   { relation: technicalWorkbenchRelation, path: 'technical-workbench' },
   { relation: characterProductsRelation, path: myProductsPath },
+  { relation: computerRelation, path: 'computer' },
 ];
 
 /**

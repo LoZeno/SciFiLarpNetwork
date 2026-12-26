@@ -12,6 +12,8 @@ namespace SciFiLarpNetwork.Backend.Domain.Events.MessageEvents;
 /// <param name="Attachments">
 /// The copies of the attached Storage files; <see langword="null"/> in messages sent before attachments existed.
 /// </param>
+/// <param name="EncryptionLevel">The level the message was sent with; 0 without encryption.</param>
+/// <param name="EncryptionRequestId">The encryption request the send used up, if any.</param>
 public sealed record MessageSent(
     Guid MessageId,
     Guid SenderInboxId,
@@ -22,4 +24,6 @@ public sealed record MessageSent(
     Guid? ReplyToMessageId,
     IReadOnlyList<Guid> MediaIds,
     DateTimeOffset OccurredAtUtc,
-    IReadOnlyList<MessageAttachment>? Attachments = null);
+    IReadOnlyList<MessageAttachment>? Attachments = null,
+    int EncryptionLevel = 0,
+    Guid? EncryptionRequestId = null);

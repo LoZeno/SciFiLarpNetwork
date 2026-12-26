@@ -1,3 +1,5 @@
+using SciFiLarpNetwork.Backend.Application.Encryption;
+
 namespace SciFiLarpNetwork.Backend.Application.Messages;
 
 /// <summary>A message a player writes from the inbox of a <see cref="MessageOwner"/>.</summary>
@@ -14,6 +16,8 @@ namespace SciFiLarpNetwork.Backend.Application.Messages;
 /// Picked contacts that follow an inbox. The message goes to that inbox, and only while the contact still has the link
 /// version the draft showed; a contact added by hand is sent as its typed address instead.
 /// </param>
+/// <param name="Encryption">The approved encryption request; <see langword="null"/> to send without encryption.</param>
+/// <param name="AttachmentLevels">The levels of the attached files the sender saw; a file left out counts as 0.</param>
 public sealed record PlayerMessageDraft(
     IReadOnlyList<string> RecipientAddresses,
     string? Title,
@@ -21,7 +25,9 @@ public sealed record PlayerMessageDraft(
     Guid? ReplyToMessageId = null,
     bool ToReplySender = false,
     IReadOnlyList<PickedContact>? Contacts = null,
-    IReadOnlyList<Guid>? AttachmentFileIds = null)
+    IReadOnlyList<Guid>? AttachmentFileIds = null,
+    EncryptionProof? Encryption = null,
+    IReadOnlyList<ShownAttachmentLevel>? AttachmentLevels = null)
 {
     /// <summary>The attached Storage files, each once, in the order they were given.</summary>
     public IReadOnlyList<Guid> DistinctAttachmentFileIds => [.. (AttachmentFileIds ?? []).Distinct()];

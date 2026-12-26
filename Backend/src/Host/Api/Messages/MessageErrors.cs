@@ -1,5 +1,6 @@
 using SciFiLarpNetwork.Backend.Api.CharacterCards;
 using SciFiLarpNetwork.Backend.Api.Contacts;
+using SciFiLarpNetwork.Backend.Api.Encryption;
 using SciFiLarpNetwork.Backend.Api.News;
 using SciFiLarpNetwork.Backend.Application.Messages;
 
@@ -67,6 +68,10 @@ public static class MessageErrors
             MessageOutcome.InvalidAttachments => Create(StatusCodes.Status400BadRequest, ApiErrorCodes.Validation),
             MessageOutcome.AttachmentNotFound => WithSubjects(StatusCodes.Status409Conflict, AttachmentNotFound,
                 FileIdsErrorKey, result.Subjects),
+            MessageOutcome.EncryptionProofInvalid =>
+                Create(StatusCodes.Status409Conflict, EncryptionErrors.ProofInvalid),
+            MessageOutcome.AttachmentLevelsChanged => WithSubjects(StatusCodes.Status409Conflict,
+                EncryptionErrors.AttachmentLevelsChanged, FileIdsErrorKey, result.Subjects),
             MessageOutcome.PlayerMediaNotAllowed =>
                 Create(StatusCodes.Status400BadRequest, ContactErrors.PlayerMediaNotAllowed),
             _ => throw new ArgumentOutOfRangeException(nameof(result), result.Outcome, "A successful outcome is not an error.")

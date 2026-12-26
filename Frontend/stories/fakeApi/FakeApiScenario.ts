@@ -1,5 +1,6 @@
 import type { FakeContact, Interruption } from './fakeContacts';
 import type { FakeDatapad } from './fakeDatapads';
+import type { FakeEncryptionOptions } from './fakeEncryption';
 import type { FakeItem } from './fakeItems';
 import type { FakeMessage } from './fakeMailbox';
 import type { FakeMedicalAnalysesOptions } from './fakeMedicalAnalyses';
@@ -72,6 +73,8 @@ export interface FakeApiScenario {
   readonly technicalWorkbench?: FakeWorkbenchScenario;
   /** What the character made at every workbench; nothing when absent. */
   readonly products?: FakeProductsScenario;
+  /** Encryption requests, and the character as a helper on the Computer. */
+  readonly encryption?: FakeEncryptionScenario;
   /** The character's mailbox; empty when absent. Each time the story opens it starts like this again. */
   readonly mailbox?: FakeMailboxScenario;
   /** The news of the network; none when absent. Each time the story opens it starts like this again. */
@@ -118,6 +121,11 @@ export interface FakeMedicalAnalysesScenario extends FakeMedicalAnalysesOptions 
 
 export interface FakeWorkbenchScenario extends FakeWorkbenchOptions {
   /** What happens to requests, such as `GET`, `POST /cards`, `POST /attempts` or `POST /attempts/:id/result`. */
+  readonly interruptions?: Readonly<Record<string, Interruption>>;
+}
+
+export interface FakeEncryptionScenario extends FakeEncryptionOptions {
+  /** What happens to requests, by method and route after `/device`, such as `GET /computer`. */
   readonly interruptions?: Readonly<Record<string, Interruption>>;
 }
 

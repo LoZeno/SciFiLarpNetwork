@@ -12,12 +12,18 @@ export interface StorageItemActions {
   readonly change: SirenAction;
   readonly move: SirenAction;
   readonly remove: SirenAction;
+  /** Asks for a helper, and gives the code they open the request with (WEBFORM-22). */
+  readonly requestEncryption: SirenAction;
+  /** Confirms an approved request, which saves the helper's level. */
+  readonly encrypt: SirenAction;
 }
 
 export interface StorageFolder {
   readonly folderId: string;
   readonly parentFolderId: string | null;
   readonly name: string;
+  /** The folder's own level; the folders above it can give more. */
+  readonly encryptionLevel: number;
   readonly createdAtUtc: string;
   /** When it was added, edited or renamed; a move is no change. */
   readonly changedAtUtc: string;
@@ -29,6 +35,8 @@ export interface StorageFileSummary {
   readonly fileId: string;
   readonly parentFolderId: string | null;
   readonly title: string;
+  /** The file's own level; the folders above it can give more. */
+  readonly encryptionLevel: number;
   readonly createdAtUtc: string;
   /** When it was added, edited or renamed; a move is no change. */
   readonly changedAtUtc: string;
@@ -50,6 +58,7 @@ export interface StorageFile {
   readonly fileId: string;
   readonly parentFolderId: string | null;
   readonly title: string;
+  readonly encryptionLevel: number;
   /** The body as typed. */
   readonly body: string;
   readonly bodyBlocks: readonly ContentBlock[];
@@ -82,7 +91,8 @@ export async function loadStorage(client: ApiClient, href: string): Promise<Stor
 
 export async function loadStorageFile(client: ApiClient, href: string): Promise<StorageFile> {
   const entity = await client.getResource(href);
-  const { fileId, parentFolderId, title, body, bodyBlocks, version } = entity.properties ?? {};
+  const { fileId, parentFolderId, title, encryptionLevel, body, bodyBlocks, version } =
+    entity.properties ?? {};
   if (
     typeof fileId !== 'string' ||
     typeof title !== 'string' ||
@@ -95,6 +105,7 @@ export async function loadStorageFile(client: ApiClient, href: string): Promise<
     fileId,
     parentFolderId: typeof parentFolderId === 'string' ? parentFolderId : null,
     title,
+    encryptionLevel: readLevel(encryptionLevel),
     body,
     bodyBlocks: readContentBlocks(bodyBlocks),
     version,
@@ -151,6 +162,8 @@ export function itemActions(entity: SirenEntity, item: 'file' | 'folder'): Stora
     change: requiredAction(entity, item === 'file' ? 'edit-file' : 'rename-folder'),
     move: requiredAction(entity, `move-${item}`),
     remove: requiredAction(entity, `remove-${item}`),
+    requestEncryption: requiredAction(entity, `request-${item}-encryption`),
+    encrypt: requiredAction(entity, `encrypt-${item}`),
   };
 }
 
@@ -179,7 +192,7 @@ function readFolder(entity: SirenEntity): readonly StorageFolder[] {
   if (!entity.class?.includes('storage-folder')) {
     return [];
   }
-  const { folderId, parentFolderId, name, createdAtUtc, changedAtUtc, version } =
+  const { folderId, parentFolderId, name, encryptionLevel, createdAtUtc, changedAtUtc, version } =
     entity.properties ?? {};
   return typeof folderId === 'string' &&
     typeof name === 'string' &&
@@ -191,6 +204,7 @@ function readFolder(entity: SirenEntity): readonly StorageFolder[] {
           folderId,
           parentFolderId: typeof parentFolderId === 'string' ? parentFolderId : null,
           name,
+          encryptionLevel: readLevel(encryptionLevel),
           createdAtUtc,
           changedAtUtc,
           version,
@@ -204,7 +218,8 @@ function readFileSummary(entity: SirenEntity): readonly StorageFileSummary[] {
   if (!entity.class?.includes('storage-file') || entity.href === undefined) {
     return [];
   }
-  const { fileId, parentFolderId, title, createdAtUtc, changedAtUtc } = entity.properties ?? {};
+  const { fileId, parentFolderId, title, encryptionLevel, createdAtUtc, changedAtUtc } =
+    entity.properties ?? {};
   return typeof fileId === 'string' &&
     typeof title === 'string' &&
     typeof createdAtUtc === 'string' &&
@@ -214,12 +229,18 @@ function readFileSummary(entity: SirenEntity): readonly StorageFileSummary[] {
           fileId,
           parentFolderId: typeof parentFolderId === 'string' ? parentFolderId : null,
           title,
+          encryptionLevel: readLevel(encryptionLevel),
           createdAtUtc,
           changedAtUtc,
           href: entity.href,
         },
       ]
     : [];
+}
+
+/** An item without a level is not encrypted. */
+function readLevel(value: unknown): number {
+  return typeof value === 'number' ? value : 0;
 }
 
 function unreadable(): ApiError {

@@ -2,6 +2,7 @@ import { ApiError, type ActionValue } from '../api/client';
 import { newRequestId } from '../api/clientRequests';
 import type { SirenAction } from '../api/siren';
 import type { ContactSummary } from '../contacts/contacts';
+import type { EncryptionRequest } from '../encryption/encryptionRequest';
 import { replyTitle, type Mailbox, type ReceivedMessage } from './mailbox';
 
 export type Recipient =
@@ -24,6 +25,8 @@ export type Recipient =
 export interface DraftAttachment {
   readonly fileId: string;
   readonly title: string;
+  /** The highest level on the file's path, as this client last read it. */
+  readonly level: number;
 }
 
 /** Where the session's memory keeps the unsent message. */
@@ -45,6 +48,10 @@ export interface MessageDraft {
   readonly marks: DraftMarks;
   /** The first send of this draft, whose answer was lost, turned out to be sent; the player decides what follows. */
   readonly alreadySent: boolean;
+  /** What the player pressed when that turned out, so a yes never sends without the encryption they asked for. */
+  readonly wantsEncryption: boolean;
+  /** The encryption request of **Encrypt and send**, kept while the player goes back to the message. */
+  readonly encryption: EncryptionRequest | null;
   readonly nextKey: number;
 }
 
@@ -68,6 +75,8 @@ export function newDraft(mailbox: Mailbox): MessageDraft {
     attachments: [],
     marks: noMarks,
     alreadySent: false,
+    wantsEncryption: false,
+    encryption: null,
     nextKey: 1,
   };
 }
@@ -166,6 +175,21 @@ export function detach(draft: MessageDraft, fileId: string): MessageDraft {
   return { ...draft, attachments: draft.attachments.filter((file) => file.fileId !== fileId) };
 }
 
+/** The attached files that are more protected where they are than in a message of this level. */
+export function attachmentsAbove(
+  { attachments }: MessageDraft,
+  level: number,
+): readonly DraftAttachment[] {
+  return attachments.filter((file) => file.level > level);
+}
+
+/** The levels the draft shows, which the server compares with the levels now. */
+export function shownLevels({ attachments }: MessageDraft): Readonly<Record<string, ActionValue>> {
+  return attachments.length === 0
+    ? {}
+    : { attachmentLevels: attachments.map(({ fileId, level }) => ({ fileId, level })) };
+}
+
 /** The send request for the draft as it is now, without its client request id. */
 export function sendValues(draft: MessageDraft): Readonly<Record<string, ActionValue>> {
   const addresses = draft.recipients.flatMap((recipient) => {
@@ -193,6 +217,9 @@ export function sendValues(draft: MessageDraft): Readonly<Record<string, ActionV
     ...(fileIds.length === 0 ? {} : { attachmentFileIds: fileIds }),
   };
 }
+
+/** An attached file is more protected now than the draft showed. */
+export const attachmentLevelsChangedCode = 'errors.attachmentLevelsChanged';
 
 const markedBy: Readonly<Record<string, { key: keyof DraftMarks; detail: string }>> = {
   'errors.contactNotFound': { key: 'contactIds', detail: 'contactIds' },

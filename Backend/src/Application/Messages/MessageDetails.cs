@@ -12,6 +12,7 @@ namespace SciFiLarpNetwork.Backend.Application.Messages;
 /// <param name="Media">The media the body and the attachments place, each once, the body's first.</param>
 /// <param name="SentByPlayer">Whether the sender's player sent it from the web client, rather than an administrator.</param>
 /// <param name="Attachments">The copies of the files a player attached, in the order they were attached.</param>
+/// <param name="EncryptionLevel">The level the message was sent with; 0 without encryption.</param>
 public sealed record MessageDetails(
     Guid MessageId,
     MessageInbox Sender,
@@ -23,4 +24,5 @@ public sealed record MessageDetails(
     MessageReference? ReplyTo,
     IReadOnlyList<MediaSummary> Media,
     bool SentByPlayer,
-    IReadOnlyList<MessageAttachmentDetails> Attachments);
+    IReadOnlyList<MessageAttachmentDetails> Attachments,
+    int EncryptionLevel);

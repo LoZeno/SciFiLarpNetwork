@@ -27,6 +27,7 @@ import {
 } from '../../stories/fakeApi/fakeCharacterProducts';
 import type { FakeWorkbench } from '../../stories/fakeApi/fakeWorkbench';
 import { datapadsPath, type FakeDatapads } from '../../stories/fakeApi/fakeDatapads';
+import type { FakeEncryption } from '../../stories/fakeApi/fakeEncryption';
 import { itemIdentificationPath, type FakeItems } from '../../stories/fakeApi/fakeItems';
 import { mailboxPath, type FakeMailbox } from '../../stories/fakeApi/fakeMailbox';
 import {
@@ -87,6 +88,8 @@ export interface TestServerOptions {
   readonly storage?: FakeStorage;
   /** The mailbox of the signed-in character on the signed-in network. */
   readonly mailbox?: FakeMailbox;
+  /** Encryption requests, and the Computer of the signed-in character. */
+  readonly encryption?: FakeEncryption;
   /** The datapads the signed-in character may open. */
   readonly datapads?: FakeDatapads;
   /** The items whose cards the signed-in character may scan. */
@@ -308,6 +311,9 @@ export function stubDeviceServer(options: TestServerOptions = {}): RecordedReque
       }
       if (options.products !== undefined && url.pathname === characterProductsPath) {
         return options.products.answer(url);
+      }
+      if (options.encryption?.handles(url.pathname) === true) {
+        return options.encryption.answer(method, url.pathname, body);
       }
       if (options.storage !== undefined && url.pathname.startsWith(storagePath)) {
         return options.storage.answer(method, url.pathname, body);

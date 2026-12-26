@@ -1,6 +1,7 @@
 import { useCallback, useRef, useState, type FormEvent } from 'react';
 import { useLocale } from '../i18n/LocaleProvider';
 import { calculateRequiredHits } from './challengeRules';
+import { chooseHiddenKey } from './hiddenKeys';
 import {
   TheatricalHackingSimulation,
   type HackingAttemptResult,
@@ -9,37 +10,10 @@ import {
 } from './TheatricalHackingSimulation';
 
 const demoDurationMs = 60_000;
-const targetCharacters = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const penaltyCharacterCount = 4;
 
 interface DemoChallenge extends HackingChallengeView {
   readonly targetCharacter: string;
-}
-
-function randomIndex(maximum: number): number {
-  const range = 0x1_0000_0000;
-  const limit = Math.floor(range / maximum) * maximum;
-  let value: number;
-  do {
-    const randomValue = crypto.getRandomValues(new Uint32Array(1))[0];
-    if (randomValue === undefined) {
-      throw new Error('Unable to generate a local demonstration challenge.');
-    }
-
-    value = randomValue;
-  } while (value >= limit);
-
-  return value % maximum;
-}
-
-function chooseRandomCharacter(excluded: readonly string[] = []): string {
-  const candidates = [...targetCharacters].filter((character) => !excluded.includes(character));
-  const chosen = candidates[randomIndex(candidates.length)];
-  if (chosen === undefined) {
-    throw new Error('Unable to generate a local demonstration challenge.');
-  }
-
-  return chosen;
 }
 
 function choosePenaltyCharacters(
@@ -48,7 +22,7 @@ function choosePenaltyCharacters(
 ): readonly string[] {
   const characters: string[] = [];
   while (characters.length < penaltyCharacterCount) {
-    characters.push(chooseRandomCharacter([targetCharacter, ...previousCharacters, ...characters]));
+    characters.push(chooseHiddenKey([targetCharacter, ...previousCharacters, ...characters]));
   }
 
   return characters;
@@ -72,7 +46,7 @@ export function TheatricalHackingTestPage() {
   function startSimulation(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     try {
-      const targetCharacter = chooseRandomCharacter();
+      const targetCharacter = chooseHiddenKey();
       const nextChallenge: DemoChallenge = {
         id: randomDemoChallengeId(),
         deadline: Date.now() + demoDurationMs,
@@ -125,7 +99,7 @@ export function TheatricalHackingTestPage() {
       const progressChanged = nextHits !== current.hits;
       const targetCharacter =
         isCorrect && nextOutcome === 'active'
-          ? chooseRandomCharacter([current.targetCharacter, ...current.penaltyCharacters])
+          ? chooseHiddenKey([current.targetCharacter, ...current.penaltyCharacters])
           : current.targetCharacter;
       const updated = {
         ...current,

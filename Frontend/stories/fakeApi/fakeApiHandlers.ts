@@ -22,6 +22,7 @@ import {
 import { contactsPath, FakeContacts } from './fakeContacts';
 import { datapadsPath, FakeDatapads } from './fakeDatapads';
 import type { FakeCard, FakeCardIdentification } from './fakeCardIdentification';
+import { computerPath, encryptionRequestsPath, FakeEncryption } from './fakeEncryption';
 import { fakeItems, itemIdentificationPath, itemImagesPath } from './fakeItems';
 import { fakeSubstances, substanceIdentificationPath, substanceImagesPath } from './fakeSubstances';
 import { FakeMailbox, mailboxPath } from './fakeMailbox';
@@ -101,8 +102,16 @@ function fakeContacts({ contacts = {} }: FakeApiScenario): FakeContacts {
   return fake;
 }
 
-function fakeStorage({ storage = {} }: FakeApiScenario): FakeStorage {
-  const fake = new FakeStorage(storage.stored);
+function fakeEncryption({ encryption = {} }: FakeApiScenario): FakeEncryption {
+  const fake = new FakeEncryption(encryption);
+  for (const [request, interruption] of Object.entries(encryption.interruptions ?? {})) {
+    fake.interrupt(request, interruption);
+  }
+  return fake;
+}
+
+function fakeStorage({ storage = {} }: FakeApiScenario, encryption: FakeEncryption): FakeStorage {
+  const fake = new FakeStorage(storage.stored, encryption);
   for (const [request, interruption] of Object.entries(storage.interruptions ?? {})) {
     fake.interrupt(request, interruption);
   }
@@ -154,7 +163,16 @@ export function fakeApiHandlers(scenario: FakeApiScenario, theme: () => string):
       return HttpResponse.error();
     }
   };
-  const storage = fakeStorage(scenario);
+  const encryption = fakeEncryption(scenario);
+  const answerEncryption = async (request: Request): Promise<Response> => {
+    const body = request.method === 'GET' ? null : await request.json();
+    try {
+      return encryption.answer(request.method, new URL(request.url).pathname, body);
+    } catch {
+      return HttpResponse.error();
+    }
+  };
+  const storage = fakeStorage(scenario, encryption);
   const answerStorage = async (request: Request): Promise<Response> => {
     const path = new URL(request.url).pathname;
     const body = request.method === 'GET' ? null : await request.json();
@@ -186,7 +204,7 @@ export function fakeApiHandlers(scenario: FakeApiScenario, theme: () => string):
       return HttpResponse.error();
     }
   };
-  const mailbox = new FakeMailbox(scenario.mailbox?.messages, { contacts, storage });
+  const mailbox = new FakeMailbox(scenario.mailbox?.messages, { contacts, storage, encryption });
   for (const [request, interruption] of Object.entries(scenario.mailbox?.interruptions ?? {})) {
     mailbox.interrupt(request, interruption);
   }
@@ -339,6 +357,9 @@ export function fakeApiHandlers(scenario: FakeApiScenario, theme: () => string):
     http.all(`*${newsPath}/*`, ({ request }) => answerNews(request)),
     http.all(`*${storagePath}`, ({ request }) => answerStorage(request)),
     http.all(`*${storagePath}/*`, ({ request }) => answerStorage(request)),
+    http.all(`*${computerPath}`, ({ request }) => answerEncryption(request)),
+    http.all(`*${computerPath}/*`, ({ request }) => answerEncryption(request)),
+    http.all(`*${encryptionRequestsPath}/*`, ({ request }) => answerEncryption(request)),
     http.all(`*${datapadsPath}`, ({ request }) => answerDatapads(request)),
     http.all(`*${datapadsPath}/*`, ({ request }) => answerDatapads(request)),
     ...cardIdentificationHandlers(

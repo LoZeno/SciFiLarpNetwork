@@ -2,12 +2,15 @@ import { useState, type CSSProperties } from 'react';
 import { useLoad } from '../api/useLoad';
 import { treeRows, withFolderToggled } from '../content/contentTree';
 import { useDeviceApiClient } from '../device/useDeviceApiClient';
+import { EncryptionMark } from '../encryption/EncryptionMark';
 import { LoadingLine } from '../hud/Crt';
 import { HudButton } from '../hud/HudButton';
 import { TitledPanel } from '../hud/TitledPanel';
 import { useLocale } from '../i18n/LocaleProvider';
 import { LoadFailure } from '../networks/PlayerShell';
-import { loadStorage, type StorageFileSummary } from '../storage/storage';
+import { loadStorage } from '../storage/storage';
+import { effectiveLevel } from '../storage/storageTree';
+import type { DraftAttachment } from './messageDraft';
 
 /**
  * The player's Storage as it is now, as a tree, to attach a file from. Folders only open and close: they cannot be
@@ -21,7 +24,7 @@ export function AttachmentPicker({
 }: {
   readonly href: string;
   readonly attachedFileIds: readonly string[];
-  readonly onPick: (file: StorageFileSummary) => void;
+  readonly onPick: (file: DraftAttachment) => void;
   readonly onClose: () => void;
 }) {
   const { t, locale } = useLocale();
@@ -29,6 +32,7 @@ export function AttachmentPicker({
   const [attempt, setAttempt] = useState(0);
   const [openFolderIds, setOpenFolderIds] = useState<ReadonlySet<string>>(new Set());
   const load = useLoad(() => loadStorage(client, href), attempt);
+  const folders = load.state === 'loaded' ? load.value.folders : [];
   const rows = load.state === 'loaded' ? treeRows(load.value, 'name', openFolderIds, locale) : [];
 
   return (
@@ -59,15 +63,23 @@ export function AttachmentPicker({
                     <span aria-hidden="true">{row.isOpen ? '▾' : '▸'} </span>
                     <span className="tree-folder-name">{row.folder.name}</span>
                   </span>
+                  <EncryptionMark level={row.folder.encryptionLevel} />
                 </button>
               ) : (
                 <button
                   type="button"
                   className="tree-item hud-cut hud-frame hud-inset"
                   disabled={attachedFileIds.includes(row.file.fileId)}
-                  onClick={() => onPick(row.file)}
+                  onClick={() =>
+                    onPick({
+                      fileId: row.file.fileId,
+                      title: row.file.title,
+                      level: effectiveLevel(folders, row.file),
+                    })
+                  }
                 >
                   <span className="tree-item-name">{row.file.title}</span>
+                  <EncryptionMark level={row.file.encryptionLevel} />
                 </button>
               )}
             </li>

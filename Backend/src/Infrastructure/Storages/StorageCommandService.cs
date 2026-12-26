@@ -1,7 +1,11 @@
+using SciFiLarpNetwork.Backend.Application.Encryption;
 using SciFiLarpNetwork.Backend.Application.Storages;
 using SciFiLarpNetwork.Backend.Domain.ContentTrees;
+using SciFiLarpNetwork.Backend.Domain.Encryption;
+using SciFiLarpNetwork.Backend.Domain.Events.EncryptionEvents;
 using SciFiLarpNetwork.Backend.Domain.Events.StorageEvents;
 using SciFiLarpNetwork.Backend.Domain.Media;
+using SciFiLarpNetwork.Backend.Infrastructure.Encryption;
 using SciFiLarpNetwork.Backend.Infrastructure.Media;
 using SciFiLarpNetwork.Backend.Infrastructure.Storages.StorageDocuments;
 
@@ -14,6 +18,7 @@ namespace SciFiLarpNetwork.Backend.Infrastructure.Storages;
 internal sealed class StorageCommandService(
     StorageChanges changes,
     MediaReferences mediaReferences,
+    IEncryptionRequestService encryptionRequests,
     TimeProvider timeProvider) : IStorageCommandService
 {
     public Task<StorageResult<SavedStorageItem>> AddFolderAsync(StorageOwner owner, Guid requestId, NewStorageItem folder,
@@ -37,10 +42,27 @@ internal sealed class StorageCommandService(
             context => EditFileAsync(context, fileId, edit, cancellationToken), cancellationToken);
 
     public Task<StorageResult<SavedStorageItem>> MoveAsync(StorageOwner owner, StorageAction action, Guid requestId,
-        Guid itemId, long expectedVersion, Guid? parentFolderId, CancellationToken cancellationToken = default) =>
-        changes.ChangeAsync(owner, MoveAction(action), requestId, new { itemId, expectedVersion, parentFolderId },
-            addsItem: false, context => Task.FromResult(Move(context, action, itemId, expectedVersion, parentFolderId)),
-            cancellationToken);
+        Guid itemId, StorageItemMove move, CancellationToken cancellationToken = default) =>
+        changes.ChangeAsync(owner, MoveAction(action), requestId, new { itemId, move }, addsItem: false,
+            context => Task.FromResult(Move(context, action, itemId, move)), cancellationToken);
+
+    public async Task<StorageResult<SavedStorageItem>> EncryptAsync(StorageOwner owner, StorageAction action, Guid requestId,
+        Guid itemId, StorageItemEncryption encryption, CancellationToken cancellationToken = default)
+    {
+        var proof = encryption.Proof;
+        var itemKind = EncryptedKind(action);
+        var result = await changes.ChangeAsync(owner, action, requestId,
+            new { itemId, proof.EncryptionRequestId, encryption.Levels }, addsItem: false,
+            context => EncryptAsync(context, owner, itemKind, itemId, encryption, cancellationToken), cancellationToken);
+        if (result.Outcome == StorageOutcome.NotFound)
+        {
+            await encryptionRequests.CancelAsync(
+                new EncryptionOwner(owner.CharacterId, owner.NetworkId, proof.OwnerSessionId), proof.EncryptionRequestId,
+                cancellationToken);
+        }
+
+        return result;
+    }
 
     public Task<StorageResult<SavedStorageItem>> RemoveAsync(StorageOwner owner, StorageAction action, Guid requestId,
         Guid itemId, long expectedVersion, CancellationToken cancellationToken = default) =>
@@ -155,10 +177,10 @@ internal sealed class StorageCommandService(
             edit.Body!, StorageBodies.MediaIds(embeds), timeProvider.GetUtcNow()));
     }
 
-    private StorageDecision Move(StorageContext context, StorageAction action, Guid itemId, long expectedVersion,
-        Guid? parentFolderId)
+    private StorageDecision Move(StorageContext context, StorageAction action, Guid itemId, StorageItemMove move)
     {
-        if (Current(context.Storage, action, itemId, expectedVersion) is { } stale)
+        var parentFolderId = move.ParentFolderId;
+        if (Current(context.Storage, action, itemId, move.ExpectedVersion) is { } stale)
         {
             return stale;
         }
@@ -169,9 +191,45 @@ internal sealed class StorageCommandService(
             return StorageDecision.Same(new SavedStorageItem(itemId, VersionOf(context.Storage!, itemId)));
         }
 
-        return Placement(context, node with { ParentId = parentFolderId })
-               ?? StorageDecision.Changed(itemId,
-                   new StorageItemMoved(context.StreamId, itemId, parentFolderId, timeProvider.GetUtcNow()));
+        if (Placement(context, node with { ParentId = parentFolderId }) is { } refused)
+        {
+            return refused;
+        }
+
+        var levelBefore = StorageTrees.EffectiveLevels(context.Storage)[itemId];
+        var levelAfter = StorageTrees.EffectiveLevelWith(context.Storage!, itemId,
+            moved => moved with { ParentId = parentFolderId });
+        return (levelBefore, levelAfter) != (move.LevelBefore, move.LevelAfter)
+            ? StorageDecision.Refused(StorageOutcome.EncryptionLevelsChanged)
+            : StorageDecision.Changed(itemId,
+                new StorageItemMoved(context.StreamId, itemId, parentFolderId, timeProvider.GetUtcNow()));
+    }
+
+    /// <summary>The encryption request is used up in the commit that saves the level, so it encrypts only once.</summary>
+    private async Task<StorageDecision> EncryptAsync(StorageContext context, StorageOwner owner, EncryptedItemKind itemKind,
+        Guid itemId, StorageItemEncryption encryption, CancellationToken cancellationToken)
+    {
+        var now = timeProvider.GetUtcNow();
+        var approved = await context.Session.FetchApprovedAsync(encryption.Proof, owner.CharacterId, owner.NetworkId,
+            request => request.ItemKind == itemKind && request.ItemId == itemId, now, cancellationToken);
+        if (approved?.Aggregate is not { HelperCharacterId: { } helperId, Level: { } level } request)
+        {
+            return StorageDecision.Refused(StorageOutcome.EncryptionProofInvalid);
+        }
+
+        if (StorageTrees.VersionOf(context.Storage, itemKind, itemId) is not { } version)
+        {
+            return StorageDecision.Refused(StorageOutcome.NotFound);
+        }
+
+        if (StorageTrees.CompareEncryption(context.Storage!, itemId, version, level) != encryption.Levels)
+        {
+            return StorageDecision.Refused(StorageOutcome.EncryptionLevelsChanged);
+        }
+
+        approved.AppendOne(new EncryptionRequestUsed(request.Id, now));
+        return StorageDecision.Changed(itemId,
+            new StorageItemEncrypted(context.StreamId, itemId, level, helperId, request.Id, now));
     }
 
     private StorageDecision Remove(StorageContext context, StorageAction action, Guid itemId, long expectedVersion)
@@ -233,6 +291,14 @@ internal sealed class StorageCommandService(
         action is StorageAction.MoveFolder or StorageAction.MoveFile
             ? action
             : throw new ArgumentOutOfRangeException(nameof(action), action, "Not a move.");
+
+    private static EncryptedItemKind EncryptedKind(StorageAction action) =>
+        action switch
+        {
+            StorageAction.EncryptFolder => EncryptedItemKind.Folder,
+            StorageAction.EncryptFile => EncryptedItemKind.File,
+            _ => throw new ArgumentOutOfRangeException(nameof(action), action, "Not an encryption.")
+        };
 
     private static StorageAction RemoveAction(StorageAction action) =>
         action is StorageAction.RemoveFolder or StorageAction.RemoveFile

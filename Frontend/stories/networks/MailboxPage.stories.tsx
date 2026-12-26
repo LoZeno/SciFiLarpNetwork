@@ -3,7 +3,12 @@ import { expect, userEvent, waitFor, within } from 'storybook/test';
 import type { MessageKey } from '../../src/i18n/messages';
 import { MailboxPage } from '../../src/mailbox/MailboxPage';
 import { networkSelectionPath } from '../../src/networks/deviceNetworks';
-import { failure, type FakeMailboxScenario, type FakeNetwork } from '../fakeApi/FakeApiScenario';
+import {
+  failure,
+  type FakeEncryptionScenario,
+  type FakeMailboxScenario,
+  type FakeNetwork,
+} from '../fakeApi/FakeApiScenario';
 import { contactsFeature, sampleContact, type FakeContact } from '../fakeApi/fakeContacts';
 import {
   mailboxFeature,
@@ -76,11 +81,19 @@ interface Place {
   readonly mailbox?: FakeMailboxScenario;
   readonly contacts?: readonly FakeContact[];
   readonly files?: readonly FakeStorageItem[];
+  readonly encryption?: FakeEncryptionScenario;
   readonly search?: string;
   readonly hasInbox?: boolean;
 }
 
-function at({ mailbox = {}, contacts = [], files = [], search = '', hasInbox = true }: Place) {
+function at({
+  mailbox = {},
+  contacts = [],
+  files = [],
+  encryption = {},
+  search = '',
+  hasInbox = true,
+}: Place) {
   return playerStory({
     route: {
       path: `${networkSelectionPath}/:code/mailbox`,
@@ -103,6 +116,7 @@ function at({ mailbox = {}, contacts = [], files = [], search = '', hasInbox = t
       mailbox,
       contacts: { stored: contacts },
       storage: { stored: files },
+      encryption,
     },
   });
 }
@@ -379,5 +393,51 @@ export const AlreadySent: Story = {
     await expectText(context, 'errors.requestFailed');
     await press(context, 'mailbox.send');
     await expectText(context, 'mailbox.alreadySent');
+  },
+};
+
+/** The code a helper needs, which the sender may also approve on this device. */
+export const EncryptionCode: Story = {
+  parameters: at({ encryption: { canApproveOwn: true } }),
+  play: async (context) => {
+    await writeDraft(context);
+    await press(context, 'encryption.encryptAndSend');
+    await expectText(context, 'encryption.askHelper');
+  },
+};
+
+export const EncryptionBelowAttachment: Story = {
+  parameters: at({
+    files: [sampleFile({ encryptionLevel: 3 })],
+    encryption: { helperLevel: 2 },
+  }),
+  play: async (context) => {
+    await writeDraft(context);
+    await press(context, 'mailbox.attachFile');
+    await userEvent.click(await page(context).findByRole('button', { name: /^Memo/ }));
+    await press(context, 'encryption.encryptAndSend');
+    await expectText(context, 'encryption.attachmentsAbove');
+  },
+};
+
+export const SendingProtectedFile: Story = {
+  parameters: at({ files: [sampleFile({ encryptionLevel: 3 })] }),
+  play: async (context) => {
+    await writeDraft(context);
+    await press(context, 'mailbox.attachFile');
+    await userEvent.click(await page(context).findByRole('button', { name: /^Memo/ }));
+    await press(context, 'mailbox.send');
+    await expectText(context, 'encryption.attachmentsAbove');
+  },
+};
+
+export const SavingEncryptedMessage: Story = {
+  parameters: at({
+    mailbox: { messages: [{ ...supplyRun, encryptionLevel: 3 }] },
+    search: openSupplyRun,
+  }),
+  play: async (context) => {
+    await press(context, 'storage.saveToStorage');
+    await expectText(context, 'encryption.copyWarning');
   },
 };

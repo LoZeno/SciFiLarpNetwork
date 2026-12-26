@@ -63,5 +63,14 @@ public enum StorageOutcome
     NoSenderInbox,
 
     /// <summary>The opening of the datapad to save from no longer works (WEBFORM-17).</summary>
-    DatapadNoLongerWorks
+    DatapadNoLongerWorks,
+
+    /// <summary>The encryption request is not approved now, or was made for something else.</summary>
+    EncryptionProofInvalid,
+
+    /// <summary>
+    /// The levels the player saw are not the levels now, or, for an encryption, the folder or file changed. Nothing is saved
+    /// and an approved encryption request stays usable.
+    /// </summary>
+    EncryptionLevelsChanged
 }

@@ -276,6 +276,14 @@ public sealed class PersonalFilesScreenViewModel : ScreenViewModel
 
     public string NodeGateText => Translate("personalFiles.gateText");
 
+    public string EncryptionHistoryHeading => Translate("personalFiles.encryptionHistory");
+
+    /// <summary>Every encryption of the selected item, newest first: its level, who helped, and when.</summary>
+    public IReadOnlyList<string> NodeEncryptions =>
+        [.. (Item(SelectedNode)?.Encryptions ?? []).Select(EncryptionText)];
+
+    public bool HasNodeEncryptions => NodeEncryptions.Count > 0;
+
     /// <summary>The selected file's body as the character sees it, with the pictures downloaded so far.</summary>
     public IReadOnlyList<ContentBlock> NodePreview { get; private set; } = [];
 
@@ -302,7 +310,7 @@ public sealed class PersonalFilesScreenViewModel : ScreenViewModel
                      nameof(Title), nameof(HelpText), nameof(SearchLabel), nameof(FindLabel), nameof(ShowArchivedCharactersLabel),
                      nameof(CharacterLabel),
                      nameof(StorageLabel), nameof(SortLabel), nameof(TreeHeading), nameof(NodeHeading), nameof(ReloadLabel),
-                     nameof(NodeGateText), nameof(SearchMessage), nameof(CharacterPlaceholder)
+                     nameof(NodeGateText), nameof(EncryptionHistoryHeading), nameof(SearchMessage), nameof(CharacterPlaceholder)
                  })
         {
             OnPropertyChanged(name);
@@ -610,21 +618,30 @@ public sealed class PersonalFilesScreenViewModel : ScreenViewModel
         foreach (var name in new[]
                  {
                      nameof(HasNode), nameof(NodeName), nameof(NodeCreatedText), nameof(NodeChangedText), nameof(NodeLevelText),
-                     nameof(IsNodeGate), nameof(NodePreview), nameof(HasNodePreview), nameof(NodePlaceholder),
-                     nameof(HasNodePlaceholder)
+                     nameof(IsNodeGate), nameof(NodeEncryptions), nameof(HasNodeEncryptions), nameof(NodePreview),
+                     nameof(HasNodePreview), nameof(NodePlaceholder), nameof(HasNodePlaceholder)
                  })
         {
             OnPropertyChanged(name);
         }
     }
 
-    private (int Own, int Inherited, bool IsGate, DateTimeOffset CreatedAtUtc, DateTimeOffset ChangedAtUtc)? Item(
-        ContentTreeNode? node) =>
+    private string EncryptionText(CharacterStorageEncryptionProperties encryption) =>
+        string.Format(CultureInfo.CurrentCulture, Translate("personalFiles.encryptionEntry"), encryption.Level,
+            encryption is { HelperNumber: { } number, HelperName: { } name }
+                ? $"#{number} {name}"
+                : Translate("personalFiles.unknownHelper"),
+            FormatTime(encryption.EncryptedAtUtc));
+
+    private (int Own, int Inherited, bool IsGate, DateTimeOffset CreatedAtUtc, DateTimeOffset ChangedAtUtc,
+        IReadOnlyList<CharacterStorageEncryptionProperties>? Encryptions)? Item(ContentTreeNode? node) =>
         node is null ? null
         : _storage?.Folders.FirstOrDefault(folder => folder.FolderId == node.Id) is { } folder
-            ? (folder.EncryptionLevel, folder.InheritedLevel, folder.IsGate, folder.CreatedAtUtc, folder.ChangedAtUtc)
+            ? (folder.EncryptionLevel, folder.InheritedLevel, folder.IsGate, folder.CreatedAtUtc, folder.ChangedAtUtc,
+                folder.Encryptions)
             : _storage?.Files.FirstOrDefault(file => file.FileId == node.Id) is { } file
-                ? (file.EncryptionLevel, file.InheritedLevel, file.IsGate, file.CreatedAtUtc, file.ChangedAtUtc)
+                ? (file.EncryptionLevel, file.InheritedLevel, file.IsGate, file.CreatedAtUtc, file.ChangedAtUtc,
+                    file.Encryptions)
                 : null;
 
     private static string FormatTime(DateTimeOffset value) => value.ToLocalTime().ToString("g", CultureInfo.CurrentCulture);

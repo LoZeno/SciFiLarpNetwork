@@ -3,6 +3,8 @@ using JasperFx.Events;
 using Marten;
 using Microsoft.Extensions.Logging;
 using SciFiLarpNetwork.Backend.Application.Messages;
+using SciFiLarpNetwork.Backend.Domain.Encryption;
+using SciFiLarpNetwork.Backend.Domain.Events.EncryptionEvents;
 using SciFiLarpNetwork.Backend.Domain.Events.MessageEvents;
 using SciFiLarpNetwork.Backend.Domain.Contacts;
 using SciFiLarpNetwork.Backend.Domain.Media;
@@ -11,9 +13,12 @@ using SciFiLarpNetwork.Backend.Domain.Storages;
 using SciFiLarpNetwork.Backend.Infrastructure.ClientRequests;
 using SciFiLarpNetwork.Backend.Infrastructure.ContentBodies;
 using SciFiLarpNetwork.Backend.Infrastructure.Contacts.ContactDocuments;
+using SciFiLarpNetwork.Backend.Infrastructure.Encryption;
+using SciFiLarpNetwork.Backend.Infrastructure.Encryption.EncryptionDocuments;
 using SciFiLarpNetwork.Backend.Infrastructure.Media;
 using SciFiLarpNetwork.Backend.Infrastructure.Messages.MessageDocuments;
 using SciFiLarpNetwork.Backend.Infrastructure.Persistence.EventStore;
+using SciFiLarpNetwork.Backend.Infrastructure.Storages;
 using SciFiLarpNetwork.Backend.Infrastructure.Storages.StorageDocuments;
 using SciFiLarpNetwork.Common.ContentMarkdown;
 
@@ -135,6 +140,22 @@ internal sealed partial class MessageSending(
             return MessageResults.Recast<IReadOnlyList<AttachedFile>, MessageDocument>(attached);
         }
 
+        var approved = await ApprovedAsync(session, from, message, cancellationToken);
+        if (message.Encryption is not null && approved is null)
+        {
+            // Another copy of this send may have used the approval after its request id was looked up.
+            var (match, first) = await ClientRequestStore.FindAsync(session, message.Request!, cancellationToken);
+            return match == ClientRequestMatch.New
+                ? MessageResults.Failure<MessageDocument>(MessageOutcome.EncryptionProofInvalid)
+                : await KnownAsync(session, match, first, cancellationToken);
+        }
+
+        var level = approved?.Aggregate?.Level ?? 0;
+        if (RaisedAttachments(attachments, level, message.AttachmentLevels ?? []) is { Length: > 0 } raised)
+        {
+            return MessageResults.Failure<MessageDocument>(MessageOutcome.AttachmentLevelsChanged, raised);
+        }
+
         if (BodyOutcomes.Map(await mediaReferences.PlaceAsync(session, MediaUser.Messages, message.MessageId,
                 [.. body.Embeds, .. attachments.SelectMany(attachment => attachment.Embeds)], [], cancellationToken))
             is { } refused)
@@ -153,7 +174,10 @@ internal sealed partial class MessageSending(
             [.. body.MediaIds.Concat(attachments.SelectMany(attachment => attachment.Embeds)
                 .Select(embed => embed.MediaId)).Distinct()],
             timeProvider.GetUtcNow(),
-            [.. attachments.Select(attachment => attachment.Copy)]));
+            [.. attachments.Select(attachment => attachment.Copy)],
+            level,
+            message.Encryption?.EncryptionRequestId));
+        approved?.AppendOne(new EncryptionRequestUsed(approved.Aggregate!.Id, timeProvider.GetUtcNow()));
         if (message.Request is { } sent)
         {
             requests.SaveResult(session, sent, new SavedClientRequest(message.MessageId, RecordVersion: 1));
@@ -253,12 +277,36 @@ internal sealed partial class MessageSending(
             return MessageResults.Failure<IReadOnlyList<AttachedFile>>(MessageOutcome.AttachmentNotFound, missing);
         }
 
+        var levels = StorageTrees.EffectiveLevels(storage);
         return MessageResults.Success<IReadOnlyList<AttachedFile>>(
         [
             .. fileIds.Select(fileId => files[fileId]).Select(file => new AttachedFile(
                 new MessageAttachment(Guid.NewGuid(), file.Id, file.Title, file.Body),
-                ContentBodyMedia.Check(file.Body, StorageRules.MaximumMediaPerFile).Embeds))
+                ContentBodyMedia.Check(file.Body, StorageRules.MaximumMediaPerFile).Embeds,
+                levels[file.Id]))
         ]);
+    }
+
+    private async Task<IEventStream<EncryptionRequestDocument>?> ApprovedAsync(IDocumentSession session, RoutedSender from,
+        OutgoingMessage message, CancellationToken cancellationToken) =>
+        message.Encryption is { } proof
+            ? await session.FetchApprovedAsync(proof, from.Inbox.CharacterId, from.Inbox.NetworkId,
+                request => request.ItemKind == EncryptedItemKind.Message && request.InboxId == from.Inbox.Id,
+                timeProvider.GetUtcNow(), cancellationToken)
+            : null;
+
+    /// <summary>The attached files now above both the message's level and the level the player saw.</summary>
+    private static Guid[] RaisedAttachments(IReadOnlyList<AttachedFile> attachments, int messageLevel,
+        IReadOnlyList<ShownAttachmentLevel> shownLevels)
+    {
+        var shown = shownLevels.ToLookup(level => level.FileId, level => level.Level);
+        return
+        [
+            .. attachments
+                .Where(attachment => attachment.EffectiveLevel
+                    > Math.Max(messageLevel, shown[attachment.Copy.SourceFileId].FirstOrDefault()))
+                .Select(attachment => attachment.Copy.SourceFileId)
+        ];
     }
 
     /// <summary>A known player request is answered from its first result, never sent again.</summary>

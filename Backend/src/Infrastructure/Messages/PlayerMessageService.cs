@@ -1,8 +1,11 @@
 using Marten;
 using SciFiLarpNetwork.Backend.Application.Messages;
+using SciFiLarpNetwork.Backend.Domain.Storages;
 using SciFiLarpNetwork.Backend.Infrastructure.ClientRequests;
 using SciFiLarpNetwork.Backend.Infrastructure.Messages.MessageDocuments;
 using SciFiLarpNetwork.Backend.Infrastructure.Persistence.EventStore;
+using SciFiLarpNetwork.Backend.Infrastructure.Storages;
+using SciFiLarpNetwork.Backend.Infrastructure.Storages.StorageDocuments;
 using SciFiLarpNetwork.Common.ContentMarkdown;
 
 namespace SciFiLarpNetwork.Backend.Infrastructure.Messages;
@@ -28,24 +31,10 @@ internal sealed class PlayerMessageService(
             return MessageResults.Failure<SentMessageReceipt>(MessageOutcome.InvalidRequestId);
         }
 
-        if (MessageDraftValidator.Validate(draft) is { } invalid)
+        var checkedDraft = await CheckWrittenAsync(owner, draft, cancellationToken);
+        if (checkedDraft.Value is not { InboxId: var senderInboxId })
         {
-            return MessageResults.Failure<SentMessageReceipt>(invalid);
-        }
-
-        if (MessageDraftValidator.MalformedAddresses(draft) is { Count: > 0 } malformed)
-        {
-            return MessageResults.Failure<SentMessageReceipt>(MessageOutcome.InvalidAddresses, malformed);
-        }
-
-        if (ContentBodyMedia.HasImages(draft.Body!))
-        {
-            return MessageResults.Failure<SentMessageReceipt>(MessageOutcome.PlayerMediaNotAllowed);
-        }
-
-        if (await OpenInboxIdAsync(owner, cancellationToken) is not { } senderInboxId)
-        {
-            return MessageResults.Failure<SentMessageReceipt>(MessageOutcome.NoSenderInbox);
+            return MessageResults.Recast<SendingInbox, SentMessageReceipt>(checkedDraft);
         }
 
         var request = ClientRequest.Create(owner.CharacterId, SendAction, requestId, new
@@ -57,17 +46,38 @@ internal sealed class PlayerMessageService(
             draft.Title,
             draft.Body,
             draft.ReplyToMessageId,
-            AttachmentFileIds = draft.DistinctAttachmentFileIds
+            AttachmentFileIds = draft.DistinctAttachmentFileIds,
+            draft.Encryption?.EncryptionRequestId
         });
         var sent = await sending.SendAsync(
             new OutgoingMessage(Guid.NewGuid(), senderInboxId, [], Recipients(draft), draft.Title!.Trim(), draft.Body!,
-                draft.ReplyToMessageId, request, owner.CharacterId, draft.DistinctAttachmentFileIds),
+                draft.ReplyToMessageId, request, owner.CharacterId, draft.DistinctAttachmentFileIds,
+                draft.Encryption, draft.AttachmentLevels),
             cancellationToken);
         return sent.Outcome == MessageOutcome.ClosedSenderInbox
             ? MessageResults.Failure<SentMessageReceipt>(MessageOutcome.NoSenderInbox)
             : sent.Value is { } message
                 ? MessageResults.Success(Receipt(message))
                 : MessageResults.Recast<MessageDocument, SentMessageReceipt>(sent);
+    }
+
+    public async Task<MessageResult<SendingInbox>> CheckDraftAsync(MessageOwner owner, PlayerMessageDraft draft,
+        CancellationToken cancellationToken = default)
+    {
+        var checkedDraft = await CheckWrittenAsync(owner, draft, cancellationToken);
+        if (checkedDraft.Value is null || draft.DistinctAttachmentFileIds.Count == 0)
+        {
+            return checkedDraft;
+        }
+
+        await using var session = sessions.QuerySession();
+        var storage = await session.LoadAsync<StorageDocument>(
+            StorageRules.StreamId(owner.CharacterId, owner.NetworkId), cancellationToken);
+        Guid[] missing =
+            [.. draft.DistinctAttachmentFileIds.Where(fileId => StorageTrees.CurrentFile(storage, fileId) is null)];
+        return missing.Length > 0
+            ? MessageResults.Failure<SendingInbox>(MessageOutcome.AttachmentNotFound, missing)
+            : checkedDraft;
     }
 
     public async Task<MessageResult<ClosedMessageRequest>> CloseSendRequestAsync(MessageOwner owner, Guid requestId,
@@ -91,6 +101,30 @@ internal sealed class PlayerMessageService(
         await using var session = sessions.QuerySession();
         var message = await session.LoadAsync<MessageDocument>(first.RecordId, cancellationToken);
         return MessageResults.Success(new ClosedMessageRequest(message is null ? null : Receipt(message)));
+    }
+
+    /// <summary>Checks what the player wrote and that the owner has an open inbox to send from.</summary>
+    private async Task<MessageResult<SendingInbox>> CheckWrittenAsync(MessageOwner owner, PlayerMessageDraft draft,
+        CancellationToken cancellationToken)
+    {
+        if (MessageDraftValidator.Validate(draft) is { } invalid)
+        {
+            return MessageResults.Failure<SendingInbox>(invalid);
+        }
+
+        if (MessageDraftValidator.MalformedAddresses(draft) is { Count: > 0 } malformed)
+        {
+            return MessageResults.Failure<SendingInbox>(MessageOutcome.InvalidAddresses, malformed);
+        }
+
+        if (ContentBodyMedia.HasImages(draft.Body!))
+        {
+            return MessageResults.Failure<SendingInbox>(MessageOutcome.PlayerMediaNotAllowed);
+        }
+
+        return await OpenInboxIdAsync(owner, cancellationToken) is { } inboxId
+            ? MessageResults.Success(new SendingInbox(inboxId))
+            : MessageResults.Failure<SendingInbox>(MessageOutcome.NoSenderInbox);
     }
 
     private static IReadOnlyList<PlayerRecipient> Recipients(PlayerMessageDraft draft) =>

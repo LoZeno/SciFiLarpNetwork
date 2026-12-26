@@ -133,11 +133,11 @@ Approved with the user on 2026-12-23, when row 71 started.
 - Read and hidden are events on a stream for each inbox, with one read-model row for each inbox and message, because a sent message never changes.
 - `MessageSent` keeps each attachment's copy (title, body and the file identifier it came from), made at send time.
 - Opening a received message marks it read with a plain request and no client request id: marking it read again changes nothing.
-- The encryption parts wait for row 86, as the acceptance criteria say.
+- Row 71 left out the encryption parts; row 86 built them, as the acceptance criteria say.
 
 ## Acceptance criteria
 
-- Every criterion below about encryption is built with row 86, not row 71: **Encrypt and send**, its request, confirmation, retry and `errors.encryptionProofInvalid`, the lock mark, the attachment level warning, and the warning when saving an encrypted message. Until then every message and attachment has level 0.
+- Every criterion below about encryption was built with row 86, not row 71: **Encrypt and send**, its request, confirmation, retry and `errors.encryptionProofInvalid`, the lock mark, the attachment level warning, and the warning when saving an encrypted message.
 - An authenticated character can switch between inbox and sent messages, page results, and read a selected message with accurate sender, time and read state, and its recipients in the Sent view only.
 - With no open inbox on that network the tile is hidden and every mailbox request answers `errors.noSenderInbox`, with API tests for a character with no inbox and for one closed during the session, and a web client test that the draft stays.
 - The player API never sends a recipient the other recipients or their number, with an API test that sends one message to two recipients.

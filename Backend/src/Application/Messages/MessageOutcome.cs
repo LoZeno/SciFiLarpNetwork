@@ -82,5 +82,14 @@ public enum MessageOutcome
     /// The attached files listed in <see cref="MessageResult{T}.Subjects"/> are no longer in the sender's Storage, so
     /// nothing was sent.
     /// </summary>
-    AttachmentNotFound
+    AttachmentNotFound,
+
+    /// <summary>The encryption request is not approved now, or was made for something else.</summary>
+    EncryptionProofInvalid,
+
+    /// <summary>
+    /// The attached files listed in <see cref="MessageResult{T}.Subjects"/> now have a level above both the message's and
+    /// the one the sender saw. Nothing was sent, and an approved encryption request stays usable.
+    /// </summary>
+    AttachmentLevelsChanged
 }

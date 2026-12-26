@@ -178,7 +178,7 @@ export const LockedInLine: Story = {
   play: async (context) => {
     await openWith(context);
     const name = await page(context).findByText('Vault');
-    const lock = name.closest('li')!.querySelector('.tree-item-lock')!;
+    const lock = name.closest('li')!.querySelector('.lock-mark')!;
     const word = textBox(lock);
     await expect(Math.abs(word.top - textBox(name).top)).toBeLessThanOrEqual(word.height * 0.03);
   },
@@ -189,7 +189,7 @@ export const LockIconInLine: Story = {
   play: async (context) => {
     await openWith(context);
     const name = await page(context).findByText('Vault');
-    const lock = name.closest('li')!.querySelector('.tree-item-lock')!;
+    const lock = name.closest('li')!.querySelector('.lock-mark')!;
     const icon = lock.querySelector('svg')!.getBoundingClientRect();
     const word = textBox(lock);
     await expect(Math.abs(middleOf(icon) - middleOf(word))).toBeLessThanOrEqual(word.height * 0.1);

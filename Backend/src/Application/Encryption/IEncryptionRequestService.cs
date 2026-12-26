@@ -1,0 +1,38 @@
+using SciFiLarpNetwork.Backend.Domain.Encryption;
+
+namespace SciFiLarpNetwork.Backend.Application.Encryption;
+
+/// <summary>
+/// Encryption requests (WEBFORM-22): an owner asks for help with a code, a helper with Access Cybersecurity approves on
+/// their own session, and the owner confirms. An approval saves only the helper's level on the request; the confirmation of
+/// a folder, a file or a message uses the request up.
+/// </summary>
+public interface IEncryptionRequestService
+{
+    /// <param name="itemKind">A folder or a file; a message has its own method.</param>
+    Task<EncryptionResult<EncryptionRequest>> RequestForItemAsync(EncryptionOwner owner, EncryptedItemKind itemKind,
+        Guid itemId, CancellationToken cancellationToken = default);
+
+    /// <summary>Asks for help with a message. The draft was checked and is not kept.</summary>
+    /// <param name="inboxId">The owner's sending inbox.</param>
+    Task<EncryptionResult<EncryptionRequest>> RequestForMessageAsync(EncryptionOwner owner, Guid inboxId,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>Reads the owner's own request; one of another session answers <see cref="EncryptionOutcome.NotFound"/>.</summary>
+    Task<EncryptionResult<EncryptionRequest>> GetAsync(EncryptionOwner owner, Guid encryptionRequestId,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>Cancels the owner's request. One that is already over, or not the owner's, changes nothing.</summary>
+    Task CancelAsync(EncryptionOwner owner, Guid encryptionRequestId, CancellationToken cancellationToken = default);
+
+    /// <summary>Finds the request with the code, in any letter case. The first opening starts its time again.</summary>
+    Task<EncryptionResult<OpenedEncryptionRequest>> OpenAsync(EncryptionHelper helper, string? code,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Approves the request with the helper's level and starts its time again. The client request id is recognised first:
+    /// the same helper's repeat returns the first level, whatever became of the request, and changes nothing more.
+    /// </summary>
+    Task<EncryptionResult<EncryptionApproval>> ApproveAsync(EncryptionHelper helper, Guid requestId,
+        Guid encryptionRequestId, CancellationToken cancellationToken = default);
+}

@@ -12,9 +12,17 @@ public interface IPlayerMessageService
     /// Sends a message. The request id is recognised before any recipient is resolved: the same id with the same draft
     /// returns the first receipt and sends nothing more; with another draft it answers
     /// <see cref="MessageOutcome.RequestIdInUse"/>, and after it was closed <see cref="MessageOutcome.RequestCancelled"/>.
-    /// The server chooses the message identifier.
+    /// The server chooses the message identifier. A send with an encryption request uses it up, and every refusal leaves it as it
+    /// was.
     /// </summary>
     Task<MessageResult<SentMessageReceipt>> SendMessageAsync(MessageOwner owner, Guid requestId, PlayerMessageDraft draft,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Checks a draft as a send would, without its recipients' existence, and stores nothing, so no helper works on a message
+    /// that cannot be sent.
+    /// </summary>
+    Task<MessageResult<SendingInbox>> CheckDraftAsync(MessageOwner owner, PlayerMessageDraft draft,
         CancellationToken cancellationToken = default);
 
     /// <summary>

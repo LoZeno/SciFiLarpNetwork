@@ -11,5 +11,7 @@ public enum StorageAction
     EditFile,
     MoveFile,
     RemoveFile,
-    Copy
+    Copy,
+    EncryptFolder,
+    EncryptFile
 }

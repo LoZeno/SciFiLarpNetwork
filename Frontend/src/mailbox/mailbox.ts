@@ -19,10 +19,17 @@ export interface Mailbox {
   readonly maximumAttachments: number;
   readonly viewHrefs: Readonly<Record<MailboxView, string>>;
   readonly send: SirenAction;
+  /** Asks for a helper for **Encrypt and send**; the draft it carries is only checked. */
+  readonly requestEncryption: SirenAction;
   readonly close: SirenAction;
 }
 
-export interface ReceivedSummary {
+/** The level of an encrypted message, fixed when it was sent; 0 for one sent without encryption. */
+interface Encryptable {
+  readonly encryptionLevel: number;
+}
+
+export interface ReceivedSummary extends Encryptable {
   readonly view: 'inbox';
   readonly messageId: string;
   readonly title: string;
@@ -31,7 +38,7 @@ export interface ReceivedSummary {
   readonly isRead: boolean;
 }
 
-export interface SentSummary {
+export interface SentSummary extends Encryptable {
   readonly view: 'sent';
   readonly messageId: string;
   readonly title: string;
@@ -57,7 +64,7 @@ export interface Attachment {
   readonly save: SirenAction;
 }
 
-interface MessageDetails {
+interface MessageDetails extends Encryptable {
   readonly messageId: string;
   readonly title: string;
   readonly sentAtUtc: string;
@@ -112,6 +119,7 @@ export function readMailbox(entity: SirenEntity): Mailbox {
     maximumAttachments,
     viewHrefs: { inbox, sent },
     send: requiredAction(entity, 'send-message'),
+    requestEncryption: requiredAction(entity, 'request-message-encryption'),
     close: requiredAction(entity, 'close-request'),
   };
 }
@@ -160,6 +168,7 @@ export async function loadMessage(client: ApiClient, href: string): Promise<Open
     messageId,
     title,
     sentAtUtc,
+    encryptionLevel: encryptionLevel(entity),
     bodyBlocks: readContentBlocks(bodyBlocks),
     attachments: (entity.entities ?? []).flatMap(readAttachment),
     hide: requiredAction(entity, 'hide-message'),
@@ -221,14 +230,33 @@ function readReceived(entity: SirenEntity): readonly ReceivedSummary[] {
     typeof title === 'string' &&
     typeof senderAddress === 'string' &&
     typeof sentAtUtc === 'string'
-    ? [{ view: 'inbox', messageId, title, senderAddress, sentAtUtc, isRead: isRead === true }]
+    ? [
+        {
+          view: 'inbox',
+          messageId,
+          title,
+          senderAddress,
+          sentAtUtc,
+          encryptionLevel: encryptionLevel(entity),
+          isRead: isRead === true,
+        },
+      ]
     : [];
 }
 
 function readSent(entity: SirenEntity): readonly SentSummary[] {
   const { messageId, title, sentAtUtc } = entity.properties ?? {};
   return typeof messageId === 'string' && typeof title === 'string' && typeof sentAtUtc === 'string'
-    ? [{ view: 'sent', messageId, title, sentAtUtc, recipientAddresses: addresses(entity) }]
+    ? [
+        {
+          view: 'sent',
+          messageId,
+          title,
+          sentAtUtc,
+          encryptionLevel: encryptionLevel(entity),
+          recipientAddresses: addresses(entity),
+        },
+      ]
     : [];
 }
 
@@ -241,6 +269,10 @@ function readAttachment(entity: SirenEntity): readonly Attachment[] {
   return typeof attachmentId === 'string' && typeof title === 'string' && save !== null
     ? [{ attachmentId, title, bodyBlocks: readContentBlocks(bodyBlocks), save }]
     : [];
+}
+
+function encryptionLevel({ properties }: SirenEntity): number {
+  return typeof properties?.encryptionLevel === 'number' ? properties.encryptionLevel : 0;
 }
 
 function addresses(entity: SirenEntity): readonly string[] {

@@ -113,6 +113,7 @@
           <TextBlock Text="{Binding DetailSender}" TextWrapping="Wrap" />
           <TextBlock Text="{Binding DetailSentAt}" TextWrapping="Wrap" />
           <TextBlock Text="{Binding DetailSentBy}" TextWrapping="Wrap" />
+          <TextBlock Text="{Binding DetailEncryptionLevel}" TextWrapping="Wrap" />
           <StackPanel Spacing="6" IsVisible="{Binding HasReplyTo}">
             <TextBlock Text="{Binding DetailReplyTo}" TextWrapping="Wrap" />
             <Button Command="{Binding OpenReplySourceCommand}" Content="{Binding OpenReplySourceLabel}" />

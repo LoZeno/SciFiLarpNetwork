@@ -2,9 +2,11 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http.Features;
 using Microsoft.AspNetCore.Mvc;
 using SciFiLarpNetwork.Backend.Api.Devices;
+using SciFiLarpNetwork.Backend.Api.Encryption;
 using SciFiLarpNetwork.Backend.Api.Messages;
 using SciFiLarpNetwork.Backend.Api.NetworkSignIn;
 using SciFiLarpNetwork.Backend.Api.Storages;
+using SciFiLarpNetwork.Backend.Application.Encryption;
 using SciFiLarpNetwork.Backend.Application.Mailbox;
 using SciFiLarpNetwork.Backend.Application.Messages;
 using SciFiLarpNetwork.Backend.Application.NetworkSignIn;
@@ -28,6 +30,7 @@ public sealed class MailboxController(
     IMailboxService mailbox,
     IMailboxCommandService commands,
     IPlayerMessageService messages,
+    IEncryptionRequestService encryptionRequests,
     IApplicationText text) : ControllerBase
 {
     private MailboxResources Resources => new(text, Request.PathBase);
@@ -94,10 +97,31 @@ public sealed class MailboxController(
         [FromBody] PlayerMessageSendRequest request,
         CancellationToken cancellationToken)
     {
-        var result = await messages.SendMessageAsync(Owner, request.RequestId, request.ToDraft(), cancellationToken);
+        var result = await messages.SendMessageAsync(Owner, request.RequestId,
+            request.ToDraft(HttpContext.EncryptionOwner.SessionId), cancellationToken);
         return result.Value is { } receipt
             ? Created(Resources.SentMessagePath(receipt.MessageId), Resources.Sent(receipt))
             : Refused(result);
+    }
+
+    /// <summary><b>Encrypt and send</b>: asks for a helper, once the draft is one that could be sent.</summary>
+    [HttpPost("encryption-requests")]
+    public async Task<ActionResult<SirenEntity<EncryptionRequestProperties>>> RequestEncryption(
+        [FromBody] MessageEncryptionRequest request,
+        CancellationToken cancellationToken)
+    {
+        var draft = await messages.CheckDraftAsync(Owner, request.ToDraft(), cancellationToken);
+        if (draft.Value is not { } inbox)
+        {
+            return Refused(draft);
+        }
+
+        var result = await encryptionRequests.RequestForMessageAsync(HttpContext.EncryptionOwner, inbox.InboxId,
+            cancellationToken);
+        var resources = new EncryptionRequestResources(text, Request.PathBase);
+        return result.Value is { } created
+            ? Created(resources.RequestPath(created.EncryptionRequestId), resources.Request(created))
+            : DeviceErrorResults.Create(HttpContext, EncryptionErrors.ToApiException(result.Outcome));
     }
 
     /// <summary>Marks a received message read; marking it again changes nothing.</summary>

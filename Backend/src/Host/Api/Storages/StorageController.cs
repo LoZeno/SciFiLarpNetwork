@@ -3,9 +3,12 @@ using Microsoft.AspNetCore.Http.Features;
 using Microsoft.AspNetCore.Mvc;
 using SciFiLarpNetwork.Backend.Api.ContentBodies;
 using SciFiLarpNetwork.Backend.Api.Devices;
+using SciFiLarpNetwork.Backend.Api.Encryption;
 using SciFiLarpNetwork.Backend.Api.NetworkSignIn;
+using SciFiLarpNetwork.Backend.Application.Encryption;
 using SciFiLarpNetwork.Backend.Application.NetworkSignIn;
 using SciFiLarpNetwork.Backend.Application.Storages;
+using SciFiLarpNetwork.Backend.Domain.Encryption;
 using SciFiLarpNetwork.Backend.Localization.Text;
 using SciFiLarpNetwork.Common.Siren;
 
@@ -23,6 +26,7 @@ namespace SciFiLarpNetwork.Backend.Api.Storages;
 public sealed class StorageController(
     IStorageService storages,
     IStorageCommandService commands,
+    IEncryptionRequestService encryptionRequests,
     IApplicationText text) : ControllerBase
 {
     private StorageResources Resources => new(text, Request.PathBase);
@@ -73,8 +77,8 @@ public sealed class StorageController(
         Guid folderId,
         [FromBody] StorageMoveRequest request,
         CancellationToken cancellationToken) =>
-        Changed(await commands.MoveAsync(Owner, StorageAction.MoveFolder, request.RequestId, folderId, request.Version,
-            request.ParentFolderId, cancellationToken), isFolder: true);
+        Changed(await commands.MoveAsync(Owner, StorageAction.MoveFolder, request.RequestId, folderId,
+            request.ToMove(), cancellationToken), isFolder: true);
 
     [HttpDelete("folders/{folderId:guid}")]
     public async Task<ActionResult<SirenEntity<SavedStorageItemProperties>>> RemoveFolder(
@@ -104,8 +108,8 @@ public sealed class StorageController(
         Guid fileId,
         [FromBody] StorageMoveRequest request,
         CancellationToken cancellationToken) =>
-        Changed(await commands.MoveAsync(Owner, StorageAction.MoveFile, request.RequestId, fileId, request.Version,
-            request.ParentFolderId, cancellationToken), isFolder: false);
+        Changed(await commands.MoveAsync(Owner, StorageAction.MoveFile, request.RequestId, fileId,
+            request.ToMove(), cancellationToken), isFolder: false);
 
     [HttpDelete("files/{fileId:guid}")]
     public async Task<ActionResult<SirenEntity<SavedStorageItemProperties>>> RemoveFile(
@@ -114,6 +118,36 @@ public sealed class StorageController(
         CancellationToken cancellationToken) =>
         Removed(await commands.RemoveAsync(Owner, StorageAction.RemoveFile, request.RequestId, fileId,
             request.Version, cancellationToken));
+
+    /// <summary><b>Encrypt</b>: asks for a helper, and gives the code they open the request with.</summary>
+    [HttpPost("folders/{folderId:guid}/encryption-requests")]
+    public Task<ActionResult<SirenEntity<EncryptionRequestProperties>>> RequestFolderEncryption(Guid folderId,
+        CancellationToken cancellationToken) =>
+        RequestEncryptionAsync(EncryptedItemKind.Folder, folderId, cancellationToken);
+
+    /// <inheritdoc cref="RequestFolderEncryption"/>
+    [HttpPost("files/{fileId:guid}/encryption-requests")]
+    public Task<ActionResult<SirenEntity<EncryptionRequestProperties>>> RequestFileEncryption(Guid fileId,
+        CancellationToken cancellationToken) =>
+        RequestEncryptionAsync(EncryptedItemKind.File, fileId, cancellationToken);
+
+    /// <summary>The owner confirms an approved encryption request, which saves the helper's level.</summary>
+    [HttpPost("folders/{folderId:guid}/encryption")]
+    public async Task<ActionResult<SirenEntity<SavedStorageItemProperties>>> EncryptFolder(
+        Guid folderId,
+        [FromBody] StorageEncryptionConfirmRequest request,
+        CancellationToken cancellationToken) =>
+        Changed(await commands.EncryptAsync(Owner, StorageAction.EncryptFolder, request.RequestId, folderId,
+            request.ToEncryption(HttpContext.EncryptionOwner.SessionId), cancellationToken), isFolder: true);
+
+    /// <inheritdoc cref="EncryptFolder"/>
+    [HttpPost("files/{fileId:guid}/encryption")]
+    public async Task<ActionResult<SirenEntity<SavedStorageItemProperties>>> EncryptFile(
+        Guid fileId,
+        [FromBody] StorageEncryptionConfirmRequest request,
+        CancellationToken cancellationToken) =>
+        Changed(await commands.EncryptAsync(Owner, StorageAction.EncryptFile, request.RequestId, fileId,
+            request.ToEncryption(HttpContext.EncryptionOwner.SessionId), cancellationToken), isFolder: false);
 
     /// <summary>Settles a request whose answer never arrived, so the client can safely go on with a new one.</summary>
     [HttpPost("closed-requests")]
@@ -133,6 +167,17 @@ public sealed class StorageController(
     {
         var result = await storages.PreviewBodyAsync(Owner, request.FileId, request.Body, cancellationToken);
         return result.Value is { } blocks ? Ok(Resources.Preview(blocks)) : Refused(result.Outcome);
+    }
+
+    private async Task<ActionResult<SirenEntity<EncryptionRequestProperties>>> RequestEncryptionAsync(
+        EncryptedItemKind itemKind, Guid itemId, CancellationToken cancellationToken)
+    {
+        var result = await encryptionRequests.RequestForItemAsync(HttpContext.EncryptionOwner, itemKind, itemId,
+            cancellationToken);
+        var resources = new EncryptionRequestResources(text, Request.PathBase);
+        return result.Value is { } created
+            ? Created(resources.RequestPath(created.EncryptionRequestId), resources.Request(created))
+            : DeviceErrorResults.Create(HttpContext, EncryptionErrors.ToApiException(result.Outcome));
     }
 
     private ActionResult<SirenEntity<SavedStorageItemProperties>> Added(StorageResult<SavedStorageItem> result,

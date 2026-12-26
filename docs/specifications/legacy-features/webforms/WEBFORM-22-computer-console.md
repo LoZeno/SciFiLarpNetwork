@@ -47,6 +47,22 @@ Approved with the user on 2026-12-18, during the backlog grooming before Phase F
   - Any other approval of that request is still refused.
   - **Approve it myself** follows the same rule.
 
+### How row 86 builds it
+
+Chosen while building SPEC-22 row 86, on 2026-12-26, for the user to check in the pull request:
+
+- The **Computer** tile comes after the workbenches on home, before **My products**.
+- The owner's request belongs to the session that made it. When that session ends, a helper can no longer open or approve it.
+- Each request is one event stream, so changes made at the same moment are saved one after the other, each checked on the request as the one before left it.
+  - Of two approvals, two confirmations or two sends, only one uses the request; the others are refused.
+  - A cancellation still ends a request that was approved just before it; an approval that comes after a cancellation is refused.
+- The owner's pop-over checks its request every 3 seconds. It stops while a confirmation waits for its answer, because a request it used up would look expired.
+- Plain **Send** gives up an approval that **Back to message** kept.
+- Leaving the page, or replacing the message with a reply, never cancels a request whose confirmation or send is on its way, because the cancellation could arrive first. A request that was not used then expires by itself.
+- The helper can also play the minigame with buttons (**Show accessible keypad**), as in the hacking simulation.
+- A player who confirms after the levels changed sees the new comparison and can confirm it with the same approval, while it lasts.
+- A folder or file with a level, and an encrypted message, show a lock mark with the level.
+
 ## Acceptance criteria
 
 - The Computer tile shows only for a character with Access Cybersecurity (and, from Phase G, Access Hacking); the server checks the flag on every request.

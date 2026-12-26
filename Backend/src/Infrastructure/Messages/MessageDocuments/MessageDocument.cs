@@ -12,6 +12,7 @@ namespace SciFiLarpNetwork.Backend.Infrastructure.Messages.MessageDocuments;
 /// The recorded actor of the send: an administrator account identifier, or the sender's character identifier for a
 /// message a player sent from the web client (WEBFORM-33).
 /// </param>
+/// <param name="EncryptionLevel">The level the message was sent with; 0 without encryption.</param>
 public sealed record MessageDocument(
     Guid Id,
     Guid SenderInboxId,
@@ -26,7 +27,8 @@ public sealed record MessageDocument(
     Guid[] MediaIds,
     DateTimeOffset SentAtUtc,
     string? SentBy,
-    MessageAttachment[]? Attachments = null)
+    MessageAttachment[]? Attachments = null,
+    int EncryptionLevel = 0)
 {
     /// <summary>The attachments; a message stored before attachments existed has none.</summary>
     public IReadOnlyList<MessageAttachment> AttachmentList => Attachments ?? [];

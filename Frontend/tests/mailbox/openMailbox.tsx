@@ -8,6 +8,7 @@ import {
   FakeContacts,
   type FakeContact,
 } from '../../stories/fakeApi/fakeContacts';
+import { FakeEncryption, type FakeEncryptionOptions } from '../../stories/fakeApi/fakeEncryption';
 import { FakeLiveUpdates } from '../../stories/fakeApi/fakeLiveUpdates';
 import { FakeMailbox, mailboxFeature, type FakeMessage } from '../../stories/fakeApi/fakeMailbox';
 import {
@@ -39,6 +40,7 @@ export interface MailboxWorld {
   readonly mailbox: FakeMailbox;
   readonly contacts: FakeContacts;
   readonly storage: FakeStorage;
+  readonly encryption: FakeEncryption;
   readonly news: FakeNews;
   readonly live: FakeLiveUpdates;
   readonly requests: RecordedRequest[];
@@ -55,6 +57,7 @@ export interface WorldOptions {
   readonly contacts?: readonly FakeContact[];
   readonly files?: readonly FakeStorageItem[];
   readonly news?: FakeNews;
+  readonly encryption?: FakeEncryptionOptions;
   readonly features?: readonly SirenFeature[];
   readonly locale?: string;
   /** The address the app opens, such as a page of the mailbox with its query. */
@@ -72,9 +75,10 @@ function RouterProbe() {
 
 export function createWorld(options: WorldOptions = {}): MailboxWorld {
   const contacts = new FakeContacts(options.contacts);
-  const storage = new FakeStorage(options.files);
+  const encryption = new FakeEncryption(options.encryption);
+  const storage = new FakeStorage(options.files, encryption);
   const news = options.news ?? new FakeNews();
-  const mailbox = new FakeMailbox(options.messages, { contacts, storage });
+  const mailbox = new FakeMailbox(options.messages, { contacts, storage, encryption });
   const changing: Pick<MailboxWorld, 'session' | 'sessionError'> = {
     session: {
       title: 'Captain',
@@ -97,6 +101,7 @@ export function createWorld(options: WorldOptions = {}): MailboxWorld {
     },
     contacts,
     storage,
+    encryption,
     mailbox,
     news,
   });
@@ -104,6 +109,7 @@ export function createWorld(options: WorldOptions = {}): MailboxWorld {
     mailbox,
     contacts,
     storage,
+    encryption,
     news,
     live: new FakeLiveUpdates(),
     requests,

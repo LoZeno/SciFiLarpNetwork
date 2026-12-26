@@ -1,7 +1,7 @@
 import type { ClientRequests, RecordCommand, SettledCommand } from '../api/clientRequests';
 import type { SirenAction } from '../api/siren';
 import { readSaved, requiredAction } from '../contacts/contacts';
-import { sendValues, type MessageDraft } from './messageDraft';
+import { sendValues, shownLevels, type MessageDraft } from './messageDraft';
 
 export type SendOutcome = 'sent' | 'alreadySent';
 
@@ -11,18 +11,25 @@ export type SendOutcome = 'sent' | 'alreadySent';
  * with a new one; when it had been sent, nothing goes out and the player is asked (WEBFORM-33). When closing gets no
  * answer either, nothing is sent and this throws, so the player can try again.
  * @param isConfirmed The player chose to send this one too, after being told that the first one was sent.
+ * @param encryptionRequestId The approved request that encrypts the message; `null` to send it without encryption.
  */
 export async function sendDraft(
   requests: ClientRequests,
   draft: MessageDraft,
   isConfirmed: boolean,
+  encryptionRequestId: string | null,
 ): Promise<SendOutcome> {
-  const command = sendCommand(draft);
-  if (!isConfirmed && (await requests.settle(command, { evenIfSame: true })) !== null) {
+  const command = sendCommand(draft, encryptionRequestId);
+  if (!isConfirmed && (await wasSent(requests, draft))) {
     return 'alreadySent';
   }
   await requests.send(command);
   return 'sent';
+}
+
+/** Closes an earlier send whose answer was lost, and says whether it had gone out. */
+export async function wasSent(requests: ClientRequests, draft: MessageDraft): Promise<boolean> {
+  return (await requests.settle(sendCommand(draft, null), { evenIfSame: true })) !== null;
 }
 
 /** Hides a message from this inbox's view. A lost hide is closed by the next one, and never sent again unasked. */
@@ -136,6 +143,15 @@ function afterSettled(target: SenderTarget, { command, result }: SettledCommand)
   };
 }
 
-function sendCommand(draft: MessageDraft): RecordCommand {
-  return { kind: 'send', subject: 'draft', action: draft.send, values: sendValues(draft) };
+function sendCommand(draft: MessageDraft, encryptionRequestId: string | null): RecordCommand {
+  return {
+    kind: 'send',
+    subject: 'draft',
+    action: draft.send,
+    values: {
+      ...sendValues(draft),
+      ...shownLevels(draft),
+      ...(encryptionRequestId === null ? {} : { encryptionRequestId }),
+    },
+  };
 }

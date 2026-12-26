@@ -5,6 +5,7 @@ import { aboutPath } from '../about/serverAbout';
 import { ContactsPage } from '../contacts/ContactsPage';
 import { DatapadsPage } from '../datapads/DatapadsPage';
 import { MailboxPage } from '../mailbox/MailboxPage';
+import { ComputerPage } from '../computer/ComputerPage';
 import { MedicalAnalysisPage } from '../medicalAnalysis/MedicalAnalysisPage';
 import { DeviceGate } from '../device/DeviceGate';
 import { DeviceRegistrationPage } from '../device/DeviceRegistrationPage';
@@ -60,6 +61,7 @@ const signedInPages = [
     element: <TechnicalWorkbenchPage />,
   },
   { path: `${networkSelectionPath}/:code/${myProductsPath}`, element: <MyProductsPage /> },
+  { path: `${networkSelectionPath}/:code/computer`, element: <ComputerPage /> },
   { path: aboutPath, element: <AboutPage /> },
 ];
 

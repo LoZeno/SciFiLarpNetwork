@@ -48,7 +48,8 @@ public sealed class MessageServiceTests(AdministratorAuthenticationFactory facto
                 null,
                 [],
                 false,
-                []),
+                [],
+                0),
             result.Value,
             strict: true);
     }

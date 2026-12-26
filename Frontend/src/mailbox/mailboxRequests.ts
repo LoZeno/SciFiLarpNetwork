@@ -3,6 +3,7 @@ import { ApiError, type ApiClient } from '../api/client';
 import { ClientRequests } from '../api/clientRequests';
 import type { SirenAction, SirenEntity } from '../api/siren';
 import { closeContactRequest } from '../contacts/contacts';
+import { useSessionState, type SetSessionState } from '../signedIn/sessionMemory';
 
 /** Closes an unanswered request through a close action; every area answers the same way. */
 type CloseRequest = (
@@ -30,6 +31,11 @@ export function newClientRequests(
       return closeRequest(client, close.current, kind, requestId);
     },
   );
+}
+
+/** The draft whose send waits for its answer, in the session's memory, so a panel shown again still waits for it. */
+export function useSendingDraftId(): [string | null, SetSessionState<string | null>] {
+  return useSessionState<string | null>('mailbox.sending', () => null);
 }
 
 /** Client request ids that last while the page is open; set `close` once the area's close action is known. */

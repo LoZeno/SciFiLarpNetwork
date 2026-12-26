@@ -24,6 +24,23 @@ public sealed class PersonalFilesScreenViewTests
     });
 
     [Fact]
+    public Task SelectedFileShowsItsEncryptionHistory() => AvaloniaUi.Run(async () =>
+    {
+        var api = new FakeStorageApi();
+        api.AddStorage("Core").AddFile("Sealed", encryptionLevel: 2).Encryptions.Add(
+            new FakeStorageEncryption(7, "Vex", 2, DateTimeOffset.UnixEpoch));
+        var (window, personalFiles) = await ShownWithViewModelAsync(api);
+        personalFiles.SelectedNode = personalFiles.TreeRoots.Single();
+        await SettleAsync(personalFiles);
+
+        var texts = window.GetVisualDescendants().OfType<TextBlock>().Where(block => block.IsEffectivelyVisible)
+            .Select(block => block.Text);
+
+        Assert.Contains(texts, text => text?.StartsWith("Level 2 by #7 Vex", StringComparison.Ordinal) == true);
+        window.Close();
+    });
+
+    [Fact]
     public Task OnlyTextBoxIsTheSearch() => AvaloniaUi.Run(async () =>
     {
         var api = new FakeStorageApi();
