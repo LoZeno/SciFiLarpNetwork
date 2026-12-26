@@ -21,13 +21,15 @@ export function EncryptionHelpPanel({
   return (
     <div className="front-panel">
       <TitledPanel title={t('computer.encryptionRequests')} className="encryption-panel">
-        <dl className="property-list">
-          {ownerInboxName !== null && <Fact term={t('computer.owner')}>{ownerInboxName}</Fact>}
-          <Fact term={t('computer.item')}>{t(`encryption.${itemKind}`)}</Fact>
-          <Fact term={t('computer.levelGiven')}>{level}</Fact>
-        </dl>
-        {isStarted && (
+        {isStarted ? (
+          // In place of the facts, so that the progress and the result fit on the screen without scrolling.
           <EncryptionMinigame level={level} approve={approve} isLostAccess={isLostAccess} />
+        ) : (
+          <dl className="property-list">
+            {ownerInboxName !== null && <Fact term={t('computer.owner')}>{ownerInboxName}</Fact>}
+            <Fact term={t('computer.item')}>{t(`encryption.${itemKind}`)}</Fact>
+            <Fact term={t('computer.levelGiven')}>{level}</Fact>
+          </dl>
         )}
         <div className="form-buttons">
           {!isStarted && (

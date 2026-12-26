@@ -85,7 +85,10 @@ export const Encrypted: Story = {
   parameters: at(),
   play: async (context) => {
     await approve(context);
-    await expectText(context, 'encryption.complete');
+    const complete = await within(context.canvasElement).findByText(
+      storyText(context, 'encryption.complete'),
+    );
+    await expect(complete.getBoundingClientRect().bottom).toBeLessThanOrEqual(window.innerHeight);
   },
 };
 

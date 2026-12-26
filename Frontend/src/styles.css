@@ -956,10 +956,12 @@ a {
 
 .encryption-panel .hacking-simulation {
   width: 100%;
+  gap: 12px;
+  padding: 14px;
 }
 
 .encryption-panel .hacking-terminal {
-  height: min(320px, 40vh);
+  height: min(320px, 24vh);
 }
 
 .encryption-code {

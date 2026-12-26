@@ -189,6 +189,15 @@ describe('Computer page (WEBFORM-22)', () => {
     expect(await screen.findByRole('progressbar', { name: 'Keys found' })).toHaveProperty('max', 3);
   });
 
+  it('shows the minigame in place of the facts', async () => {
+    openPage();
+    await openRequest();
+    await press('Start encryption');
+    await screen.findByRole('progressbar', { name: 'Keys found' });
+
+    expect(facts()).toEqual([]);
+  });
+
   it('sends nothing before every key is found', async () => {
     const { requests } = openPage();
     await openRequest();
