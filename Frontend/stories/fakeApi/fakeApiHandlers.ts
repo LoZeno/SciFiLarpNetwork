@@ -8,10 +8,16 @@ import {
   type FakeApiScenario,
   type FakeCardsScenario,
   type FakeNetwork,
+  type FakeWorkbenchScenario,
 } from './FakeApiScenario';
 import { noteAnswer, prepareArrivals } from './fakeArrivals';
 import { characterProductsPath, FakeCharacterProducts } from './fakeCharacterProducts';
-import { biochemistryLabPath, FakeWorkbench } from './fakeWorkbench';
+import {
+  biochemistryLabFeature,
+  FakeWorkbench,
+  medicalChemistryLabFeature,
+  type WorkbenchFeature,
+} from './fakeWorkbench';
 import { contactsPath, FakeContacts } from './fakeContacts';
 import { datapadsPath, FakeDatapads } from './fakeDatapads';
 import type { FakeCard, FakeCardIdentification } from './fakeCardIdentification';
@@ -236,20 +242,6 @@ export function fakeApiHandlers(scenario: FakeApiScenario, theme: () => string):
       return HttpResponse.error();
     }
   };
-  const biochemistryLab = new FakeWorkbench(scenario.biochemistryLab);
-  for (const [request, interruption] of Object.entries(
-    scenario.biochemistryLab?.interruptions ?? {},
-  )) {
-    biochemistryLab.interrupt(request, interruption);
-  }
-  const answerBiochemistryLab = async (request: Request): Promise<Response> => {
-    const body = request.method === 'GET' ? null : await request.json();
-    try {
-      return biochemistryLab.answer(request.method, new URL(request.url).pathname, body);
-    } catch {
-      return HttpResponse.error();
-    }
-  };
   const products = new FakeCharacterProducts(scenario.products?.stored);
   if (scenario.products?.interruption !== undefined) {
     products.interrupt(scenario.products.interruption);
@@ -362,8 +354,8 @@ export function fakeApiHandlers(scenario: FakeApiScenario, theme: () => string):
     ),
     http.all(`*${medicalAnalysisPath}`, ({ request }) => answerMedicalAnalyses(request)),
     http.all(`*${medicalAnalysisPath}/*`, ({ request }) => answerMedicalAnalyses(request)),
-    http.all(`*${biochemistryLabPath}`, ({ request }) => answerBiochemistryLab(request)),
-    http.all(`*${biochemistryLabPath}/*`, ({ request }) => answerBiochemistryLab(request)),
+    ...workbenchHandlers(scenario.medicalChemistryLab, medicalChemistryLabFeature),
+    ...workbenchHandlers(scenario.biochemistryLab, biochemistryLabFeature),
     http.get(`*${characterProductsPath}`, ({ request }) => answerProducts(request)),
     http.get(
       '*/api/v1/device/media/:mediaId/content',
@@ -405,5 +397,28 @@ function cardIdentificationHandlers<Card extends FakeCard>(
         ? errorResponse(404, 'errors.notFound')
         : new HttpResponse(fakePicture, { headers: { 'Content-Type': 'image/svg+xml' } }),
     ),
+  ];
+}
+
+/** The requests of one workbench. */
+function workbenchHandlers(
+  scenario: FakeWorkbenchScenario | undefined,
+  feature: WorkbenchFeature,
+): HttpHandler[] {
+  const workbench = new FakeWorkbench(scenario, feature);
+  for (const [request, interruption] of Object.entries(scenario?.interruptions ?? {})) {
+    workbench.interrupt(request, interruption);
+  }
+  const answer = async (request: Request): Promise<Response> => {
+    const body = request.method === 'GET' ? null : await request.json();
+    try {
+      return workbench.answer(request.method, new URL(request.url).pathname, body);
+    } catch {
+      return HttpResponse.error();
+    }
+  };
+  return [
+    http.all(`*${workbench.path}`, ({ request }) => answer(request)),
+    http.all(`*${workbench.path}/*`, ({ request }) => answer(request)),
   ];
 }

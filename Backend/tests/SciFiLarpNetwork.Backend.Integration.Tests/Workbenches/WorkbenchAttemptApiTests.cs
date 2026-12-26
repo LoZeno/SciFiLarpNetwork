@@ -39,7 +39,7 @@ public sealed class WorkbenchAttemptApiTests(AdministratorAuthenticationFactory 
     [InlineData(SubstanceRole.Drug, "drug")]
     public async Task SuccessShowsTheProduct(SubstanceRole role, string roleName)
     {
-        var kira = await data.BiochemistAsync();
+        var kira = await data.SpecialistAsync();
         var attemptId = await data.StartedAsync(kira, await data.CardsForAsync(await data.RecipeAsync(role: role)));
         factory.Clock.Advance(DefaultWait);
 
@@ -56,7 +56,7 @@ public sealed class WorkbenchAttemptApiTests(AdministratorAuthenticationFactory 
     [Fact]
     public async Task SuccessHidesTheCostAndTheRarity()
     {
-        var kira = await data.BiochemistAsync();
+        var kira = await data.SpecialistAsync();
         var attemptId = await data.StartedAsync(kira, await data.CardsForAsync(await data.RecipeAsync()));
         factory.Clock.Advance(DefaultWait);
 
@@ -71,7 +71,7 @@ public sealed class WorkbenchAttemptApiTests(AdministratorAuthenticationFactory 
     [Fact]
     public async Task SuccessGivesAPickupCodeOfSixCharacters()
     {
-        var kira = await data.BiochemistAsync();
+        var kira = await data.SpecialistAsync();
 
         Assert.Matches("^[23456789ABCDEFGHJKMNPQRSTUVWXYZ]{6}$", await data.MadeAsync(kira, await data.RecipeAsync()));
     }
@@ -79,9 +79,9 @@ public sealed class WorkbenchAttemptApiTests(AdministratorAuthenticationFactory 
     [Fact]
     public async Task SuccessUsesUpEveryCard()
     {
-        var kira = await data.BiochemistAsync();
+        var kira = await data.SpecialistAsync();
         var cards = await data.CardsForAsync(await data.RecipeAsync());
-        await OutcomeOfAsync(kira, cards);
+        await data.OutcomeOfAsync(kira, cards);
 
         Assert.Equal([false, false], await data.AreActiveAsync(cards));
     }
@@ -91,40 +91,40 @@ public sealed class WorkbenchAttemptApiTests(AdministratorAuthenticationFactory 
     [InlineData(3)]
     public async Task AnotherQuantityMakesNothing(int quantity)
     {
-        var kira = await data.BiochemistAsync();
+        var kira = await data.SpecialistAsync();
         var recipe = await data.RecipeAsync(quantity: 2);
 
-        Assert.Equal("nothingMade", await OutcomeOfAsync(kira, await data.CardsAsync(recipe.Ingredient, quantity)));
+        Assert.Equal("nothingMade", await data.OutcomeOfAsync(kira, await data.CardsAsync(recipe.Ingredient, quantity)));
     }
 
     [Fact]
     public async Task MedicineRecipeMakesNothingHere()
     {
-        var kira = await data.BiochemistAsync();
+        var kira = await data.SpecialistAsync();
         var recipe = await data.RecipeAsync(role: SubstanceRole.Medicine);
 
-        Assert.Equal("nothingMade", await OutcomeOfAsync(kira, await data.CardsForAsync(recipe)));
+        Assert.Equal("nothingMade", await data.OutcomeOfAsync(kira, await data.CardsForAsync(recipe)));
     }
 
     [Fact]
     public async Task ArchivedProductCannotBeMade()
     {
-        var kira = await data.BiochemistAsync();
+        var kira = await data.SpecialistAsync();
         var recipe = await data.RecipeAsync();
         await data.Substances.ArchivedAsync(recipe.Product);
 
-        Assert.Equal("nothingMade", await OutcomeOfAsync(kira, await data.CardsForAsync(recipe)));
+        Assert.Equal("nothingMade", await data.OutcomeOfAsync(kira, await data.CardsForAsync(recipe)));
     }
 
     [Fact]
     public async Task CardsOfAnArchivedIngredientWork()
     {
-        var kira = await data.BiochemistAsync();
+        var kira = await data.SpecialistAsync();
         var recipe = await data.RecipeAsync();
         var cards = await data.CardsForAsync(recipe);
         await data.Substances.ArchivedAsync(recipe.Ingredient);
 
-        Assert.Equal("made", await OutcomeOfAsync(kira, cards));
+        Assert.Equal("made", await data.OutcomeOfAsync(kira, cards));
     }
 
     [Theory]
@@ -133,10 +133,10 @@ public sealed class WorkbenchAttemptApiTests(AdministratorAuthenticationFactory 
     [InlineData(3, 2, "made")]
     public async Task LevelDecidesWhatACharacterCanMake(int characterLevel, int recipeLevel, string outcome)
     {
-        var kira = await data.BiochemistAsync(characterLevel);
+        var kira = await data.SpecialistAsync(characterLevel);
         var recipe = await data.RecipeAsync(level: recipeLevel);
 
-        Assert.Equal(outcome, await OutcomeOfAsync(kira, await data.CardsForAsync(recipe)));
+        Assert.Equal(outcome, await data.OutcomeOfAsync(kira, await data.CardsForAsync(recipe)));
     }
 
     [Fact]
@@ -147,13 +147,13 @@ public sealed class WorkbenchAttemptApiTests(AdministratorAuthenticationFactory 
         await data.GameFlags.SaveOpenToEveryoneAsync(0, OpenToEveryone.Default with { BiochemistryLab = true });
         var recipe = await data.RecipeAsync(level: 1);
 
-        Assert.Equal("made", await OutcomeOfAsync(kira, await data.CardsForAsync(recipe)));
+        Assert.Equal("made", await data.OutcomeOfAsync(kira, await data.CardsForAsync(recipe)));
     }
 
     [Fact]
     public async Task ResultBeyondTheSkillDoesNotNameTheProduct()
     {
-        var kira = await data.BiochemistAsync();
+        var kira = await data.SpecialistAsync();
         var attemptId = await data.StartedAsync(kira, await data.CardsForAsync(await data.RecipeAsync(level: 1)));
         factory.Clock.Advance(DefaultWait);
 
@@ -165,56 +165,18 @@ public sealed class WorkbenchAttemptApiTests(AdministratorAuthenticationFactory 
     [Fact]
     public async Task MixBeyondTheSkillUsesUpNothingEvenWithTheSwitchOn()
     {
-        var kira = await data.BiochemistAsync();
+        var kira = await data.SpecialistAsync();
         await data.SaveFailureUsesUpAsync(true);
         var cards = await data.CardsForAsync(await data.RecipeAsync(level: 1));
 
-        Assert.Equal("beyondSkill", await OutcomeOfAsync(kira, cards));
+        Assert.Equal("beyondSkill", await data.OutcomeOfAsync(kira, cards));
         Assert.Equal([true, true], await data.AreActiveAsync(cards));
-    }
-
-    [Theory]
-    [InlineData(false, "nothingMade")]
-    [InlineData(true, "nothingMadeUsedUp")]
-    public async Task FailureUsesUpTheCardsOnlyWithTheSwitchOn(bool usesUp, string outcome)
-    {
-        var kira = await data.BiochemistAsync();
-        await data.SaveFailureUsesUpAsync(usesUp);
-        var cards = await data.CardsAsync(await data.Substances.IngredientAsync("Salt"), 1);
-
-        Assert.Equal(outcome, await OutcomeOfAsync(kira, cards));
-        Assert.Equal([!usesUp], await data.AreActiveAsync(cards));
-    }
-
-    [Theory]
-    [InlineData(true, "nothingMadeUsedUp")]
-    [InlineData(false, "nothingMade")]
-    public async Task ChangedFailureSwitchLeavesARunningAttemptAlone(bool wasOn, string outcome)
-    {
-        var kira = await data.BiochemistAsync();
-        await data.SaveFailureUsesUpAsync(wasOn);
-        var attemptId = await data.StartedAsync(kira, await data.CardsAsync(await data.Substances.IngredientAsync("Salt"), 1));
-        await data.SaveFailureUsesUpAsync(!wasOn, version: 1);
-        factory.Clock.Advance(DefaultWait);
-
-        Assert.Equal(outcome, await data.OutcomeAsync(kira, attemptId));
-    }
-
-    [Fact]
-    public async Task ChangedWaitTimeLeavesARunningAttemptAlone()
-    {
-        var kira = await data.BiochemistAsync();
-        var attemptId = await data.StartedAsync(kira, await data.CardsForAsync(await data.RecipeAsync()));
-        await data.SaveWaitAsync(600);
-        factory.Clock.Advance(DefaultWait);
-
-        Assert.Equal("made", await data.OutcomeAsync(kira, attemptId));
     }
 
     [Fact]
     public async Task EditedQuantityLeavesARunningAttemptAlone()
     {
-        var kira = await data.BiochemistAsync();
+        var kira = await data.SpecialistAsync();
         await data.SaveFailureUsesUpAsync(true);
         var recipe = await data.RecipeAsync();
         var attemptId = await data.StartedAsync(kira, await data.CardsForAsync(recipe));
@@ -228,7 +190,7 @@ public sealed class WorkbenchAttemptApiTests(AdministratorAuthenticationFactory 
     [Fact]
     public async Task EditedLevelLeavesARunningAttemptAlone()
     {
-        var kira = await data.BiochemistAsync();
+        var kira = await data.SpecialistAsync();
         await data.SaveFailureUsesUpAsync(true);
         var recipe = await data.RecipeAsync();
         var attemptId = await data.StartedAsync(kira, await data.CardsForAsync(recipe));
@@ -244,7 +206,7 @@ public sealed class WorkbenchAttemptApiTests(AdministratorAuthenticationFactory 
     [Fact]
     public async Task ProductArchivedDuringTheWaitUsesUpNothingEvenWithTheSwitchOn()
     {
-        var kira = await data.BiochemistAsync();
+        var kira = await data.SpecialistAsync();
         await data.SaveFailureUsesUpAsync(true);
         var recipe = await data.RecipeAsync();
         var cards = await data.CardsForAsync(recipe);
@@ -259,7 +221,7 @@ public sealed class WorkbenchAttemptApiTests(AdministratorAuthenticationFactory 
     [Fact]
     public async Task CardUsedUpDuringTheWaitIsNamedAndNothingElseIsUsedUp()
     {
-        var kira = await data.BiochemistAsync();
+        var kira = await data.SpecialistAsync();
         await data.SaveFailureUsesUpAsync(true);
         var cards = await data.CardsForAsync(await data.RecipeAsync());
         var attemptId = await data.StartedAsync(kira, cards);
@@ -275,7 +237,7 @@ public sealed class WorkbenchAttemptApiTests(AdministratorAuthenticationFactory 
     [Fact]
     public async Task UsedUpCardMakesNoProduct()
     {
-        var kira = await data.BiochemistAsync();
+        var kira = await data.SpecialistAsync();
         var cards = await data.CardsForAsync(await data.RecipeAsync());
         var attemptId = await data.StartedAsync(kira, cards);
         await data.UseUpAsync(cards[0]);
@@ -288,7 +250,7 @@ public sealed class WorkbenchAttemptApiTests(AdministratorAuthenticationFactory 
     [Fact]
     public async Task MakeWithAUsedUpCardIsRefusedAtOnceAndNamesIt()
     {
-        var kira = await data.BiochemistAsync();
+        var kira = await data.SpecialistAsync();
         var cards = await data.CardsForAsync(await data.RecipeAsync());
         await data.UseUpAsync(cards[1]);
 
@@ -300,7 +262,7 @@ public sealed class WorkbenchAttemptApiTests(AdministratorAuthenticationFactory 
     [Fact]
     public async Task MakeWithAUsedUpCardLeavesTheRunningAttemptAlone()
     {
-        var kira = await data.BiochemistAsync();
+        var kira = await data.SpecialistAsync();
         var recipe = await data.RecipeAsync();
         var running = await data.StartedAsync(kira, await data.CardsForAsync(recipe));
         var usedUp = await data.CardsForAsync(recipe);
@@ -314,7 +276,7 @@ public sealed class WorkbenchAttemptApiTests(AdministratorAuthenticationFactory 
     [Fact]
     public async Task MakeIsRefusedWhenFailuresUseUpCardsAndThePlayerWasNotWarned()
     {
-        var kira = await data.BiochemistAsync();
+        var kira = await data.SpecialistAsync();
         var cards = await data.CardsForAsync(await data.RecipeAsync());
         await data.SaveFailureUsesUpAsync(true);
 
@@ -326,7 +288,7 @@ public sealed class WorkbenchAttemptApiTests(AdministratorAuthenticationFactory 
     [Fact]
     public async Task MakeRefusedForTheMissingWarningLeavesTheRunningAttemptAlone()
     {
-        var kira = await data.BiochemistAsync();
+        var kira = await data.SpecialistAsync();
         var recipe = await data.RecipeAsync();
         var running = await data.StartedAsync(kira, await data.CardsForAsync(recipe));
         await data.SaveFailureUsesUpAsync(true);
@@ -339,7 +301,7 @@ public sealed class WorkbenchAttemptApiTests(AdministratorAuthenticationFactory 
     [Fact]
     public async Task RepeatedMakeReturnsItsAttemptEvenWhenTheSwitchWasTurnedOnSince()
     {
-        var kira = await data.BiochemistAsync();
+        var kira = await data.SpecialistAsync();
         var cards = await data.CardsForAsync(await data.RecipeAsync());
         using var first = await data.StartAsync(kira, cards, RequestId, sawFailureWarning: false);
         await data.SaveFailureUsesUpAsync(true);
@@ -352,7 +314,7 @@ public sealed class WorkbenchAttemptApiTests(AdministratorAuthenticationFactory 
     [Fact]
     public async Task MakeWithAUsedUpCardDoesNotCountAsAStart()
     {
-        var kira = await data.BiochemistAsync();
+        var kira = await data.SpecialistAsync();
         var cards = await data.CardsAsync(await data.Substances.IngredientAsync("Salt"), 2);
         await data.UseUpAsync(cards[0]);
         for (var index = 0; index < 10; index++)
@@ -391,7 +353,7 @@ public sealed class WorkbenchAttemptApiTests(AdministratorAuthenticationFactory 
     [Fact]
     public async Task StartAnswersWithTheWholeWaitAndNothingOfTheResult()
     {
-        var kira = await data.BiochemistAsync();
+        var kira = await data.SpecialistAsync();
 
         using var response = await data.StartAsync(kira, await data.CardsForAsync(await data.RecipeAsync()));
 
@@ -404,7 +366,7 @@ public sealed class WorkbenchAttemptApiTests(AdministratorAuthenticationFactory 
     [Fact]
     public async Task AskingTooEarlyReturnsTheSecondsLeft()
     {
-        var kira = await data.BiochemistAsync();
+        var kira = await data.SpecialistAsync();
         var attemptId = await data.StartedAsync(kira, await data.CardsForAsync(await data.RecipeAsync()));
         factory.Clock.Advance(TimeSpan.FromSeconds(35));
 
@@ -416,7 +378,7 @@ public sealed class WorkbenchAttemptApiTests(AdministratorAuthenticationFactory 
     [Fact]
     public async Task AskingTooEarlyChangesNothing()
     {
-        var kira = await data.BiochemistAsync();
+        var kira = await data.SpecialistAsync();
         var cards = await data.CardsForAsync(await data.RecipeAsync());
         var attemptId = await data.StartedAsync(kira, cards);
         using var early = await data.AskAsync(kira, attemptId);
@@ -427,7 +389,7 @@ public sealed class WorkbenchAttemptApiTests(AdministratorAuthenticationFactory 
     [Fact]
     public async Task WaitOfZeroGivesTheResultAtOnce()
     {
-        var kira = await data.BiochemistAsync();
+        var kira = await data.SpecialistAsync();
         await data.SaveWaitAsync(0);
         var attemptId = await data.StartedAsync(kira, await data.CardsForAsync(await data.RecipeAsync()));
 
@@ -437,7 +399,7 @@ public sealed class WorkbenchAttemptApiTests(AdministratorAuthenticationFactory 
     [Fact]
     public async Task CompletedAttemptGivesTheSameAnswerAgain()
     {
-        var kira = await data.BiochemistAsync();
+        var kira = await data.SpecialistAsync();
         var attemptId = await data.StartedAsync(kira, await data.CardsForAsync(await data.RecipeAsync()));
         factory.Clock.Advance(DefaultWait);
         using var first = await data.AskAsync(kira, attemptId);
@@ -451,7 +413,7 @@ public sealed class WorkbenchAttemptApiTests(AdministratorAuthenticationFactory 
     [Fact]
     public async Task TwoSimultaneousRequestsForAResultMakeOneProduct()
     {
-        var kira = await data.BiochemistAsync();
+        var kira = await data.SpecialistAsync();
         var attemptId = await data.StartedAsync(kira, await data.CardsForAsync(await data.RecipeAsync()));
         factory.Clock.Advance(DefaultWait);
         factory.NextCommit.ArmBeforeSaveOf<WorkbenchAttemptCompleted>(() => data.OutcomeAsync(kira, attemptId));
@@ -463,7 +425,7 @@ public sealed class WorkbenchAttemptApiTests(AdministratorAuthenticationFactory 
     [Fact]
     public async Task NewAttemptStopsTheRunningOne()
     {
-        var kira = await data.BiochemistAsync();
+        var kira = await data.SpecialistAsync();
         var recipe = await data.RecipeAsync();
         var first = await data.StartedAsync(kira, await data.CardsForAsync(recipe));
         await data.StartedAsync(kira, await data.CardsForAsync(recipe));
@@ -477,7 +439,7 @@ public sealed class WorkbenchAttemptApiTests(AdministratorAuthenticationFactory 
     [Fact]
     public async Task AttemptOnASecondDeviceStopsTheFirst()
     {
-        var kira = await data.BiochemistAsync();
+        var kira = await data.SpecialistAsync();
         var recipe = await data.RecipeAsync();
         var first = await data.StartedAsync(kira, await data.CardsForAsync(recipe));
         await data.StartedAsync(await data.Characters.SignedInAgainAsync(kira), await data.CardsForAsync(recipe));
@@ -491,7 +453,7 @@ public sealed class WorkbenchAttemptApiTests(AdministratorAuthenticationFactory 
     [Fact]
     public async Task OfTwoOverlappingStartsTheSecondReplacesTheFirst()
     {
-        var kira = await data.BiochemistAsync();
+        var kira = await data.SpecialistAsync();
         var recipe = await data.RecipeAsync();
         var cards = await data.CardsForAsync(recipe);
         var others = await data.CardsForAsync(recipe);
@@ -509,7 +471,7 @@ public sealed class WorkbenchAttemptApiTests(AdministratorAuthenticationFactory 
     [Fact]
     public async Task LeavingTheBenchStopsTheAttemptAndUsesUpNothing()
     {
-        var kira = await data.BiochemistAsync();
+        var kira = await data.SpecialistAsync();
         var cards = await data.CardsForAsync(await data.RecipeAsync());
         var attemptId = await data.StartedAsync(kira, cards);
         using var left = await data.LeaveAsync(kira, attemptId);
@@ -524,7 +486,7 @@ public sealed class WorkbenchAttemptApiTests(AdministratorAuthenticationFactory 
     [Fact]
     public async Task ResultCanBeAskedForUntilFiveMinutesAfterTheWait()
     {
-        var kira = await data.BiochemistAsync();
+        var kira = await data.SpecialistAsync();
         var attemptId = await data.StartedAsync(kira, await data.CardsForAsync(await data.RecipeAsync()));
         factory.Clock.Advance(DefaultWait + TimeSpan.FromMinutes(5) - TimeSpan.FromSeconds(20));
 
@@ -534,7 +496,7 @@ public sealed class WorkbenchAttemptApiTests(AdministratorAuthenticationFactory 
     [Fact]
     public async Task AbandonedAttemptExpiresAndUsesUpNothing()
     {
-        var kira = await data.BiochemistAsync();
+        var kira = await data.SpecialistAsync();
         var cards = await data.CardsForAsync(await data.RecipeAsync());
         var attemptId = await data.StartedAsync(kira, cards);
         factory.Clock.Advance(DefaultWait + TimeSpan.FromMinutes(5));
@@ -564,7 +526,7 @@ public sealed class WorkbenchAttemptApiTests(AdministratorAuthenticationFactory 
     [InlineData(0)]
     public async Task EleventhStartWithinAMinuteIsRefused(int waitSeconds)
     {
-        var kira = await data.BiochemistAsync();
+        var kira = await data.SpecialistAsync();
         await data.SaveWaitAsync(waitSeconds);
         var cards = await data.CardsAsync(await data.Substances.IngredientAsync("Salt"), 1);
         await StartManyAsync(kira, cards, 10);
@@ -577,7 +539,7 @@ public sealed class WorkbenchAttemptApiTests(AdministratorAuthenticationFactory 
     [Fact]
     public async Task StartWorksAgainOnceTheMinuteHasPassed()
     {
-        var kira = await data.BiochemistAsync();
+        var kira = await data.SpecialistAsync();
         var cards = await data.CardsAsync(await data.Substances.IngredientAsync("Salt"), 1);
         await StartManyAsync(kira, cards, 10);
         factory.Clock.Advance(TimeSpan.FromMinutes(1));
@@ -590,7 +552,7 @@ public sealed class WorkbenchAttemptApiTests(AdministratorAuthenticationFactory 
     [Fact]
     public async Task RepeatedMakeReturnsTheSameAttemptAndStartTime()
     {
-        var kira = await data.BiochemistAsync();
+        var kira = await data.SpecialistAsync();
         var cards = await data.CardsForAsync(await data.RecipeAsync());
         using var first = await data.StartAsync(kira, cards, RequestId);
         factory.Clock.Advance(TimeSpan.FromSeconds(5));
@@ -603,7 +565,7 @@ public sealed class WorkbenchAttemptApiTests(AdministratorAuthenticationFactory 
     [Fact]
     public async Task RepeatedMakeStopsNothing()
     {
-        var kira = await data.BiochemistAsync();
+        var kira = await data.SpecialistAsync();
         var cards = await data.CardsForAsync(await data.RecipeAsync());
         var attemptId = await data.StartedAsync(kira, cards, RequestId);
         using var repeated = await data.StartAsync(kira, cards, RequestId);
@@ -615,7 +577,7 @@ public sealed class WorkbenchAttemptApiTests(AdministratorAuthenticationFactory 
     [Fact]
     public async Task RepeatedMakeUsesUpNoStart()
     {
-        var kira = await data.BiochemistAsync();
+        var kira = await data.SpecialistAsync();
         var cards = await data.CardsAsync(await data.Substances.IngredientAsync("Salt"), 1);
         for (var copy = 0; copy < 5; copy++)
         {
@@ -632,7 +594,7 @@ public sealed class WorkbenchAttemptApiTests(AdministratorAuthenticationFactory 
     [Fact]
     public async Task RepeatedMakeAfterTheResultReturnsTheAttempt()
     {
-        var kira = await data.BiochemistAsync();
+        var kira = await data.SpecialistAsync();
         var cards = await data.CardsForAsync(await data.RecipeAsync());
         var attemptId = await data.StartedAsync(kira, cards, RequestId);
         factory.Clock.Advance(DefaultWait);
@@ -644,7 +606,7 @@ public sealed class WorkbenchAttemptApiTests(AdministratorAuthenticationFactory 
     [Fact]
     public async Task TwoOverlappingCopiesOfOneMakeReturnTheSameAttempt()
     {
-        var kira = await data.BiochemistAsync();
+        var kira = await data.SpecialistAsync();
         var cards = await data.CardsForAsync(await data.RecipeAsync());
         Guid copy = default;
         factory.NextCommit.ArmBeforeSaveOf<WorkbenchAttemptStarted>(
@@ -656,7 +618,7 @@ public sealed class WorkbenchAttemptApiTests(AdministratorAuthenticationFactory 
     [Fact]
     public async Task SameRequestIdWithOtherCardsIsRefused()
     {
-        var kira = await data.BiochemistAsync();
+        var kira = await data.SpecialistAsync();
         var cards = await data.CardsForAsync(await data.RecipeAsync());
         await data.StartedAsync(kira, cards, RequestId);
 
@@ -668,7 +630,7 @@ public sealed class WorkbenchAttemptApiTests(AdministratorAuthenticationFactory 
     [Fact]
     public async Task ClosingALostStartNamesItsAttempt()
     {
-        var kira = await data.BiochemistAsync();
+        var kira = await data.SpecialistAsync();
         var attemptId = await data.StartedAsync(kira, await data.CardsForAsync(await data.RecipeAsync()), RequestId);
 
         using var response = await CloseStartAsync(kira);
@@ -679,7 +641,7 @@ public sealed class WorkbenchAttemptApiTests(AdministratorAuthenticationFactory 
     [Fact]
     public async Task LateCopyOfAClosedStartStartsNothing()
     {
-        var kira = await data.BiochemistAsync();
+        var kira = await data.SpecialistAsync();
         using var closed = await CloseStartAsync(kira);
 
         using var response = await data.StartAsync(kira, await data.CardsForAsync(await data.RecipeAsync()), RequestId);
@@ -690,7 +652,7 @@ public sealed class WorkbenchAttemptApiTests(AdministratorAuthenticationFactory 
     [Fact]
     public async Task EmptyBenchIsRefused()
     {
-        var kira = await data.BiochemistAsync();
+        var kira = await data.SpecialistAsync();
 
         using var response = await data.StartAsync(kira, []);
 
@@ -700,7 +662,7 @@ public sealed class WorkbenchAttemptApiTests(AdministratorAuthenticationFactory 
     [Fact]
     public async Task CardListedTwiceIsRefused()
     {
-        var kira = await data.BiochemistAsync();
+        var kira = await data.SpecialistAsync();
         var card = (await data.CardsForAsync(await data.RecipeAsync()))[0];
 
         using var response = await data.StartAsync(kira, [card, card]);
@@ -711,7 +673,7 @@ public sealed class WorkbenchAttemptApiTests(AdministratorAuthenticationFactory 
     [Fact]
     public async Task IdentifiersOfIngredientsAreNotCards()
     {
-        var kira = await data.BiochemistAsync();
+        var kira = await data.SpecialistAsync();
         var recipe = await data.RecipeAsync(quantity: 1);
 
         using var response = await data.StartAsync(kira, [recipe.Ingredient.SubstanceId]);
@@ -722,7 +684,7 @@ public sealed class WorkbenchAttemptApiTests(AdministratorAuthenticationFactory 
     [Fact]
     public async Task ProductCardsAreNotInputs()
     {
-        var kira = await data.BiochemistAsync();
+        var kira = await data.SpecialistAsync();
         var recipe = await data.RecipeAsync();
 
         using var response = await data.StartAsync(kira, await data.CardsAsync(recipe.Product, 1));
@@ -733,10 +695,10 @@ public sealed class WorkbenchAttemptApiTests(AdministratorAuthenticationFactory 
     [Fact]
     public async Task SuccessIsRecordedWithItsProduct()
     {
-        var kira = await data.BiochemistAsync(level: 2);
+        var kira = await data.SpecialistAsync(level: 2);
         var recipe = await data.RecipeAsync(level: 1);
         var cards = await data.CardsForAsync(recipe);
-        await OutcomeOfAsync(kira, cards);
+        await data.OutcomeOfAsync(kira, cards);
 
         var events = await EventsAsync();
         var started = Assert.Single(events.OfType<WorkbenchAttemptStarted>());
@@ -755,13 +717,6 @@ public sealed class WorkbenchAttemptApiTests(AdministratorAuthenticationFactory 
         new(substance.Name, substance.SubstanceTypeId, substance.RarityId, substance.Description, substance.Effect,
             substance.Cost, substance.ExpiresOn, substance.UseMode, substance.Efficacy, substance.RecipeLevel);
 
-    private async Task<string?> OutcomeOfAsync(SignedInCharacter character, Guid[] cards)
-    {
-        var attemptId = await data.StartedAsync(character, cards);
-        factory.Clock.Advance(DefaultWait);
-        return await data.OutcomeAsync(character, attemptId);
-    }
-
     private async Task StartManyAsync(SignedInCharacter character, Guid[] cards, int count)
     {
         for (var index = 0; index < count; index++)
@@ -771,7 +726,7 @@ public sealed class WorkbenchAttemptApiTests(AdministratorAuthenticationFactory 
     }
 
     private Task<HttpResponseMessage> CloseStartAsync(SignedInCharacter character) =>
-        data.Characters.SendAsync(character, HttpMethod.Post, $"{ScreenPath}/closed-requests", new { requestId = RequestId });
+        data.Characters.SendAsync(character, HttpMethod.Post, $"{data.ScreenPath}/closed-requests", new { requestId = RequestId });
 
     private async Task<object[]> EventsAsync()
     {

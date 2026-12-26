@@ -64,6 +64,8 @@ export interface FakeApiScenario {
   readonly substances?: FakeSubstancesScenario;
   /** The samples the character may analyse, and the wait. */
   readonly medicalAnalyses?: FakeMedicalAnalysesScenario;
+  /** The medical chemistry lab, and what a mix comes to there. */
+  readonly medicalChemistryLab?: FakeWorkbenchScenario;
   /** The biochemistry lab, and what a mix comes to there. */
   readonly biochemistryLab?: FakeWorkbenchScenario;
   /** What the character made at every workbench; nothing when absent. */

@@ -17,6 +17,14 @@ public sealed record WorkbenchDefinition(
     Func<WaitTimes, int> WaitSeconds,
     Func<FailureUsesUpInputs, bool> FailureUsesUpInputs)
 {
+    public static WorkbenchDefinition MedicalChemistryLab { get; } = new(
+        Workbench.MedicalChemistryLab,
+        GameFlag.AccessMedicalChemistryLab,
+        GameFlag.ImprovesMedicalChemistry,
+        [SubstanceRole.Medicine],
+        waitTimes => waitTimes.MedicalChemistryLabSeconds,
+        switches => switches.MedicalChemistryLab);
+
     public static WorkbenchDefinition BiochemistryLab { get; } = new(
         Workbench.BiochemistryLab,
         GameFlag.AccessBiochemistryLab,
@@ -28,6 +36,7 @@ public sealed record WorkbenchDefinition(
     public static WorkbenchDefinition Of(Workbench workbench) =>
         workbench switch
         {
+            Workbench.MedicalChemistryLab => MedicalChemistryLab,
             Workbench.BiochemistryLab => BiochemistryLab,
             _ => throw new ArgumentOutOfRangeException(nameof(workbench), workbench, "Not a workbench.")
         };

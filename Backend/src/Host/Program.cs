@@ -95,6 +95,7 @@ builder.Services.AddSingleton(DatapadReaderResources.Feature);
 builder.Services.AddSingleton(ItemIdentificationResources.Feature);
 builder.Services.AddSingleton(SubstanceIdentificationResources.Feature);
 builder.Services.AddSingleton(MedicalAnalysisResources.Feature);
+builder.Services.AddSingleton(WorkbenchRoute.MedicalChemistryLab.Feature);
 builder.Services.AddSingleton(WorkbenchRoute.BiochemistryLab.Feature);
 builder.Services.AddSingleton(CharacterProductResources.Feature);
 builder.Services.AddSingleton<IApiErrorResponseFactory, ApiErrorResponseFactory>();

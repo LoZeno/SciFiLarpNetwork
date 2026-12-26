@@ -5,6 +5,7 @@ import {
   FakeCharacterProducts,
   manyProducts,
   productsInEveryState,
+  sampleProduct,
   type FakeCharacterProduct,
 } from '../../stories/fakeApi/fakeCharacterProducts';
 import { biochemistryLabFeature, FakeWorkbench } from '../../stories/fakeApi/fakeWorkbench';
@@ -83,10 +84,12 @@ describe('My products page (WEBFORM-23)', () => {
   });
 
   it.each([
-    ['en', 'Biochemistry lab'],
-    ['it', 'Laboratorio biochimico'],
-  ] as const)('names the workbench in %s', async (locale, name) => {
-    openPage(productsInEveryState.slice(0, 1), { locale });
+    ['en', 'biochemistryLab', 'Biochemistry lab'],
+    ['it', 'biochemistryLab', 'Laboratorio biochimico'],
+    ['en', 'medicalChemistryLab', 'Medical chemistry lab'],
+    ['it', 'medicalChemistryLab', 'Laboratorio di chimica medica'],
+  ] as const)('names in %s the workbench %s', async (locale, workbench, name) => {
+    openPage([sampleProduct({ workbench })], { locale });
 
     expect(await screen.findByText(name)).toBeTruthy();
   });
@@ -161,7 +164,7 @@ describe('My products page (WEBFORM-23)', () => {
       page: 'biochemistry-lab',
       features: [biochemistryLabFeature],
       server: {
-        biochemistryLab: new FakeWorkbench(),
+        workbenches: [new FakeWorkbench()],
         products: new FakeCharacterProducts(productsInEveryState.slice(2)),
       },
     });

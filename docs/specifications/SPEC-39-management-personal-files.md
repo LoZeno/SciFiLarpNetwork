@@ -29,7 +29,7 @@ Approved with the user on 2026-12-02:
 - Personal files live in one **Storage** per network of the character (WEBFORM-08, decided 2026-12-18). The screen chooses the Storage by network; a character with one Storage has it chosen at once and the choice is shown but cannot change, and a closed Storage is marked "(closed)".
 - Each Storage shows its label, `#<guid>@<network code>`, the one hackers see for an account with no open inbox ([SPEC-50](SPEC-50-remote-hacking-bridges.md)), so a game master can tell whose account a player means.
   - The character search, shared with the Characters column, also finds a character by that label or by the GUID alone. A label whose network code is not the Storage's own finds nothing.
-  - Row 70 builds the label and the search with the screen (moved from row 91 with the user on 2026-12-23); row 91 ([WEBFORM-16](legacy-features/webforms/WEBFORM-16-network-account-list.md)) first shows the label to hackers.
+  - Row 70 builds the label and the search with the screen (moved from row 92 with the user on 2026-12-23); row 92 ([WEBFORM-16](legacy-features/webforms/WEBFORM-16-network-account-list.md)) first shows the label to hackers.
   - A Storage that nobody has used has no GUID yet (WEBFORM-08): it shows **Not used yet** (Italian: **Non ancora usato**) instead, as no hacker can have seen a label for it. Opening this screen never creates one.
 - Selecting an encrypted folder or file also shows its encryption history: helper, time and level, newest first. Encryption arrives with row 86 (WEBFORM-22), which adds the history to this view with its tests; row 70 builds the view without it.
 - The view is read-only: administrators cannot create, edit, move or remove personal files here.

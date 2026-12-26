@@ -6,6 +6,7 @@ import {
   itemIdentificationRelation,
   mailboxRelation,
   medicalAnalysisRelation,
+  medicalChemistryLabRelation,
   newsFeedRelation,
   storageRelation,
   substanceIdentificationRelation,
@@ -42,6 +43,7 @@ export const characterFeatureRoutes: readonly CharacterFeatureRoute[] = [
   { relation: itemIdentificationRelation, path: 'identify-item' },
   { relation: substanceIdentificationRelation, path: 'identify-substance' },
   { relation: medicalAnalysisRelation, path: 'medical-analysis' },
+  { relation: medicalChemistryLabRelation, path: 'medical-chemistry-lab' },
   { relation: biochemistryLabRelation, path: 'biochemistry-lab' },
   { relation: characterProductsRelation, path: myProductsPath },
 ];

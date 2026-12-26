@@ -22,12 +22,14 @@ public sealed class WorkbenchProductScreenViewModelTests
     }
 
     [Theory]
-    [InlineData("en", "Biochemistry lab", "Waiting")]
-    [InlineData("it", "Laboratorio biochimico", "In attesa")]
-    public async Task RowNamesTheWorkbenchAndTheState(string locale, string workbench, string state)
+    [InlineData("en", "biochemistryLab", "Biochemistry lab", "Waiting")]
+    [InlineData("it", "biochemistryLab", "Laboratorio biochimico", "In attesa")]
+    [InlineData("en", "medicalChemistryLab", "Medical chemistry lab", "Waiting")]
+    [InlineData("it", "medicalChemistryLab", "Laboratorio di chimica medica", "In attesa")]
+    public async Task RowNamesTheWorkbenchAndTheState(string locale, string madeAt, string workbench, string state)
     {
         var api = new FakeWorkbenchProductApi();
-        api.Add("Calm drops");
+        api.Add("Calm drops", workbench: madeAt);
 
         var screen = await OpenAsync(api, locale: locale);
 

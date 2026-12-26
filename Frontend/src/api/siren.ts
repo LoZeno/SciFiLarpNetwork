@@ -18,6 +18,7 @@ export const itemImageRelation = 'urn:scifilarnetwork:rels:item-image';
 export const substanceIdentificationRelation = 'urn:scifilarnetwork:rels:substance-identification';
 export const substanceImageRelation = 'urn:scifilarnetwork:rels:substance-image';
 export const medicalAnalysisRelation = 'urn:scifilarnetwork:rels:medical-analysis';
+export const medicalChemistryLabRelation = 'urn:scifilarnetwork:rels:medical-chemistry-lab';
 export const biochemistryLabRelation = 'urn:scifilarnetwork:rels:biochemistry-lab';
 export const characterProductsRelation = 'urn:scifilarnetwork:rels:character-products';
 export const liveUpdatesRelation = 'urn:scifilarnetwork:rels:live-updates';

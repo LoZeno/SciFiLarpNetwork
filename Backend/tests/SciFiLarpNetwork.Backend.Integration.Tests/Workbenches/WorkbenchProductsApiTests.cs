@@ -33,7 +33,7 @@ public sealed class WorkbenchProductsApiTests(AdministratorAuthenticationFactory
     [Fact]
     public async Task MadeProductWaitsInTheList()
     {
-        var code = await data.MadeAsync(await data.BiochemistAsync(), await data.RecipeAsync());
+        var code = await data.MadeAsync(await data.SpecialistAsync(), await data.RecipeAsync());
 
         var product = Assert.Single((await data.ProductsAsync()).Entities()).GetProperty("properties");
 
@@ -78,7 +78,7 @@ public sealed class WorkbenchProductsApiTests(AdministratorAuthenticationFactory
     [Fact]
     public async Task ProductListHasPagesOfFiftyNewestFirst()
     {
-        var kira = await data.BiochemistAsync();
+        var kira = await data.SpecialistAsync();
         var recipe = await data.RecipeAsync(quantity: 1);
         var oldest = await data.MadeAsync(kira, recipe);
         await data.MakeManyAsync(kira, recipe, 50);
@@ -94,7 +94,7 @@ public sealed class WorkbenchProductsApiTests(AdministratorAuthenticationFactory
     [Fact]
     public async Task ProductPageAfterTheLastOneIsTheLastOne()
     {
-        var kira = await data.BiochemistAsync();
+        var kira = await data.SpecialistAsync();
         var recipe = await data.RecipeAsync(quantity: 1);
         await data.MakeManyAsync(kira, recipe, 50);
         await data.MakeManyAsync(kira, recipe, 1);
@@ -162,7 +162,7 @@ public sealed class WorkbenchProductsApiTests(AdministratorAuthenticationFactory
     [Fact]
     public async Task PrintIdentifierWithAnotherProductOfTheSameSubstanceIsRefused()
     {
-        var kira = await data.BiochemistAsync();
+        var kira = await data.SpecialistAsync();
         var recipe = await data.RecipeAsync();
         var first = await data.ProductIdAsync(await data.MadeAsync(kira, recipe));
         var second = await data.ProductIdAsync(await data.MadeAsync(kira, recipe));
@@ -176,7 +176,7 @@ public sealed class WorkbenchProductsApiTests(AdministratorAuthenticationFactory
     [Fact]
     public async Task EveryProductInAPrintGetsItsOwnCard()
     {
-        var kira = await data.BiochemistAsync();
+        var kira = await data.SpecialistAsync();
         var venom = await data.RecipeAsync();
         var stim = await data.RecipeAsync("Stim", SubstanceRole.Drug);
         Guid[] products =
@@ -201,7 +201,7 @@ public sealed class WorkbenchProductsApiTests(AdministratorAuthenticationFactory
     [Fact]
     public async Task PrintWithOnePrintedProductPrintsNothing()
     {
-        var kira = await data.BiochemistAsync();
+        var kira = await data.SpecialistAsync();
         var recipe = await data.RecipeAsync();
         var printed = await data.ProductIdAsync(await data.MadeAsync(kira, recipe));
         var waiting = await data.ProductIdAsync(await data.MadeAsync(kira, recipe));
@@ -215,7 +215,7 @@ public sealed class WorkbenchProductsApiTests(AdministratorAuthenticationFactory
     [Fact]
     public async Task UnknownProductIsNamedInTheRefusedPrint()
     {
-        await data.BiochemistAsync();
+        await data.SpecialistAsync();
         var unknown = Guid.NewGuid();
 
         using var response = await data.PrintAsync([unknown]);
@@ -229,7 +229,7 @@ public sealed class WorkbenchProductsApiTests(AdministratorAuthenticationFactory
     public async Task ProductOfASubstanceArchivedLaterStillPrints()
     {
         var recipe = await data.RecipeAsync();
-        var productId = await data.ProductIdAsync(await data.MadeAsync(await data.BiochemistAsync(), recipe));
+        var productId = await data.ProductIdAsync(await data.MadeAsync(await data.SpecialistAsync(), recipe));
         await data.Substances.ArchivedAsync(recipe.Product);
 
         using var response = await data.PrintAsync([productId]);
@@ -336,7 +336,7 @@ public sealed class WorkbenchProductsApiTests(AdministratorAuthenticationFactory
     [Fact]
     public async Task InputCardsStayUsedUpAfterACancellation()
     {
-        var kira = await data.BiochemistAsync();
+        var kira = await data.SpecialistAsync();
         var cards = await data.CardsForAsync(await data.RecipeAsync());
         var attemptId = await data.StartedAsync(kira, cards);
         factory.Clock.Advance(DefaultWait);
@@ -466,7 +466,7 @@ public sealed class WorkbenchProductsApiTests(AdministratorAuthenticationFactory
     [Fact]
     public async Task CharacterWhoseAccessEndedStillReadsItsProducts()
     {
-        var kira = await data.BiochemistAsync();
+        var kira = await data.SpecialistAsync();
         var code = await data.MadeAsync(kira, await data.RecipeAsync());
         await data.LoseSkillsAsync(kira);
 
@@ -480,7 +480,7 @@ public sealed class WorkbenchProductsApiTests(AdministratorAuthenticationFactory
     [Fact]
     public async Task HomeOffersMyProductsWhileOneCanBeCollected()
     {
-        var kira = await data.BiochemistAsync();
+        var kira = await data.SpecialistAsync();
         await data.MadeAsync(kira, await data.RecipeAsync());
         await data.LoseSkillsAsync(kira);
 
@@ -490,7 +490,7 @@ public sealed class WorkbenchProductsApiTests(AdministratorAuthenticationFactory
     [Fact]
     public async Task HomeStopsOfferingMyProductsOnceNothingIsLeftToCollect()
     {
-        var kira = await data.BiochemistAsync();
+        var kira = await data.SpecialistAsync();
         var productId = await data.ProductIdAsync(await data.MadeAsync(kira, await data.RecipeAsync()));
         using var cancelled = await data.CancelAsync(productId);
 
@@ -502,7 +502,7 @@ public sealed class WorkbenchProductsApiTests(AdministratorAuthenticationFactory
     [InlineData("?all=true", 1)]
     public async Task MyProductsShowsCancelledOnesOnlyWithAll(string query, int count)
     {
-        var kira = await data.BiochemistAsync();
+        var kira = await data.SpecialistAsync();
         var productId = await data.ProductIdAsync(await data.MadeAsync(kira, await data.RecipeAsync()));
         using var cancelled = await data.CancelAsync(productId);
 
@@ -512,7 +512,7 @@ public sealed class WorkbenchProductsApiTests(AdministratorAuthenticationFactory
     [Fact]
     public async Task MyProductsHasPagesOfTwentyNewestFirst()
     {
-        var kira = await data.BiochemistAsync();
+        var kira = await data.SpecialistAsync();
         var recipe = await data.RecipeAsync(quantity: 1);
         var oldest = await data.MadeAsync(kira, recipe);
         await data.MakeManyAsync(kira, recipe, 20);
@@ -528,7 +528,7 @@ public sealed class WorkbenchProductsApiTests(AdministratorAuthenticationFactory
     [Fact]
     public async Task MyProductsPageAfterTheLastOneIsTheLastOne()
     {
-        var kira = await data.BiochemistAsync();
+        var kira = await data.SpecialistAsync();
         await data.MakeManyAsync(kira, await data.RecipeAsync(quantity: 1), 21);
 
         Assert.Equal((2, 2, 21, 1), PageOf(await MyProductsAsync(kira, "?page=4")));
@@ -537,7 +537,7 @@ public sealed class WorkbenchProductsApiTests(AdministratorAuthenticationFactory
     [Fact]
     public async Task MyProductsHidesThoseOfOtherCharacters()
     {
-        await data.MadeAsync(await data.BiochemistAsync(), await data.RecipeAsync());
+        await data.MadeAsync(await data.SpecialistAsync(), await data.RecipeAsync());
         var zed = await data.Characters.SignedInAsync("Zed", "zed");
 
         Assert.Empty((await MyProductsAsync(zed, "?all=true")).Entities());
@@ -549,7 +549,7 @@ public sealed class WorkbenchProductsApiTests(AdministratorAuthenticationFactory
 
     private async Task<(string Code, Guid ProductId)> ProductAsync()
     {
-        var code = await data.MadeAsync(await data.BiochemistAsync(), await data.RecipeAsync());
+        var code = await data.MadeAsync(await data.SpecialistAsync(), await data.RecipeAsync());
         return (code, await data.ProductIdAsync(code));
     }
 

@@ -1,7 +1,12 @@
-import { biochemistryLabRelation, characterProductsRelation } from '../../src/api/siren';
+import {
+  biochemistryLabRelation,
+  characterProductsRelation,
+  medicalChemistryLabRelation,
+} from '../../src/api/siren';
 import { characterProductsPath } from './fakeCharacterProducts';
 import type { Interruption } from './fakeContacts';
 import {
+  sampleSubstance,
   sampleToxin,
   substanceFacts,
   substanceImageLinks,
@@ -9,14 +14,21 @@ import {
 } from './fakeSubstances';
 import { errorResponse, sirenResponse } from './sirenResources';
 
-export const biochemistryLabPath = '/api/v1/device/workbenches/biochemistry-lab';
-
 /** Offered on the session of a character with access to the biochemistry lab. */
 export const biochemistryLabFeature = {
   relation: biochemistryLabRelation,
   title: 'Biochemistry lab',
-  href: biochemistryLabPath,
+  href: '/api/v1/device/workbenches/biochemistry-lab',
 };
+
+/** Offered on the session of a character with access to the medical chemistry lab. */
+export const medicalChemistryLabFeature = {
+  relation: medicalChemistryLabRelation,
+  title: 'Medical chemistry lab',
+  href: '/api/v1/device/workbenches/medical-chemistry-lab',
+};
+
+export type WorkbenchFeature = typeof biochemistryLabFeature;
 
 export interface FakeInputCard {
   readonly cardId: string;
@@ -72,7 +84,7 @@ interface FakeAttempt {
   readonly isStopped: boolean;
 }
 
-/** The server's biochemistry lab as one character uses it. */
+/** One workbench of the server as one character uses it. */
 export class FakeWorkbench {
   private readonly interruptions = new Map<string, Interruption[]>();
   private readonly usedUp = new Set<string>();
@@ -81,8 +93,16 @@ export class FakeWorkbench {
   private count = 0;
   private failureUsesUpCards: boolean;
 
-  constructor(private readonly options: FakeWorkbenchOptions = {}) {
+  constructor(
+    private readonly options: FakeWorkbenchOptions = {},
+    private readonly feature: WorkbenchFeature = biochemistryLabFeature,
+  ) {
     this.failureUsesUpCards = options.failureUsesUpCards ?? false;
+  }
+
+  /** The address of the workbench, where every address of its requests begins. */
+  get path(): string {
+    return this.feature.href;
   }
 
   /** Makes failures use up the cards from now on, as a game master does in Game settings. */
@@ -110,7 +130,7 @@ export class FakeWorkbench {
 
   /** @throws a `TypeError`, as `fetch` does, when the request or its answer is lost. */
   answer(method: string, path: string, body: unknown): Response {
-    const route = path.slice(biochemistryLabPath.length).replace(/^(\/attempts\/)[^/]+/, '$1:id');
+    const route = path.slice(this.path.length).replace(/^(\/attempts\/)[^/]+/, '$1:id');
     const request = `${method} ${route}`.trim();
     const interruption = this.interruptions.get(request)?.shift();
     if (typeof interruption === 'object') {
@@ -175,7 +195,7 @@ export class FakeWorkbench {
       : sirenResponse({
           class: ['workbench-card'],
           properties: { cardId: card.cardId, name: card.name },
-          links: [{ rel: [biochemistryLabRelation], href: biochemistryLabPath }],
+          links: [this.screenLink()],
         });
   }
 
@@ -247,7 +267,7 @@ export class FakeWorkbench {
     return sirenResponse({
       class: ['closed-workbench-start'],
       properties: { hadStarted: started !== null, attemptId: started?.id },
-      actions: started === null ? [] : [cancelAction(started)],
+      actions: started === null ? [] : [this.cancelAction(started)],
     });
   }
 
@@ -260,7 +280,7 @@ export class FakeWorkbench {
 
   private resource(attempt: FakeAttempt) {
     const { id, startedAtUtc, outcome } = attempt;
-    const { product = sampleToxin() } = this.options;
+    const { product = this.sampleProduct() } = this.options;
     const isMade = outcome === 'made';
     return {
       class: ['workbench-attempt'],
@@ -283,12 +303,12 @@ export class FakeWorkbench {
             ],
           }
         : {}),
-      links: [{ rel: [biochemistryLabRelation], href: biochemistryLabPath }],
+      links: [this.screenLink()],
       actions:
         outcome === null
           ? [
-              jsonAction('get-result', `/attempts/${id}/result`, 'POST', 'Make'),
-              cancelAction(attempt),
+              this.jsonAction('get-result', `/attempts/${id}/result`, 'POST', 'Make'),
+              this.cancelAction(attempt),
             ]
           : [],
     };
@@ -299,34 +319,36 @@ export class FakeWorkbench {
     const { maximumCards = 100 } = this.options;
     return {
       class: ['workbench-screen'],
-      properties: { title: 'Biochemistry lab', failureUsesUpCards, maximumCards },
+      properties: { title: this.feature.title, failureUsesUpCards, maximumCards },
       links: [
-        { rel: ['self'], href: biochemistryLabPath },
+        { rel: ['self'], href: this.path },
         { rel: [characterProductsRelation], href: characterProductsPath, title: 'My products' },
       ],
       actions: [
-        jsonAction('read-card', '/cards', 'POST', 'Add card'),
-        jsonAction('start-attempt', '/attempts', 'POST', 'Make'),
-        jsonAction('close-start', '/closed-requests', 'POST', 'Stop'),
+        this.jsonAction('read-card', '/cards', 'POST', 'Add card'),
+        this.jsonAction('start-attempt', '/attempts', 'POST', 'Make'),
+        this.jsonAction('close-start', '/closed-requests', 'POST', 'Stop'),
       ],
     };
+  }
+
+  private sampleProduct(): FakeSubstance {
+    return this.feature === medicalChemistryLabFeature ? sampleSubstance() : sampleToxin();
+  }
+
+  private screenLink() {
+    return { rel: [this.feature.relation], href: this.path };
+  }
+
+  private cancelAction({ id }: FakeAttempt) {
+    return this.jsonAction('cancel-attempt', `/attempts/${id}`, 'DELETE', 'Stop');
+  }
+
+  private jsonAction(name: string, route: string, method: string, title: string) {
+    return { name, title, href: `${this.path}${route}`, method, type: 'application/json' };
   }
 }
 
 function secondsLeft({ endsAtMs }: FakeAttempt): number {
   return Math.max(0, Math.ceil((endsAtMs - performance.now()) / 1000));
-}
-
-function cancelAction({ id }: FakeAttempt) {
-  return jsonAction('cancel-attempt', `/attempts/${id}`, 'DELETE', 'Stop');
-}
-
-function jsonAction(name: string, route: string, method: string, title: string) {
-  return {
-    name,
-    title,
-    href: `${biochemistryLabPath}${route}`,
-    method,
-    type: 'application/json',
-  };
 }

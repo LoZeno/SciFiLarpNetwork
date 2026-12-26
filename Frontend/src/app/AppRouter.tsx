@@ -22,6 +22,7 @@ import { NetworkSignInPage } from '../networks/NetworkSignInPage';
 import { NewsPage } from '../news/NewsPage';
 import { SignedInFrame } from '../signedIn/SignedInFrame';
 import { BiochemistryLabPage } from '../workbenches/BiochemistryLabPage';
+import { MedicalChemistryLabPage } from '../workbenches/MedicalChemistryLabPage';
 import { MyProductsPage } from '../workbenches/MyProductsPage';
 import { apiBrowserPath } from './apiBrowserPath';
 import { App } from './App';
@@ -48,6 +49,10 @@ const signedInPages = [
   { path: `${networkSelectionPath}/:code/identify-item`, element: <IdentifyItemPage /> },
   { path: `${networkSelectionPath}/:code/identify-substance`, element: <IdentifySubstancePage /> },
   { path: `${networkSelectionPath}/:code/medical-analysis`, element: <MedicalAnalysisPage /> },
+  {
+    path: `${networkSelectionPath}/:code/medical-chemistry-lab`,
+    element: <MedicalChemistryLabPage />,
+  },
   { path: `${networkSelectionPath}/:code/biochemistry-lab`, element: <BiochemistryLabPage /> },
   { path: `${networkSelectionPath}/:code/${myProductsPath}`, element: <MyProductsPage /> },
   { path: aboutPath, element: <AboutPage /> },

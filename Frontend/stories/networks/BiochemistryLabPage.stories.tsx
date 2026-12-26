@@ -1,5 +1,5 @@
-import type { Meta, StoryContext, StoryObj } from '@storybook/react-vite';
-import { expect, userEvent, within } from 'storybook/test';
+import type { Meta, StoryObj } from '@storybook/react-vite';
+import { expect, within } from 'storybook/test';
 import { BiochemistryLabPage } from '../../src/workbenches/BiochemistryLabPage';
 import { failure, type FakeWorkbenchScenario } from '../fakeApi/FakeApiScenario';
 import { sampleToxin } from '../fakeApi/fakeSubstances';
@@ -8,12 +8,10 @@ import {
   blackSalt,
   nightRoot1,
   nightRoot2,
-  samplePickupCode,
   usedUpCard,
-  type FakeInputCard,
 } from '../fakeApi/fakeWorkbench';
-import { expectText, identifyCardStory, press } from '../support/identifyCardStory';
-import { storyText } from '../support/playerStory';
+import { expectText, identifyCardStory } from '../support/identifyCardStory';
+import { enter, expectMade, expectOutcome, lay, make } from '../support/workbenchStory';
 
 const meta = {
   title: 'Player/Biochemistry lab',
@@ -28,32 +26,6 @@ function at(scenario: FakeWorkbenchScenario = {}) {
   return identifyCardStory('biochemistry-lab', [biochemistryLabFeature], {
     biochemistryLab: { waitSeconds: 0, ...scenario },
   });
-}
-
-async function enter(context: StoryContext, { code }: FakeInputCard) {
-  await press(context, 'workbenches.typeCode');
-  await userEvent.type(
-    await within(context.canvasElement).findByLabelText(
-      storyText(context, 'cardIdentification.code'),
-    ),
-    code,
-  );
-  await press(context, 'workbenches.addCard');
-}
-
-async function lay(context: StoryContext, cards: readonly FakeInputCard[]) {
-  for (const card of cards) {
-    await enter(context, card);
-    await within(context.canvasElement).findAllByText(card.name);
-    await within(context.canvasElement).findByRole('button', {
-      name: storyText(context, 'workbenches.typeCode'),
-    });
-  }
-}
-
-async function make(context: StoryContext) {
-  await lay(context, [nightRoot1, blackSalt]);
-  await press(context, 'workbenches.make');
 }
 
 export const Empty: Story = {
@@ -105,11 +77,7 @@ export const Made: Story = {
   parameters: at(),
   play: async (context) => {
     await make(context);
-    await expect(
-      await within(context.canvasElement).findByText(samplePickupCode, undefined, {
-        timeout: 5000,
-      }),
-    ).toBeVisible();
+    await expectMade(context);
   },
 };
 
@@ -129,14 +97,6 @@ export const MadeWithLongTexts: Story = {
     await expect(description.scrollWidth).toBeLessThanOrEqual(description.clientWidth);
   },
 };
-
-async function expectOutcome(context: StoryContext, key: Parameters<typeof storyText>[1]) {
-  await expect(
-    await within(context.canvasElement).findByText(storyText(context, key), undefined, {
-      timeout: 5000,
-    }),
-  ).toBeVisible();
-}
 
 export const BeyondSkill: Story = {
   parameters: at({ comesTo: 'beyondSkill' }),
