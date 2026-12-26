@@ -81,7 +81,7 @@ public sealed class WorkbenchAttemptApiTests(AdministratorAuthenticationFactory 
     {
         var kira = await data.SpecialistAsync();
         var cards = await data.CardsForAsync(await data.RecipeAsync());
-        await OutcomeOfAsync(kira, cards);
+        await data.OutcomeOfAsync(kira, cards);
 
         Assert.Equal([false, false], await data.AreActiveAsync(cards));
     }
@@ -94,7 +94,7 @@ public sealed class WorkbenchAttemptApiTests(AdministratorAuthenticationFactory 
         var kira = await data.SpecialistAsync();
         var recipe = await data.RecipeAsync(quantity: 2);
 
-        Assert.Equal("nothingMade", await OutcomeOfAsync(kira, await data.CardsAsync(recipe.Ingredient, quantity)));
+        Assert.Equal("nothingMade", await data.OutcomeOfAsync(kira, await data.CardsAsync(recipe.Ingredient, quantity)));
     }
 
     [Fact]
@@ -103,7 +103,7 @@ public sealed class WorkbenchAttemptApiTests(AdministratorAuthenticationFactory 
         var kira = await data.SpecialistAsync();
         var recipe = await data.RecipeAsync(role: SubstanceRole.Medicine);
 
-        Assert.Equal("nothingMade", await OutcomeOfAsync(kira, await data.CardsForAsync(recipe)));
+        Assert.Equal("nothingMade", await data.OutcomeOfAsync(kira, await data.CardsForAsync(recipe)));
     }
 
     [Fact]
@@ -113,7 +113,7 @@ public sealed class WorkbenchAttemptApiTests(AdministratorAuthenticationFactory 
         var recipe = await data.RecipeAsync();
         await data.Substances.ArchivedAsync(recipe.Product);
 
-        Assert.Equal("nothingMade", await OutcomeOfAsync(kira, await data.CardsForAsync(recipe)));
+        Assert.Equal("nothingMade", await data.OutcomeOfAsync(kira, await data.CardsForAsync(recipe)));
     }
 
     [Fact]
@@ -124,7 +124,7 @@ public sealed class WorkbenchAttemptApiTests(AdministratorAuthenticationFactory 
         var cards = await data.CardsForAsync(recipe);
         await data.Substances.ArchivedAsync(recipe.Ingredient);
 
-        Assert.Equal("made", await OutcomeOfAsync(kira, cards));
+        Assert.Equal("made", await data.OutcomeOfAsync(kira, cards));
     }
 
     [Theory]
@@ -136,7 +136,7 @@ public sealed class WorkbenchAttemptApiTests(AdministratorAuthenticationFactory 
         var kira = await data.SpecialistAsync(characterLevel);
         var recipe = await data.RecipeAsync(level: recipeLevel);
 
-        Assert.Equal(outcome, await OutcomeOfAsync(kira, await data.CardsForAsync(recipe)));
+        Assert.Equal(outcome, await data.OutcomeOfAsync(kira, await data.CardsForAsync(recipe)));
     }
 
     [Fact]
@@ -147,7 +147,7 @@ public sealed class WorkbenchAttemptApiTests(AdministratorAuthenticationFactory 
         await data.GameFlags.SaveOpenToEveryoneAsync(0, OpenToEveryone.Default with { BiochemistryLab = true });
         var recipe = await data.RecipeAsync(level: 1);
 
-        Assert.Equal("made", await OutcomeOfAsync(kira, await data.CardsForAsync(recipe)));
+        Assert.Equal("made", await data.OutcomeOfAsync(kira, await data.CardsForAsync(recipe)));
     }
 
     [Fact]
@@ -169,46 +169,8 @@ public sealed class WorkbenchAttemptApiTests(AdministratorAuthenticationFactory 
         await data.SaveFailureUsesUpAsync(true);
         var cards = await data.CardsForAsync(await data.RecipeAsync(level: 1));
 
-        Assert.Equal("beyondSkill", await OutcomeOfAsync(kira, cards));
+        Assert.Equal("beyondSkill", await data.OutcomeOfAsync(kira, cards));
         Assert.Equal([true, true], await data.AreActiveAsync(cards));
-    }
-
-    [Theory]
-    [InlineData(false, "nothingMade")]
-    [InlineData(true, "nothingMadeUsedUp")]
-    public async Task FailureUsesUpTheCardsOnlyWithTheSwitchOn(bool usesUp, string outcome)
-    {
-        var kira = await data.SpecialistAsync();
-        await data.SaveFailureUsesUpAsync(usesUp);
-        var cards = await data.CardsAsync(await data.Substances.IngredientAsync("Salt"), 1);
-
-        Assert.Equal(outcome, await OutcomeOfAsync(kira, cards));
-        Assert.Equal([!usesUp], await data.AreActiveAsync(cards));
-    }
-
-    [Theory]
-    [InlineData(true, "nothingMadeUsedUp")]
-    [InlineData(false, "nothingMade")]
-    public async Task ChangedFailureSwitchLeavesARunningAttemptAlone(bool wasOn, string outcome)
-    {
-        var kira = await data.SpecialistAsync();
-        await data.SaveFailureUsesUpAsync(wasOn);
-        var attemptId = await data.StartedAsync(kira, await data.CardsAsync(await data.Substances.IngredientAsync("Salt"), 1));
-        await data.SaveFailureUsesUpAsync(!wasOn, version: 1);
-        factory.Clock.Advance(DefaultWait);
-
-        Assert.Equal(outcome, await data.OutcomeAsync(kira, attemptId));
-    }
-
-    [Fact]
-    public async Task ChangedWaitTimeLeavesARunningAttemptAlone()
-    {
-        var kira = await data.SpecialistAsync();
-        var attemptId = await data.StartedAsync(kira, await data.CardsForAsync(await data.RecipeAsync()));
-        await data.SaveWaitAsync(600);
-        factory.Clock.Advance(DefaultWait);
-
-        Assert.Equal("made", await data.OutcomeAsync(kira, attemptId));
     }
 
     [Fact]
@@ -736,7 +698,7 @@ public sealed class WorkbenchAttemptApiTests(AdministratorAuthenticationFactory 
         var kira = await data.SpecialistAsync(level: 2);
         var recipe = await data.RecipeAsync(level: 1);
         var cards = await data.CardsForAsync(recipe);
-        await OutcomeOfAsync(kira, cards);
+        await data.OutcomeOfAsync(kira, cards);
 
         var events = await EventsAsync();
         var started = Assert.Single(events.OfType<WorkbenchAttemptStarted>());
@@ -754,13 +716,6 @@ public sealed class WorkbenchAttemptApiTests(AdministratorAuthenticationFactory 
         SubstanceSummary substance) =>
         new(substance.Name, substance.SubstanceTypeId, substance.RarityId, substance.Description, substance.Effect,
             substance.Cost, substance.ExpiresOn, substance.UseMode, substance.Efficacy, substance.RecipeLevel);
-
-    private async Task<string?> OutcomeOfAsync(SignedInCharacter character, Guid[] cards)
-    {
-        var attemptId = await data.StartedAsync(character, cards);
-        factory.Clock.Advance(DefaultWait);
-        return await data.OutcomeAsync(character, attemptId);
-    }
 
     private async Task StartManyAsync(SignedInCharacter character, Guid[] cards, int count)
     {

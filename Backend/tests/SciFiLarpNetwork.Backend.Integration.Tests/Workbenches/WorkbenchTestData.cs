@@ -142,6 +142,14 @@ internal sealed class WorkbenchTestData(AdministratorAuthenticationFactory facto
         return (await ReadAsync(response)).Property("outcome").GetString();
     }
 
+    /// <summary>What comes out of these cards when the wait is over.</summary>
+    public async Task<string?> OutcomeOfAsync(SignedInCharacter character, Guid[] cardIds)
+    {
+        var attemptId = await StartedAsync(character, cardIds);
+        factory.Clock.Advance(DefaultWait);
+        return await OutcomeAsync(character, attemptId);
+    }
+
     /// <summary>Makes the recipe's product and returns its pickup code.</summary>
     public async Task<string> MadeAsync(SignedInCharacter character, Recipe recipe)
     {
@@ -235,26 +243,38 @@ internal sealed class WorkbenchTestData(AdministratorAuthenticationFactory facto
 internal sealed record TestedLab(
     Workbench Workbench,
     string ScreenPath,
+    string Relation,
+    SubstanceRole Role,
     GameFlag AccessFlag,
     GameFlag ImprovementFlag,
     Func<int, WaitTimes> WithWait,
-    Func<bool, FailureUsesUpInputs> WithFailureSwitch)
+    Func<bool, FailureUsesUpInputs> WithFailureSwitch,
+    OpenToEveryone OpenedToEveryone)
 {
     public static TestedLab Biochemistry { get; } = new(
         Workbench.BiochemistryLab,
         "/local/api/v1/device/workbenches/biochemistry-lab",
+        "urn:scifilarnetwork:rels:biochemistry-lab",
+        SubstanceRole.Toxin,
         GameFlag.AccessBiochemistryLab,
         GameFlag.ImprovesBiochemistry,
         seconds => WaitTimes.Default with { BiochemistryLabSeconds = seconds },
-        usesUp => FailureUsesUpInputs.Default with { BiochemistryLab = usesUp });
+        usesUp => FailureUsesUpInputs.Default with { BiochemistryLab = usesUp },
+        OpenToEveryone.Default with { BiochemistryLab = true });
 
     public static TestedLab MedicalChemistry { get; } = new(
         Workbench.MedicalChemistryLab,
         "/local/api/v1/device/workbenches/medical-chemistry-lab",
+        "urn:scifilarnetwork:rels:medical-chemistry-lab",
+        SubstanceRole.Medicine,
         GameFlag.AccessMedicalChemistryLab,
         GameFlag.ImprovesMedicalChemistry,
         seconds => WaitTimes.Default with { MedicalChemistryLabSeconds = seconds },
-        usesUp => FailureUsesUpInputs.Default with { MedicalChemistryLab = usesUp });
+        usesUp => FailureUsesUpInputs.Default with { MedicalChemistryLab = usesUp },
+        OpenToEveryone.Default with { MedicalChemistryLab = true });
+
+    public static TestedLab Of(Workbench workbench) =>
+        new[] { Biochemistry, MedicalChemistry }.Single(lab => lab.Workbench == workbench);
 }
 
 /// <summary>A product and the one ingredient it is made from.</summary>

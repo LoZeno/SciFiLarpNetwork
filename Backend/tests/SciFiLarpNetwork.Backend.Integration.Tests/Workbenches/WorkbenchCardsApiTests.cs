@@ -1,6 +1,4 @@
 using System.Net;
-using SciFiLarpNetwork.Backend.Domain.GameSettings;
-using SciFiLarpNetwork.Backend.Domain.Skills;
 using SciFiLarpNetwork.Backend.Domain.Substances;
 using SciFiLarpNetwork.Backend.Tests.Integration.Api;
 using SciFiLarpNetwork.Backend.Tests.Integration.Copies;
@@ -10,15 +8,10 @@ using static SciFiLarpNetwork.Backend.Tests.Integration.Devices.DeviceApi;
 
 namespace SciFiLarpNetwork.Backend.Tests.Integration.Workbenches;
 
-/// <summary>Who may use the biochemistry lab, and which cards go on its bench (WEBFORM-23).</summary>
+/// <summary>Which cards go on the bench of the biochemistry lab (WEBFORM-23).</summary>
 [Collection("Workbenches database")]
 public sealed class WorkbenchCardsApiTests(AdministratorAuthenticationFactory factory) : IAsyncLifetime
 {
-    private const string Relation = "urn:scifilarnetwork:rels:biochemistry-lab";
-    private const string SomeAttempt = "attempts/5f0d7a11-93c4-4c6e-9b1e-0f2f6f2f7a01";
-
-    private static readonly ErrorSnapshot SkillRequired = new(HttpStatusCode.Forbidden, "errors.characterSkillRequired");
-
     private readonly WorkbenchTestData data = new(factory);
 
     private static CancellationToken Token => TestContext.Current.CancellationToken;
@@ -26,61 +19,6 @@ public sealed class WorkbenchCardsApiTests(AdministratorAuthenticationFactory fa
     public async ValueTask InitializeAsync() => await factory.ResetAsync();
 
     public ValueTask DisposeAsync() => ValueTask.CompletedTask;
-
-    [Fact]
-    public async Task HomeOffersTheLabToABiochemist()
-    {
-        var kira = await data.SpecialistAsync();
-
-        using var session = await data.Characters.SendAsync(kira, HttpMethod.Get, "/local/api/v1/device/character-session");
-
-        Assert.Equal(data.ScreenPath, (await ReadAsync(session)).LinkHref(Relation));
-    }
-
-    [Theory]
-    [InlineData("GET", "")]
-    [InlineData("POST", "/cards")]
-    [InlineData("POST", "/attempts")]
-    [InlineData("POST", $"/{SomeAttempt}/result")]
-    [InlineData("DELETE", $"/{SomeAttempt}")]
-    [InlineData("POST", "/closed-requests")]
-    public async Task CharacterWithoutAccessIsRefused(string method, string path)
-    {
-        var kira = await data.Characters.SignedInAsync();
-
-        using var response = await data.Characters.SendAsync(kira, new HttpMethod(method), $"{data.ScreenPath}{path}",
-            path switch
-            {
-                "/cards" => new { code = "X" },
-                "/attempts" => new { requestId = Guid.NewGuid(), cardIds = new[] { Guid.NewGuid() }, sawFailureWarning = false },
-                "/closed-requests" => new { requestId = Guid.NewGuid() },
-                _ => null
-            });
-
-        Assert.Equal(SkillRequired, await ErrorAsync(response));
-    }
-
-    [Fact]
-    public async Task ImprovementAloneGivesNoAccess()
-    {
-        var kira = await data.Characters.SignedInAsync();
-        await data.GameFlags.BuySkillAsync(kira.Summary.CharacterId, GameFlag.ImprovesBiochemistry);
-
-        using var response = await data.Characters.SendAsync(kira, HttpMethod.Get, data.ScreenPath);
-
-        Assert.Equal(SkillRequired, await ErrorAsync(response));
-    }
-
-    [Fact]
-    public async Task OpenToEveryoneOpensTheLab()
-    {
-        var kira = await data.Characters.SignedInAsync();
-        await data.GameFlags.SaveOpenToEveryoneAsync(0, OpenToEveryone.Default with { BiochemistryLab = true });
-
-        using var response = await data.Characters.SendAsync(kira, HttpMethod.Get, data.ScreenPath);
-
-        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-    }
 
     [Fact]
     public async Task UnknownWorkbenchIsNotFound()
