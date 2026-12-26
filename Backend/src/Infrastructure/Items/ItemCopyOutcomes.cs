@@ -18,6 +18,9 @@ internal static class ItemCopyOutcomes
             CopyOutcome.UnknownSubjects => ItemOutcome.UnknownItems,
             CopyOutcome.NoCopiesSelected => ItemOutcome.NoCopiesSelected,
             CopyOutcome.UnknownCopies => ItemOutcome.UnknownCopies,
+            CopyOutcome.UnknownProducts => ItemOutcome.UnknownProducts,
+            CopyOutcome.ProductAlreadyPrinted => ItemOutcome.ProductAlreadyPrinted,
+            CopyOutcome.ProductCancelled => ItemOutcome.ProductCancelled,
             _ => throw new ArgumentOutOfRangeException(nameof(outcome), outcome, null)
         };
 }

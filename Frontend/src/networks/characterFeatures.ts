@@ -10,6 +10,7 @@ import {
   newsFeedRelation,
   storageRelation,
   substanceIdentificationRelation,
+  technicalWorkbenchRelation,
   type SirenLink,
 } from '../api/siren';
 import { networkSelectionPath } from './deviceNetworks';
@@ -45,6 +46,7 @@ export const characterFeatureRoutes: readonly CharacterFeatureRoute[] = [
   { relation: medicalAnalysisRelation, path: 'medical-analysis' },
   { relation: medicalChemistryLabRelation, path: 'medical-chemistry-lab' },
   { relation: biochemistryLabRelation, path: 'biochemistry-lab' },
+  { relation: technicalWorkbenchRelation, path: 'technical-workbench' },
   { relation: characterProductsRelation, path: myProductsPath },
 ];
 

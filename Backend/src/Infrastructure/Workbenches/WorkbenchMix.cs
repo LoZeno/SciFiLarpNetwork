@@ -12,4 +12,8 @@ internal sealed record WorkbenchMix(
     int RecipeLevel)
 {
     public static WorkbenchMix Nothing { get; } = new(WorkbenchMatch.Nothing, null, null, 0);
+
+    public static WorkbenchMix Of(CopySubjectKind productKind, Guid productSubjectId, int recipeLevel, int characterLevel) =>
+        new(recipeLevel > characterLevel ? WorkbenchMatch.BeyondSkill : WorkbenchMatch.Product,
+            productKind, productSubjectId, recipeLevel);
 }

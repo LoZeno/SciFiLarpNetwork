@@ -1282,6 +1282,7 @@
   "errors.analysisStopped": "Questa analisi è stata interrotta. Avviala di nuovo.",
   "workbenches.medicalChemistryLab": "Laboratorio di chimica medica",
   "workbenches.biochemistryLab": "Laboratorio biochimico",
+  "workbenches.technicalWorkbench": "Banco tecnico",
   "workbenches.myProducts": "I miei prodotti",
   "workbenches.addCard": "Aggiungi cartellino",
   "workbenches.scanCard": "Scansiona cartellino",

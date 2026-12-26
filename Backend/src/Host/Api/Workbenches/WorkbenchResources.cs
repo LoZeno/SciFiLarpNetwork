@@ -1,4 +1,6 @@
+using SciFiLarpNetwork.Backend.Api.ItemIdentification;
 using SciFiLarpNetwork.Backend.Api.SubstanceIdentification;
+using SciFiLarpNetwork.Backend.Application.Items;
 using SciFiLarpNetwork.Backend.Application.Substances;
 using SciFiLarpNetwork.Backend.Application.Workbenches;
 using SciFiLarpNetwork.Backend.Domain.Workbenches;
@@ -58,7 +60,7 @@ internal sealed class WorkbenchResources(IApplicationText text, string pathBase,
                 attempt.SecondsLeft,
                 attempt.Result?.Outcome,
                 attempt.Result?.Product?.PickupCode),
-            Entities = attempt.Result?.Product is { } product ? [Made(product.Substance)] : null,
+            Entities = attempt.Result?.Product is { } product ? [Made(product)] : null,
             Links = [ScreenLink()],
             Actions = attempt.Result is null
                 ?
@@ -77,6 +79,23 @@ internal sealed class WorkbenchResources(IApplicationText text, string pathBase,
             Properties = new ClosedWorkbenchStartProperties(attemptId is not null, attemptId),
             Links = [ScreenLink()],
             Actions = attemptId is { } id ? [Action("cancel-attempt", AttemptPath(id), "DELETE", "workbenches.stop")] : null
+        };
+
+    private SirenSubEntity Made(MadeProduct product) =>
+        product switch
+        {
+            { Item: { } item } => Made(item),
+            { Substance: { } substance } => Made(substance),
+            _ => throw new InvalidOperationException("A made product is an item or a substance.")
+        };
+
+    private SirenSubEntity Made(IdentifiedItem item) =>
+        new()
+        {
+            Rel = [SirenRelations.MadeItem],
+            Class = ["identified-item"],
+            Properties = SirenJson.ToElement(IdentifiedItemProperties.Of(item)),
+            Links = [.. ItemIdentificationResources.ImageLinks(item.ImageId, pathBase)]
         };
 
     private SirenSubEntity Made(IdentifiedSubstance substance) =>

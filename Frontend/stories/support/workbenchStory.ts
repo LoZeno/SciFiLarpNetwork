@@ -33,9 +33,12 @@ export async function lay(context: StoryContext, cards: readonly FakeInputCard[]
   }
 }
 
-/** Mixes two cards. */
-export async function make(context: StoryContext) {
-  await lay(context, [nightRoot1, blackSalt]);
+/** Mixes these cards, two ingredients unless others are named. */
+export async function make(
+  context: StoryContext,
+  cards: readonly FakeInputCard[] = [nightRoot1, blackSalt],
+) {
+  await lay(context, cards);
   await press(context, 'workbenches.make');
 }
 

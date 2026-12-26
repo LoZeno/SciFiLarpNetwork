@@ -1,5 +1,6 @@
 using SciFiLarpNetwork.Backend.Api;
 using SciFiLarpNetwork.Backend.Api.Items;
+using SciFiLarpNetwork.Backend.Api.WorkbenchProducts;
 using SciFiLarpNetwork.Backend.Application.Items;
 
 namespace SciFiLarpNetwork.Backend.Tests.Host;
@@ -43,6 +44,9 @@ public sealed class ItemErrorsTests
     [InlineData(ItemOutcome.InvalidPrintId, 400, "errors.invalidPrintId")]
     [InlineData(ItemOutcome.NoCopiesSelected, 400, "errors.noCopiesSelected")]
     [InlineData(ItemOutcome.UnknownCopies, 400, "errors.unknownCopies")]
+    [InlineData(ItemOutcome.UnknownProducts, 400, "errors.unknownProducts")]
+    [InlineData(ItemOutcome.ProductAlreadyPrinted, 409, "errors.productAlreadyPrinted")]
+    [InlineData(ItemOutcome.ProductCancelled, 409, "errors.productCancelled")]
     public void OutcomeHasItsStableCode(ItemOutcome outcome, int statusCode, string code)
     {
         var exception = ItemErrors.ToApiException(outcome);
@@ -67,6 +71,17 @@ public sealed class ItemErrorsTests
             ItemErrors.Unwrap(new ItemResult<string>(ItemOutcome.UnknownCopies, null, [copyId])));
 
         Assert.Equal([copyId.ToString("D")], exception.Errors![ItemErrors.CopyIdsErrorKey]);
+    }
+
+    [Fact]
+    public void UnwrapListsTheUnknownProducts()
+    {
+        var productId = Guid.NewGuid();
+
+        var exception = Assert.Throws<ApiException>(() =>
+            ItemErrors.Unwrap(new ItemResult<string>(ItemOutcome.UnknownProducts, null, [productId])));
+
+        Assert.Equal([productId.ToString("D")], exception.Errors![WorkbenchProductErrors.ProductIdsErrorKey]);
     }
 
     [Fact]

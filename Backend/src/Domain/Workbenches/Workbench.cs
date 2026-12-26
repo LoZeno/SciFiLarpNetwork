@@ -4,5 +4,6 @@ namespace SciFiLarpNetwork.Backend.Domain.Workbenches;
 public enum Workbench
 {
     MedicalChemistryLab,
-    BiochemistryLab
+    BiochemistryLab,
+    TechnicalWorkbench
 }

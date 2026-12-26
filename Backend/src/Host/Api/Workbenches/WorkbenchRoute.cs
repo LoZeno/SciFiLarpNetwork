@@ -20,7 +20,11 @@ public sealed record WorkbenchRoute(string Name, WorkbenchDefinition Definition,
     public static WorkbenchRoute BiochemistryLab { get; } = new(
         "biochemistry-lab", WorkbenchDefinition.BiochemistryLab, SirenRelations.BiochemistryLab, "workbenches.biochemistryLab");
 
-    private static readonly WorkbenchRoute[] All = [MedicalChemistryLab, BiochemistryLab];
+    public static WorkbenchRoute TechnicalWorkbench { get; } = new(
+        "technical-workbench", WorkbenchDefinition.TechnicalWorkbench, SirenRelations.TechnicalWorkbench,
+        "workbenches.technicalWorkbench");
+
+    private static readonly WorkbenchRoute[] All = [MedicalChemistryLab, BiochemistryLab, TechnicalWorkbench];
 
     public string Path => $"{Root}/{Name}";
 

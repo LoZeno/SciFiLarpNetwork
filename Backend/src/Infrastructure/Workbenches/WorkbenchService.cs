@@ -4,17 +4,13 @@ using Marten;
 using SciFiLarpNetwork.Backend.Application.GameSettings;
 using SciFiLarpNetwork.Backend.Application.Players;
 using SciFiLarpNetwork.Backend.Application.Workbenches;
-using SciFiLarpNetwork.Backend.Domain.Copies;
 using SciFiLarpNetwork.Backend.Domain.Events.WorkbenchEvents;
 using SciFiLarpNetwork.Backend.Domain.GameSettings;
 using SciFiLarpNetwork.Backend.Domain.StartLimits;
-using SciFiLarpNetwork.Backend.Domain.Substances;
 using SciFiLarpNetwork.Backend.Domain.Workbenches;
 using SciFiLarpNetwork.Backend.Infrastructure.ClientRequests;
 using SciFiLarpNetwork.Backend.Infrastructure.Copies;
 using SciFiLarpNetwork.Backend.Infrastructure.Persistence.EventStore;
-using SciFiLarpNetwork.Backend.Infrastructure.Substances;
-using SciFiLarpNetwork.Backend.Infrastructure.Substances.SubstanceDocuments;
 using SciFiLarpNetwork.Backend.Infrastructure.Workbenches.WorkbenchDocuments;
 
 namespace SciFiLarpNetwork.Backend.Infrastructure.Workbenches;
@@ -46,17 +42,18 @@ internal sealed class WorkbenchService(
             return Refused(WorkbenchAnswerOutcome.CodeNotRecognized);
         }
 
-        if (card.Copy is not { Kind: CopySubjectKind.Substance } copy)
+        var subjectKind = WorkbenchDefinition.Of(workbench).SubjectKind;
+        if (card.Copy is not { } copy || copy.Kind != subjectKind)
         {
             return Refused(WorkbenchAnswerOutcome.WrongCardKind);
         }
 
         await using var query = sessions.QuerySession();
-        var substance = await query.LoadAsync<SubstanceDocument>(copy.SubjectId, cancellationToken);
-        return substance is not { Role: SubstanceRole.Ingredient } ? Refused(WorkbenchAnswerOutcome.WrongCardKind)
+        var inputs = await WorkbenchCatalogs.Of(subjectKind).LoadInputNamesAsync(query, [copy.SubjectId], cancellationToken);
+        return !inputs.TryGetValue(copy.SubjectId, out var name) ? Refused(WorkbenchAnswerOutcome.WrongCardKind)
             : !copy.IsActive ? Refused(WorkbenchAnswerOutcome.CardUsedUp)
             : benchCardIds.Contains(copy.CopyId) ? Refused(WorkbenchAnswerOutcome.CardAlreadyOnBench)
-            : new WorkbenchCardAnswer(WorkbenchAnswerOutcome.Succeeded, new WorkbenchCard(copy.CopyId, substance.Name));
+            : new WorkbenchCardAnswer(WorkbenchAnswerOutcome.Succeeded, new WorkbenchCard(copy.CopyId, name));
 
         static WorkbenchCardAnswer Refused(WorkbenchAnswerOutcome outcome) => new(outcome, null);
     }
@@ -120,7 +117,7 @@ internal sealed class WorkbenchService(
 
         var stream = await session.Events.FetchForWriting<WorkbenchBenchDocument>(
             WorkbenchRules.StreamId(characterId), cancellationToken);
-        var (subjectIds, refusal) = await session.ReadMixAsync(cardIds, cancellationToken);
+        var (subjectIds, refusal) = await session.ReadMixAsync(workbench, cardIds, cancellationToken);
         var usesUp = await FailureUsesUpCardsAsync(workbench.Workbench, cancellationToken);
         if (refusal is null && usesUp && !sawFailureWarning)
         {
@@ -147,7 +144,8 @@ internal sealed class WorkbenchService(
         }
 
         var level = await characterGameFlags.GetLevelAsync(characterId, workbench.ImprovementFlag, cancellationToken);
-        var mix = await session.MatchAsync(workbench, subjectIds, level, cancellationToken);
+        var mix = await WorkbenchCatalogs.Of(workbench.SubjectKind)
+            .MatchAsync(session, workbench, subjectIds, level, cancellationToken);
         var waitSeconds = workbench.WaitSeconds((await waitTimes.GetAsync(cancellationToken)).Values);
         var started = new WorkbenchAttemptStarted(Guid.NewGuid(), characterId, workbench.Workbench, [.. cardIds], mix.Match,
             mix.ProductKind, mix.ProductSubjectId, mix.RecipeLevel, level, waitSeconds, usesUp, now);
@@ -234,11 +232,8 @@ internal sealed class WorkbenchService(
     {
         var product = await session.LoadAsync<WorkbenchProductDocument>(productId, cancellationToken)
                       ?? throw new InvalidOperationException($"The product {productId} is missing.");
-        var substance = await session.LoadAsync<SubstanceDocument>(product.SubjectId, cancellationToken)
-                        ?? throw new InvalidOperationException(
-                            $"Product {productId} names the missing substance {product.SubjectId}.");
-        return new MadeProduct(product.PickupCode,
-            await session.DescribeForPlayersAsync(substance, isUsedUp: false, cancellationToken));
+        return await WorkbenchCatalogs.Of(product.SubjectKind)
+            .DescribeAsync(session, product.PickupCode, product.SubjectId, cancellationToken);
     }
 
     /// <returns><see langword="null"/> when the character has no such attempt at the workbench.</returns>

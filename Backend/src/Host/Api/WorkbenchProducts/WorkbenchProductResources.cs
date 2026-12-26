@@ -1,4 +1,5 @@
 using SciFiLarpNetwork.Backend.Application.Workbenches;
+using SciFiLarpNetwork.Backend.Domain.Copies;
 using SciFiLarpNetwork.Backend.Domain.Workbenches;
 using SciFiLarpNetwork.Backend.Localization.Text;
 using SciFiLarpNetwork.Common.Siren;
@@ -115,12 +116,15 @@ internal sealed class WorkbenchProductResources(IApplicationText text, string pa
 
         if (product is { CopyId: { } copyId, State: not WorkbenchProductState.Cancelled })
         {
-            actions.Add(Action("reprint-product-card", $"{pathBase}/api/v1/substance-cards/reprint", "workbenchProducts.reprint",
+            actions.Add(Action("reprint-product-card", ReprintPath(product.SubjectKind), "workbenchProducts.reprint",
                 Field<Guid[]>("copyIds", "hidden", "workbenchProducts.reprint", [copyId])));
         }
 
         return [.. actions];
     }
+
+    private string ReprintPath(CopySubjectKind subjectKind) =>
+        $"{pathBase}/api/v1/{(subjectKind == CopySubjectKind.Item ? "item" : "substance")}-cards/reprint";
 
     private SirenLink[] PageLinks(WorkbenchProductPage page, WorkbenchProductQuery query)
     {

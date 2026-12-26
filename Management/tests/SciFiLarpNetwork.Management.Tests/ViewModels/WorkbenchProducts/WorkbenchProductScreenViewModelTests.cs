@@ -26,6 +26,8 @@ public sealed class WorkbenchProductScreenViewModelTests
     [InlineData("it", "biochemistryLab", "Laboratorio biochimico", "In attesa")]
     [InlineData("en", "medicalChemistryLab", "Medical chemistry lab", "Waiting")]
     [InlineData("it", "medicalChemistryLab", "Laboratorio di chimica medica", "In attesa")]
+    [InlineData("en", "technicalWorkbench", "Technical workbench", "Waiting")]
+    [InlineData("it", "technicalWorkbench", "Banco tecnico", "In attesa")]
     public async Task RowNamesTheWorkbenchAndTheState(string locale, string madeAt, string workbench, string state)
     {
         var api = new FakeWorkbenchProductApi();

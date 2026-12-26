@@ -1,4 +1,5 @@
 using SciFiLarpNetwork.Backend.Domain.Identifiers;
+using SciFiLarpNetwork.Backend.Domain.Items;
 using SciFiLarpNetwork.Backend.Domain.Substances;
 
 namespace SciFiLarpNetwork.Backend.Domain.Workbenches;
@@ -6,8 +7,10 @@ namespace SciFiLarpNetwork.Backend.Domain.Workbenches;
 /// <summary>Rules every workbench shares (WEBFORM-23).</summary>
 public static class WorkbenchRules
 {
-    /// <summary>The most cards a mix can hold: the largest recipe there can be.</summary>
-    public const int MaximumCards = SubstanceRecipes.MaximumIngredients * SubstanceRecipes.MaximumQuantity;
+    /// <summary>The most cards a mix can hold: the largest recipe of substances or items there can be.</summary>
+    public static readonly int MaximumCards = Math.Max(
+        SubstanceRecipes.MaximumIngredients * SubstanceRecipes.MaximumQuantity,
+        ItemRecipes.MaximumComponents * ItemRecipes.MaximumQuantity);
 
     /// <summary>How long after the wait the result can still be asked for; then the attempt expires.</summary>
     public static readonly TimeSpan ResultWindow = TimeSpan.FromMinutes(5);

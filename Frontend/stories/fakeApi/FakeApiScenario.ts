@@ -68,6 +68,8 @@ export interface FakeApiScenario {
   readonly medicalChemistryLab?: FakeWorkbenchScenario;
   /** The biochemistry lab, and what a mix comes to there. */
   readonly biochemistryLab?: FakeWorkbenchScenario;
+  /** The technical workbench, and what a mix comes to there. */
+  readonly technicalWorkbench?: FakeWorkbenchScenario;
   /** What the character made at every workbench; nothing when absent. */
   readonly products?: FakeProductsScenario;
   /** The character's mailbox; empty when absent. Each time the story opens it starts like this again. */

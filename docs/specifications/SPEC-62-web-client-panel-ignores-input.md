@@ -8,11 +8,14 @@ Requested by the user on 2026-12-26, from the review of row 84. The user placed 
 
 ## What is known
 
-Seen on 2026-12-25, in the scripted live check of row 83 ([WEBFORM-23](legacy-features/webforms/WEBFORM-23-biochemistry-lab.md)), and on 2026-12-26, in the one of row 84 ([WEBFORM-24](legacy-features/webforms/WEBFORM-24-chemistry-lab.md)). Both used real Chrome. The test suites have never shown it.
+Seen on 2026-12-25, in the scripted live check of row 83 ([WEBFORM-23](legacy-features/webforms/WEBFORM-23-biochemistry-lab.md)), and on 2026-12-26, in the one of row 84 ([WEBFORM-24](legacy-features/webforms/WEBFORM-24-chemistry-lab.md)). Both used real Chrome. It came again on 2026-12-26 in the one of row 85 ([WEBFORM-25](legacy-features/webforms/WEBFORM-25-technical-workbench.md)), in Playwright's Chromium. The test suites have never shown it.
 
 - **After a result closes.** Right after a result panel closed on a lab page, **Type card code** opened its field, but the field stayed empty, nothing had the focus, and **Add card** stayed disabled.
 - **What the browser reports.** The `.hud-stack` of `Unrolling` and everything in it had the computed `interactivity` `inert`. Its parent `.hud-panel` had `auto`, no element around it had the `inert` attribute, and no animation was running on them. So Chrome keeps part of the page inert. What sets it off is unknown.
 - **How often.** With the real server, 4 of the 5 scripted runs of row 84 that got that far stopped on it. In Storybook, without the server, it came 2 times in 340 tries, with and without a change of window size. In row 83 it came back twice in 13 fast repeats, then not in 72 more, and not in about 140 with event listeners added, which may change the timing. A small page with only `inert` and an animated box did not fail in 800 tries.
+- **Row 85, without pauses.** Both scripted runs at the technical workbench stopped on it, each time at the first **Type card code** after the panel of a made item closed. The computed styles were the same as above: `inert` from the field up to `.hud-stack`, `auto` from `.hud-panel` up, no `inert` attribute around the field, no running animation.
+- **Row 85, with pauses.** One run waited 1.5 seconds after each result closed and before each code was typed. It did not have the fault. One run is too few to say that the pauses prevent it.
+- **What clears it.** Seen once, in the second run of row 85: typing again after about a second did not help, but opening another page from **Navigation** and coming back did. After that the run went on to its end. Reloading was not tried, because the fault was already gone.
 - **By hand.** The user tested by hand on 2026-12-26 and did not see it. The fault is rare, so this does not show that a person cannot cause it.
 - **Maybe another fault.** Once, on the home page after sign-in, a `.crt` layer took the clicks meant for a tile for 15 seconds, in two browsers at the same time, while the page said “No connection”.
 

@@ -88,6 +88,8 @@ describe('My products page (WEBFORM-23)', () => {
     ['it', 'biochemistryLab', 'Laboratorio biochimico'],
     ['en', 'medicalChemistryLab', 'Medical chemistry lab'],
     ['it', 'medicalChemistryLab', 'Laboratorio di chimica medica'],
+    ['en', 'technicalWorkbench', 'Technical workbench'],
+    ['it', 'technicalWorkbench', 'Banco tecnico'],
   ] as const)('names in %s the workbench %s', async (locale, workbench, name) => {
     openPage([sampleProduct({ workbench })], { locale });
 

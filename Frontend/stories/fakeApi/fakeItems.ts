@@ -66,21 +66,30 @@ export function fakeItems(stored?: readonly FakeItem[]): FakeItems {
   );
 }
 
-function itemResource({
+function itemResource(item: FakeItem) {
+  return {
+    class: ['identified-item'],
+    properties: itemFacts(item),
+    links: [
+      { rel: [itemIdentificationRelation], href: itemIdentificationPath },
+      ...itemImageLinks(item),
+    ],
+  };
+}
+
+/** What a player learns of an item. */
+export function itemFacts({
   qrCode: _qrCode,
   printedCode: _printedCode,
   isCardActive,
-  imageId,
+  imageId: _imageId,
   ...facts
 }: FakeItem) {
-  return {
-    class: ['identified-item'],
-    properties: { ...facts, isUsedUp: !isCardActive },
-    links: [
-      { rel: [itemIdentificationRelation], href: itemIdentificationPath },
-      ...(imageId === undefined
-        ? []
-        : [{ rel: [itemImageRelation], href: `${itemImagesPath}/${imageId}` }]),
-    ],
-  };
+  return { ...facts, isUsedUp: !isCardActive };
+}
+
+export function itemImageLinks({ imageId }: FakeItem) {
+  return imageId === undefined
+    ? []
+    : [{ rel: [itemImageRelation], href: `${itemImagesPath}/${imageId}` }];
 }

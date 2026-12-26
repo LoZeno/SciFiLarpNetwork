@@ -1,18 +1,21 @@
 using System.Net;
 using Microsoft.Extensions.DependencyInjection;
 using SciFiLarpNetwork.Backend.Application.GameSettings;
+using SciFiLarpNetwork.Backend.Application.Items;
 using SciFiLarpNetwork.Backend.Application.Players;
 using SciFiLarpNetwork.Backend.Application.Skills;
 using SciFiLarpNetwork.Backend.Application.Substances;
 using SciFiLarpNetwork.Backend.Application.Workbenches;
 using SciFiLarpNetwork.Backend.Domain.CharacterSkills;
 using SciFiLarpNetwork.Backend.Domain.GameSettings;
+using SciFiLarpNetwork.Backend.Domain.Items;
 using SciFiLarpNetwork.Backend.Domain.Skills;
 using SciFiLarpNetwork.Backend.Domain.Substances;
 using SciFiLarpNetwork.Backend.Domain.Workbenches;
 using SciFiLarpNetwork.Backend.Tests.Integration.Api;
 using SciFiLarpNetwork.Backend.Tests.Integration.Contacts;
 using SciFiLarpNetwork.Backend.Tests.Integration.Devices;
+using SciFiLarpNetwork.Backend.Tests.Integration.Items;
 using SciFiLarpNetwork.Backend.Tests.Integration.NetworkSignIn;
 using SciFiLarpNetwork.Backend.Tests.Integration.Substances;
 using static SciFiLarpNetwork.Backend.Tests.Integration.Devices.DeviceApi;
@@ -40,13 +43,15 @@ internal sealed class WorkbenchTestData(AdministratorAuthenticationFactory facto
 
     public SubstanceTestData Substances { get; private init; } = new(factory);
 
+    public ItemTestData Items { get; private init; } = new(factory);
+
     private static CancellationToken Token => TestContext.Current.CancellationToken;
 
     private HttpClient Client => client ??= CreateClient(factory);
 
-    /// <summary>The same characters, substances and cards, used at another lab.</summary>
+    /// <summary>The same characters, substances, items and cards, used at another lab.</summary>
     public WorkbenchTestData At(TestedLab otherLab) =>
-        new(factory, otherLab) { Characters = Characters, Substances = Substances };
+        new(factory, otherLab) { Characters = Characters, Substances = Substances, Items = Items };
 
     /// <summary>A signed-in character with access to the lab, and with that many skills that improve it.</summary>
     public async Task<SignedInCharacter> SpecialistAsync(int level = 0)
@@ -80,6 +85,38 @@ internal sealed class WorkbenchTestData(AdministratorAuthenticationFactory facto
         return new Recipe(product, ingredient, quantity);
     }
 
+    /// <summary>A component and an item made from <paramref name="quantity"/> of it.</summary>
+    public async Task<ItemRecipe> ItemRecipeAsync(string name = "Scanner", int quantity = 2, int level = 0)
+    {
+        var component = await Items.ItemAsync($"Part of {name}");
+        var definition = await Items.DefinitionAsync(name) with { RecipeLevel = level };
+        var product = (await Items.CreateAsync(definition, new ItemComponent(component.ItemId, quantity))).Value!;
+        return new ItemRecipe(product, component, quantity);
+    }
+
+    /// <summary>The cards that make a new product of the lab.</summary>
+    public async Task<Guid[]> CardsForANewProductAsync(string name = "Prototype", int level = 0) =>
+        lab.Role is { } role
+            ? await CardsForAsync(await RecipeAsync(name, role, level: level))
+            : await CardsForAsync(await ItemRecipeAsync(name, level: level));
+
+    /// <summary>One card that goes on the lab's bench and makes nothing by itself.</summary>
+    public async Task<Guid[]> UselessCardAsync()
+    {
+        var name = $"Scrap of {lab.Workbench}";
+        return lab.Role is null
+            ? await CardsAsync(await Items.ItemAsync(name), 1)
+            : await CardsAsync(await Substances.IngredientAsync(name), 1);
+    }
+
+    public async Task<Guid[]> CardsAsync(ItemSummary item, int count) =>
+    [
+        .. (await Items.Prints.PrintAsync(Guid.NewGuid(), [item.ItemId], count, Token)).Value!.Cards
+            .Select(card => Guid.Parse(card.QrCode))
+    ];
+
+    public async Task<Guid[]> CardsForAsync(ItemRecipe recipe) => await CardsAsync(recipe.Component, recipe.Quantity);
+
     public async Task<Guid[]> CardsAsync(SubstanceSummary substance, int count) =>
         [.. (await PrintedCodesAsync(substance, count)).Select(Guid.Parse)];
 
@@ -96,7 +133,8 @@ internal sealed class WorkbenchTestData(AdministratorAuthenticationFactory facto
         var states = new List<bool>();
         foreach (var cardId in cardIds)
         {
-            states.Add((await Substances.Copies.GetCopyAsync(cardId, Token))!.IsActive);
+            states.Add((await Substances.Copies.GetCopyAsync(cardId, Token))?.IsActive
+                       ?? (await Items.Copies.GetCopyAsync(cardId, Token))!.IsActive);
         }
 
         return states;
@@ -151,9 +189,13 @@ internal sealed class WorkbenchTestData(AdministratorAuthenticationFactory facto
     }
 
     /// <summary>Makes the recipe's product and returns its pickup code.</summary>
-    public async Task<string> MadeAsync(SignedInCharacter character, Recipe recipe)
+    public async Task<string> MadeAsync(SignedInCharacter character, Recipe recipe) =>
+        await MadeAsync(character, await CardsForAsync(recipe));
+
+    /// <summary>Makes the product of these cards and returns its pickup code.</summary>
+    public async Task<string> MadeAsync(SignedInCharacter character, Guid[] cardIds)
     {
-        var attemptId = await StartedAsync(character, await CardsForAsync(recipe));
+        var attemptId = await StartedAsync(character, cardIds);
         factory.Clock.Advance(DefaultWait);
         using var response = await AskAsync(character, attemptId);
         return (await ReadAsync(response)).Property("pickupCode").GetString()!;
@@ -240,11 +282,12 @@ internal sealed class WorkbenchTestData(AdministratorAuthenticationFactory facto
 }
 
 /// <summary>The lab the test data works at, with its own flags and settings.</summary>
+/// <param name="Role">The role of a substance the lab makes; <see langword="null"/> when it makes items.</param>
 internal sealed record TestedLab(
     Workbench Workbench,
     string ScreenPath,
     string Relation,
-    SubstanceRole Role,
+    SubstanceRole? Role,
     GameFlag AccessFlag,
     GameFlag ImprovementFlag,
     Func<int, WaitTimes> WithWait,
@@ -273,9 +316,25 @@ internal sealed record TestedLab(
         usesUp => FailureUsesUpInputs.Default with { MedicalChemistryLab = usesUp },
         OpenToEveryone.Default with { MedicalChemistryLab = true });
 
+    public static TestedLab Technical { get; } = new(
+        Workbench.TechnicalWorkbench,
+        "/local/api/v1/device/workbenches/technical-workbench",
+        "urn:scifilarnetwork:rels:technical-workbench",
+        null,
+        GameFlag.AccessTechnicalWorkbench,
+        GameFlag.ImprovesItemCreation,
+        seconds => WaitTimes.Default with { TechnicalWorkbenchSeconds = seconds },
+        usesUp => FailureUsesUpInputs.Default with { TechnicalWorkbench = usesUp },
+        OpenToEveryone.Default with { TechnicalWorkbench = true });
+
+    public static IReadOnlyList<TestedLab> All { get; } = [Biochemistry, MedicalChemistry, Technical];
+
     public static TestedLab Of(Workbench workbench) =>
-        new[] { Biochemistry, MedicalChemistry }.Single(lab => lab.Workbench == workbench);
+        All.Single(lab => lab.Workbench == workbench);
 }
 
 /// <summary>A product and the one ingredient it is made from.</summary>
 internal sealed record Recipe(SubstanceSummary Product, SubstanceSummary Ingredient, int Quantity);
+
+/// <summary>An item and the one component it is made from.</summary>
+internal sealed record ItemRecipe(ItemSummary Product, ItemSummary Component, int Quantity);
