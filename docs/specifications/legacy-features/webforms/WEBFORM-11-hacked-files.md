@@ -17,7 +17,7 @@ Loads the target account's saved files, shows encrypted content as generated fil
 ## Decisions
 
 - An open Storage shows its folder tree, by the shared tree rules, read-only.
-- **Gates.** The top of the tree has the Storage's level. A folder or file with a higher effective level is locked and needs its own challenge at its own level. A plug can be used. Each folder and file is its own cooldown target.
+- **Gates.** The top of the tree has the Storage's level. A folder or file whose own level is higher than the level it inherits is locked, and needs its own challenge at that level. Everything else opens with its parent. A plug can be used. Each folder and file is its own cooldown target.
 - A locked folder shows its name and a padlock; the names inside it are not sent. A locked file shows its title and a padlock; its text is not sent.
 - An open file shows its text, pictures and videos. The first time after a won challenge it decodes on screen.
 - **Copy to datapad** on an open file copies it by the SPEC-68 rules. Folders cannot be copied.
@@ -28,7 +28,7 @@ Loads the target account's saved files, shows encrypted content as generated fil
 
 - Only files of an open Storage of the breached network are listed and read. The same character's Storages on other networks are never reached.
 - Nothing locked is sent before its challenge is won: not a text, not a name inside a locked folder, and not a picture or video identifier. Each has an API test.
-- In a level 3 Storage, a level 2 folder is open and a level 4 file needs a challenge at 4.
+- In a level 3 Storage, a level 2 folder is open and a level 4 file needs a challenge at 4. A level 5 folder needs a challenge at 5, and a level 0 file in it then opens with the folder.
 - A file encrypted again, moved or removed during the breach follows its new state at the next request.
 - A copy lands on the chosen datapad with its media, at level 0. A read-only, encrypted or full datapad refuses it with its own message, and the hacker can choose another and try again.
 - Repeating a copy with the same request id makes no second file.

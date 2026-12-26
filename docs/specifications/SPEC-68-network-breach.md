@@ -62,6 +62,8 @@ A breach starts when the network opens and ends at the first of these:
 - a sign-in screen or a new hacking access is opened on the device;
 - a sign-in rule stops holding: the character is no longer Active or registered for the day, its access card was printed again, its credentials were replaced, the device lost the network, or the network was disabled.
 
+**One breach at a time.** A character has at most one breach of a network, local or remote. Starting a second one, on any device, ends the first.
+
 A new breach starts from nothing: what was open before must be opened again. An ended breach shows “The connection was closed.” (Italian “La connessione è stata chiusa.”) and leads to the sign-in screen.
 
 ### What can be reached
@@ -80,6 +82,7 @@ A new breach starts from nothing: what was open before must be opened again. An 
 - A node at level 0 opens with no challenge. A higher one needs a challenge at its level.
 - An open node opens everything in it, except messages, folders and files with a higher level, which need their own challenge. Folders and files follow the gate rule of [SPEC-37](SPEC-37-datapad-hacking.md), with the Storage's level as the top.
 - What is open stays open until the breach ends. It closes earlier when its level is raised or it is moved.
+- **Pictures and videos** come from a route of the breach itself, the same for a local and a remote one. It serves only media placed in something open in that breach, or in an active news story of the network. The players' own media route stays closed to a hacking session.
 - Plugs work on nodes, messages, folders and files ([SPEC-27](SPEC-27-hacking-plugs.md)).
 - Levels show as a padlock only, unless **Show levels to hackers** is on (SPEC-26).
 
@@ -114,6 +117,8 @@ A new breach starts from nothing: what was open before must be opened again. An 
 - Level 0 starts the breach at once and level 1 only after a won challenge; the cooldown blocks the same character on that network on every device.
 - A hacking session is refused by every player page and route outside hacking, and a character session by the breach routes.
 - Each way a breach ends has a test; a reload within 2 minutes goes on, one after 2 minutes does not.
+- A second breach of the same network by the same character, on another device, ends the first, with an API test. A breach of another network does not.
+- The breach's media route serves a picture of an open file and of an active story, and refuses one of a locked file, one that is only in the library, and every one after the breach has ended, each with an API test. The rows that open files, messages and news add their own cases.
 - The node rules above each have an API test: Active, registered today, open inbox with no messages, empty Storage, own nodes, both labels, and a direct request for an unlisted node.
 - No answer to a hacker holds a character's name, running number or identifier, the display author of a news story excepted, with a test for characters whose inbox names differ from their names.
 - A copy to a read-only, an encrypted and a full datapad is refused, and a good one arrives in the top folder, with API tests that use the test source.

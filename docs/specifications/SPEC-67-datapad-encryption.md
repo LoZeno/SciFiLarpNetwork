@@ -41,7 +41,8 @@ Approved with the user on 2026-12-26.
 ### Who can read it afterwards
 
 - Only the character who encrypted it. Everyone else must hack it, friends included, and everyone who had it open loses it at once. Copies they saved stay theirs.
-- That character keeps this access with no time limit, on every device, after scanning or typing the datapad as always. It covers the item and what opens with it, not the higher gates inside, unless those were open for them too when they encrypted.
+- That character keeps this access with no time limit, on every device, after scanning or typing the datapad as always. It covers the item and everything inside it that was open for them when they encrypted.
+- What was locked for them inside it stays locked for them, also when the new level is as high or higher and it is no longer a gate for others. They open it by a challenge at its own level. So encrypting never takes the place of a hack.
 - The access needs the way to the item to be open. While the datapad or a folder above it is locked for that character, for example because another character encrypted it or a hack of it ended with the game day, the access waits. Once that lock is opened, the item needs no hack of its own.
 - The access ends when the item's level changes, when another character encrypts it again, or when a game master moves it, as for a hacked item (SPEC-37).
 - One datapad can have many printed cards. Encrypting it locks all of them.
@@ -52,6 +53,7 @@ Approved with the user on 2026-12-26.
 - Only a character with Access Cybersecurity sees the section, and the server checks it on every request.
 - A character encrypts an open datapad, folder and file, each with a test. A locked item, a read-only datapad, and a level equal to or below the effective one are refused, also when the client asks for them directly.
 - A level above the character's own is refused.
+- A character who encrypts a level 0 datapad at level 4 still finds its level 3 folder locked, and opens it only by a challenge at level 3. Another character who hacks the datapad at level 4 finds that folder open. Each has a test.
 - After it is saved, the encrypting character still reads the item on a second device and on the next game day, and a character who had it open before does not.
 - When another character then encrypts the datapad or a folder above the item, the first one cannot reach the item until that lock is opened, and then reads it without a hack of its own. When a game master moves the item, the access ends. Each has a test.
 - Two characters who encrypt the same item at the same moment: the first saved wins, and the second is checked against the new level.

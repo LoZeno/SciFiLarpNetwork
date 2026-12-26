@@ -62,7 +62,7 @@ In the **Hacking** section of the Game settings:
 - A level 2 hacker is refused and a level 3 one is not, with the default settings. A boost plug from the same breach does not help to reach the minimum.
 - Only a won challenge in the same breach lets a story be saved, once. The client cannot set the difficulty, the outcome, the network, the times or the real author.
 - With a network at level 0 and at level 3, the difficulty is 2 and 5.
-- A planted story shows in the feed with its byline, disappears after its life, and no player answer holds the real author or that it was planted, with an API test.
+- A planted story shows in the feed with its byline, and disappears after its life. No player answer holds the real author. Neither the feed, the story nor the notice tells that it was planted, with an API test; only a tracking finding (SPEC-70) and the **Flagged as fake** mark ([SPEC-71](SPEC-71-flagging-fake-news.md)) do.
 - A body with a picture or video is refused with `errors.playerMediaNotAllowed`.
 - A second story while the first lives is refused, and allowed once it has ended, also when a game master ended it.
 - Game masters see every planted story with its real author and can end it.

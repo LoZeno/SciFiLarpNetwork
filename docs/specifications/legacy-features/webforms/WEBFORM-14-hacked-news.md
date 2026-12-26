@@ -36,6 +36,7 @@ Displays active stories for the breached account's network, allows previous/next
 
 - The Management News screen marks the story **Changed by a hacker** (Italian: **Modificata da un hacker**) and shows who changed it, when, and the text before the first of the hackers' changes.
 - Administrators get **Put the text back** (Italian: **Ripristina il testo**), which saves that earlier title and body as a new edit and clears the mark. An administrator's edit clears it only when it changes the title or the body; one that changes only other fields, such as the end time, keeps the mark and the earlier text.
+- While the mark is there, the pictures and videos of the earlier text count as in use, so they cannot be removed from the media library and the text can always be put back.
 - The change is in the Hacking log, and counts for tracking ([SPEC-70](../../SPEC-70-breach-alerts-and-tracking.md)).
 
 ## Acceptance criteria
@@ -43,10 +44,11 @@ Displays active stories for the breached account's network, allows previous/next
 - Only active stories of the breached network are listed. No stories, one story, first and last are clear.
 - A story can be saved only after its own won challenge, in the same breach. Another story needs another challenge. Each has an API test.
 - A client cannot change the author, network, times or difficulty.
-- No player answer tells that a story was changed, with an API test for the feed.
+- Neither the feed, the story nor the notice tells players that a story was changed, with an API test. Only a tracking finding (SPEC-70) does.
 - Two hackers, or a hacker and a game master, who save at the same moment never overwrite each other unseen.
 - **Put the text back** brings back the title and body from before the first hacker's change after two changes, with a test. Readers see the mark and cannot use it.
 - An administrator's edit of only the end time keeps the mark and **Put the text back**; one of the body clears them. Each has a test.
+- A picture that a hacker took out of a story cannot be removed from the library while the mark is there, and **Put the text back** brings it back. Once the mark is cleared, a picture nothing uses can be removed.
 - Every story changed by a hacker, and every one put back, is in the Hacking log.
 - The text is shown safely, as content Markdown, everywhere.
 - All labels and messages are in English and Italian.

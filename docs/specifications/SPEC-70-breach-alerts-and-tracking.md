@@ -29,7 +29,7 @@ A defender need not be signed in.
 
 ### The chance
 
-- The server adds up the time a hacker spends inside a network over the game day, across all their breaches of it, local and remote. Leaving stops the count and coming back goes on with it. Each network and each hacker has its own count, and a new game day starts from zero.
+- The server adds up the time a hacker spends inside a network over the game day, across all their breaches of it, local and remote. Two of them never overlap, because a second one ends the first (SPEC-68). Leaving stops the count and coming back goes on with it. Each network and each hacker has its own count, and a new game day starts from zero.
 - Each time that total passes another full 3 minutes, each defender who has no alert for the breach going on gets a roll of their own on the server.
 - The chance is `min(100, alertChancePerLevel × cybersecurity level)` percent. The cybersecurity level is 1 plus the skills with **Improves Cybersecurity**, as for encryption.
 - A defender gets one alert for each breach, and then no more rolls for it.
@@ -108,6 +108,7 @@ Both are in the **Hacking** section of the Game settings. A breach keeps the val
 - Each condition on a defender has a test, the hacker with cybersecurity skills and a defender registered only for another day of the event included.
 - With a fixed random source: no roll before a total of 3 minutes, one roll for each defender at each interval, one alert at most for a breach, and none while no breach is going on.
 - Two breaches of 2 minutes by the same hacker in the same network on one game day give each defender one roll, 1 minute into the second. Two such breaches of different networks, by different hackers, or on different game days give none. Each has a test, and one covers a server restart between the two.
+- When a remote breach starts while the same hacker's local breach of that network is open, the first ends, the count goes on, and the next roll is about the second.
 - A chance of 0 never alerts and one of 100 alerts every defender at the first roll. A setting changed during a breach does not change that breach.
 - An alert reaches a signed-in defender without reloading, and the others at their next sign-in to that network, also on the next day of the event, and never in another event or another network.
 - The notice shows alerts, news and messages together in that order, and an alert closed on one device is not new on another.

@@ -40,7 +40,8 @@ There was no remote hacking.
 ### During a remote breach
 
 - Inside B everything works as in SPEC-68: the same nodes, news, planting, copies to a datapad, and what a hacker never sees.
-- The hacker stays signed in to A. The breach belongs to that character session, and ends with it, or by the other ends of SPEC-68. **Leave** goes back to the Computer screen.
+- The hacker stays signed in to A. The breach belongs to that character session, and ends with it: the sign-in rules and the device's registration are checked for A only. **Leave**, 2 minutes without contact, and the end of the game day end it as in SPEC-68.
+- Of network B, only being disabled ends the breach. Removing the bridge does not, also when the bridge was the hacker's own device. **Leave** goes back to the Computer screen.
 - Stolen copies go to a datapad here too, never straight to the hacker's Storage, though it is near.
 
 ### Harder through a bridge
@@ -61,7 +62,8 @@ There was no remote hacking.
 - Only a character with both Access Hacking and Gives Remote Hacking sees the section. The list holds only enabled networks that share a registered device with the signed-in one.
 - A client cannot name a network without a bridge, nor lower the bonus.
 - With the default bonus, a level 1 network is a challenge at 3, a level 0 network one at 2, a level 2 inbox one at 4, and a level 0 inbox opens freely. Each has a test.
-- A bridge removed before a challenge refuses it; one removed during the breach leaves open things open.
+- A bridge removed before a challenge refuses it; one removed during the breach leaves open things open, with a test where the hacker's own device is the only bridge and loses B.
+- The breach ends when B is disabled, and when the device loses A, each with a test. A hacker whose device was never registered for B is not cut off.
 - Every rule of SPEC-68 on nodes, labels, names and copies also holds here, with API tests.
 - Signing out ends the breach, and **Leave** does not sign the hacker out.
 - The alert text and the choice of tracking are those of a remote breach, and the origin names the right device.
