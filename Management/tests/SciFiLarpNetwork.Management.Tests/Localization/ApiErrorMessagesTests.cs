@@ -173,7 +173,12 @@ public sealed class ApiErrorMessagesTests
         "errors.tooManyAccessCodeAttempts",
         "errors.datapadNoLongerWorks",
         "errors.tooManyAnalysisAttempts",
-        "errors.analysisStopped"
+        "errors.analysisStopped",
+        "errors.encryptionRequestNotFound",
+        "errors.encryptionRequestExpired",
+        "errors.encryptionProofInvalid",
+        "errors.encryptionLevelsChanged",
+        "errors.attachmentLevelsChanged"
     ];
 
     private static readonly string[] Locales = ["en", "it"];

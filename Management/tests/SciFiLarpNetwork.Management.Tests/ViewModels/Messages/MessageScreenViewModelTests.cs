@@ -187,6 +187,22 @@ public sealed class MessageScreenViewModelTests
         Assert.False(screen.HasAttachments);
     }
 
+    [Theory]
+    [InlineData("en", "Encryption level: 2")]
+    [InlineData("it", "Livello di cifratura: 2")]
+    public async Task DetailsShowTheEncryptionLevel(string locale, string expected)
+    {
+        var api = new FakeMessageApi();
+        api.Messages.Add(new FakeMessage(Guid.NewGuid(), Kira, [Odo], "Supply run", "Meet at the dock.",
+            DateTimeOffset.UnixEpoch, null, SentByPlayer: true, EncryptionLevel: 2));
+        var screen = await OpenAsync(api);
+        screen.SelectedMessage = screen.Messages[0];
+
+        screen.Locale = locale;
+
+        Assert.Equal(expected, screen.DetailEncryptionLevel);
+    }
+
     [Fact]
     public async Task MessageAPlayerSentSaysSoInsteadOfAnAdministrator()
     {

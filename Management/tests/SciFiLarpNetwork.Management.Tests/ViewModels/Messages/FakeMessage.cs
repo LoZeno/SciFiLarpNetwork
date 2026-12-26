@@ -12,7 +12,8 @@ internal sealed record FakeMessage(
     Guid? ReplyToMessageId,
     IReadOnlyList<string>? Undelivered = null,
     bool SentByPlayer = false,
-    IReadOnlyList<FakeAttachment>? Attachments = null)
+    IReadOnlyList<FakeAttachment>? Attachments = null,
+    int EncryptionLevel = 0)
 {
     public IReadOnlyList<string> UndeliveredAddresses => Undelivered ?? [];
 

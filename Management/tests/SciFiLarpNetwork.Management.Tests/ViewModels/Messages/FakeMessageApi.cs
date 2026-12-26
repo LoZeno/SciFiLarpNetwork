@@ -422,6 +422,7 @@ internal sealed class FakeMessageApi : IManagementApiClient
                 replyTo = source is null ? null : new { messageId = source.Id, title = source.Title },
                 media = UsedMedia(message).Select(MediaProperties).ToArray(),
                 sentByPlayer = message.SentByPlayer,
+                encryptionLevel = message.EncryptionLevel,
                 attachments = message.AttachmentList
                     .Select(attachment => new { attachmentId = Guid.NewGuid(), title = attachment.Title, body = attachment.Body })
                     .ToArray()

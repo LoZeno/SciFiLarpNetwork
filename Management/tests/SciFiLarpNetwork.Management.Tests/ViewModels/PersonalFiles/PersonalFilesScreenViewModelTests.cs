@@ -513,6 +513,52 @@ public sealed class PersonalFilesScreenViewModelTests
         Assert.Equal("Plans (level 3)", personalFiles.TreeRoots[0].Children[0].DisplayName);
     }
 
+    [Theory]
+    [InlineData("en", "Encryption history", "Level 2 by #7 Vex, ", "Level 1 by Unknown character, ")]
+    [InlineData("it", "Cronologia delle cifrature", "Livello 2 da #7 Vex, ", "Livello 1 da Personaggio sconosciuto, ")]
+    public async Task SelectedFileShowsItsEncryptionsNewestFirst(string locale, string heading, string newest, string oldest)
+    {
+        var api = new FakeStorageApi();
+        api.AddStorage("Core").AddFile("Sealed", encryptionLevel: 2).Encryptions.AddRange(
+        [
+            new FakeStorageEncryption(7, "Vex", 2, DateTimeOffset.UnixEpoch.AddHours(1)),
+            new FakeStorageEncryption(null, null, 1, DateTimeOffset.UnixEpoch)
+        ]);
+        var personalFiles = await LoadedAsync(api);
+        await SelectAsync(personalFiles, "Sealed");
+
+        personalFiles.Locale = locale;
+
+        Assert.Equal(
+            [heading, newest + Local(DateTimeOffset.UnixEpoch.AddHours(1)), oldest + Local(DateTimeOffset.UnixEpoch)],
+            [personalFiles.EncryptionHistoryHeading, .. personalFiles.NodeEncryptions]);
+    }
+
+    [Fact]
+    public async Task SelectedFolderShowsItsEncryptions()
+    {
+        var api = new FakeStorageApi();
+        api.AddStorage("Core").AddFolder("Vault", encryptionLevel: 3).Encryptions.Add(
+            new FakeStorageEncryption(7, "Vex", 3, DateTimeOffset.UnixEpoch));
+        var personalFiles = await LoadedAsync(api);
+
+        await SelectAsync(personalFiles, "Vault");
+
+        Assert.Equal([$"Level 3 by #7 Vex, {Local(DateTimeOffset.UnixEpoch)}"], personalFiles.NodeEncryptions);
+    }
+
+    [Fact]
+    public async Task ItemNeverEncryptedShowsNoHistory()
+    {
+        var api = new FakeStorageApi();
+        api.AddStorage("Core").AddFile("Memo");
+        var personalFiles = await LoadedAsync(api);
+
+        await SelectAsync(personalFiles, "Memo");
+
+        Assert.False(personalFiles.HasNodeEncryptions);
+    }
+
     [Fact]
     public async Task SelectingAFolderShowsItsLevelAndGate()
     {

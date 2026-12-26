@@ -285,6 +285,10 @@ public sealed class MessageScreenViewModel : ScreenViewModel, IDisposable
         _ => string.Empty
     };
 
+    public string DetailEncryptionLevel => _details is { } details
+        ? string.Format(CultureInfo.CurrentCulture, Translate("messages.encryptionLevel"), details.EncryptionLevel)
+        : string.Empty;
+
     public string DetailReplyTo => _details?.ReplyTo is { } source
         ? string.Format(CultureInfo.CurrentCulture, Translate("messages.inReplyTo"), source.Title)
         : string.Empty;
@@ -533,7 +537,7 @@ public sealed class MessageScreenViewModel : ScreenViewModel, IDisposable
         foreach (var name in new[]
                  {
                      nameof(HasDetails), nameof(DetailTitle), nameof(DetailSender), nameof(DetailSentAt), nameof(DetailSentBy),
-                     nameof(DetailReplyTo), nameof(HasReplyTo), nameof(RecipientsHeading), nameof(DetailRecipients),
+                     nameof(DetailEncryptionLevel), nameof(DetailReplyTo), nameof(HasReplyTo), nameof(RecipientsHeading), nameof(DetailRecipients),
                      nameof(DetailPreview), nameof(DetailAttachments), nameof(HasAttachments), nameof(AttachmentsHeading),
                      nameof(DetailsPlaceholder), nameof(HasDetailsPlaceholder)
                  })
