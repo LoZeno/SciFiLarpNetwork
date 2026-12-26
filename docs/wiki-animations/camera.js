@@ -1,6 +1,7 @@
 // Runs in the page before the web client: a camera that sees an empty desk until `wikiCamera.show` puts a card on it.
 (() => {
   const slideMilliseconds = 500;
+  const framesPerSecond = 60;
   const canvas = document.createElement('canvas');
   canvas.width = 640;
   canvas.height = 480;
@@ -40,8 +41,8 @@
   const devices = navigator.mediaDevices;
   devices.getUserMedia = async () => {
     draw();
-    const drawing = setInterval(draw, 40);
-    const stream = canvas.captureStream(25);
+    const drawing = setInterval(draw, 1000 / framesPerSecond);
+    const stream = canvas.captureStream(framesPerSecond);
     const [track] = stream.getVideoTracks();
     const stop = track.stop.bind(track);
     track.stop = () => {

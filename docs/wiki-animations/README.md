@@ -36,4 +36,6 @@ You need [uv](https://docs.astral.sh/uv/), which installs what the scripts impor
    For Italian, use `it`. The state file holds access codes of the sample characters: do not commit it.
 6. Look at every animation, then copy them into the wiki's `images/en` or `images/it`.
 
-To record only some scenes, name them: `record.py state.json animations/en messages storage`. Other options are `--web`, `--jobs`, `--width` and `--format gif`. WebP is the default because the same animation is 10 to 20 times bigger as a GIF.
+To record only some scenes, name them: `record.py state.json animations/en messages storage`. Other options are `--web`, `--jobs` and `--width`.
+
+The animations are WebP files with 60 frames per second. A GIF cannot go that fast, and is many times bigger. A computer that is too busy misses frames: use a lower `--jobs` when an animation is not smooth.

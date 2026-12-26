@@ -136,7 +136,7 @@ class Stage:
         self.page.evaluate("wikiCamera.clear()")
 
 
-def record(name, state, address, folder, width, extension):
+def record(name, state, address, folder, width):
     started = time.time()
     scene = SCENES[name]
     with sync_playwright() as playwright:
@@ -154,7 +154,7 @@ def record(name, state, address, folder, width, extension):
             raise
         stage.recorder.stop()
         browser.close()
-    path = folder / f"{name}-happy-path.{extension}"
+    path = folder / f"{name}-happy-path.webp"
     stage.recorder.save(path, width)
     seconds = stage.recorder.stopped_at - stage.recorder.started_at
     return f"{path.name}: {seconds:.0f} s, {path.stat().st_size / 1e6:.1f} MB, made in {time.time() - started:.0f} s"
@@ -167,12 +167,11 @@ def main():
     parser.add_argument("scenes", nargs="*", metavar="scene", help=f"all when left out: {', '.join(SCENES)}")
     parser.add_argument("--web", default="http://127.0.0.1:4173", help="the address of the web client")
     parser.add_argument("--width", type=int, default=880)
-    parser.add_argument("--format", choices=("webp", "gif"), default="webp")
     parser.add_argument("--jobs", type=int, default=4, help="how many scenes to record at once")
     arguments = parser.parse_args()
     state = json.loads(arguments.state.read_text(encoding="utf-8"))
     arguments.folder.mkdir(parents=True, exist_ok=True)
-    settings = (state, arguments.web, arguments.folder, arguments.width, arguments.format)
+    settings = (state, arguments.web, arguments.folder, arguments.width)
     failures = 0
     with concurrent.futures.ProcessPoolExecutor(arguments.jobs) as pool:
         recordings = {pool.submit(record, name, *settings): name for name in arguments.scenes or SCENES}
