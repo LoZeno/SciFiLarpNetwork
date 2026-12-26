@@ -113,6 +113,22 @@ public sealed class WorkbenchProductLiveUpdateTests
         Assert.False(screen.HasSelectionNote);
     }
 
+    [Theory]
+    [InlineData("en", "The cards may already be made. Show all products. If yours are printed, select them and choose Reprint.")]
+    [InlineData("it", "I cartellini potrebbero essere già stati creati. Mostra tutti i prodotti. Se i tuoi sono stampati, selezionali e scegli Ristampa.")]
+    public async Task PrintWhoseAnswerWasLostPointsToReprintAfterTheReload(string locale, string expected)
+    {
+        var api = ApiWithThreeWaiting();
+        api.LostAnswers.Add("print-products");
+        var screen = await OpenAsync(api, locale: locale);
+        SelectFirst(screen, 1);
+        await screen.PrintCommand.ExecuteAsync();
+
+        await api.AnnounceAsync();
+
+        Assert.EndsWith(expected, screen.StatusMessage, StringComparison.Ordinal);
+    }
+
     [Fact]
     public async Task AnnouncementDuringAConfirmationIsShownWhenItCloses()
     {

@@ -374,7 +374,8 @@ public sealed class WorkbenchProductScreenViewModel : ScreenViewModel, IDisposab
 
     /// <summary>
     /// Prints one card for each selected product, in the order of the list. A print that got no answer keeps its
-    /// identifier, so printing the same products again returns the copies it already made.
+    /// identifier, so printing the same products again returns the copies it already made. The products may be printed by
+    /// then, and a live reload deselects them, so the message points to the reprint.
     /// </summary>
     private async Task PrintAsync()
     {
@@ -393,7 +394,18 @@ public sealed class WorkbenchProductScreenViewModel : ScreenViewModel, IDisposab
             ? unanswered.PrintId
             : Guid.NewGuid();
         _unansweredPrint = (printId, productIds);
-        var pdf = await DownloadAsync(_products?.FindAction("print-products"), new { printId, productIds });
+        byte[] pdf;
+        try
+        {
+            pdf = await DownloadAsync(_products?.FindAction("print-products"), new { printId, productIds });
+        }
+        catch (Exception failure) when (failure is HttpRequestException
+                                            or ManagementApiException { StatusCode: >= HttpStatusCode.InternalServerError })
+        {
+            StatusMessage = Translate("workbenchProducts.printUnanswered");
+            return;
+        }
+
         _unansweredPrint = null;
         StatusMessage = await _dialogs.OpenPdfAsync(pdf, CardsFileName)
             ? Translate("workbenchProducts.printed")

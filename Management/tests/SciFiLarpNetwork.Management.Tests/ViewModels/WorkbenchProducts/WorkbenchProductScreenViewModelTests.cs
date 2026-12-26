@@ -179,6 +179,19 @@ public sealed class WorkbenchProductScreenViewModelTests
     }
 
     [Fact]
+    public async Task RefusedPrintDoesNotSayThatCardsMayBeMade()
+    {
+        var api = ApiWithThreeWaiting();
+        api.Failures["print-products"] = new ManagementApiException("errors.productAlreadyPrinted", HttpStatusCode.Conflict);
+        var screen = await OpenAsync(api);
+        SelectFirst(screen, 1);
+
+        await screen.PrintCommand.ExecuteAsync();
+
+        Assert.DoesNotContain("may already be made", screen.StatusMessage, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task UnansweredPrintIsResentWithTheSameIdentifier()
     {
         var api = ApiWithThreeWaiting();

@@ -141,7 +141,9 @@ internal sealed class FakeWorkbenchProductApi : IManagementApiClient
             }
         }
 
-        return Task.FromResult<byte[]>([0x25, 0x50, 0x44, 0x46]);
+        return LostAnswers.Remove(action.Name)
+            ? Task.FromException<byte[]>(new HttpRequestException("The answer was lost."))
+            : Task.FromResult<byte[]>([0x25, 0x50, 0x44, 0x46]);
     }
 
     public Task<byte[]> GetImageAsync(string apiBaseUrl, string href, string locale, CancellationToken cancellationToken = default) =>
