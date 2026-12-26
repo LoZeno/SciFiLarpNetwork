@@ -1,5 +1,7 @@
 /** Animations that switch a box of panels on from a line and off into one, like an old CRT television (SPEC-58). */
 
+import { animate } from './animate';
+
 const switchOffMs = 270;
 const switchOnMs = 300;
 /** Panels in front switch faster than whole pages. */
@@ -41,7 +43,7 @@ function play(
 ): readonly Animation[] {
   placeLine(parts);
   const timing: KeyframeAnimationOptions = { duration, easing: 'ease-in-out', fill: 'both' };
-  return [parts.tube.animate(tubeFrames, timing), parts.line.animate(lineFrames, timing)];
+  return [animate(parts.tube, tubeFrames, timing), animate(parts.line, lineFrames, timing)];
 }
 
 /** @returns a function that cancels the animations, after which `then` is not called. */

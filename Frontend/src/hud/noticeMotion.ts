@@ -1,3 +1,4 @@
+import { animate } from './animate';
 import { canAnimate, whenFinished } from './crtMotion';
 
 const timing: KeyframeAnimationOptions = { duration: 250, easing: 'ease-out', fill: 'both' };
@@ -9,7 +10,7 @@ export function expandFromCentre(element: HTMLElement): () => void {
   if (!canAnimate(element)) {
     return () => undefined;
   }
-  const cancel = whenFinished([element.animate([shut, open], timing)], () => cancel());
+  const cancel = whenFinished([animate(element, [shut, open], timing)], () => cancel());
   return cancel;
 }
 
@@ -22,5 +23,5 @@ export function shrinkToCentre(element: HTMLElement, onShut: () => void): () => 
     onShut();
     return () => undefined;
   }
-  return whenFinished([element.animate([open, shut], timing)], onShut);
+  return whenFinished([animate(element, [open, shut], timing)], onShut);
 }

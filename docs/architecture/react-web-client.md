@@ -88,6 +88,8 @@ It fails when a story throws, its play function fails, or anything logs `console
 
 Playwright always pretends its window has the focus, so the second run drops the browser's own focus events (`tests/storiesBrowser/windowWithoutFocus.ts`). Without those events `userEvent.type` fills a field but React is never told; `focusWithoutWindowFocus.ts` sends them instead.
 
+The run starts Chromium with `--js-flags=--expose-gc`, and every story file fails without it (`tests/storiesBrowser/canCollectGarbage.ts`). A story calls `forgetFinishedAnimations` (`stories/support/`) to let the browser throw away finished animations at a set moment, which the fault of [SPEC-62](../specifications/SPEC-62-web-client-panel-ignores-input.md) needs.
+
 Run it after adding or changing a story, a play function, the fake API, or Storybook's configuration, and after updating Storybook, MSW, Vitest or Playwright. It is not part of `npm run check`, which needs no browser. CI runs both on every pull request.
 
 ## Sci-fi HUD look
@@ -116,7 +118,7 @@ Panels beam out from a line and collapse into one, and panels open in front of o
 - **Live updates.** `SignedInFrame` holds the device's one `LiveConnection` (`src/liveUpdates/`), whose address is the character session's live-updates link. A page listens with `useLiveSignal('inbox' | 'feed', …)` and never connects by itself. Tests give the frame a `FakeLiveUpdates` through `LiveUpdatesContext`, or wrap it in `QuietLiveUpdates`.
 - **New arrivals.** `NewArrivalsNotice` (`src/arrivals/`) compares the feed and the newest inbox messages with those it first read, or had at the last **×** ([SPEC-61](../specifications/SPEC-61-new-message-notice.md)). It reads them for itself, so a test of a page that shows one of them sees two reads.
 - **Presses.** `usePresses` (`src/signedIn/`) remembers how the last press began, so that a tap that closes the pane, or a drag out of a panel, does nothing else.
-- **Rules.** Animate only `transform`, `opacity` and `clip-path`, except `brightness` for dimming and flashes, and the `height` of the one part that changes size. Check `canAnimate` before `element.animate`; without it, change at once, and never wait for an animation that cannot play. Keyframes and transitions go in `src/styles/motion.css` and `signedIn.css`; `tests/hud/motionStylesheet.test.ts` checks them. jsdom plays no animations, so check motion by hand in a browser.
+- **Rules.** Animate only `transform`, `opacity` and `clip-path`, except `brightness` for dimming and flashes, and the `height` of the one part that changes size. Start every animation with `animate` (`src/hud/animate.ts`), never with `element.animate`: it works around a fault in Chrome that makes part of a page ignore input ([SPEC-62](../specifications/SPEC-62-web-client-panel-ignores-input.md)). Check `canAnimate` before it; without it, change at once, and never wait for an animation that cannot play. Keyframes and transitions go in `src/styles/motion.css` and `signedIn.css`; `tests/hud/motionStylesheet.test.ts` checks them. jsdom plays no animations, so check motion by hand in a browser.
 
 ## Siren behavior
 

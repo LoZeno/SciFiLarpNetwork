@@ -3,6 +3,7 @@ import { expect, userEvent, within } from 'storybook/test';
 import { ComputerPage } from '../../src/computer/ComputerPage';
 import { failure, type FakeEncryptionScenario } from '../fakeApi/FakeApiScenario';
 import { computerFeature, sampleRequestCode } from '../fakeApi/fakeEncryption';
+import { forgetFinishedAnimations } from '../support/forgetFinishedAnimations';
 import { expectText, identifyCardStory, press } from '../support/identifyCardStory';
 import { playEncryptionMinigame } from '../support/playEncryptionMinigame';
 import { storyText } from '../support/playerStory';
@@ -60,6 +61,23 @@ export const RequestOpened: Story = {
   play: async (context) => {
     await openRequest(context);
     await expect(await within(context.canvasElement).findByText('vex')).toBeVisible();
+  },
+};
+
+/** Closing a panel gives the page behind it back to the player, also after a while (SPEC-62). */
+export const NextCodeAfterClosing: Story = {
+  parameters: at(),
+  play: async (context) => {
+    await openRequest(context);
+    await within(context.canvasElement).findByRole('dialog');
+    await forgetFinishedAnimations();
+    await press(context, 'common.close');
+    await press(context, 'computer.typeCode');
+    await expect(
+      await within(context.canvasElement).findByLabelText(
+        storyText(context, 'encryption.requestCode'),
+      ),
+    ).toHaveFocus();
   },
 };
 
