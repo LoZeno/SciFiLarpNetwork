@@ -49,7 +49,7 @@ Both kinds can use any mode. Administrators can edit the remaining uses of a sin
   | Tracking a hacker | No |
 
 - The difficulty a plug is compared with includes the remote difficulty bonus of [SPEC-50](SPEC-50-remote-hacking-bridges.md).
-- **Plugs hide the hacker.** The strongest plug used in a network breach can raise the difficulty of tracking it ([SPEC-70](SPEC-70-breach-alerts-and-tracking.md)). The use records what that needs: the kind, and the level or boost.
+- **Plugs hide the hacker.** The strongest plug a hacker used in a network on a game day can raise the difficulty of tracking them there ([SPEC-70](SPEC-70-breach-alerts-and-tracking.md)). The use records what that needs: the kind, and the level or boost.
 - A plug that is archived, exhausted, unknown, or not applicable to the target's difficulty is rejected with a stable error. No use is spent. The error does not reveal the target's difficulty.
 - A guarantee plug that applies spends one use when it is applied, and the challenge ends immediately as a success. The success is recorded and audited the same way as a played challenge.
 - A boost plug that applies spends one use on **every attempt** at which it is applied, whether the hack then succeeds, fails, or expires. A use is never refunded.

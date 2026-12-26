@@ -34,7 +34,8 @@ A defender need not be signed in.
 - The chance is `min(100, alertChancePerLevel × cybersecurity level)` percent. The cybersecurity level is 1 plus the skills with **Improves Cybersecurity**, as for encryption.
 - A defender gets one alert for each breach, and then no more rolls for it.
 - One fast raid, shorter than the interval, is never noticed. This is intended: low risk, little loot. Many fast raids in a row can be, because their time adds up (decided with the user on 2026-12-26).
-- An alert is about the breach going on when it was rolled, and tracking finds what was done in that breach.
+- An alert is about the breach going on when it was rolled: its text, and whether it is remote, come from that breach.
+- Tracking covers more: **all that the same hacker did in that network on that game day**, from their first breach of the day to the end of the breach the alert is about. So splitting a raid hides nothing once an alert comes (decided with the user on 2026-12-26). A later breach needs an alert of its own, which then covers the whole day again. This specification calls it the **tracked span**.
 - The rolls start when the network opens, also at level 0. Trying and failing to break in raises no alert, and neither does hacking a datapad.
 - A roll missed while the server was down is not made up.
 
@@ -70,10 +71,10 @@ Both are in the **Hacking** section of the Game settings. A breach keeps the val
 - The defender plays a tracking challenge: the SPEC-26 formulas with the defender's cybersecurity level, and without plugs.
 - **The difficulty is the highest of:**
   - the hacker's hacking level;
-  - the hacker's level plus the boost of a boost plug used in this breach, rounded up;
-  - the level of a guarantee plug used in this breach.
+  - the hacker's level plus the boost of a boost plug used in the tracked span, rounded up;
+  - the level of a guarantee plug used in the tracked span.
 
-  It counts every plug used in the breach so far. So a strong hacker, or one with a strong plug, is hard to track on purpose.
+  It counts every plug used in the tracked span so far. So a strong hacker, or one with a strong plug, is hard to track on purpose.
 - A failure starts the normal cooldown for that character on that breach, whatever they were looking for.
 - For a normal breach, **Track** looks for what was breached. For a remote one the defender chooses first:
   - **Track what was hacked** (Italian: **Traccia cosa è stato violato**);
@@ -81,9 +82,9 @@ Both are in the **Hacking** section of the Game settings. A breach keeps the val
 
 ### What a win tells
 
-- **What was hacked:** one thing, the newest that **no defender has found yet** in this breach. So a team can split the work and share its findings, and one defender alone is never sure of having seen everything.
+- **What was hacked:** one thing, the newest of the tracked span, that **no defender has found yet**, through this alert or another one about the same hacker's game day in that network. So a team can split the work and share its findings, and one defender alone is never sure of having seen everything.
   - Things are: an inbox or a Storage opened, a message, folder or file opened or copied, and a story changed. [SPEC-56](SPEC-56-planting-fake-news.md) adds a planted story. A level 0 thing counts like any other.
-  - A thing counts once, at the last time the hacker did something with it. When it was found already, doing it again does not bring it back.
+  - A thing counts once for the game day, at the last time in the tracked span the hacker did something with it. When it was found already, doing it again does not bring it back.
   - The finding shows what was done, when, and to what:
 
     | Thing | Shown as |
@@ -94,7 +95,7 @@ Both are in the **Hacking** section of the Game settings. A breach keeps the val
     | Story | Its headline |
 
   - No finding holds a character's name, not even the hacker's.
-- **The origin:** the registered name of the device the hacker used. Each defender finds it for themselves.
+- **The origin:** the registered name of the device the hacker used in the breach the alert is about. Each defender finds it for themselves.
 - With nothing left to find, **Track** answers “Nothing more to find.” (Italian “Non c'è altro da trovare.”, `errors.nothingToTrack`), with no game. When a colleague finds the last thing during the game, a win gives the same text and starts no cooldown.
 - A breach that is still going on can give more later.
 - A finding stays in the defender's list for the rest of the event. Tracking does not disturb the hacker, who is told nothing.
@@ -109,6 +110,8 @@ Both are in the **Hacking** section of the Game settings. A breach keeps the val
 - With a fixed random source: no roll before a total of 3 minutes, one roll for each defender at each interval, one alert at most for a breach, and none while no breach is going on.
 - Two breaches of 2 minutes by the same hacker in the same network on one game day give each defender one roll, 1 minute into the second. Two such breaches of different networks, by different hackers, or on different game days give none. Each has a test, and one covers a server restart between the two.
 - When a remote breach starts while the same hacker's local breach of that network is open, the first ends, the count goes on, and the next roll is about the second.
+- A hacker copies a file in a breach of 2:50 that raises no alert, comes back, and does nothing until the alert comes. Tracking that alert finds the copy, and a plug used in the first breach counts for the difficulty. What the same hacker did in another network, on another game day, or in a breach after the alerted one is not found, nor is what another hacker did. Each has a test.
+- With two alerts about the same hacker's game day in a network, a thing found through one is not found again through the other.
 - A chance of 0 never alerts and one of 100 alerts every defender at the first roll. A setting changed during a breach does not change that breach.
 - An alert reaches a signed-in defender without reloading, and the others at their next sign-in to that network, also on the next day of the event, and never in another event or another network.
 - The notice shows alerts, news and messages together in that order, and an alert closed on one device is not new on another.
