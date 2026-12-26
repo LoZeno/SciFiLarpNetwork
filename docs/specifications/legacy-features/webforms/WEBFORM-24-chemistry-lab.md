@@ -10,6 +10,12 @@ Requires legacy skill ID 1. Scans substance ingredient labels, lists chosen comp
 
 The workbench decisions of [WEBFORM-23](WEBFORM-23-biochemistry-lab.md) (approved 2026-12-18) apply. This workbench is the **Medical chemistry lab**: it takes ingredient cards and makes medicines, needs **Access Medical Chemistry Lab**, and uses **Improves Medical Chemistry** for the recipe level. It adds its products to the **Workbench products** screen built by WEBFORM-23. A failed mix follows the WEBFORM-23 failure rule, including the Failure uses up the inputs switch.
 
+Chosen when this row was built (2026-12-26), for the user to check in the pull request:
+
+- The Italian name is **Laboratorio di chimica medica**, as in Game settings. On home it comes just before the Biochemistry lab, the order of the flags and settings.
+- Each lab has a bench of its own: cards on one bench are not on the other. A card can lie on both, and the attempt that finishes first uses it up.
+- A mix that matches a toxin or drug recipe makes nothing here, and follows the failure switch of this lab.
+
 ## Acceptance criteria
 
 - Access requires **Access Medical Chemistry Lab** or its **Open to everyone** switch ([SPEC-55](../../SPEC-55-game-settings.md)), checked on every server request.
