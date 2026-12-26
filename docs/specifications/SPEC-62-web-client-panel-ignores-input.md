@@ -20,6 +20,8 @@ Seen on 2026-12-25, in the scripted live check of row 83 ([WEBFORM-23](legacy-fe
 - **By hand.** The user tested by hand on 2026-12-26 and did not see it. The fault is rare, so this does not show that a person cannot cause it.
 - **Maybe another fault.** Once, on the home page after sign-in, a `.crt` layer took the clicks meant for a tile for 15 seconds, in two browsers at the same time, while the page said “No connection”.
 
+- **A flaky story, not this fault.** On 2026-12-26 the browser story `player-news--ended-while-open` failed in 3 of 4 full runs in a row, then in none of 4. The story before it opens the same news item and marks it read. When that request comes late, the fake API of the next story gets it and ends the item too early. Sending such a late request on purpose made it fail each time. The story now has a news item of its own and passes with the late request. Only the test was wrong, not the page. If a story fails now and then, look first for a late request of the one before it.
+
 Unproven guess: Chrome keeps part of the page inert after the `inert` attribute is removed while a [SPEC-58](SPEC-58-web-client-layout-and-navigation.md) animation runs. Other pages could then have the fault too.
 
 ## Where to start

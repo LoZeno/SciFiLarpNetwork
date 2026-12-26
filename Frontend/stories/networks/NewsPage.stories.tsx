@@ -138,8 +138,11 @@ export const SingleStory: Story = {
   },
 };
 
+/** A story of its own: a late request of the example before, which opens `fleet`, would end that one too early. */
+const ending = newsStory({ ...fleet, storyId: 'story-ending' });
+
 export const EndedWhileOpen: Story = {
-  parameters: at({ stories, endsOnceRead: true }, fleet.storyId),
+  parameters: at({ stories: [ending, ...stories.slice(1)], endsOnceRead: true }, ending.storyId),
   play: (context) => expectText(context, 'newsFeed.endedDetails'),
 };
 
