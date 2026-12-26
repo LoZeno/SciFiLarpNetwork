@@ -894,10 +894,10 @@ public sealed class SubstanceScreenViewModel : ScreenViewModel
         var pdf = await DownloadAsync("print-substance-cards", new { printId, substanceIds, copiesPerSubstance = copies });
         _unansweredPrint = null;
         _printToSelect = printId;
-        StatusMessage = await _dialogs.OpenPdfAsync(pdf, fileName)
+        var result = await _dialogs.OpenPdfAsync(pdf, fileName)
             ? Translate("substances.printed")
             : Translate("substances.printedNotOpened");
-        await LoadDetailsCoreAsync();
+        await ReportAndReloadAsync(result, LoadDetailsCoreAsync, "common.detailsNotReloaded");
     }
 
     private Guid[] SelectedCopyIds() => [.. Copies.Where(SelectedCopies.Contains).Select(copy => copy.CopyId)];

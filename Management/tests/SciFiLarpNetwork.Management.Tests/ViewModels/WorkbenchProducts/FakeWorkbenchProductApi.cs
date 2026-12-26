@@ -19,6 +19,7 @@ internal sealed class FakeWorkbenchProductApi : IManagementApiClient
     private const int PageSize = 2;
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
     private readonly HashSet<Guid> _doneRequests = [];
+    private readonly HashSet<Guid> _closedRequests = [];
     private WorkbenchProductLiveHandlers? _handlers;
 
     public bool CanWrite { get; init; } = true;
@@ -108,7 +109,18 @@ internal sealed class FakeWorkbenchProductApi : IManagementApiClient
         var requestId = body!.Value.GetProperty("requestId").GetGuid();
         if (action.Name == "close-request")
         {
+            _closedRequests.Add(requestId);
+            if (LostAnswers.Remove(action.Name))
+            {
+                return Task.FromException<SirenEntity>(new HttpRequestException("The answer was lost."));
+            }
+
             return Task.FromResult(new SirenEntity { Class = ["closed-request"], Properties = Json(new { succeeded = _doneRequests.Contains(requestId) }) });
+        }
+
+        if (_closedRequests.Contains(requestId) && !_doneRequests.Contains(requestId))
+        {
+            return Task.FromException<SirenEntity>(new ManagementApiException("errors.requestCancelled", HttpStatusCode.Conflict));
         }
 
         var product = Products.Single(candidate => action.Href.Contains(candidate.Id.ToString("D"), StringComparison.Ordinal));

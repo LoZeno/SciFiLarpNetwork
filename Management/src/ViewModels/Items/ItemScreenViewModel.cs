@@ -847,10 +847,10 @@ public sealed class ItemScreenViewModel : ScreenViewModel
         var pdf = await DownloadAsync("print-item-cards", new { printId, itemIds, copiesPerItem = copies });
         _unansweredPrint = null;
         _printToSelect = printId;
-        StatusMessage = await _dialogs.OpenPdfAsync(pdf, CardsFileName)
+        var result = await _dialogs.OpenPdfAsync(pdf, CardsFileName)
             ? Translate("items.printed")
             : Translate("items.printedNotOpened");
-        await LoadDetailsCoreAsync();
+        await ReportAndReloadAsync(result, LoadDetailsCoreAsync, "common.detailsNotReloaded");
     }
 
     private Guid[] SelectedCopyIds() => [.. Copies.Where(SelectedCopies.Contains).Select(copy => copy.CopyId)];

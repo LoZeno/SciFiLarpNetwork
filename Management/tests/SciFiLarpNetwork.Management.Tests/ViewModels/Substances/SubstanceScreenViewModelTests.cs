@@ -644,6 +644,23 @@ public sealed class SubstanceScreenViewModelTests
     }
 
     [Fact]
+    public async Task PrintIsReportedEvenWhenTheReloadFails()
+    {
+        var api = new FakeSubstanceApi();
+        api.AddSubstance("Antidote");
+        var screen = await LoadedScreenAsync(api, new FakeSubstanceDialogs());
+        Select(screen, screen.Substances[0]);
+        api.LoadFailure = new HttpRequestException("offline");
+
+        await screen.PrintCommand.ExecuteAsync();
+
+        Assert.Equal(
+            "The copies were made and their cards opened. Print the default cards on both sides of the paper, flipped on the long edge."
+            + " The details could not be loaded again. Select another entry, then come back to this one.",
+            screen.StatusMessage);
+    }
+
+    [Fact]
     public async Task PrintedCardsAreOpenedEvenWhenTheReloadFails()
     {
         var api = new FakeSubstanceApi();

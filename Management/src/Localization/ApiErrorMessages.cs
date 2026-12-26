@@ -251,6 +251,7 @@ public static class ApiErrorMessages
         "errors.productCancelled",
         "errors.wrongPickupCode",
         "errors.unknownProducts",
+        "errors.requestCancelled",
         "errors.printListEventClosed",
         "errors.invalidPrintListCopyCount",
         "errors.unknownPrintSubject",

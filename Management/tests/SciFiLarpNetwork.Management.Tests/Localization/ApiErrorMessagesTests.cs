@@ -124,7 +124,8 @@ public sealed class ApiErrorMessagesTests
 
     /// <summary>
     /// Codes only the player messaging, contacts, datapad, device and network sign-in endpoints send, or only the web client
-    /// shows; the Management app never receives them.
+    /// shows; the Management app never receives them. It repeats a request id only with the same content, so
+    /// <c>errors.requestIdInUse</c> is one of them.
     /// </summary>
     private static readonly string[] CodesTheManagementAppNeverReceives =
     [
@@ -154,7 +155,6 @@ public sealed class ApiErrorMessagesTests
         "errors.changedOnAnotherDevice",
         "errors.removalChangedOnAnotherDevice",
         "errors.requestIdInUse",
-        "errors.requestCancelled",
         "errors.invalidStorageName",
         "errors.invalidStorageBody",
         "errors.storageNameUsedInFolder",

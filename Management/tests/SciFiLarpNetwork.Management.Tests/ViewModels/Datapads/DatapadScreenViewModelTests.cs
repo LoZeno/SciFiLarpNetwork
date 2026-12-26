@@ -434,6 +434,23 @@ public sealed class DatapadScreenViewModelTests
     }
 
     [Fact]
+    public async Task PrintIsReportedEvenWhenTheReloadFails()
+    {
+        var api = new FakeDatapadApi();
+        api.AddDatapad("Captain's log");
+        var screen = await LoadedScreenAsync(api, new FakeDatapadDialogs());
+        Select(screen, screen.Datapads[0]);
+        api.LoadFailure = new HttpRequestException("offline");
+
+        await screen.PrintCommand.ExecuteAsync();
+
+        Assert.Equal(
+            "The copies were made and their cards opened."
+            + " The details could not be loaded again. Select another entry, then come back to this one.",
+            screen.StatusMessage);
+    }
+
+    [Fact]
     public async Task PrintedCardsAreOpenedEvenWhenTheReloadFails()
     {
         var api = new FakeDatapadApi();

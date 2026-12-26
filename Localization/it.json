@@ -9,6 +9,7 @@
   "common.cancel": "Annulla",
   "common.close": "Chiudi",
   "common.error": "Si è verificato un problema.",
+  "common.detailsNotReloaded": "Non è stato possibile caricare di nuovo i dettagli. Seleziona un'altra voce, poi torna su questa.",
   "common.language": "Lingua",
   "common.loading": "Caricamento…",
   "common.noResults": "Nessun risultato trovato.",

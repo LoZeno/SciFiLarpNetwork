@@ -9,6 +9,7 @@
   "common.cancel": "Cancel",
   "common.close": "Close",
   "common.error": "Something went wrong.",
+  "common.detailsNotReloaded": "The details could not be loaded again. Select another entry, then come back to this one.",
   "common.language": "Language",
   "common.loading": "Loading…",
   "common.noResults": "No results found.",

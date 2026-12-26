@@ -235,23 +235,8 @@ public sealed class WorkbenchProductScreenViewModel : ScreenViewModel, IDisposab
             return operation();
         }));
 
-    /// <summary>
-    /// Tells the user what was done and loads the shown page again. What was done is told even when only the reload
-    /// fails, or the user would do it once more. An ended session is reported like everywhere else.
-    /// </summary>
-    private async Task ReportAndReloadAsync(string result)
-    {
-        StatusMessage = result;
-        try
-        {
-            await LoadPageAsync(ShownHref, keepSelection: false);
-        }
-        catch (Exception failure) when (IsExpectedFailure(failure)
-                                        && failure is not ManagementApiException { StatusCode: HttpStatusCode.Unauthorized })
-        {
-            StatusMessage = $"{result} {Translate("workbenchProducts.notReloaded")}";
-        }
-    }
+    private Task ReportAndReloadAsync(string result) =>
+        ReportAndReloadAsync(result, () => LoadPageAsync(ShownHref, keepSelection: false), "workbenchProducts.notReloaded");
 
     /// <summary>Loads the shown page again and, when the connection was lost for good, listens again.</summary>
     private Task ReloadAsync() => RunUserOperationAsync(async () =>

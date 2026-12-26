@@ -422,6 +422,22 @@ public sealed class WorkbenchProductScreenViewModelTests
     }
 
     [Fact]
+    public async Task RepeatOfARequestThatWasClosedSaysToTryAgain()
+    {
+        var api = new FakeWorkbenchProductApi();
+        api.Failures["hand-over-product"] = new HttpRequestException("The request was lost.");
+        api.LostAnswers.Add("close-request");
+        var dialogs = HandingOver("ABC234");
+        var screen = await OpenPrintedAsync(api, dialogs);
+        await screen.HandOverCommand.ExecuteAsync();
+        await screen.CancelProductCommand.ExecuteAsync();
+
+        await screen.HandOverCommand.ExecuteAsync();
+
+        Assert.Equal("This change was not saved. Try again.", dialogs.LastHandOver!.ErrorMessage);
+    }
+
+    [Fact]
     public async Task RefusedRequestIsNotRepeatedUnderItsOldId()
     {
         var api = new FakeWorkbenchProductApi();

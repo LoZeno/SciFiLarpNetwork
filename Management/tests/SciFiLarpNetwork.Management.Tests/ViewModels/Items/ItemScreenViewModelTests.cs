@@ -646,6 +646,22 @@ public sealed class ItemScreenViewModelTests
     }
 
     [Fact]
+    public async Task PrintIsReportedEvenWhenTheReloadFails()
+    {
+        var api = new FakeItemApi();
+        api.AddItem("Medkit");
+        var screen = await SelectedScreenAsync(api, new FakeItemDialogs());
+        api.LoadFailure = new HttpRequestException("offline");
+
+        await screen.PrintCommand.ExecuteAsync();
+
+        Assert.Equal(
+            "The copies were made and their cards opened. Print the default cards on both sides of the paper, flipped on the long edge."
+            + " The details could not be loaded again. Select another entry, then come back to this one.",
+            screen.StatusMessage);
+    }
+
+    [Fact]
     public async Task PrintedCardsAreOpenedEvenWhenTheReloadFails()
     {
         var api = new FakeItemApi();
