@@ -75,7 +75,7 @@ Both are in the **Hacking** section of the Game settings. A breach keeps the val
   - the level of a guarantee plug used in the tracked span.
 
   It counts every plug used in the tracked span so far. So a strong hacker, or one with a strong plug, is hard to track on purpose.
-- A failure starts the normal cooldown for that character on that breach, whatever they were looking for.
+- A failure starts the normal cooldown for that defender, whatever they were looking for. Its target is the hacker's game day in that network, so it holds for every alert the defender has about it, and each shows the time left. That can tell the defender that the alerts are about the same hacker, but never who it is.
 - For a normal breach, **Track** looks for what was breached. For a remote one the defender chooses first:
   - **Track what was hacked** (Italian: **Traccia cosa è stato violato**);
   - **Track the origin of the hack** (Italian: **Traccia l'origine dell'attacco**).
@@ -120,7 +120,7 @@ Both are in the **Hacking** section of the Game settings. A breach keeps the val
 - A finding never holds a character name, a locked or open message's title, or any text, with an API test for each kind of thing.
 - A character without the alert, without Access Cybersecurity, or signed in to another network is refused, as is an alert of a past event.
 - **Track the origin** is offered only for a remote breach, and its win gives the device name.
-- A failed track blocks both choices for the cooldown.
+- A failed track blocks both choices for the cooldown, also through the defender's other alerts about the same hacker's game day in that network. It does not block an alert about another hacker or another day, nor another defender. Each has a test.
 - Rolls go on after a server restart during a breach.
 - Every alert, every tracking challenge with its result, and every finding is in the Hacking log.
 - All labels and messages are in English and Italian.

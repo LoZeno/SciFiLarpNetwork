@@ -51,6 +51,7 @@ Like every hacking feature, this is a game-only simulation ([domain language](..
 - Starting one ends any session on the device, and opening a sign-in screen ends the hacking session.
 - **Level 0:** the breach starts at once, with no challenge.
 - **Level 1 or more:** the hacker plays a challenge at the network's level. A plug is not accepted. A failure keeps the session, so the hacker can wait for the cooldown there. The cooldown's target is the network.
+- **Its end.** A hacking session ends with its breach. Before the breach starts, it ends in the same ways: **Leave**, the end of the game day, 2 minutes without contact from the page, a sign-in screen or a new hacking access opened on the device, or a sign-in rule that stops holding, which is checked on every request. The open page keeps in contact by itself, so the hacker can wait there for a cooldown of any length. After the end, the next person on that device must say who they are.
 
 ### How long a breach lasts
 
@@ -115,7 +116,9 @@ A new breach starts from nothing: what was open before must be opened again. An 
 - The link is on every sign-in screen. An access card opens the hacking access of a network its character does not have, while the same card is still refused by sign-in there. A username is refused there with the sign-in text. Each has an API test.
 - Every refusal of the list, in its order, has an API test, and leaves no session behind.
 - Level 0 starts the breach at once and level 1 only after a won challenge; the cooldown blocks the same character on that network on every device.
-- A hacking session is refused by every player page and route outside hacking, and a character session by the breach routes.
+- A hacking session is refused by every player page and route outside hacking.
+- The breach routes serve only a session with an open breach of that network: a hacking session here, or a character session with a remote breach (SPEC-50). Every other session is refused, with API tests for a character session with no breach and a hacking session whose breach has not started.
+- Each way a hacking session ends before its breach has an API test, a tab closed for more than 2 minutes included. After the end, and after a breach that ended, a challenge or a breach from that device is refused until a hacker identifies again. A page left open through a cooldown longer than 2 minutes keeps its session.
 - Each way a breach ends has a test; a reload within 2 minutes goes on, one after 2 minutes does not.
 - A second breach of the same network by the same character, on another device, ends the first, with an API test. A breach of another network does not.
 - The breach's media route serves a picture of an open file and of an active story, and refuses one of a locked file, one that is only in the library, and every one after the breach has ended, each with an API test. The rows that open files, messages and news add their own cases.

@@ -65,6 +65,7 @@ There was no remote hacking.
 - A bridge removed before a challenge refuses it; one removed during the breach leaves open things open, with a test where the hacker's own device is the only bridge and loses B.
 - The breach ends when B is disabled, and when the device loses A, each with a test. A hacker whose device was never registered for B is not cut off.
 - Every rule of SPEC-68 on nodes, labels, names and copies also holds here, with API tests.
+- The breach routes of B serve a character session signed in to A only while its remote breach of B is open. Before it, after it, and for a third network they refuse it, each with an API test.
 - Signing out ends the breach, and **Leave** does not sign the hacker out.
 - The alert text and the choice of tracking are those of a remote breach, and the origin names the right device.
 - Administrators can set the bonus with the SPEC-26 rules for validation, history and preview.

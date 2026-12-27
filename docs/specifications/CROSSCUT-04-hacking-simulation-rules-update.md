@@ -12,7 +12,7 @@ Implement this after SPEC-26 and before [SPEC-27](SPEC-27-hacking-plugs.md) and 
 
 - **Any number of penalty characters.** Remove the requirement that a progress update has exactly four distinct penalty characters. Accept zero or more distinct, printable characters. The component never renders them outside the demo-only view.
 - **Keystroke cap.** The challenge view carries `maxKeystrokesPerSecond`. The component does not forward a key to the attempt callback, and does not advance the inert code stream, when the key would exceed the cap. Keyboard and keypad input are limited the same way, and held-key repeats are still ignored. A short, localized, accessible cue (“Input too fast”, Italian “Digitazione troppo veloce”) is shown while keys are being dropped.
-- **Server throttling.** The attempt callback may report that an attempt was throttled. The component then shows the same cue, does not change progress, and does not treat it as an error. The server remains the authority on the cap.
+- **The cue is only for keys the component drops itself.** Keys the server throttles, for example after an outage, are kept and sent again by the challenge screen ([SPEC-64](SPEC-64-hacking-challenge-screen.md)). The component is not told and shows nothing. The server remains the authority on the cap.
 - **Rotation after every attempt.** The target and penalty characters change after every accepted attempt.
 - **Duration.** The component is given the seconds left and counts down from there. It never compares a deadline with the device's clock, because venue devices may not match the server, and it does not assume 60 seconds.
 - **Guarantee plugs.** A challenge that the server resolves as an immediate success shows “ACCESS GRANTED” at once, with no typing and no sequence before it.
@@ -59,7 +59,7 @@ The page stays unlinked and direct-route-only (`/theatrical-hacking-test`), loca
 
 - The component accepts challenge views and results with zero, one, or many penalty characters, and rejects duplicate or non-printable penalty characters.
 - Input faster than the cap is dropped without calling the attempt callback, advancing the code stream, or changing progress, and the cue is announced to assistive technology.
-- A throttled result from the callback produces the cue and no error state.
+- The attempt callback has no throttled result, and progress that comes late shows neither the cue nor an error.
 - Hints, penalty lists, and demo controls are absent from the reusable production presentation.
 - A device clock ahead of or behind the server does not change the time shown, with a test for each.
 - The demonstration page's formulas match the SPEC-26 test vectors, a level below 1 cannot start, and difficulty, level, penalties, and cap have no upper limit in the code.
@@ -73,6 +73,6 @@ The page stays unlinked and direct-route-only (`/theatrical-hacking-test`), loca
 ## Verification
 
 - Update the existing component, demonstration page and Computer screen tests. Replace the tests that assume exactly four penalties, a 60-second duration, penalty rotation only on progress changes, the minimum-hits input, and one hidden key per encryption level.
-- Add tests for the keystroke cap (keyboard and keypad), the throttle cue, any number of penalties, rotation, the formula test vectors, the level-below-1 refusal, the level choice, the key count, the progress bar and the longer request.
+- Add tests for the keystroke cap (keyboard and keypad), the “Input too fast” cue, any number of penalties, rotation, the formula test vectors, the level-below-1 refusal, the level choice, the key count, the progress bar and the longer request.
 - Update the Storybook stories of the encryption request and the Computer screen ([SPEC-52](SPEC-52-storybook.md)). Browser stories use a small number of keys, so they stay fast.
 - Keep the TypeScript coverage gate, localized strings in English and Italian, and all existing accessibility checks.

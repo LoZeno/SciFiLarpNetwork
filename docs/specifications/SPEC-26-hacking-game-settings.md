@@ -65,7 +65,7 @@ The hacking level changes the time available. The 3600-second ceiling is a fixed
 
 - The setting `maxKeystrokesPerSecond` is the maximum number of attempts the server accepts per second for one challenge. The default is 3.
 - The accepted keys never exceed the cap over the time of the challenge. Keys may reach the server in small groups, so the server may accept up to 5 seconds' worth of keys at once ([CROSSCUT-03](CROSSCUT-03-server-authoritative-hacking-challenges.md)); the client keeps the pace key by key.
-- A throttled attempt is ignored. It does not hit, does not penalize, does not use time, and does not trigger cooldowns or other consequences. It returns the stable rate-limit result from CROSSCUT-03.
+- A throttled attempt has no effect until it is sent again and accepted: it does not hit, does not penalize, and does not trigger cooldowns or other consequences. It is not an error, and the player is told nothing: the answer gives the number of the next key, and the client sends the rest again (CROSSCUT-03).
 - The cap is a game rule and is separate from the request-flood protection that bounds abusive traffic. Flood protection stays above the cap and does not depend on it.
 
 ### Encryption time
