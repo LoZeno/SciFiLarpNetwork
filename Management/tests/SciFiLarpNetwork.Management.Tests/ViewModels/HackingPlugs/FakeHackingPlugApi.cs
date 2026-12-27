@@ -30,6 +30,9 @@ internal sealed class FakeHackingPlugApi : IManagementApiClient
     /// <summary>Runs before each submission, so a test can change the data as another user would.</summary>
     public Action<string>? BeforeSubmit { get; set; }
 
+    /// <summary>Delays the list with the archived plugs until the task ends.</summary>
+    public Task ArchivedDelay { get; set; } = Task.CompletedTask;
+
     /// <summary>Delays the history of a plug until the task ends.</summary>
     public Dictionary<Guid, Task> UsesDelays { get; } = [];
 
@@ -57,7 +60,9 @@ internal sealed class FakeHackingPlugApi : IManagementApiClient
         switch (parts[0].Split('/', StringSplitOptions.RemoveEmptyEntries))
         {
             case ["api", "v1", "hacking-plugs"]:
-                return Collection(parts.Length > 1);
+                var includeArchived = parts.Length > 1;
+                await (includeArchived ? ArchivedDelay : Task.CompletedTask);
+                return Collection(includeArchived);
             case ["api", "v1", "hacking-plugs", var id]:
                 return Entity(Find(id));
             case ["api", "v1", "hacking-plugs", var id, "uses"]:

@@ -1,5 +1,6 @@
 using System.Collections.ObjectModel;
 using System.Globalization;
+using System.Net;
 using System.Text.Json;
 using SciFiLarpNetwork.Common.Siren;
 using SciFiLarpNetwork.Management.Api;
@@ -22,6 +23,7 @@ public sealed class HackingPlugScreenViewModel : ScreenViewModel
     private SirenEntity? _usesPage;
     private HackingPlugListItem? _selectedPlug;
     private bool _showArchived;
+    private int _plugsGeneration;
     private int _usesGeneration;
 
     public HackingPlugScreenViewModel(
@@ -194,12 +196,19 @@ public sealed class HackingPlugScreenViewModel : ScreenViewModel
 
     private bool CanActOnSelected(string actionName) => !IsBusy && SelectedPlug?.Resource.FindAction(actionName) is not null;
 
+    /// <summary>Loads the plugs. Only the newest load is shown, so a slow answer never contradicts the archived switch.</summary>
     private async Task LoadPlugsAsync()
     {
+        var generation = ++_plugsGeneration;
         var collection = await GetAsync(_plugsHref);
         if (ShowArchived)
         {
             collection = await GetAsync(collection.FindLinkHref(SirenRelations.WithArchived) ?? throw MissingAction());
+        }
+
+        if (generation != _plugsGeneration)
+        {
+            return;
         }
 
         _collection = collection;
@@ -293,6 +302,7 @@ public sealed class HackingPlugScreenViewModel : ScreenViewModel
         }
     }
 
+    /// <summary>Makes a new code. When its answer is lost, the old code may be dead already, so the message says so.</summary>
     private async Task RegenerateCodeAsync()
     {
         var item = SelectedPlug ?? throw MissingAction();
@@ -303,9 +313,20 @@ public sealed class HackingPlugScreenViewModel : ScreenViewModel
 
         var resource = await GetAsync(item.Resource.Href ?? throw MissingAction());
         var version = SirenProperties.Read<HackingPlugProperties>(resource.Properties).Version;
-        await ShowCodeAndReloadAsync(await SubmitAsync(
-            resource.FindAction("regenerate-hacking-plug-code") ?? throw MissingAction(),
-            JsonSerializer.SerializeToElement(new { version })));
+        var action = resource.FindAction("regenerate-hacking-plug-code") ?? throw MissingAction();
+        SirenEntity answer;
+        try
+        {
+            answer = await SubmitAsync(action, JsonSerializer.SerializeToElement(new { version }));
+        }
+        catch (Exception failure) when (failure is HttpRequestException or TaskCanceledException
+                                            or ManagementApiException { StatusCode: >= HttpStatusCode.InternalServerError })
+        {
+            await ReloadAsync(string.Format(CultureInfo.CurrentCulture, Translate("hackingPlugs.codeUnanswered"), item.Plug.Name));
+            return;
+        }
+
+        await ShowCodeAndReloadAsync(answer);
     }
 
     private async Task ToggleArchivedAsync()

@@ -1,4 +1,6 @@
+using System.Net;
 using System.Text.Json;
+using SciFiLarpNetwork.Management.Api;
 using SciFiLarpNetwork.Management.Localization;
 using SciFiLarpNetwork.Management.Tests.TestDoubles;
 using SciFiLarpNetwork.Management.ViewModels.HackingPlugs;
@@ -9,6 +11,13 @@ public sealed class HackingPlugScreenViewModelTests
 {
     private readonly FakeHackingPlugApi _api = new();
     private readonly FakeHackingPlugDialogs _dialogs = new();
+
+    public static TheoryData<Exception> LostAnswers =>
+    [
+        new HttpRequestException(),
+        new TaskCanceledException(),
+        new ManagementApiException("errors.unexpected", HttpStatusCode.BadGateway)
+    ];
 
     [Fact]
     public async Task GuaranteeRowShowsItsLevelAndUses()
@@ -43,6 +52,22 @@ public sealed class HackingPlugScreenViewModelTests
         screen.ShowArchived = true;
 
         Assert.Equal((0, "Spike (Archived)"), (before, screen.Plugs.Single().Name));
+    }
+
+    [Fact]
+    public async Task SlowListWithArchivedPlugsIsNotShownAfterTheBoxIsCleared()
+    {
+        _api.Add("Needle");
+        _api.Add("Spike").IsArchived = true;
+        var answer = new TaskCompletionSource();
+        _api.ArchivedDelay = answer.Task;
+        var screen = await OpenAsync();
+        screen.ShowArchived = true;
+        screen.ShowArchived = false;
+
+        answer.SetResult();
+
+        Assert.Equal(["Needle"], screen.Plugs.Select(plug => plug.Name));
     }
 
     [Fact]
@@ -183,6 +208,33 @@ public sealed class HackingPlugScreenViewModelTests
 
         Assert.Equal(("Make a new code for the plug “Spike”? The old code stops working at once.", FakeHackingPlugApi.Code),
             (_dialogs.Confirmations.Single().Message, _dialogs.LastCode?.Code));
+    }
+
+    [Theory]
+    [MemberData(nameof(LostAnswers))]
+    public async Task LostAnswerToANewCodeWarnsThatTheOldCodeMayBeDead(Exception lost)
+    {
+        _api.Add("Spike");
+        var screen = await OpenSelectedAsync();
+        _api.LostAnswers["regenerate-hacking-plug-code"] = lost;
+
+        await screen.RegenerateCodeCommand.ExecuteAsync();
+
+        Assert.Equal("The new code of the plug “Spike” did not arrive. The old code may no longer work. Choose Regenerate code again.",
+            screen.StatusMessage);
+    }
+
+    [Fact]
+    public async Task CodeCanBeRegeneratedAgainAfterALostAnswer()
+    {
+        _api.Add("Spike");
+        var screen = await OpenSelectedAsync();
+        _api.LostAnswers["regenerate-hacking-plug-code"] = new HttpRequestException();
+        await screen.RegenerateCodeCommand.ExecuteAsync();
+
+        await screen.RegenerateCodeCommand.ExecuteAsync();
+
+        Assert.Equal(FakeHackingPlugApi.Code, _dialogs.LastCode?.Code);
     }
 
     [Theory]

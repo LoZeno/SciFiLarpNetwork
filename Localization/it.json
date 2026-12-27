@@ -1860,6 +1860,7 @@
   "hackingPlugs.confirmRegenerate": "Creare un nuovo codice per la spina «{0}»? Il vecchio codice smetterà subito di funzionare.",
   "hackingPlugs.codeTitle": "Codice della spina «{0}»",
   "hackingPlugs.codeIntro": "Scrivi questo codice sull'oggetto di scena della spina. Viene mostrato solo ora. Se lo perdi, rigeneralo.",
+  "hackingPlugs.codeUnanswered": "Il nuovo codice della spina «{0}» non è arrivato. Il vecchio codice potrebbe non funzionare più. Scegli di nuovo Rigenera codice.",
   "hackingPlugs.codeNotShown": "La spina «{0}» è stata salvata, ma il suo codice non può essere mostrato di nuovo. Scegli Rigenera codice per averne uno nuovo.",
   "hackingPlugs.uses": "Cronologia degli usi",
   "hackingPlugs.usesEmpty": "Questa spina non è mai stata usata.",
