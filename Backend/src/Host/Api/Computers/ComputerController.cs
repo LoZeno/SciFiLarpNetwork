@@ -14,8 +14,8 @@ using SciFiLarpNetwork.Common.Siren;
 namespace SciFiLarpNetwork.Backend.Api.Computers;
 
 /// <summary>
-/// The Computer screen, where characters with Access Cybersecurity approve encryption requests (WEBFORM-22). The level comes
-/// from the helper's skills. Everything here is fiction: nothing is encrypted, scanned or run.
+/// The Computer screen, where characters with Access Cybersecurity approve encryption requests (WEBFORM-22). The highest
+/// level a helper can give comes from their skills. Everything here is fiction: nothing is encrypted, scanned or run.
 /// </summary>
 [ApiController]
 [Route("api/v1/device/computer")]
@@ -40,7 +40,10 @@ public sealed class ComputerController(IEncryptionRequestService encryptionReque
     [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
     public ActionResult<SirenEntity<ComputerScreenProperties>> GetScreen() => Ok(Resources.Screen());
 
-    /// <summary>Opens a request by its code. Opening it again answers the same.</summary>
+    /// <summary>
+    /// Opens a request by its code. Opening it again answers with the helper's current level and the current game settings, and
+    /// gives more time only when the helper's game has become longer.
+    /// </summary>
     [HttpPost("encryption-requests")]
     public async Task<ActionResult<SirenEntity<OpenedEncryptionRequestProperties>>> OpenRequest(
         [FromBody] EncryptionRequestOpenRequest request,
@@ -56,7 +59,8 @@ public sealed class ComputerController(IEncryptionRequestService encryptionReque
         [FromBody] EncryptionApprovalRequest request,
         CancellationToken cancellationToken)
     {
-        var result = await encryptionRequests.ApproveAsync(Helper, request.RequestId, encryptionRequestId, cancellationToken);
+        var result = await encryptionRequests.ApproveAsync(
+            Helper, request.RequestId, encryptionRequestId, request.Level, cancellationToken);
         return result.Value is { } approval ? Ok(Resources.Approved(approval)) : Refused(result.Outcome);
     }
 

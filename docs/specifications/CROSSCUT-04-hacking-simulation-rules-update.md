@@ -56,6 +56,16 @@ The page stays unlinked and direct-route-only (`/theatrical-hacking-test`), loca
 - The target and penalty characters rotate after every keystroke. Penalty characters and the hint control are shown only on this page, as before.
 - The page enforces the keystroke cap in its local simulation.
 
+## Decided when it was built
+
+- The keystroke cap counts the keys accepted in the last 1,000 milliseconds, by the browser's own running clock. A key over the cap is dropped, and the cue stays for one second after the last dropped key.
+- The last key of an encryption, pressed before the shortest time is over, is dropped with the same cue. The player presses it again.
+- **Approve it myself** opens the request by the same action as a helper, so the choice of the level, the settings and the longer time come from one place.
+- The longer time is given once to each helper, counted from when they open the request. So a second helper who opens it late still has time for their own game. A helper who opens it again gets more time only when their game has become longer, by a higher level or changed settings. An opening never shortens the time.
+- The refusal `errors.encryptionLevelNotAllowed` answers 403. A repeat of an approval that was accepted is answered first, whatever the helper's level is by then.
+- The keypad stays on while the answer to an attempt is awaited, as the keyboard does.
+- The demonstration page draws its keys from the 32 letters and digits, so it has at most 31 penalty characters however many are asked for. The component itself has no limit.
+
 ## Acceptance criteria
 
 - The component accepts challenge views and results with zero, one, or many penalty characters, and rejects duplicate or non-printable penalty characters.

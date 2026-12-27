@@ -30,13 +30,15 @@ public partial class EncryptionRequestProjection : SingleStreamProjection<Encryp
                 requested.ItemId,
                 requested.InboxId,
                 EncryptionRequestState.Open,
-                IsOpened: false,
                 HelperCharacterId: null,
                 Level: null,
                 requested.ExpiresAtUtc),
             EncryptionRequestOpened opened when snapshot is not null => snapshot with
             {
-                IsOpened = true,
+                HelperLifetimes = new Dictionary<Guid, TimeSpan>(snapshot.HelperLifetimes)
+                {
+                    [opened.HelperCharacterId] = opened.Lifetime
+                },
                 ExpiresAtUtc = opened.ExpiresAtUtc
             },
             EncryptionRequestApproved approved when snapshot is not null => snapshot with

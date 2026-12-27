@@ -2,9 +2,11 @@ using System.Net;
 using System.Text.Json;
 using Marten;
 using Microsoft.Extensions.DependencyInjection;
+using SciFiLarpNetwork.Backend.Application.GameSettings;
 using SciFiLarpNetwork.Backend.Application.Skills;
 using SciFiLarpNetwork.Backend.Domain.CharacterSkills;
 using SciFiLarpNetwork.Backend.Application.Players;
+using SciFiLarpNetwork.Backend.Domain.GameSettings;
 using SciFiLarpNetwork.Backend.Domain.Skills;
 using SciFiLarpNetwork.Backend.Tests.Integration.Api;
 using SciFiLarpNetwork.Backend.Tests.Integration.Contacts;
@@ -26,8 +28,10 @@ internal sealed class EncryptionTestData(AdministratorAuthenticationFactory fact
     public static readonly ErrorSnapshot LevelsChanged = new(HttpStatusCode.Conflict, "errors.encryptionLevelsChanged");
     public static readonly ErrorSnapshot Expired = new(HttpStatusCode.Gone, "errors.encryptionRequestExpired");
     public static readonly ErrorSnapshot UnknownCode = new(HttpStatusCode.NotFound, "errors.encryptionRequestNotFound");
+    public static readonly ErrorSnapshot LevelNotAllowed = new(HttpStatusCode.Forbidden, "errors.encryptionLevelNotAllowed");
 
     private readonly GameFlagTestData gameFlags = new(factory);
+    private readonly Dictionary<Guid, int> levels = [];
 
     public ContactsTestData Characters { get; } = new(factory);
 
@@ -58,6 +62,19 @@ internal sealed class EncryptionTestData(AdministratorAuthenticationFactory fact
 
         await gameFlags.SaveSkillsAsync(character.Summary.CharacterId,
             new CharacterSkillsDefinition([talent.TalentId], purchases));
+        levels[character.Summary.CharacterId] = level;
+    }
+
+    /// <summary>Saves the numbers the encryption minigame goes by, as an administrator does.</summary>
+    public async Task SaveMinigameAsync(int maxKeystrokesPerSecond, int encryptionSecondsPerLevel)
+    {
+        var settings = factory.Services.GetRequiredService<IGameSettingsService<HackingSettings>>();
+        var saved = await settings.SaveAsync((await settings.GetAsync(Token)).Version, HackingSettings.Default with
+        {
+            MaxKeystrokesPerSecond = maxKeystrokesPerSecond,
+            EncryptionSecondsPerLevel = encryptionSecondsPerLevel
+        }, Token);
+        Assert.Equal(GameSettingsOutcome.Succeeded, saved.Outcome);
     }
 
     public Task<HttpResponseMessage> PostAsync(SignedInCharacter character, string path, object? payload = null) =>
@@ -99,9 +116,15 @@ internal sealed class EncryptionTestData(AdministratorAuthenticationFactory fact
     public Task<HttpResponseMessage> OpenAsync(SignedInCharacter helper, string code) =>
         PostAsync(helper, $"{ComputerPath}/encryption-requests", new { code });
 
-    public Task<HttpResponseMessage> ApproveAsync(SignedInCharacter helper, Guid encryptionRequestId, Guid? requestId = null) =>
+    /// <param name="level">The level to give; the helper's own when left out.</param>
+    public Task<HttpResponseMessage> ApproveAsync(SignedInCharacter helper, Guid encryptionRequestId, Guid? requestId = null,
+        int? level = null) =>
         PostAsync(helper, $"{ComputerPath}/encryption-requests/{encryptionRequestId:D}/approval",
-            new { requestId = requestId ?? Guid.NewGuid() });
+            new
+            {
+                requestId = requestId ?? Guid.NewGuid(),
+                level = level ?? levels[helper.Summary.CharacterId]
+            });
 
     /// <summary>A request for the item, approved by the helper.</summary>
     public async Task<RequestSnapshot> ApprovedAsync(SignedInCharacter owner, SignedInCharacter helper, ItemSnapshot item)
@@ -173,7 +196,6 @@ internal sealed class EncryptionTestData(AdministratorAuthenticationFactory fact
             document.Property("state").GetString()!,
             document.Property("secondsLeft").GetInt32(),
             Number(properties, "level"),
-            Number(properties, "ownLevel"),
             properties.TryGetProperty("comparison", out var comparison)
                 ? new ComparisonSnapshot(comparison.GetProperty("itemVersion").GetInt64(),
                     comparison.GetProperty("levelBefore").GetInt32(), comparison.GetProperty("levelAfter").GetInt32())
@@ -196,5 +218,4 @@ internal sealed record RequestSnapshot(
     string State,
     int SecondsLeft,
     int? Level,
-    int? OwnLevel,
     ComparisonSnapshot? Comparison);

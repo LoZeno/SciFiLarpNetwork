@@ -1,15 +1,20 @@
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { useLocale } from '../i18n/LocaleProvider';
 import { HackingKeypad } from './HackingKeypad';
 import { HackingTerminal } from './HackingTerminal';
+import { useCountdown } from './useCountdown';
+import { useKeystrokeCap } from './useKeystrokeCap';
 
 export type HackingOutcome = 'active' | 'succeeded' | 'expired';
 
 export interface HackingChallengeView {
   readonly id: string;
-  readonly deadline: number;
+  /** The seconds left when the challenge was read; the component counts down from there. */
+  readonly secondsLeft: number;
   readonly requiredHits: number;
   readonly hits: number;
+  readonly maxKeystrokesPerSecond: number;
+  /** Any number of distinct characters. Only the demonstration shows them. */
   readonly penaltyCharacters: readonly string[];
   readonly outcome: HackingOutcome;
 }
@@ -20,59 +25,74 @@ export interface HackingAttemptResult {
   readonly outcome: HackingOutcome;
 }
 
-function isPrintableCodeKey(key: string): boolean {
-  return /^[a-z0-9]$/i.test(key);
+interface HackingSimulationProps {
+  readonly challenge: HackingChallengeView;
+  /** Receives each accepted key in turn, never one that is faster than the cap. */
+  readonly onAttempt: (challengeId: string, character: string) => Promise<HackingAttemptResult>;
+  readonly onExpired: (challengeId: string) => void;
+  /** Shows the penalty characters and the hint, which only the demonstration page has. */
+  readonly demonstration?: {
+    readonly onRequestHint: (challengeId: string) => Promise<string>;
+  };
 }
 
-export function TheatricalHackingSimulation({
-  challenge,
-  onAttempt,
-  onRequestHint,
-  onExpired,
-  showTestOnlyFeatures = false,
-}: {
-  readonly challenge: HackingChallengeView;
-  readonly onAttempt: (challengeId: string, character: string) => Promise<HackingAttemptResult>;
-  readonly onRequestHint: (challengeId: string) => Promise<string>;
-  readonly onExpired: (challengeId: string) => void;
-  readonly showTestOnlyFeatures?: boolean;
-}) {
+/**
+ * The theatrical hacking game (CROSSCUT-02, CROSSCUT-04). It shows a challenge and passes the keys on; whoever owns the
+ * challenge decides what they do.
+ */
+export function TheatricalHackingSimulation(props: HackingSimulationProps) {
   const { t } = useLocale();
-  const [remainingSeconds, setRemainingSeconds] = useState(() =>
-    Math.max(0, Math.ceil((challenge.deadline - Date.now()) / 1000)),
+  const { id, penaltyCharacters } = props.challenge;
+  return (
+    <section className="hacking-simulation" aria-labelledby="hacking-heading">
+      {areDistinctCharacters(penaltyCharacters) ? (
+        <Challenge key={id} {...props} />
+      ) : (
+        <>
+          <Heading />
+          <p className="hacking-feedback" role="alert">
+            {t('errors.requestFailed')}
+          </p>
+        </>
+      )}
+    </section>
+  );
+}
+
+/** A challenge that is already won when it starts, by a guarantee plug, has no game to show. */
+function Challenge(props: HackingSimulationProps) {
+  const [isWonAtOnce] = useState(props.challenge.outcome === 'succeeded');
+  return isWonAtOnce ? (
+    <>
+      <Heading />
+      <AccessGranted />
+    </>
+  ) : (
+    <HackingGame {...props} />
+  );
+}
+
+function Heading() {
+  const { t } = useLocale();
+  return <h2 id="hacking-heading">{t('hacking.heading')}</h2>;
+}
+
+function HackingGame({ challenge, onAttempt, onExpired, demonstration }: HackingSimulationProps) {
+  const { t } = useLocale();
+  const { isTooFast, take } = useKeystrokeCap(challenge.maxKeystrokesPerSecond);
+  const remainingSeconds = useCountdown(challenge.secondsLeft, challenge.outcome === 'active', () =>
+    onExpired(challenge.id),
   );
   const [typedCount, setTypedCount] = useState(0);
-  const [penaltyCharacters, setPenaltyCharacters] = useState(challenge.penaltyCharacters);
   const [hint, setHint] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [feedback, setFeedback] = useState<string | null>(null);
   const queuedCharactersRef = useRef<string[]>([]);
   const drainingQueueRef = useRef(false);
-  const expiredRef = useRef<string | null>(null);
-
-  useEffect(() => {
-    setPenaltyCharacters(challenge.penaltyCharacters);
-  }, [challenge.id, challenge.penaltyCharacters]);
-
-  useEffect(() => {
-    if (challenge.outcome !== 'active') {
-      return;
-    }
-
-    const timer = window.setInterval(() => {
-      const remaining = Math.max(0, Math.ceil((challenge.deadline - Date.now()) / 1000));
-      setRemainingSeconds(remaining);
-      if (remaining === 0 && expiredRef.current !== challenge.id) {
-        expiredRef.current = challenge.id;
-        onExpired(challenge.id);
-      }
-    }, 500);
-
-    return () => window.clearInterval(timer);
-  }, [challenge.deadline, challenge.id, challenge.outcome, onExpired]);
+  const isPlaying = challenge.outcome === 'active' && remainingSeconds > 0;
 
   async function submitCharacter(character: string) {
-    if (challenge.outcome !== 'active' || remainingSeconds === 0) {
+    if (!isPlaying || !take()) {
       return;
     }
 
@@ -86,7 +106,6 @@ export function TheatricalHackingSimulation({
     setBusy(true);
     setFeedback(null);
     try {
-      let previousHits = challenge.hits;
       while (queuedCharactersRef.current.length > 0) {
         const nextCharacter = queuedCharactersRef.current.shift();
         if (nextCharacter === undefined) {
@@ -94,24 +113,11 @@ export function TheatricalHackingSimulation({
         }
 
         const result = await onAttempt(challenge.id, nextCharacter);
-        if (
-          !Number.isInteger(result.hits) ||
-          result.hits < 0 ||
-          result.hits > challenge.requiredHits ||
-          !Array.isArray(result.penaltyCharacters) ||
-          result.penaltyCharacters.length !== 4 ||
-          new Set(result.penaltyCharacters).size !== 4 ||
-          result.penaltyCharacters.some((key) => !isPrintableCodeKey(key)) ||
-          !['active', 'succeeded', 'expired'].includes(result.outcome)
-        ) {
+        if (!isValidResult(result, challenge.requiredHits)) {
           throw new Error('The challenge returned an invalid progress update.');
         }
 
-        setPenaltyCharacters(result.penaltyCharacters);
-        if (result.hits !== previousHits) {
-          setHint(null);
-        }
-        previousHits = result.hits;
+        setHint(null);
         setFeedback(result.outcome === 'succeeded' ? t('hacking.success') : t('hacking.progress'));
         if (result.outcome !== 'active') {
           queuedCharactersRef.current = [];
@@ -126,16 +132,12 @@ export function TheatricalHackingSimulation({
     }
   }
 
-  async function requestHint() {
-    if (challenge.outcome !== 'active' || remainingSeconds === 0 || busy) {
-      return;
-    }
-
+  async function requestHint(onRequestHint: (challengeId: string) => Promise<string>) {
     setBusy(true);
     setFeedback(null);
     try {
       const requestedHint = await onRequestHint(challenge.id);
-      if (!isPrintableCodeKey(requestedHint)) {
+      if (!isPrintableCharacter(requestedHint)) {
         throw new Error('The challenge returned an invalid hint.');
       }
 
@@ -148,17 +150,17 @@ export function TheatricalHackingSimulation({
   }
 
   return (
-    <section className="hacking-simulation" aria-labelledby="hacking-heading">
+    <>
       <div className="hacking-heading-row">
-        <h2 id="hacking-heading">{t('hacking.heading')}</h2>
+        <Heading />
         <p className="hacking-timer" aria-label={t('hacking.timeRemaining')}>
           {remainingSeconds}s
         </p>
       </div>
 
       <HackingTerminal
-        key={challenge.id}
         isActive={challenge.outcome === 'active'}
+        isTooFast={isTooFast}
         prompt={t('hacking.focusPrompt')}
         typedCount={typedCount}
         onCharacter={(character) => void submitCharacter(character)}
@@ -172,21 +174,8 @@ export function TheatricalHackingSimulation({
         />
       </div>
 
-      {showTestOnlyFeatures && (
-        <div className="hacking-penalties" role="group" aria-label={t('hacking.penaltyCharacters')}>
-          <p>{t('hacking.penaltyDescription')}</p>
-          <div className="hacking-penalty-keys">
-            {penaltyCharacters.map((character) => (
-              <span
-                className="hacking-penalty-key"
-                key={character}
-                aria-label={t('hacking.penaltyKey').replace('{0}', character)}
-              >
-                {character}
-              </span>
-            ))}
-          </div>
-        </div>
+      {demonstration !== undefined && (
+        <PenaltyCharacters characters={challenge.penaltyCharacters} />
       )}
 
       {feedback !== null && (
@@ -194,38 +183,81 @@ export function TheatricalHackingSimulation({
           {feedback}
         </p>
       )}
-      {challenge.outcome === 'succeeded' && (
-        <p className="hacking-outcome" role="status">
-          {t('hacking.complete')}
-        </p>
-      )}
+      {challenge.outcome === 'succeeded' && <AccessGranted />}
       {challenge.outcome === 'expired' && (
         <p className="hacking-outcome" role="status">
           {t('hacking.expired')}
         </p>
       )}
-      {showTestOnlyFeatures && hint !== null && (
+      {demonstration !== undefined && hint !== null && (
         <p className="hacking-hint" role="status">
           {t('hacking.hintIs')} <strong>{hint}</strong>
         </p>
       )}
 
       <HackingKeypad
-        isActive={challenge.outcome === 'active' && remainingSeconds > 0}
-        disabled={busy}
+        isActive={isPlaying}
         onCharacter={(character) => void submitCharacter(character)}
       >
-        {showTestOnlyFeatures && (
+        {demonstration !== undefined && (
           <button
             className="button button-secondary"
             type="button"
-            disabled={challenge.outcome !== 'active' || remainingSeconds === 0 || busy}
-            onClick={() => void requestHint()}
+            disabled={!isPlaying || busy}
+            onClick={() => void requestHint(demonstration.onRequestHint)}
           >
             {t('hacking.requestHint')}
           </button>
         )}
       </HackingKeypad>
-    </section>
+    </>
   );
+}
+
+function AccessGranted() {
+  const { t } = useLocale();
+  return (
+    <p className="hacking-outcome" role="status">
+      {t('hacking.complete')}
+    </p>
+  );
+}
+
+function PenaltyCharacters({ characters }: { readonly characters: readonly string[] }) {
+  const { t } = useLocale();
+  return characters.length === 0 ? null : (
+    <div className="hacking-penalties" role="group" aria-label={t('hacking.penaltyCharacters')}>
+      <p>{t('hacking.penaltyDescription')}</p>
+      <div className="hacking-penalty-keys">
+        {characters.map((character) => (
+          <span
+            className="hacking-penalty-key"
+            key={character}
+            aria-label={t('hacking.penaltyKey').replace('{0}', character)}
+          >
+            {character}
+          </span>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function isValidResult(result: HackingAttemptResult, requiredHits: number): boolean {
+  return (
+    Number.isInteger(result.hits) &&
+    result.hits >= 0 &&
+    result.hits <= requiredHits &&
+    Array.isArray(result.penaltyCharacters) &&
+    areDistinctCharacters(result.penaltyCharacters) &&
+    ['active', 'succeeded', 'expired'].includes(result.outcome)
+  );
+}
+
+function areDistinctCharacters(characters: readonly string[]): boolean {
+  return new Set(characters).size === characters.length && characters.every(isPrintableCharacter);
+}
+
+function isPrintableCharacter(key: string): boolean {
+  return /^[\p{L}\p{N}\p{P}\p{S}]$/u.test(key);
 }

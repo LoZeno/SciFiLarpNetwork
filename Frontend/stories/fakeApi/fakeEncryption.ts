@@ -30,6 +30,10 @@ export interface FakeEncryptionOptions {
   readonly waiting?: readonly Partial<FakeEncryptionRequest>[];
   /** The encryption level of the signed-in character. */
   readonly level?: number;
+  /** The keystroke cap of the minigame. */
+  readonly maxKeystrokesPerSecond?: number;
+  /** How long the minigame takes at least for each level. */
+  readonly encryptionSecondsPerLevel?: number;
   /** Whether the signed-in character may approve their own requests. */
   readonly canApproveOwn?: boolean;
   /** The level a helper on another device gives to each new request at once; none does when absent. */
@@ -154,7 +158,7 @@ export class FakeEncryption {
       case 'POST /computer/encryption-requests':
         return this.open(String(values.code).trim().toUpperCase());
       case 'POST /computer/encryption-requests/:id/approval':
-        return this.approve(found, String(values.requestId));
+        return this.approve(found, String(values.requestId), Number(values.level));
       case 'GET /encryption-requests/:id':
         return found === undefined
           ? errorResponse(404, 'errors.notFound')
@@ -183,7 +187,9 @@ export class FakeEncryption {
         encryptionRequestId: request.id,
         itemKind: request.itemKind,
         ...(request.ownerInboxName === undefined ? {} : { ownerInboxName: request.ownerInboxName }),
-        level: this.level,
+        highestLevel: this.level,
+        maxKeystrokesPerSecond: this.options.maxKeystrokesPerSecond ?? 3,
+        encryptionSecondsPerLevel: this.options.encryptionSecondsPerLevel ?? 30,
       },
       links: [{ rel: [computerRelation], href: computerPath }],
       actions: [approveAction(request.id)],
@@ -191,7 +197,11 @@ export class FakeEncryption {
   }
 
   /** Recognises a repeated approval before it looks at the state of the request, as the server does. */
-  private approve(request: FakeEncryptionRequest | undefined, requestId: string): Response {
+  private approve(
+    request: FakeEncryptionRequest | undefined,
+    requestId: string,
+    level: number,
+  ): Response {
     const known = this.approvals.get(requestId);
     if (known !== undefined && known.id === request?.id) {
       return approvalResponse(known);
@@ -199,7 +209,10 @@ export class FakeEncryption {
     if (request?.state !== 'open') {
       return errorResponse(410, 'errors.encryptionRequestExpired');
     }
-    const approved: FakeEncryptionRequest = { ...request, state: 'approved', level: this.level };
+    if (level < 1 || level > this.level) {
+      return errorResponse(403, 'errors.encryptionLevelNotAllowed');
+    }
+    const approved: FakeEncryptionRequest = { ...request, state: 'approved', level };
     this.change(request, approved);
     this.approvals.set(requestId, approved);
     return approvalResponse(approved);
@@ -241,7 +254,6 @@ export class FakeEncryption {
         state: request.state,
         secondsLeft: isOpen || request.state === 'approved' ? 300 : 0,
         ...(request.level === null ? {} : { level: request.level }),
-        ...(canApprove ? { ownLevel: this.level } : {}),
         ...(comparison === null ? {} : { comparison }),
       },
       links: [{ rel: ['self'], href }],
@@ -253,7 +265,7 @@ export class FakeEncryption {
           method: 'DELETE',
           type: 'application/json',
         },
-        ...(canApprove ? [approveAction(request.id)] : []),
+        ...(canApprove ? [openAction('Approve it myself', 'hidden')] : []),
       ],
     };
   }
@@ -274,7 +286,21 @@ function approveAction(id: string) {
     href: `${computerPath}/encryption-requests/${id}/approval`,
     method: 'POST',
     type: 'application/json',
-    fields: [{ name: 'requestId', type: 'hidden' }],
+    fields: [
+      { name: 'requestId', type: 'hidden' },
+      { name: 'level', type: 'number' },
+    ],
+  };
+}
+
+function openAction(title: string, codeType: string) {
+  return {
+    name: 'open-encryption-request',
+    title,
+    href: `${computerPath}/encryption-requests`,
+    method: 'POST',
+    type: 'application/json',
+    fields: [{ name: 'code', type: codeType }],
   };
 }
 
@@ -282,14 +308,5 @@ const screenResource = {
   class: ['computer-screen'],
   properties: { requestCodeLength: 6 },
   links: [{ rel: ['self'], href: computerPath }],
-  actions: [
-    {
-      name: 'open-encryption-request',
-      title: 'Open request',
-      href: `${computerPath}/encryption-requests`,
-      method: 'POST',
-      type: 'application/json',
-      fields: [{ name: 'code', type: 'text' }],
-    },
-  ],
+  actions: [openAction('Open request', 'text')],
 };

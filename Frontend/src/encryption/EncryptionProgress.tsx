@@ -6,8 +6,9 @@ import { useLocale } from '../i18n/LocaleProvider';
 import { errorMessageKey } from '../i18n/messages';
 import { LoadFailure } from '../networks/PlayerShell';
 import { QrCode } from '../scanning/QrCode';
-import { EncryptionComplete, EncryptionMinigame } from './EncryptionMinigame';
-import type { EncryptionRequest } from './encryptionRequest';
+import { EncryptionComplete } from './EncryptionMinigame';
+import type { EncryptionRequest, OpenedEncryptionRequest } from './encryptionRequest';
+import { OwnApproval, OwnApprovalButton } from './OwnApproval';
 import type { EncryptionRequesting } from './useEncryptionRequest';
 
 /**
@@ -24,8 +25,10 @@ export function EncryptionProgress({
   readonly children: (approved: EncryptionRequest) => ReactNode;
 }) {
   const { t } = useLocale();
-  /** The request the owner approves themselves, and whether they have found every key. */
-  const [own, setOwn] = useState({ requestId: '', isFinished: false });
+  /** The request the owner approves themselves. */
+  const [own, setOwn] = useState<OpenedEncryptionRequest | null>(null);
+  /** The request whose keys the owner has pressed. */
+  const [finishedId, setFinishedId] = useState<string | null>(null);
 
   if (failure !== null) {
     return failure.isRefused ? (
@@ -39,7 +42,6 @@ export function EncryptionProgress({
   if (request === null) {
     return <LoadingLine />;
   }
-  const isOwn = own.requestId === request.encryptionRequestId;
   if (request.state === 'over') {
     return (
       <StatusMessage kind="warning" role="alert">
@@ -53,19 +55,18 @@ export function EncryptionProgress({
   if (request.state === 'approved') {
     return (
       <>
-        {isOwn && own.isFinished && <EncryptionComplete />}
+        {finishedId === request.encryptionRequestId && <EncryptionComplete />}
         {children(request)}
       </>
     );
   }
-  if (isOwn && request.own !== null) {
+  if (own?.encryptionRequestId === request.encryptionRequestId) {
     return (
-      <EncryptionMinigame
-        key={request.encryptionRequestId}
-        level={request.own.level}
-        approve={request.own.approve}
+      <OwnApproval
+        key={own.encryptionRequestId}
+        request={own}
         isLostAccess={isLostAccess}
-        onFinished={() => setOwn((current) => ({ ...current, isFinished: true }))}
+        onFinished={() => setFinishedId(own.encryptionRequestId)}
         onAnswered={refresh}
       />
     );
@@ -81,15 +82,13 @@ export function EncryptionProgress({
         </p>
       </div>
       <p role="status">{t('encryption.waiting')}</p>
-      {request.own !== null && (
-        <div className="form-buttons">
-          <HudButton
-            variant="main"
-            onClick={() => setOwn({ requestId: request.encryptionRequestId, isFinished: false })}
-          >
-            {t('encryption.approveMyself')}
-          </HudButton>
-        </div>
+      {request.openOwn !== null && (
+        <OwnApprovalButton
+          code={request.code}
+          open={request.openOwn}
+          isLostAccess={isLostAccess}
+          onOpened={setOwn}
+        />
       )}
     </>
   );

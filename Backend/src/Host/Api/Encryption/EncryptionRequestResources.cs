@@ -16,7 +16,7 @@ internal sealed class EncryptionRequestResources(IApplicationText text, string p
         {
             Class = ["encryption-request"],
             Properties = new EncryptionRequestProperties(request.EncryptionRequestId, request.Code, request.ItemKind,
-                request.State, request.SecondsLeft, request.Level, request.OwnLevel, request.Comparison),
+                request.State, request.SecondsLeft, request.Level, request.Comparison),
             Links = [new SirenLink { Rel = ["self"], Href = RequestPath(request.EncryptionRequestId) }],
             Actions =
             [
@@ -28,9 +28,9 @@ internal sealed class EncryptionRequestResources(IApplicationText text, string p
                     Type = "application/json",
                     Title = text.GetLocalizedText("common.close")
                 },
-                .. request.OwnLevel is null
-                    ? Array.Empty<SirenAction>()
-                    : [new ComputerResources(text, pathBase).ApproveAction(request.EncryptionRequestId, "encryption.approveMyself")]
+                .. request.CanOwnerApprove
+                    ? [new ComputerResources(text, pathBase).OpenOwnAction(request.Code)]
+                    : Array.Empty<SirenAction>()
             ]
         };
 }

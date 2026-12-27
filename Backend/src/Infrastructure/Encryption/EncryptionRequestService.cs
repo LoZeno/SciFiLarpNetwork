@@ -1,11 +1,13 @@
 using JasperFx;
 using Marten;
 using SciFiLarpNetwork.Backend.Application.Encryption;
+using SciFiLarpNetwork.Backend.Application.GameSettings;
 using SciFiLarpNetwork.Backend.Application.Messages;
 using SciFiLarpNetwork.Backend.Application.Players;
 using SciFiLarpNetwork.Backend.Application.Storages;
 using SciFiLarpNetwork.Backend.Domain.Encryption;
 using SciFiLarpNetwork.Backend.Domain.Events.EncryptionEvents;
+using SciFiLarpNetwork.Backend.Domain.GameSettings;
 using SciFiLarpNetwork.Backend.Domain.Skills;
 using SciFiLarpNetwork.Backend.Domain.Storages;
 using SciFiLarpNetwork.Backend.Infrastructure.ClientRequests;
@@ -29,6 +31,7 @@ internal sealed class EncryptionRequestService(
     AttributedSessionFactory sessions,
     ClientRequestStore requests,
     ICharacterGameFlagService gameFlags,
+    IGameSettingsService<HackingSettings> hackingSettings,
     TimeProvider timeProvider) : IEncryptionRequestService
 {
     private const string ApproveAction = "encryption/approve";
@@ -101,11 +104,12 @@ internal sealed class EncryptionRequestService(
         }
 
         var level = await LevelAsync(helper.CharacterId, cancellationToken);
-        return await LostRaces.RetriedAsync(() => OpenOnceAsync(helper, normalized, level, cancellationToken));
+        var settings = (await hackingSettings.GetAsync(cancellationToken)).Values;
+        return await LostRaces.RetriedAsync(() => OpenOnceAsync(helper, normalized, level, settings, cancellationToken));
     }
 
     public async Task<EncryptionResult<EncryptionApproval>> ApproveAsync(EncryptionHelper helper, Guid requestId,
-        Guid encryptionRequestId, CancellationToken cancellationToken = default)
+        Guid encryptionRequestId, int level, CancellationToken cancellationToken = default)
     {
         if (requestId == Guid.Empty)
         {
@@ -113,11 +117,11 @@ internal sealed class EncryptionRequestService(
         }
 
         var request = ClientRequest.Create(helper.CharacterId, ApproveAction, requestId,
-            new { helper.NetworkId, encryptionRequestId });
-        var level = await LevelAsync(helper.CharacterId, cancellationToken);
+            new { helper.NetworkId, encryptionRequestId, level });
+        var highestLevel = await LevelAsync(helper.CharacterId, cancellationToken);
         for (var attempt = 0; attempt < Attempts; attempt++)
         {
-            if (await TryApproveAsync(helper, request, encryptionRequestId, level, cancellationToken) is { } answer)
+            if (await TryApproveAsync(helper, request, encryptionRequestId, level, highestLevel, cancellationToken) is { } answer)
             {
                 return answer;
             }
@@ -156,7 +160,7 @@ internal sealed class EncryptionRequestService(
     }
 
     private async Task<EncryptionResult<OpenedEncryptionRequest>> OpenOnceAsync(EncryptionHelper helper, string code,
-        int level, CancellationToken cancellationToken)
+        int highestLevel, HackingSettings settings, CancellationToken cancellationToken)
     {
         await using var session = sessions.OpenSession(helper.CharacterId.ToString("D"));
         var found = await session.Query<EncryptionRequestDocument>()
@@ -173,21 +177,24 @@ internal sealed class EncryptionRequestService(
             return Failure<OpenedEncryptionRequest>(EncryptionOutcome.NoLongerValid);
         }
 
-        if (!request.IsOpened)
+        var lifetime = EncryptionRules.OpenedRequestLifetime(settings, highestLevel);
+        if (lifetime > request.HelperLifetimes.GetValueOrDefault(helper.CharacterId))
         {
             var now = timeProvider.GetUtcNow();
-            stream.AppendOne(new EncryptionRequestOpened(request.Id, helper.CharacterId,
-                now + EncryptionRules.RequestLifetime, now));
+            var enoughUntil = now + lifetime;
+            var expiresAt = enoughUntil > request.ExpiresAtUtc ? enoughUntil : request.ExpiresAtUtc;
+            stream.AppendOne(new EncryptionRequestOpened(request.Id, helper.CharacterId, lifetime, expiresAt, now));
             await session.SaveChangesAsync(cancellationToken);
         }
 
         return Success(new OpenedEncryptionRequest(request.Id, request.ItemKind,
-            await OwnerInboxNameAsync(request, cancellationToken), level));
+            await OwnerInboxNameAsync(request, cancellationToken), highestLevel,
+            settings.MaxKeystrokesPerSecond, settings.EncryptionSecondsPerLevel));
     }
 
     /// <returns><see langword="null"/> when another change was saved first and nothing was written.</returns>
     private async Task<EncryptionResult<EncryptionApproval>?> TryApproveAsync(EncryptionHelper helper, ClientRequest request,
-        Guid encryptionRequestId, int level, CancellationToken cancellationToken)
+        Guid encryptionRequestId, int level, int highestLevel, CancellationToken cancellationToken)
     {
         await using var session = sessions.OpenSession(helper.CharacterId.ToString("D"));
         if (await KnownAsync(session, request, cancellationToken) is { } known)
@@ -207,6 +214,11 @@ internal sealed class EncryptionRequestService(
             // Another copy of this approval may have been saved after its id was looked up.
             return await KnownAsync(session, request, cancellationToken)
                 ?? Failure<EncryptionApproval>(EncryptionOutcome.NoLongerValid);
+        }
+
+        if (level < EncryptionRules.MinimumLevel || level > highestLevel)
+        {
+            return Failure<EncryptionApproval>(EncryptionOutcome.LevelNotAllowed);
         }
 
         var now = timeProvider.GetUtcNow();
@@ -273,8 +285,7 @@ internal sealed class EncryptionRequestService(
             isLive ? (int)Math.Ceiling((request.ExpiresAtUtc - now).TotalSeconds) : 0,
             request.Level,
             state == EncryptionRequestState.Open
-                ? await OwnLevelAsync(request.OwnerCharacterId, cancellationToken)
-                : null,
+                && await OwnLevelAsync(request.OwnerCharacterId, cancellationToken) is not null,
             state == EncryptionRequestState.Approved
                 ? await ComparisonAsync(query, request, cancellationToken)
                 : null);

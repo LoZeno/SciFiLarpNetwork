@@ -18,6 +18,9 @@ public enum EncryptionOutcome
     /// </summary>
     NoLongerValid,
 
+    /// <summary>The helper chose a level above their own, or below the lowest.</summary>
+    LevelNotAllowed,
+
     InvalidRequestId,
 
     /// <summary>The client request id was already used for another approval.</summary>

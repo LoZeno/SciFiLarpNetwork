@@ -10,6 +10,8 @@ public static class EncryptionErrors
     public const string RequestNotFound = "errors.encryptionRequestNotFound";
     public const string RequestExpired = "errors.encryptionRequestExpired";
 
+    public const string LevelNotAllowed = "errors.encryptionLevelNotAllowed";
+
     /// <summary>The owner's confirmation or send names a request that is not approved now.</summary>
     public const string ProofInvalid = "errors.encryptionProofInvalid";
 
@@ -26,6 +28,7 @@ public static class EncryptionErrors
             EncryptionOutcome.StorageClosed => Create(StatusCodes.Status403Forbidden, ApiErrorCodes.Forbidden),
             EncryptionOutcome.UnknownCode => Create(StatusCodes.Status404NotFound, RequestNotFound),
             EncryptionOutcome.NoLongerValid => Create(StatusCodes.Status410Gone, RequestExpired),
+            EncryptionOutcome.LevelNotAllowed => Create(StatusCodes.Status403Forbidden, LevelNotAllowed),
             EncryptionOutcome.InvalidRequestId => Create(StatusCodes.Status400BadRequest, ApiErrorCodes.Validation),
             EncryptionOutcome.RequestIdInUse => Create(StatusCodes.Status409Conflict, ContactErrors.RequestIdInUse),
             EncryptionOutcome.RequestCancelled => Create(StatusCodes.Status409Conflict, ContactErrors.RequestCancelled),

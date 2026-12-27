@@ -89,6 +89,7 @@ class Seed:
         self.set_wait(0)
         self.make_products(access_codes["Odo Rell"], cards)
         self.set_wait(WORK_SECONDS)
+        self.shorten_encryption()
         return {"networks": self.networks, "accessCodes": access_codes, "cards": cards}
 
     def add_networks(self):
@@ -334,6 +335,12 @@ class Seed:
         )
         waits = {f"{name}Seconds": seconds for name in names}
         self.api.call("PUT", path, {"version": self.api.version(path), **waits})
+
+    def shorten_encryption(self):
+        path = "/game-settings/hacking"
+        saved = self.api.call("GET", path)["properties"]
+        change = {**saved["values"], "encryptionSecondsPerLevel": WORK_SECONDS}
+        self.api.call("PUT", path, {"version": saved["version"], **change})
 
     def make_products(self, access_code, cards):
         """Two products to collect, and one that was handed over."""

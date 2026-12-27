@@ -95,6 +95,7 @@ describe('Encrypted messages (WEBFORM-33, WEBFORM-22)', () => {
       await writeDraft();
       await press(encryptAndSend);
       await press('Approve it myself');
+      await press('Start encryption');
       await playMinigame();
       await screen.findByText(messageLevel);
       await pressLast(encryptAndSend);

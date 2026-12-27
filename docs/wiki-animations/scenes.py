@@ -1,12 +1,13 @@
 """What happens in each animation: the happy path of the main thing a page of the web client is for."""
 
+import itertools
 import re
 import secrets
 from collections.abc import Callable
 from dataclasses import dataclass
 
 HOME = "/networks/core-planets/home"
-HIDDEN_KEYS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
+TYPED_KEYS = "accessgranted"
 
 
 @dataclass(frozen=True)
@@ -204,18 +205,20 @@ def ask_for_encryption(stage):
 def computer(stage):
     stage.pause(0.8)
     stage.scan("computer.scan", stage.request_code)
-    stage.see(stage.button("computer.start"))
-    stage.pause(1.2)
+    level = stage.page.get_by_role("combobox", name=stage.text("computer.levelGiven"))
+    stage.point_at(level)
+    stage.pause(0.6)
+    level.select_option("2")
+    stage.pause(1)
     stage.click(stage.button("computer.start"))
-    terminal = stage.page.locator(".hacking-terminal")
-    stage.click(terminal)
-    outcome = stage.page.locator(".hacking-outcome")
-    for key in HIDDEN_KEYS * 2:
-        if outcome.count() > 0 or stage.page.locator("progress[value='2']").count() > 0:
+    stage.click(stage.page.locator(".hacking-terminal"))
+    # A little slower than the keystroke cap, so that every key counts.
+    for key in itertools.cycle(TYPED_KEYS):
+        if stage.page.locator("progress").evaluate("bar => bar.value === bar.max"):
             break
         stage.page.keyboard.press(key)
-        stage.pause(0.06)
-    stage.see(outcome)
+        stage.pause(0.35)
+    stage.see(stage.page.locator(".hacking-outcome"))
     stage.pause(1)
 
 

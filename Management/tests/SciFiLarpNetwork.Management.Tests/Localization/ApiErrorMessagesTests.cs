@@ -179,6 +179,7 @@ public sealed class ApiErrorMessagesTests
         "errors.tooManyIdentifications",
         "errors.encryptionRequestNotFound",
         "errors.encryptionRequestExpired",
+        "errors.encryptionLevelNotAllowed",
         "errors.encryptionProofInvalid",
         "errors.encryptionLevelsChanged",
         "errors.attachmentLevelsChanged"
