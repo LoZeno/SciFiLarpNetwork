@@ -324,7 +324,14 @@ class Seed:
 
     def set_wait(self, seconds):
         path = "/game-settings/wait-times"
-        names = ("medicalAnalysis", "medicalChemistryLab", "biochemistryLab", "technicalWorkbench")
+        names = (
+            "medicalAnalysis",
+            "medicalChemistryLab",
+            "biochemistryLab",
+            "technicalWorkbench",
+            "itemIdentification",
+            "substanceIdentification",
+        )
         waits = {f"{name}Seconds": seconds for name in names}
         self.api.call("PUT", path, {"version": self.api.version(path), **waits})
 

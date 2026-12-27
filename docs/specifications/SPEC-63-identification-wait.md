@@ -2,7 +2,7 @@
 
 ## Purpose and scope
 
-Identifying an item or a substance answers at once today. This specification adds a short wait between reading the card and showing the result, with the loading animation of the workbenches, so that identification feels like the medical analysis and the workbenches.
+Identifying an item or a substance used to answer at once. This specification adds a short wait between reading the card and showing the result, with the loading animation of the workbenches, so that identification feels like the medical analysis and the workbenches.
 
 It covers the **Identify item** screen ([WEBFORM-19](legacy-features/webforms/WEBFORM-19-identify-item.md)) and the **Identify substance** screen, toxins included ([WEBFORM-20](legacy-features/webforms/WEBFORM-20-identify-substance.md), [WEBFORM-21](legacy-features/webforms/WEBFORM-21-identify-toxin.md)). Opening a datapad and the medical analysis do not change.
 
@@ -54,6 +54,13 @@ The **Wait times** section of the Game settings screen gets two more settings:
 - While it runs, a panel in front shows the workbench loading animation, “Identification in progress” (Italian “Identificazione in corso”) and a **Stop** button (Italian: **Interrompi**).
 - The result then opens in the same place as today. Leaving the page stops the identification.
 - When the result cannot be reached, the panel offers **Retry**, which asks for the result again and starts nothing.
+
+### Decided when it was built
+
+- An identification that another session asks for, or that was replaced, answers `errors.identificationStopped`, as a stopped analysis does.
+- A character who loses the skill during the wait gets `errors.characterSkillRequired`, because the screen itself is refused.
+- When the card replaces the running panel, the keyboard focus moves to the card's name, so that a late press of **Stop** does not close the result.
+- With a wait of 0, a substance that the character cannot identify is refused on the scan panel, where the other refusals show.
 
 ## Acceptance criteria
 
