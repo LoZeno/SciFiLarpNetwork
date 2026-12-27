@@ -155,6 +155,18 @@ public sealed class HackingPlugCardPrintTests
     }
 
     [Fact]
+    public async Task FailedLiveReloadKeepsTheWarningThatTheOldCardsMayNoLongerWork()
+    {
+        _api.SubmitFailures[PrintAction] = new HttpRequestException();
+        var screen = await PrintWithTheWindowClosedEarlyAsync();
+        _api.ReadFailure = new HttpRequestException("Refused.");
+
+        await _api.AnnounceAsync();
+
+        Assert.Equal(Text("hackingPlugs.cardsMayHaveChanged"), screen.StatusMessage);
+    }
+
+    [Fact]
     public async Task WindowClosedDuringAPrintStillSaysThatTheCardsWereSaved()
     {
         var screen = await PrintWithTheWindowClosedEarlyAsync();

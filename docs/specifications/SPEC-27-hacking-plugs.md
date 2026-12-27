@@ -92,7 +92,7 @@ The [hacking plug cards guide](../architecture/hacking-plug-cards.md) describes 
 - The list shows name, kind, level or boost and ceiling, usage mode, remaining uses, and whether the plug is archived. Archived plugs are hidden by default and clearly marked when shown.
 - Administrators can create and edit plugs, set the remaining uses, and archive and unarchive plugs. Archiving requires confirmation. Nothing is deleted.
 - **Preview cards** shows the cards of the listed plugs with the sample code, for readers too: at most 200, with the selected plug first. **Print cards…** is for administrators. It offers the listed plugs with only the selected one ticked, warns that the older cards of the ticked plugs stop working, and asks where to save the PDF before any code changes. When the answer is lost, or the window is closed during a print, the screen still says whether the older cards may have stopped working.
-- The screen updates itself through SignalR when a plug is used, made, edited, printed or archived. It keeps the selected plug, the page of its history, and the message shown. **Reload** stays, for when the live updates can't connect; the screen then says so.
+- The screen updates itself through SignalR when a plug is used, made, edited, printed or archived. It keeps the selected plug, the page of its history, and the message shown. **Reload** stays, for when the live updates can't connect; the screen then says so. A live reload that fails is explained on the same line, and the message shown stays.
 - Each plug has a use history: time, acting character, target category, challenge identifier, and whether the use was a guarantee or a boost.
 - All text is localized in English and Italian.
 

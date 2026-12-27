@@ -1,3 +1,5 @@
+using System.Net;
+using SciFiLarpNetwork.Management.Api;
 using SciFiLarpNetwork.Management.Localization;
 using SciFiLarpNetwork.Management.Tests.TestDoubles;
 using SciFiLarpNetwork.Management.ViewModels.HackingPlugs;
@@ -139,6 +141,62 @@ public sealed class HackingPlugLiveUpdateTests
         await api.ReconnectAsync();
 
         Assert.Equal((1, false), (screen.Plugs.Count, screen.HasLiveUpdatesNote));
+    }
+
+    [Theory]
+    [InlineData("en", "The network service is unavailable")]
+    [InlineData("it", "Il servizio di rete non è disponibile")]
+    public async Task FailedLiveReloadIsExplainedInTheNote(string locale, string expected)
+    {
+        var api = new FakeHackingPlugApi();
+        var screen = await OpenAsync(api, locale);
+        api.ReadFailure = new HttpRequestException("Refused.");
+
+        await api.AnnounceAsync();
+
+        Assert.Equal((expected, true), (screen.LiveUpdatesNote, screen.HasLiveUpdatesNote));
+    }
+
+    [Fact]
+    public async Task NextSuccessfulLiveReloadClearsTheFailure()
+    {
+        var api = new FakeHackingPlugApi();
+        var screen = await OpenAsync(api);
+        api.ReadFailure = new HttpRequestException("Refused.");
+        await api.AnnounceAsync();
+        api.ReadFailure = null;
+
+        await api.AnnounceAsync();
+
+        Assert.False(screen.HasLiveUpdatesNote);
+    }
+
+    [Fact]
+    public async Task ReloadButtonClearsTheFailureOfALiveReload()
+    {
+        var api = new FakeHackingPlugApi();
+        var screen = await OpenAsync(api);
+        api.ReadFailure = new HttpRequestException("Refused.");
+        await api.AnnounceAsync();
+        api.ReadFailure = null;
+
+        await screen.ReloadCommand.ExecuteAsync();
+
+        Assert.False(screen.HasLiveUpdatesNote);
+    }
+
+    [Fact]
+    public async Task LiveReloadRefusedBecauseTheSessionEndedReportsIt()
+    {
+        var api = new FakeHackingPlugApi();
+        var screen = await OpenAsync(api);
+        var hasExpired = false;
+        screen.SessionExpired += (_, _) => hasExpired = true;
+        api.ReadFailure = new ManagementApiException("errors.unauthorized", HttpStatusCode.Unauthorized);
+
+        await api.AnnounceAsync();
+
+        Assert.True(hasExpired);
     }
 
     [Theory]

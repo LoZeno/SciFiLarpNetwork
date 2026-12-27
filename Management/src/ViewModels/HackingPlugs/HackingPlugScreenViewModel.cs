@@ -130,10 +130,10 @@ public sealed class HackingPlugScreenViewModel : ScreenViewModel, IDisposable
 
     public string UsesPageText { get; private set; } = string.Empty;
 
-    /// <summary>Whether live updates are interrupted or unavailable, on its own line so no action hides it.</summary>
-    public string? LiveUpdatesNote => _liveUpdates.NoteKey is { } key ? Translate(key) : null;
+    /// <summary>Why the list may be out of date: live updates are missing or a live reload failed. It has its own line, so no action hides it.</summary>
+    public string? LiveUpdatesNote => DescribeNote(_liveUpdates);
 
-    public bool HasLiveUpdatesNote => _liveUpdates.NoteKey is not null;
+    public bool HasLiveUpdatesNote => LiveUpdatesNote is not null;
 
     public bool HasUses => Uses.Count > 0;
 
@@ -254,14 +254,7 @@ public sealed class HackingPlugScreenViewModel : ScreenViewModel, IDisposable
             return;
         }
 
-        try
-        {
-            await LoadPlugsAsync(_liveUpdates.MayReload);
-        }
-        catch (Exception failure) when (IsExpectedFailure(failure))
-        {
-            StatusMessage = Report(failure);
-        }
+        await ReloadLiveAsync(_liveUpdates, () => LoadPlugsAsync(_liveUpdates.MayReload));
     }
 
     private void NotifyLiveUpdatesNoteChanged()
@@ -293,6 +286,7 @@ public sealed class HackingPlugScreenViewModel : ScreenViewModel, IDisposable
 
         _collection = collection;
         IsLoaded = true;
+        _liveUpdates.OnLoaded();
         CanWrite = collection.FindAction("create-hacking-plug") is not null;
         ShowPlugs([.. (collection.Entities ?? []).Select(ToListItem)]);
         OnPropertyChanged(nameof(Placeholder));

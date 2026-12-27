@@ -129,6 +129,37 @@ public sealed class WorkbenchProductLiveUpdateTests
         Assert.EndsWith(expected, screen.StatusMessage, StringComparison.Ordinal);
     }
 
+    [Theory]
+    [InlineData(true, "The network service is unavailable")]
+    [InlineData(false, null)]
+    public async Task FailedLiveReloadIsExplainedInTheNoteUntilOneSucceeds(bool stillFails, string? expected)
+    {
+        var api = new FakeWorkbenchProductApi();
+        var screen = await OpenAsync(api);
+        api.LoadFailure = new HttpRequestException("Refused.");
+        await api.AnnounceAsync();
+        api.LoadFailure = stillFails ? api.LoadFailure : null;
+
+        await api.AnnounceAsync();
+
+        Assert.Equal(expected, screen.LiveUpdatesNote);
+    }
+
+    [Fact]
+    public async Task FailedLiveReloadKeepsTheStatusMessage()
+    {
+        var api = ApiWithThreeWaiting();
+        var screen = await OpenAsync(api);
+        SelectFirst(screen, 1);
+        await screen.PrintCommand.ExecuteAsync();
+        var status = screen.StatusMessage;
+        api.LoadFailure = new HttpRequestException("Refused.");
+
+        await api.AnnounceAsync();
+
+        Assert.Equal(status, screen.StatusMessage);
+    }
+
     [Fact]
     public async Task AnnouncementDuringAConfirmationIsShownWhenItCloses()
     {

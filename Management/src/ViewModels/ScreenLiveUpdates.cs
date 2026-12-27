@@ -9,7 +9,7 @@ namespace SciFiLarpNetwork.Management.ViewModels;
 /// </summary>
 /// <param name="interruptedKey">The text shown while the connection is retrying.</param>
 /// <param name="unavailableKey">The text shown when there are no live updates.</param>
-/// <param name="noteChanged">Runs when <see cref="NoteKey"/> changes.</param>
+/// <param name="noteChanged">Runs when <see cref="NoteKey"/> or <see cref="ReloadFailure"/> changes.</param>
 /// <param name="reload">Reloads what the screen shows; it must first ask <see cref="MayReload"/>.</param>
 internal sealed class ScreenLiveUpdates(string interruptedKey, string unavailableKey, Action noteChanged, Action reload) : IDisposable
 {
@@ -19,9 +19,13 @@ internal sealed class ScreenLiveUpdates(string interruptedKey, string unavailabl
     private bool _isDisposed;
     private bool _reloadPending;
     private int _userOperations;
+    private int _loads;
 
     /// <summary>The text that explains why live updates are missing, or <see langword="null"/> while they work.</summary>
     public string? NoteKey { get; private set; }
+
+    /// <summary>Why the last live reload failed, or <see langword="null"/> once the screen has loaded since.</summary>
+    public Exception? ReloadFailure { get; private set; }
 
     /// <summary>
     /// Starts listening once, when the screen's resource advertises live updates at <paramref name="href"/>. Without
@@ -135,6 +139,42 @@ internal sealed class ScreenLiveUpdates(string interruptedKey, string unavailabl
 
         _reloadPending = _userOperations > 0;
         return !_reloadPending;
+    }
+
+    /// <summary>
+    /// Runs a live reload. Its failure is kept for the note, unless a newer load was shown meanwhile, and does not
+    /// replace the status message, which may still tell what the user's last action did.
+    /// </summary>
+    /// <param name="load">Loads what the screen shows and calls <see cref="OnLoaded"/> once it is shown.</param>
+    /// <param name="isExpected">Whether the screen can tell the user about the failure.</param>
+    /// <param name="onFailed">Runs for every expected failure, also one that is not kept.</param>
+    public async Task ReloadAsync(Func<Task> load, Func<Exception, bool> isExpected, Action<Exception> onFailed)
+    {
+        var loads = _loads;
+        try
+        {
+            await load();
+        }
+        catch (Exception failure) when (isExpected(failure))
+        {
+            onFailed(failure);
+            if (loads == _loads)
+            {
+                ReloadFailure = failure;
+                noteChanged();
+            }
+        }
+    }
+
+    /// <summary>The screen shows a new load, so an earlier failed live reload no longer matters.</summary>
+    public void OnLoaded()
+    {
+        _loads++;
+        if (ReloadFailure is not null)
+        {
+            ReloadFailure = null;
+            noteChanged();
+        }
     }
 
     /// <summary>Stops listening. The connection closes in the background.</summary>
