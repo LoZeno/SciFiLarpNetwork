@@ -126,6 +126,52 @@ public sealed class HackingPlugScreenViewModelTests
         Assert.Single(screen.Plugs);
     }
 
+    [Theory]
+    [MemberData(nameof(LostAnswers))]
+    public async Task GivingUpAfterALostAnswerSaysThatThePlugMayExist(Exception lost)
+    {
+        _api.LostAnswers["create-hacking-plug"] = lost;
+        var screen = await OpenAsync();
+        _dialogs.OnEditor = FillAndSaveAsync;
+
+        await screen.NewCommand.ExecuteAsync();
+
+        Assert.Equal(
+            "The plug “Spike” may have been saved, but its code did not arrive. If the plug is in the list, choose Regenerate code to get a new one.",
+            screen.StatusMessage);
+    }
+
+    [Fact]
+    public async Task CodeIsShownEvenWhenTheDialogIsClosedDuringTheSave()
+    {
+        var screen = await OpenAsync();
+        _dialogs.OnEditor = SaveAndCloseAtOnce;
+        var answer = new TaskCompletionSource();
+        _api.SubmitDelay = answer.Task;
+        var creation = screen.NewCommand.ExecuteAsync();
+
+        answer.SetResult();
+        await creation;
+
+        Assert.Equal((FakeHackingPlugApi.Code, "Spike"), (_dialogs.LastCode?.Code, screen.Plugs.Single().Name));
+    }
+
+    [Fact]
+    public async Task RefusalIsShownEvenWhenTheDialogIsClosedDuringTheSave()
+    {
+        var screen = await OpenAsync();
+        _dialogs.OnEditor = SaveAndCloseAtOnce;
+        var answer = new TaskCompletionSource();
+        _api.SubmitDelay = answer.Task;
+        _api.SubmitFailures["create-hacking-plug"] = new ManagementApiException("errors.nameAlreadyUsed", HttpStatusCode.Conflict);
+        var creation = screen.NewCommand.ExecuteAsync();
+
+        answer.SetResult();
+        await creation;
+
+        Assert.Equal("This name is already used.", screen.StatusMessage);
+    }
+
     [Fact]
     public async Task CancelledDialogSendsNothing()
     {
@@ -222,6 +268,26 @@ public sealed class HackingPlugScreenViewModelTests
 
         Assert.Equal("The new code of the plug “Spike” did not arrive. The old code may no longer work. Choose Regenerate code again.",
             screen.StatusMessage);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task FailedHistoryDoesNotHideTheWarningAboutTheCode(bool failsLate)
+    {
+        var plug = _api.Add("Spike");
+        var screen = await OpenSelectedAsync();
+        _api.LostAnswers["regenerate-hacking-plug-code"] = new HttpRequestException();
+        var history = new TaskCompletionSource();
+        _api.UsesDelays[plug.Id] = failsLate ? history.Task : Task.FromException(new HttpRequestException());
+        await screen.RegenerateCodeCommand.ExecuteAsync();
+
+        history.SetException(new HttpRequestException());
+
+        Assert.Equal(
+            ("The new code of the plug “Spike” did not arrive. The old code may no longer work. Choose Regenerate code again.",
+                "The network service is unavailable"),
+            (screen.StatusMessage, screen.UsesPlaceholder));
     }
 
     [Fact]
@@ -379,6 +445,12 @@ public sealed class HackingPlugScreenViewModelTests
         editor.Name = "Spike";
         editor.LevelText = "3";
         return editor.SaveCommand.ExecuteAsync();
+    }
+
+    private static Task SaveAndCloseAtOnce(HackingPlugEditorViewModel editor)
+    {
+        _ = FillAndSaveAsync(editor);
+        return Task.CompletedTask;
     }
 
     private void AddPermanentBoost(string name, decimal boost, int ceiling)

@@ -1860,6 +1860,7 @@
   "hackingPlugs.confirmRegenerate": "Make a new code for the plug “{0}”? The old code stops working at once.",
   "hackingPlugs.codeTitle": "Code of the plug “{0}”",
   "hackingPlugs.codeIntro": "Write this code on the plug's prop. It is shown only now. If you lose it, regenerate it.",
+  "hackingPlugs.createUnanswered": "The plug “{0}” may have been saved, but its code did not arrive. If the plug is in the list, choose Regenerate code to get a new one.",
   "hackingPlugs.codeUnanswered": "The new code of the plug “{0}” did not arrive. The old code may no longer work. Choose Regenerate code again.",
   "hackingPlugs.codeNotShown": "The plug “{0}” was saved, but its code can't be shown again. Choose Regenerate code to get a new one.",
   "hackingPlugs.uses": "Use history",

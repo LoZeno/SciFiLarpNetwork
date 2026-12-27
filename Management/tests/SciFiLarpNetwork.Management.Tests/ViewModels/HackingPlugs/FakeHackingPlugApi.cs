@@ -27,6 +27,9 @@ internal sealed class FakeHackingPlugApi : IManagementApiClient
     /// <summary>One-shot failures, thrown after the named action was done, as when its answer is lost.</summary>
     public Dictionary<string, Exception> LostAnswers { get; } = [];
 
+    /// <summary>Delays every submission until the task ends.</summary>
+    public Task SubmitDelay { get; set; } = Task.CompletedTask;
+
     /// <summary>Runs before each submission, so a test can change the data as another user would.</summary>
     public Action<string>? BeforeSubmit { get; set; }
 
@@ -74,25 +77,19 @@ internal sealed class FakeHackingPlugApi : IManagementApiClient
         }
     }
 
-    public Task<SirenEntity> SubmitActionAsync(string apiBaseUrl, SirenAction action, JsonElement? body, string locale,
+    public async Task<SirenEntity> SubmitActionAsync(string apiBaseUrl, SirenAction action, JsonElement? body, string locale,
         CancellationToken cancellationToken = default)
     {
         Submissions.Add((action.Name, body));
+        await SubmitDelay;
         BeforeSubmit?.Invoke(action.Name);
         if (SubmitFailures.Remove(action.Name, out var failure))
         {
-            return Task.FromException<SirenEntity>(failure);
+            throw failure;
         }
 
-        try
-        {
-            var answer = Apply(action, body);
-            return LostAnswers.Remove(action.Name, out var lost) ? Task.FromException<SirenEntity>(lost) : Task.FromResult(answer);
-        }
-        catch (ManagementApiException exception)
-        {
-            return Task.FromException<SirenEntity>(exception);
-        }
+        var answer = Apply(action, body);
+        return LostAnswers.Remove(action.Name, out var lost) ? throw lost : answer;
     }
 
     public Task<byte[]> GetImageAsync(string apiBaseUrl, string href, string locale, CancellationToken cancellationToken = default) =>

@@ -53,6 +53,26 @@ public sealed class HackingPlugWindowTests
     });
 
     [Fact]
+    public Task SaveCanFinishAfterItsWindowIsClosed() => AvaloniaUi.Run(async () =>
+    {
+        var answer = new TaskCompletionSource<bool>();
+        var editor = new HackingPlugEditorViewModel(new JsonLocalizer(), "en", "hackingPlugs.new", _ => answer.Task)
+        {
+            Name = "Spike",
+            LevelText = "3"
+        };
+        var window = new HackingPlugEditorWindow(editor);
+        window.Show();
+        var save = editor.SaveCommand.ExecuteAsync();
+        window.Close();
+
+        answer.SetResult(true);
+        await save;
+
+        Assert.Equal((true, null), (editor.IsSaved, editor.ErrorMessage));
+    });
+
+    [Fact]
     public Task EditorHidesTheUsesOfAPermanentPlug() => AvaloniaUi.Run(() =>
     {
         var window = new HackingPlugEditorWindow(Editor("en"));

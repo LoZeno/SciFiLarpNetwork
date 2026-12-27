@@ -23,6 +23,7 @@ public sealed class HackingPlugScreenViewModel : ScreenViewModel
     private SirenEntity? _usesPage;
     private HackingPlugListItem? _selectedPlug;
     private bool _showArchived;
+    private string? _usesFailure;
     private int _plugsGeneration;
     private int _usesGeneration;
 
@@ -38,8 +39,7 @@ public sealed class HackingPlugScreenViewModel : ScreenViewModel
         _dialogs = dialogs;
         _plugsHref = plugsHref;
         ReloadCommand = Command(LoadPlugsAsync, () => true);
-        _loadUsesCommand = Command(() => LoadUsesAsync(SelectedPlug?.Resource.FindLinkHref(SirenRelations.HackingPlugUses)),
-            () => SelectedPlug is not null);
+        _loadUsesCommand = Command(LoadSelectedUsesAsync, () => SelectedPlug is not null);
         NewCommand = Command(CreateAsync, () => CanWrite && !IsBusy);
         EditCommand = Command(EditAsync, () => CanActOnSelected("update-hacking-plug"));
         RegenerateCodeCommand = Command(RegenerateCodeAsync, () => CanActOnSelected("regenerate-hacking-plug-code"));
@@ -112,6 +112,7 @@ public sealed class HackingPlugScreenViewModel : ScreenViewModel
     public bool HasPlaceholder => Placeholder is not null;
 
     public string? UsesPlaceholder => SelectedPlug is null ? Translate("hackingPlugs.selectPlug")
+        : _usesFailure is not null ? _usesFailure
         : _usesPage is not null && Uses.Count == 0 ? Translate("hackingPlugs.usesEmpty")
         : null;
 
@@ -222,6 +223,29 @@ public sealed class HackingPlugScreenViewModel : ScreenViewModel
         NotifyCommandsChanged();
     }
 
+    /// <summary>
+    /// Loads the history of a plug that was just selected. A failure is shown in place of the history, because the
+    /// status message may still tell what happened to the code of the plug.
+    /// </summary>
+    private async Task LoadSelectedUsesAsync()
+    {
+        var plug = SelectedPlug;
+        try
+        {
+            await LoadUsesAsync(plug?.Resource.FindLinkHref(SirenRelations.HackingPlugUses));
+        }
+        catch (Exception failure) when (IsExpectedFailure(failure)
+                                        && failure is not ManagementApiException { StatusCode: HttpStatusCode.Unauthorized })
+        {
+            if (ReferenceEquals(plug, SelectedPlug))
+            {
+                _usesFailure = Report(failure);
+                OnPropertyChanged(nameof(UsesPlaceholder));
+                OnPropertyChanged(nameof(HasUsesPlaceholder));
+            }
+        }
+    }
+
     /// <summary>Loads a page of the history. Only the newest load is shown, so a slow answer never shows another plug's uses.</summary>
     private async Task LoadUsesAsync(string? href)
     {
@@ -240,6 +264,7 @@ public sealed class HackingPlugScreenViewModel : ScreenViewModel
             _usesGeneration++;
         }
 
+        _usesFailure = null;
         _usesPage = page;
         ReplaceAll(Uses, (page?.Entities ?? []).Select(ToUseListItem));
         UsesPageText = page is null ? string.Empty : PageText(SirenProperties.Read<HackingPlugUsesProperties>(page.Properties));
@@ -255,7 +280,8 @@ public sealed class HackingPlugScreenViewModel : ScreenViewModel
 
     /// <summary>
     /// Creates a plug. Every save of one dialog sends the same identifier, so saving again after a lost answer never
-    /// makes a second plug; the list is loaded again even when the user gives up, because the plug may exist.
+    /// makes a second plug. The window can be closed during a save, so the save is awaited here too: its code is shown
+    /// only once. When the user gives up after a lost answer, the message says that the plug may exist.
     /// </summary>
     private async Task CreateAsync()
     {
@@ -263,21 +289,46 @@ public sealed class HackingPlugScreenViewModel : ScreenViewModel
         var plugId = Guid.NewGuid();
         var creation = new Creation();
         var editor = new HackingPlugEditorViewModel(Localizer, Locale, "hackingPlugs.new",
-            editor => SubmitEditorAsync(editor, async () =>
-            {
-                creation.IsSent = true;
-                creation.Answer = await SubmitAsync(action, editor.CreateBody(plugId));
-            }, null));
+            editor => creation.Save = SubmitEditorAsync(editor, () => SendAsync(editor), null));
         await _dialogs.ShowEditorAsync(editor);
+        if (creation.Save is not { } save)
+        {
+            return;
+        }
+
+        var isClosedEarly = !save.IsCompleted;
+        await save;
         if (creation.Answer is { } answer)
         {
             await ShowCodeAndReloadAsync(answer);
         }
-        else if (creation.IsSent)
+        else if (creation.MayExist)
         {
-            await LoadPlugsAsync();
+            await ReloadAsync(string.Format(CultureInfo.CurrentCulture, Translate("hackingPlugs.createUnanswered"), editor.Name.Trim()));
+        }
+        else if (isClosedEarly)
+        {
+            StatusMessage = editor.ErrorMessage;
+        }
+
+        async Task SendAsync(HackingPlugEditorViewModel sender)
+        {
+            try
+            {
+                creation.Answer = await SubmitAsync(action, sender.CreateBody(plugId));
+            }
+            catch (Exception failure) when (IsUnanswered(failure))
+            {
+                creation.MayExist = true;
+                throw;
+            }
         }
     }
+
+    /// <summary>Whether the server may have done what was asked, although no usable answer came back.</summary>
+    private static bool IsUnanswered(Exception failure) =>
+        failure is HttpRequestException or TaskCanceledException or JsonException
+            or ManagementApiException { StatusCode: >= HttpStatusCode.InternalServerError };
 
     private async Task EditAsync()
     {
@@ -319,8 +370,7 @@ public sealed class HackingPlugScreenViewModel : ScreenViewModel
         {
             answer = await SubmitAsync(action, JsonSerializer.SerializeToElement(new { version }));
         }
-        catch (Exception failure) when (failure is HttpRequestException or TaskCanceledException
-                                            or ManagementApiException { StatusCode: >= HttpStatusCode.InternalServerError })
+        catch (Exception failure) when (IsUnanswered(failure))
         {
             await ReloadAsync(string.Format(CultureInfo.CurrentCulture, Translate("hackingPlugs.codeUnanswered"), item.Plug.Name));
             return;
@@ -401,7 +451,11 @@ public sealed class HackingPlugScreenViewModel : ScreenViewModel
     /// <summary>How far the creation of a plug came while its dialog was open.</summary>
     private sealed class Creation
     {
-        public bool IsSent { get; set; }
+        /// <summary>The latest save, which may still run after the dialog was closed.</summary>
+        public Task<bool>? Save { get; set; }
+
+        /// <summary>Whether the answer to a save was lost, so the plug may exist.</summary>
+        public bool MayExist { get; set; }
 
         public SirenEntity? Answer { get; set; }
     }
