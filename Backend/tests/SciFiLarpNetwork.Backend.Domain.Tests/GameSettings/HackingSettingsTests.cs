@@ -1,0 +1,60 @@
+using SciFiLarpNetwork.Backend.Domain.GameSettings;
+
+namespace SciFiLarpNetwork.Backend.Tests.Domain.GameSettings;
+
+public sealed class HackingSettingsTests
+{
+    private static readonly (Func<int, HackingSettings> With, int Minimum, int Maximum)[] Numbers =
+    [
+        (value => HackingSettings.Default with { PenaltyCharacterCount = value }, 0, 31),
+        (value => HackingSettings.Default with { MaxKeystrokesPerSecond = value }, 1, 20),
+        (value => HackingSettings.Default with { RequiredHitsBase = value }, 0, 50),
+        (value => HackingSettings.Default with { RequiredHitsPerDifficulty = value }, 0, 20),
+        (value => HackingSettings.Default with { DurationBaseSeconds = value }, 0, 600),
+        (value => HackingSettings.Default with { DurationSecondsPerLevel = value }, 0, 120),
+        (value => HackingSettings.Default with { CooldownSecondsPerDifficulty = value }, 0, 900),
+        (value => HackingSettings.Default with { EncryptionSecondsPerLevel = value }, 0, 300)
+    ];
+
+    public static TheoryData<HackingSettings> AtTheLimits =>
+        [.. Numbers.SelectMany(number => new[] { number.With(number.Minimum), number.With(number.Maximum) })];
+
+    public static TheoryData<HackingSettings> OutsideTheLimits =>
+        [.. Numbers.SelectMany(number => new[] { number.With(number.Minimum - 1), number.With(number.Maximum + 1) })];
+
+    [Fact]
+    public void DefaultsAreThoseOfTheSpecification() =>
+        Assert.Equal(new HackingSettings(0, 3, 4, 1, 44, 12, 120, 30, false), HackingSettings.Default);
+
+    [Theory]
+    [MemberData(nameof(AtTheLimits))]
+    public void NumberAtItsLimitIsAllowed(HackingSettings settings) => Assert.True(settings.IsWithinLimits());
+
+    [Theory]
+    [MemberData(nameof(OutsideTheLimits))]
+    public void NumberOutsideItsLimitsIsNotAllowed(HackingSettings settings) => Assert.False(settings.IsWithinLimits());
+
+    [Theory]
+    [InlineData(0, 0, false)]
+    [InlineData(1, 0, true)]
+    [InlineData(0, 1, true)]
+    public void DifficultyOneNeedsAHit(int hitsBase, int hitsPerDifficulty, bool asks) =>
+        Assert.Equal(asks, (HackingSettings.Default with
+        {
+            RequiredHitsBase = hitsBase,
+            RequiredHitsPerDifficulty = hitsPerDifficulty
+        }).AskForAHit());
+
+    [Theory]
+    [InlineData(9, 0, false)]
+    [InlineData(4, 5, false)]
+    [InlineData(10, 0, true)]
+    [InlineData(5, 5, true)]
+    [InlineData(0, 10, true)]
+    public void LevelOneNeedsTenSeconds(int baseSeconds, int secondsPerLevel, bool isEnough) =>
+        Assert.Equal(isEnough, (HackingSettings.Default with
+        {
+            DurationBaseSeconds = baseSeconds,
+            DurationSecondsPerLevel = secondsPerLevel
+        }).GiveLevelOneEnoughTime());
+}

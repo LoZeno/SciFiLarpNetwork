@@ -38,7 +38,8 @@ public sealed class GameSettingsController(
         [
             Resources.Item(WaitTimesPath, WaitTimesTitle),
             Resources.Item(FailureUsesUpInputsPath, FailureUsesUpInputsTitle),
-            Resources.Item(OpenToEveryonePath, OpenToEveryoneTitle)
+            Resources.Item(OpenToEveryonePath, OpenToEveryoneTitle),
+            Resources.Item(HackingSettingsController.SectionPath, HackingSettingsController.SectionTitle)
         ]));
 
     [Authorize(Policy = AdministratorAuthorizationPolicies.Read)]

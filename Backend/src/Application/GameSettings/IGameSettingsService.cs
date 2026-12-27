@@ -1,11 +1,12 @@
 namespace SciFiLarpNetwork.Backend.Application.GameSettings;
 
 /// <summary>
-/// Reads and saves one section of the game settings (SPEC-55). Each section has its own version, so saving one never
+/// Reads and saves one section of the game settings (SPEC-55, SPEC-26). Each section has its own version, so saving one never
 /// conflicts with another.
 /// </summary>
 /// <typeparam name="TValues">The section: <see cref="Domain.GameSettings.WaitTimes"/>,
-/// <see cref="Domain.GameSettings.FailureUsesUpInputs"/> or <see cref="Domain.GameSettings.OpenToEveryone"/>.</typeparam>
+/// <see cref="Domain.GameSettings.FailureUsesUpInputs"/>, <see cref="Domain.GameSettings.OpenToEveryone"/> or
+/// <see cref="Domain.GameSettings.HackingSettings"/>.</typeparam>
 public interface IGameSettingsService<TValues>
     where TValues : class
 {

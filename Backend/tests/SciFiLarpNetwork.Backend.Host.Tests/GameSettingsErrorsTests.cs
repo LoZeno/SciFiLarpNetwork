@@ -7,6 +7,9 @@ public sealed class GameSettingsErrorsTests
 {
     [Theory]
     [InlineData(GameSettingsOutcome.InvalidWaitTime, 400, "errors.invalidWaitTime")]
+    [InlineData(GameSettingsOutcome.InvalidHackingSetting, 400, "errors.invalidHackingSetting")]
+    [InlineData(GameSettingsOutcome.NoRequiredHits, 400, "errors.noRequiredHits")]
+    [InlineData(GameSettingsOutcome.HackingTimeTooShort, 400, "errors.hackingTimeTooShort")]
     [InlineData(GameSettingsOutcome.StaleVersion, 409, "errors.staleVersion")]
     [InlineData(GameSettingsOutcome.PersistenceFailed, 503, "errors.gameSettingsNotSaved")]
     public void OutcomeHasItsStableCode(GameSettingsOutcome outcome, int statusCode, string code)

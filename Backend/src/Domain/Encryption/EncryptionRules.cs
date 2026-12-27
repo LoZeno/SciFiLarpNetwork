@@ -8,7 +8,6 @@ public static class EncryptionRules
 
     public const int RequestCodeLength = 6;
 
-    /// <summary>The level a helper gives.</summary>
-    /// <param name="improvements">How many times the helper has a skill with Improves Cybersecurity.</param>
-    public static int LevelOf(int improvements) => 1 + improvements;
+    /// <summary>The lowest level a helper gives.</summary>
+    public const int MinimumLevel = 1;
 }

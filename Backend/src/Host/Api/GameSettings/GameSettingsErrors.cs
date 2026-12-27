@@ -7,12 +7,18 @@ namespace SciFiLarpNetwork.Backend.Api.GameSettings;
 public static class GameSettingsErrors
 {
     public const string InvalidWaitTime = "errors.invalidWaitTime";
+    public const string InvalidHackingSetting = "errors.invalidHackingSetting";
+    public const string NoRequiredHits = "errors.noRequiredHits";
+    public const string HackingTimeTooShort = "errors.hackingTimeTooShort";
     public const string GameSettingsNotSaved = "errors.gameSettingsNotSaved";
 
     public static ApiException ToApiException(GameSettingsOutcome outcome) =>
         outcome switch
         {
             GameSettingsOutcome.InvalidWaitTime => Create(StatusCodes.Status400BadRequest, InvalidWaitTime),
+            GameSettingsOutcome.InvalidHackingSetting => Create(StatusCodes.Status400BadRequest, InvalidHackingSetting),
+            GameSettingsOutcome.NoRequiredHits => Create(StatusCodes.Status400BadRequest, NoRequiredHits),
+            GameSettingsOutcome.HackingTimeTooShort => Create(StatusCodes.Status400BadRequest, HackingTimeTooShort),
             GameSettingsOutcome.StaleVersion => Create(StatusCodes.Status409Conflict, CatalogErrors.StaleVersion),
             GameSettingsOutcome.PersistenceFailed => Create(StatusCodes.Status503ServiceUnavailable, GameSettingsNotSaved),
             _ => throw new ArgumentOutOfRangeException(nameof(outcome), outcome, "A successful outcome is not an error.")
