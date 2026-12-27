@@ -47,6 +47,9 @@ public sealed class EventPrintsDatabaseCollection : ICollectionFixture<Administr
 [CollectionDefinition("GameSettings database")]
 public sealed class GameSettingsDatabaseCollection : ICollectionFixture<AdministratorAuthenticationFactory>;
 
+[CollectionDefinition("HackingPlugs database")]
+public sealed class HackingPlugsDatabaseCollection : ICollectionFixture<AdministratorAuthenticationFactory>;
+
 [CollectionDefinition("Items database")]
 public sealed class ItemsDatabaseCollection : ICollectionFixture<AdministratorAuthenticationFactory>;
 

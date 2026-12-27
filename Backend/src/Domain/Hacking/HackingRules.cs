@@ -15,7 +15,9 @@ public static class HackingRules
 
     /// <param name="hackingLevel"><see langword="null"/> for a character that can't hack, which a plug doesn't change.</param>
     /// <param name="plugBoost">The levels a plug adds; 0 without one.</param>
-    public static decimal? EffectiveLevel(int? hackingLevel, decimal plugBoost) => hackingLevel + plugBoost;
+    public static decimal? EffectiveLevel(int? hackingLevel, decimal plugBoost) =>
+        // A boost has no maximum, so the largest one would overflow the sum.
+        hackingLevel + Math.Min(plugBoost, decimal.MaxValue - int.MaxValue);
 
     public static long RequiredHits(HackingSettings settings, int difficulty) =>
         Math.Max(1, settings.RequiredHitsBase + ((long)settings.RequiredHitsPerDifficulty * difficulty));

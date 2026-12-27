@@ -31,6 +31,10 @@ using SciFiLarpNetwork.Backend.Application.EventPrints;
 using SciFiLarpNetwork.Backend.Application.EventSourcing;
 using SciFiLarpNetwork.Backend.Application.Copies;
 using SciFiLarpNetwork.Backend.Application.GameSettings;
+using SciFiLarpNetwork.Backend.Application.HackingPlugs;
+using SciFiLarpNetwork.Backend.Domain.Events.HackingPlugEvents;
+using SciFiLarpNetwork.Backend.Infrastructure.HackingPlugs;
+using SciFiLarpNetwork.Backend.Infrastructure.HackingPlugs.HackingPlugDocuments;
 using SciFiLarpNetwork.Backend.Application.Items;
 using SciFiLarpNetwork.Backend.Application.LarpEvents;
 using SciFiLarpNetwork.Backend.Application.MedicalAnalyses;
@@ -168,6 +172,9 @@ public static class DependencyInjection
         AddGameSettings(services, GameSettingsStreams.OpenToEveryone);
         AddGameSettings(services, GameSettingsStreams.Hacking);
         services.AddSingleton<ICharacterInboxService, CharacterInboxService>();
+        services.AddSingleton<IHackingPlugService, HackingPlugService>();
+        services.AddSingleton<IHackingPlugHistory, HackingPlugHistory>();
+        services.AddSingleton<IHackingPlugUses, HackingPlugUses>();
         services.AddSingleton<IConditionService, ConditionService>();
         services.AddSingleton<ICharacterConditionService, CharacterConditionService>();
         services.AddSingleton<ICharacterCardService, CharacterCardService>();
@@ -554,6 +561,28 @@ public static class DependencyInjection
 
             options.Schema.For<ConditionDocument>()
                 .UniqueIndex(UniqueIndexType.Computed, condition => condition.NormalizedName);
+
+            options.Events.AddEventType<HackingPlugCreated>();
+            options.Events.AddEventType<HackingPlugDetailsChanged>();
+            options.Events.AddEventType<HackingPlugCodeRegenerated>();
+            options.Events.AddEventType<HackingPlugUsed>();
+            options.Events.AddEventType<HackingPlugArchived>();
+            options.Events.AddEventType<HackingPlugUnarchived>();
+
+            // Plug commands query this write model (unique names), and lists show a change right after it is saved.
+            options.Projections.Add<HackingPlugProjection>(ProjectionLifecycle.Inline);
+
+            // A game master who sees the remaining uses drop finds the use in the history at once.
+            options.Projections.Add<HackingPlugUseProjection>(ProjectionLifecycle.Inline);
+
+            options.Schema.For<HackingPlugDocument>()
+                .UniqueIndex(UniqueIndexType.Computed, plug => plug.NormalizedName);
+
+            options.Schema.For<HackingPlugUseDocument>().Index(use => use.PlugId);
+
+            // Starting a challenge finds the plug by the hash of its code.
+            options.Schema.For<HackingPlugSecretDocument>()
+                .UniqueIndex(UniqueIndexType.Computed, secret => secret.CodeHash);
 
             options.Events.AddEventType<MedicalAnalysisStarted>();
             options.Events.AddEventType<MedicalAnalysisStopped>();

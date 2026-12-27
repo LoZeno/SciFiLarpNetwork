@@ -102,7 +102,14 @@ public sealed class MissingRequiredFieldTests(AdministratorAuthenticationFactory
                 "medicalChemistryLab":true,"biochemistryLab":true}
                 """
             },
-            { "POST", $"{ApiPath}/workbench-products/print", $$"""{"printId":"{{Guid.NewGuid():D}}"}""" },
+            { "POST", $"{ApiPath}/hacking-plugs", """{"name":"X","kind":"guarantee","level":1,"usageMode":"permanent"}""" },
+            { "POST", $"{ApiPath}/hacking-plugs", $$"""{"plugId":"{{Guid.NewGuid():D}}","name":"X","level":1,"usageMode":"permanent"}""" },
+            { "POST", $"{ApiPath}/hacking-plugs", $$"""{"plugId":"{{Guid.NewGuid():D}}","name":"X","kind":"guarantee","level":1}""" },
+            { "PUT", $"{ApiPath}/hacking-plugs/{Guid.NewGuid():D}", """{"name":"X","kind":"guarantee","level":1,"usageMode":"permanent"}""" },
+            { "PUT", $"{ApiPath}/hacking-plugs/{Guid.NewGuid():D}", """{"version":1,"name":"X","level":1,"usageMode":"permanent"}""" },
+            { "PUT", $"{ApiPath}/hacking-plugs/{Guid.NewGuid():D}", """{"version":1,"name":"X","kind":"guarantee","level":1}""" },
+            { "POST", $"{ApiPath}/hacking-plugs/{Guid.NewGuid():D}/code", "{}" },
+            { "POST", $"{ApiPath}/workbench-products/print",$$"""{"printId":"{{Guid.NewGuid():D}}"}""" },
             { "POST", $"{ApiPath}/workbench-products/{Guid.NewGuid():D}/hand-over", """{"pickupCode":"ABC234"}""" },
             {
                 "POST", $"{ApiPath}/workbench-products/{Guid.NewGuid():D}/cancel",
