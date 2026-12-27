@@ -325,19 +325,21 @@ public sealed class HackingPlugScreenViewModel : ScreenViewModel, IDisposable
 
     /// <summary>
     /// Loads the shown page of the selected plug's history, or its first page. A failure is shown in place of the
-    /// history, because the status message may still tell what happened to the plug.
+    /// history, because the status message may still tell what happened to the plug. The failure of an older load than
+    /// the newest is not shown.
     /// </summary>
     private async Task LoadSelectedUsesAsync()
     {
-        var plug = SelectedPlug;
+        var generation = ++_usesGeneration;
         try
         {
-            await LoadUsesAsync(_usesPage?.FindLinkHref("self") ?? plug?.Resource.FindLinkHref(SirenRelations.HackingPlugUses));
+            await LoadUsesAsync(
+                _usesPage?.FindLinkHref("self") ?? SelectedPlug?.Resource.FindLinkHref(SirenRelations.HackingPlugUses), generation);
         }
         catch (Exception failure) when (IsExpectedFailure(failure)
                                         && failure is not ManagementApiException { StatusCode: HttpStatusCode.Unauthorized })
         {
-            if (ReferenceEquals(plug, SelectedPlug))
+            if (generation == _usesGeneration)
             {
                 _usesFailure = Report(failure);
                 OnPropertyChanged(nameof(UsesPlaceholder));
@@ -346,10 +348,11 @@ public sealed class HackingPlugScreenViewModel : ScreenViewModel, IDisposable
         }
     }
 
+    private Task LoadUsesAsync(string? href) => LoadUsesAsync(href, ++_usesGeneration);
+
     /// <summary>Loads a page of the history. Only the newest load is shown, so a slow answer never shows another plug's uses.</summary>
-    private async Task LoadUsesAsync(string? href)
+    private async Task LoadUsesAsync(string? href, int generation)
     {
-        var generation = ++_usesGeneration;
         var page = await GetAsync(href ?? throw MissingAction());
         if (generation == _usesGeneration)
         {

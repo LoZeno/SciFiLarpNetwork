@@ -131,6 +131,24 @@ public sealed class HackingPlugLiveUpdateTests
     }
 
     [Fact]
+    public async Task LiveHistoryLoadThatFailsAfterTheUsersPageIsShownStaysQuiet()
+    {
+        var api = new FakeHackingPlugApi { PageSize = 1 };
+        var plug = api.Add("Spike");
+        plug.Uses.AddRange([("Kira", "inbox"), ("Vos", "storage")]);
+        var screen = await OpenSelectedAsync(api);
+        var history = new TaskCompletionSource();
+        api.UsesDelays[plug.Id] = history.Task;
+        await api.AnnounceAsync();
+        api.UsesDelays.Remove(plug.Id);
+        await screen.NextUsesCommand.ExecuteAsync();
+
+        history.SetException(new HttpRequestException("Refused."));
+
+        Assert.Equal(("Vos", null), (screen.Uses.Single().Character, screen.UsesPlaceholder));
+    }
+
+    [Fact]
     public async Task ReconnectingReloadsTheListAndRemovesTheNote()
     {
         var api = new FakeHackingPlugApi();
