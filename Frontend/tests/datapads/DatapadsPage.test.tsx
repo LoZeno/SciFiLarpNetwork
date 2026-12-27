@@ -272,7 +272,9 @@ describe('Datapads page (WEBFORM-17, WEBFORM-18)', () => {
       await screen.findByText('This code is not recognized.');
       const field = screen.getByLabelText<HTMLInputElement>('Access code');
 
-      expect([field.selectionStart, field.selectionEnd]).toEqual([0, 'LOG124'.length]);
+      await waitFor(() =>
+        expect([field.selectionStart, field.selectionEnd]).toEqual([0, 'LOG124'.length]),
+      );
     });
 
     it('opens another datapad', async () => {
