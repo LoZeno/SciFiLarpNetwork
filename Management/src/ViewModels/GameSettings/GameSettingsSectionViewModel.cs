@@ -15,15 +15,19 @@ namespace SciFiLarpNetwork.Management.ViewModels.GameSettings;
 public sealed class GameSettingsSectionViewModel : ObservableViewModel
 {
     private const string SaveAction = "save-game-settings";
+    private const string PreviewAction = "preview-hacking-settings";
     private readonly GameSettingsScreenViewModel _screen;
+    private readonly AsyncCommand _previewCommand;
     private SirenEntity? _latest;
     private GameSettingsSectionProperties? _saved;
     private long _editedVersion;
+    private SirenAction? _previewAction;
 
     internal GameSettingsSectionViewModel(GameSettingsScreenViewModel screen, string href)
     {
         _screen = screen;
         Href = href;
+        _previewCommand = new AsyncCommand(ShowPreviewAsync, screen.ReportUnexpectedFailure);
         SaveCommand = new AsyncCommand(() => screen.SaveAsync(this), screen.ReportUnexpectedFailure,
             () => CanEdit && Rows.Any(row => row.IsChanged) && Rows.All(row => row.Value is not null));
         RestoreDefaultsCommand = new AsyncCommand(() => screen.RestoreDefaultsAsync(this), screen.ReportUnexpectedFailure,
@@ -39,6 +43,11 @@ public sealed class GameSettingsSectionViewModel : ObservableViewModel
     public string Description => _saved?.Description ?? string.Empty;
 
     public ObservableCollection<IGameSettingRow> Rows { get; } = [];
+
+    /// <summary>What the edited values give, or <see langword="null"/> in a section without a preview.</summary>
+    public HackingPreviewViewModel? Preview { get; private set; }
+
+    public bool HasPreview => Preview is not null;
 
     /// <summary>Whether the user may change the section now: the API offers it and nothing is running.</summary>
     public bool CanEdit => Save is not null && !_screen.IsBusy;
@@ -61,6 +70,7 @@ public sealed class GameSettingsSectionViewModel : ObservableViewModel
         _saved = SirenProperties.Read<GameSettingsSectionProperties>(section.Properties);
         _editedVersion = _saved.Version;
         Save = section.FindAction(SaveAction);
+        _previewAction = section.FindAction(PreviewAction);
         foreach (var row in Rows)
         {
             row.PropertyChanged -= OnRowChanged;
@@ -74,9 +84,7 @@ public sealed class GameSettingsSectionViewModel : ObservableViewModel
             Rows.Add(row);
         }
 
-        OnPropertyChanged(nameof(Title));
-        OnPropertyChanged(nameof(Description));
-        NotifyCommandsChanged();
+        NotifyShown();
     }
 
     /// <summary>
@@ -98,12 +106,10 @@ public sealed class GameSettingsSectionViewModel : ObservableViewModel
             row.Relabel();
         }
 
-        OnPropertyChanged(nameof(Title));
-        OnPropertyChanged(nameof(Description));
-        NotifyCommandsChanged();
+        NotifyShown();
     }
 
-    internal JsonElement EditedBody() => Body(Rows.Select(row => KeyValuePair.Create(row.Name, row.Value)));
+    internal JsonElement EditedBody() => Body(EditedValues());
 
     internal JsonElement DefaultsBody() =>
         Body(_saved!.Defaults.EnumerateObject().Select(setting => KeyValuePair.Create(setting.Name, (object?)setting.Value)));
@@ -116,6 +122,32 @@ public sealed class GameSettingsSectionViewModel : ObservableViewModel
         DiscardCommand.NotifyCanExecuteChanged();
     }
 
+    private void NotifyShown()
+    {
+        OnPropertyChanged(nameof(Title));
+        OnPropertyChanged(nameof(Description));
+        NotifyCommandsChanged();
+        if (_previewAction is not null && Preview is null)
+        {
+            Preview = new HackingPreviewViewModel(_screen);
+            OnPropertyChanged(nameof(Preview));
+            OnPropertyChanged(nameof(HasPreview));
+        }
+
+        Preview?.Relabel();
+        _previewCommand.Execute(null);
+    }
+
+    private Task ShowPreviewAsync() =>
+        Preview is { } preview && _previewAction is { } action
+            ? preview.ShowAsync(action, Rows.All(row => row.Value is not null)
+                ? JsonSerializer.SerializeToElement(new Dictionary<string, object?>(EditedValues()))
+                : null)
+            : Task.CompletedTask;
+
+    private IEnumerable<KeyValuePair<string, object?>> EditedValues() =>
+        Rows.Select(row => KeyValuePair.Create(row.Name, row.Value));
+
     private JsonElement Body(IEnumerable<KeyValuePair<string, object?>> settings) =>
         JsonSerializer.SerializeToElement(
             new Dictionary<string, object?>(settings) { ["version"] = _editedVersion });
@@ -123,9 +155,16 @@ public sealed class GameSettingsSectionViewModel : ObservableViewModel
     private IGameSettingRow CreateRow(JsonProperty setting)
     {
         var defaultValue = _saved!.Defaults.GetProperty(setting.Name);
-        return setting.Value.ValueKind == JsonValueKind.Number
-            ? new WaitTimeRowViewModel(setting.Name, setting.Value.GetInt32(), defaultValue.GetInt32(), _screen.TranslateText)
-            : new SwitchRowViewModel(setting.Name, setting.Value.GetBoolean(), defaultValue.GetBoolean(), _screen.TranslateText);
+        if (setting.Value.ValueKind != JsonValueKind.Number)
+        {
+            return new SwitchRowViewModel(setting.Name, setting.Value.GetBoolean(), defaultValue.GetBoolean(), _screen.TranslateText);
+        }
+
+        var (limits, errorKey) = _saved.Limits is { } listed
+            ? (listed[setting.Name], "gameSettings.invalidNumber")
+            : (NumberLimits.WaitTimeSeconds, "errors.invalidWaitTime");
+        return new NumberRowViewModel(setting.Name, setting.Value.GetInt32(), defaultValue.GetInt32(), limits, errorKey,
+            _screen.TranslateText);
     }
 
     private Task DiscardAsync()
@@ -134,5 +173,12 @@ public sealed class GameSettingsSectionViewModel : ObservableViewModel
         return Task.CompletedTask;
     }
 
-    private void OnRowChanged(object? sender, PropertyChangedEventArgs e) => NotifyCommandsChanged();
+    private void OnRowChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        NotifyCommandsChanged();
+        if (e.PropertyName is nameof(NumberRowViewModel.Text) or nameof(SwitchRowViewModel.IsOn))
+        {
+            _previewCommand.Execute(null);
+        }
+    }
 }

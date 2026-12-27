@@ -239,7 +239,7 @@ public sealed class ScreenLayoutTests
             .ToArray();
 
         window.Close();
-        Assert.Equal(Enumerable.Repeat(canWrite, 15), inputs);
+        Assert.Equal(Enumerable.Repeat(canWrite, 24), inputs);
     });
 
     private static IEnumerable<string> MisalignedHeadings(Control view, string headingsName, string listName)
@@ -583,8 +583,10 @@ public sealed class ScreenLayoutTests
         }
     }
 
+    /// <summary>The open screen, not the views inside it.</summary>
     private static UserControl ScreenView(MainWindow window) =>
-        window.GetVisualDescendants().OfType<UserControl>().Single(view => view.IsEffectivelyVisible);
+        window.GetVisualDescendants().OfType<UserControl>()
+            .Single(view => view.IsEffectivelyVisible && view.FindAncestorOfType<UserControl>() is null);
 
     /// <summary>Rows of a list may lie outside the list: the list scrolls them into view.</summary>
     private static bool IsScrolledContent(Control view, Control control) =>

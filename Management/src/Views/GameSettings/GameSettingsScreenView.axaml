@@ -3,6 +3,7 @@
     xmlns="https://github.com/avaloniaui"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:conv="using:SciFiLarpNetwork.Management.Views.Converters"
+    xmlns:views="using:SciFiLarpNetwork.Management.Views.GameSettings"
     xmlns:vm="using:SciFiLarpNetwork.Management.ViewModels.GameSettings"
     x:DataType="vm:GameSettingsScreenViewModel">
   <Grid RowDefinitions="Auto,*" RowSpacing="8">
@@ -33,7 +34,7 @@
                   </ItemsPanelTemplate>
                 </ItemsControl.ItemsPanel>
                 <ItemsControl.DataTemplates>
-                  <DataTemplate x:DataType="vm:WaitTimeRowViewModel">
+                  <DataTemplate x:DataType="vm:NumberRowViewModel">
                     <StackPanel Spacing="4">
                       <TextBlock Text="{Binding Label}" TextWrapping="Wrap" />
                       <Grid ColumnDefinitions="100,*" ColumnSpacing="12">
@@ -71,6 +72,7 @@
                   </DataTemplate>
                 </ItemsControl.DataTemplates>
               </ItemsControl>
+              <views:HackingPreviewView DataContext="{Binding Preview}" IsVisible="{Binding $parent[StackPanel].((vm:GameSettingsSectionViewModel)DataContext).HasPreview}" />
               <WrapPanel IsVisible="{Binding $parent[ItemsControl].((vm:GameSettingsScreenViewModel)DataContext).CanWrite}">
                 <Button
                     Margin="0,0,8,8"

@@ -16,8 +16,8 @@ public sealed class GameSettingsScreenViewModelTests
     private const int OpenToEveryone = 2;
 
     [Theory]
-    [InlineData("en", new[] { "Wait times", "Failure uses up the inputs", "Open to everyone" })]
-    [InlineData("it", new[] { "Tempi di attesa", "Il fallimento consuma i componenti", "Aperto a tutti" })]
+    [InlineData("en", new[] { "Wait times", "Failure uses up the inputs", "Open to everyone", "Hacking" })]
+    [InlineData("it", new[] { "Tempi di attesa", "Il fallimento consuma i componenti", "Aperto a tutti", "Hacking" })]
     public async Task ScreenShowsEverySection(string locale, string[] titles)
     {
         var screen = await LoadedAsync(new FakeGameSettingsApi(), locale: locale);
@@ -323,7 +323,7 @@ public sealed class GameSettingsScreenViewModelTests
         await SaveOverAnotherChangeAsync(api, screen);
 
         Assert.Equal(["30", "45", "99", "45", "5", "5"],
-            screen.Sections[WaitTimes].Rows.Cast<WaitTimeRowViewModel>().Select(row => row.Text));
+            screen.Sections[WaitTimes].Rows.Cast<NumberRowViewModel>().Select(row => row.Text));
     }
 
     [Theory]
@@ -413,11 +413,11 @@ public sealed class GameSettingsScreenViewModelTests
         await screen.Sections[WaitTimes].SaveCommand.ExecuteAsync();
     }
 
-    private static WaitTimeRowViewModel MedicalAnalysisWait(GameSettingsScreenViewModel screen) =>
-        (WaitTimeRowViewModel)screen.Sections[WaitTimes].Rows[0];
+    private static NumberRowViewModel MedicalAnalysisWait(GameSettingsScreenViewModel screen) =>
+        (NumberRowViewModel)screen.Sections[WaitTimes].Rows[0];
 
-    private static WaitTimeRowViewModel Wait(GameSettingsScreenViewModel screen, string label) =>
-        screen.Sections[WaitTimes].Rows.Cast<WaitTimeRowViewModel>().Single(row => row.Label == label);
+    private static NumberRowViewModel Wait(GameSettingsScreenViewModel screen, string label) =>
+        screen.Sections[WaitTimes].Rows.Cast<NumberRowViewModel>().Single(row => row.Label == label);
 
     private static SwitchRowViewModel FirstSwitch(GameSettingsScreenViewModel screen, int section) =>
         (SwitchRowViewModel)screen.Sections[section].Rows[0];

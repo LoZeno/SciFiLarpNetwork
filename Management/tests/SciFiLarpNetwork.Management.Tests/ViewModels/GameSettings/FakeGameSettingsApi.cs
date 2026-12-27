@@ -12,6 +12,7 @@ namespace SciFiLarpNetwork.Management.Tests.ViewModels.GameSettings;
 internal sealed class FakeGameSettingsApi : IManagementApiClient
 {
     public const string SettingsHref = "/api/v1/game-settings";
+    private const string PreviewHref = $"{SettingsHref}/hacking/preview";
     private readonly JsonLocalizer _localizer = new(new LocalizationCatalog());
 
     public bool CanWrite { get; init; } = true;
@@ -45,13 +46,48 @@ internal sealed class FakeGameSettingsApi : IManagementApiClient
             ["technicalWorkbench"] = false
         });
 
+    public FakeGameSettingsSection Hacking { get; } = new(
+        "hacking",
+        "gameSettings.hacking",
+        new JsonObject
+        {
+            ["penaltyCharacterCount"] = 0,
+            ["maxKeystrokesPerSecond"] = 3,
+            ["requiredHitsBase"] = 4,
+            ["requiredHitsPerDifficulty"] = 1,
+            ["durationBaseSeconds"] = 44,
+            ["durationSecondsPerLevel"] = 12,
+            ["cooldownSecondsPerDifficulty"] = 120,
+            ["encryptionSecondsPerLevel"] = 30,
+            ["showLevelsToHackers"] = false
+        },
+        new JsonObject
+        {
+            ["penaltyCharacterCount"] = Limits(0, 31),
+            ["maxKeystrokesPerSecond"] = Limits(1, 20),
+            ["requiredHitsBase"] = Limits(0, 50),
+            ["requiredHitsPerDifficulty"] = Limits(0, 20),
+            ["durationBaseSeconds"] = Limits(0, 600),
+            ["durationSecondsPerLevel"] = Limits(0, 120),
+            ["cooldownSecondsPerDifficulty"] = Limits(0, 900),
+            ["encryptionSecondsPerLevel"] = Limits(0, 300)
+        });
+
+    /// <summary>Holds back the answer to every preview asked for while it is set.</summary>
+    public TaskCompletionSource? PreviewGate { get; set; }
+
+    /// <summary>One-shot failure for the next preview.</summary>
+    public Exception? NextPreviewFailure { get; set; }
+
+    public int PreviewCount { get; private set; }
+
     /// <summary>One-shot failure for the next save.</summary>
     public Exception? NextSaveFailure { get; set; }
 
     /// <summary>One-shot failure for the next read of the settings.</summary>
     public Exception? NextLoadFailure { get; set; }
 
-    private FakeGameSettingsSection[] Sections => [WaitTimes, FailureUsesUpInputs, OpenToEveryone];
+    private FakeGameSettingsSection[] Sections => [WaitTimes, FailureUsesUpInputs, OpenToEveryone, Hacking];
 
     public Task<SirenEntity> GetResourceAsync(string apiBaseUrl, string href, string locale, CancellationToken cancellationToken = default)
     {
@@ -75,6 +111,11 @@ internal sealed class FakeGameSettingsApi : IManagementApiClient
     public Task<SirenEntity> SubmitActionAsync(string apiBaseUrl, SirenAction action, JsonElement? body, string locale,
         CancellationToken cancellationToken = default)
     {
+        if (action.Href == PreviewHref)
+        {
+            return PreviewAsync(body!.Value);
+        }
+
         if (NextSaveFailure is { } failure)
         {
             NextSaveFailure = null;
@@ -121,6 +162,43 @@ internal sealed class FakeGameSettingsApi : IManagementApiClient
     public Task<ManagementSession> RenewSessionAsync(string apiBaseUrl, string locale, CancellationToken cancellationToken = default) =>
         Task.FromResult(new ManagementSession("operator", "administrator", DateTimeOffset.UtcNow.AddHours(1)));
 
+    private static JsonObject Limits(int minimum, int maximum) => new() { ["minimum"] = minimum, ["maximum"] = maximum };
+
+    /// <summary>Two rows, enough to tell values apart; the real formulas are tested in the backend.</summary>
+    private async Task<SirenEntity> PreviewAsync(JsonElement values)
+    {
+        PreviewCount++;
+        if (PreviewGate is { } gate)
+        {
+            await gate.Task;
+        }
+
+        if (NextPreviewFailure is { } failure)
+        {
+            NextPreviewFailure = null;
+            throw failure;
+        }
+
+        return new SirenEntity
+        {
+            Class = ["hacking-preview"],
+            Properties = JsonSerializer.SerializeToElement(new
+            {
+                rows = Enumerable.Range(1, 2).Select(level => new
+                {
+                    level,
+                    requiredHits = Number("requiredHitsBase") + level,
+                    cooldownSeconds = Number("cooldownSecondsPerDifficulty") * level,
+                    durationSeconds = Number("durationBaseSeconds") + (Number("durationSecondsPerLevel") * level),
+                    encryptionKeys = 90 * level,
+                    shortestEncryptionSeconds = 30 * level
+                })
+            })
+        };
+
+        int Number(string setting) => values.GetProperty(setting).GetInt32();
+    }
+
     private SirenEntity Entity(FakeGameSettingsSection section, string locale) =>
         new()
         {
@@ -131,10 +209,17 @@ internal sealed class FakeGameSettingsApi : IManagementApiClient
                 description = _localizer.Translate($"{section.TitleKey}Hint", locale),
                 version = section.Version,
                 values = section.Values,
-                defaults = section.Defaults
+                defaults = section.Defaults,
+                limits = section.Limits
             }),
-            Actions = CanWrite
-                ? [new SirenAction { Name = "save-game-settings", Href = section.Href, Method = "PUT", Type = "application/json" }]
-                : null
+            Actions =
+            [
+                .. CanWrite
+                    ? [new SirenAction { Name = "save-game-settings", Href = section.Href, Method = "PUT", Type = "application/json" }]
+                    : Array.Empty<SirenAction>(),
+                .. section == Hacking
+                    ? [new SirenAction { Name = "preview-hacking-settings", Href = PreviewHref, Method = "POST", Type = "application/json" }]
+                    : Array.Empty<SirenAction>()
+            ]
         };
 }
