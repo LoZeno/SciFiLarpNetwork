@@ -8,11 +8,14 @@ import { fictionalCode } from './fictionalCode';
  */
 export function HackingTerminal({
   isActive,
+  isTooFast,
   prompt,
   typedCount,
   onCharacter,
 }: {
   readonly isActive: boolean;
+  /** Keys are being dropped, because they come faster than the keystroke cap. */
+  readonly isTooFast: boolean;
   readonly prompt: string;
   /** How many keys were accepted so far. */
   readonly typedCount: number;
@@ -65,6 +68,9 @@ export function HackingTerminal({
         </pre>
       </div>
       <p className="hacking-terminal-prompt">{prompt}</p>
+      <p className="hacking-terminal-cue" role="status">
+        {isTooFast ? t('hacking.tooFast') : null}
+      </p>
     </div>
   );
 }

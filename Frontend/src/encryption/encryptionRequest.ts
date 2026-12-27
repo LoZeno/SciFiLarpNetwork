@@ -3,6 +3,7 @@ import type { SirenAction, SirenEntity } from '../api/siren';
 import { linkHref } from '../device/deviceApi';
 import { unreadable } from '../identification/cardIdentification';
 import { findAction } from '../networks/characterSession';
+import type { EncryptionPace } from './encryptionGame';
 
 /** What is encrypted, as the server names it. */
 export type EncryptedItemKind = 'file' | 'folder' | 'message';
@@ -31,7 +32,19 @@ export interface EncryptionRequest {
   readonly comparison: EncryptionComparison | null;
   readonly cancel: SirenAction;
   /** **Approve it myself**, for an owner who can be their own helper. */
-  readonly own: { readonly level: number; readonly approve: SirenAction } | null;
+  readonly openOwn: SirenAction | null;
+}
+
+/** A request a helper opened, who may be its owner: never what is encrypted, nor whose character it is. */
+export interface OpenedEncryptionRequest {
+  readonly encryptionRequestId: string;
+  readonly itemKind: EncryptedItemKind;
+  /** `null` when the owner has no inbox on this network. */
+  readonly ownerInboxName: string | null;
+  /** The helper's own level, the highest they can give. */
+  readonly highestLevel: number;
+  readonly pace: EncryptionPace;
+  readonly approve: SirenAction;
 }
 
 export async function requestEncryption(
@@ -54,17 +67,52 @@ export function cancelEncryptionRequest(client: ApiClient, { cancel }: Encryptio
   client.submitAction(cancel, {}, { mayGiveUp: true }).catch(() => undefined);
 }
 
+export async function openEncryptionRequest(
+  client: ApiClient,
+  open: SirenAction,
+  code: string,
+): Promise<OpenedEncryptionRequest> {
+  const entity = await client.submitAction(open, { code }, { mayGiveUp: true });
+  const {
+    encryptionRequestId,
+    itemKind,
+    ownerInboxName,
+    highestLevel,
+    maxKeystrokesPerSecond,
+    encryptionSecondsPerLevel,
+  } = entity?.properties ?? {};
+  const approve = entity === null ? null : findAction(entity, 'approve-encryption-request');
+  if (
+    typeof encryptionRequestId !== 'string' ||
+    typeof highestLevel !== 'number' ||
+    typeof maxKeystrokesPerSecond !== 'number' ||
+    typeof encryptionSecondsPerLevel !== 'number' ||
+    approve === null
+  ) {
+    throw unreadable();
+  }
+  return {
+    encryptionRequestId,
+    itemKind: readItemKind(itemKind),
+    ownerInboxName: typeof ownerInboxName === 'string' ? ownerInboxName : null,
+    highestLevel,
+    pace: { maxKeystrokesPerSecond, secondsPerLevel: encryptionSecondsPerLevel },
+    approve,
+  };
+}
+
 /** @param requestId The same one again after a lost answer, so that the server answers with the first result. */
 export async function approveEncryption(
   client: ApiClient,
   action: SirenAction,
   requestId: string,
+  level: number,
 ): Promise<void> {
-  await client.submitAction(action, { requestId }, { mayGiveUp: true });
+  await client.submitAction(action, { requestId, level }, { mayGiveUp: true });
 }
 
 /** @throws when `value` is none of the kinds. */
-export function readItemKind(value: unknown): EncryptedItemKind {
+function readItemKind(value: unknown): EncryptedItemKind {
   if (value === 'file' || value === 'folder' || value === 'message') {
     return value;
   }
@@ -75,7 +123,7 @@ function readRequest(entity: SirenEntity | null): EncryptionRequest {
   if (entity === null) {
     throw unreadable();
   }
-  const { encryptionRequestId, code, state, level, ownLevel, comparison } = entity.properties ?? {};
+  const { encryptionRequestId, code, state, level, comparison } = entity.properties ?? {};
   const href = linkHref(entity, 'self');
   const cancel = findAction(entity, 'cancel-encryption-request');
   if (
@@ -86,7 +134,6 @@ function readRequest(entity: SirenEntity | null): EncryptionRequest {
   ) {
     throw unreadable();
   }
-  const approve = findAction(entity, 'approve-encryption-request');
   return {
     encryptionRequestId,
     href,
@@ -95,7 +142,7 @@ function readRequest(entity: SirenEntity | null): EncryptionRequest {
     level: typeof level === 'number' ? level : null,
     comparison: readComparison(comparison),
     cancel,
-    own: approve !== null && typeof ownLevel === 'number' ? { level: ownLevel, approve } : null,
+    openOwn: findAction(entity, 'open-encryption-request'),
   };
 }
 

@@ -172,10 +172,40 @@ describe('Encrypting personal files (WEBFORM-08, WEBFORM-22)', () => {
     it('lets a skilled owner approve it on the same device', async () => {
       const { storage } = await encryptMemo({ canApproveOwn: true, level: 2 });
       await press('Approve it myself');
+      await press('Start encryption');
       await playMinigame();
       await press('Confirm encryption');
 
       await waitFor(() => expect(itemNamed(storage, 'Memo')?.encryptionLevel).toBe(2));
+    });
+
+    it('saves the lower level a skilled owner chose', async () => {
+      const { storage } = await encryptMemo({ canApproveOwn: true, level: 4 });
+      await press('Approve it myself');
+      fireEvent.change(await screen.findByRole('combobox'), { target: { value: '2' } });
+      await press('Start encryption');
+      await playMinigame();
+      await press('Confirm encryption');
+
+      await waitFor(() => expect(itemNamed(storage, 'Memo')?.encryptionLevel).toBe(2));
+    });
+
+    it('moves the focus to the choice of the level', async () => {
+      await encryptMemo({ canApproveOwn: true });
+      await press('Approve it myself');
+      const level = await screen.findByRole('combobox');
+
+      await waitFor(() => expect(document.activeElement).toBe(level));
+    });
+
+    it('can open an own request again after a lost answer', async () => {
+      const { encryption } = await encryptMemo({ canApproveOwn: true });
+      encryption.interrupt('POST /computer/encryption-requests', 'answerLost');
+      await press('Approve it myself');
+      await screen.findByRole('alert');
+      await press('Approve it myself');
+
+      expect(await screen.findByRole('combobox')).toBeTruthy();
     });
 
     it.each([
@@ -185,6 +215,7 @@ describe('Encrypting personal files (WEBFORM-08, WEBFORM-22)', () => {
       const { encryption } = await encryptMemo({ canApproveOwn: true });
       encryption.interrupt('POST /computer/encryption-requests/:id/approval', lost);
       await press('Approve it myself');
+      await press('Start encryption');
       await playMinigame();
       await press('Try again');
 

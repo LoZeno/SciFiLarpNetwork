@@ -1,21 +1,16 @@
 import { fireEvent, screen } from '@testing-library/react';
+import { vi } from 'vitest';
 
-const possibleKeys = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-
-function progress(): HTMLProgressElement {
-  return document.querySelector<HTMLProgressElement>('.hacking-progress progress')!;
-}
-
-/** Types every key in turn until all the hidden ones are found, as a player who hits every key does. */
+/** Presses keys, one each second of a clock of its own, until the bar is full. */
 export async function playMinigame(terminalName = 'Fictional terminal display') {
   const terminal = await screen.findByRole('group', { name: terminalName });
-  const { max } = progress();
-  // Each round over all the keys finds at least one.
-  for (let round = 0; round < max; round++) {
-    for (const key of possibleKeys) {
-      if (terminal.isConnected && progress().value < max) {
-        fireEvent.keyDown(terminal, { key });
-      }
-    }
+  const progress = document.querySelector<HTMLProgressElement>('.hacking-progress progress')!;
+  let now = performance.now();
+  const clock = vi.spyOn(performance, 'now').mockImplementation(() => now);
+  const keys = progress.max;
+  for (let key = 0; key < keys; key++) {
+    now += 1_000;
+    fireEvent.keyDown(terminal, { key: 'a' });
   }
+  clock.mockRestore();
 }

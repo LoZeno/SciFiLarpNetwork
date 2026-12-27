@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   computerFeature,
@@ -85,6 +85,14 @@ async function openAndPlay(locale: TestLocale = 'en') {
   await playMinigame(words[locale].terminal);
 }
 
+async function progressBar() {
+  return screen.findByRole<HTMLProgressElement>('progressbar', { name: 'Encryption progress' });
+}
+
+async function chooseLevel(level: number) {
+  fireEvent.change(await screen.findByRole('combobox'), { target: { value: String(level) } });
+}
+
 function approvals(requests: readonly RecordedRequest[]) {
   return requests.filter(({ path }) => path.endsWith('/approval'));
 }
@@ -106,7 +114,6 @@ describe('Computer page (WEBFORM-22)', () => {
       [
         ['Requested by', 'vex'],
         ['To encrypt', 'Folder'],
-        ['Encryption level you give', '2'],
       ],
     ],
     [
@@ -114,10 +121,9 @@ describe('Computer page (WEBFORM-22)', () => {
       [
         ['Richiesta da', 'vex'],
         ['Da cifrare', 'Cartella'],
-        ['Livello di cifratura che dai', '2'],
       ],
     ],
-  ] as const)('shows in %s the owner, the kind of item and the level', async (locale, shown) => {
+  ] as const)('shows in %s the owner and the kind of item', async (locale, shown) => {
     openPage({}, locale);
     await openRequest(sampleRequestCode, locale);
     await screen.findByText('vex');
@@ -130,10 +136,7 @@ describe('Computer page (WEBFORM-22)', () => {
     await openRequest();
     await screen.findByText('File');
 
-    expect(facts()).toEqual([
-      ['To encrypt', 'File'],
-      ['Encryption level you give', '2'],
-    ]);
+    expect(facts()).toEqual([['To encrypt', 'File']]);
   });
 
   it('opens a request by its scanned code', async () => {
@@ -181,24 +184,70 @@ describe('Computer page (WEBFORM-22)', () => {
     expect(await screen.findByText(words[locale].complete)).toBeTruthy();
   });
 
-  it('asks for as many keys as the level', async () => {
+  it.each([
+    ['en', ['Level 1, at least 30 s', 'Level 2, at least 1 min', 'Level 3, at least 1 min 30 s']],
+    ['it', ['Livello 1, almeno 30 s', 'Livello 2, almeno 1 min', 'Livello 3, almeno 1 min 30 s']],
+  ] as const)('offers in %s every level up to the own one', async (locale, choices) => {
+    openPage({ level: 3 }, locale);
+    await openRequest(sampleRequestCode, locale);
+    const { options } = await screen.findByRole<HTMLSelectElement>('combobox');
+
+    expect([...options].map(({ text }) => text)).toEqual(choices);
+  });
+
+  it('preselects the own level', async () => {
     openPage({ level: 3 });
+    await openRequest();
+
+    expect((await screen.findByRole<HTMLSelectElement>('combobox')).value).toBe('3');
+  });
+
+  it('gives the level the helper chose', async () => {
+    const { encryption } = openPage({ level: 4 });
+    await openRequest();
+    await chooseLevel(2);
+    await press('Start encryption');
+    await playMinigame();
+    await screen.findByText('ENCRYPTED');
+
+    expect(encryption.requests[0]?.level).toBe(2);
+  });
+
+  it.each([
+    ['en', "You can't give that level."],
+    ['it', 'Non puoi assegnare quel livello.'],
+  ] as const)('says in %s that the level is no longer allowed', async (locale, text) => {
+    const { encryption } = openPage({}, locale);
+    encryption.interrupt(approvalRequest, {
+      status: 403,
+      code: 'errors.encryptionLevelNotAllowed',
+    });
+    await openAndPlay(locale);
+
+    expect(await screen.findByText(text)).toBeTruthy();
+  });
+
+  it.each([
+    [1, 90],
+    [4, 360],
+  ])('asks for level %d for %d keys', async (level, keys) => {
+    openPage({ level });
     await openRequest();
     await press('Start encryption');
 
-    expect(await screen.findByRole('progressbar', { name: 'Keys found' })).toHaveProperty('max', 3);
+    expect((await progressBar()).max).toBe(keys);
   });
 
   it('shows the minigame in place of the facts', async () => {
     openPage();
     await openRequest();
     await press('Start encryption');
-    await screen.findByRole('progressbar', { name: 'Keys found' });
+    await progressBar();
 
     expect(facts()).toEqual([]);
   });
 
-  it('sends nothing before every key is found', async () => {
+  it('sends nothing before every key is pressed', async () => {
     const { requests } = openPage();
     await openRequest();
     await press('Start encryption');
@@ -208,16 +257,11 @@ describe('Computer page (WEBFORM-22)', () => {
   });
 
   it('can be played with the buttons of the keypad', async () => {
-    const { requests } = openPage({ level: 1 });
+    const { requests } = openPage({ level: 1, encryptionSecondsPerLevel: 0 });
     await openRequest();
     await press('Start encryption');
     await press('Show accessible keypad');
-    for (const key of 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789') {
-      const button = screen.queryByRole('button', { name: `Enter character ${key}` });
-      if (button !== null) {
-        fireEvent.click(button);
-      }
-    }
+    await press('Enter character A');
     await screen.findByText('ENCRYPTED');
 
     expect(approvals(requests)).toHaveLength(1);
@@ -277,6 +321,100 @@ describe('Computer page (WEBFORM-22)', () => {
     const ids = approvals(requests).map(({ body }) => (body as { requestId: string }).requestId);
 
     expect([ids.length, new Set(ids).size]).toEqual([2, 1]);
+  });
+
+  describe('pace of the minigame', () => {
+    beforeEach(() => {
+      vi.useFakeTimers({ shouldAdvanceTime: false });
+    });
+
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    /** Lets everything that waits for an answer or an animation go on. */
+    async function settle() {
+      for (let step = 0; step < 5; step++) {
+        await pass(200);
+      }
+    }
+
+    async function pass(ms: number) {
+      await act(() => vi.advanceTimersByTimeAsync(ms));
+    }
+
+    function click(name: string) {
+      fireEvent.click(screen.getByRole('button', { name }));
+    }
+
+    async function startGame(options: FakeEncryptionOptions = {}) {
+      const world = openPage({ level: 1, ...options });
+      await settle();
+      click('Type request code');
+      await settle();
+      fireEvent.change(screen.getByLabelText('Request code'), {
+        target: { value: sampleRequestCode },
+      });
+      click('Open request');
+      await settle();
+      click('Start encryption');
+      await settle();
+      return world;
+    }
+
+    function bar() {
+      return screen.getByRole<HTMLProgressElement>('progressbar', { name: 'Encryption progress' });
+    }
+
+    function type(count: number) {
+      for (let key = 0; key < count; key++) {
+        fireEvent.keyDown(screen.getByRole('group', { name: words.en.terminal }), { key: 'a' });
+      }
+    }
+
+    /** Types ten keys a second, more than three times the cap. */
+    async function mash(seconds: number) {
+      for (let tenth = 0; tenth < seconds * 10; tenth++) {
+        type(1);
+        await pass(100);
+      }
+    }
+
+    it('fills half the bar with half the keys', async () => {
+      await startGame({ encryptionSecondsPerLevel: 2 });
+      type(3);
+
+      expect(bar().value / bar().max).toBe(0.5);
+    });
+
+    it('does not count keys faster than the cap', async () => {
+      await startGame();
+      type(10);
+
+      expect(bar().value).toBe(3);
+    });
+
+    it('says that the keys come too fast', async () => {
+      await startGame();
+      type(4);
+
+      expect(screen.queryByText('Input too fast')).not.toBeNull();
+    });
+
+    it('cannot end level 1 before 30 seconds, however fast the helper types', async () => {
+      const { requests } = await startGame();
+      await mash(29.9);
+
+      expect([bar().value, approvals(requests)]).toEqual([89, []]);
+    });
+
+    it('ends level 1 after 30 seconds for a helper who types at the cap', async () => {
+      const { requests } = await startGame();
+      await mash(30.1);
+      await settle();
+
+      expect(approvals(requests)).toHaveLength(1);
+    });
   });
 
   it('goes back to the code entry when the request is closed', async () => {

@@ -21,6 +21,7 @@ function at(scenario: FakeEncryptionScenario = {}) {
     encryption: {
       waiting: [{ itemKind: 'folder', ownerInboxName: 'vex' }],
       level: 2,
+      encryptionSecondsPerLevel: 1,
       ...scenario,
     },
   });
@@ -57,10 +58,20 @@ export const ScannerOpen: Story = {
 };
 
 export const RequestOpened: Story = {
-  parameters: at(),
+  parameters: at({ level: 4, encryptionSecondsPerLevel: 30 }),
   play: async (context) => {
     await openRequest(context);
     await expect(await within(context.canvasElement).findByText('vex')).toBeVisible();
+  },
+};
+
+export const LowerLevelChosen: Story = {
+  parameters: at({ level: 4, encryptionSecondsPerLevel: 30 }),
+  play: async (context) => {
+    await openRequest(context);
+    const level = await within(context.canvasElement).findByRole('combobox');
+    await userEvent.selectOptions(level, '2');
+    await expect(level).toHaveValue('2');
   },
 };
 
@@ -90,12 +101,26 @@ export const OwnerWithoutInbox: Story = {
 };
 
 export const Minigame: Story = {
-  parameters: at({ level: 5 }),
+  parameters: at({ level: 5, encryptionSecondsPerLevel: 30 }),
   play: async (context) => {
     await openRequest(context);
     await press(context, 'computer.start');
     await press(context, 'hacking.showKeypad');
     await expectText(context, 'encryption.minigameHelp');
+  },
+};
+
+export const TypingTooFast: Story = {
+  parameters: at({ encryptionSecondsPerLevel: 30 }),
+  play: async (context) => {
+    await openRequest(context);
+    await press(context, 'computer.start');
+    const terminal = await within(context.canvasElement).findByRole('group', {
+      name: storyText(context, 'hacking.terminal'),
+    });
+    await expect(terminal).toHaveFocus();
+    await userEvent.keyboard('access');
+    await expectText(context, 'hacking.tooFast');
   },
 };
 
@@ -132,6 +157,21 @@ export const ExpiredDuringMinigame: Story = {
   play: async (context) => {
     await approve(context);
     await expectText(context, 'errors.encryptionRequestExpired');
+  },
+};
+
+export const LevelNoLongerAllowed: Story = {
+  parameters: at({
+    interruptions: {
+      'POST /computer/encryption-requests/:id/approval': failure(
+        403,
+        'errors.encryptionLevelNotAllowed',
+      ),
+    },
+  }),
+  play: async (context) => {
+    await approve(context);
+    await expectText(context, 'errors.encryptionLevelNotAllowed');
   },
 };
 

@@ -2,6 +2,10 @@ import { useEffect, useRef, useState } from 'react';
 import { computerRelation } from '../api/siren';
 import { useLoad } from '../api/useLoad';
 import { useDeviceApiClient } from '../device/useDeviceApiClient';
+import {
+  openEncryptionRequest,
+  type OpenedEncryptionRequest,
+} from '../encryption/encryptionRequest';
 import { LoadingLine } from '../hud/Crt';
 import { StatusMessage } from '../hud/StatusMessage';
 import { TitledPanel } from '../hud/TitledPanel';
@@ -11,11 +15,7 @@ import { CodeEntry } from '../scanning/CodeEntry';
 import { FrontLayer } from '../signedIn/FrontLayer';
 import { useSignedInCharacter } from '../signedIn/signedInCharacter';
 import { useLostAccess } from '../signedIn/useLostAccess';
-import {
-  loadComputerScreen,
-  openEncryptionRequest,
-  type OpenedEncryptionRequest,
-} from './computer';
+import { loadComputerScreen } from './computer';
 import { EncryptionHelpPanel } from './EncryptionHelpPanel';
 
 const words = {
@@ -73,7 +73,7 @@ function Computer({ href, networkCode }: { readonly href: string; readonly netwo
             <CodeEntry
               words={words}
               maximumLength={load.value.requestCodeLength}
-              request={(code) => openEncryptionRequest(client, load.value, code)}
+              request={(code) => openEncryptionRequest(client, load.value.open, code)}
               isLostAccess={isLostAccess}
               onAnswered={setOpened}
             />

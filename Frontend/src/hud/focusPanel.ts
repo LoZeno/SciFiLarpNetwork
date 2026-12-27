@@ -8,7 +8,7 @@ export function focusQuietly(element: HTMLElement): void {
   if (isFocusInOpenPane()) {
     return;
   }
-  if (!element.matches('input, textarea, button, a')) {
+  if (!element.matches('input, textarea, select, button, a')) {
     element.tabIndex = -1;
   }
   element.focus({ preventScroll: true });

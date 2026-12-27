@@ -1,17 +1,22 @@
-import { useState, type ReactNode } from 'react';
+import { useState, type KeyboardEvent, type ReactNode } from 'react';
 import { useLocale } from '../i18n/LocaleProvider';
 
 const keypadCharacters = [...'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789'];
 
+/** A browser presses a button again and again while Enter is held on it. */
+function ignoreHeldKey(event: KeyboardEvent) {
+  if (event.repeat && event.key === 'Enter') {
+    event.preventDefault();
+  }
+}
+
 /** The keys of the theatrical minigame as buttons, shown on request; `children` come before the button that shows them. */
 export function HackingKeypad({
   isActive,
-  disabled = false,
   onCharacter,
   children,
 }: {
   readonly isActive: boolean;
-  readonly disabled?: boolean;
   readonly onCharacter: (character: string) => void;
   readonly children?: ReactNode;
 }) {
@@ -25,7 +30,7 @@ export function HackingKeypad({
           className="button button-secondary"
           type="button"
           aria-expanded={isShown}
-          disabled={!isActive || disabled}
+          disabled={!isActive}
           onClick={() => setIsShown((current) => !current)}
         >
           {isShown ? t('hacking.hideKeypad') : t('hacking.showKeypad')}
@@ -33,13 +38,17 @@ export function HackingKeypad({
       </div>
 
       {isShown && isActive && (
-        <div className="hacking-keypad" role="group" aria-label={t('hacking.keypad')}>
+        <div
+          className="hacking-keypad"
+          role="group"
+          aria-label={t('hacking.keypad')}
+          onKeyDown={ignoreHeldKey}
+        >
           {keypadCharacters.map((character) => (
             <button
               className="hacking-key"
               type="button"
               key={character}
-              disabled={disabled}
               aria-label={t('hacking.pressKey').replace('{0}', character)}
               onClick={() => onCharacter(character)}
             >
