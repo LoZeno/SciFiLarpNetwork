@@ -1,5 +1,7 @@
 # Manager tab: Items and components
 
+> **Changed on 2026-12-26 (Phase G grooming):** an item with components can be marked **Makes an empty datapad** ([SPEC-72](../../SPEC-72-workbench-datapads.md)).
+
 **Legacy entry:** `HolonetManager` → “Oggetti & Componenti” (`HolonetWinControls\Oggetti\ControlOggetti`, `InsertOggetto`, `AggiungiComponente`, `CreaTipo`; data access in `CommonBusiness\Oggetti\OggettiManager`; cards in `Reports\CartelliniOggetto`).
 
 ## Observed behavior

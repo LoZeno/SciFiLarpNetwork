@@ -1,71 +1,78 @@
 # SPEC-56: Planting fake news
 
+> **Changed on 2026-12-26 (Phase G grooming, approved by the user):** planting starts inside a breached network, not on the Computer screen. The former open decisions are settled, and flagging is now [SPEC-71](SPEC-71-flagging-fake-news.md).
+
 ## Purpose and scope
 
-Publishing news is a game master tool ([MANAGER-05](legacy-features/manager-tabs/MANAGER-05-news.md)). This specification lets high-level hackers break into a network's news service and **plant** a fake story under a made-up byline, such as propaganda in an enemy network, false orders, or a rumour that starts a panic. Cybersecurity characters can then **flag** a story as fake.
+Publishing news is a game master tool ([MANAGER-05](legacy-features/manager-tabs/MANAGER-05-news.md)). This specification lets high-level hackers who have breached a network **plant** a fake story there under a made-up byline, such as propaganda in an enemy network, false orders, or a rumour that starts a panic.
 
-It replaces the news publishing part of the legacy computer console, and is started from the **Computer** screen ([WEBFORM-22](legacy-features/webforms/WEBFORM-22-computer-console.md)). [WEBFORM-14](legacy-features/webforms/WEBFORM-14-hacked-news.md) edits existing stories after a breach; this specification adds new ones.
+It replaces the news publishing part of the legacy computer console. [WEBFORM-14](legacy-features/webforms/WEBFORM-14-hacked-news.md) changes existing stories after a breach; this specification adds new ones.
 
-Requested by the user on 2026-12-18, during the backlog grooming before Phase F. This is an outline: the decisions below are approved, and the open decisions are settled in the grooming before Phase G.
+Requested by the user on 2026-12-18, during the backlog grooming before Phase F.
 
 Like every hacking feature, this is a game-only simulation that changes only in-game state ([domain language](../architecture/domain-language-and-scope.md)).
 
 ## Dependencies
 
-- The hacking rules, plugs and server-authoritative challenge: [SPEC-26](SPEC-26-hacking-game-settings.md), [SPEC-27](SPEC-27-hacking-plugs.md), [CROSSCUT-03](CROSSCUT-03-server-authoritative-hacking-challenges.md), presented with [CROSSCUT-02](CROSSCUT-02-cinematic-hacking.md).
-- The game settings of [SPEC-55](SPEC-55-game-settings.md), the news of [MANAGER-05](legacy-features/manager-tabs/MANAGER-05-news.md) and the feed of [WEBFORM-36](legacy-features/webforms/WEBFORM-36-news-feed.md), and the breached news of [WEBFORM-14](legacy-features/webforms/WEBFORM-14-hacked-news.md).
-- The **Computer** screen of [WEBFORM-22](legacy-features/webforms/WEBFORM-22-computer-console.md) (row 86), where planting starts.
-- The game flags of [MANAGER-02](legacy-features/manager-tabs/MANAGER-02-skills.md): Access Hacking and Improves Hacking for planting; Access Cybersecurity and Improves Cybersecurity for flagging.
+- The breach of [SPEC-68](SPEC-68-network-breach.md), and the breached news page of WEBFORM-14.
+- The challenge: [SPEC-26](SPEC-26-hacking-game-settings.md), [CROSSCUT-03](CROSSCUT-03-server-authoritative-hacking-challenges.md), [SPEC-64](SPEC-64-hacking-challenge-screen.md).
+- The game settings of [SPEC-55](SPEC-55-game-settings.md), the news of MANAGER-05, the feed of [WEBFORM-36](legacy-features/webforms/WEBFORM-36-news-feed.md), and tracking ([SPEC-70](SPEC-70-breach-alerts-and-tracking.md)).
 
 ## Product model
 
-Approved with the user on 2026-12-18.
+### Settings
+
+In the **Hacking** section of the Game settings:
+
+| Setting | Default | Range |
+|---|---:|---|
+| Minimum planting level (`minimumPlantingLevel`, Italian: **Livello minimo per notizie false**) | 3 | 1–20 |
+| Planting bonus (`plantingBonus`, Italian: **Bonus di difficoltà per notizie false**) | 2 | 0–10 |
+| Life of a planted story (`plantedStoryHours`, Italian: **Durata di una notizia falsa**) | 4 h | 1–72 h |
 
 ### Planting a story
 
-- A hacker plants a story only after a successful CROSSCUT-03 challenge against the target network's news service.
-- The challenge difficulty is a news difficulty (per network or per story, see Open decisions) plus a **planting bonus**, a game setting of SPEC-55.
-- Only hackers whose hacking level reaches a **minimum planting level**, a game setting of SPEC-55, can try.
-- The story has a title, a content Markdown body without pictures or videos, and a **byline**: free text chosen by the hacker. The byline is never linked to a character record, but its text can match a real character's name (see the open decisions).
-- A hacker can have one live planted story per network at a time, and a planted story has a short maximum life, a game setting of SPEC-55.
-- Players see a planted story in the feed like any other story.
+- The breached network's **News** offers **Plant a story** (Italian: **Pubblica una notizia falsa**) to a hacker whose hacking level reaches the minimum. Others do not see it, and the server refuses them.
+- The hacker plays a challenge at the network's protection level plus the planting bonus, at least 1. No plug is accepted. The network's news service is the cooldown target.
+- A success opens the editor and allows one story in this breach.
+- The story has a title, a content Markdown body without pictures or videos, and a **byline**, all by the MANAGER-05 rules for length and text. The byline is required, 1–64 characters after trimming, without control characters.
+- **Any byline is allowed**, also one that matches a real character's name. That is good play, decided by the user. The byline is never linked to a character record.
+- The story starts at once and ends when its life is over. The hacker chooses neither.
+- A hacker can have one live planted story per network. While it lives, another is refused with `errors.plantedStoryLive`: “Your last story is still online.” (Italian “La tua ultima notizia è ancora in rete.”), before any challenge.
+- Saving carries a client request id, by the rules of the [event-sourced domain](../architecture/event-sourced-domain.md) document.
 
 ### Story model
 
-- A news story gets an optional **byline**. When a story has one, players see it instead of the author; the real author stays on the story for game masters only. This amends the author rules of [MANAGER-05](legacy-features/manager-tabs/MANAGER-05-news.md) for planted stories, whose real author is the hacker character, and the display author of [WEBFORM-36](legacy-features/webforms/WEBFORM-36-news-feed.md).
+- A news story gets an optional **byline**. When a story has one, players see it as the display author of WEBFORM-36; the real author stays on the story for game masters only. This amends the author rules of MANAGER-05: the real author of a planted story is the hacker's character.
+- The story's hacking difficulty is the network's protection level when it was planted plus the planting bonus, at least 1. Another hacker can change it by WEBFORM-14 at that difficulty. The remote bonus of [SPEC-50](SPEC-50-remote-hacking-bridges.md) is never part of it: it counts only for the hacker who comes through a bridge.
+- Players see a planted story in the feed, and in the notice of new news, like any other story.
 
 ### Game master control
 
-- The Management News screen marks planted stories and shows the real author (the hacker character), the time, and the challenge.
-- Game masters can end a planted story at once, as any story, by moving its end time.
-- Every plant is an auditable event with the hacker, the network, the story and the time.
+- The Management News screen marks a planted story **Planted** (Italian: **Falsa**) and shows the byline, the real author, the time, and the challenge.
+- Administrators can end it at once, or change it, as any story.
+- The planting appears live in the Hacking log ([SPEC-65](SPEC-65-hacking-log.md)); there is no other notice for game masters.
 
-### Flagging a story as fake
+### Tracking
 
-- Cybersecurity characters (with Access Cybersecurity) can **flag** a story as fake.
-
-## Open decisions
-
-To settle in the grooming before Phase G:
-
-- The default values of the minimum planting level, the planting bonus and the maximum life, and whether the news difficulty is per network or per story.
-- Flagging: whether it needs its own challenge (for example at the planter's hacking level against the flagger's cybersecurity level), whether a wrong flag on a real story is allowed and what it costs, what readers see on a flagged story (a mark, the flagger's name, or the story hidden), and whether a successful flag reveals the hacker.
-- A byline that matches a real character's name looks like a real story by that character: allow it as intended play, refuse bylines that match an active character's name, or give planted bylines a different look.
-- Whether game masters are notified of new planted stories and flags as they happen.
-- Whether a planted story can be planted through a bridge ([SPEC-50](SPEC-50-remote-hacking-bridges.md)).
+- A planted story is one of the things tracking can find (SPEC-70), as its headline and “planted”. A defender can learn that way that a story is fake, as a reward. It names no hacker.
 
 ## Acceptance criteria
 
-- Only a hacker who passes the level check and a server-side challenge can plant a story; the client cannot set the difficulty, the outcome, the network, or the real author.
-- A planted story appears in the target network's feed with its byline. The feed never shows players the real author; whether a successful flag reveals the hacker is settled in the open decisions.
+- A level 2 hacker is refused and a level 3 one is not, with the default settings. A boost plug from the same breach does not help to reach the minimum.
+- Only a won challenge in the same breach lets a story be saved, once. The client cannot set the difficulty, the outcome, the network, the times or the real author.
+- With a network at level 0 and at level 3, the difficulty is 2 and 5.
+- A planted story shows in the feed with its byline, and disappears after its life. No player answer holds the real author. Neither the feed, the story nor the notice tells that it was planted, with an API test; only a tracking finding (SPEC-70) and the **Flagged as fake** mark ([SPEC-71](SPEC-71-flagging-fake-news.md)) do.
+- A body with a picture or video is refused with `errors.playerMediaNotAllowed`.
+- A second story while the first lives is refused, and allowed once it has ended, also when a game master ended it.
 - Game masters see every planted story with its real author and can end it.
-- Cybersecurity characters can flag a story as fake, by the rules settled in the open decisions before this row starts.
-- The limits on live stories and story life are enforced on the server.
+- Every planted story is in the Hacking log, with its real author, and appears there without reloading.
+- A changed setting applies to the next planting, never to a story already online.
 - All labels and messages are in English and Italian.
 
 ## Verification
 
-- Domain and integration tests cover the level check, the challenge and its difficulty, the byline, the live-story limit, the maximum life, flagging, and the audit events.
-- API tests show a client cannot forge the outcome, the difficulty, the network or the real author.
-- Management-client tests cover the planted mark, the real author, and ending a planted story.
-- Web client tests cover planting, the feed view of a planted story, and flagging, in English and Italian.
+- Domain and integration tests cover the level check, the difficulty, the byline, the one live story, its life, and the events.
+- API tests show a client cannot forge anything the server decides.
+- Management-client tests cover the settings, the mark, the real author, and ending a planted story.
+- Web client tests cover planting, its refusals, and the feed view of a planted story, in English and Italian. Storybook gets stories for the editor ([SPEC-52](SPEC-52-storybook.md)).

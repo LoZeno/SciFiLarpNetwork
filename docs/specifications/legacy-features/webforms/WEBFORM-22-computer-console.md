@@ -1,6 +1,15 @@
 # Web feature: Computer
 
-> **Brought back on 2026-12-18.** Retired earlier the same day, it returns as the **Computer** screen, the one place where characters skilled with computers work, as the legacy console was. Phase F builds it with **Encryption requests**, so a helper approves an encryption on their own device and never types a password or scans an access card on another player's device. Phase G adds hacking a network ([WEBFORM-16](WEBFORM-16-network-account-list.md), [WEBFORM-13](WEBFORM-13-hack-network-account.md)) and planting fake news ([SPEC-56](../../SPEC-56-planting-fake-news.md)). Publishing news stays a game master tool ([MANAGER-05](../manager-tabs/MANAGER-05-news.md)).
+> **Brought back on 2026-12-18.** Retired earlier the same day, it returns as the **Computer** screen, the one place where characters skilled with computers work, as the legacy console was. Phase F builds it with **Encryption requests**, so a helper approves an encryption on their own device and never types a password or scans an access card on another player's device. Publishing news stays a game master tool ([MANAGER-05](../manager-tabs/MANAGER-05-news.md)).
+
+> **Changed on 2026-12-26 (Phase G grooming, approved by the user).** What Phase G adds here:
+>
+> - Hacking datapads ([SPEC-37](../../SPEC-37-datapad-hacking.md)) and encrypting them ([SPEC-67](../../SPEC-67-datapad-encryption.md)).
+> - Encryption requests for a whole inbox or Storage ([SPEC-69](../../SPEC-69-inbox-and-storage-protection.md)).
+> - **Breach alerts** and tracking ([SPEC-70](../../SPEC-70-breach-alerts-and-tracking.md)).
+> - **Remote hacking**, the only way to reach another network from here ([SPEC-50](../../SPEC-50-remote-hacking-bridges.md)). A network is otherwise breached from its own sign-in screen ([SPEC-68](../../SPEC-68-network-breach.md)), and fake news is planted inside a breached network ([SPEC-56](../../SPEC-56-planting-fake-news.md)).
+>
+> [CROSSCUT-04](../../CROSSCUT-04-hacking-simulation-rules-update.md) also changes the encryption minigame: the helper first chooses a level from 1 to their own, the number of keys follows from a playing time for each level, and the request lasts longer once opened. It replaces the rules below on the number of keys, the level given and the 5 minutes.
 
 **Legacy route:** `Informatica\Informatica.aspx`.
 
@@ -17,7 +26,7 @@ Approved with the user on 2026-12-18, during the backlog grooming before Phase F
 - The **Computer** screen (Italian: **Computer**) shows on home when the character owns a skill with **Access Cybersecurity**.
   - Phase G also shows it for **Access Hacking**.
   - The server checks the flag on every request ([WEBFORM-38](WEBFORM-38-character-home.md)).
-- Each section shows only when the character has its flag: **Encryption requests** needs Access Cybersecurity; the Phase G sections need Access Hacking.
+- Each section shows only when the character has its flag: **Encryption requests**, encrypting datapads and **Breach alerts** need Access Cybersecurity; hacking datapads needs Access Hacking; **Remote hacking** needs Access Hacking and Gives Remote Hacking.
 
 ### Encryption requests
 

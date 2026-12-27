@@ -1,5 +1,7 @@
 # SPEC-55: Game settings
 
+> **Changed on 2026-12-26 (Phase G grooming):** [SPEC-63](SPEC-63-identification-wait.md) adds waits for identifying an item and a substance, 5 seconds by default, to the **Wait times** section.
+
 ## Purpose and scope
 
 The medical analysis and the workbenches make players wait while a fictional analysis runs, and the identification, medical analysis and workbench screens each need a skill with a game flag. Game masters need to tune those waits during an event, and some rules systems let every character use a feature, for example sample analysis by characters who are not medically trained.
@@ -60,7 +62,7 @@ Each of these features has an **Open to everyone** switch, off by default:
 
 ### Hacking settings (Phase G)
 
-- SPEC-26 adds its hacking rules to this screen as a **Hacking** section, instead of a separate “Hacking settings” entry. It keeps its own settings stream (see Persistence); its rules, defaults, validation, preview and persistence are unchanged. SPEC-50 adds the remote difficulty bonus there too, and [SPEC-56](SPEC-56-planting-fake-news.md) adds the fake-news settings (minimum planting level, planting bonus, maximum life).
+- SPEC-26 adds its hacking rules to this screen as a **Hacking** section, instead of a separate “Hacking settings” entry. It keeps its own settings stream (see Persistence); its rules, defaults, validation, preview and persistence are its own. Later rows add to the section: the alert interval and chance ([SPEC-70](SPEC-70-breach-alerts-and-tracking.md)), the fake-news settings ([SPEC-56](SPEC-56-planting-fake-news.md)) and the remote difficulty bonus ([SPEC-50](SPEC-50-remote-hacking-bridges.md)).
 
 ### Screen
 

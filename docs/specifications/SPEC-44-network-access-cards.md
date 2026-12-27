@@ -1,5 +1,7 @@
 # SPEC-44: Network access cards
 
+> **Changed on 2026-12-26 (Phase G grooming):** an access code also says who a hacker is at the **Hacking access** of any network the device is registered for, by the checks of [SPEC-68](SPEC-68-network-breach.md), even when the character does not have that network. It never signs its owner in there.
+
 ## Purpose and scope
 
 A **network access card** is a printed in-game identity card that a character uses to sign in to the networks it may use ([SPEC-43](SPEC-43-network-sign-in.md)). It carries an **access code**, as a QR code and as text. Each event gets new codes, so a card thrown away after one event is useless at the next.

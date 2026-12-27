@@ -1,5 +1,7 @@
 # Web feature: Identify a substance or ingredient
 
+> **Changed on 2026-12-26 (Phase G grooming):** the result shows after a short wait, 5 seconds by default ([SPEC-63](../../SPEC-63-identification-wait.md)).
+
 **Legacy route:** `IdentificazioneSostanze\NewIdentificazioneSostanze.aspx`.
 
 ## Observed behavior

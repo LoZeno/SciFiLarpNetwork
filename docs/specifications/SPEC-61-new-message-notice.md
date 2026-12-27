@@ -1,5 +1,7 @@
 # SPEC-61: New message and news notice in the top bar
 
+> **Changed on 2026-12-26 (Phase G grooming):** [SPEC-70](SPEC-70-breach-alerts-and-tracking.md) adds breach alerts, first in the notice, before news and messages. Unlike the counts, the server remembers which alerts were closed.
+
 ## Purpose and scope
 
 A player who is busy on another page, such as Storage or Contacts, does not see that a message or a news story has come in. This specification adds a small notice to the top bar of the web client (`Frontend`): “2 new unread news; 1 new unread message”, on every page after sign-in.

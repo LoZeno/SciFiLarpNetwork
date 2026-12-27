@@ -1,5 +1,7 @@
 # Web feature: Compromised account menu
 
+> **Merged into [WEBFORM-16](WEBFORM-16-network-account-list.md) on 2026-12-26.** This page is kept as a record; its acceptance criteria no longer apply.
+
 **Legacy route:** `Hacking\HackedAccount.aspx`.
 
 ## Observed behavior

@@ -74,9 +74,9 @@ Approved with the user on 2026-12-06.
 
 ### Simulated intrusion
 
-> **Note of 2026-12-18 (Phase F grooming):** Phase G also puts hacking on the **Computer** screen ([WEBFORM-22](legacy-features/webforms/WEBFORM-22-computer-console.md)). Whether the place on this screen stays is an open decision of [SPEC-50](SPEC-50-remote-hacking-bridges.md).
+> **Settled on 2026-12-26 (Phase G grooming):** the place stays. A network is breached from its own sign-in screen; the **Computer** screen reaches other networks only by remote hacking ([SPEC-50](SPEC-50-remote-hacking-bridges.md)).
 
-- The screen keeps a place for breaching the network. The breach itself is not part of this specification; it is added in Phase G following [CROSSCUT-03](CROSSCUT-03-server-authoritative-hacking-challenges.md) and the breach specifications.
+- The screen keeps a place for breaching the network. The breach itself is not part of this specification; [SPEC-68](SPEC-68-network-breach.md) adds the **Hacking access** link there in Phase G.
 
 ## Decisions
 

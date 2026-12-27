@@ -1,5 +1,7 @@
 # Web feature: Select a network account to breach
 
+> **Merged into [WEBFORM-16](WEBFORM-16-network-account-list.md) on 2026-12-26.** The level of an inbox or a Storage is [SPEC-69](../../SPEC-69-inbox-and-storage-protection.md), and the breach itself is [SPEC-68](../../SPEC-68-network-breach.md). This page is kept as a record; its notes and acceptance criteria no longer apply.
+
 > **Changed by [SPEC-50 Remote hacking through bridges](../../SPEC-50-remote-hacking-bridges.md) on 2026-12-06:** breachable accounts are open inboxes in the target network of Active characters registered for the current game day, and a breach may reach a bridged network. Where this page differs, SPEC-50 applies.
 >
 > **Changed by [WEBFORM-08 Personal files](WEBFORM-08-personal-files.md) on 2026-12-18:** the target list also holds the **Storages** of Active characters registered for the current game day, even where the character has no inbox. A character's inbox and Storage are one target, shown by the inbox address, or as `#<guid>@<network code>` with no open inbox. No target shows its character's name (SPEC-50). An account with an empty Storage and no open inbox is not a target (SPEC-50, 2026-12-19).

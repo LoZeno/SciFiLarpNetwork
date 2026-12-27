@@ -1,5 +1,7 @@
 # Web feature: Biochemistry workbench
 
+> **Changed on 2026-12-26 (Phase G grooming):** the **Workbench products** screen gets a third kind of product, **Datapad**, made from an item marked **Makes an empty datapad** ([SPEC-72](../../SPEC-72-workbench-datapads.md)). It prints apart from items and substances, and printing creates the datapad. Cancelling a printed one also archives the datapad and gives it a new access code.
+
 **Legacy route:** `LaboratorioBiochimico\NewLaboratorioBiochimico.aspx`.
 
 ## Observed behavior

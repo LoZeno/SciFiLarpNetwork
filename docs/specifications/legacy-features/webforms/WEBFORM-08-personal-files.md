@@ -1,5 +1,11 @@
 # Web feature: Personal files
 
+> **Changed on 2026-12-26 (Phase G grooming).** Where this page differs, these apply:
+>
+> - A Storage has its **own protection level**, separate from the inbox's. The **Encrypt** pop-over, the move warning and the **Save to Storage** warning compare with it, instead of counting the top of the Storage as 0 ([SPEC-69](../../SPEC-69-inbox-and-storage-protection.md)).
+> - The helper chooses the level to give, from 1 to their own, and an opened request lasts longer ([CROSSCUT-04](../../CROSSCUT-04-hacking-simulation-rules-update.md)).
+> - What hackers see and reach is in [SPEC-68](../../SPEC-68-network-breach.md) and [WEBFORM-11](WEBFORM-11-hacked-files.md).
+
 **Legacy route:** `CartellaPersonale\FilePersonali.aspx`.
 
 This feature precedes WEBFORM-33 because messaging can copy messages into the authenticated character's personal files.
@@ -18,7 +24,7 @@ Approved with the user on 2026-12-02. Personal files work like datapad files ([M
   - Each row shows its date: the creation date while sorted by creation, otherwise the last change.
 - Folders and files have an encryption level that works as a gate from the parent down, by the rule of [SPEC-37](../../SPEC-37-datapad-hacking.md).
   - The owner always sees their own files; gates apply to other characters, after a breach.
-  - The top of the tree inherits the level of the breached account ([WEBFORM-13](WEBFORM-13-hack-network-account.md)) when the character has an inbox on that network; a Storage on a network with no inbox follows the same rule as an inbox (decided with the user on 2026-12-18), and [WEBFORM-11](WEBFORM-11-hacked-files.md) applies the gates.
+  - The top of the tree has the level of the Storage ([SPEC-69](../../SPEC-69-inbox-and-storage-protection.md)), and [WEBFORM-11](WEBFORM-11-hacked-files.md) applies the gates.
 - Administrators read them in the Management application through [SPEC-39](../../SPEC-39-management-personal-files.md).
 
 ## Legacy encryption
@@ -37,9 +43,9 @@ Approved with the user on 2026-12-18, during the backlog grooming before Phase F
 
 - Personal files belong to a **Storage** (Italian: **Archivio**), not to the character directly. A character has one Storage in each network it has, so a double agent keeps each cover's files apart, and a breach of one network never reaches another network's files.
 - A Storage exists for every network the character has, with no checkbox; it has no name or address.
-  - It has its own random GUID, different on every network and never derived from the character's identifiers; it stays the same when the network is lost and regained. Phase G shows it to hackers when the character has no open inbox there ([SPEC-50](../../SPEC-50-remote-hacking-bridges.md)) (decided with the user on 2026-12-18).
+  - It has its own random GUID, different on every network and never derived from the character's identifiers; it stays the same when the network is lost and regained. Phase G shows it to hackers when the character has no open inbox there ([SPEC-68](../../SPEC-68-network-breach.md)) (decided with the user on 2026-12-18).
   - The GUID is created and stored once, when the Storage is first needed: its owner first opens it, or its first folder or file is added.
-  - Listing targets for hackers only reads GUIDs and never creates one, because a Storage shown by its GUID already holds something (SPEC-50).
+  - Listing targets for hackers only reads GUIDs and never creates one, because a Storage shown by its GUID already holds something (SPEC-68).
   - Two first uses at the same time store one GUID.
   - This covers new characters, added networks, characters older than this row, and a PC's default network, which is not stored on the character (SPEC-48), also after Make default.
   - Losing a network closes its Storage and keeps its files; regaining the network reopens the same Storage.
@@ -115,8 +121,7 @@ Approved with the user on 2026-12-18, during the backlog grooming before Phase F
   - Closing the pop-over cancels the request.
 - When a check finds that the request has expired, before or after its approval, the pop-over removes the code and says “This code has expired.” (Italian “Questo codice è scaduto.”) with a **New code** button (Italian **Nuovo codice**).
   - It creates a new request for the same item, or the same message with its draft kept (WEBFORM-33).
-- Until Phase G defines the protection level of an account, the pop-over and the move warning compare only with the folders above the item and count the top of the Storage as 0.
-  - The Phase G row that defines the account level (WEBFORM-13) adds it to both comparisons.
+- Until SPEC-69 gives a Storage its own level, the pop-over and the move warning compare only with the folders above the item and count the top of the Storage as 0. SPEC-69 adds that level to both comparisons.
 - The owner's confirmation carries a client request id, checked before the encryption request: repeating a successful confirmation returns the first result instead of `errors.encryptionProofInvalid`.
 - The usual gate rule applies; the confirmation above covers a level with no effect.
 - Every encryption records the helper, the time and the level. The Management view ([SPEC-39](../../SPEC-39-management-personal-files.md)) shows it.

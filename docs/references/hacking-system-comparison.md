@@ -6,7 +6,7 @@
 
 ## Goals
 
-- A character with hacking level 0 cannot start a hack.
+- A character without Access Hacking cannot start a hack. With it, the hacking level is 1 or more (SPEC-26, 2026-12-26). Where this document says “level 0”, it means a character without Access Hacking.
 - Hacking level 1 against difficulty 4 has a very small chance.
 - Hacking level 4 against difficulty 1 is very likely to win.
 - The chance grows with hacker level and falls with difficulty. It need not be exactly linear.
@@ -205,20 +205,21 @@ A plug that does not apply (difficulty above N or above C) is rejected and spend
 | A guarantee plug works for difficulty up to and including its level (`<=`) | Decided |
 | No maximum for hacker level, effective level, or difficulty in code | Decided |
 | About 15 points per level, not necessarily linear | Decided as guidance; the defaults above are a first fit |
-| Target and penalties change after every keystroke | Proposed, needs approval |
-| Hits depend on difficulty, time depends on level (`4 + D`, `44 + 12 × L`) | Proposed, needs a playtest of real typing speed |
-| Plug codes: store only a hash, show the code once | Proposed, needs approval |
-| How a character obtains a plug (bearer code, as in the old system) | Open |
+| Target and penalties change after every keystroke | Decided 2026-12-26 |
+| Hits depend on difficulty, time depends on level (`4 + D`, `44 + 12 × L`) | Decided 2026-12-26; a later playtest of real typing speed may change the defaults |
+| Plug codes: store only a hash, show the code once | Decided 2026-12-26 |
+| How a character obtains a plug (bearer code, as in the old system) | Decided 2026-12-26: a bearer code |
+| Remote difficulty bonus ([SPEC-50](../specifications/SPEC-50-remote-hacking-bridges.md)), default 2 | Provisional, set by a playtest before that row is done |
 
 ## Implementation
 
-The work is split into three specifications, in this order (see `SPEC-22-implementation-order.md`, rows 88-90):
+The work is split into three specifications, in this order (see `SPEC-22-implementation-order.md`, rows 89-91):
 
 1. [SPEC-26](../specifications/SPEC-26-hacking-game-settings.md): rules, game settings, and the Management application editor.
 2. [CROSSCUT-04](../specifications/CROSSCUT-04-hacking-simulation-rules-update.md): the theatrical component and demo page, with any number of penalties and the keystroke cap.
 3. [SPEC-27](../specifications/SPEC-27-hacking-plugs.md): guarantee and boost plugs and their editor.
 
-[CROSSCUT-03](../specifications/CROSSCUT-03-server-authoritative-hacking-challenges.md) (row 91) then applies them on the server.
+[CROSSCUT-03](../specifications/CROSSCUT-03-server-authoritative-hacking-challenges.md) (row 92) then applies them on the server.
 
 ## How the numbers were produced
 

@@ -21,7 +21,7 @@ Approved with the user on 2026-12-17:
 - **Signed in to another network.** When the device's character is signed in to another network, for example in another tab, the home of the first network opens the home of that network, at once or on coming back, and the session stays (approved in review on 2026-12-17).
 - **Another character on the same network.** A failed sign-out and typed text belong to the session they happened in. When the page finds a new session on the same network, it shows that character's content from the start (review, 2026-12-17).
 - **API.** The session resource offers the existing `end-character-session` action, and the session's id, which is not its token. Signing out ends the sessions of this device only, and is recorded as `SignedOut`, like opening a sign-in screen.
-- **Breach context.** None exists before Phase G. Every breach context belongs to the character session it was opened in and ends with it ([CROSSCUT-03](../../CROSSCUT-03-server-authoritative-hacking-challenges.md)).
+- **Breach context.** None exists before Phase G. A breach from the sign-in screen belongs to a **hacking session**, which is no character session and has **Leave** instead of **Sign out** ([SPEC-68](../../SPEC-68-network-breach.md)). A remote breach belongs to the character session and ends with it ([SPEC-50](../../SPEC-50-remote-hacking-bridges.md)) (settled on 2026-12-26).
 
 ## Acceptance criteria
 

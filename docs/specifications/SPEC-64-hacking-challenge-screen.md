@@ -1,0 +1,53 @@
+# SPEC-64: Hacking challenge screen
+
+## Purpose and scope
+
+The one screen part every hacking feature uses to play a challenge in the web client: the start panel with the optional plug, the live game, and its end. It connects the theatrical component of [CROSSCUT-02](CROSSCUT-02-cinematic-hacking.md) and [CROSSCUT-04](CROSSCUT-04-hacking-simulation-rules-update.md) to the server of [CROSSCUT-03](CROSSCUT-03-server-authoritative-hacking-challenges.md).
+
+Split from CROSSCUT-03 with the user on 2026-12-26, during the backlog grooming before Phase G, because server and screen together were too big for one row.
+
+This row adds no page of its own. Its first user is datapad hacking ([SPEC-37](SPEC-37-datapad-hacking.md)). Until then it is seen in Storybook, with the fake API of [SPEC-52](SPEC-52-storybook.md).
+
+## Product model
+
+### Start panel
+
+- It opens in front of the page and names the target the way the calling feature shows it, never with more than the player may know.
+- When the target accepts plugs ([SPEC-27](SPEC-27-hacking-plugs.md)), it offers an optional **Plug code** field (Italian: **Codice della spina**).
+- **Start** (Italian: **Avvia**) starts the challenge. **Cancel** closes the panel with no consequence.
+- It does not show the difficulty, unless **Show levels to hackers** is on (SPEC-26).
+- A refused plug keeps the panel open with its error, and the player can start without it.
+- A target in cooldown shows “You can try again in {time}.” (Italian “Puoi riprovare tra {time}.”), counted down from the seconds the server gave, and **Start** comes back at the end.
+
+### Playing
+
+- The game shows the terminal, the progress bar with hits made and needed, the time left, and the keypad behind **Show accessible keypad**.
+- Keys go to the server in numbered groups (CROSSCUT-03). The terminal reacts to each key at once; progress moves when the answer comes.
+- When an answer is late, the game goes on and keeps the keys. After 3 seconds without one it says “Weak signal. Keep typing.” (Italian “Segnale debole. Continua a digitare.”).
+- The same group is sent again until it is answered or the time is over. This is safe, because the server never plays a key twice. Keys the server did not take because of the cap, after a long outage, are kept and sent again too, with no message to the player.
+- When the time is over, the game takes no more keys. It sends those still waiting, for up to 10 seconds (CROSSCUT-03), and then shows the end.
+- **Give up** (Italian: **Rinuncia**) asks first, and says that it counts as a failure. Leaving the page asks the same question, by the unsaved text rules of [SPEC-58](SPEC-58-web-client-layout-and-navigation.md).
+- After a browser reload, the page of the target offers to continue the running challenge.
+
+### End
+
+- Success shows “ACCESS GRANTED” (Italian “ACCESSO CONSENTITO”) and the calling feature goes on. A guarantee plug shows it at once.
+- Failure shows “ACCESS DENIED” (Italian “ACCESSO NEGATO”) with the time until the next try.
+- `errors.challengeTargetChanged` shows its text and a way back.
+- A tracking challenge ([SPEC-70](SPEC-70-breach-alerts-and-tracking.md)) uses the same screen with its own titles and end texts.
+
+## Acceptance criteria
+
+- Every hacking feature uses this one part; none has a game screen of its own.
+- With answers that take 2 seconds, a player typing at the cap gets as many keys counted as one with instant answers, with a test.
+- A lost answer, a repeated group and a loss of connection of up to 5 seconds cost no hit and add none, also when they cross the end of the time, with a test for a slow answer, for a full 5-second outage in the middle, and for an outage that starts 1 second before the end.
+- The time shown comes from the server's seconds left, with tests for a device clock ahead of and behind the server.
+- Leaving or giving up asks first and then counts as a failure.
+- Only the parts allowed by CROSSCUT-04 are shown: no hint and no penalty list.
+- Focus goes to the terminal at the start and back to the page at the end; progress, time warnings and the outcome are announced; reduced motion is respected; it can be played by keyboard and by keypad on a phone.
+- All texts are in English and Italian.
+
+## Verification
+
+- Web client tests cover each rule above with a fake server that delays, loses and repeats answers.
+- Storybook stories cover the start panel with and without a plug field, a refused plug, the cooldown, the running game, the weak signal, success, failure, and a changed target, and run in a real browser ([SPEC-54](SPEC-54-storybook-in-a-real-browser.md)).
