@@ -30,18 +30,8 @@ internal sealed class ComputerResources(IApplicationText text, string pathBase)
             ],
             Actions =
             [
-                new SirenAction
-                {
-                    Name = "open-encryption-request",
-                    Href = $"{ScreenPath}/encryption-requests",
-                    Method = "POST",
-                    Type = JsonType,
-                    Title = text.GetLocalizedText("computer.openRequest"),
-                    Fields =
-                    [
-                        new SirenField { Name = "code", Type = "text", Title = text.GetLocalizedText("encryption.requestCode") }
-                    ]
-                }
+                OpenAction("computer.openRequest",
+                    new SirenField { Name = "code", Type = "text", Title = text.GetLocalizedText("encryption.requestCode") })
             ]
         };
 
@@ -50,9 +40,10 @@ internal sealed class ComputerResources(IApplicationText text, string pathBase)
         {
             Class = ["opened-encryption-request"],
             Properties = new OpenedEncryptionRequestProperties(
-                request.EncryptionRequestId, request.ItemKind, request.OwnerInboxName, request.Level),
+                request.EncryptionRequestId, request.ItemKind, request.OwnerInboxName, request.HighestLevel,
+                request.MaxKeystrokesPerSecond, request.EncryptionSecondsPerLevel),
             Links = [new SirenLink { Rel = [SirenRelations.Computer], Href = ScreenPath }],
-            Actions = [ApproveAction(request.EncryptionRequestId, "computer.approve")]
+            Actions = [ApproveAction(request.EncryptionRequestId)]
         };
 
     public SirenEntity<EncryptionApprovalProperties> Approved(EncryptionApproval approval) =>
@@ -63,15 +54,34 @@ internal sealed class ComputerResources(IApplicationText text, string pathBase)
             Links = [new SirenLink { Rel = [SirenRelations.Computer], Href = ScreenPath }]
         };
 
-    /// <summary>A helper's approval, which is also the owner's <b>Approve it myself</b>.</summary>
-    public SirenAction ApproveAction(Guid encryptionRequestId, string titleKey) =>
+    /// <summary>The owner's <b>Approve it myself</b>: it opens their own request, as a helper does with its code.</summary>
+    public SirenAction OpenOwnAction(string code) =>
+        OpenAction("encryption.approveMyself",
+            new SirenField { Name = "code", Type = "hidden", Value = SirenJson.ToElement(code) });
+
+    private SirenAction OpenAction(string titleKey, SirenField code) =>
+        new()
+        {
+            Name = "open-encryption-request",
+            Href = $"{ScreenPath}/encryption-requests",
+            Method = "POST",
+            Type = JsonType,
+            Title = text.GetLocalizedText(titleKey),
+            Fields = [code]
+        };
+
+    private SirenAction ApproveAction(Guid encryptionRequestId) =>
         new()
         {
             Name = "approve-encryption-request",
             Href = $"{ScreenPath}/encryption-requests/{encryptionRequestId:D}/approval",
             Method = "POST",
             Type = JsonType,
-            Title = text.GetLocalizedText(titleKey),
-            Fields = [new SirenField { Name = "requestId", Type = "hidden" }]
+            Title = text.GetLocalizedText("computer.approve"),
+            Fields =
+            [
+                new SirenField { Name = "requestId", Type = "hidden" },
+                new SirenField { Name = "level", Type = "number", Title = text.GetLocalizedText("computer.levelGiven") }
+            ]
         };
 }
