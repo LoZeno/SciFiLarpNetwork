@@ -73,7 +73,7 @@ A new breach starts from nothing: what was open before must be opened again. An 
 - **Nodes**: the inboxes and the Storages of the network. Each is its own node with its own level, also when both belong to one character (changed on 2026-12-26; before, they were one target).
   - Its character must be **Active** and registered for the current game day.
   - An inbox is a node while it is open, even with no messages.
-  - A Storage is a node only while it holds a folder or file that is not removed.
+  - A Storage is a node only while it is open, so its character still has the network ([WEBFORM-08](legacy-features/webforms/WEBFORM-08-personal-files.md)), and holds a folder or file that is not removed.
   - The hacker's own inbox and Storage are not listed.
 - So a character that is not at the event, such as an off-world commander, cannot be breached; messages it sent can still be found in the inboxes that received them.
 - A node that is not listed answers a direct request like one that does not exist.
@@ -109,6 +109,8 @@ A new breach starts from nothing: what was open before must be opened again. An 
 
 - After a success the hacker sees the breached network's page, in its look, with **Leave**, and with places for **News**, **Nodes** and **Datapad for copies** that later rows fill. Until then the page says that nothing can be reached yet.
 - This row builds the choice of the datapad, and the copy rule on the server with a test source. WEBFORM-11 and WEBFORM-12 add the buttons.
+- It also builds the node rules on the server, as a query with no route or page, and the breach's media route with a test source. WEBFORM-16 adds the routes and the list of nodes; WEBFORM-11, WEBFORM-12 and WEBFORM-14 add what the media route serves.
+- Until later rows bring real ones, tests use a test target for a challenge inside the breach, and a test form for unsaved text.
 
 ## Acceptance criteria
 
@@ -122,8 +124,8 @@ A new breach starts from nothing: what was open before must be opened again. An 
 - Each way a breach ends has a test; a reload within 2 minutes goes on, one after 2 minutes does not. A challenge running when the breach ends fails and starts its cooldown.
 - **Leave** asks first during a challenge and with unsaved text, and at once ends the breach otherwise, with a web client test for each.
 - A second breach of the same network by the same character, on another device, ends the first, with an API test. A breach of another network does not.
-- The breach's media route serves a picture of an open file and of an active story, and refuses one of a locked file, one that is only in the library, and every one after the breach has ended, each with an API test. The rows that open files, messages and news add their own cases.
-- The node rules above each have an API test: Active, registered today, open inbox with no messages, empty Storage, own nodes, both labels, and a direct request for an unlisted node.
+- The breach's media route serves a picture of an open test source, and refuses one of a locked test source, one that is only in the library, and every one after the breach has ended, each with an API test. WEBFORM-11, WEBFORM-12 and WEBFORM-14 test it with files, messages and stories.
+- The node rules above each have an integration test on the query: Active, registered today, open inbox with no messages, empty Storage, a Storage with files whose character lost the network, own nodes, both labels, and asking for an unlisted node. WEBFORM-16 adds the API tests.
 - No answer to a hacker holds a character's name, running number or identifier, the display author of a news story excepted, with a test for characters whose inbox names differ from their names.
 - A copy to a read-only, an encrypted and a full datapad is refused, and a good one arrives in the top folder, with API tests that use the test source.
 - Breach start and end are in the Hacking log.

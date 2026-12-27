@@ -35,7 +35,7 @@ Approved with the user on 2026-12-26.
 
 - Until now, the Encrypt pop-over and the warning about a move counted the top of a Storage as 0. Both now use the Storage's level.
 - So a move from an encrypted folder to the top of a Storage with the same or a higher level warns about nothing, and a level at or below the Storage's has no effect and says so.
-- **Save to Storage** warned about every source above level 0, because the copy starts at level 0. Now it warns only when the source's effective level is higher than the level of the Storage it goes to, and shows both levels. This holds for messages, attachments and datapad files. The effective level of a message and its attachments is the higher of the message's own level and the level of the inbox it is read in; that of a datapad file is the highest level on its path, the datapad included.
+- **Save to Storage** warned about every source above level 0, because the copy starts at level 0. Now it warns only when the source's effective level is higher than the level of the Storage it goes to, and shows both levels. This holds for messages, attachments and datapad files. The effective level of a message and its attachments is the higher of the message's own level and the level of the inbox it is read in; that of a datapad file is the highest level on its path, the datapad included. For a datapad file the warning says only that the copy will be less protected, and holds the numbers only when **Show levels to hackers** is on ([SPEC-26](SPEC-26-hacking-game-settings.md)).
 - The warning about an attachment above the message's level still leaves the Storage's level out, as WEBFORM-33 says on purpose.
 
 ### For game masters
@@ -51,6 +51,7 @@ Approved with the user on 2026-12-26.
 - **Not protected** shows at level 0 only, on both pages, to the owner only.
 - A helper approves a request for an inbox and for a Storage; the helper sees the kind and the inbox name, never a character name (WEBFORM-22).
 - The pop-over for a level 2 file in a level 3 Storage says that level 2 has no effect. Moving a file out of a level 2 folder to the top of a level 3 Storage asks nothing. Saving a level 3 message from a level 0 inbox to a level 5 Storage warns about nothing, and to a level 2 Storage it warns from 3 to 2. Saving a level 0 message from a level 5 inbox to a level 0 Storage warns from 5 to 0. Each has a test.
+- Saving a hacked level 5 datapad file to a level 0 Storage warns with no number in the text or in any answer while **Show levels to hackers** is off, and with both numbers while it is on, each with an API test.
 - An administrator sets, raises, lowers and clears both levels for a PC and an NPC; a reader cannot.
 - Levels survive a closed inbox and a lost network, each with a test.
 - A level set by a player or a game master while the other changes it follows the usual rule for changes at the same moment: nothing is overwritten unseen.

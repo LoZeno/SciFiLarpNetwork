@@ -46,11 +46,11 @@ Approved with the user on 2026-12-26.
 
 ## Acceptance criteria
 
-- The list holds exactly the nodes SPEC-68 allows, page by page and by search, for this network only.
+- The list holds exactly the nodes SPEC-68 allows, page by page and by search, for this network only, with an API test for each node rule of SPEC-68.
 - Changing the identifier in a request never reaches a node of another network, a node not listed, or a locked one.
 - The level comes from the server. Without **Show levels to hackers**, no answer holds a number, only whether there is a padlock; with it on, the list shows the number. Each has an API test.
 - A level 0 inbox opens at once, and a level 2 Storage of the same character still needs its challenge.
-- A Storage emptied, an inbox closed, or a character retired after the list was shown is refused with the text for a node that does not exist.
+- A Storage emptied, an inbox closed, a network taken from the character, or a character retired after the list was shown is refused with the text for a node that does not exist.
 - An opened node stays open for the rest of the breach and is closed in the next one. It closes when its level is raised.
 - A failure returns to the list with the cooldown, and other nodes can still be tried.
 - An ended breach leads to the SPEC-68 text from every page.

@@ -41,7 +41,7 @@ Displays active stories for the breached account's network, allows previous/next
 
 ## Acceptance criteria
 
-- Only active stories of the breached network are listed. No stories, one story, first and last are clear.
+- Only active stories of the breached network are listed. No stories, one story, first and last are clear. The breach's media route (SPEC-68) serves a picture of an active story of that network and refuses one of an ended story or of another network's, each with an API test.
 - A story can be saved only after its own won challenge, in the same breach. Another story needs another challenge. Each has an API test.
 - A client cannot change the author, network, times or difficulty.
 - Neither the feed, the story nor the notice tells players that a story was changed, with an API test. Only a tracking finding (SPEC-70) does.

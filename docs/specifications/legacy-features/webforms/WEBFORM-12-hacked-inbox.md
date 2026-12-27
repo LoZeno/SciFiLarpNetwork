@@ -55,7 +55,7 @@ Two pages list the target's incoming and outgoing messages, including entries de
 - Both views hold the messages of the breached inbox only, hidden ones included and marked.
 - The three rows of the hidden table each have a test for both views, and one test shows that the other side of the same message is not harder.
 - With one message in two open inboxes, hidden in one of them: a success in the other leaves the hidden copy locked, and a failure in either starts the cooldown in both. Each has a test.
-- No answer holds the title, body or attachment names of a locked message, in the lists or in its details, with an API test for each view.
+- No answer holds the title, body or attachment names of a locked message, in the lists or in its details, with an API test for each view. The breach's media route (SPEC-68) serves a picture of an open message and of its attachment, and refuses one of a locked message, each with an API test.
 - Without **Show levels to hackers** (SPEC-26), no answer holds the level number of a locked message, only that there is a padlock; with it on, both views show the number. Each has an API test.
 - A received message shows no other recipient and not how many there were; a sent one shows its recipients and no delivery state.
 - The unread count and read state of the owner are the same after a breach.

@@ -30,6 +30,7 @@ A defender need not be signed in.
 ### The chance
 
 - The server adds up the time a hacker spends inside a network over the game day, across all their breaches of it, local and remote. Two of them never overlap, because a second one ends the first (SPEC-68). Leaving stops the count and coming back goes on with it. Each network and each hacker has its own count, and a new game day starts from zero.
+- The time counts up to the last contact from the page. While the page is silent nothing is added and no roll happens. When it comes back within the 2 minutes of SPEC-68, the gap is added, and a roll it brings happens then. When it does not, the gap never counts.
 - Each time that total passes another full 3 minutes, each defender who has no alert for the breach going on gets a roll of their own on the server.
 - The chance is `min(100, alertChancePerLevel × cybersecurity level)` percent. The cybersecurity level is 1 plus the skills with **Improves Cybersecurity**, as for encryption.
 - A defender gets one alert for each breach, and then no more rolls for it.
@@ -75,6 +76,7 @@ Both are in the **Hacking** section of the Game settings. A breach keeps the val
   - the level of a guarantee plug used in the tracked span.
 
   It counts every plug used in the tracked span so far. So a strong hacker, or one with a strong plug, is hard to track on purpose.
+- A tracking challenge keeps the difficulty it started with. A plug the hacker uses during it counts only from the next one, so it never takes away a win.
 - A failure starts the normal cooldown for that defender, whatever they were looking for. Its target is the hacker's game day in that network, so it holds for every alert the defender has about it, and each shows the time left. That can tell the defender that the alerts are about the same hacker, but never who it is.
 - For a normal breach, **Track** looks for what was breached. For a remote one the defender chooses first:
   - **Track what was hacked** (Italian: **Traccia cosa è stato violato**);
@@ -115,7 +117,8 @@ Both are in the **Hacking** section of the Game settings. A breach keeps the val
 - A chance of 0 never alerts and one of 100 alerts every defender at the first roll. A setting changed during a breach does not change that breach.
 - An alert reaches a signed-in defender without reloading, and the others at their next sign-in to that network, also on the next day of the event, and never in another event or another network.
 - The notice shows alerts, news and messages together in that order, and an alert closed on one device is not new on another.
-- The difficulty has a test for no plug, a boost of 0.5, a guarantee plug above and one below the hacker's level, and a plug used after the alert.
+- The difficulty has a test for no plug, a boost of 0.5, a guarantee plug above and one below the hacker's level, and a plug used after the alert. A stronger plug used during a tracking challenge leaves its win as it is and raises the next one, with a test.
+- A tab closed after 1:30 gives no roll. One that comes back 1:40 later has a total of 3:10 and gives one roll. Each has a test.
 - Two defenders who win at the same moment find different things. Three things and two defenders take three wins in all.
 - A finding never holds a character name, a locked or open message's title, or any text, with an API test for each kind of thing.
 - A character without the alert, without Access Cybersecurity, or signed in to another network is refused, as is an alert of a past event.

@@ -40,7 +40,7 @@ The challenge is a LARP mechanic, not a real security boundary. It must not be u
 - The server ends a challenge that ran out of time even if the player has gone, also after a restart.
 - **Cooldown.** By the SPEC-26 rule, a failure stops the same character from starting on the same target for a time proportional to the difficulty. A refusal answers `errors.challengeCooldown` with the seconds left, saves no event, and does not make the wait longer.
 - **Success and what it opens are one commit.** The success and the access the consuming feature grants are appended in the same Marten session.
-- **A target that changed.** At success the server checks the target again. If it is gone, or its level is now higher than the one the challenge was played at, nothing opens, no cooldown starts, and the answer is `errors.challengeTargetChanged`: “The target has changed. Try again.” (Italian “Il bersaglio è cambiato. Riprova.”).
+- **A target that changed.** At success the server checks the target again. It works out the difficulty again from the target's level now, with the bonuses copied at the start, such as the remote bonus of SPEC-50 or the planting bonus of SPEC-56. If the target is gone, or that difficulty is higher than the one played, nothing opens, no cooldown starts, and the answer is `errors.challengeTargetChanged`: “The target has changed. Try again.” (Italian “Il bersaglio è cambiato. Riprova.”). A tracking challenge is the exception: it keeps the difficulty it started with (SPEC-70).
 - A success opens only what the consuming feature names. That feature checks authorization again on every later read, edit and copy.
 - Failed challenges never disclose protected data.
 
@@ -66,6 +66,6 @@ The challenge is a LARP mechanic, not a real security boundary. It must not be u
 - Cap tests prove that groups sent every second and groups sent every 4 seconds let the same number of keys in at the cap, that more than that is throttled, and that throttled keys change nothing. After an 8-second outage at 3 keys per second, the first 15 waiting keys are taken and the other 9 count once each when they are sent again. When the answer to a partly throttled group is lost, sending the group again plays only the keys not taken before.
 - Time tests prove that a group arriving 1 second after the end counts and one arriving 3 seconds after does not.
 - API tests prove that a client cannot set the actor, target, difficulty, level, hits, progress, target character, time, or result, and that another character or another session of the same character cannot play the challenge.
-- Integration tests prove a refused second start, one terminal event, the success and its access saved together or not at all, a target whose level rose during the challenge, a challenge that ends while the player and then the server are away, and recovery from events.
+- Integration tests prove a refused second start, one terminal event, the success and its access saved together or not at all, a target whose level rose during the challenge, also one with a bonus (level 1 with a bonus of 2, raised to 3, does not open), a challenge that ends while the player and then the server are away, and recovery from events.
 - No response, log or error holds the target character.
 - Retain the repository's .NET coverage gate, localization, and offline operation requirements.
