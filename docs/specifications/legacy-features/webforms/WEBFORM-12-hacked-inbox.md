@@ -35,7 +35,11 @@ Two pages list the target's incoming and outgoing messages, including entries de
 
 ### Locked messages
 
-- A message with a higher level than the inbox needs its own challenge at its own level. A plug can be used. Each message is its own cooldown target.
+- A message with a higher level than the inbox needs its own challenge at its own level. A plug can be used.
+- **One message in several places.** The same message can show in the Sent view of its sender and in the inbox of each recipient.
+  - A success opens it only in the view and inbox where it was played. So a hidden copy keeps its own challenge.
+  - The cooldown belongs to the message, and holds for all its copies. So a failure cannot be tried again at once from another inbox.
+  - For tracking (SPEC-70) each copy is a thing of its own, because a finding names the inbox.
 - Before that, the hacker sees only the sender or recipients, the time and the padlock.
 - The challenge opens the title, the body and the attachments together. The first time, the text decodes on screen.
 
@@ -50,6 +54,7 @@ Two pages list the target's incoming and outgoing messages, including entries de
 
 - Both views hold the messages of the breached inbox only, hidden ones included and marked.
 - The three rows of the hidden table each have a test for both views, and one test shows that the other side of the same message is not harder.
+- With one message in two open inboxes, hidden in one of them: a success in the other leaves the hidden copy locked, and a failure in either starts the cooldown in both. Each has a test.
 - No answer holds the title, body or attachment names of a locked message, in the lists or in its details, with an API test for each view.
 - Without **Show levels to hackers** (SPEC-26), no answer holds the level number of a locked message, only that there is a padlock; with it on, both views show the number. Each has an API test.
 - A received message shows no other recipient and not how many there were; a sent one shows its recipients and no delivery state.

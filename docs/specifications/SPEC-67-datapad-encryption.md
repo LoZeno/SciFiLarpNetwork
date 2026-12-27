@@ -58,7 +58,7 @@ Approved with the user on 2026-12-26.
 - After it is saved, the encrypting character still reads the item on a second device and on the next game day, and a character who had it open before does not.
 - When another character then encrypts the datapad or a folder above the item, the first one cannot reach the item until that lock is opened, and then reads it without a hack of its own. When a game master moves the item or raises its level, the access ends; when one lowers its level, the character still reads it. Each has a test.
 - In a datapad encrypted at level 4, the encrypting character reads a level 0 file added or restored afterwards, and needs a challenge for a level 5 one. Each has a test.
-- Two characters who encrypt the same item at the same moment: the first saved wins, and the second is checked against the new level.
+- Two characters who encrypt the same item at the same moment: the first saved wins, and the second is refused with `errors.changedOnAnotherDevice`, also when its level is higher, because the item is no longer open for that character.
 - No answer of this section holds the text of a file.
 - Management shows the new level as any other, and administrators can still change it.
 - Each encryption is in the Hacking log, with the character, the item, the old and the new level, and the time.

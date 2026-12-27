@@ -29,6 +29,7 @@ Loads the target account's saved files, shows encrypted content as generated fil
 - Only files of an open Storage of the breached network are listed and read. The same character's Storages on other networks are never reached.
 - Nothing locked is sent before its challenge is won: not a text, not a name inside a locked folder, and not a picture or video identifier. Each has an API test.
 - In a level 3 Storage, a level 2 folder is open and a level 4 file needs a challenge at 4. A level 5 folder needs a challenge at 5, and a level 0 file in it then opens with the folder.
+- When an open level 3 Storage that holds a level 2 folder is lowered to 1 during the breach, the folder stays open for that hacker, with a test.
 - A file encrypted again, moved or removed during the breach follows its new state at the next request.
 - A copy lands on the chosen datapad with its media, at level 0. A read-only, encrypted or full datapad refuses it with its own message, and the hacker can choose another and try again.
 - Repeating a copy with the same request id makes no second file.

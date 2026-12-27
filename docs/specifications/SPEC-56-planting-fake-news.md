@@ -44,7 +44,7 @@ In the **Hacking** section of the Game settings:
 ### Story model
 
 - A news story gets an optional **byline**. When a story has one, players see it as the display author of WEBFORM-36; the real author stays on the story for game masters only. This amends the author rules of MANAGER-05: the real author of a planted story is the hacker's character.
-- The story's hacking difficulty is the difficulty of the challenge that planted it, so another hacker can change it by WEBFORM-14.
+- The story's hacking difficulty is the network's protection level when it was planted plus the planting bonus, at least 1. Another hacker can change it by WEBFORM-14 at that difficulty. The remote bonus of [SPEC-50](SPEC-50-remote-hacking-bridges.md) is never part of it: it counts only for the hacker who comes through a bridge.
 - Players see a planted story in the feed, and in the notice of new news, like any other story.
 
 ### Game master control

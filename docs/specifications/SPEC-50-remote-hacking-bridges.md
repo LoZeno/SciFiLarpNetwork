@@ -63,6 +63,7 @@ There was no remote hacking.
 - Only a character with both Access Hacking and Gives Remote Hacking sees the section. The list holds only enabled networks that share a registered device with the signed-in one.
 - A client cannot name a network without a bridge, nor lower the bonus.
 - With the default bonus, a level 1 network is a challenge at 3, a level 0 network one at 2, a level 2 inbox one at 4, and a level 0 inbox opens freely. Each has a test.
+- Planting a story through a bridge in a level 1 network is a challenge at 5, and the story gets difficulty 3. Changing it is then a challenge at 3 from inside that network and at 5 through a bridge. Each has a test.
 - A bridge removed before a challenge refuses it; one removed during the breach leaves open things open, with a test where the hacker's own device is the only bridge and loses B.
 - The breach ends when B is disabled, and when the device loses A, each with a test. A hacker whose device was never registered for B is not cut off.
 - Every rule of SPEC-68 on nodes, labels, names and copies also holds here, with API tests.

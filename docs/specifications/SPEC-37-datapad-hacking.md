@@ -38,6 +38,7 @@ Approved with the user on 2026-12-02. Levels work as gates from the parent down:
 - Opening the datapad opens everything in it except the gates. Opening a gate opens everything inside it except the gates further down, and so on.
 - Gates are worked out from the current tree at read and command time; they are never stored. Moving a folder or file changes its gates at once.
 - An opened gate stays open only while it is unchanged. When its level is raised, by an administrator or by a character ([SPEC-67](SPEC-67-datapad-encryption.md)), or when it is moved, it closes again for every character who opened it, and opening it needs a new challenge.
+- Lowering a level never closes anything. What a success opened stays open for that character when a level above it is lowered, also when an item inside becomes a gate that way. For everyone else it is a gate.
 
 Example:
 
@@ -90,6 +91,7 @@ Approved with the user on 2026-12-21, during [SPEC-58](SPEC-58-web-client-layout
 - The difficulty and the gates are read from the datapad tree at command time, never from the client.
 - A success opens only that item and what it opens by the gate rule, for that character, until the game day ends, with tests for another character, a second device, a new sign-in, and the next game day.
 - Raising the level or moving an opened item closes it for everyone who hacked it.
+- A character hacks a level 3 datapad that holds a level 2 folder, and an administrator lowers the datapad to 1. The folder stays open for that character, and another one who then hacks the datapad needs a challenge at 2 for it. Each has a test.
 - An archived datapad can be hacked; a deactivated card and an old access code answer `errors.datapadNoLongerWorks`.
 - The Computer screen never holds the text of a file, with an API test.
 - A decrypted file can be saved to Storage; a locked one cannot.
