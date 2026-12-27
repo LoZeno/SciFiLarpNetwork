@@ -59,7 +59,7 @@ Approved with the user on 2026-12-26.
   - A protected datapad shows its name and a padlock, with no tree.
   - A locked folder shows its name and a padlock. The names inside it are not sent until it is open. A locked file shows its title and a padlock.
 - Pressing a padlock starts the challenge of SPEC-64 at the item's level. A plug can be used.
-- A challenge can start only on a gate whose parent is already open for the character.
+- A challenge can start only on an item that is locked for the character and whose parent is already open for them: a gate, or an item that stays locked for the character who encrypted something above it ([SPEC-67](SPEC-67-datapad-encryption.md)).
 - After a success the tree shows the item open, with **Read in Datapads** (Italian: **Leggi in Datapad**), which opens the datapad there, on that file when it is a file.
 
 ### Reading what was opened

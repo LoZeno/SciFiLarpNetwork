@@ -57,7 +57,7 @@ Like every hacking feature, this is a game-only simulation ([domain language](..
 
 A breach starts when the network opens and ends at the first of these:
 
-- the hacker presses **Leave** (Italian: **Esci**), which is always on screen and asks nothing;
+- the hacker presses **Leave** (Italian: **Esci**), which is always on screen. It asks nothing, except during a challenge (the question of SPEC-64) or with unsaved text in a form (the question of [SPEC-58](SPEC-58-web-client-layout-and-navigation.md));
 - the current game day ends;
 - the server has heard nothing from the page for 2 minutes, for example because the tab was closed. A reload within that time goes on where it was;
 - a sign-in screen or a new hacking access is opened on the device;
@@ -65,7 +65,7 @@ A breach starts when the network opens and ends at the first of these:
 
 **One breach at a time.** A character has at most one breach of a network, local or remote. Starting a second one, on any device, ends the first.
 
-A new breach starts from nothing: what was open before must be opened again. An ended breach shows “The connection was closed.” (Italian “La connessione è stata chiusa.”) and leads to the sign-in screen.
+A new breach starts from nothing: what was open before must be opened again. An ended breach shows “The connection was closed.” (Italian “La connessione è stata chiusa.”) and leads to the sign-in screen, or to the Computer screen for a remote one (SPEC-50). A challenge still running inside the breach when it ends, in any way, has failed, with its cooldown.
 
 ### What can be reached
 
@@ -119,7 +119,8 @@ A new breach starts from nothing: what was open before must be opened again. An 
 - A hacking session is refused by every player page and route outside hacking.
 - The breach routes serve only a session with an open breach of that network: a hacking session here, or a character session with a remote breach (SPEC-50). Every other session is refused, with API tests for a character session with no breach and a hacking session whose breach has not started.
 - Each way a hacking session ends before its breach has an API test, a tab closed for more than 2 minutes included. After the end, and after a breach that ended, a challenge or a breach from that device is refused until a hacker identifies again. A page left open through a cooldown longer than 2 minutes keeps its session.
-- Each way a breach ends has a test; a reload within 2 minutes goes on, one after 2 minutes does not.
+- Each way a breach ends has a test; a reload within 2 minutes goes on, one after 2 minutes does not. A challenge running when the breach ends fails and starts its cooldown.
+- **Leave** asks first during a challenge and with unsaved text, and at once ends the breach otherwise, with a web client test for each.
 - A second breach of the same network by the same character, on another device, ends the first, with an API test. A breach of another network does not.
 - The breach's media route serves a picture of an open file and of an active story, and refuses one of a locked file, one that is only in the library, and every one after the breach has ended, each with an API test. The rows that open files, messages and news add their own cases.
 - The node rules above each have an API test: Active, registered today, open inbox with no messages, empty Storage, own nodes, both labels, and a direct request for an unlisted node.

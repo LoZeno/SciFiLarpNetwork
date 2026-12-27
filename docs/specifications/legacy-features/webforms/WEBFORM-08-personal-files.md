@@ -2,7 +2,7 @@
 
 > **Changed on 2026-12-26 (Phase G grooming).** Where this page differs, these apply:
 >
-> - A Storage has its **own protection level**, separate from the inbox's. The **Encrypt** pop-over and the move warning compare with it, instead of counting the top of the Storage as 0 ([SPEC-69](../../SPEC-69-inbox-and-storage-protection.md)).
+> - A Storage has its **own protection level**, separate from the inbox's. The **Encrypt** pop-over, the move warning and the **Save to Storage** warning compare with it, instead of counting the top of the Storage as 0 ([SPEC-69](../../SPEC-69-inbox-and-storage-protection.md)).
 > - The helper chooses the level to give, from 1 to their own, and an opened request lasts longer ([CROSSCUT-04](../../CROSSCUT-04-hacking-simulation-rules-update.md)).
 > - What hackers see and reach is in [SPEC-68](../../SPEC-68-network-breach.md) and [WEBFORM-11](WEBFORM-11-hacked-files.md).
 

@@ -36,7 +36,7 @@ The challenge is a LARP mechanic, not a real security boundary. It must not be u
 
 ## Outcomes
 
-- A challenge ends once: in success, or in failure. Giving up, running out of time and the end of the session are failures, and the event says which one it was.
+- A challenge ends once: in success, or in failure. Giving up, running out of time, and the end of the session or of the breach the challenge is part of, are failures, and the event says which one it was.
 - The server ends a challenge that ran out of time even if the player has gone, also after a restart.
 - **Cooldown.** By the SPEC-26 rule, a failure stops the same character from starting on the same target for a time proportional to the difficulty. A refusal answers `errors.challengeCooldown` with the seconds left, saves no event, and does not make the wait longer.
 - **Success and what it opens are one commit.** The success and the access the consuming feature grants are appended in the same Marten session.

@@ -41,7 +41,8 @@ There was no remote hacking.
 
 - Inside B everything works as in SPEC-68: the same nodes, news, planting, copies to a datapad, and what a hacker never sees.
 - The hacker stays signed in to A. The breach belongs to that character session, and ends with it: the sign-in rules and the device's registration are checked for A only. **Leave**, 2 minutes without contact, and the end of the game day end it as in SPEC-68.
-- Of network B, only being disabled ends the breach. Removing the bridge does not, also when the bridge was the hacker's own device. **Leave** goes back to the Computer screen.
+- Of network B, only being disabled ends the breach. Removing the bridge does not, also when the bridge was the hacker's own device.
+- **Leave** goes back to the Computer screen. When the breach ends in another way while the session on A goes on, the page shows the text of SPEC-68 and goes back there too, never to a sign-in screen, because opening one would sign the hacker out of A.
 - Stolen copies go to a datapad here too, never straight to the hacker's Storage, though it is near.
 
 ### Harder through a bridge
@@ -67,6 +68,7 @@ There was no remote hacking.
 - Every rule of SPEC-68 on nodes, labels, names and copies also holds here, with API tests.
 - The breach routes of B serve a character session signed in to A only while its remote breach of B is open. Before it, after it, and for a third network they refuse it, each with an API test.
 - Signing out ends the breach, and **Leave** does not sign the hacker out.
+- When B is disabled during the breach, the hacker is back on the Computer screen and still signed in to A, with a web client test.
 - The alert text and the choice of tracking are those of a remote breach, and the origin names the right device.
 - Administrators can set the bonus with the SPEC-26 rules for validation, history and preview.
 - The playtested default is recorded before the row is marked done.

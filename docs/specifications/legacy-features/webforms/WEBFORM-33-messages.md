@@ -2,7 +2,7 @@
 
 > **Changed by [SPEC-49 Messages between inboxes](../../SPEC-49-messages-between-inboxes.md) on 2026-12-06:** messages go from an inbox to inboxes, fire and forget, and only between characters that share a network. Where this page differs, SPEC-49 applies.
 
-> **Changed on 2026-12-26 (Phase G grooming):** an inbox has its own protection level, shown on this page ([SPEC-69](../../SPEC-69-inbox-and-storage-protection.md)). The helper chooses the level to give ([CROSSCUT-04](../../CROSSCUT-04-hacking-simulation-rules-update.md)). A hacker can also find **hidden** messages, one level higher than they would be otherwise; [WEBFORM-12](WEBFORM-12-hacked-inbox.md) covers received and sent messages.
+> **Changed on 2026-12-26 (Phase G grooming):** an inbox has its own protection level, shown on this page, and **Save to Storage** warns only when the copy ends up less protected than the original ([SPEC-69](../../SPEC-69-inbox-and-storage-protection.md)). The helper chooses the level to give ([CROSSCUT-04](../../CROSSCUT-04-hacking-simulation-rules-update.md)). A hacker can also find **hidden** messages, one level higher than they would be otherwise; [WEBFORM-12](WEBFORM-12-hacked-inbox.md) covers received and sent messages.
 
 **Legacy route:** `Messaggi\NewMessaggi.aspx`.
 
