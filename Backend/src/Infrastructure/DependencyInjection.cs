@@ -31,6 +31,9 @@ using SciFiLarpNetwork.Backend.Application.EventPrints;
 using SciFiLarpNetwork.Backend.Application.EventSourcing;
 using SciFiLarpNetwork.Backend.Application.Copies;
 using SciFiLarpNetwork.Backend.Application.GameSettings;
+using SciFiLarpNetwork.Backend.Application.HackingChallenges;
+using SciFiLarpNetwork.Backend.Domain.Events.HackingChallengeEvents;
+using SciFiLarpNetwork.Backend.Infrastructure.HackingChallenges;
 using SciFiLarpNetwork.Backend.Application.HackingPlugs;
 using SciFiLarpNetwork.Backend.Domain.Events.HackingPlugEvents;
 using SciFiLarpNetwork.Backend.Infrastructure.HackingPlugs;
@@ -175,6 +178,9 @@ public static class DependencyInjection
         services.AddSingleton<IHackingPlugService, HackingPlugService>();
         services.AddSingleton<IHackingPlugHistory, HackingPlugHistory>();
         services.AddSingleton<IHackingPlugUses, HackingPlugUses>();
+        services.AddSingleton<HackingChallengeEnds>();
+        services.AddSingleton<HackingChallengeStarts>();
+        services.AddSingleton<IHackingChallengeService, HackingChallengeService>();
         services.AddSingleton<IConditionService, ConditionService>();
         services.AddSingleton<ICharacterConditionService, CharacterConditionService>();
         services.AddSingleton<ICharacterCardService, CharacterCardService>();
@@ -273,6 +279,11 @@ public static class DependencyInjection
         services.AddHostedService(provider => provider.GetRequiredService<DeviceRegistrationBackfill>());
         services.AddSingleton<ClientRequestCleanup>();
         services.AddHostedService(provider => provider.GetRequiredService<ClientRequestCleanup>());
+        services.AddSingleton(provider => new HackingChallengeSweep(
+            provider.GetRequiredService<HackingChallengeEnds>(),
+            provider.GetRequiredService<TimeProvider>(),
+            provider.GetRequiredService<ILogger<HackingChallengeSweep>>()));
+        services.AddHostedService(provider => provider.GetRequiredService<HackingChallengeSweep>());
         services.AddMarten(options =>
         {
             options.Connection(connectionString);
@@ -583,6 +594,13 @@ public static class DependencyInjection
             // Starting a challenge finds the plug by the hash of its code.
             options.Schema.For<HackingPlugSecretDocument>()
                 .UniqueIndex(UniqueIndexType.Computed, secret => secret.CodeHash);
+
+            options.Events.AddEventType<HackingChallengeStarted>();
+            options.Events.AddEventType<HackingChallengeKeysPlayed>();
+            options.Events.AddEventType<HackingChallengeEnded>();
+
+            // Every group of keys decides on the character's latest challenge, and its answer is read right after it.
+            options.Projections.Add<HackingChallengeProjection>(ProjectionLifecycle.Inline);
 
             options.Events.AddEventType<MedicalAnalysisStarted>();
             options.Events.AddEventType<MedicalAnalysisStopped>();

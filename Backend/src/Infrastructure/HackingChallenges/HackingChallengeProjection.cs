@@ -1,0 +1,52 @@
+using JasperFx.Events;
+using Marten.Events.Aggregation;
+using SciFiLarpNetwork.Backend.Domain.Events.HackingChallengeEvents;
+using SciFiLarpNetwork.Backend.Domain.HackingChallenges;
+using SciFiLarpNetwork.Backend.Domain.StartLimits;
+using SciFiLarpNetwork.Backend.Infrastructure.HackingChallenges.HackingChallengeDocuments;
+
+namespace SciFiLarpNetwork.Backend.Infrastructure.HackingChallenges;
+
+public partial class HackingChallengeProjection : SingleStreamProjection<HackingChallengeDocument, Guid>
+{
+    public HackingChallengeProjection()
+    {
+        IncludeType<HackingChallengeStarted>();
+        IncludeType<HackingChallengeKeysPlayed>();
+        IncludeType<HackingChallengeEnded>();
+    }
+
+    public override HackingChallengeDocument? Evolve(HackingChallengeDocument? snapshot, Guid id, IEvent e) =>
+        e.Data switch
+        {
+            HackingChallengeStarted started => new HackingChallengeDocument(
+                id,
+                started.ChallengeId,
+                started.CharacterId,
+                started.CharacterSessionId,
+                started.Target,
+                started.TargetId,
+                started.Bonus,
+                started.Difficulty,
+                started.Settings,
+                started.Terms,
+                ChallengeProgress.Start(started.Characters, started.OccurredAtUtc),
+                ChallengeOutcome.Running,
+                snapshot?.Cooldowns ?? [],
+                CharacterStartLimit.Append(snapshot?.RecentStarts ?? [], started.OccurredAtUtc)),
+            HackingChallengeKeysPlayed played when snapshot is not null => snapshot with { Progress = played.Progress },
+            HackingChallengeEnded ended when snapshot is not null =>
+                snapshot with { Outcome = ended.Outcome, Cooldowns = CooldownsAfter(snapshot.Cooldowns, ended) },
+            _ => snapshot
+        };
+
+    private static IReadOnlyList<TargetCooldown> CooldownsAfter(IReadOnlyList<TargetCooldown> cooldowns,
+        HackingChallengeEnded ended) =>
+        ended.CooldownUntilUtc is { } until
+            ?
+            [
+                .. cooldowns.Where(cooldown => cooldown.UntilUtc > ended.OccurredAtUtc),
+                new TargetCooldown(ended.Target, ended.TargetId, until)
+            ]
+            : cooldowns;
+}

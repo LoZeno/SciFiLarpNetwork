@@ -1,0 +1,37 @@
+using SciFiLarpNetwork.Backend.Domain.GameSettings;
+using SciFiLarpNetwork.Backend.Domain.Hacking;
+using SciFiLarpNetwork.Backend.Domain.HackingChallenges;
+
+namespace SciFiLarpNetwork.Backend.Domain.Events.HackingChallengeEvents;
+
+/// <summary>A character started a challenge. Everything it is played by is fixed here, so later changes never reach it.</summary>
+/// <param name="CharacterSessionId">The only session that may play it.</param>
+/// <param name="NetworkId">The network the character was signed in to, when there was one.</param>
+/// <param name="DeviceId">The device the character was signed in on, when there was one.</param>
+/// <param name="Bonus">What the feature added to the level of the target.</param>
+/// <param name="Difficulty">The level of the target with the bonus.</param>
+/// <param name="CharacterLevel">The hacking level, or the cybersecurity level when a hacker is tracked.</param>
+/// <param name="EffectiveLevel">The level after the plug.</param>
+/// <param name="PlugId">The plug used, when there was one; its code is never stored.</param>
+/// <param name="SettingsVersion">The version of the settings copied into <paramref name="Settings"/>.</param>
+/// <param name="Characters">What the first key is checked against. Never shown to anybody.</param>
+public sealed record HackingChallengeStarted(
+    Guid ChallengeId,
+    Guid CharacterId,
+    Guid CharacterSessionId,
+    Guid? NetworkId,
+    Guid? DeviceId,
+    HackingTarget Target,
+    Guid TargetId,
+    int TargetLevel,
+    int Bonus,
+    int Difficulty,
+    int CharacterLevel,
+    decimal EffectiveLevel,
+    Guid? PlugId,
+    string? PlugName,
+    HackingSettings Settings,
+    long SettingsVersion,
+    ChallengeTerms Terms,
+    ChallengeCharacters Characters,
+    DateTimeOffset OccurredAtUtc);

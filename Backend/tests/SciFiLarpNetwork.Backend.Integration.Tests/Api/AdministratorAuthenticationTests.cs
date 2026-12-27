@@ -752,6 +752,7 @@ public sealed class AdministratorAuthenticationFactory : WebApplicationFactory<P
             DeviceLookups.Decorate(services);
             PasswordChecks.Decorate(services);
             AccessCardRenderer.Decorate(services);
+            HackingTargets.Register(services);
         });
     }
 
@@ -767,10 +768,12 @@ public sealed class AdministratorAuthenticationFactory : WebApplicationFactory<P
 
     public RecordingAccessCardRenderer AccessCardRenderer { get; } = new();
 
+    public ChallengeTargets HackingTargets { get; } = new();
+
     private const int UnlimitedAttempts = 1_000_000;
 
     private static readonly string[] RateLimitSections =
-        ["AdministratorSignIn:RateLimit", "DeviceRegistration:RateLimit", "NetworkSignIn:RateLimit"];
+        ["AdministratorSignIn:RateLimit", "DeviceRegistration:RateLimit", "NetworkSignIn:RateLimit", "HackingChallenge:RateLimit"];
 
     private string? configuredTypstPath;
 
@@ -832,6 +835,7 @@ public sealed class AdministratorAuthenticationFactory : WebApplicationFactory<P
         NextCommit.Disarm();
         NextRead.Disarm();
         LogMessages.Messages.Clear();
+        HackingTargets.Clear();
         RestoreSettings();
         UseNextClientAddresses();
         // Async projections are running, so the daemon must restart along with the data reset.

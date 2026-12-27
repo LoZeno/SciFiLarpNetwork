@@ -6,7 +6,9 @@ namespace SciFiLarpNetwork.Backend.Api;
 /// <summary>One rate limit, read from a <c>RateLimit</c> section at start-up. The defaults allow 10 attempts a minute.</summary>
 public sealed class RateLimitOptions
 {
-    public int PermitLimit { get; set; } = 10;
+    internal const int DefaultPermitLimit = 10;
+
+    public int PermitLimit { get; set; } = DefaultPermitLimit;
 
     public int WindowSeconds { get; set; } = 60;
 
@@ -23,10 +25,10 @@ public sealed class RateLimitOptions
     /// Reads the section; a missing value takes its default, and one that is not a positive whole number stops the
     /// server. Surrounding spaces and a leading plus sign are allowed, as the configuration binder allowed them.
     /// </summary>
-    internal static RateLimitOptions Read(IConfiguration configuration, string section)
+    internal static RateLimitOptions Read(IConfiguration configuration, string section, int defaultPermitLimit)
     {
         var options = new RateLimitOptions();
-        options.PermitLimit = ReadPositive(configuration, $"{section}:{nameof(PermitLimit)}", options.PermitLimit);
+        options.PermitLimit = ReadPositive(configuration, $"{section}:{nameof(PermitLimit)}", defaultPermitLimit);
         options.WindowSeconds = ReadPositive(configuration, $"{section}:{nameof(WindowSeconds)}", options.WindowSeconds);
         return options;
     }

@@ -4,6 +4,7 @@ using SciFiLarpNetwork.Backend.Application.NetworkSignIn;
 using SciFiLarpNetwork.Backend.Domain.Events.CharacterSessionEvents;
 using SciFiLarpNetwork.Backend.Domain.NetworkSignIn;
 using SciFiLarpNetwork.Backend.Infrastructure.AccessCards.AccessCardDocuments;
+using SciFiLarpNetwork.Backend.Infrastructure.HackingChallenges;
 using SciFiLarpNetwork.Backend.Infrastructure.NetworkSignIn.CharacterSessionDocuments;
 using SciFiLarpNetwork.Backend.Infrastructure.Persistence.EventStore;
 using SciFiLarpNetwork.Backend.Infrastructure.Players.PlayerDocuments;
@@ -13,6 +14,7 @@ namespace SciFiLarpNetwork.Backend.Infrastructure.NetworkSignIn;
 
 internal sealed partial class CharacterSessionService(
     AttributedSessionFactory sessions,
+    HackingChallengeEnds hackingChallenges,
     TimeProvider timeProvider,
     ILogger<CharacterSessionService> logger) : ICharacterSessionService
 {
@@ -137,6 +139,8 @@ internal sealed partial class CharacterSessionService(
             LogEndedByServer(deviceSession.Id, deviceSession.CharacterId, deviceSession.DeviceId,
                 refusal is null ? reason.ToString() : $"{reason} ({refusal})");
         }
+
+        await hackingChallenges.EndIfOverAsync(deviceSession.CharacterId, cancellationToken);
     }
 
     /// <summary>Never logs the token.</summary>
