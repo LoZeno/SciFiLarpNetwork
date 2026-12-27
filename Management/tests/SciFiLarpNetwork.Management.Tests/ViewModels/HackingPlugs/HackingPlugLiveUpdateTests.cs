@@ -24,6 +24,17 @@ public sealed class HackingPlugLiveUpdateTests
     }
 
     [Fact]
+    public async Task ChangeMadeWhileTheConnectionOpensAppears()
+    {
+        var api = new FakeHackingPlugApi();
+        api.WhileConnecting = () => api.Add("Spike");
+
+        var screen = await OpenAsync(api);
+
+        Assert.Single(screen.Plugs);
+    }
+
+    [Fact]
     public async Task ReloadKeepsTheHistoryPageShown()
     {
         var api = new FakeHackingPlugApi { PageSize = 1 };

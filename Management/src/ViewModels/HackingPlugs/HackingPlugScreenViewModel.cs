@@ -19,6 +19,7 @@ namespace SciFiLarpNetwork.Management.ViewModels.HackingPlugs;
 public sealed class HackingPlugScreenViewModel : ScreenViewModel, IDisposable
 {
     private const string PdfMediaType = "application/pdf";
+    private const int MaxPreviewCards = 200;
     private const string CardsFileName = "plug-cards.pdf";
     private const string CardsPreviewFileName = "plug-cards-preview.pdf";
     private static readonly CardPrintTexts CardTexts = new(
@@ -469,12 +470,22 @@ public sealed class HackingPlugScreenViewModel : ScreenViewModel, IDisposable
         await ShowEditorAsync(editor, submission, () => ReloadAsync(Translate("actions.completed")), "hackingPlugs.editUnanswered");
     }
 
+    /// <summary>
+    /// The server prints a limited number of cards at once. The selected plug comes first, so its card can be seen
+    /// however long the list is.
+    /// </summary>
     private async Task PreviewCardsAsync()
     {
-        var pdf = await DownloadCardsAsync("preview-hacking-plug-cards", Plugs.Select(item => item.Plug.PlugId));
+        var isLimited = Plugs.Count > MaxPreviewCards;
+        var plugIds = Plugs.OrderByDescending(item => item == SelectedPlug).Take(MaxPreviewCards).Select(item => item.Plug.PlugId);
+        var pdf = await DownloadCardsAsync("preview-hacking-plug-cards", plugIds);
         if (!await _dialogs.PreviewPdfAsync(pdf, CardsPreviewFileName))
         {
             StatusMessage = Translate("cardTemplates.previewFailed");
+        }
+        else if (isLimited)
+        {
+            StatusMessage = string.Format(CultureInfo.CurrentCulture, Translate("hackingPlugs.previewLimited"), MaxPreviewCards);
         }
     }
 
@@ -494,9 +505,14 @@ public sealed class HackingPlugScreenViewModel : ScreenViewModel, IDisposable
             return isDone && isSaved;
         });
         await _dialogs.ShowCardPrintAsync(editor);
-        if (editor.IsSaved)
+        var (isSaved, unseenError) = await editor.FinishAsync();
+        if (isSaved)
         {
             await ReloadAsync(Translate("hackingPlugs.cardsSaved"));
+        }
+        else if (unseenError is not null)
+        {
+            StatusMessage = unseenError;
         }
     }
 

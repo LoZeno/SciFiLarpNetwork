@@ -3,6 +3,7 @@ using System.Text;
 using System.Text.Json;
 using Marten;
 using Microsoft.Extensions.DependencyInjection;
+using Npgsql;
 using SciFiLarpNetwork.Backend.Application.CardTemplates;
 using SciFiLarpNetwork.Backend.Application.CharacterCards;
 using SciFiLarpNetwork.Backend.Application.HackingPlugs.PlugCards;
@@ -123,6 +124,35 @@ public sealed class HackingPlugCardPrintServiceTests(AdministratorAuthentication
         Assert.Null((await _data.UseAsync(plug.Code)).Refusal);
     }
 
+    [Fact]
+    public async Task DatabaseFailureIsReportedAsNotSaved()
+    {
+        var plug = await _data.CreateAsync();
+
+        var result = await PrintWithADatabaseFailureAsync(plug);
+
+        Assert.Equal(PlugCardOutcome.NotSaved, result?.Outcome);
+    }
+
+    [Fact]
+    public async Task DatabaseFailureKeepsTheOldCard()
+    {
+        var plug = await _data.CreateAsync();
+
+        await PrintWithADatabaseFailureAsync(plug);
+
+        Assert.Null((await _data.UseAsync(plug.Code)).Refusal);
+    }
+
+    [Fact]
+    public async Task DatabaseFailureIsLogged()
+    {
+        await PrintWithADatabaseFailureAsync(await _data.CreateAsync());
+
+        Assert.Contains(factory.LogMessages.Messages, message =>
+            message.Contains("plug cards") && message.Contains(nameof(NpgsqlException)));
+    }
+
     [Trait("Category", "Typst")]
     [Fact]
     public async Task FailedRenderKeepsTheOldCard()
@@ -191,6 +221,14 @@ public sealed class HackingPlugCardPrintServiceTests(AdministratorAuthentication
 
     private static string Hash(string code) =>
         Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(code.Replace("-", string.Empty))));
+
+    private async Task<PlugCardPrintResult?> PrintWithADatabaseFailureAsync(PrintedPlug plug)
+    {
+        factory.NextCommit.FailNextSaveOf<HackingPlugCodeRegenerated>(new NpgsqlException("The test made the database fail."));
+        PlugCardPrintResult? result = null;
+        await factory.PlugCardRenderer.CardsWithoutRenderingAsync(async () => result = await _data.PrintAsync(plug.Plug.PlugId));
+        return result;
+    }
 
     private async Task UploadTemplateFailingOnAsync(string plugName)
     {

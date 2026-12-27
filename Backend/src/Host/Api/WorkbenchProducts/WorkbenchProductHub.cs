@@ -16,4 +16,14 @@ public sealed class WorkbenchProductHub : Hub
 
     /// <summary>The client method called after products were made, printed, handed over or cancelled.</summary>
     public const string ProductsChangedMethod = "productsChanged";
+
+    /// <remarks>
+    /// The client reads the products before it is registered here, so a change made in between would go unheard. One notice now
+    /// makes it read them again.
+    /// </remarks>
+    public override async Task OnConnectedAsync()
+    {
+        await base.OnConnectedAsync();
+        await Clients.Caller.SendAsync(ProductsChangedMethod, Context.ConnectionAborted);
+    }
 }

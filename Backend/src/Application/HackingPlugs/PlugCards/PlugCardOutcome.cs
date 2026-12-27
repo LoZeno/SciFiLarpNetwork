@@ -12,5 +12,8 @@ public enum PlugCardOutcome
     UnknownPlugs,
 
     /// <summary>One of the plugs was used, changed or printed meanwhile; nothing was saved.</summary>
-    ConcurrentChange
+    ConcurrentChange,
+
+    /// <summary>The database refused the save; the cards printed before still work.</summary>
+    NotSaved
 }

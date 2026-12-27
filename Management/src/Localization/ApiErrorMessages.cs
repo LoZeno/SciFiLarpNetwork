@@ -129,6 +129,7 @@ public static class ApiErrorMessages
         "errors.invalidPlugUses",
         "errors.noPlugsSelected",
         "errors.tooManyPlugs",
+        "errors.plugCardsNotSaved",
         "errors.invalidDescription",
         "errors.invalidExperienceValue",
         "errors.awardNotAllowed",

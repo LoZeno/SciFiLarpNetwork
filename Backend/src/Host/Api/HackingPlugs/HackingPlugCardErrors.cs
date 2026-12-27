@@ -8,6 +8,7 @@ public static class HackingPlugCardErrors
 {
     public const string NoPlugsSelected = "errors.noPlugsSelected";
     public const string TooManyPlugs = "errors.tooManyPlugs";
+    public const string PlugCardsNotSaved = "errors.plugCardsNotSaved";
 
     public static byte[] Unwrap(PlugCardPrintResult result) =>
         result.Outcome switch
@@ -17,6 +18,7 @@ public static class HackingPlugCardErrors
             PlugCardOutcome.TooManyPlugs => throw Create(StatusCodes.Status400BadRequest, TooManyPlugs),
             PlugCardOutcome.UnknownPlugs => throw Create(StatusCodes.Status404NotFound, ApiErrorCodes.NotFound),
             PlugCardOutcome.ConcurrentChange => throw Create(StatusCodes.Status409Conflict, CatalogErrors.ConcurrentChange),
+            PlugCardOutcome.NotSaved => throw Create(StatusCodes.Status503ServiceUnavailable, PlugCardsNotSaved),
             _ => throw new ArgumentOutOfRangeException(nameof(result), result.Outcome, "Unknown plug-card outcome.")
         };
 

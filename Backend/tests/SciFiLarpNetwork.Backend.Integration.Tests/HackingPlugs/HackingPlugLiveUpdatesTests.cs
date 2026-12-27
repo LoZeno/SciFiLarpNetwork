@@ -51,6 +51,15 @@ public sealed class HackingPlugLiveUpdatesTests(AdministratorAuthenticationFacto
         Assert.Equal(LivePath, (await DeviceApi.ReadAsync(response)).LinkHref(SirenRelations.LiveUpdates));
     }
 
+    [Fact]
+    public async Task NewConnectionIsToldToReload()
+    {
+        using var heard = new SemaphoreSlim(0);
+        await using var connection = Connect(await DeviceApi.ReaderTokenAsync(factory, _client));
+
+        Assert.True(await OpenAsync(connection, heard));
+    }
+
     [Theory]
     [MemberData(nameof(Changes))]
     public async Task ReaderHearsOfEveryChange(string change)
@@ -63,13 +72,13 @@ public sealed class HackingPlugLiveUpdatesTests(AdministratorAuthenticationFacto
         }
 
         await factory.Services.GetRequiredService<IDocumentStore>().WaitForNonStaleProjectionDataAsync(Patience);
+        using var heard = new SemaphoreSlim(0);
         await using var connection = Connect(token);
-        var heard = Listen(connection);
-        await connection.StartAsync(Token);
+        Assert.True(await OpenAsync(connection, heard));
 
         await MakeAsync(change, plug);
 
-        await heard.WaitAsync(Patience, Token);
+        Assert.True(await heard.WaitAsync(Patience, Token));
     }
 
     [Fact]
@@ -94,11 +103,12 @@ public sealed class HackingPlugLiveUpdatesTests(AdministratorAuthenticationFacto
             _ => _data.Plugs.UnarchivePlugAsync(plug.Plug.PlugId, Token)
         };
 
-    private static Task Listen(HubConnection connection)
+    /// <returns>Whether the notice that every new connection gets arrived.</returns>
+    private static async Task<bool> OpenAsync(HubConnection connection, SemaphoreSlim heard)
     {
-        var heard = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        connection.On("plugsChanged", () => { heard.TrySetResult(); });
-        return heard.Task;
+        connection.On("plugsChanged", () => { heard.Release(); });
+        await connection.StartAsync(Token);
+        return await heard.WaitAsync(Patience, Token);
     }
 
     private HubConnection Connect(string? token) =>

@@ -30,6 +30,9 @@ internal sealed class FakeLarpEventDialogs : ILarpEventDialogService
     /// <summary>Thrown by <see cref="SavePdfAsync"/> before printing, as a locked file would.</summary>
     public Exception? SaveFailureBeforePrint { get; init; }
 
+    /// <summary>Delays <see cref="SavePdfAsync"/> after printing until the task ends.</summary>
+    public Task SaveDelay { get; init; } = Task.CompletedTask;
+
     /// <summary>Thrown by <see cref="SavePdfAsync"/> after printing, as a failed write would.</summary>
     public Exception? SaveFailureAfterPrint { get; init; }
 
@@ -78,6 +81,7 @@ internal sealed class FakeLarpEventDialogs : ILarpEventDialogService
         }
 
         var pdf = await print();
+        await SaveDelay;
         if (SaveFailureAfterPrint is { } unwritable)
         {
             throw unwritable;

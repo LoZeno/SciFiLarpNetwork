@@ -13,7 +13,12 @@ public sealed class HackingPlugCardPrintTests
     private readonly FakeHackingPlugApi _api = new();
     private readonly FakeHackingPlugDialogs _dialogs = new() { OnCardPrint = editor => editor.SaveCommand.ExecuteAsync() };
 
-    public static TheoryData<Exception> LostAnswers => [new HttpRequestException(), new TaskCanceledException()];
+    public static TheoryData<Exception> LostAnswers =>
+    [
+        new HttpRequestException(), new TaskCanceledException(),
+        new ManagementApiException("errors.internalServerError", HttpStatusCode.InternalServerError),
+        new ManagementApiException("errors.unknown", HttpStatusCode.GatewayTimeout)
+    ];
 
     [Fact]
     public async Task OnlyTheSelectedPlugIsTicked()
@@ -125,6 +130,60 @@ public sealed class HackingPlugCardPrintTests
         Assert.Equal("Too many cards at once. Print at most 200.", _dialogs.LastCardPrint!.ErrorMessage);
     }
 
+    [Theory]
+    [InlineData("errors.plugCardsNotSaved", HttpStatusCode.ServiceUnavailable,
+        "The new codes could not be saved. The cards already printed still work. Try again later.")]
+    [InlineData("errors.cardRenderingFailed", HttpStatusCode.InternalServerError, "The cards could not be made.")]
+    public async Task ServerFailureThatChangedNoCodeShowsItsReason(string code, HttpStatusCode status, string expected)
+    {
+        _api.SubmitFailures[PrintAction] = new ManagementApiException(code, status);
+        var screen = await OpenSelectedAsync();
+
+        await screen.PrintCardsCommand.ExecuteAsync();
+
+        Assert.StartsWith(expected, _dialogs.LastCardPrint!.ErrorMessage, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task WindowClosedDuringAPrintStillWarnsThatTheOldCardsMayNoLongerWork()
+    {
+        _api.SubmitFailures[PrintAction] = new HttpRequestException();
+
+        var screen = await PrintWithTheWindowClosedEarlyAsync();
+
+        Assert.Equal(Text("hackingPlugs.cardsMayHaveChanged"), screen.StatusMessage);
+    }
+
+    [Fact]
+    public async Task WindowClosedDuringAPrintStillSaysThatTheCardsWereSaved()
+    {
+        var screen = await PrintWithTheWindowClosedEarlyAsync();
+
+        Assert.Equal("Plug cards saved.", screen.StatusMessage);
+    }
+
+    [Fact]
+    public async Task LongListPreviewsTheSelectedPlugFirstUpToTheLimit()
+    {
+        var screen = await OpenLongListAsync();
+        screen.SelectedPlug = screen.Plugs[^1];
+
+        await screen.PreviewCardsCommand.ExecuteAsync();
+
+        var sent = PlugIds("preview-hacking-plug-cards");
+        Assert.Equal((200, screen.SelectedPlug!.Plug.PlugId), (sent.Length, sent[0]));
+    }
+
+    [Fact]
+    public async Task LongListSaysThatThePreviewIsNotComplete()
+    {
+        var screen = await OpenLongListAsync();
+
+        await screen.PreviewCardsCommand.ExecuteAsync();
+
+        Assert.Equal("The preview shows at most 200 cards. Select a plug to see its card first.", screen.StatusMessage);
+    }
+
     [Fact]
     public async Task ReadersPreviewTheCardsOfTheListedPlugs()
     {
@@ -182,6 +241,33 @@ public sealed class HackingPlugCardPrintTests
         var screen = new HackingPlugScreenViewModel(api ?? _api, new JsonLocalizer(), _dialogs, "http://localhost/api", "en",
             FakeHackingPlugApi.PlugsHref);
         await screen.LoadAsync();
+        return screen;
+    }
+
+    private Task<HackingPlugScreenViewModel> OpenLongListAsync()
+    {
+        foreach (var number in Enumerable.Range(1, 201))
+        {
+            _api.Add($"Plug {number:000}");
+        }
+
+        return OpenAsync(_api);
+    }
+
+    private async Task<HackingPlugScreenViewModel> PrintWithTheWindowClosedEarlyAsync()
+    {
+        var answer = new TaskCompletionSource();
+        _api.SubmitDelay = answer.Task;
+        _dialogs.OnCardPrint = editor =>
+        {
+            _ = editor.SaveCommand.ExecuteAsync();
+            return Task.CompletedTask;
+        };
+        var screen = await OpenSelectedAsync();
+        var print = screen.PrintCardsCommand.ExecuteAsync();
+
+        answer.SetResult();
+        await print;
         return screen;
     }
 

@@ -21,6 +21,9 @@ internal sealed class FakeHackingPlugApi : IManagementApiClient
 
     public Exception? ListenFailure { get; init; }
 
+    /// <summary>Runs while the live connection opens, so a test can change the data as another user would.</summary>
+    public Action? WhileConnecting { get; set; }
+
     public string? ListeningTo { get; private set; }
 
     public int PageSize { get; init; } = 50;
@@ -66,17 +69,20 @@ internal sealed class FakeHackingPlugApi : IManagementApiClient
 
     public Task LoseConnectionAsync(bool stillRetrying) => _handlers?.OnConnectionLost(stillRetrying) ?? Task.CompletedTask;
 
-    public Task<IAsyncDisposable> ListenForHackingPlugsAsync(
+    /// <remarks>Like the hub, it gives one notice as soon as the connection is open.</remarks>
+    public async Task<IAsyncDisposable> ListenForHackingPlugsAsync(
         string apiBaseUrl, string href, HackingPlugLiveHandlers handlers, CancellationToken cancellationToken = default)
     {
         if (ListenFailure is { } failure)
         {
-            return Task.FromException<IAsyncDisposable>(failure);
+            throw failure;
         }
 
+        WhileConnecting?.Invoke();
         ListeningTo = href;
         _handlers = handlers;
-        return Task.FromResult<IAsyncDisposable>(new Listening(this));
+        await handlers.OnPlugsChanged();
+        return new Listening(this);
     }
 
     public JsonElement Sent(string action) => Submissions.Last(submission => submission.Action == action).Body!.Value;
@@ -129,13 +135,12 @@ internal sealed class FakeHackingPlugApi : IManagementApiClient
         CancellationToken cancellationToken = default) =>
         Task.FromException<byte[]>(new NotSupportedException("This fake serves no files."));
 
-    public Task<byte[]> DownloadActionAsync(string apiBaseUrl, SirenAction action, JsonElement body, string mediaType,
+    public async Task<byte[]> DownloadActionAsync(string apiBaseUrl, SirenAction action, JsonElement body, string mediaType,
         string locale, CancellationToken cancellationToken = default)
     {
         Submissions.Add((action.Name, body));
-        return SubmitFailures.Remove(action.Name, out var failure)
-            ? Task.FromException<byte[]>(failure)
-            : Task.FromResult(CardsPdf);
+        await SubmitDelay;
+        return SubmitFailures.Remove(action.Name, out var failure) ? throw failure : CardsPdf;
     }
 
     public Task<ManagementSession> SignInAsync(string apiBaseUrl, string userName, string password, string locale,

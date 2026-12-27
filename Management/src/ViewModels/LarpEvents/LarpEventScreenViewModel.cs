@@ -661,9 +661,14 @@ public sealed class LarpEventScreenViewModel : ScreenViewModel
             return succeeded && saved;
         });
         await _dialogs.ShowAccessCardPrintAsync(editor);
-        if (editor.IsSaved)
+        var (isSaved, unseenError) = await editor.FinishAsync();
+        if (isSaved)
         {
             StatusMessage = Translate("events.accessCardsSaved");
+        }
+        else if (unseenError is not null)
+        {
+            StatusMessage = unseenError;
         }
     }
 

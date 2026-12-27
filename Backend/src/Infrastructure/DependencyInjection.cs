@@ -185,7 +185,8 @@ public static class DependencyInjection
             provider.GetRequiredService<AttributedSessionFactory>(),
             provider.GetRequiredService<IPlugCardRenderer>(),
             provider.GetRequiredKeyedService<ICardTemplateService<PlugCardDocument>>(CardTemplateKeys.Plug),
-            provider.GetRequiredService<TimeProvider>()));
+            provider.GetRequiredService<TimeProvider>(),
+            provider.GetRequiredService<ILogger<PlugCardPrintService>>()));
         services.AddSingleton<HackingChallengeEnds>();
         services.AddSingleton<HackingChallengeStarts>();
         services.AddSingleton<IHackingChallengeService, HackingChallengeService>();

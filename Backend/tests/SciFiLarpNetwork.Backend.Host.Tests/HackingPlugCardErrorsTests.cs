@@ -11,6 +11,7 @@ public sealed class HackingPlugCardErrorsTests
     [InlineData(PlugCardOutcome.TooManyPlugs, 400, "errors.tooManyPlugs")]
     [InlineData(PlugCardOutcome.UnknownPlugs, 404, "errors.notFound")]
     [InlineData(PlugCardOutcome.ConcurrentChange, 409, "errors.concurrentChange")]
+    [InlineData(PlugCardOutcome.NotSaved, 503, "errors.plugCardsNotSaved")]
     public void OutcomeHasItsStableCode(PlugCardOutcome outcome, int statusCode, string code)
     {
         var exception = Assert.Throws<ApiException>(() => HackingPlugCardErrors.Unwrap(new PlugCardPrintResult(outcome, null)));

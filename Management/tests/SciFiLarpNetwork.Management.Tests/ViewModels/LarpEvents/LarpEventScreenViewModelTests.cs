@@ -694,6 +694,29 @@ public sealed class LarpEventScreenViewModelTests
     }
 
     [Fact]
+    public async Task WindowClosedDuringAPrintStillSaysThatTheOldCardsNoLongerWork()
+    {
+        var write = new TaskCompletionSource();
+        var dialogs = new FakeLarpEventDialogs
+        {
+            SaveDelay = write.Task,
+            SaveFailureAfterPrint = new IOException("The disk is full."),
+            OnAccessCardPrint = editor =>
+            {
+                _ = editor.SaveCommand.ExecuteAsync();
+                return Task.CompletedTask;
+            }
+        };
+        var screen = await OpenWithParticipantsAsync(new FakeLarpEventApi(), dialogs);
+        var print = screen.PrintAccessCardsCommand.ExecuteAsync();
+
+        write.SetResult();
+        await print;
+
+        Assert.Equal(new JsonLocalizer().Translate("events.accessCardsNotWritten", "en"), screen.StatusMessage);
+    }
+
+    [Fact]
     public async Task UnwritableFileAfterPrintingKeepsTheDialogOpen()
     {
         CardPrintViewModel? shown = null;

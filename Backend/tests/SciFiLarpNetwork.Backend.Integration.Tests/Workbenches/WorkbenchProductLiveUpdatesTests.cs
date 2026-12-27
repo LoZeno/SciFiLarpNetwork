@@ -44,15 +44,24 @@ public sealed class WorkbenchProductLiveUpdatesTests(AdministratorAuthentication
     }
 
     [Fact]
+    public async Task NewConnectionIsToldToReload()
+    {
+        using var heard = new SemaphoreSlim(0);
+        await using var connection = Connect(await ReaderAsync());
+
+        Assert.True(await OpenAsync(connection, heard));
+    }
+
+    [Fact]
     public async Task ReaderHearsOfAMadeProduct()
     {
+        using var heard = new SemaphoreSlim(0);
         await using var connection = Connect(await ReaderAsync());
-        var heard = Listen(connection);
-        await connection.StartAsync(Token);
+        Assert.True(await OpenAsync(connection, heard));
 
         await MakeProductAsync();
 
-        await heard.WaitAsync(Patience, Token);
+        Assert.True(await heard.WaitAsync(Patience, Token));
     }
 
     [Fact]
@@ -61,13 +70,13 @@ public sealed class WorkbenchProductLiveUpdatesTests(AdministratorAuthentication
         var token = await ReaderAsync();
         var productId = await MakeProductAsync();
         await factory.Services.GetRequiredService<IDocumentStore>().WaitForNonStaleProjectionDataAsync(Patience);
+        using var heard = new SemaphoreSlim(0);
         await using var connection = Connect(token);
-        var heard = Listen(connection);
-        await connection.StartAsync(Token);
+        Assert.True(await OpenAsync(connection, heard));
 
         using var response = await data.CancelAsync(productId);
 
-        await heard.WaitAsync(Patience, Token);
+        Assert.True(await heard.WaitAsync(Patience, Token));
     }
 
     [Fact]
@@ -102,11 +111,12 @@ public sealed class WorkbenchProductLiveUpdatesTests(AdministratorAuthentication
         return await data.ProductIdAsync(made.Attempt!.Result!.Product!.PickupCode);
     }
 
-    private static Task Listen(HubConnection connection)
+    /// <returns>Whether the notice that every new connection gets arrived.</returns>
+    private static async Task<bool> OpenAsync(HubConnection connection, SemaphoreSlim heard)
     {
-        var heard = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        connection.On("productsChanged", () => { heard.TrySetResult(); });
-        return heard.Task;
+        connection.On("productsChanged", () => { heard.Release(); });
+        await connection.StartAsync(Token);
+        return await heard.WaitAsync(Patience, Token);
     }
 
     private HubConnection Connect(string? token) =>
