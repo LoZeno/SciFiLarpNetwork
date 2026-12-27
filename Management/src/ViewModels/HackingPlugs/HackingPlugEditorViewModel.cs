@@ -72,7 +72,7 @@ public sealed class HackingPlugEditorViewModel : CatalogEditorViewModel
             }
 
             _selectedUsageMode = value;
-            RemainingUsesText = _saved?.UsageMode == value.Value ? Text(_saved.RemainingUses)
+            RemainingUsesText = _saved is { } saved && saved.UsageMode == value.Value ? Text(saved.RemainingUses)
                 : value.Value == HackingPlugProperties.SingleUse ? "1"
                 : string.Empty;
             OnPropertyChanged();

@@ -252,20 +252,19 @@ public sealed class HackingPlugScreenViewModel : ScreenViewModel
     {
         var action = _collection?.FindAction("create-hacking-plug") ?? throw MissingAction();
         var plugId = Guid.NewGuid();
-        var isSent = false;
-        SirenEntity? created = null;
+        var creation = new Creation();
         var editor = new HackingPlugEditorViewModel(Localizer, Locale, "hackingPlugs.new",
             editor => SubmitEditorAsync(editor, async () =>
             {
-                isSent = true;
-                created = await SubmitAsync(action, editor.CreateBody(plugId));
+                creation.IsSent = true;
+                creation.Answer = await SubmitAsync(action, editor.CreateBody(plugId));
             }, null));
         await _dialogs.ShowEditorAsync(editor);
-        if (created is not null)
+        if (creation.Answer is { } answer)
         {
-            await ShowCodeAndReloadAsync(created);
+            await ShowCodeAndReloadAsync(answer);
         }
-        else if (isSent)
+        else if (creation.IsSent)
         {
             await LoadPlugsAsync();
         }
@@ -376,5 +375,13 @@ public sealed class HackingPlugScreenViewModel : ScreenViewModel
             Translate($"hackingPlugs.target.{use.Target}"),
             Translate($"hackingPlugs.{use.Kind}"),
             use.ChallengeId.ToString("D"));
+    }
+
+    /// <summary>How far the creation of a plug came while its dialog was open.</summary>
+    private sealed class Creation
+    {
+        public bool IsSent { get; set; }
+
+        public SirenEntity? Answer { get; set; }
     }
 }
