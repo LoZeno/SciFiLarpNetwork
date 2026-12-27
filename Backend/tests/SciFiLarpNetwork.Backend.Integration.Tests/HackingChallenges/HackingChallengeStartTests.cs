@@ -94,6 +94,18 @@ public sealed class HackingChallengeStartTests(AdministratorAuthenticationFactor
         Assert.Equal(HttpStatusCode.NoContent, repeated.StatusCode);
     }
 
+    [Fact]
+    public async Task UnprotectedTargetThatIsOpenStaysOpenForAnotherRequest()
+    {
+        var hacker = await _data.HackerAsync();
+        var targetId = _data.Targets.Add(0);
+        (await _data.StartAsync(hacker, targetId)).Dispose();
+
+        using var again = await _data.StartAsync(hacker, targetId);
+
+        Assert.Equal((HttpStatusCode.NoContent, 1), (again.StatusCode, (await factory.LoadStreamEventsAsync(targetId)).Count));
+    }
+
     [Theory]
     [InlineData("datapad")]
     [InlineData("storage")]
@@ -142,6 +154,28 @@ public sealed class HackingChallengeStartTests(AdministratorAuthenticationFactor
         factory.Clock.Advance(TimeSpan.FromSeconds(70));
 
         Assert.Equal("running", (await _data.StartedAsync(hacker, _data.Targets.Add(1))).Outcome);
+    }
+
+    [Fact]
+    public async Task StartGoesOnWhenAnotherRequestEndsTheOverdueChallengeFirst()
+    {
+        var hacker = await _data.HackerAsync();
+        await _data.StartedAsync(hacker, _data.Targets.Add(1));
+        factory.Clock.Advance(TimeSpan.FromSeconds(70));
+        using var overdueCheck = new Barrier(2);
+        _data.Targets.BeforeNextFind(() =>
+        {
+            factory.Clock.FirstReadBarrier = overdueCheck;
+            return Task.CompletedTask;
+        });
+        var start = Task.Run(() => _data.StartAsync(hacker, _data.Targets.Add(1)), TestContext.Current.CancellationToken);
+        Assert.True(SpinWait.SpinUntil(() => overdueCheck.ParticipantsRemaining == 1, TimeSpan.FromSeconds(30)));
+        await _data.EndOutOfTimeAsync(hacker);
+
+        factory.Clock.ReleaseHeldReader();
+
+        using var response = await start;
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
     }
 
     [Fact]

@@ -63,13 +63,13 @@ The challenge is a LARP mechanic, not a real security boundary. It must not be u
 ## Decided when it was built
 
 - One stream per character holds its challenges and cooldowns. Its version check allows one challenge at a time and puts groups of keys in order.
-- A feature registers an `IChallengeTarget` for its kind of target. It says who may try the target, its level (0 when it is not protected) and its bonus, and appends what a success opens to the challenge's own Marten session. A bonus that does not count at level 0 is given as 0 there.
+- A feature registers an `IChallengeTarget` for its kind of target. It says who may try the target, its level and its bonus, and appends what a success opens to the challenge's own Marten session. A bonus that does not count at level 0 is given as 0 there. A target that is not protected, or is already open to the character, has level 0 and no bonus. Opening one that is already open appends nothing.
 - All challenges use `/api/v1/device/hacking-challenges`. `GET` gives the session's running challenge and the start action. `POST` starts one, with `requestId`, `target` (the kind), `targetId` and `plugCode`. `POST …/{id}/keys` takes `firstKey`, `keys` and `noneLeft`, and `POST …/{id}/give-up` ends it. `POST …/closed-requests` takes the `requestId` of a start whose answer was lost and closes it, as at the workbenches. No page links to them yet; [SPEC-64](SPEC-64-hacking-challenge-screen.md) adds that.
 - A start on an unprotected target answers 204: the target is open and there is no challenge. It still needs the access skill.
 - A tracking challenge without Access Cybersecurity is refused with `errors.characterSkillRequired`.
 - `noneLeft` counts only once the time is over by the server's clock.
 - A group has at most 400 keys. A group after a gap is refused with `errors.challengeKeysMissing`.
-- A character starts at most 10 challenges a minute (`errors.tooManyChallenges`), because every start is saved for good.
+- A character starts at most 10 challenges a minute (`errors.tooManyChallenges`), because every start is saved for good. Opening a target without a challenge does not count: only the first time saves an event.
 - The flood limit is 1500 requests a minute for each device, set by `HackingChallenge:RateLimit:PermitLimit` and `WindowSeconds`. A player at the highest cap who sends every key alone makes 1200.
 - A challenge ends with its character session. The server also looks once a minute, and at start-up, for challenges that are over. Any request of the same character ends an overdue one at once. The cooldown is the same either way, because it counts from the end of the time or of the session.
 - A challenge won on a changed target ends with its own outcome, not as a failure, so it sets no cooldown.

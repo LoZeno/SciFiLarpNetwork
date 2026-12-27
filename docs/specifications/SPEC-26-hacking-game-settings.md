@@ -175,7 +175,7 @@ The challenge alphabet is the one configured under CROSSCUT-03 (32 characters by
 - The API lists the limits of each number, so the management application holds no copy of them.
 - The preview is one table with a row for each number from 1 to 8, read as a difficulty, a hacking level or an encryption level. Readers see it too. While the values can't be used, it gives the reason instead.
 - This row has no challenge yet. [CROSSCUT-03](CROSSCUT-03-server-authoritative-hacking-challenges.md) builds and tests what needs one: the refusal `errors.hackingNotAllowed` (its texts are ready), the cooldown on a target, the enforced keystroke cap and penalty characters, and the settings and version copied into a challenge. The new encryption time takes effect with [CROSSCUT-04](CROSSCUT-04-hacking-simulation-rules-update.md).
-- Until then the section says that the game does not use the values yet (`gameSettings.hackingHint`). CROSSCUT-04 and CROSSCUT-03 change that text as they start to use them. Since CROSSCUT-04 it says that the encryption game uses the keystroke cap and the encryption time, and that the hacking values wait. Since CROSSCUT-03 all values are in use, and it says when a change applies.
+- Until then the section says that the game does not use the values yet (`gameSettings.hackingHint`). CROSSCUT-04 and CROSSCUT-03 change that text as they start to use them. Since CROSSCUT-04 it says that the encryption game uses the keystroke cap and the encryption time, and that the hacking values wait. Since CROSSCUT-03 the challenge values are in use too, and it says when a change applies. Nothing reads **Show levels to hackers** yet: it waits for the first screen that shows a level ([SPEC-64](SPEC-64-hacking-challenge-screen.md)).
 
 ## Acceptance criteria
 

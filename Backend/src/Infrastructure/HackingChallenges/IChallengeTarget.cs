@@ -21,14 +21,16 @@ public interface IChallengeTarget
     /// Called when a challenge starts and again when it is won.
     /// </summary>
     /// <returns>
-    /// Level 0 for a target that is not protected, which then opens without a challenge; <see langword="null"/> only when the
-    /// target is gone or out of reach.
+    /// Level 0 and no bonus for a target that is not protected or is already open to this character, which then needs no
+    /// challenge; <see langword="null"/> only when the target is gone or out of reach.
     /// </returns>
     Task<ChallengeTargetLevel?> FindAsync(IDocumentSession session, ChallengeActor actor, Guid targetId,
         CancellationToken cancellationToken);
 
     /// <summary>
-    /// Appends what the success opens to <paramref name="session"/>, which the caller saves together with the success.
+    /// Appends what the success opens to <paramref name="session"/>, which the caller saves together with the success. It must
+    /// append nothing when the target is already open to this character: a player can ask for it again at any time, and no
+    /// limit of starts applies to a target without a challenge.
     /// </summary>
     /// <param name="challengeId"><see langword="null"/> when the target was not protected and no challenge was needed.</param>
     Task OpenAsync(IDocumentSession session, ChallengeActor actor, Guid targetId, Guid? challengeId,

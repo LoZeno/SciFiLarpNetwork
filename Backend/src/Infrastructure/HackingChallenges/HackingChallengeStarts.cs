@@ -95,13 +95,9 @@ internal sealed class HackingChallengeStarts(
         ChallengeStart start, ClientRequest request, IChallengeTarget target, ChallengeTargetLevel targetLevel,
         int characterLevel, CancellationToken cancellationToken)
     {
+        await ends.EndIfOverAsync(actor.CharacterId, cancellationToken);
         var stream = await session.Events.FetchForWriting<HackingChallengeDocument>(
             HackingChallengeRules.StreamId(actor.CharacterId), cancellationToken);
-        if (stream.Aggregate is { IsRunning: true } && await ends.EndIfOverAsync(actor.CharacterId, cancellationToken))
-        {
-            return null;
-        }
-
         var now = timeProvider.GetUtcNow();
         if (stream.Aggregate is { } latest && FindRefusal(latest, start, now) is { } refusal)
         {

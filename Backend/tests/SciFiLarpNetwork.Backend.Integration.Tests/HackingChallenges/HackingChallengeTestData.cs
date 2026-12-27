@@ -137,6 +137,18 @@ internal sealed class HackingChallengeTestData(AdministratorAuthenticationFactor
         await using var session = factory.Services.GetRequiredService<IDocumentStore>().LightweightSession();
         ChallengeTargets.Open(session, targetId);
         await session.SaveChangesAsync(Token);
+        Targets.MakeUnsavable(targetId);
+    }
+
+    /// <summary>Ends the character's challenge without reading the clock, as the sweep does when its time is over.</summary>
+    public async Task EndOutOfTimeAsync(SignedInCharacter hacker)
+    {
+        var started = (await EventsAsync(hacker)).OfType<HackingChallengeStarted>().Last();
+        await using var session = factory.Services.GetRequiredService<IDocumentStore>().LightweightSession();
+        session.Events.Append(HackingChallengeRules.StreamId(started.CharacterId),
+            new HackingChallengeEnded(started.ChallengeId, started.CharacterId, started.Target, started.TargetId,
+                ChallengeOutcome.Failed, ChallengeFailure.OutOfTime, CooldownUntilUtc: null, started.Terms.DeadlineUtc));
+        await session.SaveChangesAsync(Token);
     }
 
     /// <summary>Keys that change nothing in the challenge.</summary>

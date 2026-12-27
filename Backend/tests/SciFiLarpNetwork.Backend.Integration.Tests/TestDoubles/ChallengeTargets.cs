@@ -11,13 +11,14 @@ namespace SciFiLarpNetwork.Backend.Tests.Integration.TestDoubles;
 
 /// <summary>
 /// Made-up things to hack, as a feature would register them. What a success opens is recorded as one event in the stream
-/// with the target's id, so a target can be opened only once and an occupied stream stands for a grant that cannot be saved.
+/// with the target's id; opening it again records nothing.
 /// </summary>
 public sealed class ChallengeTargets
 {
     private static readonly HackingTarget[] Kinds = [HackingTarget.Datapad, HackingTarget.Network, HackingTarget.TrackedHacker];
 
     private readonly ConcurrentDictionary<Guid, ChallengeTargetLevel> levels = [];
+    private readonly ConcurrentDictionary<Guid, bool> unsavable = [];
     private Func<Task>? beforeNextFind;
 
     public void Register(IServiceCollection services)
@@ -39,12 +40,16 @@ public sealed class ChallengeTargets
 
     public void Remove(Guid targetId) => levels.TryRemove(targetId, out _);
 
+    /// <summary>Makes every opening of the target fail to save, once its stream is occupied.</summary>
+    public void MakeUnsavable(Guid targetId) => unsavable[targetId] = true;
+
     /// <summary>Runs <paramref name="action"/> once, in the middle of the next command that looks a target up.</summary>
     public void BeforeNextFind(Func<Task> action) => beforeNextFind = action;
 
     public void Clear()
     {
         levels.Clear();
+        unsavable.Clear();
         beforeNextFind = null;
     }
 
@@ -74,11 +79,14 @@ public sealed class ChallengeTargets
             CancellationToken cancellationToken) =>
             targets.FindAsync(targetId);
 
-        public Task OpenAsync(IDocumentSession session, ChallengeActor actor, Guid targetId, Guid? challengeId,
+        public async Task OpenAsync(IDocumentSession session, ChallengeActor actor, Guid targetId, Guid? challengeId,
             CancellationToken cancellationToken)
         {
-            Open(session, targetId);
-            return Task.CompletedTask;
+            if (targets.unsavable.ContainsKey(targetId)
+                || await session.Events.FetchStreamStateAsync(targetId, cancellationToken) is null)
+            {
+                Open(session, targetId);
+            }
         }
     }
 }
