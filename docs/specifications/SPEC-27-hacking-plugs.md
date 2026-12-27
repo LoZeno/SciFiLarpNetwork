@@ -81,6 +81,16 @@ Both kinds can use any mode. Administrators can edit the remaining uses of a sin
 - Register every plug event type with Marten and evolve payloads only through upcasting.
 - Events contain neither the plain code nor its hash.
 
+## Decided when it was built
+
+- A code is 16 characters in four groups, about 79 bits. Its hash is kept in a document of its own, outside the event stream.
+- The management client chooses the identifier of a new plug. A repeated creation returns the plug that was already made, without its code. The same identifier with other values is refused with `errors.plugIdInUse`.
+- A new limited plug has at least 2 uses, and so has a plug that is changed to limited; a single-use plug has 1. When the mode stays the same, a single-use plug can be set to 0 or 1 and a limited plug to any number from 0. A permanent plug has no number of uses.
+- The fields of the other kind are refused, not ignored.
+- A use changes the plug's version. So an administrator who edits a plug that was used meanwhile gets `errors.staleVersion` and does not undo the use. The plugs screen has a **Reload** button for this.
+- The history shows the category of the target, not the network. The challenge identifier leads to the network, which [SPEC-70](SPEC-70-breach-alerts-and-tracking.md) needs.
+- This row has no challenge yet. Its tests start a stand-in challenge in the same Marten session. [CROSSCUT-03](CROSSCUT-03-server-authoritative-hacking-challenges.md) connects the plugs to real ones through `IHackingPlugUses`, and is the first to send players the refusals, whose texts are ready.
+
 ## Acceptance criteria
 
 - Administrators can create, edit, archive, unarchive, and regenerate plugs of both kinds in all three usage modes, with validation of every field.

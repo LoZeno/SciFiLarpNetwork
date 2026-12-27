@@ -22,5 +22,6 @@ public enum NavigationScreen
     AdministratorAccounts,
     Devices,
     GameSettings,
-    WorkbenchProducts
+    WorkbenchProducts,
+    HackingPlugs
 }

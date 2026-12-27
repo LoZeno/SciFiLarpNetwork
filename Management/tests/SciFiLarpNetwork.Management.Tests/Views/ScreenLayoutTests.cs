@@ -22,6 +22,7 @@ using SciFiLarpNetwork.Management.Tests.ViewModels.Players;
 using SciFiLarpNetwork.Management.Tests.ViewModels.Skills;
 using SciFiLarpNetwork.Management.Tests.ViewModels.Substances;
 using SciFiLarpNetwork.Management.Tests.ViewModels.WorkbenchProducts;
+using SciFiLarpNetwork.Management.Tests.ViewModels.HackingPlugs;
 using SciFiLarpNetwork.Management.ViewModels;
 using SciFiLarpNetwork.Management.Views;
 
@@ -40,6 +41,8 @@ public sealed class ScreenLayoutTests
     private static readonly (double Width, double Height)[] WindowSizes = [(1080, 720), (896, 621), (720, 480)];
 
     private static readonly string[] Locales = ["en", "it"];
+
+    private static readonly string[] PlugLists = ["PlugList", "UseList"];
 
     public static TheoryData<NavigationScreen, string, double, double> Cases()
     {
@@ -195,6 +198,38 @@ public sealed class ScreenLayoutTests
         Assert.Empty(misaligned);
     });
 
+    [Theory]
+    [InlineData("en", 1080, 720)]
+    [InlineData("it", 1080, 720)]
+    [InlineData("it", 720, 480)]
+    public Task PlugHeadingsStartWhereTheirColumnsStart(string locale, double width, double height) => AvaloniaUi.Run(async () =>
+    {
+        var window = await ShowScreenAsync(NavigationScreen.HackingPlugs, locale, width, height);
+        var view = ScreenView(window);
+        var misaligned = MisalignedHeadings(view, "UseHeadings", "UseList")
+            .Concat(MisalignedHeadings(view, "PlugHeadings", "PlugList"))
+            .ToArray();
+
+        window.Close();
+        Assert.Empty(misaligned);
+    });
+
+    [Theory]
+    [InlineData("en")]
+    [InlineData("it")]
+    public Task PlugDetailsFitInsideTheirRows(string locale) => AvaloniaUi.Run(async () =>
+    {
+        var window = await ShowScreenAsync(NavigationScreen.HackingPlugs, locale, 720, 480);
+        var cutOff = PlugLists
+            .SelectMany(list => ScreenView(window).FindControl<ItemsControl>(list)!.GetVisualDescendants().OfType<TextBlock>())
+            .Where(block => block.IsEffectivelyVisible && (IsCutOffText(block) || DrawsTextOutsideItself(block)))
+            .Select(Describe)
+            .ToArray();
+
+        window.Close();
+        Assert.Empty(cutOff);
+    });
+
     /// <summary>The check above skips scrolled content, so the device rows are checked here at the smallest window.</summary>
     [Theory]
     [InlineData("en")]
@@ -245,7 +280,8 @@ public sealed class ScreenLayoutTests
     private static IEnumerable<string> MisalignedHeadings(Control view, string headingsName, string listName)
     {
         var headings = view.FindControl<Grid>(headingsName)!;
-        var firstRow = view.FindControl<ItemsControl>(listName)!.GetVisualDescendants().OfType<Grid>().First();
+        var firstRow = view.FindControl<ItemsControl>(listName)!.GetVisualDescendants().OfType<Grid>()
+            .First(grid => grid.ColumnDefinitions.Count == headings.ColumnDefinitions.Count);
         return headings.Children.OfType<TextBlock>()
             .Select(heading => (Heading: heading, Cell: firstRow.Children.First(cell => Grid.GetColumn(cell) == Grid.GetColumn(heading))))
             .Where(pair => Math.Abs(LeftEdge(pair.Heading, view) - LeftEdge(pair.Cell, view)) > 1)
@@ -266,7 +302,7 @@ public sealed class ScreenLayoutTests
     {
         var viewModel = new MainWindowViewModel(api, new NullSettingsStore(), new JsonLocalizer(),
             new FakeCatalogDialogs(), new FakeNetworkDialogs(), new FakePlayerDialogs(), new FakeCardTemplateDialogs(),
-            new FakeLarpEventDialogs(), new FakeMessageDialogs(), new FakeNewsDialogs(), new FakeItemDialogs(), new SciFiLarpNetwork.Management.Tests.ViewModels.Substances.FakeSubstanceDialogs(), new SciFiLarpNetwork.Management.Tests.ViewModels.Datapads.FakeDatapadDialogs(), new SciFiLarpNetwork.Management.Tests.TestDoubles.FakeConditionDialogs(), new SciFiLarpNetwork.Management.Tests.TestDoubles.FakeEventPrintDialogs(), new SciFiLarpNetwork.Management.Tests.TestDoubles.FakeAdministratorAccountDialogs(), new SciFiLarpNetwork.Management.Tests.TestDoubles.FakeDeviceDialogs(), new SciFiLarpNetwork.Management.Tests.TestDoubles.FakeGameSettingsDialogs(), new SciFiLarpNetwork.Management.Tests.TestDoubles.FakeWorkbenchProductDialogs(),
+            new FakeLarpEventDialogs(), new FakeMessageDialogs(), new FakeNewsDialogs(), new FakeItemDialogs(), new SciFiLarpNetwork.Management.Tests.ViewModels.Substances.FakeSubstanceDialogs(), new SciFiLarpNetwork.Management.Tests.ViewModels.Datapads.FakeDatapadDialogs(), new SciFiLarpNetwork.Management.Tests.TestDoubles.FakeConditionDialogs(), new SciFiLarpNetwork.Management.Tests.TestDoubles.FakeEventPrintDialogs(), new SciFiLarpNetwork.Management.Tests.TestDoubles.FakeAdministratorAccountDialogs(), new SciFiLarpNetwork.Management.Tests.TestDoubles.FakeDeviceDialogs(), new SciFiLarpNetwork.Management.Tests.TestDoubles.FakeGameSettingsDialogs(), new SciFiLarpNetwork.Management.Tests.TestDoubles.FakeWorkbenchProductDialogs(), new SciFiLarpNetwork.Management.Tests.TestDoubles.FakeHackingPlugDialogs(),
             new ManagementSettings(Locale: locale));
         var window = new MainWindow(viewModel) { Width = width, Height = height };
         window.Show();
@@ -316,6 +352,7 @@ public sealed class ScreenLayoutTests
         NavigationScreen.Devices => DevicesApi(),
         NavigationScreen.GameSettings => new FakeGameSettingsApi(),
         NavigationScreen.WorkbenchProducts => WorkbenchProductsApi(),
+        NavigationScreen.HackingPlugs => HackingPlugsApi(),
         _ => throw new ArgumentOutOfRangeException(nameof(screen), screen, "Add a fake API for this screen.")
     };
 
@@ -324,6 +361,25 @@ public sealed class ScreenLayoutTests
         var api = new FakeWorkbenchProductApi();
         api.Add("Calm drops");
         api.Add($"Sleeping gas of the long night {new string('g', 30)}", "WWWWWW");
+        return api;
+    }
+
+    private static FakeHackingPlugApi HackingPlugsApi()
+    {
+        var api = new FakeHackingPlugApi();
+        api.Add($"Skeleton key of the long night {new string('g', 30)}").Uses.AddRange(
+            Enumerable.Repeat(($"Commander Kira of the blue fleet {new string('k', 20)}", "datapadFolder"), 30));
+        var booster = api.Add("Zapper");
+        booster.Kind = "boost";
+        booster.BoostLevels = 12.75m;
+        booster.CeilingDifficulty = 20;
+        booster.UsageMode = "permanent";
+        booster.RemainingUses = null;
+        foreach (var number in Enumerable.Range(1, 30))
+        {
+            api.Add($"Spare key {number}");
+        }
+
         return api;
     }
 

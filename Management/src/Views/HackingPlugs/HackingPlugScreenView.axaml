@@ -1,0 +1,116 @@
+<UserControl
+    x:Class="SciFiLarpNetwork.Management.Views.HackingPlugs.HackingPlugScreenView"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:conv="using:SciFiLarpNetwork.Management.Views.Converters"
+    xmlns:vm="using:SciFiLarpNetwork.Management.ViewModels.HackingPlugs"
+    x:DataType="vm:HackingPlugScreenViewModel">
+  <Grid RowDefinitions="Auto,Auto,Auto,Auto,Auto,3*,Auto,Auto,Auto,Auto,2*,Auto" RowSpacing="8">
+    <TextBlock Grid.Row="0" Classes="heading" Text="{Binding Heading, Converter={x:Static conv:UpperCaseConverter.Instance}}" />
+    <TextBlock
+        Grid.Row="1"
+        AutomationProperties.LiveSetting="Polite"
+        IsVisible="{Binding HasStatusMessage}"
+        Text="{Binding StatusMessage}"
+        TextWrapping="Wrap" />
+    <WrapPanel Grid.Row="2" ItemSpacing="8" LineSpacing="8">
+      <CheckBox Content="{Binding ShowArchivedLabel}" IsChecked="{Binding ShowArchived, Mode=TwoWay}" />
+      <Button Command="{Binding ReloadCommand}" Content="{Binding ReloadLabel}" />
+    </WrapPanel>
+    <!-- As wide as the visible part of the list, so a scroll bar moves the headings along with the columns below them.
+         The margins are the border and padding of the list and its rows. -->
+    <Border
+        Grid.Row="3"
+        Width="{Binding #PlugList.Scroll.Viewport.Width}"
+        Margin="1,0,0,0"
+        HorizontalAlignment="Left">
+      <Grid
+          Name="PlugHeadings"
+          Margin="13,0,10,0"
+          ColumnDefinitions="4*,3*,4*,3*,2*"
+          ColumnSpacing="12">
+        <TextBlock Grid.Column="0" FontWeight="SemiBold" Text="{Binding NameLabel}" TextWrapping="Wrap" />
+        <TextBlock Grid.Column="1" FontWeight="SemiBold" Text="{Binding KindLabel}" TextWrapping="Wrap" />
+        <TextBlock Grid.Column="2" FontWeight="SemiBold" Text="{Binding PowerLabel}" TextWrapping="Wrap" />
+        <TextBlock Grid.Column="3" FontWeight="SemiBold" Text="{Binding UsageModeLabel}" TextWrapping="Wrap" />
+        <TextBlock Grid.Column="4" FontWeight="SemiBold" Text="{Binding RemainingUsesLabel}" TextWrapping="Wrap" />
+      </Grid>
+    </Border>
+    <TextBlock Grid.Row="4" IsVisible="{Binding HasPlaceholder}" Text="{Binding Placeholder}" TextWrapping="Wrap" />
+    <ListBox
+        Name="PlugList"
+        Grid.Row="5"
+        AutomationProperties.Name="{Binding Heading}"
+        ItemsSource="{Binding Plugs}"
+        SelectedItem="{Binding SelectedPlug, Mode=TwoWay}">
+      <ListBox.ItemTemplate>
+        <DataTemplate x:DataType="vm:HackingPlugListItem">
+          <Grid AutomationProperties.Name="{Binding DisplayName}" ColumnDefinitions="4*,3*,4*,3*,2*" ColumnSpacing="12">
+            <TextBlock Grid.Column="0" Text="{Binding Name}" TextWrapping="Wrap" />
+            <TextBlock Grid.Column="1" Text="{Binding Kind}" TextWrapping="Wrap" />
+            <TextBlock Grid.Column="2" Text="{Binding Power}" TextWrapping="Wrap" />
+            <TextBlock Grid.Column="3" Text="{Binding UsageMode}" TextWrapping="Wrap" />
+            <TextBlock Grid.Column="4" Text="{Binding RemainingUses}" TextWrapping="Wrap" />
+          </Grid>
+        </DataTemplate>
+      </ListBox.ItemTemplate>
+    </ListBox>
+    <WrapPanel Grid.Row="6" IsVisible="{Binding CanWrite}" ItemSpacing="8" LineSpacing="8">
+      <Button Command="{Binding NewCommand}" Content="{Binding NewLabel}" />
+      <Button Command="{Binding EditCommand}" Content="{Binding EditLabel}" />
+      <Button Command="{Binding RegenerateCodeCommand}" Content="{Binding RegenerateCodeLabel}" />
+      <Button Command="{Binding ToggleArchivedCommand}" Content="{Binding ToggleArchivedLabel}" />
+    </WrapPanel>
+    <TextBlock
+        Grid.Row="7"
+        Margin="0,16,0,0"
+        Classes="heading"
+        Text="{Binding UsesHeading, Converter={x:Static conv:UpperCaseConverter.Instance}}" />
+    <Border
+        Grid.Row="8"
+        Width="{Binding #UseScroller.Viewport.Width}"
+        HorizontalAlignment="Left"
+        IsVisible="{Binding HasUses}">
+      <Grid
+          Name="UseHeadings"
+          Margin="12,0"
+          ColumnDefinitions="3*,3*,3*,3*,5*"
+          ColumnSpacing="12">
+        <TextBlock Grid.Column="0" FontWeight="SemiBold" Text="{Binding UsedAtLabel}" TextWrapping="Wrap" />
+        <TextBlock Grid.Column="1" FontWeight="SemiBold" Text="{Binding CharacterLabel}" TextWrapping="Wrap" />
+        <TextBlock Grid.Column="2" FontWeight="SemiBold" Text="{Binding TargetLabel}" TextWrapping="Wrap" />
+        <TextBlock Grid.Column="3" FontWeight="SemiBold" Text="{Binding KindLabel}" TextWrapping="Wrap" />
+        <TextBlock Grid.Column="4" FontWeight="SemiBold" Text="{Binding ChallengeLabel}" TextWrapping="Wrap" />
+      </Grid>
+    </Border>
+    <TextBlock Grid.Row="9" IsVisible="{Binding HasUsesPlaceholder}" Text="{Binding UsesPlaceholder}" TextWrapping="Wrap" />
+    <ScrollViewer
+        Name="UseScroller"
+        Grid.Row="10"
+        MinHeight="96"
+        HorizontalScrollBarVisibility="Disabled">
+      <ItemsControl Name="UseList" AutomationProperties.Name="{Binding UsesHeading}" ItemsSource="{Binding Uses}">
+        <ItemsControl.ItemTemplate>
+          <DataTemplate x:DataType="vm:HackingPlugUseListItem">
+            <Grid
+                Margin="12,4"
+                AutomationProperties.Name="{Binding DisplayName}"
+                ColumnDefinitions="3*,3*,3*,3*,5*"
+                ColumnSpacing="12">
+              <TextBlock Grid.Column="0" Text="{Binding UsedAt}" TextWrapping="Wrap" />
+              <TextBlock Grid.Column="1" Text="{Binding Character}" TextWrapping="Wrap" />
+              <TextBlock Grid.Column="2" Text="{Binding Target}" TextWrapping="Wrap" />
+              <TextBlock Grid.Column="3" Text="{Binding Kind}" TextWrapping="Wrap" />
+              <SelectableTextBlock Grid.Column="4" Text="{Binding Challenge}" TextWrapping="Wrap" />
+            </Grid>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+    </ScrollViewer>
+    <WrapPanel Grid.Row="11" IsVisible="{Binding HasUses}" ItemSpacing="8" LineSpacing="8">
+      <Button Command="{Binding PreviousUsesCommand}" Content="{Binding PreviousLabel}" />
+      <TextBlock VerticalAlignment="Center" Text="{Binding UsesPageText}" TextWrapping="Wrap" />
+      <Button Command="{Binding NextUsesCommand}" Content="{Binding NextLabel}" />
+    </WrapPanel>
+  </Grid>
+</UserControl>

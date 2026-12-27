@@ -16,6 +16,7 @@ using SciFiLarpNetwork.Management.Views.EventPrints;
 using SciFiLarpNetwork.Management.Views.Items;
 using SciFiLarpNetwork.Management.Views.Substances;
 using SciFiLarpNetwork.Management.Views.WorkbenchProducts;
+using SciFiLarpNetwork.Management.Views.HackingPlugs;
 using SciFiLarpNetwork.Management.Views.Datapads;
 using SciFiLarpNetwork.Management.Views.Devices;
 using SciFiLarpNetwork.Management.Views.GameSettings;
@@ -93,11 +94,12 @@ public partial class App : Avalonia.Application
         var deviceDialogs = new WindowDeviceDialogService(() => window!);
         var gameSettingsDialogs = new WindowGameSettingsDialogService(() => window!);
         var workbenchProductDialogs = new WindowWorkbenchProductDialogService(() => window!);
+        var hackingPlugDialogs = new WindowHackingPlugDialogService(() => window!);
         window = new MainWindow(
             new MainWindowViewModel(
                 apiClient, settingsStore, localizer, catalogDialogs, networkDialogs, playerDialogs, cardTemplateDialogs,
                 eventDialogs, messageDialogs, newsDialogs, itemDialogs, substanceDialogs, datapadDialogs, conditionDialogs, eventPrintDialogs, accountDialogs,
-                deviceDialogs, gameSettingsDialogs, workbenchProductDialogs, settings,
+                deviceDialogs, gameSettingsDialogs, workbenchProductDialogs, hackingPlugDialogs, settings,
                 startupErrorKey));
         return window;
     }
