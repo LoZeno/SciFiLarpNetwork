@@ -62,7 +62,8 @@ internal sealed class HackingChallengeStarts(
         if (targets.FirstOrDefault(target => target.Kind == start.Target) is not { } target
             || await target.FindAsync(session, actor, start.TargetId, cancellationToken) is not { } targetLevel)
         {
-            return StartAttempt.Refused(ChallengeRefusal.TargetNotFound);
+            return await RefusedUnlessRepeatedAsync(session, request, StartAttempt.Refused(ChallengeRefusal.TargetNotFound),
+                cancellationToken);
         }
 
         return HackingChallengeRules.Difficulty(targetLevel.Level, targetLevel.Bonus) == 0
@@ -92,8 +93,7 @@ internal sealed class HackingChallengeStarts(
         var now = timeProvider.GetUtcNow();
         if (stream.Aggregate is { } latest && FindRefusal(latest, start, now) is { } refusal)
         {
-            // The latest challenge may be another copy of this request, saved after its id was looked up.
-            return await FindRepeatedAsync(session, request, cancellationToken) ?? refusal;
+            return await RefusedUnlessRepeatedAsync(session, request, refusal, cancellationToken);
         }
 
         var challengeId = Guid.NewGuid();
@@ -103,7 +103,9 @@ internal sealed class HackingChallengeStarts(
             new PlugChallenge(challengeId, actor.CharacterId, characterLevel, start.Target, difficulty), cancellationToken);
         if (plug?.Refusal is { } plugRefusal)
         {
-            return new StartAttempt(null, new ChallengeAnswer(ChallengeRefusal.PlugRefused, PlugRefusal: plugRefusal));
+            return await RefusedUnlessRepeatedAsync(session, request,
+                new StartAttempt(null, new ChallengeAnswer(ChallengeRefusal.PlugRefused, PlugRefusal: plugRefusal)),
+                cancellationToken);
         }
 
         var settings = await hackingSettings.GetAsync(cancellationToken);
@@ -149,6 +151,14 @@ internal sealed class HackingChallengeStarts(
         : CharacterStartLimit.WaitBeforeStart(latest.RecentStarts, now) is { } wait
             ? StartAttempt.Refused(ChallengeRefusal.TooManyStarts, wait)
         : null;
+
+    /// <summary>
+    /// Another copy of the request may have been saved after its id was looked up. What it did, such as spending the plug or
+    /// opening the target, is then the reason for the refusal.
+    /// </summary>
+    private static async Task<StartAttempt> RefusedUnlessRepeatedAsync(IQuerySession session, ClientRequest request,
+        StartAttempt refusal, CancellationToken cancellationToken) =>
+        await FindRepeatedAsync(session, request, cancellationToken) ?? refusal;
 
     /// <returns>The answer to a request id used before, or <see langword="null"/> when it is new.</returns>
     private static async Task<StartAttempt?> FindRepeatedAsync(IQuerySession session, ClientRequest request,

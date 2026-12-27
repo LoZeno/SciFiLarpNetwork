@@ -17,10 +17,13 @@ public interface IChallengeTarget
     HackingTarget Kind { get; }
 
     /// <summary>
-    /// Checks everything the feature asks for: that the target exists, is still protected, and can be reached by this
-    /// character in this session. Called when a challenge starts and again when it is won.
+    /// Checks everything the feature asks for: that the target exists and can be reached by this character in this session.
+    /// Called when a challenge starts and again when it is won.
     /// </summary>
-    /// <returns><see langword="null"/> when the character cannot try the target.</returns>
+    /// <returns>
+    /// Level 0 for a target that is not protected, which then opens without a challenge; <see langword="null"/> only when the
+    /// target is gone or out of reach.
+    /// </returns>
     Task<ChallengeTargetLevel?> FindAsync(IDocumentSession session, ChallengeActor actor, Guid targetId,
         CancellationToken cancellationToken);
 

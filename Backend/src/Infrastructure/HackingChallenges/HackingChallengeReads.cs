@@ -35,12 +35,15 @@ internal static class HackingChallengeReads
 
         public HackingChallenge ForPlayer(DateTimeOffset now) =>
             new(challenge.ChallengeId,
+                challenge.Target,
+                challenge.TargetId,
                 challenge.IsRunning ? SecondsUntil(challenge.Terms.DeadlineUtc, now) : 0,
                 challenge.Terms.RequiredHits,
                 challenge.Progress.Hits,
                 challenge.Progress.NextKey,
                 challenge.Terms.MaxKeystrokesPerSecond,
-                challenge.Outcome);
+                challenge.Outcome,
+                challenge.CooldownLeft(challenge.Target, challenge.TargetId, now));
     }
 
     private static int SecondsUntil(DateTimeOffset end, DateTimeOffset now) =>

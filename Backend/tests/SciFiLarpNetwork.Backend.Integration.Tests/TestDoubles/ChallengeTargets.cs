@@ -18,12 +18,13 @@ public sealed class ChallengeTargets
     private static readonly HackingTarget[] Kinds = [HackingTarget.Datapad, HackingTarget.Network, HackingTarget.TrackedHacker];
 
     private readonly ConcurrentDictionary<Guid, ChallengeTargetLevel> levels = [];
+    private Func<Task>? beforeNextFind;
 
     public void Register(IServiceCollection services)
     {
         foreach (var kind in Kinds)
         {
-            services.AddSingleton<IChallengeTarget>(new Target(kind, levels));
+            services.AddSingleton<IChallengeTarget>(new Target(kind, this));
         }
     }
 
@@ -38,7 +39,14 @@ public sealed class ChallengeTargets
 
     public void Remove(Guid targetId) => levels.TryRemove(targetId, out _);
 
-    public void Clear() => levels.Clear();
+    /// <summary>Runs <paramref name="action"/> once, in the middle of the next command that looks a target up.</summary>
+    public void BeforeNextFind(Func<Task> action) => beforeNextFind = action;
+
+    public void Clear()
+    {
+        levels.Clear();
+        beforeNextFind = null;
+    }
 
     /// <summary>Records that the target was opened, as a success does.</summary>
     public static void Open(IDocumentSession session, Guid targetId)
@@ -48,13 +56,23 @@ public sealed class ChallengeTargets
             new ConditionCreated(targetId, name, name, "Stands for what a success opens", DateTimeOffset.UtcNow));
     }
 
-    private sealed class Target(HackingTarget kind, ConcurrentDictionary<Guid, ChallengeTargetLevel> levels) : IChallengeTarget
+    private async Task<ChallengeTargetLevel?> FindAsync(Guid targetId)
+    {
+        if (Interlocked.Exchange(ref beforeNextFind, null) is { } action)
+        {
+            await action();
+        }
+
+        return levels.GetValueOrDefault(targetId);
+    }
+
+    private sealed class Target(HackingTarget kind, ChallengeTargets targets) : IChallengeTarget
     {
         public HackingTarget Kind => kind;
 
         public Task<ChallengeTargetLevel?> FindAsync(IDocumentSession session, ChallengeActor actor, Guid targetId,
             CancellationToken cancellationToken) =>
-            Task.FromResult(levels.GetValueOrDefault(targetId));
+            targets.FindAsync(targetId);
 
         public Task OpenAsync(IDocumentSession session, ChallengeActor actor, Guid targetId, Guid? challengeId,
             CancellationToken cancellationToken)

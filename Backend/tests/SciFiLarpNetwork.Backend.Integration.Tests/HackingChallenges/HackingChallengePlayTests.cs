@@ -2,6 +2,7 @@ using System.Net;
 using System.Text.Json;
 using Marten;
 using Microsoft.Extensions.DependencyInjection;
+using SciFiLarpNetwork.Backend.Domain.Events.CharacterSessionEvents;
 using SciFiLarpNetwork.Backend.Domain.Events.HackingChallengeEvents;
 using SciFiLarpNetwork.Backend.Domain.GameSettings;
 using SciFiLarpNetwork.Backend.Domain.HackingChallenges;
@@ -293,8 +294,10 @@ public sealed class HackingChallengePlayTests(AdministratorAuthenticationFactory
         Assert.Equal((ChallengeFailure.SessionEnded, end.OccurredAtUtc.AddSeconds(120)), (end.Failure, end.CooldownUntilUtc));
     }
 
-    [Fact]
-    public async Task SessionThatExpiredEndsTheChallenge()
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task SessionThatExpiredEndsTheChallengeAtItsExpiry(bool requestComesBeforeTheSweep)
     {
         await _data.SaveSettingsAsync(HackingSettings.Default with { DurationBaseSeconds = 600 });
         var (hacker, _) = await StartedAsync();
@@ -304,10 +307,31 @@ public sealed class HackingChallengePlayTests(AdministratorAuthenticationFactory
         await _data.StartedAsync(hacker, _data.Targets.Add(1));
         Advance(6 * 60);
 
-        await _data.SweepAsync();
+        if (requestComesBeforeTheSweep)
+        {
+            (await _data.Characters.SendAsync(hacker, HttpMethod.Get, ChallengesPath)).Dispose();
+        }
+        else
+        {
+            await _data.SweepAsync();
+        }
 
         var end = (await _data.EndsAsync(hacker))[^1];
         Assert.Equal((ChallengeFailure.SessionEnded, expiry), (end.Failure, end.OccurredAtUtc));
+    }
+
+    [Fact]
+    public async Task ChallengeLeftBehindByAnEndedSessionEndsWhenTheSessionDid()
+    {
+        var (hacker, _) = await StartedAsync();
+        Advance(5);
+        var sessionEnd = await EndOnlyTheSessionAsync(hacker);
+        Advance(10);
+
+        await _data.SweepAsync();
+
+        var end = (await _data.EndsAsync(hacker)).Single();
+        Assert.Equal((ChallengeFailure.SessionEnded, sessionEnd), (end.Failure, end.OccurredAtUtc));
     }
 
     [Fact]
@@ -373,8 +397,46 @@ public sealed class HackingChallengePlayTests(AdministratorAuthenticationFactory
         using var response = await _data.GetAsync(hacker, challenge);
 
         Assert.Equal(
-            ["challengeId", "hits", "maxKeystrokesPerSecond", "nextKey", "outcome", "requiredHits", "secondsLeft"],
+            ["challengeId", "hits", "maxKeystrokesPerSecond", "nextKey", "outcome", "requiredHits", "secondsLeft", "target",
+                "targetId"],
             (await ReadAsync(response)).Root.GetProperty("properties").EnumerateObject().Select(property => property.Name).Order());
+    }
+
+    [Fact]
+    public async Task RunningChallengeTellsWhatItIsPlayedAgainst()
+    {
+        var hacker = await _data.HackerAsync();
+        var targetId = _data.Targets.Add(1);
+        await _data.StartedAsync(hacker, targetId);
+
+        using var response = await _data.Characters.SendAsync(hacker, HttpMethod.Get, ChallengesPath);
+
+        var properties = (await ReadAsync(response)).Entities().Single().GetProperty("properties");
+        Assert.Equal(("datapad", targetId),
+            (properties.GetProperty("target").GetString(), properties.GetProperty("targetId").GetGuid()));
+    }
+
+    [Fact]
+    public async Task FailedChallengeTellsTheRestOfTheCooldown()
+    {
+        var (hacker, challenge) = await StartedAsync();
+        (await _data.GiveUpAsync(hacker, challenge)).Dispose();
+        Advance(60);
+
+        using var response = await _data.GetAsync(hacker, challenge);
+
+        Assert.InRange((await ReadAsync(response)).Property("cooldownSeconds").GetInt32(), 50, 60);
+    }
+
+    [Fact]
+    public async Task FailureWithoutACooldownTellsNone()
+    {
+        await _data.SaveSettingsAsync(HackingSettings.Default with { CooldownSecondsPerDifficulty = 0 });
+        var (hacker, challenge) = await StartedAsync();
+
+        using var response = await _data.GiveUpAsync(hacker, challenge);
+
+        Assert.False((await ReadAsync(response)).Root.GetProperty("properties").TryGetProperty("cooldownSeconds", out _));
     }
 
     [Theory]
@@ -477,8 +539,21 @@ public sealed class HackingChallengePlayTests(AdministratorAuthenticationFactory
     private async Task<DateTimeOffset> SessionExpiryAsync(SignedInCharacter hacker)
     {
         await using var query = factory.Services.GetRequiredService<IDocumentStore>().QuerySession();
-        return (await query.Query<CharacterSessionDocument>()
-            .SingleAsync(session => session.CharacterId == hacker.Summary.CharacterId, TestContext.Current.CancellationToken))
-            .ExpiresAtUtc;
+        return (await CharacterSessionAsync(query, hacker)).ExpiresAtUtc;
     }
+
+    /// <summary>What is left when the server stops after it saved the end of the session and before that of the challenge.</summary>
+    private async Task<DateTimeOffset> EndOnlyTheSessionAsync(SignedInCharacter hacker)
+    {
+        await using var session = factory.Services.GetRequiredService<IDocumentStore>().LightweightSession();
+        var ended = new CharacterSessionEnded((await CharacterSessionAsync(session, hacker)).Id,
+            CharacterSessionEndReason.SignedOut, null, factory.Clock.GetUtcNow());
+        session.Events.Append(ended.SessionId, ended);
+        await session.SaveChangesAsync(TestContext.Current.CancellationToken);
+        return ended.OccurredAtUtc;
+    }
+
+    private static Task<CharacterSessionDocument> CharacterSessionAsync(IQuerySession query, SignedInCharacter hacker) =>
+        query.Query<CharacterSessionDocument>()
+            .SingleAsync(session => session.CharacterId == hacker.Summary.CharacterId, TestContext.Current.CancellationToken);
 }

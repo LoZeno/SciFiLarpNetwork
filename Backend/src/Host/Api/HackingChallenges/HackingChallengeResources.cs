@@ -84,6 +84,7 @@ internal sealed class HackingChallengeResources(IApplicationText text, string pa
         };
 
     private static HackingChallengeProperties Properties(HackingChallenge challenge) =>
-        new(challenge.ChallengeId, challenge.SecondsLeft, challenge.RequiredHits, challenge.Hits, challenge.NextKey,
-            challenge.MaxKeystrokesPerSecond, challenge.Outcome);
+        new(challenge.ChallengeId, challenge.Target, challenge.TargetId, challenge.SecondsLeft, challenge.RequiredHits,
+            challenge.Hits, challenge.NextKey, challenge.MaxKeystrokesPerSecond, challenge.Outcome,
+            challenge.CooldownLeft is { } wait ? (int)Math.Ceiling(wait.TotalSeconds) : null);
 }

@@ -159,6 +159,31 @@ public sealed class HackingChallengeStartTests(AdministratorAuthenticationFactor
             ((await HackingChallengeTestData.SnapshotAsync(second)).Id, await _plugs.RemainingUsesAsync(plug.Plug.PlugId)));
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task CopyOfAStartGetsTheChallengeThatWasSavedMeanwhile(bool targetIsGoneAfterwards)
+    {
+        var hacker = await _data.HackerAsync();
+        var plug = await _plugs.CreateAsync(HackingPlugTestData.Spike with { UsageMode = PlugUsageMode.SingleUse, RemainingUses = 1 });
+        var targetId = _data.Targets.Add(1);
+        var requestId = Guid.NewGuid();
+        HttpResponseMessage? first = null;
+        _data.Targets.BeforeNextFind(async () =>
+        {
+            first = await _data.StartAsync(hacker, targetId, plug.Code, requestId);
+            if (targetIsGoneAfterwards)
+            {
+                _data.Targets.Remove(targetId);
+            }
+        });
+
+        using var copy = await _data.StartAsync(hacker, targetId, plug.Code, requestId);
+
+        Assert.Equal((HttpStatusCode.Created, await first!.Content.ReadAsStringAsync(TestContext.Current.CancellationToken)),
+            (copy.StatusCode, await copy.Content.ReadAsStringAsync(TestContext.Current.CancellationToken)));
+    }
+
     [Fact]
     public async Task RequestIdOfAnotherStartIsRefused()
     {

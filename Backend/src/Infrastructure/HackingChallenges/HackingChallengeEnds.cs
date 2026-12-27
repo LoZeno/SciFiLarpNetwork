@@ -1,4 +1,5 @@
 using Marten;
+using SciFiLarpNetwork.Backend.Domain.Events.CharacterSessionEvents;
 using SciFiLarpNetwork.Backend.Domain.Events.HackingChallengeEvents;
 using SciFiLarpNetwork.Backend.Domain.HackingChallenges;
 using SciFiLarpNetwork.Backend.Infrastructure.HackingChallenges.HackingChallengeDocuments;
@@ -46,10 +47,24 @@ internal sealed class HackingChallengeEnds(AttributedSessionFactory sessions, Ti
         var deadline = challenge.Terms.DeadlineUtc;
         var characterSession =
             await session.LoadAsync<CharacterSessionDocument>(challenge.CharacterSessionId, cancellationToken);
-        var sessionEnd = characterSession?.ExpiresAtUtc ?? now;
+        var sessionEnd = characterSession?.ExpiresAtUtc
+                         ?? await SessionEndAsync(session, challenge.CharacterSessionId, now, cancellationToken);
         return sessionEnd <= now && sessionEnd < deadline ? challenge.FailedBy(ChallengeFailure.SessionEnded, sessionEnd)
             : characterSession is null || now > deadline + HackingChallengeRules.LateKeys
                 ? challenge.FailedBy(ChallengeFailure.OutOfTime, deadline)
             : null;
+    }
+
+    /// <summary>A session that expired is ended only by the next request, so its expiry can be earlier than its recorded
+    /// end.</summary>
+    private static async Task<DateTimeOffset> SessionEndAsync(IQuerySession session, Guid characterSessionId,
+        DateTimeOffset now, CancellationToken cancellationToken)
+    {
+        var events = (await session.Events.FetchStreamAsync(characterSessionId, token: cancellationToken))
+            .Select(e => e.Data).ToArray();
+        return events.OfType<CharacterSessionStarted>().Select(started => started.ExpiresAtUtc)
+            .Concat(events.OfType<CharacterSessionEnded>().Select(ended => ended.OccurredAtUtc))
+            .Append(now)
+            .Min();
     }
 }
