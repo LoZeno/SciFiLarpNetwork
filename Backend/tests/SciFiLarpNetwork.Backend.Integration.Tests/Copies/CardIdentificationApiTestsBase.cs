@@ -8,6 +8,7 @@ using SciFiLarpNetwork.Backend.Tests.Integration.Contacts;
 using SciFiLarpNetwork.Backend.Tests.Integration.Datapads;
 using SciFiLarpNetwork.Backend.Tests.Integration.Devices;
 using SciFiLarpNetwork.Backend.Tests.Integration.Items;
+using SciFiLarpNetwork.Backend.Tests.Integration.NetworkSignIn;
 using static SciFiLarpNetwork.Backend.Tests.Integration.Devices.DeviceApi;
 
 namespace SciFiLarpNetwork.Backend.Tests.Integration.Copies;
@@ -221,6 +222,30 @@ public abstract class CardIdentificationApiTestsBase(
         using var response = await AskAsync(kira, identificationId);
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task IdentificationCannotBeReadOnTheScreenOfTheOtherKind()
+    {
+        var kira = await IdentifierOfBothKindsAsync();
+        var identificationId = await StartedAsync(kira, (await CardAsync()).QrCode);
+        PassTheWait();
+
+        using var response = await Characters.SendAsync(kira, HttpMethod.Get, OtherKindHref(identificationId));
+
+        Assert.Equal(Stopped, await ErrorAsync(response));
+    }
+
+    [Fact]
+    public async Task IdentificationCannotBeStoppedOnTheScreenOfTheOtherKind()
+    {
+        var kira = await IdentifierOfBothKindsAsync();
+        var identificationId = await StartedAsync(kira, (await CardAsync()).QrCode);
+        using var stop = await Characters.SendAsync(kira, HttpMethod.Delete, OtherKindHref(identificationId));
+
+        using var response = await AskAsync(kira, identificationId);
+
+        Assert.Equal((HttpStatusCode.NoContent, HttpStatusCode.OK), (stop.StatusCode, response.StatusCode));
     }
 
     [Fact]
@@ -567,6 +592,17 @@ public abstract class CardIdentificationApiTestsBase(
 
     private string IdentificationHref(Guid identificationId) =>
         $"{IdentificationPath}/identifications/{identificationId:D}";
+
+    private string OtherKindHref(Guid identificationId) =>
+        $"/local/api/v1/device/{(kind == "item" ? "substance" : "item")}-identification/identifications/{identificationId:D}";
+
+    /// <summary>A signed-in character who may open the identification screens of both kinds.</summary>
+    private async Task<SignedInCharacter> IdentifierOfBothKindsAsync()
+    {
+        await new GameFlagTestData(factory).SaveOpenToEveryoneAsync(0,
+            OpenToEveryone.Default with { SubstanceIdentification = true });
+        return await IdentifierAsync();
+    }
 
     private static async Task<(Guid IdentificationId, DateTimeOffset StartedAtUtc)> IdentityAsync(HttpResponseMessage response)
     {
