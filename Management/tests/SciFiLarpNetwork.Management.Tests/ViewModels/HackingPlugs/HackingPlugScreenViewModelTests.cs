@@ -244,6 +244,55 @@ public sealed class HackingPlugScreenViewModelTests
         Assert.True(_dialogs.LastEditor?.IsSaved);
     }
 
+    [Theory]
+    [MemberData(nameof(LostAnswers))]
+    public async Task GivingUpAnEditAfterALostAnswerSaysThatItMayBeSaved(Exception lost)
+    {
+        var plug = _api.Add("Spike");
+        var screen = await OpenSelectedAsync();
+        _api.LostAnswers["update-hacking-plug"] = lost;
+        _dialogs.OnEditor = editor => RenameAndSaveAsync(editor, "Spike II");
+
+        await screen.EditCommand.ExecuteAsync();
+
+        Assert.Equal(
+            ("The change to the plug “Spike II” may have been saved. Check the plug in the list.", plug.Name),
+            (screen.StatusMessage, screen.Plugs.Single().Name));
+    }
+
+    [Fact]
+    public async Task EditIsShownEvenWhenTheDialogIsClosedDuringTheSave()
+    {
+        _api.Add("Spike");
+        var screen = await OpenSelectedAsync();
+        var answer = new TaskCompletionSource();
+        _api.SubmitDelay = answer.Task;
+        _dialogs.OnEditor = RenameAndCloseAtOnce;
+        var edit = screen.EditCommand.ExecuteAsync();
+
+        answer.SetResult();
+        await edit;
+
+        Assert.Equal(("Spike II", "Action completed."), (screen.Plugs.Single().Name, screen.StatusMessage));
+    }
+
+    [Fact]
+    public async Task RefusedEditIsShownEvenWhenTheDialogIsClosedDuringTheSave()
+    {
+        var plug = _api.Add("Spike");
+        var screen = await OpenSelectedAsync();
+        var answer = new TaskCompletionSource();
+        _api.SubmitDelay = answer.Task;
+        _api.BeforeSubmit = _ => plug.Version = 2;
+        _dialogs.OnEditor = RenameAndCloseAtOnce;
+        var edit = screen.EditCommand.ExecuteAsync();
+
+        answer.SetResult();
+        await edit;
+
+        Assert.Equal("Someone else changed this item. Reload it and try again.", screen.StatusMessage);
+    }
+
     [Fact]
     public async Task RegeneratedCodeIsShownAfterAConfirmation()
     {
@@ -445,6 +494,18 @@ public sealed class HackingPlugScreenViewModelTests
         editor.Name = "Spike";
         editor.LevelText = "3";
         return editor.SaveCommand.ExecuteAsync();
+    }
+
+    private static Task RenameAndSaveAsync(HackingPlugEditorViewModel editor, string name)
+    {
+        editor.Name = name;
+        return editor.SaveCommand.ExecuteAsync();
+    }
+
+    private static Task RenameAndCloseAtOnce(HackingPlugEditorViewModel editor)
+    {
+        _ = RenameAndSaveAsync(editor, "Spike II");
+        return Task.CompletedTask;
     }
 
     private static Task SaveAndCloseAtOnce(HackingPlugEditorViewModel editor)

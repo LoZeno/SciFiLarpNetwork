@@ -280,48 +280,59 @@ public sealed class HackingPlugScreenViewModel : ScreenViewModel
 
     /// <summary>
     /// Creates a plug. Every save of one dialog sends the same identifier, so saving again after a lost answer never
-    /// makes a second plug. The window can be closed during a save, so the save is awaited here too: its code is shown
-    /// only once. When the user gives up after a lost answer, the message says that the plug may exist.
+    /// makes a second plug.
     /// </summary>
     private async Task CreateAsync()
     {
         var action = _collection?.FindAction("create-hacking-plug") ?? throw MissingAction();
         var plugId = Guid.NewGuid();
-        var creation = new Creation();
+        var submission = new Submission();
         var editor = new HackingPlugEditorViewModel(Localizer, Locale, "hackingPlugs.new",
-            editor => creation.Save = SubmitEditorAsync(editor, () => SendAsync(editor), null));
+            editor => submission.Save = SubmitEditorAsync(
+                editor, () => SendAsync(submission, action, editor.CreateBody(plugId)), null));
+        await ShowEditorAsync(editor, submission, ShowCodeAndReloadAsync, "hackingPlugs.createUnanswered");
+    }
+
+    /// <summary>
+    /// Shows the editor, then tells how its last save ended. The window can be closed during a save, so the save is
+    /// awaited here too.
+    /// </summary>
+    /// <param name="unansweredKey">The text for a save whose answer was lost, so it may have been done.</param>
+    private async Task ShowEditorAsync(
+        HackingPlugEditorViewModel editor, Submission submission, Func<SirenEntity, Task> showSaved, string unansweredKey)
+    {
         await _dialogs.ShowEditorAsync(editor);
-        if (creation.Save is not { } save)
+        if (submission.Save is not { } save)
         {
             return;
         }
 
         var isClosedEarly = !save.IsCompleted;
         await save;
-        if (creation.Answer is { } answer)
+        if (submission.Answer is { } answer)
         {
-            await ShowCodeAndReloadAsync(answer);
+            await showSaved(answer);
         }
-        else if (creation.MayExist)
+        else if (submission.MayBeDone)
         {
-            await ReloadAsync(string.Format(CultureInfo.CurrentCulture, Translate("hackingPlugs.createUnanswered"), editor.Name.Trim()));
+            await ReloadAsync(string.Format(CultureInfo.CurrentCulture, Translate(unansweredKey), editor.Name.Trim()));
         }
         else if (isClosedEarly)
         {
             StatusMessage = editor.ErrorMessage;
         }
+    }
 
-        async Task SendAsync(HackingPlugEditorViewModel sender)
+    private async Task SendAsync(Submission submission, SirenAction action, JsonElement body)
+    {
+        try
         {
-            try
-            {
-                creation.Answer = await SubmitAsync(action, sender.CreateBody(plugId));
-            }
-            catch (Exception failure) when (IsUnanswered(failure))
-            {
-                creation.MayExist = true;
-                throw;
-            }
+            submission.Answer = await SubmitAsync(action, body);
+        }
+        catch (Exception failure) when (IsUnanswered(failure))
+        {
+            submission.MayBeDone = true;
+            throw;
         }
     }
 
@@ -336,21 +347,18 @@ public sealed class HackingPlugScreenViewModel : ScreenViewModel
         var resource = await GetAsync(href);
         var action = resource.FindAction("update-hacking-plug") ?? throw MissingAction();
         var plug = SirenProperties.Read<HackingPlugProperties>(resource.Properties);
+        var submission = new Submission();
         var editor = new HackingPlugEditorViewModel(Localizer, Locale, "hackingPlugs.edit",
-            editor => SubmitEditorAsync(
+            editor => submission.Save = SubmitEditorAsync(
                 editor,
-                () => SubmitAsync(action, editor.CreateUpdateBody(plug.Version)),
+                () => SendAsync(submission, action, editor.CreateUpdateBody(plug.Version)),
                 async () =>
                 {
                     plug = SirenProperties.Read<HackingPlugProperties>((await GetAsync(href)).Properties);
                     editor.Show(plug);
                 }));
         editor.Show(plug);
-        await _dialogs.ShowEditorAsync(editor);
-        if (editor.IsSaved)
-        {
-            await ReloadAsync(Translate("actions.completed"));
-        }
+        await ShowEditorAsync(editor, submission, _ => ReloadAsync(Translate("actions.completed")), "hackingPlugs.editUnanswered");
     }
 
     /// <summary>Makes a new code. When its answer is lost, the old code may be dead already, so the message says so.</summary>
@@ -448,14 +456,14 @@ public sealed class HackingPlugScreenViewModel : ScreenViewModel
             use.ChallengeId.ToString("D"));
     }
 
-    /// <summary>How far the creation of a plug came while its dialog was open.</summary>
-    private sealed class Creation
+    /// <summary>How far the saves of one editor came.</summary>
+    private sealed class Submission
     {
         /// <summary>The latest save, which may still run after the dialog was closed.</summary>
         public Task<bool>? Save { get; set; }
 
-        /// <summary>Whether the answer to a save was lost, so the plug may exist.</summary>
-        public bool MayExist { get; set; }
+        /// <summary>Whether the answer to a save was lost, so the server may have done it.</summary>
+        public bool MayBeDone { get; set; }
 
         public SirenEntity? Answer { get; set; }
     }
