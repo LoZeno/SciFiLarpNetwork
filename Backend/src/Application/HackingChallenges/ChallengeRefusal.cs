@@ -1,0 +1,40 @@
+namespace SciFiLarpNetwork.Backend.Application.HackingChallenges;
+
+public enum ChallengeRefusal
+{
+    InvalidRequestId,
+    RequestIdInUse,
+
+    /// <summary>The character has no Access Hacking.</summary>
+    HackingNotAllowed,
+
+    /// <summary>The character has no Access Cybersecurity, which tracking a hacker needs.</summary>
+    TrackingNotAllowed,
+
+    /// <summary>The target does not exist, or the character cannot reach it.</summary>
+    TargetNotFound,
+
+    /// <summary>The character is in another challenge.</summary>
+    AlreadyRunning,
+
+    /// <summary>The character failed on this target a short time ago.</summary>
+    Cooldown,
+
+    PlugRefused,
+
+    /// <summary>The character started too many challenges within a minute.</summary>
+    TooManyStarts,
+
+    /// <summary>The challenge was won, but the target was gone or harder by then, so nothing opened.</summary>
+    TargetChanged,
+
+    /// <summary>The challenge is not the latest one of this character in this session.</summary>
+    ChallengeNotFound,
+
+    InvalidKeys,
+
+    /// <summary>Keys before this group never arrived.</summary>
+    KeysMissing,
+
+    ConcurrentChange
+}
