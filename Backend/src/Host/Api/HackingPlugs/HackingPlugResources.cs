@@ -39,15 +39,10 @@ internal sealed class HackingPlugResources(IApplicationText text, string pathBas
             [
                 new SirenLink { Rel = ["self"], Href = includeArchived ? $"{PlugsPath}?includeArchived=true" : PlugsPath },
                 new SirenLink { Rel = [SirenRelations.WithArchived], Href = $"{PlugsPath}?includeArchived=true" },
-                new SirenLink { Rel = [SirenRelations.WithoutArchived], Href = PlugsPath }
+                new SirenLink { Rel = [SirenRelations.WithoutArchived], Href = PlugsPath },
+                new SirenLink { Rel = [SirenRelations.LiveUpdates], Href = $"{pathBase}{HackingPlugHub.Path}" }
             ],
-            Actions = canWrite
-                ?
-                [
-                    Action("create-hacking-plug", PlugsPath, "POST", "api.createHackingPlug",
-                        [Field("plugId", "hidden", "hackingPlugs.plug", (Guid?)null), .. PlugFields(null)])
-                ]
-                : null
+            Actions = CollectionActions()
         };
 
     public SirenEntity<PlugSummary> Plug(PlugSummary plug) =>
@@ -57,14 +52,6 @@ internal sealed class HackingPlugResources(IApplicationText text, string pathBas
             Properties = plug,
             Links = PlugLinks(plug.PlugId),
             Actions = Actions(plug)
-        };
-
-    public SirenEntity<PlugWithCode> PlugCode(PlugWithCode plug) =>
-        new()
-        {
-            Class = ["hacking-plug-code"],
-            Properties = plug,
-            Links = [new SirenLink { Rel = [SirenRelations.HackingPlug], Href = PlugPath(plug.Plug.PlugId) }]
         };
 
     public SirenEntity<HackingPlugUsesProperties> Uses(Guid plugId, PlugUsePage page) =>
@@ -126,6 +113,23 @@ internal sealed class HackingPlugResources(IApplicationText text, string pathBas
         return [.. links];
     }
 
+    private SirenAction[] CollectionActions()
+    {
+        var preview = CardsAction("preview-hacking-plug-cards", $"{PlugsPath}/cards/preview", "api.previewHackingPlugCards");
+        return canWrite
+            ?
+            [
+                Action("create-hacking-plug", PlugsPath, "POST", "api.createHackingPlug",
+                    [Field("plugId", "hidden", "hackingPlugs.plug", (Guid?)null), .. PlugFields(null)]),
+                preview,
+                CardsAction("print-hacking-plug-cards", $"{PlugsPath}/cards", "api.printHackingPlugCards")
+            ]
+            : [preview];
+    }
+
+    private SirenAction CardsAction(string name, string href, string titleKey) =>
+        Action(name, href, "POST", titleKey, [Field("plugIds", "hidden", "api.hackingPlugs", (Guid[]?)null)]);
+
     private SirenAction[]? Actions(PlugSummary plug)
     {
         if (!canWrite)
@@ -138,7 +142,6 @@ internal sealed class HackingPlugResources(IApplicationText text, string pathBas
         return
         [
             Action("update-hacking-plug", path, "PUT", "api.updateHackingPlug", [version, .. PlugFields(plug)]),
-            Action("regenerate-hacking-plug-code", $"{path}/code", "POST", "api.regenerateHackingPlugCode", [version]),
             plug.IsArchived
                 ? Action("unarchive-hacking-plug", $"{path}/unarchive", "POST", "api.unarchiveHackingPlug", null)
                 : Action("archive-hacking-plug", $"{path}/archive", "POST", "api.archiveHackingPlug", null)

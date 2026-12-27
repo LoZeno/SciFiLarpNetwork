@@ -752,6 +752,7 @@ public sealed class AdministratorAuthenticationFactory : WebApplicationFactory<P
             DeviceLookups.Decorate(services);
             PasswordChecks.Decorate(services);
             AccessCardRenderer.Decorate(services);
+            PlugCardRenderer.Decorate(services);
             HackingTargets.Register(services);
         });
     }
@@ -767,6 +768,8 @@ public sealed class AdministratorAuthenticationFactory : WebApplicationFactory<P
     public CountingPasswordHasher PasswordChecks { get; } = new();
 
     public RecordingAccessCardRenderer AccessCardRenderer { get; } = new();
+
+    public RecordingPlugCardRenderer PlugCardRenderer { get; } = new();
 
     public ChallengeTargets HackingTargets { get; } = new();
 

@@ -17,6 +17,7 @@ internal sealed class CardTemplateResources(IApplicationText text, string pathBa
     public const string SubstanceKind = CardTemplateKeys.Substance;
     public const string DatapadKind = CardTemplateKeys.Datapad;
     public const string AccessKind = CardTemplateKeys.Access;
+    public const string PlugKind = CardTemplateKeys.Plug;
     private const string JsonType = "application/json";
 
     public string CollectionPath => $"{pathBase}/api/v1/card-templates";

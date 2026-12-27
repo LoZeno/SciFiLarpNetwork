@@ -10,7 +10,7 @@ using SciFiLarpNetwork.Common.Siren;
 namespace SciFiLarpNetwork.Backend.Api.HackingPlugs;
 
 /// <summary>
-/// The hacking plugs of the game (SPEC-27). A plug's code is in the answer that makes it and nowhere else.
+/// The hacking plugs of the game (SPEC-27). A plug's code is only on its printed card, never in these answers.
 /// </summary>
 [ApiController]
 [Route("api/v1/hacking-plugs")]
@@ -43,27 +43,20 @@ public sealed class HackingPlugsController(IHackingPlugService plugs, IHackingPl
         Ok(Resources.Uses(plugId, await history.GetUsesAsync(plugId, page, cancellationToken)
                                   ?? throw HackingPlugErrors.ToApiException(PlugOutcome.NotFound)));
 
-    /// <summary>
-    /// Creates a plug and answers with its code. A repeated creation answers 200 without the code, which can no longer be
-    /// read.
-    /// </summary>
+    /// <summary>Creates a plug, which gets its code when its card is printed. A repeated creation answers the same.</summary>
     [Authorize(Policy = AdministratorAuthorizationPolicies.Write)]
     [HttpPost]
-    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
-    public async Task<ActionResult<SirenEntity<PlugWithCode>>> CreatePlug(
+    public async Task<ActionResult<SirenEntity<PlugSummary>>> CreatePlug(
         [FromBody] HackingPlugCreateRequest request,
-        CancellationToken cancellationToken)
-    {
-        var plug = HackingPlugErrors.Unwrap(await plugs.CreatePlugAsync(
+        CancellationToken cancellationToken) =>
+        StatusCode(StatusCodes.Status201Created, Resources.Plug(HackingPlugErrors.Unwrap(await plugs.CreatePlugAsync(
             request.PlugId,
             new PlugDefinition(
                 request.Name,
                 new PlugPower(request.Kind, request.Level, request.BoostLevels, request.CeilingDifficulty),
                 request.UsageMode,
                 request.RemainingUses),
-            cancellationToken));
-        return StatusCode(plug.Code is null ? StatusCodes.Status200OK : StatusCodes.Status201Created, Resources.PlugCode(plug));
-    }
+            cancellationToken))));
 
     [Authorize(Policy = AdministratorAuthorizationPolicies.Write)]
     [HttpPut("{plugId:guid}")]
@@ -80,17 +73,6 @@ public sealed class HackingPlugsController(IHackingPlugService plugs, IHackingPl
                 request.UsageMode,
                 request.RemainingUses),
             cancellationToken))));
-
-    /// <summary>Replaces the plug's code and answers with the new one.</summary>
-    [Authorize(Policy = AdministratorAuthorizationPolicies.Write)]
-    [HttpPost("{plugId:guid}/code")]
-    [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
-    public async Task<ActionResult<SirenEntity<PlugWithCode>>> RegenerateCode(
-        Guid plugId,
-        [FromBody] HackingPlugCodeRequest request,
-        CancellationToken cancellationToken) =>
-        Ok(Resources.PlugCode(HackingPlugErrors.Unwrap(
-            await plugs.RegenerateCodeAsync(plugId, request.Version, cancellationToken))));
 
     [Authorize(Policy = AdministratorAuthorizationPolicies.Write)]
     [HttpPost("{plugId:guid}/archive")]

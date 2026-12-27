@@ -36,7 +36,7 @@ public sealed class HackingPlugsApiTests(AdministratorAuthenticationFactory fact
     }
 
     [Fact]
-    public async Task CreationAnswersWithTheCodeOnce()
+    public async Task RepeatedCreationAnswersTheSame()
     {
         var token = await AdministratorTokenAsync(factory, _client);
         var plugId = Guid.NewGuid();
@@ -45,31 +45,8 @@ public sealed class HackingPlugsApiTests(AdministratorAuthenticationFactory fact
         using var repeated = await CreateAsync(token, plugId);
 
         Assert.Equal(
-            (HttpStatusCode.Created, JsonValueKind.String, HttpStatusCode.OK, JsonValueKind.Null),
-            (first.StatusCode, await CodeKindAsync(first), repeated.StatusCode, await CodeKindAsync(repeated)));
-    }
-
-    [Fact]
-    public async Task AnswerWithACodeIsNotStored()
-    {
-        var token = await AdministratorTokenAsync(factory, _client);
-
-        using var response = await CreateAsync(token, Guid.NewGuid());
-
-        Assert.True(response.Headers.CacheControl?.NoStore);
-    }
-
-    [Fact]
-    public async Task RegeneratingAnswersWithANewCode()
-    {
-        var token = await AdministratorTokenAsync(factory, _client);
-        var created = await _data.CreateAsync();
-
-        using var response = await SendAsync(_client, HttpMethod.Post, $"{PathOf(created.Plug.PlugId)}/code", token,
-            payload: new { version = 1 });
-
-        var code = (await ReadAsync(response)).Property("code").GetString();
-        Assert.Equal((true, true, true), (response.Headers.CacheControl?.NoStore, code is not null, code != created.Code));
+            (HttpStatusCode.Created, HttpStatusCode.Created, await PropertiesAsync(first)),
+            (first.StatusCode, repeated.StatusCode, await PropertiesAsync(repeated)));
     }
 
     [Fact]
@@ -87,12 +64,15 @@ public sealed class HackingPlugsApiTests(AdministratorAuthenticationFactory fact
     public async Task CodeIsInNoEventAndNoLog()
     {
         var token = await AdministratorTokenAsync(factory, _client);
-        var plugId = Guid.NewGuid();
-        using var response = await CreateAsync(token, plugId);
-        var code = (await ReadAsync(response)).Property("code").GetString()!;
+        var plug = await _data.CreateWithoutCardAsync();
+        HttpResponseMessage? response = null;
+        var cards = await factory.PlugCardRenderer.CardsWithoutRenderingAsync(async () =>
+            response = await PrintAsync(token, "/cards", plug.PlugId));
+        response!.EnsureSuccessStatusCode().Dispose();
+        var code = cards.Single().Code;
         await _data.UseAsync(code);
 
-        var written = (await factory.LoadStreamEventsAsync(plugId))
+        var written = (await factory.LoadStreamEventsAsync(plug.PlugId))
             .Select(e => JsonSerializer.Serialize(e.Data, e.Data.GetType()))
             .Concat(factory.LogMessages.Messages);
 
@@ -109,7 +89,7 @@ public sealed class HackingPlugsApiTests(AdministratorAuthenticationFactory fact
 
         using var response = await SendAsync(_client, HttpMethod.Put, PathOf(created.Plug.PlugId), token, payload: new
         {
-            version = 1,
+            version = created.Plug.Version,
             name = "Booster",
             kind = "boost",
             boostLevels = 0.5,
@@ -148,13 +128,13 @@ public sealed class HackingPlugsApiTests(AdministratorAuthenticationFactory fact
 
         var plugs = await ReadAsync(response);
         Assert.Equal(
-            "create-hacking-plug,update-hacking-plug,regenerate-hacking-plug-code,archive-hacking-plug",
+            "create-hacking-plug,preview-hacking-plug-cards,print-hacking-plug-cards,update-hacking-plug,archive-hacking-plug",
             string.Join(',', plugs.ActionNames().Concat(plugs.Entities()[0].GetProperty("actions").EnumerateArray()
                 .Select(action => action.GetProperty("name").GetString()))));
     }
 
     [Fact]
-    public async Task ReadersAreOfferedNoAction()
+    public async Task ReadersAreOfferedOnlyThePreview()
     {
         var token = await ReaderTokenAsync(factory, _client);
         await _data.CreateAsync();
@@ -162,13 +142,14 @@ public sealed class HackingPlugsApiTests(AdministratorAuthenticationFactory fact
         using var response = await SendAsync(_client, HttpMethod.Get, PlugsPath, token);
 
         var plugs = await ReadAsync(response);
-        Assert.Equal((0, null), (plugs.ActionNames().Length, plugs.EntityActionHref(0, "update-hacking-plug")));
+        Assert.Equal(("preview-hacking-plug-cards", null),
+            (string.Join(',', plugs.ActionNames()), plugs.EntityActionHref(0, "update-hacking-plug")));
     }
 
     [Theory]
     [InlineData("POST", "")]
     [InlineData("PUT", "/{0}")]
-    [InlineData("POST", "/{0}/code")]
+    [InlineData("POST", "/cards")]
     [InlineData("POST", "/{0}/archive")]
     [InlineData("POST", "/{0}/unarchive")]
     public async Task ReadersChangeNothing(string method, string path)
@@ -201,6 +182,47 @@ public sealed class HackingPlugsApiTests(AdministratorAuthenticationFactory fact
         using var response = await SendAsync(_client, HttpMethod.Get, Path(path), token);
 
         Assert.Equal(new ErrorSnapshot(HttpStatusCode.NotFound, "errors.notFound"), await ErrorAsync(response));
+    }
+
+    [Trait("Category", "Typst")]
+    [Fact]
+    public async Task PrintedCardsAreAPdfThatIsNeverStored()
+    {
+        var token = await AdministratorTokenAsync(factory, _client);
+        var plug = await _data.CreateWithoutCardAsync();
+
+        using var response = await PrintAsync(token, "/cards", plug.PlugId);
+
+        Assert.Equal((HttpStatusCode.OK, "application/pdf", "plug-cards.pdf", true), (
+            response.StatusCode,
+            response.Content.Headers.ContentType?.MediaType,
+            response.Content.Headers.ContentDisposition?.FileName,
+            response.Headers.CacheControl?.NoStore));
+    }
+
+    [Trait("Category", "Typst")]
+    [Fact]
+    public async Task ReadersCanPreviewTheCards()
+    {
+        var token = await ReaderTokenAsync(factory, _client);
+        var plug = await _data.CreateWithoutCardAsync();
+
+        using var response = await PrintAsync(token, "/cards/preview", plug.PlugId);
+
+        Assert.Equal((HttpStatusCode.OK, "plug-cards-preview.pdf"),
+            (response.StatusCode, response.Content.Headers.ContentDisposition?.FileName));
+    }
+
+    [Theory]
+    [InlineData("/cards")]
+    [InlineData("/cards/preview")]
+    public async Task EmptySelectionIsRefused(string path)
+    {
+        var token = await AdministratorTokenAsync(factory, _client);
+
+        using var response = await PrintAsync(token, path);
+
+        Assert.Equal(new ErrorSnapshot(HttpStatusCode.BadRequest, "errors.noPlugsSelected"), await ErrorAsync(response));
     }
 
     [Fact]
@@ -255,8 +277,9 @@ public sealed class HackingPlugsApiTests(AdministratorAuthenticationFactory fact
         SendAsync(_client, HttpMethod.Post, PlugsPath, token,
             payload: new { plugId, name = "Spike", kind = "guarantee", level = 3, usageMode = "limited", remainingUses = 2 });
 
-    private static async Task<JsonValueKind> CodeKindAsync(HttpResponseMessage response) =>
-        (await ReadAsync(response)).Root.GetProperty("properties").TryGetProperty("code", out var code)
-            ? code.ValueKind
-            : JsonValueKind.Null;
+    private Task<HttpResponseMessage> PrintAsync(string token, string path, params Guid[] plugIds) =>
+        SendAsync(_client, HttpMethod.Post, PlugsPath + path, token, payload: new { plugIds });
+
+    private static async Task<string> PropertiesAsync(HttpResponseMessage response) =>
+        (await ReadAsync(response)).Root.GetProperty("properties").GetRawText();
 }

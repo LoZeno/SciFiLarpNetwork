@@ -33,7 +33,7 @@ public sealed class CardTemplatesApiTests(AdministratorAuthenticationFactory fac
         Sample cards only
         """);
 
-    public static TheoryData<string> Kinds => ["character", "item", "ingredient", "substance", "datapad", "access"];
+    public static TheoryData<string> Kinds => ["character", "item", "ingredient", "substance", "datapad", "access", "plug"];
 
     public static TheoryData<string, string> SubstanceKinds => new() { { "ingredient", "ingredient" }, { "substance", "toxin" } };
 
@@ -70,15 +70,16 @@ public sealed class CardTemplatesApiTests(AdministratorAuthenticationFactory fac
         Assert.Equal(
             [
                 TemplatePath("character"), TemplatePath("item"), TemplatePath("ingredient"), TemplatePath("substance"),
-                TemplatePath("datapad"), TemplatePath("access")
+                TemplatePath("datapad"), TemplatePath("access"), TemplatePath("plug")
             ],
             (await JsonAsync(response)).GetProperty("entities").EnumerateArray().Select(entity => entity.GetProperty("href").GetString()));
     }
 
     [Theory]
-    [InlineData("en", new[] { "Character cards", "Item cards", "Ingredient cards", "Substance cards", "Datapad cards", "Access cards" })]
+    [InlineData("en", new[] { "Character cards", "Item cards", "Ingredient cards", "Substance cards", "Datapad cards", "Access cards",
+        "Hacking plug cards" })]
     [InlineData("it", new[] { "Cartellini dei personaggi", "Cartellini degli oggetti", "Cartellini degli ingredienti",
-        "Cartellini delle sostanze", "Cartellini dei datapad", "Tessere di accesso" })]
+        "Cartellini delle sostanze", "Cartellini dei datapad", "Tessere di accesso", "Cartellini delle spine di hacking" })]
     public async Task CollectionNamesEachKindInTheRequestLanguage(string language, string[] titles)
     {
         using var client = factory.CreateClient();
@@ -143,6 +144,7 @@ public sealed class CardTemplatesApiTests(AdministratorAuthenticationFactory fac
     [InlineData("substance", "substance-cards.typ")]
     [InlineData("datapad", "datapad-cards.typ")]
     [InlineData("access", "access-cards.typ")]
+    [InlineData("plug", "plug-cards.typ")]
     public async Task DownloadIsNamedAfterTheKind(string kind, string fileName)
     {
         using var client = factory.CreateClient();
@@ -160,6 +162,7 @@ public sealed class CardTemplatesApiTests(AdministratorAuthenticationFactory fac
     [InlineData("substance", "// Default substance card template,")]
     [InlineData("datapad", "// Default datapad card template.")]
     [InlineData("access", "// Default network access card template.")]
+    [InlineData("plug", "// Default hacking plug card template.")]
     public async Task DefaultDownloadIsTheKindsBundledTemplate(string kind, string start)
     {
         using var client = factory.CreateClient();
@@ -227,6 +230,9 @@ public sealed class CardTemplatesApiTests(AdministratorAuthenticationFactory fac
     [InlineData("access", "PUT", "")]
     [InlineData("access", "POST", "/preview")]
     [InlineData("access", "POST", "/reset")]
+    [InlineData("plug", "PUT", "")]
+    [InlineData("plug", "POST", "/preview")]
+    [InlineData("plug", "POST", "/reset")]
     public async Task ReaderCannotChangeOrPreviewTheTemplate(string kind, string method, string suffix)
     {
         using var client = factory.CreateClient();
@@ -526,6 +532,7 @@ public sealed class CardTemplatesApiTests(AdministratorAuthenticationFactory fac
     [InlineData("substance", new[] { "UploadedMarker", "Stim-heal", "serum" })]
     [InlineData("datapad", new[] { "UploadedMarker", "Captain's", "log" })]
     [InlineData("access", new[] { "UploadedMarker", "Mira", "Okonkwo" })]
+    [InlineData("plug", new[] { "UploadedMarker", "Skeleton", "key" })]
     public async Task PreviewPrintsTheSampleCardsWithTheFile(string kind, string[] firstWords)
     {
         using var client = factory.CreateClient();
@@ -592,6 +599,20 @@ public sealed class CardTemplatesApiTests(AdministratorAuthenticationFactory fac
             new { content = Encoding.UTF8.GetBytes("#let data = json(\"cards.json\")\n#for card in data.cards [#card.accessCode #pagebreak(weak: true)]") });
 
         Assert.Equal(["K7QM-3XRP-W9TD", "ZZ9Y-8WXV-7UTS", "A2B3-C4D5-E6F7", "HJKM-NPQR-STUV"], await PdfWordsAsync(response));
+    }
+
+    [Trait("Category", "Typst")]
+    [Fact]
+    public async Task PlugPreviewPrintsEveryPlugSampleCard()
+    {
+        using var client = factory.CreateClient();
+        var token = await AdministratorTokenAsync(client);
+
+        using var response = await SendPdfRequestAsync(client, token, TemplatePath("plug") + "/preview",
+            new { content = Encoding.UTF8.GetBytes("#let data = json(\"cards.json\")\n#for card in data.cards [#card.code #pagebreak(weak: true)]") });
+
+        Assert.Equal(["K7QM-3XRP-W9TD-H4VN", "ZZ9Y-8WXV-7UTS-6RQP", "A2B3-C4D5-E6F7-G8H9", "HJKM-NPQR-STUV-WXYZ"],
+            await PdfWordsAsync(response));
     }
 
     [Trait("Category", "Typst")]
@@ -752,6 +773,8 @@ public sealed class CardTemplatesApiTests(AdministratorAuthenticationFactory fac
     [InlineData("datapad", "it", "Il file è vuoto.")]
     [InlineData("access", "en", "The file is empty.")]
     [InlineData("access", "it", "Il file è vuoto.")]
+    [InlineData("plug", "en", "The file is empty.")]
+    [InlineData("plug", "it", "Il file è vuoto.")]
     public async Task UploadOfAnEmptyFileIsRejected(string kind, string language, string message)
     {
         using var client = factory.CreateClient();

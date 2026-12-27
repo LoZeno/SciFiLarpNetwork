@@ -6,6 +6,8 @@
 
 > **Stated by the user on 2026-12-25:** the outside of an item or substance card can be read without scanning it. It has the QR code, the code to type, and the **description**, a public field that tells what the item, ingredient or substance looks like, not what it does. The name and the effect are inside the card or on the identification screens (MANAGER-06, MANAGER-07).
 
+> **Changed by the user on 2026-12-27:** hacking plugs have a printed card with a QR code and a code to type ([SPEC-27](SPEC-27-hacking-plugs.md)). The start panel of a hacking challenge ([SPEC-64](SPEC-64-hacking-challenge-screen.md)) takes the plug from the camera, by typing, or from a keyboard-wedge scanner. A scan there only fills the field, because starting a challenge can spend a use of the plug.
+
 ## Legacy behavior
 
 The Web Forms QR control initializes a jQuery `WebcamQRCode` plugin, reads from a webcam, writes decoded content to a hidden field, and submits a synthetic postback. QR scans are used for character login, character/sample analysis, item and substance identification, ingredient/component selection, and datapad lookup. A standalone add-on route is only a decode prototype.

@@ -22,6 +22,8 @@
                       LogicalName="SciFiLarpNetwork.Backend.Infrastructure.Datapads.DatapadCards.datapad-cards.typ" />
     <EmbeddedResource Include="AccessCards\AccessCardTemplate\access-cards.typ"
                       LogicalName="SciFiLarpNetwork.Backend.Infrastructure.AccessCards.AccessCardTemplate.access-cards.typ" />
+    <EmbeddedResource Include="HackingPlugs\PlugCards\plug-cards.typ"
+                      LogicalName="SciFiLarpNetwork.Backend.Infrastructure.HackingPlugs.PlugCards.plug-cards.typ" />
   </ItemGroup>
 
   <ItemGroup>

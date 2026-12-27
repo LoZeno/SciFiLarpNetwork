@@ -15,7 +15,7 @@ public interface IHackingPlugUses
     /// changed: start the challenge again in a new session. Of two challenges that race for the last use, the second one
     /// is then refused as exhausted.
     /// </remarks>
-    /// <param name="code">The code as the player typed it.</param>
+    /// <param name="code">The code as the player typed it, or as scanned from the plug's card.</param>
     Task<PlugApplication> ApplyAsync(IDocumentSession session, string? code, PlugChallenge challenge,
         CancellationToken cancellationToken = default);
 }

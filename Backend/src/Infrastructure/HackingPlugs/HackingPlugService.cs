@@ -7,7 +7,6 @@ using SciFiLarpNetwork.Backend.Domain.Skills;
 using SciFiLarpNetwork.Backend.Infrastructure.Catalogs;
 using SciFiLarpNetwork.Backend.Infrastructure.HackingPlugs.HackingPlugDocuments;
 using SciFiLarpNetwork.Backend.Infrastructure.Persistence.EventStore;
-using SciFiLarpNetwork.Backend.Infrastructure.Secrets;
 
 namespace SciFiLarpNetwork.Backend.Infrastructure.HackingPlugs;
 
@@ -40,17 +39,17 @@ internal sealed class HackingPlugService(AttributedSessionFactory sessions, Time
         return await query.LoadAsync<HackingPlugDocument>(plugId, cancellationToken) is { } plug ? ToSummary(plug) : null;
     }
 
-    public async Task<PlugResult<PlugWithCode>> CreatePlugAsync(Guid plugId, PlugDefinition definition,
+    public async Task<PlugResult<PlugSummary>> CreatePlugAsync(Guid plugId, PlugDefinition definition,
         CancellationToken cancellationToken = default)
     {
         if (plugId == Guid.Empty)
         {
-            return Failure<PlugWithCode>(PlugOutcome.InvalidPlugId);
+            return Failure<PlugSummary>(PlugOutcome.InvalidPlugId);
         }
 
         if (PlugDefinitionValidator.Validate(definition, previousMode: null) is var invalid and not PlugOutcome.Succeeded)
         {
-            return Failure<PlugWithCode>(invalid);
+            return Failure<PlugSummary>(invalid);
         }
 
         await using var session = sessions.OpenSession();
@@ -62,12 +61,11 @@ internal sealed class HackingPlugService(AttributedSessionFactory sessions, Time
         var normalizedName = CatalogNames.Normalize(definition.Name);
         if (await IsNameUsedAsync(session, normalizedName, plugId, cancellationToken))
         {
-            return Failure<PlugWithCode>(PlugOutcome.NameAlreadyUsed);
+            return Failure<PlugSummary>(PlugOutcome.NameAlreadyUsed);
         }
 
         session.Events.StartStream<HackingPlugDocument>(plugId, new HackingPlugCreated(plugId, definition.Name.Trim(),
             normalizedName, definition.Power, definition.UsageMode, definition.RemainingUses, timeProvider.GetUtcNow()));
-        var code = StoreNewCode(session, plugId);
         try
         {
             await session.SaveChangesAsync(cancellationToken);
@@ -77,7 +75,7 @@ internal sealed class HackingPlugService(AttributedSessionFactory sessions, Time
             return await ExplainLostCreationAsync(plugId, definition, exception, cancellationToken);
         }
 
-        return Success(new PlugWithCode(await ReadSavedAsync(session, plugId), GroupedCodeText.Format(code)));
+        return Success(await ReadSavedAsync(session, plugId));
     }
 
     public async Task<PlugResult<PlugSummary>> UpdatePlugAsync(Guid plugId, long expectedVersion, PlugDefinition definition,
@@ -121,23 +119,6 @@ internal sealed class HackingPlugService(AttributedSessionFactory sessions, Time
         }
     }
 
-    public async Task<PlugResult<PlugWithCode>> RegenerateCodeAsync(Guid plugId, long expectedVersion,
-        CancellationToken cancellationToken = default)
-    {
-        await using var session = sessions.OpenSession();
-        var (fetch, stream) = await session.FetchForEditAsync<HackingPlugDocument>(plugId, expectedVersion, cancellationToken);
-        if (stream is null)
-        {
-            return Failure<PlugWithCode>(ToOutcome(fetch));
-        }
-
-        stream.AppendOne(new HackingPlugCodeRegenerated(plugId, timeProvider.GetUtcNow()));
-        var code = StoreNewCode(session, plugId);
-        return await session.TrySaveChangesAsync(cancellationToken)
-            ? Success(new PlugWithCode(await ReadSavedAsync(session, plugId), GroupedCodeText.Format(code)))
-            : Failure<PlugWithCode>(PlugOutcome.StaleVersion);
-    }
-
     public Task<PlugResult<PlugSummary>> ArchivePlugAsync(Guid plugId, CancellationToken cancellationToken = default) =>
         SetArchivedAsync(plugId, archived: true, cancellationToken);
 
@@ -169,7 +150,7 @@ internal sealed class HackingPlugService(AttributedSessionFactory sessions, Time
     /// Another copy of the creation was saved first, the identifier names another stream, or, by the unique index on
     /// NormalizedName, another plug took the name.
     /// </summary>
-    private async Task<PlugResult<PlugWithCode>> ExplainLostCreationAsync(Guid plugId, PlugDefinition definition,
+    private async Task<PlugResult<PlugSummary>> ExplainLostCreationAsync(Guid plugId, PlugDefinition definition,
         Exception loss, CancellationToken cancellationToken)
     {
         await using var query = sessions.QuerySession();
@@ -178,24 +159,15 @@ internal sealed class HackingPlugService(AttributedSessionFactory sessions, Time
             return Repeated(first, definition);
         }
 
-        return Failure<PlugWithCode>(loss is ExistingStreamIdCollisionException
+        return Failure<PlugSummary>(loss is ExistingStreamIdCollisionException
             ? PlugOutcome.PlugIdInUse
             : PlugOutcome.NameAlreadyUsed);
     }
 
-    /// <summary>Adds the hash of a new code to the session.</summary>
-    /// <returns>The code, which nobody can read again.</returns>
-    private static string StoreNewCode(IDocumentSession session, Guid plugId)
-    {
-        var code = PlugCodeText.Text.Create();
-        session.Store(new HackingPlugSecretDocument(plugId, SecretTokens.HashSecret(code)));
-        return code;
-    }
-
-    private static PlugResult<PlugWithCode> Repeated(HackingPlugDocument existing, PlugDefinition definition) =>
+    private static PlugResult<PlugSummary> Repeated(HackingPlugDocument existing, PlugDefinition definition) =>
         HasValues(existing, definition)
-            ? Success(new PlugWithCode(ToSummary(existing), Code: null))
-            : Failure<PlugWithCode>(PlugOutcome.PlugIdInUse);
+            ? Success(ToSummary(existing))
+            : Failure<PlugSummary>(PlugOutcome.PlugIdInUse);
 
     private static bool HasValues(HackingPlugDocument plug, PlugDefinition definition) =>
         plug.Name == definition.Name.Trim() &&

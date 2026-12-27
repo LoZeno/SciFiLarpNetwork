@@ -1,14 +1,17 @@
 using Avalonia.Controls;
-using Avalonia.Platform.Storage;
 using SciFiLarpNetwork.Management.ViewModels;
+using SciFiLarpNetwork.Management.ViewModels.CardPrints;
 using SciFiLarpNetwork.Management.ViewModels.LarpEvents;
-using SciFiLarpNetwork.Management.Views.Players;
+using SciFiLarpNetwork.Management.Views.CardPrints;
+using SciFiLarpNetwork.Management.Views.Pdf;
 
 namespace SciFiLarpNetwork.Management.Views.LarpEvents;
 
 /// <summary>Shows the event screen's dialogs as modal windows over the window returned by <paramref name="owner"/>.</summary>
 public sealed class WindowLarpEventDialogService(Func<Window> owner) : ILarpEventDialogService
 {
+    private readonly WindowPdfFiles _pdfFiles = new(owner);
+
     public Task ShowEventEditorAsync(LarpEventEditorViewModel editor) =>
         new LarpEventEditorWindow(editor).ShowDialog(owner());
 
@@ -24,59 +27,18 @@ public sealed class WindowLarpEventDialogService(Func<Window> owner) : ILarpEven
     public Task ShowCloseEventAsync(CloseEventViewModel editor) =>
         new CloseEventWindow(editor).ShowDialog(owner());
 
-    public Task ShowAccessCardPrintAsync(AccessCardPrintViewModel editor) =>
-        new AccessCardPrintWindow(editor).ShowDialog(owner());
+    public Task ShowAccessCardPrintAsync(CardPrintViewModel editor) =>
+        new CardPrintWindow(editor).ShowDialog(owner());
 
     /// <remarks>The confirmation can open from the close dialog, so it is owned by the active window.</remarks>
     public Task<bool> ConfirmAsync(ConfirmationRequest request) =>
-        new ConfirmationWindow(request).ShowDialog<bool>(ActiveWindow());
+        new ConfirmationWindow(request).ShowDialog<bool>(_pdfFiles.ActiveWindow);
 
     public Task<bool> ExportPdfAsync(byte[] pdf, string suggestedFileName, string fileTypeName) =>
         SavePdfAsync(() => Task.FromResult(pdf), suggestedFileName, fileTypeName);
 
-    /// <remarks>
-    /// The picker is owned by the active window, because printing access cards opens it from a dialog. A local file is
-    /// locked before printing but emptied only once the PDF is made, so a locked file fails before anything is printed
-    /// and a refused print keeps the old content; a file this call created is removed again when the print fails.
-    /// </remarks>
-    public async Task<bool> SavePdfAsync(Func<Task<byte[]>> print, string suggestedFileName, string fileTypeName)
-    {
-        var file = await ActiveWindow().StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
-        {
-            SuggestedFileName = suggestedFileName,
-            DefaultExtension = "pdf",
-            FileTypeChoices = [new FilePickerFileType(fileTypeName) { Patterns = ["*.pdf"], MimeTypes = ["application/pdf"] }]
-        });
-        if (file is null)
-        {
-            return false;
-        }
+    public Task<bool> SavePdfAsync(Func<Task<byte[]>> print, string suggestedFileName, string fileTypeName) =>
+        _pdfFiles.SaveAsync(print, suggestedFileName, fileTypeName);
 
-        if (file.TryGetLocalPath() is { } path)
-        {
-            await new PdfFileWriter(path).WriteAsync(print);
-        }
-        else
-        {
-            var pdf = await print();
-            await using var stream = await file.OpenWriteAsync();
-            await stream.WriteAsync(pdf);
-        }
-
-        return true;
-    }
-
-    /// <remarks>The file stays in the temporary folder, because the viewer may read it after this returns.</remarks>
-    public async Task<bool> PreviewPdfAsync(byte[] pdf, string fileName)
-    {
-        var path = Path.Combine(new PdfPreviewFolders(Path.GetTempPath()).Create().FullName, fileName);
-        await File.WriteAllBytesAsync(path, pdf);
-        return await owner().Launcher.LaunchFileInfoAsync(new FileInfo(path));
-    }
-
-    private Window ActiveWindow()
-    {
-        var main = owner();
-        return main.OwnedWindows.LastOrDefault(window => window.IsVisible) ?? main;
-    }
+    public Task<bool> PreviewPdfAsync(byte[] pdf, string fileName) => _pdfFiles.PreviewAsync(pdf, fileName);
 }

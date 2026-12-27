@@ -55,7 +55,7 @@ internal sealed class HackingPlugUses(TimeProvider timeProvider) : IHackingPlugU
             return null;
         }
 
-        // Regenerating the code moves the stream on, so a code still current after this fetch stays so until the save.
+        // Printing the card gives a new code and moves the stream on, so a code still current after this fetch stays so until the save.
         var stream = await session.Events.FetchForWriting<HackingPlugDocument>(plugId, cancellationToken);
         return await FindPlugIdAsync(session, hash, cancellationToken) == plugId ? stream : null;
     }

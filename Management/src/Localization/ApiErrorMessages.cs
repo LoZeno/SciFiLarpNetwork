@@ -127,6 +127,8 @@ public static class ApiErrorMessages
         "errors.invalidPlugBoost",
         "errors.invalidPlugCeiling",
         "errors.invalidPlugUses",
+        "errors.noPlugsSelected",
+        "errors.tooManyPlugs",
         "errors.invalidDescription",
         "errors.invalidExperienceValue",
         "errors.awardNotAllowed",

@@ -1,4 +1,3 @@
-using SciFiLarpNetwork.Management.Tests.ViewModels.News;
 using Avalonia.Controls;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
@@ -8,11 +7,13 @@ using SciFiLarpNetwork.Management.Tests.ViewModels.CardTemplates;
 using SciFiLarpNetwork.Management.Tests.ViewModels.LarpEvents;
 using SciFiLarpNetwork.Management.Tests.ViewModels.Messages;
 using SciFiLarpNetwork.Management.Tests.ViewModels.Networks;
+using SciFiLarpNetwork.Management.Tests.ViewModels.News;
 using SciFiLarpNetwork.Management.Tests.ViewModels.Players;
 using SciFiLarpNetwork.Management.Tests.ViewModels.Skills;
 using SciFiLarpNetwork.Management.ViewModels;
 using SciFiLarpNetwork.Management.ViewModels.LarpEvents;
 using SciFiLarpNetwork.Management.Views;
+using SciFiLarpNetwork.Management.Views.CardPrints;
 using SciFiLarpNetwork.Management.Views.LarpEvents;
 
 namespace SciFiLarpNetwork.Management.Tests.Views;
@@ -203,12 +204,12 @@ public sealed class LarpEventWindowTests
         var fort = api.AddEvent("Fort", true, FirstDay);
         fort.Registrations[FakeLarpEventApi.KiraId] = [fort.Days[0].Id];
         fort.Registrations[FakeLarpEventApi.OdoId] = [fort.Days[0].Id];
-        AccessCardPrintWindow? shown = null;
+        CardPrintWindow? shown = null;
         var dialogs = new FakeLarpEventDialogs
         {
             OnAccessCardPrint = editor =>
             {
-                shown = new AccessCardPrintWindow(editor);
+                shown = new CardPrintWindow(editor);
                 shown.Show();
                 Dispatcher.UIThread.RunJobs();
                 return Task.CompletedTask;
@@ -230,12 +231,12 @@ public sealed class LarpEventWindowTests
         var api = new FakeLarpEventApi();
         var fort = api.AddEvent("Fort", true, FirstDay);
         fort.Registrations[FakeLarpEventApi.KiraId] = [fort.Days[0].Id];
-        AccessCardPrintWindow? shown = null;
+        CardPrintWindow? shown = null;
         var dialogs = new FakeLarpEventDialogs
         {
             OnAccessCardPrint = editor =>
             {
-                shown = new AccessCardPrintWindow(editor);
+                shown = new CardPrintWindow(editor);
                 shown.Show();
                 Dispatcher.UIThread.RunJobs();
                 return Task.CompletedTask;

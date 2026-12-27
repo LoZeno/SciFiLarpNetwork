@@ -7,6 +7,7 @@ using SciFiLarpNetwork.Management.Api.LarpEvents;
 using SciFiLarpNetwork.Management.Api.Players;
 using SciFiLarpNetwork.Management.Api.Skills;
 using SciFiLarpNetwork.Management.Localization;
+using SciFiLarpNetwork.Management.ViewModels.CardPrints;
 
 namespace SciFiLarpNetwork.Management.ViewModels.LarpEvents;
 
@@ -22,6 +23,14 @@ public sealed class LarpEventScreenViewModel : ScreenViewModel
     private const string CardsFileName = "participant-cards.pdf";
     private const string AccessCardsFileName = "access-cards.pdf";
     private const string AccessCardsPreviewFileName = "access-cards-preview.pdf";
+    private static readonly CardPrintTexts AccessCardTexts = new(
+        Title: "events.printAccessCardsTitle",
+        Warning: "events.accessCardsWarning",
+        ToggleAll: "events.toggleAllCharacters",
+        NothingSelected: "errors.noCharactersSelected",
+        FileLocked: "events.accessCardsFileLocked",
+        NotWritten: "events.accessCardsNotWritten",
+        MayHaveChanged: "events.accessCardsMayHaveChanged");
     private const string IsoDate = "yyyy-MM-dd";
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
     private readonly ILarpEventDialogService _dialogs;
@@ -640,48 +649,21 @@ public sealed class LarpEventScreenViewModel : ScreenViewModel
     private async Task PrintAccessCardsAsync()
     {
         var action = _event?.FindAction("print-access-cards") ?? throw MissingAction();
-        var editor = new AccessCardPrintViewModel(Localizer, Locale, Participants, async editor =>
+        var choices = Participants.Select(participant =>
+            new CardPrintChoice(participant.CharacterId, participant.DisplayName, isSelected: true));
+        var editor = new CardPrintViewModel(Localizer, Locale, AccessCardTexts, choices, async editor =>
         {
             var saved = false;
-            var succeeded = await SubmitEditorAsync(editor, async () => saved = await SaveAccessCardsAsync(editor, action), null);
+            var body = JsonSerializer.SerializeToElement(new { characterIds = editor.SelectedIds }, JsonOptions);
+            var succeeded = await SubmitEditorAsync(editor, async () => saved = await editor.SavePdfAsync(
+                print => _dialogs.SavePdfAsync(print, AccessCardsFileName, Translate("players.cardsFileType")),
+                () => ApiClient.DownloadActionAsync(ApiBaseUrl, action, body, PdfMediaType, Locale)), null);
             return succeeded && saved;
         });
         await _dialogs.ShowAccessCardPrintAsync(editor);
         if (editor.IsSaved)
         {
             StatusMessage = Translate("events.accessCardsSaved");
-        }
-    }
-
-    /// <summary>
-    /// A file that cannot be written fails before the print when it is locked, so no code changes; a failure after the
-    /// print means the codes were already replaced, which the message says. A lost connection or timeout may come after
-    /// the server saved the new codes, so its message says the old cards may no longer work.
-    /// </summary>
-    private async Task<bool> SaveAccessCardsAsync(AccessCardPrintViewModel editor, SirenAction action)
-    {
-        var printed = false;
-        try
-        {
-            return await _dialogs.SavePdfAsync(
-                async () =>
-                {
-                    var pdf = await ApiClient.DownloadActionAsync(ApiBaseUrl, action, editor.CreateBody(), PdfMediaType, Locale);
-                    printed = true;
-                    return pdf;
-                },
-                AccessCardsFileName,
-                Translate("players.cardsFileType"));
-        }
-        catch (Exception failure) when (failure is IOException or UnauthorizedAccessException)
-        {
-            editor.ErrorMessage = Translate(printed ? "events.accessCardsNotWritten" : "events.accessCardsFileLocked");
-            return false;
-        }
-        catch (Exception failure) when (failure is HttpRequestException or TaskCanceledException)
-        {
-            editor.ErrorMessage = Translate("events.accessCardsMayHaveChanged");
-            return false;
         }
     }
 

@@ -1,5 +1,7 @@
 # SPEC-64: Hacking challenge screen
 
+> **Changed by the user on 2026-12-27:** plugs have printed cards with a QR code ([SPEC-27](SPEC-27-hacking-plugs.md)), so a plug can be scanned as well as typed.
+
 ## Purpose and scope
 
 The one screen part every hacking feature uses to play a challenge in the web client: the start panel with the optional plug, the live game, and its end. It connects the theatrical component of [CROSSCUT-02](CROSSCUT-02-cinematic-hacking.md) and [CROSSCUT-04](CROSSCUT-04-hacking-simulation-rules-update.md) to the server of [CROSSCUT-03](CROSSCUT-03-server-authoritative-hacking-challenges.md).
@@ -13,7 +15,12 @@ This row adds no page of its own. Its first user is datapad hacking ([SPEC-37](S
 ### Start panel
 
 - It opens in front of the page and names the target the way the calling feature shows it, never with more than the player may know.
-- When the target accepts plugs ([SPEC-27](SPEC-27-hacking-plugs.md)), it offers an optional **Plug code** field (Italian: **Codice della spina**).
+- When the target accepts plugs ([SPEC-27](SPEC-27-hacking-plugs.md)), it offers an optional plug. The player can give its code in three ways:
+  - scan the QR code of the plug's card with the camera, using the shared scanner of [CROSSCUT-01](CROSSCUT-01-qr-capture.md);
+  - type the code in the **Plug code** field (Italian: **Codice della spina**), in any case, with or without hyphens and spaces;
+  - use a hardware scanner, which types the QR code into the same field.
+- A scanned code fills the **Plug code** field and starts nothing, because a start can spend a use. The Enter that a hardware scanner may send starts nothing either. The player checks the field and presses **Start**, or clears it to go without a plug.
+- Without a camera, or without permission to use it, typing and the hardware scanner still work.
 - **Start** (Italian: **Avvia**) starts the challenge. **Cancel** closes the panel with no consequence.
 - It does not show the difficulty, unless **Show levels to hackers** is on (SPEC-26).
 - A refused plug keeps the panel open with its error, and the player can start without it.
@@ -47,7 +54,10 @@ This row adds no page of its own. Its first user is datapad hacking ([SPEC-37](S
 - Focus goes to the terminal at the start and back to the page at the end; progress, time warnings and the outcome are announced; reduced motion is respected; it can be played by keyboard and by keypad on a phone.
 - All texts are in English and Italian.
 
+- A plug works the same scanned with the camera, typed, and entered by a hardware scanner, and none of the three starts the challenge before **Start** is pressed, with a test for each.
+- A plug code is never in a URL, a log or stored on the device.
+
 ## Verification
 
 - Web client tests cover each rule above with a fake server that delays, loses and repeats answers.
-- Storybook stories cover the start panel with and without a plug field, a refused plug, the cooldown, the running game, the weak signal, success, failure, and a changed target, and run in a real browser ([SPEC-54](SPEC-54-storybook-in-a-real-browser.md)).
+- Storybook stories cover the start panel with and without a plug field, the plug scanner, a scanned plug, a refused plug, the cooldown, the running game, the weak signal, success, failure, and a changed target, and run in a real browser ([SPEC-54](SPEC-54-storybook-in-a-real-browser.md)).

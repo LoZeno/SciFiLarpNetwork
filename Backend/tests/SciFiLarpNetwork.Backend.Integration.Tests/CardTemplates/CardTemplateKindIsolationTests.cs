@@ -4,10 +4,12 @@ using SciFiLarpNetwork.Backend.Application.AccessCards;
 using SciFiLarpNetwork.Backend.Application.CardTemplates;
 using SciFiLarpNetwork.Backend.Application.CharacterCards;
 using SciFiLarpNetwork.Backend.Application.Datapads;
+using SciFiLarpNetwork.Backend.Application.HackingPlugs.PlugCards;
 using SciFiLarpNetwork.Backend.Application.Items;
 using SciFiLarpNetwork.Backend.Application.Substances;
 using SciFiLarpNetwork.Backend.Domain.Substances;
 using SciFiLarpNetwork.Backend.Tests.Integration.Api;
+using SciFiLarpNetwork.Backend.Tests.Integration.HackingPlugs;
 
 namespace SciFiLarpNetwork.Backend.Tests.Integration.CardTemplates;
 
@@ -21,8 +23,9 @@ public sealed class CardTemplateKindIsolationTests(AdministratorAuthenticationFa
     private const string Substance = CardTemplateKeys.Substance;
     private const string Datapad = CardTemplateKeys.Datapad;
     private const string Access = CardTemplateKeys.Access;
+    private const string Plug = CardTemplateKeys.Plug;
 
-    private static readonly string[] AllKinds = [Character, Item, Ingredient, Substance, Datapad, Access];
+    private static readonly string[] AllKinds = [Character, Item, Ingredient, Substance, Datapad, Access, Plug];
 
     private static readonly CharacterCardDocument CharacterSample =
         new("en", new Dictionary<string, string>(), SampleCharacterCards.Cards);
@@ -40,6 +43,8 @@ public sealed class CardTemplateKindIsolationTests(AdministratorAuthenticationFa
     private static readonly DatapadCardDocument DatapadSample = new("en", new Dictionary<string, string>(), SampleDatapadCards.Cards);
 
     private static readonly AccessCardDocument AccessSample = new("en", new Dictionary<string, string>(), SampleAccessCards.Cards);
+
+    private static readonly PlugCardDocument PlugSample = new(HackingPlugTestData.CardTexts, SamplePlugCards.Cards);
 
     public static TheoryData<string> Kinds => [.. AllKinds];
 
@@ -103,6 +108,7 @@ public sealed class CardTemplateKindIsolationTests(AdministratorAuthenticationFa
             Ingredient => Service<SubstanceCardDocument>(kind).UploadAsync(0, TemplateOf(kind), IngredientSample, Token),
             Datapad => Service<DatapadCardDocument>(kind).UploadAsync(0, TemplateOf(kind), DatapadSample, Token),
             Access => Service<AccessCardDocument>(kind).UploadAsync(0, TemplateOf(kind), AccessSample, Token),
+            Plug => Service<PlugCardDocument>(kind).UploadAsync(0, TemplateOf(kind), PlugSample, Token),
             _ => Service<SubstanceCardDocument>(kind).UploadAsync(0, TemplateOf(kind), SubstanceSample, Token)
         };
 
@@ -114,6 +120,7 @@ public sealed class CardTemplateKindIsolationTests(AdministratorAuthenticationFa
             Item => KindTemplates.Of(Service<ItemCardDocument>(kind)),
             Datapad => KindTemplates.Of(Service<DatapadCardDocument>(kind)),
             Access => KindTemplates.Of(Service<AccessCardDocument>(kind)),
+            Plug => KindTemplates.Of(Service<PlugCardDocument>(kind)),
             _ => KindTemplates.Of(Service<SubstanceCardDocument>(kind))
         };
 

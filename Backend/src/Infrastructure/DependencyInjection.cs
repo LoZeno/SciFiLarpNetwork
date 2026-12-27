@@ -35,9 +35,11 @@ using SciFiLarpNetwork.Backend.Application.HackingChallenges;
 using SciFiLarpNetwork.Backend.Domain.Events.HackingChallengeEvents;
 using SciFiLarpNetwork.Backend.Infrastructure.HackingChallenges;
 using SciFiLarpNetwork.Backend.Application.HackingPlugs;
+using SciFiLarpNetwork.Backend.Application.HackingPlugs.PlugCards;
 using SciFiLarpNetwork.Backend.Domain.Events.HackingPlugEvents;
 using SciFiLarpNetwork.Backend.Infrastructure.HackingPlugs;
 using SciFiLarpNetwork.Backend.Infrastructure.HackingPlugs.HackingPlugDocuments;
+using SciFiLarpNetwork.Backend.Infrastructure.HackingPlugs.PlugCards;
 using SciFiLarpNetwork.Backend.Application.Items;
 using SciFiLarpNetwork.Backend.Application.LarpEvents;
 using SciFiLarpNetwork.Backend.Application.MedicalAnalyses;
@@ -178,6 +180,12 @@ public static class DependencyInjection
         services.AddSingleton<IHackingPlugService, HackingPlugService>();
         services.AddSingleton<IHackingPlugHistory, HackingPlugHistory>();
         services.AddSingleton<IHackingPlugUses, HackingPlugUses>();
+        services.TryAddSingleton<IHackingPlugNotifications, NoHackingPlugNotifications>();
+        services.AddSingleton<IPlugCardPrintService>(provider => new PlugCardPrintService(
+            provider.GetRequiredService<AttributedSessionFactory>(),
+            provider.GetRequiredService<IPlugCardRenderer>(),
+            provider.GetRequiredKeyedService<ICardTemplateService<PlugCardDocument>>(CardTemplateKeys.Plug),
+            provider.GetRequiredService<TimeProvider>()));
         services.AddSingleton<HackingChallengeEnds>();
         services.AddSingleton<HackingChallengeStarts>();
         services.AddSingleton<IHackingChallengeService, HackingChallengeService>();
@@ -195,6 +203,8 @@ public static class DependencyInjection
         AddCardTemplates<DatapadCardDocument, IDatapadCardRenderer>(services, CardTemplateKind.Datapad,
             renderer => renderer.RenderAsync);
         AddCardTemplates<AccessCardDocument, IAccessCardRenderer>(services, CardTemplateKind.Access,
+            renderer => renderer.RenderAsync);
+        AddCardTemplates<PlugCardDocument, IPlugCardRenderer>(services, CardTemplateKind.Plug,
             renderer => renderer.RenderAsync);
         services.AddSingleton<ILarpEventService, LarpEventService>();
         services.AddSingleton<ILarpEventDayService, LarpEventDayService>();
@@ -798,6 +808,7 @@ public static class DependencyInjection
         .AddSubscriptionWithServices<MessageSentSubscription>(ServiceLifetime.Singleton)
         .AddSubscriptionWithServices<PlayerLiveSubscription>(ServiceLifetime.Singleton)
         .AddSubscriptionWithServices<WorkbenchProductSubscription>(ServiceLifetime.Singleton)
+        .AddSubscriptionWithServices<HackingPlugSubscription>(ServiceLifetime.Singleton)
         .AddAsyncDaemon(DaemonMode.Solo);
 
         services.TryAddSingleton<IEventActorContext, BackgroundEventActorContext>();

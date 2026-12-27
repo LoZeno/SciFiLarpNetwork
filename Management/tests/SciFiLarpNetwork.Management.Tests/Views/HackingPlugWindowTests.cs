@@ -34,6 +34,52 @@ public sealed class HackingPlugWindowTests
         window.Close();
     });
 
+    /// <summary>The list control clears its selection while its rows are replaced; the history must not notice.</summary>
+    [Fact]
+    public Task LiveUpdateKeepsThePlugSelected() => AvaloniaUi.Run(async () =>
+    {
+        var api = new FakeHackingPlugApi();
+        api.Add("Needle");
+        var spike = api.Add("Spike");
+        var screen = new HackingPlugScreenViewModel(api, new JsonLocalizer(), new FakeHackingPlugDialogs(),
+            "http://localhost/api", "en", FakeHackingPlugApi.PlugsHref);
+        await screen.LoadAsync();
+        var window = new Window { Width = 1080, Height = 720, DataContext = screen, Content = new HackingPlugScreenView() };
+        window.Show();
+        Dispatcher.UIThread.RunJobs();
+        var list = window.GetVisualDescendants().OfType<ListBox>().Single();
+        list.SelectedIndex = 1;
+        spike.RemainingUses = 1;
+
+        await api.AnnounceAsync();
+        Dispatcher.UIThread.RunJobs();
+
+        Assert.Equal(("Spike", "1"), ((list.SelectedItem as HackingPlugListItem)?.Name, screen.SelectedPlug?.RemainingUses));
+        window.Close();
+    });
+
+    [Theory]
+    [InlineData(true, new[] { "New plug", "Edit", "Archive", "Preview cards", "Print cards…" })]
+    [InlineData(false, new[] { "Preview cards" })]
+    public Task ScreenShowsTheActionsTheUserMayUse(bool canWrite, string[] expected) => AvaloniaUi.Run(async () =>
+    {
+        var api = new FakeHackingPlugApi { CanWrite = canWrite };
+        api.Add("Spike");
+        var screen = new HackingPlugScreenViewModel(api, new JsonLocalizer(), new FakeHackingPlugDialogs(),
+            "http://localhost/api", "en", FakeHackingPlugApi.PlugsHref);
+        await screen.LoadAsync();
+        var window = new Window { Width = 1080, Height = 720, DataContext = screen, Content = new HackingPlugScreenView() };
+        window.Show();
+        Dispatcher.UIThread.RunJobs();
+
+        var shown = window.GetVisualDescendants().OfType<Button>()
+            .Where(button => button.IsEffectivelyVisible && button.Content is string text && text != screen.ReloadLabel)
+            .Select(button => (string)button.Content!);
+
+        Assert.Equal(expected, shown.Where(text => text != screen.ShowArchivedLabel));
+        window.Close();
+    });
+
     [Theory]
     [InlineData(0, true, false)]
     [InlineData(1, false, true)]
@@ -84,29 +130,6 @@ public sealed class HackingPlugWindowTests
         Assert.False(window.FindControl<StackPanel>("UsesFields")!.IsEffectivelyVisible);
         window.Close();
         return Task.CompletedTask;
-    });
-
-    [Theory]
-    [InlineData("en")]
-    [InlineData("it")]
-    public Task CodeFitsInItsWindow(string locale) => AvaloniaUi.Run(async () =>
-    {
-        var api = new FakeHackingPlugApi();
-        api.Add(new string('W', 64));
-        var dialogs = new FakeHackingPlugDialogs();
-        var screen = new HackingPlugScreenViewModel(api, new JsonLocalizer(), dialogs, "http://localhost/api", locale,
-            FakeHackingPlugApi.PlugsHref);
-        await screen.LoadAsync();
-        screen.SelectedPlug = screen.Plugs[0];
-        await screen.RegenerateCodeCommand.ExecuteAsync();
-        var window = new HackingPlugCodeWindow(dialogs.LastCode!);
-        window.Show();
-        Dispatcher.UIThread.RunJobs();
-
-        var code = window.FindControl<SelectableTextBlock>("CodeText")!;
-
-        Assert.True(code.DesiredSize.Width < ((Control)code.Parent!).Bounds.Width);
-        window.Close();
     });
 
     private static HackingPlugEditorViewModel Editor(string locale) =>

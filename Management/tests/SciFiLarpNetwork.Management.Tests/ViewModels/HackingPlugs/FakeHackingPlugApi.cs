@@ -3,6 +3,7 @@ using System.Net;
 using System.Text.Json;
 using SciFiLarpNetwork.Common.Siren;
 using SciFiLarpNetwork.Management.Api;
+using SciFiLarpNetwork.Management.Api.HackingPlugs;
 
 namespace SciFiLarpNetwork.Management.Tests.ViewModels.HackingPlugs;
 
@@ -10,10 +11,17 @@ namespace SciFiLarpNetwork.Management.Tests.ViewModels.HackingPlugs;
 internal sealed class FakeHackingPlugApi : IManagementApiClient
 {
     public const string PlugsHref = "/api/v1/hacking-plugs";
-    public const string Code = "ABCD-EFGH-JKLM-NPQR";
+    public const string LiveHref = "/api/v1/hacking-plugs/live";
+    public static readonly byte[] CardsPdf = "%PDF-cards"u8.ToArray();
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
 
+    private HackingPlugLiveHandlers? _handlers;
+
     public bool CanWrite { get; init; } = true;
+
+    public Exception? ListenFailure { get; init; }
+
+    public string? ListeningTo { get; private set; }
 
     public int PageSize { get; init; } = 50;
 
@@ -33,6 +41,9 @@ internal sealed class FakeHackingPlugApi : IManagementApiClient
     /// <summary>Runs before each submission, so a test can change the data as another user would.</summary>
     public Action<string>? BeforeSubmit { get; set; }
 
+    /// <summary>Delays the list without the archived plugs until the task ends.</summary>
+    public Task ListDelay { get; set; } = Task.CompletedTask;
+
     /// <summary>Delays the list with the archived plugs until the task ends.</summary>
     public Task ArchivedDelay { get; set; } = Task.CompletedTask;
 
@@ -47,6 +58,25 @@ internal sealed class FakeHackingPlugApi : IManagementApiClient
         var plug = new FakeHackingPlug(Guid.NewGuid(), name);
         Plugs.Add(plug);
         return plug;
+    }
+
+    public Task AnnounceAsync() => _handlers?.OnPlugsChanged() ?? Task.CompletedTask;
+
+    public Task ReconnectAsync() => _handlers?.OnReconnected() ?? Task.CompletedTask;
+
+    public Task LoseConnectionAsync(bool stillRetrying) => _handlers?.OnConnectionLost(stillRetrying) ?? Task.CompletedTask;
+
+    public Task<IAsyncDisposable> ListenForHackingPlugsAsync(
+        string apiBaseUrl, string href, HackingPlugLiveHandlers handlers, CancellationToken cancellationToken = default)
+    {
+        if (ListenFailure is { } failure)
+        {
+            return Task.FromException<IAsyncDisposable>(failure);
+        }
+
+        ListeningTo = href;
+        _handlers = handlers;
+        return Task.FromResult<IAsyncDisposable>(new Listening(this));
     }
 
     public JsonElement Sent(string action) => Submissions.Last(submission => submission.Action == action).Body!.Value;
@@ -64,7 +94,7 @@ internal sealed class FakeHackingPlugApi : IManagementApiClient
         {
             case ["api", "v1", "hacking-plugs"]:
                 var includeArchived = parts.Length > 1;
-                await (includeArchived ? ArchivedDelay : Task.CompletedTask);
+                await (includeArchived ? ArchivedDelay : ListDelay);
                 return Collection(includeArchived);
             case ["api", "v1", "hacking-plugs", var id]:
                 return Entity(Find(id));
@@ -100,8 +130,13 @@ internal sealed class FakeHackingPlugApi : IManagementApiClient
         Task.FromException<byte[]>(new NotSupportedException("This fake serves no files."));
 
     public Task<byte[]> DownloadActionAsync(string apiBaseUrl, SirenAction action, JsonElement body, string mediaType,
-        string locale, CancellationToken cancellationToken = default) =>
-        Task.FromException<byte[]>(new NotSupportedException("This fake prints no files."));
+        string locale, CancellationToken cancellationToken = default)
+    {
+        Submissions.Add((action.Name, body));
+        return SubmitFailures.Remove(action.Name, out var failure)
+            ? Task.FromException<byte[]>(failure)
+            : Task.FromResult(CardsPdf);
+    }
 
     public Task<ManagementSession> SignInAsync(string apiBaseUrl, string userName, string password, string locale,
         CancellationToken cancellationToken = default) =>
@@ -124,13 +159,13 @@ internal sealed class FakeHackingPlugApi : IManagementApiClient
             var plugId = body!.Value.GetProperty("plugId").GetGuid();
             if (Plugs.SingleOrDefault(plug => plug.Id == plugId) is { } existing)
             {
-                return CodeAnswer(existing, null);
+                return Entity(existing);
             }
 
             var created = new FakeHackingPlug(plugId, string.Empty);
             ApplyValues(created, body.Value);
             Plugs.Add(created);
-            return CodeAnswer(created, Code);
+            return Entity(created);
         }
 
         var changed = Find(action.Href.Split('/')[4]);
@@ -145,8 +180,6 @@ internal sealed class FakeHackingPlugApi : IManagementApiClient
             case "update-hacking-plug":
                 ApplyValues(changed, body!.Value);
                 return Entity(changed);
-            case "regenerate-hacking-plug-code":
-                return CodeAnswer(changed, Code);
             default:
                 changed.IsArchived = action.Name == "archive-hacking-plug";
                 return Entity(changed);
@@ -188,21 +221,29 @@ internal sealed class FakeHackingPlugApi : IManagementApiClient
             Links =
             [
                 new SirenLink { Rel = ["self"], Href = PlugsHref },
-                new SirenLink { Rel = [SirenRelations.WithArchived], Href = $"{PlugsHref}?includeArchived=true" }
+                new SirenLink { Rel = [SirenRelations.WithArchived], Href = $"{PlugsHref}?includeArchived=true" },
+                new SirenLink { Rel = [SirenRelations.LiveUpdates], Href = LiveHref }
             ],
-            Actions = CanWrite ? [Action("create-hacking-plug", PlugsHref, "POST")] : null
+            Actions =
+            [
+                Action("preview-hacking-plug-cards", $"{PlugsHref}/cards/preview", "POST"),
+                .. CanWrite
+                    ? new[]
+                    {
+                        Action("create-hacking-plug", PlugsHref, "POST"),
+                        Action("print-hacking-plug-cards", $"{PlugsHref}/cards", "POST")
+                    }
+                    : []
+            ]
         };
 
     private SirenEntity Entity(FakeHackingPlug plug) =>
         new() { Class = ["hacking-plug"], Properties = Properties(plug), Actions = Actions(plug) };
 
-    private static SirenEntity CodeAnswer(FakeHackingPlug plug, string? code) =>
-        new() { Class = ["hacking-plug-code"], Properties = Json(new { plug = Properties(plug), code }) };
-
     private SirenEntity UsesPage(FakeHackingPlug plug, int page)
     {
         var pageCount = Math.Max(1, (plug.Uses.Count + PageSize - 1) / PageSize);
-        var links = new List<SirenLink>();
+        var links = new List<SirenLink> { new() { Rel = ["self"], Href = $"{Href(plug)}/uses?page={page}" } };
         if (page > 1)
         {
             links.Add(new SirenLink { Rel = [SirenRelations.Previous], Href = $"{Href(plug)}/uses?page={page - 1}" });
@@ -242,7 +283,6 @@ internal sealed class FakeHackingPlugApi : IManagementApiClient
         :
         [
             Action("update-hacking-plug", Href(plug), "PUT"),
-            Action("regenerate-hacking-plug-code", $"{Href(plug)}/code", "POST"),
             plug.IsArchived
                 ? Action("unarchive-hacking-plug", $"{Href(plug)}/unarchive", "POST")
                 : Action("archive-hacking-plug", $"{Href(plug)}/archive", "POST")
@@ -269,4 +309,13 @@ internal sealed class FakeHackingPlugApi : IManagementApiClient
         });
 
     private static JsonElement Json(object value) => JsonSerializer.SerializeToElement(value, JsonOptions);
+
+    private sealed class Listening(FakeHackingPlugApi api) : IAsyncDisposable
+    {
+        public ValueTask DisposeAsync()
+        {
+            api.ListeningTo = null;
+            return ValueTask.CompletedTask;
+        }
+    }
 }

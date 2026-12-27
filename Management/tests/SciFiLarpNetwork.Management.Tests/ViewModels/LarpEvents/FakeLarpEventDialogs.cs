@@ -1,4 +1,5 @@
 using SciFiLarpNetwork.Management.ViewModels;
+using SciFiLarpNetwork.Management.ViewModels.CardPrints;
 using SciFiLarpNetwork.Management.ViewModels.LarpEvents;
 
 namespace SciFiLarpNetwork.Management.Tests.ViewModels.LarpEvents;
@@ -16,7 +17,7 @@ internal sealed class FakeLarpEventDialogs : ILarpEventDialogService
 
     public Func<CloseEventViewModel, Task> OnCloseEvent { get; init; } = _ => Task.CompletedTask;
 
-    public Func<AccessCardPrintViewModel, Task> OnAccessCardPrint { get; init; } = _ => Task.CompletedTask;
+    public Func<CardPrintViewModel, Task> OnAccessCardPrint { get; init; } = _ => Task.CompletedTask;
 
     public bool ConfirmResult { get; init; } = true;
 
@@ -48,7 +49,7 @@ internal sealed class FakeLarpEventDialogs : ILarpEventDialogService
 
     public Task ShowCloseEventAsync(CloseEventViewModel editor) => OnCloseEvent(editor);
 
-    public Task ShowAccessCardPrintAsync(AccessCardPrintViewModel editor) => OnAccessCardPrint(editor);
+    public Task ShowAccessCardPrintAsync(CardPrintViewModel editor) => OnAccessCardPrint(editor);
 
     public Task<bool> ConfirmAsync(ConfirmationRequest request)
     {

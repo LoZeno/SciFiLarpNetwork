@@ -31,6 +31,10 @@ internal sealed record CardTemplateKind(string Name, Guid StreamId, string Defau
         CardTemplateDocuments.CardTemplateDocument.AccessStreamId,
         "SciFiLarpNetwork.Backend.Infrastructure.AccessCards.AccessCardTemplate.access-cards.typ");
 
+    public static readonly CardTemplateKind Plug = new(CardTemplateKeys.Plug,
+        CardTemplateDocuments.CardTemplateDocument.PlugStreamId,
+        "SciFiLarpNetwork.Backend.Infrastructure.HackingPlugs.PlugCards.plug-cards.typ");
+
     public async Task<byte[]> LoadDefaultAsync(CancellationToken cancellationToken)
     {
         await using var resource = typeof(CardTemplateKind).Assembly.GetManifestResourceStream(DefaultResourceName)

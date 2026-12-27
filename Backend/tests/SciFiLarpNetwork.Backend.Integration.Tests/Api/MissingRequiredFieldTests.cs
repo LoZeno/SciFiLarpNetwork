@@ -108,7 +108,8 @@ public sealed class MissingRequiredFieldTests(AdministratorAuthenticationFactory
             { "PUT", $"{ApiPath}/hacking-plugs/{Guid.NewGuid():D}", """{"name":"X","kind":"guarantee","level":1,"usageMode":"permanent"}""" },
             { "PUT", $"{ApiPath}/hacking-plugs/{Guid.NewGuid():D}", """{"version":1,"name":"X","level":1,"usageMode":"permanent"}""" },
             { "PUT", $"{ApiPath}/hacking-plugs/{Guid.NewGuid():D}", """{"version":1,"name":"X","kind":"guarantee","level":1}""" },
-            { "POST", $"{ApiPath}/hacking-plugs/{Guid.NewGuid():D}/code", "{}" },
+            { "POST", $"{ApiPath}/hacking-plugs/cards", "{}" },
+            { "POST", $"{ApiPath}/hacking-plugs/cards/preview", "{}" },
             { "POST", $"{ApiPath}/workbench-products/print",$$"""{"printId":"{{Guid.NewGuid():D}}"}""" },
             { "POST", $"{ApiPath}/workbench-products/{Guid.NewGuid():D}/hand-over", """{"pickupCode":"ABC234"}""" },
             {
