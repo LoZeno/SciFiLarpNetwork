@@ -55,6 +55,7 @@ Approved with the user on 2026-12-26.
 - A character encrypts an open datapad, folder and file, each with a test. A locked item, a read-only datapad, and a level equal to or below the effective one are refused, also when the client asks for them directly.
 - A level above the character's own is refused.
 - A character who encrypts a level 0 datapad at level 4 still finds its level 3 folder locked, and opens it only by a challenge at level 3, which is not refused. A level 2 file in that folder opens with it. Another character who hacks the datapad at level 4 finds that folder open. Each has a test.
+- A character who hacks a file and then encrypts it still reads it, also on the next game day, with a test.
 - After it is saved, the encrypting character still reads the item on a second device and on the next game day, and a character who had it open before does not.
 - When another character then encrypts the datapad or a folder above the item, the first one cannot reach the item until that lock is opened, and then reads it without a hack of its own. When a game master moves the item or raises its level, the access ends; when one lowers its level, the character still reads it. Each has a test.
 - In a datapad encrypted at level 4, the encrypting character reads a level 0 file added or restored afterwards, and needs a challenge for a level 5 one. Each has a test.

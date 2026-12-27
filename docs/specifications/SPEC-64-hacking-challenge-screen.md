@@ -25,6 +25,7 @@ This row adds no page of its own. Its first user is datapad hacking ([SPEC-37](S
 - Keys go to the server in numbered groups (CROSSCUT-03). The terminal reacts to each key at once; progress moves when the answer comes.
 - When an answer is late, the game goes on and keeps the keys. After 3 seconds without one it says “Weak signal. Keep typing.” (Italian “Segnale debole. Continua a digitare.”).
 - The same group is sent again until it is answered or the time is over. This is safe, because the server never plays a key twice. Keys the server did not take because of the cap, after a long outage, are kept and sent again too, with no message to the player.
+- When the time is over, the game takes no more keys. It sends those still waiting, for up to 10 seconds (CROSSCUT-03), and then shows the end.
 - **Give up** (Italian: **Rinuncia**) asks first, and says that it counts as a failure. Leaving the page asks the same question, by the unsaved text rules of [SPEC-58](SPEC-58-web-client-layout-and-navigation.md).
 - After a browser reload, the page of the target offers to continue the running challenge.
 
@@ -39,7 +40,7 @@ This row adds no page of its own. Its first user is datapad hacking ([SPEC-37](S
 
 - Every hacking feature uses this one part; none has a game screen of its own.
 - With answers that take 2 seconds, a player typing at the cap gets as many keys counted as one with instant answers, with a test.
-- A lost answer, a repeated group and a loss of connection of up to 5 seconds cost no hit and add none.
+- A lost answer, a repeated group and a loss of connection of up to 5 seconds cost no hit and add none, also when they cross the end of the time, with a test for a slow answer and for an outage that starts 1 second before the end.
 - The time shown comes from the server's seconds left, with tests for a device clock ahead of and behind the server.
 - Leaving or giving up asks first and then counts as a failure.
 - Only the parts allowed by CROSSCUT-04 are shown: no hint and no penalty list.

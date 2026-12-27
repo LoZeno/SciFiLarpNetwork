@@ -27,7 +27,7 @@ This specification supersedes the required-hits formula (`minimumHits + baseHits
 - A character without Access Hacking has no hacking level and cannot start a challenge, with or without a plug. It is refused with `errors.hackingNotAllowed`: “This character can't hack.” (Italian “Questo personaggio non può fare hacking.”).
 - A challenge uses the **effective hacking level**: the hacking level plus any boost from a plug (SPEC-27). Effective level may be fractional (at most two decimal places) and has no maximum.
 - **Difficulty** is a whole number of at least 1 and has no maximum. The consuming feature owns each target's difficulty.
-- A target at level 0 is not protected: it opens without a challenge, like plain text.
+- A target at level 0 is not protected: it opens without a challenge, like plain text. The exceptions are the features whose bonus also applies at level 0: a network through a bridge ([SPEC-50](SPEC-50-remote-hacking-bridges.md)) and planting a story ([SPEC-56](SPEC-56-planting-fake-news.md)).
 - Tracking a hacker ([SPEC-70](SPEC-70-breach-alerts-and-tracking.md)) uses the same formulas with the character's cybersecurity level (1 plus its **Improves Cybersecurity** skills, with **Access Cybersecurity**) in place of the hacking level.
 
 ### What a hacker sees of a level
@@ -35,6 +35,7 @@ This specification supersedes the required-hits formula (`minimumHits + baseHits
 - A folder, file, message, inbox, Storage, network or datapad with a level of 1 or more shows a padlock, without the number.
 - The setting **Show levels to hackers** (`showLevelsToHackers`, Italian: **Mostra i livelli agli hacker**), off by default, adds the number everywhere at once.
 - Starting a challenge still hints at the level, through the hits needed. This is accepted.
+- The levels a character can choose when encrypting an open datapad item also hint at its level, because only higher ones are offered ([SPEC-67](SPEC-67-datapad-encryption.md)). This is accepted too: the item is already open for them.
 - Owners always see the levels of their own things, and game masters see every level.
 
 ### Required hits

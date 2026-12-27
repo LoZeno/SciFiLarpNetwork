@@ -16,7 +16,7 @@ The challenge is a LARP mechanic, not a real security boundary. It must not be u
 - A challenge is of one of two kinds. A **hacking** challenge uses the hacking level and needs Access Hacking. A **tracking** challenge uses the cybersecurity level and needs Access Cybersecurity (SPEC-70). Everything else is the same.
 - Issue an unpredictable challenge ID and a server-side secret target character from the configured alphabet, together with the duration and required-hit count. Never reveal the target character in a response, URL, log, or client-visible error.
 - Resolve the difficulty from the consuming target, the actor's level, any applicable plug ([SPEC-27](SPEC-27-hacking-plugs.md)), and the active game settings on the server, and copy those settings into the initiation event. Derive the required hits and duration with the formulas of [SPEC-26](SPEC-26-hacking-game-settings.md).
-- A target at level 0 needs no challenge; asking for one opens it and creates none.
+- A challenge whose final difficulty is 0 is not needed; asking for one opens the target and creates none. The final difficulty is the target's level plus the bonuses of the consuming feature, which decides whether a bonus also applies to a level 0 target. It does for a network through a bridge (SPEC-50) and for planting a story ([SPEC-56](SPEC-56-planting-fake-news.md)). It does not for a level 0 node, message, folder or file.
 - Client-submitted difficulty, skill, deadline, progress, target character, outcome, and event payloads are never accepted as authority.
 - A challenge has a single authenticated actor, one target, immutable initial rules and deadline, versioned progress, and one terminal outcome.
 - **One at a time.** A character has at most one running challenge. Starting another is refused with `errors.challengeRunning`: “You are already in a challenge.” (Italian “Hai già una sfida in corso.”). The same session can ask for its running challenge and continue it, for example after a page reload.
@@ -32,7 +32,7 @@ The challenge is a LARP mechanic, not a real security boundary. It must not be u
   - A group that skips a number is refused, and the client sends the missing keys again.
   - Two groups at the same moment are saved one after the other, each checked on the state the first one left.
 - **Cap.** The server lets keys in at the SPEC-26 rate, counted from the start of the challenge, and saves up at most 5 seconds' worth. Keys above that are throttled: they do not count, change nothing, and trigger no consequence. Their numbers are not used up: the answer gives the number of the next key as always, and the client keeps the keys from that number on and sends them again at the pace of the cap. A separate flood limit above the cap bounds abusive traffic.
-- **End of the time.** The server's clock decides. Every answer carries the seconds left, never a clock time. Keys that reach the server up to 2 seconds after the end still count, so a player is not robbed by the network, but no new keys are saved up in those 2 seconds. After that the challenge has failed.
+- **End of the time.** The server's clock decides. Every answer carries the seconds left, never a clock time. Keys that reach the server up to 10 seconds after the end still count, so a slow answer or an outage of 5 seconds that crosses the end robs the player of nothing. No new keys are saved up in those 10 seconds, so waiting gains nothing. The client takes no key after the end, and says when it has none left to send; the server then ends the challenge at once. Without that word, it ends after the 10 seconds. The cooldown counts from the end of the time.
 
 ## Outcomes
 
@@ -60,11 +60,11 @@ The challenge is a LARP mechanic, not a real security boundary. It must not be u
 
 ## Acceptance criteria and tests
 
-- Formula tests use the SPEC-26 test vectors and cover both kinds of challenge, very high levels and difficulties, the refusal without the access flag, plug effects from SPEC-27, and a level 0 target.
+- Formula tests use the SPEC-26 test vectors and cover both kinds of challenge, very high levels and difficulties, the refusal without the access flag, plug effects from SPEC-27, and a level 0 target: with no bonus it opens at once, and with a bonus of 2 it is a challenge at 2.
 - Cooldown tests prove that each way to fail blocks the same character on the same target for exactly the proportional time, that other characters and other targets are not blocked, that successes and refused starts set no cooldown, that 0 turns it off, and that a settings change does not alter a running cooldown.
 - Key tests prove that a repeated group counts once, a half-handled group is finished, a group with a gap is refused, and two groups at the same moment give the same result as one after the other.
 - Cap tests prove that groups sent every second and groups sent every 4 seconds let the same number of keys in at the cap, that more than that is throttled, and that throttled keys change nothing. After an 8-second outage at 3 keys per second, the first 15 waiting keys are taken and the other 9 count once each when they are sent again. When the answer to a partly throttled group is lost, sending the group again plays only the keys not taken before.
-- Time tests prove that a group arriving 1 second after the end counts and one arriving 3 seconds after does not.
+- Time tests prove that a group arriving 9 seconds after the end counts and one arriving 11 seconds after does not, that no more keys fit than were saved up at the end, and that a client with no keys left ends the challenge at once.
 - API tests prove that a client cannot set the actor, target, difficulty, level, hits, progress, target character, time, or result, and that another character or another session of the same character cannot play the challenge.
 - Integration tests prove a refused second start, one terminal event, the success and its access saved together or not at all, a target whose level rose during the challenge, also one with a bonus (level 1 with a bonus of 2, raised to 3, does not open), a challenge that ends while the player and then the server are away, and recovery from events.
 - No response, log or error holds the target character.

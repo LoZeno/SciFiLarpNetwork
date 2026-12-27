@@ -99,7 +99,7 @@ A new breach starts from nothing: what was open before must be opened again. An 
 
 - A hacker cannot save to a Storage during a breach. They copy to a **datapad**: **Copy to datapad** (Italian: **Copia su datapad**).
 - The first time, they scan the datapad or type its access code, by the rules of [WEBFORM-17](legacy-features/webforms/WEBFORM-17-manual-datapad-reader.md). The breach remembers it, shows its name, and lets them change it.
-- The datapad must be read-write, at level 0, and not full. It is checked at every copy. The refusals are `errors.datapadReadOnly` and `errors.datapadFull` (SPEC-66), and `errors.datapadEncrypted`: “This datapad is encrypted. Use one that is not.” (Italian “Questo datapad è cifrato. Usane uno che non lo è.”).
+- The datapad must be read-write, at level 0, and not full. It is checked at every copy. The breach also keeps the card or the access code the datapad was chosen with, and every copy checks that it still works, by the WEBFORM-17 rule. The refusals are `errors.datapadNoLongerWorks` (WEBFORM-17), `errors.datapadReadOnly` and `errors.datapadFull` (SPEC-66), and `errors.datapadEncrypted`: “This datapad is encrypted. Use one that is not.” (Italian “Questo datapad è cifrato. Usane uno che non lo è.”).
 - A copy goes to the top folder, at level 0, with its pictures and videos and the free numbered suffix, by the copy rules of WEBFORM-08. It holds the title and the text only.
 - A copy carries a client request id, so a lost answer never makes two copies.
 - Later, the hacker can open the datapad on their own network and use **Save to Storage**.
@@ -127,7 +127,7 @@ A new breach starts from nothing: what was open before must be opened again. An 
 - The breach's media route serves a picture of an open test source, and refuses one of a locked test source, one that is only in the library, and every one after the breach has ended, each with an API test. WEBFORM-11, WEBFORM-12 and WEBFORM-14 test it with files, messages and stories.
 - The node rules above each have an integration test on the query: Active, registered today, open inbox with no messages, empty Storage, a Storage with files whose character lost the network, own nodes, both labels, and asking for an unlisted node. WEBFORM-16 adds the API tests.
 - No answer to a hacker holds a character's name, running number or identifier, the display author of a news story excepted, with a test for characters whose inbox names differ from their names.
-- A copy to a read-only, an encrypted and a full datapad is refused, and a good one arrives in the top folder, with API tests that use the test source.
+- A copy to a read-only, an encrypted and a full datapad is refused, as is one after the chosen card was deactivated or the access code used was changed, and a good one arrives in the top folder, with API tests that use the test source.
 - Breach start and end are in the Hacking log.
 - All labels and messages are in English and Italian.
 
