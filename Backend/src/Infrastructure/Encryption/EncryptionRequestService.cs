@@ -177,12 +177,13 @@ internal sealed class EncryptionRequestService(
             return Failure<OpenedEncryptionRequest>(EncryptionOutcome.NoLongerValid);
         }
 
-        if (highestLevel > request.OpenedLevel)
+        var lifetime = EncryptionRules.OpenedRequestLifetime(settings, highestLevel);
+        if (lifetime > request.HelperLifetimes.GetValueOrDefault(helper.CharacterId))
         {
             var now = timeProvider.GetUtcNow();
-            var enoughUntil = now + EncryptionRules.OpenedRequestLifetime(settings, highestLevel);
+            var enoughUntil = now + lifetime;
             var expiresAt = enoughUntil > request.ExpiresAtUtc ? enoughUntil : request.ExpiresAtUtc;
-            stream.AppendOne(new EncryptionRequestOpened(request.Id, helper.CharacterId, highestLevel, expiresAt, now));
+            stream.AppendOne(new EncryptionRequestOpened(request.Id, helper.CharacterId, lifetime, expiresAt, now));
             await session.SaveChangesAsync(cancellationToken);
         }
 

@@ -26,8 +26,9 @@ public interface IEncryptionRequestService
     Task CancelAsync(EncryptionOwner owner, Guid encryptionRequestId, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Finds the request with the code, in any letter case. The first opening starts its time again, with room for a slow
-    /// game at the helper's highest level.
+    /// Finds the request with the code, in any letter case. Each helper's first opening gives it time for a slow game at that
+    /// helper's highest level. Opening it again gives more time only when that game has become longer, by a higher level or
+    /// changed game settings. No opening shortens the time.
     /// </summary>
     Task<EncryptionResult<OpenedEncryptionRequest>> OpenAsync(EncryptionHelper helper, string? code,
         CancellationToken cancellationToken = default);

@@ -227,7 +227,38 @@ public sealed class EncryptionRequestApiTests(AdministratorAuthenticationFactory
     }
 
     [Fact]
-    public async Task LaterHelperWithAHigherLevelNeverShortensTheTime()
+    public async Task LaterHelperWithTheSameLevelGetsTimeForTheirOwnSlowGame()
+    {
+        var (_, request) = await FileRequestAsync();
+        var vex = await data.HelperAsync(level: 4);
+        var nyx = await data.HelperAsync("Nyx", "nyx", level: 4);
+        using var first = await data.OpenAsync(vex, request.Code);
+        factory.Clock.Advance(TimeSpan.FromSeconds(460));
+        using var second = await data.OpenAsync(nyx, request.Code);
+        factory.Clock.Advance(TimeSpan.FromSeconds(240));
+
+        using var approval = await data.ApproveAsync(nyx, request.Id);
+
+        Assert.Equal(HttpStatusCode.OK, approval.StatusCode);
+    }
+
+    [Fact]
+    public async Task HelperWhoOpensAgainAfterTheGameGotLongerGetsTimeForIt()
+    {
+        var (_, request) = await FileRequestAsync();
+        var vex = await data.HelperAsync();
+        using var first = await data.OpenAsync(vex, request.Code);
+        await data.SaveMinigameAsync(maxKeystrokesPerSecond: 3, encryptionSecondsPerLevel: 300);
+        using var second = await data.OpenAsync(vex, request.Code);
+        factory.Clock.Advance(TimeSpan.FromSeconds(600));
+
+        using var approval = await data.ApproveAsync(vex, request.Id);
+
+        Assert.Equal(HttpStatusCode.OK, approval.StatusCode);
+    }
+
+    [Fact]
+    public async Task LaterHelperNeverShortensTheTime()
     {
         const int longLifetime = 900;
         await data.SaveMinigameAsync(maxKeystrokesPerSecond: 3, encryptionSecondsPerLevel: 300);
