@@ -22,7 +22,7 @@ Approved with the user on 2026-12-26.
 
 - A character with **Access Cybersecurity** gets the section **Encrypt a datapad** (Italian: **Cifra un datapad**).
 - They scan or type the datapad, as in **Hack a datapad**, and go through its folders and files. Only names and padlocks are shown, never the text of a file; the **Datapads** screen is there for reading.
-- They can encrypt the datapad itself, a folder, or a file, when it is open for them. Something locked must be hacked first, on the same screen, by a character with Access Hacking.
+- They can encrypt the datapad itself, a folder, or a file, when it is open for them. Something locked must be hacked first, on the same screen, by the same character, who therefore also needs Access Hacking. A hack by someone else does not open it for them (SPEC-37).
 - A read-only datapad shows its mark and offers no **Encrypt**.
 
 ### The level
@@ -46,6 +46,7 @@ Approved with the user on 2026-12-26.
 - What arrives inside it later, because a game master adds, moves in or restores it, follows the gate rule: it opens with its parent for that character too, unless it is a gate, which needs its own challenge.
 - The access needs the way to the item to be open. While the datapad or a folder above it is locked for that character, for example because another character encrypted it or a hack of it ended with the game day, the access waits. Once that lock is opened, the item needs no hack of its own.
 - The access ends when someone else raises the item's level or encrypts it again, or when a game master moves it, as for a hacked item (SPEC-37). A game master who lowers the level does not end it. A deleted item that is restored to its own folder gives the access back; one restored to the top, because its folder is gone, counts as moved (SPEC-66).
+- The same holds for each thing inside the item. When someone else raises its level or encrypts it, or a game master moves it, also within the same datapad, the lasting access to that thing ends, and it follows the gate rule from then on.
 - One datapad can have many printed cards. Encrypting it locks all of them.
 - An encrypted datapad no longer takes stolen copies, because only one at level 0 does ([SPEC-68](SPEC-68-network-breach.md)). A datapad with only some encrypted folders or files still does.
 
@@ -53,6 +54,8 @@ Approved with the user on 2026-12-26.
 
 - Only a character with Access Cybersecurity sees the section, and the server checks it on every request.
 - A character encrypts an open datapad, folder and file, each with a test. A locked item, a read-only datapad, and a level equal to or below the effective one are refused, also when the client asks for them directly.
+- After a colleague hacks a locked datapad, a character with only Access Cybersecurity still finds it locked and cannot encrypt it, with an API test.
+- In a datapad encrypted at level 4, a game master raises a level 0 file to 6: the encrypting character then needs a challenge at 6 for it. One moved to another folder that is open for them opens with that folder; one moved into a folder that is a gate locked for them does not. Each has a test.
 - A level above the character's own is refused.
 - A character who encrypts a level 0 datapad at level 4 still finds its level 3 folder locked, and opens it only by a challenge at level 3, which is not refused. A level 2 file in that folder opens with it. Another character who hacks the datapad at level 4 finds that folder open. Each has a test.
 - An encrypted file that is deleted and restored is read again by the character who encrypted it when it is back in its folder, and not when it went to the top. Each has a test.

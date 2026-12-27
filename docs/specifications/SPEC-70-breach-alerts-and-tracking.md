@@ -30,7 +30,7 @@ A defender need not be signed in.
 ### The chance
 
 - The server adds up the time a hacker spends inside a network over the game day, across all their breaches of it, local and remote. Two of them never overlap, because a second one ends the first (SPEC-68). Leaving stops the count and coming back goes on with it. Each network and each hacker has its own count, and a new game day starts from zero.
-- The time counts up to the last contact from the page. While the page is silent nothing is added and no roll happens. When it comes back within the 2 minutes of SPEC-68, the gap is added, and a roll it brings happens then. When it does not, the gap never counts.
+- The time counts up to the last contact from the page. While the page is silent nothing is added and no roll happens. When it comes back within the 2 minutes of SPEC-68, the gap is added, and a roll it brings happens then: one for each interval the gap passes. When it does not, the gap never counts. A server that was down is the same as a silent page.
 - Each time that total passes another full 3 minutes, each defender who has no alert for the breach going on gets a roll of their own on the server.
 - The chance is `min(100, alertChancePerLevel × cybersecurity level)` percent. The cybersecurity level is 1 plus the skills with **Improves Cybersecurity**, as for encryption.
 - A defender gets one alert for each breach, and then no more rolls for it.
@@ -38,7 +38,6 @@ A defender need not be signed in.
 - An alert is about the breach going on when it was rolled: its text, and whether it is remote, come from that breach.
 - Tracking covers more: **all that the same hacker did in that network on that game day**, from their first breach of the day to the end of the breach the alert is about. So splitting a raid hides nothing once an alert comes (decided with the user on 2026-12-26). A later breach needs an alert of its own, which then covers the whole day again. This specification calls it the **tracked span**.
 - The rolls start when the network opens, also at level 0. Trying and failing to break in raises no alert, and neither does hacking a datapad.
-- A roll missed while the server was down is not made up.
 
 | Setting | Default | Range |
 |---|---:|---|
@@ -124,7 +123,7 @@ Both are in the **Hacking** section of the Game settings. A breach keeps the val
 - A character without the alert, without Access Cybersecurity, or signed in to another network is refused, as is an alert of a past event.
 - **Track the origin** is offered only for a remote breach, and its win gives the device name.
 - A failed track blocks both choices for the cooldown, also through the defender's other alerts about the same hacker's game day in that network. It does not block an alert about another hacker or another day, nor another defender. Each has a test.
-- Rolls go on after a server restart during a breach.
+- Rolls go on after a server restart during a breach. With a total of 2:30, a server that is down for 60 seconds, and a page that then comes back, the total is 3:30 and each defender gets one roll. With an interval of 1 minute, a gap that passes two intervals gives two rolls, and still one alert at most. Each has a test.
 - Every alert, every tracking challenge with its result, and every finding is in the Hacking log.
 - All labels and messages are in English and Italian.
 
