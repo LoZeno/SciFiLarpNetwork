@@ -4,12 +4,12 @@ using System.Text;
 using System.Text.Json;
 using Marten;
 using Microsoft.Extensions.DependencyInjection;
-using Npgsql;
 using SciFiLarpNetwork.Backend.Application.AccessCards;
 using SciFiLarpNetwork.Backend.Application.LarpEvents;
 using SciFiLarpNetwork.Backend.Application.Players;
 using SciFiLarpNetwork.Backend.Domain.Events.AccessCodeEvents;
 using SciFiLarpNetwork.Backend.Tests.Integration.Api;
+using SciFiLarpNetwork.Backend.Tests.Integration.Api.Fixtures;
 using SciFiLarpNetwork.Backend.Tests.Integration.LarpEvents;
 
 namespace SciFiLarpNetwork.Backend.Tests.Integration.AccessCards;
@@ -269,13 +269,30 @@ public sealed class AccessCardsApiTests(AdministratorAuthenticationFactory facto
         var token = await AdministratorTokenAsync(client);
         var larpEvent = await data.EventAsync();
         var kira = await data.RegisteredAsync(larpEvent);
-        factory.NextCommit.FailNextSaveOf<AccessCodeIssued>(new NpgsqlException("The test made the database fail."));
+        factory.NextCommit.FailNextSaveOf<AccessCodeIssued>(DatabaseFailures.Refusal());
 
         using var response = await PrintAsync(client, token, larpEvent, string.Empty, kira.CharacterId);
 
         var (status, code, _) = await ErrorAsync(response);
 
         Assert.Equal((HttpStatusCode.ServiceUnavailable, "errors.accessCardsNotSaved"), (status, code));
+    }
+
+    [Trait("Category", "Typst")]
+    [Fact]
+    public async Task ConnectionLostDuringTheSaveIsAnUnexplainedServerError()
+    {
+        using var client = factory.CreateClient();
+        var token = await AdministratorTokenAsync(client);
+        var larpEvent = await data.EventAsync();
+        var kira = await data.RegisteredAsync(larpEvent);
+        factory.NextCommit.FailNextSaveOf<AccessCodeIssued>(DatabaseFailures.LostConnection());
+
+        using var response = await PrintAsync(client, token, larpEvent, string.Empty, kira.CharacterId);
+
+        var (status, code, _) = await ErrorAsync(response);
+
+        Assert.Equal((HttpStatusCode.InternalServerError, "errors.internalServerError"), (status, code));
     }
 
     [Fact]

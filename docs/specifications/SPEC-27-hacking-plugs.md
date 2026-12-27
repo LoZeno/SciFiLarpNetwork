@@ -89,7 +89,7 @@ The [hacking plug cards guide](../architecture/hacking-plug-cards.md) describes 
 ## Management application
 
 - Add a “Hacking plugs” entry to the management navigation. Administrators with read permission can list and inspect plugs. Only administrators with write permission can change them.
-- The list shows name, kind, level or boost and ceiling, usage mode, remaining uses, and whether the plug is archived. Archived plugs are hidden by default and clearly marked when shown.
+- The list shows name, kind, level or boost and ceiling, usage mode, remaining uses, and whether the plug is archived. Archived plugs are hidden by default and clearly marked when shown. A plug whose card was never printed is marked **(No code yet)**, here and in the print window.
 - Administrators can create and edit plugs, set the remaining uses, and archive and unarchive plugs. Archiving requires confirmation. Nothing is deleted.
 - **Preview cards** shows the cards of the listed plugs with the sample code, for readers too: at most 200, with the selected plug first. **Print cards…** is for administrators. It offers the listed plugs with only the selected one ticked, warns that the older cards of the ticked plugs stop working, and asks where to save the PDF before any code changes. When the answer is lost, or the window is closed during a print, the screen still says whether the older cards may have stopped working.
 - The screen updates itself through SignalR when a plug is used, made, edited, printed or archived. It keeps the selected plug, the page of its history, and the message shown. **Reload** stays, for when the live updates can't connect; the screen then says so. A live reload that fails is explained on the same line, and the message shown stays.

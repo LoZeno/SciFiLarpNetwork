@@ -28,8 +28,32 @@ public sealed class HackingPlugServiceTests(AdministratorAuthenticationFactory f
         var result = await _data.Plugs.CreatePlugAsync(plugId, Spike with { Name = "  Spike  " }, Token);
 
         Assert.Equal(
-            new PlugSummary(plugId, "Spike", PlugKind.Guarantee, 5, null, null, PlugUsageMode.Limited, 3, false, 1),
+            new PlugSummary(plugId, "Spike", PlugKind.Guarantee, 5, null, null, PlugUsageMode.Limited, 3, false, false, 1),
             result.Value);
+    }
+
+    [Fact]
+    public async Task ListTellsWhichPlugsHaveACode()
+    {
+        await _data.CreateWithoutCardAsync(Spike with { Name = "Needle" });
+        await _data.CreateAsync();
+
+        var plugs = await _data.Plugs.GetPlugsAsync(includeArchived: false, Token);
+
+        Assert.Equal([("Needle", false), ("Spike", true)], plugs.Select(plug => (plug.Name, plug.HasCode)));
+    }
+
+    [Fact]
+    public async Task PrintingItsCardGivesAPlugACode() => Assert.True((await _data.CreateAsync()).Plug.HasCode);
+
+    [Fact]
+    public async Task ChangedPlugStillHasItsCode()
+    {
+        var plug = (await _data.CreateAsync()).Plug;
+
+        var result = await _data.Plugs.UpdatePlugAsync(plug.PlugId, plug.Version, Spike with { Name = "Needle" }, Token);
+
+        Assert.True(result.Value!.HasCode);
     }
 
     [Fact]
@@ -125,7 +149,7 @@ public sealed class HackingPlugServiceTests(AdministratorAuthenticationFactory f
             new PlugDefinition("Booster", PlugPower.Boost(2.5m, 9), PlugUsageMode.Permanent, null), Token);
 
         Assert.Equal(
-            new PlugSummary(plug.PlugId, "Booster", PlugKind.Boost, null, 2.5m, 9, PlugUsageMode.Permanent, null, false, 2),
+            new PlugSummary(plug.PlugId, "Booster", PlugKind.Boost, null, 2.5m, 9, PlugUsageMode.Permanent, null, false, false, 2),
             result.Value);
     }
 

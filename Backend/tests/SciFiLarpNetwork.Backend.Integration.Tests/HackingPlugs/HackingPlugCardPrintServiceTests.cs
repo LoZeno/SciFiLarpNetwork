@@ -11,6 +11,7 @@ using SciFiLarpNetwork.Backend.Domain.Events.HackingPlugEvents;
 using SciFiLarpNetwork.Backend.Domain.HackingPlugs;
 using SciFiLarpNetwork.Backend.Infrastructure.HackingPlugs.HackingPlugDocuments;
 using SciFiLarpNetwork.Backend.Tests.Integration.Api;
+using SciFiLarpNetwork.Backend.Tests.Integration.Api.Fixtures;
 using static SciFiLarpNetwork.Backend.Tests.Integration.HackingPlugs.HackingPlugTestData;
 
 namespace SciFiLarpNetwork.Backend.Tests.Integration.HackingPlugs;
@@ -135,6 +136,15 @@ public sealed class HackingPlugCardPrintServiceTests(AdministratorAuthentication
     }
 
     [Fact]
+    public async Task ConnectionLostDuringTheSaveIsNotReportedAsNotSaved()
+    {
+        var plug = await _data.CreateAsync();
+
+        await Assert.ThrowsAsync<NpgsqlException>(() =>
+            PrintWithADatabaseFailureAsync(plug, DatabaseFailures.LostConnection()));
+    }
+
+    [Fact]
     public async Task DatabaseFailureKeepsTheOldCard()
     {
         var plug = await _data.CreateAsync();
@@ -150,7 +160,7 @@ public sealed class HackingPlugCardPrintServiceTests(AdministratorAuthentication
         await PrintWithADatabaseFailureAsync(await _data.CreateAsync());
 
         Assert.Contains(factory.LogMessages.Messages, message =>
-            message.Contains("plug cards") && message.Contains(nameof(NpgsqlException)));
+            message.Contains("plug cards") && message.Contains(nameof(PostgresException)));
     }
 
     [Trait("Category", "Typst")]
@@ -222,9 +232,9 @@ public sealed class HackingPlugCardPrintServiceTests(AdministratorAuthentication
     private static string Hash(string code) =>
         Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(code.Replace("-", string.Empty))));
 
-    private async Task<PlugCardPrintResult?> PrintWithADatabaseFailureAsync(PrintedPlug plug)
+    private async Task<PlugCardPrintResult?> PrintWithADatabaseFailureAsync(PrintedPlug plug, Exception? failure = null)
     {
-        factory.NextCommit.FailNextSaveOf<HackingPlugCodeRegenerated>(new NpgsqlException("The test made the database fail."));
+        factory.NextCommit.FailNextSaveOf<HackingPlugCodeRegenerated>(failure ?? DatabaseFailures.Refusal());
         PlugCardPrintResult? result = null;
         await factory.PlugCardRenderer.CardsWithoutRenderingAsync(async () => result = await _data.PrintAsync(plug.Plug.PlugId));
         return result;

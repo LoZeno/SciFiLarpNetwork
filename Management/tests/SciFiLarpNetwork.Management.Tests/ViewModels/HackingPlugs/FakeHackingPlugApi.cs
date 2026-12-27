@@ -310,6 +310,7 @@ internal sealed class FakeHackingPlugApi : IManagementApiClient
             usageMode = plug.UsageMode,
             remainingUses = plug.RemainingUses,
             isArchived = plug.IsArchived,
+            hasCode = plug.HasCode,
             version = plug.Version
         });
 

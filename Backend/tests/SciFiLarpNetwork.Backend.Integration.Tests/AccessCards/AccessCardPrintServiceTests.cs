@@ -11,6 +11,7 @@ using SciFiLarpNetwork.Backend.Application.LarpEvents;
 using SciFiLarpNetwork.Backend.Domain.Events.AccessCodeEvents;
 using SciFiLarpNetwork.Backend.Infrastructure.AccessCards.AccessCardDocuments;
 using SciFiLarpNetwork.Backend.Tests.Integration.Api;
+using SciFiLarpNetwork.Backend.Tests.Integration.Api.Fixtures;
 using SciFiLarpNetwork.Backend.Tests.Integration.LarpEvents;
 
 namespace SciFiLarpNetwork.Backend.Tests.Integration.AccessCards;
@@ -421,7 +422,7 @@ public sealed class AccessCardPrintServiceTests(AdministratorAuthenticationFacto
     {
         var larpEvent = await data.EventAsync();
         var kira = await data.RegisteredAsync(larpEvent);
-        factory.NextCommit.FailNextSaveOf<AccessCodeIssued>(new NpgsqlException("The test made the database fail."));
+        factory.NextCommit.FailNextSaveOf<AccessCodeIssued>(DatabaseFailures.Refusal());
 
         var result = await data.PrintAsync(larpEvent.EventId, kira.CharacterId);
 
@@ -430,16 +431,27 @@ public sealed class AccessCardPrintServiceTests(AdministratorAuthenticationFacto
 
     [Trait("Category", "Typst")]
     [Fact]
+    public async Task ConnectionLostDuringTheSaveIsNotReportedAsNotSaved()
+    {
+        var larpEvent = await data.EventAsync();
+        var kira = await data.RegisteredAsync(larpEvent);
+        factory.NextCommit.FailNextSaveOf<AccessCodeIssued>(DatabaseFailures.LostConnection());
+
+        await Assert.ThrowsAsync<NpgsqlException>(() => data.PrintAsync(larpEvent.EventId, kira.CharacterId));
+    }
+
+    [Trait("Category", "Typst")]
+    [Fact]
     public async Task DatabaseFailureIsLoggedWithTheEventAndTheFailure()
     {
         var larpEvent = await data.EventAsync();
         var kira = await data.RegisteredAsync(larpEvent);
-        factory.NextCommit.FailNextSaveOf<AccessCodeIssued>(new NpgsqlException("The test made the database fail."));
+        factory.NextCommit.FailNextSaveOf<AccessCodeIssued>(DatabaseFailures.Refusal());
 
         await data.PrintAsync(larpEvent.EventId, kira.CharacterId);
 
         Assert.Contains(factory.LogMessages.Messages, message =>
-            message.Contains(larpEvent.EventId.ToString()) && message.Contains(nameof(NpgsqlException)));
+            message.Contains(larpEvent.EventId.ToString()) && message.Contains(nameof(PostgresException)));
     }
 
     [Fact]

@@ -25,6 +25,23 @@ public sealed class HackingPlugLiveUpdateTests
             (screen.Plugs.Single().RemainingUses, screen.SelectedPlug?.RemainingUses, screen.Uses.Single().Character));
     }
 
+    [Theory]
+    [InlineData("en", false, "Spike (No code yet)")]
+    [InlineData("it", false, "Spike (Ancora senza codice)")]
+    [InlineData("en", true, "Spike")]
+    public async Task PlugIsMarkedUntilItsCardIsPrinted(string locale, bool isPrinted, string expected)
+    {
+        var api = new FakeHackingPlugApi();
+        var plug = api.Add("Spike");
+        plug.HasCode = false;
+        var screen = await OpenAsync(api, locale);
+        plug.HasCode = isPrinted;
+
+        await api.AnnounceAsync();
+
+        Assert.Equal(expected, screen.Plugs.Single().Name);
+    }
+
     [Fact]
     public async Task ChangeMadeWhileTheConnectionOpensAppears()
     {

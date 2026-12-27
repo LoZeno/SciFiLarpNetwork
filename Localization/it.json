@@ -1868,6 +1868,7 @@
   "hackingPlugs.edit": "Modifica spina",
   "hackingPlugs.none": "Non ci sono spine.",
   "hackingPlugs.archivedTag": "(Archiviata)",
+  "hackingPlugs.noCodeTag": "(Ancora senza codice)",
   "hackingPlugs.confirmArchive": "Archiviare la spina «{0}»? Il suo codice non funzionerà finché non la ripristini.",
   "hackingPlugs.confirmUnarchive": "Ripristinare la spina «{0}»? Il suo codice funzionerà di nuovo.",
   "hackingPlugs.created": "La spina «{0}» è stata salvata. Stampa il suo cartellino per darle un codice.",

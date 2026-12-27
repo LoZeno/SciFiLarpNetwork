@@ -545,7 +545,7 @@ public sealed class HackingPlugScreenViewModel : ScreenViewModel, IDisposable
         return new HackingPlugListItem(
             resource,
             plug,
-            plug.IsArchived ? $"{plug.Name} {Translate("hackingPlugs.archivedTag")}" : plug.Name,
+            NameWithTags(plug),
             Translate($"hackingPlugs.{plug.Kind}"),
             isGuarantee
                 ? string.Format(CultureInfo.CurrentCulture, Translate("hackingPlugs.guaranteePower"), plug.Level)
@@ -553,6 +553,13 @@ public sealed class HackingPlugScreenViewModel : ScreenViewModel, IDisposable
                     plug.BoostLevels?.ToString("0.##", CultureInfo.CurrentCulture), plug.CeilingDifficulty),
             Translate($"hackingPlugs.{plug.UsageMode}"),
             plug.RemainingUses?.ToString(CultureInfo.CurrentCulture) ?? Translate("hackingPlugs.unlimited"));
+    }
+
+    /// <summary>The name, marked when the plug is archived and when it can't be used because its card was never printed.</summary>
+    private string NameWithTags(HackingPlugProperties plug)
+    {
+        var name = plug.IsArchived ? $"{plug.Name} {Translate("hackingPlugs.archivedTag")}" : plug.Name;
+        return plug.HasCode ? name : $"{name} {Translate("hackingPlugs.noCodeTag")}";
     }
 
     private HackingPlugUseListItem ToUseListItem(SirenSubEntity resource)

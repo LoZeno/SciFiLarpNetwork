@@ -1,9 +1,7 @@
 using JasperFx;
 using JasperFx.Events;
 using Marten;
-using Marten.Exceptions;
 using Microsoft.Extensions.Logging;
-using Npgsql;
 using SciFiLarpNetwork.Backend.Application.CardTemplates;
 using SciFiLarpNetwork.Backend.Application.HackingPlugs.PlugCards;
 using SciFiLarpNetwork.Backend.Domain.Events.HackingPlugEvents;
@@ -96,7 +94,8 @@ internal sealed partial class PlugCardPrintService(
 
     /// <returns>Why nothing was saved, or <see langword="null"/> when the codes were saved.</returns>
     /// <remarks>
-    /// A database failure is logged with its SQL state but no command parameters, so no code hash reaches the log.
+    /// A refusal by the database is logged with its SQL state but no command parameters, so no code hash reaches the
+    /// log. When its answer is lost the codes may have been saved, so the exception is passed on.
     /// </remarks>
     private async Task<PlugCardOutcome?> SaveAsync(IDocumentSession session, int cardCount, CancellationToken cancellationToken)
     {
@@ -109,10 +108,9 @@ internal sealed partial class PlugCardPrintService(
         {
             return PlugCardOutcome.ConcurrentChange;
         }
-        catch (Exception exception) when (exception is NpgsqlException or MartenCommandException)
+        catch (Exception exception) when (exception.FindRefusalState() is { } sqlState)
         {
-            var sqlState = (exception as PostgresException ?? exception.InnerException as PostgresException)?.SqlState;
-            LogNotSaved(exception, cardCount, exception.GetType().Name, sqlState ?? "none");
+            LogNotSaved(exception, cardCount, exception.GetType().Name, sqlState);
             return PlugCardOutcome.NotSaved;
         }
     }

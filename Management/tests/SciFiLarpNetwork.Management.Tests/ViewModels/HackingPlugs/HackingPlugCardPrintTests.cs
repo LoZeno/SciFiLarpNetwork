@@ -33,6 +33,18 @@ public sealed class HackingPlugCardPrintTests
     }
 
     [Fact]
+    public async Task PlugsWithoutACodeAreMarked()
+    {
+        var screen = await OpenAsync();
+        _api.Plugs[0].HasCode = false;
+        await screen.ReloadCommand.ExecuteAsync();
+
+        await screen.PrintCardsCommand.ExecuteAsync();
+
+        Assert.Contains($"{_api.Plugs[0].Name} (No code yet)", _dialogs.LastCardPrint!.Choices.Select(choice => choice.DisplayName));
+    }
+
+    [Fact]
     public async Task OnlyTheTickedPlugsArePrinted()
     {
         var screen = await OpenAsync();

@@ -1868,6 +1868,7 @@
   "hackingPlugs.edit": "Edit plug",
   "hackingPlugs.none": "There are no plugs.",
   "hackingPlugs.archivedTag": "(Archived)",
+  "hackingPlugs.noCodeTag": "(No code yet)",
   "hackingPlugs.confirmArchive": "Archive the plug “{0}”? Its code stops working until you unarchive it.",
   "hackingPlugs.confirmUnarchive": "Unarchive the plug “{0}”? Its code works again.",
   "hackingPlugs.created": "The plug “{0}” was saved. Print its card to give it a code.",

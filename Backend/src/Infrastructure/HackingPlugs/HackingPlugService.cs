@@ -25,18 +25,23 @@ internal sealed class HackingPlugService(AttributedSessionFactory sessions, Time
             plugs = plugs.Where(plug => !plug.IsArchived);
         }
 
+        var found = await plugs.ToListAsync(cancellationToken);
+        var withCode = (await query.Query<HackingPlugSecretDocument>().Select(secret => secret.Id).ToListAsync(cancellationToken))
+            .ToHashSet();
         return
         [
-            .. (await plugs.ToListAsync(cancellationToken))
+            .. found
                 .OrderBy(plug => plug.NormalizedName, StringComparer.Ordinal)
-                .Select(ToSummary)
+                .Select(plug => ToSummary(plug, withCode.Contains(plug.Id)))
         ];
     }
 
     public async Task<PlugSummary?> GetPlugAsync(Guid plugId, CancellationToken cancellationToken = default)
     {
         await using var query = sessions.QuerySession();
-        return await query.LoadAsync<HackingPlugDocument>(plugId, cancellationToken) is { } plug ? ToSummary(plug) : null;
+        return await query.LoadAsync<HackingPlugDocument>(plugId, cancellationToken) is { } plug
+            ? await ReadSummaryAsync(query, plug, cancellationToken)
+            : null;
     }
 
     public async Task<PlugResult<PlugSummary>> CreatePlugAsync(Guid plugId, PlugDefinition definition,
@@ -55,7 +60,7 @@ internal sealed class HackingPlugService(AttributedSessionFactory sessions, Time
         await using var session = sessions.OpenSession();
         if (await session.LoadAsync<HackingPlugDocument>(plugId, cancellationToken) is { } existing)
         {
-            return Repeated(existing, definition);
+            return await RepeatedAsync(session, existing, definition, cancellationToken);
         }
 
         var normalizedName = CatalogNames.Normalize(definition.Name);
@@ -101,7 +106,7 @@ internal sealed class HackingPlugService(AttributedSessionFactory sessions, Time
 
         if (HasValues(current, definition))
         {
-            return Success(ToSummary(current));
+            return Success(await ReadSummaryAsync(session, current, cancellationToken));
         }
 
         stream.AppendOne(new HackingPlugDetailsChanged(plugId, definition.Name.Trim(), normalizedName, definition.Power,
@@ -136,7 +141,7 @@ internal sealed class HackingPlugService(AttributedSessionFactory sessions, Time
 
         if (current.IsArchived == archived)
         {
-            return Success(ToSummary(current));
+            return Success(await ReadSummaryAsync(session, current, cancellationToken));
         }
 
         var now = timeProvider.GetUtcNow();
@@ -156,7 +161,7 @@ internal sealed class HackingPlugService(AttributedSessionFactory sessions, Time
         await using var query = sessions.QuerySession();
         if (await query.LoadAsync<HackingPlugDocument>(plugId, cancellationToken) is { } first)
         {
-            return Repeated(first, definition);
+            return await RepeatedAsync(query, first, definition, cancellationToken);
         }
 
         return Failure<PlugSummary>(loss is ExistingStreamIdCollisionException
@@ -164,9 +169,10 @@ internal sealed class HackingPlugService(AttributedSessionFactory sessions, Time
             : PlugOutcome.NameAlreadyUsed);
     }
 
-    private static PlugResult<PlugSummary> Repeated(HackingPlugDocument existing, PlugDefinition definition) =>
+    private static async Task<PlugResult<PlugSummary>> RepeatedAsync(IQuerySession session, HackingPlugDocument existing,
+        PlugDefinition definition, CancellationToken cancellationToken) =>
         HasValues(existing, definition)
-            ? Success(ToSummary(existing))
+            ? Success(await ReadSummaryAsync(session, existing, cancellationToken))
             : Failure<PlugSummary>(PlugOutcome.PlugIdInUse);
 
     private static bool HasValues(HackingPlugDocument plug, PlugDefinition definition) =>
@@ -186,7 +192,12 @@ internal sealed class HackingPlugService(AttributedSessionFactory sessions, Time
 
     /// <remarks>Not cancellable: once committed, a cancelled read-back must not look like a failed command.</remarks>
     private static async Task<PlugSummary> ReadSavedAsync(IQuerySession session, Guid plugId) =>
-        ToSummary((await session.LoadAsync<HackingPlugDocument>(plugId, CancellationToken.None))!);
+        await ReadSummaryAsync(session, (await session.LoadAsync<HackingPlugDocument>(plugId, CancellationToken.None))!,
+            CancellationToken.None);
+
+    private static async Task<PlugSummary> ReadSummaryAsync(IQuerySession session, HackingPlugDocument plug,
+        CancellationToken cancellationToken) =>
+        ToSummary(plug, await session.Query<HackingPlugSecretDocument>().AnyAsync(secret => secret.Id == plug.Id, cancellationToken));
 
     private static PlugResult<T> Success<T>(T value)
         where T : class => new(PlugOutcome.Succeeded, value);
@@ -194,7 +205,7 @@ internal sealed class HackingPlugService(AttributedSessionFactory sessions, Time
     private static PlugResult<T> Failure<T>(PlugOutcome outcome)
         where T : class => new(outcome, null);
 
-    private static PlugSummary ToSummary(HackingPlugDocument plug) =>
+    private static PlugSummary ToSummary(HackingPlugDocument plug, bool hasCode) =>
         new(plug.Id, plug.Name, plug.Power.Kind, plug.Power.Level, plug.Power.BoostLevels, plug.Power.CeilingDifficulty,
-            plug.UsageMode, plug.RemainingUses, plug.IsArchived, plug.Version);
+            plug.UsageMode, plug.RemainingUses, plug.IsArchived, hasCode, plug.Version);
 }
