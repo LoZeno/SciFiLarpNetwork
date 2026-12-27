@@ -442,6 +442,17 @@ public sealed class AccessCardPrintServiceTests(AdministratorAuthenticationFacto
 
     [Trait("Category", "Typst")]
     [Fact]
+    public async Task DatabaseShutdownDuringTheSaveIsNotReportedAsNotSaved()
+    {
+        var larpEvent = await data.EventAsync();
+        var kira = await data.RegisteredAsync(larpEvent);
+        factory.NextCommit.FailNextSaveOf<AccessCodeIssued>(DatabaseFailures.Answer(PostgresErrorCodes.AdminShutdown));
+
+        await Assert.ThrowsAsync<PostgresException>(() => data.PrintAsync(larpEvent.EventId, kira.CharacterId));
+    }
+
+    [Trait("Category", "Typst")]
+    [Fact]
     public async Task DatabaseFailureIsLoggedWithTheEventAndTheFailure()
     {
         var larpEvent = await data.EventAsync();

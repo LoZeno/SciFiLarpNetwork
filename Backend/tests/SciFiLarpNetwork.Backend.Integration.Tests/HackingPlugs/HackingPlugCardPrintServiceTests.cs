@@ -144,6 +144,21 @@ public sealed class HackingPlugCardPrintServiceTests(AdministratorAuthentication
             PrintWithADatabaseFailureAsync(plug, DatabaseFailures.LostConnection()));
     }
 
+    [Theory]
+    [InlineData(PostgresErrorCodes.AdminShutdown)]
+    [InlineData(PostgresErrorCodes.CrashShutdown)]
+    [InlineData(PostgresErrorCodes.QueryCanceled)]
+    [InlineData(PostgresErrorCodes.StatementCompletionUnknown)]
+    [InlineData(PostgresErrorCodes.ConnectionFailure)]
+    [InlineData("57P05")]
+    public async Task ConnectionEndedByTheDatabaseDuringTheSaveIsNotReportedAsNotSaved(string sqlState)
+    {
+        var plug = await _data.CreateAsync();
+
+        await Assert.ThrowsAsync<PostgresException>(() =>
+            PrintWithADatabaseFailureAsync(plug, DatabaseFailures.Answer(sqlState)));
+    }
+
     [Fact]
     public async Task DatabaseFailureKeepsTheOldCard()
     {
