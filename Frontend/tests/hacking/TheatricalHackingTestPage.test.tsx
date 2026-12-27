@@ -263,7 +263,10 @@ describe('theatrical hacking test page', () => {
     await type(ordinaryKey);
     const after = { target: await hint(), penalties: penaltyKeys() };
 
-    expect([after.target === before.target, after.penalties]).not.toEqual([true, before.penalties]);
+    expect({
+      sameTarget: after.target === before.target,
+      samePenalties: after.penalties.join() === before.penalties.join(),
+    }).toEqual({ sameTarget: false, samePenalties: false });
   });
 
   it('clears the hint after an ordinary key', async () => {
