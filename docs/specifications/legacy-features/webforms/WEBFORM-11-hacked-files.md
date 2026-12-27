@@ -30,6 +30,7 @@ Loads the target account's saved files, shows encrypted content as generated fil
 - Nothing locked is sent before its challenge is won: not a text, not a name inside a locked folder, and not a picture or video identifier. Each has an API test. The breach's media route (SPEC-68) serves a picture of an open file and refuses one of a locked file, each with an API test.
 - In a level 3 Storage, a level 2 folder is open and a level 4 file needs a challenge at 4. A level 5 folder needs a challenge at 5, and a level 0 file in it then opens with the folder.
 - When an open level 3 Storage that holds a level 2 folder is lowered to 1 during the breach, the folder stays open for that hacker, with a test.
+- When the level of an open Storage is raised during the breach, an opened file in it cannot be read or copied until the Storage is hacked again, and then needs no second hack, with a test.
 - A file encrypted again, moved or removed during the breach follows its new state at the next request.
 - A copy lands on the chosen datapad with its media, at level 0. A read-only, encrypted or full datapad refuses it with its own message, and the hacker can choose another and try again.
 - Repeating a copy with the same request id makes no second file.

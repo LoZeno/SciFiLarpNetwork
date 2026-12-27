@@ -45,8 +45,9 @@ Approved with the user on 2026-12-26.
   - When its effective level would be lower than when it was deleted, for example because only its lost folder protected it, the question shows the old and the new level, and nothing is restored until the administrator confirms. A confirmed restore keeps the item's own level; the administrator can raise it afterwards.
   - A name used meanwhile gives it the first free numbered suffix, by the WEBFORM-08 copy rule.
   - The text comes back from the event history, because a deleted file keeps none in the current data.
-  - A picture or video removed from the library meanwhile shows as unavailable. The next edit of that file must take it out.
+  - A picture or video removed from the library meanwhile shows as unavailable. The next edit of that file must take it out. **Save to Storage** still works on it: the copy leaves the missing picture or video out and keeps its describing text.
   - Characters who had opened it by hacking must hack it again.
+  - The character who encrypted it ([SPEC-67](SPEC-67-datapad-encryption.md)) keeps their access when it returns to its own folder, and loses it when it goes to the top because that folder is gone, as after a move.
 - Readers can see deleted items and cannot restore them.
 
 ### A full datapad
@@ -62,7 +63,7 @@ Approved with the user on 2026-12-26.
 - Turning a datapad read-only stops deletes at once for a player who already has it open.
 - On a read-write datapad, a character deletes an open file after a confirmation; it leaves every player's view, and the 200 count goes down by one.
 - A locked item and a folder that is not empty cannot be deleted. The refusal does not reveal what is inside.
-- A restored file has its text, title, level and media as before, with tests for a missing folder, a used name, a full datapad, and a removed picture.
+- A restored file has its text, title, level and media as before, with tests for a missing folder, a used name, a full datapad, and a removed picture. Saving that last one to a Storage makes a copy without the picture and with its text, with an API test.
 - Restoring a level 0 file whose level 5 folder is gone shows both levels and restores nothing until it is confirmed. A restore that lowers nothing asks nothing about levels.
 - Deletes and restores are in the event history and in the Hacking log, with who and when.
 - Repeating a delete with the same request id changes nothing more.

@@ -82,7 +82,7 @@ A new breach starts from nothing: what was open before must be opened again. An 
 
 - A node at level 0 opens with no challenge. A higher one needs a challenge at its level.
 - An open node opens everything in it, except messages, folders and files with a higher level, which need their own challenge. Folders and files follow the gate rule of [SPEC-37](SPEC-37-datapad-hacking.md), with the Storage's level as the top.
-- What is open stays open until the breach ends. It closes earlier when its level is raised or it is moved. Lowering a level closes nothing, by the rule of SPEC-37, also when something inside becomes a gate.
+- What is open stays open until the breach ends. It closes earlier when its level is raised or it is moved, and it cannot be reached while something above it is locked, as in SPEC-37. Lowering a level closes nothing, by the rule of SPEC-37, also when something inside becomes a gate.
 - **Pictures and videos** come from a route of the breach itself, the same for a local and a remote one. It serves only media placed in something open in that breach, or in an active news story of the network. The players' own media route stays closed to a hacking session.
 - Plugs work on nodes, messages, folders and files ([SPEC-27](SPEC-27-hacking-plugs.md)).
 - Levels show as a padlock only, unless **Show levels to hackers** is on (SPEC-26).
