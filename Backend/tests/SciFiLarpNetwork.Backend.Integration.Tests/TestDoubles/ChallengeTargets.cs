@@ -1,0 +1,66 @@
+using System.Collections.Concurrent;
+using Marten;
+using Microsoft.Extensions.DependencyInjection;
+using SciFiLarpNetwork.Backend.Application.HackingChallenges;
+using SciFiLarpNetwork.Backend.Domain.Events.ConditionEvents;
+using SciFiLarpNetwork.Backend.Domain.Hacking;
+using SciFiLarpNetwork.Backend.Infrastructure.Conditions.ConditionDocuments;
+using SciFiLarpNetwork.Backend.Infrastructure.HackingChallenges;
+
+namespace SciFiLarpNetwork.Backend.Tests.Integration.TestDoubles;
+
+/// <summary>
+/// Made-up things to hack, as a feature would register them. What a success opens is recorded as one event in the stream
+/// with the target's id, so a target can be opened only once and an occupied stream stands for a grant that cannot be saved.
+/// </summary>
+public sealed class ChallengeTargets
+{
+    private static readonly HackingTarget[] Kinds = [HackingTarget.Datapad, HackingTarget.Network, HackingTarget.TrackedHacker];
+
+    private readonly ConcurrentDictionary<Guid, ChallengeTargetLevel> levels = [];
+
+    public void Register(IServiceCollection services)
+    {
+        foreach (var kind in Kinds)
+        {
+            services.AddSingleton<IChallengeTarget>(new Target(kind, levels));
+        }
+    }
+
+    public Guid Add(int level, int bonus = 0)
+    {
+        var targetId = Guid.NewGuid();
+        Change(targetId, level, bonus);
+        return targetId;
+    }
+
+    public void Change(Guid targetId, int level, int bonus = 0) => levels[targetId] = new ChallengeTargetLevel(level, bonus);
+
+    public void Remove(Guid targetId) => levels.TryRemove(targetId, out _);
+
+    public void Clear() => levels.Clear();
+
+    /// <summary>Records that the target was opened, as a success does.</summary>
+    public static void Open(IDocumentSession session, Guid targetId)
+    {
+        var name = $"Opened {targetId:D}";
+        session.Events.StartStream<ConditionDocument>(targetId,
+            new ConditionCreated(targetId, name, name, "Stands for what a success opens", DateTimeOffset.UtcNow));
+    }
+
+    private sealed class Target(HackingTarget kind, ConcurrentDictionary<Guid, ChallengeTargetLevel> levels) : IChallengeTarget
+    {
+        public HackingTarget Kind => kind;
+
+        public Task<ChallengeTargetLevel?> FindAsync(IDocumentSession session, ChallengeActor actor, Guid targetId,
+            CancellationToken cancellationToken) =>
+            Task.FromResult(levels.GetValueOrDefault(targetId));
+
+        public Task OpenAsync(IDocumentSession session, ChallengeActor actor, Guid targetId, Guid? challengeId,
+            CancellationToken cancellationToken)
+        {
+            Open(session, targetId);
+            return Task.CompletedTask;
+        }
+    }
+}

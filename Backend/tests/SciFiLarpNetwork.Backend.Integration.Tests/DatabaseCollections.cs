@@ -68,6 +68,9 @@ public sealed class EncryptedItemsDatabaseCollection : ICollectionFixture<Admini
 [CollectionDefinition("Encryption database")]
 public sealed class EncryptionDatabaseCollection : ICollectionFixture<AdministratorAuthenticationFactory>;
 
+[CollectionDefinition("HackingChallenges database")]
+public sealed class HackingChallengesDatabaseCollection : ICollectionFixture<AdministratorAuthenticationFactory>;
+
 [CollectionDefinition("MedicalAnalyses database")]
 public sealed class MedicalAnalysesDatabaseCollection : ICollectionFixture<AdministratorAuthenticationFactory>;
 

@@ -12,6 +12,8 @@ public sealed class RateLimits
 
     public RateLimitOptions For(string section) => limits[section];
 
-    internal static RateLimits Read(IConfiguration configuration, params string[] sections) =>
-        new(sections.ToDictionary(section => section, section => RateLimitOptions.Read(configuration, section)));
+    /// <param name="defaultPermitLimits">Each settings section, with the permits it gives when nothing is set.</param>
+    internal static RateLimits Read(IConfiguration configuration, IReadOnlyDictionary<string, int> defaultPermitLimits) =>
+        new(defaultPermitLimits.ToDictionary(
+            entry => entry.Key, entry => RateLimitOptions.Read(configuration, entry.Key, entry.Value)));
 }
