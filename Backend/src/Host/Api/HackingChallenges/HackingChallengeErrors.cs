@@ -29,6 +29,7 @@ public static class HackingChallengeErrors
             ChallengeRefusal.InvalidRequestId or ChallengeRefusal.InvalidKeys =>
                 Create(StatusCodes.Status400BadRequest, ApiErrorCodes.Validation),
             ChallengeRefusal.RequestIdInUse => Create(StatusCodes.Status409Conflict, ContactErrors.RequestIdInUse),
+            ChallengeRefusal.RequestCancelled => Create(StatusCodes.Status409Conflict, ContactErrors.RequestCancelled),
             ChallengeRefusal.TargetNotFound or ChallengeRefusal.ChallengeNotFound =>
                 Create(StatusCodes.Status404NotFound, ApiErrorCodes.NotFound),
             ChallengeRefusal.AlreadyRunning => Create(StatusCodes.Status409Conflict, ChallengeRunning),

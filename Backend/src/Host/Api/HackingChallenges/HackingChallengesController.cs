@@ -59,6 +59,20 @@ public sealed class HackingChallengesController(IHackingChallengeService challen
         };
     }
 
+    /// <summary>
+    /// Closes the id of a start whose answer was lost, and says which challenge it had started, if any, so the client can
+    /// go on with it or give up.
+    /// </summary>
+    [HttpPost("closed-requests")]
+    public async Task<ActionResult<SirenEntity<ClosedHackingChallengeStartProperties>>> CloseStart(
+        [FromBody] HackingChallengeStartCloseRequest request, CancellationToken cancellationToken)
+    {
+        var closure = await challenges.CloseStartAsync(Actor, request.RequestId, cancellationToken);
+        return closure.Refusal is { } refusal
+            ? Refused(new ChallengeAnswer(refusal))
+            : Ok(Resources.ClosedStart(closure));
+    }
+
     [HttpGet("{challengeId:guid}")]
     [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
     public async Task<ActionResult<SirenEntity<HackingChallengeProperties>>> GetChallenge(

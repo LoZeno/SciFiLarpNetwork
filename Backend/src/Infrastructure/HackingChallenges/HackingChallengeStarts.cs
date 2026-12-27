@@ -71,6 +71,18 @@ internal sealed class HackingChallengeStarts(
             : await TryStartChallengeAsync(session, actor, start, request, target, targetLevel, characterLevel, cancellationToken);
     }
 
+    public async Task<ChallengeStartClosure> CloseAsync(ChallengeActor actor, Guid requestId, CancellationToken cancellationToken)
+    {
+        if (requestId == Guid.Empty)
+        {
+            return new ChallengeStartClosure(ChallengeRefusal.InvalidRequestId);
+        }
+
+        return await requests.CloseAsync(actor.CharacterId, Action, requestId, cancellationToken) is { } first
+            ? new ChallengeStartClosure(null, Succeeded: true, first.RecordVersion == NoChallenge ? null : first.RecordId)
+            : new ChallengeStartClosure(null);
+    }
+
     private async Task<StartAttempt?> TryOpenUnprotectedAsync(IDocumentSession session, ChallengeActor actor,
         ChallengeStart start, ClientRequest request, IChallengeTarget target, CancellationToken cancellationToken)
     {
@@ -171,6 +183,7 @@ internal sealed class HackingChallengeStarts(
             ClientRequestMatch.Repeated when first is not null => first.RecordVersion == NoChallenge
                 ? StartAttempt.OpenedWithoutChallenge
                 : StartAttempt.Started(first.RecordId),
+            ClientRequestMatch.Cancelled => StartAttempt.Refused(ChallengeRefusal.RequestCancelled),
             _ => StartAttempt.Refused(ChallengeRefusal.RequestIdInUse)
         };
     }

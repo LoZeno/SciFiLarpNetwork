@@ -9,6 +9,7 @@ public sealed class HackingChallengeErrorsTests
     [Theory]
     [InlineData(ChallengeRefusal.InvalidRequestId, 400, "errors.validation")]
     [InlineData(ChallengeRefusal.RequestIdInUse, 409, "errors.requestIdInUse")]
+    [InlineData(ChallengeRefusal.RequestCancelled, 409, "errors.requestCancelled")]
     [InlineData(ChallengeRefusal.HackingNotAllowed, 403, "errors.hackingNotAllowed")]
     [InlineData(ChallengeRefusal.TrackingNotAllowed, 403, "errors.characterSkillRequired")]
     [InlineData(ChallengeRefusal.TargetNotFound, 404, "errors.notFound")]

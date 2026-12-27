@@ -197,6 +197,76 @@ public sealed class HackingChallengeStartTests(AdministratorAuthenticationFactor
     }
 
     [Fact]
+    public async Task LateCopyOfAClosedStartStartsNothingAndSpendsNoPlug()
+    {
+        var hacker = await _data.HackerAsync();
+        var plug = await _plugs.CreateAsync();
+        var requestId = Guid.NewGuid();
+        (await _data.CloseStartAsync(hacker, requestId)).Dispose();
+
+        using var late = await _data.StartAsync(hacker, _data.Targets.Add(1), plug.Code, requestId);
+
+        Assert.Equal((new ErrorSnapshot(HttpStatusCode.Conflict, "errors.requestCancelled"), 0, 3),
+            (await ErrorAsync(late), (await _data.EventsAsync(hacker)).Length, await _plugs.RemainingUsesAsync(plug.Plug.PlugId)));
+    }
+
+    [Fact]
+    public async Task StartClosedWhileItIsHandledStartsNothingAndSpendsNoPlug()
+    {
+        var hacker = await _data.HackerAsync();
+        var plug = await _plugs.CreateAsync();
+        var requestId = Guid.NewGuid();
+        _data.Targets.BeforeNextFind(async () => (await _data.CloseStartAsync(hacker, requestId)).Dispose());
+
+        using var response = await _data.StartAsync(hacker, _data.Targets.Add(1), plug.Code, requestId);
+
+        Assert.Equal((new ErrorSnapshot(HttpStatusCode.Conflict, "errors.requestCancelled"), 0, 3),
+            (await ErrorAsync(response), (await _data.EventsAsync(hacker)).Length, await _plugs.RemainingUsesAsync(plug.Plug.PlugId)));
+    }
+
+    [Fact]
+    public async Task ClosingALostStartNamesItsChallengeAndOffersToGiveUp()
+    {
+        var hacker = await _data.HackerAsync();
+        var requestId = Guid.NewGuid();
+        using var started = await _data.StartAsync(hacker, _data.Targets.Add(1), requestId: requestId);
+
+        using var response = await _data.CloseStartAsync(hacker, requestId);
+
+        var closed = await ReadAsync(response);
+        Assert.Equal((true, (await HackingChallengeTestData.SnapshotAsync(started)).Id, "give-up"),
+            (closed.Property("succeeded").GetBoolean(), closed.Property("challengeId").GetGuid(),
+                closed.Root.GetProperty("actions")[0].GetProperty("name").GetString()));
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ClosingAStartWithoutAChallengeTellsWhetherItOpenedTheTarget(bool arrived)
+    {
+        var hacker = await _data.HackerAsync();
+        var requestId = Guid.NewGuid();
+        if (arrived)
+        {
+            (await _data.StartAsync(hacker, _data.Targets.Add(0), requestId: requestId)).Dispose();
+        }
+
+        using var response = await _data.CloseStartAsync(hacker, requestId);
+
+        var properties = (await ReadAsync(response)).Root.GetProperty("properties");
+        Assert.Equal((arrived, false),
+            (properties.GetProperty("succeeded").GetBoolean(), properties.TryGetProperty("challengeId", out _)));
+    }
+
+    [Fact]
+    public async Task ClosingAnEmptyRequestIdIsRefused()
+    {
+        using var response = await _data.CloseStartAsync(await _data.HackerAsync(), Guid.Empty);
+
+        Assert.Equal(new ErrorSnapshot(HttpStatusCode.BadRequest, "errors.validation"), await ErrorAsync(response));
+    }
+
+    [Fact]
     public async Task BoostPlugGivesMoreTime()
     {
         var hacker = await _data.HackerAsync();

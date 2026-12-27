@@ -5,6 +5,12 @@ public interface IHackingChallengeService
 {
     Task<ChallengeAnswer> StartAsync(ChallengeActor actor, ChallengeStart start, CancellationToken cancellationToken = default);
 
+    /// <summary>
+    /// Settles a start whose answer was lost: either it had been done, or a late copy of it is refused with
+    /// <see cref="ChallengeRefusal.RequestCancelled"/> and spends no plug.
+    /// </summary>
+    Task<ChallengeStartClosure> CloseStartAsync(ChallengeActor actor, Guid requestId, CancellationToken cancellationToken = default);
+
     /// <returns>The challenge running in this session, or <see langword="null"/>.</returns>
     Task<HackingChallenge?> FindRunningAsync(ChallengeActor actor, CancellationToken cancellationToken = default);
 

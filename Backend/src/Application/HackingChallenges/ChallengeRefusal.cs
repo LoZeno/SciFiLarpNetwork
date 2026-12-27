@@ -5,6 +5,9 @@ public enum ChallengeRefusal
     InvalidRequestId,
     RequestIdInUse,
 
+    /// <summary>The client closed the request before this copy of it arrived.</summary>
+    RequestCancelled,
+
     /// <summary>The character has no Access Hacking.</summary>
     HackingNotAllowed,
 

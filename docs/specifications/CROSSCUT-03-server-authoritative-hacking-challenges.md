@@ -50,7 +50,7 @@ The challenge is a LARP mechanic, not a real security boundary. It must not be u
 
 - Expose creation, sending keys, giving up, and the current state as typed MVC/Siren actions with stable machine-readable errors. Siren links and actions are discoverability only, never security checks: every request authenticates and authorizes the actor and target.
 - Return only what the client needs: the challenge ID, the target (its kind and ID, which the client sent), the seconds left, the hits needed and made, the number of the next key, the keystroke cap, and the outcome. After a failure, also `cooldownSeconds`, the wait before the next try on the target; it is left out when there is none.
-- Starting a challenge carries a client request id, by the rules of the [event-sourced domain](../architecture/event-sourced-domain.md) document, so a start whose answer was lost never spends two plug uses.
+- Starting a challenge carries a client request id, by the rules of the [event-sourced domain](../architecture/event-sourced-domain.md) document, so a start whose answer was lost never spends two plug uses. `close-start` closes the id of such a start: either it had been done, and the answer names its challenge, or a late copy is refused and spends no plug.
 
 ## Event sourcing and consistency
 
@@ -64,7 +64,7 @@ The challenge is a LARP mechanic, not a real security boundary. It must not be u
 
 - One stream per character holds its challenges and cooldowns. Its version check allows one challenge at a time and puts groups of keys in order.
 - A feature registers an `IChallengeTarget` for its kind of target. It says who may try the target, its level (0 when it is not protected) and its bonus, and appends what a success opens to the challenge's own Marten session. A bonus that does not count at level 0 is given as 0 there.
-- All challenges use `/api/v1/device/hacking-challenges`. `GET` gives the session's running challenge and the start action. `POST` starts one, with `requestId`, `target` (the kind), `targetId` and `plugCode`. `POST …/{id}/keys` takes `firstKey`, `keys` and `noneLeft`, and `POST …/{id}/give-up` ends it. No page links to them yet; [SPEC-64](SPEC-64-hacking-challenge-screen.md) adds that.
+- All challenges use `/api/v1/device/hacking-challenges`. `GET` gives the session's running challenge and the start action. `POST` starts one, with `requestId`, `target` (the kind), `targetId` and `plugCode`. `POST …/{id}/keys` takes `firstKey`, `keys` and `noneLeft`, and `POST …/{id}/give-up` ends it. `POST …/closed-requests` takes the `requestId` of a start whose answer was lost and closes it, as at the workbenches. No page links to them yet; [SPEC-64](SPEC-64-hacking-challenge-screen.md) adds that.
 - A start on an unprotected target answers 204: the target is open and there is no challenge. It still needs the access skill.
 - A tracking challenge without Access Cybersecurity is refused with `errors.characterSkillRequired`.
 - `noneLeft` counts only once the time is over by the server's clock.

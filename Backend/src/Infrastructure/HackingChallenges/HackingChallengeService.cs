@@ -31,6 +31,10 @@ internal sealed class HackingChallengeService(
             : attempt.Answer!;
     }
 
+    public Task<ChallengeStartClosure> CloseStartAsync(ChallengeActor actor, Guid requestId,
+        CancellationToken cancellationToken = default) =>
+        starts.CloseAsync(actor, requestId, cancellationToken);
+
     public async Task<HackingChallenge?> FindRunningAsync(ChallengeActor actor, CancellationToken cancellationToken = default)
     {
         await ends.EndIfOverAsync(actor.CharacterId, cancellationToken);

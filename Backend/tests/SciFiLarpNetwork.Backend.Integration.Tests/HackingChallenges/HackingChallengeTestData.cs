@@ -66,6 +66,9 @@ internal sealed class HackingChallengeTestData(AdministratorAuthenticationFactor
         Characters.SendAsync(hacker, HttpMethod.Post, ChallengesPath,
             new { requestId = requestId ?? Guid.NewGuid(), target, targetId, plugCode });
 
+    public Task<HttpResponseMessage> CloseStartAsync(SignedInCharacter hacker, Guid requestId) =>
+        Characters.SendAsync(hacker, HttpMethod.Post, $"{ChallengesPath}/closed-requests", new { requestId });
+
     public async Task<ChallengeSnapshot> StartedAsync(SignedInCharacter hacker, Guid targetId, string? plugCode = null,
         string target = "datapad")
     {

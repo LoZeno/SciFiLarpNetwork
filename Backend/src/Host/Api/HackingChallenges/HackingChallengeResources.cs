@@ -44,7 +44,9 @@ internal sealed class HackingChallengeResources(IApplicationText text, string pa
                     new SirenField { Name = "target", Type = "hidden" },
                     new SirenField { Name = "targetId", Type = "hidden" },
                     new SirenField { Name = "plugCode", Type = "text", Title = text.GetLocalizedText("hacking.plugCode") }
-                ])
+                ]),
+                Action("close-start", $"{ChallengesPath}/closed-requests", "common.cancel",
+                    [new SirenField { Name = "requestId", Type = "hidden" }])
             ]
         };
 
@@ -61,6 +63,21 @@ internal sealed class HackingChallengeResources(IApplicationText text, string pa
             Actions = challenge.Outcome == ChallengeOutcome.Running ? PlayActions(challenge.ChallengeId) : null
         };
 
+    public SirenEntity<ClosedHackingChallengeStartProperties> ClosedStart(ChallengeStartClosure closure) =>
+        new()
+        {
+            Class = ["closed-hacking-challenge-start"],
+            Properties = new ClosedHackingChallengeStartProperties(closure.Succeeded, closure.ChallengeId),
+            Links = closure.ChallengeId is { } challengeId
+                ?
+                [
+                    new SirenLink { Rel = ["collection"], Href = ChallengesPath },
+                    new SirenLink { Rel = ["item"], Href = ChallengePath(challengeId) }
+                ]
+                : [new SirenLink { Rel = ["collection"], Href = ChallengesPath }],
+            Actions = closure.ChallengeId is { } startedId ? [GiveUp(startedId)] : null
+        };
+
     private IReadOnlyList<SirenAction> PlayActions(Guid challengeId) =>
     [
         Action("send-keys", $"{ChallengePath(challengeId)}/keys", "hacking.sendKeys",
@@ -69,8 +86,11 @@ internal sealed class HackingChallengeResources(IApplicationText text, string pa
             new SirenField { Name = "keys", Type = "text" },
             new SirenField { Name = "noneLeft", Type = "checkbox" }
         ]),
-        Action("give-up", $"{ChallengePath(challengeId)}/give-up", "hacking.giveUp")
+        GiveUp(challengeId)
     ];
+
+    private SirenAction GiveUp(Guid challengeId) =>
+        Action("give-up", $"{ChallengePath(challengeId)}/give-up", "hacking.giveUp");
 
     private SirenAction Action(string name, string href, string titleKey, IReadOnlyList<SirenField>? fields = null) =>
         new()
