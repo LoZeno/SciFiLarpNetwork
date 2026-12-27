@@ -6,9 +6,16 @@ import { useLocale } from '../i18n/LocaleProvider';
 import { FrontLayer } from '../signedIn/FrontLayer';
 import { useSignedInCharacter } from '../signedIn/signedInCharacter';
 import { useLostAccess } from '../signedIn/useLostAccess';
-import { loadIdentification, type CardKind, type IdentifiedCard } from './cardIdentification';
+import { useWaitedResult } from '../waiting/useWaitedResult';
+import {
+  loadIdentification,
+  readIdentification,
+  startIdentification,
+  type CardKind,
+  type IdentifiedCard,
+} from './cardIdentification';
 import { CardScanPanel } from './CardScanPanel';
-import { IdentifiedCardPanel } from './IdentifiedCardPanel';
+import { IdentificationPanel } from './IdentificationPanel';
 
 /** Scans one kind of card and shows what is on it, while the session offers it to the character. */
 export function IdentifyCardPage<Card extends IdentifiedCard>({
@@ -26,12 +33,12 @@ export function IdentifyCardPage<Card extends IdentifiedCard>({
       <p>{t('errors.notFound')}</p>
     </StatusMessage>
   ) : (
-    <CardIdentification kind={kind} href={href.current} networkCode={networkCode} />
+    <IdentifyCard kind={kind} href={href.current} networkCode={networkCode} />
   );
 }
 
-/** The card opens in front of the scan panel, which is ready for the next card behind it. */
-function CardIdentification<Card extends IdentifiedCard>({
+/** The wait and the card open in front of the scan panel, which is ready for the next card behind them. */
+function IdentifyCard<Card extends IdentifiedCard>({
   kind,
   href,
   networkCode,
@@ -55,8 +62,11 @@ function CardIdentification<Card extends IdentifiedCard>({
     }
   }, [failedCode]);
 
-  const [card, setCard] = useState<Card | null>(null);
-  const close = () => setCard(null);
+  const { shown, start, show, askAgain, close } = useWaitedResult(
+    client,
+    (entity) => readIdentification(entity, kind),
+    isLostAccess,
+  );
   return (
     <>
       <CardScanPanel
@@ -64,10 +74,15 @@ function CardIdentification<Card extends IdentifiedCard>({
         load={load}
         onRetry={() => setAttempt((count) => count + 1)}
         isLostAccess={isLostAccess}
-        onIdentified={setCard}
+        onStart={(identify, code, source) =>
+          start(code, source, (request) => startIdentification(client, identify, request))
+        }
+        onStarted={show}
       />
-      <FrontLayer open={card !== null} label={t(kind.words.title)} onDismiss={close}>
-        {card !== null && <IdentifiedCardPanel kind={kind} card={card} onClose={close} />}
+      <FrontLayer open={shown !== null} label={t(kind.words.title)} onDismiss={close}>
+        {shown !== null && (
+          <IdentificationPanel kind={kind} shown={shown} onAskAgain={askAgain} onClose={close} />
+        )}
       </FrontLayer>
     </>
   );

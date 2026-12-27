@@ -1,5 +1,6 @@
 import { medicalAnalysisRelation } from '../../src/api/siren';
 import type { Interruption } from './fakeContacts';
+import { FakeWaitedRuns, type FakeWaitedRun } from './fakeWaitedRuns';
 import { errorResponse, sirenResponse } from './sirenResources';
 
 export const medicalAnalysisPath = '/api/v1/device/medical-analysis';
@@ -55,22 +56,14 @@ type FakeFinding =
   | { readonly kind: 'notRecognized' | 'healthy' | 'notBloodSample' }
   | { readonly kind: 'conditions'; readonly conditions: FakePatient['conditions'] };
 
-interface RunningAnalysis {
-  readonly id: string;
-  readonly requestId: string;
-  readonly startedAtUtc: string;
-  readonly endsAtMs: number;
-  readonly found: FakeFinding;
-  readonly isStopped: boolean;
-}
-
 /** The server's medical analyses of one character. */
 export class FakeMedicalAnalyses {
   private readonly interruptions = new Map<string, Interruption[]>();
-  private current: RunningAnalysis | null = null;
-  private count = 0;
+  private readonly runs: FakeWaitedRuns<FakeFinding>;
 
-  constructor(private readonly options: FakeMedicalAnalysesOptions = {}) {}
+  constructor(private readonly options: FakeMedicalAnalysesOptions = {}) {
+    this.runs = new FakeWaitedRuns('analysis', options.waitSeconds ?? 30, options.clockAheadMs);
+  }
 
   /** Interrupts the next request with this method and route: `GET`, `POST /analyses`, `POST /scanned-analyses`, or
    * `GET /analyses/:id`. */
@@ -81,9 +74,7 @@ export class FakeMedicalAnalyses {
 
   /** Stops the running analysis, as a start on another device does. */
   stop(): void {
-    if (this.current !== null && this.secondsLeft(this.current) > 0) {
-      this.current = { ...this.current, isStopped: true };
-    }
+    this.runs.stop();
   }
 
   /** @throws a `TypeError`, as `fetch` does, when the request or its answer is lost. */
@@ -115,12 +106,14 @@ export class FakeMedicalAnalyses {
         return this.startScanned(
           body as { readonly requestId: string; readonly scannedCode: string },
         );
-      case 'GET /analyses/:id':
-        return this.current === null || this.current.id !== id || this.current.isStopped
+      case 'GET /analyses/:id': {
+        const analysis = this.runs.find(id);
+        return analysis === null
           ? errorResponse(410, 'errors.analysisStopped')
-          : sirenResponse(this.resource(this.current));
+          : sirenResponse(this.resource(analysis));
+      }
       case 'DELETE /analyses/:id':
-        if (this.current?.id === id) {
+        if (this.runs.find(id) !== null) {
           this.stop();
         }
         return new Response(null, { status: 204 });
@@ -176,31 +169,15 @@ export class FakeMedicalAnalyses {
   }
 
   private start(requestId: string, found: FakeFinding): Response {
-    if (this.current?.requestId === requestId) {
-      return this.current.isStopped
-        ? errorResponse(410, 'errors.analysisStopped')
-        : sirenResponse(this.resource(this.current), 201);
-    }
-    const { waitSeconds = 30, clockAheadMs = 0 } = this.options;
-    this.count += 1;
-    this.current = {
-      id: `analysis-${this.count}`,
-      requestId,
-      startedAtUtc: new Date(Date.now() + clockAheadMs).toISOString(),
-      endsAtMs: performance.now() + waitSeconds * 1000,
-      found,
-      isStopped: false,
-    };
-    return sirenResponse(this.resource(this.current), 201);
+    const analysis = this.runs.start(requestId, found);
+    return analysis.isStopped
+      ? errorResponse(410, 'errors.analysisStopped')
+      : sirenResponse(this.resource(analysis), 201);
   }
 
-  private secondsLeft({ endsAtMs }: RunningAnalysis): number {
-    return Math.max(0, Math.ceil((endsAtMs - performance.now()) / 1000));
-  }
-
-  private resource(analysis: RunningAnalysis) {
-    const { id, startedAtUtc, found } = analysis;
-    const secondsLeft = this.secondsLeft(analysis);
+  private resource(analysis: FakeWaitedRun<FakeFinding>) {
+    const { id, startedAtUtc, result: found } = analysis;
+    const secondsLeft = this.runs.secondsLeft(analysis);
     const isComplete = secondsLeft === 0;
     const href = `${medicalAnalysisPath}/analyses/${id}`;
     return {

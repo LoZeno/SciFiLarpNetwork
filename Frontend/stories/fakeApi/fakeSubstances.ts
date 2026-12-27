@@ -3,9 +3,9 @@ import {
   FakeCardIdentification,
   identificationResource,
   type FakeCard,
+  type FakeCardsOptions,
 } from './fakeCardIdentification';
 import { sampleQrCode } from './fakeDatapads';
-import { errorResponse, sirenResponse } from './sirenResources';
 
 export const substanceIdentificationPath = '/api/v1/device/substance-identification';
 
@@ -105,7 +105,7 @@ export const toxinRoles: readonly SubstanceRole[] = ['ingredient', 'toxin', 'dru
  * known, but is no substance.
  */
 export function fakeSubstances(
-  stored?: readonly FakeSubstance[],
+  options?: FakeCardsOptions<FakeSubstance>,
   readableRoles: readonly SubstanceRole[] = chemicalRoles,
 ): FakeSubstances {
   return new FakeCardIdentification(
@@ -117,21 +117,19 @@ export function fakeSubstances(
       }),
       identify: (substance) =>
         readableRoles.includes(substance.role)
-          ? sirenResponse(substanceResource(substance))
-          : errorResponse(403, 'errors.substanceNotIdentifiable'),
+          ? { card: substanceResource(substance) }
+          : { status: 403, code: 'errors.substanceNotIdentifiable' },
       otherCard: { qrCode: sampleQrCode, error: 'errors.notASubstance' },
     },
-    stored,
+    options,
   );
 }
 
 function substanceResource(substance: FakeSubstance) {
   return {
     class: ['identified-substance'],
+    rel: ['urn:scifilarnetwork:rels:identified-substance'],
     properties: substanceFacts(substance),
-    links: [
-      { rel: [substanceIdentificationRelation], href: substanceIdentificationPath },
-      ...substanceImageLinks(substance),
-    ],
+    links: substanceImageLinks(substance),
   };
 }

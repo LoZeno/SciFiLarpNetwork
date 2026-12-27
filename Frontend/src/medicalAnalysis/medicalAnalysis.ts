@@ -4,6 +4,7 @@ import { linkHref } from '../device/deviceApi';
 import { unreadable } from '../identification/cardIdentification';
 import { findAction } from '../networks/characterSession';
 import type { CodeSource } from '../scanning/CodeEntry';
+import type { CodeStart, WaitedRun } from '../waiting/useWaitedResult';
 
 export interface MedicalAnalysisScreen {
   /** The action that starts an analysis of a code entered in this way. */
@@ -21,24 +22,12 @@ export type AnalysisFinding =
   | { readonly kind: 'conditions'; readonly conditions: readonly AnalysedCondition[] }
   | { readonly kind: 'notRecognized' | 'healthy' | 'notBloodSample' };
 
-export interface MedicalAnalysis {
-  readonly href: string;
-  /** How long the server still waits, by its own clock. */
-  readonly secondsLeft: number;
+export interface MedicalAnalysis extends WaitedRun {
   /** `null` while the analysis runs. */
   readonly finding: AnalysisFinding | null;
-  /** The action that stops it; `null` once it is complete. */
-  readonly stop: SirenAction | null;
 }
 
 const codeFields = { type: 'sampleCode', scan: 'scannedCode' } as const;
-
-/** One start of an analysis; a retry after a lost answer carries the same request id. */
-export interface AnalysisStart {
-  readonly requestId: string;
-  readonly source: CodeSource;
-  readonly code: string;
-}
 
 export async function loadMedicalAnalysisScreen(
   client: ApiClient,
@@ -60,8 +49,8 @@ export async function loadMedicalAnalysisScreen(
 export async function startAnalysis(
   client: ApiClient,
   screen: MedicalAnalysisScreen,
-  { requestId, source, code }: AnalysisStart,
-): Promise<MedicalAnalysis> {
+  { requestId, source, code }: CodeStart,
+): Promise<SirenEntity> {
   const entity = await client.submitAction(
     screen.start[source],
     { requestId, [codeFields[source]]: code },
@@ -70,33 +59,21 @@ export async function startAnalysis(
   if (entity === null) {
     throw unreadable();
   }
-  return readAnalysis(entity);
+  return entity;
 }
 
-/** Asks for the result; before the wait is over the answer says how long is left. */
-export async function askForResult(client: ApiClient, href: string): Promise<MedicalAnalysis> {
-  return readAnalysis(await client.getResource(href));
-}
-
-/** Stops a running analysis. One that cannot be stopped only runs to its end unseen, so a failure is not reported. */
-export function stopAnalysis(client: ApiClient, { stop }: MedicalAnalysis): void {
-  if (stop !== null) {
-    client.submitAction(stop, {}, { mayGiveUp: true }).catch(() => undefined);
-  }
-}
-
-function readAnalysis(entity: SirenEntity): MedicalAnalysis {
+export function readAnalysis(entity: SirenEntity): MedicalAnalysis {
   const href = linkHref(entity, 'self');
   const secondsLeft = entity.properties?.secondsLeft;
   if (href === null || typeof secondsLeft !== 'number') {
     throw unreadable();
   }
-  return {
-    href,
-    secondsLeft,
-    finding: readFinding(entity.properties ?? {}),
-    stop: findAction(entity, 'stop-analysis'),
-  };
+  const finding = readFinding(entity.properties ?? {});
+  const stop = findAction(entity, 'stop-analysis');
+  if (finding === null && stop === null) {
+    throw unreadable();
+  }
+  return { href, secondsLeft, finding, stop };
 }
 
 function readFinding({

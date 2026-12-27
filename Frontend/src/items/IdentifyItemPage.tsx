@@ -7,6 +7,7 @@ import { ItemFacts } from './ItemFacts';
 const itemCards: CardKind<IdentifiedItem> = {
   relation: itemIdentificationRelation,
   actionName: 'identify-item',
+  cardClass: 'identified-item',
   words: {
     title: 'itemIdentification.identifyItem',
     scan: 'itemIdentification.scan',

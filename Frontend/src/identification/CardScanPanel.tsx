@@ -1,12 +1,11 @@
 import type { SirenAction } from '../api/siren';
 import type { Load } from '../api/useLoad';
-import { useDeviceApiClient } from '../device/useDeviceApiClient';
 import { LoadingLine } from '../hud/Crt';
 import { TitledPanel } from '../hud/TitledPanel';
 import { useLocale } from '../i18n/LocaleProvider';
 import { LoadFailure } from '../networks/PlayerShell';
-import { CodeEntry } from '../scanning/CodeEntry';
-import { identifyCard, type CardKind, type IdentifiedCard } from './cardIdentification';
+import { CodeEntry, type CodeSource } from '../scanning/CodeEntry';
+import type { CardIdentification, CardKind, IdentifiedCard } from './cardIdentification';
 
 /** Scans a card, or takes the code printed on it, and asks the server what is on it. */
 export function CardScanPanel<Card extends IdentifiedCard>({
@@ -14,16 +13,21 @@ export function CardScanPanel<Card extends IdentifiedCard>({
   load,
   onRetry,
   isLostAccess,
-  onIdentified,
+  onStart,
+  onStarted,
 }: {
   readonly kind: CardKind<Card>;
   readonly load: Load<SirenAction>;
   readonly onRetry: () => void;
   readonly isLostAccess: (code: string) => boolean;
-  readonly onIdentified: (card: Card) => void;
+  readonly onStart: (
+    identify: SirenAction,
+    code: string,
+    source: CodeSource,
+  ) => Promise<CardIdentification<Card>>;
+  readonly onStarted: (identification: CardIdentification<Card>) => void;
 }) {
   const { t } = useLocale();
-  const client = useDeviceApiClient();
 
   return (
     <TitledPanel title={t(kind.words.title)} className="network-panel">
@@ -37,9 +41,9 @@ export function CardScanPanel<Card extends IdentifiedCard>({
             field: 'cardIdentification.code',
             submit: 'cardIdentification.identify',
           }}
-          request={(code) => identifyCard(client, load.value, code, kind.read)}
+          request={(code, source) => onStart(load.value, code, source)}
           isLostAccess={isLostAccess}
-          onAnswered={onIdentified}
+          onAnswered={onStarted}
         />
       )}
     </TitledPanel>

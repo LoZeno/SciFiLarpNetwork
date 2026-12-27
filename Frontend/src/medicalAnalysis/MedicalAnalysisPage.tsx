@@ -11,9 +11,9 @@ import { CodeEntry } from '../scanning/CodeEntry';
 import { FrontLayer } from '../signedIn/FrontLayer';
 import { useSignedInCharacter } from '../signedIn/signedInCharacter';
 import { useLostAccess } from '../signedIn/useLostAccess';
+import { useWaitedResult } from '../waiting/useWaitedResult';
 import { AnalysisPanel } from './AnalysisPanel';
-import { loadMedicalAnalysisScreen } from './medicalAnalysis';
-import { useMedicalAnalysis } from './useMedicalAnalysis';
+import { loadMedicalAnalysisScreen, readAnalysis, startAnalysis } from './medicalAnalysis';
 
 const words = {
   scan: 'medicalAnalysis.scan',
@@ -63,7 +63,11 @@ function SampleAnalysis({
     }
   }, [failedCode]);
 
-  const { shown, start, show, askAgain, close } = useMedicalAnalysis(client, isLostAccess);
+  const { shown, start, show, askAgain, close } = useWaitedResult(
+    client,
+    readAnalysis,
+    isLostAccess,
+  );
   const title = t('medicalAnalysis.medicalAnalysis');
   return (
     <>
@@ -77,7 +81,9 @@ function SampleAnalysis({
             words={words}
             maximumLength={load.value.maximumCodeLength}
             scannerField="scannerInput"
-            request={(code, source) => start(load.value, code, source)}
+            request={(code, source) =>
+              start(code, source, (request) => startAnalysis(client, load.value, request))
+            }
             isLostAccess={isLostAccess}
             onAnswered={show}
           />

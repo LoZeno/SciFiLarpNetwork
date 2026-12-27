@@ -4,6 +4,7 @@ import type { SirenAction, SirenEntity } from '../api/siren';
 import { linkHref, resolveApiAddress } from '../device/deviceApi';
 import type { MessageKey } from '../i18n/messages';
 import { findAction } from '../networks/characterSession';
+import type { CodeStart, WaitedRun } from '../waiting/useWaitedResult';
 
 /** What a player learns of anything on a scanned card. */
 export interface IdentifiedCard {
@@ -23,8 +24,10 @@ export interface IdentifiedCard {
 export interface CardKind<Card extends IdentifiedCard> {
   /** The relation the session links the screen by. */
   readonly relation: string;
-  /** The server's action that identifies a scanned card. */
+  /** The server's action that starts to identify a scanned card. */
   readonly actionName: string;
+  /** The class of the card in a complete identification. */
+  readonly cardClass: string;
   readonly words: {
     readonly title: MessageKey;
     readonly scan: MessageKey;
@@ -34,6 +37,11 @@ export interface CardKind<Card extends IdentifiedCard> {
   readonly read: (entity: SirenEntity) => Card;
   /** Shows the facts of a card, each as a `Fact`. */
   readonly Facts: ComponentType<{ readonly card: Card }>;
+}
+
+export interface CardIdentification<Card extends IdentifiedCard> extends WaitedRun {
+  /** `null` while the identification runs. */
+  readonly card: Card | null;
 }
 
 /** Reads the action that identifies a card. */
@@ -49,18 +57,31 @@ export async function loadIdentification(
   return identify;
 }
 
-/** @param code The QR code or the printed code of a card; the server tells whether the card is of the right kind. */
-export async function identifyCard<Card extends IdentifiedCard>(
+/** The server's answer to a start says only how long it takes, unless there is no wait. */
+export async function startIdentification(
   client: ApiClient,
   action: SirenAction,
-  code: string,
-  read: (entity: SirenEntity) => Card,
-): Promise<Card> {
-  const entity = await client.submitAction(action, { code }, { mayGiveUp: true });
+  { requestId, code }: CodeStart,
+): Promise<SirenEntity> {
+  const entity = await client.submitAction(action, { requestId, code }, { mayGiveUp: true });
   if (entity === null) {
     throw unreadable();
   }
-  return read(entity);
+  return entity;
+}
+
+export function readIdentification<Card extends IdentifiedCard>(
+  entity: SirenEntity,
+  { cardClass, read }: CardKind<Card>,
+): CardIdentification<Card> {
+  const href = linkHref(entity, 'self');
+  const secondsLeft = entity.properties?.secondsLeft;
+  const sent = entity.entities?.find((part) => part.class?.includes(cardClass));
+  const stop = findAction(entity, 'stop-identification');
+  if (href === null || typeof secondsLeft !== 'number' || (sent === undefined && stop === null)) {
+    throw unreadable();
+  }
+  return { href, secondsLeft, card: sent === undefined ? null : read(sent), stop };
 }
 
 /** Reads what every kind of card has in common. */
