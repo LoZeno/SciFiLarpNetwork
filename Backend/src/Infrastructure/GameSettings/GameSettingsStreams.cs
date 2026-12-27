@@ -27,4 +27,11 @@ internal static class GameSettingsStreams
         _ => GameSettingsOutcome.Succeeded,
         (values, now) => new OpenToEveryoneSaved(values, now),
         document => new GameSettingsSection<OpenToEveryone>(document.Values, document.Version));
+
+    public static GameSettingsStream<HackingSettings, HackingSettingsDocument> Hacking { get; } = new(
+        HackingSettingsDocument.StreamId,
+        HackingSettings.Default,
+        HackingSettingsCheck.Of,
+        (values, now) => new HackingSettingsSaved(values, now),
+        document => new GameSettingsSection<HackingSettings>(document.Values, document.Version));
 }

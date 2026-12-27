@@ -168,6 +168,15 @@ The challenge alphabet is the one configured under CROSSCUT-03 (32 characters by
 - Expose the settings and the preview as typed MVC/Siren resources and actions with stable machine-readable errors, as defined by [SPEC-05](SPEC-05-aspnetcore-mvc-backend.md). Siren links are discoverability only. Every request is authenticated and authorized independently.
 - Rule calculations (required hits, duration, cooldown, effective level, penalty count validation, keystroke cap) are pure, deterministic domain functions used by the settings preview and by challenge creation. The frontend demo implements the same formulas (CROSSCUT-04), and both implementations are verified against the same published test vectors.
 
+### Decided when it was built
+
+- Half a second in the duration is rounded up, so the backend and the web client (CROSSCUT-04) agree.
+- A number outside its limits is refused with `errors.invalidHackingSetting`, a hits base and hits per difficulty of 0 together with `errors.noRequiredHits`, and less than 10 seconds for level 1 with `errors.hackingTimeTooShort`.
+- The API lists the limits of each number, so the management application holds no copy of them.
+- The preview is one table with a row for each number from 1 to 8, read as a difficulty, a hacking level or an encryption level. Readers see it too. While the values can't be used, it gives the reason instead.
+- This row has no challenge yet. [CROSSCUT-03](CROSSCUT-03-server-authoritative-hacking-challenges.md) builds and tests what needs one: the refusal `errors.hackingNotAllowed` (its texts are ready), the cooldown on a target, the enforced keystroke cap and penalty characters, and the settings and version copied into a challenge. The new encryption time takes effect with [CROSSCUT-04](CROSSCUT-04-hacking-simulation-rules-update.md).
+- Until then the section says that the game does not use the values yet (`gameSettings.hackingHint`). CROSSCUT-04 and CROSSCUT-03 change that text as they start to use them.
+
 ## Acceptance criteria
 
 - The defaults are in force on a new installation with no settings event.

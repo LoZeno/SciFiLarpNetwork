@@ -294,14 +294,12 @@ internal sealed class EncryptionRequestService(
             : null;
     }
 
-    private async Task<int?> OwnLevelAsync(Guid characterId, CancellationToken cancellationToken) =>
-        (await gameFlags.GetGameFlagsAsync(characterId, cancellationToken)).Contains(GameFlag.AccessCybersecurity)
-            ? await LevelAsync(characterId, cancellationToken)
-            : null;
+    private Task<int?> OwnLevelAsync(Guid characterId, CancellationToken cancellationToken) =>
+        gameFlags.GetLevelWithAccessAsync(characterId, GameFlag.ImprovesCybersecurity, cancellationToken);
 
+    /// <summary>The level of a helper whose access was checked before; one that lost it since gives the lowest.</summary>
     private async Task<int> LevelAsync(Guid characterId, CancellationToken cancellationToken) =>
-        EncryptionRules.LevelOf(
-            await gameFlags.GetLevelAsync(characterId, GameFlag.ImprovesCybersecurity, cancellationToken));
+        await OwnLevelAsync(characterId, cancellationToken) ?? EncryptionRules.MinimumLevel;
 
     private static Task<StorageDocument?> LoadStorageAsync(IQuerySession query, Guid characterId, Guid networkId,
         CancellationToken cancellationToken) =>

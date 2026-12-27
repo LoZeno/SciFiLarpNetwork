@@ -1,13 +1,14 @@
 using System.Collections.ObjectModel;
 using System.Globalization;
 using System.Text.Json;
+using SciFiLarpNetwork.Common.Siren;
 using SciFiLarpNetwork.Management.Api;
 using SciFiLarpNetwork.Management.Localization;
 
 namespace SciFiLarpNetwork.Management.ViewModels.GameSettings;
 
 /// <summary>
-/// The game settings screen (SPEC-55): the sections the API lists, each saved, discarded and restored on its own after
+/// The game settings screen (SPEC-55, SPEC-26): the sections the API lists, each saved, discarded and restored on its own after
 /// a confirmation. Readers see the values and change nothing. The screen has one status line for every section.
 /// </summary>
 public sealed class GameSettingsScreenViewModel : ScreenViewModel
@@ -50,6 +51,20 @@ public sealed class GameSettingsScreenViewModel : ScreenViewModel
     internal Task RestoreDefaultsAsync(GameSettingsSectionViewModel section) =>
         RunAsync(() => SaveSectionAsync(
             section, section.DefaultsBody(), "gameSettings.confirmRestore", RestoreDefaultsLabel, "gameSettings.restored"));
+
+    /// <summary>Asks for a preview. It never makes the screen busy, so the user can go on typing.</summary>
+    /// <returns>The preview, or why there is none.</returns>
+    internal async Task<(SirenEntity? Preview, string? Failure)> PreviewAsync(SirenAction action, JsonElement values)
+    {
+        try
+        {
+            return (await SubmitAsync(action, values), null);
+        }
+        catch (Exception failure) when (IsExpectedFailure(failure))
+        {
+            return (null, Report(failure));
+        }
+    }
 
     internal string TranslateText(string key) => Translate(key);
 

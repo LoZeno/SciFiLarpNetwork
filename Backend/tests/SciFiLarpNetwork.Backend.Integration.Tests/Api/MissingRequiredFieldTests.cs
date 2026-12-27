@@ -9,6 +9,19 @@ public sealed class MissingRequiredFieldTests(AdministratorAuthenticationFactory
     private const string ApiPath = "/local/api/v1";
     private static readonly string[] CardTemplateKinds = ["character", "item", "ingredient", "substance", "datapad"];
 
+    private static readonly string[] HackingSettings =
+    [
+        "\"penaltyCharacterCount\":0",
+        "\"maxKeystrokesPerSecond\":3",
+        "\"requiredHitsBase\":4",
+        "\"requiredHitsPerDifficulty\":1",
+        "\"durationBaseSeconds\":44",
+        "\"durationSecondsPerLevel\":12",
+        "\"cooldownSecondsPerDifficulty\":120",
+        "\"encryptionSecondsPerLevel\":30",
+        "\"showLevelsToHackers\":false"
+    ];
+
     public async ValueTask InitializeAsync() => await factory.ResetAsync();
 
     public ValueTask DisposeAsync() => ValueTask.CompletedTask;
@@ -100,6 +113,13 @@ public sealed class MissingRequiredFieldTests(AdministratorAuthenticationFactory
                 $$"""{"requestId":"{{Guid.NewGuid():D}}"}"""
             }
         };
+        foreach (var missing in HackingSettings)
+        {
+            var settings = string.Join(',', HackingSettings.Where(setting => setting != missing));
+            data.Add("PUT", $"{ApiPath}/game-settings/hacking", $$"""{"version":0,{{settings}}}""");
+            data.Add("POST", $"{ApiPath}/game-settings/hacking/preview", $$"""{{{settings}}}""");
+        }
+
         foreach (var kind in CardTemplateKinds)
         {
             data.Add("PUT", $"{ApiPath}/card-templates/{kind}", """{"content":"I2xldCB4ID0gMQ=="}""");

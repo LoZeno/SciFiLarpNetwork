@@ -16,6 +16,7 @@ public sealed class GameSettingsApiTests(AdministratorAuthenticationFactory fact
     private const string WaitTimesPath = $"{SettingsPath}/wait-times";
     private const string FailurePath = $"{SettingsPath}/failure-uses-up-inputs";
     private const string OpenPath = $"{SettingsPath}/open-to-everyone";
+    private const string HackingPath = $"{SettingsPath}/hacking";
 
     public static TheoryData<string, string> SavesOfEachSection => new()
     {
@@ -27,12 +28,20 @@ public sealed class GameSettingsApiTests(AdministratorAuthenticationFactory fact
             {"version":0,"substanceIdentification":true,"toxinIdentification":false,"medicalAnalysis":true,
             "medicalChemistryLab":false,"biochemistryLab":true,"technicalWorkbench":false}
             """
+        },
+        {
+            HackingPath,
+            """
+            {"version":0,"penaltyCharacterCount":1,"maxKeystrokesPerSecond":2,"requiredHitsBase":3,
+            "requiredHitsPerDifficulty":4,"durationBaseSeconds":50,"durationSecondsPerLevel":6,
+            "cooldownSecondsPerDifficulty":7,"encryptionSecondsPerLevel":8,"showLevelsToHackers":true}
+            """
         }
     };
 
-    public static TheoryData<string> Sections => [WaitTimesPath, FailurePath, OpenPath];
+    public static TheoryData<string> Sections => [WaitTimesPath, FailurePath, OpenPath, HackingPath];
 
-    public static TheoryData<string> EveryPath => [SettingsPath, WaitTimesPath, FailurePath, OpenPath];
+    public static TheoryData<string> EveryPath => [SettingsPath, WaitTimesPath, FailurePath, OpenPath, HackingPath];
 
     public async ValueTask InitializeAsync() => await factory.ResetAsync();
 
@@ -63,7 +72,7 @@ public sealed class GameSettingsApiTests(AdministratorAuthenticationFactory fact
 
         var settings = await GetAsync(client, await ReaderTokenAsync(factory, client), SettingsPath);
 
-        Assert.Equal([WaitTimesPath, FailurePath, OpenPath], settings.EntityHrefs());
+        Assert.Equal([WaitTimesPath, FailurePath, OpenPath, HackingPath], settings.EntityHrefs());
     }
 
     [Fact]
@@ -88,7 +97,8 @@ public sealed class GameSettingsApiTests(AdministratorAuthenticationFactory fact
     {
         using var client = CreateClient(factory);
 
-        Assert.Empty((await GetAsync(client, await ReaderTokenAsync(factory, client), path)).ActionNames());
+        Assert.DoesNotContain("save-game-settings",
+            (await GetAsync(client, await ReaderTokenAsync(factory, client), path)).ActionNames());
     }
 
     [Theory]
@@ -97,7 +107,7 @@ public sealed class GameSettingsApiTests(AdministratorAuthenticationFactory fact
     {
         using var client = CreateClient(factory);
 
-        Assert.Equal(["save-game-settings"],
+        Assert.Contains("save-game-settings",
             (await GetAsync(client, await AdministratorTokenAsync(factory, client), path)).ActionNames());
     }
 

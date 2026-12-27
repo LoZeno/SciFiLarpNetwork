@@ -1,5 +1,7 @@
 using System.Text.Json;
 using SciFiLarpNetwork.Backend.Application.GameSettings;
+using SciFiLarpNetwork.Backend.Domain.GameSettings;
+using SciFiLarpNetwork.Backend.Domain.Hacking;
 using SciFiLarpNetwork.Backend.Localization.Text;
 using SciFiLarpNetwork.Common.Siren;
 
@@ -55,6 +57,28 @@ internal sealed class GameSettingsResources(IApplicationText text, string pathBa
             Actions = canWrite ? [SaveAction(section, current)] : null
         };
 
+    /// <summary>The Hacking section, with its limits, and with the preview for readers and administrators.</summary>
+    public SirenEntity<GameSettingsSectionProperties<HackingSettings>> HackingSection(
+        string section,
+        string titleKey,
+        GameSettingsSection<HackingSettings> current)
+    {
+        var entity = Section(section, titleKey, current, HackingSettings.Default);
+        return entity with
+        {
+            Properties = entity.Properties! with { Limits = HackingSettings.Limits },
+            Actions = [.. entity.Actions ?? [], PreviewAction(section, current.Values)]
+        };
+    }
+
+    public SirenEntity<HackingPreviewProperties> HackingPreview(string section, IReadOnlyList<HackingPreviewRow> rows) =>
+        new()
+        {
+            Class = ["hacking-preview"],
+            Properties = new HackingPreviewProperties(rows),
+            Links = [new SirenLink { Rel = ["up"], Href = SectionPath(section) }]
+        };
+
     private string SectionPath(string section) => $"{RootPath}/{section}";
 
     private SirenAction SaveAction<TValues>(string section, GameSettingsSection<TValues> current) =>
@@ -74,9 +98,23 @@ internal sealed class GameSettingsResources(IApplicationText text, string pathBa
                     Value = SirenJson.ToElement(current.Version),
                     Title = text.GetLocalizedText("skills.version")
                 },
-                .. SirenJson.ToElement(current.Values).EnumerateObject().Select(SettingField)
+                .. SettingFields(current.Values)
             ]
         };
+
+    private SirenAction PreviewAction(string section, HackingSettings current) =>
+        new()
+        {
+            Name = "preview-hacking-settings",
+            Href = $"{SectionPath(section)}/preview",
+            Method = "POST",
+            Type = "application/json",
+            Title = text.GetLocalizedText("api.previewHackingSettings"),
+            Fields = [.. SettingFields(current)]
+        };
+
+    private IEnumerable<SirenField> SettingFields<TValues>(TValues values) =>
+        SirenJson.ToElement(values).EnumerateObject().Select(SettingField);
 
     private SirenField SettingField(JsonProperty setting) =>
         new()

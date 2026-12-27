@@ -184,8 +184,8 @@ public sealed class MainWindowGameSettingsTests
         viewModel.SelectedNavigationItem = viewModel.NavigationItems[0];
     }
 
-    private static WaitTimeRowViewModel FirstWait(MainWindowViewModel viewModel) =>
-        (WaitTimeRowViewModel)viewModel.GameSettings!.Sections[0].Rows[0];
+    private static NumberRowViewModel FirstWait(MainWindowViewModel viewModel) =>
+        (NumberRowViewModel)viewModel.GameSettings!.Sections[0].Rows[0];
 
     private static async Task<MainWindowViewModel> OpenedAsync(FakeGameSettingsApi api)
     {

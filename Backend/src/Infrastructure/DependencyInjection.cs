@@ -166,6 +166,7 @@ public static class DependencyInjection
         AddGameSettings(services, GameSettingsStreams.WaitTimes);
         AddGameSettings(services, GameSettingsStreams.FailureUsesUpInputs);
         AddGameSettings(services, GameSettingsStreams.OpenToEveryone);
+        AddGameSettings(services, GameSettingsStreams.Hacking);
         services.AddSingleton<ICharacterInboxService, CharacterInboxService>();
         services.AddSingleton<IConditionService, ConditionService>();
         services.AddSingleton<ICharacterConditionService, CharacterConditionService>();
@@ -337,12 +338,14 @@ public static class DependencyInjection
             options.Events.AddEventType<WaitTimesSaved>();
             options.Events.AddEventType<FailureUsesUpInputsSaved>();
             options.Events.AddEventType<OpenToEveryoneSaved>();
+            options.Events.AddEventType<HackingSettingsSaved>();
 
             // Every player request that needs a game flag reads the open features, so a change applies at once, and the
             // screen shows a section right after it is saved.
             options.Projections.Add<WaitTimesProjection>(ProjectionLifecycle.Inline);
             options.Projections.Add<FailureUsesUpInputsProjection>(ProjectionLifecycle.Inline);
             options.Projections.Add<OpenToEveryoneProjection>(ProjectionLifecycle.Inline);
+            options.Projections.Add<HackingSettingsProjection>(ProjectionLifecycle.Inline);
 
             options.Events.AddEventType<SpeciesCreated>();
             options.Events.AddEventType<SpeciesDetailsChanged>();

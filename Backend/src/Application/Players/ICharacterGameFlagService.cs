@@ -14,4 +14,11 @@ public interface ICharacterGameFlagService
     /// <returns>The character's level: 1 for each time it has a skill with the flag. 0 when the flag does not
     /// count.</returns>
     Task<int> GetLevelAsync(Guid characterId, GameFlag improvementFlag, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// The hacking or cybersecurity level of a character (SPEC-26, WEBFORM-22), which starts at 1 with access alone.
+    /// </summary>
+    /// <returns>1 plus 1 for each time the character has a skill with the improvement flag; <see langword="null"/>
+    /// without its access flag, whatever the character improves.</returns>
+    Task<int?> GetLevelWithAccessAsync(Guid characterId, GameFlag improvementFlag, CancellationToken cancellationToken = default);
 }

@@ -1,21 +1,32 @@
 using System.Globalization;
+using SciFiLarpNetwork.Management.Api.GameSettings;
 
 namespace SciFiLarpNetwork.Management.ViewModels.GameSettings;
 
-/// <summary>A wait time in whole seconds, checked as the user types with the same limits the API enforces.</summary>
-public sealed class WaitTimeRowViewModel : ObservableViewModel, IGameSettingRow
+/// <summary>A whole number, checked as the user types with the same limits the API enforces.</summary>
+public sealed class NumberRowViewModel : ObservableViewModel, IGameSettingRow
 {
-    private const int MaximumSeconds = 600;
+    private readonly NumberLimits _limits;
+    private readonly string _errorKey;
     private readonly Func<string, string> _translate;
     private readonly int _saved;
     private readonly int _default;
     private string _text;
 
-    internal WaitTimeRowViewModel(string name, int saved, int defaultValue, Func<string, string> translate)
+    /// <param name="errorKey">The text for a number outside the limits; it may name them as {0} and {1}.</param>
+    internal NumberRowViewModel(
+        string name,
+        int saved,
+        int defaultValue,
+        NumberLimits limits,
+        string errorKey,
+        Func<string, string> translate)
     {
         Name = name;
         _saved = saved;
         _default = defaultValue;
+        _limits = limits;
+        _errorKey = errorKey;
         _translate = translate;
         _text = Format(saved);
     }
@@ -46,18 +57,19 @@ public sealed class WaitTimeRowViewModel : ObservableViewModel, IGameSettingRow
         }
     }
 
-    public object? Value => Seconds;
+    public object? Value => Number;
 
-    public bool IsChanged => Seconds != _saved;
+    public bool IsChanged => Number != _saved;
 
-    public string? Error => HasError ? _translate("errors.invalidWaitTime") : null;
+    public string? Error => HasError
+        ? string.Format(CultureInfo.CurrentCulture, _translate(_errorKey), _limits.Minimum, _limits.Maximum)
+        : null;
 
-    public bool HasError => Seconds is null;
+    public bool HasError => Number is null;
 
-    private int? Seconds =>
-        int.TryParse(Text.Trim(), NumberStyles.None, CultureInfo.InvariantCulture, out var seconds)
-        && seconds <= MaximumSeconds
-            ? seconds
+    private int? Number =>
+        int.TryParse(Text.Trim(), NumberStyles.None, CultureInfo.InvariantCulture, out var number) && _limits.Allow(number)
+            ? number
             : null;
 
     public void Relabel()
@@ -67,5 +79,5 @@ public sealed class WaitTimeRowViewModel : ObservableViewModel, IGameSettingRow
         OnPropertyChanged(nameof(Error));
     }
 
-    private static string Format(int seconds) => seconds.ToString(CultureInfo.InvariantCulture);
+    private static string Format(int number) => number.ToString(CultureInfo.InvariantCulture);
 }
