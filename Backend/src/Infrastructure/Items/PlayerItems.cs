@@ -1,5 +1,5 @@
 using Marten;
-using SciFiLarpNetwork.Backend.Application.Items;
+using SciFiLarpNetwork.Backend.Domain.Items;
 using SciFiLarpNetwork.Backend.Infrastructure.Items.ItemDocuments;
 
 namespace SciFiLarpNetwork.Backend.Infrastructure.Items;

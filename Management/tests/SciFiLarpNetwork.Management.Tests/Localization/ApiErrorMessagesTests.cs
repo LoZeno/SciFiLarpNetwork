@@ -174,6 +174,7 @@ public sealed class ApiErrorMessagesTests
         "errors.datapadNoLongerWorks",
         "errors.tooManyAnalysisAttempts",
         "errors.analysisStopped",
+        "errors.identificationStopped",
         "errors.encryptionRequestNotFound",
         "errors.encryptionRequestExpired",
         "errors.encryptionProofInvalid",

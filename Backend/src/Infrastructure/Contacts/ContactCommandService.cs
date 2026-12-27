@@ -142,7 +142,7 @@ internal sealed class ContactCommandService(
         }
 
         requests.SaveResult(session, request, new SavedClientRequest(saved.ContactId, saved.Version));
-        return await TrySaveAsync(session, cancellationToken) ? Success(saved) : null;
+        return await session.TrySaveFirstAsync(cancellationToken) ? Success(saved) : null;
     }
 
     /// <summary>
@@ -170,21 +170,6 @@ internal sealed class ContactCommandService(
         else
         {
             stream.AppendOne(change);
-        }
-    }
-
-    /// <returns>
-    /// <see langword="false"/> when the list moved on, or its first contact or another copy of this request was saved first.
-    /// </returns>
-    private static async Task<bool> TrySaveAsync(IDocumentSession session, CancellationToken cancellationToken)
-    {
-        try
-        {
-            return await session.TrySaveChangesAsync(cancellationToken);
-        }
-        catch (Exception exception) when (exception is ExistingStreamIdCollisionException or DocumentAlreadyExistsException)
-        {
-            return false;
         }
     }
 

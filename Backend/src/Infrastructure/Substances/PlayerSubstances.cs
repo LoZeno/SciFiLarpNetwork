@@ -1,5 +1,5 @@
 using Marten;
-using SciFiLarpNetwork.Backend.Application.Substances;
+using SciFiLarpNetwork.Backend.Domain.Substances;
 using SciFiLarpNetwork.Backend.Infrastructure.Substances.SubstanceDocuments;
 
 namespace SciFiLarpNetwork.Backend.Infrastructure.Substances;

@@ -127,7 +127,7 @@ internal sealed class MedicalAnalysisService(
             ScannedCharacterId = examined.ScannedCharacterId
         });
         requests.SaveResult(session, request, new SavedClientRequest(analysisId, RecordVersion: 1));
-        return await TrySaveAsync(session, cancellationToken)
+        return await session.TrySaveFirstAsync(cancellationToken)
             ? await GetAsync(analyst, analysisId, CancellationToken.None)
             : null;
     }
@@ -169,21 +169,6 @@ internal sealed class MedicalAnalysisService(
         latest.AnalysisId == analysisId && latest.CharacterSessionId == analyst.CharacterSessionId && !latest.IsStopped;
 
     private IDocumentSession OpenSession(MedicalAnalyst analyst) => sessions.OpenSession(analyst.CharacterId.ToString("D"));
-
-    /// <returns>
-    /// <see langword="false"/> when another start of the character, or another copy of this request, was saved first.
-    /// </returns>
-    private static async Task<bool> TrySaveAsync(IDocumentSession session, CancellationToken cancellationToken)
-    {
-        try
-        {
-            return await session.TrySaveChangesAsync(cancellationToken);
-        }
-        catch (Exception exception) when (exception is ExistingStreamIdCollisionException or DocumentAlreadyExistsException)
-        {
-            return false;
-        }
-    }
 
     private static MedicalAnalysisAnswer Refused(MedicalAnalysisOutcome outcome) => new(outcome, null);
 }

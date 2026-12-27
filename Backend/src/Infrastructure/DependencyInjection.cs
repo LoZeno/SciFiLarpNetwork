@@ -21,6 +21,7 @@ using SciFiLarpNetwork.Backend.Domain.Events.RegistrationCodeEvents;
 using SciFiLarpNetwork.Backend.Infrastructure.Devices;
 using SciFiLarpNetwork.Backend.Infrastructure.Devices.DeviceDocuments;
 using SciFiLarpNetwork.Backend.Application.AccessCards;
+using SciFiLarpNetwork.Backend.Application.CardIdentifications;
 using SciFiLarpNetwork.Backend.Application.CardTemplates;
 using SciFiLarpNetwork.Backend.Application.CharacterCards;
 using SciFiLarpNetwork.Backend.Application.Conditions;
@@ -46,6 +47,7 @@ using SciFiLarpNetwork.Backend.Application.Substances;
 using SciFiLarpNetwork.Backend.Domain.Events.AdministratorEvents;
 using SciFiLarpNetwork.Backend.Domain.Events.CardFlagEvents;
 using SciFiLarpNetwork.Backend.Domain.Events.AccessCodeEvents;
+using SciFiLarpNetwork.Backend.Domain.Events.CardIdentificationEvents;
 using SciFiLarpNetwork.Backend.Domain.Events.CardTemplateEvents;
 using SciFiLarpNetwork.Backend.Domain.Events.CharacterEvents;
 using SciFiLarpNetwork.Backend.Domain.Events.CharacterSessionEvents;
@@ -75,6 +77,7 @@ using SciFiLarpNetwork.Backend.Infrastructure.Administration;
 using SciFiLarpNetwork.Backend.Infrastructure.Administration.AdministratorDocuments;
 using SciFiLarpNetwork.Backend.Infrastructure.AccessCards;
 using SciFiLarpNetwork.Backend.Infrastructure.AccessCards.AccessCardDocuments;
+using SciFiLarpNetwork.Backend.Infrastructure.CardIdentifications;
 using SciFiLarpNetwork.Backend.Infrastructure.CardTemplates;
 using SciFiLarpNetwork.Backend.Infrastructure.CharacterCards;
 using SciFiLarpNetwork.Backend.Infrastructure.ClientRequests;
@@ -247,8 +250,9 @@ public static class DependencyInjection
         services.AddSingleton<IDatapadReaderService, DatapadReaderService>();
         services.AddSingleton<ICopyLookup, CopyLookup>();
         services.AddSingleton<ScannedCards>();
-        services.AddSingleton<IItemIdentificationService, ItemIdentificationService>();
-        services.AddSingleton<ISubstanceIdentificationService, SubstanceIdentificationService>();
+        services.AddSingleton<IIdentifiableCards, IdentifiableItemCards>();
+        services.AddSingleton<IIdentifiableCards, IdentifiableSubstanceCards>();
+        services.AddSingleton<ICardIdentificationService, CardIdentificationService>();
         services.AddSingleton<IMedicalAnalysisService, MedicalAnalysisService>();
         services.AddSingleton<IWorkbenchService, WorkbenchService>();
         services.AddSingleton<IWorkbenchProductService, WorkbenchProductService>();
@@ -553,6 +557,12 @@ public static class DependencyInjection
 
             // A start decides on the character's latest analysis and recent starts, and its answer is read right after it.
             options.Projections.Add<MedicalAnalysisProjection>(ProjectionLifecycle.Inline);
+
+            options.Events.AddEventType<CardIdentificationStarted>();
+            options.Events.AddEventType<CardIdentificationStopped>();
+
+            // A start replaces the character's latest identification, and its answer is read right after it.
+            options.Projections.Add<CardIdentificationProjection>(ProjectionLifecycle.Inline);
 
             options.Events.AddEventType<WorkbenchAttemptStarted>();
             options.Events.AddEventType<WorkbenchAttemptCancelled>();

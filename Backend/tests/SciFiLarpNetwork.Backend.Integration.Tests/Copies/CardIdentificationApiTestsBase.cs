@@ -1,4 +1,8 @@
 using System.Net;
+using Microsoft.Extensions.DependencyInjection;
+using SciFiLarpNetwork.Backend.Application.GameSettings;
+using SciFiLarpNetwork.Backend.Domain.Events.CardIdentificationEvents;
+using SciFiLarpNetwork.Backend.Domain.GameSettings;
 using SciFiLarpNetwork.Backend.Tests.Integration.Api;
 using SciFiLarpNetwork.Backend.Tests.Integration.Contacts;
 using SciFiLarpNetwork.Backend.Tests.Integration.Datapads;
@@ -16,6 +20,12 @@ public abstract class CardIdentificationApiTestsBase(
     string kind,
     string wrongKindCode) : IAsyncLifetime
 {
+    private static readonly TimeSpan DefaultWait = TimeSpan.FromSeconds(5);
+
+    private protected static readonly ErrorSnapshot Stopped = new(HttpStatusCode.Gone, "errors.identificationStopped");
+
+    private static readonly Guid RequestId = new("5f0d7a11-93c4-4c6e-9b1e-0f2f6f2f7a63");
+
     private static readonly ErrorSnapshot NotRecognized = new(HttpStatusCode.NotFound, "errors.codeNotRecognized");
 
     private protected string IdentificationPath => $"/local/api/v1/device/{kind}-identification";
@@ -49,6 +59,271 @@ public abstract class CardIdentificationApiTestsBase(
 
     private protected abstract Task DeactivateAsync(IdentifiableCard card);
 
+    /// <summary>The default wait times, with this wait for the cards of this kind.</summary>
+    private protected abstract WaitTimes WithWait(int seconds);
+
+    [Fact]
+    public async Task RunningIdentificationTellsOnlyHowLongItStillTakes()
+    {
+        var kira = await IdentifierAsync();
+        var card = await CardAsync();
+
+        using var response = await IdentifyAsync(kira, card.QrCode);
+
+        var body = await ReadAsync(response);
+        Assert.Equal(
+            ("identificationId, secondsLeft, startedAtUtc", 5, 0, "stop-identification"),
+            (string.Join(", ", body.Root.GetProperty("properties").EnumerateObject().Select(property => property.Name).Order()),
+                body.Property("secondsLeft").GetInt32(), body.Entities().Length, Assert.Single(body.ActionNames())));
+    }
+
+    [Fact]
+    public async Task AskingTooEarlyReturnsTheSecondsLeftAndNothingOfTheCard()
+    {
+        var kira = await IdentifierAsync();
+        var identificationId = await StartedAsync(kira, (await CardAsync()).QrCode);
+        factory.Clock.Advance(TimeSpan.FromSeconds(2));
+
+        using var response = await AskAsync(kira, identificationId);
+
+        var body = await ReadAsync(response);
+        Assert.InRange(body.Property("secondsLeft").GetInt32(), 1, 3);
+        Assert.Empty(body.Entities());
+    }
+
+    [Fact]
+    public async Task AskingTooEarlyDoesNotMakeTheWaitLonger()
+    {
+        var kira = await IdentifierAsync();
+        var identificationId = await StartedAsync(kira, (await CardAsync()).QrCode);
+        factory.Clock.Advance(TimeSpan.FromSeconds(3));
+        using var early = await AskAsync(kira, identificationId);
+        factory.Clock.Advance(TimeSpan.FromSeconds(2));
+
+        Assert.False((await AskedCardAsync(kira, identificationId)).Property("isUsedUp").GetBoolean());
+    }
+
+    [Fact]
+    public async Task ChangedWaitTimeLeavesARunningIdentificationAlone()
+    {
+        var kira = await IdentifierAsync();
+        var identificationId = await StartedAsync(kira, (await CardAsync()).QrCode);
+        await SaveWaitAsync(600);
+        PassTheWait();
+
+        Assert.False((await AskedCardAsync(kira, identificationId)).Property("isUsedUp").GetBoolean());
+    }
+
+    [Fact]
+    public async Task ChangedWaitTimeAppliesToTheNextIdentification()
+    {
+        var kira = await IdentifierAsync();
+        await SaveWaitAsync(600);
+
+        using var response = await IdentifyAsync(kira, (await CardAsync()).QrCode);
+
+        Assert.Equal(600, (await ReadAsync(response)).Property("secondsLeft").GetInt32());
+    }
+
+    [Fact]
+    public async Task WaitOfZeroShowsTheCardAtOnce()
+    {
+        var kira = await IdentifierAsync();
+        await SaveWaitAsync(0);
+
+        using var response = await IdentifyAsync(kira, (await CardAsync()).QrCode);
+
+        var body = await ReadAsync(response);
+        Assert.Equal((HttpStatusCode.Created, 1, 0), (response.StatusCode, body.Entities().Length, body.ActionNames().Length));
+    }
+
+    [Fact]
+    public async Task DeactivatingTheCardDuringTheWaitLeavesTheResultUnchanged()
+    {
+        var kira = await IdentifierAsync();
+        var card = await CardAsync();
+        var identificationId = await StartedAsync(kira, card.QrCode);
+        await DeactivateAsync(card);
+        PassTheWait();
+
+        Assert.False((await AskedCardAsync(kira, identificationId)).Property("isUsedUp").GetBoolean());
+    }
+
+    [Fact]
+    public async Task NewIdentificationStopsTheRunningOne()
+    {
+        var kira = await IdentifierAsync();
+        var card = await CardAsync();
+        var first = await StartedAsync(kira, card.QrCode);
+        await StartedAsync(kira, card.QrCode);
+
+        using var response = await AskAsync(kira, first);
+
+        Assert.Equal(Stopped, await ErrorAsync(response));
+    }
+
+    [Fact]
+    public async Task UnknownCodeLeavesTheRunningIdentificationAlone()
+    {
+        var kira = await IdentifierAsync();
+        var running = await StartedAsync(kira, (await CardAsync()).QrCode);
+        using var refused = await IdentifyAsync(kira, "ZZZZ-ZZZZ-ZZZZ");
+
+        using var response = await AskAsync(kira, running);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task CardOfAnotherKindLeavesTheRunningIdentificationAlone()
+    {
+        var kira = await IdentifierAsync();
+        var running = await StartedAsync(kira, (await CardAsync()).QrCode);
+        using var refused = await IdentifyAsync(kira, kira.Summary.QrIdentifier);
+
+        using var response = await AskAsync(kira, running);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task IdentificationOnASecondDeviceStopsTheFirst()
+    {
+        var kira = await IdentifierAsync();
+        var card = await CardAsync();
+        var first = await StartedAsync(kira, card.QrCode);
+        await StartedAsync(await Characters.SignedInAgainAsync(kira), card.QrCode);
+
+        using var response = await AskAsync(kira, first);
+
+        Assert.Equal(Stopped, await ErrorAsync(response));
+    }
+
+    [Fact]
+    public async Task AnotherSessionOfTheCharacterCannotReadTheIdentification()
+    {
+        var kira = await IdentifierAsync();
+        var identificationId = await StartedAsync(kira, (await CardAsync()).QrCode);
+        PassTheWait();
+
+        using var response = await AskAsync(await Characters.SignedInAgainAsync(kira), identificationId);
+
+        Assert.Equal(Stopped, await ErrorAsync(response));
+    }
+
+    [Fact]
+    public async Task AnotherSessionOfTheCharacterCannotStopTheIdentification()
+    {
+        var kira = await IdentifierAsync();
+        var identificationId = await StartedAsync(kira, (await CardAsync()).QrCode);
+        using var stop = await StopAsync(await Characters.SignedInAgainAsync(kira), identificationId);
+
+        using var response = await AskAsync(kira, identificationId);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task OfTwoOverlappingStartsTheSecondReplacesTheFirst()
+    {
+        var kira = await IdentifierAsync();
+        var card = await CardAsync();
+        Guid meanwhile = default;
+        factory.NextCommit.ArmBeforeSaveOf<CardIdentificationStarted>(
+            async () => meanwhile = await StartedAsync(kira, card.QrCode));
+
+        var last = await StartedAsync(kira, card.QrCode);
+
+        using var replaced = await AskAsync(kira, meanwhile);
+        using var running = await AskAsync(kira, last);
+        Assert.Equal((Stopped, HttpStatusCode.OK), (await ErrorAsync(replaced), running.StatusCode));
+    }
+
+    [Fact]
+    public async Task LeavingTheScreenStopsTheIdentification()
+    {
+        var kira = await IdentifierAsync();
+        var identificationId = await StartedAsync(kira, (await CardAsync()).QrCode);
+        using var stop = await StopAsync(kira, identificationId);
+        PassTheWait();
+
+        using var response = await AskAsync(kira, identificationId);
+
+        Assert.Equal((HttpStatusCode.NoContent, Stopped), (stop.StatusCode, await ErrorAsync(response)));
+    }
+
+    [Fact]
+    public async Task StoppingACompletedIdentificationKeepsItsResult()
+    {
+        var kira = await IdentifierAsync();
+        var identificationId = await StartedAsync(kira, (await CardAsync()).QrCode);
+        PassTheWait();
+        using var stop = await StopAsync(kira, identificationId);
+
+        using var response = await AskAsync(kira, identificationId);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task RepeatedStartReturnsTheSameIdentificationAndStartTime()
+    {
+        var kira = await IdentifierAsync();
+        var card = await CardAsync();
+        using var first = await IdentifyAsync(kira, card.QrCode, RequestId);
+        factory.Clock.Advance(TimeSpan.FromSeconds(2));
+
+        using var repeated = await IdentifyAsync(kira, card.QrCode, RequestId);
+
+        Assert.Equal(await IdentityAsync(first), await IdentityAsync(repeated));
+    }
+
+    [Fact]
+    public async Task TwoOverlappingCopiesOfOneStartReturnTheSameIdentification()
+    {
+        var kira = await IdentifierAsync();
+        var card = await CardAsync();
+        Guid copy = default;
+        factory.NextCommit.ArmBeforeSaveOf<CardIdentificationStarted>(
+            async () => copy = await StartedAsync(kira, card.QrCode, RequestId));
+
+        Assert.Equal(await StartedAsync(kira, card.QrCode, RequestId), copy);
+    }
+
+    [Fact]
+    public async Task RepeatedStartOfAReplacedIdentificationSaysItWasStopped()
+    {
+        var kira = await IdentifierAsync();
+        var card = await CardAsync();
+        await StartedAsync(kira, card.QrCode, RequestId);
+        await StartedAsync(kira, card.QrCode);
+
+        using var repeated = await IdentifyAsync(kira, card.QrCode, RequestId);
+
+        Assert.Equal(Stopped, await ErrorAsync(repeated));
+    }
+
+    [Fact]
+    public async Task SameRequestIdWithAnotherCodeIsRefused()
+    {
+        var kira = await IdentifierAsync();
+        await StartedAsync(kira, (await CardAsync()).QrCode, RequestId);
+
+        using var response = await IdentifyAsync(kira, "ZZZZ-ZZZZ-ZZZZ", RequestId);
+
+        Assert.Equal(new ErrorSnapshot(HttpStatusCode.Conflict, "errors.requestIdInUse"), await ErrorAsync(response));
+    }
+
+    [Fact]
+    public async Task EmptyRequestIdIsRefused()
+    {
+        var kira = await IdentifierAsync();
+
+        using var response = await IdentifyAsync(kira, (await CardAsync()).QrCode, Guid.Empty);
+
+        Assert.Equal(new ErrorSnapshot(HttpStatusCode.BadRequest, "errors.validation"), await ErrorAsync(response));
+    }
+
     [Fact]
     public async Task IdentificationOffersOnlyIdentifyingACard()
     {
@@ -67,7 +342,7 @@ public abstract class CardIdentificationApiTestsBase(
 
         using var response = await IdentifyAsync(kira, $" {card.QrCode.ToUpperInvariant()} ");
 
-        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
     }
 
     [Trait("Category", "Typst")]
@@ -174,7 +449,7 @@ public abstract class CardIdentificationApiTestsBase(
         var kira = await IdentifierAsync();
         var card = await CardAsync();
 
-        using var response = await IdentifyAsync(kira, card.QrCode);
+        using var response = await ResultAsync(kira, card.QrCode);
 
         Assert.DoesNotContain(ImageRelation, await response.Content.ReadAsStringAsync(ItemTestData.Token),
             StringComparison.Ordinal);
@@ -238,14 +513,65 @@ public abstract class CardIdentificationApiTestsBase(
 
     private protected Task<string> PrintedCodeAsync(string qrCode) => PrintedCodes.OfAsync(factory, qrCode);
 
-    private protected Task<HttpResponseMessage> IdentifyAsync(SignedInCharacter character, string? code) =>
-        Characters.SendAsync(character, HttpMethod.Post, $"{IdentificationPath}/identifications", new { code });
+    private protected Task<HttpResponseMessage> IdentifyAsync(SignedInCharacter character, string? code,
+        Guid? requestId = null) =>
+        Characters.SendAsync(character, HttpMethod.Post, $"{IdentificationPath}/identifications",
+            new { requestId = requestId ?? Guid.NewGuid(), code });
 
+    private protected async Task<Guid> StartedAsync(SignedInCharacter character, string code, Guid? requestId = null)
+    {
+        using var response = await IdentifyAsync(character, code, requestId);
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+        return (await ReadAsync(response)).Property("identificationId").GetGuid();
+    }
+
+    private protected void PassTheWait() => factory.Clock.Advance(DefaultWait);
+
+    private protected Task<HttpResponseMessage> AskAsync(SignedInCharacter character, Guid identificationId) =>
+        Characters.SendAsync(character, HttpMethod.Get, IdentificationHref(identificationId));
+
+    /// <summary>Identifies the card and returns the answer after the wait.</summary>
+    private protected async Task<HttpResponseMessage> ResultAsync(SignedInCharacter character, string code)
+    {
+        var identificationId = await StartedAsync(character, code);
+        PassTheWait();
+        return await AskAsync(character, identificationId);
+    }
+
+    /// <summary>What the character learns of the card after the wait.</summary>
     private protected async Task<SirenDocument> IdentifiedAsync(SignedInCharacter character, string code)
     {
-        using var response = await IdentifyAsync(character, code);
+        using var response = await ResultAsync(character, code);
+        return await CardOfAsync(response);
+    }
+
+    private protected async Task<SirenDocument> AskedCardAsync(SignedInCharacter character, Guid identificationId)
+    {
+        using var response = await AskAsync(character, identificationId);
+        return await CardOfAsync(response);
+    }
+
+    private protected async Task SaveWaitAsync(int seconds) =>
+        Assert.Equal(GameSettingsOutcome.Succeeded,
+            (await factory.Services.GetRequiredService<IGameSettingsService<WaitTimes>>()
+                .SaveAsync(0, WithWait(seconds), ItemTestData.Token)).Outcome);
+
+    private static async Task<SirenDocument> CardOfAsync(HttpResponseMessage response)
+    {
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        return await ReadAsync(response);
+        return new SirenDocument(Assert.Single((await ReadAsync(response)).Entities()));
+    }
+
+    private Task<HttpResponseMessage> StopAsync(SignedInCharacter character, Guid identificationId) =>
+        Characters.SendAsync(character, HttpMethod.Delete, IdentificationHref(identificationId));
+
+    private string IdentificationHref(Guid identificationId) =>
+        $"{IdentificationPath}/identifications/{identificationId:D}";
+
+    private static async Task<(Guid IdentificationId, DateTimeOffset StartedAtUtc)> IdentityAsync(HttpResponseMessage response)
+    {
+        var body = await ReadAsync(response);
+        return (body.Property("identificationId").GetGuid(), body.Property("startedAtUtc").GetDateTimeOffset());
     }
 
     private Task<HttpResponseMessage> PictureAsync(SignedInCharacter character, Guid imageId) =>

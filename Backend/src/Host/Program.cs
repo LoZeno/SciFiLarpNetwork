@@ -18,7 +18,7 @@ using SciFiLarpNetwork.Backend.Api.Mailbox;
 using SciFiLarpNetwork.Backend.Api.DatapadReaders;
 using SciFiLarpNetwork.Backend.Api.Devices;
 using SciFiLarpNetwork.Backend.Api.ErrorResponses;
-using SciFiLarpNetwork.Backend.Api.ItemIdentification;
+using SciFiLarpNetwork.Backend.Api.CardIdentifications;
 using SciFiLarpNetwork.Backend.Api.MedicalAnalyses;
 using SciFiLarpNetwork.Backend.Api.WorkbenchProducts;
 using SciFiLarpNetwork.Backend.Api.Workbenches;
@@ -37,7 +37,6 @@ using SciFiLarpNetwork.Backend.Localization.Text;
 using SciFiLarpNetwork.Common.Siren;
 using SciFiLarpNetwork.Backend.Api.EventPrints;
 using SciFiLarpNetwork.Backend.Api.Storages;
-using SciFiLarpNetwork.Backend.Api.SubstanceIdentification;
 
 var operatorCommand = args.SingleOrDefault(argument => argument is "--bootstrap-admin" or "--recover-admin");
 var hostArguments = operatorCommand is null
@@ -94,8 +93,8 @@ builder.Services.AddSingleton(NewsFeedResources.Feature);
 builder.Services.AddSingleton(ContactResources.Feature);
 builder.Services.AddSingleton(StorageResources.Feature);
 builder.Services.AddSingleton(DatapadReaderResources.Feature);
-builder.Services.AddSingleton(ItemIdentificationResources.Feature);
-builder.Services.AddSingleton(SubstanceIdentificationResources.Feature);
+builder.Services.AddSingleton(IdentifiableCardKind.Item.Feature);
+builder.Services.AddSingleton(IdentifiableCardKind.Substance.Feature);
 builder.Services.AddSingleton(MedicalAnalysisResources.Feature);
 builder.Services.AddSingleton(WorkbenchRoute.MedicalChemistryLab.Feature);
 builder.Services.AddSingleton(WorkbenchRoute.BiochemistryLab.Feature);

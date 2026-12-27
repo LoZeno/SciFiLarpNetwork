@@ -1,11 +1,16 @@
 namespace SciFiLarpNetwork.Backend.Domain.GameSettings;
 
-/// <summary>How long players wait for a fictional analysis or assembly, in seconds (SPEC-55).</summary>
+/// <summary>
+/// How long players wait for a fictional analysis, assembly or identification, in seconds (SPEC-55, SPEC-63). The
+/// identification waits have default values, so wait times saved before they existed are read with them.
+/// </summary>
 public sealed record WaitTimes(
     int MedicalAnalysisSeconds,
     int MedicalChemistryLabSeconds,
     int BiochemistryLabSeconds,
-    int TechnicalWorkbenchSeconds)
+    int TechnicalWorkbenchSeconds,
+    int ItemIdentificationSeconds = 5,
+    int SubstanceIdentificationSeconds = 5)
 {
     public const int MinimumSeconds = 0;
 
@@ -19,7 +24,9 @@ public sealed record WaitTimes(
         IsInRange(MedicalAnalysisSeconds)
         && IsInRange(MedicalChemistryLabSeconds)
         && IsInRange(BiochemistryLabSeconds)
-        && IsInRange(TechnicalWorkbenchSeconds);
+        && IsInRange(TechnicalWorkbenchSeconds)
+        && IsInRange(ItemIdentificationSeconds)
+        && IsInRange(SubstanceIdentificationSeconds);
 
     private static bool IsInRange(int seconds) => seconds is >= MinimumSeconds and <= MaximumSeconds;
 }

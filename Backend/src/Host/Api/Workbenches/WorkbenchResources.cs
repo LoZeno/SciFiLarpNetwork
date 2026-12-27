@@ -1,7 +1,4 @@
-using SciFiLarpNetwork.Backend.Api.ItemIdentification;
-using SciFiLarpNetwork.Backend.Api.SubstanceIdentification;
-using SciFiLarpNetwork.Backend.Application.Items;
-using SciFiLarpNetwork.Backend.Application.Substances;
+using SciFiLarpNetwork.Backend.Api.CardIdentifications;
 using SciFiLarpNetwork.Backend.Application.Workbenches;
 using SciFiLarpNetwork.Backend.Domain.Workbenches;
 using SciFiLarpNetwork.Backend.Localization.Text;
@@ -84,27 +81,10 @@ internal sealed class WorkbenchResources(IApplicationText text, string pathBase,
     private SirenSubEntity Made(MadeProduct product) =>
         product switch
         {
-            { Item: { } item } => Made(item),
-            { Substance: { } substance } => Made(substance),
+            { Item: { } item } => IdentifiedCardEntities.Of(item, SirenRelations.MadeItem, pathBase),
+            { Substance: { } substance } =>
+                IdentifiedCardEntities.Of(substance, SirenRelations.MadeSubstance, pathBase),
             _ => throw new InvalidOperationException("A made product is an item or a substance.")
-        };
-
-    private SirenSubEntity Made(IdentifiedItem item) =>
-        new()
-        {
-            Rel = [SirenRelations.MadeItem],
-            Class = ["identified-item"],
-            Properties = SirenJson.ToElement(IdentifiedItemProperties.Of(item)),
-            Links = [.. ItemIdentificationResources.ImageLinks(item.ImageId, pathBase)]
-        };
-
-    private SirenSubEntity Made(IdentifiedSubstance substance) =>
-        new()
-        {
-            Rel = [SirenRelations.MadeSubstance],
-            Class = ["identified-substance"],
-            Properties = SirenJson.ToElement(IdentifiedSubstanceProperties.Of(substance)),
-            Links = [.. SubstanceIdentificationResources.ImageLinks(substance.ImageId, pathBase)]
         };
 
     private SirenLink ScreenLink() => new() { Rel = [bench.Relation], Href = ScreenPath };

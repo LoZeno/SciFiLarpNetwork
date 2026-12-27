@@ -36,6 +36,44 @@ public sealed class GameSettingsScreenViewModelTests
     }
 
     [Theory]
+    [InlineData("en", "Item identification (seconds)", "Default: 5")]
+    [InlineData("en", "Substance identification (seconds)", "Default: 5")]
+    [InlineData("it", "Identificazione oggetti (secondi)", "Predefinito: 5")]
+    [InlineData("it", "Identificazione sostanze (secondi)", "Predefinito: 5")]
+    public async Task IdentificationWaitShowsItsDefault(string locale, string label, string defaultText)
+    {
+        var wait = Wait(await LoadedAsync(new FakeGameSettingsApi(), locale: locale), label);
+
+        Assert.Equal((defaultText, "5"), (wait.DefaultText, wait.Text));
+    }
+
+    [Theory]
+    [InlineData("Item identification (seconds)", "itemIdentificationSeconds")]
+    [InlineData("Substance identification (seconds)", "substanceIdentificationSeconds")]
+    public async Task SaveStoresTheEditedIdentificationWait(string label, string setting)
+    {
+        var api = new FakeGameSettingsApi();
+        var screen = await LoadedAsync(api);
+        Wait(screen, label).Text = "0";
+
+        await screen.Sections[WaitTimes].SaveCommand.ExecuteAsync();
+
+        Assert.Equal(0, api.WaitTimes.Values[setting]!.GetValue<int>());
+    }
+
+    [Theory]
+    [InlineData("Item identification (seconds)")]
+    [InlineData("Substance identification (seconds)")]
+    public async Task IdentificationWaitOutsideTheLimitsCannotBeSaved(string label)
+    {
+        var screen = await LoadedAsync(new FakeGameSettingsApi());
+
+        Wait(screen, label).Text = "601";
+
+        Assert.False(screen.Sections[WaitTimes].SaveCommand.CanExecute(null));
+    }
+
+    [Theory]
     [InlineData("en", "Substance identification", "Default: Off")]
     [InlineData("it", "Identificazione delle sostanze", "Predefinito: Disattivo")]
     public async Task SwitchShowsItsLabelAndDefault(string locale, string label, string defaultText)
@@ -284,7 +322,7 @@ public sealed class GameSettingsScreenViewModelTests
 
         await SaveOverAnotherChangeAsync(api, screen);
 
-        Assert.Equal(["30", "45", "99", "45"],
+        Assert.Equal(["30", "45", "99", "45", "5", "5"],
             screen.Sections[WaitTimes].Rows.Cast<WaitTimeRowViewModel>().Select(row => row.Text));
     }
 
@@ -377,6 +415,9 @@ public sealed class GameSettingsScreenViewModelTests
 
     private static WaitTimeRowViewModel MedicalAnalysisWait(GameSettingsScreenViewModel screen) =>
         (WaitTimeRowViewModel)screen.Sections[WaitTimes].Rows[0];
+
+    private static WaitTimeRowViewModel Wait(GameSettingsScreenViewModel screen, string label) =>
+        screen.Sections[WaitTimes].Rows.Cast<WaitTimeRowViewModel>().Single(row => row.Label == label);
 
     private static SwitchRowViewModel FirstSwitch(GameSettingsScreenViewModel screen, int section) =>
         (SwitchRowViewModel)screen.Sections[section].Rows[0];

@@ -207,7 +207,8 @@ public sealed class GameSettingsApiTests(AdministratorAuthenticationFactory fact
     private static string WaitTimesBody(long version, int medicalAnalysisSeconds) =>
         $$"""
         {"version":{{version}},"medicalAnalysisSeconds":{{medicalAnalysisSeconds}},"medicalChemistryLabSeconds":20,
-        "biochemistryLabSeconds":0,"technicalWorkbenchSeconds":600}
+        "biochemistryLabSeconds":0,"technicalWorkbenchSeconds":600,"itemIdentificationSeconds":7,
+        "substanceIdentificationSeconds":8}
         """;
 
     private static JsonElement Parse(string json) => JsonDocument.Parse(json).RootElement;

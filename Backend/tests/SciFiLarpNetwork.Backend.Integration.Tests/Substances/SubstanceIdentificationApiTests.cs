@@ -1,5 +1,4 @@
 using System.Net;
-using System.Text.Json;
 using SciFiLarpNetwork.Backend.Application.Substances;
 using SciFiLarpNetwork.Backend.Domain.GameSettings;
 using SciFiLarpNetwork.Backend.Domain.Skills;
@@ -92,12 +91,11 @@ public sealed class SubstanceIdentificationApiTests(AdministratorAuthenticationF
         var kira = await IdentifierAsync(gameFlag);
         var card = await CardAsync(await SubstanceWithARecipeAsync(role));
 
-        using var response = await IdentifyAsync(kira, card.QrCode);
-        using var body = JsonDocument.Parse(await response.Content.ReadAsStringAsync(Token));
+        var identified = await IdentifiedAsync(kira, card.QrCode);
 
         Assert.Equal(
             ["description", "effect", "efficacy", "expiresOn", "isUsedUp", "name", "role", "typeName", "useMode"],
-            body.RootElement.GetProperty("properties").EnumerateObject().Select(property => property.Name).Order());
+            identified.Root.GetProperty("properties").EnumerateObject().Select(property => property.Name).Order());
     }
 
     [Theory]
@@ -108,7 +106,7 @@ public sealed class SubstanceIdentificationApiTests(AdministratorAuthenticationF
         var kira = await IdentifierAsync(gameFlag);
         var card = await CardAsync(await SubstanceWithARecipeAsync(role));
 
-        using var response = await IdentifyAsync(kira, card.QrCode);
+        using var response = await ResultAsync(kira, card.QrCode);
 
         Assert.DoesNotContain("Blue moss", await response.Content.ReadAsStringAsync(Token), StringComparison.Ordinal);
     }
@@ -122,7 +120,7 @@ public sealed class SubstanceIdentificationApiTests(AdministratorAuthenticationF
         var kira = await IdentifierAsync(gameFlag);
         var card = await CardAsync(await substances.SubstanceAsync("Nightshade", role));
 
-        using var response = await IdentifyAsync(kira, card.QrCode);
+        using var response = await ResultAsync(kira, card.QrCode);
 
         Assert.Equal(NotIdentifiable, await ErrorAsync(response));
     }
@@ -134,7 +132,7 @@ public sealed class SubstanceIdentificationApiTests(AdministratorAuthenticationF
         var kira = await IdentifierAsync();
         var card = await CardAsync(await substances.SubstanceAsync("Nightshade", SubstanceRole.Toxin));
 
-        using var response = await IdentifyAsync(kira, await PrintedCodeAsync(card.QrCode));
+        using var response = await ResultAsync(kira, await PrintedCodeAsync(card.QrCode));
 
         Assert.Equal(NotIdentifiable, await ErrorAsync(response));
     }
@@ -145,9 +143,76 @@ public sealed class SubstanceIdentificationApiTests(AdministratorAuthenticationF
         var kira = await IdentifierAsync();
         var card = await CardAsync(await substances.SubstanceAsync("Nightshade", SubstanceRole.Toxin));
 
-        using var response = await IdentifyAsync(kira, card.QrCode);
+        using var response = await ResultAsync(kira, card.QrCode);
 
         Assert.DoesNotContain("Nightshade", await response.Content.ReadAsStringAsync(Token), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task RunningIdentificationLooksTheSameForASubstanceTheCharacterCannotRead()
+    {
+        var kira = await IdentifierAsync();
+        var readable = await CardAsync(await substances.SubstanceAsync("Antidote"));
+        var unreadable = await CardAsync(await substances.SubstanceAsync("Nightshade", SubstanceRole.Toxin));
+
+        var shown = await WithoutIdentityAsync(kira, readable);
+
+        Assert.Equal(shown, await WithoutIdentityAsync(kira, unreadable));
+    }
+
+    [Fact]
+    public async Task SubstanceTheCharacterCannotReadIsRefusedAtOnceWithoutAWait()
+    {
+        var kira = await IdentifierAsync();
+        var card = await CardAsync(await substances.SubstanceAsync("Nightshade", SubstanceRole.Toxin));
+        await SaveWaitAsync(0);
+
+        using var response = await IdentifyAsync(kira, card.QrCode);
+
+        Assert.Equal(NotIdentifiable, await ErrorAsync(response));
+    }
+
+    [Fact]
+    public async Task SkillGainedDuringTheWaitLeavesTheResultUnchanged()
+    {
+        var kira = await IdentifierAsync();
+        var card = await CardAsync(await substances.SubstanceAsync("Nightshade", SubstanceRole.Toxin));
+        var identificationId = await StartedAsync(kira, card.QrCode);
+        await OpenToEveryoneAsync(substances: false, toxins: true);
+        PassTheWait();
+
+        using var response = await AskAsync(kira, identificationId);
+
+        Assert.Equal(NotIdentifiable, await ErrorAsync(response));
+    }
+
+    [Fact]
+    public async Task ChangingTheSubstanceDuringTheWaitLeavesTheResultUnchanged()
+    {
+        var kira = await IdentifierAsync();
+        var substance = await substances.SubstanceAsync("Antidote");
+        var identificationId = await StartedAsync(kira, (await CardAsync(substance)).QrCode);
+        await substances.Substances.UpdateSubstanceAsync(substance.SubstanceId, substance.Version,
+            Definition("Cure-all", substance.SubstanceTypeId, substance.RarityId), Token);
+        PassTheWait();
+
+        Assert.Equal("Antidote", (await AskedCardAsync(kira, identificationId)).Property("name").GetString());
+    }
+
+    [Fact]
+    public async Task IdentifyingAnItemStopsTheRunningIdentificationOfASubstance()
+    {
+        var kira = await IdentifierAsync();
+        var running = await StartedAsync(kira, (await CardAsync()).QrCode);
+        var medkit = await items.ItemAsync();
+        var card = (await items.Prints.PrintAsync(Guid.NewGuid(), [medkit.ItemId], 1, Token)).Value!.Cards.Single();
+        using var other = await Characters.SendAsync(kira, HttpMethod.Post,
+            "/local/api/v1/device/item-identification/identifications",
+            new { requestId = Guid.NewGuid(), code = card.QrCode });
+
+        using var response = await AskAsync(kira, running);
+
+        Assert.Equal((HttpStatusCode.Created, Stopped), (other.StatusCode, await ErrorAsync(response)));
     }
 
     [Fact]
@@ -194,7 +259,7 @@ public sealed class SubstanceIdentificationApiTests(AdministratorAuthenticationF
         await OpenToEveryoneAsync(substancesOpen, toxinsOpen);
         var card = await CardAsync(await substances.SubstanceAsync("Nightshade", role));
 
-        using var response = await IdentifyAsync(kira, card.QrCode);
+        using var response = await ResultAsync(kira, card.QrCode);
 
         Assert.Equal(NotIdentifiable, await ErrorAsync(response));
     }
@@ -272,6 +337,19 @@ public sealed class SubstanceIdentificationApiTests(AdministratorAuthenticationF
         var substance = await substances.SubstanceAsync("Antidote");
         var pictured = (await substances.Images.SetImageAsync(substance.SubstanceId, substance.Version, picture, Token)).Value!;
         return (await CardAsync(pictured), pictured.ImageId!.Value);
+    }
+
+    private protected override WaitTimes WithWait(int seconds) =>
+        WaitTimes.Default with { SubstanceIdentificationSeconds = seconds };
+
+    /// <summary>The answer to a start, without the values that differ between any two starts.</summary>
+    private async Task<string> WithoutIdentityAsync(SignedInCharacter character, IdentifiableCard card)
+    {
+        using var response = await IdentifyAsync(character, card.QrCode);
+        var body = await ReadAsync(response);
+        return $"{response.StatusCode} {body.Root.GetRawText()}"
+            .Replace(body.Property("identificationId").GetString()!, "id", StringComparison.Ordinal)
+            .Replace(body.Property("startedAtUtc").GetString()!, "start", StringComparison.Ordinal);
     }
 
     private protected override Task DeactivateAsync(IdentifiableCard card) =>
