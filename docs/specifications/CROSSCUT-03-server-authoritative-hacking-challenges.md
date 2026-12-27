@@ -60,6 +60,22 @@ The challenge is a LARP mechanic, not a real security boundary. It must not be u
 - Running challenges and cooldowns are rebuilt from events after a restart.
 - Each challenge event feeds the Hacking log ([SPEC-65](SPEC-65-hacking-log.md)).
 
+## Decided when it was built
+
+- One stream per character holds its challenges and cooldowns. Its version check allows one challenge at a time and puts groups of keys in order.
+- A feature registers an `IChallengeTarget` for its kind of target. It says who may try the target, its level and its bonus, and appends what a success opens to the challenge's own Marten session. A bonus that does not count at level 0 is given as 0 there.
+- All challenges use `/api/v1/device/hacking-challenges`. `GET` gives the session's running challenge and the start action. `POST` starts one, with `requestId`, `target` (the kind), `targetId` and `plugCode`. `POST …/{id}/keys` takes `firstKey`, `keys` and `noneLeft`, and `POST …/{id}/give-up` ends it. No page links to them yet; [SPEC-64](SPEC-64-hacking-challenge-screen.md) adds that.
+- A start on an unprotected target answers 204: the target is open and there is no challenge. It still needs the access skill.
+- A tracking challenge without Access Cybersecurity is refused with `errors.characterSkillRequired`.
+- `noneLeft` counts only once the time is over by the server's clock.
+- A group has at most 400 keys. A group after a gap is refused with `errors.challengeKeysMissing`.
+- A character starts at most 10 challenges a minute (`errors.tooManyChallenges`), because every start is saved for good.
+- The flood limit is 1500 requests a minute for each device, set by `HackingChallenge:RateLimit:PermitLimit` and `WindowSeconds`. A player at the highest cap who sends every key alone makes 1200.
+- A challenge ends with its character session. The server also looks once a minute, and at start-up, for challenges that are over. Any request of the same character ends an overdue one at once. The cooldown is the same either way, because it counts from the end of the time or of the session.
+- A challenge won on a changed target ends with its own outcome, not as a failure, so it sets no cooldown.
+- Every event of a challenge, and those saved with it, carries the challenge ID as its correlation ID.
+- The secret characters are stored in the events, which only the server reads. Their type hides them when it is written to a log.
+
 ## Acceptance criteria and tests
 
 - Formula tests use the SPEC-26 test vectors and cover both kinds of challenge, very high levels and difficulties, the refusal without the access flag, plug effects from SPEC-27, and a level 0 target: with no bonus it opens at once, and with a bonus of 2 it is a challenge at 2.
