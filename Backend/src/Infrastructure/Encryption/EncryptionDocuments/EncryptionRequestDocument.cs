@@ -7,7 +7,7 @@ namespace SciFiLarpNetwork.Backend.Infrastructure.Encryption.EncryptionDocuments
 /// <param name="ItemId">The folder or file; <see langword="null"/> for a message.</param>
 /// <param name="InboxId">The sending inbox; <see langword="null"/> for a folder or file.</param>
 /// <param name="State">Never <see cref="EncryptionRequestState.Expired"/>, which <paramref name="ExpiresAtUtc"/> tells.</param>
-/// <param name="IsOpened">Whether a helper opened it, so its time has started again for that reason.</param>
+/// <param name="OpenedLevel">The highest own level of the helpers who opened it; 0 when nobody did.</param>
 /// <param name="HelperCharacterId">Who approved it.</param>
 /// <param name="Level">The level that helper gave; kept after the request is used, for a repeated approval.</param>
 public sealed record EncryptionRequestDocument(
@@ -20,7 +20,7 @@ public sealed record EncryptionRequestDocument(
     Guid? ItemId,
     Guid? InboxId,
     EncryptionRequestState State,
-    bool IsOpened,
+    int OpenedLevel,
     Guid? HelperCharacterId,
     int? Level,
     DateTimeOffset ExpiresAtUtc)

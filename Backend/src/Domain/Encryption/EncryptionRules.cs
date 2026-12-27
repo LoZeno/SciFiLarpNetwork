@@ -17,7 +17,7 @@ public static class EncryptionRules
     private const decimal SlowKeysPerSecond = 1.5m;
 
     /// <summary>
-    /// How long a request lasts from its first opening: its usual time after a game at the helper's highest level, played at
+    /// How long a request lasts from its opening: its usual time after a game at the helper's highest level, played at
     /// a slow pace.
     /// </summary>
     public static TimeSpan OpenedRequestLifetime(HackingSettings settings, int helperLevel)

@@ -30,13 +30,13 @@ public partial class EncryptionRequestProjection : SingleStreamProjection<Encryp
                 requested.ItemId,
                 requested.InboxId,
                 EncryptionRequestState.Open,
-                IsOpened: false,
+                OpenedLevel: 0,
                 HelperCharacterId: null,
                 Level: null,
                 requested.ExpiresAtUtc),
             EncryptionRequestOpened opened when snapshot is not null => snapshot with
             {
-                IsOpened = true,
+                OpenedLevel = opened.HelperLevel,
                 ExpiresAtUtc = opened.ExpiresAtUtc
             },
             EncryptionRequestApproved approved when snapshot is not null => snapshot with

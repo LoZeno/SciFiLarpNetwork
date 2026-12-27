@@ -61,7 +61,7 @@ The page stays unlinked and direct-route-only (`/theatrical-hacking-test`), loca
 - The keystroke cap counts the keys accepted in the last 1,000 milliseconds, by the browser's own running clock. A key over the cap is dropped, and the cue stays for one second after the last dropped key.
 - The last key of an encryption, pressed before the shortest time is over, is dropped with the same cue. The player presses it again.
 - **Approve it myself** opens the request by the same action as a helper, so the choice of the level, the settings and the longer time come from one place.
-- The longer time is given once for each request, by the first helper who opens it. A second helper with a higher level gets no more.
+- The longer time is given once for each helper's level: a later helper with a higher level than any before gets the time for their own game, so they can always finish it. Opening it again at the same or a lower level gives no more, and an opening never shortens the time.
 - The refusal `errors.encryptionLevelNotAllowed` answers 403. A repeat of an approval that was accepted is answered first, whatever the helper's level is by then.
 - The keypad stays on while the answer to an attempt is awaited, as the keyboard does.
 - The demonstration page draws its keys from the 32 letters and digits, so it has at most 31 penalty characters however many are asked for. The component itself has no limit.

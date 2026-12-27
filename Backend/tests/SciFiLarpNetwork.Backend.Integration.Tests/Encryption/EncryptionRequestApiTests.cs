@@ -212,6 +212,37 @@ public sealed class EncryptionRequestApiTests(AdministratorAuthenticationFactory
     }
 
     [Fact]
+    public async Task LaterHelperWithAHigherLevelGetsTimeForTheirOwnSlowGame()
+    {
+        var (_, request) = await FileRequestAsync();
+        var vex = await data.HelperAsync();
+        var nyx = await data.HelperAsync("Nyx", "nyx", level: 10);
+        using var first = await data.OpenAsync(vex, request.Code);
+        using var second = await data.OpenAsync(nyx, request.Code);
+        factory.Clock.Advance(TimeSpan.FromSeconds(600));
+
+        using var approval = await data.ApproveAsync(nyx, request.Id);
+
+        Assert.Equal(HttpStatusCode.OK, approval.StatusCode);
+    }
+
+    [Fact]
+    public async Task LaterHelperWithAHigherLevelNeverShortensTheTime()
+    {
+        const int longLifetime = 900;
+        await data.SaveMinigameAsync(maxKeystrokesPerSecond: 3, encryptionSecondsPerLevel: 300);
+        var (kira, request) = await FileRequestAsync();
+        var vex = await data.HelperAsync();
+        var nyx = await data.HelperAsync("Nyx", "nyx", level: 2);
+        using var first = await data.OpenAsync(vex, request.Code);
+        await data.SaveMinigameAsync(maxKeystrokesPerSecond: 3, encryptionSecondsPerLevel: 0);
+
+        using var second = await data.OpenAsync(nyx, request.Code);
+
+        Assert.Equal(longLifetime, Near(await SecondsLeftAsync(kira, request), longLifetime));
+    }
+
+    [Fact]
     public async Task ApprovalStartsTheTimeAgain()
     {
         var (kira, request) = await FileRequestAsync();
