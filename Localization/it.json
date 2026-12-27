@@ -1268,6 +1268,7 @@
   "substanceIdentification.usedUp": "Esaurita",
   "errors.notASubstance": "Questa non è una sostanza.",
   "errors.substanceNotIdentifiable": "Non puoi identificare questa sostanza.",
+  "errors.tooManyIdentifications": "Troppe identificazioni. Attendi un minuto e riprova.",
   "errors.identificationStopped": "Questa identificazione è stata interrotta. Avviala di nuovo.",
   "errors.datapadNoLongerWorks":"Questo datapad non funziona più.",
   "errors.tooManyAccessCodeAttempts": "Troppi codici errati. Attendi un minuto e riprova.",

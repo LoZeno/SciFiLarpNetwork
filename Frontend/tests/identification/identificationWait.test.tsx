@@ -251,6 +251,19 @@ describe.each([
     expect([ids.length, new Set(ids).size]).toEqual([2, 1]);
   });
 
+  it('tells a player who starts too many to wait a minute', async () => {
+    const { cards } = open(5);
+    cards.interrupt('POST /identifications', {
+      status: 429,
+      code: 'errors.tooManyIdentifications',
+    });
+    await typeCode(code);
+
+    expect(
+      await screen.findByText('Too many identifications. Wait a minute and try again.'),
+    ).toBeTruthy();
+  });
+
   if (kind === 'substance') {
     it('looks the same for a substance the character cannot read', async () => {
       open(5);

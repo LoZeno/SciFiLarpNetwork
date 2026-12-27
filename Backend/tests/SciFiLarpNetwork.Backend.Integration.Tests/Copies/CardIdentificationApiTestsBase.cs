@@ -1,8 +1,10 @@
 using System.Net;
+using Marten;
 using Microsoft.Extensions.DependencyInjection;
 using SciFiLarpNetwork.Backend.Application.GameSettings;
 using SciFiLarpNetwork.Backend.Domain.Events.CardIdentificationEvents;
 using SciFiLarpNetwork.Backend.Domain.GameSettings;
+using SciFiLarpNetwork.Backend.Infrastructure.CardIdentifications.CardIdentificationDocuments;
 using SciFiLarpNetwork.Backend.Tests.Integration.Api;
 using SciFiLarpNetwork.Backend.Tests.Integration.Contacts;
 using SciFiLarpNetwork.Backend.Tests.Integration.Datapads;
@@ -24,6 +26,8 @@ public abstract class CardIdentificationApiTestsBase(
     private static readonly TimeSpan DefaultWait = TimeSpan.FromSeconds(5);
 
     private protected static readonly ErrorSnapshot Stopped = new(HttpStatusCode.Gone, "errors.identificationStopped");
+
+    private static readonly ErrorSnapshot TooMany = new(HttpStatusCode.TooManyRequests, "errors.tooManyIdentifications");
 
     private static readonly Guid RequestId = new("5f0d7a11-93c4-4c6e-9b1e-0f2f6f2f7a63");
 
@@ -339,6 +343,75 @@ public abstract class CardIdentificationApiTestsBase(
         Assert.Equal(new ErrorSnapshot(HttpStatusCode.Conflict, "errors.requestIdInUse"), await ErrorAsync(response));
     }
 
+    [Theory]
+    [InlineData(5)]
+    [InlineData(0)]
+    public async Task ThirtyFirstStartWithinAMinuteIsRefused(int waitSeconds)
+    {
+        var kira = await IdentifierAsync();
+        var card = await CardAsync();
+        await SaveWaitAsync(waitSeconds);
+        await StartManyAsync(kira, card, 30);
+
+        using var response = await IdentifyAsync(kira, card.QrCode);
+
+        Assert.Equal((TooMany, true), (await ErrorAsync(response), response.Headers.RetryAfter?.Delta > TimeSpan.Zero));
+    }
+
+    [Fact]
+    public async Task StartRefusedByTheLimitLeavesTheRunningIdentificationAlone()
+    {
+        var kira = await IdentifierAsync();
+        var card = await CardAsync();
+        await StartManyAsync(kira, card, 29);
+        var running = await StartedAsync(kira, card.QrCode);
+        using var refused = await IdentifyAsync(kira, card.QrCode);
+
+        using var response = await AskAsync(kira, running);
+
+        Assert.Equal((HttpStatusCode.TooManyRequests, HttpStatusCode.OK), (refused.StatusCode, response.StatusCode));
+    }
+
+    [Fact]
+    public async Task StartWorksAgainOnceTheMinuteHasPassed()
+    {
+        var kira = await IdentifierAsync();
+        var card = await CardAsync();
+        await StartManyAsync(kira, card, 30);
+        factory.Clock.Advance(TimeSpan.FromMinutes(1));
+
+        using var response = await IdentifyAsync(kira, card.QrCode);
+
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task RepeatedStartIsAnsweredPastTheLimit()
+    {
+        var kira = await IdentifierAsync();
+        var card = await CardAsync();
+        await StartManyAsync(kira, card, 29);
+        using var first = await IdentifyAsync(kira, card.QrCode, RequestId);
+
+        using var repeated = await IdentifyAsync(kira, card.QrCode, RequestId);
+
+        Assert.Equal(await IdentityAsync(first), await IdentityAsync(repeated));
+    }
+
+    [Fact]
+    public async Task OverlappingCopyOfTheLastAllowedStartIsAnsweredPastTheLimit()
+    {
+        var kira = await IdentifierAsync();
+        var card = await CardAsync();
+        await StartManyAsync(kira, card, 29);
+        Guid copy = default;
+        factory.NextRead.ArmBeforeReadOf<CardIdentificationDocument>(
+            factory.Services.GetRequiredService<IDocumentStore>(),
+            async () => copy = await StartedAsync(kira, card.QrCode, RequestId));
+
+        Assert.Equal(await StartedAsync(kira, card.QrCode, RequestId), copy);
+    }
+
     [Fact]
     public async Task EmptyRequestIdIsRefused()
     {
@@ -548,6 +621,14 @@ public abstract class CardIdentificationApiTestsBase(
         using var response = await IdentifyAsync(character, code, requestId);
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
         return (await ReadAsync(response)).Property("identificationId").GetGuid();
+    }
+
+    private async Task StartManyAsync(SignedInCharacter character, IdentifiableCard card, int count)
+    {
+        for (var start = 0; start < count; start++)
+        {
+            await StartedAsync(character, card.QrCode);
+        }
     }
 
     private protected void PassTheWait() => factory.Clock.Advance(DefaultWait);

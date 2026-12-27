@@ -23,4 +23,14 @@ public sealed class CharacterStartLimitTests
     public void OnlyTheStartsThatMatterAreKept() =>
         Assert.Equal([.. Enumerable.Repeat(Now, 9), Now.AddSeconds(1)],
             CharacterStartLimit.Append([Now.AddSeconds(-1), .. Enumerable.Repeat(Now, 9)], Now.AddSeconds(1)));
+
+    [Fact]
+    public void FeatureWithItsOwnNumberAllowsThatMany() =>
+        Assert.Equal((null, TimeSpan.FromMinutes(1)),
+            (CharacterStartLimit.WaitBeforeStart([.. Enumerable.Repeat(Now, 29)], Now, 30),
+                CharacterStartLimit.WaitBeforeStart([.. Enumerable.Repeat(Now, 30)], Now, 30)));
+
+    [Fact]
+    public void FeatureWithItsOwnNumberKeepsThatMany() =>
+        Assert.Equal(30, CharacterStartLimit.Append([.. Enumerable.Repeat(Now, 30)], Now, 30).Count);
 }

@@ -12,6 +12,7 @@ public static class CardIdentificationErrors
     public const string NotASubstance = "errors.notASubstance";
     public const string SubstanceNotIdentifiable = "errors.substanceNotIdentifiable";
     public const string IdentificationStopped = "errors.identificationStopped";
+    public const string TooManyIdentifications = "errors.tooManyIdentifications";
 
     /// <param name="wrongKindCode">The code for a card of another kind than the screen identifies.</param>
     public static ApiException ToApiException(CardIdentificationOutcome outcome, string wrongKindCode) =>
@@ -24,6 +25,8 @@ public static class CardIdentificationErrors
             CardIdentificationOutcome.NotIdentifiable =>
                 Create(StatusCodes.Status403Forbidden, SubstanceNotIdentifiable),
             CardIdentificationOutcome.Stopped => Create(StatusCodes.Status410Gone, IdentificationStopped),
+            CardIdentificationOutcome.TooManyStarts =>
+                Create(StatusCodes.Status429TooManyRequests, TooManyIdentifications),
             CardIdentificationOutcome.ConcurrentChange =>
                 Create(StatusCodes.Status409Conflict, CatalogErrors.ConcurrentChange),
             _ => throw new ArgumentOutOfRangeException(nameof(outcome), outcome, "A successful outcome is not an error.")

@@ -5,6 +5,7 @@ namespace SciFiLarpNetwork.Backend.Infrastructure.CardIdentifications.CardIdenti
 
 /// <summary>A character's latest identification; starting another one replaces it.</summary>
 /// <param name="Card">What is on the card, or <see langword="null"/> when the character cannot identify it.</param>
+/// <param name="RecentStarts">When the character's latest identifications started, oldest first, for the limit of starts.</param>
 public sealed record CardIdentificationDocument(
     Guid Id,
     Guid IdentificationId,
@@ -13,4 +14,5 @@ public sealed record CardIdentificationDocument(
     IdentifiedCard? Card,
     DateTimeOffset StartedAtUtc,
     DateTimeOffset ReadyAtUtc,
-    bool IsStopped);
+    bool IsStopped,
+    IReadOnlyList<DateTimeOffset> RecentStarts);

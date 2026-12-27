@@ -215,13 +215,32 @@ public sealed class SubstanceIdentificationApiTests(AdministratorAuthenticationF
         Assert.Equal((HttpStatusCode.Created, Stopped), (other.StatusCode, await ErrorAsync(response)));
     }
 
-    [Fact]
-    public async Task CharacterWithoutTheSkillIsRefused()
+    [Theory]
+    [InlineData("GET", "")]
+    [InlineData("POST", "/identifications")]
+    [InlineData("GET", "/identifications/5f0d7a11-93c4-4c6e-9b1e-0f2f6f2f7a64")]
+    [InlineData("DELETE", "/identifications/5f0d7a11-93c4-4c6e-9b1e-0f2f6f2f7a64")]
+    public async Task CharacterWithoutTheSkillIsRefused(string method, string path)
     {
         var kira = await Characters.SignedInAsync();
         var card = await CardAsync();
 
-        using var response = await IdentifyAsync(kira, card.QrCode);
+        using var response = await Characters.SendAsync(kira, new HttpMethod(method), IdentificationPath + path,
+            method == "POST" ? new { requestId = Guid.NewGuid(), code = card.QrCode } : null);
+
+        Assert.Equal(SkillRequired, await ErrorAsync(response));
+    }
+
+    [Fact]
+    public async Task LosingAccessDuringTheWaitHidesTheResult()
+    {
+        var kira = await Characters.SignedInAsync();
+        await OpenToEveryoneAsync(substances: true, toxins: false);
+        var identificationId = await StartedAsync(kira, (await CardAsync()).QrCode);
+        await gameFlags.SaveOpenToEveryoneAsync(1, OpenToEveryone.Default);
+        PassTheWait();
+
+        using var response = await AskAsync(kira, identificationId);
 
         Assert.Equal(SkillRequired, await ErrorAsync(response));
     }

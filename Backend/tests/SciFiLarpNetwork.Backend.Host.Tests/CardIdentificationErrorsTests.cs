@@ -12,6 +12,7 @@ public sealed class CardIdentificationErrorsTests
     [InlineData(CardIdentificationOutcome.WrongCardKind, 409, "errors.notAnItem")]
     [InlineData(CardIdentificationOutcome.NotIdentifiable, 403, "errors.substanceNotIdentifiable")]
     [InlineData(CardIdentificationOutcome.Stopped, 410, "errors.identificationStopped")]
+    [InlineData(CardIdentificationOutcome.TooManyStarts, 429, "errors.tooManyIdentifications")]
     [InlineData(CardIdentificationOutcome.ConcurrentChange, 409, "errors.concurrentChange")]
     public void OutcomeHasItsStableCode(CardIdentificationOutcome outcome, int statusCode, string code)
     {

@@ -23,6 +23,9 @@ public enum CardIdentificationOutcome
     /// </summary>
     Stopped,
 
+    /// <summary>The character started too many identifications within a minute; nothing was started.</summary>
+    TooManyStarts,
+
     /// <summary>Other starts of the character were saved first, again and again.</summary>
     ConcurrentChange
 }

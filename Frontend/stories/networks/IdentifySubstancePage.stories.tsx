@@ -145,6 +145,21 @@ export const Running: Story = {
   },
 };
 
+export const TooManyStarts: Story = {
+  parameters: at(
+    {},
+    {
+      interruptions: {
+        'POST /identifications': failure(429, 'errors.tooManyIdentifications'),
+      },
+    },
+  ),
+  play: async (context) => {
+    await typeCode(context, substancePrintedCode);
+    await expectText(context, 'errors.tooManyIdentifications');
+  },
+};
+
 /** Another device started an identification for the same character. */
 export const Stopped: Story = {
   parameters: at(

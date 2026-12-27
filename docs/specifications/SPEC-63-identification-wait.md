@@ -59,6 +59,7 @@ The **Wait times** section of the Game settings screen gets two more settings:
 
 - An identification that another session asks for, or that was replaced, answers `errors.identificationStopped`, as a stopped analysis does.
 - A character who loses the skill during the wait gets `errors.characterSkillRequired`, because the screen itself is refused.
+- A character can start at most 30 identifications a minute, items and substances together, because every start is saved for good. Over the limit, the server answers `errors.tooManyIdentifications`: “Too many identifications. Wait a minute and try again.” (Italian “Troppe identificazioni. Attendi un minuto e riprova.”). The limit is higher than the 10 of medical analysis, so that a player who scans many cards does not meet it. A refused code does not count.
 - When the card replaces the running panel, the keyboard focus moves to the card's name, so that a late press of **Stop** does not close the result.
 - With a wait of 0, a substance that the character cannot identify is refused on the scan panel, where the other refusals show.
 

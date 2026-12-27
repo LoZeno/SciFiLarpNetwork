@@ -1,6 +1,8 @@
 using JasperFx.Events;
 using Marten.Events.Aggregation;
+using SciFiLarpNetwork.Backend.Domain.CardIdentifications;
 using SciFiLarpNetwork.Backend.Domain.Events.CardIdentificationEvents;
+using SciFiLarpNetwork.Backend.Domain.StartLimits;
 using SciFiLarpNetwork.Backend.Infrastructure.CardIdentifications.CardIdentificationDocuments;
 
 namespace SciFiLarpNetwork.Backend.Infrastructure.CardIdentifications;
@@ -24,7 +26,9 @@ public partial class CardIdentificationProjection : SingleStreamProjection<CardI
                 started.Card,
                 started.OccurredAtUtc,
                 started.OccurredAtUtc.AddSeconds(started.WaitSeconds),
-                IsStopped: false),
+                IsStopped: false,
+                CharacterStartLimit.Append(
+                    snapshot?.RecentStarts ?? [], started.OccurredAtUtc, CardIdentificationRules.MaximumStarts)),
             CardIdentificationStopped stopped when snapshot is not null
                                                    && snapshot.IdentificationId == stopped.IdentificationId =>
                 snapshot with { IsStopped = true },

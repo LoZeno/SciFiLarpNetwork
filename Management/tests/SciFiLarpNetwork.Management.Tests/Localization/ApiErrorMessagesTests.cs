@@ -175,6 +175,7 @@ public sealed class ApiErrorMessagesTests
         "errors.tooManyAnalysisAttempts",
         "errors.analysisStopped",
         "errors.identificationStopped",
+        "errors.tooManyIdentifications",
         "errors.encryptionRequestNotFound",
         "errors.encryptionRequestExpired",
         "errors.encryptionProofInvalid",

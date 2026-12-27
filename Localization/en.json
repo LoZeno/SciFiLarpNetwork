@@ -1268,6 +1268,7 @@
   "substanceIdentification.usedUp": "Used up",
   "errors.notASubstance": "This is not a substance.",
   "errors.substanceNotIdentifiable": "You can't identify this substance.",
+  "errors.tooManyIdentifications": "Too many identifications. Wait a minute and try again.",
   "errors.identificationStopped": "This identification was stopped. Start it again.",
   "errors.datapadNoLongerWorks":"This datapad no longer works.",
   "errors.tooManyAccessCodeAttempts": "Too many wrong codes. Wait a minute and try again.",

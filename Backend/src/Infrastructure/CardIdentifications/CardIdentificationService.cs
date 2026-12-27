@@ -5,6 +5,7 @@ using SciFiLarpNetwork.Backend.Domain.CardIdentifications;
 using SciFiLarpNetwork.Backend.Domain.Copies;
 using SciFiLarpNetwork.Backend.Domain.Events.CardIdentificationEvents;
 using SciFiLarpNetwork.Backend.Domain.GameSettings;
+using SciFiLarpNetwork.Backend.Domain.StartLimits;
 using SciFiLarpNetwork.Backend.Infrastructure.CardIdentifications.CardIdentificationDocuments;
 using SciFiLarpNetwork.Backend.Infrastructure.ClientRequests;
 using SciFiLarpNetwork.Backend.Infrastructure.Copies;
@@ -79,12 +80,9 @@ internal sealed class CardIdentificationService(
         ClientRequest request, string? code, CancellationToken cancellationToken)
     {
         await using var session = OpenSession(character);
-        var (match, first) = await ClientRequestStore.FindAsync(session, request, cancellationToken);
-        if (match != ClientRequestMatch.New)
+        if (await FindRepeatedAsync(session, character, cards.Kind, request, cancellationToken) is { } repeated)
         {
-            return match == ClientRequestMatch.Repeated && first is not null
-                ? await ReadAsync(session, character, cards.Kind, first.RecordId, cancellationToken)
-                : Refused(CardIdentificationOutcome.RequestIdInUse);
+            return repeated;
         }
 
         var scanned = await scannedCards.FindAsync(code, cancellationToken);
@@ -99,13 +97,36 @@ internal sealed class CardIdentificationService(
             CardIdentificationRules.StreamId(character.CharacterId), cancellationToken);
         var wait = cards.WaitSeconds((await waitTimes.GetAsync(cancellationToken)).Values);
         var card = await cards.ReadAsync(session, copy, character.CharacterId, cancellationToken);
+        var now = timeProvider.GetUtcNow();
+        if (CharacterStartLimit.WaitBeforeStart(
+                stream.Aggregate?.RecentStarts ?? [], now, CardIdentificationRules.MaximumStarts) is { } retryAfter)
+        {
+            // The latest start may be another copy of this request, saved after its id was looked up.
+            return await FindRepeatedAsync(session, character, cards.Kind, request, cancellationToken)
+                   ?? Refused(CardIdentificationOutcome.TooManyStarts) with { RetryAfter = retryAfter };
+        }
+
         var started = new CardIdentificationStarted(Guid.NewGuid(), character.CharacterId, character.CharacterSessionId,
-            cards.Kind, copy.CopyId, card, wait, timeProvider.GetUtcNow());
+            cards.Kind, copy.CopyId, card, wait, now);
         stream.AppendOne(started);
         requests.SaveResult(session, request, new SavedClientRequest(started.IdentificationId, RecordVersion: 1));
         return await session.TrySaveFirstAsync(cancellationToken)
             ? await GetAsync(character, cards.Kind, started.IdentificationId, CancellationToken.None)
             : null;
+    }
+
+    /// <returns>The answer to a request id used before, or <see langword="null"/> when it is new.</returns>
+    private async Task<CardIdentificationAnswer?> FindRepeatedAsync(IQuerySession session, IdentifyingCharacter character,
+        CopySubjectKind cardKind, ClientRequest request, CancellationToken cancellationToken)
+    {
+        var (match, first) = await ClientRequestStore.FindAsync(session, request, cancellationToken);
+        return match switch
+        {
+            ClientRequestMatch.New => null,
+            ClientRequestMatch.Repeated when first is not null =>
+                await ReadAsync(session, character, cardKind, first.RecordId, cancellationToken),
+            _ => Refused(CardIdentificationOutcome.RequestIdInUse)
+        };
     }
 
     private async Task<CardIdentificationAnswer> ReadAsync(IQuerySession session, IdentifyingCharacter character,
