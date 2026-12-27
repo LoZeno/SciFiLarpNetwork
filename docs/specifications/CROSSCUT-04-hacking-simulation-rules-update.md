@@ -33,7 +33,7 @@ Approved with the user on 2026-12-26. It stays strictly for show: there is no ra
 
 - The number of keys is the SPEC-26 `encryptionKeys` for the chosen level: 90 keys for each level with the default settings.
 - Every accepted key counts, whichever it is. A held key counts once.
-- The keystroke cap applies, with the same cue. So each level takes at least the set time.
+- The keystroke cap applies, with the same cue. The last key counts only when the set time has passed since the first one, so each level takes at least that time, also for a player who types at the cap from the start.
 - The progress bar fills in proportion to the keys pressed and is full when the number is reached.
 - The keypad works the same way.
 - The server sends the cap and the seconds per level with the opened request. A change to the settings during a game does not change that game.
@@ -43,7 +43,7 @@ Approved with the user on 2026-12-26. It stays strictly for show: there is no ra
 ### How long a request lasts
 
 - A request still lasts 5 minutes when it is made and after it is approved.
-- Opening it on the Computer screen, or choosing **Approve it myself**, gives it 5 minutes plus twice the shortest time of the helper's own level, once. With the default settings a level 4 helper gets 9 minutes. So a slow typist at a high level never loses the request during the game.
+- Opening it on the Computer screen, or choosing **Approve it myself**, gives it 5 minutes plus the time the keys of the helper's own level take at a slow pace, once. The slow pace is 1.5 keys per second, or half the keystroke cap when that is less. With the default settings that is twice the shortest time, so a level 4 helper gets 9 minutes. With a cap of 20 the same helper has 2,400 keys and gets 31 minutes 40 seconds. So a slow typist at a high level never loses the request during the game, whatever the cap.
 
 ## Demonstration page
 
@@ -64,10 +64,10 @@ The page stays unlinked and direct-route-only (`/theatrical-hacking-test`), loca
 - A device clock ahead of or behind the server does not change the time shown, with a test for each.
 - The demonstration page's formulas match the SPEC-26 test vectors, a level below 1 cannot start, and difficulty, level, penalties, and cap have no upper limit in the code.
 - A level 1 encryption needs 90 accepted keys with the default settings and a level 4 one 360. Half the keys fill half the bar. The bar is full only at the last key.
-- Keys faster than the cap do not count in the encryption game, so level 1 cannot end before 30 seconds, with a test that types faster.
+- Keys faster than the cap do not count in the encryption game, and the last key waits for the set time, so level 1 cannot end before 30 seconds after the first key, with a test that types faster.
 - A level 4 helper can give level 2; a request for level 5 is refused with `errors.encryptionLevelNotAllowed`, with API tests for a helper and for **Approve it myself**.
 - A changed cap or time in the Game settings applies to the next game and not to one already running.
-- An opened request outlives a game played at half the cap, at the helper's highest level, with an API test at level 10.
+- An opened request outlives a game played at half the cap, at the helper's highest level, with an API test at level 10. With a cap of 20, it outlives a level 4 game played at 3 keys per second, with an API test.
 - The apostrophe handling, focus behavior, keypad, timer, accessibility, localization, and inert-code requirements of CROSSCUT-02 still pass.
 
 ## Verification

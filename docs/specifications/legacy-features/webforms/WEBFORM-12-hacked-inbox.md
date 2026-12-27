@@ -49,6 +49,7 @@ Two pages list the target's incoming and outgoing messages, including entries de
 - The hacker cannot reply, hide or add a contact.
 - **Copy to datapad** copies an open message, title and body, by the SPEC-68 rules. Each attachment is copied on its own.
 - Opening and copying are each recorded with the hacker, the message and the time, for the Hacking log and for tracking ([SPEC-70](../../SPEC-70-breach-alerts-and-tracking.md)). A level 0 message counts as opened when the hacker reads it, not when the list shows it.
+- Copying an attachment is recorded as its own action on the message. The Hacking log shows the attachment's title, as for any file; a tracking finding never does.
 
 ## Acceptance criteria
 
@@ -62,7 +63,7 @@ Two pages list the target's incoming and outgoing messages, including entries de
 - A message hidden, or an inbox whose level is raised, during the breach follows its new state at the next request.
 - Message and attachment copies arrive on the datapad with their media. Refusals and repeats behave as in [WEBFORM-11](WEBFORM-11-hacked-files.md).
 - Paging, an empty view, a long message and an ended breach are clear and accessible.
-- Openings and copies are in the Hacking log.
+- Openings and copies are in the Hacking log. A copied attachment is there with its title and its message, with a test.
 - All labels and messages are in English and Italian.
 
 ## Verification

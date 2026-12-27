@@ -34,6 +34,7 @@ Approved with the user on 2026-12-26.
 
 ### The game and saving
 
+- The answer that lists the levels offered for the chosen item also carries the keystroke cap and the seconds per level. The client keeps them for that game, so a change to the settings applies to the next one.
 - The character plays the show-only minigame. When the server accepts the result, the new level is saved at once and the screen shows **ENCRYPTED**. There is no owner to confirm.
 - The saving carries a client request id, by the WEBFORM-22 rules, with **Try again** after a lost answer.
 - The server checks again when it saves: the flag, the character's own level, that the item is still open for them, that the datapad is read-write, and that the level is still higher than the effective one. When the item was changed or removed meanwhile, nothing is saved and `errors.changedOnAnotherDevice` is shown.
@@ -57,6 +58,7 @@ Approved with the user on 2026-12-26.
 - After a colleague hacks a locked datapad, a character with only Access Cybersecurity still finds it locked and cannot encrypt it, with an API test.
 - In a datapad encrypted at level 4, a game master raises a level 0 file to 6: the encrypting character then needs a challenge at 6 for it. One moved to another folder that is open for them opens with that folder; one moved into a folder that is a gate locked for them does not. Each has a test.
 - A level above the character's own is refused.
+- The answer with the levels carries the cap and the seconds per level in force, with an API test after a change of the settings. A game already running keeps its own.
 - A character who encrypts a level 0 datapad at level 4 still finds its level 3 folder locked, and opens it only by a challenge at level 3, which is not refused. A level 2 file in that folder opens with it. Another character who hacks the datapad at level 4 finds that folder open. Each has a test.
 - An encrypted file that is deleted and restored is read again by the character who encrypted it when it is back in its folder, and not when it went to the top. Each has a test.
 - A character who hacks a file and then encrypts it still reads it, also on the next game day, with a test.

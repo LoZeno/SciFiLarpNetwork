@@ -29,7 +29,7 @@ This row builds the screen with the entries of the challenge itself ([CROSSCUT-0
 - Each entry shows the time, who acted, what happened, the target, the network and device when there is one, and the difficulty and level of a challenge.
 - The one who acted is either a character, with its running number and name, or an administrator, with the account name: game masters also restore files, set levels, put stories back and remove flags. An entry nobody made, such as a breach that ran out, names the character it is about.
 - Targets are shown with real names, because only game masters read the log: for example the inbox address and the character it belongs to.
-- A file or folder is named by its title or name, and a story by its headline, though players may have written them. A message is named by the inbox it was opened in, its sender or recipients and its time, never by its title: game masters can read it on the Messages screen.
+- A file, a message's attachment or a folder is named by its title or name, and a story by its headline, though players may have written them. A message is named by the inbox it was opened in, its sender or recipients and its time, never by its title: game masters can read it on the Messages screen.
 - An entry never holds a plug code, an access code, the title of a message, or the body of a message, file or story.
 
 ### Screen

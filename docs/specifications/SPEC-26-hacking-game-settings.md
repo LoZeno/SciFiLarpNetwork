@@ -73,7 +73,7 @@ The hacking level changes the time available. The 3600-second ceiling is a fixed
 
 `encryptionKeys = max(1, maxKeystrokesPerSecond × encryptionSecondsPerLevel × encryptionLevel)`
 
-- The encryption minigame is for show only: any key counts, and it cannot fail. Its keys take at least `encryptionSecondsPerLevel` seconds for each level when typed at the cap. [CROSSCUT-04](CROSSCUT-04-hacking-simulation-rules-update.md) builds it.
+- The encryption minigame is for show only: any key counts, and it cannot fail. Its keys take at least `encryptionSecondsPerLevel` seconds for each level when typed at the cap, because the last key waits for that time. A higher cap means more keys, so the game takes longer for everyone who types slower than the cap. [CROSSCUT-04](CROSSCUT-04-hacking-simulation-rules-update.md) builds it.
 
 | Encryption level | Keys | Shortest time |
 |---|---|---|
@@ -154,7 +154,7 @@ The challenge alphabet is the one configured under CROSSCUT-03 (32 characters by
 - Store them in one event-sourced settings stream with a fixed, deterministic stream identifier, following [SPEC-24](SPEC-24-event-store-runtime.md). When no event exists, the defaults above are in force. Do not require a bootstrap event.
 - Every edit is an authorized, validated, auditable command that loads the stream with `FetchForWriting`, carries the expected version, and appends one event containing the complete new values. A stale edit is rejected with a conflict, never overwritten. “Restore defaults” is an edit that appends an event with the default values, so history is kept.
 - Every challenge copies the settings in force, and the settings stream version, into its initiation event. Editing the settings never changes a challenge that has already started.
-- Only administrators with write permission can change settings. Administrators with read permission can view them. The player client never reads or writes the settings. It receives only what a challenge returns (CROSSCUT-03).
+- Only administrators with write permission can change settings. Administrators with read permission can view them. The player client never reads or writes the settings. It receives only what a challenge returns (CROSSCUT-03), and, for an encryption, the keystroke cap and the seconds per level (CROSSCUT-04, [SPEC-67](SPEC-67-datapad-encryption.md)).
 
 ## Management application
 

@@ -85,8 +85,10 @@ Both are in the **Hacking** section of the Game settings. A breach keeps the val
 
 - **What was hacked:** one thing, the newest of the tracked span, that **no defender has found yet**, through this alert or another one about the same hacker's game day in that network. So a team can split the work and share its findings, and one defender alone is never sure of having seen everything.
   - Things are: an inbox or a Storage opened, a message, folder or file opened or copied, and a story changed. [SPEC-56](SPEC-56-planting-fake-news.md) adds a planted story. A level 0 thing counts like any other.
-  - A thing counts once for the game day, at the last time in the tracked span the hacker did something with it. When it was found already, doing it again does not bring it back.
-  - The finding shows what was done, when, and to what:
+  - A thing counts once for the game day, at the last time in the tracked span the hacker did something with it. When it was found already, doing the same again does not bring it back, but doing something new to it does: a file found as opened can be found once more when it is copied later.
+  - The finding shows to what it was done, and each kind of action the hacker did to it in the tracked span, with its last time: opened, copied, attachment copied, changed, planted. So opening a file again does not hide that it was copied.
+  - Copying an attachment is an action on its message, not a thing of its own. The finding says “an attachment was copied” (Italian “è stato copiato un allegato”), without its title.
+  - The things are shown so:
 
     | Thing | Shown as |
     |---|---|
@@ -119,6 +121,8 @@ Both are in the **Hacking** section of the Game settings. A breach keeps the val
 - The difficulty has a test for no plug, a boost of 0.5, a guarantee plug above and one below the hacker's level, and a plug used after the alert. A stronger plug used during a tracking challenge leaves its win as it is and raises the next one, with a test.
 - A tab closed after 1:30 gives no roll. One that comes back 1:40 later has a total of 3:10 and gives one roll. Each has a test.
 - Two defenders who win at the same moment find different things. Three things and two defenders take three wins in all.
+- A file opened, found, and then copied is found again, with both actions. One copied and then opened again shows both. A story planted and then changed shows both. A file opened, found, and opened again is not found again. Each has a test.
+- A finding for a copied attachment names the message and holds no attachment title, with an API test.
 - A finding never holds a character name, a locked or open message's title, or any text, with an API test for each kind of thing.
 - A character without the alert, without Access Cybersecurity, or signed in to another network is refused, as is an alert of a past event.
 - **Track the origin** is offered only for a remote breach, and its win gives the device name.
