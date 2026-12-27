@@ -15,8 +15,9 @@ namespace SciFiLarpNetwork.Management.ViewModels.GameSettings;
 public sealed class HackingPreviewViewModel : ObservableViewModel
 {
     private readonly GameSettingsScreenViewModel _screen;
-    private Question? _next;
+    private Question? _latest;
     private bool _isAsking;
+    private bool _isUpdating;
     private string? _message;
 
     internal HackingPreviewViewModel(GameSettingsScreenViewModel screen)
@@ -42,6 +43,17 @@ public sealed class HackingPreviewViewModel : ObservableViewModel
 
     public bool HasMessage => Message is not null;
 
+    /// <summary>Whether what is shown belongs to earlier values, because the answer to the latest ones is under way.</summary>
+    public bool IsUpdating
+    {
+        get => _isUpdating;
+        private set
+        {
+            _isUpdating = value;
+            OnPropertyChanged();
+        }
+    }
+
     public string Heading => Translate("preview");
 
     public string Hint => Translate("previewHint");
@@ -62,7 +74,13 @@ public sealed class HackingPreviewViewModel : ObservableViewModel
     /// <param name="values">The edited values, or <see langword="null"/> while one is not valid.</param>
     internal async Task ShowAsync(SirenAction action, JsonElement? values)
     {
-        _next = new Question(action, values);
+        _latest = values is { } asked ? new Question(action, asked) : null;
+        IsUpdating = _latest is not null;
+        if (_latest is null)
+        {
+            Show([], Translate("previewNeedsValidValues"));
+        }
+
         if (_isAsking)
         {
             return;
@@ -71,9 +89,8 @@ public sealed class HackingPreviewViewModel : ObservableViewModel
         _isAsking = true;
         try
         {
-            while (_next is { } question)
+            while (IsUpdating && _latest is { } question)
             {
-                _next = null;
                 await AnswerAsync(question);
             }
         }
@@ -98,15 +115,10 @@ public sealed class HackingPreviewViewModel : ObservableViewModel
 
     private async Task AnswerAsync(Question question)
     {
-        if (question.Values is not { } values)
+        var (preview, failure) = await _screen.PreviewAsync(question.Action, question.Values);
+        if (ReferenceEquals(question, _latest))
         {
-            Show([], Translate("previewNeedsValidValues"));
-            return;
-        }
-
-        var (preview, failure) = await _screen.PreviewAsync(question.Action, values);
-        if (_next is null)
-        {
+            IsUpdating = false;
             Show(
                 preview is null
                     ? []
@@ -152,5 +164,5 @@ public sealed class HackingPreviewViewModel : ObservableViewModel
 
     private static string Number(long value) => value.ToString(CultureInfo.CurrentCulture);
 
-    private sealed record Question(SirenAction Action, JsonElement? Values);
+    private sealed record Question(SirenAction Action, JsonElement Values);
 }

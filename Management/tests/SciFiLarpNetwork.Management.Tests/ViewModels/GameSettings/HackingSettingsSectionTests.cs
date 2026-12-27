@@ -226,6 +226,74 @@ public sealed class HackingSettingsSectionTests
     }
 
     [Fact]
+    public async Task TableIsMarkedWhileItsAnswerIsUnderWay()
+    {
+        var api = new FakeGameSettingsApi();
+        var section = await LoadedAsync(api);
+        api.PreviewGate = new TaskCompletionSource();
+
+        Number(section, HitsBase).Text = "10";
+
+        Assert.True(section.Preview!.IsUpdating);
+    }
+
+    [Fact]
+    public async Task TableStaysMarkedUntilTheLatestAnswer()
+    {
+        var api = new FakeGameSettingsApi();
+        var section = await LoadedAsync(api);
+        var first = api.PreviewGate = new TaskCompletionSource();
+        Number(section, HitsBase).Text = "10";
+        Number(section, HitsBase).Text = "20";
+        api.PreviewGate = new TaskCompletionSource();
+
+        first.SetResult();
+
+        Assert.True(section.Preview!.IsUpdating);
+    }
+
+    [Fact]
+    public async Task MarkGoesAwayWithTheLatestAnswer()
+    {
+        var api = new FakeGameSettingsApi();
+        var section = await LoadedAsync(api);
+        var gate = api.PreviewGate = new TaskCompletionSource();
+        Number(section, HitsBase).Text = "10";
+
+        gate.SetResult();
+
+        Assert.False(section.Preview!.IsUpdating);
+    }
+
+    [Fact]
+    public async Task InvalidNumberIsExplainedWhileAnAnswerIsUnderWay()
+    {
+        var api = new FakeGameSettingsApi();
+        var section = await LoadedAsync(api);
+        api.PreviewGate = new TaskCompletionSource();
+        Number(section, HitsBase).Text = "10";
+
+        Number(section, HitsBase).Text = "x";
+
+        Assert.Equal((false, false, "Correct the values above to see the table."),
+            (section.Preview!.HasRows, section.Preview.IsUpdating, section.Preview.Message));
+    }
+
+    [Fact]
+    public async Task LateAnswerNeverReplacesTheReasonForAnInvalidNumber()
+    {
+        var api = new FakeGameSettingsApi();
+        var section = await LoadedAsync(api);
+        var gate = api.PreviewGate = new TaskCompletionSource();
+        Number(section, HitsBase).Text = "10";
+        Number(section, HitsBase).Text = "x";
+
+        gate.SetResult();
+
+        Assert.False(section.Preview!.HasRows);
+    }
+
+    [Fact]
     public async Task LateAnswerNeverReplacesTheLatestValues()
     {
         var api = new FakeGameSettingsApi();

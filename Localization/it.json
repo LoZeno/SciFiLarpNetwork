@@ -1784,7 +1784,7 @@
   "gameSettings.biochemistryLab": "Laboratorio biochimico",
   "gameSettings.technicalWorkbench": "Banco tecnico",
   "gameSettings.hacking": "Hacking",
-  "gameSettings.hackingHint": "Le regole dell'hacking e del gioco di cifratura. Una modifica vale solo per le sfide e le cifrature iniziate dopo; Mostra i livelli agli hacker vale subito.",
+  "gameSettings.hackingHint": "Le regole dell'hacking e del gioco di cifratura. Il gioco non usa ancora questi valori: vengono salvati per un aggiornamento successivo.",
   "gameSettings.penaltyCharacterCount": "Caratteri penalità",
   "gameSettings.maxKeystrokesPerSecond": "Limite di digitazione (tasti al secondo)",
   "gameSettings.requiredHitsBase": "Colpi di base",

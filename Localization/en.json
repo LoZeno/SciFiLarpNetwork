@@ -1784,7 +1784,7 @@
   "gameSettings.biochemistryLab": "Biochemistry lab",
   "gameSettings.technicalWorkbench": "Technical workbench",
   "gameSettings.hacking": "Hacking",
-  "gameSettings.hackingHint": "The rules of hacking and of the encryption game. A change applies only to challenges and encryptions started afterwards; Show levels to hackers applies at once.",
+  "gameSettings.hackingHint": "The rules of hacking and of the encryption game. The game does not use these values yet: they are saved for a later update.",
   "gameSettings.penaltyCharacterCount": "Penalty characters",
   "gameSettings.maxKeystrokesPerSecond": "Keystroke cap (keys per second)",
   "gameSettings.requiredHitsBase": "Hits base",

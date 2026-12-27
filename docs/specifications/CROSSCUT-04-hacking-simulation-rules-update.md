@@ -37,6 +37,7 @@ Approved with the user on 2026-12-26. It stays strictly for show: there is no ra
 - The progress bar fills in proportion to the keys pressed and is full when the number is reached.
 - The keypad works the same way.
 - The server sends the cap and the seconds per level with the opened request. A change to the settings during a game does not change that game.
+- The Hacking section of the Game settings (`gameSettings.hackingHint`) says that the encryption game uses its values, and that the hacking values wait for CROSSCUT-03.
 - The server does not check the keys or the time, because the game decides nothing. Leaving the panel stops the game and gives nothing.
 - When the keys are pressed, the client sends the approval by the WEBFORM-22 rules, with **ENCRYPTED**, **Try again** and the refusals as before.
 
