@@ -7,6 +7,7 @@ import { SubstanceFacts } from './SubstanceFacts';
 const substanceCards: CardKind<IdentifiedSubstance> = {
   relation: substanceIdentificationRelation,
   actionName: 'identify-substance',
+  cardClass: 'identified-substance',
   words: {
     title: 'substanceIdentification.identifySubstance',
     scan: 'substanceIdentification.scan',

@@ -159,7 +159,7 @@ internal sealed class WorkbenchProductService(
             }
 
             requests.SaveResult(session, request, new SavedClientRequest(productId, product.Version + 1));
-            if (await TrySaveAsync(session, cancellationToken))
+            if (await session.TrySaveFirstAsync(cancellationToken))
             {
                 return await ReadAsync(productId, CancellationToken.None);
             }
@@ -230,22 +230,6 @@ internal sealed class WorkbenchProductService(
 
     private static WorkbenchProductOutcome RefusalOfClosed(WorkbenchProductState state) =>
         state == WorkbenchProductState.HandedOver ? WorkbenchProductOutcome.AlreadyHandedOver : WorkbenchProductOutcome.Cancelled;
-
-    /// <returns>
-    /// <see langword="false"/> when another change of the product or its card, or another copy of this request, was saved
-    /// first.
-    /// </returns>
-    private static async Task<bool> TrySaveAsync(IDocumentSession session, CancellationToken cancellationToken)
-    {
-        try
-        {
-            return await session.TrySaveChangesAsync(cancellationToken);
-        }
-        catch (Exception exception) when (exception is ExistingStreamIdCollisionException or DocumentAlreadyExistsException)
-        {
-            return false;
-        }
-    }
 
     private static string ActionName(WorkbenchProductAction action) =>
         action switch

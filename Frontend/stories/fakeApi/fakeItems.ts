@@ -3,9 +3,9 @@ import {
   FakeCardIdentification,
   identificationResource,
   type FakeCard,
+  type FakeCardsOptions,
 } from './fakeCardIdentification';
 import { itemQrCode, sampleQrCode } from './fakeDatapads';
-import { sirenResponse } from './sirenResources';
 
 export const itemIdentificationPath = '/api/v1/device/item-identification';
 
@@ -51,7 +51,7 @@ export function sampleItem(values: Partial<FakeItem> = {}): FakeItem {
 export type FakeItems = FakeCardIdentification<FakeItem>;
 
 /** The server's items as a player identifies them; the card of the sample datapad is known, but is no item. */
-export function fakeItems(stored?: readonly FakeItem[]): FakeItems {
+export function fakeItems(options?: FakeCardsOptions<FakeItem>): FakeItems {
   return new FakeCardIdentification(
     {
       path: itemIdentificationPath,
@@ -59,21 +59,19 @@ export function fakeItems(stored?: readonly FakeItem[]): FakeItems {
         name: 'identify-item',
         title: 'Identify item',
       }),
-      identify: (item) => sirenResponse(itemResource(item)),
+      identify: (item) => ({ card: itemResource(item) }),
       otherCard: { qrCode: sampleQrCode, error: 'errors.notAnItem' },
     },
-    stored,
+    options,
   );
 }
 
 function itemResource(item: FakeItem) {
   return {
     class: ['identified-item'],
+    rel: ['urn:scifilarnetwork:rels:identified-item'],
     properties: itemFacts(item),
-    links: [
-      { rel: [itemIdentificationRelation], href: itemIdentificationPath },
-      ...itemImageLinks(item),
-    ],
+    links: itemImageLinks(item),
   };
 }
 

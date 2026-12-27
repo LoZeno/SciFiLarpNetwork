@@ -1,6 +1,7 @@
 import type { FakeContact, Interruption } from './fakeContacts';
 import type { FakeDatapad } from './fakeDatapads';
 import type { FakeEncryptionOptions } from './fakeEncryption';
+import type { FakeCardsOptions } from './fakeCardIdentification';
 import type { FakeItem } from './fakeItems';
 import type { FakeMessage } from './fakeMailbox';
 import type { FakeMedicalAnalysesOptions } from './fakeMedicalAnalyses';
@@ -135,11 +136,10 @@ export interface FakeProductsScenario {
   readonly interruption?: Interruption;
 }
 
-export interface FakeCardsScenario<Card> {
-  readonly stored?: readonly Card[];
+export interface FakeCardsScenario<Card> extends FakeCardsOptions<Card> {
   /** Answers every picture of these cards as if its file were missing. */
   readonly picturesMissing?: boolean;
-  /** What happens to requests: `GET` for the screen or `POST /identifications`. */
+  /** What happens to requests: `GET` for the screen, `POST /identifications` or `GET /identifications/:id`. */
   readonly interruptions?: Readonly<Record<string, Interruption>>;
 }
 

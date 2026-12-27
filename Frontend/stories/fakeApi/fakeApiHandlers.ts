@@ -363,13 +363,13 @@ export function fakeApiHandlers(scenario: FakeApiScenario, theme: () => string):
     http.all(`*${datapadsPath}`, ({ request }) => answerDatapads(request)),
     http.all(`*${datapadsPath}/*`, ({ request }) => answerDatapads(request)),
     ...cardIdentificationHandlers(
-      fakeItems(scenario.items?.stored),
+      fakeItems(scenario.items),
       scenario.items,
       itemIdentificationPath,
       itemImagesPath,
     ),
     ...cardIdentificationHandlers(
-      fakeSubstances(scenario.substances?.stored, scenario.substances?.readableRoles),
+      fakeSubstances(scenario.substances, scenario.substances?.readableRoles),
       scenario.substances,
       substanceIdentificationPath,
       substanceImagesPath,

@@ -37,7 +37,7 @@ function openPage(
   {
     locale = 'en',
     page = 'identify-item',
-    items = fakeItems([sampleItem(item)]),
+    items = fakeItems({ stored: [sampleItem(item)] }),
     hasFeature = true,
   }: {
     readonly locale?: TestLocale;
@@ -388,7 +388,7 @@ describe('Identify item page (WEBFORM-19)', () => {
     openPage(
       {},
       {
-        items: fakeItems([sampleItem()]).interrupt('GET', {
+        items: fakeItems({ stored: [sampleItem()] }).interrupt('GET', {
           status: 500,
           code: 'errors.requestFailed',
         }),

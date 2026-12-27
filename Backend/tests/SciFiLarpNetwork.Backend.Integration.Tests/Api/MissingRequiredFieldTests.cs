@@ -59,7 +59,24 @@ public sealed class MissingRequiredFieldTests(AdministratorAuthenticationFactory
             },
             {
                 "PUT", $"{ApiPath}/game-settings/wait-times",
-                """{"version":0,"medicalAnalysisSeconds":30,"medicalChemistryLabSeconds":45,"biochemistryLabSeconds":45}"""
+                """
+                {"version":0,"medicalAnalysisSeconds":30,"medicalChemistryLabSeconds":45,"biochemistryLabSeconds":45,
+                "itemIdentificationSeconds":5,"substanceIdentificationSeconds":5}
+                """
+            },
+            {
+                "PUT", $"{ApiPath}/game-settings/wait-times",
+                """
+                {"version":0,"medicalAnalysisSeconds":30,"medicalChemistryLabSeconds":45,"biochemistryLabSeconds":45,
+                "technicalWorkbenchSeconds":45,"substanceIdentificationSeconds":5}
+                """
+            },
+            {
+                "PUT", $"{ApiPath}/game-settings/wait-times",
+                """
+                {"version":0,"medicalAnalysisSeconds":30,"medicalChemistryLabSeconds":45,"biochemistryLabSeconds":45,
+                "technicalWorkbenchSeconds":45,"itemIdentificationSeconds":5}
+                """
             },
             {
                 "PUT", $"{ApiPath}/game-settings/failure-uses-up-inputs",

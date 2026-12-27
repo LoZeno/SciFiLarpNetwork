@@ -247,7 +247,8 @@ SCENES = {
     "contacts": Scene(contacts, page_of("contacts"), "Kira Nox"),
     "storage": Scene(storage, page_of("storage"), "Kira Nox"),
     "web-datapads": Scene(datapads, page_of("datapads"), "Kira Nox"),
-    "web-identify-item": Scene(identify_item, page_of("identify-item"), "Kira Nox"),
+    # A character identifies one card at a time, and scenes play side by side, so these two need different characters.
+    "web-identify-item": Scene(identify_item, page_of("identify-item"), "Jade Moro"),
     "web-identify-substance": Scene(identify_substance, page_of("identify-substance"), "Kira Nox"),
     "web-medical-analysis": Scene(medical_analysis, page_of("medical-analysis"), "Odo Rell"),
     "web-medical-chemistry-lab": Scene(make_product("salt", "moss"), page_of("medical-chemistry-lab"), "Vex Tarn"),

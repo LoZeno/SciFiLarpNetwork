@@ -11,8 +11,11 @@ public sealed record WaitTimesSaveRequest(
     [property: JsonRequired] int MedicalAnalysisSeconds,
     [property: JsonRequired] int MedicalChemistryLabSeconds,
     [property: JsonRequired] int BiochemistryLabSeconds,
-    [property: JsonRequired] int TechnicalWorkbenchSeconds)
+    [property: JsonRequired] int TechnicalWorkbenchSeconds,
+    [property: JsonRequired] int ItemIdentificationSeconds,
+    [property: JsonRequired] int SubstanceIdentificationSeconds)
 {
     public WaitTimes ToValues() =>
-        new(MedicalAnalysisSeconds, MedicalChemistryLabSeconds, BiochemistryLabSeconds, TechnicalWorkbenchSeconds);
+        new(MedicalAnalysisSeconds, MedicalChemistryLabSeconds, BiochemistryLabSeconds, TechnicalWorkbenchSeconds,
+            ItemIdentificationSeconds, SubstanceIdentificationSeconds);
 }

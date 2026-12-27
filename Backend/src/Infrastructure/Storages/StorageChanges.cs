@@ -140,7 +140,7 @@ internal sealed partial class StorageChanges(
 
         var saved = decision.Unchanged ?? Append(session, owner, streamId, stream, decision);
         requests.SaveResult(session, request, new SavedClientRequest(saved.ItemId, saved.Version));
-        return await TrySaveAsync(session, cancellationToken) ? Success(saved) : null;
+        return await session.TrySaveFirstAsync(cancellationToken) ? Success(saved) : null;
     }
 
     /// <summary>A Storage never used before starts with its random identifier, at version 1.</summary>
@@ -193,21 +193,6 @@ internal sealed partial class StorageChanges(
     {
         var (match, first) = await ClientRequestStore.FindAsync(session, request, cancellationToken);
         return match == ClientRequestMatch.New ? Failure(refusal) : Known(match, first);
-    }
-
-    /// <returns>
-    /// <see langword="false"/> when the Storage moved on, or it was started or another copy of this request was saved first.
-    /// </returns>
-    private static async Task<bool> TrySaveAsync(IDocumentSession session, CancellationToken cancellationToken)
-    {
-        try
-        {
-            return await session.TrySaveChangesAsync(cancellationToken);
-        }
-        catch (Exception exception) when (exception is ExistingStreamIdCollisionException or DocumentAlreadyExistsException)
-        {
-            return false;
-        }
     }
 
     private static StorageResult<SavedStorageItem> Known(ClientRequestMatch match, SavedClientRequest? first) =>

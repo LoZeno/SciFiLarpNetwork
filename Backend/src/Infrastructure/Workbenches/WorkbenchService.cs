@@ -151,7 +151,7 @@ internal sealed class WorkbenchService(
             mix.ProductKind, mix.ProductSubjectId, mix.RecipeLevel, level, waitSeconds, usesUp, now);
         stream.AppendOne(started);
         requests.SaveResult(session, request, new SavedClientRequest(started.AttemptId, RecordVersion: 1));
-        return await TrySaveAsync(session, cancellationToken)
+        return await session.TrySaveFirstAsync(cancellationToken)
             ? WorkbenchAttemptAnswer.Of(new WorkbenchAttempt(started.AttemptId, now, waitSeconds, Result: null))
             : null;
     }
@@ -175,7 +175,7 @@ internal sealed class WorkbenchService(
         }
 
         stream.AppendOne(await session.CompleteAsync(attempt, now, cancellationToken));
-        if (!await TrySaveAsync(session, cancellationToken))
+        if (!await session.TrySaveFirstAsync(cancellationToken))
         {
             return null;
         }
@@ -257,22 +257,6 @@ internal sealed class WorkbenchService(
         }
 
         return WorkbenchAttemptAnswer.Refused(WorkbenchAnswerOutcome.ConcurrentChange);
-    }
-
-    /// <returns>
-    /// <see langword="false"/> when another change of the character or of a card, another copy of this request, or a
-    /// product with the same pickup code was saved first.
-    /// </returns>
-    private static async Task<bool> TrySaveAsync(IDocumentSession session, CancellationToken cancellationToken)
-    {
-        try
-        {
-            return await session.TrySaveChangesAsync(cancellationToken);
-        }
-        catch (Exception exception) when (exception is ExistingStreamIdCollisionException or DocumentAlreadyExistsException)
-        {
-            return false;
-        }
     }
 
     private static string StartAction(Workbench workbench) => $"workbench/{workbench}/start";

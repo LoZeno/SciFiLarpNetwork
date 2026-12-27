@@ -1,22 +1,20 @@
 import { Fragment } from 'react';
 import { LoadingSign } from '../hud/Crt';
 import { HudButton } from '../hud/HudButton';
-import { StatusMessage } from '../hud/StatusMessage';
 import { TitledPanel } from '../hud/TitledPanel';
 import { useLocale } from '../i18n/LocaleProvider';
-import { errorMessageKey } from '../i18n/messages';
 import { Fact } from '../identification/Fact';
-import { LoadFailure } from '../networks/PlayerShell';
-import type { AnalysisFinding } from './medicalAnalysis';
-import type { ResultFailure, ShownAnalysis } from './useMedicalAnalysis';
+import { ResultFailureMessage } from '../waiting/ResultFailureMessage';
+import type { ShownRun } from '../waiting/useWaitedResult';
+import type { AnalysisFinding, MedicalAnalysis } from './medicalAnalysis';
 
 /** A running analysis, and then what it found, in a panel in front of the code entry. */
 export function AnalysisPanel({
-  shown: { analysis, failure },
+  shown: { run: analysis, failure },
   onAskAgain,
   onClose,
 }: {
-  readonly shown: ShownAnalysis;
+  readonly shown: ShownRun<MedicalAnalysis>;
   readonly onAskAgain: () => void;
   readonly onClose: () => void;
 }) {
@@ -26,7 +24,7 @@ export function AnalysisPanel({
   return (
     <div className="front-panel">
       <TitledPanel title={t('medicalAnalysis.medicalAnalysis')} className="network-panel">
-        {failure !== null && <Failure failure={failure} onAskAgain={onAskAgain} />}
+        {failure !== null && <ResultFailureMessage failure={failure} onAskAgain={onAskAgain} />}
         {failure === null && analysis.finding === null && (
           <>
             <p role="status">{t('medicalAnalysis.running')}</p>
@@ -42,23 +40,6 @@ export function AnalysisPanel({
         </div>
       </TitledPanel>
     </div>
-  );
-}
-
-function Failure({
-  failure: { code, isFinal },
-  onAskAgain,
-}: {
-  readonly failure: ResultFailure;
-  readonly onAskAgain: () => void;
-}) {
-  const { t } = useLocale();
-  return isFinal ? (
-    <StatusMessage kind="error">
-      <p>{t(errorMessageKey(code))}</p>
-    </StatusMessage>
-  ) : (
-    <LoadFailure code={code} onRetry={onAskAgain} />
   );
 }
 

@@ -14,9 +14,9 @@ public sealed class WaitTimesServiceTests(AdministratorAuthenticationFactory fac
 {
     protected override WaitTimes Defaults => WaitTimes.Default;
 
-    protected override WaitTimes Changed { get; } = new(0, 600, 10, 20);
+    protected override WaitTimes Changed { get; } = new(0, 600, 10, 20, 0, 600);
 
-    protected override WaitTimes OtherwiseChanged { get; } = new(1, 2, 3, 4);
+    protected override WaitTimes OtherwiseChanged { get; } = new(1, 2, 3, 4, 5, 6);
 
     protected override Guid StreamId => WaitTimesDocument.StreamId;
 

@@ -21,7 +21,9 @@ internal sealed class FakeGameSettingsApi : IManagementApiClient
         ["medicalAnalysisSeconds"] = 30,
         ["medicalChemistryLabSeconds"] = 45,
         ["biochemistryLabSeconds"] = 45,
-        ["technicalWorkbenchSeconds"] = 45
+        ["technicalWorkbenchSeconds"] = 45,
+        ["itemIdentificationSeconds"] = 5,
+        ["substanceIdentificationSeconds"] = 5
     });
 
     public FakeGameSettingsSection FailureUsesUpInputs { get; } = new(

@@ -45,14 +45,19 @@ function openPage(
     page = 'identify-substance',
     hasFeature = true,
     readableRoles,
+    waitSeconds = 0,
   }: {
     readonly locale?: TestLocale;
     readonly page?: string;
     readonly hasFeature?: boolean;
     readonly readableRoles?: readonly FakeSubstance['role'][];
+    readonly waitSeconds?: number;
   } = {},
 ): World {
-  const substances = fakeSubstances([sampleSubstance(substance), sampleToxin()], readableRoles);
+  const substances = fakeSubstances(
+    { stored: [sampleSubstance(substance), sampleToxin()], waitSeconds },
+    readableRoles,
+  );
   const features = hasFeature ? [substanceIdentificationFeature] : [];
   return {
     substances,

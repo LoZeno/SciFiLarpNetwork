@@ -35,6 +35,15 @@ export async function expectText(context: StoryContext, key: MessageKey) {
   ).toBeVisible();
 }
 
+/** Waits longer for the text, which comes after a wait of a second. */
+export async function expectAfterWait(context: StoryContext, key: MessageKey) {
+  await expect(
+    await within(context.canvasElement).findByText(storyText(context, key), undefined, {
+      timeout: 5000,
+    }),
+  ).toBeVisible();
+}
+
 export async function press(context: StoryContext, key: MessageKey) {
   await userEvent.click(
     await within(context.canvasElement).findByRole('button', { name: storyText(context, key) }),

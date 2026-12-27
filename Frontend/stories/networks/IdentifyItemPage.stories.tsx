@@ -9,7 +9,13 @@ import {
   sampleItem,
   type FakeItem,
 } from '../fakeApi/fakeItems';
-import { expectText, identifyCardStory, press, typeCode } from '../support/identifyCardStory';
+import {
+  expectAfterWait,
+  expectText,
+  identifyCardStory,
+  press,
+  typeCode,
+} from '../support/identifyCardStory';
 
 const meta = {
   title: 'Player/Identify item',
@@ -130,4 +136,55 @@ export const UnknownCode: Story = {
 export const CouldNotLoad: Story = {
   parameters: at({}, { interruptions: { GET: failure(500, 'errors.requestFailed') } }),
   play: (context) => expectText(context, 'common.retry'),
+};
+
+export const Running: Story = {
+  parameters: at({}, { waitSeconds: 600 }),
+  play: async (context) => {
+    await typeCode(context, itemPrintedCode);
+    await expectText(context, 'cardIdentification.running');
+  },
+};
+
+export const TooManyStarts: Story = {
+  parameters: at(
+    {},
+    {
+      interruptions: {
+        'POST /identifications': failure(429, 'errors.tooManyIdentifications'),
+      },
+    },
+  ),
+  play: async (context) => {
+    await typeCode(context, itemPrintedCode);
+    await expectText(context, 'errors.tooManyIdentifications');
+  },
+};
+
+/** Another device started an identification for the same character. */
+export const Stopped: Story = {
+  parameters: at(
+    {},
+    {
+      waitSeconds: 1,
+      interruptions: {
+        'GET /identifications/:id': failure(410, 'errors.identificationStopped'),
+      },
+    },
+  ),
+  play: async (context) => {
+    await typeCode(context, itemPrintedCode);
+    await expectAfterWait(context, 'errors.identificationStopped');
+  },
+};
+
+export const ResultNotReceived: Story = {
+  parameters: at(
+    {},
+    { waitSeconds: 1, interruptions: { 'GET /identifications/:id': 'requestLost' } },
+  ),
+  play: async (context) => {
+    await typeCode(context, itemPrintedCode);
+    await expectAfterWait(context, 'common.retry');
+  },
 };

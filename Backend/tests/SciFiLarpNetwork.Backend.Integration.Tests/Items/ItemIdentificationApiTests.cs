@@ -1,10 +1,12 @@
 using System.Net;
-using System.Text.Json;
 using SciFiLarpNetwork.Backend.Application.Items;
+using SciFiLarpNetwork.Backend.Domain.GameSettings;
 using SciFiLarpNetwork.Backend.Domain.Items;
+using SciFiLarpNetwork.Backend.Domain.Skills;
 using SciFiLarpNetwork.Backend.Tests.Integration.Api;
 using SciFiLarpNetwork.Backend.Tests.Integration.Contacts;
 using SciFiLarpNetwork.Backend.Tests.Integration.Copies;
+using SciFiLarpNetwork.Backend.Tests.Integration.NetworkSignIn;
 using SciFiLarpNetwork.Backend.Tests.Integration.Substances;
 using static SciFiLarpNetwork.Backend.Tests.Integration.Devices.DeviceApi;
 using static SciFiLarpNetwork.Backend.Tests.Integration.Items.ItemTestData;
@@ -19,6 +21,8 @@ public sealed class ItemIdentificationApiTests(AdministratorAuthenticationFactor
     private readonly ItemTestData items = new(factory);
 
     private readonly SubstanceTestData substances = new(factory);
+
+    private readonly GameFlagTestData gameFlags = new(factory);
 
     [Fact]
     public async Task HomeOffersIdentifyingItemsWithoutASkillOrAnInbox()
@@ -54,12 +58,11 @@ public sealed class ItemIdentificationApiTests(AdministratorAuthenticationFactor
         var cell = await items.ItemAsync("Power cell");
         var card = await CardAsync(await items.ItemAsync("Medkit", new ItemComponent(cell.ItemId, 2)));
 
-        using var response = await IdentifyAsync(kira, card.QrCode);
-        using var body = JsonDocument.Parse(await response.Content.ReadAsStringAsync(Token));
+        var identified = await IdentifiedAsync(kira, card.QrCode);
 
         Assert.Equal(
             ["charges", "description", "effect", "expiresOn", "isUsedUp", "name", "typeName"],
-            body.RootElement.GetProperty("properties").EnumerateObject().Select(property => property.Name).Order());
+            identified.Root.GetProperty("properties").EnumerateObject().Select(property => property.Name).Order());
     }
 
     [Fact]
@@ -69,7 +72,7 @@ public sealed class ItemIdentificationApiTests(AdministratorAuthenticationFactor
         var cell = await items.ItemAsync("Power cell");
         var card = await CardAsync(await items.ItemAsync("Medkit", new ItemComponent(cell.ItemId, 2)));
 
-        using var response = await IdentifyAsync(kira, card.QrCode);
+        using var response = await ResultAsync(kira, card.QrCode);
 
         Assert.DoesNotContain("Power cell", await response.Content.ReadAsStringAsync(Token), StringComparison.Ordinal);
     }
@@ -86,6 +89,46 @@ public sealed class ItemIdentificationApiTests(AdministratorAuthenticationFactor
         var identified = await IdentifiedAsync(kira, card.QrCode);
 
         Assert.Equal("Field kit", identified.Property("name").GetString());
+    }
+
+    [Fact]
+    public async Task ChangingTheItemDuringTheWaitLeavesTheResultUnchanged()
+    {
+        var kira = await Characters.SignedInAsync();
+        var item = await items.ItemAsync();
+        var identificationId = await StartedAsync(kira, (await CardAsync(item)).QrCode);
+        await items.Items.UpdateItemAsync(item.ItemId, item.Version,
+            Definition("Field kit", item.ItemTypeId, item.RarityId), Token);
+        PassTheWait();
+
+        Assert.Equal("Medkit", (await AskedCardAsync(kira, identificationId)).Property("name").GetString());
+    }
+
+    [Fact]
+    public async Task IdentifyingASubstanceStopsTheRunningIdentificationOfAnItem()
+    {
+        var kira = await Characters.SignedInAsync();
+        await gameFlags.BuySkillAsync(kira.Summary.CharacterId, GameFlag.GivesChemicalIdentification);
+        var running = await StartedAsync(kira, (await CardAsync()).QrCode);
+        using var other = await Characters.SendAsync(kira, HttpMethod.Post,
+            "/local/api/v1/device/substance-identification/identifications",
+            new { requestId = Guid.NewGuid(), code = await SubstanceQrCodeAsync() });
+
+        using var response = await AskAsync(kira, running);
+
+        Assert.Equal((HttpStatusCode.Created, Stopped), (other.StatusCode, await ErrorAsync(response)));
+    }
+
+    [Fact]
+    public async Task IdentificationOfAnotherCharacterCannotBeRead()
+    {
+        var kira = await Characters.SignedInAsync();
+        var zed = await Characters.SignedInAsync("Zed", "zed");
+        var identificationId = await StartedAsync(kira, (await CardAsync()).QrCode);
+
+        using var response = await AskAsync(zed, identificationId);
+
+        Assert.Equal(Stopped, await ErrorAsync(response));
     }
 
     [Fact]
@@ -144,6 +187,9 @@ public sealed class ItemIdentificationApiTests(AdministratorAuthenticationFactor
         var pictured = (await items.Images.SetImageAsync(item.ItemId, item.Version, picture, Token)).Value!;
         return (await CardAsync(pictured), pictured.ImageId!.Value);
     }
+
+    private protected override WaitTimes WithWait(int seconds) =>
+        WaitTimes.Default with { ItemIdentificationSeconds = seconds };
 
     private protected override Task DeactivateAsync(IdentifiableCard card) =>
         items.Copies.DeactivateCopyAsync(card.CopyId, Token);

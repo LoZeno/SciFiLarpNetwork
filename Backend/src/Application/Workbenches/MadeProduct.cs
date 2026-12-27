@@ -1,5 +1,5 @@
-using SciFiLarpNetwork.Backend.Application.Items;
-using SciFiLarpNetwork.Backend.Application.Substances;
+using SciFiLarpNetwork.Backend.Domain.Items;
+using SciFiLarpNetwork.Backend.Domain.Substances;
 
 namespace SciFiLarpNetwork.Backend.Application.Workbenches;
 

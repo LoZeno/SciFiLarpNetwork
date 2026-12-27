@@ -3,6 +3,7 @@ import type { ApiClient } from '../api/client';
 import { isRefusal } from '../api/clientRequests';
 import { usePageRequests } from '../mailbox/mailboxRequests';
 import { errorCodeOf } from '../networks/useDeviceNetworks';
+import type { ResultFailure } from '../waiting/ResultFailureMessage';
 import {
   askForResult,
   cancelActionOf,
@@ -17,12 +18,6 @@ import {
   type Workbench,
   type WorkbenchAttempt,
 } from './workbench';
-
-/** Why the result could not be read; a refusal is final, after anything else the player may ask again. */
-export interface ResultFailure {
-  readonly code: string;
-  readonly isFinal: boolean;
-}
 
 /** The attempt on screen. */
 export interface ShownAttempt {
