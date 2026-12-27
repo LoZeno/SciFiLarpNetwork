@@ -40,7 +40,10 @@ public sealed class ComputerController(IEncryptionRequestService encryptionReque
     [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
     public ActionResult<SirenEntity<ComputerScreenProperties>> GetScreen() => Ok(Resources.Screen());
 
-    /// <summary>Opens a request by its code. Opening it again answers the same.</summary>
+    /// <summary>
+    /// Opens a request by its code. Opening it again answers with the helper's current level and the current game settings, and
+    /// gives more time only when the helper's game has become longer.
+    /// </summary>
     [HttpPost("encryption-requests")]
     public async Task<ActionResult<SirenEntity<OpenedEncryptionRequestProperties>>> OpenRequest(
         [FromBody] EncryptionRequestOpenRequest request,
