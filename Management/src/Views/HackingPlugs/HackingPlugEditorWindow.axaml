@@ -1,0 +1,89 @@
+<Window
+    x:Class="SciFiLarpNetwork.Management.Views.HackingPlugs.HackingPlugEditorWindow"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:conv="using:SciFiLarpNetwork.Management.Views.Converters"
+    xmlns:vm="using:SciFiLarpNetwork.Management.ViewModels.HackingPlugs"
+    x:DataType="vm:HackingPlugEditorViewModel"
+    Title="{Binding Title}"
+    Width="480"
+    Height="600"
+    MinWidth="400"
+    MinHeight="420"
+    WindowStartupLocation="CenterOwner">
+  <DockPanel Margin="24">
+    <StackPanel
+        Margin="0,12,0,0"
+        DockPanel.Dock="Bottom"
+        Spacing="10">
+      <TextBlock
+          AutomationProperties.LiveSetting="Assertive"
+          Foreground="{DynamicResource SystemControlErrorTextForegroundBrush}"
+          IsVisible="{Binding HasError}"
+          Text="{Binding ErrorMessage}"
+          TextWrapping="Wrap" />
+      <StackPanel HorizontalAlignment="Right" Orientation="Horizontal" Spacing="8">
+        <Button
+            Command="{Binding SaveCommand}"
+            Content="{Binding SaveLabel}"
+            IsDefault="True" />
+        <Button
+            Command="{Binding CancelCommand}"
+            Content="{Binding CancelLabel}"
+            IsCancel="True" />
+      </StackPanel>
+    </StackPanel>
+    <ScrollViewer>
+      <StackPanel Margin="0,0,12,0" Spacing="10">
+        <TextBlock Classes="heading" Text="{Binding Title, Converter={x:Static conv:UpperCaseConverter.Instance}}" />
+        <TextBlock Text="{Binding NameLabel}" />
+        <TextBox
+            AutomationProperties.Name="{Binding NameLabel}"
+            MaxLength="64"
+            Text="{Binding Name, Mode=TwoWay}" />
+        <TextBlock Text="{Binding KindLabel}" />
+        <ComboBox
+            Name="KindBox"
+            HorizontalAlignment="Stretch"
+            AutomationProperties.HelpText="{Binding KindHelp}"
+            AutomationProperties.Name="{Binding KindLabel}"
+            ItemsSource="{Binding Kinds}"
+            SelectedItem="{Binding SelectedKind, Mode=TwoWay}" />
+        <TextBlock FontSize="12" Text="{Binding KindHelp}" TextWrapping="Wrap" />
+        <StackPanel Name="GuaranteeFields" IsVisible="{Binding IsGuarantee}" Spacing="10">
+          <TextBlock Text="{Binding LevelLabel}" />
+          <TextBox
+              AutomationProperties.Name="{Binding LevelLabel}"
+              MaxLength="10"
+              Text="{Binding LevelText, Mode=TwoWay}" />
+        </StackPanel>
+        <StackPanel Name="BoostFields" IsVisible="{Binding IsBoost}" Spacing="10">
+          <TextBlock Text="{Binding BoostLevelsLabel}" />
+          <TextBox
+              AutomationProperties.Name="{Binding BoostLevelsLabel}"
+              MaxLength="16"
+              Text="{Binding BoostLevelsText, Mode=TwoWay}" />
+          <TextBlock Text="{Binding CeilingLabel}" />
+          <TextBox
+              AutomationProperties.Name="{Binding CeilingLabel}"
+              MaxLength="10"
+              Text="{Binding CeilingText, Mode=TwoWay}" />
+        </StackPanel>
+        <TextBlock Text="{Binding UsageModeLabel}" />
+        <ComboBox
+            Name="UsageModeBox"
+            HorizontalAlignment="Stretch"
+            AutomationProperties.Name="{Binding UsageModeLabel}"
+            ItemsSource="{Binding UsageModes}"
+            SelectedItem="{Binding SelectedUsageMode, Mode=TwoWay}" />
+        <StackPanel Name="UsesFields" IsVisible="{Binding HasRemainingUses}" Spacing="10">
+          <TextBlock Text="{Binding RemainingUsesLabel}" />
+          <TextBox
+              AutomationProperties.Name="{Binding RemainingUsesLabel}"
+              MaxLength="10"
+              Text="{Binding RemainingUsesText, Mode=TwoWay}" />
+        </StackPanel>
+      </StackPanel>
+    </ScrollViewer>
+  </DockPanel>
+</Window>

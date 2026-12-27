@@ -831,7 +831,7 @@ public sealed class PersonalFilesScreenViewModelTests
             new FakeCardTemplateDialogs(), new FakeLarpEventDialogs(), new FakeMessageDialogs(), new FakeNewsDialogs(),
             new SciFiLarpNetwork.Management.Tests.ViewModels.Items.FakeItemDialogs(), new SciFiLarpNetwork.Management.Tests.ViewModels.Substances.FakeSubstanceDialogs(), new SciFiLarpNetwork.Management.Tests.ViewModels.Datapads.FakeDatapadDialogs(),
             new FakeConditionDialogs(), new FakeEventPrintDialogs(),
-            new FakeAdministratorAccountDialogs(), new FakeDeviceDialogs(), new FakeGameSettingsDialogs(), new FakeWorkbenchProductDialogs(), new ManagementSettings());
+            new FakeAdministratorAccountDialogs(), new FakeDeviceDialogs(), new FakeGameSettingsDialogs(), new FakeWorkbenchProductDialogs(), new FakeHackingPlugDialogs(), new ManagementSettings());
 
     private static async Task ChooseAsync(PersonalFilesScreenViewModel personalFiles, string networkName)
     {

@@ -20,6 +20,7 @@ using SciFiLarpNetwork.Management.ViewModels.Players;
 using SciFiLarpNetwork.Management.ViewModels.Skills;
 using SciFiLarpNetwork.Management.ViewModels.Substances;
 using SciFiLarpNetwork.Management.ViewModels.WorkbenchProducts;
+using SciFiLarpNetwork.Management.ViewModels.HackingPlugs;
 using SciFiLarpNetwork.Management.ViewModels.Conditions;
 using SciFiLarpNetwork.Management.ViewModels.EventPrints;
 using SciFiLarpNetwork.Management.ViewModels.Datapads;
@@ -50,6 +51,7 @@ public sealed class MainWindowViewModel : ObservableViewModel
     private readonly IDeviceDialogService _deviceDialogs;
     private readonly IGameSettingsDialogService _gameSettingsDialogs;
     private readonly IWorkbenchProductDialogService _workbenchProductDialogs;
+    private readonly IHackingPlugDialogService _hackingPlugDialogs;
     private string _apiBaseUrl;
     private string _locale;
     private string _statusKey = "navigation.empty";
@@ -87,6 +89,7 @@ public sealed class MainWindowViewModel : ObservableViewModel
         IDeviceDialogService deviceDialogs,
         IGameSettingsDialogService gameSettingsDialogs,
         IWorkbenchProductDialogService workbenchProductDialogs,
+        IHackingPlugDialogService hackingPlugDialogs,
         ManagementSettings settings,
         string? startupErrorKey = null)
     {
@@ -109,6 +112,7 @@ public sealed class MainWindowViewModel : ObservableViewModel
         _deviceDialogs = deviceDialogs;
         _gameSettingsDialogs = gameSettingsDialogs;
         _workbenchProductDialogs = workbenchProductDialogs;
+        _hackingPlugDialogs = hackingPlugDialogs;
         _apiBaseUrl = settings.ApiBaseUrl ?? new ManagementSettings().ApiBaseUrl;
         _locale = settings.Locale is "en" or "it" ? settings.Locale : "en";
         ConnectCommand = new AsyncCommand(ConnectAsync, HandleCommandException, () => !IsBusy);
@@ -382,6 +386,8 @@ public sealed class MainWindowViewModel : ObservableViewModel
             OnPropertyChanged(nameof(IsGameSettingsOpen));
             OnPropertyChanged(nameof(WorkbenchProducts));
             OnPropertyChanged(nameof(IsWorkbenchProductsOpen));
+            OnPropertyChanged(nameof(HackingPlugs));
+            OnPropertyChanged(nameof(IsHackingPlugsOpen));
             OnPropertyChanged(nameof(IsResourceSummaryVisible));
         }
     }
@@ -461,6 +467,10 @@ public sealed class MainWindowViewModel : ObservableViewModel
     public WorkbenchProductScreenViewModel? WorkbenchProducts => CurrentScreen as WorkbenchProductScreenViewModel;
 
     public bool IsWorkbenchProductsOpen => WorkbenchProducts is not null;
+
+    public HackingPlugScreenViewModel? HackingPlugs => CurrentScreen as HackingPlugScreenViewModel;
+
+    public bool IsHackingPlugsOpen => HackingPlugs is not null;
 
     public bool IsResourceSummaryVisible => CurrentScreen is null;
 
@@ -695,6 +705,7 @@ public sealed class MainWindowViewModel : ObservableViewModel
         : link.Rel.Contains(SirenRelations.Conditions, StringComparer.Ordinal) ? NavigationScreen.Conditions
         : link.Rel.Contains(SirenRelations.GameSettings, StringComparer.Ordinal) ? NavigationScreen.GameSettings
         : link.Rel.Contains(SirenRelations.WorkbenchProducts, StringComparer.Ordinal) ? NavigationScreen.WorkbenchProducts
+        : link.Rel.Contains(SirenRelations.HackingPlugs, StringComparer.Ordinal) ? NavigationScreen.HackingPlugs
         : NavigationScreen.ResourceSummary;
 
     private IManagementScreen CreateScreen(NavigationItem item) =>
@@ -736,6 +747,8 @@ public sealed class MainWindowViewModel : ObservableViewModel
             NavigationScreen.GameSettings => GameSettingsScreen(item.Href),
             NavigationScreen.WorkbenchProducts =>
                 new WorkbenchProductScreenViewModel(_apiClient, _localizer, _workbenchProductDialogs, ApiBaseUrl, Locale, item.Href),
+            NavigationScreen.HackingPlugs =>
+                new HackingPlugScreenViewModel(_apiClient, _localizer, _hackingPlugDialogs, ApiBaseUrl, Locale, item.Href),
             _ => throw new ArgumentOutOfRangeException(nameof(item), item.Screen, "The entry opens the resource summary.")
         };
 

@@ -130,6 +130,11 @@ public sealed class ApiErrorMessagesTests
     private static readonly string[] CodesTheManagementAppNeverReceives =
     [
         "errors.hackingNotAllowed",
+        "errors.plugNotAccepted",
+        "errors.plugUnknown",
+        "errors.plugArchived",
+        "errors.plugExhausted",
+        "errors.plugNotApplicable",
         "errors.invalidAddresses",
         "errors.noSenderInbox",
         "errors.deviceNotRegistered",
