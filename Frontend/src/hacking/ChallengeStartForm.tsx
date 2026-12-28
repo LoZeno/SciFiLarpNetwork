@@ -63,15 +63,21 @@ export function ChallengeStartForm({
     if (entry != null) {
       focusQuietly(entry);
     }
-    plugField.current?.select();
+  }
+
+  function isInUse(): boolean {
+    return scanning || form.current?.contains(document.activeElement) === true;
   }
 
   const focusEntryRef = useRef(focusEntry);
   focusEntryRef.current = focusEntry;
+  const isInUseRef = useRef(isInUse);
+  isInUseRef.current = isInUse;
 
   useEffect(() => {
     if (failure !== null || isAnotherTry) {
       focusEntryRef.current();
+      plugField.current?.select();
     }
   }, [failure, isAnotherTry]);
 
@@ -81,7 +87,7 @@ export function ChallengeStartForm({
       if (timer != null) {
         focusQuietly(timer);
       }
-    } else if (wasCoolingDown.current) {
+    } else if (wasCoolingDown.current && !isInUseRef.current()) {
       focusEntryRef.current();
     }
     wasCoolingDown.current = isCoolingDown;

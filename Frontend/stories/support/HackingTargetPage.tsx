@@ -5,6 +5,7 @@ import {
   type ChallengeWords,
   type HackedTarget,
 } from '../../src/hacking/HackingChallengeLayer';
+import type { TargetOutcome } from '../../src/hacking/hackingChallenge';
 import { RunningChallengeOffer } from '../../src/hacking/RunningChallengeOffer';
 import { HudButton } from '../../src/hud/HudButton';
 import { TitledPanel } from '../../src/hud/TitledPanel';
@@ -33,7 +34,7 @@ export function HackingTargetPage({
   readonly words?: ChallengeWords;
   readonly scanner?: QrScanner;
   readonly onOpened?: () => void;
-  readonly onGone?: (wasOpened: boolean) => void;
+  readonly onGone?: (outcome: TargetOutcome) => void;
 }) {
   const character = useSignedInCharacter();
   const isLostAccess = useLostAccess(character.networkCode);
@@ -69,9 +70,9 @@ export function HackingTargetPage({
         isLostAccess={isLostAccess}
         onOpened={onOpened}
         onClose={() => setOpen(false)}
-        onGone={(wasOpened) => {
+        onGone={(outcome) => {
           setIsGone(true);
-          onGone(wasOpened);
+          onGone(outcome);
         }}
       />
     </TitledPanel>

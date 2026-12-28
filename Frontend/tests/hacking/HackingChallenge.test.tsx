@@ -1,6 +1,9 @@
 import { cleanup, fireEvent, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { FakeHackingChallengesOptions } from '../../stories/fakeApi/fakeHackingChallenges';
+import type {
+  FakeHackingChallenges,
+  FakeHackingChallengesOptions,
+} from '../../stories/fakeApi/fakeHackingChallenges';
 import { sampleTarget } from '../../stories/support/HackingTargetPage';
 import { scannerReading } from '../../stories/support/scannerReading';
 import {
@@ -123,6 +126,54 @@ describe('the start panel', () => {
       'You can try again in 1 min 29 s.',
       'You can try again in 1 min 9 s.',
     ]);
+  });
+
+  it('leaves a half-typed plug alone at the end of the cooldown', async () => {
+    await openStart({ startsInCooldown: 5 });
+    click('Start');
+    await pass(100);
+    plugField().focus();
+    fireEvent.change(plugField(), { target: { value: 'ABCD' } });
+    plugField().setSelectionRange(4, 4);
+    await pass(6_000);
+    expect([plugField().selectionStart, plugField().selectionEnd]).toEqual([4, 4]);
+  });
+
+  it('leaves the focus on a button of the form at the end of the cooldown', async () => {
+    await openStart({ startsInCooldown: 5 });
+    click('Start');
+    await pass(100);
+    const cancel = screen.getByRole('button', { name: 'Cancel' });
+    cancel.focus();
+    await pass(6_000);
+    expect(document.activeElement).toBe(cancel);
+  });
+
+  it('does not select a typed plug when the end of the cooldown brings the focus back', async () => {
+    await openStart({ startsInCooldown: 5 });
+    click('Start');
+    await pass(100);
+    fireEvent.change(plugField(), { target: { value: 'ABCD' } });
+    plugField().setSelectionRange(4, 4);
+    await pass(6_000);
+    expect([document.activeElement, plugField().selectionStart]).toEqual([plugField(), 4]);
+  });
+
+  it('takes no focus from the open plug scanner at the end of the cooldown', async () => {
+    await openStart({ startsInCooldown: 5 });
+    click('Start');
+    await pass(100);
+    click('Scan plug');
+    await pass(500);
+    await pass(6_000);
+    expect(document.activeElement).not.toBe(plugField());
+  });
+
+  it('gives the plug field the focus at the end of a cooldown the player waited for', async () => {
+    await openStart({ startsInCooldown: 5 });
+    click('Start');
+    await pass(6_000);
+    expect(document.activeElement).toBe(plugField());
   });
 
   it('brings Start back at the end of the cooldown', async () => {
@@ -569,14 +620,98 @@ describe('a page whose panel has gone', () => {
     network.latencyMs = 2_000;
     type('a');
     await leaveAndGiveUp();
-    expect(onGone.mock.calls).toEqual([[true]]);
+    expect(onGone.mock.calls).toEqual([['opened']]);
   });
 
   it('learns that the target is still closed after a give-up', async () => {
     const onGone = vi.fn();
     await startGame({}, { onGone });
     await leaveAndGiveUp();
-    expect(onGone.mock.calls).toEqual([[false]]);
+    expect(onGone.mock.calls).toEqual([['notOpened']]);
+  });
+
+  /** Wins a game whose winning key is counted, but never answered. */
+  async function winUnheard(
+    onGone: () => void,
+    { isContinued, lostGiveUps }: { readonly isContinued: boolean; readonly lostGiveUps: number },
+  ) {
+    const options = { requiredHits: 1, secondsLeft: 30 };
+    const page = {
+      onGone,
+      prepare: (challenges: FakeHackingChallenges) => {
+        for (let lost = 0; lost < 20; lost += 1) {
+          challenges.interrupt('POST /:id/keys', 'answerLost');
+        }
+        for (let lost = 0; lost < lostGiveUps; lost += 1) {
+          challenges.interrupt('POST /:id/give-up', 'requestLost');
+        }
+      },
+    };
+    const running = { target: sampleTarget.kind, targetId: sampleTarget.id };
+    const opened = isContinued
+      ? await openTargetPage({ ...options, running }, page)
+      : await startGame(options, page);
+    if (isContinued) {
+      click('Continue');
+    }
+    await pass(1_500);
+    type('a');
+    await pass(100);
+    return opened;
+  }
+
+  it.each([
+    ['started', false],
+    ['continued', true],
+  ])(
+    'learns of an unheard win of a %s challenge whose first give-up is lost',
+    async (_way, isContinued) => {
+      const onGone = vi.fn();
+      await winUnheard(onGone, { isContinued, lostGiveUps: 1 });
+      await leaveAndGiveUp();
+      expect(onGone.mock.calls).toEqual([['opened']]);
+    },
+  );
+
+  it('learns that nobody knows how a challenge ended', async () => {
+    const onGone = vi.fn();
+    await winUnheard(onGone, { isContinued: false, lostGiveUps: 5 });
+    await leaveAndGiveUp();
+    expect(onGone.mock.calls).toEqual([['unknown']]);
+  });
+
+  it('learns that nobody knows what an unanswered start did', async () => {
+    const onGone = vi.fn();
+    const { network } = await startGame(
+      { isUnprotected: true },
+      { onGone, prepare: (challenges) => challenges.interrupt('POST', 'answerLost') },
+    );
+    network.isDown = true;
+    click('Cancel');
+    await pass(1_000);
+    expect(onGone.mock.calls).toEqual([['unknown']]);
+  });
+
+  it('learns of the win of a continued challenge that is closed after silence', async () => {
+    const onGone = vi.fn();
+    const running = { target: sampleTarget.kind, targetId: sampleTarget.id };
+    const { network } = await openTargetPage(
+      { requiredHits: 1, secondsLeft: 5, running },
+      {
+        onGone,
+        prepare: (challenges) => challenges.interrupt('POST /:id/keys', 'answerLost'),
+      },
+    );
+    click('Continue');
+    await pass(1_500);
+    type('a');
+    await pass(100);
+    network.isDown = true;
+    await pass(20_000);
+    network.isDown = false;
+    click('Close');
+    await pass(1_000);
+    expect(onGone.mock.calls).toEqual([['opened']]);
   });
 
   const starts: readonly (readonly [string, FakeHackingChallengesOptions])[] = [
@@ -598,7 +733,7 @@ describe('a page whose panel has gone', () => {
       await pass(2_500);
       click('Cancel');
       await pass(8_000);
-      expect(onGone.mock.calls).toEqual([[true]]);
+      expect(onGone.mock.calls).toEqual([['opened']]);
     },
   );
 
@@ -613,7 +748,7 @@ describe('a page whose panel has gone', () => {
     await pass(100);
     click('Cancel');
     await pass(1_000);
-    expect(onGone.mock.calls).toEqual([[true]]);
+    expect(onGone.mock.calls).toEqual([['opened']]);
   });
 });
 
@@ -651,6 +786,61 @@ describe('giving up', () => {
     answer('Give up');
     await pass(1_000);
     expect(gaveUp(requests)).toBe(true);
+  });
+
+  it('gives up again on Close when the first request was lost', async () => {
+    const { server } = await startGame(longGame, {
+      prepare: (challenges) => challenges.interrupt('POST /:id/give-up', 'requestLost'),
+    });
+    click('Give up');
+    await pass(500);
+    answer('Give up');
+    await pass(1_000);
+    click('Close');
+    await pass(1_000);
+    expect(server.isRunning).toBe(false);
+  });
+
+  it('is sent once when the player leaves before its answer', async () => {
+    const { requests, network } = await startGame();
+    fireEvent.keyDown(document.body, { key: 'Escape' });
+    await pass(500);
+    network.latencyMs = 2_000;
+    answer('Give up');
+    await pass(8_000);
+    expect(requests.filter(({ path }) => path.endsWith('/give-up'))).toHaveLength(1);
+  });
+
+  it('is retried once when the player leaves before the answer to the retry', async () => {
+    const { requests, network } = await startGame(longGame, {
+      prepare: (challenges) => challenges.interrupt('POST /:id/give-up', 'requestLost'),
+    });
+    click('Give up');
+    await pass(500);
+    answer('Give up');
+    await pass(1_000);
+    network.latencyMs = 2_000;
+    click('Retry');
+    await pass(100);
+    fireEvent.keyDown(document.body, { key: 'Escape' });
+    await pass(8_000);
+    expect(requests.filter(({ path }) => path.endsWith('/give-up'))).toHaveLength(2);
+  });
+
+  it('is over before the page asks for a running challenge again, also when retried', async () => {
+    const { network } = await startGame(longGame, {
+      prepare: (challenges) => challenges.interrupt('POST /:id/give-up', 'requestLost'),
+    });
+    click('Give up');
+    await pass(500);
+    answer('Give up');
+    await pass(1_000);
+    network.slowAddress = '/give-up';
+    click('Retry');
+    await pass(100);
+    fireEvent.keyDown(document.body, { key: 'Escape' });
+    await pass(8_000);
+    expect(screen.queryByRole('button', { name: 'Continue' })).toBeNull();
   });
 
   it('shows the end with the wait', async () => {

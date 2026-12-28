@@ -1,20 +1,21 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ApiError } from '../api/client';
 import { ClientRequests, isRefusal, type RecordCommand } from '../api/clientRequests';
 import type { SirenAction, SirenEntity } from '../api/siren';
 import { useDeviceApiClient } from '../device/useDeviceApiClient';
+import { findAction } from '../networks/characterSession';
 import { errorCodeOf } from '../networks/useDeviceNetworks';
 import { ChallengeKeySender } from './ChallengeKeySender';
 import {
   closeStart,
   giveUpChallenge,
-  giveUpStarted,
   loadChallenge,
   loadChallenges,
   readChallenge,
   startedChallengeHref,
   type ChallengeTarget,
   type HackingChallenge,
+  type TargetOutcome,
 } from './hackingChallenge';
 
 export type ChallengeStage =
@@ -49,6 +50,13 @@ const ready: Extract<ChallengeStage, { state: 'ready' }> = {
   isAnotherTry: false,
 };
 
+/** A challenge of which no answer has told the end yet. */
+interface UnsettledChallenge {
+  readonly href: string;
+  /** Ends it when the player leaves; `null` for one they go on with later. */
+  readonly giveUp: SirenAction | null;
+}
+
 /** Stands for the empty answer to a start that opened its target without a challenge. */
 const openedAtOnce: SirenEntity = { class: ['opened-target'] };
 
@@ -57,7 +65,7 @@ const openedAtOnce: SirenEntity = { class: ['opened-target'] };
  * @param continued The address of a challenge that already runs, to go on with at once.
  * @param onOpened Called as soon as the target is open, unless the player has left.
  * @param onGone Called after the player has left, once no request of this panel can change a challenge any more.
- * It is told whether the target was opened, also when that was answered too late for `onOpened`.
+ * It is told how it ended, also when that was answered too late for `onOpened`.
  */
 export function useHackingChallenge({
   target,
@@ -72,7 +80,7 @@ export function useHackingChallenge({
   readonly continued: string | null;
   readonly isLostAccess: (code: string) => boolean;
   readonly onOpened: () => void;
-  readonly onGone: (wasOpened: boolean) => void;
+  readonly onGone: (outcome: TargetOutcome) => void;
 }) {
   const client = useDeviceApiClient();
   const [stage, setStage] = useState<ChallengeStage>(
@@ -82,9 +90,8 @@ export function useHackingChallenge({
   const sender = useRef<ChallengeKeySender | null>(null);
   const closeAction = useRef<SirenAction | null>(null);
   const lastStart = useRef<RecordCommand | null>(null);
-  /** The start of the challenge that runs in this panel, until it ends or the player gives it up. */
-  const runningStart = useRef<SirenEntity | null>(null);
-  /** The latest start or give-up, which may still be under way when the player leaves. */
+  const unsettled = useRef<UnsettledChallenge | null>(null);
+  /** The latest request that starts, loads or gives up a challenge, which may still be under way when the player leaves. */
   const lastWork = useRef<Promise<void>>(Promise.resolve());
   const wasOpened = useRef(false);
   const onGoneRef = useRef(onGone);
@@ -103,15 +110,9 @@ export function useHackingChallenge({
       ),
   );
 
-  const giveUpUnseen = useCallback(
-    async (started: SirenEntity) => {
-      const ended = await giveUpStarted(client, started);
-      if (ended?.outcome === 'succeeded') {
-        wasOpened.current = true;
-      }
-    },
-    [client],
-  );
+  function work(request: Promise<void>) {
+    lastWork.current = request;
+  }
 
   function show(next: ChallengeStage) {
     if (isShown.current) {
@@ -122,6 +123,9 @@ export function useHackingChallenge({
   /** @param retry What to do when the player asks again after no answer. */
   function showFailure(error: unknown, retry: () => void) {
     const code = errorCodeOf(error);
+    if (code === 'errors.challengeTargetChanged') {
+      unsettled.current = null;
+    }
     if (!isShown.current || isLostAccess(code)) {
       return;
     }
@@ -137,7 +141,7 @@ export function useHackingChallenge({
   }
 
   function showEnd({ outcome, cooldownSeconds }: HackingChallenge) {
-    runningStart.current = null;
+    unsettled.current = null;
     if (outcome === 'succeeded') {
       showOpened();
     } else {
@@ -151,6 +155,9 @@ export function useHackingChallenge({
       return;
     }
     if (!isShown.current) {
+      if (unsettled.current?.giveUp === null) {
+        unsettled.current = null;
+      }
       return;
     }
     const change = (values: Partial<Extract<ChallengeStage, { state: 'playing' }>>) =>
@@ -165,41 +172,43 @@ export function useHackingChallenge({
         }
       },
       onLate: (isLate) => change({ isLate }),
-      onRefused: (error) => showFailure(error, () => void resume(challenge.href)),
-      onSilence: () => show({ state: 'unanswered', retry: () => void resume(challenge.href) }),
+      onRefused: (error) => showFailure(error, () => work(resume(challenge.href))),
+      onSilence: () => show({ state: 'unanswered', retry: () => work(resume(challenge.href)) }),
     });
     setStage({ state: 'playing', challenge, isLate: false, isTimeOver: false });
   }
 
   async function resume(href: string) {
+    unsettled.current ??= { href, giveUp: null };
     show({ state: 'loading' });
     try {
       play(await loadChallenge(client, href));
     } catch (error: unknown) {
-      showFailure(error, () => void resume(href));
+      showFailure(error, () => work(resume(href)));
     }
   }
 
   async function goOnWith(earlierStart: SirenEntity) {
-    const href = startedChallengeHref(earlierStart);
-    if (href === null) {
+    takeClosedStart(earlierStart);
+    if (unsettled.current === null) {
       showOpened();
     } else {
-      await keepOrGiveUp(earlierStart);
-      await resume(href);
+      await resume(unsettled.current.href);
     }
   }
 
-  /** The panel still takes answers while it folds away, so what it keeps here is given up when it has gone. */
-  async function keepOrGiveUp(started: SirenEntity) {
-    if (isShown.current) {
-      runningStart.current = started;
+  /** Remembers what a start had done whose answer was lost. */
+  function takeClosedStart(closedStart: SirenEntity) {
+    const href = startedChallengeHref(closedStart);
+    if (href === null) {
+      wasOpened.current = true;
     } else {
-      await giveUpUnseen(started);
+      unsettled.current = { href, giveUp: findAction(closedStart, 'give-up') };
     }
   }
 
   async function start(plugCode: string) {
+    unsettled.current = null;
     setStage({ ...ready, isStarting: true });
     try {
       const challenges = await loadChallenges(client, challengesHref);
@@ -226,8 +235,9 @@ export function useHackingChallenge({
       if (answer === openedAtOnce) {
         showOpened();
       } else {
-        await keepOrGiveUp(answer);
-        play(readChallenge(answer));
+        const challenge = readChallenge(answer);
+        unsettled.current = { href: challenge.href, giveUp: challenge.giveUp };
+        play(challenge);
       }
     } catch (error: unknown) {
       await showStartFailure(error);
@@ -274,7 +284,7 @@ export function useHackingChallenge({
     try {
       showEnd(await giveUpChallenge(client, challenge.giveUp));
     } catch (error: unknown) {
-      showFailure(error, () => void giveUpOn(challenge));
+      showFailure(error, () => work(giveUpOn(challenge)));
     }
   }
 
@@ -283,7 +293,7 @@ export function useHackingChallenge({
   useEffect(() => {
     isShown.current = true;
     if (continued !== null) {
-      void resumeRef.current(continued);
+      work(resumeRef.current(continued));
     }
     return () => {
       isShown.current = false;
@@ -291,43 +301,54 @@ export function useHackingChallenge({
     };
   }, [continued]);
 
-  useEffect(() => {
-    /** A start without an answer must not leave a challenge running that the player never saw. */
-    async function closeLastStart() {
-      if (lastStart.current !== null) {
-        const settled = await requests.settle(lastStart.current, { evenIfSame: true });
-        if (settled === null) {
-          return;
-        }
-        if (startedChallengeHref(settled.result) === null) {
-          wasOpened.current = true;
-        } else {
-          await giveUpUnseen(settled.result);
-        }
-      }
+  /** A start without an answer must not leave a challenge running that the player never saw. */
+  async function closeLastStart() {
+    const settled =
+      lastStart.current === null
+        ? null
+        : await requests.settle(lastStart.current, { evenIfSame: true });
+    if (settled !== null) {
+      takeClosedStart(settled.result);
     }
+  }
 
-    async function giveUpRunning() {
-      const started = runningStart.current;
-      runningStart.current = null;
-      if (started !== null) {
-        await giveUpUnseen(started);
+  /** Ends or asks for the challenge whose end is not known yet. */
+  async function finish(): Promise<TargetOutcome> {
+    // A start on its way can still be answered, and closing it first keeps the wait short.
+    await Promise.all([closeLastStart().catch(() => undefined), lastWork.current]);
+    try {
+      await closeLastStart();
+      if (unsettled.current !== null) {
+        const { href, giveUp } = unsettled.current;
+        const last = await (giveUp === null
+          ? loadChallenge(client, href)
+          : giveUpChallenge(client, giveUp));
+        wasOpened.current = last.outcome === 'succeeded';
       }
+    } catch (error: unknown) {
+      return errorCodeOf(error) === 'errors.challengeTargetChanged' ? 'notOpened' : 'unknown';
     }
+    return wasOpened.current ? 'opened' : 'notOpened';
+  }
 
-    return () => {
-      void Promise.allSettled([closeLastStart(), giveUpRunning(), lastWork.current]).then(() => {
+  const finishRef = useRef(finish);
+  finishRef.current = finish;
+  useEffect(
+    () => () => {
+      // React's strict mode takes the panel away and puts it back at once.
+      void Promise.resolve().then(async () => {
         if (!isShown.current) {
-          onGoneRef.current(wasOpened.current);
+          onGoneRef.current(await finishRef.current());
         }
       });
-    };
-  }, [giveUpUnseen, requests]);
+    },
+    [],
+  );
 
   return {
     stage,
     start: (plugCode: string) => {
-      lastWork.current = start(plugCode);
+      work(start(plugCode));
     },
     press: (key: string) => sender.current?.press(key),
     endTime: () => {
@@ -339,10 +360,12 @@ export function useHackingChallenge({
     giveUp: () => {
       if (stage.state === 'playing') {
         sender.current?.stop();
-        runningStart.current = null;
-        lastWork.current = giveUpOn(stage.challenge);
+        const { href, giveUp } = stage.challenge;
+        unsettled.current = { href, giveUp };
+        work(giveUpOn(stage.challenge));
       }
     },
     prepare: () => setStage({ ...ready, isAnotherTry: true }),
+    endCooldown: () => setStage(ready),
   };
 }

@@ -10,6 +10,9 @@ export interface ChallengeTarget {
   readonly id: string;
 }
 
+/** What a panel knows of its target when it has gone; `unknown` when no answer told how the challenge ended. */
+export type TargetOutcome = 'opened' | 'notOpened' | 'unknown';
+
 /** The challenge that runs in this session. */
 export interface RunningChallenge {
   readonly href: string;
@@ -78,18 +81,6 @@ export async function giveUpChallenge(
   action: SirenAction,
 ): Promise<HackingChallenge> {
   return readChallenge(await client.submitAction(action, {}, { mayGiveUp: true }));
-}
-
-/**
- * Gives up the challenge that a start, or a closed start, had started.
- * @returns how it ended, which is a success when the last key had won it already; `null` when nothing was running.
- */
-export async function giveUpStarted(
-  client: ApiClient,
-  start: SirenEntity,
-): Promise<HackingChallenge | null> {
-  const giveUp = findAction(start, 'give-up');
-  return giveUp === null ? null : giveUpChallenge(client, giveUp);
 }
 
 /** Closes a start whose answer was lost; `null` when it had done nothing, and never will. */

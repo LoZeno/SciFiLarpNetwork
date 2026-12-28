@@ -8,7 +8,7 @@ import { FrontLayer } from '../signedIn/FrontLayer';
 import { useAskBeforeGivingUp, useLeave, type GivenUp } from '../signedIn/unsavedText';
 import { ChallengeEnd, ChallengeFailed } from './ChallengeEnd';
 import { ChallengeStartForm } from './ChallengeStartForm';
-import type { ChallengeTarget } from './hackingChallenge';
+import type { ChallengeTarget, TargetOutcome } from './hackingChallenge';
 import { TheatricalHackingSimulation } from './TheatricalHackingSimulation';
 import { useHackingChallenge, type ChallengeStage } from './useHackingChallenge';
 
@@ -45,9 +45,10 @@ interface ChallengePanelProps {
   /**
    * The panel has gone, and its last request is over. Only now does the server tell for sure whether a challenge still
    * runs, so this is when a page may offer to go on with one again.
-   * @param wasOpened Whether the target was opened, also when the answer came after the player had left.
+   * @param outcome Also right when the answer came after the player had left. The page loads its target again unless it
+   * is `notOpened`.
    */
-  readonly onGone: (wasOpened: boolean) => void;
+  readonly onGone: (outcome: TargetOutcome) => void;
 }
 
 const givingUp: GivenUp = {
@@ -87,7 +88,7 @@ function ChallengePanel({
 }: ChallengePanelProps) {
   const { t } = useLocale();
   const leave = useLeave();
-  const { stage, start, press, endTime, giveUp, prepare } = useHackingChallenge({
+  const { stage, start, press, endTime, giveUp, prepare, endCooldown } = useHackingChallenge({
     target,
     challengesHref,
     continued,
@@ -111,7 +112,7 @@ function ChallengePanel({
             cooldownSeconds={stage.cooldownSeconds}
             isAnotherTry={stage.isAnotherTry}
             onStart={start}
-            onCooldownOver={prepare}
+            onCooldownOver={endCooldown}
             onCancel={onClose}
           />
         )}
