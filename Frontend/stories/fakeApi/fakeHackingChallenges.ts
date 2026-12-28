@@ -69,6 +69,23 @@ export class FakeHackingChallenges {
     return this.challenges.at(-1)?.hits ?? 0;
   }
 
+  get wasStarted(): boolean {
+    return this.challenges.length > 0;
+  }
+
+  get isRunning(): boolean {
+    return this.running !== undefined;
+  }
+
+  /** Forgets the last key and its hit, as a server does that lost its latest change. */
+  forgetLastHit(): void {
+    const challenge = this.challenges.at(-1);
+    if (challenge !== undefined) {
+      challenge.nextKey -= 1;
+      challenge.hits -= 1;
+    }
+  }
+
   /** @throws a `TypeError`, as `fetch` does, when the request or its answer is lost. */
   answer(method: string, path: string, body: unknown): Response {
     const route = path.slice(hackingChallengesPath.length);
@@ -76,7 +93,7 @@ export class FakeHackingChallenges {
     const request = `${method} ${id === undefined ? route : route.replace(id, ':id')}`.trim();
     const interruption = this.interruptions.get(request)?.shift();
     if (typeof interruption === 'object') {
-      return errorResponse(interruption.status, interruption.code);
+      return refusal(interruption);
     }
     if (interruption === 'requestLost') {
       throw new TypeError('Failed to fetch');
@@ -130,9 +147,7 @@ export class FakeHackingChallenges {
     }
     const wait = this.secondsUntil(this.cooldownEndsAt);
     if (wait > 0) {
-      const refusal = errorResponse(409, 'errors.challengeCooldown');
-      refusal.headers.set('Retry-After', String(wait));
-      return refusal;
+      return refusal({ status: 409, code: 'errors.challengeCooldown', retryAfterSeconds: wait });
     }
     const code = normalized(values.plugCode);
     const plug = code === '' ? 'works' : (this.plugs.get(code) ?? 'errors.plugUnknown');
@@ -345,6 +360,18 @@ export class FakeHackingChallenges {
       ],
     };
   }
+}
+
+function refusal({
+  status,
+  code,
+  retryAfterSeconds,
+}: Extract<Interruption, { status: number }>): Response {
+  const response = errorResponse(status, code);
+  if (retryAfterSeconds !== undefined) {
+    response.headers.set('Retry-After', String(retryAfterSeconds));
+  }
+  return response;
 }
 
 function normalized(code: unknown): string {

@@ -44,6 +44,18 @@ function startsIn(requests: readonly { method: string; path: string; body: unkno
   );
 }
 
+function startsAndClosures(requests: readonly { method: string; path: string }[]) {
+  return requests
+    .filter(({ method }) => method === 'POST')
+    .flatMap(({ path }) =>
+      path.endsWith('/hacking-challenges')
+        ? ['start']
+        : path.endsWith('/closed-requests')
+          ? ['closure']
+          : [],
+    );
+}
+
 describe('the start panel', () => {
   it('names the target', async () => {
     await openStart();
@@ -264,6 +276,15 @@ describe('the game', () => {
     expect(screen.getByRole('button', { name: 'Start' })).toBeTruthy();
   });
 
+  it('gives the plug field the focus for another try', async () => {
+    await startGame({ secondsLeft: 5, cooldownSeconds: 10 });
+    await pass(20_000);
+    screen.getByRole('button', { name: 'Try again' }).focus();
+    click('Try again');
+    await pass(100);
+    expect(document.activeElement).toBe(plugField());
+  });
+
   it('opens an unprotected target at once', async () => {
     await startGame({ isUnprotected: true });
     expect(screen.getByRole('heading', { name: 'ACCESS GRANTED' })).toBeTruthy();
@@ -353,6 +374,42 @@ describe('a weak connection', () => {
     expect(server.hits).toBe(1);
   });
 
+  it('gives the waiting keys new numbers when the server misses earlier ones', async () => {
+    const { server } = await startGame(longGame);
+    await makeHits(2);
+    server.forgetLastHit();
+    type('a');
+    type('a');
+    await pass(3_000);
+    expect(server.hits).toBe(3);
+  });
+
+  it('sends the keys again after another change was saved first', async () => {
+    const { server } = await startGame(longGame, {
+      prepare: (challenges) =>
+        challenges.interrupt('POST /:id/keys', { status: 409, code: 'errors.concurrentChange' }),
+    });
+    await makeHits(2);
+    await pass(2_000);
+    expect(server.hits).toBe(2);
+  });
+
+  it('waits as long as the server asks after too many requests', async () => {
+    const { server } = await startGame(longGame, {
+      prepare: (challenges) =>
+        challenges.interrupt('POST /:id/keys', {
+          status: 429,
+          code: 'errors.tooManyChallengeRequests',
+          retryAfterSeconds: 2,
+        }),
+    });
+    await makeHits(2);
+    await pass(1_300);
+    const during = server.hits;
+    await pass(1_000);
+    expect([during, server.hits]).toEqual([0, 2]);
+  });
+
   it('is told after 3 seconds without an answer', async () => {
     const { network } = await startGame(longGame);
     network.latencyMs = 60_000;
@@ -393,7 +450,41 @@ describe('a weak connection', () => {
     });
     click('Cancel');
     await pass(1_000);
-    expect(requests.at(-1)?.path).toMatch(/\/closed-requests$/);
+    expect(startsAndClosures(requests)).toEqual(['start', 'closure']);
+  });
+
+  it('gives up the challenge of a start whose answer was lost when the player leaves', async () => {
+    const { server } = await startGame(longGame, {
+      prepare: (challenges) => challenges.interrupt('POST', 'answerLost'),
+    });
+    click('Cancel');
+    await pass(1_000);
+    expect(server.isRunning).toBe(false);
+  });
+
+  it('gives up a challenge whose start is answered after the player has left', async () => {
+    const { server, network } = await openStart(longGame, {
+      prepare: (challenges) => challenges.interrupt('POST /closed-requests', 'requestLost'),
+    });
+    network.latencyMs = 2_000;
+    click('Start');
+    await pass(2_500);
+    click('Cancel');
+    await pass(8_000);
+    expect([server.wasStarted, server.isRunning]).toEqual([true, false]);
+  });
+
+  it('gives up an earlier start that the player leaves while it is loading', async () => {
+    const { server, network } = await startGame(longGame, {
+      prepare: (challenges) => challenges.interrupt('POST', 'answerLost'),
+    });
+    fireEvent.change(plugField(), { target: { value: plugCode } });
+    network.latencyMs = 2_000;
+    click('Start');
+    await pass(5_000);
+    fireEvent.keyDown(document.body, { key: 'Escape' });
+    await pass(8_000);
+    expect(server.isRunning).toBe(false);
   });
 });
 
@@ -494,6 +585,47 @@ describe('a challenge that still runs', () => {
   it('goes on when the player starts another for the same target', async () => {
     await startGame({ running });
     expect(terminal()).toBeTruthy();
+  });
+
+  it('is not offered any more once it was won after Start', async () => {
+    await startGame({ running, requiredHits: 1 });
+    await makeHits(1);
+    click('Close');
+    await pass(1_000);
+    expect(screen.queryByRole('button', { name: 'Continue' })).toBeNull();
+  });
+
+  it('is not offered any more after a give-up that reaches the server late', async () => {
+    const { network } = await startGame({ running });
+    network.slowAddress = '/give-up';
+    fireEvent.keyDown(document.body, { key: 'Escape' });
+    await pass(500);
+    fireEvent.click(
+      within(screen.getByRole('dialog', { name: question })).getByRole('button', {
+        name: 'Give up',
+      }),
+    );
+    await pass(3_000);
+    const during = screen.queryByRole('button', { name: 'Continue' });
+    await pass(3_000);
+    expect([during, screen.queryByRole('button', { name: 'Continue' })]).toEqual([null, null]);
+  });
+
+  it('is offered again when the player closes the start panel', async () => {
+    await openStart({ running });
+    click('Cancel');
+    await pass(1_000);
+    expect(screen.getByRole('button', { name: 'Continue' })).toBeTruthy();
+  });
+
+  it('is offered again when the player leaves while it is loading', async () => {
+    const { network } = await openTargetPage({ running });
+    network.latencyMs = 2_000;
+    click('Continue');
+    await pass(500);
+    fireEvent.keyDown(document.body, { key: 'Escape' });
+    await pass(5_000);
+    expect(screen.getByRole('button', { name: 'Continue' })).toBeTruthy();
   });
 
   it('refuses a start for another target', async () => {

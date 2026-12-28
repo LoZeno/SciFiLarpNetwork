@@ -38,6 +38,7 @@ export type Interruption =
       readonly status: number;
       readonly code: string;
       readonly errors?: Readonly<Record<string, readonly string[]>>;
+      readonly retryAfterSeconds?: number;
     };
 
 interface KnownRequest {

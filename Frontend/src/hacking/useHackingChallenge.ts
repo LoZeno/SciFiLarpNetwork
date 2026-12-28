@@ -8,6 +8,7 @@ import { ChallengeKeySender } from './ChallengeKeySender';
 import {
   closeStart,
   giveUpChallenge,
+  giveUpStarted,
   loadChallenge,
   loadChallenges,
   readChallenge,
@@ -25,6 +26,8 @@ export type ChallengeStage =
       readonly failure: string | null;
       /** The wait before a start is possible; `null` for none. */
       readonly cooldownSeconds: number | null;
+      /** The player came back to it from the end of a challenge. */
+      readonly isAnotherTry: boolean;
     }
   | {
       readonly state: 'playing';
@@ -43,6 +46,7 @@ const ready: Extract<ChallengeStage, { state: 'ready' }> = {
   isStarting: false,
   failure: null,
   cooldownSeconds: null,
+  isAnotherTry: false,
 };
 
 /** Stands for the empty answer to a start that opened its target without a challenge. */
@@ -52,6 +56,7 @@ const openedAtOnce: SirenEntity = { class: ['opened-target'] };
  * Plays the challenges of one target against the server (CROSSCUT-03, SPEC-64).
  * @param continued The address of a challenge that already runs, to go on with at once.
  * @param onOpened Called as soon as the target is open.
+ * @param onGone Called after the player has left, once no request of this panel can change a challenge any more.
  */
 export function useHackingChallenge({
   target,
@@ -59,12 +64,14 @@ export function useHackingChallenge({
   continued,
   isLostAccess,
   onOpened,
+  onGone,
 }: {
   readonly target: ChallengeTarget;
   readonly challengesHref: string;
   readonly continued: string | null;
   readonly isLostAccess: (code: string) => boolean;
   readonly onOpened: () => void;
+  readonly onGone: () => void;
 }) {
   const client = useDeviceApiClient();
   const [stage, setStage] = useState<ChallengeStage>(
@@ -74,6 +81,10 @@ export function useHackingChallenge({
   const sender = useRef<ChallengeKeySender | null>(null);
   const closeAction = useRef<SirenAction | null>(null);
   const lastStart = useRef<RecordCommand | null>(null);
+  /** The latest start or give-up, which may still be under way when the player leaves. */
+  const lastWork = useRef<Promise<void>>(Promise.resolve());
+  const onGoneRef = useRef(onGone);
+  onGoneRef.current = onGone;
   const [requests] = useState(
     () =>
       new ClientRequests(
@@ -159,6 +170,9 @@ export function useHackingChallenge({
       showOpened();
     } else {
       await resume(href);
+      if (!isShown.current) {
+        await giveUpStarted(client, earlierStart);
+      }
     }
   }
 
@@ -186,7 +200,9 @@ export function useHackingChallenge({
         return;
       }
       const answer = await requests.send(command);
-      if (answer === openedAtOnce) {
+      if (!isShown.current) {
+        await giveUpStarted(client, answer);
+      } else if (answer === openedAtOnce) {
         showOpened();
       } else {
         play(readChallenge(answer));
@@ -253,19 +269,31 @@ export function useHackingChallenge({
     };
   }, [continued]);
 
-  useEffect(
-    () => () => {
+  useEffect(() => {
+    /** A start without an answer must not leave a challenge running that the player never saw. */
+    async function closeLastStart() {
       if (lastStart.current !== null) {
-        // A start without an answer must not begin a game after the player has left. Nobody waits for this.
-        requests.settle(lastStart.current, { evenIfSame: true }).catch(() => undefined);
+        const settled = await requests.settle(lastStart.current, { evenIfSame: true });
+        if (settled !== null) {
+          await giveUpStarted(client, settled.result);
+        }
       }
-    },
-    [requests],
-  );
+    }
+
+    return () => {
+      void Promise.allSettled([closeLastStart(), lastWork.current]).then(() => {
+        if (!isShown.current) {
+          onGoneRef.current();
+        }
+      });
+    };
+  }, [client, requests]);
 
   return {
     stage,
-    start: (plugCode: string) => void start(plugCode),
+    start: (plugCode: string) => {
+      lastWork.current = start(plugCode);
+    },
     press: (key: string) => sender.current?.press(key),
     endTime: () => {
       setStage((current) =>
@@ -276,9 +304,9 @@ export function useHackingChallenge({
     giveUp: () => {
       if (stage.state === 'playing') {
         sender.current?.stop();
-        void giveUpOn(stage.challenge);
+        lastWork.current = giveUpOn(stage.challenge);
       }
     },
-    prepare: () => setStage(ready),
+    prepare: () => setStage({ ...ready, isAnotherTry: true }),
   };
 }

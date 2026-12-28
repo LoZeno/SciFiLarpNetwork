@@ -8,7 +8,8 @@ import { loadChallenges, type ChallengeTarget, type RunningChallenge } from './h
 
 /**
  * Offers to go on with a challenge that still runs, for example after the browser was reloaded (SPEC-64). It shows
- * nothing when none runs, when it is for a target of another page, or when the server does not answer.
+ * nothing when none runs, when it is for a target of another page, or when the server does not answer. It asks the
+ * server once, so a page takes it away while a challenge panel is open, and puts it back in the panel's `onGone`.
  */
 export function RunningChallengeOffer({
   challengesHref,
@@ -51,13 +52,7 @@ export function RunningChallengeOffer({
   return running === null || name === null ? null : (
     <StatusMessage kind="warning">
       <p>{t('hacking.stillRunning').replace('{0}', name)}</p>
-      <HudButton
-        variant="main"
-        onClick={() => {
-          setRunning(null);
-          onContinue(running);
-        }}
-      >
+      <HudButton variant="main" onClick={() => onContinue(running)}>
         {t('hacking.continue')}
       </HudButton>
     </StatusMessage>

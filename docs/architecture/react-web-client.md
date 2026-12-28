@@ -144,7 +144,7 @@ The current backend exposes only API discovery roots, so the shell displays the 
 `HackingChallengeLayer` (`src/hacking/`) is the only screen part that plays a hacking challenge ([SPEC-64](../specifications/SPEC-64-hacking-challenge-screen.md)). A feature opens it with its target and goes on in `onOpened`.
 
 - Pass `level` only when the server sent it, and `takesPlug` when the target accepts plugs. A challenge that is no break-in passes its own `words`.
-- `RunningChallengeOffer` offers to go on after a reload. Put it on the page of the target, and pass the address it gives as `continued`.
+- `RunningChallengeOffer` offers to go on after a reload. Put it on the page of the target, and pass the address it gives as `continued`. It asks the server once: take it away when the panel opens, and put it back in the panel's `onGone`, not in `onClose`, because a give-up may still be under way then.
 - `useHackingChallenge` holds the stages from the start to the end. `ChallengeKeySender` numbers the keys, keeps each one until the server has taken it, and sends it again as often as needed.
 - `TheatricalHackingSimulation` draws the game and knows nothing of the server. The demonstration page uses it too.
 - Tests and stories use `FakeHackingChallenges` and the sample page `HackingTargetPage`. `openHackingChallenge.tsx` can slow down or cut the connection.

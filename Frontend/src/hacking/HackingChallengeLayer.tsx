@@ -39,6 +39,11 @@ interface ChallengePanelProps {
   /** The target is open, so the feature can go on; the panel still shows it until the player closes it. */
   readonly onOpened: () => void;
   readonly onClose: () => void;
+  /**
+   * The panel has gone, and its last request is over. Only now does the server tell for sure whether a challenge still
+   * runs, so this is when a page may offer to go on with one again.
+   */
+  readonly onGone: () => void;
 }
 
 const givingUp: GivenUp = {
@@ -74,6 +79,7 @@ function ChallengePanel({
   isLostAccess,
   onOpened,
   onClose,
+  onGone,
 }: ChallengePanelProps) {
   const { t } = useLocale();
   const leave = useLeave();
@@ -83,6 +89,7 @@ function ChallengePanel({
     continued,
     isLostAccess,
     onOpened,
+    onGone,
   });
   useAskBeforeGivingUp(stage.state === 'playing', givingUp, giveUp);
   const isOver = !['loading', 'ready', 'playing'].includes(stage.state);
@@ -98,6 +105,7 @@ function ChallengePanel({
             starting={stage.isStarting}
             failure={stage.failure}
             cooldownSeconds={stage.cooldownSeconds}
+            isAnotherTry={stage.isAnotherTry}
             onStart={start}
             onCooldownOver={prepare}
             onCancel={onClose}

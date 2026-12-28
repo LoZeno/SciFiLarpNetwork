@@ -22,6 +22,7 @@ export function ChallengeStartForm({
   scanner,
   failure,
   cooldownSeconds,
+  isAnotherTry,
   starting,
   onStart,
   onCooldownOver,
@@ -33,6 +34,8 @@ export function ChallengeStartForm({
   readonly failure: string | null;
   /** The wait before the next try; `null` for none. */
   readonly cooldownSeconds: number | null;
+  /** The player came back to the form in a panel that is open already, so nothing else moves the focus. */
+  readonly isAnotherTry: boolean;
   readonly starting: boolean;
   /** @param plugCode Empty for no plug. */
   readonly onStart: (plugCode: string) => void;
@@ -67,10 +70,10 @@ export function ChallengeStartForm({
   focusEntryRef.current = focusEntry;
 
   useEffect(() => {
-    if (failure !== null) {
+    if (failure !== null || isAnotherTry) {
       focusEntryRef.current();
     }
-  }, [failure]);
+  }, [failure, isAnotherTry]);
 
   useEffect(() => {
     if (isCoolingDown) {

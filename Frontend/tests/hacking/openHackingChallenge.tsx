@@ -27,7 +27,13 @@ export async function pass(ms: number) {
 export interface Network {
   /** How long each answer takes. */
   latencyMs: number;
+  /** The end of the addresses that take 4 seconds more than the others; `null` for none. */
+  slowAddress: string | null;
   isDown: boolean;
+}
+
+function addressOf(input: Parameters<typeof fetch>[0]): string {
+  return input instanceof Request ? input.url : input.toString();
 }
 
 /** Puts `network` between the client and the stubbed server. Nothing passes while it is down, in either direction. */
@@ -37,7 +43,11 @@ function putBetween(network: Network) {
     if (network.isDown) {
       throw new TypeError('Failed to fetch');
     }
-    await new Promise((resolve) => setTimeout(resolve, network.latencyMs / 2));
+    const isSlow =
+      network.slowAddress !== null && addressOf(request[0]).endsWith(network.slowAddress);
+    await new Promise((resolve) =>
+      setTimeout(resolve, network.latencyMs / 2 + (isSlow ? 4_000 : 0)),
+    );
     const response = await answer(...request);
     await new Promise((resolve) => setTimeout(resolve, network.latencyMs / 2));
     if (network.isDown) {
@@ -62,7 +72,7 @@ export async function openTargetPage(
   const server = new FakeHackingChallenges(options);
   prepare(server);
   const requests = stubDeviceServer(signedInServer({ hackingChallenges: server }));
-  const network: Network = { latencyMs: 0, isDown: false };
+  const network: Network = { latencyMs: 0, slowAddress: null, isDown: false };
   putBetween(network);
   render(
     <LocaleProvider initialLocale={locale}>

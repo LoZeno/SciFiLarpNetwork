@@ -36,26 +36,25 @@ export function HackingTargetPage({
   const character = useSignedInCharacter();
   const isLostAccess = useLostAccess(character.networkCode);
   const [open, setOpen] = useState(false);
+  const [isGone, setIsGone] = useState(true);
   const [continued, setContinued] = useState<string | null>(null);
   const challengesHref = characterLink(character, hackingChallengesRelation) ?? '';
+  function openPanel(running: string | null) {
+    setContinued(running);
+    setIsGone(false);
+    setOpen(true);
+  }
   return (
     <TitledPanel title="Datapad" className="network-panel">
-      <RunningChallengeOffer
-        challengesHref={challengesHref}
-        nameOf={({ kind, id }) => (kind === target.kind && id === target.id ? target.name : null)}
-        isLostAccess={isLostAccess}
-        onContinue={({ href }) => {
-          setContinued(href);
-          setOpen(true);
-        }}
-      />
-      <HudButton
-        variant="main"
-        onClick={() => {
-          setContinued(null);
-          setOpen(true);
-        }}
-      >
+      {isGone && !open && (
+        <RunningChallengeOffer
+          challengesHref={challengesHref}
+          nameOf={({ kind, id }) => (kind === target.kind && id === target.id ? target.name : null)}
+          isLostAccess={isLostAccess}
+          onContinue={({ href }) => openPanel(href)}
+        />
+      )}
+      <HudButton variant="main" onClick={() => openPanel(null)}>
         Hack
       </HudButton>
       <HackingChallengeLayer
@@ -68,6 +67,7 @@ export function HackingTargetPage({
         isLostAccess={isLostAccess}
         onOpened={onOpened}
         onClose={() => setOpen(false)}
+        onGone={() => setIsGone(true)}
       />
     </TitledPanel>
   );
