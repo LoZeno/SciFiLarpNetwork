@@ -83,14 +83,14 @@ Decided by the user on 2026-12-20:
 
 ### Packages and licences
 
-Checked under [SPEC-21](SPEC-21-offline-intranet-operation.md) on 2026-12-20:
+Checked under [SPEC-21](SPEC-21-offline-intranet-operation.md) on 2026-12-20; Jint and Acornima again on 2026-12-28, for their current versions:
 
 | Package | Version | Licence | Where it runs | Offline |
 | --- | --- | --- | --- | --- |
 | `@lezer/markdown` | 1.8.3 | MIT | Library, bundled into both applications | Plain JavaScript, no network use. |
 | `@lezer/common`, `@lezer/highlight` | 1.5.7, 1.2.5 | MIT | Dependencies of `@lezer/markdown`, bundled with it | Plain JavaScript, no network use. |
-| Jint | 4.18.2 | BSD-2-Clause | Management application | Managed .NET code, no network use, no activation. |
-| Acornima | 1.9.1 | BSD-3-Clause | Management application; the JavaScript parser Jint depends on | Managed .NET code, no network use, no activation. |
+| Jint | 4.19.0 | BSD-2-Clause | Management application | Managed .NET code, no network use, no activation. |
+| Acornima | 1.9.3 | BSD-3-Clause | Management application; the JavaScript parser Jint depends on | Managed .NET code, no network use, no activation. |
 | esbuild | 0.28.2 | MIT | Builds the bundle; not shipped | Build time only. |
 
 The bundled file ends with the licence of every package it includes, which their MIT terms ask to ship with the code. The licences of Jint and Acornima ask the same of a release of the Management application: like the notices of its other packages, theirs must be added to the release files, which this row does not do; [SPEC-59](SPEC-59-licences-of-shipped-packages.md) does it for every package.
