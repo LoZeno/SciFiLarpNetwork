@@ -1,6 +1,6 @@
 {
   "name": "markdown-toolbar-actions",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Markdown formatting toolbar actions: a text, its selection and a button in, the new text and selection out.",
   "license": "MIT",
   "author": "Lo Zeno",
