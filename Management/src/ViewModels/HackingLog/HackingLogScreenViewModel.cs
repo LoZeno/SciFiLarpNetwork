@@ -67,20 +67,20 @@ public sealed class HackingLogScreenViewModel : ScreenViewModel, IDisposable
         _logHref = logHref;
         _datapad = datapad;
         _reloadAfterLocaleChangeCommand = new AsyncCommand(ReloadAfterLocaleChangeAsync, HandleUnexpectedFailure);
-        _filterCommand = new AsyncCommand(() => RunAsync(LoadFilteredAsync), HandleUnexpectedFailure);
+        _filterCommand = new AsyncCommand(() => RunLoadAsync(LoadFilteredAsync), HandleUnexpectedFailure);
         _liveReloadCommand = new AsyncCommand(ReloadFirstPageAsync, HandleUnexpectedFailure);
         _liveUpdates = new ScreenLiveUpdates("messages.liveUpdatesInterrupted", "hackingLog.liveUpdatesUnavailable",
             NotifyLiveUpdatesNoteChanged, () => _liveReloadCommand.Execute(null));
         ReloadCommand = new AsyncCommand(LoadAsync, HandleUnexpectedFailure, () => !IsBusy);
-        SearchCommand = new AsyncCommand(() => RunAsync(LoadFilteredAsync), HandleUnexpectedFailure, () => !IsBusy && CanFilter);
+        SearchCommand = new AsyncCommand(() => RunLoadAsync(LoadFilteredAsync), HandleUnexpectedFailure, () => !IsBusy && CanFilter);
         FindCharactersCommand = new AsyncCommand(() => RunAsync(FindCharactersAsync), HandleUnexpectedFailure,
             () => !IsBusy && CanFilter && !string.IsNullOrWhiteSpace(CharacterSearch));
-        ClearFiltersCommand = new AsyncCommand(() => RunAsync(ClearFiltersAsync), HandleUnexpectedFailure, () => !IsBusy && CanFilter);
-        ShowBreachCommand = new AsyncCommand(() => RunAsync(ShowBreachAsync), HandleUnexpectedFailure,
+        ClearFiltersCommand = new AsyncCommand(() => RunLoadAsync(ClearFiltersAsync), HandleUnexpectedFailure, () => !IsBusy && CanFilter);
+        ShowBreachCommand = new AsyncCommand(() => RunLoadAsync(ShowBreachAsync), HandleUnexpectedFailure,
             () => !IsBusy && _details?.BreachId is { } breach && breach != _breachId);
-        PreviousCommand = new AsyncCommand(() => RunAsync(() => FollowAsync(SirenRelations.Previous)), HandleUnexpectedFailure,
+        PreviousCommand = new AsyncCommand(() => RunLoadAsync(() => FollowAsync(SirenRelations.Previous)), HandleUnexpectedFailure,
             () => !IsBusy && _log?.FindLinkHref(SirenRelations.Previous) is not null);
-        NextCommand = new AsyncCommand(() => RunAsync(() => FollowAsync(SirenRelations.Next)), HandleUnexpectedFailure,
+        NextCommand = new AsyncCommand(() => RunLoadAsync(() => FollowAsync(SirenRelations.Next)), HandleUnexpectedFailure,
             () => !IsBusy && _log?.FindLinkHref(SirenRelations.Next) is not null);
         RefreshOptions();
     }
@@ -306,7 +306,7 @@ public sealed class HackingLogScreenViewModel : ScreenViewModel, IDisposable
         || SelectedNetwork?.Value is not null || SelectedKind?.Value is not null || !string.IsNullOrWhiteSpace(TargetSearch)
         || HasFilterNote;
 
-    public override Task LoadAsync() => RunAsync(async () =>
+    public override Task LoadAsync() => RunLoadAsync(async () =>
     {
         await LoadFilteredAsync();
         if (_log is null)
@@ -372,10 +372,13 @@ public sealed class HackingLogScreenViewModel : ScreenViewModel, IDisposable
     }
 
     /// <summary>
-    /// Loads the first page of the entries the filters ask for. A live reload asked for meanwhile waits, so it cannot
-    /// bring back the filters before.
+    /// Runs a load the user asked for. A live reload asked for meanwhile waits until the load has ended and its failure is
+    /// shown, so it cannot bring back the filters before, and the failure cannot appear over what it loaded.
     /// </summary>
-    private Task LoadFilteredAsync() => _liveUpdates.HoldReloadsAsync(async () =>
+    private Task RunLoadAsync(Func<Task> load) => _liveUpdates.HoldReloadsAsync(() => RunAsync(load));
+
+    /// <summary>Loads the first page of the entries the filters ask for.</summary>
+    private async Task LoadFilteredAsync()
     {
         _areFiltersAwaitingLoad = true;
         if (_log is not { } log)
@@ -398,19 +401,18 @@ public sealed class HackingLogScreenViewModel : ScreenViewModel, IDisposable
             ["datapadId"] = _datapad?.DatapadId.ToString("D"),
             ["breachId"] = _breachId?.ToString("D")
         }), keepDetails: false);
-    });
+    }
 
-    private Task ReloadAfterLocaleChangeAsync() => CanFilter ? RunAsync(ReloadShownPageAsync) : LoadAsync();
+    private Task ReloadAfterLocaleChangeAsync() => CanFilter ? RunLoadAsync(ReloadShownPageAsync) : LoadAsync();
 
     /// <summary>Loads the page shown again, because the API's texts and errors follow the language.</summary>
     private Task ReloadShownPageAsync() => !_areFiltersAwaitingLoad && _log?.FindLinkHref("self") is { } shown
-        ? _liveUpdates.HoldReloadsAsync(() => LoadPageAsync(shown, keepDetails: true))
+        ? LoadPageAsync(shown, keepDetails: true)
         : LoadFilteredAsync();
 
     private Task FollowAsync(string relation) => _areFiltersAwaitingLoad
         ? LoadFilteredAsync()
-        : _liveUpdates.HoldReloadsAsync(() =>
-            LoadPageAsync(_log?.FindLinkHref(relation) ?? throw MissingAction(), keepDetails: false));
+        : LoadPageAsync(_log?.FindLinkHref(relation) ?? throw MissingAction(), keepDetails: false);
 
     /// <param name="keepDetails">
     /// Whether the open entry stays open when it is not on the loaded page. It does when the same page is loaded again;
@@ -471,7 +473,7 @@ public sealed class HackingLogScreenViewModel : ScreenViewModel, IDisposable
 
         if (_areFiltersAwaitingLoad)
         {
-            await RunAsync(LoadFilteredAsync);
+            await RunLoadAsync(LoadFilteredAsync);
             return;
         }
 

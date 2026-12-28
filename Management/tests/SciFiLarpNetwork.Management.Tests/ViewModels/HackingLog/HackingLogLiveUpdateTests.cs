@@ -95,6 +95,28 @@ public sealed class HackingLogLiveUpdateTests
         Assert.Equal((null, "Datapad: Failed"), (screen.StatusMessage, screen.Entries.Single().Target));
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task NewEntryDuringAFailingFilterLoadLeavesNoErrorOnceTheFiltersAreLoaded(bool retryIsSlow)
+    {
+        // Without a context each load goes on inside its own SetResult or SetException, so they end in a known order.
+        SynchronizationContext.SetSynchronizationContext(null);
+        var api = new FakeHackingLogApi();
+        var screen = await OpenAsync(api);
+        var failing = new TaskCompletionSource();
+        var retry = new TaskCompletionSource();
+        api.LogDelay = failing.Task;
+        screen.SelectedKind = screen.KindOptions[3];
+        await api.AnnounceAsync();
+        api.LogDelay = retryIsSlow ? retry.Task : Task.CompletedTask;
+
+        failing.SetException(new HttpRequestException("Too slow"));
+        retry.SetResult();
+
+        Assert.Null(screen.StatusMessage);
+    }
+
     [Fact]
     public async Task ReconnectingLoadsWhatWasMissedAndRemovesTheNote()
     {
