@@ -20,6 +20,12 @@ public sealed record HackingLogEntryDocument(
     string TargetName,
     string NormalizedTargetName)
 {
+    /// <summary>
+    /// The moment that decides which event and game day the entry is listed under. For the end of a challenge it is the
+    /// start, because a challenge cut off by the end of a game day ends at the first moment of the next.
+    /// </summary>
+    public DateTimeOffset ListedUnderUtc { get; init; } = OccurredAtUtc;
+
     /// <summary>The character who acted or, in an entry nobody made, the character it is about.</summary>
     public Guid? CharacterId { get; init; }
 

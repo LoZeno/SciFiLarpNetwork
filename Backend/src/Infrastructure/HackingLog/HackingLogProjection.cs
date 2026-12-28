@@ -48,6 +48,7 @@ public partial class HackingLogProjection : EventProjection
         HackingTarget target, Guid targetId, ChallengeFacts facts) =>
         new(e.Id, e.Sequence, occurredAtUtc, kind, target, targetId, facts.TargetName, CatalogNames.Normalize(facts.TargetName))
         {
+            ListedUnderUtc = facts.StartedAtUtc ?? occurredAtUtc,
             NetworkId = facts.NetworkId,
             DeviceId = facts.DeviceId,
             DatapadId = facts.DatapadId,

@@ -45,7 +45,7 @@ This row builds the screen with the entries of the challenge itself ([CROSSCUT-0
 
 - An entry keeps the target's name as it was when the challenge started. The names of the character, network, device and administrator are the current ones. The plug's name is the one it had at the start.
 - A device that was unregistered keeps its last name in the log.
-- An event lists the entries made in its game days. An entry made between events is found with **All events**.
+- An event lists the entries made in its game days. The end of a challenge is listed on the day the challenge started, also when the end of that day cut it off. An entry made between events is found with **All events**.
 - When a challenge was won but the target had changed meanwhile, the entry says so, instead of counting it as a success or a failure.
 - **Show in Hacking log** shows the datapad's entries of every event, with what is in the datapad. **Show this breach** drops the other filters. Both filters have no field: a line says they are on, and **Clear filters** removes them.
 - A live update keeps the open entry open, even when newer entries push it off the first page. Later pages are not reloaded.

@@ -4,6 +4,7 @@ using Marten.Events.Daemon.Coordination;
 using Microsoft.Extensions.DependencyInjection;
 using SciFiLarpNetwork.Backend.Application.HackingLog;
 using SciFiLarpNetwork.Backend.Application.HackingPlugs;
+using SciFiLarpNetwork.Backend.Domain.GameSettings;
 using SciFiLarpNetwork.Backend.Domain.Hacking;
 using SciFiLarpNetwork.Backend.Domain.HackingChallenges;
 using SciFiLarpNetwork.Backend.Domain.HackingLog;
@@ -142,6 +143,24 @@ public sealed class HackingLogChallengeTests(AdministratorAuthenticationFactory 
 
         Assert.Equal(["Captain's pad", "Captain's pad"],
             await _log.TargetsAsync(new HackingLogQuery(AllEvents: true, DatapadId: datapadId)));
+    }
+
+    [Fact]
+    public async Task ChallengeCutOffByTheEndOfTheGameDayIsListedOnThatDay()
+    {
+        await _challenges.SaveSettingsAsync(HackingSettings.Default with { DurationBaseSeconds = 600 });
+        _log.SetNoonOf(0);
+        var larpEvent = await _log.EventOnAsync("Today", 0);
+        var hacker = await _challenges.HackerAsync();
+        factory.Clock.Advance(_log.StartOf(1) - factory.Clock.GetUtcNow() - TimeSpan.FromMinutes(5));
+        await _challenges.StartedAsync(hacker, _challenges.Targets.Add(1));
+        factory.Clock.Advance(TimeSpan.FromMinutes(6));
+        await _challenges.SweepAsync();
+
+        var page = await _log.PageAsync(new HackingLogQuery(larpEvent.EventId, Day: HackingLogTestData.Day(0)));
+
+        Assert.Equal([HackingLogEntryKind.ChallengeFailed, HackingLogEntryKind.ChallengeStarted],
+            page.Entries.Select(entry => entry.Kind));
     }
 
     [Fact]

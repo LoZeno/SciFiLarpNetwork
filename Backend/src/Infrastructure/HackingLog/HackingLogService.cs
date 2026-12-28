@@ -101,12 +101,12 @@ internal sealed class HackingLogService(AttributedSessionFactory sessions, IGame
     {
         var start = gameDays.SpanOf(days[0]).StartsAtUtc;
         var end = gameDays.SpanOf(days[^1]).EndsAtUtc;
-        entries = entries.Where(entry => entry.OccurredAtUtc >= start && entry.OccurredAtUtc < end);
+        entries = entries.Where(entry => entry.ListedUnderUtc >= start && entry.ListedUnderUtc < end);
         foreach (var (before, after) in days.Zip(days.Skip(1)).Where(pair => pair.First.AddDays(1) < pair.Second))
         {
             var breakStart = gameDays.SpanOf(before).EndsAtUtc;
             var breakEnd = gameDays.SpanOf(after).StartsAtUtc;
-            entries = entries.Where(entry => entry.OccurredAtUtc < breakStart || entry.OccurredAtUtc >= breakEnd);
+            entries = entries.Where(entry => entry.ListedUnderUtc < breakStart || entry.ListedUnderUtc >= breakEnd);
         }
 
         return entries;

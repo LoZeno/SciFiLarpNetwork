@@ -622,7 +622,9 @@ public static class DependencyInjection
             options.Projections.Add<HackingLogProjection>(ProjectionLifecycle.Inline);
 
             // Every page is ordered by time, and most are limited to the days of one event.
-            options.Schema.For<HackingLogEntryDocument>().Index(entry => entry.OccurredAtUtc);
+            options.Schema.For<HackingLogEntryDocument>()
+                .Index(entry => entry.OccurredAtUtc)
+                .Index(entry => entry.ListedUnderUtc);
 
             options.Events.AddEventType<MedicalAnalysisStarted>();
             options.Events.AddEventType<MedicalAnalysisStopped>();
