@@ -47,6 +47,9 @@ public sealed class HackingLogScreenViewModel : ScreenViewModel, IDisposable
     private string _targetSearch = string.Empty;
     private int _loadGeneration;
 
+    // The filters on screen were not loaded, so the links of the page shown must not be followed.
+    private bool _areFiltersAwaitingLoad;
+
     // Refilling a list makes its control clear the selection; that must not count as the user choosing nothing.
     private bool _isRefreshingLists;
 
@@ -62,16 +65,16 @@ public sealed class HackingLogScreenViewModel : ScreenViewModel, IDisposable
     {
         _logHref = logHref;
         _datapad = datapad;
-        _reloadAfterLocaleChangeCommand = new AsyncCommand(() => RunAsync(ReloadShownPageAsync), HandleUnexpectedFailure);
+        _reloadAfterLocaleChangeCommand = new AsyncCommand(ReloadAfterLocaleChangeAsync, HandleUnexpectedFailure);
         _filterCommand = new AsyncCommand(() => RunAsync(LoadFilteredAsync), HandleUnexpectedFailure);
         _liveReloadCommand = new AsyncCommand(ReloadFirstPageAsync, HandleUnexpectedFailure);
         _liveUpdates = new ScreenLiveUpdates("messages.liveUpdatesInterrupted", "hackingLog.liveUpdatesUnavailable",
             NotifyLiveUpdatesNoteChanged, () => _liveReloadCommand.Execute(null));
         ReloadCommand = new AsyncCommand(LoadAsync, HandleUnexpectedFailure, () => !IsBusy);
-        SearchCommand = new AsyncCommand(() => RunAsync(LoadFilteredAsync), HandleUnexpectedFailure, () => !IsBusy);
+        SearchCommand = new AsyncCommand(() => RunAsync(LoadFilteredAsync), HandleUnexpectedFailure, () => !IsBusy && CanFilter);
         FindCharactersCommand = new AsyncCommand(() => RunAsync(FindCharactersAsync), HandleUnexpectedFailure,
-            () => !IsBusy && _log is not null && !string.IsNullOrWhiteSpace(CharacterSearch));
-        ClearFiltersCommand = new AsyncCommand(() => RunAsync(ClearFiltersAsync), HandleUnexpectedFailure, () => !IsBusy);
+            () => !IsBusy && CanFilter && !string.IsNullOrWhiteSpace(CharacterSearch));
+        ClearFiltersCommand = new AsyncCommand(() => RunAsync(ClearFiltersAsync), HandleUnexpectedFailure, () => !IsBusy && CanFilter);
         ShowBreachCommand = new AsyncCommand(() => RunAsync(ShowBreachAsync), HandleUnexpectedFailure,
             () => !IsBusy && _details?.BreachId is { } breach && breach != _breachId);
         PreviousCommand = new AsyncCommand(() => RunAsync(() => FollowAsync(SirenRelations.Previous)), HandleUnexpectedFailure,
@@ -236,6 +239,9 @@ public sealed class HackingLogScreenViewModel : ScreenViewModel, IDisposable
         : _datapad is { } datapad ? string.Format(CultureInfo.CurrentCulture, Translate("hackingLog.datapadShown"), datapad.Name)
         : null;
 
+    /// <summary>Whether the log is known, so a filter can be applied.</summary>
+    public bool CanFilter => _log is not null;
+
     public bool HasFilterNote => FilterNote is not null;
 
     /// <summary>Why the list may be out of date: live updates are missing or a live reload failed.</summary>
@@ -302,6 +308,12 @@ public sealed class HackingLogScreenViewModel : ScreenViewModel, IDisposable
     public override Task LoadAsync() => RunAsync(async () =>
     {
         await LoadFilteredAsync();
+        if (_log is null)
+        {
+            // A newer load replaced this one, and opens the rest of the screen.
+            return;
+        }
+
         await StartListeningAsync();
         await LoadNetworksAsync();
     });
@@ -344,7 +356,7 @@ public sealed class HackingLogScreenViewModel : ScreenViewModel, IDisposable
     /// <see langword="null"/>, which no list offers.
     /// </summary>
     private bool IsNewChoice<T>(HackingLogOption<T>? current, HackingLogOption<T>? value) =>
-        !_isRefreshingLists && value is not null && value != current;
+        CanFilter && !_isRefreshingLists && value is not null && value != current;
 
     private void Choose<T>(ref HackingLogOption<T>? current, HackingLogOption<T>? value, string property)
     {
@@ -364,6 +376,7 @@ public sealed class HackingLogScreenViewModel : ScreenViewModel, IDisposable
     /// </summary>
     private Task LoadFilteredAsync() => _liveUpdates.HoldReloadsAsync(async () =>
     {
+        _areFiltersAwaitingLoad = true;
         if (_log is not { } log)
         {
             await LoadPageAsync(_datapad?.Href ?? _logHref, keepDetails: false);
@@ -386,13 +399,17 @@ public sealed class HackingLogScreenViewModel : ScreenViewModel, IDisposable
         }), keepDetails: false);
     });
 
+    private Task ReloadAfterLocaleChangeAsync() => CanFilter ? RunAsync(ReloadShownPageAsync) : LoadAsync();
+
     /// <summary>Loads the page shown again, because the API's texts and errors follow the language.</summary>
-    private Task ReloadShownPageAsync() => _log?.FindLinkHref("self") is { } shown
+    private Task ReloadShownPageAsync() => !_areFiltersAwaitingLoad && _log?.FindLinkHref("self") is { } shown
         ? _liveUpdates.HoldReloadsAsync(() => LoadPageAsync(shown, keepDetails: true))
         : LoadFilteredAsync();
 
-    private Task FollowAsync(string relation) => _liveUpdates.HoldReloadsAsync(() =>
-        LoadPageAsync(_log?.FindLinkHref(relation) ?? throw MissingAction(), keepDetails: false));
+    private Task FollowAsync(string relation) => _areFiltersAwaitingLoad
+        ? LoadFilteredAsync()
+        : _liveUpdates.HoldReloadsAsync(() =>
+            LoadPageAsync(_log?.FindLinkHref(relation) ?? throw MissingAction(), keepDetails: false));
 
     /// <param name="keepDetails">
     /// Whether the open entry stays open when it is not on the loaded page. It does when the same page is loaded again;
@@ -408,6 +425,7 @@ public sealed class HackingLogScreenViewModel : ScreenViewModel, IDisposable
         }
 
         _log = log;
+        _areFiltersAwaitingLoad = false;
         _page = SirenProperties.Read<HackingLogProperties>(log.Properties);
         _entries = [.. (log.Entities ?? []).Select(entity => SirenProperties.Read<HackingLogEntryProperties>(entity.Properties))];
         IsLoaded = true;
@@ -419,7 +437,8 @@ public sealed class HackingLogScreenViewModel : ScreenViewModel, IDisposable
         ShowDetails(open ?? (keepDetails ? _details : null));
         foreach (var name in new[]
                  {
-                     nameof(PageText), nameof(Placeholder), nameof(HasPlaceholder), nameof(FilterNote), nameof(HasFilterNote)
+                     nameof(PageText), nameof(Placeholder), nameof(HasPlaceholder), nameof(FilterNote), nameof(HasFilterNote),
+                     nameof(CanFilter)
                  })
         {
             OnPropertyChanged(name);
@@ -435,6 +454,12 @@ public sealed class HackingLogScreenViewModel : ScreenViewModel, IDisposable
     {
         if (!_liveUpdates.MayReload() || _page is not { PageNumber: 1 } || _log?.FindLinkHref("self") is not { } shown)
         {
+            return;
+        }
+
+        if (_areFiltersAwaitingLoad)
+        {
+            await RunAsync(LoadFilteredAsync);
             return;
         }
 
@@ -462,16 +487,23 @@ public sealed class HackingLogScreenViewModel : ScreenViewModel, IDisposable
         RefreshNetworks();
     }
 
+    /// <summary>Finds the archived characters too, because the log keeps their entries.</summary>
     private async Task FindCharactersAsync()
     {
         CharacterSearchMessage = null;
         var characters = await GetAsync(_log?.FindLinkHref(SirenRelations.Characters) ?? throw MissingAction());
         var search = characters.FindAction("search-characters") ?? throw MissingAction();
-        var results = await GetAsync(search.ToQueryHref(new Dictionary<string, string?> { ["search"] = CharacterSearch }));
+        var results = await GetAsync(search.ToQueryHref(new Dictionary<string, string?>
+        {
+            ["search"] = CharacterSearch,
+            ["includeArchived"] = "true"
+        }));
         _foundCharacters = [.. (results.Entities ?? []).Select(entity => SirenProperties.Read<CharacterProperties>(entity.Properties))];
         RefreshActors();
         CharacterSearchMessage = _foundCharacters.Length == 0
             ? Translate("hackingLog.noCharacters")
+            : results.FindLinkHref(SirenRelations.Next) is not null
+            ? string.Format(CultureInfo.CurrentCulture, Translate("personalFiles.moreMatches"), _foundCharacters.Length)
             : string.Format(CultureInfo.CurrentCulture, Translate("hackingLog.charactersFound"), _foundCharacters.Length, ActorLabel);
     }
 

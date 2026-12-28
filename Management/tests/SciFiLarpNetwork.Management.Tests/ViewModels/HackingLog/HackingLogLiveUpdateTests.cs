@@ -80,6 +80,22 @@ public sealed class HackingLogLiveUpdateTests
     }
 
     [Fact]
+    public async Task NewEntryAfterAFailedFilterLoadUsesTheFiltersOnScreen()
+    {
+        var api = new FakeHackingLogApi();
+        api.Add(new FakeHackingLogEntry("Failed") { Kind = "challengeFailed" });
+        var screen = await OpenAsync(api);
+        api.ReadFailure = new HttpRequestException("Refused.");
+        screen.SelectedKind = screen.KindOptions[3];
+        api.ReadFailure = null;
+        api.Add("Started");
+
+        await api.AnnounceAsync();
+
+        Assert.Equal((null, "Datapad: Failed"), (screen.StatusMessage, screen.Entries.Single().Target));
+    }
+
+    [Fact]
     public async Task ReconnectingLoadsWhatWasMissedAndRemovesTheNote()
     {
         var api = new FakeHackingLogApi();

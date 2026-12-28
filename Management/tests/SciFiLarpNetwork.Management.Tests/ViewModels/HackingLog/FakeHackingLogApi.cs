@@ -9,7 +9,7 @@ namespace SciFiLarpNetwork.Management.Tests.ViewModels.HackingLog;
 
 /// <summary>
 /// An in-memory hacking log that filters and pages as the backend does and answers with the same Siren shape. It has two
-/// events, two networks and two characters.
+/// events, two networks and three characters, one of them archived.
 /// </summary>
 internal sealed class FakeHackingLogApi : IManagementApiClient
 {
@@ -23,7 +23,8 @@ internal sealed class FakeHackingLogApi : IManagementApiClient
     public static readonly Guid MilitaryId = Guid.Parse("33333333-0000-0000-0000-000000000002");
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
 
-    private static readonly (Guid Id, int Number, string Name)[] Characters = [(KiraId, 1, "Kira"), (VosId, 2, "Vos")];
+    private static readonly (Guid Id, int Number, string Name, bool IsArchived)[] Characters =
+        [(KiraId, 1, "Kira", false), (VosId, 2, "Vos", false), (Guid.Parse("22222222-0000-0000-0000-000000000003"), 3, "Ruk", true)];
 
     private static readonly string[] CurrentEventDays = ["2026-12-04", "2026-12-05"];
     private static readonly string[] EarlierEventDays = ["2026-04-10"];
@@ -39,6 +40,8 @@ internal sealed class FakeHackingLogApi : IManagementApiClient
     public bool HasEvents { get; init; } = true;
 
     public int PageSize { get; init; } = 50;
+
+    public int CharacterPageSize { get; init; } = 50;
 
     public string MilitaryName { get; init; } = "Military net";
 
@@ -108,7 +111,7 @@ internal sealed class FakeHackingLogApi : IManagementApiClient
             case "/api/v1/networks":
                 return NetworkList(query.ContainsKey("includeDisabled"));
             case "/api/v1/characters":
-                return CharacterList(query.GetValueOrDefault("search"));
+                return CharacterList(query.GetValueOrDefault("search"), query.ContainsKey("includeArchived"));
             default:
                 throw new ManagementApiException("errors.notFound", HttpStatusCode.NotFound);
         }
@@ -264,13 +267,18 @@ internal sealed class FakeHackingLogApi : IManagementApiClient
             Properties = Json(new { networkId = id, code, name, theme = "default", isEnabled, isDefault = false, version = 1 })
         };
 
-    private static SirenEntity CharacterList(string? search) =>
-        new()
+    private SirenEntity CharacterList(string? search, bool includeArchived)
+    {
+        var found = Characters
+            .Where(character => search is not null && character.Name.Contains(search, StringComparison.OrdinalIgnoreCase)
+                && (includeArchived || !character.IsArchived))
+            .ToArray();
+        return new SirenEntity
         {
             Class = ["character-collection"],
             Entities =
             [
-                .. Characters.Where(character => search is not null && character.Name.Contains(search, StringComparison.OrdinalIgnoreCase))
+                .. found.Take(CharacterPageSize)
                     .Select(character => new SirenSubEntity
                     {
                         Rel = ["item"],
@@ -289,13 +297,24 @@ internal sealed class FakeHackingLogApi : IManagementApiClient
                             inboxes = Array.Empty<object>(),
                             qrIdentifier = "QR",
                             stats = Array.Empty<object>(),
-                            isArchived = false,
+                            isArchived = character.IsArchived,
                             version = 1
                         })
                     })
             ],
-            Actions = [new SirenAction { Name = "search-characters", Href = "/api/v1/characters", Method = "GET", Fields = [Field("search")] }]
+            Links = found.Length > CharacterPageSize ? [Link(SirenRelations.Next, "/api/v1/characters?page=2")] : [],
+            Actions =
+            [
+                new SirenAction
+                {
+                    Name = "search-characters",
+                    Href = "/api/v1/characters",
+                    Method = "GET",
+                    Fields = [Field("search"), Field("includeArchived")]
+                }
+            ]
         };
+    }
 
     private static SirenLink Link(string relation, string href) => new() { Rel = [relation], Href = href };
 

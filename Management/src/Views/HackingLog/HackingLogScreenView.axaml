@@ -34,7 +34,7 @@
           IsVisible="{Binding HasLiveUpdatesNote}"
           Text="{Binding LiveUpdatesNote}"
           TextWrapping="Wrap" />
-      <WrapPanel ItemSpacing="8" LineSpacing="6">
+      <WrapPanel IsEnabled="{Binding CanFilter}" ItemSpacing="8" LineSpacing="6">
         <StackPanel Classes="filter">
           <TextBlock Text="{Binding EventLabel}" />
           <ComboBox

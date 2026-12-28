@@ -166,6 +166,103 @@ public sealed class HackingLogScreenViewModelTests
     }
 
     [Fact]
+    public async Task ArchivedCharacterCanBeChosen()
+    {
+        var screen = await OpenAsync(new FakeHackingLogApi());
+
+        await ChooseCharacterAsync(screen, "Ruk");
+
+        Assert.Equal("#3 Ruk — Ann (Archived)", screen.SelectedActor?.DisplayName);
+    }
+
+    [Fact]
+    public async Task CharacterSearchWithMoreMatchesThanListedSaysSo()
+    {
+        var screen = await OpenAsync(new FakeHackingLogApi { CharacterPageSize = 1 });
+        screen.CharacterSearch = "k";
+
+        await screen.FindCharactersCommand.ExecuteAsync();
+
+        Assert.Equal("Only the first 1 matches are shown. Type more of the name, or the number.", screen.CharacterSearchMessage);
+    }
+
+    [Fact]
+    public void FiltersWaitForTheFirstLoad()
+    {
+        var screen = Create(new FakeHackingLogApi { LogDelay = new TaskCompletionSource().Task });
+        _ = screen.LoadAsync();
+
+        screen.SelectedKind = screen.KindOptions[3];
+
+        Assert.Equal((false, null), (screen.CanFilter, screen.SelectedKind?.Value));
+    }
+
+    [Fact]
+    public async Task SearchWaitsForReloadAfterAFailedFirstLoad()
+    {
+        var screen = await OpenAsync(new FakeHackingLogApi { ReadFailure = new HttpRequestException("Refused.") });
+
+        Assert.Equal((false, false, true),
+            (screen.SearchCommand.CanExecute(null), screen.ClearFiltersCommand.CanExecute(null), screen.ReloadCommand.CanExecute(null)));
+    }
+
+    [Fact]
+    public async Task ReloadAfterAFailedFirstLoadOpensTheWholeScreen()
+    {
+        var api = new FakeHackingLogApi { ReadFailure = new HttpRequestException("Refused.") };
+        var screen = await OpenAsync(api);
+        api.ReadFailure = null;
+
+        await screen.ReloadCommand.ExecuteAsync();
+
+        Assert.Equal((true, FakeHackingLogApi.LiveHref, 3), (screen.CanFilter, api.ListeningTo, screen.Networks.Count));
+    }
+
+    [Fact]
+    public async Task ChangingTheLanguageDuringTheFirstLoadStillOpensTheWholeScreen()
+    {
+        var slow = new TaskCompletionSource();
+        var api = new FakeHackingLogApi { LogDelay = slow.Task };
+        var screen = Create(api);
+        var loading = screen.LoadAsync();
+        screen.Locale = "it";
+
+        slow.SetResult();
+        await loading;
+
+        Assert.Equal((null, FakeHackingLogApi.LiveHref, 3), (screen.StatusMessage, api.ListeningTo, screen.Networks.Count));
+    }
+
+    [Fact]
+    public async Task PagingAfterAFailedFilterLoadUsesTheFiltersOnScreen()
+    {
+        var api = new FakeHackingLogApi { PageSize = 1 };
+        api.Add(new FakeHackingLogEntry("Failed") { Kind = "challengeFailed" });
+        api.Add("Started");
+        api.Add("Started later");
+        var screen = await OpenAsync(api);
+        WithFailingRequests(api, () => screen.SelectedKind = screen.KindOptions[3]);
+
+        await screen.NextCommand.ExecuteAsync();
+
+        Assert.Equal("Datapad: Failed", screen.Entries.Single().Target);
+    }
+
+    [Fact]
+    public async Task ChangingTheLanguageAfterAFailedFilterLoadUsesTheFiltersOnScreen()
+    {
+        var api = new FakeHackingLogApi();
+        api.Add(new FakeHackingLogEntry("Failed") { Kind = "challengeFailed" });
+        api.Add("Started");
+        var screen = await OpenAsync(api);
+        WithFailingRequests(api, () => screen.SelectedKind = screen.KindOptions[3]);
+
+        screen.Locale = "it";
+
+        Assert.Equal("Datapad: Failed", screen.Entries.Single().Target);
+    }
+
+    [Fact]
     public async Task CharacterFilteredOnStaysChosenAfterAnotherSearch()
     {
         var screen = await OpenAsync(new FakeHackingLogApi());
@@ -331,11 +428,22 @@ public sealed class HackingLogScreenViewModelTests
         screen.SelectedActor = screen.Actors.Single(actor => actor.DisplayName.Contains(name, StringComparison.Ordinal));
     }
 
+    /// <summary>Runs <paramref name="action"/> while every request fails.</summary>
+    private static void WithFailingRequests(FakeHackingLogApi api, Action action)
+    {
+        api.ReadFailure = new HttpRequestException("Refused.");
+        action();
+        api.ReadFailure = null;
+    }
+
+    private static HackingLogScreenViewModel Create(
+        FakeHackingLogApi api, string locale = "en", HackingLogDatapad? datapad = null) =>
+        new(api, new JsonLocalizer(), "http://localhost/api", locale, FakeHackingLogApi.LogHref, datapad);
+
     private static async Task<HackingLogScreenViewModel> OpenAsync(
         FakeHackingLogApi api, string locale = "en", HackingLogDatapad? datapad = null)
     {
-        var screen = new HackingLogScreenViewModel(api, new JsonLocalizer(), "http://localhost/api", locale,
-            FakeHackingLogApi.LogHref, datapad);
+        var screen = Create(api, locale, datapad);
         await screen.LoadAsync();
         return screen;
     }
