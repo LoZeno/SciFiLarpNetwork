@@ -10,4 +10,8 @@ namespace SciFiLarpNetwork.Backend.Infrastructure.HackingChallenges;
 /// What the feature adds for this try. A feature whose bonus does not count on an unprotected target gives 0 for level 0.
 /// </param>
 /// <param name="DatapadId">The datapad the target is, or is in, when there is one.</param>
-public sealed record ChallengeTargetState(string Name, int Level, int Bonus = 0, Guid? DatapadId = null);
+/// <param name="Version">
+/// The version this was read from, for a feature that must tell later changes of the target from earlier ones.
+/// </param>
+public sealed record ChallengeTargetState(
+    string Name, int Level, int Bonus = 0, Guid? DatapadId = null, long Version = 0);

@@ -8,5 +8,8 @@ public enum HackingLogEntryKind
     ChallengeFailed,
 
     /// <summary>The challenge was won, but the target was gone or harder by then, so nothing opened.</summary>
-    ChallengeTargetChanged
+    ChallengeTargetChanged,
+
+    /// <summary>A won challenge opened the target to the character.</summary>
+    TargetOpened
 }

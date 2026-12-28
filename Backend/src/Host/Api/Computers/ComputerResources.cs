@@ -1,5 +1,8 @@
 using SciFiLarpNetwork.Backend.Api.CharacterFeatures;
+using SciFiLarpNetwork.Backend.Api.DatapadReaders;
+using SciFiLarpNetwork.Backend.Application.Datapads;
 using SciFiLarpNetwork.Backend.Application.Encryption;
+using SciFiLarpNetwork.Backend.Domain.Copies;
 using SciFiLarpNetwork.Backend.Domain.Encryption;
 using SciFiLarpNetwork.Backend.Domain.Skills;
 using SciFiLarpNetwork.Backend.Localization.Text;
@@ -14,15 +17,16 @@ internal sealed class ComputerResources(IApplicationText text, string pathBase)
     private const string JsonType = "application/json";
 
     public static CharacterFeature Feature { get; } =
-        new(SirenRelations.Computer, Route, "computer.title", [GameFlag.AccessCybersecurity]);
+        new(SirenRelations.Computer, Route, "computer.title", [GameFlag.AccessCybersecurity, GameFlag.AccessHacking]);
 
     private string ScreenPath => $"{pathBase}{Route}";
 
-    public SirenEntity<ComputerScreenProperties> Screen() =>
+    /// <returns>The screen with an action for each section the character's flags open.</returns>
+    public SirenEntity<ComputerScreenProperties> Screen(IReadOnlySet<GameFlag> gameFlags) =>
         new()
         {
             Class = ["computer-screen"],
-            Properties = new ComputerScreenProperties(EncryptionRules.RequestCodeLength),
+            Properties = new ComputerScreenProperties(EncryptionRules.RequestCodeLength, CopyQrCodes.Length),
             Links =
             [
                 new SirenLink { Rel = ["self"], Href = ScreenPath },
@@ -30,8 +34,51 @@ internal sealed class ComputerResources(IApplicationText text, string pathBase)
             ],
             Actions =
             [
-                OpenAction("computer.openRequest",
-                    new SirenField { Name = "code", Type = "text", Title = text.GetLocalizedText("encryption.requestCode") })
+                .. new (GameFlag Flag, SirenAction Action)[]
+                {
+                    (GameFlag.AccessCybersecurity, OpenAction("computer.openRequest",
+                        new SirenField { Name = "code", Type = "text", Title = text.GetLocalizedText("encryption.requestCode") })),
+                    (GameFlag.AccessHacking, OpenDatapadAction())
+                }.Where(section => gameFlags.Contains(section.Flag)).Select(section => section.Action)
+            ]
+        };
+
+    public string DatapadPath(Guid openingId) => $"{ScreenPath}/datapad-openings/{openingId:D}";
+
+    /// <summary>
+    /// The datapad with what a challenge is started on: the identifiers, names and locks. The text of a file is only on the
+    /// Datapads screen, which the <see cref="SirenRelations.OpenedDatapad"/> link opens.
+    /// </summary>
+    public SirenEntity<HackedDatapadProperties> Datapad(OpenedDatapad datapad) =>
+        new()
+        {
+            Class = ["hacked-datapad"],
+            Properties = new HackedDatapadProperties(
+                datapad.OpeningId, datapad.DatapadId, datapad.Name, datapad.IsProtected, datapad.Level),
+            Entities =
+            [
+                .. datapad.Folders.Select(folder => new SirenSubEntity
+                {
+                    Rel = [SirenRelations.DatapadFolder],
+                    Class = ["datapad-folder"],
+                    Properties = SirenJson.ToElement(folder)
+                }),
+                .. datapad.Files.Select(file => new SirenSubEntity
+                {
+                    Rel = [SirenRelations.DatapadFile],
+                    Class = ["datapad-file"],
+                    Properties = SirenJson.ToElement(file)
+                })
+            ],
+            Links =
+            [
+                new SirenLink { Rel = ["self"], Href = DatapadPath(datapad.OpeningId) },
+                new SirenLink { Rel = [SirenRelations.Computer], Href = ScreenPath },
+                new SirenLink
+                {
+                    Rel = [SirenRelations.OpenedDatapad],
+                    Href = new DatapadReaderResources(text, pathBase).OpeningPath(datapad.OpeningId)
+                }
             ]
         };
 
@@ -68,6 +115,20 @@ internal sealed class ComputerResources(IApplicationText text, string pathBase)
             Type = JsonType,
             Title = text.GetLocalizedText(titleKey),
             Fields = [code]
+        };
+
+    private SirenAction OpenDatapadAction() =>
+        new()
+        {
+            Name = "open-datapad",
+            Href = $"{ScreenPath}/datapad-openings",
+            Method = "POST",
+            Type = JsonType,
+            Title = text.GetLocalizedText("computer.hackDatapad"),
+            Fields =
+            [
+                new SirenField { Name = "accessCode", Type = "text", Title = text.GetLocalizedText("datapads.accessCode") }
+            ]
         };
 
     private SirenAction ApproveAction(Guid encryptionRequestId) =>

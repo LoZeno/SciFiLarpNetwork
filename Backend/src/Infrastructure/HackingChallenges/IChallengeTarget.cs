@@ -32,7 +32,8 @@ public interface IChallengeTarget
     /// append nothing when the target is already open to this character: a player can ask for it again at any time, and no
     /// limit of starts applies to a target without a challenge.
     /// </summary>
+    /// <param name="state">What <see cref="FindAsync"/> answered to this command, in the same session.</param>
     /// <param name="challengeId"><see langword="null"/> when the target was not protected and no challenge was needed.</param>
-    Task OpenAsync(IDocumentSession session, ChallengeActor actor, Guid targetId, Guid? challengeId,
-        CancellationToken cancellationToken);
+    Task OpenAsync(IDocumentSession session, ChallengeActor actor, Guid targetId, ChallengeTargetState state,
+        Guid? challengeId, CancellationToken cancellationToken);
 }

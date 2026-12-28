@@ -28,7 +28,9 @@ public partial class DatapadProjection : SingleStreamProjection<DatapadDocument,
     }
 
     public override DatapadDocument? Evolve(DatapadDocument? snapshot, Guid id, IEvent e) =>
-        WithEvent(snapshot, e) is { } evolved ? WithDerivedValues(evolved) : null;
+        WithEvent(snapshot, e) is { } evolved
+            ? WithDerivedValues(evolved) with { LevelChanges = DatapadLevelHistory.After(snapshot, e) }
+            : null;
 
     /// <summary>Not named <c>Apply</c>: Marten refuses a projection that has both <c>Evolve</c> and convention methods.</summary>
     private static DatapadDocument? WithEvent(DatapadDocument? snapshot, IEvent e) =>

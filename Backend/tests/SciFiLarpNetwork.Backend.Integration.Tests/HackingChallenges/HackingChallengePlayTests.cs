@@ -423,7 +423,7 @@ public sealed class HackingChallengePlayTests(AdministratorAuthenticationFactory
         using var response = await _data.Characters.SendAsync(hacker, HttpMethod.Get, ChallengesPath);
 
         var properties = (await ReadAsync(response)).Entities().Single().GetProperty("properties");
-        Assert.Equal(("datapad", targetId),
+        Assert.Equal(("inbox", targetId),
             (properties.GetProperty("target").GetString(), properties.GetProperty("targetId").GetGuid()));
     }
 
@@ -462,7 +462,7 @@ public sealed class HackingChallengePlayTests(AdministratorAuthenticationFactory
         var payload = new Dictionary<string, object>
         {
             ["requestId"] = Guid.NewGuid(),
-            ["target"] = "datapad",
+            ["target"] = "inbox",
             ["targetId"] = _data.Targets.Add(1),
             [field] = 1
         };

@@ -1,3 +1,5 @@
+using SciFiLarpNetwork.Backend.Domain.ContentTrees;
+
 namespace SciFiLarpNetwork.Backend.Infrastructure.Datapads.DatapadDocuments;
 
 /// <summary>
@@ -23,6 +25,12 @@ public sealed record DatapadDocument(
     bool IsArchived,
     long DetailsVersion)
 {
+    /// <summary>
+    /// Every change that can open or close a lock, oldest first. Read it with <see cref="DatapadLevelHistory"/>: documents
+    /// stored before SPEC-37 have none.
+    /// </summary>
+    public ContentLevelChange[] LevelChanges { get; init; } = [];
+
     /// <summary>The datapad stream version, set by Marten for aggregate projection documents.</summary>
     public long Version { get; set; }
 }

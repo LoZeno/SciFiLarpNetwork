@@ -1,6 +1,7 @@
 using JasperFx.Events;
 using Marten;
 using Marten.Events.Projections;
+using SciFiLarpNetwork.Backend.Domain.Events.DatapadEvents;
 using SciFiLarpNetwork.Backend.Domain.Events.HackingChallengeEvents;
 using SciFiLarpNetwork.Backend.Domain.Hacking;
 using SciFiLarpNetwork.Backend.Domain.HackingChallenges;
@@ -40,6 +41,17 @@ public partial class HackingLogProjection : EventProjection
                 ChallengeId = ended.ChallengeId,
                 CharacterId = ended.CharacterId,
                 Failure = ended.Failure
+            },
+            DatapadItemHacked hacked => new HackingLogEntryDocument(e.Id, e.Sequence, hacked.OccurredAtUtc,
+                HackingLogEntryKind.TargetOpened, hacked.Target, hacked.ItemId, hacked.ItemName,
+                CatalogNames.Normalize(hacked.ItemName))
+            {
+                CharacterId = hacked.CharacterId,
+                NetworkId = hacked.NetworkId,
+                DeviceId = hacked.DeviceId,
+                DatapadId = hacked.DatapadId,
+                ChallengeId = hacked.ChallengeId,
+                Difficulty = hacked.Level
             },
             _ => null
         };

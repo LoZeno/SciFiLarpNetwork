@@ -146,7 +146,7 @@ internal sealed class HackingChallengeService(
             return false;
         }
 
-        await target.OpenAsync(session, actor, challenge.TargetId, challenge.ChallengeId, cancellationToken);
+        await target.OpenAsync(session, actor, challenge.TargetId, targetNow, challenge.ChallengeId, cancellationToken);
         return true;
     }
 

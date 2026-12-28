@@ -15,7 +15,7 @@ namespace SciFiLarpNetwork.Backend.Tests.Integration.TestDoubles;
 /// </summary>
 public sealed class ChallengeTargets
 {
-    private static readonly HackingTarget[] Kinds = [HackingTarget.Datapad, HackingTarget.Network, HackingTarget.TrackedHacker];
+    private static readonly HackingTarget[] Kinds = [HackingTarget.Inbox, HackingTarget.Network, HackingTarget.TrackedHacker];
 
     private readonly ConcurrentDictionary<Guid, ChallengeTargetState> states = [];
     private readonly ConcurrentDictionary<Guid, bool> unsavable = [];
@@ -76,14 +76,11 @@ public sealed class ChallengeTargets
     {
         public HackingTarget Kind => kind;
 
-        public async Task<ChallengeTargetState?> FindAsync(IDocumentSession session, ChallengeActor actor, Guid targetId,
-            CancellationToken cancellationToken) =>
-            await targets.FindAsync(targetId) is { } state
-                ? state with { DatapadId = kind == HackingTarget.Datapad ? targetId : null }
-                : null;
+        public Task<ChallengeTargetState?> FindAsync(IDocumentSession session, ChallengeActor actor, Guid targetId,
+            CancellationToken cancellationToken) => targets.FindAsync(targetId);
 
-        public async Task OpenAsync(IDocumentSession session, ChallengeActor actor, Guid targetId, Guid? challengeId,
-            CancellationToken cancellationToken)
+        public async Task OpenAsync(IDocumentSession session, ChallengeActor actor, Guid targetId, ChallengeTargetState state,
+            Guid? challengeId, CancellationToken cancellationToken)
         {
             if (targets.unsavable.ContainsKey(targetId)
                 || await session.Events.FetchStreamStateAsync(targetId, cancellationToken) is null)

@@ -1,0 +1,119 @@
+using System.Net;
+using SciFiLarpNetwork.Backend.Application.Datapads;
+using SciFiLarpNetwork.Backend.Tests.Integration.Api;
+using SciFiLarpNetwork.Backend.Tests.Integration.Contacts;
+using SciFiLarpNetwork.Backend.Tests.Integration.Devices;
+using SciFiLarpNetwork.Backend.Tests.Integration.HackingChallenges;
+using static SciFiLarpNetwork.Backend.Tests.Integration.Devices.DeviceApi;
+
+namespace SciFiLarpNetwork.Backend.Tests.Integration.Datapads;
+
+/// <summary>Hackers who open datapads on the Computer screen and win or lose the challenges against them.</summary>
+internal sealed class DatapadHackingTestData
+{
+    public const string ComputerPath = "/local/api/v1/device/computer";
+
+    public const string DatapadTarget = "datapad";
+
+    public const string FolderTarget = "datapadFolder";
+
+    public const string FileTarget = "datapadFile";
+
+    private static CancellationToken Token => TestContext.Current.CancellationToken;
+
+    public DatapadHackingTestData(AdministratorAuthenticationFactory factory)
+    {
+        Challenges = new HackingChallengeTestData(factory);
+        Reader = new DatapadReaderTestData(factory, Challenges.Characters);
+    }
+
+    public HackingChallengeTestData Challenges { get; }
+
+    public DatapadReaderTestData Reader { get; }
+
+    public ContactsTestData Characters => Challenges.Characters;
+
+    private DatapadTestData Datapads => Reader.Datapads;
+
+    /// <summary>A datapad with one folder and one file in it.</summary>
+    public async Task<HackableDatapad> DatapadAsync(int difficulty, int folderLevel = 0, int fileLevel = 0)
+    {
+        var (datapad, folderId) = await Datapads.FolderAsync(
+            await Reader.DatapadAsync(difficulty), "Vault", encryptionLevel: folderLevel);
+        (datapad, var fileId) = await Datapads.FileAsync(datapad,
+            DatapadTestData.File(folderId, "Secret plan", "Meet at dawn.", fileLevel));
+        return new HackableDatapad(datapad.DatapadId, folderId, fileId);
+    }
+
+    public async Task ChangeDifficultyAsync(HackableDatapad datapad, int difficulty) =>
+        await Reader.ChangeAsync(await DetailsAsync(datapad), hackingDifficulty: difficulty);
+
+    public async Task ChangeFolderAsync(HackableDatapad datapad, int level)
+    {
+        var folder = DatapadTestData.FolderOf(await DetailsAsync(datapad), datapad.FolderId);
+        Succeeded(await Datapads.Tree.EditFolderAsync(datapad.DatapadId, datapad.FolderId, folder.Version,
+            new DatapadFolderDefinition(folder.ParentFolderId, folder.Name, level), Token));
+    }
+
+    /// <summary>Gives the file another level, and another folder when <paramref name="toTheTop"/>.</summary>
+    public async Task ChangeFileAsync(HackableDatapad datapad, int level, bool toTheTop = false, string title = "Secret plan")
+    {
+        var file = DatapadTestData.FileOf(await DetailsAsync(datapad), datapad.FileId);
+        Succeeded(await Datapads.Tree.EditFileAsync(datapad.DatapadId, datapad.FileId, file.Version,
+            DatapadTestData.File(toTheTop ? null : file.ParentFolderId, title, "Meet at dawn.", level), Token));
+    }
+
+    public Task<HttpResponseMessage> OpenAsync(SignedInCharacter hacker, string? accessCode = DatapadReaderTestData.Code) =>
+        Characters.SendAsync(hacker, HttpMethod.Post, $"{ComputerPath}/datapad-openings", new { accessCode });
+
+    public async Task<SirenDocument> OpenedAsync(SignedInCharacter hacker, string accessCode = DatapadReaderTestData.Code)
+    {
+        using var response = await OpenAsync(hacker, accessCode);
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+        return await ReadAsync(response);
+    }
+
+    public async Task HackAsync(SignedInCharacter hacker, string target, Guid targetId, string? plugCode = null)
+    {
+        var challenge = await Challenges.StartedAsync(hacker, targetId, plugCode, target);
+        if (challenge.Outcome == "running")
+        {
+            using var won = await Challenges.WinAsync(hacker, challenge);
+            challenge = await HackingChallengeTestData.SnapshotAsync(won);
+        }
+
+        Assert.Equal("succeeded", challenge.Outcome);
+    }
+
+    /// <summary>A hacker who opened the datapad and hacked the datapad itself.</summary>
+    public async Task<SignedInCharacter> HackerOfAsync(HackableDatapad datapad, string name = "Kira")
+    {
+        var hacker = await Challenges.HackerAsync(name);
+        await OpenedAsync(hacker);
+        await HackAsync(hacker, DatapadTarget, datapad.DatapadId);
+        return hacker;
+    }
+
+    /// <summary>The names of the folders and files that the character finds open on the Datapads screen.</summary>
+    public async Task<string?[]> OpenItemsAsync(SignedInCharacter character) =>
+    [
+        .. DatapadReaderTestData.ItemsOf(await Reader.OpenedAsync(character)).Where(item => !item.IsLocked).Select(item => item.Name)
+    ];
+
+    public async Task<HttpStatusCode> ReadFileAsync(SignedInCharacter character, HackableDatapad datapad)
+    {
+        using var response = await Characters.SendAsync(character, HttpMethod.Get,
+            DatapadReaderTestData.FilePath(await Reader.OpeningIdAsync(character), datapad.FileId));
+        return response.StatusCode;
+    }
+
+    private async Task<DatapadDetails> DetailsAsync(HackableDatapad datapad) =>
+        (await Datapads.Datapads.GetDatapadAsync(datapad.DatapadId, Token))!;
+
+    private static void Succeeded(DatapadResult<DatapadDetails> result) =>
+        Assert.Equal(DatapadOutcome.Succeeded, result.Outcome);
+}
+
+/// <param name="FolderId">The folder <c>Vault</c> at the top.</param>
+/// <param name="FileId">The file <c>Secret plan</c> in that folder.</param>
+internal sealed record HackableDatapad(Guid DatapadId, Guid FolderId, Guid FileId);

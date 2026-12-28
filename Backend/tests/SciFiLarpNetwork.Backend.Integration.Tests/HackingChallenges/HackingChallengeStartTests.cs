@@ -57,8 +57,8 @@ public sealed class HackingChallengeStartTests(AdministratorAuthenticationFactor
     }
 
     [Theory]
-    [InlineData("datapad", GameFlag.ImprovesHacking, "errors.hackingNotAllowed")]
-    [InlineData("datapad", GameFlag.AccessCybersecurity, "errors.hackingNotAllowed")]
+    [InlineData("inbox", GameFlag.ImprovesHacking, "errors.hackingNotAllowed")]
+    [InlineData("inbox", GameFlag.AccessCybersecurity, "errors.hackingNotAllowed")]
     [InlineData("trackedHacker", GameFlag.AccessHacking, "errors.characterSkillRequired")]
     public async Task CharacterWithoutTheAccessSkillIsRefused(string target, GameFlag gameFlag, string code)
     {
@@ -107,7 +107,7 @@ public sealed class HackingChallengeStartTests(AdministratorAuthenticationFactor
     }
 
     [Theory]
-    [InlineData("datapad")]
+    [InlineData("inbox")]
     [InlineData("storage")]
     public async Task UnknownTargetIsNotFound(string target)
     {
@@ -357,7 +357,7 @@ public sealed class HackingChallengeStartTests(AdministratorAuthenticationFactor
 
         var started = (await _data.EventsAsync(hacker)).OfType<HackingChallengeStarted>().Single();
         Assert.Equal(
-            (challenge.Id, hacker.Summary.CharacterId, HackingTarget.Datapad, targetId, 1, 2, 3, 1, 3m, plug.Plug.PlugId, settings, 1L, 4),
+            (challenge.Id, hacker.Summary.CharacterId, HackingTarget.Inbox, targetId, 1, 2, 3, 1, 3m, plug.Plug.PlugId, settings, 1L, 4),
             (started.ChallengeId, started.CharacterId, started.Target, started.TargetId, started.TargetLevel, started.Bonus,
                 started.Difficulty, started.CharacterLevel, started.EffectiveLevel, started.PlugId, started.Settings,
                 started.SettingsVersion, started.Characters.Penalties.Length));
