@@ -84,6 +84,19 @@ Approved with the user on 2026-12-21, during [SPEC-58](SPEC-58-web-client-layout
 - After a failure, the same character cannot start a challenge on the same datapad, folder or file until the SPEC-26 cooldown has passed.
 - Datapads belong to no network, so hacking one never raises an alert and cannot be tracked ([SPEC-70](SPEC-70-breach-alerts-and-tracking.md)).
 
+### Decided when it was built
+
+- What is open is worked out again on every read from two things: the history of the levels and places of the datapad's items, and the character's successes, each placed at the version of the datapad it was won on. So a success and a raised level can never pass each other unseen, and nothing about gates is stored.
+- For a datapad last saved before this row, the history starts with its tree as it is now.
+- The section is an action of the Computer's resource, `open-datapad`, next to `open-encryption-request`. The screen has only the actions of the character's flags.
+- A datapad opened on the Computer is the same opening as on the Datapads screen, so **Read in Datapads** needs no second scan. Wrong codes on both screens count together.
+- A challenge needs an opening made in this session, on either screen, whose card or code still works. Without one, or for an item that cannot be reached, a start answers `errors.notFound`.
+- Levels are sent only for locks on the Computer screen, only while **Show levels to hackers** is on ([SPEC-26](SPEC-26-hacking-game-settings.md)). The Datapads screen shows a lock without its level.
+- A file needs the warning before a copy, and decodes, also when a hacked folder or datapad opened it: what counts is that a level above 0 protects it.
+- A file decodes once for each character, on whichever device reads it first. The client reports it when the text is shown, so a lost report only makes it decode once more.
+- After a page reload the Computer shows no datapad, so a challenge that still runs is offered by its kind, such as **Datapad folder**, until its datapad is opened again.
+- The Hacking log gets a **Target opened** entry next to **Challenge won**. A target that opens without a challenge has only the first ([SPEC-65](SPEC-65-hacking-log.md)).
+
 ## Acceptance criteria
 
 - Only a character with Access Hacking sees the section, and the server checks the flag on every request. The other sections of the Computer screen stay as they are for a character with Access Cybersecurity only.

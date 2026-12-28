@@ -3,6 +3,7 @@
 import itertools
 import re
 import secrets
+import string
 from collections.abc import Callable
 from dataclasses import dataclass
 
@@ -222,6 +223,28 @@ def computer(stage):
     stage.pause(1)
 
 
+def computer_hacking(stage):
+    stage.pause(0.8)
+    stage.scan("datapadReader.scan", stage.cards["protected_datapad"][0])
+    name = stage.text("computer.hackItem").replace("{0}", stage.texts["protected_datapad"])
+    stage.click(stage.page.get_by_role("button", name=name, exact=True))
+    stage.click(stage.button("hacking.startNow"))
+    stage.see(stage.page.locator(".hacking-terminal"))
+    won = stage.heading("hacking.complete")
+    # Every key the terminal takes, so that the hidden hits come soon.
+    for key in itertools.cycle(string.ascii_lowercase + string.digits):
+        if won.is_visible():
+            break
+        stage.page.keyboard.press(key)
+        stage.pause(0.22)
+    stage.pause(1)
+    stage.click(stage.button("common.close"))
+    stage.click(stage.tree_item(stage.texts["deals"]))
+    stage.click(stage.tree_item(stage.texts["ambush"][0]))
+    stage.see(stage.button("storage.saveToStorage"))
+    stage.pause(4)
+
+
 def my_products(stage):
     stage.pause(1.5)
     stage.click(stage.page.get_by_text(stage.text("workbenches.showAll"), exact=True))
@@ -258,6 +281,7 @@ SCENES = {
     "web-biochemistry-lab": Scene(make_product("salt", "root", card=1), page_of("biochemistry-lab"), "Jade Moro"),
     "web-technical-workbench": Scene(make_product("coil", "cell"), page_of("technical-workbench"), "Tomas Ferro"),
     "web-computer": Scene(computer, page_of("computer"), "Vex Tarn", prepare=ask_for_encryption),
+    "web-computer-hacking": Scene(computer_hacking, page_of("computer"), "Odo Rell"),
     "web-my-products": Scene(my_products, page_of("my-products"), "Odo Rell"),
     "about": Scene(about, HOME, "Kira Nox"),
 }

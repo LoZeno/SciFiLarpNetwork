@@ -8,7 +8,7 @@ The one screen part every hacking feature uses to play a challenge in the web cl
 
 Split from CROSSCUT-03 with the user on 2026-12-26, during the backlog grooming before Phase G, because server and screen together were too big for one row.
 
-This row adds no page of its own. Its first user is datapad hacking ([SPEC-37](SPEC-37-datapad-hacking.md)). Until then it is seen in Storybook, with the fake API of [SPEC-52](SPEC-52-storybook.md).
+This row adds no page of its own. Its first user is datapad hacking ([SPEC-37](SPEC-37-datapad-hacking.md)). In Storybook it is also seen on its own, with the fake API of [SPEC-52](SPEC-52-storybook.md).
 
 ## Product model
 

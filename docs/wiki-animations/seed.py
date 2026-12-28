@@ -83,13 +83,14 @@ class Seed:
         self.add_conditions()
         self.add_messages()
         self.add_news()
-        cards = self.add_items() | self.add_substances() | self.add_datapad()
+        self.teach_hacking("Odo Rell")
+        cards = self.add_items() | self.add_substances() | self.add_datapads()
         cards["blood"] = [self.character("Tomas Ferro")["qrIdentifier"]]
         self.add_personal_files(access_codes["Kira Nox"])
         self.set_wait(0)
         self.make_products(access_codes["Odo Rell"], cards)
         self.set_wait(WORK_SECONDS)
-        self.shorten_encryption()
+        self.shorten_minigames()
         return {"networks": self.networks, "accessCodes": access_codes, "cards": cards}
 
     def add_networks(self):
@@ -160,6 +161,11 @@ class Seed:
         bought = [{"skillId": skill, "talentId": self.talent, "count": 1, "specifics": None} for skill in self.skills]
         change = {"version": self.api.version(path), "talentIds": [self.talent], "skills": bought}
         self.api.call("PUT", path, change)
+
+    def teach_hacking(self, name):
+        """Only one character hacks, so that the Computer of the others shows only encryption."""
+        self.skills.append(self.add_skill("Hacking", "accessHacking"))
+        self.buy_every_skill(self.characters[name])
 
     def character(self, name):
         return self.api.call("GET", f"/characters/{self.characters[name]}")["properties"]
@@ -278,17 +284,29 @@ class Seed:
         printed = {"salt": salt, "moss": moss, "root": root, "serum": serum}
         return {key: self.print_cards("substance", entity) for key, entity in printed.items()}
 
-    def add_datapad(self):
+    def add_datapads(self):
+        return {
+            "datapad": self.add_datapad("datapad", "security", ("station_map", "roster")),
+            "protected_datapad": self.add_datapad("protected_datapad", "deals", ("ambush", "prices"), difficulty=1),
+        }
+
+    def add_datapad(self, name, folder_name, files, difficulty=0):
+        """A datapad with the first file in its folder and the second beside it."""
         datapad, folder = new_id(), new_id()
-        details = {"name": self.texts["datapad"], "description": None, "accessCode": None, "hackingDifficulty": 0}
+        details = {
+            "name": self.texts[name],
+            "description": None,
+            "accessCode": None,
+            "hackingDifficulty": difficulty,
+        }
         self.api.call("POST", "/datapads", {"datapadId": datapad, **details})
-        details = {"parentFolderId": None, "name": self.texts["security"], "encryptionLevel": 0}
+        details = {"parentFolderId": None, "name": self.texts[folder_name], "encryptionLevel": 0}
         self.api.call("POST", f"/datapads/{datapad}/folders", {"folderId": folder, **details})
-        for key, parent in (("station_map", folder), ("roster", None)):
+        for key, parent in zip(files, (folder, None), strict=True):
             title, body = self.texts[key]
             details = {"parentFolderId": parent, "title": title, "body": body, "encryptionLevel": 0}
             self.api.call("POST", f"/datapads/{datapad}/files", {"fileId": new_id(), **details})
-        return {"datapad": self.print_cards("datapad", datapad)}
+        return self.print_cards("datapad", datapad)
 
     def add_picture(self, path, content):
         picture = {"version": self.api.version(path), "content": base64.b64encode(content).decode()}
@@ -336,10 +354,10 @@ class Seed:
         waits = {f"{name}Seconds": seconds for name in names}
         self.api.call("PUT", path, {"version": self.api.version(path), **waits})
 
-    def shorten_encryption(self):
+    def shorten_minigames(self):
         path = "/game-settings/hacking"
         saved = self.api.call("GET", path)["properties"]
-        change = {**saved["values"], "encryptionSecondsPerLevel": WORK_SECONDS}
+        change = {**saved["values"], "encryptionSecondsPerLevel": WORK_SECONDS, "requiredHitsBase": 1}
         self.api.call("PUT", path, {"version": saved["version"], **change})
 
     def make_products(self, access_code, cards):
