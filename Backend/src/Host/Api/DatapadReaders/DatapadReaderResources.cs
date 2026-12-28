@@ -83,7 +83,7 @@ internal sealed class DatapadReaderResources(IApplicationText text, string pathB
         {
             Class = ["datapad-file"],
             Properties = new OpenedDatapadFileProperties(file.FileId, file.Title, file.CreatedAtUtc,
-                ContentBlockProperties.From(file.BodyBlocks)),
+                ContentBlockProperties.From(file.BodyBlocks), file.IsHacked),
             Links =
             [
                 new SirenLink { Rel = ["self"], Href = FilePath(file.OpeningId, file.FileId) },
@@ -100,8 +100,20 @@ internal sealed class DatapadReaderResources(IApplicationText text, string pathB
                     Type = JsonType,
                     Title = text.GetLocalizedText("storage.saveToStorage"),
                     Fields = [new SirenField { Name = "requestId", Type = "hidden" }]
-                }
+                },
+                .. file.IsDecodingDue ? [MarkDecodedAction(file)] : Array.Empty<SirenAction>()
             ]
+        };
+
+    /// <summary>Offered while the text of a hacked file still has to be shown decoding, once for each character.</summary>
+    private SirenAction MarkDecodedAction(OpenedDatapadFileDetails file) =>
+        new()
+        {
+            Name = "mark-decoded",
+            Href = $"{FilePath(file.OpeningId, file.FileId)}/decoding",
+            Method = "POST",
+            Type = JsonType,
+            Title = text.GetLocalizedText("datapadReader.markDecoded")
         };
 
     private string FilePath(Guid openingId, Guid fileId) => $"{OpeningPath(openingId)}/files/{fileId:D}";

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { computerRelation } from '../api/siren';
+import { computerRelation, hackingChallengesRelation } from '../api/siren';
 import { useLoad } from '../api/useLoad';
 import { useDeviceApiClient } from '../device/useDeviceApiClient';
 import {
@@ -10,12 +10,14 @@ import { LoadingLine } from '../hud/Crt';
 import { StatusMessage } from '../hud/StatusMessage';
 import { TitledPanel } from '../hud/TitledPanel';
 import { useLocale } from '../i18n/LocaleProvider';
+import { characterLink } from '../networks/characterSession';
 import { LoadFailure } from '../networks/PlayerShell';
 import { CodeEntry } from '../scanning/CodeEntry';
 import { FrontLayer } from '../signedIn/FrontLayer';
 import { useSignedInCharacter } from '../signedIn/signedInCharacter';
 import { useLostAccess } from '../signedIn/useLostAccess';
-import { loadComputerScreen } from './computer';
+import { loadComputerScreen, type ComputerScreen } from './computer';
+import { DatapadHackingSection } from './DatapadHackingSection';
 import { EncryptionHelpPanel } from './EncryptionHelpPanel';
 
 const words = {
@@ -25,23 +27,42 @@ const words = {
   submit: 'computer.openRequest',
 } as const;
 
+const nothingLoaded: ComputerScreen = {
+  openRequest: null,
+  requestCodeLength: undefined,
+  openDatapad: null,
+  maximumDatapadCodeLength: undefined,
+};
+
 /** Where characters skilled with computers work (WEBFORM-22), while the session offers it to the character. */
 export function ComputerPage() {
   const { t } = useLocale();
-  const { links, networkCode } = useSignedInCharacter();
-  const linked = links.find(({ rel }) => rel.includes(computerRelation))?.href;
+  const character = useSignedInCharacter();
+  const linked = characterLink(character, computerRelation);
   const href = useRef(linked);
   href.current ??= linked;
-  return href.current === undefined ? (
+  return href.current === null ? (
     <StatusMessage kind="error">
       <p>{t('errors.notFound')}</p>
     </StatusMessage>
   ) : (
-    <Computer href={href.current} networkCode={networkCode} />
+    <Computer
+      href={href.current}
+      challengesHref={characterLink(character, hackingChallengesRelation)}
+      networkCode={character.networkCode}
+    />
   );
 }
 
-function Computer({ href, networkCode }: { readonly href: string; readonly networkCode: string }) {
+function Computer({
+  href,
+  challengesHref,
+  networkCode,
+}: {
+  readonly href: string;
+  readonly challengesHref: string | null;
+  readonly networkCode: string;
+}) {
   const { t } = useLocale();
   const client = useDeviceApiClient();
   const isLostAccess = useLostAccess(networkCode);
@@ -59,6 +80,8 @@ function Computer({ href, networkCode }: { readonly href: string; readonly netwo
   }, [failedCode]);
 
   const close = () => setOpened(null);
+  const { openRequest, openDatapad, requestCodeLength, maximumDatapadCodeLength } =
+    load.state === 'loaded' ? load.value : nothingLoaded;
   return (
     <>
       <TitledPanel title={t('computer.title')} className="network-panel">
@@ -66,18 +89,27 @@ function Computer({ href, networkCode }: { readonly href: string; readonly netwo
         {load.state === 'failed' && (
           <LoadFailure code={load.code} onRetry={() => setAttempt((count) => count + 1)} />
         )}
-        {load.state === 'loaded' && (
+        {openRequest !== null && (
           <>
             <h3>{t('computer.encryptionRequests')}</h3>
             <p>{t('computer.help')}</p>
             <CodeEntry
               words={words}
-              maximumLength={load.value.requestCodeLength}
-              request={(code) => openEncryptionRequest(client, load.value.open, code)}
+              maximumLength={requestCodeLength}
+              request={(code) => openEncryptionRequest(client, openRequest, code)}
               isLostAccess={isLostAccess}
               onAnswered={setOpened}
             />
           </>
+        )}
+        {openDatapad !== null && challengesHref !== null && (
+          <DatapadHackingSection
+            open={openDatapad}
+            maximumCodeLength={maximumDatapadCodeLength}
+            challengesHref={challengesHref}
+            networkCode={networkCode}
+            isLostAccess={isLostAccess}
+          />
         )}
       </TitledPanel>
       <FrontLayer open={opened !== null} label={t('computer.encryptionRequests')} onDismiss={close}>

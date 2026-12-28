@@ -13,6 +13,7 @@ export const mailboxInboxRelation = 'urn:scifilarnetwork:rels:mailbox-inbox';
 export const mailboxSentRelation = 'urn:scifilarnetwork:rels:mailbox-sent';
 export const newsFeedRelation = 'urn:scifilarnetwork:rels:news-feed';
 export const datapadReaderRelation = 'urn:scifilarnetwork:rels:datapad-reader';
+export const openedDatapadRelation = 'urn:scifilarnetwork:rels:opened-datapad';
 export const itemIdentificationRelation = 'urn:scifilarnetwork:rels:item-identification';
 export const itemImageRelation = 'urn:scifilarnetwork:rels:item-image';
 export const substanceIdentificationRelation = 'urn:scifilarnetwork:rels:substance-identification';

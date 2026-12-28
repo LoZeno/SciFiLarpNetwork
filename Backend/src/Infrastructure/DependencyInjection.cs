@@ -33,6 +33,7 @@ using SciFiLarpNetwork.Backend.Application.Copies;
 using SciFiLarpNetwork.Backend.Application.GameSettings;
 using SciFiLarpNetwork.Backend.Application.HackingChallenges;
 using SciFiLarpNetwork.Backend.Domain.Events.HackingChallengeEvents;
+using SciFiLarpNetwork.Backend.Domain.Hacking;
 using SciFiLarpNetwork.Backend.Infrastructure.HackingChallenges;
 using SciFiLarpNetwork.Backend.Application.HackingLog;
 using SciFiLarpNetwork.Backend.Infrastructure.HackingLog;
@@ -278,6 +279,13 @@ public static class DependencyInjection
         services.AddSingleton<IDatapadPrintService, DatapadPrintService>();
         services.AddSingleton<WrongAccessCodeLimit>();
         services.AddSingleton<IDatapadReaderService, DatapadReaderService>();
+        services.AddSingleton<IDatapadHackingService, DatapadHackingService>();
+        foreach (var kind in new[] { HackingTarget.Datapad, HackingTarget.DatapadFolder, HackingTarget.DatapadFile })
+        {
+            services.AddSingleton<IChallengeTarget>(provider => new DatapadChallengeTarget(kind,
+                provider.GetRequiredService<IGameDayClock>(), provider.GetRequiredService<TimeProvider>()));
+        }
+
         services.AddSingleton<ICopyLookup, CopyLookup>();
         services.AddSingleton<ScannedCards>();
         services.AddSingleton<IIdentifiableCards, IdentifiableItemCards>();
@@ -818,6 +826,15 @@ public static class DependencyInjection
 
             // A player reads the datapad right after opening it, and each of those requests loads its opening first.
             options.Projections.Add<DatapadOpeningProjection>(ProjectionLifecycle.Inline);
+
+            // Each start and each win of a datapad challenge lists the openings of the session.
+            options.Schema.For<DatapadOpeningDocument>().Index(opening => opening.CharacterSessionId);
+
+            options.Events.AddEventType<DatapadItemHacked>();
+            options.Events.AddEventType<HackedDatapadFileDecoded>();
+
+            // The player reads what a success opened with the very next request.
+            options.Projections.Add<DatapadAccessProjection>(ProjectionLifecycle.Inline);
         })
         .AddSubscriptionWithServices<MessageSentSubscription>(ServiceLifetime.Singleton)
         .AddSubscriptionWithServices<PlayerLiveSubscription>(ServiceLifetime.Singleton)

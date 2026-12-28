@@ -8,13 +8,14 @@ using static SciFiLarpNetwork.Backend.Tests.Integration.Devices.DeviceApi;
 namespace SciFiLarpNetwork.Backend.Tests.Integration.Datapads;
 
 /// <summary>Signed-in characters who open datapads through the device API.</summary>
-internal sealed class DatapadReaderTestData(AdministratorAuthenticationFactory factory)
+/// <param name="characters">Where the characters sign in, when other test data signs them in.</param>
+internal sealed class DatapadReaderTestData(AdministratorAuthenticationFactory factory, ContactsTestData? characters = null)
 {
     public const string ReaderPath = "/local/api/v1/device/datapads";
 
     public const string Code = "ABC123";
 
-    public ContactsTestData Characters { get; } = new(factory);
+    public ContactsTestData Characters { get; } = characters ?? new ContactsTestData(factory);
 
     public DatapadTestData Datapads { get; } = new(factory);
 

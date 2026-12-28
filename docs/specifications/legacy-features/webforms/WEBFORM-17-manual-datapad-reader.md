@@ -22,7 +22,7 @@ Approved with the user on 2026-12-18, during the backlog grooming before Phase F
   - It answers `errors.tooManyAccessCodeAttempts`: “Too many wrong codes. Wait a minute and try again.” (Italian “Troppi codici errati. Attendi un minuto e riprova.”).
   - Known codes never count, and QR codes are never limited.
 - The tree follows [MANAGER-08](../manager-tabs/MANAGER-08-datapads-files.md): expand, collapse, sort by name or by creation date. Returning from a file keeps the open folders and the sort.
-- A protected datapad (hacking difficulty above 0) shows its name and **Protected**, with no tree. Phase G ([SPEC-37](../../SPEC-37-datapad-hacking.md)) adds the challenge.
+- A protected datapad (hacking difficulty above 0) shows its name and **Protected**, with no tree, until the character hacks it on the **Computer** screen ([SPEC-37](../../SPEC-37-datapad-hacking.md)).
 - A locked gate folder or file shows its name and a lock; nothing inside it is sent to the client.
 - A deactivated card's QR code answers "This datapad no longer works."
   - The access code still opens the datapad, because it belongs to the datapad, not to a card.

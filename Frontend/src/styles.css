@@ -1222,6 +1222,15 @@ button.tree-item:hover {
   height: 1em;
 }
 
+.tree-item-mark {
+  flex: 0 0 auto;
+  color: var(--hud-heading);
+}
+
+.button .lock-mark {
+  color: inherit;
+}
+
 .tree-folder-name {
   color: var(--hud-heading);
   font-weight: 700;
@@ -1533,6 +1542,25 @@ a.workbench-link {
 }
 
 .content-block > * {
+  margin: 0;
+}
+
+/* The real text keeps its place, and screen readers can read it, while the signs over it decode. */
+.content-block-decoding {
+  position: relative;
+}
+
+.content-block-decoding > :not(.content-signs) {
+  opacity: 0;
+}
+
+.content-signs {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+
+.content-signs > * {
   margin: 0;
 }
 

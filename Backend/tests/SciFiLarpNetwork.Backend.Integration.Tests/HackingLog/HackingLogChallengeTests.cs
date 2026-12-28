@@ -57,7 +57,7 @@ public sealed class HackingLogChallengeTests(AdministratorAuthenticationFactory 
         var entry = await OnlyEntryAsync();
 
         Assert.Equal(
-            (HackingLogEntryKind.ChallengeStarted, HackingTarget.Datapad, "Vault", "Network public", "Terminal of Kira", 3, 1),
+            (HackingLogEntryKind.ChallengeStarted, HackingTarget.Inbox, "Vault", "Network public", "Terminal of Kira", 3, 1),
             (entry.Kind, entry.Target, entry.TargetName, entry.NetworkName, entry.DeviceName, entry.Difficulty,
                 entry.CharacterLevel));
     }
@@ -134,18 +134,6 @@ public sealed class HackingLogChallengeTests(AdministratorAuthenticationFactory 
     }
 
     [Fact]
-    public async Task ChallengeOnADatapadIsFoundByTheDatapad()
-    {
-        var hacker = await _challenges.HackerAsync();
-        var datapadId = _challenges.Targets.Add(1, name: "Captain's pad");
-        await _challenges.FailAsync(hacker, _challenges.Targets.Add(1));
-        await _challenges.FailAsync(hacker, datapadId);
-
-        Assert.Equal(["Captain's pad", "Captain's pad"],
-            await _log.TargetsAsync(new HackingLogQuery(AllEvents: true, DatapadId: datapadId)));
-    }
-
-    [Fact]
     public async Task ChallengeCutOffByTheEndOfTheGameDayIsListedOnThatDay()
     {
         await _challenges.SaveSettingsAsync(HackingSettings.Default with { DurationBaseSeconds = 600 });
@@ -201,7 +189,7 @@ public sealed class HackingLogChallengeTests(AdministratorAuthenticationFactory 
         var before = await _log.EntriesAsync();
         await using (var session = _log.Store.LightweightSession())
         {
-            session.DeleteWhere<HackingLogEntryDocument>(entry => entry.Target == HackingTarget.Datapad);
+            session.DeleteWhere<HackingLogEntryDocument>(entry => entry.Target == HackingTarget.Inbox);
             await session.SaveChangesAsync(Token);
         }
 

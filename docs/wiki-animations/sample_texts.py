@@ -30,6 +30,13 @@ TEXTS = {
             "1. Take the service lift\n2. Follow the red pipes\n3. Knock twice",
         ),
         "roster": ("Shift roster", "Day shift: Kira, Vex."),
+        "protected_datapad": "Smuggler's Datapad",
+        "deals": "Deals",
+        "ambush": (
+            "The ambush",
+            "They wait for the convoy **behind the third moon**.\n\nWarn the captain before midnight. Trust nobody else.",
+        ),
+        "prices": ("Price list", "Fuel 12, medicine 30."),
         "pistol": ("Plasma Pistol", "A compact sidearm.", "Deals 2 damage per shot."),
         "coil": "Focusing Coil",
         "cell": "Power Cell",
@@ -83,6 +90,14 @@ TEXTS = {
             "1. Prendi il montacarichi\n2. Segui i tubi rossi\n3. Bussa due volte",
         ),
         "roster": ("Turni", "Turno di giorno: Kira, Vex."),
+        "protected_datapad": "Datapad del contrabbandiere",
+        "deals": "Affari",
+        "ambush": (
+            "L'imboscata",
+            "Aspettano il convoglio **dietro la terza luna**.\n\n"
+            "Avvisa il capitano prima di mezzanotte. Non fidarti di nessun altro.",
+        ),
+        "prices": ("Listino prezzi", "Carburante 12, medicine 30."),
         "pistol": ("Pistola al plasma", "Un'arma compatta da fianco.", "Infligge 2 danni per colpo."),
         "coil": "Bobina di focalizzazione",
         "cell": "Cella di energia",

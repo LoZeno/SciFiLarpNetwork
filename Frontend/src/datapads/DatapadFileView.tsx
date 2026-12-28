@@ -3,6 +3,7 @@ import type { ClientRequests } from '../api/clientRequests';
 import { useLoad } from '../api/useLoad';
 import { ContentDisplay } from '../content/ContentDisplay';
 import { useDeviceApiClient } from '../device/useDeviceApiClient';
+import { UnencryptedCopyQuestion } from '../encryption/UnencryptedCopyQuestion';
 import { LoadingLine, LoadingSign } from '../hud/Crt';
 import { HudButton } from '../hud/HudButton';
 import { TitledPanel } from '../hud/TitledPanel';
@@ -70,13 +71,27 @@ function FileDetails({
   readonly onClose: () => void;
 }) {
   const { t } = useLocale();
+  const client = useDeviceApiClient();
   const copies = useStorageCopies(requests, isHandled);
+  const [askingToSave, setAskingToSave] = useState(false);
+  // The file, not its address: opened again with the code, it is still the same copy to make.
+  const save = () => void copies.save(file.save, file.fileId);
+  const { markDecoded } = file;
+
+  useEffect(() => {
+    if (markDecoded !== null) {
+      // Without an answer the text only decodes once more, the next time it is read.
+      client.submitAction(markDecoded, {}).catch(() => undefined);
+    }
+  }, [client, markDecoded]);
+
   return (
     <TitledPanel title={file.title} className="storage-panel">
       <section className="storage-file-body" aria-label={t('storage.body')}>
         <ContentDisplay
           blocks={file.bodyBlocks}
           mediaAddress={storageMediaAddress(file.mediaContent)}
+          isDecoding={markDecoded !== null}
         />
       </section>
       <StorageCopyNotice copies={copies} />
@@ -84,14 +99,21 @@ function FileDetails({
         <HudButton
           variant="main"
           disabled={copies.saving}
-          // The file, not its address: opened again with the code, it is still the same copy to make.
-          onClick={() => void copies.save(file.save, file.fileId)}
+          onClick={file.isHacked ? () => setAskingToSave(true) : save}
         >
           {t('storage.saveToStorage')}
         </HudButton>
         <HudButton onClick={onClose}>{t('common.close')}</HudButton>
         {copies.saving && <LoadingSign />}
       </div>
+      <UnencryptedCopyQuestion
+        open={askingToSave}
+        onSave={() => {
+          setAskingToSave(false);
+          save();
+        }}
+        onCancel={() => setAskingToSave(false)}
+      />
     </TitledPanel>
   );
 }

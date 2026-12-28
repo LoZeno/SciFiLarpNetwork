@@ -2,30 +2,45 @@ import type { CSSProperties, ReactNode } from 'react';
 import { useLocale } from '../i18n/LocaleProvider';
 import { errorMessageKey } from '../i18n/messages';
 import type { ContentBlock, ContentInline } from './contentBlocks';
+import { scrambled, useDecoding } from './decoding';
 
 const headingTags = ['h3', 'h4', 'h5', 'h6'] as const;
 
 /**
  * Draws a formatted text from the server's block tree. Every character reaches the page as text, so raw HTML and links
  * in what another player wrote do nothing (WEBFORM-34).
+ * @param isDecoding Whether the text first shows as scrambled signs, only to the eye: screen readers get the real one
+ * at once. Read when the display is first drawn.
  */
 export function ContentDisplay({
   blocks,
   mediaAddress = () => null,
+  isDecoding = false,
 }: {
   readonly blocks: readonly ContentBlock[];
   /** Where the browser loads a picture or video; `null` shows its text instead. */
   readonly mediaAddress?: (mediaId: string) => string | null;
+  readonly isDecoding?: boolean;
 }) {
+  const decoded = useDecoding(isDecoding);
   return (
     <div className="content-display">
       {blocks.map((block, index) => (
         <div
           key={index}
-          className="content-block"
+          className={
+            decoded !== null && block.type === 'text'
+              ? 'content-block content-block-decoding'
+              : 'content-block'
+          }
           style={{ '--content-indent': block.indent } as CSSProperties}
         >
           <Block block={block} mediaAddress={mediaAddress} />
+          {decoded !== null && block.type === 'text' && (
+            <div className="content-signs" aria-hidden="true">
+              <TextBlock block={scrambled(block, decoded)} />
+            </div>
+          )}
         </div>
       ))}
     </div>

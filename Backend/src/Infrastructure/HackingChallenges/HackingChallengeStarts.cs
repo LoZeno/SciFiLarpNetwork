@@ -67,7 +67,7 @@ internal sealed class HackingChallengeStarts(
         }
 
         return HackingChallengeRules.Difficulty(targetState.Level, targetState.Bonus) == 0
-            ? await TryOpenUnprotectedAsync(session, actor, start, request, target, cancellationToken)
+            ? await TryOpenUnprotectedAsync(session, actor, start, request, target, targetState, cancellationToken)
             : await TryStartChallengeAsync(session, actor, start, request, target, targetState, characterLevel, cancellationToken);
     }
 
@@ -84,9 +84,10 @@ internal sealed class HackingChallengeStarts(
     }
 
     private async Task<StartAttempt?> TryOpenUnprotectedAsync(IDocumentSession session, ChallengeActor actor,
-        ChallengeStart start, ClientRequest request, IChallengeTarget target, CancellationToken cancellationToken)
+        ChallengeStart start, ClientRequest request, IChallengeTarget target, ChallengeTargetState targetState,
+        CancellationToken cancellationToken)
     {
-        await target.OpenAsync(session, actor, start.TargetId, challengeId: null, cancellationToken);
+        await target.OpenAsync(session, actor, start.TargetId, targetState, challengeId: null, cancellationToken);
         requests.SaveResult(session, request, new SavedClientRequest(Guid.Empty, NoChallenge));
         return await session.TrySaveFirstAsync(cancellationToken) ? StartAttempt.OpenedWithoutChallenge : null;
     }
@@ -121,7 +122,7 @@ internal sealed class HackingChallengeStarts(
         stream.AppendOne(started);
         if (plug?.Plug?.Power.Kind == PlugKind.Guarantee)
         {
-            await target.OpenAsync(session, actor, start.TargetId, challengeId, cancellationToken);
+            await target.OpenAsync(session, actor, start.TargetId, targetState, challengeId, cancellationToken);
             stream.AppendOne(new HackingChallengeEnded(challengeId, actor.CharacterId, start.Target, start.TargetId,
                 ChallengeFacts.Of(started), ChallengeOutcome.Succeeded, Failure: null, CooldownUntilUtc: null, now));
         }

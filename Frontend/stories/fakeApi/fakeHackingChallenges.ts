@@ -48,6 +48,7 @@ export class FakeHackingChallenges {
   private readonly starts = new Map<string, Challenge | 'opened' | 'closed'>();
   private readonly interruptions = new Map<string, Interruption[]>();
   private cooldownEndsAt: number;
+  private onOpened: (targetId: string) => void = () => undefined;
 
   constructor(
     private readonly options: FakeHackingChallengesOptions = {},
@@ -63,6 +64,11 @@ export class FakeHackingChallenges {
   interrupt(request: string, interruption: Interruption): this {
     this.interruptions.set(request, [...(this.interruptions.get(request) ?? []), interruption]);
     return this;
+  }
+
+  /** What a success opens, such as an item of the fake datapads. */
+  whenOpened(open: (targetId: string) => void): void {
+    this.onOpened = open;
   }
 
   get hits(): number {
@@ -160,7 +166,10 @@ export class FakeHackingChallenges {
         : this.begin(String(values.target), String(values.targetId));
     if (started !== 'opened' && plug === 'guarantee') {
       started.hits = this.requiredHits;
-      started.outcome = 'succeeded';
+      this.succeed(started);
+    }
+    if (started === 'opened') {
+      this.onOpened(String(values.targetId));
     }
     this.starts.set(requestId, started);
     return this.startAnswer(started);
@@ -209,7 +218,7 @@ export class FakeHackingChallenges {
         challenge.hits += 1;
       }
       if (challenge.hits >= this.requiredHits) {
-        challenge.outcome = 'succeeded';
+        this.succeed(challenge);
         break;
       }
     }
@@ -253,6 +262,13 @@ export class FakeHackingChallenges {
     const { running } = this;
     if (running !== undefined && this.elapsed(running) >= this.seconds + savedKeySeconds) {
       this.fail(running);
+    }
+  }
+
+  private succeed(challenge: Challenge): void {
+    challenge.outcome = 'succeeded';
+    if (this.options.targetChanges !== true) {
+      this.onOpened(challenge.targetId);
     }
   }
 

@@ -11,7 +11,8 @@ import { useLostAccess } from '../signedIn/useLostAccess';
 import { closeStorageRequest, loadStorage } from '../storage/storage';
 import { AccessCodePanel } from './AccessCodePanel';
 import { datapadNoLongerWorksCode, type OpenedDatapad } from './datapads';
-import { firstView, OpenedDatapadPanel, type OpenedDatapadView } from './OpenedDatapadPanel';
+import { OpenedDatapadPanel } from './OpenedDatapadPanel';
+import { firstView, useDatapadBeingRead } from './openedDatapadView';
 
 /** Datapads, opened by scanning their card or by typing its access code (WEBFORM-17, WEBFORM-18). */
 export function DatapadsPage() {
@@ -57,7 +58,6 @@ function useCopyRequests(client: ApiClient, storageHref: string | null): ClientR
   return copies.requests;
 }
 
-/** The open datapad stays open for the session, so the player finds it again after visiting another page. */
 function Datapads({
   readerHref,
   storageHref,
@@ -70,7 +70,7 @@ function Datapads({
   const client = useDeviceApiClient();
   const isLostAccess = useLostAccess(networkCode);
   const requests = useCopyRequests(client, storageHref);
-  const [view, setView] = useSessionState<OpenedDatapadView | null>('datapads.opened', () => null);
+  const [view, setView] = useDatapadBeingRead();
   const [answered, setAnswered] = useState<OpenedDatapad | null>(null);
   const [hasStopped, setHasStopped] = useState(false);
 

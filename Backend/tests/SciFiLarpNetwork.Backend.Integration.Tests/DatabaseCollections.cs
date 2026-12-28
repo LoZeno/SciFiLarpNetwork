@@ -4,8 +4,8 @@ namespace SciFiLarpNetwork.Backend.Tests.Integration;
 
 // Each collection has its own test host and database, so collections run side by side while the tests inside one
 // collection run one at a time. There is one collection per feature folder, except CardTemplates: its API tests render
-// with Typst and have their own collection, so the folder does not finish the run last. Encryption is split in two for the
-// same reason. The class names follow xUnit's convention for collection definitions.
+// with Typst and have their own collection, so the folder does not finish the run last. Encryption and Datapads are split in
+// two for the same reason. The class names follow xUnit's convention for collection definitions.
 #pragma warning disable CA1711
 
 [CollectionDefinition("AccessCards database")]
@@ -37,6 +37,9 @@ public sealed class CopiesDatabaseCollection : ICollectionFixture<AdministratorA
 
 [CollectionDefinition("Datapads database")]
 public sealed class DatapadsDatabaseCollection : ICollectionFixture<AdministratorAuthenticationFactory>;
+
+[CollectionDefinition("DatapadHacking database")]
+public sealed class DatapadHackingDatabaseCollection : ICollectionFixture<AdministratorAuthenticationFactory>;
 
 [CollectionDefinition("Devices database")]
 public sealed class DevicesDatabaseCollection : ICollectionFixture<AdministratorAuthenticationFactory>;

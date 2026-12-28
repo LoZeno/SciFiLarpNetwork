@@ -23,4 +23,8 @@ public interface IDatapadReaderService
     /// <summary><b>Save to Storage</b>: copies an open file by the rules of <see cref="IStorageCopyService"/>.</summary>
     Task<StorageResult<SavedStorageItem>> SaveToStorageAsync(DatapadReader reader, Guid openingId, Guid fileId,
         Guid requestId, CancellationToken cancellationToken = default);
+
+    /// <summary>Records that the player saw the text of a hacked file decode, so that it never does again.</summary>
+    Task<DatapadReaderOutcome> MarkDecodedAsync(DatapadReader reader, Guid openingId, Guid fileId,
+        CancellationToken cancellationToken = default);
 }

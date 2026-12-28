@@ -23,8 +23,7 @@ Approved with the user on 2026-12-18, during the backlog grooming before Phase F
 
 ### Screen
 
-- The **Computer** screen (Italian: **Computer**) shows on home when the character owns a skill with **Access Cybersecurity**.
-  - Phase G also shows it for **Access Hacking**.
+- The **Computer** screen (Italian: **Computer**) shows on home when the character owns a skill with **Access Cybersecurity** or **Access Hacking**.
   - The server checks the flag on every request ([WEBFORM-38](WEBFORM-38-character-home.md)).
 - Each section shows only when the character has its flag: **Encryption requests**, encrypting datapads and **Breach alerts** need Access Cybersecurity; hacking datapads needs Access Hacking; **Remote hacking** needs Access Hacking and Gives Remote Hacking.
 
@@ -74,7 +73,7 @@ Chosen while building SPEC-22 row 86, on 2026-12-26, for the user to check in th
 
 ## Acceptance criteria
 
-- The Computer tile shows only for a character with Access Cybersecurity (and, from Phase G, Access Hacking); the server checks the flag on every request.
+- The Computer tile shows only for a character with Access Cybersecurity or Access Hacking; the server checks the flag on every request.
 - A helper approves a request by typing or scanning its code on their own session; the helper's password and access card never reach the owner's device. An owner with Access Cybersecurity can approve their own request on one device with **Approve it myself**.
 - The screen shows the owner's inbox name on this network, the kind of item and the level, never the content.
   - With no inbox there, it shows only the kind of item and the level.

@@ -62,7 +62,7 @@ internal sealed class HackingChallengeTestData(AdministratorAuthenticationFactor
     }
 
     public Task<HttpResponseMessage> StartAsync(SignedInCharacter hacker, Guid targetId, string? plugCode = null,
-        Guid? requestId = null, string target = "datapad") =>
+        Guid? requestId = null, string target = "inbox") =>
         Characters.SendAsync(hacker, HttpMethod.Post, ChallengesPath,
             new { requestId = requestId ?? Guid.NewGuid(), target, targetId, plugCode });
 
@@ -70,7 +70,7 @@ internal sealed class HackingChallengeTestData(AdministratorAuthenticationFactor
         Characters.SendAsync(hacker, HttpMethod.Post, $"{ChallengesPath}/closed-requests", new { requestId });
 
     public async Task<ChallengeSnapshot> StartedAsync(SignedInCharacter hacker, Guid targetId, string? plugCode = null,
-        string target = "datapad")
+        string target = "inbox")
     {
         using var response = await StartAsync(hacker, targetId, plugCode, target: target);
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);

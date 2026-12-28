@@ -16,22 +16,29 @@ export interface DatapadReader {
 
 export interface DatapadFolder extends TreeFolder {
   readonly isLocked: boolean;
+  /** The level of the lock, only when a hacker may know it. */
+  readonly encryptionLevel?: number;
 }
 
 export interface DatapadFileSummary extends TreeFile {
   readonly isLocked: boolean;
+  readonly encryptionLevel?: number;
   /** Where the file is read; `null` for a locked one. */
   readonly href: string | null;
 }
 
-export interface OpenedDatapad {
-  /** Where this opening is read again; it works only in the session that made it. */
-  readonly href: string;
+/** What a datapad shows of itself: everything but the text of its files. */
+export interface DatapadTree {
   readonly name: string;
   /** A protected datapad lists nothing. */
   readonly isProtected: boolean;
   readonly folders: readonly DatapadFolder[];
   readonly files: readonly DatapadFileSummary[];
+}
+
+export interface OpenedDatapad extends DatapadTree {
+  /** Where this opening is read again; it works only in the session that made it. */
+  readonly href: string;
 }
 
 export interface DatapadFile {
@@ -40,6 +47,10 @@ export interface DatapadFile {
   readonly bodyBlocks: readonly ContentBlock[];
   readonly save: SirenAction;
   readonly mediaContent: string | null;
+  /** Read thanks to a hack, so a copy is less protected than the file. */
+  readonly isHacked: boolean;
+  /** Offered until the character has seen the hacked file decode, once (SPEC-37). */
+  readonly markDecoded: SirenAction | null;
 }
 
 export async function loadDatapadReader(client: ApiClient, href: string): Promise<DatapadReader> {
@@ -71,7 +82,7 @@ export async function loadOpenedDatapad(client: ApiClient, href: string): Promis
 
 export async function loadDatapadFile(client: ApiClient, href: string): Promise<DatapadFile> {
   const entity = await client.getResource(href);
-  const { fileId, title, bodyBlocks } = entity.properties ?? {};
+  const { fileId, title, bodyBlocks, isHacked } = entity.properties ?? {};
   const save = findAction(entity, 'save-to-storage');
   if (typeof fileId !== 'string' || typeof title !== 'string' || save === null) {
     throw unreadable();
@@ -82,18 +93,26 @@ export async function loadDatapadFile(client: ApiClient, href: string): Promise<
     bodyBlocks: readContentBlocks(bodyBlocks),
     save,
     mediaContent: linkHref(entity, mediaContentRelation),
+    isHacked: isHacked === true,
+    markDecoded: findAction(entity, 'mark-decoded'),
   };
 }
 
 function readOpened(entity: SirenEntity): OpenedDatapad {
-  const { name, isProtected } = entity.properties ?? {};
   const href = linkHref(entity, 'self');
-  if (typeof name !== 'string' || typeof isProtected !== 'boolean' || href === null) {
+  if (href === null) {
+    throw unreadable();
+  }
+  return { href, ...readDatapadTree(entity) };
+}
+
+export function readDatapadTree(entity: SirenEntity): DatapadTree {
+  const { name, isProtected } = entity.properties ?? {};
+  if (typeof name !== 'string' || typeof isProtected !== 'boolean') {
     throw unreadable();
   }
   const entities = entity.entities ?? [];
   return {
-    href,
     name,
     isProtected,
     folders: entities.flatMap(readFolder),
@@ -126,13 +145,14 @@ function readFile(entity: SirenEntity): readonly DatapadFileSummary[] {
 /** What a folder and a file have in common. */
 function readPlaced(
   entity: SirenEntity,
-): Pick<DatapadFolder, 'parentFolderId' | 'createdAtUtc' | 'isLocked'> | null {
-  const { parentFolderId, createdAtUtc, isLocked } = entity.properties ?? {};
+): Pick<DatapadFolder, 'parentFolderId' | 'createdAtUtc' | 'isLocked' | 'encryptionLevel'> | null {
+  const { parentFolderId, createdAtUtc, isLocked, level } = entity.properties ?? {};
   return typeof createdAtUtc === 'string' && typeof isLocked === 'boolean'
     ? {
         parentFolderId: typeof parentFolderId === 'string' ? parentFolderId : null,
         createdAtUtc,
         isLocked,
+        ...(typeof level === 'number' ? { encryptionLevel: level } : {}),
       }
     : null;
 }

@@ -4,6 +4,7 @@ using Marten;
 using Marten.Subscriptions;
 using Microsoft.Extensions.Logging;
 using SciFiLarpNetwork.Backend.Application.HackingLog;
+using SciFiLarpNetwork.Backend.Domain.Events.DatapadEvents;
 using SciFiLarpNetwork.Backend.Domain.Events.HackingChallengeEvents;
 
 namespace SciFiLarpNetwork.Backend.Infrastructure.HackingLog;
@@ -25,6 +26,7 @@ internal sealed partial class HackingLogSubscription : SubscriptionBase
         Name = "HackingLogNotifications";
         IncludeType<HackingChallengeStarted>();
         IncludeType<HackingChallengeEnded>();
+        IncludeType<DatapadItemHacked>();
         Options.SubscribeFromPresent();
     }
 

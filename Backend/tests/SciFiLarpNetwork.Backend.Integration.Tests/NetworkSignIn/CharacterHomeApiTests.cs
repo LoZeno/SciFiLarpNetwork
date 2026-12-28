@@ -300,11 +300,17 @@ public sealed class CharacterHomeApiTests(AdministratorAuthenticationFactory fac
         }
     }
 
-    /// <summary>The workbench check takes the flag of the workbench in the address, which the feature has too.</summary>
+    /// <summary>
+    /// The feature's own address opens with any of its flags. An address below it may belong to one section of the
+    /// screen, which opens with fewer of them, but never with another flag. The workbench check takes the flag of the
+    /// workbench in the address, which the feature has too.
+    /// </summary>
     private static bool ChecksFlags(RouteEndpoint endpoint, CharacterFeature feature) =>
         endpoint.Metadata.GetMetadata<RequireWorkbenchAccessAttribute>() is not null
         || endpoint.Metadata.GetOrderedMetadata<RequireGameFlagAttribute>()
-            .Any(guard => guard.GameFlags.ToHashSet().SetEquals(feature.RequiredFlags));
+            .Any(guard => $"/{endpoint.RoutePattern.RawText?.TrimStart('/')}" == feature.Path
+                ? guard.GameFlags.ToHashSet().SetEquals(feature.RequiredFlags)
+                : guard.GameFlags.ToHashSet().IsSubsetOf(feature.RequiredFlags));
 
     /// <summary>One controller serves every workbench, so its address holds a parameter in place of the name.</summary>
     private static bool IsUnder(RouteEndpoint endpoint, string path)

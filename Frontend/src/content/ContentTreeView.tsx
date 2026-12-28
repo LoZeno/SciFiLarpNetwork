@@ -6,16 +6,24 @@ import { formatDateTime, useLocale } from '../i18n/LocaleProvider';
 import type { MessageKey } from '../i18n/messages';
 import { treeRows, type TreeFile, type TreeFolder, type TreeSort } from './contentTree';
 
-/** A locked folder or file shows its name and a lock, and does nothing. */
+/** A locked folder or file shows its name and a lock, and does nothing unless the player can hack it. */
 interface Lockable {
   readonly isLocked?: boolean;
-  /** The item's own level, shown with a lock to its owner; left out where players are not told. */
+  /** The item's own level, shown with a lock; left out where the player is not told. */
   readonly encryptionLevel?: number;
+}
+
+/** What pressing a file does, where that is not simply opening it. */
+interface FileWords {
+  /** Names the row for screen readers, with `{0}` for the file's title. */
+  readonly label: MessageKey;
+  readonly mark: MessageKey;
 }
 
 /**
  * A tree of folders and files that expands and collapses, folders first, with a button for each way to sort it.
- * `renderFolderActions` puts something after a folder, such as a button that opens it for changes.
+ * `renderFolderActions` puts something after a folder, such as a button that opens it for changes. With `hacking` a
+ * locked row is a button too.
  */
 export function ContentTreeView<
   TFolder extends TreeFolder & Lockable,
@@ -31,6 +39,8 @@ export function ContentTreeView<
   onToggle,
   onOpenFile,
   renderFolderActions,
+  fileWords,
+  hacking,
 }: {
   readonly label: string;
   readonly folders: readonly TFolder[];
@@ -42,9 +52,15 @@ export function ContentTreeView<
   readonly onToggle: (folder: TFolder) => void;
   readonly onOpenFile: (file: TFile) => void;
   readonly renderFolderActions?: (folder: TFolder) => ReactNode;
+  readonly fileWords?: FileWords;
+  readonly hacking?: {
+    readonly onFolder: (folder: TFolder) => void;
+    readonly onFile: (file: TFile) => void;
+  };
 }) {
   const { t, locale } = useLocale();
   const rows = treeRows({ folders, files }, sort, openFolderIds, locale);
+  const named = (key: MessageKey, name: string) => t(key).replace('{0}', () => name);
   return (
     <>
       <div className="tree-sort" role="group" aria-label={t('storage.sort')}>
@@ -74,6 +90,12 @@ export function ContentTreeView<
                   sort={sort}
                   isOpen={row.isOpen}
                   onClick={() => onToggle(row.folder)}
+                  {...(hacking === undefined
+                    ? {}
+                    : {
+                        hackLabel: named('computer.hackItem', row.folder.name),
+                        onHack: () => hacking.onFolder(row.folder),
+                      })}
                 >
                   <span id={nameId(row.folder.folderId)} className="tree-folder-name">
                     {row.folder.name}
@@ -87,6 +109,15 @@ export function ContentTreeView<
                 item={row.file}
                 sort={sort}
                 onClick={() => onOpenFile(row.file)}
+                {...(fileWords === undefined
+                  ? {}
+                  : { label: named(fileWords.label, row.file.title), mark: t(fileWords.mark) })}
+                {...(hacking === undefined
+                  ? {}
+                  : {
+                      hackLabel: named('computer.hackItem', row.file.title),
+                      onHack: () => hacking.onFile(row.file),
+                    })}
               >
                 <span id={nameId(row.file.fileId)}>{row.file.title}</span>
               </TreeItemRow>
@@ -109,13 +140,22 @@ interface DatedItem extends Lockable {
   readonly changedAtUtc?: string;
 }
 
-/** @param isOpen Whether a folder shows what it holds; left out for a file. */
+/**
+ * @param isOpen Whether a folder shows what it holds; left out for a file.
+ * @param label Names the row in place of the item's name, when pressing it does more than open it.
+ * @param mark Says what pressing the row does.
+ * @param onHack Makes a locked row a button, named by `hackLabel`.
+ */
 function TreeItemRow({
   id,
   item,
   sort,
   isOpen,
   onClick,
+  label,
+  mark,
+  hackLabel,
+  onHack,
   children,
 }: {
   readonly id: string;
@@ -123,16 +163,38 @@ function TreeItemRow({
   readonly sort: TreeSort;
   readonly isOpen?: boolean;
   readonly onClick: () => void;
+  readonly label?: string;
+  readonly mark?: string;
+  readonly hackLabel?: string;
+  readonly onHack?: () => void;
   readonly children: ReactNode;
 }) {
   const { t } = useLocale();
+  const level = item.encryptionLevel ?? 0;
   if (item.isLocked === true) {
-    return (
-      <div className="tree-item tree-item-locked hud-cut hud-frame hud-inset">
+    const locked = (
+      <>
         <span className="tree-item-name">{children}</span>
-        <LockMark>{t('datapadReader.locked')}</LockMark>
+        {level === 0 ? (
+          <LockMark id={levelId(id)}>{t('datapadReader.locked')}</LockMark>
+        ) : (
+          <EncryptionMark id={levelId(id)} level={level} />
+        )}
         <ItemDate id={id} item={item} sort={sort} />
-      </div>
+      </>
+    );
+    return onHack === undefined ? (
+      <div className="tree-item tree-item-locked hud-cut hud-frame hud-inset">{locked}</div>
+    ) : (
+      <button
+        type="button"
+        className="tree-item hud-cut hud-frame hud-inset"
+        aria-label={hackLabel}
+        aria-describedby={`${levelId(id)} ${dateId(id)}`}
+        onClick={onHack}
+      >
+        {locked}
+      </button>
     );
   }
   return (
@@ -140,7 +202,7 @@ function TreeItemRow({
       type="button"
       className="tree-item hud-cut hud-frame hud-inset"
       aria-expanded={isOpen}
-      aria-labelledby={nameId(id)}
+      {...(label === undefined ? { 'aria-labelledby': nameId(id) } : { 'aria-label': label })}
       aria-describedby={`${levelId(id)} ${dateId(id)}`}
       onClick={onClick}
     >
@@ -148,7 +210,8 @@ function TreeItemRow({
         {isOpen !== undefined && <span aria-hidden="true">{isOpen ? '▾' : '▸'} </span>}
         {children}
       </span>
-      <EncryptionMark id={levelId(id)} level={item.encryptionLevel ?? 0} />
+      <EncryptionMark id={levelId(id)} level={level} />
+      {mark !== undefined && <span className="tree-item-mark">{mark}</span>}
       <ItemDate id={id} item={item} sort={sort} />
     </button>
   );

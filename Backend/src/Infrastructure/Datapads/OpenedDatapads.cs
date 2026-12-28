@@ -1,45 +1,31 @@
 using SciFiLarpNetwork.Backend.Application.Datapads;
-using SciFiLarpNetwork.Backend.Domain.ContentTrees;
-using SciFiLarpNetwork.Backend.Infrastructure.Datapads.DatapadDocuments;
 
 namespace SciFiLarpNetwork.Backend.Infrastructure.Datapads;
 
-/// <summary>Reduces a datapad document to what a player who opened it may see, by the gate rule of SPEC-37.</summary>
+/// <summary>Reduces a datapad to what a player who opened it may see, by the gate rule of SPEC-37.</summary>
 internal static class OpenedDatapads
 {
-    public static OpenedDatapad Read(DatapadDocument datapad, Guid openingId)
+    /// <param name="showLevels">Whether locks say their level.</param>
+    public static OpenedDatapad Read(DatapadAccess access, Guid openingId, bool showLevels = false)
     {
-        if (IsProtected(datapad))
-        {
-            return new OpenedDatapad(openingId, datapad.Name, IsProtected: true, [], []);
-        }
-
-        var gates = ReachedGates(datapad);
+        var datapad = access.Datapad;
         return new OpenedDatapad(
             openingId,
+            datapad.Id,
             datapad.Name,
-            IsProtected: false,
+            IsLocked(datapad.Id),
+            LevelOf(datapad.Id),
             [
-                .. datapad.Folders.Where(folder => gates.ContainsKey(folder.Id)).Select(folder => new OpenedDatapadFolder(
-                    folder.Id, folder.ParentFolderId, folder.Name, gates[folder.Id].IsGate, folder.CreatedAtUtc))
+                .. datapad.Folders.Where(folder => access.Find(folder.Id) is not null).Select(folder => new OpenedDatapadFolder(
+                    folder.Id, folder.ParentFolderId, folder.Name, IsLocked(folder.Id), LevelOf(folder.Id), folder.CreatedAtUtc))
             ],
             [
-                .. datapad.Files.Where(file => gates.ContainsKey(file.Id)).Select(file => new OpenedDatapadFile(
-                    file.Id, file.ParentFolderId, file.Title, gates[file.Id].IsGate, file.CreatedAtUtc))
+                .. datapad.Files.Where(file => access.Find(file.Id) is not null).Select(file => new OpenedDatapadFile(
+                    file.Id, file.ParentFolderId, file.Title, IsLocked(file.Id), LevelOf(file.Id), file.CreatedAtUtc))
             ]);
+
+        bool IsLocked(Guid itemId) => access.Find(itemId) is not { IsOpen: true };
+
+        int? LevelOf(Guid itemId) => showLevels && access.Find(itemId) is { IsOpen: false } locked ? locked.Level : null;
     }
-
-    /// <summary>The file when the player may read it; <see langword="null"/> when it is locked, removed or unknown.</summary>
-    public static StoredDatapadFile? FindReadableFile(DatapadDocument datapad, Guid fileId) =>
-        !IsProtected(datapad) && ReachedGates(datapad).TryGetValue(fileId, out var gate) && !gate.IsGate
-            ? datapad.Files.FirstOrDefault(file => file.Id == fileId)
-            : null;
-
-    private static bool IsProtected(DatapadDocument datapad) => datapad.HackingDifficulty > 0;
-
-    /// <summary>The current folders and files that no lock hides; a locked one is reached, what it holds is not.</summary>
-    private static Dictionary<Guid, ContentNodeGate> ReachedGates(DatapadDocument datapad) =>
-        ContentTree.Gates(DatapadTrees.CurrentNodes(datapad), datapad.HackingDifficulty)
-            .Where(gate => gate.Value.InheritedLevel == 0)
-            .ToDictionary();
 }
