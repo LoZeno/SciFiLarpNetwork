@@ -1,6 +1,7 @@
 using JasperFx.Events;
 using Marten;
 using Marten.Events.Projections;
+using SciFiLarpNetwork.Backend.Domain.Datapads;
 using SciFiLarpNetwork.Backend.Domain.Events.DatapadEvents;
 using SciFiLarpNetwork.Backend.Domain.Events.HackingChallengeEvents;
 using SciFiLarpNetwork.Backend.Domain.Hacking;
@@ -53,7 +54,27 @@ public partial class HackingLogProjection : EventProjection
                 ChallengeId = hacked.ChallengeId,
                 Difficulty = hacked.Level
             },
+            DatapadFolderRemoved removed => ItemEntry(e, removed.OccurredAtUtc, HackingLogEntryKind.ItemDeleted,
+                HackingTarget.DatapadFolder, removed.FolderId, removed.Name, removed.DatapadId, removed.Player),
+            DatapadFileRemoved removed => ItemEntry(e, removed.OccurredAtUtc, HackingLogEntryKind.ItemDeleted,
+                HackingTarget.DatapadFile, removed.FileId, removed.Title, removed.DatapadId, removed.Player),
+            DatapadFolderRestored restored => ItemEntry(e, restored.OccurredAtUtc, HackingLogEntryKind.ItemRestored,
+                HackingTarget.DatapadFolder, restored.FolderId, restored.Name, restored.DatapadId, player: null),
+            DatapadFileRestored restored => ItemEntry(e, restored.OccurredAtUtc, HackingLogEntryKind.ItemRestored,
+                HackingTarget.DatapadFile, restored.FileId, restored.Title, restored.DatapadId, player: null),
             _ => null
+        };
+
+    /// <param name="player">The player who acted; <see langword="null"/> when the event's recorded actor did.</param>
+    private static HackingLogEntryDocument ItemEntry(IEvent e, DateTimeOffset occurredAtUtc, HackingLogEntryKind kind,
+        HackingTarget target, Guid itemId, string itemName, Guid datapadId, DatapadPlayer? player) =>
+        new(e.Id, e.Sequence, occurredAtUtc, kind, target, itemId, itemName, CatalogNames.Normalize(itemName))
+        {
+            CharacterId = player?.CharacterId,
+            AdministratorId = player is null ? e.UserName : null,
+            NetworkId = player?.NetworkId,
+            DeviceId = player?.DeviceId,
+            DatapadId = datapadId
         };
 
     private static HackingLogEntryDocument ChallengeEntry(IEvent e, DateTimeOffset occurredAtUtc, HackingLogEntryKind kind,

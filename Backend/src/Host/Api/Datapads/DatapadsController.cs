@@ -14,6 +14,7 @@ namespace SciFiLarpNetwork.Backend.Api.Datapads;
 public sealed class DatapadsController(
     IDatapadService datapadService,
     IDatapadTreeService treeService,
+    IDatapadRestoreService restoreService,
     IDatapadCopyService copyService,
     IApplicationText text) : ControllerBase
 {
@@ -136,6 +137,24 @@ public sealed class DatapadsController(
         CancellationToken cancellationToken) =>
         Ok(Resources.Datapad(DatapadErrors.Unwrap(
             await treeService.RemoveFileAsync(datapadId, fileId, request.Version, cancellationToken))));
+
+    /// <summary>The folders and files that players and game masters deleted.</summary>
+    [Authorize(Policy = AdministratorAuthorizationPolicies.Read)]
+    [HttpGet("{datapadId:guid}/deleted-items")]
+    public async Task<ActionResult<SirenEntity<DeletedDatapadItemsProperties>>> GetDeletedItems(Guid datapadId,
+        CancellationToken cancellationToken) =>
+        Ok(Resources.DeletedItems(await restoreService.GetDeletedItemsAsync(datapadId, cancellationToken)
+                                  ?? throw DatapadErrors.ToApiException(DatapadOutcome.NotFound)));
+
+    [Authorize(Policy = AdministratorAuthorizationPolicies.Write)]
+    [HttpPost("{datapadId:guid}/deleted-items/{itemId:guid}/restore")]
+    public async Task<ActionResult<SirenEntity<DatapadDetails>>> RestoreItem(
+        Guid datapadId,
+        Guid itemId,
+        [FromBody] DatapadRestoreRequest request,
+        CancellationToken cancellationToken) =>
+        Ok(Resources.Datapad(DatapadErrors.Unwrap(await restoreService.RestoreAsync(
+            datapadId, itemId, request.Version, request.ConfirmedLevel, cancellationToken))));
 
     private DatapadResources Resources => new(text, Request.PathBase, User.IsInRole(AdministratorRoles.Administrator));
 }

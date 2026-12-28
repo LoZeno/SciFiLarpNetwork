@@ -26,7 +26,7 @@ public sealed class DatapadServiceTests(AdministratorAuthenticationFactory facto
             new DatapadDefinition("  Captain's log  ", "A battered datapad.", " abc123 ", 2), Token);
 
         Assert.Equivalent(
-            new DatapadDetails(datapadId, "Captain's log", "A battered datapad.", "ABC123", 2, false, [], [], 1),
+            new DatapadDetails(datapadId, "Captain's log", "A battered datapad.", "ABC123", 2, false, false, [], [], 1),
             result.Value, strict: true);
     }
 
@@ -48,6 +48,31 @@ public sealed class DatapadServiceTests(AdministratorAuthenticationFactory facto
         var repeated = await Datapads.CreateDatapadAsync(datapadId, DatapadTestData.Definition(accessCode: null), Token);
 
         Assert.Equal((DatapadOutcome.Succeeded, first.Value!.AccessCode), (repeated.Outcome, repeated.Value?.AccessCode));
+    }
+
+    [Fact]
+    public async Task RepeatedCreationWithAnotherAccessIsRefused()
+    {
+        var datapadId = Guid.NewGuid();
+        await Datapads.CreateDatapadAsync(datapadId, DatapadTestData.Definition(), Token);
+
+        var result = await Datapads.CreateDatapadAsync(datapadId, DatapadTestData.Definition() with { IsReadWrite = true }, Token);
+
+        Assert.Equal(DatapadOutcome.IdInUse, result.Outcome);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task PlayersAccessIsChanged(bool isReadWrite)
+    {
+        var datapad = (await Datapads.CreateDatapadAsync(Guid.NewGuid(),
+            DatapadTestData.Definition() with { IsReadWrite = !isReadWrite }, Token)).Value!;
+
+        var result = await Datapads.UpdateDatapadAsync(datapad.DatapadId, datapad.Version,
+            DatapadTestData.Definition() with { IsReadWrite = isReadWrite }, Token);
+
+        Assert.Equal(isReadWrite, result.Value!.IsReadWrite);
     }
 
     [Fact]

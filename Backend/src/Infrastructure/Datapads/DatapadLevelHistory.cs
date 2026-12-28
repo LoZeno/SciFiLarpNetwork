@@ -45,11 +45,15 @@ internal static class DatapadLevelHistory
             DatapadFolderEdited edited =>
                 new ContentLevelChange(e.Version, edited.FolderId, edited.ParentFolderId, edited.EncryptionLevel),
             DatapadFolderRemoved removed => new ContentLevelChange(e.Version, removed.FolderId, null, 0, IsRemoved: true),
+            DatapadFolderRestored restored =>
+                new ContentLevelChange(e.Version, restored.FolderId, restored.ParentFolderId, restored.EncryptionLevel),
             DatapadFileAdded added =>
                 new ContentLevelChange(e.Version, added.FileId, added.ParentFolderId, added.EncryptionLevel),
             DatapadFileEdited edited =>
                 new ContentLevelChange(e.Version, edited.FileId, edited.ParentFolderId, edited.EncryptionLevel),
             DatapadFileRemoved removed => new ContentLevelChange(e.Version, removed.FileId, null, 0, IsRemoved: true),
+            DatapadFileRestored restored =>
+                new ContentLevelChange(e.Version, restored.FileId, restored.ParentFolderId, restored.EncryptionLevel),
             _ => null
         };
 }

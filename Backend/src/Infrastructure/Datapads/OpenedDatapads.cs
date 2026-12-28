@@ -14,14 +14,17 @@ internal static class OpenedDatapads
             datapad.Id,
             datapad.Name,
             IsLocked(datapad.Id),
+            datapad.IsReadWrite,
             LevelOf(datapad.Id),
             [
                 .. datapad.Folders.Where(folder => access.Find(folder.Id) is not null).Select(folder => new OpenedDatapadFolder(
-                    folder.Id, folder.ParentFolderId, folder.Name, IsLocked(folder.Id), LevelOf(folder.Id), folder.CreatedAtUtc))
+                    folder.Id, folder.ParentFolderId, folder.Name, IsLocked(folder.Id), LevelOf(folder.Id), folder.CreatedAtUtc,
+                    folder.Version))
             ],
             [
                 .. datapad.Files.Where(file => access.Find(file.Id) is not null).Select(file => new OpenedDatapadFile(
-                    file.Id, file.ParentFolderId, file.Title, IsLocked(file.Id), LevelOf(file.Id), file.CreatedAtUtc))
+                    file.Id, file.ParentFolderId, file.Title, IsLocked(file.Id), LevelOf(file.Id), file.CreatedAtUtc,
+                    file.Version))
             ]);
 
         bool IsLocked(Guid itemId) => access.Find(itemId) is not { IsOpen: true };

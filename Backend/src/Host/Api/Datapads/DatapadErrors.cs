@@ -26,6 +26,7 @@ public static class DatapadErrors
     public const string MoveIntoItself = "errors.datapadMoveIntoItself";
     public const string TooManyItems = "errors.tooManyDatapadItems";
     public const string FolderNotEmpty = "errors.datapadFolderNotEmpty";
+    public const string RestoreLowersLevel = "errors.datapadRestoreLowersLevel";
     public const string TooManyMedia = "errors.tooManyDatapadFileMedia";
     public const string NoDatapadsSelected = "errors.noDatapadsSelected";
     public const string InvalidCopyCount = "errors.invalidDatapadCopyCount";
@@ -46,6 +47,7 @@ public static class DatapadErrors
             DatapadOutcome.IdInUse => Create(StatusCodes.Status409Conflict, DatapadIdInUse),
             DatapadOutcome.NameUsedInFolder => Create(StatusCodes.Status409Conflict, NameUsedInFolder),
             DatapadOutcome.FolderNotEmpty => Create(StatusCodes.Status409Conflict, FolderNotEmpty),
+            DatapadOutcome.RestoreLowersLevel => Create(StatusCodes.Status409Conflict, RestoreLowersLevel),
             DatapadOutcome.PrintIdInUse => Create(StatusCodes.Status409Conflict, PrintIdInUse),
             DatapadOutcome.ConcurrentChange => Create(StatusCodes.Status409Conflict, CatalogErrors.ConcurrentChange),
             DatapadOutcome.InvalidId => BadRequest(InvalidDatapadId),

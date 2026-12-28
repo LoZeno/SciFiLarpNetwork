@@ -27,6 +27,10 @@ internal sealed partial class HackingLogSubscription : SubscriptionBase
         IncludeType<HackingChallengeStarted>();
         IncludeType<HackingChallengeEnded>();
         IncludeType<DatapadItemHacked>();
+        IncludeType<DatapadFolderRemoved>();
+        IncludeType<DatapadFileRemoved>();
+        IncludeType<DatapadFolderRestored>();
+        IncludeType<DatapadFileRestored>();
         Options.SubscribeFromPresent();
     }
 

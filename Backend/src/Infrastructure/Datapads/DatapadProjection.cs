@@ -1,5 +1,7 @@
 using JasperFx.Events;
 using Marten.Events.Aggregation;
+using SciFiLarpNetwork.Backend.Domain.ContentTrees;
+using SciFiLarpNetwork.Backend.Domain.Datapads;
 using SciFiLarpNetwork.Backend.Domain.Events.DatapadEvents;
 using SciFiLarpNetwork.Backend.Domain.Skills;
 using SciFiLarpNetwork.Backend.Infrastructure.Datapads.DatapadDocuments;
@@ -22,9 +24,11 @@ public partial class DatapadProjection : SingleStreamProjection<DatapadDocument,
         IncludeType<DatapadFolderAdded>();
         IncludeType<DatapadFolderEdited>();
         IncludeType<DatapadFolderRemoved>();
+        IncludeType<DatapadFolderRestored>();
         IncludeType<DatapadFileAdded>();
         IncludeType<DatapadFileEdited>();
         IncludeType<DatapadFileRemoved>();
+        IncludeType<DatapadFileRestored>();
     }
 
     public override DatapadDocument? Evolve(DatapadDocument? snapshot, Guid id, IEvent e) =>
@@ -48,7 +52,10 @@ public partial class DatapadProjection : SingleStreamProjection<DatapadDocument,
                 [],
                 string.Empty,
                 IsArchived: false,
-                e.Version),
+                e.Version)
+            {
+                IsReadWrite = created.IsReadWrite
+            },
             DatapadDetailsChanged changed when snapshot is not null => snapshot with
             {
                 Name = changed.Name,
@@ -56,6 +63,7 @@ public partial class DatapadProjection : SingleStreamProjection<DatapadDocument,
                 Description = changed.Description,
                 AccessCode = changed.AccessCode,
                 HackingDifficulty = changed.HackingDifficulty,
+                IsReadWrite = changed.IsReadWrite,
                 DetailsVersion = e.Version
             },
             DatapadArchived when snapshot is not null => snapshot with { IsArchived = true },
@@ -82,7 +90,25 @@ public partial class DatapadProjection : SingleStreamProjection<DatapadDocument,
             },
             DatapadFolderRemoved removed when snapshot is not null => snapshot with
             {
-                Folders = ReplaceFolder(snapshot, removed.FolderId, folder => folder with { IsRemoved = true, Version = e.Version })
+                Folders = ReplaceFolder(snapshot, removed.FolderId, folder => folder with
+                {
+                    IsRemoved = true,
+                    Version = e.Version,
+                    Removal = Removal(snapshot, DatapadTrees.ToNode(folder), removed.Player, removed.OccurredAtUtc, e)
+                })
+            },
+            DatapadFolderRestored restored when snapshot is not null => snapshot with
+            {
+                Folders = ReplaceFolder(snapshot, restored.FolderId, folder => folder with
+                {
+                    ParentFolderId = restored.ParentFolderId,
+                    Name = restored.Name,
+                    NormalizedName = restored.NormalizedName,
+                    EncryptionLevel = restored.EncryptionLevel,
+                    Version = e.Version,
+                    IsRemoved = false,
+                    Removal = null
+                })
             },
             DatapadFileAdded added when snapshot is not null => snapshot with
             {
@@ -108,11 +134,36 @@ public partial class DatapadProjection : SingleStreamProjection<DatapadDocument,
             },
             DatapadFileRemoved removed when snapshot is not null => snapshot with
             {
-                Files = ReplaceFile(snapshot, removed.FileId,
-                    file => file with { Body = string.Empty, MediaIds = [], IsRemoved = true, Version = e.Version })
+                Files = ReplaceFile(snapshot, removed.FileId, file => file with
+                {
+                    Body = string.Empty,
+                    MediaIds = [],
+                    IsRemoved = true,
+                    Version = e.Version,
+                    Removal = Removal(snapshot, DatapadTrees.ToNode(file), removed.Player, removed.OccurredAtUtc, e)
+                })
+            },
+            DatapadFileRestored restored when snapshot is not null => snapshot with
+            {
+                Files = ReplaceFile(snapshot, restored.FileId, file => file with
+                {
+                    ParentFolderId = restored.ParentFolderId,
+                    Title = restored.Title,
+                    NormalizedTitle = restored.NormalizedTitle,
+                    Body = restored.Body,
+                    EncryptionLevel = restored.EncryptionLevel,
+                    MediaIds = [.. restored.MediaIds],
+                    Version = e.Version,
+                    IsRemoved = false,
+                    Removal = null
+                })
             },
             _ => snapshot
         };
+
+    private static StoredDatapadRemoval Removal(DatapadDocument before, ContentNode node, DatapadPlayer? player,
+        DateTimeOffset removedAtUtc, IEvent e) =>
+        new(removedAtUtc, player?.CharacterId, player is null ? e.UserName : null, DatapadTrees.EffectiveLevel(before, node));
 
     private static StoredDatapadFolder[] ReplaceFolder(DatapadDocument datapad, Guid folderId,
         Func<StoredDatapadFolder, StoredDatapadFolder> change) =>

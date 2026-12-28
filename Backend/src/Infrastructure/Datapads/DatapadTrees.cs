@@ -29,10 +29,25 @@ internal static class DatapadTrees
             datapad.Description,
             datapad.AccessCode,
             datapad.HackingDifficulty,
+            datapad.IsReadWrite,
             datapad.IsArchived,
             [.. datapad.Folders.Where(folder => !folder.IsRemoved).Select(folder => ToSummary(folder, gates))],
             [.. datapad.Files.Where(file => !file.IsRemoved).Select(file => ToSummary(file, gates))],
             datapad.DetailsVersion);
+    }
+
+    /// <summary>
+    /// The highest level on the path from the datapad itself to <paramref name="node"/>, which its parent folder need not hold
+    /// yet.
+    /// </summary>
+    public static int EffectiveLevel(DatapadDocument datapad, ContentNode node)
+    {
+        var gates = ContentTree.Gates(CurrentNodes(datapad), datapad.HackingDifficulty);
+        var parent = datapad.Folders.FirstOrDefault(folder => folder.Id == node.ParentId && !folder.IsRemoved);
+        var parentLevel = parent is null
+            ? datapad.HackingDifficulty
+            : Math.Max(parent.EncryptionLevel, GateOf(gates, parent.Id, parent.EncryptionLevel).InheritedLevel);
+        return Math.Max(node.Level, parentLevel);
     }
 
     public static DatapadFileSummary ToSummary(DatapadDocument datapad, StoredDatapadFile file) =>

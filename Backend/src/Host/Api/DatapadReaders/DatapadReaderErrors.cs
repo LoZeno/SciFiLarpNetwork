@@ -1,4 +1,7 @@
+using SciFiLarpNetwork.Backend.Api.Contacts;
+using SciFiLarpNetwork.Backend.Api.Datapads;
 using SciFiLarpNetwork.Backend.Api.ScannedCards;
+using SciFiLarpNetwork.Backend.Api.Skills;
 using SciFiLarpNetwork.Backend.Application.Datapads;
 
 namespace SciFiLarpNetwork.Backend.Api.DatapadReaders;
@@ -9,6 +12,11 @@ public static class DatapadReaderErrors
     public const string NotADatapad = "errors.notADatapad";
     public const string TooManyAccessCodeAttempts = "errors.tooManyAccessCodeAttempts";
     public const string DatapadNoLongerWorks = "errors.datapadNoLongerWorks";
+
+    public const string DatapadReadOnly = "errors.datapadReadOnly";
+
+    /// <summary>For the copies that players make to a datapad (WEBFORM-11, WEBFORM-12).</summary>
+    public const string DatapadFull = "errors.datapadFull";
 
     public static ApiException NoLongerWorks() => Create(StatusCodes.Status410Gone, DatapadNoLongerWorks);
 
@@ -21,6 +29,14 @@ public static class DatapadReaderErrors
                 Create(StatusCodes.Status429TooManyRequests, TooManyAccessCodeAttempts),
             DatapadReaderOutcome.NoLongerWorks => NoLongerWorks(),
             DatapadReaderOutcome.FileNotFound => Create(StatusCodes.Status404NotFound, ApiErrorCodes.NotFound),
+            DatapadReaderOutcome.ReadOnly => Create(StatusCodes.Status409Conflict, DatapadReadOnly),
+            DatapadReaderOutcome.ChangedSinceRead =>
+                Create(StatusCodes.Status409Conflict, ContactErrors.ChangedOnAnotherDevice),
+            DatapadReaderOutcome.FolderNotEmpty => Create(StatusCodes.Status409Conflict, DatapadErrors.FolderNotEmpty),
+            DatapadReaderOutcome.InvalidRequestId => Create(StatusCodes.Status400BadRequest, ApiErrorCodes.Validation),
+            DatapadReaderOutcome.RequestIdInUse => Create(StatusCodes.Status409Conflict, ContactErrors.RequestIdInUse),
+            DatapadReaderOutcome.RequestCancelled => Create(StatusCodes.Status409Conflict, ContactErrors.RequestCancelled),
+            DatapadReaderOutcome.ConcurrentChange => Create(StatusCodes.Status409Conflict, CatalogErrors.ConcurrentChange),
             _ => throw new ArgumentOutOfRangeException(nameof(outcome), outcome, "A successful outcome is not an error.")
         };
 

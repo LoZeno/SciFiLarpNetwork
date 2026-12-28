@@ -31,6 +31,9 @@ public sealed record DatapadDocument(
     /// </summary>
     public ContentLevelChange[] LevelChanges { get; init; } = [];
 
+    /// <summary>Whether players may change the datapad. Documents stored before SPEC-66 are read-only.</summary>
+    public bool IsReadWrite { get; init; }
+
     /// <summary>The datapad stream version, set by Marten for aggregate projection documents.</summary>
     public long Version { get; set; }
 }

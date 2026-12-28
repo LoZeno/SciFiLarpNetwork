@@ -20,7 +20,10 @@ namespace SciFiLarpNetwork.Backend.Api.DatapadReaders;
 [Produces(SirenMediaTypes.Json)]
 [AllowAnonymous]
 [RequireCharacterSession]
-public sealed class DatapadReaderController(IDatapadReaderService datapads, IApplicationText text) : ControllerBase
+public sealed class DatapadReaderController(
+    IDatapadReaderService datapads,
+    IDatapadDeletionService deletions,
+    IApplicationText text) : ControllerBase
 {
     private DatapadReaderResources Resources => new(text, Request.PathBase);
 
@@ -29,7 +32,8 @@ public sealed class DatapadReaderController(IDatapadReaderService datapads, IApp
         get
         {
             var current = HttpContext.Features.GetRequiredFeature<CurrentCharacterSession>();
-            return new DatapadReader(current.Session.SessionId, current.Session.CharacterId, current.Network.NetworkId);
+            return new DatapadReader(current.Session.SessionId, current.Session.CharacterId, current.Network.NetworkId,
+                current.Device.DeviceId);
         }
     }
 
@@ -91,6 +95,41 @@ public sealed class DatapadReaderController(IDatapadReaderService datapads, IApp
     {
         var outcome = await datapads.MarkDecodedAsync(Reader, openingId, fileId, cancellationToken);
         return outcome == DatapadReaderOutcome.Succeeded ? NoContent() : Refused(outcome);
+    }
+
+    /// <summary>Deletes an empty folder from a read-write datapad (SPEC-66).</summary>
+    [HttpDelete("openings/{openingId:guid}/folders/{folderId:guid}")]
+    public Task<ActionResult<SirenEntity<DeletedDatapadItemProperties>>> DeleteFolder(
+        Guid openingId,
+        Guid folderId,
+        [FromBody] DatapadItemDeleteRequest request,
+        CancellationToken cancellationToken) =>
+        DeleteAsync(new DatapadDeletion(request.RequestId, openingId, IsFolder: true, folderId, request.Version), cancellationToken);
+
+    [HttpDelete("openings/{openingId:guid}/files/{fileId:guid}")]
+    public Task<ActionResult<SirenEntity<DeletedDatapadItemProperties>>> DeleteFile(
+        Guid openingId,
+        Guid fileId,
+        [FromBody] DatapadItemDeleteRequest request,
+        CancellationToken cancellationToken) =>
+        DeleteAsync(new DatapadDeletion(request.RequestId, openingId, IsFolder: false, fileId, request.Version), cancellationToken);
+
+    /// <summary>Settles a delete whose answer never arrived, so the client can safely go on with a new one.</summary>
+    [HttpPost("closed-requests")]
+    public async Task<ActionResult<SirenEntity<ClosedDatapadRequestProperties>>> CloseRequest(
+        [FromBody] DatapadRequestCloseRequest request,
+        CancellationToken cancellationToken)
+    {
+        var result = await deletions.CloseRequestAsync(Reader, request.RequestId, cancellationToken);
+        return result.Value is { } closed ? Ok(Resources.Closed(closed)) : Refused(result.Outcome);
+    }
+
+    private async Task<ActionResult<SirenEntity<DeletedDatapadItemProperties>>> DeleteAsync(DatapadDeletion deletion, CancellationToken cancellationToken)
+    {
+        var outcome = await deletions.DeleteAsync(Reader, deletion, cancellationToken);
+        return outcome == DatapadReaderOutcome.Succeeded
+            ? Ok(Resources.Deleted(deletion.OpeningId, deletion.ItemId))
+            : Refused(outcome);
     }
 
     private ObjectResult Refused(DatapadReaderOutcome outcome) =>

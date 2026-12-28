@@ -13,6 +13,7 @@ public sealed class DatapadErrorsTests
     [InlineData(DatapadOutcome.IdInUse, 409, "errors.datapadIdInUse")]
     [InlineData(DatapadOutcome.NameUsedInFolder, 409, "errors.datapadNameUsedInFolder")]
     [InlineData(DatapadOutcome.FolderNotEmpty, 409, "errors.datapadFolderNotEmpty")]
+    [InlineData(DatapadOutcome.RestoreLowersLevel, 409, "errors.datapadRestoreLowersLevel")]
     [InlineData(DatapadOutcome.PrintIdInUse, 409, "errors.datapadPrintIdInUse")]
     [InlineData(DatapadOutcome.ConcurrentChange, 409, "errors.concurrentChange")]
     [InlineData(DatapadOutcome.InvalidId, 400, "errors.invalidDatapadId")]

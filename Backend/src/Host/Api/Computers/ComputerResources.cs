@@ -54,7 +54,8 @@ internal sealed class ComputerResources(IApplicationText text, string pathBase)
         {
             Class = ["hacked-datapad"],
             Properties = new HackedDatapadProperties(
-                datapad.OpeningId, datapad.DatapadId, datapad.Name, datapad.IsProtected, datapad.Level),
+                datapad.OpeningId, datapad.DatapadId, datapad.Name, datapad.IsProtected, datapad.IsReadWrite,
+                datapad.Level),
             Entities =
             [
                 .. datapad.Folders.Select(folder => new SirenSubEntity

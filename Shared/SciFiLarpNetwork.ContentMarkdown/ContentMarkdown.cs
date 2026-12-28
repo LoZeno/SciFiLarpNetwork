@@ -11,7 +11,7 @@ namespace SciFiLarpNetwork.Common.ContentMarkdown;
 /// </summary>
 public static class ContentMarkdown
 {
-    public static MarkdownPipeline Pipeline { get; } = new MarkdownPipelineBuilder().DisableHtml().Build();
+    public static MarkdownPipeline Pipeline { get; } = new MarkdownPipelineBuilder().DisableHtml().UsePreciseSourceLocation().Build();
 
     /// <summary>Keeps a body made to need a pass for every line from costing the square of its length.</summary>
     private const int MostPasses = 10;
@@ -25,19 +25,29 @@ public static class ContentMarkdown
     /// The backend stores the plain text of contact notes when they are saved. A change to the text this reads from a body
     /// needs the backend's contact list projection rebuilt, or the list and its search keep the old text.
     /// </remarks>
-    public static MarkdownDocument Parse(string body) => KeepOpenBrackets(ParseLabelledLines(body));
+    public static MarkdownDocument Parse(string body) => ParseWithSource(body).Document;
+
+    /// <summary>
+    /// Also returns the text the document was read from, which its spans point into: <paramref name="body"/>, with lines such as
+    /// <c>[Label]: value</c> escaped where they are text.
+    /// </summary>
+    internal static (MarkdownDocument Document, string Source) ParseWithSource(string body)
+    {
+        var (document, source) = ParseLabelledLines(body);
+        return (KeepOpenBrackets(document), source);
+    }
 
     /// <summary>
     /// Showing one line can make the parser read the lines below it as definitions, so this repeats until none is hidden.
     /// </summary>
-    private static MarkdownDocument ParseLabelledLines(string body)
+    private static (MarkdownDocument Document, string Source) ParseLabelledLines(string body)
     {
         var shown = body;
         for (var pass = 0; pass < MostPasses; pass++)
         {
             if (ParseWithinNestingLimit(shown) is not { } document)
             {
-                return PlainText(body);
+                return (PlainText(body), body);
             }
 
             var used = document.Descendants<LinkInline>()
@@ -47,13 +57,13 @@ public static class ContentMarkdown
             var definitions = document.Descendants<LinkReferenceDefinition>().ToLookup(used.Contains);
             if (!definitions[false].Any())
             {
-                return document;
+                return (document, shown);
             }
 
             shown = ShowUnused(shown, [.. definitions[true]], [.. definitions[false]]);
         }
 
-        return PlainText(body);
+        return (PlainText(body), body);
     }
 
     /// <returns><see langword="null"/> when the text is nested more deeply than Markdig allows.</returns>
