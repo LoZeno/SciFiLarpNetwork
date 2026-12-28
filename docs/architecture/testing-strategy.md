@@ -38,6 +38,7 @@ Run the frontend's TypeScript tests and checks separately:
 Set-Location Frontend
 npm ci
 npm run check
+npm run build
 ```
 
 Run every Storybook story in a real browser, also from `Frontend`:
@@ -49,7 +50,7 @@ npm run test:stories:browser
 
 This browser test is separate from `npm run check`, which needs no browser. Run it after changing a story, the fake API, or Storybook's configuration; see [Browser test](react-web-client.md#browser-test).
 
-The GitHub Actions workflow runs the .NET tests, `npm run check`, and the browser test on pull requests and pushes to `master`. Add tests alongside domain, event persistence/projections, MVC endpoints, UI workflows, and shared API contracts as those features are implemented.
+The GitHub Actions workflow runs the .NET tests, `npm run check`, the production build (`npm run build`), the browser test, and the Storybook build (`npm run build-storybook`) on pull requests and pushes to `master`. Add tests alongside domain, event persistence/projections, MVC endpoints, UI workflows, and shared API contracts as those features are implemented.
 
 ## Coverage gates
 

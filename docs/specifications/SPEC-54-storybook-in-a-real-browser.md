@@ -32,7 +32,7 @@ Found on 2026-12-16:
 
 ### Out of scope
 
-- **The Storybook docs addon (`@storybook/addon-docs`).** Its main value, a props table per component, needs docgen, which does not support TypeScript 7 (SPEC-52). Without it, a docs page only puts a component's stories on one page. The player stories cannot share a page, because they share one fake API and one router per story. The HUD parts are few and already documented in [React web client](../architecture/react-web-client.md) and shown in the `HUD/Frames` stories. Revisit when docgen supports TypeScript 7, or when the shared HUD parts grow.
+- **The Storybook docs addon (`@storybook/addon-docs`).** Its main value, a props table per component, needs docgen, which is off and did not support TypeScript 7 when this was decided (SPEC-52). Without it, a docs page only puts a component's stories on one page. The player stories cannot share a page, because they share one fake API and one router per story. The HUD parts are few and already documented in [React web client](../architecture/react-web-client.md) and shown in the `HUD/Frames` stories. This can be revisited now that Storybook 11.1 supports docgen with TypeScript 7.1, or when the shared HUD parts grow.
 
 ### Technical decisions
 

@@ -142,6 +142,7 @@ Run frontend checks separately from `Frontend`:
 ```text
 npm ci
 npm run check
+npm run build
 ```
 
 The formatting toolbar library is the [markdown-toolbar-actions](https://github.com/LoZeno/markdown-toolbar-actions) npm package, with its own repository and checks ([SPEC-60](docs/specifications/SPEC-60-markdown-toolbar-library-repository.md)). The Management application embeds a committed copy of its bundled file and runs its shared cases from `Management/markdown-toolbar-actions`. After changing the package version in `Frontend/package.json`, run `npm run markdown-toolbar:copy` in `Frontend` and commit the copy; `npm run check` fails while it differs from the installed package.
