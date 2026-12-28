@@ -177,6 +177,8 @@ jobs:
       - run: npm ci --ignore-scripts
       # Also fails when Management/markdown-toolbar-actions differs from the toolbar package installed here (SPEC-60).
       - run: npm run check
+      # The Storybook build uses its own entry point, so only this step bundles the real application.
+      - run: npm run build
       - name: Install Chromium for the story browser test
         run: npm run test:stories:browser:install -- --with-deps
       - run: npm run test:stories:browser

@@ -14,7 +14,7 @@ npm run build
 
 Copy `.env.example` to `.env.local` and set `VITE_BACKEND_ORIGIN` to the local backend origin. By default, Vite serves the UI at `http://localhost:5173` and proxies `/api` requests to `http://localhost:5000`; start the backend on that port or change the value. The proxy keeps browser requests same-origin and avoids requiring permissive CORS configuration. `VITE_API_BASE_PATH` must match the backend `PathBase` plus `/api` when a path base is configured.
 
-`npm run dev` starts the development SPA. `npm run build` emits production assets under `Frontend/dist`; `npm run preview` serves that build locally and uses the same configured API proxy. For a non-root application mount, set `VITE_APP_BASE_PATH` to the deployment path ending in `/` and rebuild so Vite assets and client-side routes use the same base. All static resources are included locally in the build; the client has no CDN, remote font, telemetry, or external runtime dependency.
+`npm run dev` starts the development SPA. `npm run build` emits production assets under `Frontend/dist`, and the CI Frontend checks run it on every pull request; `npm run preview` serves that build locally and uses the same configured API proxy. For a non-root application mount, set `VITE_APP_BASE_PATH` to the deployment path ending in `/` and rebuild so Vite assets and client-side routes use the same base. All static resources are included locally in the build; the client has no CDN, remote font, telemetry, or external runtime dependency.
 
 ## Storybook
 

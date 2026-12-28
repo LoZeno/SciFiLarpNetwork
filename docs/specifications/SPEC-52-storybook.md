@@ -33,7 +33,7 @@ Approved with the user on 2026-12-14, before implementation:
 - Storybook configuration lives in `Frontend/.storybook/`, stories and the fake API in `Frontend/stories/`, so coverage stays on production code.
 - `LocaleProvider` takes an optional `initialLocale`, which the language switcher sets; a `DataMemoryRouter` decorator starts each story at the address it names. It is a data router, because forms with unsaved text can hold a page change back ([SPEC-58](SPEC-58-web-client-layout-and-navigation.md)).
 - Every story has a play function that waits for its state, so a broken fake response fails the render test. The test also fails on a thrown error or a `console.error`.
-- No autodocs and no docgen: Storybook's server-side docgen does not support TypeScript 7.
+- No autodocs and no docgen. When this was decided, Storybook's server-side docgen did not support TypeScript 7. Storybook 11.1, used since 2026-12-28, supports TypeScript 7.1, so docgen can now be reconsidered; until then `reactDocgen: false` in `.storybook/main.ts` keeps it off.
 - Telemetry is off through `core.disableTelemetry` and the `--disable-telemetry` flag in the npm scripts, because the boot event is sent before `main.ts` is read; the flag stops it like `STORYBOOK_DISABLE_TELEMETRY=1` and works in every shell. `--no-version-updates` stops the update check. Storybook's server also fetches its "What's New" post on every `storybook dev` start, and no setting turns that off, so `main.ts` makes the server's `fetch` refuse every address outside the machine.
 - `storybook-static/` is git-ignored.
 
