@@ -8,10 +8,12 @@ import {
 import type { TargetOutcome } from '../../src/hacking/hackingChallenge';
 import { RunningChallengeOffer } from '../../src/hacking/RunningChallengeOffer';
 import { HudButton } from '../../src/hud/HudButton';
+import { HudField } from '../../src/hud/HudField';
 import { TitledPanel } from '../../src/hud/TitledPanel';
 import { characterLink } from '../../src/networks/characterSession';
 import type { QrScanner } from '../../src/scanning/qrScanner';
 import { useSignedInCharacter } from '../../src/signedIn/signedInCharacter';
+import { useUnsavedText } from '../../src/signedIn/unsavedText';
 import { useLostAccess } from '../../src/signedIn/useLostAccess';
 
 export const sampleTarget: HackedTarget = {
@@ -22,10 +24,29 @@ export const sampleTarget: HackedTarget = {
   takesPlug: true,
 };
 
+/** Stands in for a form on the page, whose text is not saved yet. */
+function NoteForm() {
+  const [note, setNote] = useState('');
+  const [savedNote, setSavedNote] = useState('');
+  useUnsavedText(note !== savedNote, {
+    save: () => {
+      setSavedNote(note);
+      return Promise.resolve(true);
+    },
+    isSaving: () => false,
+  });
+  return (
+    <HudField label="Note">
+      <input type="text" value={note} onChange={(event) => setNote(event.target.value)} />
+    </HudField>
+  );
+}
+
 /** Stands in for the page of a feature that lets the player hack something, until there is a real one. */
 export function HackingTargetPage({
   target = sampleTarget,
   otherTarget,
+  hasNote = false,
   words,
   scanner,
   onOpened = () => undefined,
@@ -34,6 +55,8 @@ export function HackingTargetPage({
   readonly target?: HackedTarget;
   /** Adds a second button, for a page with more than one target. */
   readonly otherTarget?: HackedTarget;
+  /** Adds a form, whose text the player can lose. */
+  readonly hasNote?: boolean;
   readonly words?: ChallengeWords;
   readonly scanner?: QrScanner;
   readonly onOpened?: () => void;
@@ -68,6 +91,7 @@ export function HackingTargetPage({
       {otherTarget !== undefined && (
         <HudButton onClick={() => openPanel(otherTarget, null)}>Hack the other</HudButton>
       )}
+      {hasNote && <NoteForm />}
       <HackingChallengeLayer
         open={open}
         target={hacked}

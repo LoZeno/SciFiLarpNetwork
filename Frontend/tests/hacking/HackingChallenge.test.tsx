@@ -619,6 +619,23 @@ describe('a panel that is still folding away', () => {
     expect(server.isRunning).toBe(false);
   });
 
+  it('goes on with a continued challenge that is loaded meanwhile when Hack opens it again', async () => {
+    const running = { target: sampleTarget.kind, targetId: sampleTarget.id };
+    const { server, network } = await openTargetPage({ ...longGame, running });
+    const animations = stubAnimations();
+    network.latencyMs = 2_000;
+    click('Continue');
+    await pass(1_900);
+    fireEvent.keyDown(document.body, { key: 'Escape' });
+    await pass(500);
+    click('Hack');
+    animations.finishAll();
+    await pass(1_000);
+    type('a');
+    await pass(3_000);
+    expect(server.hits).toBe(1);
+  });
+
   it('leaves a continued challenge running that is loaded meanwhile', async () => {
     const running = { target: sampleTarget.kind, targetId: sampleTarget.id };
     const { server, network } = await openTargetPage({ ...longGame, running });
@@ -631,6 +648,99 @@ describe('a panel that is still folding away', () => {
     animations.finishAll();
     await pass(5_000);
     expect(server.isRunning).toBe(true);
+  });
+});
+
+describe('a page with unsaved text behind the panel', () => {
+  const textQuestion = 'Save your changes before you leave?';
+
+  function typeNote() {
+    fireEvent.change(screen.getByLabelText('Note'), { target: { value: 'Ask Vex' } });
+  }
+
+  function questions() {
+    return [question, textQuestion].filter(
+      (name) => screen.queryByRole('dialog', { name }) !== null,
+    );
+  }
+
+  async function answer(asked: string, name: string) {
+    fireEvent.click(
+      within(screen.getByRole('dialog', { name: asked })).getByRole('button', { name }),
+    );
+    await pass(1_000);
+  }
+
+  async function openStartWithNote() {
+    await openTargetPage({ requiredHits: 1 }, { hasNote: true });
+    typeNote();
+    click('Hack');
+    await pass(1_000);
+  }
+
+  async function startGameWithNote() {
+    await openStartWithNote();
+    click('Start');
+    await pass(100);
+  }
+
+  it('asks about the text after a game has ended', async () => {
+    await startGameWithNote();
+    await makeHits(1);
+    click('Close');
+    await pass(1_000);
+    openAbout();
+    await pass(500);
+    expect(questions()).toEqual([textQuestion]);
+  });
+
+  it('asks about the game first when the player leaves the page', async () => {
+    await startGameWithNote();
+    openAbout();
+    await pass(500);
+    expect(questions()).toEqual([question]);
+  });
+
+  it('asks about the text once the player gives up the game to leave the page', async () => {
+    await startGameWithNote();
+    openAbout();
+    await pass(500);
+    await answer(question, 'Give up');
+    expect(questions()).toEqual([textQuestion]);
+  });
+
+  it('is left after both answers', async () => {
+    await startGameWithNote();
+    openAbout();
+    await pass(500);
+    await answer(question, 'Give up');
+    await answer(textQuestion, "Don't save");
+    expect(screen.queryByRole('link', { name: 'Back to the target' })).not.toBeNull();
+  });
+
+  it('asks nothing when the player closes the start panel, which keeps the text', async () => {
+    await openStartWithNote();
+    fireEvent.keyDown(document.body, { key: 'Escape' });
+    await pass(1_000);
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('asks only about the game when the player closes the panel', async () => {
+    await startGameWithNote();
+    fireEvent.keyDown(document.body, { key: 'Escape' });
+    await pass(500);
+    await answer(question, 'Give up');
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('still asks about the text after the player gave up the game and closed the panel', async () => {
+    await startGameWithNote();
+    fireEvent.keyDown(document.body, { key: 'Escape' });
+    await pass(500);
+    await answer(question, 'Give up');
+    openAbout();
+    await pass(500);
+    expect(questions()).toEqual([textQuestion]);
   });
 });
 

@@ -6,7 +6,7 @@ import { useLocale } from '../i18n/LocaleProvider';
 import { errorMessageKey } from '../i18n/messages';
 import type { QrScanner } from '../scanning/qrScanner';
 import { FrontLayer } from '../signedIn/FrontLayer';
-import { useAskBeforeGivingUp, useLeave, type GivenUp } from '../signedIn/unsavedText';
+import { useAskBeforeGivingUp, useLeaveGame, type GivenUp } from '../signedIn/unsavedText';
 import { ChallengeEnd, ChallengeFailed } from './ChallengeEnd';
 import { ChallengeStartForm } from './ChallengeStartForm';
 import type { ChallengeTarget, TargetOutcome } from './hackingChallenge';
@@ -68,7 +68,7 @@ export function HackingChallengeLayer({
   ...panel
 }: ChallengePanelProps & { readonly open: boolean }) {
   const { t } = useLocale();
-  const leave = useLeave();
+  const leaveGame = useLeaveGame();
   const onGoneRef = useRef(onGone);
   onGoneRef.current = onGone;
   const session = useSessionCleanUp();
@@ -79,7 +79,7 @@ export function HackingChallengeLayer({
     <FrontLayer
       open={open}
       label={panel.words?.title ?? t('hacking.title')}
-      onDismiss={() => leave(panel.onClose)}
+      onDismiss={() => leaveGame(panel.onClose)}
     >
       {/* While the panel folds away, another target may be opened, which must not take over its challenge. */}
       <ChallengePanel
@@ -103,7 +103,7 @@ function ChallengePanel({
   cleanUps,
 }: Omit<ChallengePanelProps, 'onGone'> & { readonly cleanUps: PanelCleanUps }) {
   const { t } = useLocale();
-  const leave = useLeave();
+  const leaveGame = useLeaveGame();
   const { stage, start, press, endTime, giveUp, prepare, endCooldown } = useHackingChallenge({
     target,
     challengesHref,
@@ -146,7 +146,7 @@ function ChallengePanel({
               });
             }}
             onExpired={endTime}
-            onGiveUp={() => leave(() => undefined)}
+            onGiveUp={() => leaveGame(() => undefined)}
           />
         )}
         {stage.state === 'opened' && (

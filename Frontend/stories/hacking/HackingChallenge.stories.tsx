@@ -164,6 +164,28 @@ export const GivingUp: Story = {
   },
 };
 
+/** Leaving the page would lose the text behind the game too, so that is asked about next. */
+export const GivenUpInFrontOfUnsavedText: Story = {
+  args: { hasNote: true },
+  parameters: at(),
+  play: async (context) => {
+    await userEvent.type(await within(context.canvasElement).findByLabelText('Note'), 'Ask Vex');
+    await start(context);
+    await userEvent.click(
+      await within(context.canvasElement).findByRole('link', {
+        name: storyText(context, 'about.title'),
+      }),
+    );
+    const question = await within(context.canvasElement).findByRole('dialog', {
+      name: storyText(context, 'hacking.leaveQuestion'),
+    });
+    await userEvent.click(
+      within(question).getByRole('button', { name: storyText(context, 'hacking.giveUp') }),
+    );
+    await expectText(context, 'unsaved.question');
+  },
+};
+
 export const KeptPlaying: Story = {
   parameters: at(),
   play: async (context) => {

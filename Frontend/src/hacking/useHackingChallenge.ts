@@ -293,17 +293,21 @@ export function useHackingChallenge({
     }
   }
 
-  const resumeRef = useRef(resume);
-  resumeRef.current = resume;
   useEffect(() => {
     isShown.current = true;
-    if (continued !== null) {
-      work(resumeRef.current(continued));
-    }
     return () => {
       isShown.current = false;
       sender.current?.stop();
     };
+  }, []);
+
+  /** A panel opened again while it folds away can get another `continued`, which must not stop its game. */
+  const resumeRef = useRef(resume);
+  resumeRef.current = resume;
+  useEffect(() => {
+    if (continued !== null) {
+      work(resumeRef.current(continued));
+    }
   }, [continued]);
 
   /**
