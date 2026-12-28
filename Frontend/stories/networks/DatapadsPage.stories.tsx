@@ -74,6 +74,10 @@ async function press(context: StoryContext, name: string) {
   await userEvent.click(await page(context).findByRole('button', { name }));
 }
 
+function deleteLabel(context: StoryContext, name: string) {
+  return storyText(context, 'datapadReader.deleteItem').replace('{0}', name);
+}
+
 async function openWith(context: StoryContext, code = 'LOG123') {
   await press(context, storyText(context, 'networkSignIn.typeCode'));
   await userEvent.type(
@@ -193,6 +197,63 @@ export const LockIconInLine: Story = {
     const icon = lock.querySelector('svg')!.getBoundingClientRect();
     const word = textBox(lock);
     await expect(Math.abs(middleOf(icon) - middleOf(word))).toBeLessThanOrEqual(word.height * 0.1);
+  },
+};
+
+/** A read-only datapad says so and offers no **Delete** (SPEC-66). */
+export const ReadOnly: Story = {
+  parameters: at(),
+  play: async (context) => {
+    await openWith(context);
+    await expectText(context, 'datapadReader.readOnly');
+  },
+};
+
+/** A read-write datapad has **Delete** on each open folder and in each open file. */
+export const ReadWrite: Story = {
+  parameters: at({ isReadWrite: true }),
+  play: async (context) => {
+    await openWith(context);
+    await expect(
+      await page(context).findByRole('button', { name: deleteLabel(context, 'Reports') }),
+    ).toBeVisible();
+  },
+};
+
+export const DeleteQuestion: Story = {
+  parameters: at({ isReadWrite: true }),
+  play: async (context) => {
+    await openWith(context);
+    await press(context, 'Reports');
+    await press(context, 'Day one');
+    await press(context, storyText(context, 'datapadReader.delete'));
+    await expect(await page(context).findByRole('alert')).toBeVisible();
+  },
+};
+
+export const DeletedFile: Story = {
+  parameters: at({ isReadWrite: true }),
+  play: async (context) => {
+    await openWith(context);
+    await press(context, 'Reports');
+    await press(context, 'Day one');
+    await press(context, storyText(context, 'datapadReader.delete'));
+    await userEvent.click(
+      await within(await page(context).findByRole('alert')).findByRole('button', {
+        name: storyText(context, 'datapadReader.delete'),
+      }),
+    );
+    await expectText(context, 'datapadReader.deleted');
+  },
+};
+
+export const FolderNotEmpty: Story = {
+  parameters: at({ isReadWrite: true }),
+  play: async (context) => {
+    await openWith(context);
+    await press(context, deleteLabel(context, 'Reports'));
+    await press(context, storyText(context, 'datapadReader.delete'));
+    await expectText(context, 'errors.datapadFolderNotEmpty');
   },
 };
 

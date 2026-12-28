@@ -233,6 +233,21 @@ describe('Hack a datapad (SPEC-37)', () => {
   });
 
   describe('padlocks', () => {
+    it.each([
+      ['en', 'Read-only'],
+      ['it', 'Sola lettura'],
+    ] as const)('marks a read-only datapad in %s (SPEC-66)', async (locale, mark) => {
+      await openedPage({ locale });
+
+      expect(screen.getByText(mark)).toBeTruthy();
+    });
+
+    it('has no mark on a read-write datapad', async () => {
+      await openedPage({ datapad: { isReadWrite: true } });
+
+      expect(screen.queryByText('Read-only')).toBeNull();
+    });
+
     it('shows a protected datapad with a padlock and no tree', async () => {
       await openedPage({ datapad: { isProtected: true } });
 

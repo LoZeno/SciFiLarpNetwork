@@ -8,6 +8,7 @@ import {
   useDatapadBeingRead,
   type OpenedDatapadView,
 } from '../datapads/openedDatapadView';
+import { ReadOnlyMark } from '../datapads/ReadOnlyMark';
 import { useDeviceApiClient } from '../device/useDeviceApiClient';
 import { HackingChallengeLayer, type HackedTarget } from '../hacking/HackingChallengeLayer';
 import type { ChallengeTarget, TargetOutcome } from '../hacking/hackingChallenge';
@@ -202,6 +203,7 @@ export function DatapadHackingSection({
           ) : (
             <>
               <h4 ref={heading}>{datapad.name}</h4>
+              <ReadOnlyMark datapad={datapad} />
               <HackedDatapadTree
                 datapad={datapad}
                 view={view}

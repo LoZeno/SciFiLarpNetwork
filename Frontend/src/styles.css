@@ -1222,6 +1222,11 @@ button.tree-item:hover {
   height: 1em;
 }
 
+.read-only-mark {
+  margin: 0;
+  color: var(--hud-muted-text);
+}
+
 .tree-item-mark {
   flex: 0 0 auto;
   color: var(--hud-heading);

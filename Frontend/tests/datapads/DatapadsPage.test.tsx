@@ -22,6 +22,8 @@ import { QuietLiveUpdates } from '../signedIn/QuietLiveUpdates';
 vi.mock('../../src/scanning/qrScanner', () => import('../scanning/fakeCamera'));
 
 const saveRoute = 'POST /openings/:id/files/:id/saved-copies';
+const deleteFileRoute = 'DELETE /openings/:id/files/:id';
+const deleteFolderRoute = 'DELETE /openings/:id/folders/:id';
 const unknownQrCode = '11112222333344445555666677778888';
 
 interface World {
@@ -104,6 +106,24 @@ async function openedPage(datapad: Partial<FakeDatapad> = {}): Promise<World> {
 async function goTo(name: string) {
   await press('Navigation');
   fireEvent.click(await screen.findByRole('link', { name }));
+}
+
+/** Answers the question that deletes the open file or the folder. */
+async function confirmDelete(name = 'Delete') {
+  const question = (await screen.findByText(/You can't bring it back|Non potrai recuperarlo/))
+    .parentElement!;
+  fireEvent.click(within(question).getByRole('button', { name }));
+}
+
+async function deleteOpenFile() {
+  await press('Day one');
+  await press('Delete');
+  await confirmDelete();
+}
+
+async function deleteFolder() {
+  await press('Delete Reports');
+  await confirmDelete();
 }
 
 /** The names in the tree, in the order shown, also while a file is open in front of it. */
@@ -513,6 +533,160 @@ describe('Datapads page (WEBFORM-17, WEBFORM-18)', () => {
       await press(save);
 
       expect(await screen.findByText(message)).toBeTruthy();
+    });
+  });
+
+  describe('read-only and read-write (SPEC-66)', () => {
+    it.each([
+      ['en', 'Read-only'],
+      ['it', 'Sola lettura'],
+    ] as const)('marks a read-only datapad in %s', async (locale, mark) => {
+      openPage({}, locale);
+      await typeCode('LOG123', locale);
+
+      expect(await screen.findByText(mark)).toBeTruthy();
+    });
+
+    it('marks a protected read-only datapad', async () => {
+      await openedPage({ isProtected: true });
+
+      expect(screen.getByText('Read-only')).toBeTruthy();
+    });
+
+    it('has no mark on a read-write datapad', async () => {
+      await openedPage({ isReadWrite: true });
+
+      expect(screen.queryByText('Read-only')).toBeNull();
+    });
+
+    it('offers no Delete for a folder of a read-only datapad', async () => {
+      await openedPage();
+
+      expect(screen.queryByRole('button', { name: /^Delete/ })).toBeNull();
+    });
+
+    it('offers no Delete in a file of a read-only datapad', async () => {
+      await openedPage();
+      await press('Day one');
+      await screen.findByText('cold');
+
+      expect(screen.queryByRole('button', { name: /^Delete/ })).toBeNull();
+    });
+
+    it('offers no Delete for a locked folder', async () => {
+      await openedPage({ isReadWrite: true, items: [datapadFolder({ isLocked: true })] });
+
+      expect(screen.queryByRole('button', { name: /^Delete/ })).toBeNull();
+    });
+
+    it.each([
+      ['en', 'Delete', "Delete Day one? You can't bring it back."],
+      ['it', 'Elimina', 'Eliminare Day one? Non potrai recuperarlo.'],
+    ] as const)('asks in %s before it deletes', async (locale, remove, question) => {
+      openPage({ isReadWrite: true }, locale);
+      await typeCode('LOG123', locale);
+      await press('Day one');
+      await press(remove);
+
+      expect(await screen.findByText(question)).toBeTruthy();
+    });
+
+    it('deletes nothing when the player cancels', async () => {
+      const { requests } = await openedPage({ isReadWrite: true });
+      await press('Delete Reports');
+      await press('Cancel');
+
+      expect(requests.filter(({ method }) => method === 'DELETE')).toEqual([]);
+    });
+
+    it('takes a deleted file out of the tree', async () => {
+      await openedPage({ isReadWrite: true });
+      await deleteOpenFile();
+      await screen.findByText('Deleted.');
+
+      await waitFor(async () => expect(await rows()).toEqual(['Reports']));
+    });
+
+    it('takes a deleted folder out of the tree', async () => {
+      await openedPage({ isReadWrite: true });
+      await deleteFolder();
+      await screen.findByText('Deleted.');
+
+      await waitFor(async () => expect(await rows()).toEqual(['Day one']));
+    });
+
+    it('says that a folder is not empty', async () => {
+      await openedPage({
+        isReadWrite: true,
+        items: [datapadFolder(), datapadFile({ parentFolderId: 'folder-reports' })],
+      });
+      await deleteFolder();
+
+      expect(await screen.findByText('Empty the folder before removing it.')).toBeTruthy();
+    });
+
+    it.each([
+      ['a file', deleteFileRoute, deleteOpenFile, ['Reports']],
+      ['a folder', deleteFolderRoute, deleteFolder, ['Day one']],
+    ])('deletes %s once when the answer was lost', async (_, route, act, left) => {
+      const { datapads, requests } = await openedPage({ isReadWrite: true });
+      datapads.interrupt(route, 'answerLost');
+      await act();
+      await waitFor(() =>
+        expect(requests.filter(({ method }) => method === 'DELETE')).toHaveLength(1),
+      );
+      await waitFor(() =>
+        expect(
+          screen.getByText(/You can't bring it back/).parentElement!.querySelector('button'),
+        ).toHaveProperty('disabled', false),
+      );
+      await confirmDelete();
+      await screen.findByText('Deleted.');
+
+      await waitFor(async () => expect(await rows()).toEqual(left));
+    });
+
+    it.each([
+      [
+        'en',
+        409,
+        'errors.changedOnAnotherDevice',
+        'This was changed on another device. Reload it and try again.',
+      ],
+      [
+        'it',
+        409,
+        'errors.changedOnAnotherDevice',
+        'È stato modificato su un altro dispositivo. Ricaricalo e riprova.',
+      ],
+      ['en', 409, 'errors.datapadReadOnly', 'This datapad is read-only.'],
+      ['it', 409, 'errors.datapadReadOnly', 'Questo datapad è in sola lettura.'],
+    ] as const)('says in %s why it refuses (%i %s)', async (locale, status, code, message) => {
+      const { datapads } = openPage({ isReadWrite: true }, locale);
+      datapads.interrupt(deleteFolderRoute, { status, code });
+      const remove = locale === 'en' ? 'Delete' : 'Elimina';
+      await typeCode('LOG123', locale);
+      await press(`${remove} Reports`);
+      await confirmDelete(remove);
+
+      expect(await screen.findByText(message)).toBeTruthy();
+    });
+
+    it('shows the datapad as it is now after a refusal', async () => {
+      const { datapads } = await openedPage({ isReadWrite: true });
+      datapads.change("Captain's log", { isReadWrite: false });
+      await deleteFolder();
+      await press('Reload');
+
+      expect(await screen.findByText('Read-only')).toBeTruthy();
+    });
+
+    it('takes the datapad away when it no longer works', async () => {
+      const { datapads } = await openedPage({ isReadWrite: true });
+      datapads.interrupt(deleteFolderRoute, { status: 410, code: 'errors.datapadNoLongerWorks' });
+      await deleteFolder();
+
+      expect(await screen.findByText('This datapad no longer works.')).toBeTruthy();
     });
   });
 

@@ -11,18 +11,23 @@ import { useLocale } from '../i18n/LocaleProvider';
 import { LoadFailure } from '../networks/PlayerShell';
 import { storageMediaAddress } from '../storage/storage';
 import { StorageCopyNotice, useStorageCopies } from '../storage/storageCopies';
+import { DatapadItemDeletion } from './DatapadItemDeletion';
 import { loadDatapadFile, type DatapadFile } from './datapads';
 
 /** One file of an opened datapad, in a panel in front of the tree. */
 export function DatapadFileView({
   href,
   requests,
+  deletions,
   isHandled,
+  onDeleted,
   onClose,
 }: {
   readonly href: string;
   readonly requests: ClientRequests;
+  readonly deletions: ClientRequests;
   readonly isHandled: (code: string) => boolean;
+  readonly onDeleted: () => void;
   readonly onClose: () => void;
 }) {
   const { t } = useLocale();
@@ -51,7 +56,9 @@ export function DatapadFileView({
         <FileDetails
           file={load.value}
           requests={requests}
+          deletions={deletions}
           isHandled={isHandled}
+          onDeleted={onDeleted}
           onClose={onClose}
         />
       )}
@@ -62,18 +69,23 @@ export function DatapadFileView({
 function FileDetails({
   file,
   requests,
+  deletions,
   isHandled,
+  onDeleted,
   onClose,
 }: {
   readonly file: DatapadFile;
   readonly requests: ClientRequests;
+  readonly deletions: ClientRequests;
   readonly isHandled: (code: string) => boolean;
+  readonly onDeleted: () => void;
   readonly onClose: () => void;
 }) {
   const { t } = useLocale();
   const client = useDeviceApiClient();
   const copies = useStorageCopies(requests, isHandled);
   const [askingToSave, setAskingToSave] = useState(false);
+  const [askingToDelete, setAskingToDelete] = useState(false);
   // The file, not its address: opened again with the code, it is still the same copy to make.
   const save = () => void copies.save(file.save, file.fileId);
   const { markDecoded } = file;
@@ -103,6 +115,11 @@ function FileDetails({
         >
           {t('storage.saveToStorage')}
         </HudButton>
+        {file.remove !== null && (
+          <HudButton disabled={copies.saving} onClick={() => setAskingToDelete(true)}>
+            {t('datapadReader.delete')}
+          </HudButton>
+        )}
         <HudButton onClick={onClose}>{t('common.close')}</HudButton>
         {copies.saving && <LoadingSign />}
       </div>
@@ -114,6 +131,22 @@ function FileDetails({
         }}
         onCancel={() => setAskingToSave(false)}
       />
+      {file.remove !== null && (
+        <DatapadItemDeletion
+          open={askingToDelete}
+          item={{
+            itemId: file.fileId,
+            name: file.title,
+            version: file.version,
+            remove: file.remove,
+          }}
+          requests={deletions}
+          isHandled={isHandled}
+          onDeleted={onDeleted}
+          onReload={onClose}
+          onCancel={() => setAskingToDelete(false)}
+        />
+      )}
     </TitledPanel>
   );
 }
