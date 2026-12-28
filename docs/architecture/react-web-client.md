@@ -113,6 +113,7 @@ Panels beam out from a line and collapse into one, and panels open in front of o
 - **Panels in front.** Use `FrontLayer`. It dims what is behind, handles the focus, Escape and clicks beside it, and collapses with its page.
 - **Lists.** A page that is one list gives its `TitledPanel` the class `list-panel`: the panel ends above the Navigation button and only its `ul` scrolls. Put the page's buttons last, in a `list-panel-actions` box, so they stay in view.
 - **Unsaved text.** A form calls `useUnsavedText`, and every button that leaves it goes through `useLeave`. Every page change asks first, also one that replaces the page; only a change the application forces while a form may be open, such as to sign-in when a request finds the session ended, passes `withoutAsking(state)` as its location state. The router must be a data router, because only that can hold a page change back; tests and stories use `DataMemoryRouter`.
+- **Something else that leaving ends.** A game calls `useAskBeforeGivingUp` with its own words and what giving up does. It uses the same guard as unsaved text, so every way out asks, and the question goes away when the game ends meanwhile.
 - **Changing size.** `usePanelResize` grows a whole panel into another. `Unrolling` grows one part of a panel, such as a button into the fields it opens.
 - **Connection.** `fetchWithin` (`src/api/connection.ts`) tells the bar whether the server answered, and gives up after a time limit: 15 seconds for the reads of `createDeviceApiClient` and for the actions whose caller passes `{ mayGiveUp: true }` to `submitAction`: those that change nothing, such as the notes preview, those that are safe to send again, such as ending the character session, and the commands of `ClientRequests`, which can learn later what they did. Other writes, such as sign-in, creating credentials and registering the device, wait for their answer: the server may still carry them out after the client gives up, and they could never learn it. Sending or loading a big file will need its own limit. A signal the caller passes still cancels the request, and that cancel does not count as a lost connection. The limit is a timer, cleared once the answer starts, so a body that is still arriving is not cut off; it needs neither `AbortSignal.timeout` nor `AbortSignal.any`, which older Safari lacks.
 - **Live updates.** `SignedInFrame` holds the device's one `LiveConnection` (`src/liveUpdates/`), whose address is the character session's live-updates link. A page listens with `useLiveSignal('inbox' | 'feed', …)` and never connects by itself. Tests give the frame a `FakeLiveUpdates` through `LiveUpdatesContext`, or wrap it in `QuietLiveUpdates`.
@@ -137,6 +138,16 @@ The current backend exposes only API discovery roots, so the shell displays the 
 - `ContentDisplay` draws a `media` block as a picture or a video when the screen passes `mediaAddress`, built from the resource's `media-content` link (`/api/v1/device/media/{mediaId}/content`). Without it, the block shows its text ([WEBFORM-08](../specifications/legacy-features/webforms/WEBFORM-08-personal-files.md)).
 
 `ContentTreeView` (`src/content/`) draws a tree of folders and files that expands, collapses and sorts; the Storage and the datapads share it, and `contentTree.ts` orders its rows.
+
+## Hacking challenges
+
+`HackingChallengeLayer` (`src/hacking/`) is the only screen part that plays a hacking challenge ([SPEC-64](../specifications/SPEC-64-hacking-challenge-screen.md)). A feature opens it with its target and goes on in `onOpened`.
+
+- Pass `level` only when the server sent it, and `takesPlug` when the target accepts plugs. A challenge that is no break-in passes its own `words`.
+- `RunningChallengeOffer` offers to go on after a reload. Put it on the page of the target, and pass the address it gives as `continued`.
+- `useHackingChallenge` holds the stages from the start to the end. `ChallengeKeySender` numbers the keys, keeps each one until the server has taken it, and sends it again as often as needed.
+- `TheatricalHackingSimulation` draws the game and knows nothing of the server. The demonstration page uses it too.
+- Tests and stories use `FakeHackingChallenges` and the sample page `HackingTargetPage`. `openHackingChallenge.tsx` can slow down or cut the connection.
 
 ## Client request ids
 
