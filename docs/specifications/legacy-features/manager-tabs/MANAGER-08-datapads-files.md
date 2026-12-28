@@ -1,6 +1,6 @@
 # Manager tab: Datapads and files
 
-> **Changed on 2026-12-26 (Phase G grooming):** a datapad is **read-only** (the default) or **read-write**; players can delete from and copy to a read-write one, and administrators can restore what was deleted ([SPEC-66](../../SPEC-66-datapads-as-drives.md)). Cybersecurity characters can raise the levels of a datapad, a folder or a file ([SPEC-67](../../SPEC-67-datapad-encryption.md)). Each arrives with its own Phase G row.
+> **Changed on 2026-12-26 (Phase G grooming):** a datapad is **read-only** (the default) or **read-write**; players can delete from and copy to a read-write one, and administrators can restore what was deleted ([SPEC-66](../../SPEC-66-datapads-as-drives.md)). Cybersecurity characters can raise the levels of a datapad, a folder or a file ([SPEC-67](../../SPEC-67-datapad-encryption.md)). The first is built with row 96, the second with row 98.
 
 **Legacy entry:** `HolonetManager` → “DataPad & Holodisk” (`HolonetWinControls\Holodischi\ControlHolodischi`, `CreaDatapad`, `AggiungiFile`; data access in `CommonBusiness\HoloDischi\HoloDischiManager`; cards in `Reports\CartelliniDatapad`).
 
@@ -47,7 +47,7 @@ A datapad is a definition, like an item ([MANAGER-06](MANAGER-06-items-component
 - The encryption level is a whole number of 0 or more, with no maximum, and defaults to 0, like a file's (see [Gates](#gates)).
 - Names are user content and are not translated.
 - A folder or a file can be moved to another folder, or to the top of the datapad, by choosing its **Folder** in its dialog. A folder cannot be moved into itself or into a folder inside it.
-- A folder can be removed only when it holds no folders or files that are not removed, after a confirmation. A removed folder is hidden from lists and readers; the history keeps it.
+- A folder can be removed only when it holds no folders or files that are not removed, after a confirmation. A removed folder is hidden from lists and readers; the history keeps it, and it can be restored like a file.
 - A datapad holds at most 200 folders and files together that are not removed. There is no other limit on depth or count. Code that walks the tree uses loops, not call-stack recursion, so a deep tree cannot exhaust the stack.
 
 ### Files
@@ -58,7 +58,7 @@ A datapad is a definition, like an item ([MANAGER-06](MANAGER-06-items-component
 - The body is content Markdown ([SPEC-35](../../SPEC-35-shared-media-library.md)), with the news body rules of [MANAGER-05](MANAGER-05-news.md) except its length: required, up to 20,000 characters, not only whitespace, without U+0000; raw HTML and links shown as text; at most 10 pictures and videos, placed with `![text](media:<media id>)` from the shared media library.
 - The encryption level is a whole number of 0 or more, with no maximum, and defaults to 0. 0 means the file is not encrypted. It is fictional; this tab only stores it and shows the gates it makes, and [SPEC-37](../../SPEC-37-datapad-hacking.md) makes it a game rule.
 - Titles and bodies are user content and are not translated.
-- A file can be removed, after a confirmation. A removed file is hidden from lists and readers; the history keeps it. A removed file's media no longer counts as in use.
+- A file can be removed, after a confirmation. A removed file is hidden from lists and readers; the history keeps it, and administrators can restore it with **Show deleted** ([SPEC-66](../../SPEC-66-datapads-as-drives.md)). A removed file's media no longer counts as in use.
 
 ### Gates
 
@@ -101,7 +101,7 @@ The datapad's hacking difficulty and the folders' and files' encryption levels f
 - **Preview cards** shows the selected datapads with a sample QR code and saves nothing.
 - The cards are rendered by Typst and printed on one side of the paper: four cards per A4 page, each row one card with the front on the left and the back on the right. The backend ships the default template `datapad-cards.typ`; administrators can replace it as defined in [SPEC-36](../../SPEC-36-datapad-card-templates.md).
 - **Datapad card.** Front: the label “Datapad”, the name, the copy's QR code, and the access code. Back: the description, when set.
-- Folders, files, hacking difficulty and encryption levels are not printed. Labels are localized; user content is printed as entered.
+- Folders, files, hacking difficulty, encryption levels and the read-only or read-write setting are not printed. Labels are localized; user content is printed as entered.
 
 ### Lists and rights
 

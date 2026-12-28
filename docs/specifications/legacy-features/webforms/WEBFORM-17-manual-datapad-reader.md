@@ -3,7 +3,7 @@
 > **Changed on 2026-12-26 (Phase G grooming).** For both datapad readers:
 >
 > - A protected datapad and a locked folder or file are hacked on the **Computer** screen, not here. What a character has hacked opens here too, for that character, until the game day ends ([SPEC-37](../../SPEC-37-datapad-hacking.md)).
-> - The screen shows whether the datapad is read-only or read-write, and offers **Delete** on a read-write one ([SPEC-66](../../SPEC-66-datapads-as-drives.md)).
+> - The screen marks a read-only datapad with **Read-only**, and offers **Delete** on a read-write one, on open folders in the tree and in an open file ([SPEC-66](../../SPEC-66-datapads-as-drives.md)).
 > - Datapads are encrypted on the **Computer** screen ([SPEC-67](../../SPEC-67-datapad-encryption.md)).
 
 **Legacy route:** `Holodischi\LetturaDischi.aspx`.

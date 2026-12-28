@@ -162,7 +162,7 @@ After the identification wait, the rows deliver the configurable hacking rules w
 |  93 |  [x]   | [SPEC-64 Hacking challenge screen](SPEC-64-hacking-challenge-screen.md) | Build the one web client panel that every challenge uses, played against the server, with plugs scanned or typed. |
 |  94 |  [x]   | [SPEC-65 Hacking log](SPEC-65-hacking-log.md) | Show game masters every challenge and its consequences in the Management application, with live updates. |
 |  95 |  [x]   | [SPEC-37 Hacking datapads and datapad files](SPEC-37-datapad-hacking.md) | Hack protected datapads and encrypted datapad files on the Computer screen, the first production challenge. |
-|  96 |  [ ]   | [SPEC-66 Datapads as drives](SPEC-66-datapads-as-drives.md) | Make datapads read-only or read-write, let players delete from read-write ones, and let game masters restore what was deleted. |
+|  96 |  [x]   | [SPEC-66 Datapads as drives](SPEC-66-datapads-as-drives.md) | Make datapads read-only or read-write, let players delete from read-write ones, and let game masters restore what was deleted. |
 |  97 |  [ ]   | [SPEC-72 Making empty datapads at the workbench](SPEC-72-workbench-datapads.md) | Let game masters mark an item as an empty datapad, so that printing its workbench product creates a new read-write datapad and prints its card. |
 |  98 |  [ ]   | [SPEC-67 Datapad encryption](SPEC-67-datapad-encryption.md) | Let cybersecurity characters encrypt datapads, folders and files on the Computer screen. |
 |  99 |  [ ]   | [SPEC-68 Network breach](SPEC-68-network-breach.md) | Give networks a protection level, and breach a network from its own sign-in screen, with the breach's length, ends and secrecy rules. |
