@@ -1,5 +1,10 @@
 using System.Net;
+using Marten;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Npgsql;
 using SciFiLarpNetwork.Backend.Application.Datapads;
+using SciFiLarpNetwork.Backend.Infrastructure.Datapads.DatapadDocuments;
 using SciFiLarpNetwork.Backend.Tests.Integration.Api;
 using SciFiLarpNetwork.Backend.Tests.Integration.Contacts;
 using SciFiLarpNetwork.Backend.Tests.Integration.Devices;
@@ -11,6 +16,8 @@ namespace SciFiLarpNetwork.Backend.Tests.Integration.Datapads;
 /// <summary>Hackers who open datapads on the Computer screen and win or lose the challenges against them.</summary>
 internal sealed class DatapadHackingTestData
 {
+    private readonly AdministratorAuthenticationFactory _factory;
+
     public const string ComputerPath = "/local/api/v1/device/computer";
 
     public const string DatapadTarget = "datapad";
@@ -23,6 +30,7 @@ internal sealed class DatapadHackingTestData
 
     public DatapadHackingTestData(AdministratorAuthenticationFactory factory)
     {
+        _factory = factory;
         Challenges = new HackingChallengeTestData(factory);
         Reader = new DatapadReaderTestData(factory, Challenges.Characters);
     }
@@ -43,6 +51,24 @@ internal sealed class DatapadHackingTestData
         (datapad, var fileId) = await Datapads.FileAsync(datapad,
             DatapadTestData.File(folderId, "Secret plan", "Meet at dawn.", fileLevel));
         return new HackableDatapad(datapad.DatapadId, folderId, fileId);
+    }
+
+    /// <summary>A datapad stored as it was before the history of its levels was kept.</summary>
+    public async Task<HackableDatapad> OldDatapadAsync(int difficulty, int folderLevel = 0)
+    {
+        var datapad = await DatapadAsync(difficulty, folderLevel);
+        var table = _factory.Services.GetRequiredService<IDocumentStore>().Options
+            .FindOrResolveDocumentType(typeof(DatapadDocument)).TableName.QualifiedName;
+        await using var connection = new NpgsqlConnection(
+            _factory.Services.GetRequiredService<IConfiguration>().GetConnectionString("EventStore"));
+        await connection.OpenAsync(Token);
+        await using var forget = new NpgsqlCommand(
+            $"UPDATE {table} SET data = data - 'LevelChanges' WHERE id = $1 AND data ? 'LevelChanges'", connection) // NOSONAR S2077: the table name comes from Marten
+        {
+            Parameters = { new NpgsqlParameter { Value = datapad.DatapadId } }
+        };
+        Assert.Equal(1, await forget.ExecuteNonQueryAsync(Token));
+        return datapad;
     }
 
     public async Task ChangeDifficultyAsync(HackableDatapad datapad, int difficulty) =>

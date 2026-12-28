@@ -285,6 +285,58 @@ public sealed class DatapadHackingApiTests(AdministratorAuthenticationFactory fa
     }
 
     [Fact]
+    public async Task RaisedFolderCloses()
+    {
+        var datapad = await _data.DatapadAsync(1);
+        var kira = await _data.HackerOfAsync(datapad);
+
+        await _data.ChangeFolderAsync(datapad, 2);
+
+        Assert.Equal([("Vault", true)], DatapadReaderTestData.ItemsOf(await _data.Reader.OpenedAsync(kira)));
+    }
+
+    [Theory]
+    [InlineData(0, true)]
+    [InlineData(1, false)]
+    public async Task DatapadSavedBeforeTheHistoryHasItsLocks(int difficulty, bool isOpen)
+    {
+        await _data.OldDatapadAsync(difficulty);
+        var kira = await _data.Challenges.HackerAsync();
+
+        Assert.Equal(isOpen, (await _data.OpenItemsAsync(kira)).Contains("Secret plan"));
+    }
+
+    [Fact]
+    public async Task DatapadSavedBeforeTheHistoryOpensUpToTheNextGateWhenHacked()
+    {
+        var kira = await _data.HackerOfAsync(await _data.OldDatapadAsync(1, folderLevel: 2));
+
+        Assert.Equal([("Vault", true)], DatapadReaderTestData.ItemsOf(await _data.Reader.OpenedAsync(kira)));
+    }
+
+    [Fact]
+    public async Task DatapadSavedBeforeTheHistoryKeepsWhatWasHackedWhenAFileIsRenamed()
+    {
+        var datapad = await _data.OldDatapadAsync(1);
+        var kira = await _data.HackerOfAsync(datapad);
+
+        await _data.ChangeFileAsync(datapad, 0, title: "New plan");
+
+        Assert.Equal(["Vault", "New plan"], await _data.OpenItemsAsync(kira));
+    }
+
+    [Fact]
+    public async Task DatapadSavedBeforeTheHistoryClosesARaisedFolder()
+    {
+        var datapad = await _data.OldDatapadAsync(1);
+        var kira = await _data.HackerOfAsync(datapad);
+
+        await _data.ChangeFolderAsync(datapad, 2);
+
+        Assert.Equal([("Vault", true)], DatapadReaderTestData.ItemsOf(await _data.Reader.OpenedAsync(kira)));
+    }
+
+    [Fact]
     public async Task MovedFileCloses()
     {
         var datapad = await _data.DatapadAsync(0, fileLevel: 1);
