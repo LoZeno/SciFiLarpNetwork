@@ -1,3 +1,5 @@
+using System.Net;
+using SciFiLarpNetwork.Management.Api;
 using SciFiLarpNetwork.Management.Localization;
 using SciFiLarpNetwork.Management.ViewModels.HackingLog;
 
@@ -407,6 +409,31 @@ public sealed class HackingLogScreenViewModelTests
     }
 
     [Fact]
+    public async Task LateFailureForEarlierFiltersIsNotShown()
+    {
+        var api = new FakeHackingLogApi();
+        var screen = await OpenAsync(api);
+
+        FailEarlierFiltersAfterLaterOnesLoaded(api, screen, new HttpRequestException("Too slow"));
+
+        Assert.Null(screen.StatusMessage);
+    }
+
+    [Fact]
+    public async Task LateFailureForEarlierFiltersStillReportsAnEndedSession()
+    {
+        var api = new FakeHackingLogApi();
+        var screen = await OpenAsync(api);
+        var hasExpired = false;
+        screen.SessionExpired += (_, _) => hasExpired = true;
+
+        FailEarlierFiltersAfterLaterOnesLoaded(api, screen,
+            new ManagementApiException("errors.unauthorized", HttpStatusCode.Unauthorized));
+
+        Assert.True(hasExpired);
+    }
+
+    [Fact]
     public async Task ChangingTheLanguageKeepsFiltersAndTheOpenEntry()
     {
         var api = new FakeHackingLogApi();
@@ -443,6 +470,19 @@ public sealed class HackingLogScreenViewModelTests
     private static HackingLogScreenViewModel Create(
         FakeHackingLogApi api, string locale = "en", HackingLogDatapad? datapad = null) =>
         new(api, new JsonLocalizer(), "http://localhost/api", locale, FakeHackingLogApi.LogHref, datapad);
+
+    private static void FailEarlierFiltersAfterLaterOnesLoaded(
+        FakeHackingLogApi api, HackingLogScreenViewModel screen, Exception failure)
+    {
+        // Without a context the earlier load goes on inside SetException, so it has ended when this returns.
+        SynchronizationContext.SetSynchronizationContext(null);
+        var slow = new TaskCompletionSource();
+        api.LogDelay = slow.Task;
+        screen.SelectedKind = screen.KindOptions[1];
+        api.LogDelay = Task.CompletedTask;
+        screen.SelectedKind = screen.KindOptions[3];
+        slow.SetException(failure);
+    }
 
     private static async Task<HackingLogScreenViewModel> OpenAsync(
         FakeHackingLogApi api, string locale = "en", HackingLogDatapad? datapad = null)

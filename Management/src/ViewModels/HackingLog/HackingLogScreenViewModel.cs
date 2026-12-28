@@ -1,5 +1,6 @@
 using System.Collections.ObjectModel;
 using System.Globalization;
+using System.Net;
 using SciFiLarpNetwork.Common.Siren;
 using SciFiLarpNetwork.Management.Api;
 using SciFiLarpNetwork.Management.Api.HackingLog;
@@ -418,7 +419,18 @@ public sealed class HackingLogScreenViewModel : ScreenViewModel, IDisposable
     private async Task LoadPageAsync(string href, bool keepDetails)
     {
         var generation = ++_loadGeneration;
-        var log = await GetAsync(href);
+        SirenEntity log;
+        try
+        {
+            log = await GetAsync(href);
+        }
+        catch (Exception failure) when (generation != _loadGeneration && IsExpectedFailure(failure)
+                                        && failure is not ManagementApiException { StatusCode: HttpStatusCode.Unauthorized })
+        {
+            // A newer load replaced this one, so its failure says nothing about the list shown.
+            return;
+        }
+
         if (generation != _loadGeneration)
         {
             return;
