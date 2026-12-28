@@ -8,7 +8,9 @@ import { sampleTarget } from '../../stories/support/HackingTargetPage';
 import { scannerReading } from '../../stories/support/scannerReading';
 import {
   click,
+  comeBack,
   makeHits,
+  openAbout,
   openStart,
   openTargetPage,
   pass,
@@ -663,6 +665,43 @@ describe('a panel that is opened again before the last one has finished', () => 
   });
 });
 
+describe('a page the player leaves and comes back to', () => {
+  it('lets no earlier panel end the new game', async () => {
+    const { server, network } = await openStart({ ...longGame, cooldownSeconds: 0 });
+    network.latencyMs = 10_000;
+    click('Start');
+    await pass(16_000);
+    network.latencyMs = 200;
+    network.slowAddress = '/give-up';
+    openAbout();
+    await pass(500);
+    await comeBack();
+    click('Hack');
+    await pass(100);
+    click('Start');
+    await pass(8_000);
+    type('a');
+    await pass(500);
+    expect([server.isRunning, server.hits]).toEqual([true, 1]);
+  });
+
+  it('offers no challenge that an earlier panel is still giving up', async () => {
+    const { network } = await startGame(longGame);
+    network.slowAddress = '/give-up';
+    openAbout();
+    await pass(500);
+    fireEvent.click(
+      within(screen.getByRole('dialog', { name: question })).getByRole('button', {
+        name: 'Give up',
+      }),
+    );
+    await pass(500);
+    await comeBack();
+    await pass(8_000);
+    expect(screen.queryByRole('button', { name: 'Continue' })).toBeNull();
+  });
+});
+
 describe('a page whose panel has gone', () => {
   async function leaveAndGiveUp() {
     fireEvent.keyDown(document.body, { key: 'Escape' });
@@ -931,6 +970,19 @@ describe('giving up', () => {
       screen.queryByRole('dialog', { name: question }),
       screen.queryByRole('heading', { name: 'ACCESS DENIED' }) !== null,
     ]).toEqual([null, true]);
+  });
+
+  it('leaves the focus on the end when the game ends behind the question', async () => {
+    const focus = HTMLElement.prototype.focus;
+    vi.spyOn(HTMLElement.prototype, 'focus').mockImplementation(function (this: HTMLElement) {
+      if (this.closest('[inert]') === null) {
+        focus.call(this);
+      }
+    });
+    await startGame({ secondsLeft: 5 });
+    click('Give up');
+    await pass(8_000);
+    expect(document.activeElement).toBe(screen.getByRole('heading', { name: 'ACCESS DENIED' }));
   });
 
   it('asks nothing before the game has started', async () => {

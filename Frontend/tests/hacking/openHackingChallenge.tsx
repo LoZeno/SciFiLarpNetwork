@@ -1,5 +1,5 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
-import { Route, Routes } from 'react-router-dom';
+import { Link, Route, Routes } from 'react-router-dom';
 import { vi } from 'vitest';
 import { LocaleProvider } from '../../src/i18n/LocaleProvider';
 import type { Locale } from '../../src/i18n/messages';
@@ -81,6 +81,10 @@ export async function openTargetPage(
           <Routes>
             <Route element={<SignedInFrame />}>
               <Route path="/networks/:code/target" element={<HackingTargetPage {...page} />} />
+              <Route
+                path="/about"
+                element={<Link to="/networks/public/target">Back to the target</Link>}
+              />
             </Route>
             <Route path="*" element={null} />
           </Routes>
@@ -100,6 +104,16 @@ export async function openTargetPage(
 
 export function click(name: string | RegExp) {
   fireEvent.click(screen.getByRole('button', { name }));
+}
+
+/** Goes to the About page, which keeps the character's session. */
+export function openAbout() {
+  fireEvent.click(screen.getByRole('link', { name: 'About' }));
+}
+
+export async function comeBack() {
+  fireEvent.click(screen.getByRole('link', { name: 'Back to the target' }));
+  await pass(1_000);
 }
 
 export async function openStart(...args: Parameters<typeof openTargetPage>) {

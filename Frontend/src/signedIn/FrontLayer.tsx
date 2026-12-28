@@ -10,7 +10,7 @@ import {
 import { createPortal } from 'react-dom';
 import { Crt } from '../hud/Crt';
 import { focusPanel } from '../hud/focusPanel';
-import { useLayers } from './layers';
+import { BehindContext, useLayers } from './layers';
 import { LeavingContext, useIsLeaving } from './PageStage';
 
 interface FrontLayerProps {
@@ -109,7 +109,9 @@ function MountedLayer({
       }}
     >
       <Crt state={open ? 'on' : 'off'} quick onShown={focusPanel} onOff={onClosed}>
-        <LeavingContext value={!open}>{children}</LeavingContext>
+        <LeavingContext value={!open}>
+          <BehindContext value={isBehind}>{children}</BehindContext>
+        </LeavingContext>
       </Crt>
     </div>,
     container,

@@ -48,12 +48,12 @@ This row adds no page of its own. Its first user is datapad hacking ([SPEC-37](S
 - Every character session links to the challenges with `urn:scifilarnetwork:rels:hacking-challenges`. The link has no entry in the navigation.
 - The calling feature passes the target's level, and only when its server sent it because **Show levels to hackers** is on. The challenge resource never carries a level.
 - **Give up** keeps the panel open and shows the end with the wait. Escape, a click beside the panel and leaving the page also give up, and then leave.
-- The question goes away by itself when the game ends while it is open. The time goes on behind it.
+- The question goes away by itself when the game ends while it is open. The time goes on behind it. The end then takes the focus.
 - A start whose answer was lost is repeated as the same start. When the player changes the plug, the lost one is closed first; if it had started a challenge, the game goes on with that one. Leaving the panel closes it too, and gives up the challenge it had started, so none runs that the player never saw. That counts as a failure, with its cooldown.
 - A start that is refused because a challenge already runs goes on with that challenge when it is for the same target.
 - The offer to continue goes away while the panel is open. It is asked for again once the panel has gone and its last request is over, so it never offers a challenge that has ended.
 - When the last key had already won, giving up changes nothing and the target is open. The page is told so when the panel has gone, also after the player has left. When no answer tells how the challenge ended, the page is told that instead.
-- A panel opened again right after leaving starts nothing until the last one has finished, so the old one never ends the game of the new one.
+- A panel opened again right after leaving starts nothing until the last one has finished, so the old one never ends the game of the new one. The offer to continue waits for it too. Both hold after a page change.
 - When no answer tells how the challenge ended, 10 seconds after its time, the panel says so and offers to ask again.
 - Screen readers are told at 30 and 10 seconds left, and when the time is over.
 - After a refused plug, at the end of a cooldown, and after **Try again**, the focus goes to the **Plug code** field, so a hardware scanner never types into nothing. A player who is already using the form when the cooldown ends keeps the focus and what they typed.

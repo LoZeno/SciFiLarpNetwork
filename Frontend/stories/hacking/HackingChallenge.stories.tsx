@@ -192,6 +192,17 @@ export const Failure: Story = {
   },
 };
 
+/** The end takes the focus once the question in front of it has gone. */
+export const FailureBehindQuestion: Story = {
+  parameters: at({ secondsLeft: 2, cooldownSeconds: 150 }),
+  play: async (context) => {
+    await start(context);
+    await press(context, 'hacking.giveUp');
+    await expectText(context, 'hacking.leaveQuestion');
+    await expectEnd(context, 'hacking.denied');
+  },
+};
+
 export const TargetChanged: Story = {
   parameters: at({ plugs: { [plugCode]: 'guarantee' }, targetChanges: true }),
   play: async (context) => {

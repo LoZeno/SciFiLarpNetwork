@@ -11,6 +11,7 @@ import { ChallengeEnd, ChallengeFailed } from './ChallengeEnd';
 import { ChallengeStartForm } from './ChallengeStartForm';
 import type { ChallengeTarget, TargetOutcome } from './hackingChallenge';
 import { PanelCleanUps } from './PanelCleanUps';
+import { useSessionCleanUp } from './sessionCleanUp';
 import { TheatricalHackingSimulation } from './TheatricalHackingSimulation';
 import { useHackingChallenge, type ChallengeStage } from './useHackingChallenge';
 
@@ -70,7 +71,10 @@ export function HackingChallengeLayer({
   const leave = useLeave();
   const onGoneRef = useRef(onGone);
   onGoneRef.current = onGone;
-  const [cleanUps] = useState(() => new PanelCleanUps((outcome) => onGoneRef.current(outcome)));
+  const session = useSessionCleanUp();
+  const [cleanUps] = useState(
+    () => new PanelCleanUps(session, (outcome) => onGoneRef.current(outcome)),
+  );
   return (
     <FrontLayer
       open={open}

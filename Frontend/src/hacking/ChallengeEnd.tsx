@@ -1,11 +1,15 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { focusHeading } from '../hud/focusPanel';
 import { HudButton } from '../hud/HudButton';
 import { StatusMessage, type StatusKind } from '../hud/StatusMessage';
 import { useLocale } from '../i18n/LocaleProvider';
+import { BehindContext } from '../signedIn/layers';
 import { ChallengeCooldown } from './ChallengeCooldown';
 
-/** How a challenge ended. It takes the focus, since what had it is gone. */
+/**
+ * How a challenge ended. It takes the focus, since what had it is gone: at once, or when the question in front of it has
+ * closed.
+ */
 export function ChallengeEnd({
   kind,
   word,
@@ -16,11 +20,12 @@ export function ChallengeEnd({
   readonly children?: ReactNode;
 }) {
   const box = useRef<HTMLDivElement>(null);
+  const isBehind = useContext(BehindContext);
   useEffect(() => {
-    if (box.current !== null) {
+    if (box.current !== null && !isBehind) {
       focusHeading(box.current);
     }
-  }, []);
+  }, [isBehind]);
   return (
     <div ref={box}>
       <StatusMessage kind={kind} {...(word === undefined ? {} : { word })}>

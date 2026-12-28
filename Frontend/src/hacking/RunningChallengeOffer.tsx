@@ -5,11 +5,12 @@ import { StatusMessage } from '../hud/StatusMessage';
 import { useLocale } from '../i18n/LocaleProvider';
 import { errorCodeOf } from '../networks/useDeviceNetworks';
 import { loadChallenges, type ChallengeTarget, type RunningChallenge } from './hackingChallenge';
+import { useSessionCleanUp } from './sessionCleanUp';
 
 /**
  * Offers to go on with a challenge that still runs, for example after the browser was reloaded (SPEC-64). It shows
  * nothing when none runs, when it is for a target of another page, or when the server does not answer. It asks the
- * server once, so a page takes it away while a challenge panel is open, and puts it back in the panel's `onGone`.
+ * server once, after every panel that has gone has finished, so a page takes it away while a challenge panel is open, and puts it back in the panel's `onGone`.
  */
 export function RunningChallengeOffer({
   challengesHref,
@@ -25,28 +26,34 @@ export function RunningChallengeOffer({
 }) {
   const { t } = useLocale();
   const client = useDeviceApiClient();
+  const cleanUp = useSessionCleanUp();
   const [running, setRunning] = useState<RunningChallenge | null>(null);
   const isLostAccessRef = useRef(isLostAccess);
   isLostAccessRef.current = isLostAccess;
 
   useEffect(() => {
     let active = true;
-    loadChallenges(client, challengesHref).then(
-      (challenges) => {
+    async function load() {
+      await cleanUp.done;
+      if (!active) {
+        return;
+      }
+      try {
+        const { running: found } = await loadChallenges(client, challengesHref);
         if (active) {
-          setRunning(challenges.running);
+          setRunning(found);
         }
-      },
-      (error: unknown) => {
+      } catch (error: unknown) {
         if (active) {
           isLostAccessRef.current(errorCodeOf(error));
         }
-      },
-    );
+      }
+    }
+    void load();
     return () => {
       active = false;
     };
-  }, [client, challengesHref]);
+  }, [client, cleanUp, challengesHref]);
 
   const name = running === null ? null : nameOf(running.target);
   return running === null || name === null ? null : (
