@@ -164,13 +164,17 @@ export const GivingUp: Story = {
   },
 };
 
-/** Leaving the page would lose the text behind the game too, so that is asked about next. */
+/**
+ * Leaving the page would lose the text behind the game too, so that is asked about next. Before the game runs, only the
+ * text is asked about, so the story waits for the terminal.
+ */
 export const GivenUpInFrontOfUnsavedText: Story = {
   args: { hasNote: true },
   parameters: at(),
   play: async (context) => {
     await userEvent.type(await within(context.canvasElement).findByLabelText('Note'), 'Ask Vex');
     await start(context);
+    await terminal(context);
     await userEvent.click(
       await within(context.canvasElement).findByRole('link', {
         name: storyText(context, 'about.title'),
