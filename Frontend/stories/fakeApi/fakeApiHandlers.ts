@@ -20,7 +20,7 @@ import {
   type WorkbenchFeature,
 } from './fakeWorkbench';
 import { contactsPath, FakeContacts } from './fakeContacts';
-import { datapadsPath, FakeDatapads } from './fakeDatapads';
+import { computerDatapadsPath, datapadsPath, FakeDatapads } from './fakeDatapads';
 import type { FakeCard, FakeCardIdentification } from './fakeCardIdentification';
 import { computerPath, encryptionRequestsPath, FakeEncryption } from './fakeEncryption';
 import { FakeHackingChallenges, hackingChallengesPath } from './fakeHackingChallenges';
@@ -194,6 +194,7 @@ export function fakeApiHandlers(scenario: FakeApiScenario, theme: () => string):
     }
   };
   const datapads = new FakeDatapads(scenario.datapads?.stored, storage);
+  scenario.datapads?.hacked?.forEach((targetId) => datapads.hack(targetId));
   for (const [request, interruption] of Object.entries(scenario.datapads?.interruptions ?? {})) {
     datapads.interrupt(request, interruption);
   }
@@ -274,6 +275,7 @@ export function fakeApiHandlers(scenario: FakeApiScenario, theme: () => string):
     }
   };
   const hackingChallenges = new FakeHackingChallenges(scenario.hackingChallenges);
+  hackingChallenges.whenOpened((targetId) => datapads.hack(targetId));
   for (const [request, interruption] of Object.entries(
     scenario.hackingChallenges?.interruptions ?? {},
   )) {
@@ -376,6 +378,8 @@ export function fakeApiHandlers(scenario: FakeApiScenario, theme: () => string):
     http.all(`*${newsPath}/*`, ({ request }) => answerNews(request)),
     http.all(`*${storagePath}`, ({ request }) => answerStorage(request)),
     http.all(`*${storagePath}/*`, ({ request }) => answerStorage(request)),
+    http.all(`*${computerDatapadsPath}`, ({ request }) => answerDatapads(request)),
+    http.all(`*${computerDatapadsPath}/*`, ({ request }) => answerDatapads(request)),
     http.all(`*${computerPath}`, ({ request }) => answerEncryption(request)),
     http.all(`*${computerPath}/*`, ({ request }) => answerEncryption(request)),
     http.all(`*${encryptionRequestsPath}/*`, ({ request }) => answerEncryption(request)),

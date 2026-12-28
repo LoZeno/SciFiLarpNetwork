@@ -6,12 +6,14 @@ import { errorResponse, sirenResponse } from './sirenResources';
 export const computerPath = '/api/v1/device/computer';
 export const encryptionRequestsPath = '/api/v1/device/encryption-requests';
 
-/** Offered on the session of a character with Access Cybersecurity. */
+/** Offered on the session of a character with Access Cybersecurity or Access Hacking. */
 export const computerFeature = {
   relation: computerRelation,
   title: 'Computer',
   href: computerPath,
 };
+
+export type ComputerSkill = 'cybersecurity' | 'hacking';
 
 export interface FakeEncryptionRequest {
   readonly id: string;
@@ -26,6 +28,8 @@ export interface FakeEncryptionRequest {
 }
 
 export interface FakeEncryptionOptions {
+  /** The skills of the signed-in character, each of which opens its section of the Computer. */
+  readonly skills?: readonly ComputerSkill[];
   /** Requests of other characters, which the signed-in character may open on the Computer. */
   readonly waiting?: readonly Partial<FakeEncryptionRequest>[];
   /** The encryption level of the signed-in character. */
@@ -154,7 +158,7 @@ export class FakeEncryption {
     const found = this.find(id);
     switch (request) {
       case 'GET /computer':
-        return sirenResponse(screenResource);
+        return sirenResponse(screenResource(this.options.skills ?? ['cybersecurity']));
       case 'POST /computer/encryption-requests':
         return this.open(String(values.code).trim().toUpperCase());
       case 'POST /computer/encryption-requests/:id/approval':
@@ -304,9 +308,23 @@ function openAction(title: string, codeType: string) {
   };
 }
 
-const screenResource = {
-  class: ['computer-screen'],
-  properties: { requestCodeLength: 6 },
-  links: [{ rel: ['self'], href: computerPath }],
-  actions: [openAction('Open request', 'text')],
+function screenResource(skills: readonly ComputerSkill[]) {
+  return {
+    class: ['computer-screen'],
+    properties: { requestCodeLength: 6, maximumDatapadCodeLength: 32 },
+    links: [{ rel: ['self'], href: computerPath }],
+    actions: [
+      ...(skills.includes('cybersecurity') ? [openAction('Open request', 'text')] : []),
+      ...(skills.includes('hacking') ? [openDatapadAction] : []),
+    ],
+  };
+}
+
+const openDatapadAction = {
+  name: 'open-datapad',
+  title: 'Hack a datapad',
+  href: `${computerPath}/datapad-openings`,
+  method: 'POST',
+  type: 'application/json',
+  fields: [{ name: 'accessCode', type: 'text' }],
 };

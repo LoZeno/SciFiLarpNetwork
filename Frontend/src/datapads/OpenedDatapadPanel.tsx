@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { ClientRequests } from '../api/clientRequests';
 import { useLoad } from '../api/useLoad';
-import { withFolderToggled, type TreeSort } from '../content/contentTree';
+import { withFolderToggled } from '../content/contentTree';
 import { ContentTreeView } from '../content/ContentTreeView';
 import { useDeviceApiClient } from '../device/useDeviceApiClient';
 import { LoadingLine } from '../hud/Crt';
@@ -13,18 +13,7 @@ import { LoadFailure } from '../networks/PlayerShell';
 import { FrontLayer } from '../signedIn/FrontLayer';
 import { DatapadFileView } from './DatapadFileView';
 import { loadOpenedDatapad, type OpenedDatapad } from './datapads';
-
-/** The opened datapad and how the player left its tree. */
-export interface OpenedDatapadView {
-  readonly href: string;
-  readonly sort: TreeSort;
-  readonly openFolderIds: ReadonlySet<string>;
-}
-
-/** A datapad just opened: sorted by name, with every folder closed (MANAGER-08). */
-export function firstView(href: string): OpenedDatapadView {
-  return { href, sort: 'name', openFolderIds: new Set() };
-}
+import type { OpenedDatapadView } from './openedDatapadView';
 
 /**
  * An opened datapad: its folders and files as a tree, or only its name when it is protected. A file opens in front of
@@ -83,6 +72,19 @@ export function OpenedDatapadPanel({
       setFile({ href, opening: openings.current });
     }
   }
+
+  const { fileIdToRead } = view;
+  const readFirst = useRef((_fileId: string) => undefined as void);
+  readFirst.current = (fileId) => {
+    onView(({ fileIdToRead: _read, ...rest }) => rest);
+    openFile(last.current?.files.find((known) => known.fileId === fileId)?.href ?? null);
+  };
+
+  useEffect(() => {
+    if (load.state === 'loaded' && fileIdToRead !== undefined) {
+      readFirst.current(fileIdToRead);
+    }
+  }, [load.state, fileIdToRead]);
 
   function closeFile() {
     setFile(null);

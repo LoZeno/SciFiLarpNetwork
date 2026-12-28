@@ -42,7 +42,7 @@ function NoteForm() {
   );
 }
 
-/** Stands in for the page of a feature that lets the player hack something, until there is a real one. */
+/** Stands in for the page of any feature that lets the player hack something. */
 export function HackingTargetPage({
   target = sampleTarget,
   otherTarget,

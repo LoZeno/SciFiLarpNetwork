@@ -5,9 +5,9 @@ import { ContentDisplay } from '../content/ContentDisplay';
 import { useDeviceApiClient } from '../device/useDeviceApiClient';
 import type { SirenAction } from '../api/siren';
 import { EncryptionMark } from '../encryption/EncryptionMark';
+import { UnencryptedCopyQuestion } from '../encryption/UnencryptedCopyQuestion';
 import { LoadingLine, LoadingSign } from '../hud/Crt';
 import { HudButton } from '../hud/HudButton';
-import { StatusMessage } from '../hud/StatusMessage';
 import { TitledPanel } from '../hud/TitledPanel';
 import { formatDateTime, useLocale } from '../i18n/LocaleProvider';
 import { LoadFailure } from '../networks/PlayerShell';
@@ -211,30 +211,16 @@ function MessageDetails({
           onCancel={() => setHiding(false)}
         />
       </FrontLayer>
-      <FrontLayer
+      <UnencryptedCopyQuestion
         open={unprotectedCopy !== null}
-        size="question"
-        label={t('encryption.copyWarning')}
-        onDismiss={() => setUnprotectedCopy(null)}
-      >
-        {unprotectedCopy !== null && (
-          <StatusMessage kind="warning" role="alert">
-            <p>{t('encryption.copyWarning')}</p>
-            <div className="form-buttons">
-              <HudButton
-                variant="main"
-                onClick={() => {
-                  setUnprotectedCopy(null);
-                  void copies.save(unprotectedCopy);
-                }}
-              >
-                {t('encryption.copyAnyway')}
-              </HudButton>
-              <HudButton onClick={() => setUnprotectedCopy(null)}>{t('common.cancel')}</HudButton>
-            </div>
-          </StatusMessage>
-        )}
-      </FrontLayer>
+        onSave={() => {
+          if (unprotectedCopy !== null) {
+            setUnprotectedCopy(null);
+            void copies.save(unprotectedCopy);
+          }
+        }}
+        onCancel={() => setUnprotectedCopy(null)}
+      />
     </TitledPanel>
   );
 }

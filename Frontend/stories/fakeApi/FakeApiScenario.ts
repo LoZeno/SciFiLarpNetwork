@@ -107,6 +107,8 @@ export interface FakeContactsScenario {
 
 export interface FakeDatapadsScenario {
   readonly stored?: readonly FakeDatapad[];
+  /** The ids of the datapads, folders and files the character hacked before the story opens. */
+  readonly hacked?: readonly string[];
   /** What happens to requests, by method and route after the datapads address, such as `POST /openings`. */
   readonly interruptions?: Readonly<Record<string, Interruption>>;
 }

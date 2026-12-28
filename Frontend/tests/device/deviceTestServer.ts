@@ -26,7 +26,7 @@ import {
   type FakeCharacterProducts,
 } from '../../stories/fakeApi/fakeCharacterProducts';
 import type { FakeWorkbench } from '../../stories/fakeApi/fakeWorkbench';
-import { datapadsPath, type FakeDatapads } from '../../stories/fakeApi/fakeDatapads';
+import type { FakeDatapads } from '../../stories/fakeApi/fakeDatapads';
 import type { FakeEncryption } from '../../stories/fakeApi/fakeEncryption';
 import {
   hackingChallengesPath,
@@ -296,7 +296,7 @@ export function stubDeviceServer(options: TestServerOptions = {}): RecordedReque
       if (options.news !== undefined && url.pathname.startsWith(newsPath)) {
         return options.news.answer(method, url.pathname, body);
       }
-      if (options.datapads !== undefined && url.pathname.startsWith(datapadsPath)) {
+      if (options.datapads?.handles(url.pathname) === true) {
         return options.datapads.answer(method, url.pathname, body);
       }
       if (

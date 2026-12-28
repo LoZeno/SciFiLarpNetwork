@@ -1,5 +1,5 @@
 import type { Meta, StoryContext, StoryObj } from '@storybook/react-vite';
-import { expect, userEvent, within } from 'storybook/test';
+import { expect, userEvent, waitFor, within } from 'storybook/test';
 import { DatapadsPage } from '../../src/datapads/DatapadsPage';
 import type { MessageKey } from '../../src/i18n/messages';
 import { networkSelectionPath } from '../../src/networks/deviceNetworks';
@@ -220,6 +220,37 @@ export const SavedFile: Story = {
     await press(context, 'Day one');
     await press(context, storyText(context, 'storage.saveToStorage'));
     await expectText(context, 'storage.savedToStorage');
+  },
+};
+
+/** The first time a hacked file is read, its text decodes from scrambled signs (SPEC-37). */
+export const HackedFileDecodes: Story = {
+  parameters: at({}, { hacked: ['file-orders'] }),
+  play: async (context) => {
+    await openWith(context);
+    await press(context, 'Sealed orders');
+    if (navigator.userAgent.includes('jsdom')) {
+      // jsdom animates nothing, so there the text shows at once.
+      await expect(
+        await page(context).findByRole('button', { name: storyText(context, 'common.close') }),
+      ).toBeVisible();
+      return;
+    }
+    const { body } = context.canvasElement.ownerDocument;
+    await waitFor(() => expect(body.querySelector('.content-signs')).toBeVisible());
+    await waitFor(() => expect(body.querySelector('.content-signs')).toBeNull(), {
+      timeout: 5_000,
+    });
+  },
+};
+
+export const CopyOfAHackedFile: Story = {
+  parameters: at({}, { hacked: ['file-orders'] }),
+  play: async (context) => {
+    await openWith(context);
+    await press(context, 'Sealed orders');
+    await press(context, storyText(context, 'storage.saveToStorage'));
+    await expectText(context, 'encryption.copyAnyway');
   },
 };
 

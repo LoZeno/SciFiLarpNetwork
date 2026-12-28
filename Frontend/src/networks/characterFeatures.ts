@@ -35,13 +35,16 @@ export interface CharacterFeature {
 /** The last part of the address of My products, which every workbench screen links too. */
 export const myProductsPath = 'my-products';
 
+/** The last part of the address of Datapads, where the Computer opens what was hacked. */
+export const datapadsPath = 'datapads';
+
 /** The features this client has a page for; the row that builds a page adds its route here. */
 export const characterFeatureRoutes: readonly CharacterFeatureRoute[] = [
   { relation: mailboxRelation, path: 'mailbox' },
   { relation: newsFeedRelation, path: 'news' },
   { relation: contactsRelation, path: 'contacts' },
   { relation: storageRelation, path: 'storage' },
-  { relation: datapadReaderRelation, path: 'datapads' },
+  { relation: datapadReaderRelation, path: datapadsPath },
   { relation: itemIdentificationRelation, path: 'identify-item' },
   { relation: substanceIdentificationRelation, path: 'identify-substance' },
   { relation: medicalAnalysisRelation, path: 'medical-analysis' },
@@ -52,6 +55,11 @@ export const characterFeatureRoutes: readonly CharacterFeatureRoute[] = [
   { relation: computerRelation, path: 'computer' },
 ];
 
+/** The address of a feature's page. */
+export function characterFeaturePath(networkCode: string, path: string): string {
+  return `${networkSelectionPath}/${encodeURIComponent(networkCode)}/${path}`;
+}
+
 /**
  * The features the server offers this character, in the server's order. A feature without a page in this client is
  * left out.
@@ -61,11 +69,17 @@ export function readCharacterFeatures(
   routes: readonly CharacterFeatureRoute[],
   networkCode: string,
 ): readonly CharacterFeature[] {
-  const networkPath = `${networkSelectionPath}/${encodeURIComponent(networkCode)}`;
   return links.flatMap(({ rel, title, href }) => {
     const route = routes.find(({ relation }) => rel.includes(relation));
     return route === undefined || title === undefined
       ? []
-      : [{ title, address: `${networkPath}/${route.path}`, relation: route.relation, href }];
+      : [
+          {
+            title,
+            address: characterFeaturePath(networkCode, route.path),
+            relation: route.relation,
+            href,
+          },
+        ];
   });
 }
