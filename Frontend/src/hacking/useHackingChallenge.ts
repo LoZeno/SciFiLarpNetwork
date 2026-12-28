@@ -6,6 +6,7 @@ import { useDeviceApiClient } from '../device/useDeviceApiClient';
 import { findAction } from '../networks/characterSession';
 import { errorCodeOf } from '../networks/useDeviceNetworks';
 import { ChallengeKeySender } from './ChallengeKeySender';
+import type { PanelCleanUps } from './PanelCleanUps';
 import {
   closeStart,
   giveUpChallenge,
@@ -64,8 +65,7 @@ const openedAtOnce: SirenEntity = { class: ['opened-target'] };
  * Plays the challenges of one target against the server (CROSSCUT-03, SPEC-64).
  * @param continued The address of a challenge that already runs, to go on with at once.
  * @param onOpened Called as soon as the target is open, unless the player has left.
- * @param onGone Called after the player has left, once no request of this panel can change a challenge any more.
- * It is told how it ended, also when that was answered too late for `onOpened`.
+ * @param cleanUps What the panels before this one still have to finish, and where this one leaves what it has to.
  */
 export function useHackingChallenge({
   target,
@@ -73,14 +73,14 @@ export function useHackingChallenge({
   continued,
   isLostAccess,
   onOpened,
-  onGone,
+  cleanUps,
 }: {
   readonly target: ChallengeTarget;
   readonly challengesHref: string;
   readonly continued: string | null;
   readonly isLostAccess: (code: string) => boolean;
   readonly onOpened: () => void;
-  readonly onGone: (outcome: TargetOutcome) => void;
+  readonly cleanUps: PanelCleanUps;
 }) {
   const client = useDeviceApiClient();
   const [stage, setStage] = useState<ChallengeStage>(
@@ -94,18 +94,19 @@ export function useHackingChallenge({
   /** The latest request that starts, loads or gives up a challenge, which may still be under way when the player leaves. */
   const lastWork = useRef<Promise<void>>(Promise.resolve());
   const wasOpened = useRef(false);
-  const onGoneRef = useRef(onGone);
-  onGoneRef.current = onGone;
+  const closedStarts = useRef(0);
   const [requests] = useState(
     () =>
       new ClientRequests(
         async (action, values) =>
           (await client.submitAction(action, values, { mayGiveUp: true })) ?? openedAtOnce,
-        (kind, requestId) => {
+        async (kind, requestId) => {
           if (closeAction.current === null) {
             throw new Error('A start is closed only after one was sent.');
           }
-          return closeStart(client, closeAction.current, kind, requestId);
+          const closed = await closeStart(client, closeAction.current, kind, requestId);
+          closedStarts.current += 1;
+          return closed;
         },
       ),
   );
@@ -211,6 +212,10 @@ export function useHackingChallenge({
     unsettled.current = null;
     setStage({ ...ready, isStarting: true });
     try {
+      await cleanUps.done;
+      if (!isShown.current) {
+        return;
+      }
       const challenges = await loadChallenges(client, challengesHref);
       if (!isShown.current) {
         return;
@@ -301,8 +306,12 @@ export function useHackingChallenge({
     };
   }, [continued]);
 
-  /** A start without an answer must not leave a challenge running that the player never saw. */
-  async function closeLastStart() {
+  /**
+   * A start without an answer must not leave a challenge running that the player never saw.
+   * @returns whether there was one, so that the server does nothing more for it.
+   */
+  async function closeLastStart(): Promise<boolean> {
+    const closedBefore = closedStarts.current;
     const settled =
       lastStart.current === null
         ? null
@@ -310,12 +319,14 @@ export function useHackingChallenge({
     if (settled !== null) {
       takeClosedStart(settled.result);
     }
+    return closedStarts.current > closedBefore;
   }
 
   /** Ends or asks for the challenge whose end is not known yet. */
   async function finish(): Promise<TargetOutcome> {
-    // A start on its way can still be answered, and closing it first keeps the wait short.
-    await Promise.all([closeLastStart().catch(() => undefined), lastWork.current]);
+    if (!(await closeLastStart().catch(() => false))) {
+      await lastWork.current;
+    }
     try {
       await closeLastStart();
       if (unsettled.current !== null) {
@@ -333,17 +344,10 @@ export function useHackingChallenge({
 
   const finishRef = useRef(finish);
   finishRef.current = finish;
-  useEffect(
-    () => () => {
-      // React's strict mode takes the panel away and puts it back at once.
-      void Promise.resolve().then(async () => {
-        if (!isShown.current) {
-          onGoneRef.current(await finishRef.current());
-        }
-      });
-    },
-    [],
-  );
+  useEffect(() => {
+    cleanUps.enter(isShown);
+    return () => cleanUps.leave(isShown, () => finishRef.current());
+  }, [cleanUps]);
 
   return {
     stage,

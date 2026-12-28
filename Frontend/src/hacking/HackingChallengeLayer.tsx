@@ -1,3 +1,4 @@
+import { useRef, useState } from 'react';
 import { LoadingSign } from '../hud/Crt';
 import { HudButton } from '../hud/HudButton';
 import { TitledPanel } from '../hud/TitledPanel';
@@ -9,6 +10,7 @@ import { useAskBeforeGivingUp, useLeave, type GivenUp } from '../signedIn/unsave
 import { ChallengeEnd, ChallengeFailed } from './ChallengeEnd';
 import { ChallengeStartForm } from './ChallengeStartForm';
 import type { ChallengeTarget, TargetOutcome } from './hackingChallenge';
+import { PanelCleanUps } from './PanelCleanUps';
 import { TheatricalHackingSimulation } from './TheatricalHackingSimulation';
 import { useHackingChallenge, type ChallengeStage } from './useHackingChallenge';
 
@@ -44,7 +46,8 @@ interface ChallengePanelProps {
   readonly onClose: () => void;
   /**
    * The panel has gone, and its last request is over. Only now does the server tell for sure whether a challenge still
-   * runs, so this is when a page may offer to go on with one again.
+   * runs, so this is when a page may offer to go on with one again. Called once for a panel that was opened again
+   * before it had finished.
    * @param outcome Also right when the answer came after the player had left. The page loads its target again unless it
    * is `notOpened`.
    */
@@ -60,17 +63,21 @@ const givingUp: GivenUp = {
 /** The one screen part every hacking feature plays its challenges in, in front of its page (SPEC-64). */
 export function HackingChallengeLayer({
   open,
+  onGone,
   ...panel
 }: ChallengePanelProps & { readonly open: boolean }) {
   const { t } = useLocale();
   const leave = useLeave();
+  const onGoneRef = useRef(onGone);
+  onGoneRef.current = onGone;
+  const [cleanUps] = useState(() => new PanelCleanUps((outcome) => onGoneRef.current(outcome)));
   return (
     <FrontLayer
       open={open}
       label={panel.words?.title ?? t('hacking.title')}
       onDismiss={() => leave(panel.onClose)}
     >
-      <ChallengePanel {...panel} />
+      <ChallengePanel {...panel} cleanUps={cleanUps} />
     </FrontLayer>
   );
 }
@@ -84,8 +91,8 @@ function ChallengePanel({
   isLostAccess,
   onOpened,
   onClose,
-  onGone,
-}: ChallengePanelProps) {
+  cleanUps,
+}: Omit<ChallengePanelProps, 'onGone'> & { readonly cleanUps: PanelCleanUps }) {
   const { t } = useLocale();
   const leave = useLeave();
   const { stage, start, press, endTime, giveUp, prepare, endCooldown } = useHackingChallenge({
@@ -94,7 +101,7 @@ function ChallengePanel({
     continued,
     isLostAccess,
     onOpened,
-    onGone,
+    cleanUps,
   });
   useAskBeforeGivingUp(stage.state === 'playing', givingUp, giveUp);
   const isOver = !['loading', 'ready', 'playing'].includes(stage.state);

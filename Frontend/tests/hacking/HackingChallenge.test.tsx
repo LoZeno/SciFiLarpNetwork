@@ -601,6 +601,68 @@ describe('a panel that is still folding away', () => {
   });
 });
 
+describe('a panel that is opened again before the last one has finished', () => {
+  /** Cancels a start that the server has carried out, but whose answer is still far away, and opens the panel again. */
+  async function reopenAfterSlowStart(...[options, page]: Parameters<typeof openStart>) {
+    const opened = await openStart({ ...longGame, cooldownSeconds: 0, ...options }, page);
+    opened.network.latencyMs = 10_000;
+    click('Start');
+    await pass(16_000);
+    opened.network.latencyMs = 200;
+    click('Cancel');
+    click('Hack');
+    return opened;
+  }
+
+  it('keeps its own game', async () => {
+    const { server, network } = await reopenAfterSlowStart();
+    network.slowAddress = '/give-up';
+    click('Start');
+    await pass(8_000);
+    type('a');
+    await pass(500);
+    expect([server.isRunning, server.hits]).toEqual([true, 1]);
+  });
+
+  it('starts without waiting for the lost answer of the last one', async () => {
+    await reopenAfterSlowStart();
+    click('Start');
+    await pass(2_000);
+    expect(terminal().isConnected).toBe(true);
+  });
+
+  it('is offered no challenge that has ended meanwhile', async () => {
+    const { network } = await reopenAfterSlowStart();
+    click('Start');
+    await pass(8_000);
+    network.slowAddress = '/give-up';
+    fireEvent.keyDown(document.body, { key: 'Escape' });
+    await pass(500);
+    fireEvent.click(
+      within(screen.getByRole('dialog', { name: question })).getByRole('button', {
+        name: 'Give up',
+      }),
+    );
+    await pass(8_000);
+    expect(screen.queryByRole('button', { name: 'Continue' })).toBeNull();
+  });
+
+  it('tells the page once what both of them did', async () => {
+    const onGone = vi.fn();
+    await reopenAfterSlowStart({ isUnprotected: true }, { onGone });
+    click('Cancel');
+    await pass(20_000);
+    expect(onGone.mock.calls).toEqual([['opened']]);
+  });
+
+  it('tells the page nothing while it is open', async () => {
+    const onGone = vi.fn();
+    await reopenAfterSlowStart({}, { onGone });
+    await pass(20_000);
+    expect(onGone).not.toHaveBeenCalled();
+  });
+});
+
 describe('a page whose panel has gone', () => {
   async function leaveAndGiveUp() {
     fireEvent.keyDown(document.body, { key: 'Escape' });
