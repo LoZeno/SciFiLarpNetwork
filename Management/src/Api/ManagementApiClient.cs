@@ -5,6 +5,7 @@ using System.Text.Json;
 using Microsoft.AspNetCore.SignalR.Client;
 using SciFiLarpNetwork.Common.ApiLinkPolicy;
 using SciFiLarpNetwork.Common.Siren;
+using SciFiLarpNetwork.Management.Api.HackingLog;
 using SciFiLarpNetwork.Management.Api.HackingPlugs;
 using SciFiLarpNetwork.Management.Api.Messages;
 using SciFiLarpNetwork.Management.Api.WorkbenchProducts;
@@ -271,6 +272,14 @@ public sealed class ManagementApiClient(HttpClient httpClient) : IManagementApiC
         HackingPlugLiveHandlers handlers,
         CancellationToken cancellationToken = default) =>
         ListenAsync(apiBaseUrl, href, connection => connection.On("plugsChanged", handlers.OnPlugsChanged),
+            handlers.OnReconnected, handlers.OnConnectionLost, cancellationToken);
+
+    public Task<IAsyncDisposable> ListenForHackingLogAsync(
+        string apiBaseUrl,
+        string href,
+        HackingLogLiveHandlers handlers,
+        CancellationToken cancellationToken = default) =>
+        ListenAsync(apiBaseUrl, href, connection => connection.On("entriesAdded", handlers.OnEntriesAdded),
             handlers.OnReconnected, handlers.OnConnectionLost, cancellationToken);
 
     /// <remarks>

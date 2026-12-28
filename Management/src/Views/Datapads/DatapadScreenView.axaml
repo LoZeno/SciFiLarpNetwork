@@ -98,6 +98,7 @@
             </Grid>
             <TextBlock FontWeight="SemiBold" Text="{Binding DescriptionLabel}" />
             <TextBlock Text="{Binding DetailDescription}" TextWrapping="Wrap" />
+            <Button Command="{Binding ShowInHackingLogCommand}" Content="{Binding ShowInHackingLogLabel}" />
             <StackPanel Margin="0,8,0,0" Spacing="6">
               <StackPanel Spacing="6">
                 <TextBlock Classes="section" Text="{Binding TreeHeading, Converter={x:Static conv:UpperCaseConverter.Instance}}" />

@@ -1,5 +1,6 @@
 using System.Text.Json;
 using SciFiLarpNetwork.Common.Siren;
+using SciFiLarpNetwork.Management.Api.HackingLog;
 using SciFiLarpNetwork.Management.Api.HackingPlugs;
 using SciFiLarpNetwork.Management.Api.Messages;
 using SciFiLarpNetwork.Management.Api.WorkbenchProducts;
@@ -136,6 +137,17 @@ public interface IManagementApiClient
         string apiBaseUrl,
         string href,
         HackingPlugLiveHandlers handlers,
+        CancellationToken cancellationToken = default) =>
+        Task.FromResult<IAsyncDisposable>(NoListening.Instance);
+
+    /// <summary>
+    /// Listens to the live hacking log updates advertised at <paramref name="href"/>, as
+    /// <see cref="ListenForMessagesAsync"/> does for messages.
+    /// </summary>
+    Task<IAsyncDisposable> ListenForHackingLogAsync(
+        string apiBaseUrl,
+        string href,
+        HackingLogLiveHandlers handlers,
         CancellationToken cancellationToken = default) =>
         Task.FromResult<IAsyncDisposable>(NoListening.Instance);
 

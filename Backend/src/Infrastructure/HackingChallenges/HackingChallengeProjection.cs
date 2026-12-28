@@ -26,6 +26,7 @@ public partial class HackingChallengeProjection : SingleStreamProjection<Hacking
                 started.CharacterSessionId,
                 started.Target,
                 started.TargetId,
+                ChallengeFacts.Of(started),
                 started.Bonus,
                 started.Difficulty,
                 started.Settings,

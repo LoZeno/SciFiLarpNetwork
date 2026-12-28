@@ -22,6 +22,7 @@ using SciFiLarpNetwork.Management.Tests.ViewModels.Players;
 using SciFiLarpNetwork.Management.Tests.ViewModels.Skills;
 using SciFiLarpNetwork.Management.Tests.ViewModels.Substances;
 using SciFiLarpNetwork.Management.Tests.ViewModels.WorkbenchProducts;
+using SciFiLarpNetwork.Management.Tests.ViewModels.HackingLog;
 using SciFiLarpNetwork.Management.Tests.ViewModels.HackingPlugs;
 using SciFiLarpNetwork.Management.ViewModels;
 using SciFiLarpNetwork.Management.Views;
@@ -43,6 +44,8 @@ public sealed class ScreenLayoutTests
     private static readonly string[] Locales = ["en", "it"];
 
     private static readonly string[] PlugLists = ["PlugList", "UseList"];
+
+    private static readonly string[] LogLists = ["EntryList", "DetailList"];
 
     public static TheoryData<NavigationScreen, string, double, double> Cases()
     {
@@ -230,6 +233,22 @@ public sealed class ScreenLayoutTests
         Assert.Empty(cutOff);
     });
 
+    [Theory]
+    [InlineData("en")]
+    [InlineData("it")]
+    public Task LogEntriesAndDetailsFitInsideTheirLists(string locale) => AvaloniaUi.Run(async () =>
+    {
+        var window = await ShowScreenAsync(NavigationScreen.HackingLog, locale, 720, 480);
+        var cutOff = LogLists
+            .SelectMany(list => ScreenView(window).FindControl<ItemsControl>(list)!.GetVisualDescendants().OfType<TextBlock>())
+            .Where(block => block.IsEffectivelyVisible && (IsCutOffText(block) || DrawsTextOutsideItself(block)))
+            .Select(Describe)
+            .ToArray();
+
+        window.Close();
+        Assert.Empty(cutOff);
+    });
+
     /// <summary>The check above skips scrolled content, so the device rows are checked here at the smallest window.</summary>
     [Theory]
     [InlineData("en")]
@@ -353,6 +372,7 @@ public sealed class ScreenLayoutTests
         NavigationScreen.GameSettings => new FakeGameSettingsApi(),
         NavigationScreen.WorkbenchProducts => WorkbenchProductsApi(),
         NavigationScreen.HackingPlugs => HackingPlugsApi(),
+        NavigationScreen.HackingLog => HackingLogApi(),
         _ => throw new ArgumentOutOfRangeException(nameof(screen), screen, "Add a fake API for this screen.")
     };
 
@@ -378,6 +398,27 @@ public sealed class ScreenLayoutTests
         foreach (var number in Enumerable.Range(1, 30))
         {
             api.Add($"Spare key {number}");
+        }
+
+        return api;
+    }
+
+    private static FakeHackingLogApi HackingLogApi()
+    {
+        var api = new FakeHackingLogApi { MilitaryName = $"Military net of the outer rim {new string('m', 30)}" };
+        foreach (var number in Enumerable.Range(1, 50))
+        {
+            api.Add(new FakeHackingLogEntry($"Captain's log {number} {new string('c', 50)}")
+            {
+                Kind = "challengeTargetChanged",
+                Target = "datapadFolder",
+                NetworkId = FakeHackingLogApi.MilitaryId,
+                DeviceId = Guid.NewGuid(),
+                DeviceName = $"Bridge tablet {new string('b', 40)}",
+                BreachId = Guid.NewGuid(),
+                Failure = "sessionEnded",
+                PlugName = $"Skeleton key {new string('k', 40)}"
+            });
         }
 
         return api;

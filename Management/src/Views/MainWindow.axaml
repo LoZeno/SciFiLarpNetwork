@@ -21,6 +21,7 @@
     xmlns:devices="using:SciFiLarpNetwork.Management.Views.Devices"
     xmlns:workbenchProducts="using:SciFiLarpNetwork.Management.Views.WorkbenchProducts"
     xmlns:hackingPlugs="using:SciFiLarpNetwork.Management.Views.HackingPlugs"
+    xmlns:hackingLog="using:SciFiLarpNetwork.Management.Views.HackingLog"
     xmlns:gameSettings="using:SciFiLarpNetwork.Management.Views.GameSettings"
     xmlns:hud="using:SciFiLarpNetwork.Management.Views.Hud"
     xmlns:layout="using:SciFiLarpNetwork.Management.Views.Layout"
@@ -288,6 +289,11 @@
               <layout:ScreenScrollViewer Classes="screen" IsVisible="{Binding IsHackingPlugsOpen}">
                 <layout:FillViewport>
                   <hackingPlugs:HackingPlugScreenView DataContext="{Binding HackingPlugs}" />
+                </layout:FillViewport>
+              </layout:ScreenScrollViewer>
+              <layout:ScreenScrollViewer Classes="screen" IsVisible="{Binding IsHackingLogOpen}">
+                <layout:FillViewport>
+                  <hackingLog:HackingLogScreenView DataContext="{Binding HackingLog}" />
                 </layout:FillViewport>
               </layout:ScreenScrollViewer>
             </Grid>

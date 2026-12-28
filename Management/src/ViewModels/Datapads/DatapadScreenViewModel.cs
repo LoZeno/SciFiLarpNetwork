@@ -7,6 +7,7 @@ using SciFiLarpNetwork.Management.Api.Datapads;
 using SciFiLarpNetwork.Management.Api.Skills;
 using SciFiLarpNetwork.Management.Localization;
 using SciFiLarpNetwork.Management.ViewModels.ContentTrees;
+using SciFiLarpNetwork.Management.ViewModels.HackingLog;
 using SciFiLarpNetwork.Management.ViewModels.Items;
 using SciFiLarpNetwork.Management.ViewModels.Media;
 using SciFiLarpNetwork.Management.ViewModels.ContentBodies.Preview;
@@ -107,12 +108,17 @@ public sealed class DatapadScreenViewModel : ScreenViewModel
             () => !IsBusy && SelectedPrint is not null && _collection?.FindAction("reprint-datapad-print") is not null);
         ToggleCopyActiveCommand = new AsyncCommand(() => RunAsync(ToggleCopyActiveAsync), HandleUnexpectedFailure,
             () => CanWrite && !IsBusy && SelectedCopy is not null && SelectedCopies.Count <= 1);
+        ShowInHackingLogCommand = new AsyncCommand(ShowInHackingLogAsync, HandleUnexpectedFailure,
+            () => !IsBusy && _datapad?.FindLinkHref(SirenRelations.HackingLog) is not null);
         SortChoices.Add(new ContentTreeSortChoice(ContentTreeSort.Name, Translate("datapads.sortByName")));
         SortChoices.Add(new ContentTreeSortChoice(ContentTreeSort.CreatedAt, Translate("datapads.sortByCreation")));
         _selectedSort = SortChoices[0];
         SelectedDatapads.CollectionChanged += (_, _) => NotifyCommandsChanged();
         SelectedCopies.CollectionChanged += (_, _) => NotifyCommandsChanged();
     }
+
+    /// <summary>Asks the window to open the hacking log with the entries of the selected datapad.</summary>
+    public event EventHandler<HackingLogDatapad>? HackingLogRequested;
 
     public AsyncCommand SearchCommand { get; }
 
@@ -148,6 +154,8 @@ public sealed class DatapadScreenViewModel : ScreenViewModel
     public AsyncCommand ReprintPrintCommand { get; }
 
     public AsyncCommand ToggleCopyActiveCommand { get; }
+
+    public AsyncCommand ShowInHackingLogCommand { get; }
 
     public ObservableCollection<DatapadListItem> Datapads { get; } = [];
 
@@ -401,6 +409,8 @@ public sealed class DatapadScreenViewModel : ScreenViewModel
 
     public string DescriptionLabel => Translate("datapads.description");
 
+    public string ShowInHackingLogLabel => Translate("hackingLog.showDatapad");
+
     public string PageText { get; private set; } = string.Empty;
 
     public string? DatapadsPlaceholder => Datapads.Count == 0 ? Translate("common.noResults") : null;
@@ -445,7 +455,7 @@ public sealed class DatapadScreenViewModel : ScreenViewModel
                  {
                      SearchCommand, PreviousCommand, NextCommand, NewCommand, EditCommand, ToggleArchivedCommand, AddFolderCommand,
                      AddFileCommand, EditNodeCommand, RemoveNodeCommand, OpenMediaLibraryCommand, PreviewCommand, PrintCommand,
-                     ReprintCommand, ReprintPrintCommand, ToggleCopyActiveCommand
+                     ReprintCommand, ReprintPrintCommand, ToggleCopyActiveCommand, ShowInHackingLogCommand
                  })
         {
             command.NotifyCanExecuteChanged();
@@ -519,6 +529,16 @@ public sealed class DatapadScreenViewModel : ScreenViewModel
         ShowDatapad(datapad);
         ShowPrints(copies);
         await LoadNodeCoreAsync();
+    }
+
+    private Task ShowInHackingLogAsync()
+    {
+        if (_details is { } details && _datapad?.FindLinkHref(SirenRelations.HackingLog) is { } href)
+        {
+            HackingLogRequested?.Invoke(this, new HackingLogDatapad(details.DatapadId, details.Name, href));
+        }
+
+        return Task.CompletedTask;
     }
 
     private void ShowDatapad(SirenEntity? datapad)

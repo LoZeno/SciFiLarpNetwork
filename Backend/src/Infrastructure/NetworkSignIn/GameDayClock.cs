@@ -20,6 +20,14 @@ internal sealed class GameDayClock(TimeProvider timeProvider, TimeOnly endsAt) :
         return new GameDay(date, GameDays.EndOfInUtc(date, endsAt, zone));
     }
 
+    public GameDaySpan SpanOf(DateOnly gameDay)
+    {
+        var zone = timeProvider.LocalTimeZone;
+        return new GameDaySpan(
+            GameDays.EndOfInUtc(gameDay.AddDays(-1), endsAt, zone),
+            GameDays.EndOfInUtc(gameDay, endsAt, zone));
+    }
+
     /// <summary>Reads <c>Events:GameDayEndsAt</c>, an <c>HH:mm</c> time; an invalid value stops the server at start-up.</summary>
     public static TimeOnly ReadEndsAt(IConfiguration configuration)
     {

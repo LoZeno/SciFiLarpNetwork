@@ -20,6 +20,7 @@ using SciFiLarpNetwork.Management.ViewModels.Players;
 using SciFiLarpNetwork.Management.ViewModels.Skills;
 using SciFiLarpNetwork.Management.ViewModels.Substances;
 using SciFiLarpNetwork.Management.ViewModels.WorkbenchProducts;
+using SciFiLarpNetwork.Management.ViewModels.HackingLog;
 using SciFiLarpNetwork.Management.ViewModels.HackingPlugs;
 using SciFiLarpNetwork.Management.ViewModels.Conditions;
 using SciFiLarpNetwork.Management.ViewModels.EventPrints;
@@ -67,6 +68,7 @@ public sealed class MainWindowViewModel : ObservableViewModel
     private IManagementScreen? _currentScreen;
     private (string Href, EventPrintScreenViewModel Screen)? _eventPrintScreen;
     private (string Href, GameSettingsScreenViewModel Screen)? _gameSettingsScreen;
+    private HackingLogDatapad? _requestedLogDatapad;
     private int _openGeneration;
 
     public MainWindowViewModel(
@@ -388,6 +390,8 @@ public sealed class MainWindowViewModel : ObservableViewModel
             OnPropertyChanged(nameof(IsWorkbenchProductsOpen));
             OnPropertyChanged(nameof(HackingPlugs));
             OnPropertyChanged(nameof(IsHackingPlugsOpen));
+            OnPropertyChanged(nameof(HackingLog));
+            OnPropertyChanged(nameof(IsHackingLogOpen));
             OnPropertyChanged(nameof(IsResourceSummaryVisible));
         }
     }
@@ -471,6 +475,10 @@ public sealed class MainWindowViewModel : ObservableViewModel
     public HackingPlugScreenViewModel? HackingPlugs => CurrentScreen as HackingPlugScreenViewModel;
 
     public bool IsHackingPlugsOpen => HackingPlugs is not null;
+
+    public HackingLogScreenViewModel? HackingLog => CurrentScreen as HackingLogScreenViewModel;
+
+    public bool IsHackingLogOpen => HackingLog is not null;
 
     public bool IsResourceSummaryVisible => CurrentScreen is null;
 
@@ -706,6 +714,7 @@ public sealed class MainWindowViewModel : ObservableViewModel
         : link.Rel.Contains(SirenRelations.GameSettings, StringComparer.Ordinal) ? NavigationScreen.GameSettings
         : link.Rel.Contains(SirenRelations.WorkbenchProducts, StringComparer.Ordinal) ? NavigationScreen.WorkbenchProducts
         : link.Rel.Contains(SirenRelations.HackingPlugs, StringComparer.Ordinal) ? NavigationScreen.HackingPlugs
+        : link.Rel.Contains(SirenRelations.HackingLog, StringComparer.Ordinal) ? NavigationScreen.HackingLog
         : NavigationScreen.ResourceSummary;
 
     private IManagementScreen CreateScreen(NavigationItem item) =>
@@ -735,8 +744,7 @@ public sealed class MainWindowViewModel : ObservableViewModel
                 new ItemScreenViewModel(_apiClient, _localizer, _itemDialogs, ApiBaseUrl, Locale, item.Href),
             NavigationScreen.Substances =>
                 new SubstanceScreenViewModel(_apiClient, _localizer, _substanceDialogs, ApiBaseUrl, Locale, item.Href),
-            NavigationScreen.Datapads =>
-                new DatapadScreenViewModel(_apiClient, _localizer, _datapadDialogs, ApiBaseUrl, Locale, item.Href),
+            NavigationScreen.Datapads => CreateDatapadScreen(item.Href),
             NavigationScreen.Conditions =>
                 new ConditionScreenViewModel(_apiClient, _localizer, _conditionDialogs, ApiBaseUrl, Locale, item.Href),
             NavigationScreen.EventPrints => EventPrintScreen(item.Href),
@@ -749,8 +757,33 @@ public sealed class MainWindowViewModel : ObservableViewModel
                 new WorkbenchProductScreenViewModel(_apiClient, _localizer, _workbenchProductDialogs, ApiBaseUrl, Locale, item.Href),
             NavigationScreen.HackingPlugs =>
                 new HackingPlugScreenViewModel(_apiClient, _localizer, _hackingPlugDialogs, ApiBaseUrl, Locale, item.Href),
+            NavigationScreen.HackingLog => CreateHackingLogScreen(item.Href),
             _ => throw new ArgumentOutOfRangeException(nameof(item), item.Screen, "The entry opens the resource summary.")
         };
+
+    private DatapadScreenViewModel CreateDatapadScreen(string href)
+    {
+        var screen = new DatapadScreenViewModel(_apiClient, _localizer, _datapadDialogs, ApiBaseUrl, Locale, href);
+        screen.HackingLogRequested += OnHackingLogRequested;
+        return screen;
+    }
+
+    /// <summary>Opens the log for the datapad it was asked for; opened from the navigation, it shows every entry.</summary>
+    private HackingLogScreenViewModel CreateHackingLogScreen(string href)
+    {
+        var datapad = _requestedLogDatapad;
+        _requestedLogDatapad = null;
+        return new HackingLogScreenViewModel(_apiClient, _localizer, ApiBaseUrl, Locale, href, datapad);
+    }
+
+    private void OnHackingLogRequested(object? sender, HackingLogDatapad datapad)
+    {
+        if (NavigationItems.FirstOrDefault(item => item.Screen == NavigationScreen.HackingLog) is { } entry)
+        {
+            _requestedLogDatapad = datapad;
+            SelectedNavigationItem = entry;
+        }
+    }
 
     /// <summary>
     /// The event printing screen, kept for the session: a print run, its retry and the files it named for discard must

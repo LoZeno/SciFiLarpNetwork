@@ -91,6 +91,7 @@ public static class SirenRelations
     public const string HackingPlugs = "urn:scifilarnetwork:rels:hacking-plugs";
     public const string HackingPlug = "urn:scifilarnetwork:rels:hacking-plug";
     public const string HackingPlugUses = "urn:scifilarnetwork:rels:hacking-plug-uses";
+    public const string HackingLog = "urn:scifilarnetwork:rels:hacking-log";
     public const string About = "urn:scifilarnetwork:rels:about";
     public const string SourceCode = "urn:scifilarnetwork:rels:source-code";
     public const string License = "license";

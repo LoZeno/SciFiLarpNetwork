@@ -568,7 +568,7 @@ public sealed class HackingPlugScreenViewModel : ScreenViewModel, IDisposable
         return new HackingPlugUseListItem(
             use.UsedAtUtc.ToLocalTime().ToString("g", CultureInfo.CurrentCulture),
             use.CharacterName,
-            Translate($"hackingPlugs.target.{use.Target}"),
+            Translate($"hackingTargets.{use.Target}"),
             Translate($"hackingPlugs.{use.Kind}"),
             use.ChallengeId.ToString("D"));
     }

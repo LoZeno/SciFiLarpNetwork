@@ -3,6 +3,7 @@ using System.Net;
 using System.Text.Json;
 using SciFiLarpNetwork.Common.Siren;
 using SciFiLarpNetwork.Management.Api;
+using SciFiLarpNetwork.Management.Tests.ViewModels.HackingLog;
 using SciFiLarpNetwork.Management.Tests.ViewModels.Skills;
 
 namespace SciFiLarpNetwork.Management.Tests.ViewModels.Datapads;
@@ -22,6 +23,9 @@ internal sealed class FakeDatapadApi : IManagementApiClient
     private int _created;
 
     public bool CanWrite { get; init; } = true;
+
+    /// <summary>The hacking log the datapads link to; without it no log is advertised.</summary>
+    public FakeHackingLogApi? HackingLog { get; init; }
 
     public List<FakeDatapad> Datapads { get; } = [];
 
@@ -81,6 +85,11 @@ internal sealed class FakeDatapadApi : IManagementApiClient
         }
 
         Requests.Add(href);
+        if (HackingLog is { } log && !href.StartsWith(DatapadsHref, StringComparison.Ordinal))
+        {
+            return log.GetResourceAsync(apiBaseUrl, href, locale, cancellationToken);
+        }
+
         var parts = href.Split('?');
         var query = parts.Length > 1
             ? parts[1].Split('&').Select(pair => pair.Split('=')).ToDictionary(pair => pair[0], pair => Uri.UnescapeDataString(pair[1]))
@@ -164,7 +173,12 @@ internal sealed class FakeDatapadApi : IManagementApiClient
     public Task<ApiDiscovery> DiscoverAsync(string apiBaseUrl, string locale, CancellationToken cancellationToken = default) =>
         Task.FromResult(new ApiDiscovery(
             new SirenEntity { Class = ["api"], Properties = Json(new { title = "Administration" }) },
-            [new SirenLink { Rel = [SirenRelations.Navigation, SirenRelations.Datapads], Href = DatapadsHref, Title = "Datapads" }]));
+            [
+                new SirenLink { Rel = [SirenRelations.Navigation, SirenRelations.Datapads], Href = DatapadsHref, Title = "Datapads" },
+                .. HackingLog is null
+                    ? Array.Empty<SirenLink>()
+                    : [new SirenLink { Rel = [SirenRelations.Navigation, SirenRelations.HackingLog], Href = FakeHackingLogApi.LogHref, Title = "Hacking log" }]
+            ]));
 
     private DateTimeOffset NextCreation() => FirstCreation.AddMinutes(_created++);
 
@@ -423,7 +437,12 @@ internal sealed class FakeDatapadApi : IManagementApiClient
             [
                 new SirenLink { Rel = ["self"], Href = href },
                 new SirenLink { Rel = [SirenRelations.DatapadCopies], Href = $"{href}/copies" },
-                new SirenLink { Rel = [SirenRelations.Media], Href = MediaHref }
+                new SirenLink { Rel = [SirenRelations.Media], Href = MediaHref },
+                new SirenLink
+                {
+                    Rel = [SirenRelations.HackingLog],
+                    Href = $"{FakeHackingLogApi.LogHref}?allEvents=true&datapadId={datapad.Id:D}"
+                }
             ],
             Actions = CanWrite
                 ?

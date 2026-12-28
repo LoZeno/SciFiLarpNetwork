@@ -1,3 +1,4 @@
+using SciFiLarpNetwork.Backend.Api.HackingLog;
 using SciFiLarpNetwork.Backend.Api.Media;
 using SciFiLarpNetwork.Backend.Application.Datapads;
 using SciFiLarpNetwork.Backend.Domain.ContentTrees;
@@ -125,7 +126,13 @@ internal sealed class DatapadResources(IApplicationText text, string pathBase, b
                     Href = DatapadCopiesPath(datapad.DatapadId),
                     Title = text.GetLocalizedText("api.datapadCopies")
                 },
-                new SirenLink { Rel = [SirenRelations.Media], Href = _media.MediaPath }
+                new SirenLink { Rel = [SirenRelations.Media], Href = _media.MediaPath },
+                new SirenLink
+                {
+                    Rel = [SirenRelations.HackingLog],
+                    Href = new HackingLogResources(text, pathBase).DatapadHref(datapad.DatapadId),
+                    Title = text.GetLocalizedText("api.hackingLog")
+                }
             ],
             Actions = canWrite ? DatapadActions(datapad) : null
         };

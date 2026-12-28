@@ -4,4 +4,6 @@ namespace SciFiLarpNetwork.Backend.Application.NetworkSignIn;
 public interface IGameDayClock
 {
     GameDay Current();
+
+    GameDaySpan SpanOf(DateOnly gameDay);
 }
