@@ -111,7 +111,9 @@ internal sealed class DatapadReaderResources(IApplicationText text, string pathB
         {
             Name = "mark-decoded",
             Href = $"{FilePath(file.OpeningId, file.FileId)}/decoding",
-            Method = "POST"
+            Method = "POST",
+            Type = JsonType,
+            Title = text.GetLocalizedText("datapadReader.markDecoded")
         };
 
     private string FilePath(Guid openingId, Guid fileId) => $"{OpeningPath(openingId)}/files/{fileId:D}";

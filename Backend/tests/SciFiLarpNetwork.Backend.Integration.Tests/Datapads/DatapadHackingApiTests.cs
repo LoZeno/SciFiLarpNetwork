@@ -1,4 +1,5 @@
 using System.Net;
+using System.Text.Json;
 using SciFiLarpNetwork.Backend.Tests.Integration.Api;
 using SciFiLarpNetwork.Backend.Tests.Integration.Devices;
 using SciFiLarpNetwork.Backend.Tests.Integration.HackingPlugs;
@@ -383,6 +384,23 @@ public sealed class DatapadHackingApiTests(AdministratorAuthenticationFactory fa
         var kira = await _data.HackerOfAsync(datapad);
 
         Assert.Contains("mark-decoded", (await FileAsync(kira, datapad)).ActionNames());
+    }
+
+    /// <summary>The web client refuses a whole answer with an action that has no title, and sends only JSON.</summary>
+    [Fact]
+    public async Task DecodingActionHasWhatTheWebClientNeedsToSendIt()
+    {
+        var datapad = await _data.DatapadAsync(1);
+        var kira = await _data.HackerOfAsync(datapad);
+
+        var action = (await FileAsync(kira, datapad)).Root.GetProperty("actions").EnumerateArray()
+            .Single(candidate => candidate.GetProperty("name").GetString() == "mark-decoded");
+
+        Assert.Equal(("Mark as decoded", "application/json"),
+            (Text(action, "title"), Text(action, "type")));
+
+        static string? Text(JsonElement action, string name) =>
+            action.TryGetProperty(name, out var value) ? value.GetString() : null;
     }
 
     [Fact]

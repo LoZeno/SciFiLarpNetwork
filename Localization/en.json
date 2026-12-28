@@ -1282,6 +1282,7 @@
   "datapadReader.locked": "Locked",
   "datapadReader.empty": "This datapad is empty.",
   "datapadReader.openAnother": "Open another datapad",
+  "datapadReader.markDecoded": "Mark as decoded",
   "errors.codeNotRecognized": "This code is not recognized.",
   "errors.notADatapad": "This is not a datapad.",
   "cardIdentification.code": "Code",
