@@ -357,7 +357,12 @@ class Seed:
     def shorten_minigames(self):
         path = "/game-settings/hacking"
         saved = self.api.call("GET", path)["properties"]
-        change = {**saved["values"], "encryptionSecondsPerLevel": WORK_SECONDS, "requiredHitsBase": 1}
+        change = {
+            **saved["values"],
+            "encryptionSecondsPerLevel": WORK_SECONDS,
+            "requiredHitsBase": 1,
+            "requiredHitsPerDifficulty": 0,
+        }
         self.api.call("PUT", path, {"version": saved["version"], **change})
 
     def make_products(self, access_code, cards):

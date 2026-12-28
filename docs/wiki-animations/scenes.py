@@ -231,10 +231,13 @@ def computer_hacking(stage):
     stage.click(stage.button("hacking.startNow"))
     stage.see(stage.page.locator(".hacking-terminal"))
     won = stage.heading("hacking.complete")
+    lost = stage.heading("hacking.denied")
     # Every key the terminal takes, so that the hidden hits come soon.
     for key in itertools.cycle(string.ascii_lowercase + string.digits):
         if won.is_visible():
             break
+        if lost.is_visible():
+            raise RuntimeError("The hacking challenge was lost by chance. Record the scene again on a new database.")
         stage.page.keyboard.press(key)
         stage.pause(0.35)
     stage.pause(1)
