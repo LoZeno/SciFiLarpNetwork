@@ -12,7 +12,7 @@ public sealed class HackingLogFilter
     public Guid? EventId { get; init; }
 
     [FromQuery(Name = "allEvents")]
-    public bool AllEvents { get; init; }
+    public bool? AllEvents { get; init; }
 
     [FromQuery(Name = "day")]
     public DateOnly? Day { get; init; }
@@ -21,7 +21,7 @@ public sealed class HackingLogFilter
     public Guid? CharacterId { get; init; }
 
     [FromQuery(Name = "gameMasters")]
-    public bool GameMasters { get; init; }
+    public bool? GameMasters { get; init; }
 
     [FromQuery(Name = "networkId")]
     public Guid? NetworkId { get; init; }
@@ -42,5 +42,5 @@ public sealed class HackingLogFilter
     public int Page { get; init; } = 1;
 
     public HackingLogQuery ToQuery() =>
-        new(EventId, AllEvents, Day, CharacterId, GameMasters, NetworkId, Kind, Search, DatapadId, BreachId, Page);
+        new(EventId, AllEvents ?? false, Day, CharacterId, GameMasters ?? false, NetworkId, Kind, Search, DatapadId, BreachId, Page);
 }
