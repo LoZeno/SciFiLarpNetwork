@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { ApiError } from '../api/client';
 import { ClientRequests, isRefusal, type RecordCommand } from '../api/clientRequests';
 import type { SirenAction, SirenEntity } from '../api/siren';
@@ -55,8 +55,9 @@ const openedAtOnce: SirenEntity = { class: ['opened-target'] };
 /**
  * Plays the challenges of one target against the server (CROSSCUT-03, SPEC-64).
  * @param continued The address of a challenge that already runs, to go on with at once.
- * @param onOpened Called as soon as the target is open.
+ * @param onOpened Called as soon as the target is open, unless the player has left.
  * @param onGone Called after the player has left, once no request of this panel can change a challenge any more.
+ * It is told whether the target was opened, also when that was answered too late for `onOpened`.
  */
 export function useHackingChallenge({
   target,
@@ -71,7 +72,7 @@ export function useHackingChallenge({
   readonly continued: string | null;
   readonly isLostAccess: (code: string) => boolean;
   readonly onOpened: () => void;
-  readonly onGone: () => void;
+  readonly onGone: (wasOpened: boolean) => void;
 }) {
   const client = useDeviceApiClient();
   const [stage, setStage] = useState<ChallengeStage>(
@@ -85,6 +86,7 @@ export function useHackingChallenge({
   const runningStart = useRef<SirenEntity | null>(null);
   /** The latest start or give-up, which may still be under way when the player leaves. */
   const lastWork = useRef<Promise<void>>(Promise.resolve());
+  const wasOpened = useRef(false);
   const onGoneRef = useRef(onGone);
   onGoneRef.current = onGone;
   const [requests] = useState(
@@ -99,6 +101,16 @@ export function useHackingChallenge({
           return closeStart(client, closeAction.current, kind, requestId);
         },
       ),
+  );
+
+  const giveUpUnseen = useCallback(
+    async (started: SirenEntity) => {
+      const ended = await giveUpStarted(client, started);
+      if (ended?.outcome === 'succeeded') {
+        wasOpened.current = true;
+      }
+    },
+    [client],
   );
 
   function show(next: ChallengeStage) {
@@ -117,6 +129,7 @@ export function useHackingChallenge({
   }
 
   function showOpened() {
+    wasOpened.current = true;
     if (isShown.current) {
       setStage({ state: 'opened' });
       onOpened();
@@ -133,11 +146,11 @@ export function useHackingChallenge({
   }
 
   function play(challenge: HackingChallenge) {
-    if (!isShown.current) {
-      return;
-    }
     if (challenge.outcome !== 'running') {
       showEnd(challenge);
+      return;
+    }
+    if (!isShown.current) {
       return;
     }
     const change = (values: Partial<Extract<ChallengeStage, { state: 'playing' }>>) =>
@@ -182,7 +195,7 @@ export function useHackingChallenge({
     if (isShown.current) {
       runningStart.current = started;
     } else {
-      await giveUpStarted(client, started);
+      await giveUpUnseen(started);
     }
   }
 
@@ -283,8 +296,13 @@ export function useHackingChallenge({
     async function closeLastStart() {
       if (lastStart.current !== null) {
         const settled = await requests.settle(lastStart.current, { evenIfSame: true });
-        if (settled !== null) {
-          await giveUpStarted(client, settled.result);
+        if (settled === null) {
+          return;
+        }
+        if (startedChallengeHref(settled.result) === null) {
+          wasOpened.current = true;
+        } else {
+          await giveUpUnseen(settled.result);
         }
       }
     }
@@ -293,18 +311,18 @@ export function useHackingChallenge({
       const started = runningStart.current;
       runningStart.current = null;
       if (started !== null) {
-        await giveUpStarted(client, started);
+        await giveUpUnseen(started);
       }
     }
 
     return () => {
       void Promise.allSettled([closeLastStart(), giveUpRunning(), lastWork.current]).then(() => {
         if (!isShown.current) {
-          onGoneRef.current();
+          onGoneRef.current(wasOpened.current);
         }
       });
     };
-  }, [client, requests]);
+  }, [giveUpUnseen, requests]);
 
   return {
     stage,

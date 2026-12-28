@@ -36,14 +36,18 @@ interface ChallengePanelProps {
   /** Reads the plug's card, in place of the camera of the browser. */
   readonly scanner?: QrScanner;
   readonly isLostAccess: (code: string) => boolean;
-  /** The target is open, so the feature can go on; the panel still shows it until the player closes it. */
+  /**
+   * The target is open, so the feature can go on; the panel still shows it until the player closes it. Not called once
+   * the player has left: see `onGone`.
+   */
   readonly onOpened: () => void;
   readonly onClose: () => void;
   /**
    * The panel has gone, and its last request is over. Only now does the server tell for sure whether a challenge still
    * runs, so this is when a page may offer to go on with one again.
+   * @param wasOpened Whether the target was opened, also when the answer came after the player had left.
    */
-  readonly onGone: () => void;
+  readonly onGone: (wasOpened: boolean) => void;
 }
 
 const givingUp: GivenUp = {

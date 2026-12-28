@@ -27,11 +27,13 @@ export function HackingTargetPage({
   words,
   scanner,
   onOpened = () => undefined,
+  onGone = () => undefined,
 }: {
   readonly target?: HackedTarget;
   readonly words?: ChallengeWords;
   readonly scanner?: QrScanner;
   readonly onOpened?: () => void;
+  readonly onGone?: (wasOpened: boolean) => void;
 }) {
   const character = useSignedInCharacter();
   const isLostAccess = useLostAccess(character.networkCode);
@@ -67,7 +69,10 @@ export function HackingTargetPage({
         isLostAccess={isLostAccess}
         onOpened={onOpened}
         onClose={() => setOpen(false)}
-        onGone={() => setIsGone(true)}
+        onGone={(wasOpened) => {
+          setIsGone(true);
+          onGone(wasOpened);
+        }}
       />
     </TitledPanel>
   );

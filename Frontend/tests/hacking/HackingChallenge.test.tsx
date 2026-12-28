@@ -550,6 +550,73 @@ describe('a panel that is still folding away', () => {
   });
 });
 
+describe('a page whose panel has gone', () => {
+  async function leaveAndGiveUp() {
+    fireEvent.keyDown(document.body, { key: 'Escape' });
+    await pass(500);
+    fireEvent.click(
+      within(screen.getByRole('dialog', { name: question })).getByRole('button', {
+        name: 'Give up',
+      }),
+    );
+    await pass(8_000);
+  }
+
+  it('learns of a win that is answered after the player has left', async () => {
+    const onGone = vi.fn();
+    const { network } = await startGame({ requiredHits: 1 }, { onGone });
+    await pass(1_000);
+    network.latencyMs = 2_000;
+    type('a');
+    await leaveAndGiveUp();
+    expect(onGone.mock.calls).toEqual([[true]]);
+  });
+
+  it('learns that the target is still closed after a give-up', async () => {
+    const onGone = vi.fn();
+    await startGame({}, { onGone });
+    await leaveAndGiveUp();
+    expect(onGone.mock.calls).toEqual([[false]]);
+  });
+
+  const starts: readonly (readonly [string, FakeHackingChallengesOptions])[] = [
+    ['an unprotected target', { isUnprotected: true }],
+    ['a plug that wins at once', { plugs: { [plugCode]: 'guarantee' } }],
+  ];
+
+  it.each(starts)(
+    'learns that %s was opened by a start answered too late',
+    async (_way, options) => {
+      const onGone = vi.fn();
+      const { network } = await openStart(options, {
+        onGone,
+        prepare: (challenges) => challenges.interrupt('POST /closed-requests', 'requestLost'),
+      });
+      fireEvent.change(plugField(), { target: { value: options.plugs ? plugCode : '' } });
+      network.latencyMs = 2_000;
+      click('Start');
+      await pass(2_500);
+      click('Cancel');
+      await pass(8_000);
+      expect(onGone.mock.calls).toEqual([[true]]);
+    },
+  );
+
+  it.each(starts)('learns that %s was opened by a start never answered', async (_way, options) => {
+    const onGone = vi.fn();
+    await openStart(options, {
+      onGone,
+      prepare: (challenges) => challenges.interrupt('POST', 'answerLost'),
+    });
+    fireEvent.change(plugField(), { target: { value: options.plugs ? plugCode : '' } });
+    click('Start');
+    await pass(100);
+    click('Cancel');
+    await pass(1_000);
+    expect(onGone.mock.calls).toEqual([[true]]);
+  });
+});
+
 describe('giving up', () => {
   const ways: readonly (readonly [string, () => void])[] = [
     ['Give up', () => click('Give up')],

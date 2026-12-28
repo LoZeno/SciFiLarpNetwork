@@ -80,12 +80,16 @@ export async function giveUpChallenge(
   return readChallenge(await client.submitAction(action, {}, { mayGiveUp: true }));
 }
 
-/** Gives up the challenge that a start, or a closed start, had started; does nothing when it had started none. */
-export async function giveUpStarted(client: ApiClient, start: SirenEntity): Promise<void> {
+/**
+ * Gives up the challenge that a start, or a closed start, had started.
+ * @returns how it ended, which is a success when the last key had won it already; `null` when nothing was running.
+ */
+export async function giveUpStarted(
+  client: ApiClient,
+  start: SirenEntity,
+): Promise<HackingChallenge | null> {
   const giveUp = findAction(start, 'give-up');
-  if (giveUp !== null) {
-    await giveUpChallenge(client, giveUp);
-  }
+  return giveUp === null ? null : giveUpChallenge(client, giveUp);
 }
 
 /** Closes a start whose answer was lost; `null` when it had done nothing, and never will. */
