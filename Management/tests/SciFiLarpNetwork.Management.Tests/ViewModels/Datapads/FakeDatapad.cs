@@ -12,6 +12,8 @@ internal sealed class FakeDatapad(Guid id, string name)
 
     public int HackingDifficulty { get; set; }
 
+    public bool IsReadWrite { get; set; }
+
     public bool IsArchived { get; set; }
 
     public long Version { get; set; } = 1;
@@ -19,4 +21,6 @@ internal sealed class FakeDatapad(Guid id, string name)
     public List<FakeDatapadFolder> Folders { get; } = [];
 
     public List<FakeDatapadFile> Files { get; } = [];
+
+    public List<FakeDeletedDatapadItem> Deleted { get; } = [];
 }

@@ -552,6 +552,7 @@ public sealed class ScreenLayoutTests
 
         api.AddFile(datapad, $"Orders {new string('o', 60)}", parent, string.Join("\n\n",
             ["# Orders", .. Enumerable.Range(0, 40).Select(line => $"Line {line} of a long *file* text.")]), encryptionLevel: 12);
+        api.AddDeletedFile(datapad, $"Deleted {new string('d', 60)}");
         foreach (var _ in Enumerable.Range(0, 12))
         {
             api.AddCopy(datapad);

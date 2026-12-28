@@ -242,6 +242,7 @@ public static class ApiErrorMessages
         "errors.datapadMoveIntoItself",
         "errors.tooManyDatapadItems",
         "errors.datapadFolderNotEmpty",
+        "errors.datapadRestoreLowersLevel",
         "errors.tooManyDatapadFileMedia",
         "errors.noDatapadsSelected",
         "errors.invalidDatapadCopyCount",

@@ -23,6 +23,8 @@ public sealed class ContentTreeNode : ObservableViewModel
 
     public string DisplayName => Entry.DisplayName;
 
+    public bool IsDeleted => Entry.IsDeleted;
+
     public ObservableCollection<ContentTreeNode> Children { get; } = [];
 
     public bool IsExpanded

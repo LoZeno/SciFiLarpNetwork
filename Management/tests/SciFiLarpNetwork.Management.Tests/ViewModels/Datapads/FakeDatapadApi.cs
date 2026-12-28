@@ -70,6 +70,20 @@ internal sealed class FakeDatapadApi : IManagementApiClient
         return file;
     }
 
+    /// <summary>A file deleted by a player; its levels say whether a restore would lower its protection.</summary>
+    public FakeDeletedDatapadItem AddDeletedFile(FakeDatapad datapad, string title, FakeDatapadFolder? parent = null, int deletedLevel = 0,
+        int restoredLevel = 0)
+    {
+        var file = new FakeDeletedDatapadItem(Guid.NewGuid(), parent?.Id, title, NextCreation(), isFolder: false)
+        {
+            DeletedByCharacter = "Kira",
+            DeletedEffectiveLevel = deletedLevel,
+            RestoredEffectiveLevel = restoredLevel
+        };
+        datapad.Deleted.Add(file);
+        return file;
+    }
+
     public FakeDatapadCopy AddCopy(FakeDatapad datapad, bool isActive = true, Guid? printId = null)
     {
         var copy = new FakeDatapadCopy(Guid.NewGuid(), datapad.Id, printId ?? Guid.NewGuid()) { IsActive = isActive };
@@ -100,6 +114,7 @@ internal sealed class FakeDatapadApi : IManagementApiClient
             ["api", "v1", "datapads"] => DatapadCollection(query),
             ["api", "v1", "datapads", var id] => DatapadEntity(FindDatapad(id)),
             ["api", "v1", "datapads", var id, "copies"] => CopyCollection(FindDatapad(id)),
+            ["api", "v1", "datapads", var id, "deleted-items"] => DeletedCollection(FindDatapad(id)),
             ["api", "v1", "datapads", var id, "files", var fileId] => FileEntity(FindDatapad(id), FindFile(FindDatapad(id), fileId)),
             _ => throw new ManagementApiException("errors.notFound", HttpStatusCode.NotFound)
         });
@@ -262,6 +277,21 @@ internal sealed class FakeDatapadApi : IManagementApiClient
                 RequireVersion(body!.Value, removedFile.Version);
                 fileRemovedFrom.Files.Remove(removedFile);
                 return DatapadEntity(fileRemovedFrom);
+            case "restore-datapad-item":
+                var restoredTo = FindDatapad(segments[3]);
+                var deleted = restoredTo.Deleted.SingleOrDefault(item => item.Id == Guid.Parse(segments[5]))
+                              ?? throw new ManagementApiException("errors.notFound", HttpStatusCode.NotFound);
+                RequireVersion(body!.Value, deleted.Version);
+                var confirmed = body.Value.GetProperty("confirmedLevel");
+                if (deleted.RestoredEffectiveLevel < deleted.DeletedEffectiveLevel
+                    && (confirmed.ValueKind != JsonValueKind.Number || confirmed.GetInt32() != deleted.RestoredEffectiveLevel))
+                {
+                    throw new ManagementApiException("errors.datapadRestoreLowersLevel", HttpStatusCode.Conflict);
+                }
+
+                restoredTo.Deleted.Remove(deleted);
+                restoredTo.Files.Add(new FakeDatapadFile(deleted.Id, deleted.ParentId, deleted.Name, deleted.CreatedAtUtc));
+                return DatapadEntity(restoredTo);
             case "deactivate-datapad-copy" or "reactivate-datapad-copy":
                 var copy = Copies.Single(candidate => candidate.Id == Guid.Parse(segments[3]));
                 copy.IsActive = action.Name == "reactivate-datapad-copy";
@@ -281,6 +311,7 @@ internal sealed class FakeDatapadApi : IManagementApiClient
         var code = body.TryGetProperty("accessCode", out var accessCode) ? accessCode.GetString() : null;
         datapad.AccessCode = string.IsNullOrWhiteSpace(code) ? "CHOSEN42" : code.ToUpperInvariant();
         datapad.HackingDifficulty = body.GetProperty("hackingDifficulty").GetInt32();
+        datapad.IsReadWrite = body.GetProperty("isReadWrite").GetBoolean();
     }
 
     private static void RequireVersion(JsonElement body, long version)
@@ -403,6 +434,40 @@ internal sealed class FakeDatapadApi : IManagementApiClient
         return parameters.Count == 0 ? DatapadsHref : $"{DatapadsHref}?{string.Join('&', parameters)}";
     }
 
+    private SirenEntity DeletedCollection(FakeDatapad datapad) =>
+        new()
+        {
+            Class = ["deleted-datapad-items"],
+            Properties = Json(new { datapadId = datapad.Id }),
+            Entities =
+            [
+                .. datapad.Deleted.Select(item => new SirenSubEntity
+                {
+                    Rel = ["item"],
+                    Class = ["deleted-datapad-item"],
+                    Properties = Json(new
+                    {
+                        itemId = item.Id,
+                        isFolder = item.IsFolder,
+                        parentFolderId = item.ParentId,
+                        name = item.Name,
+                        encryptionLevel = item.EncryptionLevel,
+                        deletedEffectiveLevel = item.DeletedEffectiveLevel,
+                        restoredEffectiveLevel = item.RestoredEffectiveLevel,
+                        createdAtUtc = item.CreatedAtUtc,
+                        deletedAtUtc = item.DeletedAtUtc,
+                        deletedByCharacter = item.DeletedByCharacter,
+                        deletedByAdministrator = item.DeletedByAdministrator,
+                        version = item.Version
+                    }),
+                    Actions = CanWrite
+                        ? [Action("restore-datapad-item", $"{DatapadHref(datapad)}/deleted-items/{item.Id:D}/restore", "POST")]
+                        : null
+                })
+            ],
+            Links = [new SirenLink { Rel = ["self"], Href = $"{DatapadHref(datapad)}/deleted-items" }]
+        };
+
     private SirenEntity DatapadEntity(FakeDatapad datapad)
     {
         var href = DatapadHref(datapad);
@@ -437,6 +502,7 @@ internal sealed class FakeDatapadApi : IManagementApiClient
             [
                 new SirenLink { Rel = ["self"], Href = href },
                 new SirenLink { Rel = [SirenRelations.DatapadCopies], Href = $"{href}/copies" },
+                new SirenLink { Rel = [SirenRelations.DeletedDatapadItems], Href = $"{href}/deleted-items" },
                 new SirenLink { Rel = [SirenRelations.Media], Href = MediaHref },
                 new SirenLink
                 {
@@ -512,6 +578,7 @@ internal sealed class FakeDatapadApi : IManagementApiClient
             datapadId = datapad.Id,
             name = datapad.Name,
             description = datapad.Description,
+            isReadWrite = datapad.IsReadWrite,
             accessCode = datapad.AccessCode,
             hackingDifficulty = datapad.HackingDifficulty,
             isArchived = datapad.IsArchived,
