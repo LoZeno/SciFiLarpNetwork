@@ -236,7 +236,7 @@ def computer_hacking(stage):
         if won.is_visible():
             break
         stage.page.keyboard.press(key)
-        stage.pause(0.22)
+        stage.pause(0.35)
     stage.pause(1)
     stage.click(stage.button("common.close"))
     stage.click(stage.tree_item(stage.texts["deals"]))
