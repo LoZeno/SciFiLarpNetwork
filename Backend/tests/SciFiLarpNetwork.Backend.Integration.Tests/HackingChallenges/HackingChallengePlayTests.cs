@@ -12,6 +12,7 @@ using SciFiLarpNetwork.Backend.Infrastructure.NetworkSignIn.CharacterSessionDocu
 using SciFiLarpNetwork.Backend.Tests.Integration.Api;
 using SciFiLarpNetwork.Backend.Tests.Integration.Contacts;
 using SciFiLarpNetwork.Backend.Tests.Integration.Devices;
+using SciFiLarpNetwork.Common.Siren;
 using static SciFiLarpNetwork.Backend.Tests.Integration.Devices.DeviceApi;
 using static SciFiLarpNetwork.Backend.Tests.Integration.HackingChallenges.HackingChallengeTestData;
 
@@ -332,6 +333,16 @@ public sealed class HackingChallengePlayTests(AdministratorAuthenticationFactory
 
         var end = (await _data.EndsAsync(hacker)).Single();
         Assert.Equal((ChallengeFailure.SessionEnded, sessionEnd), (end.Failure, end.OccurredAtUtc));
+    }
+
+    [Fact]
+    public async Task CharacterSessionLinksTheChallenges()
+    {
+        var hacker = await _data.HackerAsync();
+
+        using var response = await _data.Characters.SendAsync(hacker, HttpMethod.Get, $"{DevicePath}/character-session");
+
+        Assert.Equal(ChallengesPath, (await ReadAsync(response)).LinkHref(SirenRelations.HackingChallenges));
     }
 
     [Fact]
