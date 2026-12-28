@@ -14,6 +14,7 @@ import {
   type,
   typeFor,
 } from './openHackingChallenge';
+import { removeAnimations, stubAnimations } from '../signedIn/openSignedIn';
 
 const plugCode = 'ABCD-2345';
 const longGame: FakeHackingChallengesOptions = {
@@ -29,6 +30,7 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup();
+  removeAnimations();
   vi.useRealTimers();
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
@@ -485,6 +487,66 @@ describe('a weak connection', () => {
     fireEvent.keyDown(document.body, { key: 'Escape' });
     await pass(8_000);
     expect(server.isRunning).toBe(false);
+  });
+});
+
+describe('a panel that is still folding away', () => {
+  /** Cancels a start whose answer comes while the panel folds away. */
+  async function cancelJustBeforeTheAnswer() {
+    const { server, network } = await openStart(longGame);
+    const animations = stubAnimations();
+    network.latencyMs = 2_000;
+    click('Start');
+    await pass(3_900);
+    click('Cancel');
+    await pass(500);
+    return { server, animations };
+  }
+
+  it('gives up a challenge that starts meanwhile', async () => {
+    const { server, animations } = await cancelJustBeforeTheAnswer();
+    const during = server.isRunning;
+    animations.finishAll();
+    await pass(5_000);
+    expect([during, server.isRunning]).toEqual([true, false]);
+  });
+
+  it('goes on with a challenge that starts meanwhile when it is opened again', async () => {
+    const { server, animations } = await cancelJustBeforeTheAnswer();
+    click('Hack');
+    animations.finishAll();
+    await pass(5_000);
+    expect([server.isRunning, terminal().isConnected]).toEqual([true, true]);
+  });
+
+  it('gives up an earlier start that is loaded meanwhile', async () => {
+    const { server, network } = await startGame(longGame, {
+      prepare: (challenges) => challenges.interrupt('POST', 'answerLost'),
+    });
+    const animations = stubAnimations();
+    fireEvent.change(plugField(), { target: { value: plugCode } });
+    network.latencyMs = 2_000;
+    click('Start');
+    await pass(5_900);
+    fireEvent.keyDown(document.body, { key: 'Escape' });
+    await pass(500);
+    animations.finishAll();
+    await pass(5_000);
+    expect(server.isRunning).toBe(false);
+  });
+
+  it('leaves a continued challenge running that is loaded meanwhile', async () => {
+    const running = { target: sampleTarget.kind, targetId: sampleTarget.id };
+    const { server, network } = await openTargetPage({ ...longGame, running });
+    const animations = stubAnimations();
+    network.latencyMs = 2_000;
+    click('Continue');
+    await pass(1_900);
+    fireEvent.keyDown(document.body, { key: 'Escape' });
+    await pass(500);
+    animations.finishAll();
+    await pass(5_000);
+    expect(server.isRunning).toBe(true);
   });
 });
 

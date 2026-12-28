@@ -81,6 +81,8 @@ export function useHackingChallenge({
   const sender = useRef<ChallengeKeySender | null>(null);
   const closeAction = useRef<SirenAction | null>(null);
   const lastStart = useRef<RecordCommand | null>(null);
+  /** The start of the challenge that runs in this panel, until it ends or the player gives it up. */
+  const runningStart = useRef<SirenEntity | null>(null);
   /** The latest start or give-up, which may still be under way when the player leaves. */
   const lastWork = useRef<Promise<void>>(Promise.resolve());
   const onGoneRef = useRef(onGone);
@@ -122,6 +124,7 @@ export function useHackingChallenge({
   }
 
   function showEnd({ outcome, cooldownSeconds }: HackingChallenge) {
+    runningStart.current = null;
     if (outcome === 'succeeded') {
       showOpened();
     } else {
@@ -169,10 +172,17 @@ export function useHackingChallenge({
     if (href === null) {
       showOpened();
     } else {
+      await keepOrGiveUp(earlierStart);
       await resume(href);
-      if (!isShown.current) {
-        await giveUpStarted(client, earlierStart);
-      }
+    }
+  }
+
+  /** The panel still takes answers while it folds away, so what it keeps here is given up when it has gone. */
+  async function keepOrGiveUp(started: SirenEntity) {
+    if (isShown.current) {
+      runningStart.current = started;
+    } else {
+      await giveUpStarted(client, started);
     }
   }
 
@@ -200,11 +210,10 @@ export function useHackingChallenge({
         return;
       }
       const answer = await requests.send(command);
-      if (!isShown.current) {
-        await giveUpStarted(client, answer);
-      } else if (answer === openedAtOnce) {
+      if (answer === openedAtOnce) {
         showOpened();
       } else {
+        await keepOrGiveUp(answer);
         play(readChallenge(answer));
       }
     } catch (error: unknown) {
@@ -280,8 +289,16 @@ export function useHackingChallenge({
       }
     }
 
+    async function giveUpRunning() {
+      const started = runningStart.current;
+      runningStart.current = null;
+      if (started !== null) {
+        await giveUpStarted(client, started);
+      }
+    }
+
     return () => {
-      void Promise.allSettled([closeLastStart(), lastWork.current]).then(() => {
+      void Promise.allSettled([closeLastStart(), giveUpRunning(), lastWork.current]).then(() => {
         if (!isShown.current) {
           onGoneRef.current();
         }
@@ -304,6 +321,7 @@ export function useHackingChallenge({
     giveUp: () => {
       if (stage.state === 'playing') {
         sender.current?.stop();
+        runningStart.current = null;
         lastWork.current = giveUpOn(stage.challenge);
       }
     },
