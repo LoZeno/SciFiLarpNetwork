@@ -1,6 +1,7 @@
 import type { FakeContact, Interruption } from './fakeContacts';
 import type { FakeDatapad } from './fakeDatapads';
 import type { FakeEncryptionOptions } from './fakeEncryption';
+import type { FakeHackingChallengesOptions } from './fakeHackingChallenges';
 import type { FakeCardsOptions } from './fakeCardIdentification';
 import type { FakeItem } from './fakeItems';
 import type { FakeMessage } from './fakeMailbox';
@@ -76,6 +77,8 @@ export interface FakeApiScenario {
   readonly products?: FakeProductsScenario;
   /** Encryption requests, and the character as a helper on the Computer. */
   readonly encryption?: FakeEncryptionScenario;
+  /** The hacking challenges of the character. Each time the story opens they start like this again. */
+  readonly hackingChallenges?: FakeHackingChallengesScenario;
   /** The character's mailbox; empty when absent. Each time the story opens it starts like this again. */
   readonly mailbox?: FakeMailboxScenario;
   /** The news of the network; none when absent. Each time the story opens it starts like this again. */
@@ -127,6 +130,13 @@ export interface FakeWorkbenchScenario extends FakeWorkbenchOptions {
 
 export interface FakeEncryptionScenario extends FakeEncryptionOptions {
   /** What happens to requests, by method and route after `/device`, such as `GET /computer`. */
+  readonly interruptions?: Readonly<Record<string, Interruption>>;
+}
+
+export interface FakeHackingChallengesScenario extends FakeHackingChallengesOptions {
+  /** Keeps every answer to pressed keys from arriving. */
+  readonly keysPending?: boolean;
+  /** What happens to requests, by method and route after the challenges address, such as `POST /:id/keys`. */
   readonly interruptions?: Readonly<Record<string, Interruption>>;
 }
 

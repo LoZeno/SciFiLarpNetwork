@@ -22,7 +22,7 @@ export function EncryptionHelpPanel({
   const [isStarted, setIsStarted] = useState(false);
   return (
     <div className="front-panel">
-      <TitledPanel title={t('computer.encryptionRequests')} className="encryption-panel">
+      <TitledPanel title={t('computer.encryptionRequests')} className="minigame-panel">
         {isStarted ? (
           // In place of the facts, so that the progress and the result fit on the screen without scrolling.
           <EncryptionMinigame request={request} level={level} isLostAccess={isLostAccess} />

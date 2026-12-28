@@ -1,0 +1,504 @@
+import { cleanup, fireEvent, screen, within } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { FakeHackingChallengesOptions } from '../../stories/fakeApi/fakeHackingChallenges';
+import { sampleTarget } from '../../stories/support/HackingTargetPage';
+import { scannerReading } from '../../stories/support/scannerReading';
+import {
+  click,
+  makeHits,
+  openStart,
+  openTargetPage,
+  pass,
+  startGame,
+  terminal,
+  type,
+  typeFor,
+} from './openHackingChallenge';
+
+const plugCode = 'ABCD-2345';
+const longGame: FakeHackingChallengesOptions = {
+  secondsLeft: 20,
+  requiredHits: 1_000,
+  maxKeystrokesPerSecond: 5,
+};
+const question = 'Give up? It counts as a failure.';
+
+beforeEach(() => {
+  vi.useFakeTimers();
+});
+
+afterEach(() => {
+  cleanup();
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+});
+
+function plugField() {
+  return screen.getByLabelText<HTMLInputElement>('Plug code');
+}
+
+function startsIn(requests: readonly { method: string; path: string; body: unknown }[]) {
+  return requests.filter(
+    ({ method, path }) => method === 'POST' && path.endsWith('/hacking-challenges'),
+  );
+}
+
+describe('the start panel', () => {
+  it('names the target', async () => {
+    await openStart();
+    expect(screen.getByRole('dialog').textContent).toContain(sampleTarget.name);
+  });
+
+  it('starts nothing by itself', async () => {
+    const { requests } = await openStart();
+    expect(startsIn(requests)).toEqual([]);
+  });
+
+  it('has no plug field when the target takes no plugs', async () => {
+    await openStart({}, { target: { ...sampleTarget, takesPlug: false } });
+    expect(screen.queryByLabelText('Plug code')).toBeNull();
+  });
+
+  it('says no level unless the server told it', async () => {
+    await openStart();
+    expect(screen.queryByText('Level')).toBeNull();
+  });
+
+  it('shows the level the server told', async () => {
+    await openStart({}, { target: { ...sampleTarget, level: 4 } });
+    expect(screen.getByText('Level').nextSibling?.textContent).toBe('4');
+  });
+
+  it('closes without a consequence on Cancel', async () => {
+    const { requests } = await openStart();
+    click('Cancel');
+    await pass(1_000);
+    expect(startsIn(requests)).toEqual([]);
+  });
+
+  it('keeps a refused plug in its field', async () => {
+    await openStart();
+    fireEvent.change(plugField(), { target: { value: 'WRONG' } });
+    click('Start');
+    await pass(100);
+    expect([screen.getByRole('alert').textContent, document.activeElement]).toEqual([
+      expect.stringContaining('This plug code is not valid.'),
+      plugField(),
+    ]);
+  });
+
+  it('starts without the refused plug once its field is cleared', async () => {
+    await openStart();
+    fireEvent.change(plugField(), { target: { value: 'WRONG' } });
+    click('Start');
+    await pass(100);
+    fireEvent.change(plugField(), { target: { value: '' } });
+    click('Start');
+    await pass(100);
+    expect(terminal()).toBeTruthy();
+  });
+
+  it('counts a cooldown down from the seconds of the server', async () => {
+    await openStart({ startsInCooldown: 90 });
+    click('Start');
+    await pass(100);
+    const before = screen.getByRole('timer').textContent;
+    await pass(20_000);
+    expect([before, screen.getByRole('timer').textContent]).toEqual([
+      'You can try again in 1 min 29 s.',
+      'You can try again in 1 min 9 s.',
+    ]);
+  });
+
+  it('brings Start back at the end of the cooldown', async () => {
+    await openStart({ startsInCooldown: 5 });
+    click('Start');
+    await pass(100);
+    const during = screen.getByRole<HTMLButtonElement>('button', { name: 'Start' }).disabled;
+    await pass(6_000);
+    const after = screen.getByRole<HTMLButtonElement>('button', { name: 'Start' }).disabled;
+    expect([during, after]).toEqual([true, false]);
+  });
+});
+
+describe('a plug', () => {
+  const ways: readonly (readonly [string, () => Promise<void>])[] = [
+    [
+      'typed',
+      async () => {
+        fireEvent.change(plugField(), { target: { value: 'abcd 2345' } });
+        await pass(100);
+      },
+    ],
+    [
+      'scanned with the camera',
+      async () => {
+        click('Scan plug');
+        await pass(500);
+      },
+    ],
+    [
+      'entered by a hardware scanner',
+      async () => {
+        fireEvent.change(plugField(), { target: { value: plugCode } });
+        const isAllowed = fireEvent.keyDown(plugField(), { key: 'Enter' });
+        if (isAllowed) {
+          fireEvent.submit(plugField().form!);
+        }
+        await pass(100);
+      },
+    ],
+  ];
+  const page = { scanner: scannerReading(plugCode) };
+
+  it.each(ways)('%s starts nothing before Start is pressed', async (_way, enter) => {
+    const { requests } = await openStart({ plugs: { [plugCode]: 'guarantee' } }, page);
+    await enter();
+    expect([startsIn(requests), plugField().value === '']).toEqual([[], false]);
+  });
+
+  it.each(ways)('%s works once Start is pressed', async (_way, enter) => {
+    await openStart({ plugs: { [plugCode]: 'guarantee' } }, page);
+    await enter();
+    click('Start');
+    await pass(100);
+    expect(screen.getByRole('heading', { name: 'ACCESS GRANTED' })).toBeTruthy();
+  });
+
+  it('gives its field the focus after a scan', async () => {
+    await openStart({}, page);
+    click('Scan plug');
+    await pass(500);
+    expect(document.activeElement).toBe(plugField());
+  });
+
+  it('is never in an address, a log or the storage of the device', async () => {
+    const logs = (['log', 'info', 'warn', 'error', 'debug'] as const).map((method) =>
+      vi.spyOn(console, method).mockImplementation(() => undefined),
+    );
+    const { requests } = await openStart({ plugs: { [plugCode]: 'works' } });
+    fireEvent.change(plugField(), { target: { value: plugCode } });
+    click('Start');
+    await pass(100);
+    const places = JSON.stringify([
+      requests.map(({ path }) => path),
+      window.location.href,
+      { ...localStorage },
+      { ...sessionStorage },
+      logs.map((log) => log.mock.calls),
+    ]);
+    expect(places).not.toContain(plugCode);
+  });
+});
+
+describe('the game', () => {
+  it('gives the terminal the focus', async () => {
+    await startGame();
+    expect(document.activeElement).toBe(terminal());
+  });
+
+  it('shows neither a hint nor the penalty characters', async () => {
+    await startGame();
+    expect([
+      screen.queryByRole('button', { name: 'Request a hint' }),
+      screen.queryByRole('group', { name: 'Penalty characters' }),
+    ]).toEqual([null, null]);
+  });
+
+  it('moves the progress when the answer comes', async () => {
+    await startGame({ requiredHits: 3 });
+    await pass(1_000);
+    type('a');
+    await pass(100);
+    expect(screen.getByText('Hits: 1 of 3')).toBeTruthy();
+  });
+
+  it('can be played with the keypad', async () => {
+    await startGame({ requiredHits: 3 });
+    await pass(1_000);
+    click('Show accessible keypad');
+    click('Enter character A');
+    await pass(100);
+    expect(screen.getByText('Hits: 1 of 3')).toBeTruthy();
+  });
+
+  it('is won with the last hit', async () => {
+    const onOpened = vi.fn();
+    await startGame({ requiredHits: 3 }, { onOpened });
+    await makeHits(3);
+    expect([
+      screen.getByRole('heading', { name: 'ACCESS GRANTED' }) === document.activeElement,
+      onOpened.mock.calls.length,
+    ]).toEqual([true, 1]);
+  });
+
+  it('gives the focus back to the page at the end', async () => {
+    await openTargetPage({ requiredHits: 1 });
+    const opener = screen.getByRole('button', { name: 'Hack' });
+    opener.focus();
+    click('Hack');
+    await pass(1_000);
+    click('Start');
+    await pass(50);
+    await makeHits(1);
+    click('Close');
+    await pass(1_000);
+    expect(document.activeElement).toBe(opener);
+  });
+
+  it('is lost when the time is over, with the wait until the next try', async () => {
+    await startGame({ secondsLeft: 5, cooldownSeconds: 120 });
+    await pass(7_000);
+    expect([
+      screen.getByRole('heading', { name: 'ACCESS DENIED' }) === document.activeElement,
+      screen.getByRole('timer').textContent,
+    ]).toEqual([true, expect.stringMatching(/^You can try again in 1 min 5\d s\.$/)]);
+  });
+
+  it('offers another try after the cooldown', async () => {
+    await startGame({ secondsLeft: 5, cooldownSeconds: 10 });
+    await pass(20_000);
+    click('Try again');
+    await pass(100);
+    expect(screen.getByRole('button', { name: 'Start' })).toBeTruthy();
+  });
+
+  it('opens an unprotected target at once', async () => {
+    await startGame({ isUnprotected: true });
+    expect(screen.getByRole('heading', { name: 'ACCESS GRANTED' })).toBeTruthy();
+  });
+
+  it('tells that the target has changed, with a way back', async () => {
+    await startGame({ requiredHits: 1, targetChanges: true });
+    await makeHits(1);
+    const text = screen.getByRole('alert').textContent;
+    click('Try again');
+    await pass(100);
+    expect([text, screen.queryByRole('button', { name: 'Start' }) !== null]).toEqual([
+      expect.stringContaining('The target has changed.'),
+      true,
+    ]);
+  });
+
+  it('announces that the time runs out', async () => {
+    await startGame({ secondsLeft: 20 });
+    await pass(11_000);
+    expect(screen.getByText('10 seconds left.').getAttribute('role')).toBe('status');
+  });
+
+  it('uses the words of a feature that is no break-in', async () => {
+    const words = { title: 'Tracking', succeeded: 'TRACE COMPLETE', failed: 'TRACE LOST' };
+    await startGame({ secondsLeft: 2 }, { words });
+    await pass(4_000);
+    expect(screen.getByRole('heading', { name: 'TRACE LOST' })).toBeTruthy();
+  });
+
+  it('speaks Italian', async () => {
+    await openStart({ secondsLeft: 2 }, { locale: 'it' });
+    click('Avvia');
+    await pass(4_000);
+    expect(screen.getByRole('heading', { name: 'ACCESSO NEGATO' })).toBeTruthy();
+  });
+});
+
+describe('the time', () => {
+  it.each([
+    ['ahead of', 3_600_000],
+    ['behind', -3_600_000],
+  ])('comes from the server when the device clock is %s it', async (_words, offset) => {
+    vi.setSystemTime(Date.now() + offset);
+    await startGame({ secondsLeft: 20 });
+    vi.setSystemTime(Date.now() + offset);
+    await pass(5_000);
+    expect(screen.getByLabelText('Time remaining').textContent).toMatch(/^1[45]s$/);
+  });
+});
+
+describe('a weak connection', () => {
+  /** Plays a whole game at the cap and returns the hits the server counted. */
+  async function hitsWith(trouble: {
+    readonly latencyMs?: number;
+    readonly outage?: { readonly from: number; readonly seconds: number };
+  }): Promise<number> {
+    const { server, network } = await startGame(longGame);
+    network.latencyMs = trouble.latencyMs ?? 0;
+    const { outage } = trouble;
+    if (outage !== undefined) {
+      setTimeout(() => (network.isDown = true), outage.from * 1_000);
+      setTimeout(() => (network.isDown = false), (outage.from + outage.seconds) * 1_000);
+    }
+    await typeFor(19.8, 5);
+    await pass(15_000);
+    cleanup();
+    return server.hits;
+  }
+
+  it.each([
+    ['answers that take 2 seconds', { latencyMs: 2_000 }],
+    ['answers that take 4 seconds', { latencyMs: 4_000 }],
+    ['5 seconds without a connection', { outage: { from: 8, seconds: 5 } }],
+    ['no connection from 1 second before the end', { outage: { from: 19, seconds: 5 } }],
+  ])('costs no key with %s', async (_words, trouble) => {
+    expect(await hitsWith(trouble)).toBe(await hitsWith({}));
+  });
+
+  it.each(['requestLost', 'answerLost'] as const)('plays a key once after %s', async (loss) => {
+    const { server } = await startGame(longGame, {
+      prepare: (challenges) => challenges.interrupt('POST /:id/keys', loss),
+    });
+    await pass(2_000);
+    type('a');
+    await pass(5_000);
+    expect(server.hits).toBe(1);
+  });
+
+  it('is told after 3 seconds without an answer', async () => {
+    const { network } = await startGame(longGame);
+    network.latencyMs = 60_000;
+    type('a');
+    await pass(2_900);
+    const before = screen.queryByText('Weak signal. Keep typing.');
+    await pass(200);
+    expect([before, screen.queryByText('Weak signal. Keep typing.') !== null]).toEqual([
+      null,
+      true,
+    ]);
+  });
+
+  it('offers to ask again when no answer tells how it ended', async () => {
+    const { network } = await startGame({ secondsLeft: 5 });
+    network.isDown = true;
+    await pass(20_000);
+    network.isDown = false;
+    click('Retry');
+    await pass(100);
+    expect(screen.getByRole('heading', { name: 'ACCESS DENIED' })).toBeTruthy();
+  });
+
+  it('goes on with the challenge of a start whose answer was lost', async () => {
+    const { server } = await startGame(longGame, {
+      prepare: (challenges) => challenges.interrupt('POST', 'answerLost'),
+    });
+    click('Start');
+    await pass(3_000);
+    type('a');
+    await pass(100);
+    expect(server.hits).toBe(1);
+  });
+
+  it('closes a start without an answer when the player leaves', async () => {
+    const { requests } = await startGame(longGame, {
+      prepare: (challenges) => challenges.interrupt('POST', 'requestLost'),
+    });
+    click('Cancel');
+    await pass(1_000);
+    expect(requests.at(-1)?.path).toMatch(/\/closed-requests$/);
+  });
+});
+
+describe('giving up', () => {
+  const ways: readonly (readonly [string, () => void])[] = [
+    ['Give up', () => click('Give up')],
+    ['Escape', () => fireEvent.keyDown(document.body, { key: 'Escape' })],
+    ['the About link', () => fireEvent.click(screen.getByRole('link', { name: 'About' }))],
+  ];
+
+  function gaveUp(requests: readonly { path: string }[]) {
+    return requests.some(({ path }) => path.endsWith('/give-up'));
+  }
+
+  function answer(name: string) {
+    fireEvent.click(
+      within(screen.getByRole('dialog', { name: question })).getByRole('button', { name }),
+    );
+  }
+
+  it.each(ways)('asks first after %s', async (_way, leave) => {
+    const { requests } = await startGame();
+    leave();
+    await pass(500);
+    expect([screen.queryByRole('dialog', { name: question }) !== null, gaveUp(requests)]).toEqual([
+      true,
+      false,
+    ]);
+  });
+
+  it.each(ways)('counts as a failure after %s', async (_way, leave) => {
+    const { requests } = await startGame();
+    leave();
+    await pass(500);
+    answer('Give up');
+    await pass(1_000);
+    expect(gaveUp(requests)).toBe(true);
+  });
+
+  it('shows the end with the wait', async () => {
+    await startGame({ cooldownSeconds: 30 });
+    click('Give up');
+    await pass(500);
+    answer('Give up');
+    await pass(1_000);
+    expect(screen.getByRole('heading', { name: 'ACCESS DENIED' })).toBeTruthy();
+  });
+
+  it('goes on in the terminal when the player keeps playing', async () => {
+    await startGame();
+    click('Give up');
+    await pass(500);
+    answer('Keep playing');
+    await pass(1_000);
+    expect(document.activeElement).toBe(terminal());
+  });
+
+  it('takes the question away when the game ends meanwhile', async () => {
+    await startGame({ secondsLeft: 5 });
+    click('Give up');
+    await pass(8_000);
+    expect([
+      screen.queryByRole('dialog', { name: question }),
+      screen.queryByRole('heading', { name: 'ACCESS DENIED' }) !== null,
+    ]).toEqual([null, true]);
+  });
+
+  it('asks nothing before the game has started', async () => {
+    await openStart();
+    fireEvent.keyDown(document.body, { key: 'Escape' });
+    await pass(1_000);
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+});
+
+describe('a challenge that still runs', () => {
+  const running = { target: sampleTarget.kind, targetId: sampleTarget.id };
+
+  it('is offered on the page of its target', async () => {
+    await openTargetPage({ running });
+    expect(
+      screen.getByText('A challenge is still running: Captain’s datapad.').textContent,
+    ).toBeTruthy();
+  });
+
+  it('is not offered on the page of another target', async () => {
+    await openTargetPage({ running: { ...running, targetId: 'another' } });
+    expect(screen.queryByRole('button', { name: 'Continue' })).toBeNull();
+  });
+
+  it('goes on in the terminal', async () => {
+    await openTargetPage({ running });
+    click('Continue');
+    await pass(1_000);
+    expect(document.activeElement).toBe(terminal());
+  });
+
+  it('goes on when the player starts another for the same target', async () => {
+    await startGame({ running });
+    expect(terminal()).toBeTruthy();
+  });
+
+  it('refuses a start for another target', async () => {
+    await startGame({ running: { ...running, targetId: 'another' } });
+    await pass(500);
+    expect(screen.getByRole('alert').textContent).toContain('You are already in a challenge.');
+  });
+});

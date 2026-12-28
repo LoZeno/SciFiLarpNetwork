@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, type KeyboardEvent } from 'react';
+import { useEffect, useLayoutEffect, useRef, type KeyboardEvent, type RefObject } from 'react';
 import { useLocale } from '../i18n/LocaleProvider';
 import { fictionalCode } from './fictionalCode';
 
@@ -12,6 +12,7 @@ export function HackingTerminal({
   prompt,
   typedCount,
   onCharacter,
+  ref,
 }: {
   readonly isActive: boolean;
   /** Keys are being dropped, because they come faster than the keystroke cap. */
@@ -20,16 +21,19 @@ export function HackingTerminal({
   /** How many keys were accepted so far. */
   readonly typedCount: number;
   readonly onCharacter: (character: string) => void;
+  /** For a caller that gives the terminal the focus back. */
+  readonly ref?: RefObject<HTMLDivElement | null>;
 }) {
   const { t } = useLocale();
-  const terminal = useRef<HTMLDivElement>(null);
+  const ownRef = useRef<HTMLDivElement>(null);
+  const terminal = ref ?? ownRef;
   const viewport = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (isActive) {
       terminal.current?.focus();
     }
-  }, [isActive]);
+  }, [isActive, terminal]);
 
   useLayoutEffect(() => {
     if (viewport.current !== null) {

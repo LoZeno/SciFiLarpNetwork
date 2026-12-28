@@ -4,6 +4,7 @@ import {
   characterSessionRelation,
   deviceRegistrationRelation,
   deviceRelation,
+  hackingChallengesRelation,
   helpRelation,
   latestVersionRelation,
   licenseRelation,
@@ -262,6 +263,7 @@ export function characterSessionResource({ features = [], ...session }: SirenCha
     links: [
       { rel: ['self'], href: sessionPath },
       { rel: [liveUpdatesRelation], href: livePath },
+      { rel: [hackingChallengesRelation], href: '/api/v1/device/hacking-challenges' },
       ...features.map(({ relation, title, href = '/api/v1/sample' }) => ({
         rel: [relation],
         href,

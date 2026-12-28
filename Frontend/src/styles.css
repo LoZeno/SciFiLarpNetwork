@@ -556,6 +556,33 @@ a {
   accent-color: var(--hud-line);
 }
 
+.hacking-hits,
+.hacking-notice {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.hacking-notice {
+  min-height: 1.5em;
+  color: var(--status-warning);
+  font-weight: 700;
+}
+
+.challenge-cooldown {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  clip-path: inset(50%);
+  overflow: hidden;
+  white-space: nowrap;
+}
+
 .hacking-penalties {
   display: grid;
   gap: 8px;
@@ -955,21 +982,21 @@ a {
   width: 100%;
 }
 
-.encryption-panel {
+.minigame-panel {
   width: min(100%, 720px);
 }
 
-.encryption-panel .hud-panel > * {
+.minigame-panel .hud-panel > * {
   max-width: 100%;
 }
 
-.encryption-panel .hacking-simulation {
+.minigame-panel .hacking-simulation {
   width: 100%;
   gap: 12px;
   padding: 14px;
 }
 
-.encryption-panel .hacking-terminal {
+.minigame-panel .hacking-terminal {
   height: min(320px, 24vh);
 }
 

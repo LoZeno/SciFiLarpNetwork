@@ -1,0 +1,167 @@
+import { LoadingSign } from '../hud/Crt';
+import { HudButton } from '../hud/HudButton';
+import { TitledPanel } from '../hud/TitledPanel';
+import { useLocale } from '../i18n/LocaleProvider';
+import { errorMessageKey } from '../i18n/messages';
+import type { QrScanner } from '../scanning/qrScanner';
+import { FrontLayer } from '../signedIn/FrontLayer';
+import { useAskBeforeGivingUp, useLeave, type GivenUp } from '../signedIn/unsavedText';
+import { ChallengeEnd, ChallengeFailed } from './ChallengeEnd';
+import { ChallengeStartForm } from './ChallengeStartForm';
+import type { ChallengeTarget } from './hackingChallenge';
+import { TheatricalHackingSimulation } from './TheatricalHackingSimulation';
+import { useHackingChallenge, type ChallengeStage } from './useHackingChallenge';
+
+/** What the player hacks, with no more than they may know about it. */
+export interface HackedTarget extends ChallengeTarget {
+  readonly name: string;
+  /** Its level, only when the server told it because **Show levels to hackers** is on (SPEC-26). */
+  readonly level: number | null;
+  readonly takesPlug: boolean;
+}
+
+/** Texts of a feature whose challenge is no break-in, such as tracking a hacker (SPEC-70). */
+export interface ChallengeWords {
+  readonly title: string;
+  readonly succeeded: string;
+  readonly failed: string;
+}
+
+interface ChallengePanelProps {
+  readonly target: HackedTarget;
+  readonly challengesHref: string;
+  /** The address of a challenge that already runs, to go on with it instead of starting one. */
+  readonly continued?: string | null;
+  readonly words?: ChallengeWords;
+  /** Reads the plug's card, in place of the camera of the browser. */
+  readonly scanner?: QrScanner;
+  readonly isLostAccess: (code: string) => boolean;
+  /** The target is open, so the feature can go on; the panel still shows it until the player closes it. */
+  readonly onOpened: () => void;
+  readonly onClose: () => void;
+}
+
+const givingUp: GivenUp = {
+  question: 'hacking.leaveQuestion',
+  leave: 'hacking.giveUp',
+  stay: 'hacking.keepPlaying',
+};
+
+/** The one screen part every hacking feature plays its challenges in, in front of its page (SPEC-64). */
+export function HackingChallengeLayer({
+  open,
+  ...panel
+}: ChallengePanelProps & { readonly open: boolean }) {
+  const { t } = useLocale();
+  const leave = useLeave();
+  return (
+    <FrontLayer
+      open={open}
+      label={panel.words?.title ?? t('hacking.title')}
+      onDismiss={() => leave(panel.onClose)}
+    >
+      <ChallengePanel {...panel} />
+    </FrontLayer>
+  );
+}
+
+function ChallengePanel({
+  target,
+  challengesHref,
+  continued = null,
+  words,
+  scanner,
+  isLostAccess,
+  onOpened,
+  onClose,
+}: ChallengePanelProps) {
+  const { t } = useLocale();
+  const leave = useLeave();
+  const { stage, start, press, endTime, giveUp, prepare } = useHackingChallenge({
+    target,
+    challengesHref,
+    continued,
+    isLostAccess,
+    onOpened,
+  });
+  useAskBeforeGivingUp(stage.state === 'playing', givingUp, giveUp);
+  const isOver = !['loading', 'ready', 'playing'].includes(stage.state);
+
+  return (
+    <div className="front-panel">
+      <TitledPanel title={words?.title ?? t('hacking.title')} className="minigame-panel">
+        {stage.state === 'loading' && <LoadingSign />}
+        {stage.state === 'ready' && (
+          <ChallengeStartForm
+            target={target}
+            {...(scanner === undefined ? {} : { scanner })}
+            starting={stage.isStarting}
+            failure={stage.failure}
+            cooldownSeconds={stage.cooldownSeconds}
+            onStart={start}
+            onCooldownOver={prepare}
+            onCancel={onClose}
+          />
+        )}
+        {stage.state === 'playing' && (
+          <TheatricalHackingSimulation
+            challenge={{ ...stage.challenge, penaltyCharacters: [], outcome: 'active' }}
+            heading={target.name}
+            notice={noticeOf(stage, t)}
+            onAttempt={(_id, key) => {
+              press(key);
+              return Promise.resolve({
+                hits: stage.challenge.hits,
+                penaltyCharacters: [],
+                outcome: 'active',
+              });
+            }}
+            onExpired={endTime}
+            onGiveUp={() => leave(() => undefined)}
+          />
+        )}
+        {stage.state === 'opened' && (
+          <ChallengeEnd kind="success" word={words?.succeeded ?? t('hacking.complete')} />
+        )}
+        {stage.state === 'failed' && (
+          <ChallengeFailed
+            word={words?.failed ?? t('hacking.denied')}
+            cooldownSeconds={stage.cooldownSeconds}
+            onTryAgain={prepare}
+          />
+        )}
+        {stage.state === 'refused' && (
+          <ChallengeEnd kind="error">
+            <p>{t(errorMessageKey(stage.code))}</p>
+            <HudButton variant="main" onClick={prepare}>
+              {t('hacking.tryAgain')}
+            </HudButton>
+          </ChallengeEnd>
+        )}
+        {stage.state === 'unanswered' && (
+          <ChallengeEnd kind="error">
+            <p>{t('hacking.noAnswer')}</p>
+            <HudButton variant="main" onClick={stage.retry}>
+              {t('common.retry')}
+            </HudButton>
+          </ChallengeEnd>
+        )}
+        {isOver && (
+          <div className="form-buttons">
+            <HudButton onClick={onClose}>{t('common.close')}</HudButton>
+          </div>
+        )}
+      </TitledPanel>
+    </div>
+  );
+}
+
+function noticeOf(
+  { isLate, isTimeOver }: Extract<ChallengeStage, { state: 'playing' }>,
+  t: (key: string) => string,
+): string | null {
+  if (isTimeOver) {
+    return t('hacking.sendingLastKeys');
+  }
+  return isLate ? t('hacking.weakSignal') : null;
+}

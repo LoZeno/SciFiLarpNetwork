@@ -28,6 +28,10 @@ import {
 import type { FakeWorkbench } from '../../stories/fakeApi/fakeWorkbench';
 import { datapadsPath, type FakeDatapads } from '../../stories/fakeApi/fakeDatapads';
 import type { FakeEncryption } from '../../stories/fakeApi/fakeEncryption';
+import {
+  hackingChallengesPath,
+  type FakeHackingChallenges,
+} from '../../stories/fakeApi/fakeHackingChallenges';
 import { itemIdentificationPath, type FakeItems } from '../../stories/fakeApi/fakeItems';
 import { mailboxPath, type FakeMailbox } from '../../stories/fakeApi/fakeMailbox';
 import {
@@ -92,6 +96,8 @@ export interface TestServerOptions {
   readonly encryption?: FakeEncryption;
   /** The datapads the signed-in character may open. */
   readonly datapads?: FakeDatapads;
+  /** The hacking challenges of the signed-in character. */
+  readonly hackingChallenges?: FakeHackingChallenges;
   /** The items whose cards the signed-in character may scan. */
   readonly items?: FakeItems;
   /** The substances whose cards the signed-in character may scan. */
@@ -292,6 +298,12 @@ export function stubDeviceServer(options: TestServerOptions = {}): RecordedReque
       }
       if (options.datapads !== undefined && url.pathname.startsWith(datapadsPath)) {
         return options.datapads.answer(method, url.pathname, body);
+      }
+      if (
+        options.hackingChallenges !== undefined &&
+        url.pathname.startsWith(hackingChallengesPath)
+      ) {
+        return options.hackingChallenges.answer(method, url.pathname, body);
       }
       if (options.items !== undefined && url.pathname.startsWith(itemIdentificationPath)) {
         return options.items.answer(method, url.pathname, body);

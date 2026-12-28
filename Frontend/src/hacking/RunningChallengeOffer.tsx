@@ -1,0 +1,65 @@
+import { useEffect, useRef, useState } from 'react';
+import { useDeviceApiClient } from '../device/useDeviceApiClient';
+import { HudButton } from '../hud/HudButton';
+import { StatusMessage } from '../hud/StatusMessage';
+import { useLocale } from '../i18n/LocaleProvider';
+import { errorCodeOf } from '../networks/useDeviceNetworks';
+import { loadChallenges, type ChallengeTarget, type RunningChallenge } from './hackingChallenge';
+
+/**
+ * Offers to go on with a challenge that still runs, for example after the browser was reloaded (SPEC-64). It shows
+ * nothing when none runs, when it is for a target of another page, or when the server does not answer.
+ */
+export function RunningChallengeOffer({
+  challengesHref,
+  nameOf,
+  isLostAccess,
+  onContinue,
+}: {
+  readonly challengesHref: string;
+  /** The name of a target of this page, or `null` for any other. */
+  readonly nameOf: (target: ChallengeTarget) => string | null;
+  readonly isLostAccess: (code: string) => boolean;
+  readonly onContinue: (running: RunningChallenge) => void;
+}) {
+  const { t } = useLocale();
+  const client = useDeviceApiClient();
+  const [running, setRunning] = useState<RunningChallenge | null>(null);
+  const isLostAccessRef = useRef(isLostAccess);
+  isLostAccessRef.current = isLostAccess;
+
+  useEffect(() => {
+    let active = true;
+    loadChallenges(client, challengesHref).then(
+      (challenges) => {
+        if (active) {
+          setRunning(challenges.running);
+        }
+      },
+      (error: unknown) => {
+        if (active) {
+          isLostAccessRef.current(errorCodeOf(error));
+        }
+      },
+    );
+    return () => {
+      active = false;
+    };
+  }, [client, challengesHref]);
+
+  const name = running === null ? null : nameOf(running.target);
+  return running === null || name === null ? null : (
+    <StatusMessage kind="warning">
+      <p>{t('hacking.stillRunning').replace('{0}', name)}</p>
+      <HudButton
+        variant="main"
+        onClick={() => {
+          setRunning(null);
+          onContinue(running);
+        }}
+      >
+        {t('hacking.continue')}
+      </HudButton>
+    </StatusMessage>
+  );
+}

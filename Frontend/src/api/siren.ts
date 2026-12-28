@@ -22,6 +22,7 @@ export const medicalChemistryLabRelation = 'urn:scifilarnetwork:rels:medical-che
 export const biochemistryLabRelation = 'urn:scifilarnetwork:rels:biochemistry-lab';
 export const technicalWorkbenchRelation = 'urn:scifilarnetwork:rels:technical-workbench';
 export const computerRelation = 'urn:scifilarnetwork:rels:computer';
+export const hackingChallengesRelation = 'urn:scifilarnetwork:rels:hacking-challenges';
 export const characterProductsRelation = 'urn:scifilarnetwork:rels:character-products';
 export const liveUpdatesRelation = 'urn:scifilarnetwork:rels:live-updates';
 export const mediaContentRelation = 'urn:scifilarnetwork:rels:media-content';
