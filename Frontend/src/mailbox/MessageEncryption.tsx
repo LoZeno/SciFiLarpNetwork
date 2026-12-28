@@ -85,7 +85,7 @@ export function MessageEncryption({
 
   return (
     <div className="front-panel">
-      <TitledPanel title={t('encryption.encryptAndSend')} className="encryption-panel">
+      <TitledPanel title={t('encryption.encryptAndSend')} className="minigame-panel">
         {failure !== null && (
           <StatusMessage kind="error">
             <p>

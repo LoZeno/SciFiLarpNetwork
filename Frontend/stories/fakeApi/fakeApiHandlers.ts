@@ -23,6 +23,7 @@ import { contactsPath, FakeContacts } from './fakeContacts';
 import { datapadsPath, FakeDatapads } from './fakeDatapads';
 import type { FakeCard, FakeCardIdentification } from './fakeCardIdentification';
 import { computerPath, encryptionRequestsPath, FakeEncryption } from './fakeEncryption';
+import { FakeHackingChallenges, hackingChallengesPath } from './fakeHackingChallenges';
 import { fakeItems, itemIdentificationPath, itemImagesPath } from './fakeItems';
 import { fakeSubstances, substanceIdentificationPath, substanceImagesPath } from './fakeSubstances';
 import { FakeMailbox, mailboxPath } from './fakeMailbox';
@@ -272,6 +273,24 @@ export function fakeApiHandlers(scenario: FakeApiScenario, theme: () => string):
       return HttpResponse.error();
     }
   };
+  const hackingChallenges = new FakeHackingChallenges(scenario.hackingChallenges);
+  for (const [request, interruption] of Object.entries(
+    scenario.hackingChallenges?.interruptions ?? {},
+  )) {
+    hackingChallenges.interrupt(request, interruption);
+  }
+  const answerHackingChallenges = async (request: Request): Promise<Response> => {
+    const path = new URL(request.url).pathname;
+    if (scenario.hackingChallenges?.keysPending === true && path.endsWith('/keys')) {
+      await delay('infinite');
+    }
+    const body = request.method === 'GET' ? null : await request.json();
+    try {
+      return hackingChallenges.answer(request.method, path, body);
+    } catch {
+      return HttpResponse.error();
+    }
+  };
   prepareArrivals(() => {
     scenario.arrivals?.messages?.forEach((message) => mailbox.deliver(message));
     scenario.arrivals?.stories?.forEach((story) => news.publish(story));
@@ -362,6 +381,8 @@ export function fakeApiHandlers(scenario: FakeApiScenario, theme: () => string):
     http.all(`*${encryptionRequestsPath}/*`, ({ request }) => answerEncryption(request)),
     http.all(`*${datapadsPath}`, ({ request }) => answerDatapads(request)),
     http.all(`*${datapadsPath}/*`, ({ request }) => answerDatapads(request)),
+    http.all(`*${hackingChallengesPath}`, ({ request }) => answerHackingChallenges(request)),
+    http.all(`*${hackingChallengesPath}/*`, ({ request }) => answerHackingChallenges(request)),
     ...cardIdentificationHandlers(
       fakeItems(scenario.items),
       scenario.items,

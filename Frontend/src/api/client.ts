@@ -14,6 +14,8 @@ export class ApiError extends Error {
     readonly status: number,
     readonly code: string,
     readonly details: ErrorDetails = {},
+    /** How long the server asks to wait before another try; `null` when it does not say. */
+    readonly retryAfterSeconds: number | null = null,
   ) {
     super(code);
     this.name = 'ApiError';
@@ -113,6 +115,12 @@ function errorDetails(value: unknown): ErrorDetails {
   );
 }
 
+/** The server sends whole seconds, never a date. */
+function retryAfterSeconds(headers: Headers): number | null {
+  const wait = headers.get('Retry-After');
+  return wait !== null && /^\d+$/.test(wait) ? Number(wait) : null;
+}
+
 export type ActionValue =
   | string
   | number
@@ -197,7 +205,12 @@ export function createApiClient(
         payload = null;
       }
 
-      throw new ApiError(response.status, errorCode(payload), errorDetails(payload));
+      throw new ApiError(
+        response.status,
+        errorCode(payload),
+        errorDetails(payload),
+        retryAfterSeconds(response.headers),
+      );
     }
 
     if (response.status === 204 || response.headers.get('content-length') === '0') {

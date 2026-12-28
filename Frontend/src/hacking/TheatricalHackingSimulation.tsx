@@ -30,6 +30,12 @@ interface HackingSimulationProps {
   /** Receives each accepted key in turn, never one that is faster than the cap. */
   readonly onAttempt: (challengeId: string, character: string) => Promise<HackingAttemptResult>;
   readonly onExpired: (challengeId: string) => void;
+  /** Names what is hacked, in place of the general heading. */
+  readonly heading?: string;
+  /** A message about the game that is under way, such as a weak signal. */
+  readonly notice?: string | null;
+  /** The player wants to give up; without it the game has no such button. */
+  readonly onGiveUp?: () => void;
   /** Shows the penalty characters and the hint, which only the demonstration page has. */
   readonly demonstration?: {
     readonly onRequestHint: (challengeId: string) => Promise<string>;
@@ -43,13 +49,14 @@ interface HackingSimulationProps {
 export function TheatricalHackingSimulation(props: HackingSimulationProps) {
   const { t } = useLocale();
   const { id, penaltyCharacters } = props.challenge;
+  const heading = props.heading ?? t('hacking.heading');
   return (
     <section className="hacking-simulation" aria-labelledby="hacking-heading">
       {areDistinctCharacters(penaltyCharacters) ? (
-        <Challenge key={id} {...props} />
+        <Challenge key={id} {...props} heading={heading} />
       ) : (
         <>
-          <Heading />
+          <Heading>{heading}</Heading>
           <p className="hacking-feedback" role="alert">
             {t('errors.requestFailed')}
           </p>
@@ -60,11 +67,11 @@ export function TheatricalHackingSimulation(props: HackingSimulationProps) {
 }
 
 /** A challenge that is already won when it starts, by a guarantee plug, has no game to show. */
-function Challenge(props: HackingSimulationProps) {
+function Challenge(props: HackingSimulationProps & { readonly heading: string }) {
   const [isWonAtOnce] = useState(props.challenge.outcome === 'succeeded');
   return isWonAtOnce ? (
     <>
-      <Heading />
+      <Heading>{props.heading}</Heading>
       <AccessGranted />
     </>
   ) : (
@@ -72,13 +79,21 @@ function Challenge(props: HackingSimulationProps) {
   );
 }
 
-function Heading() {
-  const { t } = useLocale();
-  return <h2 id="hacking-heading">{t('hacking.heading')}</h2>;
+function Heading({ children }: { readonly children: string }) {
+  return <h2 id="hacking-heading">{children}</h2>;
 }
 
-function HackingGame({ challenge, onAttempt, onExpired, demonstration }: HackingSimulationProps) {
+function HackingGame({
+  challenge,
+  onAttempt,
+  onExpired,
+  heading,
+  notice = null,
+  onGiveUp,
+  demonstration,
+}: HackingSimulationProps & { readonly heading: string }) {
   const { t } = useLocale();
+  const terminal = useRef<HTMLDivElement>(null);
   const { isTooFast, take } = useKeystrokeCap(challenge.maxKeystrokesPerSecond);
   const remainingSeconds = useCountdown(challenge.secondsLeft, challenge.outcome === 'active', () =>
     onExpired(challenge.id),
@@ -118,7 +133,6 @@ function HackingGame({ challenge, onAttempt, onExpired, demonstration }: Hacking
         }
 
         setHint(null);
-        setFeedback(result.outcome === 'succeeded' ? t('hacking.success') : t('hacking.progress'));
         if (result.outcome !== 'active') {
           queuedCharactersRef.current = [];
         }
@@ -152,13 +166,16 @@ function HackingGame({ challenge, onAttempt, onExpired, demonstration }: Hacking
   return (
     <>
       <div className="hacking-heading-row">
-        <Heading />
+        <Heading>{heading}</Heading>
         <p className="hacking-timer" aria-label={t('hacking.timeRemaining')}>
           {remainingSeconds}s
         </p>
       </div>
 
+      <TimeWarning secondsAtStart={challenge.secondsLeft} secondsLeft={remainingSeconds} />
+
       <HackingTerminal
+        ref={terminal}
         isActive={challenge.outcome === 'active'}
         isTooFast={isTooFast}
         prompt={t('hacking.focusPrompt')}
@@ -172,7 +189,15 @@ function HackingGame({ challenge, onAttempt, onExpired, demonstration }: Hacking
           max={challenge.requiredHits}
           value={challenge.hits}
         />
+        <p className="hacking-hits" role="status">
+          {t('hacking.hits')
+            .replace('{0}', String(challenge.hits))
+            .replace('{1}', String(challenge.requiredHits))}
+        </p>
       </div>
+      <p className="hacking-notice" role="status">
+        {notice}
+      </p>
 
       {demonstration !== undefined && (
         <PenaltyCharacters characters={challenge.penaltyCharacters} />
@@ -199,6 +224,20 @@ function HackingGame({ challenge, onAttempt, onExpired, demonstration }: Hacking
         isActive={isPlaying}
         onCharacter={(character) => void submitCharacter(character)}
       >
+        {onGiveUp !== undefined && (
+          <button
+            className="button button-secondary"
+            type="button"
+            disabled={!isPlaying}
+            onClick={() => {
+              // The question that follows gives the focus back to what had it, and a player who stays goes on typing.
+              terminal.current?.focus();
+              onGiveUp();
+            }}
+          >
+            {t('hacking.giveUp')}
+          </button>
+        )}
         {demonstration !== undefined && (
           <button
             className="button button-secondary"
@@ -211,6 +250,28 @@ function HackingGame({ challenge, onAttempt, onExpired, demonstration }: Hacking
         )}
       </HackingKeypad>
     </>
+  );
+}
+
+const warningSeconds = [10, 30];
+
+/** Tells screen readers that the time runs out; the timer itself changes too often to be read out. */
+function TimeWarning({
+  secondsAtStart,
+  secondsLeft,
+}: {
+  readonly secondsAtStart: number;
+  readonly secondsLeft: number;
+}) {
+  const { t } = useLocale();
+  const [atStart] = useState(secondsAtStart);
+  const passed = warningSeconds.find((seconds) => secondsLeft <= seconds && seconds < atStart);
+  const warning =
+    passed === undefined ? null : t('hacking.secondsLeft').replace('{0}', String(passed));
+  return (
+    <p className="visually-hidden" role="status">
+      {secondsLeft === 0 ? t('hacking.timeOver') : warning}
+    </p>
   );
 }
 

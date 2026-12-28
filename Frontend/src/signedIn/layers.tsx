@@ -39,6 +39,9 @@ export function useLayers(): Layers {
   return layers;
 }
 
+/** Whether another panel is in front of the one around, which can take no focus meanwhile. */
+export const BehindContext = createContext(false);
+
 function canTakeFocus(element: Element | null): element is HTMLElement {
   return element instanceof HTMLElement && element.isConnected && element !== document.body;
 }

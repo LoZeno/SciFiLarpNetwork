@@ -16,6 +16,25 @@ function sirenResponse(body: unknown, status = 200): Response {
 }
 
 describe('Siren API client', () => {
+  it.each([
+    ['90', 90],
+    ['Mon, 28 Dec 2026 12:00:00 GMT', null],
+    [null, null],
+  ])('reads the wait %s of a refusal in seconds', async (header, seconds) => {
+    const refusal = sirenResponse({ class: ['error'], properties: { code: 'errors.wait' } }, 409);
+    if (header !== null) {
+      refusal.headers.set('Retry-After', header);
+    }
+    const client = createApiClient(
+      createApiBaseUrl('/api', 'https://network.test'),
+      vi.fn<typeof fetch>().mockResolvedValue(refusal),
+    );
+
+    const error = await client.getResource('/api/v1').catch((caught: unknown) => caught);
+
+    expect(error instanceof ApiError ? error.retryAfterSeconds : error).toBe(seconds);
+  });
+
   it.each(apiLinkPolicyCases)('matches shared API link policy: $name', (testCase) => {
     const apiBase = new URL(testCase.apiBaseUrl);
     const basePath = apiBase.pathname;

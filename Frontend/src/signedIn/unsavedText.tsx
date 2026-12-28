@@ -11,6 +11,7 @@ import { NavigationType, useBlocker } from 'react-router-dom';
 import { HudButton } from '../hud/HudButton';
 import { StatusMessage } from '../hud/StatusMessage';
 import { useLocale } from '../i18n/LocaleProvider';
+import type { MessageKey } from '../i18n/messages';
 import { FrontLayer } from './FrontLayer';
 
 /** Saves the typed text; `false` keeps the player on the form, which says why. */
@@ -24,9 +25,23 @@ interface TypedText {
   readonly isSaving: () => boolean;
 }
 
+/** Something else that leaving ends, such as a game: there is nothing to save, only to go on with or give up. */
+export interface GivenUp {
+  readonly question: MessageKey;
+  readonly leave: MessageKey;
+  readonly stay: MessageKey;
+}
+
+interface HeldGame {
+  readonly words: GivenUp;
+  readonly giveUp: () => void;
+}
+
 interface UnsavedText {
   readonly leave: Leave;
-  hold(text: TypedText): () => void;
+  readonly leaveGame: Leave;
+  holdText(text: TypedText): () => void;
+  holdGame(game: HeldGame): () => void;
 }
 
 const UnsavedTextContext = createContext<UnsavedText | null>(null);
@@ -61,25 +76,52 @@ export function useLeave(): Leave {
 }
 
 /**
+ * Runs what would end a game in front of a page, after asking the player when one is running. The page stays, so its
+ * typed text is not asked about.
+ */
+export function useLeaveGame(): Leave {
+  return useUnsavedTextContext().leaveGame;
+}
+
+/**
  * Asks before anything loses the form's typed text, for as long as `isUnsaved`. While the form is saving it does not
  * ask, but waits for that save.
  */
 export function useUnsavedText(isUnsaved: boolean, text: TypedText): void {
-  const { hold } = useUnsavedTextContext();
+  const { holdText } = useUnsavedTextContext();
   const textRef = useRef(text);
   textRef.current = text;
 
   useEffect(
     () =>
       isUnsaved
-        ? hold({
+        ? holdText({
             save: () => textRef.current.save(),
             isSaving: () => textRef.current.isSaving(),
           })
         : undefined,
-    [hold, isUnsaved],
+    [holdText, isUnsaved],
   );
   useWarnBeforeUnload(isUnsaved);
+}
+
+/**
+ * Asks before anything ends what the player is doing, for as long as `isRunning`, in the words given. The question goes
+ * away by itself when that ends meanwhile, and the player stays. Unsaved text on the page behind is asked about next,
+ * when that is lost too.
+ * @param words Always the same object.
+ * @param giveUp Runs when the player chooses to leave, before they do.
+ */
+export function useAskBeforeGivingUp(isRunning: boolean, words: GivenUp, giveUp: () => void): void {
+  const { holdGame } = useUnsavedTextContext();
+  const giveUpRef = useRef(giveUp);
+  giveUpRef.current = giveUp;
+
+  useEffect(
+    () => (isRunning ? holdGame({ words, giveUp: () => giveUpRef.current() }) : undefined),
+    [holdGame, isRunning, words],
+  );
+  useWarnBeforeUnload(isRunning);
 }
 
 /**
@@ -103,17 +145,23 @@ export function useWarnBeforeUnload(isUnsaved: boolean): void {
 interface Leaving {
   readonly proceed: () => void;
   readonly stay: () => void;
+  /** Whether the page stays, and its typed text with it. */
+  readonly keepsText: boolean;
 }
 
 /** Holds back every way out of a form with unsaved text until the player has answered. */
 export function UnsavedTextGuard({ children }: { readonly children: ReactNode }) {
-  const held = useRef<TypedText | null>(null);
+  const heldText = useRef<TypedText | null>(null);
+  /** Played in front of the page, so it is asked about before the text behind it. */
+  const heldGame = useRef<HeldGame | null>(null);
+  const [askedGame, setAskedGame] = useState<GivenUp | null>(null);
   const [asked, setAsked] = useState<Leaving | null>(null);
   const [saving, setSaving] = useState<'none' | 'byQuestion' | 'byForm'>('none');
 
   /** Read at the moment the player leaves: the form may be done before the screen has been drawn again. */
-  const noteFormSave = useCallback(() => {
-    if (held.current?.isSaving()) {
+  const noteWhatIsHeld = useCallback(() => {
+    setAskedGame(heldGame.current?.words ?? null);
+    if (heldGame.current === null && heldText.current?.isSaving()) {
       setSaving((current) => (current === 'none' ? 'byForm' : current));
     }
   }, []);
@@ -121,38 +169,68 @@ export function UnsavedTextGuard({ children }: { readonly children: ReactNode })
   /** A `POP` is always the player's own Back or Forward, even to a page the application had once sent them to. */
   const blocker = useBlocker(({ nextLocation, historyAction }) => {
     const isForced = historyAction !== NavigationType.Pop && isSentOn(nextLocation.state);
-    const isHeldBack = held.current !== null && !isForced;
+    const isHeldBack = (heldGame.current ?? heldText.current) !== null && !isForced;
     if (isHeldBack) {
-      noteFormSave();
+      noteWhatIsHeld();
     }
     return isHeldBack;
   });
 
-  const hold = useCallback((text: TypedText) => {
-    held.current = text;
+  const holdText = useCallback((text: TypedText) => {
+    heldText.current = text;
     return () => {
-      if (held.current === text) {
-        held.current = null;
+      if (heldText.current === text) {
+        heldText.current = null;
       }
     };
   }, []);
 
-  const leave = useCallback<Leave>(
-    (proceed) => {
-      if (held.current === null) {
-        proceed();
-      } else {
-        noteFormSave();
-        heldPageChange.current?.stay();
-        setAsked({ proceed, stay: () => undefined });
+  const holdGame = useCallback((game: HeldGame) => {
+    heldGame.current = game;
+    return () => {
+      if (heldGame.current === game) {
+        heldGame.current = null;
+        stayRef.current();
       }
+    };
+  }, []);
+
+  const askFirst = useCallback(
+    (proceed: () => void, keepsText: boolean) => {
+      noteWhatIsHeld();
+      heldPageChange.current?.stay();
+      setAsked({ proceed, stay: () => undefined, keepsText });
     },
-    [noteFormSave],
+    [noteWhatIsHeld],
   );
 
-  const [context] = useState<UnsavedText>(() => ({ leave, hold }));
+  const leave = useCallback<Leave>(
+    (proceed) => {
+      if ((heldGame.current ?? heldText.current) === null) {
+        proceed();
+      } else {
+        askFirst(proceed, false);
+      }
+    },
+    [askFirst],
+  );
+
+  const leaveGame = useCallback<Leave>(
+    (proceed) => {
+      if (heldGame.current === null) {
+        proceed();
+      } else {
+        askFirst(proceed, true);
+      }
+    },
+    [askFirst],
+  );
+
+  const [context] = useState<UnsavedText>(() => ({ leave, leaveGame, holdText, holdGame }));
   const pageChange: Leaving | null =
-    blocker.state === 'blocked' ? { proceed: blocker.proceed, stay: blocker.reset } : null;
+    blocker.state === 'blocked'
+      ? { proceed: blocker.proceed, stay: blocker.reset, keepsText: false }
+      : null;
   const leaving = pageChange ?? asked;
   /** The player can choose another way out while the question is open or the text is being saved: the last one wins. */
   const heldPageChange = useRef(pageChange);
@@ -165,16 +243,33 @@ export function UnsavedTextGuard({ children }: { readonly children: ReactNode })
     lastLeaving.current?.stay();
   }
 
+  const stayRef = useRef(stay);
+  stayRef.current = stay;
+
   function proceed() {
-    held.current = null;
     setAsked(null);
     lastLeaving.current?.proceed();
   }
 
-  async function saveAndLeave() {
-    const isSaved = (await held.current?.save()) ?? true;
-    if (isSaved) {
+  function giveUpAndLeave() {
+    heldGame.current?.giveUp();
+    heldGame.current = null;
+    if (heldText.current === null || lastLeaving.current?.keepsText) {
       proceed();
+    } else {
+      noteWhatIsHeld();
+    }
+  }
+
+  function leaveText() {
+    heldText.current = null;
+    proceed();
+  }
+
+  async function saveAndLeave() {
+    const isSaved = heldText.current === null || (await heldText.current.save());
+    if (isSaved) {
+      leaveText();
     } else {
       stay();
     }
@@ -201,10 +296,15 @@ export function UnsavedTextGuard({ children }: { readonly children: ReactNode })
     <UnsavedTextContext value={context}>
       {children}
       <UnsavedTextQuestion
-        open={isLeaving && saving !== 'byForm'}
+        open={isLeaving && askedGame === null && saving !== 'byForm'}
         saving={saving === 'byQuestion'}
         onSave={() => setSaving('byQuestion')}
-        onDiscard={proceed}
+        onDiscard={leaveText}
+        onStay={stay}
+      />
+      <GivingUpQuestion
+        words={isLeaving ? askedGame : null}
+        onLeave={giveUpAndLeave}
         onStay={stay}
       />
     </UnsavedTextContext>
@@ -249,6 +349,38 @@ function UnsavedTextQuestion({
           </HudButton>
         </div>
       </StatusMessage>
+    </FrontLayer>
+  );
+}
+
+function GivingUpQuestion({
+  words,
+  onLeave,
+  onStay,
+}: {
+  /** `null` while nothing is asked. */
+  readonly words: GivenUp | null;
+  readonly onLeave: () => void;
+  readonly onStay: () => void;
+}) {
+  const { t } = useLocale();
+  return (
+    <FrontLayer
+      open={words !== null}
+      size="question"
+      label={words === null ? '' : t(words.question)}
+      onDismiss={onStay}
+    >
+      {words !== null && (
+        <StatusMessage kind="warning" word={t(words.question)}>
+          <div className="form-buttons">
+            <HudButton variant="main" onClick={onStay}>
+              {t(words.stay)}
+            </HudButton>
+            <HudButton onClick={onLeave}>{t(words.leave)}</HudButton>
+          </div>
+        </StatusMessage>
+      )}
     </FrontLayer>
   );
 }

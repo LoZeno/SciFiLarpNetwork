@@ -331,6 +331,24 @@ describe('theatrical hacking simulation control', () => {
       expect(screen.getByLabelText('Time remaining').textContent).toBe('39s');
     });
 
+    it('never ends later because of newer seconds of the server', async () => {
+      const simulation = (secondsLeft: number) => (
+        <LocaleProvider>
+          <TheatricalHackingSimulation
+            challenge={createChallenge({ secondsLeft })}
+            onAttempt={attemptsAnswering()}
+            onExpired={vi.fn()}
+          />
+        </LocaleProvider>
+      );
+      const { rerender } = render(simulation(60));
+      await pass(10_000);
+      rerender(simulation(55));
+      await pass(1_000);
+
+      expect(screen.getByLabelText('Time remaining').textContent).toBe('49s');
+    });
+
     it('tells the owner of the challenge once that the time is over', async () => {
       const onExpired = vi.fn();
       renderSimulation({ challenge: { secondsLeft: 2 }, onExpired });
