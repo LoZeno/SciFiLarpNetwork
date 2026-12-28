@@ -60,15 +60,15 @@ internal sealed class HackingChallengeStarts(
         }
 
         if (targets.FirstOrDefault(target => target.Kind == start.Target) is not { } target
-            || await target.FindAsync(session, actor, start.TargetId, cancellationToken) is not { } targetLevel)
+            || await target.FindAsync(session, actor, start.TargetId, cancellationToken) is not { } targetState)
         {
             return await RefusedUnlessRepeatedAsync(session, request, StartAttempt.Refused(ChallengeRefusal.TargetNotFound),
                 cancellationToken);
         }
 
-        return HackingChallengeRules.Difficulty(targetLevel.Level, targetLevel.Bonus) == 0
+        return HackingChallengeRules.Difficulty(targetState.Level, targetState.Bonus) == 0
             ? await TryOpenUnprotectedAsync(session, actor, start, request, target, cancellationToken)
-            : await TryStartChallengeAsync(session, actor, start, request, target, targetLevel, characterLevel, cancellationToken);
+            : await TryStartChallengeAsync(session, actor, start, request, target, targetState, characterLevel, cancellationToken);
     }
 
     public async Task<ChallengeStartClosure> CloseAsync(ChallengeActor actor, Guid requestId, CancellationToken cancellationToken)
@@ -92,7 +92,7 @@ internal sealed class HackingChallengeStarts(
     }
 
     private async Task<StartAttempt?> TryStartChallengeAsync(IDocumentSession session, ChallengeActor actor,
-        ChallengeStart start, ClientRequest request, IChallengeTarget target, ChallengeTargetLevel targetLevel,
+        ChallengeStart start, ClientRequest request, IChallengeTarget target, ChallengeTargetState targetState,
         int characterLevel, CancellationToken cancellationToken)
     {
         await ends.EndIfOverAsync(actor.CharacterId, cancellationToken);
@@ -106,7 +106,7 @@ internal sealed class HackingChallengeStarts(
 
         var challengeId = Guid.NewGuid();
         session.CorrelationId = challengeId.ToString("D");
-        var difficulty = HackingChallengeRules.Difficulty(targetLevel.Level, targetLevel.Bonus);
+        var difficulty = HackingChallengeRules.Difficulty(targetState.Level, targetState.Bonus);
         var plug = await ApplyPlugAsync(session, start.PlugCode,
             new PlugChallenge(challengeId, actor.CharacterId, characterLevel, start.Target, difficulty), cancellationToken);
         if (plug?.Refusal is { } plugRefusal)
@@ -117,12 +117,13 @@ internal sealed class HackingChallengeStarts(
         }
 
         var settings = await hackingSettings.GetAsync(cancellationToken);
-        stream.AppendOne(Started(actor, start, targetLevel, challengeId, characterLevel, plug?.Plug, settings, now));
+        var started = Started(actor, start, targetState, challengeId, characterLevel, plug?.Plug, settings, now);
+        stream.AppendOne(started);
         if (plug?.Plug?.Power.Kind == PlugKind.Guarantee)
         {
             await target.OpenAsync(session, actor, start.TargetId, challengeId, cancellationToken);
             stream.AppendOne(new HackingChallengeEnded(challengeId, actor.CharacterId, start.Target, start.TargetId,
-                ChallengeOutcome.Succeeded, Failure: null, CooldownUntilUtc: null, now));
+                ChallengeFacts.Of(started), ChallengeOutcome.Succeeded, Failure: null, CooldownUntilUtc: null, now));
         }
 
         requests.SaveResult(session, request, new SavedClientRequest(challengeId, ChallengeStarted));
@@ -134,7 +135,7 @@ internal sealed class HackingChallengeStarts(
         CancellationToken cancellationToken) =>
         string.IsNullOrWhiteSpace(code) ? null : await plugs.ApplyAsync(session, code, challenge, cancellationToken);
 
-    private static HackingChallengeStarted Started(ChallengeActor actor, ChallengeStart start, ChallengeTargetLevel target,
+    private static HackingChallengeStarted Started(ChallengeActor actor, ChallengeStart start, ChallengeTargetState target,
         Guid challengeId, int characterLevel, AppliedPlug? plug, GameSettingsSection<HackingSettings> settings,
         DateTimeOffset now)
     {
@@ -147,8 +148,8 @@ internal sealed class HackingChallengeStarts(
             values.PenaltyCharacterCount,
             now.AddSeconds(HackingRules.DurationSeconds(values, effectiveLevel)));
         return new HackingChallengeStarted(challengeId, actor.CharacterId, actor.CharacterSessionId, actor.NetworkId,
-            actor.DeviceId, start.Target, start.TargetId, target.Level, target.Bonus, difficulty, characterLevel,
-            effectiveLevel, plug?.PlugId, plug?.Name, values, settings.Version, terms,
+            actor.DeviceId, start.Target, start.TargetId, target.Name, target.DatapadId, target.Level, target.Bonus,
+            difficulty, characterLevel, effectiveLevel, plug?.PlugId, plug?.Name, values, settings.Version, terms,
             ChallengeCharacters.Draw(values.PenaltyCharacterCount), now);
     }
 

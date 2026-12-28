@@ -24,7 +24,7 @@ public interface IChallengeTarget
     /// Level 0 and no bonus for a target that is not protected or is already open to this character, which then needs no
     /// challenge; <see langword="null"/> only when the target is gone or out of reach.
     /// </returns>
-    Task<ChallengeTargetLevel?> FindAsync(IDocumentSession session, ChallengeActor actor, Guid targetId,
+    Task<ChallengeTargetState?> FindAsync(IDocumentSession session, ChallengeActor actor, Guid targetId,
         CancellationToken cancellationToken);
 
     /// <summary>

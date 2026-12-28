@@ -17,7 +17,7 @@ public sealed class ChallengeTargets
 {
     private static readonly HackingTarget[] Kinds = [HackingTarget.Datapad, HackingTarget.Network, HackingTarget.TrackedHacker];
 
-    private readonly ConcurrentDictionary<Guid, ChallengeTargetLevel> levels = [];
+    private readonly ConcurrentDictionary<Guid, ChallengeTargetState> states = [];
     private readonly ConcurrentDictionary<Guid, bool> unsavable = [];
     private Func<Task>? beforeNextFind;
 
@@ -29,16 +29,17 @@ public sealed class ChallengeTargets
         }
     }
 
-    public Guid Add(int level, int bonus = 0)
+    public Guid Add(int level, int bonus = 0, string name = "Vault")
     {
         var targetId = Guid.NewGuid();
-        Change(targetId, level, bonus);
+        Change(targetId, level, bonus, name);
         return targetId;
     }
 
-    public void Change(Guid targetId, int level, int bonus = 0) => levels[targetId] = new ChallengeTargetLevel(level, bonus);
+    public void Change(Guid targetId, int level, int bonus = 0, string name = "Vault") =>
+        states[targetId] = new ChallengeTargetState(name, level, bonus);
 
-    public void Remove(Guid targetId) => levels.TryRemove(targetId, out _);
+    public void Remove(Guid targetId) => states.TryRemove(targetId, out _);
 
     /// <summary>Makes every opening of the target fail to save, once its stream is occupied.</summary>
     public void MakeUnsavable(Guid targetId) => unsavable[targetId] = true;
@@ -48,7 +49,7 @@ public sealed class ChallengeTargets
 
     public void Clear()
     {
-        levels.Clear();
+        states.Clear();
         unsavable.Clear();
         beforeNextFind = null;
     }
@@ -61,23 +62,25 @@ public sealed class ChallengeTargets
             new ConditionCreated(targetId, name, name, "Stands for what a success opens", DateTimeOffset.UtcNow));
     }
 
-    private async Task<ChallengeTargetLevel?> FindAsync(Guid targetId)
+    private async Task<ChallengeTargetState?> FindAsync(Guid targetId)
     {
         if (Interlocked.Exchange(ref beforeNextFind, null) is { } action)
         {
             await action();
         }
 
-        return levels.GetValueOrDefault(targetId);
+        return states.GetValueOrDefault(targetId);
     }
 
     private sealed class Target(HackingTarget kind, ChallengeTargets targets) : IChallengeTarget
     {
         public HackingTarget Kind => kind;
 
-        public Task<ChallengeTargetLevel?> FindAsync(IDocumentSession session, ChallengeActor actor, Guid targetId,
+        public async Task<ChallengeTargetState?> FindAsync(IDocumentSession session, ChallengeActor actor, Guid targetId,
             CancellationToken cancellationToken) =>
-            targets.FindAsync(targetId);
+            await targets.FindAsync(targetId) is { } state
+                ? state with { DatapadId = kind == HackingTarget.Datapad ? targetId : null }
+                : null;
 
         public async Task OpenAsync(IDocumentSession session, ChallengeActor actor, Guid targetId, Guid? challengeId,
             CancellationToken cancellationToken)

@@ -34,6 +34,9 @@ using SciFiLarpNetwork.Backend.Application.GameSettings;
 using SciFiLarpNetwork.Backend.Application.HackingChallenges;
 using SciFiLarpNetwork.Backend.Domain.Events.HackingChallengeEvents;
 using SciFiLarpNetwork.Backend.Infrastructure.HackingChallenges;
+using SciFiLarpNetwork.Backend.Application.HackingLog;
+using SciFiLarpNetwork.Backend.Infrastructure.HackingLog;
+using SciFiLarpNetwork.Backend.Infrastructure.HackingLog.HackingLogDocuments;
 using SciFiLarpNetwork.Backend.Application.HackingPlugs;
 using SciFiLarpNetwork.Backend.Application.HackingPlugs.PlugCards;
 using SciFiLarpNetwork.Backend.Domain.Events.HackingPlugEvents;
@@ -187,6 +190,8 @@ public static class DependencyInjection
             provider.GetRequiredKeyedService<ICardTemplateService<PlugCardDocument>>(CardTemplateKeys.Plug),
             provider.GetRequiredService<TimeProvider>(),
             provider.GetRequiredService<ILogger<PlugCardPrintService>>()));
+        services.AddSingleton<IHackingLogService, HackingLogService>();
+        services.TryAddSingleton<IHackingLogNotifications, NoHackingLogNotifications>();
         services.AddSingleton<HackingChallengeEnds>();
         services.AddSingleton<HackingChallengeStarts>();
         services.AddSingleton<IHackingChallengeService, HackingChallengeService>();
@@ -613,6 +618,12 @@ public static class DependencyInjection
             // Every group of keys decides on the character's latest challenge, and its answer is read right after it.
             options.Projections.Add<HackingChallengeProjection>(ProjectionLifecycle.Inline);
 
+            // A client that reloads when HackingLogSubscription announces an entry always finds it.
+            options.Projections.Add<HackingLogProjection>(ProjectionLifecycle.Inline);
+
+            // Every page is ordered by time, and most are limited to the days of one event.
+            options.Schema.For<HackingLogEntryDocument>().Index(entry => entry.OccurredAtUtc);
+
             options.Events.AddEventType<MedicalAnalysisStarted>();
             options.Events.AddEventType<MedicalAnalysisStopped>();
 
@@ -810,6 +821,7 @@ public static class DependencyInjection
         .AddSubscriptionWithServices<PlayerLiveSubscription>(ServiceLifetime.Singleton)
         .AddSubscriptionWithServices<WorkbenchProductSubscription>(ServiceLifetime.Singleton)
         .AddSubscriptionWithServices<HackingPlugSubscription>(ServiceLifetime.Singleton)
+        .AddSubscriptionWithServices<HackingLogSubscription>(ServiceLifetime.Singleton)
         .AddAsyncDaemon(DaemonMode.Solo);
 
         services.TryAddSingleton<IEventActorContext, BackgroundEventActorContext>();

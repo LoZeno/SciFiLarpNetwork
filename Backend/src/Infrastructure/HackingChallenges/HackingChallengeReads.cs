@@ -22,8 +22,8 @@ internal static class HackingChallengeReads
                 .Max();
 
         public HackingChallengeEnded EndedAs(ChallengeOutcome outcome, DateTimeOffset endedAtUtc) =>
-            new(challenge.ChallengeId, challenge.CharacterId, challenge.Target, challenge.TargetId, outcome,
-                Failure: null, CooldownUntilUtc: null, endedAtUtc);
+            new(challenge.ChallengeId, challenge.CharacterId, challenge.Target, challenge.TargetId, challenge.Facts,
+                outcome, Failure: null, CooldownUntilUtc: null, endedAtUtc);
 
         public HackingChallengeEnded FailedBy(ChallengeFailure failure, DateTimeOffset endedAtUtc) =>
             challenge.EndedAs(ChallengeOutcome.Failed, endedAtUtc) with

@@ -14,6 +14,7 @@ public sealed record HackingChallengeDocument(
     Guid CharacterSessionId,
     HackingTarget Target,
     Guid TargetId,
+    ChallengeFacts Facts,
     int Bonus,
     int Difficulty,
     HackingSettings Settings,

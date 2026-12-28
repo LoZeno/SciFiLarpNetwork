@@ -147,7 +147,8 @@ internal sealed class HackingChallengeTestData(AdministratorAuthenticationFactor
         await using var session = factory.Services.GetRequiredService<IDocumentStore>().LightweightSession();
         session.Events.Append(HackingChallengeRules.StreamId(started.CharacterId),
             new HackingChallengeEnded(started.ChallengeId, started.CharacterId, started.Target, started.TargetId,
-                ChallengeOutcome.Failed, ChallengeFailure.OutOfTime, CooldownUntilUtc: null, started.Terms.DeadlineUtc));
+                ChallengeFacts.Of(started), ChallengeOutcome.Failed, ChallengeFailure.OutOfTime, CooldownUntilUtc: null,
+                started.Terms.DeadlineUtc));
         await session.SaveChangesAsync(Token);
     }
 

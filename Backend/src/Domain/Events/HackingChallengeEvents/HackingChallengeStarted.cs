@@ -8,6 +8,8 @@ namespace SciFiLarpNetwork.Backend.Domain.Events.HackingChallengeEvents;
 /// <param name="CharacterSessionId">The only session that may play it.</param>
 /// <param name="NetworkId">The network the character was signed in to, when there was one.</param>
 /// <param name="DeviceId">The device the character was signed in on, when there was one.</param>
+/// <param name="TargetName">What game masters know the target by, for the hacking log.</param>
+/// <param name="DatapadId">The datapad the target is, or is in, when there is one.</param>
 /// <param name="Bonus">What the feature added to the level of the target.</param>
 /// <param name="Difficulty">The level of the target with the bonus.</param>
 /// <param name="CharacterLevel">The hacking level, or the cybersecurity level when a hacker is tracked.</param>
@@ -23,6 +25,8 @@ public sealed record HackingChallengeStarted(
     Guid? DeviceId,
     HackingTarget Target,
     Guid TargetId,
+    string TargetName,
+    Guid? DatapadId,
     int TargetLevel,
     int Bonus,
     int Difficulty,
