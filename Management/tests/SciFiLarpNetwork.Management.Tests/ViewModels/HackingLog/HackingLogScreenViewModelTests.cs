@@ -219,16 +219,20 @@ public sealed class HackingLogScreenViewModelTests
     }
 
     [Fact]
-    public async Task ChangingTheLanguageDuringTheFirstLoadStillOpensTheWholeScreen()
+    public void ChangingTheLanguageDuringTheFirstLoadStillOpensTheWholeScreen()
     {
-        var slow = new TaskCompletionSource();
-        var api = new FakeHackingLogApi { LogDelay = slow.Task };
+        // Without a context each load goes on inside its own SetResult, so they end in a known order.
+        SynchronizationContext.SetSynchronizationContext(null);
+        var first = new TaskCompletionSource();
+        var second = new TaskCompletionSource();
+        var api = new FakeHackingLogApi { LogDelay = first.Task };
         var screen = Create(api);
-        var loading = screen.LoadAsync();
+        _ = screen.LoadAsync();
+        api.LogDelay = second.Task;
         screen.Locale = "it";
 
-        slow.SetResult();
-        await loading;
+        first.SetResult();
+        second.SetResult();
 
         Assert.Equal((null, FakeHackingLogApi.LiveHref, 3), (screen.StatusMessage, api.ListeningTo, screen.Networks.Count));
     }
