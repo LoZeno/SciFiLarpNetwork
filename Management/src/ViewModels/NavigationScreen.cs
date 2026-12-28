@@ -23,5 +23,6 @@ public enum NavigationScreen
     Devices,
     GameSettings,
     WorkbenchProducts,
-    HackingPlugs
+    HackingPlugs,
+    HackingLog
 }

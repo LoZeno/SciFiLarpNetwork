@@ -1933,6 +1933,7 @@
   "hackingLog.gameMasters": "Game masters",
   "hackingLog.findCharacter": "Find a character",
   "hackingLog.findCharacterPlaceholder": "Name or number",
+  "hackingLog.charactersFound": "Characters found: {0}. Choose one under “{1}”.",
   "hackingLog.noCharacters": "No character found.",
   "hackingLog.character": "Character",
   "hackingLog.network": "Network",

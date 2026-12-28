@@ -1,0 +1,183 @@
+<UserControl
+    x:Class="SciFiLarpNetwork.Management.Views.HackingLog.HackingLogScreenView"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:conv="using:SciFiLarpNetwork.Management.Views.Converters"
+    xmlns:vm="using:SciFiLarpNetwork.Management.ViewModels.HackingLog"
+    x:DataType="vm:HackingLogScreenViewModel">
+  <UserControl.Styles>
+    <Style Selector="StackPanel.filter">
+      <Setter Property="Width" Value="156" />
+      <Setter Property="Spacing" Value="2" />
+    </Style>
+    <Style Selector="StackPanel.search">
+      <Setter Property="Width" Value="240" />
+      <Setter Property="Spacing" Value="2" />
+    </Style>
+    <Style Selector="ComboBox">
+      <Setter Property="HorizontalAlignment" Value="Stretch" />
+    </Style>
+    <Style Selector="ComboBox TextBlock">
+      <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+    </Style>
+  </UserControl.Styles>
+  <DockPanel>
+    <StackPanel DockPanel.Dock="Top" Spacing="8">
+      <TextBlock Classes="heading" Text="{Binding Heading, Converter={x:Static conv:UpperCaseConverter.Instance}}" />
+      <TextBlock
+          AutomationProperties.LiveSetting="Polite"
+          IsVisible="{Binding HasStatusMessage}"
+          Text="{Binding StatusMessage}"
+          TextWrapping="Wrap" />
+      <TextBlock
+          AutomationProperties.LiveSetting="Polite"
+          IsVisible="{Binding HasLiveUpdatesNote}"
+          Text="{Binding LiveUpdatesNote}"
+          TextWrapping="Wrap" />
+      <WrapPanel ItemSpacing="8" LineSpacing="6">
+        <StackPanel Classes="filter">
+          <TextBlock Text="{Binding EventLabel}" />
+          <ComboBox
+              Name="EventBox"
+              AutomationProperties.Name="{Binding EventLabel}"
+              ItemsSource="{Binding Events}"
+              SelectedItem="{Binding SelectedEvent, Mode=TwoWay}"
+              ToolTip.Tip="{Binding SelectedEvent.DisplayName}" />
+        </StackPanel>
+        <StackPanel Classes="filter">
+          <TextBlock Text="{Binding DayLabel}" />
+          <ComboBox
+              Name="DayBox"
+              AutomationProperties.Name="{Binding DayLabel}"
+              ItemsSource="{Binding Days}"
+              SelectedItem="{Binding SelectedDay, Mode=TwoWay}"
+              ToolTip.Tip="{Binding SelectedDay.DisplayName}" />
+        </StackPanel>
+        <StackPanel Classes="filter">
+          <TextBlock Text="{Binding NetworkLabel}" />
+          <ComboBox
+              Name="NetworkBox"
+              AutomationProperties.Name="{Binding NetworkLabel}"
+              ItemsSource="{Binding Networks}"
+              SelectedItem="{Binding SelectedNetwork, Mode=TwoWay}"
+              ToolTip.Tip="{Binding SelectedNetwork.DisplayName}" />
+        </StackPanel>
+        <StackPanel Classes="filter">
+          <TextBlock Text="{Binding KindLabel}" />
+          <ComboBox
+              Name="KindBox"
+              AutomationProperties.Name="{Binding KindLabel}"
+              ItemsSource="{Binding KindOptions}"
+              SelectedItem="{Binding SelectedKind, Mode=TwoWay}"
+              ToolTip.Tip="{Binding SelectedKind.DisplayName}" />
+        </StackPanel>
+        <StackPanel Classes="filter">
+          <TextBlock Text="{Binding ActorLabel}" />
+          <ComboBox
+              Name="ActorBox"
+              AutomationProperties.Name="{Binding ActorLabel}"
+              ItemsSource="{Binding Actors}"
+              SelectedItem="{Binding SelectedActor, Mode=TwoWay}"
+              ToolTip.Tip="{Binding SelectedActor.DisplayName}" />
+        </StackPanel>
+        <StackPanel Classes="search">
+          <TextBlock Text="{Binding FindCharacterLabel}" />
+          <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+            <TextBox
+                Grid.Column="0"
+                AutomationProperties.Name="{Binding FindCharacterLabel}"
+                PlaceholderText="{Binding FindCharacterPlaceholderLabel}"
+                Text="{Binding CharacterSearch, Mode=TwoWay}">
+              <TextBox.KeyBindings>
+                <KeyBinding Command="{Binding FindCharactersCommand}" Gesture="Enter" />
+              </TextBox.KeyBindings>
+            </TextBox>
+            <Button
+                Grid.Column="1"
+                AutomationProperties.Name="{Binding FindCharacterLabel}"
+                Command="{Binding FindCharactersCommand}"
+                Content="{Binding SearchLabel}" />
+          </Grid>
+        </StackPanel>
+        <StackPanel Classes="search">
+          <TextBlock Text="{Binding TargetSearchLabel}" />
+          <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+            <TextBox
+                Grid.Column="0"
+                AutomationProperties.Name="{Binding TargetSearchLabel}"
+                Text="{Binding TargetSearch, Mode=TwoWay}">
+              <TextBox.KeyBindings>
+                <KeyBinding Command="{Binding SearchCommand}" Gesture="Enter" />
+              </TextBox.KeyBindings>
+            </TextBox>
+            <Button Grid.Column="1" Command="{Binding SearchCommand}" Content="{Binding SearchLabel}" />
+          </Grid>
+        </StackPanel>
+      </WrapPanel>
+      <TextBlock
+          AutomationProperties.LiveSetting="Polite"
+          IsVisible="{Binding HasCharacterSearchMessage}"
+          Text="{Binding CharacterSearchMessage}"
+          TextWrapping="Wrap" />
+      <TextBlock IsVisible="{Binding HasFilterNote}" Text="{Binding FilterNote}" TextWrapping="Wrap" />
+    </StackPanel>
+    <WrapPanel DockPanel.Dock="Bottom" Margin="0,8,0,0" ItemSpacing="8" LineSpacing="8">
+      <Button Command="{Binding PreviousCommand}" Content="{Binding PreviousLabel}" />
+      <TextBlock VerticalAlignment="Center" Text="{Binding PageText}" TextWrapping="Wrap" />
+      <Button Command="{Binding NextCommand}" Content="{Binding NextLabel}" />
+      <Button Command="{Binding ReloadCommand}" Content="{Binding ReloadLabel}" />
+      <Button Command="{Binding ClearFiltersCommand}" Content="{Binding ClearFiltersLabel}" />
+    </WrapPanel>
+    <Grid Margin="0,8,0,0" ColumnDefinitions="3*,2*" ColumnSpacing="24">
+      <DockPanel Grid.Column="0">
+        <TextBlock
+            DockPanel.Dock="Top"
+            IsVisible="{Binding HasPlaceholder}"
+            Text="{Binding Placeholder}"
+            TextWrapping="Wrap" />
+        <ListBox
+            Name="EntryList"
+            AutomationProperties.Name="{Binding Heading}"
+            ItemsSource="{Binding Entries}"
+            SelectedItem="{Binding SelectedEntry, Mode=TwoWay}">
+          <ListBox.ItemTemplate>
+            <DataTemplate x:DataType="vm:HackingLogListItem">
+              <StackPanel AutomationProperties.Name="{Binding DisplayName}" Spacing="2">
+                <TextBlock Text="{Binding Time}" TextWrapping="Wrap" />
+                <TextBlock FontWeight="SemiBold" Text="{Binding Kind}" TextWrapping="Wrap" />
+                <TextBlock Text="{Binding WhoActed}" TextWrapping="Wrap" />
+                <TextBlock Text="{Binding Target}" TextWrapping="Wrap" />
+                <TextBlock IsVisible="{Binding HasPlace}" Text="{Binding Place}" TextWrapping="Wrap" />
+                <TextBlock IsVisible="{Binding HasLevels}" Text="{Binding Levels}" TextWrapping="Wrap" />
+              </StackPanel>
+            </DataTemplate>
+          </ListBox.ItemTemplate>
+        </ListBox>
+      </DockPanel>
+      <DockPanel Grid.Column="1">
+        <TextBlock DockPanel.Dock="Top" Classes="heading" Text="{Binding DetailsHeading, Converter={x:Static conv:UpperCaseConverter.Instance}}" />
+        <TextBlock
+            Margin="0,8"
+            DockPanel.Dock="Top"
+            IsVisible="{Binding HasDetailsPlaceholder}"
+            Text="{Binding DetailsPlaceholder}"
+            TextWrapping="Wrap" />
+        <ScrollViewer Margin="0,8,0,0" HorizontalScrollBarVisibility="Disabled" IsVisible="{Binding HasDetails}">
+          <StackPanel Margin="0,0,12,0" Spacing="8">
+            <ItemsControl Name="DetailList" AutomationProperties.Name="{Binding DetailsHeading}" ItemsSource="{Binding Details}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:HackingLogDetailLine">
+                  <StackPanel Margin="0,0,0,6">
+                    <TextBlock FontWeight="SemiBold" Text="{Binding Label}" TextWrapping="Wrap" />
+                    <SelectableTextBlock Text="{Binding Value}" TextWrapping="Wrap" />
+                  </StackPanel>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <Button Command="{Binding ShowBreachCommand}" Content="{Binding ShowBreachLabel}" IsVisible="{Binding HasBreach}" />
+          </StackPanel>
+        </ScrollViewer>
+      </DockPanel>
+    </Grid>
+  </DockPanel>
+</UserControl>
