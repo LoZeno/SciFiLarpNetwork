@@ -25,12 +25,15 @@ export const sampleTarget: HackedTarget = {
 /** Stands in for the page of a feature that lets the player hack something, until there is a real one. */
 export function HackingTargetPage({
   target = sampleTarget,
+  otherTarget,
   words,
   scanner,
   onOpened = () => undefined,
   onGone = () => undefined,
 }: {
   readonly target?: HackedTarget;
+  /** Adds a second button, for a page with more than one target. */
+  readonly otherTarget?: HackedTarget;
   readonly words?: ChallengeWords;
   readonly scanner?: QrScanner;
   readonly onOpened?: () => void;
@@ -41,8 +44,10 @@ export function HackingTargetPage({
   const [open, setOpen] = useState(false);
   const [isGone, setIsGone] = useState(true);
   const [continued, setContinued] = useState<string | null>(null);
+  const [hacked, setHacked] = useState(target);
   const challengesHref = characterLink(character, hackingChallengesRelation) ?? '';
-  function openPanel(running: string | null) {
+  function openPanel(next: HackedTarget, running: string | null) {
+    setHacked(next);
     setContinued(running);
     setIsGone(false);
     setOpen(true);
@@ -54,15 +59,18 @@ export function HackingTargetPage({
           challengesHref={challengesHref}
           nameOf={({ kind, id }) => (kind === target.kind && id === target.id ? target.name : null)}
           isLostAccess={isLostAccess}
-          onContinue={({ href }) => openPanel(href)}
+          onContinue={({ href }) => openPanel(target, href)}
         />
       )}
-      <HudButton variant="main" onClick={() => openPanel(null)}>
+      <HudButton variant="main" onClick={() => openPanel(target, null)}>
         Hack
       </HudButton>
+      {otherTarget !== undefined && (
+        <HudButton onClick={() => openPanel(otherTarget, null)}>Hack the other</HudButton>
+      )}
       <HackingChallengeLayer
         open={open}
-        target={target}
+        target={hacked}
         challengesHref={challengesHref}
         continued={continued}
         {...(words === undefined ? {} : { words })}

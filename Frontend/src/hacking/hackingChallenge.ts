@@ -17,6 +17,7 @@ export type TargetOutcome = 'opened' | 'notOpened' | 'unknown';
 export interface RunningChallenge {
   readonly href: string;
   readonly target: ChallengeTarget;
+  readonly secondsLeft: number;
 }
 
 export interface Challenges {
@@ -145,9 +146,14 @@ export function readChallenge(entity: SirenEntity | null): HackingChallenge {
 }
 
 function readRunning({ href, properties }: SirenEntity): RunningChallenge {
-  const { target, targetId } = properties ?? {};
-  if (href === undefined || typeof target !== 'string' || typeof targetId !== 'string') {
+  const { target, targetId, secondsLeft } = properties ?? {};
+  if (
+    href === undefined ||
+    typeof target !== 'string' ||
+    typeof targetId !== 'string' ||
+    typeof secondsLeft !== 'number'
+  ) {
     throw unreadable();
   }
-  return { href, target: { kind: target, id: targetId } };
+  return { href, target: { kind: target, id: targetId }, secondsLeft };
 }

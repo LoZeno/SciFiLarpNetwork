@@ -572,6 +572,37 @@ describe('a panel that is still folding away', () => {
     expect([server.isRunning, terminal().isConnected]).toEqual([true, true]);
   });
 
+  const otherTarget = { ...sampleTarget, id: 'another', name: 'Cargo manifest' };
+
+  it('shows nothing of its target when another one is opened', async () => {
+    await startGame({ requiredHits: 1 }, { otherTarget });
+    await makeHits(1);
+    stubAnimations();
+    click('Close');
+    await pass(100);
+    click('Hack the other');
+    await pass(100);
+    expect([
+      screen.queryByRole('heading', { name: 'ACCESS GRANTED' }),
+      screen.queryByRole('button', { name: 'Start' }) !== null,
+    ]).toEqual([null, true]);
+  });
+
+  it('does not play its challenge under the name of another target', async () => {
+    const { server, network } = await openStart(longGame, { otherTarget });
+    stubAnimations();
+    network.latencyMs = 2_000;
+    click('Start');
+    await pass(3_900);
+    click('Cancel');
+    click('Hack the other');
+    await pass(8_000);
+    expect([
+      server.isRunning,
+      screen.queryByRole('group', { name: 'Fictional terminal display' }),
+    ]).toEqual([false, null]);
+  });
+
   it('gives up an earlier start that is loaded meanwhile', async () => {
     const { server, network } = await startGame(longGame, {
       prepare: (challenges) => challenges.interrupt('POST', 'answerLost'),
@@ -1001,6 +1032,17 @@ describe('a challenge that still runs', () => {
     expect(
       screen.getByText('A challenge is still running: Captain’s datapad.').textContent,
     ).toBeTruthy();
+  });
+
+  it('is offered no longer than its time lasts', async () => {
+    await openTargetPage({ running, secondsLeft: 20 });
+    await pass(15_000);
+    const before = screen.queryByRole('button', { name: 'Continue' });
+    await pass(6_000);
+    expect([before !== null, screen.queryByRole('button', { name: 'Continue' })]).toEqual([
+      true,
+      null,
+    ]);
   });
 
   it('is not offered on the page of another target', async () => {

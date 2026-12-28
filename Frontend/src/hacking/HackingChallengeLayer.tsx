@@ -48,7 +48,7 @@ interface ChallengePanelProps {
   /**
    * The panel has gone, and its last request is over. Only now does the server tell for sure whether a challenge still
    * runs, so this is when a page may offer to go on with one again. Called once for a panel that was opened again
-   * before it had finished.
+   * before it had finished, also for another target.
    * @param outcome Also right when the answer came after the player had left. The page loads its target again unless it
    * is `notOpened`.
    */
@@ -81,7 +81,12 @@ export function HackingChallengeLayer({
       label={panel.words?.title ?? t('hacking.title')}
       onDismiss={() => leave(panel.onClose)}
     >
-      <ChallengePanel {...panel} cleanUps={cleanUps} />
+      {/* While the panel folds away, another target may be opened, which must not take over its challenge. */}
+      <ChallengePanel
+        key={`${panel.target.kind} ${panel.target.id}`}
+        {...panel}
+        cleanUps={cleanUps}
+      />
     </FrontLayer>
   );
 }
