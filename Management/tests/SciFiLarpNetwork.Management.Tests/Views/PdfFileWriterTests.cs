@@ -1,4 +1,4 @@
-using SciFiLarpNetwork.Management.Views.LarpEvents;
+using SciFiLarpNetwork.Management.Views.Pdf;
 
 namespace SciFiLarpNetwork.Management.Tests.Views;
 

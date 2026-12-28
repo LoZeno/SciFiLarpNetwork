@@ -2,6 +2,7 @@ using JasperFx;
 using Marten;
 using Microsoft.Extensions.DependencyInjection;
 using SciFiLarpNetwork.Backend.Application.HackingPlugs;
+using SciFiLarpNetwork.Backend.Application.HackingPlugs.PlugCards;
 using SciFiLarpNetwork.Backend.Domain.Events.ConditionEvents;
 using SciFiLarpNetwork.Backend.Domain.Hacking;
 using SciFiLarpNetwork.Backend.Domain.HackingPlugs;
@@ -18,6 +19,24 @@ internal sealed class HackingPlugTestData(AdministratorAuthenticationFactory fac
 
     public IHackingPlugService Plugs => factory.Services.GetRequiredService<IHackingPlugService>();
 
+    public static readonly PlugCardTexts CardTexts = new(
+        "en",
+        new Dictionary<string, string>
+        {
+            ["documentTitle"] = "Hacking plug cards",
+            ["kind"] = "Kind",
+            ["strength"] = "Strength",
+            ["usageMode"] = "Use",
+            ["uses"] = "Uses",
+            ["code"] = "Code"
+        },
+        Enum.GetValues<PlugKind>().ToDictionary(kind => kind, kind => kind.ToString()),
+        Enum.GetValues<PlugUsageMode>().ToDictionary(mode => mode, mode => mode.ToString()),
+        "Level {0}",
+        "+{0}, up to {1}");
+
+    public IPlugCardPrintService Cards => factory.Services.GetRequiredService<IPlugCardPrintService>();
+
     public IHackingPlugHistory History => factory.Services.GetRequiredService<IHackingPlugHistory>();
 
     public IHackingPlugUses Uses => factory.Services.GetRequiredService<IHackingPlugUses>();
@@ -32,8 +51,23 @@ internal sealed class HackingPlugTestData(AdministratorAuthenticationFactory fac
 
     public IDocumentSession OpenSession() => Store.LightweightSession();
 
-    public async Task<PlugWithCode> CreateAsync(PlugDefinition? definition = null) =>
+    /// <summary>Makes a plug that has no code yet.</summary>
+    public async Task<PlugSummary> CreateWithoutCardAsync(PlugDefinition? definition = null) =>
         (await Plugs.CreatePlugAsync(Guid.NewGuid(), definition ?? Spike, Token)).Value!;
+
+    /// <summary>Makes a plug and prints its card, without Typst.</summary>
+    public async Task<PrintedPlug> CreateAsync(PlugDefinition? definition = null)
+    {
+        var plugId = (await CreateWithoutCardAsync(definition)).PlugId;
+        var code = await PrintCodeAsync(plugId);
+        return new PrintedPlug((await Plugs.GetPlugAsync(plugId, Token))!, code);
+    }
+
+    /// <summary>Prints the card of the plug, without Typst, and returns the code on it.</summary>
+    public async Task<string> PrintCodeAsync(Guid plugId) =>
+        (await factory.PlugCardRenderer.CardsWithoutRenderingAsync(() => PrintAsync(plugId))).Single().Code;
+
+    public Task<PlugCardPrintResult> PrintAsync(params Guid[] plugIds) => Cards.PrintAsync(plugIds, CardTexts, Token);
 
     public async Task<int?> RemainingUsesAsync(Guid plugId) => (await Plugs.GetPlugAsync(plugId, Token))!.RemainingUses;
 

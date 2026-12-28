@@ -28,18 +28,38 @@ public sealed class HackingPlugServiceTests(AdministratorAuthenticationFactory f
         var result = await _data.Plugs.CreatePlugAsync(plugId, Spike with { Name = "  Spike  " }, Token);
 
         Assert.Equal(
-            new PlugSummary(plugId, "Spike", PlugKind.Guarantee, 5, null, null, PlugUsageMode.Limited, 3, false, 1),
-            result.Value!.Plug);
+            new PlugSummary(plugId, "Spike", PlugKind.Guarantee, 5, null, null, PlugUsageMode.Limited, 3, false, false, 1),
+            result.Value);
     }
 
     [Fact]
-    public async Task CreatedPlugHasACodeInFourGroups() =>
-        Assert.Matches("^[A-Z0-9]{4}(-[A-Z0-9]{4}){3}$", (await _data.CreateAsync()).Code);
+    public async Task ListTellsWhichPlugsHaveACode()
+    {
+        await _data.CreateWithoutCardAsync(Spike with { Name = "Needle" });
+        await _data.CreateAsync();
+
+        var plugs = await _data.Plugs.GetPlugsAsync(includeArchived: false, Token);
+
+        Assert.Equal([("Needle", false), ("Spike", true)], plugs.Select(plug => (plug.Name, plug.HasCode)));
+    }
+
+    [Fact]
+    public async Task PrintingItsCardGivesAPlugACode() => Assert.True((await _data.CreateAsync()).Plug.HasCode);
+
+    [Fact]
+    public async Task ChangedPlugStillHasItsCode()
+    {
+        var plug = (await _data.CreateAsync()).Plug;
+
+        var result = await _data.Plugs.UpdatePlugAsync(plug.PlugId, plug.Version, Spike with { Name = "Needle" }, Token);
+
+        Assert.True(result.Value!.HasCode);
+    }
 
     [Fact]
     public async Task BoostPlugKeepsItsFraction()
     {
-        var plug = (await _data.CreateAsync(Spike with { Power = PlugPower.Boost(1.25m, 7) })).Plug;
+        var plug = await _data.CreateWithoutCardAsync(Spike with { Power = PlugPower.Boost(1.25m, 7) });
 
         Assert.Equal((PlugKind.Boost, null, 1.25m, 7), (plug.Kind, plug.Level, plug.BoostLevels, plug.CeilingDifficulty));
     }
@@ -54,32 +74,32 @@ public sealed class HackingPlugServiceTests(AdministratorAuthenticationFactory f
             (await _data.Plugs.CreatePlugAsync(Guid.NewGuid(), Spike with { RemainingUses = 1 }, Token)).Outcome);
 
     [Fact]
-    public async Task RepeatedCreationReturnsThePlugWithoutItsCode()
+    public async Task RepeatedCreationReturnsThePlug()
     {
-        var plug = (await _data.CreateAsync()).Plug;
+        var plug = await _data.CreateWithoutCardAsync();
 
         var repeated = await _data.Plugs.CreatePlugAsync(plug.PlugId, Spike, Token);
 
-        Assert.Equal(new PlugWithCode(plug, null), repeated.Value);
+        Assert.Equal(plug, repeated.Value);
     }
 
     [Fact]
-    public async Task CreationThatLosesToItsOwnCopyReturnsThePlugWithoutItsCode()
+    public async Task CreationThatLosesToItsOwnCopyReturnsThePlug()
     {
         var plugId = Guid.NewGuid();
-        PlugWithCode? copy = null;
+        PlugSummary? copy = null;
         factory.NextCommit.ArmBeforeSaveOf<HackingPlugCreated>(async () =>
             copy = (await _data.Plugs.CreatePlugAsync(plugId, Spike, Token)).Value);
 
         var result = await _data.Plugs.CreatePlugAsync(plugId, Spike, Token);
 
-        Assert.Equal(copy! with { Code = null }, result.Value);
+        Assert.Equal(copy, result.Value);
     }
 
     [Fact]
     public async Task RepeatedCreationWithOtherValuesIsRefused()
     {
-        var plug = (await _data.CreateAsync()).Plug;
+        var plug = await _data.CreateWithoutCardAsync();
 
         var repeated = await _data.Plugs.CreatePlugAsync(plug.PlugId, Spike with { RemainingUses = 4 }, Token);
 
@@ -102,7 +122,7 @@ public sealed class HackingPlugServiceTests(AdministratorAuthenticationFactory f
     [Fact]
     public async Task NameOfAnArchivedPlugIsStillUsed()
     {
-        var plug = (await _data.CreateAsync()).Plug;
+        var plug = await _data.CreateWithoutCardAsync();
         await _data.Plugs.ArchivePlugAsync(plug.PlugId, Token);
 
         var result = await _data.Plugs.CreatePlugAsync(Guid.NewGuid(), Spike with { Name = "SPIKE" }, Token);
@@ -123,20 +143,20 @@ public sealed class HackingPlugServiceTests(AdministratorAuthenticationFactory f
     [Fact]
     public async Task UpdatedPlugHasItsNewValues()
     {
-        var plug = (await _data.CreateAsync()).Plug;
+        var plug = await _data.CreateWithoutCardAsync();
 
         var result = await _data.Plugs.UpdatePlugAsync(plug.PlugId, plug.Version,
             new PlugDefinition("Booster", PlugPower.Boost(2.5m, 9), PlugUsageMode.Permanent, null), Token);
 
         Assert.Equal(
-            new PlugSummary(plug.PlugId, "Booster", PlugKind.Boost, null, 2.5m, 9, PlugUsageMode.Permanent, null, false, 2),
+            new PlugSummary(plug.PlugId, "Booster", PlugKind.Boost, null, 2.5m, 9, PlugUsageMode.Permanent, null, false, false, 2),
             result.Value);
     }
 
     [Fact]
     public async Task UpdateWithoutAChangeAddsNoEvent()
     {
-        var plug = (await _data.CreateAsync()).Plug;
+        var plug = await _data.CreateWithoutCardAsync();
 
         var result = await _data.Plugs.UpdatePlugAsync(plug.PlugId, plug.Version, Spike, Token);
 
@@ -170,7 +190,7 @@ public sealed class HackingPlugServiceTests(AdministratorAuthenticationFactory f
     [Fact]
     public async Task InvalidUpdateIsRefused()
     {
-        var plug = (await _data.CreateAsync()).Plug;
+        var plug = await _data.CreateWithoutCardAsync();
 
         var result = await _data.Plugs.UpdatePlugAsync(plug.PlugId, plug.Version, Spike with { RemainingUses = -1 }, Token);
 
@@ -181,7 +201,7 @@ public sealed class HackingPlugServiceTests(AdministratorAuthenticationFactory f
     public async Task RenamingToAnotherPlugsNameIsRefused()
     {
         await _data.CreateAsync();
-        var other = (await _data.CreateAsync(Spike with { Name = "Needle" })).Plug;
+        var other = await _data.CreateWithoutCardAsync(Spike with { Name = "Needle" });
 
         var result = await _data.Plugs.UpdatePlugAsync(other.PlugId, other.Version, Spike with { Name = "spike" }, Token);
 
@@ -191,7 +211,7 @@ public sealed class HackingPlugServiceTests(AdministratorAuthenticationFactory f
     [Fact]
     public async Task NameTakenWhileARenameIsSavedIsRefused()
     {
-        var other = (await _data.CreateAsync(Spike with { Name = "Needle" })).Plug;
+        var other = await _data.CreateWithoutCardAsync(Spike with { Name = "Needle" });
         factory.NextCommit.ArmBeforeSaveOf<HackingPlugDetailsChanged>(async () => await _data.CreateAsync());
 
         var result = await _data.Plugs.UpdatePlugAsync(other.PlugId, other.Version, Spike, Token);
@@ -204,55 +224,10 @@ public sealed class HackingPlugServiceTests(AdministratorAuthenticationFactory f
         Assert.Equal(PlugOutcome.NotFound, (await _data.Plugs.UpdatePlugAsync(Guid.NewGuid(), 1, Spike, Token)).Outcome);
 
     [Fact]
-    public async Task RegeneratedCodeWorks()
-    {
-        var plug = (await _data.CreateAsync()).Plug;
-
-        var regenerated = await _data.Plugs.RegenerateCodeAsync(plug.PlugId, plug.Version, Token);
-
-        Assert.Null((await _data.UseAsync(regenerated.Value!.Code)).Refusal);
-    }
-
-    [Fact]
-    public async Task RegeneratingStopsTheOldCode()
-    {
-        var created = await _data.CreateAsync();
-
-        await _data.Plugs.RegenerateCodeAsync(created.Plug.PlugId, created.Plug.Version, Token);
-
-        Assert.Equal(PlugUseRefusal.UnknownPlug, (await _data.UseAsync(created.Code)).Refusal);
-    }
-
-    [Fact]
-    public async Task RegeneratingFromAStaleVersionIsRefused()
-    {
-        var plug = (await _data.CreateAsync()).Plug;
-        await _data.Plugs.RegenerateCodeAsync(plug.PlugId, plug.Version, Token);
-
-        Assert.Equal(PlugOutcome.StaleVersion,
-            (await _data.Plugs.RegenerateCodeAsync(plug.PlugId, plug.Version, Token)).Outcome);
-    }
-
-    [Fact]
-    public async Task RegeneratingThatLosesToAUseKeepsTheOldCode()
-    {
-        var created = await _data.CreateAsync();
-        factory.NextCommit.ArmBeforeSaveOf<HackingPlugCodeRegenerated>(async () => await _data.UseAsync(created.Code));
-
-        await _data.Plugs.RegenerateCodeAsync(created.Plug.PlugId, created.Plug.Version, Token);
-
-        Assert.Null((await _data.UseAsync(created.Code)).Refusal);
-    }
-
-    [Fact]
-    public async Task UnknownPlugGetsNoCode() =>
-        Assert.Equal(PlugOutcome.NotFound, (await _data.Plugs.RegenerateCodeAsync(Guid.NewGuid(), 1, Token)).Outcome);
-
-    [Fact]
     public async Task ArchivedPlugIsListedOnlyOnRequest()
     {
         await _data.CreateAsync(Spike with { Name = "Needle" });
-        var spike = (await _data.CreateAsync()).Plug;
+        var spike = await _data.CreateWithoutCardAsync();
         await _data.Plugs.ArchivePlugAsync(spike.PlugId, Token);
 
         var lists = (await NamesAsync(includeArchived: false), await NamesAsync(includeArchived: true));
@@ -263,7 +238,7 @@ public sealed class HackingPlugServiceTests(AdministratorAuthenticationFactory f
     [Fact]
     public async Task ArchivingTwiceAddsOneEvent()
     {
-        var plug = (await _data.CreateAsync()).Plug;
+        var plug = await _data.CreateWithoutCardAsync();
         await _data.Plugs.ArchivePlugAsync(plug.PlugId, Token);
 
         var result = await _data.Plugs.ArchivePlugAsync(plug.PlugId, Token);

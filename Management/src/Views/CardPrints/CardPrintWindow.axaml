@@ -1,10 +1,10 @@
 <Window
-    x:Class="SciFiLarpNetwork.Management.Views.LarpEvents.AccessCardPrintWindow"
+    x:Class="SciFiLarpNetwork.Management.Views.CardPrints.CardPrintWindow"
     xmlns="https://github.com/avaloniaui"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:conv="using:SciFiLarpNetwork.Management.Views.Converters"
-    xmlns:vm="using:SciFiLarpNetwork.Management.ViewModels.LarpEvents"
-    x:DataType="vm:AccessCardPrintViewModel"
+    xmlns:vm="using:SciFiLarpNetwork.Management.ViewModels.CardPrints"
+    x:DataType="vm:CardPrintViewModel"
     Title="{Binding Title}"
     Width="640"
     Height="600"
@@ -36,9 +36,9 @@
       </StackPanel>
     </StackPanel>
     <ScrollViewer>
-      <ItemsControl ItemsSource="{Binding Characters}">
+      <ItemsControl ItemsSource="{Binding Choices}">
         <ItemsControl.ItemTemplate>
-          <DataTemplate x:DataType="vm:AccessCardChoice">
+          <DataTemplate x:DataType="vm:CardPrintChoice">
             <CheckBox
                 AutomationProperties.Name="{Binding DisplayName}"
                 Content="{Binding DisplayName}"

@@ -2,7 +2,6 @@ using JasperFx;
 using Marten;
 using Microsoft.Extensions.Logging;
 using JasperFx.Events;
-using Npgsql;
 using SciFiLarpNetwork.Backend.Application.AccessCards;
 using SciFiLarpNetwork.Backend.Application.CardTemplates;
 using SciFiLarpNetwork.Backend.Application.CharacterCards;
@@ -161,8 +160,9 @@ internal sealed partial class AccessCardPrintService(
     /// <returns>Why nothing was saved, or <see langword="null"/> when the codes were saved.</returns>
     /// <remarks>
     /// A stream that has no event yet is started by its first print; two first prints both fetch it at version 0, and
-    /// the later commit is rejected when it starts the stream again. A database failure is logged with its SQL state
-    /// but no command parameters, so no code hash reaches the log.
+    /// the later commit is rejected when it starts the stream again. A refusal by the database is logged with its SQL
+    /// state but no command parameters, so no code hash reaches the log. When its answer is lost the codes may have been
+    /// saved, so the exception is passed on.
     /// </remarks>
     private async Task<AccessCardOutcome?> SaveAsync(IDocumentSession session, Guid eventId,
         CancellationToken cancellationToken)
@@ -176,10 +176,9 @@ internal sealed partial class AccessCardPrintService(
         {
             return AccessCardOutcome.ConcurrentChange;
         }
-        catch (Exception exception) when (exception is NpgsqlException or Marten.Exceptions.MartenCommandException)
+        catch (Exception exception) when (exception.FindRefusalState() is { } sqlState)
         {
-            var sqlState = (exception as PostgresException ?? exception.InnerException as PostgresException)?.SqlState;
-            LogNotSaved(exception, eventId, exception.GetType().Name, sqlState ?? "none");
+            LogNotSaved(exception, eventId, exception.GetType().Name, sqlState);
             return AccessCardOutcome.NotSaved;
         }
     }

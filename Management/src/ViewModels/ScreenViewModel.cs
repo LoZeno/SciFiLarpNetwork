@@ -205,29 +205,42 @@ public abstract class ScreenViewModel : ObservableViewModel, IManagementScreen
         failure is ManagementApiException or HttpRequestException or TaskCanceledException or JsonException
             or InvalidOperationException or UriFormatException;
 
+    /// <summary>Explains the failure to the user and, when the session has ended, raises <see cref="SessionExpired"/>.</summary>
     private protected string Report(Exception failure)
     {
-        switch (failure)
-        {
-            case ManagementApiException apiFailure:
-                if (apiFailure.StatusCode == HttpStatusCode.Unauthorized)
-                {
-                    SessionExpired?.Invoke(this, EventArgs.Empty);
-                }
+        RaiseIfSessionExpired(failure);
+        return Explain(failure);
+    }
 
-                return Describe(apiFailure);
-            case HttpRequestException or TaskCanceledException:
-                return Translate("app.connectionError");
-            case UriFormatException:
-                return Translate("validation.invalid");
-            case MissingApiLinkException:
-                return Translate("actions.notOffered");
-            case InvalidOperationException:
-                return Translate("actions.unsupported");
-            default:
-                return Translate("common.error");
+    /// <summary>Runs a live reload. Its failure is shown in the live-updates note.</summary>
+    private protected Task ReloadLiveAsync(ScreenLiveUpdates liveUpdates, Func<Task> load) =>
+        liveUpdates.ReloadAsync(load, IsExpectedFailure, RaiseIfSessionExpired);
+
+    /// <summary>Why the screen may be out of date: no live updates, or a live reload that failed.</summary>
+    private protected string? DescribeNote(ScreenLiveUpdates liveUpdates) => liveUpdates switch
+    {
+        { NoteKey: { } key } => Translate(key),
+        { ReloadFailure: { } failure } => Explain(failure),
+        _ => null
+    };
+
+    private void RaiseIfSessionExpired(Exception failure)
+    {
+        if (failure is ManagementApiException { StatusCode: HttpStatusCode.Unauthorized })
+        {
+            SessionExpired?.Invoke(this, EventArgs.Empty);
         }
     }
+
+    private string Explain(Exception failure) => failure switch
+    {
+        ManagementApiException apiFailure => Describe(apiFailure),
+        HttpRequestException or TaskCanceledException => Translate("app.connectionError"),
+        UriFormatException => Translate("validation.invalid"),
+        MissingApiLinkException => Translate("actions.notOffered"),
+        InvalidOperationException => Translate("actions.unsupported"),
+        _ => Translate("common.error")
+    };
 
     /// <summary>The localized text of an API failure. Override it for a text that names something from the error details.</summary>
     private protected virtual string Describe(ManagementApiException failure) =>

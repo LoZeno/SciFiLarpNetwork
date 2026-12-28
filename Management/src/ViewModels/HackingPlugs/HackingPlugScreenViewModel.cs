@@ -7,22 +7,39 @@ using SciFiLarpNetwork.Management.Api;
 using SciFiLarpNetwork.Management.Api.HackingPlugs;
 using SciFiLarpNetwork.Management.Api.Skills;
 using SciFiLarpNetwork.Management.Localization;
+using SciFiLarpNetwork.Management.ViewModels.CardPrints;
 
 namespace SciFiLarpNetwork.Management.ViewModels.HackingPlugs;
 
 /// <summary>
 /// The hacking plugs: a list with the actions the API offers for the selected plug, and the use history of that plug.
-/// The code of a plug is shown once, right after it is made or regenerated.
+/// The code of a plug is only on its printed card. While the screen is open it listens to live updates and reloads what
+/// it shows.
 /// </summary>
-public sealed class HackingPlugScreenViewModel : ScreenViewModel
+public sealed class HackingPlugScreenViewModel : ScreenViewModel, IDisposable
 {
+    private const string PdfMediaType = "application/pdf";
+    private const int MaxPreviewCards = 200;
+    private const string CardsFileName = "plug-cards.pdf";
+    private const string CardsPreviewFileName = "plug-cards-preview.pdf";
+    private static readonly CardPrintTexts CardTexts = new(
+        Title: "hackingPlugs.printCardsTitle",
+        Warning: "hackingPlugs.cardsWarning",
+        ToggleAll: "hackingPlugs.toggleAll",
+        NothingSelected: "errors.noPlugsSelected",
+        FileLocked: "hackingPlugs.cardsFileLocked",
+        NotWritten: "hackingPlugs.cardsNotWritten",
+        MayHaveChanged: "hackingPlugs.cardsMayHaveChanged");
     private readonly IHackingPlugDialogService _dialogs;
     private readonly string _plugsHref;
+    private readonly ScreenLiveUpdates _liveUpdates;
     private readonly AsyncCommand _loadUsesCommand;
+    private readonly AsyncCommand _liveReloadCommand;
     private SirenEntity? _collection;
     private SirenEntity? _usesPage;
     private HackingPlugListItem? _selectedPlug;
     private bool _showArchived;
+    private bool _isRefilling;
     private string? _usesFailure;
     private int _plugsGeneration;
     private int _usesGeneration;
@@ -38,24 +55,31 @@ public sealed class HackingPlugScreenViewModel : ScreenViewModel
     {
         _dialogs = dialogs;
         _plugsHref = plugsHref;
-        ReloadCommand = Command(LoadPlugsAsync, () => true);
+        _liveReloadCommand = new AsyncCommand(ReloadLiveAsync, HandleUnexpectedFailure);
+        _liveUpdates = new ScreenLiveUpdates("messages.liveUpdatesInterrupted", "hackingPlugs.liveUpdatesUnavailable",
+            NotifyLiveUpdatesNoteChanged, () => _liveReloadCommand.Execute(null));
+        ReloadCommand = Command(LoadAndListenAsync, () => true);
         _loadUsesCommand = Command(LoadSelectedUsesAsync, () => SelectedPlug is not null);
         NewCommand = Command(CreateAsync, () => CanWrite && !IsBusy);
         EditCommand = Command(EditAsync, () => CanActOnSelected("update-hacking-plug"));
-        RegenerateCodeCommand = Command(RegenerateCodeAsync, () => CanActOnSelected("regenerate-hacking-plug-code"));
+        PreviewCardsCommand = Command(PreviewCardsAsync, () => CanPrint("preview-hacking-plug-cards"));
+        PrintCardsCommand = Command(PrintCardsAsync, () => CanPrint("print-hacking-plug-cards"));
         ToggleArchivedCommand = Command(ToggleArchivedAsync, () => CanActOnSelected(ToggleArchivedAction));
         PreviousUsesCommand = UsesPageCommand(SirenRelations.Previous);
         NextUsesCommand = UsesPageCommand(SirenRelations.Next);
     }
 
-    /// <summary>Loads the plugs again, for the uses spent meanwhile.</summary>
+    /// <summary>Loads the plugs again and, when live updates are missing, tries to listen again.</summary>
     public AsyncCommand ReloadCommand { get; }
 
     public AsyncCommand NewCommand { get; }
 
     public AsyncCommand EditCommand { get; }
 
-    public AsyncCommand RegenerateCodeCommand { get; }
+    /// <summary>Shows the cards of the plugs in the list with a sample code; no code changes.</summary>
+    public AsyncCommand PreviewCardsCommand { get; }
+
+    public AsyncCommand PrintCardsCommand { get; }
 
     public AsyncCommand ToggleArchivedCommand { get; }
 
@@ -68,12 +92,13 @@ public sealed class HackingPlugScreenViewModel : ScreenViewModel
     /// <summary>The shown page of the selected plug's history, the newest use first.</summary>
     public ObservableCollection<HackingPlugUseListItem> Uses { get; } = [];
 
+    /// <remarks>The list control clears its selection while its rows are replaced; that is not the user's choice.</remarks>
     public HackingPlugListItem? SelectedPlug
     {
         get => _selectedPlug;
         set
         {
-            if (_selectedPlug == value)
+            if (_isRefilling || _selectedPlug == value)
             {
                 return;
             }
@@ -104,6 +129,11 @@ public sealed class HackingPlugScreenViewModel : ScreenViewModel
     }
 
     public string UsesPageText { get; private set; } = string.Empty;
+
+    /// <summary>Why the list may be out of date: live updates are missing or a live reload failed. It has its own line, so no action hides it.</summary>
+    public string? LiveUpdatesNote => DescribeNote(_liveUpdates);
+
+    public bool HasLiveUpdatesNote => LiveUpdatesNote is not null;
 
     public bool HasUses => Uses.Count > 0;
 
@@ -138,7 +168,9 @@ public sealed class HackingPlugScreenViewModel : ScreenViewModel
 
     public string EditLabel => Translate("skills.edit");
 
-    public string RegenerateCodeLabel => Translate("api.regenerateHackingPlugCode");
+    public string PreviewCardsLabel => Translate("hackingPlugs.previewCards");
+
+    public string PrintCardsLabel => Translate("hackingPlugs.printCards");
 
     public string ToggleArchivedLabel => Translate(SelectedPlug is { Plug.IsArchived: true } ? "skills.unarchive" : "skills.archive");
 
@@ -158,7 +190,10 @@ public sealed class HackingPlugScreenViewModel : ScreenViewModel
 
     private string ToggleArchivedAction => SelectedPlug is { Plug.IsArchived: true } ? "unarchive-hacking-plug" : "archive-hacking-plug";
 
-    public override Task LoadAsync() => RunAsync(LoadPlugsAsync);
+    public override Task LoadAsync() => RunUserOperationAsync(LoadAndListenAsync);
+
+    /// <summary>Stops listening to live updates.</summary>
+    public void Dispose() => _liveUpdates.Dispose();
 
     private protected override void OnLocaleChanged()
     {
@@ -166,9 +201,9 @@ public sealed class HackingPlugScreenViewModel : ScreenViewModel
                  {
                      nameof(Heading), nameof(NameLabel), nameof(KindLabel), nameof(PowerLabel), nameof(UsageModeLabel),
                      nameof(RemainingUsesLabel), nameof(ShowArchivedLabel), nameof(ReloadLabel), nameof(NewLabel), nameof(EditLabel),
-                     nameof(RegenerateCodeLabel), nameof(ToggleArchivedLabel), nameof(UsesHeading), nameof(UsedAtLabel),
+                     nameof(PreviewCardsLabel), nameof(PrintCardsLabel), nameof(ToggleArchivedLabel), nameof(UsesHeading), nameof(UsedAtLabel),
                      nameof(CharacterLabel), nameof(TargetLabel), nameof(ChallengeLabel), nameof(PreviousLabel), nameof(NextLabel),
-                     nameof(UsesPlaceholder)
+                     nameof(UsesPlaceholder), nameof(LiveUpdatesNote)
                  })
         {
             OnPropertyChanged(name);
@@ -181,7 +216,8 @@ public sealed class HackingPlugScreenViewModel : ScreenViewModel
     {
         foreach (var command in new[]
                  {
-                     NewCommand, EditCommand, RegenerateCodeCommand, ToggleArchivedCommand, PreviousUsesCommand, NextUsesCommand
+                     NewCommand, EditCommand, PreviewCardsCommand, PrintCardsCommand, ToggleArchivedCommand, PreviousUsesCommand,
+                     NextUsesCommand
                  })
         {
             command.NotifyCanExecuteChanged();
@@ -189,7 +225,10 @@ public sealed class HackingPlugScreenViewModel : ScreenViewModel
     }
 
     private AsyncCommand Command(Func<Task> operation, Func<bool> canExecute) =>
-        new(() => RunAsync(operation), HandleUnexpectedFailure, canExecute);
+        new(() => RunUserOperationAsync(operation), HandleUnexpectedFailure, canExecute);
+
+    /// <summary>Runs the user's own load or action. Live reloads wait until it ends.</summary>
+    private Task RunUserOperationAsync(Func<Task> operation) => _liveUpdates.HoldReloadsAsync(() => RunAsync(operation));
 
     private AsyncCommand UsesPageCommand(string relation) =>
         Command(() => LoadUsesAsync(_usesPage?.FindLinkHref(relation)),
@@ -197,8 +236,41 @@ public sealed class HackingPlugScreenViewModel : ScreenViewModel
 
     private bool CanActOnSelected(string actionName) => !IsBusy && SelectedPlug?.Resource.FindAction(actionName) is not null;
 
-    /// <summary>Loads the plugs. Only the newest load is shown, so a slow answer never contradicts the archived switch.</summary>
-    private async Task LoadPlugsAsync()
+    private bool CanPrint(string actionName) => !IsBusy && Plugs.Count > 0 && _collection?.FindAction(actionName) is not null;
+
+    private async Task LoadAndListenAsync()
+    {
+        await LoadPlugsAsync();
+        await _liveUpdates.StartAsync(_collection?.FindLinkHref(SirenRelations.LiveUpdates), href =>
+            ApiClient.ListenForHackingPlugsAsync(ApiBaseUrl, href, new HackingPlugLiveHandlers(
+                _liveUpdates.RequestReloadAsync, _liveUpdates.OnReconnectedAsync, _liveUpdates.OnConnectionLostAsync)));
+    }
+
+    /// <summary>Loads what the screen shows after a live notice, without marking it busy or clearing its status.</summary>
+    private async Task ReloadLiveAsync()
+    {
+        if (!_liveUpdates.MayReload())
+        {
+            return;
+        }
+
+        await ReloadLiveAsync(_liveUpdates, () => LoadPlugsAsync(_liveUpdates.MayReload));
+    }
+
+    private void NotifyLiveUpdatesNoteChanged()
+    {
+        OnPropertyChanged(nameof(LiveUpdatesNote));
+        OnPropertyChanged(nameof(HasLiveUpdatesNote));
+    }
+
+    private Task LoadPlugsAsync() => LoadPlugsAsync(() => true);
+
+    /// <summary>
+    /// Loads the plugs and the shown page of the selected plug's history. Only the newest load is shown, so a slow answer
+    /// never contradicts the archived switch.
+    /// </summary>
+    /// <param name="mayShow">Asked once the plugs arrive: a live reload gives way to what the user started meanwhile.</param>
+    private async Task LoadPlugsAsync(Func<bool> mayShow)
     {
         var generation = ++_plugsGeneration;
         var collection = await GetAsync(_plugsHref);
@@ -207,37 +279,67 @@ public sealed class HackingPlugScreenViewModel : ScreenViewModel
             collection = await GetAsync(collection.FindLinkHref(SirenRelations.WithArchived) ?? throw MissingAction());
         }
 
-        if (generation != _plugsGeneration)
+        if (generation != _plugsGeneration || !mayShow())
         {
             return;
         }
 
         _collection = collection;
         IsLoaded = true;
+        _liveUpdates.OnLoaded();
         CanWrite = collection.FindAction("create-hacking-plug") is not null;
-        var selectedId = SelectedPlug?.Plug.PlugId;
-        ReplaceAll(Plugs, (collection.Entities ?? []).Select(ToListItem));
-        SelectedPlug = Plugs.FirstOrDefault(item => item.Plug.PlugId == selectedId);
+        ShowPlugs([.. (collection.Entities ?? []).Select(ToListItem)]);
         OnPropertyChanged(nameof(Placeholder));
         OnPropertyChanged(nameof(HasPlaceholder));
         NotifyCommandsChanged();
+        if (SelectedPlug is not null)
+        {
+            await LoadSelectedUsesAsync();
+        }
+    }
+
+    /// <summary>Refills the list. The selected plug stays selected, with its history, while it is in the list.</summary>
+    private void ShowPlugs(HackingPlugListItem[] plugs)
+    {
+        var selected = plugs.FirstOrDefault(item => item.Plug.PlugId == SelectedPlug?.Plug.PlugId);
+        _isRefilling = true;
+        try
+        {
+            ReplaceAll(Plugs, plugs);
+        }
+        finally
+        {
+            _isRefilling = false;
+        }
+
+        if (selected is null)
+        {
+            SelectedPlug = null;
+            return;
+        }
+
+        _selectedPlug = selected;
+        OnPropertyChanged(nameof(SelectedPlug));
+        OnPropertyChanged(nameof(ToggleArchivedLabel));
     }
 
     /// <summary>
-    /// Loads the history of a plug that was just selected. A failure is shown in place of the history, because the
-    /// status message may still tell what happened to the code of the plug.
+    /// Loads the shown page of the selected plug's history, or its first page. A failure is shown in place of the
+    /// history, because the status message may still tell what happened to the plug. The failure of an older load than
+    /// the newest is not shown.
     /// </summary>
     private async Task LoadSelectedUsesAsync()
     {
-        var plug = SelectedPlug;
+        var generation = ++_usesGeneration;
         try
         {
-            await LoadUsesAsync(plug?.Resource.FindLinkHref(SirenRelations.HackingPlugUses));
+            await LoadUsesAsync(
+                _usesPage?.FindLinkHref("self") ?? SelectedPlug?.Resource.FindLinkHref(SirenRelations.HackingPlugUses), generation);
         }
         catch (Exception failure) when (IsExpectedFailure(failure)
                                         && failure is not ManagementApiException { StatusCode: HttpStatusCode.Unauthorized })
         {
-            if (ReferenceEquals(plug, SelectedPlug))
+            if (generation == _usesGeneration)
             {
                 _usesFailure = Report(failure);
                 OnPropertyChanged(nameof(UsesPlaceholder));
@@ -246,10 +348,11 @@ public sealed class HackingPlugScreenViewModel : ScreenViewModel
         }
     }
 
+    private Task LoadUsesAsync(string? href) => LoadUsesAsync(href, ++_usesGeneration);
+
     /// <summary>Loads a page of the history. Only the newest load is shown, so a slow answer never shows another plug's uses.</summary>
-    private async Task LoadUsesAsync(string? href)
+    private async Task LoadUsesAsync(string? href, int generation)
     {
-        var generation = ++_usesGeneration;
         var page = await GetAsync(href ?? throw MissingAction());
         if (generation == _usesGeneration)
         {
@@ -290,7 +393,9 @@ public sealed class HackingPlugScreenViewModel : ScreenViewModel
         var editor = new HackingPlugEditorViewModel(Localizer, Locale, "hackingPlugs.new",
             editor => submission.Save = SubmitEditorAsync(
                 editor, () => SendAsync(submission, action, editor.CreateBody(plugId)), null));
-        await ShowEditorAsync(editor, submission, ShowCodeAndReloadAsync, "hackingPlugs.createUnanswered");
+        await ShowEditorAsync(editor, submission,
+            () => ReloadAsync(string.Format(CultureInfo.CurrentCulture, Translate("hackingPlugs.created"), editor.Name.Trim())),
+            "hackingPlugs.createUnanswered");
     }
 
     /// <summary>
@@ -299,7 +404,7 @@ public sealed class HackingPlugScreenViewModel : ScreenViewModel
     /// </summary>
     /// <param name="unansweredKey">The text for a save whose answer was lost, so it may have been done.</param>
     private async Task ShowEditorAsync(
-        HackingPlugEditorViewModel editor, Submission submission, Func<SirenEntity, Task> showSaved, string unansweredKey)
+        HackingPlugEditorViewModel editor, Submission submission, Func<Task> showSaved, string unansweredKey)
     {
         await _dialogs.ShowEditorAsync(editor);
         if (submission.Save is not { } save)
@@ -309,9 +414,9 @@ public sealed class HackingPlugScreenViewModel : ScreenViewModel
 
         var isClosedEarly = !save.IsCompleted;
         await save;
-        if (submission.Answer is { } answer)
+        if (submission.IsDone)
         {
-            await showSaved(answer);
+            await showSaved();
         }
         else if (submission.MayBeDone)
         {
@@ -327,7 +432,8 @@ public sealed class HackingPlugScreenViewModel : ScreenViewModel
     {
         try
         {
-            submission.Answer = await SubmitAsync(action, body);
+            await SubmitAsync(action, body);
+            submission.IsDone = true;
         }
         catch (Exception failure) when (IsUnanswered(failure))
         {
@@ -358,34 +464,58 @@ public sealed class HackingPlugScreenViewModel : ScreenViewModel
                     editor.Show(plug);
                 }));
         editor.Show(plug);
-        await ShowEditorAsync(editor, submission, _ => ReloadAsync(Translate("actions.completed")), "hackingPlugs.editUnanswered");
+        await ShowEditorAsync(editor, submission, () => ReloadAsync(Translate("actions.completed")), "hackingPlugs.editUnanswered");
     }
 
-    /// <summary>Makes a new code. When its answer is lost, the old code may be dead already, so the message says so.</summary>
-    private async Task RegenerateCodeAsync()
+    /// <summary>
+    /// The server prints a limited number of cards at once. The selected plug comes first, so its card can be seen
+    /// however long the list is.
+    /// </summary>
+    private async Task PreviewCardsAsync()
     {
-        var item = SelectedPlug ?? throw MissingAction();
-        if (!await ConfirmAsync("hackingPlugs.confirmRegenerate", item, RegenerateCodeLabel))
+        var isLimited = Plugs.Count > MaxPreviewCards;
+        var plugIds = Plugs.OrderByDescending(item => item == SelectedPlug).Take(MaxPreviewCards).Select(item => item.Plug.PlugId);
+        var pdf = await DownloadCardsAsync("preview-hacking-plug-cards", plugIds);
+        if (!await _dialogs.PreviewPdfAsync(pdf, CardsPreviewFileName))
         {
-            return;
+            StatusMessage = Translate("cardTemplates.previewFailed");
         }
-
-        var resource = await GetAsync(item.Resource.Href ?? throw MissingAction());
-        var version = SirenProperties.Read<HackingPlugProperties>(resource.Properties).Version;
-        var action = resource.FindAction("regenerate-hacking-plug-code") ?? throw MissingAction();
-        SirenEntity answer;
-        try
+        else if (isLimited)
         {
-            answer = await SubmitAsync(action, JsonSerializer.SerializeToElement(new { version }));
+            StatusMessage = string.Format(CultureInfo.CurrentCulture, Translate("hackingPlugs.previewLimited"), MaxPreviewCards);
         }
-        catch (Exception failure) when (IsUnanswered(failure))
-        {
-            await ReloadAsync(string.Format(CultureInfo.CurrentCulture, Translate("hackingPlugs.codeUnanswered"), item.Plug.Name));
-            return;
-        }
-
-        await ShowCodeAndReloadAsync(answer);
     }
+
+    /// <summary>
+    /// Offers the plugs in the list, with only the selected one ticked, because a print stops the older card of every
+    /// ticked plug. The dialog stays open after a cancelled file picker or a refusal.
+    /// </summary>
+    private async Task PrintCardsAsync()
+    {
+        var choices = Plugs.Select(item => new CardPrintChoice(item.Plug.PlugId, item.Name, isSelected: item == SelectedPlug));
+        var editor = new CardPrintViewModel(Localizer, Locale, CardTexts, choices, async editor =>
+        {
+            var isSaved = false;
+            var isDone = await SubmitEditorAsync(editor, async () => isSaved = await editor.SavePdfAsync(
+                print => _dialogs.SavePdfAsync(print, CardsFileName, Translate("players.cardsFileType")),
+                () => DownloadCardsAsync("print-hacking-plug-cards", editor.SelectedIds)), null);
+            return isDone && isSaved;
+        });
+        await _dialogs.ShowCardPrintAsync(editor);
+        var (isSaved, unseenError) = await editor.FinishAsync();
+        if (isSaved)
+        {
+            await ReloadAsync(Translate("hackingPlugs.cardsSaved"));
+        }
+        else if (unseenError is not null)
+        {
+            StatusMessage = unseenError;
+        }
+    }
+
+    private Task<byte[]> DownloadCardsAsync(string actionName, IEnumerable<Guid> plugIds) =>
+        ApiClient.DownloadActionAsync(ApiBaseUrl, _collection?.FindAction(actionName) ?? throw MissingAction(),
+            JsonSerializer.SerializeToElement(new { plugIds }), PdfMediaType, Locale);
 
     private async Task ToggleArchivedAsync()
     {
@@ -406,27 +536,7 @@ public sealed class HackingPlugScreenViewModel : ScreenViewModel
             confirmLabel,
             Translate("common.cancel")));
 
-    /// <summary>Shows the code before anything that can fail, because it can never be read again.</summary>
-    private async Task ShowCodeAndReloadAsync(SirenEntity response)
-    {
-        var saved = SirenProperties.Read<HackingPlugCodeProperties>(response.Properties);
-        if (saved.Code is { } code)
-        {
-            await _dialogs.ShowCodeAsync(new HackingPlugCodeViewModel(Localizer, Locale, saved.Plug.Name, code, _dialogs.CopyAsync));
-        }
-
-        await ReloadAsync(saved.Code is null
-            ? string.Format(CultureInfo.CurrentCulture, Translate("hackingPlugs.codeNotShown"), saved.Plug.Name)
-            : Translate("actions.completed"));
-    }
-
-    private async Task ReloadAsync(string result)
-    {
-        await ReportAndReloadAsync(result, LoadPlugsAsync, "workbenchProducts.notReloaded");
-
-        // Selecting the plug again starts to load its history, which clears the message.
-        StatusMessage ??= result;
-    }
+    private Task ReloadAsync(string result) => ReportAndReloadAsync(result, LoadPlugsAsync, "workbenchProducts.notReloaded");
 
     private HackingPlugListItem ToListItem(SirenSubEntity resource)
     {
@@ -435,7 +545,7 @@ public sealed class HackingPlugScreenViewModel : ScreenViewModel
         return new HackingPlugListItem(
             resource,
             plug,
-            plug.IsArchived ? $"{plug.Name} {Translate("hackingPlugs.archivedTag")}" : plug.Name,
+            NameWithTags(plug),
             Translate($"hackingPlugs.{plug.Kind}"),
             isGuarantee
                 ? string.Format(CultureInfo.CurrentCulture, Translate("hackingPlugs.guaranteePower"), plug.Level)
@@ -443,6 +553,13 @@ public sealed class HackingPlugScreenViewModel : ScreenViewModel
                     plug.BoostLevels?.ToString("0.##", CultureInfo.CurrentCulture), plug.CeilingDifficulty),
             Translate($"hackingPlugs.{plug.UsageMode}"),
             plug.RemainingUses?.ToString(CultureInfo.CurrentCulture) ?? Translate("hackingPlugs.unlimited"));
+    }
+
+    /// <summary>The name, marked when the plug is archived and when it can't be used because its card was never printed.</summary>
+    private string NameWithTags(HackingPlugProperties plug)
+    {
+        var name = plug.IsArchived ? $"{plug.Name} {Translate("hackingPlugs.archivedTag")}" : plug.Name;
+        return plug.HasCode ? name : $"{name} {Translate("hackingPlugs.noCodeTag")}";
     }
 
     private HackingPlugUseListItem ToUseListItem(SirenSubEntity resource)
@@ -465,6 +582,6 @@ public sealed class HackingPlugScreenViewModel : ScreenViewModel
         /// <summary>Whether the answer to a save was lost, so the server may have done it.</summary>
         public bool MayBeDone { get; set; }
 
-        public SirenEntity? Answer { get; set; }
+        public bool IsDone { get; set; }
     }
 }

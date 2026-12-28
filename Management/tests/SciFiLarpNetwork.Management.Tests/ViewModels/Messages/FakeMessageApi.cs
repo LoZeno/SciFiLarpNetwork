@@ -102,6 +102,25 @@ internal sealed class FakeMessageApi : IManagementApiClient
 
     private readonly List<(string Query, TaskCompletionSource<SirenEntity> Answer)> _heldLoads = [];
 
+    /// <summary>When set, every list load that is not held fails with it.</summary>
+    public Exception? ListFailure { get; set; }
+
+    /// <summary>Answers the newest held list load, before the older ones.</summary>
+    public void AnswerNewestHeldLoad()
+    {
+        var (query, answer) = _heldLoads[^1];
+        _heldLoads.RemoveAt(_heldLoads.Count - 1);
+        answer.SetResult(Collection(query));
+    }
+
+    /// <summary>Fails the newest held list load.</summary>
+    public void FailNewestHeldLoad(Exception failure)
+    {
+        var (_, answer) = _heldLoads[^1];
+        _heldLoads.RemoveAt(_heldLoads.Count - 1);
+        answer.SetException(failure);
+    }
+
     /// <summary>Stops holding list loads, then answers the held ones in the order they were made.</summary>
     public void ReleaseHeldLoads()
     {
@@ -188,7 +207,9 @@ internal sealed class FakeMessageApi : IManagementApiClient
                 return answer.Task;
             }
 
-            return Task.FromResult(Collection(query));
+            return ListFailure is { } listFailure
+                ? Task.FromException<SirenEntity>(listFailure)
+                : Task.FromResult(Collection(query));
         }
 
         if (path == CharactersHref)

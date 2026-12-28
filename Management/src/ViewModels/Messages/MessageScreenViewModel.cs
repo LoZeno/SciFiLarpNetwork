@@ -128,12 +128,12 @@ public sealed class MessageScreenViewModel : ScreenViewModel, IDisposable
     public bool HasFoundCharacters => FoundCharacters.Count > 0;
 
     /// <summary>
-    /// Whether live updates are interrupted or unavailable. It has its own line, apart from <see cref="StatusMessage"/>,
+    /// Why the list may be out of date: live updates are missing or a live reload failed. It has its own line, apart from <see cref="StatusMessage"/>,
     /// so the user's own actions do not hide it and a reconnect clears nothing else.
     /// </summary>
-    public string? LiveUpdatesNote => _liveUpdates.NoteKey is { } key ? Translate(key) : null;
+    public string? LiveUpdatesNote => DescribeNote(_liveUpdates);
 
-    public bool HasLiveUpdatesNote => _liveUpdates.NoteKey is not null;
+    public bool HasLiveUpdatesNote => LiveUpdatesNote is not null;
 
     public string MessagePage { get; private set; } = string.Empty;
 
@@ -421,6 +421,7 @@ public sealed class MessageScreenViewModel : ScreenViewModel, IDisposable
         _messages = collection;
         _page = SirenProperties.Read<MessageCollectionProperties>(collection.Properties);
         IsLoaded = true;
+        _liveUpdates.OnLoaded();
         CanWrite = collection.FindAction("send-message") is not null;
         MessagePage = string.Format(CultureInfo.CurrentCulture, Translate("players.page"), _page.PageNumber, _page.PageCount, _page.TotalCount);
         OnPropertyChanged(nameof(MessagePage));
@@ -483,14 +484,7 @@ public sealed class MessageScreenViewModel : ScreenViewModel, IDisposable
             return;
         }
 
-        try
-        {
-            await LoadPageAsync(shown);
-        }
-        catch (Exception failure) when (IsExpectedFailure(failure))
-        {
-            StatusMessage = Report(failure);
-        }
+        await ReloadLiveAsync(_liveUpdates, () => LoadPageAsync(shown));
     }
 
     /// <summary>Opens a message's details, which the API records as an opening.</summary>

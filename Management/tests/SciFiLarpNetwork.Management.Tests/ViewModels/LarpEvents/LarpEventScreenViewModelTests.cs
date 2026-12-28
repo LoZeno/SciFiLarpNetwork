@@ -2,6 +2,7 @@ using System.Net;
 using SciFiLarpNetwork.Management.Api;
 using SciFiLarpNetwork.Management.Localization;
 using SciFiLarpNetwork.Management.Tests.ViewModels.Skills;
+using SciFiLarpNetwork.Management.ViewModels.CardPrints;
 using SciFiLarpNetwork.Management.ViewModels.LarpEvents;
 
 namespace SciFiLarpNetwork.Management.Tests.ViewModels.LarpEvents;
@@ -494,13 +495,13 @@ public sealed class LarpEventScreenViewModelTests
     [Fact]
     public async Task AccessCardPrintOffersEveryCharacterShownTicked()
     {
-        AccessCardPrintViewModel? shown = null;
+        CardPrintViewModel? shown = null;
         var dialogs = new FakeLarpEventDialogs { OnAccessCardPrint = editor => { shown = editor; return Task.CompletedTask; } };
         var screen = await OpenWithParticipantsAsync(new FakeLarpEventApi(), dialogs);
 
         await screen.PrintAccessCardsCommand.ExecuteAsync();
 
-        Assert.Equal([FakeLarpEventApi.KiraId, FakeLarpEventApi.OdoId], shown!.SelectedCharacterIds);
+        Assert.Equal([FakeLarpEventApi.KiraId, FakeLarpEventApi.OdoId], shown!.SelectedIds);
     }
 
     [Fact]
@@ -510,14 +511,14 @@ public sealed class LarpEventScreenViewModelTests
         var fort = api.AddEvent("Fort", true, FirstDay, FirstDay.AddDays(1));
         fort.Registrations[FakeLarpEventApi.KiraId] = [fort.Days[0].Id];
         fort.Registrations[FakeLarpEventApi.OdoId] = [fort.Days[1].Id];
-        AccessCardPrintViewModel? shown = null;
+        CardPrintViewModel? shown = null;
         var dialogs = new FakeLarpEventDialogs { OnAccessCardPrint = editor => { shown = editor; return Task.CompletedTask; } };
         var screen = await OpenWithEventAsync(api, dialogs);
         screen.SelectedDay = screen.Days[2];
 
         await screen.PrintAccessCardsCommand.ExecuteAsync();
 
-        Assert.Equal([FakeLarpEventApi.OdoId], shown!.SelectedCharacterIds);
+        Assert.Equal([FakeLarpEventApi.OdoId], shown!.SelectedIds);
     }
 
     [Fact]
@@ -528,7 +529,7 @@ public sealed class LarpEventScreenViewModelTests
         {
             OnAccessCardPrint = async editor =>
             {
-                editor.Characters[0].IsSelected = false;
+                editor.Choices[0].IsSelected = false;
                 await editor.SaveCommand.ExecuteAsync();
             }
         };
@@ -577,7 +578,7 @@ public sealed class LarpEventScreenViewModelTests
     [Fact]
     public async Task CancellingTheFilePickerKeepsThePrintDialogOpen()
     {
-        AccessCardPrintViewModel? shown = null;
+        CardPrintViewModel? shown = null;
         var dialogs = new FakeLarpEventDialogs
         {
             ExportResult = false,
@@ -613,7 +614,7 @@ public sealed class LarpEventScreenViewModelTests
     [Fact]
     public async Task LockedFileSaysNoCodeChanged()
     {
-        AccessCardPrintViewModel? shown = null;
+        CardPrintViewModel? shown = null;
         var dialogs = new FakeLarpEventDialogs
         {
             SaveFailureBeforePrint = new IOException("The file is open in another program."),
@@ -633,7 +634,7 @@ public sealed class LarpEventScreenViewModelTests
     [Fact]
     public async Task UnwritableFileAfterPrintingSaysToPrintAgain()
     {
-        AccessCardPrintViewModel? shown = null;
+        CardPrintViewModel? shown = null;
         var dialogs = new FakeLarpEventDialogs
         {
             SaveFailureAfterPrint = new UnauthorizedAccessException("The folder is read-only."),
@@ -655,7 +656,7 @@ public sealed class LarpEventScreenViewModelTests
     {
         var api = new FakeLarpEventApi();
         api.Failures["print-access-cards"] = new HttpRequestException("The connection was reset.");
-        AccessCardPrintViewModel? shown = null;
+        CardPrintViewModel? shown = null;
         var dialogs = new FakeLarpEventDialogs
         {
             OnAccessCardPrint = async editor =>
@@ -676,7 +677,7 @@ public sealed class LarpEventScreenViewModelTests
     {
         var api = new FakeLarpEventApi();
         api.Failures["print-access-cards"] = new TaskCanceledException("The request timed out.");
-        AccessCardPrintViewModel? shown = null;
+        CardPrintViewModel? shown = null;
         var dialogs = new FakeLarpEventDialogs
         {
             OnAccessCardPrint = async editor =>
@@ -693,9 +694,32 @@ public sealed class LarpEventScreenViewModelTests
     }
 
     [Fact]
+    public async Task WindowClosedDuringAPrintStillSaysThatTheOldCardsNoLongerWork()
+    {
+        var write = new TaskCompletionSource();
+        var dialogs = new FakeLarpEventDialogs
+        {
+            SaveDelay = write.Task,
+            SaveFailureAfterPrint = new IOException("The disk is full."),
+            OnAccessCardPrint = editor =>
+            {
+                _ = editor.SaveCommand.ExecuteAsync();
+                return Task.CompletedTask;
+            }
+        };
+        var screen = await OpenWithParticipantsAsync(new FakeLarpEventApi(), dialogs);
+        var print = screen.PrintAccessCardsCommand.ExecuteAsync();
+
+        write.SetResult();
+        await print;
+
+        Assert.Equal(new JsonLocalizer().Translate("events.accessCardsNotWritten", "en"), screen.StatusMessage);
+    }
+
+    [Fact]
     public async Task UnwritableFileAfterPrintingKeepsTheDialogOpen()
     {
-        AccessCardPrintViewModel? shown = null;
+        CardPrintViewModel? shown = null;
         var dialogs = new FakeLarpEventDialogs
         {
             SaveFailureAfterPrint = new IOException("The disk is full."),
@@ -734,7 +758,7 @@ public sealed class LarpEventScreenViewModelTests
     [Fact]
     public async Task AccessCardPrintWithNothingTickedSaysSo()
     {
-        AccessCardPrintViewModel? shown = null;
+        CardPrintViewModel? shown = null;
         var dialogs = new FakeLarpEventDialogs
         {
             OnAccessCardPrint = async editor =>
@@ -754,13 +778,13 @@ public sealed class LarpEventScreenViewModelTests
     [Fact]
     public async Task ToggleAllTicksEveryCharacterWhenAnyIsClear()
     {
-        AccessCardPrintViewModel? shown = null;
+        CardPrintViewModel? shown = null;
         var dialogs = new FakeLarpEventDialogs
         {
             OnAccessCardPrint = editor =>
             {
                 shown = editor;
-                editor.Characters[0].IsSelected = false;
+                editor.Choices[0].IsSelected = false;
                 editor.ToggleAllCommand.Execute(null);
                 return Task.CompletedTask;
             }
@@ -769,7 +793,7 @@ public sealed class LarpEventScreenViewModelTests
 
         await screen.PrintAccessCardsCommand.ExecuteAsync();
 
-        Assert.Equal(2, shown!.SelectedCharacterIds.Count);
+        Assert.Equal(2, shown!.SelectedIds.Count);
     }
 
     [Fact]
@@ -777,7 +801,7 @@ public sealed class LarpEventScreenViewModelTests
     {
         var api = new FakeLarpEventApi();
         api.Failures["print-access-cards"] = new ManagementApiException("errors.concurrentChange", HttpStatusCode.Conflict);
-        AccessCardPrintViewModel? shown = null;
+        CardPrintViewModel? shown = null;
         var dialogs = new FakeLarpEventDialogs
         {
             OnAccessCardPrint = async editor =>
@@ -796,7 +820,7 @@ public sealed class LarpEventScreenViewModelTests
     [Fact]
     public async Task AccessCardPrintWarnsThatOldCodesStopWorking()
     {
-        AccessCardPrintViewModel? shown = null;
+        CardPrintViewModel? shown = null;
         var dialogs = new FakeLarpEventDialogs { OnAccessCardPrint = editor => { shown = editor; return Task.CompletedTask; } };
         var screen = await OpenWithParticipantsAsync(new FakeLarpEventApi(), dialogs);
 

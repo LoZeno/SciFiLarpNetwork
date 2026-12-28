@@ -1,4 +1,5 @@
 using SciFiLarpNetwork.Management.ViewModels;
+using SciFiLarpNetwork.Management.ViewModels.CardPrints;
 using SciFiLarpNetwork.Management.ViewModels.LarpEvents;
 
 namespace SciFiLarpNetwork.Management.Tests.ViewModels.LarpEvents;
@@ -16,7 +17,7 @@ internal sealed class FakeLarpEventDialogs : ILarpEventDialogService
 
     public Func<CloseEventViewModel, Task> OnCloseEvent { get; init; } = _ => Task.CompletedTask;
 
-    public Func<AccessCardPrintViewModel, Task> OnAccessCardPrint { get; init; } = _ => Task.CompletedTask;
+    public Func<CardPrintViewModel, Task> OnAccessCardPrint { get; init; } = _ => Task.CompletedTask;
 
     public bool ConfirmResult { get; init; } = true;
 
@@ -28,6 +29,9 @@ internal sealed class FakeLarpEventDialogs : ILarpEventDialogService
 
     /// <summary>Thrown by <see cref="SavePdfAsync"/> before printing, as a locked file would.</summary>
     public Exception? SaveFailureBeforePrint { get; init; }
+
+    /// <summary>Delays <see cref="SavePdfAsync"/> after printing until the task ends.</summary>
+    public Task SaveDelay { get; init; } = Task.CompletedTask;
 
     /// <summary>Thrown by <see cref="SavePdfAsync"/> after printing, as a failed write would.</summary>
     public Exception? SaveFailureAfterPrint { get; init; }
@@ -48,7 +52,7 @@ internal sealed class FakeLarpEventDialogs : ILarpEventDialogService
 
     public Task ShowCloseEventAsync(CloseEventViewModel editor) => OnCloseEvent(editor);
 
-    public Task ShowAccessCardPrintAsync(AccessCardPrintViewModel editor) => OnAccessCardPrint(editor);
+    public Task ShowAccessCardPrintAsync(CardPrintViewModel editor) => OnAccessCardPrint(editor);
 
     public Task<bool> ConfirmAsync(ConfirmationRequest request)
     {
@@ -77,6 +81,7 @@ internal sealed class FakeLarpEventDialogs : ILarpEventDialogService
         }
 
         var pdf = await print();
+        await SaveDelay;
         if (SaveFailureAfterPrint is { } unwritable)
         {
             throw unwritable;

@@ -20,6 +20,8 @@ internal sealed class FakeHackingPlug(Guid id, string name)
 
     public bool IsArchived { get; set; }
 
+    public bool HasCode { get; set; } = true;
+
     public long Version { get; set; } = 1;
 
     /// <summary>Who used the plug and on which target, the newest use first.</summary>

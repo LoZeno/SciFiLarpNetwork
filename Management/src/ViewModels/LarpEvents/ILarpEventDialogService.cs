@@ -1,3 +1,5 @@
+using SciFiLarpNetwork.Management.ViewModels.CardPrints;
+
 namespace SciFiLarpNetwork.Management.ViewModels.LarpEvents;
 
 /// <summary>Shows the event screen's dialogs. Each task completes when its dialog closes.</summary>
@@ -13,7 +15,7 @@ public interface ILarpEventDialogService
 
     Task ShowCloseEventAsync(CloseEventViewModel editor);
 
-    Task ShowAccessCardPrintAsync(AccessCardPrintViewModel editor);
+    Task ShowAccessCardPrintAsync(CardPrintViewModel editor);
 
     Task<bool> ConfirmAsync(ConfirmationRequest request);
 

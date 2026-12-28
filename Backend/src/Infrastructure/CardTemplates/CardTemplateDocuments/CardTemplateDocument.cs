@@ -27,6 +27,9 @@ public sealed record CardTemplateDocument(
     /// <summary>The well-known id of the access-card template stream.</summary>
     public static readonly Guid AccessStreamId = new("67e07d84-1f2b-47b0-b8d3-94899a38b2a1");
 
+    /// <summary>The well-known id of the hacking plug-card template stream.</summary>
+    public static readonly Guid PlugStreamId = new("1f6b3c0e-5d29-4a7f-8e64-b90d2c7a5e13");
+
     /// <summary>The stream version, set by Marten for aggregate projection documents.</summary>
     public long Version { get; set; }
 }

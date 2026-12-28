@@ -207,7 +207,7 @@ A plug that does not apply (difficulty above N or above C) is rejected and spend
 | About 15 points per level, not necessarily linear | Decided as guidance; the defaults above are a first fit |
 | Target and penalties change after every keystroke | Decided 2026-12-26 |
 | Hits depend on difficulty, time depends on level (`4 + D`, `44 + 12 × L`) | Decided 2026-12-26; a later playtest of real typing speed may change the defaults |
-| Plug codes: store only a hash, show the code once | Decided 2026-12-26 |
+| Plug codes: store only a hash; the code is made when the plug's card is printed and is only on that card | Decided 2026-12-26, changed 2026-12-27 |
 | How a character obtains a plug (bearer code, as in the old system) | Decided 2026-12-26: a bearer code |
 | Remote difficulty bonus ([SPEC-50](../specifications/SPEC-50-remote-hacking-bridges.md)), default 2 | Provisional, set by a playtest before that row is done |
 

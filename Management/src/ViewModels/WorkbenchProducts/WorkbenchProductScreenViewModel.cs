@@ -127,10 +127,10 @@ public sealed class WorkbenchProductScreenViewModel : ScreenViewModel, IDisposab
 
     public string PageText { get; private set; } = string.Empty;
 
-    /// <summary>Whether live updates are interrupted or unavailable, on its own line so no action hides it.</summary>
-    public string? LiveUpdatesNote => _liveUpdates.NoteKey is { } key ? Translate(key) : null;
+    /// <summary>Why the list may be out of date: live updates are missing or a live reload failed. It has its own line, so no action hides it.</summary>
+    public string? LiveUpdatesNote => DescribeNote(_liveUpdates);
 
-    public bool HasLiveUpdatesNote => _liveUpdates.NoteKey is not null;
+    public bool HasLiveUpdatesNote => LiveUpdatesNote is not null;
 
     /// <summary>How many selected products a live reload dropped, until the user's next load or action.</summary>
     public string? SelectionNote => _droppedCount > 0 ? TranslatePlural("workbenchProducts.dropped", _droppedCount) : null;
@@ -285,6 +285,7 @@ public sealed class WorkbenchProductScreenViewModel : ScreenViewModel, IDisposab
         _products = collection;
         _page = page;
         IsLoaded = true;
+        _liveUpdates.OnLoaded();
         CanWrite = collection.FindAction("print-products") is not null;
         PageText = string.Format(CultureInfo.CurrentCulture, Translate("players.page"), page.PageNumber, page.PageCount, page.TotalCount);
         OnPropertyChanged(nameof(PageText));
@@ -348,14 +349,7 @@ public sealed class WorkbenchProductScreenViewModel : ScreenViewModel, IDisposab
             return;
         }
 
-        try
-        {
-            await LoadPageAsync(shown, keepSelection: true);
-        }
-        catch (Exception failure) when (IsExpectedFailure(failure))
-        {
-            StatusMessage = Report(failure);
-        }
+        await ReloadLiveAsync(_liveUpdates, () => LoadPageAsync(shown, keepSelection: true));
     }
 
     private void NotifyLiveUpdatesNoteChanged()

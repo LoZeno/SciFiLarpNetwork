@@ -273,6 +273,67 @@ public sealed class MessageLiveUpdateTests
     }
 
     [Fact]
+    public async Task FailedLiveReloadKeepsTheStatusMessage()
+    {
+        var api = new FakeMessageApi();
+        var screen = await OpenAsync(api, new FakeMessageDialogs
+        {
+            OnMessageEditor = editor => MessageScreenViewModelTests.WriteAsync(editor, "Kira", ["Odo"])
+        });
+        await screen.NewMessageCommand.ExecuteAsync();
+        api.ListFailure = new HttpRequestException("Refused.");
+
+        await api.AnnounceAsync(api.AddMessage("Supply run", Kira, Odo));
+
+        Assert.Equal("Action completed.", screen.StatusMessage);
+    }
+
+    [Theory]
+    [InlineData(true, "The network service is unavailable")]
+    [InlineData(false, null)]
+    public async Task FailedLiveReloadIsExplainedInTheNoteUntilOneSucceeds(bool stillFails, string? expected)
+    {
+        var api = new FakeMessageApi();
+        var screen = await OpenAsync(api);
+        api.ListFailure = new HttpRequestException("Refused.");
+        await api.AnnounceAsync(api.AddMessage("Supply run", Kira, Odo));
+        api.ListFailure = stillFails ? api.ListFailure : null;
+
+        await api.AnnounceAsync(api.AddMessage("Second run", Kira, Odo));
+
+        Assert.Equal(expected, screen.LiveUpdatesNote);
+    }
+
+    [Fact]
+    public async Task FailedLiveReloadNoteFollowsTheLanguage()
+    {
+        var api = new FakeMessageApi();
+        var screen = await OpenAsync(api);
+        api.ListFailure = new HttpRequestException("Refused.");
+        await api.AnnounceAsync(api.AddMessage("Supply run", Kira, Odo));
+
+        screen.Locale = "it";
+
+        Assert.Equal("Il servizio di rete non è disponibile", screen.LiveUpdatesNote);
+    }
+
+    [Fact]
+    public async Task LiveReloadThatFailsAfterANewerLoadSucceededShowsNoNote()
+    {
+        var api = new FakeMessageApi();
+        var screen = await OpenAsync(api);
+        api.HoldListLoads = true;
+        await api.AnnounceAsync(api.AddMessage("Supply run", Kira, Odo));
+        var load = screen.LoadAsync();
+        api.AnswerNewestHeldLoad();
+        await load;
+
+        api.FailNewestHeldLoad(new HttpRequestException("Refused."));
+
+        Assert.Null(screen.LiveUpdatesNote);
+    }
+
+    [Fact]
     public async Task ListeningAgainClearsTheUnavailableNote()
     {
         var api = new FakeMessageApi();

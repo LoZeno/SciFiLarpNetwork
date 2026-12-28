@@ -26,4 +26,7 @@ public static class CardTemplateKeys
 
     /// <summary>The network access-card template, an <c>ICardTemplateService&lt;AccessCardDocument&gt;</c>.</summary>
     public const string Access = "access";
+
+    /// <summary>The hacking plug-card template, an <c>ICardTemplateService&lt;PlugCardDocument&gt;</c>.</summary>
+    public const string Plug = "plug";
 }

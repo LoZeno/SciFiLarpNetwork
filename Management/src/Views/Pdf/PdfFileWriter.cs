@@ -1,4 +1,4 @@
-namespace SciFiLarpNetwork.Management.Views.LarpEvents;
+namespace SciFiLarpNetwork.Management.Views.Pdf;
 
 /// <summary>
 /// Saves a PDF that is made only after the file is chosen, such as printed access cards whose codes change on the

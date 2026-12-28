@@ -81,23 +81,24 @@ public sealed class HackingPlugScreenViewModelTests
         Assert.DoesNotContain(true, new[]
         {
             screen.CanWrite, screen.NewCommand.CanExecute(null), screen.EditCommand.CanExecute(null),
-            screen.RegenerateCodeCommand.CanExecute(null), screen.ToggleArchivedCommand.CanExecute(null)
+            screen.PrintCardsCommand.CanExecute(null), screen.ToggleArchivedCommand.CanExecute(null)
         });
     }
 
     [Fact]
-    public async Task NewPlugShowsItsCode()
+    public async Task NewPlugTellsToPrintItsCard()
     {
         var screen = await OpenAsync();
         _dialogs.OnEditor = FillAndSaveAsync;
 
         await screen.NewCommand.ExecuteAsync();
 
-        Assert.Equal((FakeHackingPlugApi.Code, "Spike"), (_dialogs.LastCode?.Code, screen.Plugs.Single().Name));
+        Assert.Equal(("The plug “Spike” was saved. Print its card to give it a code.", "Spike"),
+            (screen.StatusMessage, screen.Plugs.Single().Name));
     }
 
     [Fact]
-    public async Task SavingAgainAfterALostAnswerMakesOnePlugAndExplainsTheMissingCode()
+    public async Task SavingAgainAfterALostAnswerMakesOnePlug()
     {
         _api.LostAnswers["create-hacking-plug"] = new HttpRequestException();
         var screen = await OpenAsync();
@@ -110,8 +111,8 @@ public sealed class HackingPlugScreenViewModelTests
         await screen.NewCommand.ExecuteAsync();
 
         Assert.Equal(
-            (1, null, "The plug “Spike” was saved, but its code can't be shown again. Choose Regenerate code to get a new one."),
-            (screen.Plugs.Count, _dialogs.LastCode, screen.StatusMessage));
+            (1, "The plug “Spike” was saved. Print its card to give it a code."),
+            (screen.Plugs.Count, screen.StatusMessage));
     }
 
     [Fact]
@@ -137,12 +138,12 @@ public sealed class HackingPlugScreenViewModelTests
         await screen.NewCommand.ExecuteAsync();
 
         Assert.Equal(
-            "The plug “Spike” may have been saved, but its code did not arrive. If the plug is in the list, choose Regenerate code to get a new one.",
+            "The plug “Spike” may have been saved. Check the plug in the list.",
             screen.StatusMessage);
     }
 
     [Fact]
-    public async Task CodeIsShownEvenWhenTheDialogIsClosedDuringTheSave()
+    public async Task NewPlugIsShownEvenWhenTheDialogIsClosedDuringTheSave()
     {
         var screen = await OpenAsync();
         _dialogs.OnEditor = SaveAndCloseAtOnce;
@@ -153,7 +154,8 @@ public sealed class HackingPlugScreenViewModelTests
         answer.SetResult();
         await creation;
 
-        Assert.Equal((FakeHackingPlugApi.Code, "Spike"), (_dialogs.LastCode?.Code, screen.Plugs.Single().Name));
+        Assert.Equal(("The plug “Spike” was saved. Print its card to give it a code.", "Spike"),
+            (screen.StatusMessage, screen.Plugs.Single().Name));
     }
 
     [Fact]
@@ -183,7 +185,7 @@ public sealed class HackingPlugScreenViewModelTests
     }
 
     [Fact]
-    public async Task CodeIsShownEvenWhenTheListCannotBeLoadedAgain()
+    public async Task NewPlugIsReportedEvenWhenTheListCannotBeLoadedAgain()
     {
         var screen = await OpenAsync();
         _dialogs.OnEditor = async editor =>
@@ -194,7 +196,7 @@ public sealed class HackingPlugScreenViewModelTests
 
         await screen.NewCommand.ExecuteAsync();
 
-        Assert.Equal(FakeHackingPlugApi.Code, _dialogs.LastCode?.Code);
+        Assert.StartsWith("The plug “Spike” was saved. Print its card to give it a code.", screen.StatusMessage, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -293,75 +295,32 @@ public sealed class HackingPlugScreenViewModelTests
         Assert.Equal("Someone else changed this item. Reload it and try again.", screen.StatusMessage);
     }
 
-    [Fact]
-    public async Task RegeneratedCodeIsShownAfterAConfirmation()
-    {
-        _api.Add("Spike");
-        var screen = await OpenSelectedAsync();
-
-        await screen.RegenerateCodeCommand.ExecuteAsync();
-
-        Assert.Equal(("Make a new code for the plug “Spike”? The old code stops working at once.", FakeHackingPlugApi.Code),
-            (_dialogs.Confirmations.Single().Message, _dialogs.LastCode?.Code));
-    }
-
-    [Theory]
-    [MemberData(nameof(LostAnswers))]
-    public async Task LostAnswerToANewCodeWarnsThatTheOldCodeMayBeDead(Exception lost)
-    {
-        _api.Add("Spike");
-        var screen = await OpenSelectedAsync();
-        _api.LostAnswers["regenerate-hacking-plug-code"] = lost;
-
-        await screen.RegenerateCodeCommand.ExecuteAsync();
-
-        Assert.Equal("The new code of the plug “Spike” did not arrive. The old code may no longer work. Choose Regenerate code again.",
-            screen.StatusMessage);
-    }
-
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task FailedHistoryDoesNotHideTheWarningAboutTheCode(bool failsLate)
+    public async Task FailedHistoryDoesNotHideWhatWasDone(bool failsLate)
     {
         var plug = _api.Add("Spike");
         var screen = await OpenSelectedAsync();
-        _api.LostAnswers["regenerate-hacking-plug-code"] = new HttpRequestException();
         var history = new TaskCompletionSource();
         _api.UsesDelays[plug.Id] = failsLate ? history.Task : Task.FromException(new HttpRequestException());
-        await screen.RegenerateCodeCommand.ExecuteAsync();
+        _dialogs.OnEditor = editor => RenameAndSaveAsync(editor, "Spike II");
+        var edit = screen.EditCommand.ExecuteAsync();
 
         history.SetException(new HttpRequestException());
+        await edit;
 
-        Assert.Equal(
-            ("The new code of the plug “Spike” did not arrive. The old code may no longer work. Choose Regenerate code again.",
-                "The network service is unavailable"),
-            (screen.StatusMessage, screen.UsesPlaceholder));
+        Assert.Equal(("Action completed.", "The network service is unavailable"), (screen.StatusMessage, screen.UsesPlaceholder));
     }
 
     [Fact]
-    public async Task CodeCanBeRegeneratedAgainAfterALostAnswer()
-    {
-        _api.Add("Spike");
-        var screen = await OpenSelectedAsync();
-        _api.LostAnswers["regenerate-hacking-plug-code"] = new HttpRequestException();
-        await screen.RegenerateCodeCommand.ExecuteAsync();
-
-        await screen.RegenerateCodeCommand.ExecuteAsync();
-
-        Assert.Equal(FakeHackingPlugApi.Code, _dialogs.LastCode?.Code);
-    }
-
-    [Theory]
-    [InlineData("regenerate")]
-    [InlineData("archive")]
-    public async Task UnconfirmedChangeSendsNothing(string change)
+    public async Task UnconfirmedChangeSendsNothing()
     {
         _api.Add("Spike");
         _dialogs.ConfirmResult = false;
         var screen = await OpenSelectedAsync();
 
-        await (change == "archive" ? screen.ToggleArchivedCommand : screen.RegenerateCodeCommand).ExecuteAsync();
+        await screen.ToggleArchivedCommand.ExecuteAsync();
 
         Assert.Empty(_api.Submissions);
     }
@@ -387,8 +346,9 @@ public sealed class HackingPlugScreenViewModelTests
     {
         _api.Add("Spike");
         var screen = await OpenSelectedAsync();
+        _dialogs.OnEditor = editor => RenameAndSaveAsync(editor, "Spike II");
 
-        await screen.RegenerateCodeCommand.ExecuteAsync();
+        await screen.EditCommand.ExecuteAsync();
 
         Assert.Equal("Action completed.", screen.StatusMessage);
     }
@@ -475,18 +435,6 @@ public sealed class HackingPlugScreenViewModelTests
         screen.Locale = "it";
 
         Assert.Equal(("Spine di hacking", "Garanzia"), (screen.Heading, screen.Plugs.Single().Kind));
-    }
-
-    [Fact]
-    public async Task CodeCanBeCopied()
-    {
-        _api.Add("Spike");
-        var screen = await OpenSelectedAsync();
-        await screen.RegenerateCodeCommand.ExecuteAsync();
-
-        await _dialogs.LastCode!.CopyCommand.ExecuteAsync();
-
-        Assert.Equal((FakeHackingPlugApi.Code, "Copied."), (_dialogs.Copied.Single(), _dialogs.LastCode.CopyStatus));
     }
 
     private static Task FillAndSaveAsync(HackingPlugEditorViewModel editor)

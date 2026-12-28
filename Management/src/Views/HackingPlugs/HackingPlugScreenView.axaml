@@ -7,12 +7,18 @@
     x:DataType="vm:HackingPlugScreenViewModel">
   <Grid RowDefinitions="Auto,Auto,Auto,Auto,Auto,3*,Auto,Auto,Auto,Auto,2*,Auto" RowSpacing="8">
     <TextBlock Grid.Row="0" Classes="heading" Text="{Binding Heading, Converter={x:Static conv:UpperCaseConverter.Instance}}" />
-    <TextBlock
-        Grid.Row="1"
-        AutomationProperties.LiveSetting="Polite"
-        IsVisible="{Binding HasStatusMessage}"
-        Text="{Binding StatusMessage}"
-        TextWrapping="Wrap" />
+    <StackPanel Grid.Row="1" Spacing="8">
+      <TextBlock
+          AutomationProperties.LiveSetting="Polite"
+          IsVisible="{Binding HasStatusMessage}"
+          Text="{Binding StatusMessage}"
+          TextWrapping="Wrap" />
+      <TextBlock
+          AutomationProperties.LiveSetting="Polite"
+          IsVisible="{Binding HasLiveUpdatesNote}"
+          Text="{Binding LiveUpdatesNote}"
+          TextWrapping="Wrap" />
+    </StackPanel>
     <WrapPanel Grid.Row="2" ItemSpacing="8" LineSpacing="8">
       <CheckBox Content="{Binding ShowArchivedLabel}" IsChecked="{Binding ShowArchived, Mode=TwoWay}" />
       <Button Command="{Binding ReloadCommand}" Content="{Binding ReloadLabel}" />
@@ -55,11 +61,12 @@
         </DataTemplate>
       </ListBox.ItemTemplate>
     </ListBox>
-    <WrapPanel Grid.Row="6" IsVisible="{Binding CanWrite}" ItemSpacing="8" LineSpacing="8">
-      <Button Command="{Binding NewCommand}" Content="{Binding NewLabel}" />
-      <Button Command="{Binding EditCommand}" Content="{Binding EditLabel}" />
-      <Button Command="{Binding RegenerateCodeCommand}" Content="{Binding RegenerateCodeLabel}" />
-      <Button Command="{Binding ToggleArchivedCommand}" Content="{Binding ToggleArchivedLabel}" />
+    <WrapPanel Grid.Row="6" ItemSpacing="8" LineSpacing="8">
+      <Button Command="{Binding NewCommand}" Content="{Binding NewLabel}" IsVisible="{Binding CanWrite}" />
+      <Button Command="{Binding EditCommand}" Content="{Binding EditLabel}" IsVisible="{Binding CanWrite}" />
+      <Button Command="{Binding ToggleArchivedCommand}" Content="{Binding ToggleArchivedLabel}" IsVisible="{Binding CanWrite}" />
+      <Button Command="{Binding PreviewCardsCommand}" Content="{Binding PreviewCardsLabel}" />
+      <Button Command="{Binding PrintCardsCommand}" Content="{Binding PrintCardsLabel}" IsVisible="{Binding CanWrite}" />
     </WrapPanel>
     <TextBlock
         Grid.Row="7"

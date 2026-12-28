@@ -160,11 +160,11 @@ public sealed class HackingPlugUsesTests(AdministratorAuthenticationFactory fact
     }
 
     [Fact]
-    public async Task CodeRegeneratedDuringTheLookupIsRefused()
+    public async Task CardPrintedAgainDuringTheLookupStopsTheOldCode()
     {
         var created = await _data.CreateAsync();
         factory.NextRead.ArmBeforeReadOf<HackingPlugDocument>(_data.Store, async () =>
-            await _data.Plugs.RegenerateCodeAsync(created.Plug.PlugId, created.Plug.Version, Token));
+            await _data.PrintCodeAsync(created.Plug.PlugId));
 
         Assert.Equal(PlugUseRefusal.UnknownPlug, (await _data.UseAsync(created.Code)).Refusal);
     }
@@ -240,5 +240,5 @@ public sealed class HackingPlugUsesTests(AdministratorAuthenticationFactory fact
     [Fact]
     public async Task UnknownPlugHasNoHistory() => Assert.Null(await _data.History.GetUsesAsync(Guid.NewGuid(), 1, Token));
 
-    private Task<PlugUsePage?> HistoryAsync(PlugWithCode plug) => _data.History.GetUsesAsync(plug.Plug.PlugId, 1, Token);
+    private Task<PlugUsePage?> HistoryAsync(PrintedPlug plug) => _data.History.GetUsesAsync(plug.Plug.PlugId, 1, Token);
 }
