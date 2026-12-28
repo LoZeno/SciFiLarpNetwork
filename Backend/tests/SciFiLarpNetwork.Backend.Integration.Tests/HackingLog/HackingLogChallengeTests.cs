@@ -133,6 +133,18 @@ public sealed class HackingLogChallengeTests(AdministratorAuthenticationFactory 
     }
 
     [Fact]
+    public async Task ChallengeOnADatapadIsFoundByTheDatapad()
+    {
+        var hacker = await _challenges.HackerAsync();
+        var datapadId = _challenges.Targets.Add(1, name: "Captain's pad");
+        await _challenges.FailAsync(hacker, _challenges.Targets.Add(1));
+        await _challenges.FailAsync(hacker, datapadId);
+
+        Assert.Equal(["Captain's pad", "Captain's pad"],
+            await _log.TargetsAsync(new HackingLogQuery(AllEvents: true, DatapadId: datapadId)));
+    }
+
+    [Fact]
     public async Task RenamedTargetKeepsItsNameInOldEntries()
     {
         var hacker = await _challenges.HackerAsync();

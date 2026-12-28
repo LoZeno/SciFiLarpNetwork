@@ -55,15 +55,12 @@ internal sealed class HackingLogNames(
     {
         var names = (await session.LoadManyAsync<DeviceDocument>(cancellationToken, deviceIds))
             .ToDictionary(device => device.Id, device => device.Name);
-        Guid[] unregistered = [.. deviceIds.Where(deviceId => !names.ContainsKey(deviceId))];
-        if (unregistered.Length > 0)
+        foreach (var deviceId in deviceIds.Where(deviceId => !names.ContainsKey(deviceId)).ToArray())
         {
-            var registrations = await session.Events.QueryRawEventDataOnly<DeviceRegistered>()
-                .Where(registered => unregistered.Contains(registered.DeviceId))
-                .ToListAsync(cancellationToken);
-            foreach (var registration in registrations)
+            var stream = await session.Events.FetchStreamAsync(deviceId, version: 1, token: cancellationToken);
+            if (stream.Select(stored => stored.Data).OfType<DeviceRegistered>().FirstOrDefault() is { } registration)
             {
-                names[registration.DeviceId] = registration.Name;
+                names[deviceId] = registration.Name;
             }
         }
 
