@@ -239,6 +239,7 @@ class Seed:
                 charges=charges,
                 expiresOn=None,
                 recipeLevel=0,
+                makesEmptyDatapad=False,
                 components=[{"itemId": part, "quantity": 1} for part in parts],
                 clonedFromItemId=None,
             )
