@@ -92,11 +92,12 @@ export const Ready: Story = {
   play: (context) => expectText(context, 'computer.hackDatapad'),
 };
 
-/** A character with both skills sees both sections. */
+/** A character with both skills sees every section. */
 export const BesideEncryptionRequests: Story = {
   parameters: at({}, {}, { skills: ['cybersecurity', 'hacking'] }),
   play: async (context) => {
     await expectText(context, 'computer.encryptionRequests');
+    await expectText(context, 'computer.encryptDatapad');
     await expectText(context, 'computer.hackDatapad');
   },
 };

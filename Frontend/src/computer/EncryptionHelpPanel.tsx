@@ -1,7 +1,8 @@
 import { useState } from 'react';
+import { useDeviceApiClient } from '../device/useDeviceApiClient';
 import { EncryptionLevelField } from '../encryption/EncryptionLevelField';
 import { EncryptionMinigame } from '../encryption/EncryptionMinigame';
-import type { OpenedEncryptionRequest } from '../encryption/encryptionRequest';
+import { approveEncryption, type OpenedEncryptionRequest } from '../encryption/encryptionRequest';
 import { HudButton } from '../hud/HudButton';
 import { TitledPanel } from '../hud/TitledPanel';
 import { useLocale } from '../i18n/LocaleProvider';
@@ -18,14 +19,21 @@ export function EncryptionHelpPanel({
   readonly onClose: () => void;
 }) {
   const { t } = useLocale();
-  const [level, setLevel] = useState(request.highestLevel);
+  const client = useDeviceApiClient();
+  const { approve, highestLevel, pace } = request;
+  const [level, setLevel] = useState(highestLevel);
   const [isStarted, setIsStarted] = useState(false);
   return (
     <div className="front-panel">
       <TitledPanel title={t('computer.encryptionRequests')} className="minigame-panel">
         {isStarted ? (
           // In place of the facts, so that the progress and the result fit on the screen without scrolling.
-          <EncryptionMinigame request={request} level={level} isLostAccess={isLostAccess} />
+          <EncryptionMinigame
+            pace={pace}
+            level={level}
+            send={(requestId) => approveEncryption(client, approve, requestId, level)}
+            isLostAccess={isLostAccess}
+          />
         ) : (
           <>
             <dl className="property-list">
@@ -34,7 +42,12 @@ export function EncryptionHelpPanel({
               )}
               <Fact term={t('computer.item')}>{t(`encryption.${request.itemKind}`)}</Fact>
             </dl>
-            <EncryptionLevelField request={request} level={level} onChange={setLevel} />
+            <EncryptionLevelField
+              highestLevel={highestLevel}
+              pace={pace}
+              level={level}
+              onChange={setLevel}
+            />
           </>
         )}
         <div className="form-buttons">

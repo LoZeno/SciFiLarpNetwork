@@ -1,14 +1,14 @@
 import type { ApiClient } from '../api/client';
 import { openedDatapadRelation, type SirenAction, type SirenEntity } from '../api/siren';
-import { readDatapadTree, type DatapadTree } from '../datapads/datapads';
+import { readDatapadTree } from '../datapads/datapads';
 import { linkHref } from '../device/deviceApi';
 import type { HackedTarget } from '../hacking/HackingChallengeLayer';
 import type { ChallengeTarget } from '../hacking/hackingChallenge';
 import { unreadable } from '../identification/cardIdentification';
+import type { ComputerDatapad } from './useComputerDatapad';
 
 /** A datapad on the Computer screen (SPEC-37): its names and locks, never the text of a file. */
-export interface HackedDatapad extends DatapadTree {
-  readonly href: string;
+export interface HackedDatapad extends ComputerDatapad {
   /** The same opening on the Datapads screen, where its open files are read. */
   readonly readerHref: string;
   readonly datapadId: string;

@@ -1,6 +1,5 @@
 import { useRef, useState } from 'react';
 import { isRefusal, newRequestId } from '../api/clientRequests';
-import { useDeviceApiClient } from '../device/useDeviceApiClient';
 import { HackingKeypad } from '../hacking/HackingKeypad';
 import { HackingTerminal } from '../hacking/HackingTerminal';
 import { useKeystrokeCap } from '../hacking/useKeystrokeCap';
@@ -8,12 +7,11 @@ import { LoadingSign } from '../hud/Crt';
 import { HudButton } from '../hud/HudButton';
 import { StatusMessage } from '../hud/StatusMessage';
 import { useLocale } from '../i18n/LocaleProvider';
-import { errorMessageKey } from '../i18n/messages';
+import { errorMessageKey, type MessageKey } from '../i18n/messages';
 import { errorCodeOf } from '../networks/useDeviceNetworks';
-import { encryptionKeys, shortestSeconds } from './encryptionGame';
-import { approveEncryption, type OpenedEncryptionRequest } from './encryptionRequest';
+import { encryptionKeys, shortestSeconds, type EncryptionPace } from './encryptionGame';
 
-/** Where the approval is, once every key is pressed. */
+/** Where the level is on its way to the server, once every key is pressed. */
 type Approval =
   | { readonly state: 'notSent' | 'sending' | 'unanswered' | 'accepted' }
   | { readonly state: 'refused'; readonly code: string };
@@ -21,27 +19,30 @@ type Approval =
 /**
  * The show-only profile of the theatrical minigame (CROSSCUT-04): the helper presses as many keys as the level asks for,
  * whichever they are. The last one counts only after the level's shortest time, there is no deadline, and it cannot fail.
- * Then it sends the approval, and **ENCRYPTED** shows only once the server has accepted it. An approval with no answer is
- * sent again as the same one.
+ * Then it sends the level, and **ENCRYPTED** shows only once the server has accepted it.
  */
 export function EncryptionMinigame({
-  request: { pace, approve },
+  pace,
   level,
+  send,
+  sendingText = 'encryption.sending',
   isLostAccess,
   onFinished,
   onAnswered,
 }: {
-  readonly request: OpenedEncryptionRequest;
+  readonly pace: EncryptionPace;
   /** The level the helper chose to give. */
   readonly level: number;
+  /** Sends the level; with no answer it is called again with the same request id. */
+  readonly send: (requestId: string) => Promise<void>;
+  readonly sendingText?: MessageKey;
   readonly isLostAccess: (code: string) => boolean;
   /** Every key was pressed. */
   readonly onFinished?: () => void;
-  /** The server accepted or refused the approval. */
+  /** The server accepted or refused the level. */
   readonly onAnswered?: () => void;
 }) {
   const { t } = useLocale();
-  const client = useDeviceApiClient();
   const [requestId] = useState(newRequestId);
   const { isTooFast, take } = useKeystrokeCap(pace.maxKeystrokesPerSecond);
   const [pressed, setPressed] = useState(0);
@@ -52,10 +53,10 @@ export function EncryptionMinigame({
   const keys = encryptionKeys(pace, level);
   const isActive = pressed < keys;
 
-  async function send() {
+  async function sendLevel() {
     setApproval({ state: 'sending' });
     try {
-      await approveEncryption(client, approve, requestId, level);
+      await send(requestId);
       setApproval({ state: 'accepted' });
       onAnswered?.();
     } catch (error: unknown) {
@@ -89,7 +90,7 @@ export function EncryptionMinigame({
     setPressed(pressedNow.current);
     if (isLast) {
       onFinished?.();
-      void send();
+      void sendLevel();
     }
   }
 
@@ -109,14 +110,14 @@ export function EncryptionMinigame({
       {isActive && <HackingKeypad isActive onCharacter={pressKey} />}
       {approval.state === 'sending' && (
         <>
-          <p role="status">{t('encryption.sending')}</p>
+          <p role="status">{t(sendingText)}</p>
           <LoadingSign />
         </>
       )}
       {approval.state === 'unanswered' && (
         <StatusMessage kind="error">
           <p>{t('encryption.noAnswer')}</p>
-          <HudButton variant="main" onClick={() => void send()}>
+          <HudButton variant="main" onClick={() => void sendLevel()}>
             {t('encryption.tryAgain')}
           </HudButton>
         </StatusMessage>

@@ -17,6 +17,7 @@ import { FrontLayer } from '../signedIn/FrontLayer';
 import { useSignedInCharacter } from '../signedIn/signedInCharacter';
 import { useLostAccess } from '../signedIn/useLostAccess';
 import { loadComputerScreen, type ComputerScreen } from './computer';
+import { DatapadEncryptionSection } from './DatapadEncryptionSection';
 import { DatapadHackingSection } from './DatapadHackingSection';
 import { EncryptionHelpPanel } from './EncryptionHelpPanel';
 
@@ -30,6 +31,7 @@ const words = {
 const nothingLoaded: ComputerScreen = {
   openRequest: null,
   requestCodeLength: undefined,
+  openDatapadToEncrypt: null,
   openDatapad: null,
   maximumDatapadCodeLength: undefined,
 };
@@ -68,6 +70,9 @@ function Computer({
   const isLostAccess = useLostAccess(networkCode);
   const [attempt, setAttempt] = useState(0);
   const [opened, setOpened] = useState<OpenedEncryptionRequest | null>(null);
+  // Both sections may have the same datapad open, so each reads its own again after a change in either.
+  const [changes, setChanges] = useState(0);
+  const onChanged = () => setChanges((count) => count + 1);
   const load = useLoad(() => loadComputerScreen(client, href), attempt);
   const failedCode = load.state === 'failed' ? load.code : null;
   const isLostAccessRef = useRef(isLostAccess);
@@ -80,8 +85,13 @@ function Computer({
   }, [failedCode]);
 
   const close = () => setOpened(null);
-  const { openRequest, openDatapad, requestCodeLength, maximumDatapadCodeLength } =
-    load.state === 'loaded' ? load.value : nothingLoaded;
+  const {
+    openRequest,
+    openDatapadToEncrypt,
+    openDatapad,
+    requestCodeLength,
+    maximumDatapadCodeLength,
+  } = load.state === 'loaded' ? load.value : nothingLoaded;
   return (
     <>
       <TitledPanel title={t('computer.title')} className="network-panel">
@@ -102,13 +112,24 @@ function Computer({
             />
           </>
         )}
+        {openDatapadToEncrypt !== null && (
+          <DatapadEncryptionSection
+            open={openDatapadToEncrypt}
+            maximumCodeLength={maximumDatapadCodeLength}
+            changes={changes}
+            isLostAccess={isLostAccess}
+            onChanged={onChanged}
+          />
+        )}
         {openDatapad !== null && challengesHref !== null && (
           <DatapadHackingSection
             open={openDatapad}
             maximumCodeLength={maximumDatapadCodeLength}
             challengesHref={challengesHref}
             networkCode={networkCode}
+            changes={changes}
             isLostAccess={isLostAccess}
+            onChanged={onChanged}
           />
         )}
       </TitledPanel>

@@ -1,26 +1,14 @@
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import type { SirenAction } from '../api/siren';
-import { useLoad } from '../api/useLoad';
-import { datapadNoLongerWorksCode } from '../datapads/datapads';
-import {
-  firstView,
-  useDatapadBeingRead,
-  type OpenedDatapadView,
-} from '../datapads/openedDatapadView';
-import { ReadOnlyMark } from '../datapads/ReadOnlyMark';
+import { useDatapadBeingRead } from '../datapads/openedDatapadView';
 import { useDeviceApiClient } from '../device/useDeviceApiClient';
 import { HackingChallengeLayer, type HackedTarget } from '../hacking/HackingChallengeLayer';
 import type { ChallengeTarget, TargetOutcome } from '../hacking/hackingChallenge';
 import { RunningChallengeOffer } from '../hacking/RunningChallengeOffer';
-import { LoadingLine } from '../hud/Crt';
-import { focusQuietly } from '../hud/focusPanel';
-import { HudButton } from '../hud/HudButton';
 import { useLocale } from '../i18n/LocaleProvider';
 import { characterFeaturePath, datapadsPath } from '../networks/characterFeatures';
-import { LoadFailure } from '../networks/PlayerShell';
-import { CodeEntry } from '../scanning/CodeEntry';
-import { useSessionState } from '../signedIn/sessionMemory';
+import { ComputerDatapadSection } from './ComputerDatapadSection';
 import {
   datapadTargetKind,
   loadDatapadToHack,
@@ -29,13 +17,7 @@ import {
   type HackedDatapad,
 } from './hackedDatapad';
 import { HackedDatapadTree } from './HackedDatapadTree';
-
-const words = {
-  scan: 'datapadReader.scan',
-  type: 'networkSignIn.typeCode',
-  field: 'datapads.accessCode',
-  submit: 'datapadReader.open',
-} as const;
+import { useComputerDatapad } from './useComputerDatapad';
 
 interface Challenge {
   readonly target: HackedTarget;
@@ -43,90 +25,39 @@ interface Challenge {
   readonly running: string | null;
 }
 
-/**
- * **Hack a datapad** on the Computer screen (SPEC-37). The datapad stays there for the session, so the player finds it
- * again after reading a file on the Datapads screen.
- */
+/** **Hack a datapad** on the Computer screen (SPEC-37). */
 export function DatapadHackingSection({
   open,
   maximumCodeLength,
   challengesHref,
   networkCode,
+  changes,
   isLostAccess,
+  onChanged,
 }: {
   readonly open: SirenAction;
   readonly maximumCodeLength: number | undefined;
   readonly challengesHref: string;
   readonly networkCode: string;
+  readonly changes: number;
   readonly isLostAccess: (code: string) => boolean;
+  /** A challenge ended or was left. */
+  readonly onChanged: () => void;
 }) {
   const { t } = useLocale();
   const client = useDeviceApiClient();
   const navigate = useNavigate();
-  const [view, setView] = useSessionState<OpenedDatapadView | null>(
-    'computer.hackedDatapad',
-    () => null,
-  );
+  const opened = useComputerDatapad<HackedDatapad>({
+    memoryKey: 'computer.hackedDatapad',
+    changes,
+    read: (href) => loadDatapadToHack(client, href),
+    isLostAccess,
+  });
+  const { datapad, view, setView } = opened;
   const [, setDatapadBeingRead] = useDatapadBeingRead();
-  const [hasStopped, setHasStopped] = useState(false);
   const [challenge, setChallenge] = useState<Challenge | null>(null);
   const [isPlaying, setIsPlaying] = useState(false);
   const [isGone, setIsGone] = useState(true);
-  const [attempt, setAttempt] = useState(0);
-  /** The datapad as last read, also while it is read again. */
-  const last = useRef<HackedDatapad | null>(null);
-  /** The datapad as the server sent it when it was opened, so it is not read twice. */
-  const answered = useRef<HackedDatapad | null>(null);
-  const heading = useRef<HTMLHeadingElement>(null);
-  const load = useLoad(async () => {
-    const fresh = answered.current;
-    answered.current = null;
-    if (view === null || fresh?.href === view.href) {
-      return fresh;
-    }
-    return loadDatapadToHack(client, view.href);
-  }, attempt);
-  if (load.state === 'loaded') {
-    last.current = load.value;
-  }
-  const datapad = view !== null && last.current?.href === view.href ? last.current : null;
-  const failedCode = load.state === 'failed' ? load.code : null;
-  const readAgain = () => setAttempt((count) => count + 1);
-
-  function onFailed(code: string) {
-    if (code === datapadNoLongerWorksCode) {
-      setHasStopped(true);
-      setView(null);
-    } else {
-      isLostAccess(code);
-    }
-  }
-
-  const onFailedRef = useRef(onFailed);
-  onFailedRef.current = onFailed;
-
-  useEffect(() => {
-    if (failedCode !== null) {
-      onFailedRef.current(failedCode);
-    }
-  }, [failedCode]);
-
-  function show(opened: HackedDatapad) {
-    answered.current = opened;
-    last.current = opened;
-    setHasStopped(false);
-    setView(firstView(opened.href));
-    readAgain();
-  }
-
-  // The tree takes the place of the button that opened it, so without this the keyboard focus would be lost.
-  const wasOpen = useRef(view !== null);
-  useEffect(() => {
-    if (datapad !== null && !wasOpen.current && heading.current !== null) {
-      focusQuietly(heading.current);
-    }
-    wasOpen.current = view !== null;
-  }, [datapad, view]);
 
   function play(target: HackedTarget | null, running: string | null) {
     if (target !== null) {
@@ -157,7 +88,7 @@ export function DatapadHackingSection({
           : { ...current, openFolderIds: new Set([...current.openFolderIds, id]) },
       );
     }
-    readAgain();
+    onChanged();
   }
 
   function read(fileId?: string) {
@@ -173,58 +104,35 @@ export function DatapadHackingSection({
 
   return (
     <>
-      <h3>{t('computer.hackDatapad')}</h3>
-      {isGone && !isPlaying && (
-        <RunningChallengeOffer
-          challengesHref={challengesHref}
-          nameOf={(target) => knownTarget(target)?.name ?? null}
-          isLostAccess={isLostAccess}
-          onContinue={({ target, href }) => play(knownTarget(target), href)}
-        />
-      )}
-      {view === null ? (
-        <>
-          <p>{t('computer.hackHelp')}</p>
-          <CodeEntry
-            words={words}
-            maximumLength={maximumCodeLength}
-            firstFailure={hasStopped ? datapadNoLongerWorksCode : null}
-            request={(code) => openDatapadToHack(client, open, code)}
-            isLostAccess={isLostAccess}
-            onAnswered={show}
+      <ComputerDatapadSection
+        title={t('computer.hackDatapad')}
+        help={t('computer.hackHelp')}
+        notice={
+          isGone &&
+          !isPlaying && (
+            <RunningChallengeOffer
+              challengesHref={challengesHref}
+              nameOf={(target) => knownTarget(target)?.name ?? null}
+              isLostAccess={isLostAccess}
+              onContinue={({ target, href }) => play(knownTarget(target), href)}
+            />
+          )
+        }
+        opened={opened}
+        maximumCodeLength={maximumCodeLength}
+        request={(code) => openDatapadToHack(client, open, code)}
+        isLostAccess={isLostAccess}
+      >
+        {(shown, shownView) => (
+          <HackedDatapadTree
+            datapad={shown}
+            view={shownView}
+            onView={(change) => setView((current) => (current === null ? null : change(current)))}
+            onHack={(target) => play(targetIn(shown, target), null)}
+            onRead={read}
           />
-        </>
-      ) : (
-        <>
-          {load.state === 'failed' ? (
-            <LoadFailure code={load.code} onRetry={readAgain} />
-          ) : datapad === null ? (
-            <LoadingLine />
-          ) : (
-            <>
-              <h4 ref={heading}>{datapad.name}</h4>
-              <ReadOnlyMark datapad={datapad} />
-              <HackedDatapadTree
-                datapad={datapad}
-                view={view}
-                onView={(change) =>
-                  setView((current) => (current === null ? null : change(current)))
-                }
-                onHack={(target) => play(targetIn(datapad, target), null)}
-                onRead={read}
-              />
-            </>
-          )}
-          <HudButton
-            onClick={() => {
-              setHasStopped(false);
-              setView(null);
-            }}
-          >
-            {t('datapadReader.openAnother')}
-          </HudButton>
-        </>
-      )}
+        )}
+      </ComputerDatapadSection>
       {challenge !== null && (
         <HackingChallengeLayer
           open={isPlaying}

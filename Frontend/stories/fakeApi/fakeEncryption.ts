@@ -314,7 +314,9 @@ function screenResource(skills: readonly ComputerSkill[]) {
     properties: { requestCodeLength: 6, maximumDatapadCodeLength: 32 },
     links: [{ rel: ['self'], href: computerPath }],
     actions: [
-      ...(skills.includes('cybersecurity') ? [openAction('Open request', 'text')] : []),
+      ...(skills.includes('cybersecurity')
+        ? [openAction('Open request', 'text'), openDatapadToEncryptAction]
+        : []),
       ...(skills.includes('hacking') ? [openDatapadAction] : []),
     ],
   };
@@ -327,4 +329,11 @@ const openDatapadAction = {
   method: 'POST',
   type: 'application/json',
   fields: [{ name: 'accessCode', type: 'text' }],
+};
+
+const openDatapadToEncryptAction = {
+  ...openDatapadAction,
+  name: 'open-datapad-to-encrypt',
+  title: 'Encrypt a datapad',
+  href: `${computerPath}/datapads-to-encrypt`,
 };

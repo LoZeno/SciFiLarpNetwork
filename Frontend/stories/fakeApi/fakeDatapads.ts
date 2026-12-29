@@ -1,11 +1,12 @@
 import {
   computerRelation,
   datapadReaderRelation,
+  encryptionLevelsRelation,
   mediaContentRelation,
   openedDatapadRelation,
 } from '../../src/api/siren';
 import { fakeBlocks, type Interruption } from './fakeContacts';
-import { computerPath } from './fakeEncryption';
+import { computerPath, type FakeEncryptionOptions } from './fakeEncryption';
 import { mediaContentPath, type FakeStorage } from './fakeStorage';
 import { errorResponse, sirenResponse } from './sirenResources';
 
@@ -13,6 +14,9 @@ export const datapadsPath = '/api/v1/device/datapads';
 
 /** Where the Computer opens datapads to hack them. */
 export const computerDatapadsPath = `${computerPath}/datapad-openings`;
+
+/** Where the Computer opens datapads to encrypt them. */
+export const datapadsToEncryptPath = `${computerPath}/datapads-to-encrypt`;
 
 /** Offered on the session of every character. */
 export const datapadsFeature = {
@@ -32,7 +36,7 @@ export interface FakeDatapadItem {
   readonly isLocked: boolean;
   /** Its version on the server; 1 when absent. */
   readonly version?: number;
-  /** The level of its lock, for a hacker who may know it. */
+  /** Its encryption level, shown on its lock as to a hacker who may know it. */
   readonly level?: number;
 }
 
@@ -52,8 +56,10 @@ export interface FakeDatapad {
   readonly isProtected: boolean;
   /** Whether players may delete its files (SPEC-66); read-only when absent. */
   readonly isReadWrite?: boolean;
-  /** The level that protects it, for a hacker who may know it. */
+  /** Its encryption level, shown on its lock as to a hacker who may know it. */
   readonly level?: number;
+  /** Its version on the server; 1 when absent. */
+  readonly version?: number;
   readonly items: readonly FakeDatapadItem[];
 }
 
@@ -106,11 +112,18 @@ export class FakeDatapads {
   private readonly decoded = new Set<string>();
   /** The item each delete request deleted; `null` for a request closed before it deleted anything. */
   private readonly deletions = new Map<string, string | null>();
+  /** The item each encryption request encrypted, and its level. */
+  private readonly encryptions = new Map<
+    string,
+    { readonly itemId: string; readonly level: number }
+  >();
   private wrongCodes = 0;
 
   constructor(
     private stored: readonly FakeDatapad[] = [],
     private readonly storage?: FakeStorage,
+    /** The level of the signed-in character, and the pace of the minigame. */
+    private readonly encryption: FakeEncryptionOptions = {},
   ) {}
 
   /** A game master's change to the datapad of that name. */
@@ -133,13 +146,17 @@ export class FakeDatapads {
   }
 
   handles(path: string): boolean {
-    return path.startsWith(datapadsPath) || path.startsWith(computerDatapadsPath);
+    return [datapadsPath, computerDatapadsPath, datapadsToEncryptPath].some((handled) =>
+      path.startsWith(handled),
+    );
   }
 
   /**
    * Interrupts the next request with this method and route after the datapads address, such as `POST /openings`,
    * `GET /openings/:id`, `GET /openings/:id/files/:id`, `POST /openings/:id/files/:id/saved-copies` or
-   * `DELETE /openings/:id/folders/:id`. The same openings on the Computer are `POST /computer/openings` and `GET /computer/openings/:id`.
+   * `DELETE /openings/:id/folders/:id`. The same openings on the Computer are `POST /computer/openings` and `GET /computer/openings/:id`,
+   * and to encrypt `POST /to-encrypt`, `GET /to-encrypt/:id`, `GET /to-encrypt/:id/items/:id/levels` and
+   * `POST /to-encrypt/:id/items/:id/encryption`.
    */
   interrupt(request: string, interruption: Interruption): this {
     this.interruptions.set(request, [...(this.interruptions.get(request) ?? []), interruption]);
@@ -148,11 +165,12 @@ export class FakeDatapads {
 
   /** @throws a `TypeError`, as `fetch` does, when the request or its answer is lost. */
   answer(method: string, path: string, body: unknown): Response {
-    const route = path.startsWith(computerDatapadsPath)
-      ? path.replace(computerDatapadsPath, '/computer/openings')
-      : path.slice(datapadsPath.length);
+    const route = path
+      .replace(datapadsToEncryptPath, '/to-encrypt')
+      .replace(computerDatapadsPath, '/computer/openings')
+      .replace(datapadsPath, '');
     const request =
-      `${method} ${route.replace(/\/(openings|files|folders)\/[^/]+/g, '/$1/:id')}`.trim();
+      `${method} ${route.replace(/\/(openings|files|folders|to-encrypt|items)\/[^/]+/g, '/$1/:id')}`.trim();
     const interruption = this.interruptions.get(request)?.shift();
     if (interruption === 'requestLost') {
       throw new TypeError('Failed to fetch');
@@ -186,19 +204,20 @@ export class FakeDatapads {
     if (`${method} ${route}` === 'POST /computer/openings') {
       return this.open(accessCode, hackedResource);
     }
+    if (`${method} ${route}` === 'POST /to-encrypt') {
+      return this.open(accessCode, datapadToEncryptResource);
+    }
     if (`${method} ${route}` === 'POST /closed-requests') {
       return this.close(values);
+    }
+    if (route.startsWith('/to-encrypt/')) {
+      return this.carryOutToEncrypt(method, route, values);
     }
     const [, onComputer, openingId = '', fileId, command] =
       /^(\/computer)?\/openings\/([^/]+)(?:\/(?:files|folders)\/([^/]+)(?:\/(saved-copies|decoding))?)?$/.exec(
         route,
       ) ?? [];
-    const opening = this.openings.get(openingId);
-    const datapad = this.stored.find(
-      ({ name, accessCode, qrCode, isCardActive }) =>
-        name === opening?.name &&
-        (accessCode === opening.code || (qrCode === opening.code && isCardActive)),
-    );
+    const datapad = this.findOpened(openingId);
     if (datapad === undefined) {
       return errorResponse(410, 'errors.datapadNoLongerWorks');
     }
@@ -233,6 +252,84 @@ export class FakeDatapads {
           errorResponse(404, 'errors.notFound')
         );
     }
+  }
+
+  /** @returns `undefined` when its code or card no longer opens it. */
+  private findOpened(openingId: string): FakeDatapad | undefined {
+    const opening = this.openings.get(openingId);
+    return this.stored.find(
+      ({ name, accessCode, qrCode, isCardActive }) =>
+        name === opening?.name &&
+        (accessCode === opening.code || (qrCode === opening.code && isCardActive)),
+    );
+  }
+
+  private carryOutToEncrypt(
+    method: string,
+    route: string,
+    values: Readonly<Record<string, unknown>>,
+  ): Response {
+    const [, openingId = '', itemId] =
+      /^\/to-encrypt\/([^/]+)(?:\/items\/([^/]+)\/(?:levels|encryption))?$/.exec(route) ?? [];
+    const datapad = this.findOpened(openingId);
+    if (datapad === undefined) {
+      return errorResponse(410, 'errors.datapadNoLongerWorks');
+    }
+    if (itemId === undefined) {
+      return sirenResponse(datapadToEncryptResource(openingId, datapad));
+    }
+    if (method === 'POST') {
+      return this.encrypt(datapad, itemId, values);
+    }
+    const item = encryptableItem(datapad, itemId);
+    if (datapad.isReadWrite !== true) {
+      return errorResponse(409, 'errors.datapadReadOnly');
+    }
+    return item === null
+      ? errorResponse(404, 'errors.notFound')
+      : sirenResponse(encryptionLevelsResource(openingId, item, this.encryption));
+  }
+
+  /** As the server: a known request id first, then the refusals in its order. */
+  private encrypt(
+    datapad: FakeDatapad,
+    itemId: string,
+    values: Readonly<Record<string, unknown>>,
+  ): Response {
+    const requestId = String(values.requestId);
+    const level = Number(values.level);
+    const known = this.encryptions.get(requestId);
+    if (known !== undefined) {
+      return known.itemId === itemId && known.level === level
+        ? sirenResponse(encryptedResource(itemId, level))
+        : errorResponse(409, 'errors.requestIdInUse');
+    }
+    if (datapad.isReadWrite !== true) {
+      return errorResponse(409, 'errors.datapadReadOnly');
+    }
+    const item = encryptableItem(datapad, itemId);
+    if (item === null || values.version !== item.version) {
+      return errorResponse(409, 'errors.changedOnAnotherDevice');
+    }
+    if (level < 1 || level > (this.encryption.level ?? 1)) {
+      return errorResponse(403, 'errors.encryptionLevelNotAllowed');
+    }
+    if (level <= item.effectiveLevel) {
+      return errorResponse(409, 'errors.changedOnAnotherDevice');
+    }
+    this.encryptions.set(requestId, { itemId, level });
+    const version = item.version + 1;
+    this.change(
+      datapad.name,
+      itemId === datapad.datapadId
+        ? { level, version }
+        : {
+            items: datapad.items.map((other) =>
+              other.itemId === itemId ? { ...other, level, version } : other,
+            ),
+          },
+    );
+    return sirenResponse(encryptedResource(itemId, level));
   }
 
   /** As the server: a known request id first, then the refusals in its order. */
@@ -331,6 +428,57 @@ function visibleItems({ isProtected, items }: FakeDatapad): readonly FakeDatapad
   return isProtected ? [] : items.filter((item) => !isHidden(item));
 }
 
+interface EncryptableItem {
+  readonly itemKind: 'datapad' | 'datapadFolder' | 'datapadFile';
+  readonly itemId: string;
+  readonly name: string;
+  readonly version: number;
+  /** The highest level of the item and of everything it is in. */
+  readonly effectiveLevel: number;
+}
+
+/** @returns `null` for an item that is not there or not open to the player. */
+function encryptableItem(datapad: FakeDatapad, itemId: string): EncryptableItem | null {
+  const { datapadId, name, isProtected, items } = datapad;
+  if (itemId === datapadId) {
+    return isProtected
+      ? null
+      : {
+          itemKind: 'datapad',
+          itemId,
+          name,
+          version: datapad.version ?? 1,
+          effectiveLevel: datapad.level ?? 0,
+        };
+  }
+  const item = visibleItems(datapad).find((visible) => visible.itemId === itemId);
+  if (item === undefined || item.isLocked) {
+    return null;
+  }
+  let effectiveLevel = datapad.level ?? 0;
+  for (
+    let step: FakeDatapadItem | undefined = item;
+    step !== undefined;
+    step = parentOf(step, items)
+  ) {
+    effectiveLevel = Math.max(effectiveLevel, step.level ?? 0);
+  }
+  return {
+    itemKind: item.kind === 'folder' ? 'datapadFolder' : 'datapadFile',
+    itemId,
+    name: item.name,
+    version: item.version ?? 1,
+    effectiveLevel,
+  };
+}
+
+function parentOf(
+  { parentFolderId }: FakeDatapadItem,
+  items: readonly FakeDatapadItem[],
+): FakeDatapadItem | undefined {
+  return items.find(({ itemId }) => itemId === parentFolderId);
+}
+
 function action(name: string, href: string, field: string) {
   return {
     name,
@@ -391,6 +539,69 @@ function hackedResource(openingId: string, datapad: FakeDatapad) {
       { rel: [openedDatapadRelation], href: `${datapadsPath}/openings/${openingId}` },
     ],
   };
+}
+
+/** As **Encrypt a datapad** shows it: what can be encrypted links to its levels. */
+function datapadToEncryptResource(openingId: string, datapad: FakeDatapad) {
+  const href = `${datapadsToEncryptPath}/${openingId}`;
+  const { properties, entities } = openedResource(openingId, datapad);
+  const levelsLinks = (itemId: string) =>
+    datapad.isReadWrite === true && encryptableItem(datapad, itemId) !== null
+      ? [{ rel: [encryptionLevelsRelation], href: `${href}/items/${itemId}/levels` }]
+      : [];
+  return {
+    class: ['datapad-to-encrypt'],
+    properties: { ...properties, datapadId: datapad.datapadId },
+    entities: visibleItems(datapad).map(({ itemId }, index) => ({
+      ...entities[index],
+      href: undefined,
+      actions: undefined,
+      links: levelsLinks(itemId),
+    })),
+    links: [
+      { rel: ['self'], href },
+      { rel: [computerRelation], href: computerPath },
+      ...levelsLinks(datapad.datapadId),
+    ],
+  };
+}
+
+function encryptionLevelsResource(
+  openingId: string,
+  { itemKind, itemId, name, version, effectiveLevel }: EncryptableItem,
+  { level = 1, maxKeystrokesPerSecond = 3, encryptionSecondsPerLevel = 30 }: FakeEncryptionOptions,
+) {
+  const href = `${datapadsToEncryptPath}/${openingId}/items/${itemId}`;
+  return {
+    class: ['datapad-encryption-levels'],
+    properties: {
+      itemKind,
+      itemId,
+      name,
+      lowestLevel: effectiveLevel + 1,
+      highestLevel: level,
+      maxKeystrokesPerSecond,
+      encryptionSecondsPerLevel,
+    },
+    links: [{ rel: ['self'], href: `${href}/levels` }],
+    actions:
+      effectiveLevel >= level
+        ? []
+        : [
+            {
+              ...action('encrypt-datapad-item', `${href}/encryption`, 'requestId'),
+              fields: [
+                { name: 'requestId', type: 'hidden' },
+                { name: 'level', type: 'number' },
+                { name: 'version', type: 'hidden', value: version },
+              ],
+            },
+          ],
+  };
+}
+
+function encryptedResource(itemId: string, level: number) {
+  return { class: ['encrypted-datapad-item'], properties: { itemId, level } };
 }
 
 function openedResource(openingId: string, datapad: FakeDatapad) {

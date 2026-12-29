@@ -3,24 +3,33 @@ import { focusQuietly } from '../hud/focusPanel';
 import { HudField } from '../hud/HudField';
 import { durationText } from '../i18n/durationText';
 import { useLocale } from '../i18n/LocaleProvider';
-import { shortestSeconds } from './encryptionGame';
-import type { OpenedEncryptionRequest } from './encryptionRequest';
+import type { MessageKey } from '../i18n/messages';
+import { shortestSeconds, type EncryptionPace } from './encryptionGame';
 
-/** Chooses the level the helper gives, up to their own, each with the shortest time its minigame takes. */
+/** Chooses the level to give, each with the shortest time its minigame takes. */
 export function EncryptionLevelField({
-  request: { highestLevel, pace },
+  label = 'computer.levelGiven',
+  lowestLevel = 1,
+  highestLevel,
+  pace,
   level,
   takesFocus = false,
   onChange,
 }: {
-  readonly request: OpenedEncryptionRequest;
+  readonly label?: MessageKey;
+  readonly lowestLevel?: number;
+  readonly highestLevel: number;
+  readonly pace: EncryptionPace;
   readonly level: number;
   /** For a field that takes the place of the button that was pressed. */
   readonly takesFocus?: boolean;
   readonly onChange: (level: number) => void;
 }) {
   const { t } = useLocale();
-  const levels = Array.from({ length: highestLevel }, (_, index) => index + 1);
+  const levels = Array.from(
+    { length: highestLevel - lowestLevel + 1 },
+    (_, index) => lowestLevel + index,
+  );
   const field = useRef<HTMLSelectElement>(null);
 
   useEffect(() => {
@@ -30,7 +39,7 @@ export function EncryptionLevelField({
   }, [takesFocus]);
 
   return (
-    <HudField label={t('computer.levelGiven')}>
+    <HudField label={t(label)}>
       <select
         ref={field}
         value={level}
