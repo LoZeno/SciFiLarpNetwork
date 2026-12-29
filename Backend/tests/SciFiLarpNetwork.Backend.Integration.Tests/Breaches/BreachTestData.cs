@@ -1,5 +1,6 @@
 using System.Net;
 using Microsoft.Extensions.DependencyInjection;
+using SciFiLarpNetwork.Backend.Application.Devices;
 using SciFiLarpNetwork.Backend.Application.Networks;
 using SciFiLarpNetwork.Backend.Domain.Breaches;
 using SciFiLarpNetwork.Backend.Domain.Events.BreachEvents;
@@ -9,6 +10,7 @@ using SciFiLarpNetwork.Backend.Tests.Integration.Api;
 using SciFiLarpNetwork.Backend.Tests.Integration.Contacts;
 using SciFiLarpNetwork.Backend.Tests.Integration.Devices;
 using SciFiLarpNetwork.Backend.Tests.Integration.HackingChallenges;
+using SciFiLarpNetwork.Backend.Tests.Integration.NetworkSignIn;
 using static SciFiLarpNetwork.Backend.Tests.Integration.Devices.DeviceApi;
 
 namespace SciFiLarpNetwork.Backend.Tests.Integration.Breaches;
@@ -23,11 +25,15 @@ internal sealed class BreachTestData(AdministratorAuthenticationFactory factory)
 
     public const string BreachPath = $"{DevicePath}/breach";
 
+    private const string UserName = "vex.v";
+
     public HackingChallengeTestData Challenges { get; } = new(factory);
 
     public ContactsTestData Characters => Challenges.Characters;
 
     private INetworkService Networks => factory.Services.GetRequiredService<INetworkService>();
+
+    private IDeviceRegistrationService Devices => factory.Services.GetRequiredService<IDeviceRegistrationService>();
 
     private static CancellationToken Token => TestContext.Current.CancellationToken;
 
@@ -69,6 +75,42 @@ internal sealed class BreachTestData(AdministratorAuthenticationFactory factory)
         return hacker with { Cookies = $"{hacker.Cookies.Split(';')[0]}; hacking-session={cookie}" };
     }
 
+    /// <summary>Identifies a new hacker by username and password, on a new device of a network they have.</summary>
+    public async Task<SignedInCharacter> HackingWithPasswordAsync(NetworkSummary network)
+    {
+        const string password = "first-password";
+        var character = await Challenges.HackerAsync("Vex");
+        await CreateCredentialsAsync(character, password);
+        await new NetworkSignInTestData(factory).ChangeAsync(character.Summary,
+            definition => definition with { NetworkIds = [network.NetworkId] });
+        var device = await AtDeviceAsync(character, network);
+        using var access = await AccessAsync(device, network.NetworkId, new { userName = UserName, password });
+        return device with { Cookies = $"{device.Cookies}; hacking-session={CookieOf(access, "hacking-session")}" };
+    }
+
+    /// <summary>Creates the credentials of <see cref="HackingWithPasswordAsync"/>, or replaces them.</summary>
+    public async Task CreateCredentialsAsync(SignedInCharacter character, string password)
+    {
+        var networkId = Characters.NetworkId;
+        var device = character with { Cookies = await Characters.DeviceAsync($"Home {Guid.NewGuid():N}", networkId) };
+        using var response = await SendAsync(device, HttpMethod.Post, $"{DevicePath}/networks/{networkId:D}/credentials",
+            new { accessCode = character.CardCode, userName = UserName, password });
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+    }
+
+    /// <summary>Takes the network from the only device that has it alone.</summary>
+    public async Task TakeNetworkFromDeviceAsync(NetworkSummary network)
+    {
+        var device = await DeviceOfAsync(network);
+        var result = await Devices.ChangeNetworksAsync(device.DeviceId, device.Version, [Characters.NetworkId], Token);
+        Assert.Equal(DeviceOutcome.Succeeded, result.Outcome);
+    }
+
+    /// <summary>Unregisters the only device that has the network alone.</summary>
+    public async Task UnregisterDeviceAsync(NetworkSummary network) =>
+        Assert.Equal(DeviceOutcome.Succeeded,
+            await Devices.UnregisterAsync((await DeviceOfAsync(network)).DeviceId, Token));
+
     /// <summary>A hacker with an open breach of a network without protection.</summary>
     public async Task<SignedInCharacter> BreachedAsync(NetworkSummary? network = null) =>
         await HackingAsync(await Challenges.HackerAsync(), network ?? await NetworkAsync(level: 0));
@@ -109,6 +151,10 @@ internal sealed class BreachTestData(AdministratorAuthenticationFactory factory)
     public async Task<object[]> EventsAsync(SignedInCharacter hacker, NetworkSummary network) =>
         [.. (await factory.LoadStreamEventsAsync(BreachRules.StreamId(hacker.Summary.CharacterId, network.NetworkId)))
             .Select(e => e.Data)];
+
+    private async Task<RegisteredDevice> DeviceOfAsync(NetworkSummary network) =>
+        (await factory.Services.GetRequiredService<IDeviceListService>().GetDevicesAsync(Token))
+        .Single(device => device.NetworkIds.SequenceEqual([network.NetworkId]));
 
     /// <returns>The value of a cookie the response sets; <see langword="null"/> when it sets none of that name.</returns>
     public static string? CookieOf(HttpResponseMessage response, string name) =>

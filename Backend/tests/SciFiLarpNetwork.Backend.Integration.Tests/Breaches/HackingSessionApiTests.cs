@@ -257,16 +257,8 @@ public sealed class HackingSessionApiTests(AdministratorAuthenticationFactory fa
     [Fact]
     public async Task ReplacedCredentialsEndTheSessionOpenedWithThem()
     {
-        var character = await _data.Challenges.HackerAsync("Vex");
-        await CreateCredentialsAsync(character, "first-password");
-        await _signIn.ChangeAsync(character.Summary, definition => definition with { NetworkIds = [_network.NetworkId] });
-        var device = await _data.AtDeviceAsync(character, _network);
-        using var access = await _data.AccessAsync(device, _network.NetworkId, new { userName = "vex.v", password = "first-password" });
-        var hacker = device with
-        {
-            Cookies = $"{device.Cookies}; hacking-session={BreachTestData.CookieOf(access, "hacking-session")}"
-        };
-        await CreateCredentialsAsync(character, "second-password");
+        var hacker = await _data.HackingWithPasswordAsync(_network);
+        await _data.CreateCredentialsAsync(hacker, "second-password");
 
         Assert.Equal(Closed, await _data.RefusalAsync(hacker, HttpMethod.Get, BreachTestData.SessionPath));
     }
@@ -282,9 +274,17 @@ public sealed class HackingSessionApiTests(AdministratorAuthenticationFactory fa
     [Fact]
     public async Task DeviceThatLosesTheNetworkEndsTheSession()
     {
-        await TakeNetworkFromDeviceAsync();
+        await _data.TakeNetworkFromDeviceAsync(_network);
 
         Assert.Equal(Closed, await SessionRefusalAsync());
+    }
+
+    [Fact]
+    public async Task UnregisteredDeviceEndsTheSession()
+    {
+        await _data.UnregisterDeviceAsync(_network);
+
+        Assert.Single(EndsLogged(": DeviceUnregistered."));
     }
 
     [Fact]
@@ -348,24 +348,4 @@ public sealed class HackingSessionApiTests(AdministratorAuthenticationFactory fa
             && message.Contains($"of character {_hacker.Summary.CharacterId:D}", StringComparison.Ordinal)
             && message.EndsWith(ending, StringComparison.Ordinal));
 
-    private async Task TakeNetworkFromDeviceAsync()
-    {
-        var token = TestContext.Current.CancellationToken;
-        var device = (await factory.Services.GetRequiredService<IDeviceListService>().GetDevicesAsync(token))
-            .Single(device => device.NetworkIds.SequenceEqual([_network.NetworkId]));
-        await factory.Services.GetRequiredService<IDeviceRegistrationService>()
-            .ChangeNetworksAsync(device.DeviceId, device.Version, [_data.Characters.NetworkId], token);
-    }
-
-    private async Task CreateCredentialsAsync(SignedInCharacter character, string password)
-    {
-        var networkId = _data.Characters.NetworkId;
-        var device = character with
-        {
-            Cookies = await _data.Characters.DeviceAsync($"Home {Guid.NewGuid():N}", networkId)
-        };
-        using var response = await _data.SendAsync(device, HttpMethod.Post, $"{DevicePath}/networks/{networkId:D}/credentials",
-            new { accessCode = character.CardCode, userName = "vex.v", password });
-        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
-    }
 }

@@ -75,7 +75,8 @@ public sealed class BreachApiTests(AdministratorAuthenticationFactory factory) :
         { BreachEnding.Retired, HackingSessionEndReason.Refused },
         { BreachEnding.Unregistered, HackingSessionEndReason.Refused },
         { BreachEnding.CardPrintedAgain, HackingSessionEndReason.CardPrintedAgain },
-        { BreachEnding.NetworkDisabled, HackingSessionEndReason.NetworkClosed }
+        { BreachEnding.NetworkDisabled, HackingSessionEndReason.NetworkClosed },
+        { BreachEnding.NetworkTakenFromDevice, HackingSessionEndReason.NetworkClosed }
     };
 
     [Theory]
@@ -89,6 +90,28 @@ public sealed class BreachApiTests(AdministratorAuthenticationFactory factory) :
         Assert.Equal((Closed, reason),
             (await _data.RefusalAsync(hacker, HttpMethod.Get, BreachTestData.BreachPath),
                 Assert.Single(await _data.EndReasonsAsync(hacker, network))));
+    }
+
+    [Fact]
+    public async Task ReplacedCredentialsEndTheBreachOpenedWithThem()
+    {
+        var network = await _data.NetworkAsync(level: 0);
+        var hacker = await _data.HackingWithPasswordAsync(network);
+        await _data.CreateCredentialsAsync(hacker, "second-password");
+
+        Assert.Equal((Closed, HackingSessionEndReason.CredentialsChanged),
+            (await _data.RefusalAsync(hacker, HttpMethod.Get, BreachTestData.BreachPath),
+                Assert.Single(await _data.EndReasonsAsync(hacker, network))));
+    }
+
+    [Fact]
+    public async Task UnregisteredDeviceEndsItsBreachAtOnce()
+    {
+        var network = await _data.NetworkAsync(level: 0);
+        var hacker = await _data.BreachedAsync(network);
+        await _data.UnregisterDeviceAsync(network);
+
+        Assert.Equal([HackingSessionEndReason.DeviceUnregistered], await _data.EndReasonsAsync(hacker, network));
     }
 
     [Fact]
@@ -300,6 +323,9 @@ public sealed class BreachApiTests(AdministratorAuthenticationFactory factory) :
             case BreachEnding.NetworkDisabled:
                 await _data.DisableAsync(network);
                 break;
+            case BreachEnding.NetworkTakenFromDevice:
+                await _data.TakeNetworkFromDeviceAsync(network);
+                break;
             default:
                 throw new ArgumentOutOfRangeException(nameof(ending), ending, null);
         }
@@ -315,5 +341,6 @@ public enum BreachEnding
     Retired,
     Unregistered,
     CardPrintedAgain,
-    NetworkDisabled
+    NetworkDisabled,
+    NetworkTakenFromDevice
 }
