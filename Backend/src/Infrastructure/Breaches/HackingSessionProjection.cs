@@ -10,6 +10,7 @@ public partial class HackingSessionProjection : SingleStreamProjection<HackingSe
     public HackingSessionProjection()
     {
         IncludeType<HackingSessionStarted>();
+        IncludeType<HackingSessionBreached>();
         IncludeType<HackingSessionEnded>();
     }
 

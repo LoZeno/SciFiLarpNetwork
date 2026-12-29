@@ -218,6 +218,43 @@ public sealed class HackingSessionApiTests(AdministratorAuthenticationFactory fa
     }
 
     [Fact]
+    public async Task SessionEndedByTheServerIsLogged()
+    {
+        await _data.Characters.PrintCardAgainAsync(_hacker);
+        (await _data.SendAsync(_hacker, HttpMethod.Get, BreachTestData.SessionPath)).Dispose();
+
+        Assert.Single(EndsLogged(": CardPrintedAgain."));
+    }
+
+    [Fact]
+    public async Task SessionEndedByASecondBreachIsLogged()
+    {
+        var open = await _data.NetworkAsync(level: 0, code: "open");
+        var first = await _data.HackingAsync(_hacker, open);
+        await _data.HackingAsync(first, open);
+
+        Assert.Single(EndsLogged(": BreachedAgain."));
+    }
+
+    [Fact]
+    public async Task LeavingIsNotLogged()
+    {
+        await _data.LeaveAsync(_hacker);
+
+        Assert.Empty(EndsLogged("."));
+    }
+
+    [Fact]
+    public async Task SweepWithNoSessionLeavesTheClockAlone()
+    {
+        await _data.LeaveAsync(_hacker);
+        factory.Clock.FirstReadBarrier = new Barrier(1);
+        await _data.SweepAsync();
+
+        Assert.NotNull(factory.Clock.FirstReadBarrier);
+    }
+
+    [Fact]
     public async Task ReplacedCredentialsEndTheSessionOpenedWithThem()
     {
         var character = await _data.Challenges.HackerAsync("Vex");
@@ -304,6 +341,12 @@ public sealed class HackingSessionApiTests(AdministratorAuthenticationFactory fa
 
     private Task<ErrorSnapshot> BreachRefusalAsync() =>
         _data.RefusalAsync(_hacker, HttpMethod.Get, BreachTestData.BreachPath);
+
+    private IEnumerable<string> EndsLogged(string ending) =>
+        factory.LogMessages.Messages.Where(message =>
+            message.StartsWith("Ended hacking session ", StringComparison.Ordinal)
+            && message.Contains($"of character {_hacker.Summary.CharacterId:D}", StringComparison.Ordinal)
+            && message.EndsWith(ending, StringComparison.Ordinal));
 
     private async Task TakeNetworkFromDeviceAsync()
     {

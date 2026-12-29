@@ -27,9 +27,12 @@ internal sealed class HackingSessionEnds(
         await LostRaces.RetriedAsync(async () =>
         {
             await using var session = sessions.OpenSession(hacking.CharacterId.ToString("D"));
+
+            // The session comes first: a breach that starts after this read makes the save lose its race.
+            var stream = await session.Events.FetchForWriting<HackingSessionDocument>(hacking.Id, cancellationToken);
             var breach = await session.Events.FetchForWriting<BreachDocument>(
                 BreachRules.StreamId(hacking.CharacterId, hacking.NetworkId), cancellationToken);
-            await AppendEndAsync(session, hacking.Id, breach, reason, refusal, cancellationToken);
+            await AppendEndAsync(session, stream, breach, reason, refusal, cancellationToken);
             await session.SaveChangesAsync(cancellationToken);
             return true;
         });
@@ -58,6 +61,11 @@ internal sealed class HackingSessionEnds(
     {
         await using var query = sessions.QuerySession();
         var live = await query.Query<HackingSessionDocument>().ToListAsync(cancellationToken);
+        if (live.Count == 0)
+        {
+            return [];
+        }
+
         Guid[] ids = [.. live.Select(hacking => hacking.Id)];
         var contacts = (await query.LoadManyAsync<HackingContactDocument>(cancellationToken, ids))
             .ToDictionary(contact => contact.Id);
@@ -69,12 +77,13 @@ internal sealed class HackingSessionEnds(
     /// Appends the end of the session, and of its breach when it has one, to <paramref name="session"/>. A session that
     /// ended before is left alone.
     /// </summary>
+    /// <param name="stream">The stream of the session, fetched for writing.</param>
     /// <param name="breach">The stream of the hacker's breaches of the session's network, fetched for writing.</param>
     /// <param name="reason"><see langword="null"/> to end the session only when it is over by itself.</param>
-    public async Task AppendEndAsync(IDocumentSession session, Guid hackingSessionId, IEventStream<BreachDocument> breach,
-        HackingSessionEndReason? reason, SignInRefusal? refusal, CancellationToken cancellationToken)
+    public async Task AppendEndAsync(IDocumentSession session, IEventStream<HackingSessionDocument> stream,
+        IEventStream<BreachDocument> breach, HackingSessionEndReason? reason, SignInRefusal? refusal,
+        CancellationToken cancellationToken)
     {
-        var stream = await session.Events.FetchForWriting<HackingSessionDocument>(hackingSessionId, cancellationToken);
         if (stream.Aggregate is not { } hacking)
         {
             return;
@@ -82,8 +91,8 @@ internal sealed class HackingSessionEnds(
 
         var now = timeProvider.GetUtcNow();
         var ownEnd = hacking.OwnEnd(await session.LoadAsync<HackingContactDocument>(hacking.Id, cancellationToken));
-        var ended = ownEnd.AtUtc <= now ? new HackingSessionEnded(hacking.Id, ownEnd.Reason, Refusal: null, ownEnd.AtUtc)
-            : reason is { } given ? new HackingSessionEnded(hacking.Id, given, refusal, now)
+        var ended = ownEnd.AtUtc <= now ? Ended(ownEnd.Reason, null, ownEnd.AtUtc)
+            : reason is { } given ? Ended(given, refusal, now)
             : null;
         if (ended is null)
         {
@@ -98,5 +107,8 @@ internal sealed class HackingSessionEnds(
             breach.AppendOne(new BreachEnded(open.BreachId, open.CharacterId, open.NetworkId, open.NetworkName, open.DeviceId,
                 ended.Reason, open.StartedAtUtc, ended.OccurredAtUtc));
         }
+
+        HackingSessionEnded Ended(HackingSessionEndReason why, SignInRefusal? rule, DateTimeOffset at) =>
+            new(hacking.Id, hacking.CharacterId, hacking.DeviceId, why, rule, at);
     }
 }

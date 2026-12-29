@@ -17,23 +17,28 @@ internal sealed class BreachStarts(HackingSessionEnds ends, TimeProvider timePro
     /// same network by the same character. Nothing is appended when the network is already open in this hacking session.
     /// </summary>
     /// <param name="challengeId">The won challenge, or <see langword="null"/> when none was needed.</param>
-    public async Task AppendAsync(IDocumentSession session, HackingSessionDocument hacking, NetworkDocument network,
-        Guid? challengeId, CancellationToken cancellationToken)
+    /// <returns>The new breach, or <see langword="null"/> when nothing was appended.</returns>
+    public async Task<BreachStarted?> AppendAsync(IDocumentSession session, HackingSessionDocument hacking,
+        NetworkDocument network, Guid? challengeId, CancellationToken cancellationToken)
     {
         var stream = await session.Events.FetchForWriting<BreachDocument>(
             BreachRules.StreamId(hacking.CharacterId, hacking.NetworkId), cancellationToken);
         if (stream.Aggregate.IsOpenIn(hacking.Id))
         {
-            return;
+            return null;
         }
 
         if (stream.Aggregate is { EndedAtUtc: null } earlier)
         {
-            await ends.AppendEndAsync(session, earlier.SessionId, stream, HackingSessionEndReason.BreachedAgain,
+            var earlierSession =
+                await session.Events.FetchForWriting<HackingSessionDocument>(earlier.SessionId, cancellationToken);
+            await ends.AppendEndAsync(session, earlierSession, stream, HackingSessionEndReason.BreachedAgain,
                 refusal: null, cancellationToken);
         }
 
-        stream.AppendOne(new BreachStarted(Guid.NewGuid(), hacking.CharacterId, network.Id, network.Name,
-            network.ProtectionLevel, hacking.DeviceId, hacking.Id, challengeId, timeProvider.GetUtcNow()));
+        var started = new BreachStarted(Guid.NewGuid(), hacking.CharacterId, network.Id, network.Name,
+            network.ProtectionLevel, hacking.DeviceId, hacking.Id, challengeId, timeProvider.GetUtcNow());
+        stream.AppendOne(started);
+        return started;
     }
 }

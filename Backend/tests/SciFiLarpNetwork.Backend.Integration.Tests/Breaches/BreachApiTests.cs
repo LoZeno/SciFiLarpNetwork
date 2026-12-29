@@ -3,6 +3,7 @@ using SciFiLarpNetwork.Backend.Application.Networks;
 using SciFiLarpNetwork.Backend.Domain.Breaches;
 using SciFiLarpNetwork.Backend.Domain.Characters;
 using SciFiLarpNetwork.Backend.Domain.Events.BreachEvents;
+using SciFiLarpNetwork.Backend.Domain.Events.HackingChallengeEvents;
 using SciFiLarpNetwork.Backend.Domain.GameSettings;
 using SciFiLarpNetwork.Backend.Domain.HackingLog;
 using SciFiLarpNetwork.Backend.Domain.HackingChallenges;
@@ -139,6 +140,36 @@ public sealed class BreachApiTests(AdministratorAuthenticationFactory factory) :
     }
 
     [Fact]
+    public async Task BreachWonWhileTheHackerLeavesIsNotLeftOpen()
+    {
+        var network = await _data.NetworkAsync(level: 1);
+        var hacker = await _data.HackingAsync(await _data.Challenges.HackerAsync(), network);
+        var challenge = await _data.Challenges.StartedAsync(hacker, network.NetworkId, target: "network");
+        factory.NextCommit.ArmBeforeSaveOf<BreachStarted>(() =>
+        {
+            // The end of the challenge comes after that of the session, and would make the win lose its own race.
+            factory.NextCommit.FailNextSaveOf<HackingChallengeEnded>();
+            return _data.LeaveAsync(hacker);
+        });
+        (await _data.Challenges.WinAsync(hacker, challenge)).Dispose();
+
+        Assert.False(await IsLeftOpenAsync(hacker, network));
+    }
+
+    [Fact]
+    public async Task BreachWonWhileTheSessionEndsIsNotLeftOpen()
+    {
+        var network = await _data.NetworkAsync(level: 1);
+        var hacker = await _data.HackingAsync(await _data.Challenges.HackerAsync(), network);
+        var challenge = await _data.Challenges.StartedAsync(hacker, network.NetworkId, target: "network");
+        factory.NextCommit.ArmBeforeSaveOf<HackingSessionEnded>(async () =>
+            (await _data.Challenges.WinAsync(hacker, challenge)).Dispose());
+        await _data.LeaveAsync(hacker);
+
+        Assert.Equal([HackingSessionEndReason.Left], await _data.EndReasonsAsync(hacker, network));
+    }
+
+    [Fact]
     public async Task BreachOfAnotherNetworkEndsNothing()
     {
         var first = await _data.BreachedAsync();
@@ -231,6 +262,12 @@ public sealed class BreachApiTests(AdministratorAuthenticationFactory factory) :
         Assert.Equal((false, false),
             (body.Contains("Kira", StringComparison.OrdinalIgnoreCase),
                 body.Contains(hacker.Summary.CharacterId.ToString("D"), StringComparison.OrdinalIgnoreCase)));
+    }
+
+    private async Task<bool> IsLeftOpenAsync(SignedInCharacter hacker, NetworkSummary network)
+    {
+        var events = await _data.EventsAsync(hacker, network);
+        return events.OfType<BreachStarted>().Count() > events.OfType<BreachEnded>().Count();
     }
 
     private async Task EndAsync(SignedInCharacter hacker, NetworkSummary network, BreachEnding ending)

@@ -1,6 +1,7 @@
 using Marten;
 using SciFiLarpNetwork.Backend.Application.HackingChallenges;
 using SciFiLarpNetwork.Backend.Domain.Breaches;
+using SciFiLarpNetwork.Backend.Domain.Events.BreachEvents;
 using SciFiLarpNetwork.Backend.Domain.Hacking;
 using SciFiLarpNetwork.Backend.Infrastructure.Breaches.BreachDocuments;
 using SciFiLarpNetwork.Backend.Infrastructure.HackingChallenges;
@@ -29,9 +30,13 @@ internal sealed class NetworkChallengeTarget(BreachStarts breaches) : IChallenge
     public async Task OpenAsync(IDocumentSession session, ChallengeActor actor, Guid targetId, ChallengeTargetState state,
         Guid? challengeId, CancellationToken cancellationToken)
     {
-        if (await LoadAsync(session, actor, targetId, cancellationToken) is var (hacking, network))
+        var stream = await session.Events.FetchForWriting<HackingSessionDocument>(actor.CharacterSessionId, cancellationToken);
+        if (stream.Aggregate is { } hacking
+            && hacking.NetworkId == targetId
+            && await session.LoadAsync<NetworkDocument>(targetId, cancellationToken) is { } network
+            && await breaches.AppendAsync(session, hacking, network, challengeId, cancellationToken) is { } started)
         {
-            await breaches.AppendAsync(session, hacking, network, challengeId, cancellationToken);
+            stream.AppendOne(new HackingSessionBreached(hacking.Id, started.BreachId, started.OccurredAtUtc));
         }
     }
 

@@ -496,6 +496,7 @@ public static class DependencyInjection
                 .Index(session => session.DeviceId);
 
             options.Events.AddEventType<HackingSessionStarted>();
+            options.Events.AddEventType<HackingSessionBreached>();
             options.Events.AddEventType<HackingSessionEnded>();
             options.Events.AddEventType<BreachStarted>();
             options.Events.AddEventType<BreachEnded>();
@@ -883,6 +884,10 @@ public static class DependencyInjection
         .AddSubscriptionWithServices<HackingPlugSubscription>(ServiceLifetime.Singleton)
         .AddSubscriptionWithServices<HackingLogSubscription>(ServiceLifetime.Singleton)
         .AddAsyncDaemon(DaemonMode.Solo);
+
+        services.AddSingleton<HackingSessionEndLog>();
+        services.ConfigureMarten((provider, options) =>
+            options.Listeners.Add(provider.GetRequiredService<HackingSessionEndLog>()));
 
         services.TryAddSingleton<IEventActorContext, BackgroundEventActorContext>();
         services.AddHealthChecks()

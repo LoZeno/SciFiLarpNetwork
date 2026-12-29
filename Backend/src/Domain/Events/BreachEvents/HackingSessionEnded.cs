@@ -9,6 +9,8 @@ namespace SciFiLarpNetwork.Backend.Domain.Events.BreachEvents;
 /// </param>
 public sealed record HackingSessionEnded(
     Guid SessionId,
+    Guid CharacterId,
+    Guid DeviceId,
     HackingSessionEndReason Reason,
     SignInRefusal? Refusal,
     DateTimeOffset OccurredAtUtc);
