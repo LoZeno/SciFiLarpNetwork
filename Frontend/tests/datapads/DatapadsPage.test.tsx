@@ -646,6 +646,20 @@ describe('Datapads page (WEBFORM-17, WEBFORM-18)', () => {
       await waitFor(async () => expect(await rows()).toEqual(left));
     });
 
+    it('deletes a folder again when it was restored after a lost answer', async () => {
+      const { datapads } = await openedPage({ isReadWrite: true });
+      datapads.interrupt(deleteFolderRoute, 'answerLost');
+      await deleteFolder();
+      await press('Cancel');
+      datapads.change("Captain's log", { items: [datapadFolder({ version: 3 }), datapadFile()] });
+      await press('Open another datapad');
+      await typeCode();
+      await deleteFolder();
+      await screen.findByText('Deleted.');
+
+      await waitFor(async () => expect(await rows()).toEqual(['Day one']));
+    });
+
     it.each([
       [
         'en',

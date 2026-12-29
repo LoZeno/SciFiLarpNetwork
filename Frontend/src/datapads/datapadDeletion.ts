@@ -39,7 +39,10 @@ export function useDeletionRequests(client: ApiClient, close: SirenAction | null
   return deletions.requests;
 }
 
-/** Deletes the item, unless an earlier delete of it whose answer was lost turns out to have worked. */
+/**
+ * Deletes the item. It is sent even when an earlier delete of the same item turns out to have worked: a newer version in
+ * the tree means that an administrator restored it since.
+ */
 export async function deleteItem(
   requests: ClientRequests,
   { itemId, version, remove }: DeletableItem,
@@ -50,8 +53,6 @@ export async function deleteItem(
     action: remove,
     values: { version },
   };
-  const earlier = await requests.settle(command);
-  if (earlier?.command.subject !== itemId) {
-    await requests.send(command);
-  }
+  await requests.settle(command);
+  await requests.send(command);
 }
