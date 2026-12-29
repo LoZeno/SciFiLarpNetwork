@@ -97,7 +97,7 @@ internal sealed class DatapadDeletionService(
             _ => DatapadReaderOutcome.RequestIdInUse
         };
 
-    /// <summary>An item behind a lock is answered like one that never existed.</summary>
+    /// <summary>An item behind a lock is answered like one that never existed, whatever version the request names.</summary>
     private static DatapadReaderOutcome? Refusal(DatapadAccess access, DatapadDeletion deletion)
     {
         var datapad = access.Datapad;
@@ -106,12 +106,14 @@ internal sealed class DatapadDeletionService(
             return DatapadReaderOutcome.ReadOnly;
         }
 
-        var version = deletion.IsFolder
-            ? datapad.Folders.FirstOrDefault(folder => folder.Id == deletion.ItemId)?.Version
-            : datapad.Files.FirstOrDefault(file => file.Id == deletion.ItemId)?.Version;
-        return version is null ? DatapadReaderOutcome.FileNotFound
+        var (version, isRemoved) = deletion.IsFolder
+            ? datapad.Folders.Where(folder => folder.Id == deletion.ItemId)
+                .Select(folder => ((long?)folder.Version, folder.IsRemoved)).FirstOrDefault()
+            : datapad.Files.Where(file => file.Id == deletion.ItemId)
+                .Select(file => ((long?)file.Version, file.IsRemoved)).FirstOrDefault();
+        return isRemoved ? DatapadReaderOutcome.ChangedSinceRead
+            : version is null || access.Find(deletion.ItemId) is not { IsOpen: true } ? DatapadReaderOutcome.FileNotFound
             : version != deletion.Version ? DatapadReaderOutcome.ChangedSinceRead
-            : access.Find(deletion.ItemId) is not { IsOpen: true } ? DatapadReaderOutcome.FileNotFound
             : ContentTree.CheckRemoval(DatapadTrees.CurrentNodes(datapad), deletion.ItemId) == ContentTreeProblem.FolderNotEmpty
                 ? DatapadReaderOutcome.FolderNotEmpty
             : null;

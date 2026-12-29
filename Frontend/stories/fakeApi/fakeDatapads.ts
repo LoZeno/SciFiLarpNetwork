@@ -252,11 +252,11 @@ export class FakeDatapads {
       return errorResponse(409, 'errors.datapadReadOnly');
     }
     const item = visibleItems(datapad).find((visible) => visible.itemId === itemId);
+    if (item?.isLocked === true) {
+      return errorResponse(404, 'errors.notFound');
+    }
     if (item === undefined || values.version !== (item.version ?? 1)) {
       return errorResponse(409, 'errors.changedOnAnotherDevice');
-    }
-    if (item.isLocked) {
-      return errorResponse(404, 'errors.notFound');
     }
     if (datapad.items.some(({ parentFolderId }) => parentFolderId === itemId)) {
       return errorResponse(409, 'errors.datapadFolderNotEmpty');

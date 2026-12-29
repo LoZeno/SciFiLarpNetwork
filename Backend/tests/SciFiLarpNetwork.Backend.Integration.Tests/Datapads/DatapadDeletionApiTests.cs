@@ -117,6 +117,40 @@ public sealed class DatapadDeletionApiTests(AdministratorAuthenticationFactory f
     }
 
     [Fact]
+    public async Task LockedFileDoesNotTellThatTheVersionIsWrong()
+    {
+        var kira = await _data.Characters.SignedInAsync();
+        var (_, fileId) = await _data.Datapads.FileAsync(await _data.ReadWriteAsync(), DatapadTestData.File(encryptionLevel: 1));
+
+        using var response = await DeleteWithWrongVersionAsync(kira, FilePath(await _data.OpeningIdAsync(kira), fileId));
+
+        Assert.Equal(NotFound, await ErrorAsync(response));
+    }
+
+    [Fact]
+    public async Task LockedFolderDoesNotTellThatTheVersionIsWrong()
+    {
+        var kira = await _data.Characters.SignedInAsync();
+        var (_, folderId) = await _data.Datapads.FolderAsync(await _data.ReadWriteAsync(), encryptionLevel: 1);
+
+        using var response = await DeleteWithWrongVersionAsync(kira, FolderPath(await _data.OpeningIdAsync(kira), folderId));
+
+        Assert.Equal(NotFound, await ErrorAsync(response));
+    }
+
+    [Fact]
+    public async Task FileInALockedFolderDoesNotTellThatTheVersionIsWrong()
+    {
+        var kira = await _data.Characters.SignedInAsync();
+        var (datapad, folderId) = await _data.Datapads.FolderAsync(await _data.ReadWriteAsync(), encryptionLevel: 1);
+        var (_, fileId) = await _data.Datapads.FileAsync(datapad, DatapadTestData.File(folderId));
+
+        using var response = await DeleteWithWrongVersionAsync(kira, FilePath(await _data.OpeningIdAsync(kira), fileId));
+
+        Assert.Equal(NotFound, await ErrorAsync(response));
+    }
+
+    [Fact]
     public async Task FileEditedSinceItWasReadIsNotDeleted()
     {
         var kira = await _data.Characters.SignedInAsync();
@@ -312,8 +346,13 @@ public sealed class DatapadDeletionApiTests(AdministratorAuthenticationFactory f
 
     private Task<HttpResponseMessage> DeleteFolderAsync(SignedInCharacter character, Guid openingId, DatapadDetails datapad,
         Guid folderId) =>
-        _data.Characters.SendAsync(character, HttpMethod.Delete, $"{OpeningPath(openingId)}/folders/{folderId:D}",
+        _data.Characters.SendAsync(character, HttpMethod.Delete, FolderPath(openingId, folderId),
             new { requestId = Guid.NewGuid(), version = DatapadTestData.FolderOf(datapad, folderId).Version });
+
+    private Task<HttpResponseMessage> DeleteWithWrongVersionAsync(SignedInCharacter character, string itemPath) =>
+        _data.Characters.SendAsync(character, HttpMethod.Delete, itemPath, new { requestId = Guid.NewGuid(), version = 99 });
+
+    private static string FolderPath(Guid openingId, Guid folderId) => $"{OpeningPath(openingId)}/folders/{folderId:D}";
 
     private Task<HttpResponseMessage> CloseAsync(SignedInCharacter character, Guid requestId) =>
         _data.Characters.SendAsync(character, HttpMethod.Post, $"{ReaderPath}/closed-requests", new { requestId });
