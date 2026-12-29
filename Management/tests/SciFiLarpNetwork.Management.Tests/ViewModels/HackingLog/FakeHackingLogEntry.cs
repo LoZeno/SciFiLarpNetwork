@@ -34,4 +34,8 @@ internal sealed record FakeHackingLogEntry(string TargetName)
     public int? CharacterLevel { get; init; } = 3;
 
     public string? PlugName { get; init; }
+
+    public int? OldLevel { get; init; }
+
+    public int? NewLevel { get; init; }
 }
