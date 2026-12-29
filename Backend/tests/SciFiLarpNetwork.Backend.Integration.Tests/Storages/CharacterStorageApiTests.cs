@@ -335,6 +335,27 @@ public sealed class CharacterStorageApiTests(AdministratorAuthenticationFactory 
     }
 
     [Fact]
+    public async Task TopOfTheTreeOpensAtTheLevelOfTheStorage()
+    {
+        using var client = CreateClient(factory);
+        var token = await ReaderTokenAsync(client);
+        var owner = await data.OwnerAsync();
+        await data.FileAsync(owner, "Below");
+        await data.FileAsync(owner, "Same");
+        await data.FileAsync(owner, "Above");
+        await SetLevelsAsync(owner, new Dictionary<string, int> { ["Below"] = 2, ["Same"] = 3, ["Above"] = 4 }, storageLevel: 3);
+
+        var storage = await GetAsync(client, token, StoragePath(owner));
+
+        Assert.Equal(
+            [("Above", 3, true), ("Below", 3, false), ("Same", 3, false)],
+            storage.Property("files").EnumerateArray()
+                .Select(item => (item.GetProperty("title").GetString(), item.GetProperty("inheritedLevel").GetInt32(),
+                    item.GetProperty("isGate").GetBoolean()))
+                .OrderBy(item => item.Item1, StringComparer.Ordinal));
+    }
+
+    [Fact]
     public async Task RemovedFilesAreNotShown()
     {
         using var client = CreateClient(factory);
@@ -520,11 +541,12 @@ public sealed class CharacterStorageApiTests(AdministratorAuthenticationFactory 
     /// Writes encryption levels straight into the stored Storage, since no command sets them until encryption comes
     /// (SPEC-22 row 86).
     /// </summary>
-    private async Task SetLevelsAsync(StorageOwner owner, IReadOnlyDictionary<string, int> levels)
+    private async Task SetLevelsAsync(StorageOwner owner, IReadOnlyDictionary<string, int> levels, int storageLevel = 0)
     {
         var stored = (await data.StoredAsync(owner))!;
         var leveled = stored with
         {
+            ProtectionLevel = storageLevel,
             Folders = [.. stored.Folders.Select(folder => folder with { EncryptionLevel = levels.GetValueOrDefault(folder.Name) })],
             Files = [.. stored.Files.Select(file => file with { EncryptionLevel = levels.GetValueOrDefault(file.Title) })]
         };
