@@ -14,16 +14,16 @@ internal sealed class BreachResources(IApplicationText text, string pathBase)
 
     private readonly DeviceResources device = new(text, pathBase);
 
-    private string SessionPath => $"{device.DevicePath}/hacking-session";
+    private string SessionPath => device.HackingSessionPath;
 
     private string BreachPath => $"{device.DevicePath}/breach";
 
-    public SirenEntity<HackingSessionProperties> Session(HackingSession session, NetworkSummary network) =>
+    public SirenEntity<HackingSessionProperties> Session(HackingSession session, NetworkSummary network, bool showsLevel) =>
         new()
         {
             Class = ["hacking-session"],
             Properties = new HackingSessionProperties(session.SessionId, network.NetworkId, network.Code,
-                session.BreachId is not null, session.ExpiresAtUtc),
+                session.BreachId is not null, session.ExpiresAtUtc, showsLevel ? network.ProtectionLevel : null),
             Links =
             [
                 new SirenLink { Rel = ["self"], Href = SessionPath },

@@ -18,6 +18,8 @@ internal sealed class DeviceResources(IApplicationText text, string pathBase)
 
     public string CharacterSessionPath => $"{DevicePath}/character-session";
 
+    public string HackingSessionPath => $"{DevicePath}/hacking-session";
+
     private SirenLink CharacterSessionLink => new() { Rel = [SirenRelations.CharacterSession], Href = CharacterSessionPath };
 
     /// <summary>Default network first, then the others in name order.</summary>
@@ -57,6 +59,7 @@ internal sealed class DeviceResources(IApplicationText text, string pathBase)
                 new SirenLink { Rel = ["self"], Href = NetworkPath(network.NetworkId) },
                 new SirenLink { Rel = [SirenRelations.Device], Href = DevicePath },
                 CharacterSessionLink,
+                new SirenLink { Rel = [SirenRelations.HackingSession], Href = HackingSessionPath },
                 .. BackgroundImageLinks(network) ?? []
             ],
             Actions =

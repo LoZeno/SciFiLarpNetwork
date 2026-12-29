@@ -32,6 +32,16 @@ public sealed class HackingAccessApiTests(AdministratorAuthenticationFactory fac
     }
 
     [Fact]
+    public async Task NetworkResourceLinksTheHackingSessionSoAReloadedPageFindsIt()
+    {
+        var (hacker, network) = await AtEnemyDeviceAsync();
+
+        using var response = await _data.SendAsync(hacker, HttpMethod.Get, $"{DevicePath}/networks/{network.NetworkId:D}");
+
+        Assert.Equal(BreachTestData.SessionPath, (await ReadAsync(response)).LinkHref(SirenRelations.HackingSession));
+    }
+
+    [Fact]
     public async Task AccessCardOpensTheHackingAccessOfANetworkTheCharacterDoesNotHave()
     {
         var (hacker, network) = await AtEnemyDeviceAsync();

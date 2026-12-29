@@ -1,4 +1,5 @@
 using System.Net;
+using System.Text.Json;
 using Microsoft.Extensions.DependencyInjection;
 using SciFiLarpNetwork.Backend.Application.Devices;
 using SciFiLarpNetwork.Backend.Application.Networks;
@@ -58,6 +59,21 @@ public sealed class HackingSessionApiTests(AdministratorAuthenticationFactory fa
     public async Task BreachRefusesASessionThatHasNotBreachedYet()
     {
         Assert.Equal(new ErrorSnapshot(HttpStatusCode.Forbidden, "errors.networkNotBreached"), await BreachRefusalAsync());
+    }
+
+    [Theory]
+    [InlineData(false, null)]
+    [InlineData(true, 1)]
+    public async Task LevelOfTheNetworkIsToldOnlyWhileLevelsShowToHackers(bool showLevels, int? level)
+    {
+        await _data.Challenges.SaveSettingsAsync(HackingSettings.Default with { ShowLevelsToHackers = showLevels });
+
+        using var response = await _data.SendAsync(_hacker, HttpMethod.Get, BreachTestData.SessionPath);
+
+        using var body = JsonDocument.Parse(await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
+        Assert.Equal(level, body.RootElement.GetProperty("properties").TryGetProperty("protectionLevel", out var told)
+            ? told.GetInt32()
+            : null);
     }
 
     [Fact]

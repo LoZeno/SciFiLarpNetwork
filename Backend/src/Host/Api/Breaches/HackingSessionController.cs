@@ -7,8 +7,10 @@ using SciFiLarpNetwork.Backend.Api.HackingPlugs;
 using SciFiLarpNetwork.Backend.Api.NetworkSignIn;
 using SciFiLarpNetwork.Backend.Application.Breaches;
 using SciFiLarpNetwork.Backend.Application.Devices;
+using SciFiLarpNetwork.Backend.Application.GameSettings;
 using SciFiLarpNetwork.Backend.Application.NetworkSignIn;
 using SciFiLarpNetwork.Backend.Domain.Events.CharacterSessionEvents;
+using SciFiLarpNetwork.Backend.Domain.GameSettings;
 using SciFiLarpNetwork.Backend.Domain.HackingPlugs;
 using SciFiLarpNetwork.Backend.Localization.Text;
 using SciFiLarpNetwork.Common.Siren;
@@ -27,6 +29,7 @@ public sealed class HackingSessionController(
     IHackingSessionService hackingSessions,
     ICharacterSessionService characterSessions,
     IDeviceAccessService deviceAccess,
+    IGameSettingsService<HackingSettings> hackingSettings,
     IApplicationText text) : ControllerBase
 {
     private BreachResources Resources => new(text, Request.PathBase);
@@ -60,17 +63,18 @@ public sealed class HackingSessionController(
         }
 
         HackingSessionCookie.Write(HttpContext, result.Token!, session.ExpiresAtUtc);
-        return StatusCode(StatusCodes.Status201Created, Resources.Session(session, network));
+        return StatusCode(StatusCodes.Status201Created,
+            Resources.Session(session, network, await ShowsLevelsAsync(cancellationToken)));
     }
 
     /// <summary>The open page also asks for this to keep in contact, so the session stays while the page is there.</summary>
     [HttpGet("hacking-session")]
     [RequireHackingSession]
     [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
-    public ActionResult<SirenEntity<HackingSessionProperties>> GetSession()
+    public async Task<ActionResult<SirenEntity<HackingSessionProperties>>> GetSession(CancellationToken cancellationToken)
     {
         var current = HttpContext.Features.GetRequiredFeature<CurrentHackingSession>();
-        return Ok(Resources.Session(current.Session, current.Network));
+        return Ok(Resources.Session(current.Session, current.Network, await ShowsLevelsAsync(cancellationToken)));
     }
 
     /// <summary><b>Leave</b>: ends every session of this device; succeeds when there is none.</summary>
@@ -88,4 +92,7 @@ public sealed class HackingSessionController(
         HackingSessionCookie.Clear(HttpContext);
         return NoContent();
     }
+
+    private async Task<bool> ShowsLevelsAsync(CancellationToken cancellationToken) =>
+        (await hackingSettings.GetAsync(cancellationToken)).Values.ShowLevelsToHackers;
 }
