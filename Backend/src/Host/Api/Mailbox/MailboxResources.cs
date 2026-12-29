@@ -1,6 +1,7 @@
 using SciFiLarpNetwork.Backend.Api.CharacterFeatures;
 using SciFiLarpNetwork.Backend.Api.Contacts;
 using SciFiLarpNetwork.Backend.Api.ContentBodies;
+using SciFiLarpNetwork.Backend.Api.Encryption;
 using SciFiLarpNetwork.Backend.Api.PlayerLive;
 using SciFiLarpNetwork.Backend.Api.Storages;
 using SciFiLarpNetwork.Backend.Application.Mailbox;
@@ -35,7 +36,8 @@ internal sealed class MailboxResources(IApplicationText text, string pathBase)
         new()
         {
             Class = ["mailbox"],
-            Properties = new MailboxProperties(summary.UnreadCount, MailboxRules.PageSize, MessageTexts.MaximumTitleLength,
+            Properties = new MailboxProperties(summary.UnreadCount, summary.ProtectionLevel, MailboxRules.PageSize,
+                MessageTexts.MaximumTitleLength,
                 MessageTexts.MaximumBodyLength, MessageTexts.MaximumRecipients, MessageTexts.MaximumAttachments),
             Links =
             [
@@ -45,7 +47,13 @@ internal sealed class MailboxResources(IApplicationText text, string pathBase)
                 new SirenLink { Rel = [SirenRelations.CharacterSession], Href = $"{pathBase}/api/v1/device/character-session" },
                 new SirenLink { Rel = [SirenRelations.LiveUpdates], Href = $"{pathBase}{PlayerHub.Path}" }
             ],
-            Actions = [SendAction(), RequestEncryptionAction(), CloseAction()]
+            Actions =
+            [
+                SendAction(),
+                RequestEncryptionAction(),
+                .. new EncryptionActions(text).For("inbox", ViewPath(MailboxView.Inbox)),
+                CloseAction()
+            ]
         };
 
     public SirenEntity<MailboxPageProperties> Inbox(MailboxPage<ReceivedMessageSummary> page) =>
@@ -76,7 +84,7 @@ internal sealed class MailboxResources(IApplicationText text, string pathBase)
             Class = ["received-message"],
             Properties = new ReceivedMessageProperties(message.MessageId, message.Title, message.Sender.Address,
                 message.Sender.InboxName, message.SentAtUtc, message.IsRead, ContentBlockProperties.From(message.BodyBlocks),
-                message.ReplyToMessageId, message.EncryptionLevel),
+                message.ReplyToMessageId, message.EncryptionLevel, message.LessProtectedCopy),
             Entities = Attachments(MailboxView.Inbox, message.MessageId, message.Attachments),
             Links = [new SirenLink { Rel = ["self"], Href = MessagePath(MailboxView.Inbox, message.MessageId) }, ViewLink(MailboxView.Inbox)],
             Actions =
@@ -95,7 +103,7 @@ internal sealed class MailboxResources(IApplicationText text, string pathBase)
             Class = ["sent-message"],
             Properties = new SentMessageDetailsProperties(message.MessageId, message.Title, message.RecipientAddresses,
                 message.SentAtUtc, ContentBlockProperties.From(message.BodyBlocks), message.ReplyToMessageId,
-                message.EncryptionLevel),
+                message.EncryptionLevel, message.LessProtectedCopy),
             Entities = Attachments(MailboxView.Sent, message.MessageId, message.Attachments),
             Links = [new SirenLink { Rel = ["self"], Href = SentMessagePath(message.MessageId) }, ViewLink(MailboxView.Sent)],
             Actions = [HideAction(MailboxView.Sent, message.MessageId), SaveAction(SentMessagePath(message.MessageId))]
@@ -118,6 +126,9 @@ internal sealed class MailboxResources(IApplicationText text, string pathBase)
         Closed(request.FirstResult is not null, request.FirstResult?.MessageId, request.FirstResult?.SentAtUtc);
 
     public SirenEntity<ClosedMailboxRequestProperties> Closed(ClosedHideRequest request) => Closed(request.Hid, null, null);
+
+    public SirenEntity<ClosedMailboxRequestProperties> Closed(ClosedInboxEncryption request) =>
+        Closed(request.Encrypted, null, null);
 
     private SirenEntity<ClosedMailboxRequestProperties> Closed(bool succeeded, Guid? messageId, DateTimeOffset? sentAtUtc) =>
         new()

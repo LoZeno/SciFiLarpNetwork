@@ -63,6 +63,16 @@ internal sealed class EncryptionRequestService(
         CancellationToken cancellationToken = default) =>
         RequestAsync(owner, EncryptedItemKind.Message, itemId: null, inboxId, cancellationToken);
 
+    public async Task<EncryptionResult<EncryptionRequest>> RequestForInboxAsync(EncryptionOwner owner,
+        CancellationToken cancellationToken = default)
+    {
+        await using var query = sessions.QuerySession();
+        return await query.FindOpenInboxIdAsync(new MessageOwner(owner.CharacterId, owner.NetworkId), cancellationToken)
+            is { } inboxId
+            ? await RequestAsync(owner, EncryptedItemKind.Inbox, itemId: null, inboxId, cancellationToken)
+            : Failure<EncryptionRequest>(EncryptionOutcome.NoInbox);
+    }
+
     public async Task<EncryptionResult<EncryptionRequest>> GetAsync(EncryptionOwner owner, Guid encryptionRequestId,
         CancellationToken cancellationToken = default)
     {
@@ -294,7 +304,17 @@ internal sealed class EncryptionRequestService(
     private static async Task<EncryptionComparison?> ComparisonAsync(IQuerySession query, EncryptionRequestDocument request,
         CancellationToken cancellationToken)
     {
-        if (request.ItemId is not { } itemId || request.Level is not { } level)
+        if (request.Level is not { } level)
+        {
+            return null;
+        }
+
+        if (request is { ItemKind: EncryptedItemKind.Inbox, InboxId: { } inboxId })
+        {
+            return (await query.LoadAsync<InboxDocument>(inboxId, cancellationToken))?.CompareEncryption(level);
+        }
+
+        if (request.ItemId is not { } itemId)
         {
             return null;
         }

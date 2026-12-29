@@ -30,6 +30,7 @@ public sealed class MailboxController(
     IMailboxService mailbox,
     IMailboxCommandService commands,
     IPlayerMessageService messages,
+    IInboxEncryptionService inboxEncryption,
     IEncryptionRequestService encryptionRequests,
     IApplicationText text) : ControllerBase
 {
@@ -118,10 +119,24 @@ public sealed class MailboxController(
 
         var result = await encryptionRequests.RequestForMessageAsync(HttpContext.EncryptionOwner, inbox.InboxId,
             cancellationToken);
-        var resources = new EncryptionRequestResources(text, Request.PathBase);
-        return result.Value is { } created
-            ? Created(resources.RequestPath(created.EncryptionRequestId), resources.Request(created))
-            : DeviceErrorResults.Create(HttpContext, EncryptionErrors.ToApiException(result.Outcome));
+        return Requested(result);
+    }
+
+    /// <summary><b>Encrypt</b> on the Messages page: asks for a helper for the whole inbox.</summary>
+    [HttpPost("inbox/encryption-requests")]
+    public async Task<ActionResult<SirenEntity<EncryptionRequestProperties>>> RequestInboxEncryption(
+        CancellationToken cancellationToken) =>
+        Requested(await encryptionRequests.RequestForInboxAsync(HttpContext.EncryptionOwner, cancellationToken));
+
+    /// <summary>The owner confirms an approved encryption request, which saves the helper's level.</summary>
+    [HttpPost("inbox/encryption")]
+    public async Task<ActionResult<SirenEntity<MailboxProperties>>> EncryptInbox(
+        [FromBody] InboxEncryptionConfirmRequest request,
+        CancellationToken cancellationToken)
+    {
+        var result = await inboxEncryption.EncryptAsync(Owner, request.RequestId,
+            request.ToEncryption(HttpContext.EncryptionOwner.SessionId), cancellationToken);
+        return result.Value is { } summary ? Ok(Resources.Mailbox(summary)) : Refused(result);
     }
 
     /// <summary>Marks a received message read; marking it again changes nothing.</summary>
@@ -177,6 +192,12 @@ public sealed class MailboxController(
             return hidden.Value is { } closedHide ? Ok(Resources.Closed(closedHide)) : Refused(hidden);
         }
 
+        if (request.Action == MailboxAction.EncryptInbox)
+        {
+            var encrypted = await inboxEncryption.CloseRequestAsync(Owner, request.RequestId, cancellationToken);
+            return encrypted.Value is { } closedEncryption ? Ok(Resources.Closed(closedEncryption)) : Refused(encrypted);
+        }
+
         var result = await messages.CloseSendRequestAsync(Owner, request.RequestId, cancellationToken);
         return result.Value is { } closed ? Ok(Resources.Closed(closed)) : Refused(result);
     }
@@ -189,6 +210,14 @@ public sealed class MailboxController(
         return result.Value is { } saved
             ? Created(new StorageResources(text, Request.PathBase).FilePath(saved.ItemId), Resources.Saved(saved))
             : DeviceErrorResults.Create(HttpContext, StorageErrors.ToApiException(result.Outcome));
+    }
+
+    private ActionResult<SirenEntity<EncryptionRequestProperties>> Requested(EncryptionResult<EncryptionRequest> result)
+    {
+        var resources = new EncryptionRequestResources(text, Request.PathBase);
+        return result.Value is { } created
+            ? Created(resources.RequestPath(created.EncryptionRequestId), resources.Request(created))
+            : DeviceErrorResults.Create(HttpContext, EncryptionErrors.ToApiException(result.Outcome));
     }
 
     private ObjectResult Refused<T>(MessageResult<T> result)

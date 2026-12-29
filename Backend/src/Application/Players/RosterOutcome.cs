@@ -126,5 +126,8 @@ public enum RosterOutcome
     /// <summary>
     /// Free points would be negative after buying a skill, raising a purchase count, or lowering experience points.
     /// </summary>
-    InsufficientFreePoints
+    InsufficientFreePoints,
+
+    /// <summary>The protection level of an inbox or a Storage is below 0.</summary>
+    InvalidProtectionLevel
 }

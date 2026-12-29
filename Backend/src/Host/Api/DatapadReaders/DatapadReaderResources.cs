@@ -103,7 +103,7 @@ internal sealed class DatapadReaderResources(IApplicationText text, string pathB
         {
             Class = ["datapad-file"],
             Properties = new OpenedDatapadFileProperties(file.FileId, file.Title, file.CreatedAtUtc,
-                ContentBlockProperties.From(file.BodyBlocks), file.IsHacked, file.Version),
+                ContentBlockProperties.From(file.BodyBlocks), file.LessProtectedCopy, file.Version),
             Links =
             [
                 new SirenLink { Rel = ["self"], Href = FilePath(file.OpeningId, file.FileId) },

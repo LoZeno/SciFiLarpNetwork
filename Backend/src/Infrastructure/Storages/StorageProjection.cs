@@ -24,6 +24,7 @@ public partial class StorageProjection : SingleStreamProjection<StorageDocument,
         IncludeType<StorageFileEdited>();
         IncludeType<StorageFileRemoved>();
         IncludeType<StorageItemEncrypted>();
+        IncludeType<StorageProtectionLevelChanged>();
     }
 
     public override StorageDocument? Evolve(StorageDocument? snapshot, Guid id, IEvent e) =>
@@ -84,6 +85,11 @@ public partial class StorageProjection : SingleStreamProjection<StorageDocument,
                     Encryptions = WithEncryption(file.Encryptions, encrypted),
                     Version = e.Version
                 })
+            },
+            StorageProtectionLevelChanged changed when snapshot is not null => snapshot with
+            {
+                ProtectionLevel = changed.Level,
+                LevelVersion = e.Version
             },
             StorageFolderRemoved removed when snapshot is not null => snapshot with
             {

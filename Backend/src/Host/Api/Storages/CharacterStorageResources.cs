@@ -6,10 +6,10 @@ using SciFiLarpNetwork.Common.Siren;
 namespace SciFiLarpNetwork.Backend.Api.Storages;
 
 /// <summary>
-/// Builds the read-only Siren representations of a character's Storages for administrators (SPEC-39). No resource
-/// carries an action: the view changes nothing.
+/// Builds the Siren representations of a character's Storages for administrators (SPEC-39). Folders and files are
+/// read-only; only the level of the Storage itself can be set (SPEC-69).
 /// </summary>
-internal sealed class CharacterStorageResources(IApplicationText text, string pathBase)
+internal sealed class CharacterStorageResources(IApplicationText text, string pathBase, bool canWrite)
 {
     private readonly MediaResources _media = new(text, pathBase, canWrite: false);
 
@@ -65,6 +65,28 @@ internal sealed class CharacterStorageResources(IApplicationText text, string pa
                 new SirenLink { Rel = ["self"], Href = StoragePath(storage.CharacterId, storage.Storage.NetworkId) },
                 new SirenLink { Rel = ["collection"], Href = StoragesPath(storage.CharacterId) },
                 new SirenLink { Rel = [SirenRelations.Media], Href = _media.MediaPath }
+            ],
+            Actions = canWrite ? [SetLevelAction(storage)] : []
+        };
+
+    private SirenAction SetLevelAction(CharacterStorageDetails storage) =>
+        new()
+        {
+            Name = "set-storage-level",
+            Href = $"{StoragePath(storage.CharacterId, storage.Storage.NetworkId)}/level",
+            Method = "PUT",
+            Type = "application/json",
+            Title = text.GetLocalizedText("personalFiles.setLevel"),
+            Fields =
+            [
+                new SirenField { Name = "levelVersion", Type = "hidden", Value = SirenJson.ToElement(storage.LevelVersion) },
+                new SirenField
+                {
+                    Name = "protectionLevel",
+                    Type = "number",
+                    Title = text.GetLocalizedText("networks.protectionLevel"),
+                    Value = SirenJson.ToElement(storage.ProtectionLevel)
+                }
             ]
         };
 

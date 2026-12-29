@@ -16,12 +16,14 @@ using SciFiLarpNetwork.Backend.Application.Networks;
 using SciFiLarpNetwork.Backend.Application.NetworkSignIn;
 using SciFiLarpNetwork.Backend.Domain.Events.CharacterSessionEvents;
 using SciFiLarpNetwork.Backend.Application.News;
+using SciFiLarpNetwork.Backend.Application.Storages.CharacterStorages;
 using SciFiLarpNetwork.Backend.Application.Players;
 using SciFiLarpNetwork.Backend.Domain.Events.NewsEvents;
 using SciFiLarpNetwork.Backend.Domain.Networks;
 using SciFiLarpNetwork.Backend.Domain.News;
 using SciFiLarpNetwork.Backend.Tests.Integration.Api;
 using SciFiLarpNetwork.Backend.Tests.Integration.Contacts;
+using SciFiLarpNetwork.Backend.Tests.Integration.Players;
 using SciFiLarpNetwork.Common.Siren;
 using static SciFiLarpNetwork.Backend.Tests.Integration.Mailbox.MailboxTestData;
 
@@ -82,6 +84,34 @@ public sealed class MailboxLiveUpdatesTests(AdministratorAuthenticationFactory f
         await data.SentAsync(kira, addresses: "#vex@public");
 
         await Task.WhenAll(kiraLive.InboxChanged.WaitAsync(Patience, Token), vexLive.InboxChanged.WaitAsync(Patience, Token));
+    }
+
+    [Fact]
+    public async Task OwnerHearsThatAGameMasterSetTheLevelOfTheStorage()
+    {
+        var kira = await data.Characters.SignedInAsync();
+        await using var live = await ListenAsync(kira);
+
+        await factory.Services.GetRequiredService<ICharacterStorageLevelService>().SetLevelAsync(
+            kira.Summary.CharacterId, data.Characters.NetworkId, new StorageLevelChange(1, 3), Token);
+
+        await live.StorageChanged.WaitAsync(Patience, Token);
+    }
+
+    [Fact]
+    public async Task OwnerHearsThatAGameMasterSetTheLevelOfTheInbox()
+    {
+        var kira = await data.Characters.SignedInAsync();
+        var characters = factory.Services.GetRequiredService<ICharacterService>();
+        var shown = (await characters.GetCharacterAsync(kira.Summary.CharacterId, Token))!;
+        await using var live = await ListenAsync(kira);
+
+        await characters.UpdateCharacterAsync(shown.CharacterId, shown.Version, CharacterDefinitions.From(shown) with
+        {
+            Inboxes = [new InboxInput(data.Characters.NetworkId, true, "kira", 3)]
+        }, Token);
+
+        await live.InboxChanged.WaitAsync(Patience, Token);
     }
 
     [Fact]
@@ -463,7 +493,7 @@ public sealed class MailboxLiveUpdatesTests(AdministratorAuthenticationFactory f
     }
 
     /// <summary>
-    /// Counts the bare signals one connection hears after the two that say it is registered, of which the inbox one
+    /// Counts the bare signals one connection hears after the ones that say it is registered, of which the inbox one
     /// comes last.
     /// </summary>
     private sealed class LiveListener : IAsyncDisposable
@@ -471,6 +501,7 @@ public sealed class MailboxLiveUpdatesTests(AdministratorAuthenticationFactory f
         private readonly HubConnection connection;
         private readonly TaskCompletionSource registered = new(TaskCreationOptions.RunContinuationsAsynchronously);
         private readonly TaskCompletionSource inboxChanged = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        private readonly TaskCompletionSource storageChanged = new(TaskCreationOptions.RunContinuationsAsynchronously);
         private readonly TaskCompletionSource feedChanged = new(TaskCreationOptions.RunContinuationsAsynchronously);
         private int inboxSignals;
         private int feedSignals;
@@ -489,6 +520,13 @@ public sealed class MailboxLiveUpdatesTests(AdministratorAuthenticationFactory f
                 Interlocked.Increment(ref feedSignals);
                 feedChanged.TrySetResult();
             });
+            connection.On(PlayerHub.StorageChangedMethod, () =>
+            {
+                if (registered.Task.IsCompleted)
+                {
+                    storageChanged.TrySetResult();
+                }
+            });
             connection.On(PlayerHub.InboxChangedMethod, () =>
             {
                 if (registered.TrySetResult())
@@ -504,6 +542,8 @@ public sealed class MailboxLiveUpdatesTests(AdministratorAuthenticationFactory f
         public Task Registered => registered.Task;
 
         public Task InboxChanged => inboxChanged.Task;
+
+        public Task StorageChanged => storageChanged.Task;
 
         public Task FeedChanged => feedChanged.Task;
 

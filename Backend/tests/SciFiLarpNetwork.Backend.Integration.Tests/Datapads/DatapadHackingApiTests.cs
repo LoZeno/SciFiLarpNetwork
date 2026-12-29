@@ -407,26 +407,14 @@ public sealed class DatapadHackingApiTests(AdministratorAuthenticationFactory fa
     }
 
     [Fact]
-    public async Task FileTellsThatOnlyAHackOpensIt()
-    {
-        var datapad = await _data.DatapadAsync(1);
-        var kira = await _data.HackerOfAsync(datapad);
-
-        var file = await FileAsync(kira, datapad);
-
-        Assert.True(file.Property("isHacked").GetBoolean());
-    }
-
-    [Fact]
-    public async Task UnprotectedFileIsNotHackedAndDecodesNothing()
+    public async Task UnprotectedFileDecodesNothing()
     {
         var datapad = await _data.DatapadAsync(0);
         var kira = await _data.Challenges.HackerAsync();
 
         var file = await FileAsync(kira, datapad);
 
-        Assert.Equal((false, "save-to-storage"),
-            (file.Property("isHacked").GetBoolean(), string.Join(' ', file.ActionNames())));
+        Assert.Equal(["save-to-storage"], file.ActionNames());
     }
 
     [Fact]

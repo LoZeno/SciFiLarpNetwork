@@ -5,17 +5,23 @@ namespace SciFiLarpNetwork.Backend.Application.Encryption;
 /// <summary>
 /// Encryption requests (WEBFORM-22): an owner asks for help with a code, a helper with Access Cybersecurity approves on
 /// their own session, and the owner confirms. An approval saves only the level the helper gave on the request; the confirmation of
-/// a folder, a file or a message uses the request up.
+/// what the request is for uses it up.
 /// </summary>
 public interface IEncryptionRequestService
 {
-    /// <param name="itemKind">A folder or a file; a message has its own method.</param>
+    /// <param name="itemKind">A folder, a file or the Storage itself; a message and an inbox have their own methods.</param>
     Task<EncryptionResult<EncryptionRequest>> RequestForItemAsync(EncryptionOwner owner, EncryptedItemKind itemKind,
         Guid itemId, CancellationToken cancellationToken = default);
 
     /// <summary>Asks for help with a message. The draft was checked and is not kept.</summary>
     /// <param name="inboxId">The owner's sending inbox.</param>
     Task<EncryptionResult<EncryptionRequest>> RequestForMessageAsync(EncryptionOwner owner, Guid inboxId,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Asks for help with the owner's whole inbox on its network. A closed one answers <see cref="EncryptionOutcome.NoInbox"/>.
+    /// </summary>
+    Task<EncryptionResult<EncryptionRequest>> RequestForInboxAsync(EncryptionOwner owner,
         CancellationToken cancellationToken = default);
 
     /// <summary>Reads the owner's own request; one of another session answers <see cref="EncryptionOutcome.NotFound"/>.</summary>

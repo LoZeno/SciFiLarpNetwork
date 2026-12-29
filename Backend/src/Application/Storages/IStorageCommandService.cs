@@ -27,7 +27,7 @@ public interface IStorageCommandService
         StorageItemMove move, CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Gives a folder or file the level of the approved encryption request, and uses the request up. An item that changed,
+    /// Gives a folder, a file or the Storage itself the level of the approved encryption request, and uses the request up. An item that changed,
     /// or whose levels changed, since the owner saw them answers <see cref="StorageOutcome.EncryptionLevelsChanged"/> and
     /// leaves the approval usable; an item removed meanwhile answers <see cref="StorageOutcome.NotFound"/> and cancels the
     /// encryption request.

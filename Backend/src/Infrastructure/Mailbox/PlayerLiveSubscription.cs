@@ -9,8 +9,10 @@ using SciFiLarpNetwork.Backend.Domain.Events.InboxEvents;
 using SciFiLarpNetwork.Backend.Domain.Events.MailboxEvents;
 using SciFiLarpNetwork.Backend.Domain.Events.MessageEvents;
 using SciFiLarpNetwork.Backend.Domain.Events.NewsEvents;
+using SciFiLarpNetwork.Backend.Domain.Events.StorageEvents;
 using SciFiLarpNetwork.Backend.Infrastructure.Inboxes.InboxDocuments;
 using SciFiLarpNetwork.Backend.Infrastructure.News.NewsDocuments;
+using SciFiLarpNetwork.Backend.Infrastructure.Storages.StorageDocuments;
 
 namespace SciFiLarpNetwork.Backend.Infrastructure.Mailbox;
 
@@ -40,6 +42,8 @@ internal sealed partial class PlayerLiveSubscription : SubscriptionBase
         IncludeType<InboxOpened>();
         IncludeType<InboxClosed>();
         IncludeType<InboxReopened>();
+        IncludeType<InboxProtectionLevelChanged>();
+        IncludeType<StorageProtectionLevelChanged>();
         IncludeType<NewsStoryCreated>();
         IncludeType<NewsStoryEdited>();
         IncludeType<NewsStoryRead>();
@@ -54,6 +58,7 @@ internal sealed partial class PlayerLiveSubscription : SubscriptionBase
     {
         var inboxIds = new HashSet<Guid>();
         var owners = new HashSet<MessageOwner>();
+        var storageStreamIds = new HashSet<Guid>();
         var networkIds = new HashSet<Guid>();
         var edits = new List<(Guid StoryId, long Version)>();
         var newsReaderIds = new HashSet<Guid>();
@@ -82,6 +87,12 @@ internal sealed partial class PlayerLiveSubscription : SubscriptionBase
                 case InboxReopened reopened:
                     inboxIds.Add(reopened.InboxId);
                     break;
+                case InboxProtectionLevelChanged changed:
+                    inboxIds.Add(changed.InboxId);
+                    break;
+                case StorageProtectionLevelChanged changed:
+                    storageStreamIds.Add(changed.StorageStreamId);
+                    break;
                 case NewsStoryCreated created:
                     networkIds.Add(created.NetworkId);
                     break;
@@ -106,6 +117,13 @@ internal sealed partial class PlayerLiveSubscription : SubscriptionBase
             if (owners.Count > 0)
             {
                 await _notifications.InboxChangedAsync(owners, cancellationToken);
+            }
+
+            if (storageStreamIds.Count > 0)
+            {
+                var storages = await operations.LoadManyAsync<StorageDocument>(cancellationToken, storageStreamIds);
+                await _notifications.StorageChangedAsync(
+                    [.. storages.Select(storage => new MessageOwner(storage.CharacterId, storage.NetworkId))], cancellationToken);
             }
 
             foreach (var (storyId, version) in edits)

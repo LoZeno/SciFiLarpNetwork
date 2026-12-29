@@ -1,3 +1,4 @@
+using SciFiLarpNetwork.Backend.Api.Networks;
 using SciFiLarpNetwork.Backend.Api.Skills;
 using SciFiLarpNetwork.Backend.Application.Players;
 using SciFiLarpNetwork.Backend.Application.Players.Refusals;
@@ -91,6 +92,8 @@ public static class RosterErrors
             RosterOutcome.DuplicateInbox => Create(StatusCodes.Status400BadRequest, DuplicateInbox),
             RosterOutcome.InvalidInboxName => Create(StatusCodes.Status400BadRequest, InvalidInboxName),
             RosterOutcome.InboxNetworkNotHeld => Create(StatusCodes.Status400BadRequest, InboxNetworkNotHeld),
+            RosterOutcome.InvalidProtectionLevel =>
+                Create(StatusCodes.Status400BadRequest, NetworkErrors.InvalidProtectionLevel),
             RosterOutcome.InboxNameAlreadyUsed => Create(StatusCodes.Status409Conflict, InboxNameAlreadyUsed),
             RosterOutcome.UnknownNetwork => Create(StatusCodes.Status400BadRequest, UnknownNetwork),
             RosterOutcome.NetworkDisabled => Create(StatusCodes.Status400BadRequest, DisabledNetworkNotSelectable),

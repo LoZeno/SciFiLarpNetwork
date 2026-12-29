@@ -185,7 +185,7 @@ public sealed class CharacterNetworkInboxTests(AdministratorAuthenticationFactor
 
         var reopened = await UpdateAsync(closed, CharacterDefinitions.From(closed) with { Inboxes = [Open(rim, "kira")] });
 
-        Assert.Equal([new InboxSummary(inboxId, rim.NetworkId, "kira", true)], reopened.Value!.Inboxes);
+        Assert.Equal([new InboxSummary(inboxId, rim.NetworkId, "kira", true, 0)], reopened.Value!.Inboxes);
     }
 
     [Fact]

@@ -5,5 +5,7 @@ public enum EncryptedItemKind
 {
     File,
     Folder,
-    Message
+    Message,
+    Inbox,
+    Storage
 }

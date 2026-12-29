@@ -28,7 +28,8 @@ public sealed class CharacterDefinitionValidatorTests
         { Named("Kira") with { Inboxes = [Inbox(Rim, "kira"), Inbox(Rim, "vex")] }, RosterOutcome.DuplicateInbox },
         { Named("Kira") with { Inboxes = [Inbox(Rim, "ab")] }, RosterOutcome.InvalidInboxName },
         { Named("Kira") with { Inboxes = [Inbox(Rim, "kira tarn")] }, RosterOutcome.InvalidInboxName },
-        { Named("Kira") with { Inboxes = [Inbox(Rim, new string('k', 33))] }, RosterOutcome.InvalidInboxName }
+        { Named("Kira") with { Inboxes = [Inbox(Rim, new string('k', 33))] }, RosterOutcome.InvalidInboxName },
+        { Named("Kira") with { Inboxes = [Inbox(Rim, "kira") with { ProtectionLevel = -1 }] }, RosterOutcome.InvalidProtectionLevel }
     };
 
     public static TheoryData<CharacterDefinition> ValidDefinitions => new()
@@ -38,7 +39,9 @@ public sealed class CharacterDefinitionValidatorTests
         Named("Kira") with { Status = CharacterStatus.Dead, DeathDate = new DateOnly(2026, 11, 1) },
         Named("Kira") with { Kind = CharacterKind.Npc, HasDefaultNetwork = false },
         Named("Kira") with { Kind = null, HasDefaultNetwork = false },
-        Named("Kira") with { NetworkIds = [Rim, Belt], Inboxes = [Inbox(Rim, " Kira "), Inbox(Belt, "kira")] }
+        Named("Kira") with { NetworkIds = [Rim, Belt], Inboxes = [Inbox(Rim, " Kira "), Inbox(Belt, "kira")] },
+        Named("Kira") with { Inboxes = [Inbox(Rim, "kira") with { ProtectionLevel = 0 }] },
+        Named("Kira") with { Inboxes = [Inbox(Rim, "kira") with { ProtectionLevel = 7 }] }
     };
 
     public static TheoryData<CharacterDefinition, RosterOutcome> InvalidCreations => new()

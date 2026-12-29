@@ -10,8 +10,8 @@ namespace SciFiLarpNetwork.Backend.Application.HackingLog;
 /// <param name="BreachId">The network breach the entry is part of.</param>
 /// <param name="Failure">How a failed challenge ended.</param>
 /// <param name="CharacterLevel">The level the character played the challenge with, before the plug.</param>
-/// <param name="OldLevel">The target's own level before a character encrypted it.</param>
-/// <param name="NewLevel">The level that character gave the target.</param>
+/// <param name="OldLevel">The target's own level before it was given a new one.</param>
+/// <param name="NewLevel">The level the target was given.</param>
 public sealed record HackingLogEntry(
     Guid EntryId,
     DateTimeOffset OccurredAtUtc,

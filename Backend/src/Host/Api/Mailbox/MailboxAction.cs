@@ -4,5 +4,6 @@ namespace SciFiLarpNetwork.Backend.Api.Mailbox;
 public enum MailboxAction
 {
     Send,
-    Hide
+    Hide,
+    EncryptInbox
 }

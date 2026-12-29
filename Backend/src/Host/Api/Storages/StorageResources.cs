@@ -1,5 +1,6 @@
 using SciFiLarpNetwork.Backend.Api.CharacterFeatures;
 using SciFiLarpNetwork.Backend.Api.ContentBodies;
+using SciFiLarpNetwork.Backend.Api.Encryption;
 using SciFiLarpNetwork.Backend.Api.Media;
 using SciFiLarpNetwork.Backend.Application.Storages;
 using SciFiLarpNetwork.Backend.Domain.ContentTrees;
@@ -19,6 +20,8 @@ internal sealed class StorageResources(IApplicationText text, string pathBase)
 
     public static CharacterFeature Feature { get; } = new(SirenRelations.Storage, StorageRoute, "storage.title");
 
+    private readonly EncryptionActions _encryption = new(text);
+
     private string StoragePath => $"{pathBase}{StorageRoute}";
 
     public string FolderPath(Guid folderId) => $"{StoragePath}/folders/{folderId:D}";
@@ -29,7 +32,7 @@ internal sealed class StorageResources(IApplicationText text, string pathBase)
         new()
         {
             Class = ["storage"],
-            Properties = new StorageProperties(storage.StorageId, ContentTree.MaximumNameLength,
+            Properties = new StorageProperties(storage.StorageId, storage.ProtectionLevel, ContentTree.MaximumNameLength,
                 StorageRules.MaximumBodyLength, ContentTree.MaximumNodes),
             Entities =
             [
@@ -48,7 +51,14 @@ internal sealed class StorageResources(IApplicationText text, string pathBase)
                 new SirenLink { Rel = [SirenRelations.CharacterSession], Href = $"{pathBase}/api/v1/device/character-session" },
                 MediaContentLink()
             ],
-            Actions = [AddFolderAction(), AddFileAction(), PreviewAction(), CloseAction()]
+            Actions =
+            [
+                AddFolderAction(),
+                AddFileAction(),
+                .. _encryption.For("storage", StoragePath),
+                PreviewAction(),
+                CloseAction()
+            ]
         };
 
     public SirenEntity<StorageFileProperties> File(StorageFileDetails details)
@@ -74,6 +84,15 @@ internal sealed class StorageResources(IApplicationText text, string pathBase)
             Actions = ItemActions(saved.ItemId, isFolder)
         };
 
+    /// <summary>The Storage itself was encrypted.</summary>
+    public SirenEntity<SavedStorageItemProperties> Encrypted(SavedStorageItem storage) =>
+        new()
+        {
+            Class = ["saved-storage-item"],
+            Properties = new SavedStorageItemProperties(storage.ItemId, storage.Version),
+            Links = [StorageLink()]
+        };
+
     public SirenEntity<SavedStorageItemProperties> Removed(SavedStorageItem removed) =>
         new()
         {
@@ -87,14 +106,14 @@ internal sealed class StorageResources(IApplicationText text, string pathBase)
     {
         var isFolder = action is StorageAction.AddFolder or StorageAction.RenameFolder or StorageAction.MoveFolder
             or StorageAction.RemoveFolder or StorageAction.EncryptFolder;
-        var isRemoval = action is StorageAction.RemoveFolder or StorageAction.RemoveFile;
+        var hasItem = action is not (StorageAction.RemoveFolder or StorageAction.RemoveFile or StorageAction.EncryptStorage);
         return new SirenEntity<ClosedStorageRequestProperties>
         {
             Class = ["closed-request"],
             Properties = new ClosedStorageRequestProperties(
                 request.First is not null, request.First?.ItemId, request.First?.Version),
             Links = [StorageLink()],
-            Actions = request.First is { } first && !isRemoval ? ItemActions(first.ItemId, isFolder) : []
+            Actions = request.First is { } first && hasItem ? ItemActions(first.ItemId, isFolder) : []
         };
     }
 
@@ -133,7 +152,7 @@ internal sealed class StorageResources(IApplicationText text, string pathBase)
         },
         MoveAction("move-folder", FolderPath(folderId), "storage.moveFolder"),
         RemoveAction("remove-folder", FolderPath(folderId), "storage.removeFolder"),
-        .. EncryptActions("folder", FolderPath(folderId))
+        .. _encryption.For("folder", FolderPath(folderId))
     ];
 
     private SirenAction[] FileActions(Guid fileId) =>
@@ -149,7 +168,7 @@ internal sealed class StorageResources(IApplicationText text, string pathBase)
         },
         MoveAction("move-file", FilePath(fileId), "storage.moveFile"),
         RemoveAction("remove-file", FilePath(fileId), "storage.removeFile"),
-        .. EncryptActions("file", FilePath(fileId))
+        .. _encryption.For("file", FilePath(fileId))
     ];
 
     private SirenLink StorageLink() => new() { Rel = [SirenRelations.Storage], Href = StoragePath };
@@ -188,33 +207,6 @@ internal sealed class StorageResources(IApplicationText text, string pathBase)
             Title = text.GetLocalizedText(titleKey),
             Fields = [RequestIdField(), VersionField(), ParentField(), .. LevelFields()]
         };
-
-    private SirenAction[] EncryptActions(string itemName, string href) =>
-    [
-        new SirenAction
-        {
-            Name = $"request-{itemName}-encryption",
-            Href = $"{href}/encryption-requests",
-            Method = "POST",
-            Type = JsonType,
-            Title = text.GetLocalizedText("encryption.encrypt")
-        },
-        new SirenAction
-        {
-            Name = $"encrypt-{itemName}",
-            Href = $"{href}/encryption",
-            Method = "POST",
-            Type = JsonType,
-            Title = text.GetLocalizedText("encryption.confirm"),
-            Fields =
-            [
-                RequestIdField(),
-                new SirenField { Name = "encryptionRequestId", Type = "hidden" },
-                VersionField(),
-                .. LevelFields()
-            ]
-        }
-    ];
 
     private SirenAction RemoveAction(string name, string href, string titleKey) =>
         new()

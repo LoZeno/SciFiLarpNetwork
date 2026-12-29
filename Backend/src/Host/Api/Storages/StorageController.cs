@@ -131,6 +131,17 @@ public sealed class StorageController(
         CancellationToken cancellationToken) =>
         RequestEncryptionAsync(EncryptedItemKind.File, fileId, cancellationToken);
 
+    /// <summary><b>Encrypt</b> beside the page's title: the same for the Storage itself.</summary>
+    [HttpPost("encryption-requests")]
+    public async Task<ActionResult<SirenEntity<EncryptionRequestProperties>>> RequestStorageEncryption(
+        CancellationToken cancellationToken)
+    {
+        var storage = await storages.GetStorageAsync(Owner, cancellationToken);
+        return storage.Value is { } own
+            ? await RequestEncryptionAsync(EncryptedItemKind.Storage, own.StorageId, cancellationToken)
+            : Refused(storage.Outcome);
+    }
+
     /// <summary>The owner confirms an approved encryption request, which saves the helper's level.</summary>
     [HttpPost("folders/{folderId:guid}/encryption")]
     public async Task<ActionResult<SirenEntity<SavedStorageItemProperties>>> EncryptFolder(
@@ -148,6 +159,23 @@ public sealed class StorageController(
         CancellationToken cancellationToken) =>
         Changed(await commands.EncryptAsync(Owner, StorageAction.EncryptFile, request.RequestId, fileId,
             request.ToEncryption(HttpContext.EncryptionOwner.SessionId), cancellationToken), isFolder: false);
+
+    /// <inheritdoc cref="EncryptFolder"/>
+    [HttpPost("encryption")]
+    public async Task<ActionResult<SirenEntity<SavedStorageItemProperties>>> EncryptStorage(
+        [FromBody] StorageEncryptionConfirmRequest request,
+        CancellationToken cancellationToken)
+    {
+        var storage = await storages.GetStorageAsync(Owner, cancellationToken);
+        if (storage.Value is not { } own)
+        {
+            return Refused(storage.Outcome);
+        }
+
+        var result = await commands.EncryptAsync(Owner, StorageAction.EncryptStorage, request.RequestId, own.StorageId,
+            request.ToEncryption(HttpContext.EncryptionOwner.SessionId), cancellationToken);
+        return result.Value is { } saved ? Ok(Resources.Encrypted(saved)) : Refused(result.Outcome);
+    }
 
     /// <summary>Settles a request whose answer never arrived, so the client can safely go on with a new one.</summary>
     [HttpPost("closed-requests")]

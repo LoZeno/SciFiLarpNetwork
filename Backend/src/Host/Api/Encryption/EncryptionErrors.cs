@@ -1,4 +1,5 @@
 using SciFiLarpNetwork.Backend.Api.Contacts;
+using SciFiLarpNetwork.Backend.Api.Messages;
 using SciFiLarpNetwork.Backend.Api.Skills;
 using SciFiLarpNetwork.Backend.Application.Encryption;
 
@@ -26,6 +27,7 @@ public static class EncryptionErrors
         {
             EncryptionOutcome.NotFound => Create(StatusCodes.Status404NotFound, ApiErrorCodes.NotFound),
             EncryptionOutcome.StorageClosed => Create(StatusCodes.Status403Forbidden, ApiErrorCodes.Forbidden),
+            EncryptionOutcome.NoInbox => Create(StatusCodes.Status409Conflict, MessageErrors.NoSenderInbox),
             EncryptionOutcome.UnknownCode => Create(StatusCodes.Status404NotFound, RequestNotFound),
             EncryptionOutcome.NoLongerValid => Create(StatusCodes.Status410Gone, RequestExpired),
             EncryptionOutcome.LevelNotAllowed => Create(StatusCodes.Status403Forbidden, LevelNotAllowed),

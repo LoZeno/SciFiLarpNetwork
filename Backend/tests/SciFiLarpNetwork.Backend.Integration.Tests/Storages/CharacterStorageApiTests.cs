@@ -439,7 +439,7 @@ public sealed class CharacterStorageApiTests(AdministratorAuthenticationFactory 
     }
 
     [Fact]
-    public async Task NoResourceOffersAnAction()
+    public async Task OnlyTheLevelOfTheStorageCanBeChanged()
     {
         using var client = CreateClient(factory);
         var token = await AdministratorTokenAsync(client);
@@ -454,7 +454,7 @@ public sealed class CharacterStorageApiTests(AdministratorAuthenticationFactory 
             await GetAsync(client, token, FilePath(owner, copy.ItemId))
         };
 
-        Assert.Empty(resources.SelectMany(Actions));
+        Assert.Equal(["set-storage-level"], resources.SelectMany(Actions));
     }
 
     [Theory]

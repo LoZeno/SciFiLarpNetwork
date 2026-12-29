@@ -8,7 +8,7 @@ namespace SciFiLarpNetwork.Backend.Api.Storages;
 /// <summary>The owner's confirmation. The levels are only compared; the level saved comes from the encryption request.</summary>
 /// <param name="RequestId">Chosen by the client; sending it again with the same content returns the first result.</param>
 /// <param name="EncryptionRequestId">The approved encryption request.</param>
-/// <param name="Version">The version of the folder or file the owner was shown.</param>
+/// <param name="Version">The version of the folder or file, or of the Storage's level, the owner was shown.</param>
 /// <param name="LevelBefore">The effective level the owner was shown.</param>
 /// <param name="LevelAfter">The effective level the owner was shown for after the encryption.</param>
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]

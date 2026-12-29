@@ -162,7 +162,7 @@ internal sealed class MailboxCommandService(
     private async Task<MessageResult<MailboxSummary>> SummaryAsync(Guid inboxId, CancellationToken cancellationToken)
     {
         await using var query = sessions.QuerySession();
-        return MessageResults.Success(new MailboxSummary(await query.CountUnreadAsync(inboxId, cancellationToken)));
+        return MessageResults.Success(await query.LoadSummaryAsync(inboxId, cancellationToken));
     }
 
     private static StorageCopy? Copy(MessageDocument message, Guid? attachmentId) =>

@@ -257,6 +257,7 @@ public static class DependencyInjection
         services.AddSingleton<IPlayerMessageService, PlayerMessageService>();
         services.AddSingleton<IMailboxService, MailboxService>();
         services.AddSingleton<IMailboxCommandService, MailboxCommandService>();
+        services.AddSingleton<IInboxEncryptionService, InboxEncryptionService>();
         services.TryAddSingleton<IMessageNotifications, NoMessageNotifications>();
         services.TryAddSingleton<IPlayerNotifications, NoPlayerNotifications>();
         services.AddSingleton(new MediaFileStore(MediaRootPath(configuration)));
@@ -274,6 +275,7 @@ public static class DependencyInjection
         services.AddSingleton<IStorageCommandService, StorageCommandService>();
         services.AddSingleton<IStorageCopyService, StorageCopyService>();
         services.AddSingleton<ICharacterStorageService, CharacterStorageService>();
+        services.AddSingleton<ICharacterStorageLevelService, CharacterStorageLevelService>();
         services.AddSingleton<IMediaLibraryService, MediaLibraryService>();
         services.AddSingleton<IItemTypeService, ItemTypeService>();
         services.AddSingleton<IRarityService, RarityService>();
@@ -566,6 +568,7 @@ public static class DependencyInjection
             options.Events.AddEventType<InboxClosed>();
             options.Events.AddEventType<InboxReopened>();
             options.Events.AddEventType<InboxRenamed>();
+            options.Events.AddEventType<InboxProtectionLevelChanged>();
 
             // Character and network commands query this write model (unique names per network, a character's inboxes,
             // the open inboxes of a network).
@@ -593,6 +596,7 @@ public static class DependencyInjection
             options.Events.AddEventType<StorageFileEdited>();
             options.Events.AddEventType<StorageFileRemoved>();
             options.Events.AddEventType<StorageItemEncrypted>();
+            options.Events.AddEventType<StorageProtectionLevelChanged>();
 
             // Storage commands decide on this write model (the tree, an item's version, media in use), the tree shows a
             // change right after it is saved, Make default finds the Storages that hold something on a network, and the

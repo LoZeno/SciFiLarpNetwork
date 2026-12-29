@@ -25,6 +25,12 @@ public sealed record StorageDocument(
     Guid[] RemovedFolderIds,
     Guid[] RemovedFileIds)
 {
+    /// <summary>The level of the Storage itself (SPEC-69), which the top of its tree opens at.</summary>
+    public int ProtectionLevel { get; init; }
+
+    /// <summary>The stream version of the last change of <see cref="ProtectionLevel"/>, or of the first event.</summary>
+    public long LevelVersion { get; init; } = 1;
+
     /// <summary>The Storage stream version, set by Marten for aggregate projection documents.</summary>
     public long Version { get; set; }
 }

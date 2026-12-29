@@ -26,5 +26,8 @@ public enum HackingLogEntryKind
     BreachStarted,
 
     /// <summary>The hacker's connection to the target, a network, closed.</summary>
-    BreachEnded
+    BreachEnded,
+
+    /// <summary>The target, an inbox or a Storage, got a new protection level from a character or a game master.</summary>
+    LevelGiven
 }

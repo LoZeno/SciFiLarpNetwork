@@ -7,6 +7,7 @@ using SciFiLarpNetwork.Backend.Domain.Events.StorageEvents;
 using SciFiLarpNetwork.Backend.Domain.Media;
 using SciFiLarpNetwork.Backend.Infrastructure.Encryption;
 using SciFiLarpNetwork.Backend.Infrastructure.Media;
+using SciFiLarpNetwork.Backend.Infrastructure.ProtectionLevels;
 using SciFiLarpNetwork.Backend.Infrastructure.Storages.StorageDocuments;
 
 namespace SciFiLarpNetwork.Backend.Infrastructure.Storages;
@@ -228,8 +229,10 @@ internal sealed class StorageCommandService(
         }
 
         approved.AppendOne(new EncryptionRequestUsed(request.Id, now));
-        return StorageDecision.Changed(itemId,
-            new StorageItemEncrypted(context.StreamId, itemId, level, helperId, request.Id, now));
+        return StorageDecision.Changed(itemId, itemKind == EncryptedItemKind.Storage
+            ? await context.Session.StorageLevelChangedAsync(context.Storage!, level, new LevelHelp(helperId, request.Id), now,
+                cancellationToken)
+            : new StorageItemEncrypted(context.StreamId, itemId, level, helperId, request.Id, now));
     }
 
     private StorageDecision Remove(StorageContext context, StorageAction action, Guid itemId, long expectedVersion)
@@ -297,6 +300,7 @@ internal sealed class StorageCommandService(
         {
             StorageAction.EncryptFolder => EncryptedItemKind.Folder,
             StorageAction.EncryptFile => EncryptedItemKind.File,
+            StorageAction.EncryptStorage => EncryptedItemKind.Storage,
             _ => throw new ArgumentOutOfRangeException(nameof(action), action, "Not an encryption.")
         };
 
