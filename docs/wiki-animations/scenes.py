@@ -244,6 +244,16 @@ def computer_hacking(stage):
     stage.scroll_to("computer.hackDatapad")
     name = stage.text("computer.hackItem").replace("{0}", stage.texts["protected_datapad"])
     stage.click(stage.page.get_by_role("button", name=name, exact=True))
+    win_hacking_challenge(stage)
+    stage.see(stage.tree_item(stage.texts["deals"]))
+    stage.scroll_to("computer.hackDatapad")
+    stage.click(stage.tree_item(stage.texts["deals"]))
+    stage.click(stage.tree_item(stage.texts["ambush"][0]))
+    stage.see(stage.button("storage.saveToStorage"))
+    stage.pause(4)
+
+
+def win_hacking_challenge(stage):
     stage.click(stage.button("hacking.startNow"))
     stage.see(stage.page.locator(".hacking-terminal"))
     won = stage.heading("hacking.complete")
@@ -258,12 +268,19 @@ def computer_hacking(stage):
         stage.pause(0.35)
     stage.pause(1)
     stage.click(stage.button("common.close"))
-    stage.see(stage.tree_item(stage.texts["deals"]))
-    stage.scroll_to("computer.hackDatapad")
-    stage.click(stage.tree_item(stage.texts["deals"]))
-    stage.click(stage.tree_item(stage.texts["ambush"][0]))
-    stage.see(stage.button("storage.saveToStorage"))
-    stage.pause(4)
+
+
+def hacking_access(stage):
+    stage.pause(0.8)
+    stage.click(stage.page.get_by_role("link", name=stage.text("networkSignIn.hackingAccess"), exact=True))
+    stage.scan("networkSignIn.scan", stage.access_codes["Odo Rell"])
+    stage.click(stage.button("hacking.startChallenge"))
+    win_hacking_challenge(stage)
+    stage.see(stage.heading("breach.nodes"))
+    stage.pause(1)
+    stage.scan("datapadReader.scan", stage.cards["open_drive"][1])
+    stage.point_at(stage.page.get_by_text(stage.texts["open_drive"], exact=True))
+    stage.pause(1.5)
 
 
 def my_products(stage):
@@ -287,6 +304,8 @@ SCENES = {
     ),
     "network-selection": Scene(network_selection, "/networks"),
     "network-sign-in": Scene(network_sign_in, page_of("sign-in")),
+    # A network that the hacker does not have.
+    "hacking-access": Scene(hacking_access, "/networks/frontier/sign-in"),
     "sign-in-credentials": Scene(sign_in_credentials, page_of("create-credentials")),
     "character-home": Scene(character_home, HOME, "Kira Nox"),
     "messages": Scene(messages, page_of("mailbox"), "Kira Nox"),

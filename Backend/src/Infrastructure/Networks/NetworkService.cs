@@ -89,7 +89,10 @@ internal sealed class NetworkService(
                 normalizedName,
                 CatalogTexts.Normalize(definition.Description),
                 definition.Theme,
-                timeProvider.GetUtcNow()));
+                timeProvider.GetUtcNow())
+            {
+                ProtectionLevel = definition.ProtectionLevel
+            });
         return await session.SaveNetworkAsync(networkId, () => CreateConflictAsync(normalizedCode, cancellationToken),
             cancellationToken);
     }
@@ -120,13 +123,17 @@ internal sealed class NetworkService(
 
         var name = definition.Name.Trim();
         var description = CatalogTexts.Normalize(definition.Description);
-        if (current.Name == name && current.Description == description && current.Theme == definition.Theme)
+        if (current.Name == name && current.Description == description && current.Theme == definition.Theme &&
+            current.ProtectionLevel == definition.ProtectionLevel)
         {
             return NetworkResult.Success(current);
         }
 
         stream.AppendOne(new NetworkDetailsChanged(networkId, name, normalizedName, description, definition.Theme,
-            timeProvider.GetUtcNow()));
+            timeProvider.GetUtcNow())
+        {
+            ProtectionLevel = definition.ProtectionLevel
+        });
         return await session.SaveNetworkAsync(networkId, NetworkWrites.NameConflict, cancellationToken);
     }
 

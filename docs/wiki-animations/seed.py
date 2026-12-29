@@ -99,7 +99,10 @@ class Seed:
             ("free-traders", "Free Traders Exchange", "green"),
             ("frontier", "Frontier Relay", "amber"),
         ):
-            self.networks.append(self.api.make("/networks", code=code, name=name, description=None, theme=theme))
+            network = self.api.make(
+                "/networks", code=code, name=name, description=None, theme=theme, protectionLevel=1
+            )
+            self.networks.append(network)
         path = f"/networks/{self.networks[0]}"
         self.api.call("POST", f"{path}/make-default", {"version": self.api.version(path)})
 

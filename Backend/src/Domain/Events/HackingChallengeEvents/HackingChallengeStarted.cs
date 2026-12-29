@@ -5,7 +5,7 @@ using SciFiLarpNetwork.Backend.Domain.HackingChallenges;
 namespace SciFiLarpNetwork.Backend.Domain.Events.HackingChallengeEvents;
 
 /// <summary>A character started a challenge. Everything it is played by is fixed here, so later changes never reach it.</summary>
-/// <param name="CharacterSessionId">The only session that may play it.</param>
+/// <param name="CharacterSessionId">The only session that may play it: a character session or a hacking session.</param>
 /// <param name="NetworkId">The network the character was signed in to, when there was one.</param>
 /// <param name="DeviceId">The device the character was signed in on, when there was one.</param>
 /// <param name="TargetName">What game masters know the target by, for the hacking log.</param>
@@ -38,4 +38,8 @@ public sealed record HackingChallengeStarted(
     long SettingsVersion,
     ChallengeTerms Terms,
     ChallengeCharacters Characters,
-    DateTimeOffset OccurredAtUtc);
+    DateTimeOffset OccurredAtUtc)
+{
+    /// <summary>The network breach it was started in, when there was one.</summary>
+    public Guid? BreachId { get; init; }
+}

@@ -11,6 +11,7 @@ public enum NetworkOutcome
     InvalidCode,
     CodeAlreadyUsed,
     InvalidTheme,
+    InvalidProtectionLevel,
     InvalidImage,
     ImageTooLarge,
     ImageDimensionsTooLarge,

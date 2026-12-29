@@ -7,13 +7,14 @@ export const createCredentialsActionName = 'create-credentials';
 export const endCharacterSessionActionName = 'end-character-session';
 export const characterSessionEndedCode = 'errors.characterSessionEnded';
 
-/** The refusals shown under the CREDENTIALS: INVALID heading (SPEC-43). */
+/** The refusals shown under the CREDENTIALS: INVALID heading (SPEC-43, SPEC-68). */
 const signInRefusalCodes: readonly string[] = [
   'errors.signInNotRecognised',
   'errors.signInPasswordNotRecognised',
   'errors.signInNotActive',
   'errors.signInNotRegisteredToday',
   'errors.signInNetworkNotAllowed',
+  'errors.hackingNotAllowed',
 ];
 
 /**

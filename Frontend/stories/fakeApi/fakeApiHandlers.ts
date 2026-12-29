@@ -11,6 +11,7 @@ import {
   type FakeWorkbenchScenario,
 } from './FakeApiScenario';
 import { noteAnswer, prepareArrivals } from './fakeArrivals';
+import { FakeBreaches } from './fakeBreaches';
 import { characterProductsPath, FakeCharacterProducts } from './fakeCharacterProducts';
 import {
   biochemistryLabFeature,
@@ -41,10 +42,12 @@ import {
   apiRoot,
   apiRootPath,
   apiVersionPath,
+  breachPath,
   characterSessionResource,
   devicePath,
   deviceResource,
   errorResponse,
+  hackingSessionPath,
   networkHref,
   networkResource,
   networksPath,
@@ -280,7 +283,14 @@ export function fakeApiHandlers(scenario: FakeApiScenario, theme: () => string):
     }
   };
   const hackingChallenges = new FakeHackingChallenges(scenario.hackingChallenges);
-  hackingChallenges.whenOpened((targetId) => datapads.hack(targetId));
+  const breaches = new FakeBreaches(scenario.breaches);
+  for (const [request, interruption] of Object.entries(scenario.breaches?.interruptions ?? {})) {
+    breaches.interrupt(request, interruption);
+  }
+  hackingChallenges.whenOpened((targetId) => {
+    datapads.hack(targetId);
+    breaches.breach(targetId);
+  });
   for (const [request, interruption] of Object.entries(
     scenario.hackingChallenges?.interruptions ?? {},
   )) {
@@ -294,6 +304,18 @@ export function fakeApiHandlers(scenario: FakeApiScenario, theme: () => string):
     const body = request.method === 'GET' ? null : await request.json();
     try {
       return hackingChallenges.answer(request.method, path, body);
+    } catch {
+      return HttpResponse.error();
+    }
+  };
+  const answerBreaches = async (request: Request): Promise<Response> => {
+    const path = new URL(request.url).pathname;
+    if (scenario.breaches?.accessPending === true && path.endsWith('/hacking-access')) {
+      await delay('infinite');
+    }
+    const body = request.method === 'POST' ? await request.json() : null;
+    try {
+      return breaches.answer(request.method, path, body);
     } catch {
       return HttpResponse.error();
     }
@@ -373,8 +395,15 @@ export function fakeApiHandlers(scenario: FakeApiScenario, theme: () => string):
       ),
     ),
     http.delete(`*${sessionPath}`, () =>
-      respond(scenario.endSession ?? 'ended', () => new HttpResponse(null, { status: 204 })),
+      respond(scenario.endSession ?? 'ended', () => {
+        breaches.end();
+        return new HttpResponse(null, { status: 204 });
+      }),
     ),
+    http.post(`*${networksPath}/:code/hacking-access`, ({ request }) => answerBreaches(request)),
+    http.all(`*${hackingSessionPath}`, ({ request }) => answerBreaches(request)),
+    http.all(`*${breachPath}`, ({ request }) => answerBreaches(request)),
+    http.all(`*${breachPath}/*`, ({ request }) => answerBreaches(request)),
     http.all(`*${contactsPath}`, ({ request }) => answerContacts(request)),
     http.all(`*${contactsPath}/*`, ({ request }) => answerContacts(request)),
     http.all(`*${mailboxPath}`, ({ request }) => answerMailbox(request)),

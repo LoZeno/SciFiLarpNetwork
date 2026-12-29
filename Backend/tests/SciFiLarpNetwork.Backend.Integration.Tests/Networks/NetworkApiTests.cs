@@ -68,7 +68,7 @@ public sealed class NetworkApiTests(AdministratorAuthenticationFactory factory) 
         var token = await ReaderTokenAsync(client);
 
         using var response = await AdministratorAuthenticationFactory.SendAuthorizedJsonAsync(
-            client, HttpMethod.Post, NetworksPath, token, new { code = "rim", name = "Outer Rim", theme = "blue" });
+            client, HttpMethod.Post, NetworksPath, token, new { code = "rim", name = "Outer Rim", theme = "blue", protectionLevel = 1 });
 
         Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
     }
@@ -80,7 +80,7 @@ public sealed class NetworkApiTests(AdministratorAuthenticationFactory factory) 
         var token = await AdministratorTokenAsync(client);
 
         using var response = await AdministratorAuthenticationFactory.SendAuthorizedJsonAsync(
-            client, HttpMethod.Post, NetworksPath, token, new { code = " Outer-Rim ", name = "Outer Rim", theme = "amber" });
+            client, HttpMethod.Post, NetworksPath, token, new { code = " Outer-Rim ", name = "Outer Rim", theme = "amber", protectionLevel = 1 });
         var network = await ReadAsync(response);
 
         Assert.Equal(
@@ -103,7 +103,7 @@ public sealed class NetworkApiTests(AdministratorAuthenticationFactory factory) 
         await CreateNetworkAsync(client, token, "rim", "Outer Rim");
 
         using var response = await AdministratorAuthenticationFactory.SendAuthorizedJsonAsync(
-            client, HttpMethod.Post, NetworksPath, token, new { code = "RIM", name = "Inner Rim", theme = "blue" });
+            client, HttpMethod.Post, NetworksPath, token, new { code = "RIM", name = "Inner Rim", theme = "blue", protectionLevel = 1 });
 
         Assert.Equal(new ErrorSnapshot(HttpStatusCode.Conflict, "errors.codeAlreadyUsed"), await ErrorAsync(response));
     }
@@ -115,7 +115,7 @@ public sealed class NetworkApiTests(AdministratorAuthenticationFactory factory) 
         var token = await AdministratorTokenAsync(client);
 
         using var response = await AdministratorAuthenticationFactory.SendAuthorizedJsonAsync(
-            client, HttpMethod.Post, NetworksPath, token, new { code = "outer rim", name = "Outer Rim", theme = "blue" });
+            client, HttpMethod.Post, NetworksPath, token, new { code = "outer rim", name = "Outer Rim", theme = "blue", protectionLevel = 1 });
 
         Assert.Equal(new ErrorSnapshot(HttpStatusCode.BadRequest, "errors.invalidCode"), await ErrorAsync(response));
     }
@@ -127,7 +127,7 @@ public sealed class NetworkApiTests(AdministratorAuthenticationFactory factory) 
         var token = await AdministratorTokenAsync(client);
 
         using var response = await AdministratorAuthenticationFactory.SendAuthorizedJsonAsync(
-            client, HttpMethod.Post, NetworksPath, token, new { code = "rim", name = "Outer Rim", description = "a\0b", theme = "blue" });
+            client, HttpMethod.Post, NetworksPath, token, new { code = "rim", name = "Outer Rim", description = "a\0b", theme = "blue", protectionLevel = 1 });
 
         Assert.Equal(new ErrorSnapshot(HttpStatusCode.BadRequest, "errors.invalidDescription"), await ErrorAsync(response));
     }
@@ -139,7 +139,7 @@ public sealed class NetworkApiTests(AdministratorAuthenticationFactory factory) 
         var token = await AdministratorTokenAsync(client);
 
         using var response = await AdministratorAuthenticationFactory.SendAuthorizedJsonAsync(
-            client, HttpMethod.Post, NetworksPath, token, new { code = "rim", name = "Outer Rim", description = new string('d', 2001), theme = "blue" });
+            client, HttpMethod.Post, NetworksPath, token, new { code = "rim", name = "Outer Rim", description = new string('d', 2001), theme = "blue", protectionLevel = 1 });
 
         Assert.Equal(new ErrorSnapshot(HttpStatusCode.BadRequest, "errors.invalidDescription"), await ErrorAsync(response));
     }
@@ -152,7 +152,7 @@ public sealed class NetworkApiTests(AdministratorAuthenticationFactory factory) 
         var networkId = await CreateNetworkAsync(client, token, "rim", "Outer Rim");
 
         using var response = await AdministratorAuthenticationFactory.SendAuthorizedJsonAsync(
-            client, HttpMethod.Put, $"{NetworksPath}/{networkId:D}", token, new { version = 1, name = "Outer Rim", description = "a\0b", theme = "blue" });
+            client, HttpMethod.Put, $"{NetworksPath}/{networkId:D}", token, new { version = 1, name = "Outer Rim", description = "a\0b", theme = "blue", protectionLevel = 1 });
 
         Assert.Equal(new ErrorSnapshot(HttpStatusCode.BadRequest, "errors.invalidDescription"), await ErrorAsync(response));
     }
@@ -309,10 +309,10 @@ public sealed class NetworkApiTests(AdministratorAuthenticationFactory factory) 
         var token = await AdministratorTokenAsync(client);
         var networkId = await CreateNetworkAsync(client, token, "rim", "Outer Rim");
         (await AdministratorAuthenticationFactory.SendAuthorizedJsonAsync(
-            client, HttpMethod.Put, $"{NetworksPath}/{networkId:D}", token, new { version = 1, name = "Far Rim", theme = "red" })).Dispose();
+            client, HttpMethod.Put, $"{NetworksPath}/{networkId:D}", token, new { version = 1, name = "Far Rim", theme = "red", protectionLevel = 1 })).Dispose();
 
         using var response = await AdministratorAuthenticationFactory.SendAuthorizedJsonAsync(
-            client, HttpMethod.Put, $"{NetworksPath}/{networkId:D}", token, new { version = 1, name = "Near Rim", theme = "red" });
+            client, HttpMethod.Put, $"{NetworksPath}/{networkId:D}", token, new { version = 1, name = "Near Rim", theme = "red", protectionLevel = 1 });
 
         Assert.Equal(new ErrorSnapshot(HttpStatusCode.Conflict, "errors.staleVersion"), await ErrorAsync(response));
     }
@@ -510,7 +510,7 @@ public sealed class NetworkApiTests(AdministratorAuthenticationFactory factory) 
     private static async Task<Guid> CreateNetworkAsync(HttpClient client, string token, string code, string name)
     {
         using var response = await AdministratorAuthenticationFactory.SendAuthorizedJsonAsync(
-            client, HttpMethod.Post, NetworksPath, token, new { code, name, theme = "grey" });
+            client, HttpMethod.Post, NetworksPath, token, new { code, name, theme = "grey", protectionLevel = 1 });
         response.EnsureSuccessStatusCode();
         return (await ReadAsync(response)).Property("networkId").GetGuid();
     }

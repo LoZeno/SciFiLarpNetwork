@@ -2,6 +2,7 @@ import { lazy, Suspense, useRef } from 'react';
 import { matchPath, Navigate, Route, Routes, type Location } from 'react-router-dom';
 import { AboutPage } from '../about/AboutPage';
 import { aboutPath } from '../about/serverAbout';
+import { HackingAccessPage } from '../breaches/HackingAccessPage';
 import { ContactsPage } from '../contacts/ContactsPage';
 import { DatapadsPage } from '../datapads/DatapadsPage';
 import { MailboxPage } from '../mailbox/MailboxPage';
@@ -112,6 +113,10 @@ function AppRoutes({ location }: { readonly location: Location }) {
       <Route
         path={`${networkSelectionPath}/:code/create-credentials`}
         element={<CreateCredentialsPage />}
+      />
+      <Route
+        path={`${networkSelectionPath}/:code/hacking-access`}
+        element={<HackingAccessPage />}
       />
       <Route element={<SignedInFrame />}>
         {signedInPages.map(({ path, element }) => (

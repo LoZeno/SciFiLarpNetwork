@@ -42,6 +42,13 @@ internal sealed class ContactsTestData(AdministratorAuthenticationFactory factor
         return character;
     }
 
+    /// <summary>The network that the characters sign in to; set by the first of them.</summary>
+    public Guid NetworkId => networkId;
+
+    /// <summary>Registers a device for the networks and returns its cookie.</summary>
+    public async Task<string> DeviceAsync(string name, params Guid[] networkIds) =>
+        $"device={await RegisterAsync(client!, administratorToken, name, networkIds)}";
+
     /// <summary>The same character signed in again with the same card on another device, so in another session.</summary>
     public async Task<SignedInCharacter> SignedInAgainAsync(SignedInCharacter character) =>
         character with { Cookies = await SignInAsync(character.CardCode!, "Spare terminal") };

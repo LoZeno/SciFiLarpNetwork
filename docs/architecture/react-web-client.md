@@ -150,6 +150,16 @@ The current backend exposes only API discovery roots, so the shell displays the 
 - `TheatricalHackingSimulation` draws the game and knows nothing of the server. The demonstration page uses it too.
 - Tests and stories use `FakeHackingChallenges` and the sample page `HackingTargetPage`. `openHackingChallenge.tsx` can slow down or cut the connection.
 
+## Hacking access
+
+`HackingAccessPage` (`src/breaches/`) is a screen before sign-in until the hacker has said who they are, and then has the frame of the signed-in pages (`SignedInScreen`) with **Leave** in the bar and no Navigation pane ([SPEC-68](../specifications/SPEC-68-network-breach.md)).
+
+- `useHackingSession` reads the session every 30 seconds, also in the background, because the server ends it after 2 minutes of silence. A lost request changes nothing on the page and is repeated after 5 seconds, because browsers slow the regular reads of a hidden tab down to one a minute.
+- A closed connection shows “The connection was closed.” with a link to the sign-in screen. The page never opens that screen by itself, because that would sign out a character who signed in on the device meanwhile, in another tab.
+- **Leave** goes through `useLeave`, so it asks during a challenge and with unsaved text. A form or a challenge inside the breach needs nothing more than `useUnsavedText` or `HackingChallengeLayer`.
+- `BreachedNetworkPage` holds the places inside the breach. Give each request `isLostAccess`, which closes the page when the connection is over.
+- Tests and stories use `FakeBreaches`, and `BreachTestPlace` for a challenge and a form inside the breach.
+
 ## Client request ids
 
 `ClientRequests` (`src/api/clientRequests.ts`) keeps the client's side of the request id rules in the [event-sourced domain](event-sourced-domain.md) document. Keep one per screen, so that it remembers a request whose answer never arrived.
@@ -174,6 +184,7 @@ Every page except `/device-registration`, `/about` and the test pages first chec
 | `/networks` | Network selection; `/` and unknown addresses open it |
 | `/networks/{code}/sign-in` | One network's sign-in screen ([network sign-in](network-sign-in.md)) |
 | `/networks/{code}/create-credentials` | Creates a character's username and password with its access code ([network sign-in](network-sign-in.md)) |
+| `/networks/{code}/hacking-access` | Lets a hacker in to the network: who they are, its challenge, and then the breached network ([network sign-in](network-sign-in.md#hacking-access)) |
 | `/networks/{code}/home` | The signed-in character's home, with a tile for each [feature](network-sign-in.md#character-features) it may open |
 | `/networks/{code}/contacts` | The character's contacts: list, search, details, form and removal ([WEBFORM-34](../specifications/legacy-features/webforms/WEBFORM-34-contacts.md)) |
 | `/networks/{code}/storage` | The character's personal files: the Storage tree, sorted by name or date, and its folders and files ([WEBFORM-08](../specifications/legacy-features/webforms/WEBFORM-08-personal-files.md)) |
@@ -189,6 +200,6 @@ Every page except `/device-registration`, `/about` and the test pages first chec
 | `/networks/{code}/mailbox` | The character's messages: the Inbox and Sent views, a message, the compose panel and Add to contacts ([WEBFORM-33](../specifications/legacy-features/webforms/WEBFORM-33-messages.md)). `?view=sent`, `?page=` and `?message=` name the place, so Back and a reload return to it; it reloads on the player hub's `inboxChanged` signal |
 | `/networks/{code}/news` | The active news of the network: the headlines and a story ([WEBFORM-36](../specifications/legacy-features/webforms/WEBFORM-36-news-feed.md)). `?story=` names the open story, so a reload returns to it; it reloads on the player hub's `feedChanged` signal, and after the wait the server gives until a story starts or ends, never by the device's clock |
 | `/device-registration` | Device registration |
-| `/about` | Product name, web client and server versions, copyright, licence and links ([WEBFORM-37](../specifications/legacy-features/webforms/WEBFORM-37-about.md)); every player screen's bar links to it |
+| `/about` | Product name, web client and server versions, copyright, licence and links ([WEBFORM-37](../specifications/legacy-features/webforms/WEBFORM-37-about.md)); every player screen's bar links to it, except in a [hacking session](network-sign-in.md#hacking-access), whose connection closes when its page is left |
 | `/api-browser` | The generic Siren API browser described above |
 | `/theatrical-hacking-test`, `/theme-backgrounds-test` | Test pages; the QR scanner's states are the Storybook `Scanning/QR capture` stories |

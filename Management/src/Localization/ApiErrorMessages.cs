@@ -47,6 +47,7 @@ public static class ApiErrorMessages
         "errors.codeAlreadyUsed",
         "errors.invalidCode",
         "errors.invalidTheme",
+        "errors.invalidProtectionLevel",
         "errors.invalidImage",
         "errors.imageTooLarge",
         "errors.imageDimensionsTooLarge",

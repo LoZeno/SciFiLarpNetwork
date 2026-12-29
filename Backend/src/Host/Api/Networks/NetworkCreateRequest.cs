@@ -11,7 +11,8 @@ public sealed record NetworkCreateRequest(
     [Required] string Code,
     [Required] string Name,
     string? Description,
-    [property: JsonRequired] NetworkTheme Theme)
+    [property: JsonRequired] NetworkTheme Theme,
+    [property: JsonRequired] int ProtectionLevel)
 {
-    public NetworkDefinition ToDefinition() => new(Name, Description, Theme);
+    public NetworkDefinition ToDefinition() => new(Name, Description, Theme, ProtectionLevel);
 }

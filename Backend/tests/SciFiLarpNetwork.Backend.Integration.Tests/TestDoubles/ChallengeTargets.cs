@@ -15,7 +15,7 @@ namespace SciFiLarpNetwork.Backend.Tests.Integration.TestDoubles;
 /// </summary>
 public sealed class ChallengeTargets
 {
-    private static readonly HackingTarget[] Kinds = [HackingTarget.Inbox, HackingTarget.Network, HackingTarget.TrackedHacker];
+    private static readonly HackingTarget[] Kinds = [HackingTarget.Inbox, HackingTarget.TrackedHacker];
 
     private readonly ConcurrentDictionary<Guid, ChallengeTargetState> states = [];
     private readonly ConcurrentDictionary<Guid, bool> unsavable = [];

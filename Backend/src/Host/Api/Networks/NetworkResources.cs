@@ -162,7 +162,9 @@ internal sealed class NetworkResources(IApplicationText text, string pathBase, b
     [
         Field("name", "text", "skills.name", network?.Name),
         Field("description", "textarea", "skills.description", network?.Description),
-        Field("theme", "radio", "networks.theme", network?.Theme)
+        Field("theme", "radio", "networks.theme", network?.Theme),
+        Field("protectionLevel", "number", "networks.protectionLevel",
+            network?.ProtectionLevel ?? NetworkProtection.DefaultLevel)
     ];
 
     private SirenField Field<T>(string name, string type, string titleKey, T? value) =>

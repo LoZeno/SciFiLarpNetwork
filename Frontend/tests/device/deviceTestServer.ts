@@ -20,6 +20,7 @@ import {
   type SirenCharacterSession,
   type SirenNetwork,
 } from '../../stories/fakeApi/sirenResources';
+import { FakeBreaches } from '../../stories/fakeApi/fakeBreaches';
 import { contactsPath, type FakeContacts } from '../../stories/fakeApi/fakeContacts';
 import {
   characterProductsPath,
@@ -98,6 +99,8 @@ export interface TestServerOptions {
   readonly datapads?: FakeDatapads;
   /** The hacking challenges of the signed-in character. */
   readonly hackingChallenges?: FakeHackingChallenges;
+  /** The hacking access of the networks, and their breach; nobody hacks when absent. */
+  readonly breaches?: FakeBreaches;
   /** The items whose cards the signed-in character may scan. */
   readonly items?: FakeItems;
   /** The substances whose cards the signed-in character may scan. */
@@ -259,6 +262,7 @@ function readDevice(options: TestServerOptions): Response {
 /** Stubs `fetch` with a small in-memory backend and records every request it receives. */
 export function stubDeviceServer(options: TestServerOptions = {}): RecordedRequest[] {
   const requests: RecordedRequest[] = [];
+  const breaches = options.breaches ?? new FakeBreaches();
   const registrationNetworks = (options.networks ?? sampleNetworks).map(sirenNetwork);
   let device = options.device ?? null;
   const memory: SessionMemory = {
@@ -287,6 +291,12 @@ export function stubDeviceServer(options: TestServerOptions = {}): RecordedReque
         body,
       });
 
+      if (breaches.handles(url.pathname)) {
+        return breaches.answer(method, url.pathname, body);
+      }
+      if (`${method} ${url.pathname}` === `DELETE ${sessionPath}`) {
+        breaches.end();
+      }
       if (options.contacts !== undefined && url.pathname.startsWith(contactsPath)) {
         return options.contacts.answer(method, url.pathname, body);
       }

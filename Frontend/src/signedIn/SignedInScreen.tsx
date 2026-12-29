@@ -16,6 +16,13 @@ export interface SignedInControls {
   readonly onSignOut: (() => void) | undefined;
 }
 
+/** The button in the bar that ends what the frame is around. */
+export interface ScreenExit {
+  readonly label: string;
+  /** Called once the player has agreed to lose what is not saved. */
+  readonly onExit: () => void;
+}
+
 function classNames(...names: readonly (string | false)[]): string {
   return names.filter((name) => name !== false).join(' ');
 }
@@ -23,8 +30,10 @@ function classNames(...names: readonly (string | false)[]): string {
 /**
  * The frame every page of a signed-in character shares, in the network's look (SPEC-58): the top bar and the
  * Navigation pane stay while the pages in the middle change. Panels in front and the open pane dim what is behind.
+ * A breached network has it too, with its own way out and no Navigation pane (SPEC-68).
  *
- * @param offersAbout Cleared only on the About page itself (WEBFORM-37).
+ * @param offersAbout Cleared on the About page itself (WEBFORM-37), and in a hacked network, which has to stay on the
+ * screen to keep its connection (SPEC-68).
  * @param notice Shown in the bar on a wide screen, and floating under it where the bar has no room (SPEC-61).
  */
 export function SignedInScreen({
@@ -32,14 +41,17 @@ export function SignedInScreen({
   controls,
   offersAbout,
   notice,
+  exit,
   children,
 }: {
   readonly network: DeviceNetwork;
   readonly controls?: SignedInControls | undefined;
   readonly offersAbout: boolean;
   readonly notice?: ReactNode;
+  readonly exit?: ScreenExit;
   readonly children: ReactNode;
 }) {
+  const { t } = useLocale();
   const [isPaneChosenOpen, setPaneOpen] = useState(false);
   const isPaneOpen = isPaneChosenOpen && controls !== undefined;
   const region = useRef<HTMLElement>(null);
@@ -66,7 +78,10 @@ export function SignedInScreen({
                 <Clock />
                 <ConnectionStatus />
                 {offersAbout && <AboutLink />}
-                {controls?.onSignOut !== undefined && <SignOut onSignOut={controls.onSignOut} />}
+                {controls?.onSignOut !== undefined && (
+                  <ExitButton label={t('networkSignIn.signOut')} onExit={controls.onSignOut} />
+                )}
+                {exit !== undefined && <ExitButton {...exit} />}
               </div>
               {notice}
             </header>
@@ -99,10 +114,9 @@ export function SignedInScreen({
   );
 }
 
-function SignOut({ onSignOut }: { readonly onSignOut: () => void }) {
-  const { t } = useLocale();
+function ExitButton({ label, onExit }: ScreenExit) {
   const leave = useLeave();
-  return <HudButton onClick={() => leave(onSignOut)}>{t('networkSignIn.signOut')}</HudButton>;
+  return <HudButton onClick={() => leave(onExit)}>{label}</HudButton>;
 }
 
 /** Escape closes only the frontmost thing. */

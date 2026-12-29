@@ -46,6 +46,8 @@ public sealed class MissingRequiredFieldTests(AdministratorAuthenticationFactory
         {
             { "POST", $"{ApiPath}/networks", """{"code":"rim","name":"Outer Rim"}""" },
             { "PUT", $"{ApiPath}/networks/{Guid.NewGuid():D}", """{"version":1,"name":"Outer Rim"}""" },
+            { "POST", $"{ApiPath}/networks", """{"code":"rim","name":"Outer Rim","theme":"red"}""" },
+            { "PUT", $"{ApiPath}/networks/{Guid.NewGuid():D}", """{"version":1,"name":"Outer Rim","theme":"red"}""" },
             { "POST", $"{ApiPath}/players", """{"displayName":"Ann"}""" },
             { "POST", $"{ApiPath}/players/{Guid.NewGuid():D}/characters", """{"name":"Kira"}""" },
             {

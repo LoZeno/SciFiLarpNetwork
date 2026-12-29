@@ -12,6 +12,7 @@ public sealed class NetworkDefinitionValidatorTests
         { Definition("Outer Rim") with { Description = new string('d', 2001) }, NetworkOutcome.InvalidDescription },
         { Definition("Outer Rim") with { Description = "a\0b", Theme = (NetworkTheme)99 }, NetworkOutcome.InvalidDescription },
         { Definition("Outer Rim") with { Theme = (NetworkTheme)99 }, NetworkOutcome.InvalidTheme },
+        { Definition("Outer Rim") with { ProtectionLevel = -1 }, NetworkOutcome.InvalidProtectionLevel },
         { Definition(" ") with { Theme = (NetworkTheme)99 }, NetworkOutcome.InvalidName }
     };
 
@@ -23,6 +24,12 @@ public sealed class NetworkDefinitionValidatorTests
     [Fact]
     public void NamedDefinitionWithAKnownThemeIsValid() =>
         Assert.Null(NetworkDefinitionValidator.Validate(Definition("Outer Rim")));
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(int.MaxValue)]
+    public void LevelOfZeroOrMoreIsValid(int level) =>
+        Assert.Null(NetworkDefinitionValidator.Validate(Definition("Outer Rim") with { ProtectionLevel = level }));
 
     [Theory]
     [InlineData("")]

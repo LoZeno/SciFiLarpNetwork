@@ -9,4 +9,5 @@ internal sealed record NetworkProperties(
     NetworkImageProperties? BackgroundImage,
     bool IsEnabled,
     bool IsDefault,
+    int ProtectionLevel,
     long Version);

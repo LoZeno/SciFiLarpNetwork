@@ -433,7 +433,7 @@ public sealed class PlayerApiTests(AdministratorAuthenticationFactory factory) :
         using var client = factory.CreateClient();
         var token = await AdministratorTokenAsync(client);
         var playerId = await CreatePlayerAsync(client, token, "Ann");
-        using var network = await SendAsync(client, token, HttpMethod.Post, "/local/api/v1/networks", new { code = "rim", name = "Rim", theme = "blue" });
+        using var network = await SendAsync(client, token, HttpMethod.Post, "/local/api/v1/networks", new { code = "rim", name = "Rim", theme = "blue", protectionLevel = 1 });
         var networkId = (await ReadAsync(network)).Property("networkId").GetGuid();
         using var disabled = await SendAsync(client, token, HttpMethod.Post, $"/local/api/v1/networks/{networkId:D}/disable", new { });
 
@@ -720,7 +720,7 @@ public sealed class PlayerApiTests(AdministratorAuthenticationFactory factory) :
 
     private static async Task<Guid> CreateNetworkAsync(HttpClient client, string token, string code)
     {
-        using var response = await SendAsync(client, token, HttpMethod.Post, "/local/api/v1/networks", new { code, name = code, theme = "blue" });
+        using var response = await SendAsync(client, token, HttpMethod.Post, "/local/api/v1/networks", new { code, name = code, theme = "blue", protectionLevel = 1 });
         response.EnsureSuccessStatusCode();
         return (await ReadAsync(response)).Property("networkId").GetGuid();
     }

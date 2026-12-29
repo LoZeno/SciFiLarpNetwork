@@ -44,6 +44,22 @@ internal static class SignInCandidates
         return larpEvents.FirstOrDefault(larpEvent => IsRegisteredFor(larpEvent, characterId, gameDay))?.Id;
     }
 
+    /// <returns>Every character registered for <paramref name="gameDay"/>, in any event.</returns>
+    public static async Task<IReadOnlySet<Guid>> LoadRegisteredCharacterIdsAsync(
+        IQuerySession query,
+        DateOnly gameDay,
+        CancellationToken cancellationToken)
+    {
+        var larpEvents = await query.Query<LarpEventDocument>()
+            .Where(larpEvent => larpEvent.Days.Any(day => day.Date == gameDay))
+            .ToListAsync(cancellationToken);
+        return larpEvents
+            .SelectMany(larpEvent => larpEvent.Participants
+                .Where(participant => IsRegisteredFor(larpEvent, participant.CharacterId, gameDay)))
+            .Select(participant => participant.CharacterId)
+            .ToHashSet();
+    }
+
     private static bool IsRegisteredFor(LarpEventDocument larpEvent, Guid characterId, DateOnly gameDay)
     {
         var dayIds = larpEvent.Days.Where(day => day.Date == gameDay).Select(day => day.DayId).ToHashSet();

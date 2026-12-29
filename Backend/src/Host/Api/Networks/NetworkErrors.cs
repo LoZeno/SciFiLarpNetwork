@@ -11,6 +11,7 @@ public static class NetworkErrors
     public const string CodeAlreadyUsed = "errors.codeAlreadyUsed";
     public const string InvalidCode = "errors.invalidCode";
     public const string InvalidTheme = "errors.invalidTheme";
+    public const string InvalidProtectionLevel = "errors.invalidProtectionLevel";
     public const string InvalidImage = "errors.invalidImage";
     public const string ImageTooLarge = "errors.imageTooLarge";
     public const string ImageDimensionsTooLarge = "errors.imageDimensionsTooLarge";
@@ -30,6 +31,7 @@ public static class NetworkErrors
             NetworkOutcome.InvalidDescription => Create(StatusCodes.Status400BadRequest, CatalogErrors.InvalidDescription),
             NetworkOutcome.InvalidCode => Create(StatusCodes.Status400BadRequest, InvalidCode),
             NetworkOutcome.InvalidTheme => Create(StatusCodes.Status400BadRequest, InvalidTheme),
+            NetworkOutcome.InvalidProtectionLevel => Create(StatusCodes.Status400BadRequest, InvalidProtectionLevel),
             NetworkOutcome.InvalidImage => Create(StatusCodes.Status400BadRequest, InvalidImage),
             NetworkOutcome.ImageTooLarge => Create(StatusCodes.Status400BadRequest, ImageTooLarge),
             NetworkOutcome.ImageDimensionsTooLarge => Create(StatusCodes.Status400BadRequest, ImageDimensionsTooLarge),

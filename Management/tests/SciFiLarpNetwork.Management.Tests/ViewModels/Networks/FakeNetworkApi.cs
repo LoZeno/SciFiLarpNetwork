@@ -171,6 +171,7 @@ internal sealed class FakeNetworkApi : IManagementApiClient
         network.Name = body.GetProperty("name").GetString()!;
         network.Description = body.TryGetProperty("description", out var description) ? description.GetString() : null;
         network.Theme = body.GetProperty("theme").GetString()!;
+        network.ProtectionLevel = body.GetProperty("protectionLevel").GetInt32();
     }
 
     private static void RequireVersion(JsonElement body, FakeNetwork network)
@@ -272,6 +273,7 @@ internal sealed class FakeNetworkApi : IManagementApiClient
             backgroundImage = network.ImageId is { } imageId ? new { imageId, mediaType = "image/png", byteCount = 1 } : null,
             isEnabled = network.IsEnabled,
             isDefault = network.IsDefault,
+            protectionLevel = network.ProtectionLevel,
             version = network.Version
         });
 
@@ -289,6 +291,8 @@ internal sealed class FakeNetwork(Guid id, string code, string name)
     public string? Description { get; set; }
 
     public string Theme { get; set; } = "blue";
+
+    public int ProtectionLevel { get; set; } = 1;
 
     public Guid? ImageId { get; set; }
 

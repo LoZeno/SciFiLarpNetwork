@@ -55,7 +55,10 @@
         SelectedItem="{Binding SelectedNetwork, Mode=TwoWay}">
       <ListBox.ItemTemplate>
         <DataTemplate x:DataType="vm:NetworkListItem">
-          <TextBlock Text="{Binding DisplayName}" TextWrapping="Wrap" />
+          <StackPanel>
+            <TextBlock Text="{Binding DisplayName}" TextWrapping="Wrap" />
+            <TextBlock FontSize="12" Text="{Binding ProtectionLevel}" TextWrapping="Wrap" />
+          </StackPanel>
         </DataTemplate>
       </ListBox.ItemTemplate>
     </ListBox>

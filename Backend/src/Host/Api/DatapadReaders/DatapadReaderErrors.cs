@@ -1,3 +1,4 @@
+using SciFiLarpNetwork.Backend.Api.Breaches;
 using SciFiLarpNetwork.Backend.Api.Contacts;
 using SciFiLarpNetwork.Backend.Api.Datapads;
 using SciFiLarpNetwork.Backend.Api.Encryption;
@@ -16,8 +17,8 @@ public static class DatapadReaderErrors
 
     public const string DatapadReadOnly = "errors.datapadReadOnly";
 
-    /// <summary>For the copies that players make to a datapad (WEBFORM-11, WEBFORM-12).</summary>
     public const string DatapadFull = "errors.datapadFull";
+    public const string DatapadEncrypted = "errors.datapadEncrypted";
 
     public static ApiException NoLongerWorks() => Create(StatusCodes.Status410Gone, DatapadNoLongerWorks);
 
@@ -31,6 +32,9 @@ public static class DatapadReaderErrors
             DatapadReaderOutcome.NoLongerWorks => NoLongerWorks(),
             DatapadReaderOutcome.FileNotFound => Create(StatusCodes.Status404NotFound, ApiErrorCodes.NotFound),
             DatapadReaderOutcome.ReadOnly => Create(StatusCodes.Status409Conflict, DatapadReadOnly),
+            DatapadReaderOutcome.Encrypted => Create(StatusCodes.Status409Conflict, DatapadEncrypted),
+            DatapadReaderOutcome.Full => Create(StatusCodes.Status409Conflict, DatapadFull),
+            DatapadReaderOutcome.BreachEnded => BreachErrors.Ended(),
             DatapadReaderOutcome.ChangedSinceRead =>
                 Create(StatusCodes.Status409Conflict, ContactErrors.ChangedOnAnotherDevice),
             DatapadReaderOutcome.LevelNotAllowed =>

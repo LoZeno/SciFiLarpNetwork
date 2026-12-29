@@ -18,17 +18,23 @@ internal static class DatapadReads
         {
             var opening = await session.LoadAsync<DatapadOpeningDocument>(openingId, cancellationToken);
             return opening is not null && opening.CharacterSessionId == characterSessionId
-                ? (await session.LoadWorkingAsync([opening], cancellationToken)).SingleOrDefault()
+                ? await session.FindWorkingDatapadAsync(KeyOf(opening), cancellationToken)
                 : null;
         }
+
+        /// <returns><see langword="null"/> when the card is deactivated or the access code was changed.</returns>
+        public async Task<DatapadDocument?> FindWorkingDatapadAsync(DatapadKey key, CancellationToken cancellationToken) =>
+            (await session.LoadWorkingAsync([key], cancellationToken)).SingleOrDefault();
 
         /// <returns>Each datapad of the session's openings that still work, once.</returns>
         public async Task<IReadOnlyList<DatapadDocument>> ListOpenedDatapadsAsync(Guid characterSessionId,
             CancellationToken cancellationToken) =>
             await session.LoadWorkingAsync(
-                await session.Query<DatapadOpeningDocument>()
-                    .Where(opening => opening.CharacterSessionId == characterSessionId)
-                    .ToListAsync(cancellationToken),
+                [
+                    .. (await session.Query<DatapadOpeningDocument>()
+                        .Where(opening => opening.CharacterSessionId == characterSessionId)
+                        .ToListAsync(cancellationToken)).Select(KeyOf)
+                ],
                 cancellationToken);
 
         public async Task<DatapadAccess> LoadAccessAsync(Guid characterId, DatapadDocument datapad, DateTimeOffset now,
@@ -39,21 +45,24 @@ internal static class DatapadReads
                     cancellationToken),
                 now);
 
-        private async Task<IReadOnlyList<DatapadDocument>> LoadWorkingAsync(IReadOnlyList<DatapadOpeningDocument> openings,
+        private async Task<IReadOnlyList<DatapadDocument>> LoadWorkingAsync(IReadOnlyList<DatapadKey> keys,
             CancellationToken cancellationToken)
         {
-            Guid[] copyIds = [.. openings.Select(opening => opening.CopyId).OfType<Guid>().Distinct()];
+            Guid[] copyIds = [.. keys.Select(key => key.CopyId).OfType<Guid>().Distinct()];
             var activeCopyIds = (await session.LoadManyAsync<CopyDocument>(cancellationToken, copyIds))
                 .Where(copy => copy.IsActive).Select(copy => copy.Id).ToHashSet();
-            Guid[] datapadIds = [.. openings.Select(opening => opening.DatapadId).Distinct()];
-            var openingsOf = openings.ToLookup(opening => opening.DatapadId);
+            Guid[] datapadIds = [.. keys.Select(key => key.DatapadId).Distinct()];
+            var keysOf = keys.ToLookup(key => key.DatapadId);
             return
             [
                 .. (await session.LoadManyAsync<DatapadDocument>(cancellationToken, datapadIds))
-                    .Where(datapad => openingsOf[datapad.Id].Any(opening => opening.CopyId is { } copyId
+                    .Where(datapad => keysOf[datapad.Id].Any(key => key.CopyId is { } copyId
                         ? activeCopyIds.Contains(copyId)
-                        : opening.AccessCode == datapad.AccessCode))
+                        : key.AccessCode == datapad.AccessCode))
             ];
         }
     }
+
+    private static DatapadKey KeyOf(DatapadOpeningDocument opening) =>
+        new(opening.DatapadId, opening.AccessCode, opening.CopyId);
 }

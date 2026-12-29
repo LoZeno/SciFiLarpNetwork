@@ -90,6 +90,22 @@ public sealed class HackingLogScreenViewModelTests
         Assert.Equal((kind, levels), (row.Kind, row.Levels));
     }
 
+    [Theory]
+    [InlineData("en", "breachStarted", "Network breached")]
+    [InlineData("en", "breachEnded", "Breach ended")]
+    [InlineData("it", "breachStarted", "Rete violata")]
+    [InlineData("it", "breachEnded", "Violazione terminata")]
+    public async Task BreachEntryIsNamedInTheListAsInTheFilter(string locale, string kind, string label)
+    {
+        var api = new FakeHackingLogApi();
+        api.Add(new FakeHackingLogEntry("Bridge") { Kind = kind });
+
+        var screen = await OpenAsync(api, locale);
+
+        Assert.Equal((label, label), (screen.Entries.Single().Kind,
+            screen.KindOptions.Single(option => option.Value == kind).DisplayName));
+    }
+
     [Fact]
     public async Task DetailsLeaveOutWhatTheEntryDoesNotHave()
     {

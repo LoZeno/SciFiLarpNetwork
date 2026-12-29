@@ -151,7 +151,10 @@ internal sealed class HackingChallengeStarts(
         return new HackingChallengeStarted(challengeId, actor.CharacterId, actor.CharacterSessionId, actor.NetworkId,
             actor.DeviceId, start.Target, start.TargetId, target.Name, target.DatapadId, target.Level, target.Bonus,
             difficulty, characterLevel, effectiveLevel, plug?.PlugId, plug?.Name, values, settings.Version, terms,
-            ChallengeCharacters.Draw(values.PenaltyCharacterCount), now);
+            ChallengeCharacters.Draw(values.PenaltyCharacterCount), now)
+        {
+            BreachId = actor.BreachId
+        };
     }
 
     private static StartAttempt? FindRefusal(HackingChallengeDocument latest, ChallengeStart start, DateTimeOffset now) =>

@@ -26,6 +26,10 @@ export function createCredentialsPath(code: string): string {
   return `${networkSelectionPath}/${encodeURIComponent(code)}/create-credentials`;
 }
 
+export function hackingAccessPath(code: string): string {
+  return `${networkSelectionPath}/${encodeURIComponent(code)}/hacking-access`;
+}
+
 function stringProperty(entity: SirenEntity, name: string): string | null {
   const value = entity.properties?.[name];
   return typeof value === 'string' ? value : null;

@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http.Features;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
+using SciFiLarpNetwork.Backend.Api.Breaches;
 using SciFiLarpNetwork.Backend.Api.Devices;
 using SciFiLarpNetwork.Backend.Application.Devices;
 using SciFiLarpNetwork.Backend.Application.NetworkSignIn;
@@ -63,7 +64,7 @@ public sealed class CharacterSessionController(
         return Ok(await resources.CreateAsync(current.Session, current.Network, Request.PathBase, cancellationToken));
     }
 
-    /// <summary>Ends every character session of this device; succeeds when there is none.</summary>
+    /// <summary>Ends every session of this device, a hacking session too; succeeds when there is none.</summary>
     [HttpDelete("character-session")]
     public async Task<IActionResult> EndSessions(CancellationToken cancellationToken)
     {
@@ -79,6 +80,7 @@ public sealed class CharacterSessionController(
         }
 
         CharacterSessionCookie.Clear(HttpContext);
+        HackingSessionCookie.Clear(HttpContext);
         return NoContent();
     }
 }
