@@ -32,7 +32,8 @@ function classNames(...names: readonly (string | false)[]): string {
  * Navigation pane stay while the pages in the middle change. Panels in front and the open pane dim what is behind.
  * A breached network has it too, with its own way out and no Navigation pane (SPEC-68).
  *
- * @param offersAbout Cleared only on the About page itself (WEBFORM-37).
+ * @param offersAbout Cleared on the About page itself (WEBFORM-37), and in a hacked network, which has to stay on the
+ * screen to keep its connection (SPEC-68).
  * @param notice Shown in the bar on a wide screen, and floating under it where the bar has no room (SPEC-61).
  */
 export function SignedInScreen({

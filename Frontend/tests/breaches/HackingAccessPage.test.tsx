@@ -271,6 +271,14 @@ describe('Breached network', () => {
   });
 });
 
+describe('Bar of the hacked network', () => {
+  it('has no About link, which would leave the page and close the connection', async () => {
+    await openBreached();
+
+    expect(screen.queryByRole('link', { name: 'About' })).toBeNull();
+  });
+});
+
 describe('Datapad for copies', () => {
   const datapads = {
     'PAD-1': 'Captain’s log',

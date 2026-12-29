@@ -104,7 +104,7 @@ function LiveConnection({
   return (
     <SignedInScreen
       network={network}
-      offersAbout
+      offersAbout={false}
       exit={{ label: t('breach.leave'), onExit: () => onLeave(session) }}
     >
       <SessionMemory key={session.sessionId}>

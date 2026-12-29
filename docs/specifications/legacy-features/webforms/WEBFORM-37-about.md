@@ -19,7 +19,7 @@ Approved with the user on 2026-12-17:
 - **Different releases.** When the two versions differ, a warning says some screens may not work.
 - **Server older than the About page.** A server whose `/api/v1` has no About link answers but predates this row. Approved on 2026-12-18: the page shows the server version as **Unknown** and warns that the server comes from an older release and not all features may work as expected. It offers no **Retry**.
 - **Server not reachable.** The page still shows the web client's version, says the server's information could not be loaded, and offers **Retry**.
-- **Way in and out.** Every player screen's bar has an **About** link (Italian: **Informazioni**), before and after sign-in. **Back** returns to the screen that opened the page, or to network selection when it was opened directly. The page has no language selector, since the language is fixed after sign-in.
+- **Way in and out.** Every player screen's bar has an **About** link (Italian: **Informazioni**), before and after sign-in, except once a hacker has said who they are at a network ([SPEC-68](../../SPEC-68-network-breach.md)). **Back** returns to the screen that opened the page, or to network selection when it was opened directly. The page has no language selector, since the language is fixed after sign-in.
 - **Kept out.** No machine name, user, path, environment name or setting.
 - **Management application.** Not part of this row.
 

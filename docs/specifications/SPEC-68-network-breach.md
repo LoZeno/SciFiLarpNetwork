@@ -122,6 +122,7 @@ A new breach starts from nothing: what was open before must be opened again. An 
 - **Show levels to hackers** also shows the level of the network, before its challenge.
 - The hacker presses **Start hacking** on the network's page, and then **Start** in the challenge panel, as for a datapad. The panel stays after a success until it is closed; the breached network is already behind it.
 - An ended breach shows its message with the link **Back to sign in**. The sign-in screen does not open by itself, because it would sign out a character who signed in on the device meanwhile, in another tab.
+- The bar of the hacked network has no **About** link: leaving the page would close the connection after 2 minutes.
 - When a hacker enters another network in a second tab of the same browser, the first tab follows there.
 
 ## Acceptance criteria
