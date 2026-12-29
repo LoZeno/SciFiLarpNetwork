@@ -14,6 +14,7 @@ public sealed record WorkbenchAttemptDocument(
     WorkbenchMatch Match,
     CopySubjectKind? ProductKind,
     Guid? ProductSubjectId,
+    bool MakesEmptyDatapad,
     bool FailureUsesUpInputs,
     DateTimeOffset StartedAtUtc,
     DateTimeOffset ReadyAtUtc,

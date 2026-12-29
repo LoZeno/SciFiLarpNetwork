@@ -48,6 +48,16 @@ Requested by the user on 2026-12-26, during the backlog grooming before Phase G.
 - Cancelling a **Printed** datapad product deactivates its card, gives the datapad a new random access code, and archives it, in the same transaction. So neither code on the printed card opens it. Cancelling a **Waiting** one has no datapad to touch.
 - A datapad card is not an item card: a workbench refuses it as an input, and **Identify item** answers as for any card of another kind.
 
+### Chosen when this row was built
+
+For the user to check in the pull request (2026-12-29):
+
+- The products list has a new column **Kind** (Italian: **Tipo**) with **Item**, **Substance** or **Datapad**, because the list did not show the kind of a product before.
+- The server ignores the mark on an item without components instead of refusing it, as it does with the recipe level.
+- A number is free when no datapad has the whole name. So the number of a renamed datapad can be used again.
+- After printing datapads the app does not ask to print on both sides, because datapad cards have one side.
+- Cancelling also works when a game master already archived the datapad; it still gets a new access code.
+
 ## Acceptance criteria
 
 - The mark can be set only on an item with components, is turned off with an emptied recipe, and is copied by a clone, each with a test.

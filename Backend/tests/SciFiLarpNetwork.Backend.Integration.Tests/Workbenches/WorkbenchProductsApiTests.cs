@@ -39,7 +39,7 @@ public sealed class WorkbenchProductsApiTests(AdministratorAuthenticationFactory
 
         Assert.Equal(("Venom", "Kira", "biochemistryLab", "substance", "waiting", code),
             (product.GetProperty("productName").GetString(), product.GetProperty("characterName").GetString(),
-                product.GetProperty("workbench").GetString(), product.GetProperty("subjectKind").GetString(),
+                product.GetProperty("workbench").GetString(), product.GetProperty("cardKind").GetString(),
                 product.GetProperty("state").GetString(), product.GetProperty("pickupCode").GetString()));
     }
 

@@ -40,6 +40,11 @@ internal sealed class DatapadPrintService(AttributedSessionFactory sessions, Tim
         CancellationToken cancellationToken = default) =>
         ToResult(await printer.PrintLinesAsync(printId, lines, larpEventId, cancellationToken));
 
+    public async Task<DatapadResult<IReadOnlyList<DatapadCard>>> PrintProductsAsync(Guid printId, IReadOnlyList<Guid> productIds,
+        CancellationToken cancellationToken = default) =>
+        ToResult(await printer.PrintProductsAsync(printId, productIds,
+            (session, products, now, token) => session.StartEmptyDatapadsAsync(products, now, token), cancellationToken));
+
     public async Task<DatapadResult<IReadOnlyList<DatapadCard>>> PreviewLinesAsync(IReadOnlyList<PrintLine> lines,
         CancellationToken cancellationToken = default) =>
         ToResult(await printer.PreviewLinesAsync(lines, cancellationToken));

@@ -86,10 +86,11 @@ internal sealed class WorkbenchTestData(AdministratorAuthenticationFactory facto
     }
 
     /// <summary>A component and an item made from <paramref name="quantity"/> of it.</summary>
-    public async Task<ItemRecipe> ItemRecipeAsync(string name = "Scanner", int quantity = 2, int level = 0)
+    public async Task<ItemRecipe> ItemRecipeAsync(string name = "Scanner", int quantity = 2, int level = 0,
+        bool makesEmptyDatapad = false)
     {
         var component = await Items.ItemAsync($"Part of {name}");
-        var definition = await Items.DefinitionAsync(name) with { RecipeLevel = level };
+        var definition = await Items.DefinitionAsync(name) with { RecipeLevel = level, MakesEmptyDatapad = makesEmptyDatapad };
         var product = (await Items.CreateAsync(definition, new ItemComponent(component.ItemId, quantity))).Value!;
         return new ItemRecipe(product, component, quantity);
     }

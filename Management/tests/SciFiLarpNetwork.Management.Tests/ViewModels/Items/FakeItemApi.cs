@@ -272,6 +272,7 @@ internal sealed class FakeItemApi : IManagementApiClient
         item.Effect = body.TryGetProperty("effect", out var effect) ? effect.GetString() : null;
         item.Cost = body.GetProperty("cost").GetInt32();
         item.RecipeLevel = body.GetProperty("recipeLevel").GetInt32();
+        item.MakesEmptyDatapad = body.GetProperty("makesEmptyDatapad").GetBoolean();
         item.Charges = body.TryGetProperty("charges", out var charges) ? charges.GetInt32() : null;
         item.ExpiresOn = body.TryGetProperty("expiresOn", out var expires) ? DateOnly.Parse(expires.GetString()!, System.Globalization.CultureInfo.InvariantCulture) : null;
     }
@@ -505,6 +506,7 @@ internal sealed class FakeItemApi : IManagementApiClient
             effect = item.Effect,
             cost = item.Cost,
             recipeLevel = item.RecipeLevel,
+            makesEmptyDatapad = item.MakesEmptyDatapad,
             charges = item.Charges,
             expiresOn = item.ExpiresOn,
             imageId = item.ImageId,

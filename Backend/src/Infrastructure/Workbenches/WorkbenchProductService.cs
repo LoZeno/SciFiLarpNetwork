@@ -9,6 +9,7 @@ using SciFiLarpNetwork.Backend.Domain.Events.WorkbenchEvents;
 using SciFiLarpNetwork.Backend.Domain.Workbenches;
 using SciFiLarpNetwork.Backend.Infrastructure.ClientRequests;
 using SciFiLarpNetwork.Backend.Infrastructure.Copies;
+using SciFiLarpNetwork.Backend.Infrastructure.Datapads;
 using SciFiLarpNetwork.Backend.Infrastructure.Persistence.EventStore;
 using SciFiLarpNetwork.Backend.Infrastructure.Players.PlayerDocuments;
 using SciFiLarpNetwork.Backend.Infrastructure.Workbenches.WorkbenchDocuments;
@@ -58,11 +59,11 @@ internal sealed class WorkbenchProductService(
         return await FindSummaryAsync(session, productId, cancellationToken);
     }
 
-    public async Task<CopySubjectKind?> FindKindAsync(IReadOnlyList<Guid> productIds, CancellationToken cancellationToken = default)
+    public async Task<CopySubjectKind?> FindCardKindAsync(IReadOnlyList<Guid> productIds, CancellationToken cancellationToken = default)
     {
         await using var session = sessions.QuerySession();
         var kinds = (await session.LoadManyAsync<WorkbenchProductDocument>(cancellationToken, [.. productIds.Distinct()]))
-            .ToDictionary(product => product.Id, product => product.SubjectKind);
+            .ToDictionary(product => product.Id, product => product.CardKind);
         return productIds.Where(kinds.ContainsKey).Select(id => (CopySubjectKind?)kinds[id]).FirstOrDefault();
     }
 
@@ -110,6 +111,11 @@ internal sealed class WorkbenchProductService(
                 if (product.CopyId is { } copyId)
                 {
                     await DeactivateAsync(session, copyId, now, cancellationToken);
+                }
+
+                if (product.DatapadId is { } datapadId)
+                {
+                    await session.RetireDatapadAsync(datapadId, now, cancellationToken);
                 }
 
                 return WorkbenchProductOutcome.Succeeded;
@@ -223,8 +229,8 @@ internal sealed class WorkbenchProductService(
         [
             .. products.Select(product => new WorkbenchProductSummary(
                 product.Id, product.MadeAtUtc, product.CharacterId, characters[product.CharacterId], product.Workbench,
-                product.SubjectKind, product.SubjectId, names[product.SubjectId], product.PickupCode, product.State,
-                product.CopyId))
+                product.CardKind, product.SubjectId, names[product.SubjectId], product.PickupCode, product.State,
+                product.CopyId, product.DatapadId))
         ];
     }
 

@@ -10,14 +10,14 @@ Requires one of legacy skills 13, 66, or 132. Scans object/component QR labels, 
 
 ## Decisions
 
-The workbench decisions of [WEBFORM-23](WEBFORM-23-biochemistry-lab.md) (approved 2026-12-18) apply. This workbench takes item cards and makes items with components, needs **Access Technical Workbench** (replacing the legacy skills 13, 66 and 132), and uses **Improves Item Creation** for the recipe level. It adds its products to the **Workbench products** screen built by WEBFORM-23; item products print on item cards.
+The workbench decisions of [WEBFORM-23](WEBFORM-23-biochemistry-lab.md) (approved 2026-12-18) apply. This workbench takes item cards and makes items with components, needs **Access Technical Workbench** (replacing the legacy skills 13, 66 and 132), and uses **Improves Item Creation** for the recipe level. It adds its products to the **Workbench products** screen built by WEBFORM-23; item products print on item cards, and those of an item marked **Makes an empty datapad** on datapad cards ([SPEC-72](../../SPEC-72-workbench-datapads.md)).
 
 Chosen when this row was built (2026-12-26), for the user to check in the pull request:
 
 - The Italian name is **Banco tecnico**, as in Game settings. On home it comes just after the Biochemistry lab, the order of the flags and settings.
 - Every item card goes on the bench, also the card of an item that has components itself, because such an item can be a component of another one. An ingredient card, or any other card, is refused.
 - An item that is made with its own recipe is not taken apart: its card counts as one card of that item.
-- Items and substances do not print together. The Management app offers **Print** only for products of one kind, and the server refuses a print that mixes them and prints nothing.
+- Items and substances do not print together, nor do the datapads of SPEC-72 with either. The Management app offers **Print** only for products of one kind, and the server refuses a print that mixes them and prints nothing.
 
 ## Acceptance criteria
 

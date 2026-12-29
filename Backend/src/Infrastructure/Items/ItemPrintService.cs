@@ -41,7 +41,7 @@ internal sealed class ItemPrintService(AttributedSessionFactory sessions, TimePr
     /// <remarks>Once the print is saved, a cancelled card build must not look like a failed print.</remarks>
     public async Task<ItemResult<ItemCardSet>> PrintProductsAsync(Guid printId, IReadOnlyList<Guid> productIds,
         CancellationToken cancellationToken = default) =>
-        await ToResultAsync(await printer.PrintProductsAsync(printId, productIds, cancellationToken), CancellationToken.None);
+        await ToResultAsync(await printer.PrintProductsAsync(printId, productIds, null, cancellationToken), CancellationToken.None);
 
     public async Task<ItemResult<ItemCardSet>> PreviewLinesAsync(IReadOnlyList<PrintLine> lines,
         CancellationToken cancellationToken = default) =>

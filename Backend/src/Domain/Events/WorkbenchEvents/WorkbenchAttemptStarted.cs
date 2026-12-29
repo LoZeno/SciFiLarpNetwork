@@ -11,6 +11,7 @@ namespace SciFiLarpNetwork.Backend.Domain.Events.WorkbenchEvents;
 /// <param name="ProductKind">The kind of what the mix matched; <see langword="null"/> for <see cref="WorkbenchMatch.Nothing"/>.</param>
 /// <param name="ProductSubjectId">What the mix matched, also when it is beyond the character's skill.</param>
 /// <param name="RecipeLevel">The level of the matched recipe; 0 when the mix matched none.</param>
+/// <param name="MakesEmptyDatapad">Whether the matched item was marked then as an empty datapad (SPEC-72).</param>
 public sealed record WorkbenchAttemptStarted(
     Guid AttemptId,
     Guid CharacterId,
@@ -20,6 +21,7 @@ public sealed record WorkbenchAttemptStarted(
     CopySubjectKind? ProductKind,
     Guid? ProductSubjectId,
     int RecipeLevel,
+    bool MakesEmptyDatapad,
     int CharacterLevel,
     int WaitSeconds,
     bool FailureUsesUpInputs,

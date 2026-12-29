@@ -91,6 +91,8 @@
               AutomationProperties.Name="{Binding RecipeLevelLabel}"
               MaxLength="2"
               Text="{Binding RecipeLevelText, Mode=TwoWay}" />
+          <CheckBox Content="{Binding MakesEmptyDatapadLabel}" IsChecked="{Binding MakesEmptyDatapad, Mode=TwoWay}" />
+          <TextBlock FontSize="12" Text="{Binding MakesEmptyDatapadHelp}" TextWrapping="Wrap" />
         </StackPanel>
         <TextBlock Text="{Binding DescriptionLabel}" />
         <TextBox

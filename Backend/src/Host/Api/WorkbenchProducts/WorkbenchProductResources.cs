@@ -116,15 +116,24 @@ internal sealed class WorkbenchProductResources(IApplicationText text, string pa
 
         if (product is { CopyId: { } copyId, State: not WorkbenchProductState.Cancelled })
         {
-            actions.Add(Action("reprint-product-card", ReprintPath(product.SubjectKind), "workbenchProducts.reprint",
+            actions.Add(Action("reprint-product-card", ReprintPath(product.CardKind), "workbenchProducts.reprint",
                 Field<Guid[]>("copyIds", "hidden", "workbenchProducts.reprint", [copyId])));
         }
 
         return [.. actions];
     }
 
-    private string ReprintPath(CopySubjectKind subjectKind) =>
-        $"{pathBase}/api/v1/{(subjectKind == CopySubjectKind.Item ? "item" : "substance")}-cards/reprint";
+    private string ReprintPath(CopySubjectKind cardKind)
+    {
+        var cards = cardKind switch
+        {
+            CopySubjectKind.Item => "item-cards",
+            CopySubjectKind.Substance => "substance-cards",
+            CopySubjectKind.Datapad => "datapad-cards",
+            _ => throw new ArgumentOutOfRangeException(nameof(cardKind), cardKind, "No product prints on this kind of card.")
+        };
+        return $"{pathBase}/api/v1/{cards}/reprint";
+    }
 
     private SirenLink[] PageLinks(WorkbenchProductPage page, WorkbenchProductQuery query)
     {

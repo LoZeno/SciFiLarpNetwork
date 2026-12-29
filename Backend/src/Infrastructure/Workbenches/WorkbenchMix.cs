@@ -9,11 +9,13 @@ internal sealed record WorkbenchMix(
     WorkbenchMatch Match,
     CopySubjectKind? ProductKind,
     Guid? ProductSubjectId,
-    int RecipeLevel)
+    int RecipeLevel,
+    bool MakesEmptyDatapad)
 {
-    public static WorkbenchMix Nothing { get; } = new(WorkbenchMatch.Nothing, null, null, 0);
+    public static WorkbenchMix Nothing { get; } = new(WorkbenchMatch.Nothing, null, null, 0, false);
 
-    public static WorkbenchMix Of(CopySubjectKind productKind, Guid productSubjectId, int recipeLevel, int characterLevel) =>
+    public static WorkbenchMix Of(CopySubjectKind productKind, Guid productSubjectId, int recipeLevel, int characterLevel,
+        bool makesEmptyDatapad = false) =>
         new(recipeLevel > characterLevel ? WorkbenchMatch.BeyondSkill : WorkbenchMatch.Product,
-            productKind, productSubjectId, recipeLevel);
+            productKind, productSubjectId, recipeLevel, makesEmptyDatapad);
 }

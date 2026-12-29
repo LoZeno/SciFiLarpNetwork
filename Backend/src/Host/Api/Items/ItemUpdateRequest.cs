@@ -16,7 +16,9 @@ public sealed record ItemUpdateRequest(
     [property: JsonRequired] int Cost,
     int? Charges,
     DateOnly? ExpiresOn,
-    [property: JsonRequired] int RecipeLevel)
+    [property: JsonRequired] int RecipeLevel,
+    [property: JsonRequired] bool MakesEmptyDatapad)
 {
-    public ItemDefinition ToDefinition() => new(Name, ItemTypeId, RarityId, Description, Effect, Cost, Charges, ExpiresOn, RecipeLevel);
+    public ItemDefinition ToDefinition() =>
+        new(Name, ItemTypeId, RarityId, Description, Effect, Cost, Charges, ExpiresOn, RecipeLevel, MakesEmptyDatapad);
 }

@@ -421,6 +421,7 @@ public sealed class ItemsApiTests(AdministratorAuthenticationFactory factory) : 
             charges = 3,
             expiresOn = "2027-05-01",
             recipeLevel,
+            makesEmptyDatapad = false,
             components
         });
     }

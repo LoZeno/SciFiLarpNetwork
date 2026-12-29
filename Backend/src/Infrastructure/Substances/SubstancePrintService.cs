@@ -51,7 +51,7 @@ internal sealed class SubstancePrintService(AttributedSessionFactory sessions, T
     /// <remarks>Once the print is saved, a cancelled card build must not look like a failed print.</remarks>
     public async Task<SubstanceResult<SubstanceCardSet>> PrintProductsAsync(Guid printId, IReadOnlyList<Guid> productIds,
         CancellationToken cancellationToken = default) =>
-        await ToResultAsync(await printer.PrintProductsAsync(printId, productIds, cancellationToken), CancellationToken.None);
+        await ToResultAsync(await printer.PrintProductsAsync(printId, productIds, null, cancellationToken), CancellationToken.None);
 
     public async Task<SubstanceResult<SubstanceCardSet>> PreviewLinesAsync(IReadOnlyList<PrintLine> lines,
         CancellationToken cancellationToken = default) =>

@@ -294,6 +294,8 @@ public sealed class ItemScreenViewModel : ScreenViewModel
 
     public string DetailRecipeLevel => _details?.RecipeLevel.ToString(CultureInfo.CurrentCulture) ?? string.Empty;
 
+    public bool DetailMakesEmptyDatapad => _details is { MakesEmptyDatapad: true };
+
     public string DetailCost => _details?.Cost.ToString(CultureInfo.CurrentCulture) ?? string.Empty;
 
     public string DetailCharges => _details?.Charges?.ToString(CultureInfo.CurrentCulture) ?? Translate("items.notSet");
@@ -364,6 +366,8 @@ public sealed class ItemScreenViewModel : ScreenViewModel
     public string RarityLabel => Translate("items.rarity");
 
     public string RecipeLevelLabel => Translate("items.recipeLevel");
+
+    public string MakesEmptyDatapadLabel => Translate("items.makesEmptyDatapad");
 
     public string CostLabel => Translate("items.cost");
 
@@ -511,7 +515,7 @@ public sealed class ItemScreenViewModel : ScreenViewModel
 
         foreach (var name in new[]
                  {
-                     nameof(HasRecipeLevel), nameof(DetailRecipeLevel),
+                     nameof(HasRecipeLevel), nameof(DetailRecipeLevel), nameof(DetailMakesEmptyDatapad),
                      nameof(HasDetails), nameof(DetailName), nameof(DetailType), nameof(DetailRarity), nameof(DetailCost),
                      nameof(DetailCharges), nameof(DetailExpires), nameof(DetailDescription), nameof(DetailEffect),
                      nameof(DetailImage), nameof(HasDetailImage), nameof(DetailsPlaceholder), nameof(HasDetailsPlaceholder)

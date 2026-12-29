@@ -9,6 +9,7 @@ public sealed record WorkbenchProductListItem(
     WorkbenchProductProperties Product,
     string MadeAt,
     string Workbench,
+    string Kind,
     string State)
 {
     public string CharacterName => Product.CharacterName;
@@ -18,5 +19,5 @@ public sealed record WorkbenchProductListItem(
     public string PickupCode => Product.PickupCode;
 
     /// <summary>The whole row in one line, for screen readers.</summary>
-    public string DisplayName => $"{MadeAt}, {CharacterName}, {Workbench}, {ProductName}, {PickupCode}, {State}";
+    public string DisplayName => $"{MadeAt}, {CharacterName}, {Workbench}, {Kind}, {ProductName}, {PickupCode}, {State}";
 }

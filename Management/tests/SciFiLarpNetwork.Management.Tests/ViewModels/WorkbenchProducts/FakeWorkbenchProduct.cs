@@ -12,7 +12,7 @@ internal sealed class FakeWorkbenchProduct(string name, string pickupCode)
 
     public string Workbench { get; init; } = "biochemistryLab";
 
-    public string SubjectKind { get; init; } = "substance";
+    public string CardKind { get; init; } = "substance";
 
     public Guid? CopyId { get; set; }
 }

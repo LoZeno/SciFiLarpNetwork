@@ -249,12 +249,77 @@ public sealed class WorkbenchProductScreenViewModelTests
         Assert.False(screen.PrintCommand.CanExecute(null));
     }
 
-    [Fact]
-    public async Task ItemsAndSubstancesDoNotPrintTogether()
+    [Theory]
+    [InlineData("en", "datapad", "Kind", "Datapad")]
+    [InlineData("it", "datapad", "Tipo", "Datapad")]
+    [InlineData("en", "item", "Kind", "Item")]
+    [InlineData("it", "item", "Tipo", "Oggetto")]
+    [InlineData("en", "substance", "Kind", "Substance")]
+    [InlineData("it", "substance", "Tipo", "Sostanza")]
+    public async Task RowNamesTheKindOfItsCard(string locale, string cardKind, string label, string expected)
     {
         var api = new FakeWorkbenchProductApi();
-        api.Add("Calm drops");
-        api.Add("Blaster", subjectKind: "item");
+        api.Add("Tablet", cardKind: cardKind);
+
+        var screen = await OpenAsync(api, locale: locale);
+
+        Assert.Equal((label, expected), (screen.KindLabel, screen.Products[0].Kind));
+    }
+
+    [Theory]
+    [InlineData("en", "The copies were made and their cards opened.")]
+    [InlineData("it", "Le copie sono state create e i loro cartellini aperti.")]
+    public async Task PrintedDatapadsAreNotSaidToHaveTwoSides(string locale, string expected)
+    {
+        var api = new FakeWorkbenchProductApi();
+        api.Add("Tablet", cardKind: "datapad");
+        var screen = await OpenAsync(api, locale: locale);
+        SelectFirst(screen, 1);
+
+        await screen.PrintCommand.ExecuteAsync();
+
+        Assert.Equal(expected, screen.StatusMessage);
+    }
+
+    [Fact]
+    public async Task ReprintedDatapadIsNotSaidToHaveTwoSides()
+    {
+        var api = new FakeWorkbenchProductApi();
+        api.Add("Tablet", state: "printed", cardKind: "datapad");
+        var screen = await OpenAsync(api);
+        screen.ShowAll = true;
+        SelectFirst(screen, 1);
+
+        await screen.ReprintCommand.ExecuteAsync();
+
+        Assert.Null(screen.StatusMessage);
+    }
+
+    [Theory]
+    [InlineData("en")]
+    [InlineData("it")]
+    public async Task PrintedDatapadCanBeCancelled(string locale)
+    {
+        var api = new FakeWorkbenchProductApi();
+        api.Add("Tablet", state: "printed", cardKind: "datapad");
+        var screen = await OpenAsync(api, locale: locale);
+        await FindAsync(screen, "ABC234");
+        SelectFirst(screen, 1);
+
+        await screen.CancelProductCommand.ExecuteAsync();
+
+        Assert.Equal("cancelled", api.Products[0].State);
+    }
+
+    [Theory]
+    [InlineData("substance", "item")]
+    [InlineData("item", "datapad")]
+    [InlineData("substance", "datapad")]
+    public async Task DifferentCardsDoNotPrintTogether(string first, string second)
+    {
+        var api = new FakeWorkbenchProductApi();
+        api.Add("First", cardKind: first);
+        api.Add("Second", cardKind: second);
         var screen = await OpenAsync(api);
 
         SelectFirst(screen, 2);
@@ -340,6 +405,17 @@ public sealed class WorkbenchProductScreenViewModelTests
 
         Assert.Equal((expected, 0), (dialogs.LastConfirmation?.Message, api.Submissions.Count));
     }
+
+    [Theory]
+    [InlineData("en", "Cancel this product? Its pickup code and its printed card will stop working, and its datapad will be archived with a new access code. This cannot be undone.")]
+    [InlineData("it", "Annullare questo prodotto? Il codice di ritiro e il cartellino stampato non funzioneranno più, e il suo datapad verrà archiviato con un nuovo codice di accesso. L'operazione non può essere annullata.")]
+    public async Task CancellingAPrintedDatapadWarnsThatItIsArchived(string locale, string expected) =>
+        Assert.Equal(expected, await CancelWarningForDatapadAsync("printed", locale));
+
+    [Fact]
+    public async Task CancellingAWaitingDatapadDoesNotSpeakOfAnArchivedOne() =>
+        Assert.Equal("Cancel this product? Its pickup code and its printed card will stop working. This cannot be undone.",
+            await CancelWarningForDatapadAsync("waiting", "en"));
 
     [Theory]
     [InlineData("waiting", false)]
@@ -526,6 +602,21 @@ public sealed class WorkbenchProductScreenViewModelTests
         await FindAsync(screen, "ABC234");
         SelectFirst(screen, 1);
         return screen;
+    }
+
+    /// <summary>What the user is asked when cancelling a datapad product in this state.</summary>
+    private static async Task<string?> CancelWarningForDatapadAsync(string state, string locale)
+    {
+        var dialogs = new FakeWorkbenchProductDialogs { ConfirmResult = false };
+        var api = new FakeWorkbenchProductApi();
+        api.Add("Tablet", state: state, cardKind: "datapad");
+        var screen = await OpenAsync(api, dialogs, locale);
+        await FindAsync(screen, "ABC234");
+        SelectFirst(screen, 1);
+
+        await screen.CancelProductCommand.ExecuteAsync();
+
+        return dialogs.LastConfirmation?.Message;
     }
 
     private static FakeWorkbenchProductDialogs HandingOver(string pickupCode) => new()

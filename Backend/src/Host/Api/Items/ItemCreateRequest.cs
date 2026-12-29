@@ -18,12 +18,14 @@ public sealed record ItemCreateRequest(
     int? Charges,
     DateOnly? ExpiresOn,
     [property: JsonRequired] int RecipeLevel,
+    [property: JsonRequired] bool MakesEmptyDatapad,
     IReadOnlyList<ItemComponentRequest>? Components,
     Guid? ClonedFromItemId)
 {
     public ItemCreation ToCreation() =>
         new(
-            new ItemDefinition(Name, ItemTypeId, RarityId, Description, Effect, Cost, Charges, ExpiresOn, RecipeLevel),
+            new ItemDefinition(Name, ItemTypeId, RarityId, Description, Effect, Cost, Charges, ExpiresOn, RecipeLevel,
+                MakesEmptyDatapad),
             [.. (Components ?? []).Select(component => new ItemComponent(component.ItemId, component.Quantity))],
             ClonedFromItemId);
 }

@@ -12,8 +12,8 @@ public interface IWorkbenchProductService
 
     Task<WorkbenchProductSummary?> GetProductAsync(Guid productId, CancellationToken cancellationToken = default);
 
-    /// <returns>What the first of these products that exists is; <see langword="null"/> when none does.</returns>
-    Task<CopySubjectKind?> FindKindAsync(IReadOnlyList<Guid> productIds, CancellationToken cancellationToken = default);
+    /// <returns>The kind of card the first of these products that exists prints on; <see langword="null"/> when none does.</returns>
+    Task<CopySubjectKind?> FindCardKindAsync(IReadOnlyList<Guid> productIds, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Hands over a printed product for the code its player shows. The same <paramref name="requestId"/> again returns
@@ -23,8 +23,8 @@ public interface IWorkbenchProductService
         CancellationToken cancellationToken = default);
 
     /// <summary>
-    /// Closes a product nobody collected and deactivates its card. The same <paramref name="requestId"/> again returns
-    /// the first result.
+    /// Closes a product nobody collected and deactivates its card. A datapad its print created is archived and gets a new
+    /// access code (SPEC-72). The same <paramref name="requestId"/> again returns the first result.
     /// </summary>
     /// <param name="sawPrinted">Whether the administrator saw the product as printed; a product printed since they looked
     /// is not cancelled.</param>

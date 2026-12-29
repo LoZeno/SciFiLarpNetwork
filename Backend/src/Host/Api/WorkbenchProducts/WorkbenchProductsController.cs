@@ -48,7 +48,7 @@ public sealed class WorkbenchProductsController(IWorkbenchProductService product
             : throw WorkbenchProductErrors.ToApiException(WorkbenchProductOutcome.NotFound);
 
     /// <summary>
-    /// Prints one card for each waiting product; items and substances print separately. The same print identifier with the
+    /// Prints one card for each waiting product; items, substances and new datapads print separately. The same print identifier with the
     /// same products returns the same cards.
     /// </summary>
     [Authorize(Policy = AdministratorAuthorizationPolicies.Write)]

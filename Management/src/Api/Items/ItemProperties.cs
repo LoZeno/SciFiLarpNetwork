@@ -9,6 +9,7 @@ internal sealed record ItemProperties(
     string? Effect,
     int Cost,
     int RecipeLevel,
+    bool MakesEmptyDatapad,
     int? Charges,
     DateOnly? ExpiresOn,
     Guid? ImageId,

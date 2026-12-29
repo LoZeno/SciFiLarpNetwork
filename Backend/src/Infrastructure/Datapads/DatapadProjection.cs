@@ -40,22 +40,7 @@ public partial class DatapadProjection : SingleStreamProjection<DatapadDocument,
     private static DatapadDocument? WithEvent(DatapadDocument? snapshot, IEvent e) =>
         e.Data switch
         {
-            DatapadCreated created => new DatapadDocument(
-                created.DatapadId,
-                created.Name,
-                created.NormalizedName,
-                created.Description,
-                created.AccessCode,
-                created.HackingDifficulty,
-                [],
-                [],
-                [],
-                string.Empty,
-                IsArchived: false,
-                e.Version)
-            {
-                IsReadWrite = created.IsReadWrite
-            },
+            DatapadCreated created => DatapadDocument.New(created, e.Version),
             DatapadDetailsChanged changed when snapshot is not null => snapshot with
             {
                 Name = changed.Name,

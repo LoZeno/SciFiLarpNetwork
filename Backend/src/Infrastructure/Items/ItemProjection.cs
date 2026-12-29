@@ -36,6 +36,7 @@ public partial class ItemProjection : SingleStreamProjection<ItemDocument, Guid>
                 [.. created.Components],
                 created.RecipeKey,
                 created.RecipeLevel,
+                created.MakesEmptyDatapad,
                 ItemSearch.Text(created.Name, created.Description, created.Effect),
                 ImageId: null,
                 IsArchived: false),
@@ -51,13 +52,15 @@ public partial class ItemProjection : SingleStreamProjection<ItemDocument, Guid>
                 Charges = changed.Charges,
                 ExpiresOn = changed.ExpiresOn,
                 RecipeLevel = changed.RecipeLevel,
+                MakesEmptyDatapad = changed.MakesEmptyDatapad,
                 SearchText = ItemSearch.Text(changed.Name, changed.Description, changed.Effect)
             },
             ItemComponentsChanged changed when snapshot is not null => snapshot with
             {
                 Components = [.. changed.Components],
                 RecipeKey = changed.RecipeKey,
-                RecipeLevel = RecipeLevels.ForRecipe(snapshot.RecipeLevel, changed.Components.Length > 0)
+                RecipeLevel = RecipeLevels.ForRecipe(snapshot.RecipeLevel, changed.Components.Length > 0),
+                MakesEmptyDatapad = snapshot.MakesEmptyDatapad && changed.Components.Length > 0
             },
             ItemImageSet set when snapshot is not null => snapshot with { ImageId = set.ImageId },
             ItemImageRemoved when snapshot is not null => snapshot with { ImageId = null },

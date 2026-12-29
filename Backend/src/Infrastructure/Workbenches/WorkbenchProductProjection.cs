@@ -25,15 +25,18 @@ public partial class WorkbenchProductProjection : SingleStreamProjection<Workben
                 made.Workbench,
                 made.SubjectKind,
                 made.SubjectId,
+                made.MakesEmptyDatapad,
                 made.PickupCode,
                 OpenPickupCode: made.PickupCode,
                 WorkbenchProductState.Waiting,
                 CopyId: null,
+                DatapadId: null,
                 made.OccurredAtUtc),
             WorkbenchProductPrinted printed when snapshot is not null => snapshot with
             {
                 State = WorkbenchProductState.Printed,
-                CopyId = printed.CopyId
+                CopyId = printed.CopyId,
+                DatapadId = printed.DatapadId
             },
             WorkbenchProductHandedOver when snapshot is not null => snapshot with
             {

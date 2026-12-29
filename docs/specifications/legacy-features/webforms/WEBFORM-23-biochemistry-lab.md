@@ -97,7 +97,7 @@ Approved with the user on 2026-12-18, during the backlog grooming before Phase F
   - The list is reloaded once after a reconnect.
   - States are **Waiting**, **Printed**, **Handed over** and **Cancelled** (Italian: **Annullato**).
   - A **pickup code** search finds the one Waiting or Printed product with that code, whatever the list shows, so a game master types the player's code and goes straight to the product.
-- **Print cards** prints the selected waiting products through the normal print flow of [SPEC-34](../../SPEC-34-shared-copies-and-printing.md), one card each; items and substances print separately, as their cards differ.
+- **Print cards** prints the selected waiting products through the normal print flow of [SPEC-34](../../SPEC-34-shared-copies-and-printing.md), one card each; items, substances and datapads ([SPEC-72](../../SPEC-72-workbench-datapads.md)) print separately, as their cards differ. The list shows which of the three a product is, under **Kind** (Italian: **Tipo**).
   - The products become **Printed** and link to their new copies.
   - Creating the copies and the change to Printed happen in one transaction with optimistic concurrency: if any selected product is already Printed or Handed over, the whole print is refused with `errors.productAlreadyPrinted`: “One of these products is already printed. Reload the list.” (Italian “Uno di questi prodotti è già stato stampato. Ricarica l'elenco.”), unless it repeats the same print identifier.
   - The print records the identifiers of its products, in the order of its copies, so each product has its own card even when two products are the same item. It can hold several products of one item beside products of others, with no event.
@@ -115,6 +115,7 @@ Approved with the user on 2026-12-18, during the backlog grooming before Phase F
   - The event records the administrator and the time.
   - A printed card is deactivated in the same transaction; one that is already deactivated stays so. Reactivating the card by hand later does not bring the product back.
   - The confirmation says: “Cancel this product? Its pickup code and its printed card will stop working. This cannot be undone.” (Italian “Annullare questo prodotto? Il codice di ritiro e il cartellino stampato non funzioneranno più. L'operazione non può essere annullata.”).
+  - For a printed product that made a datapad ([SPEC-72](../../SPEC-72-workbench-datapads.md)), it says: “Cancel this product? Its pickup code and its printed card will stop working, and its datapad will be archived with a new access code. This cannot be undone.” (Italian “Annullare questo prodotto? Il codice di ritiro e il cartellino stampato non funzioneranno più, e il suo datapad verrà archiviato con un nuovo codice di accesso. L'operazione non può essere annullata.”).
   - Of a cancellation and a print or hand-over at the same moment, only one succeeds.
   - A product already handed over is refused with `errors.productAlreadyHandedOver`.
   - Printing, handing over or cancelling a cancelled product is refused with `errors.productCancelled`: “This product was cancelled.” (Italian “Questo prodotto è stato annullato.”).

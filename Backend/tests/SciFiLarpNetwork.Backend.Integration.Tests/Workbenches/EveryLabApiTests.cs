@@ -255,15 +255,15 @@ public sealed class EveryLabApiTests(AdministratorAuthenticationFactory factory)
     [InlineData(Workbench.BiochemistryLab, "biochemistryLab", "substance")]
     [InlineData(Workbench.MedicalChemistryLab, "medicalChemistryLab", "substance")]
     [InlineData(Workbench.TechnicalWorkbench, "technicalWorkbench", "item")]
-    public async Task ProductWaitsAmongTheWorkbenchProducts(Workbench workbench, string name, string subjectKind)
+    public async Task ProductWaitsAmongTheWorkbenchProducts(Workbench workbench, string name, string cardKind)
     {
         var data = new WorkbenchTestData(factory, TestedLab.Of(workbench));
         var code = await data.MadeAsync(await data.SpecialistAsync(), await data.CardsForANewProductAsync());
 
         var product = Assert.Single((await data.ProductsAsync()).Entities()).GetProperty("properties");
 
-        Assert.Equal((name, subjectKind, "Prototype", code, "waiting"),
-            (product.GetProperty("workbench").GetString(), product.GetProperty("subjectKind").GetString(),
+        Assert.Equal((name, cardKind, "Prototype", code, "waiting"),
+            (product.GetProperty("workbench").GetString(), product.GetProperty("cardKind").GetString(),
                 product.GetProperty("productName").GetString(), product.GetProperty("pickupCode").GetString(),
                 product.GetProperty("state").GetString()));
     }

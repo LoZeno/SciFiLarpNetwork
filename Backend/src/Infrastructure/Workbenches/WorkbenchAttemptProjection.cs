@@ -41,6 +41,7 @@ public partial class WorkbenchAttemptProjection : MultiStreamProjection<Workbenc
             started.Match,
             started.ProductKind,
             started.ProductSubjectId,
+            started.MakesEmptyDatapad,
             started.FailureUsesUpInputs,
             started.OccurredAtUtc,
             readyAt,

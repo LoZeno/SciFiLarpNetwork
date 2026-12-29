@@ -73,6 +73,9 @@ public enum DatapadOutcome
     PrintIdInUse,
     NoCopiesSelected,
     UnknownCopies,
+    UnknownProducts,
+    ProductAlreadyPrinted,
+    ProductCancelled,
 
     /// <summary>
     /// The edited datapad, folder or file changed since it was read, or another command changed the datapad or media

@@ -42,6 +42,9 @@ public sealed class DatapadErrorsTests
     [InlineData(DatapadOutcome.InvalidPrintId, 400, "errors.invalidPrintId")]
     [InlineData(DatapadOutcome.NoCopiesSelected, 400, "errors.noCopiesSelected")]
     [InlineData(DatapadOutcome.UnknownCopies, 400, "errors.unknownCopies")]
+    [InlineData(DatapadOutcome.UnknownProducts, 400, "errors.unknownProducts")]
+    [InlineData(DatapadOutcome.ProductAlreadyPrinted, 409, "errors.productAlreadyPrinted")]
+    [InlineData(DatapadOutcome.ProductCancelled, 409, "errors.productCancelled")]
     public void OutcomeHasItsStableCode(DatapadOutcome outcome, int statusCode, string code)
     {
         var exception = DatapadErrors.ToApiException(outcome);
