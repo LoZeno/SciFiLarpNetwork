@@ -18,7 +18,7 @@ namespace SciFiLarpNetwork.Management.ViewModels.Datapads;
 /// <summary>
 /// The datapads screen: a paged, searchable datapad list, the selected datapad's details, its tree of folders and files,
 /// the selected folder or file, and printing. The tree keeps the folders that were open when it is built again after a
-/// change. Every change happens in a modal dialog, so moving through the list or the tree never discards typed input.
+/// change. <b>Show deleted</b> adds what was deleted, which administrators can restore. Every change happens in a modal dialog, so moving through the list or the tree never discards typed input.
 /// A slower answer for an earlier list or datapad never replaces a newer one.
 /// </summary>
 public sealed class DatapadScreenViewModel : ScreenViewModel
@@ -26,6 +26,7 @@ public sealed class DatapadScreenViewModel : ScreenViewModel
     private const string PdfMediaType = "application/pdf";
     private const string CardsFileName = "datapad-cards.pdf";
     private const string ConcurrentChangeCode = "errors.concurrentChange";
+    private const string RestoreLowersLevelCode = "errors.datapadRestoreLowersLevel";
 
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
     private readonly IDatapadDialogService _dialogs;
@@ -42,6 +43,7 @@ public sealed class DatapadScreenViewModel : ScreenViewModel
     private SirenEntity? _file;
     private ContentTreeEntry[] _entries = [];
     private Dictionary<Guid, string> _fileHrefs = [];
+    private Dictionary<Guid, (DeletedDatapadItemProperties Item, bool CanRestore)> _deleted = [];
     private DatapadListItem? _selectedDatapad;
     private ContentTreeSortChoice? _selectedSort;
     private ContentTreeNode? _selectedNode;
@@ -53,6 +55,7 @@ public sealed class DatapadScreenViewModel : ScreenViewModel
     private string _search = string.Empty;
     private string _copiesPerDatapadText = "1";
     private bool _showArchived;
+    private bool _showDeleted;
 
     // Clearing a list makes its control clear the selection; that must not count as the user choosing nothing.
     private bool _isRefreshingLists;
@@ -98,6 +101,8 @@ public sealed class DatapadScreenViewModel : ScreenViewModel
             () => CanChangeNode("edit-datapad-folder", "edit-datapad-file"));
         RemoveNodeCommand = new AsyncCommand(() => RunAsync(RemoveNodeAsync), HandleUnexpectedFailure,
             () => CanChangeNode("remove-datapad-folder", "remove-datapad-file"));
+        RestoreNodeCommand = new AsyncCommand(() => RunAsync(RestoreNodeAsync), HandleUnexpectedFailure,
+            () => !IsBusy && SelectedDatapads.Count <= 1 && CanRestoreNode);
         OpenMediaLibraryCommand = new AsyncCommand(() => RunAsync(OpenMediaLibraryAsync), HandleUnexpectedFailure,
             () => !IsBusy && _collection?.FindLinkHref(SirenRelations.Media) is not null);
         PreviewCommand = new AsyncCommand(() => RunAsync(PreviewAsync), HandleUnexpectedFailure, () => CanPrint("preview-datapad-cards"));
@@ -141,6 +146,9 @@ public sealed class DatapadScreenViewModel : ScreenViewModel
 
     /// <summary>Removes the selected file, or the selected folder when it is empty.</summary>
     public AsyncCommand RemoveNodeCommand { get; }
+
+    /// <summary>Brings the selected deleted folder or file back.</summary>
+    public AsyncCommand RestoreNodeCommand { get; }
 
     public AsyncCommand OpenMediaLibraryCommand { get; }
 
@@ -317,6 +325,23 @@ public sealed class DatapadScreenViewModel : ScreenViewModel
         }
     }
 
+    /// <summary>Whether the tree also shows the deleted folders and files.</summary>
+    public bool ShowDeleted
+    {
+        get => _showDeleted;
+        set
+        {
+            if (_showDeleted == value)
+            {
+                return;
+            }
+
+            _showDeleted = value;
+            OnPropertyChanged();
+            _reloadDetailsCommand.Execute(null);
+        }
+    }
+
     public bool HasDetails => _details is not null;
 
     public string DetailName => _details?.Name ?? string.Empty;
@@ -326,6 +351,11 @@ public sealed class DatapadScreenViewModel : ScreenViewModel
     public string DetailAccessCode => _details?.AccessCode ?? string.Empty;
 
     public string DetailHackingDifficulty => _details?.HackingDifficulty.ToString(CultureInfo.CurrentCulture) ?? string.Empty;
+
+    /// <summary>What players can do with the selected datapad.</summary>
+    public string DetailAccessText => _details is { } details
+        ? Translate(details.IsReadWrite ? "datapads.readWrite" : "datapads.readOnly")
+        : string.Empty;
 
     public bool HasTree => TreeRoots.Count > 0;
 
@@ -340,7 +370,16 @@ public sealed class DatapadScreenViewModel : ScreenViewModel
     /// <summary>The selected item's own level and the level the folders above open at.</summary>
     public string NodeLevelText => SelectedNode is { } node && Levels(node.Id) is { } levels
         ? string.Format(CultureInfo.CurrentCulture, Translate("datapads.levelText"), levels.Own, levels.Inherited)
-        : string.Empty;
+        : SelectedDeleted is { } deleted
+            ? $"{Translate("datapads.encryptionLevel")}: {deleted.Item.EncryptionLevel}"
+            : string.Empty;
+
+    public bool IsNodeDeleted => SelectedDeleted is not null;
+
+    /// <summary>Who deleted the selected item, and when.</summary>
+    public string NodeDeletedText => SelectedDeleted is { } deleted ? DeletedText(deleted.Item) : string.Empty;
+
+    public bool CanRestoreNode => CanWrite && SelectedDeleted is { CanRestore: true };
 
     /// <summary>Whether the selected item needs its own hack: its level is higher than the level above it.</summary>
     public bool IsNodeGate => SelectedNode is { } node && Levels(node.Id) is { IsGate: true };
@@ -367,6 +406,12 @@ public sealed class DatapadScreenViewModel : ScreenViewModel
     public string SearchLabel => Translate("datapads.search");
 
     public string ShowArchivedLabel => Translate("datapads.includeArchived");
+
+    public string ShowDeletedLabel => Translate("datapads.showDeleted");
+
+    public string RestoreNodeLabel => Translate("datapads.restore");
+
+    public string AccessLabel => Translate("datapads.access");
 
     public string SortLabel => Translate("datapads.sort");
 
@@ -413,6 +458,9 @@ public sealed class DatapadScreenViewModel : ScreenViewModel
 
     public string PageText { get; private set; } = string.Empty;
 
+    private (DeletedDatapadItemProperties Item, bool CanRestore)? SelectedDeleted =>
+        SelectedNode is { } node && _deleted.TryGetValue(node.Id, out var deleted) ? deleted : null;
+
     public string? DatapadsPlaceholder => Datapads.Count == 0 ? Translate("common.noResults") : null;
 
     public bool HasDatapadsPlaceholder => DatapadsPlaceholder is not null;
@@ -454,7 +502,7 @@ public sealed class DatapadScreenViewModel : ScreenViewModel
         foreach (var command in new[]
                  {
                      SearchCommand, PreviousCommand, NextCommand, NewCommand, EditCommand, ToggleArchivedCommand, AddFolderCommand,
-                     AddFileCommand, EditNodeCommand, RemoveNodeCommand, OpenMediaLibraryCommand, PreviewCommand, PrintCommand,
+                     AddFileCommand, EditNodeCommand, RemoveNodeCommand, RestoreNodeCommand, OpenMediaLibraryCommand, PreviewCommand, PrintCommand,
                      ReprintCommand, ReprintPrintCommand, ToggleCopyActiveCommand, ShowInHackingLogCommand
                  })
         {
@@ -515,10 +563,12 @@ public sealed class DatapadScreenViewModel : ScreenViewModel
         var generation = ++_detailsGeneration;
         SirenEntity? datapad = null;
         SirenEntity? copies = null;
+        SirenEntity? deleted = null;
         if (SelectedDatapad is { } selected)
         {
             datapad = await GetAsync(selected.Href);
             copies = await GetAsync(datapad.FindLinkHref(SirenRelations.DatapadCopies) ?? throw MissingAction());
+            deleted = ShowDeleted ? await GetDeletedItemsAsync(datapad) : null;
         }
 
         if (generation != _detailsGeneration)
@@ -526,7 +576,7 @@ public sealed class DatapadScreenViewModel : ScreenViewModel
             return;
         }
 
-        ShowDatapad(datapad);
+        ShowDatapad(datapad, deleted);
         ShowPrints(copies);
         await LoadNodeCoreAsync();
     }
@@ -541,20 +591,36 @@ public sealed class DatapadScreenViewModel : ScreenViewModel
         return Task.CompletedTask;
     }
 
-    private void ShowDatapad(SirenEntity? datapad)
+    private Task<SirenEntity> GetDeletedItemsAsync(SirenEntity datapad) =>
+        GetAsync(datapad.FindLinkHref(SirenRelations.DeletedDatapadItems) ?? throw MissingAction());
+
+    private void ShowDatapad(SirenEntity? datapad, SirenEntity? deletedItems)
     {
         _datapad = datapad;
         _details = datapad is null ? null : SirenProperties.Read<DatapadProperties>(datapad.Properties);
         _fileHrefs = (datapad?.Entities ?? [])
             .Where(entity => entity.Href is not null && entity.Rel?.Contains(SirenRelations.DatapadFile) == true)
             .ToDictionary(entity => SirenProperties.Read<DatapadFileProperties>(entity.Properties).FileId, entity => entity.Href!);
+
+        // An item restored between the two answers is in both, and is shown once, as it is now.
+        var present = (_details?.Folders ?? []).Select(folder => folder.FolderId)
+            .Concat((_details?.Files ?? []).Select(file => file.FileId))
+            .ToHashSet();
+        _deleted = (deletedItems?.Entities ?? [])
+            .Select(entity => (Item: SirenProperties.Read<DeletedDatapadItemProperties>(entity.Properties),
+                CanRestore: entity.FindAction("restore-datapad-item") is not null))
+            .Where(deleted => !present.Contains(deleted.Item.ItemId))
+            .ToDictionary(deleted => deleted.Item.ItemId);
         _entries = _details is { } details
             ?
             [
                 .. details.Folders.Select(folder => new ContentTreeEntry(folder.FolderId, true, folder.ParentFolderId, folder.Name,
                     folder.CreatedAtUtc, TreeName(folder.Name, folder.EncryptionLevel, folder.IsGate))),
                 .. details.Files.Select(file => new ContentTreeEntry(file.FileId, false, file.ParentFolderId, file.Title,
-                    file.CreatedAtUtc, TreeName(file.Title, file.EncryptionLevel, file.IsGate)))
+                    file.CreatedAtUtc, TreeName(file.Title, file.EncryptionLevel, file.IsGate))),
+                .. _deleted.Values.Select(deleted => new ContentTreeEntry(deleted.Item.ItemId, deleted.Item.IsFolder,
+                    deleted.Item.ParentFolderId, deleted.Item.Name, deleted.Item.CreatedAtUtc,
+                    $"{TreeName(deleted.Item.Name, deleted.Item.EncryptionLevel, false)} — {DeletedText(deleted.Item)}", IsDeleted: true))
             ]
             : [];
         var selectedId = _nodeToSelect ?? SelectedNode?.Id;
@@ -568,7 +634,7 @@ public sealed class DatapadScreenViewModel : ScreenViewModel
         foreach (var name in new[]
                  {
                      nameof(HasDetails), nameof(DetailName), nameof(DetailDescription), nameof(DetailAccessCode),
-                     nameof(DetailHackingDifficulty), nameof(DetailsPlaceholder), nameof(HasDetailsPlaceholder)
+                     nameof(DetailHackingDifficulty), nameof(DetailAccessText), nameof(DetailsPlaceholder), nameof(HasDetailsPlaceholder)
                  })
         {
             OnPropertyChanged(name);
@@ -595,7 +661,8 @@ public sealed class DatapadScreenViewModel : ScreenViewModel
         foreach (var name in new[]
                  {
                      nameof(HasTree), nameof(TreePlaceholder), nameof(HasTreePlaceholder), nameof(HasNode), nameof(NodeName),
-                     nameof(NodeLevelText), nameof(IsNodeGate), nameof(NodePlaceholder), nameof(HasNodePlaceholder)
+                     nameof(NodeLevelText), nameof(IsNodeGate), nameof(IsNodeDeleted), nameof(NodeDeletedText), nameof(CanRestoreNode),
+                     nameof(NodePlaceholder), nameof(HasNodePlaceholder)
                  })
         {
             OnPropertyChanged(name);
@@ -658,7 +725,8 @@ public sealed class DatapadScreenViewModel : ScreenViewModel
         NodePreview = _fileDetails is { } details ? _media.Preview(details.Body, Translate) : [];
         foreach (var name in new[]
                  {
-                     nameof(HasNode), nameof(NodeName), nameof(NodeLevelText), nameof(IsNodeGate), nameof(NodePreview),
+                     nameof(HasNode), nameof(NodeName), nameof(NodeLevelText), nameof(IsNodeGate), nameof(IsNodeDeleted),
+                     nameof(NodeDeletedText), nameof(CanRestoreNode), nameof(NodePreview),
                      nameof(HasNodePreview), nameof(NodePlaceholder), nameof(HasNodePlaceholder)
                  })
         {
@@ -726,7 +794,8 @@ public sealed class DatapadScreenViewModel : ScreenViewModel
             Name = details.Name,
             Description = details.Description ?? string.Empty,
             AccessCode = details.AccessCode,
-            HackingDifficulty = details.HackingDifficulty
+            HackingDifficulty = details.HackingDifficulty,
+            IsReadWrite = details.IsReadWrite
         };
         await _dialogs.ShowDatapadEditorAsync(editor);
         await ReloadAfterChangeAsync(editor.IsSaved);
@@ -849,6 +918,69 @@ public sealed class DatapadScreenViewModel : ScreenViewModel
     }
 
     /// <summary>
+    /// Restores the selected deleted item after a question. When it would be less protected than it was, the question
+    /// shows both levels; when that changes before the answer is sent, the server refuses and the question is asked again
+    /// with the levels as they are now.
+    /// </summary>
+    private async Task RestoreNodeAsync()
+    {
+        var datapad = _datapad ?? throw MissingAction();
+        var id = (SelectedNode ?? throw MissingAction()).Id;
+        while (true)
+        {
+            var entity = ((await GetDeletedItemsAsync(datapad)).Entities ?? []).FirstOrDefault(candidate =>
+                SirenProperties.Read<DeletedDatapadItemProperties>(candidate.Properties).ItemId == id);
+            if (entity is null)
+            {
+                await ReportAndReloadAsync(Localizer.TranslateApiError(ConcurrentChangeCode, Locale), LoadDetailsCoreAsync,
+                    "common.detailsNotReloaded");
+                return;
+            }
+
+            var item = SirenProperties.Read<DeletedDatapadItemProperties>(entity.Properties);
+            var action = entity.FindAction("restore-datapad-item") ?? throw MissingAction();
+            if (!await ConfirmRestoreAsync(item))
+            {
+                return;
+            }
+
+            var body = new { version = item.Version, confirmedLevel = item.RestoreLowersLevel ? item.RestoredEffectiveLevel : (int?)null };
+            SirenEntity restored;
+            try
+            {
+                restored = await SubmitAsync(action, JsonSerializer.SerializeToElement(body, JsonOptions));
+            }
+            catch (ManagementApiException refusal) when (refusal.ErrorCode == RestoreLowersLevelCode)
+            {
+                continue;
+            }
+
+            _nodeToSelect = id;
+            await ReportAndReloadAsync(
+                string.Format(CultureInfo.CurrentCulture, Translate("datapads.restored"), RestoredName(restored, id) ?? item.Name),
+                LoadDetailsCoreAsync, "common.detailsNotReloaded");
+            return;
+        }
+    }
+
+    private Task<bool> ConfirmRestoreAsync(DeletedDatapadItemProperties item) =>
+        _dialogs.ConfirmAsync(new ConfirmationRequest(
+            Translate("skills.confirmTitle"),
+            string.Format(CultureInfo.CurrentCulture,
+                Translate(item.RestoreLowersLevel ? "datapads.restoreLowersLevel" : "datapads.restoreConfirmation"),
+                item.Name, item.DeletedEffectiveLevel, item.RestoredEffectiveLevel),
+            Translate("datapads.restore"),
+            Translate("common.cancel")));
+
+    /// <summary>The name it came back with, which has a number when its old name was used meanwhile.</summary>
+    private static string? RestoredName(SirenEntity datapad, Guid itemId)
+    {
+        var details = SirenProperties.Read<DatapadProperties>(datapad.Properties);
+        return details.Folders.FirstOrDefault(folder => folder.FolderId == itemId)?.Name
+               ?? details.Files.FirstOrDefault(file => file.FileId == itemId)?.Title;
+    }
+
+    /// <summary>
     /// Saves a dialog's change and returns the answer. When someone else saved the same thing first, the dialog keeps the
     /// typed values, says so, and bases the next save on the version now stored. Something new has no version: it is
     /// saved again as new, with the same identifier.
@@ -956,14 +1088,15 @@ public sealed class DatapadScreenViewModel : ScreenViewModel
         return string.Join(" / ", names);
     }
 
-    /// <summary>The selected folder, or the folder the selected file is in; the top when nothing is selected.</summary>
-    private Guid? TargetFolderId() =>
-        SelectedNode switch
-        {
-            { IsFolder: true } folder => folder.Id,
-            { } file => file.Entry.ParentId,
-            _ => null
-        };
+    /// <summary>
+    /// The selected folder, or the folder the selected file is in; the top when nothing is selected or that folder is
+    /// deleted.
+    /// </summary>
+    private Guid? TargetFolderId()
+    {
+        var folderId = SelectedNode is { IsFolder: true } folder ? folder.Id : SelectedNode?.Entry.ParentId;
+        return folderId is { } id && Folder(id) is not null ? id : null;
+    }
 
     private DatapadFolderProperties? Folder(Guid folderId) =>
         _details?.Folders.FirstOrDefault(folder => folder.FolderId == folderId);
@@ -1127,6 +1260,14 @@ public sealed class DatapadScreenViewModel : ScreenViewModel
     {
         var text = string.Format(CultureInfo.CurrentCulture, Translate("datapads.treeEntry"), name, level);
         return isGate ? $"{text} {Translate("datapads.gateTag")}" : text;
+    }
+
+    private string DeletedText(DeletedDatapadItemProperties item)
+    {
+        var time = item.DeletedAtUtc.ToLocalTime().ToString("g", CultureInfo.CurrentCulture);
+        return item.DeletedBy is { } deletedBy
+            ? string.Format(CultureInfo.CurrentCulture, Translate("datapads.deletedBy"), deletedBy, time)
+            : string.Format(CultureInfo.CurrentCulture, Translate("datapads.deletedByUnknown"), time);
     }
 
     private ItemCopyListItem ToCopyItem(DatapadCopyProperties copy) =>

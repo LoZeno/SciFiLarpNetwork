@@ -152,7 +152,7 @@ public sealed class DatapadsApiTests(AdministratorAuthenticationFactory factory)
         var datapadId = await DatapadIdAsync(client, token);
 
         using var response = await SendAsync(client, token, HttpMethod.Put, $"{DatapadsPath}/{datapadId:D}",
-            new { version = 1, name = "Engineer's log", accessCode = "XYZ789", hackingDifficulty = 4 });
+            new { version = 1, name = "Engineer's log", accessCode = "XYZ789", hackingDifficulty = 4, isReadWrite = true });
 
         Assert.Equal((HttpStatusCode.OK, "Engineer's log"), (response.StatusCode, Property(await JsonAsync(response), "name").GetString()));
     }
@@ -320,6 +320,68 @@ public sealed class DatapadsApiTests(AdministratorAuthenticationFactory factory)
         Assert.False(Property(await JsonAsync(response), "isActive").GetBoolean());
     }
 
+    [Fact]
+    public async Task NewDatapadIsReadOnly()
+    {
+        using var client = factory.CreateClient();
+        var token = await AdministratorTokenAsync(client);
+
+        using var response = await CreateDatapadAsync(client, token, Guid.NewGuid(), "Captain's log", "ABC123");
+
+        Assert.False(Property(await JsonAsync(response), "isReadWrite").GetBoolean());
+    }
+
+    [Fact]
+    public async Task DeletedFileTellsWhoRemovedItAndOffersToRestoreIt()
+    {
+        using var client = factory.CreateClient();
+        var token = await AdministratorTokenAsync(client);
+        var datapadId = await DatapadWithADeletedFileAsync(client, token);
+
+        var file = await DeletedItemAsync(client, token, datapadId);
+
+        Assert.Equal(("Memo", "local-admin", "restore-datapad-item"), (Property(file, "name").GetString(),
+            Property(file, "deletedByAdministrator").GetString(), Assert.Single(ActionNames(file))));
+    }
+
+    [Fact]
+    public async Task ReaderSeesDeletedItemsButCannotRestoreThem()
+    {
+        using var client = factory.CreateClient();
+        await factory.CreateReaderAccountAsync(client);
+        var datapadId = await DatapadWithADeletedFileAsync(client,
+            await AdministratorAuthenticationFactory.SignInAsync(client, "local-admin-password-1"));
+
+        var file = await DeletedItemAsync(client, await AdministratorAuthenticationFactory.SignInReaderAsync(client), datapadId);
+
+        Assert.Equal(("Memo", 0), (Property(file, "name").GetString(), ActionNames(file).Length));
+    }
+
+    [Fact]
+    public async Task DeletedFileIsRestoredThroughTheApi()
+    {
+        using var client = factory.CreateClient();
+        var token = await AdministratorTokenAsync(client);
+        var datapadId = await DatapadWithADeletedFileAsync(client, token);
+        var restore = (await DeletedItemAsync(client, token, datapadId)).GetProperty("actions")[0].GetProperty("href").GetString()!;
+
+        using var response = await SendAsync(client, token, HttpMethod.Post, restore, new { version = 3 });
+
+        Assert.Equal("Memo", Property((await JsonAsync(response)).GetProperty("entities")[0], "title").GetString());
+    }
+
+    [Fact]
+    public async Task DeletedItemsOfAnUnknownDatapadAreNotFound()
+    {
+        using var client = factory.CreateClient();
+        var token = await AdministratorTokenAsync(client);
+
+        using var response = await AdministratorAuthenticationFactory.SendAuthorizedAsync(client, HttpMethod.Get,
+            $"{DatapadsPath}/{Guid.NewGuid():D}/deleted-items", token);
+
+        Assert.Equal((HttpStatusCode.NotFound, "errors.notFound"), await ErrorAsync(response));
+    }
+
     [Theory]
     [InlineData("POST", "datapads")]
     [InlineData("PUT", "datapads/{datapad}")]
@@ -327,6 +389,7 @@ public sealed class DatapadsApiTests(AdministratorAuthenticationFactory factory)
     [InlineData("POST", "datapads/{datapad}/folders")]
     [InlineData("PUT", "datapads/{datapad}/folders/{other}")]
     [InlineData("DELETE", "datapads/{datapad}/folders/{other}")]
+    [InlineData("POST", "datapads/{datapad}/deleted-items/{other}/restore")]
     [InlineData("POST", "datapads/{datapad}/files")]
     [InlineData("PUT", "datapads/{datapad}/files/{other}")]
     [InlineData("DELETE", "datapads/{datapad}/files/{other}")]
@@ -380,6 +443,23 @@ public sealed class DatapadsApiTests(AdministratorAuthenticationFactory factory)
         using var response = await CreateDatapadAsync(client, token, Guid.NewGuid(), name, accessCode);
         response.EnsureSuccessStatusCode();
         return Property(await JsonAsync(response), "datapadId").GetGuid();
+    }
+
+    private static async Task<Guid> DatapadWithADeletedFileAsync(HttpClient client, string token)
+    {
+        var datapadId = await DatapadIdAsync(client, token);
+        var fileId = Guid.NewGuid();
+        (await SendAsync(client, token, HttpMethod.Post, $"{DatapadsPath}/{datapadId:D}/files",
+            new { fileId, title = "Memo", body = "Run.", encryptionLevel = 0 })).Dispose();
+        (await SendAsync(client, token, HttpMethod.Delete, $"{DatapadsPath}/{datapadId:D}/files/{fileId:D}", new { version = 2 })).Dispose();
+        return datapadId;
+    }
+
+    private static async Task<JsonElement> DeletedItemAsync(HttpClient client, string token, Guid datapadId)
+    {
+        using var response = await AdministratorAuthenticationFactory.SendAuthorizedAsync(client, HttpMethod.Get,
+            $"{DatapadsPath}/{datapadId:D}/deleted-items", token);
+        return (await JsonAsync(response)).GetProperty("entities")[0];
     }
 
     private static async Task<HttpResponseMessage> PdfRequestAsync(HttpClient client, string token, string action, object body,

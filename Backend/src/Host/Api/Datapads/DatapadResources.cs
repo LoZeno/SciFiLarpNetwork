@@ -32,6 +32,8 @@ internal sealed class DatapadResources(IApplicationText text, string pathBase, b
 
     public string FilePath(Guid datapadId, Guid fileId) => $"{DatapadPath(datapadId)}/files/{fileId:D}";
 
+    public string DeletedItemsPath(Guid datapadId) => $"{DatapadPath(datapadId)}/deleted-items";
+
     public string CopyPath(Guid copyId) => $"{pathBase}/api/v1/datapad-copies/{copyId:D}";
 
     public SirenEntity<DatapadCollectionProperties> DatapadCollection(DatapadPage page, DatapadQuery query) =>
@@ -126,6 +128,12 @@ internal sealed class DatapadResources(IApplicationText text, string pathBase, b
                     Href = DatapadCopiesPath(datapad.DatapadId),
                     Title = text.GetLocalizedText("api.datapadCopies")
                 },
+                new SirenLink
+                {
+                    Rel = [SirenRelations.DeletedDatapadItems],
+                    Href = DeletedItemsPath(datapad.DatapadId),
+                    Title = text.GetLocalizedText("api.deletedDatapadItems")
+                },
                 new SirenLink { Rel = [SirenRelations.Media], Href = _media.MediaPath },
                 new SirenLink
                 {
@@ -155,6 +163,20 @@ internal sealed class DatapadResources(IApplicationText text, string pathBase, b
             Actions = canWrite ? FileActions(file.DatapadId, file.File, file.Body) : null
         };
     }
+
+    public SirenEntity<DeletedDatapadItemsProperties> DeletedItems(DeletedDatapadItems deleted) =>
+        new()
+        {
+            Class = ["deleted-datapad-items"],
+            Properties = new DeletedDatapadItemsProperties(
+                text.GetLocalizedText("api.deletedDatapadItems"), deleted.DatapadId, deleted.Items.Count),
+            Entities = [.. deleted.Items.Select(item => DeletedItemEntity(deleted.DatapadId, item))],
+            Links =
+            [
+                Self(DeletedItemsPath(deleted.DatapadId)),
+                new SirenLink { Rel = ["up"], Href = DatapadPath(deleted.DatapadId) }
+            ]
+        };
 
     public SirenEntity<DatapadCopyCollectionProperties> CopyCollection(Guid datapadId, IReadOnlyList<DatapadCopySummary> copies) =>
         new()
@@ -268,6 +290,32 @@ internal sealed class DatapadResources(IApplicationText text, string pathBase, b
         ];
     }
 
+    private SirenSubEntity DeletedItemEntity(Guid datapadId, DeletedDatapadItem item) =>
+        new()
+        {
+            Rel = ["item"],
+            Class = ["deleted-datapad-item"],
+            Properties = SirenJson.ToElement(item),
+            Actions = canWrite
+                ?
+                [
+                    new SirenAction
+                    {
+                        Name = "restore-datapad-item",
+                        Href = $"{DeletedItemsPath(datapadId)}/{item.ItemId:D}/restore",
+                        Method = "POST",
+                        Type = JsonType,
+                        Title = text.GetLocalizedText("api.restoreDatapadItem"),
+                        Fields =
+                        [
+                            VersionField(item.Version),
+                            Field("confirmedLevel", "hidden", "datapads.encryptionLevel", (int?)null)
+                        ]
+                    }
+                ]
+                : null
+        };
+
     private SirenSubEntity CopyEntity(DatapadCopySummary copy) =>
         new()
         {
@@ -378,7 +426,8 @@ internal sealed class DatapadResources(IApplicationText text, string pathBase, b
         Field("name", "text", "datapads.name", datapad?.Name),
         Field("description", "textarea", "datapads.description", datapad?.Description),
         Field("accessCode", "text", "datapads.accessCode", datapad?.AccessCode),
-        Field("hackingDifficulty", "number", "datapads.hackingDifficulty", datapad?.HackingDifficulty ?? 0)
+        Field("hackingDifficulty", "number", "datapads.hackingDifficulty", datapad?.HackingDifficulty ?? 0),
+        Field("isReadWrite", "checkbox", "datapads.readWrite", datapad?.IsReadWrite ?? false)
     ];
 
     private SirenField[] FolderFields(DatapadFolderSummary? folder) =>

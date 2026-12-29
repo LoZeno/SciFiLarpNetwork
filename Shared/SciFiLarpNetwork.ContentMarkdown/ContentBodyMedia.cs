@@ -107,6 +107,49 @@ public static class ContentBodyMedia
         return $"![{EscapeText(embed.Text)}]({address})";
     }
 
+    /// <summary>Puts its describing text in the place of each picture or video that <paramref name="isReplaced"/> picks.</summary>
+    public static string ReplaceWithText(string body, Func<Guid, bool> isReplaced)
+    {
+        var (document, source) = ContentMarkdown.ParseWithSource(body);
+        var replaced = Images(document).Where(image => MediaId(image) is { } mediaId && isReplaced(mediaId)).ToHashSet();
+        if (replaced.Count == 0)
+        {
+            return body;
+        }
+
+        var text = new StringBuilder(source);
+        foreach (var image in replaced.Where(image => !IsInside(image, replaced)).OrderByDescending(image => image.Span.Start))
+        {
+            text.Remove(image.Span.Start, image.Span.Length);
+            text.Insert(image.Span.Start, EscapeBlockStart(EscapeText(Text(image).Trim())));
+        }
+
+        return text.ToString();
+    }
+
+    /// <summary>Whether the image is part of the describing text of another one that is replaced.</summary>
+    private static bool IsInside(LinkInline image, HashSet<LinkInline> replaced)
+    {
+        for (var parent = image.Parent; parent is not null; parent = parent.Parent)
+        {
+            if (parent is LinkInline link && replaced.Contains(link))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /// <summary>Keeps text that comes first on a line from becoming a heading, a list or a quote.</summary>
+    private static string EscapeBlockStart(string text)
+    {
+        var digits = text.TakeWhile(char.IsAsciiDigit).Count();
+        return digits < text.Length && (digits > 0 ? text[digits] is '.' or ')' : text[0] is '#' or '>' or '-' or '+' or '~' or '=')
+            ? text.Insert(digits, "\\")
+            : text;
+    }
+
     private static ContentBodyMediaProblem Problem(LinkInline image) =>
         image.Url is { } url && url.StartsWith(Scheme, StringComparison.Ordinal)
             ? ContentBodyMediaProblem.InvalidReference

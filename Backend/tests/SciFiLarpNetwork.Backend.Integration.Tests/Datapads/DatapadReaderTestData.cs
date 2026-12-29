@@ -23,6 +23,11 @@ internal sealed class DatapadReaderTestData(AdministratorAuthenticationFactory f
         (await Datapads.Datapads.CreateDatapadAsync(Guid.NewGuid(), Definition(Code, hackingDifficulty),
             DatapadTestData.Token)).Value!;
 
+    /// <summary>An unprotected datapad that players may change.</summary>
+    public async Task<DatapadDetails> ReadWriteAsync() =>
+        (await Datapads.Datapads.CreateDatapadAsync(Guid.NewGuid(), Definition(Code, 0) with { IsReadWrite = true },
+            DatapadTestData.Token)).Value!;
+
     public async Task ChangeAsync(DatapadDetails datapad, string accessCode = Code, int hackingDifficulty = 0) =>
         Assert.Equal(DatapadOutcome.Succeeded, (await Datapads.Datapads.UpdateDatapadAsync(datapad.DatapadId,
             datapad.Version, Definition(accessCode, hackingDifficulty), DatapadTestData.Token)).Outcome);

@@ -1,4 +1,7 @@
+using System.Globalization;
+using System.Net;
 using System.Text.Json;
+using SciFiLarpNetwork.Management.Api;
 using SciFiLarpNetwork.Management.Localization;
 using SciFiLarpNetwork.Management.ViewModels.ContentTrees;
 using SciFiLarpNetwork.Management.ViewModels.Datapads;
@@ -526,6 +529,218 @@ public sealed class DatapadScreenViewModelTests
         Assert.EndsWith(expected, dialogs.LastConfirmation!.Message, StringComparison.Ordinal);
     }
 
+    [Theory]
+    [InlineData(false, "Read-only")]
+    [InlineData(true, "Read-write")]
+    public async Task TheDetailsSayWhatPlayersCanDo(bool isReadWrite, string expected)
+    {
+        var api = new FakeDatapadApi();
+        api.AddDatapad("Captain's log").IsReadWrite = isReadWrite;
+        var screen = await LoadedScreenAsync(api);
+
+        Select(screen, screen.Datapads[0]);
+
+        Assert.Equal(expected, screen.DetailAccessText);
+    }
+
+    [Fact]
+    public async Task ANewDatapadIsReadOnlyUnlessChosenOtherwise()
+    {
+        var api = new FakeDatapadApi();
+        var screen = await LoadedScreenAsync(api, new FakeDatapadDialogs
+        {
+            OnDatapadEditor = editor =>
+            {
+                editor.Name = "Drive";
+                return editor.SaveCommand.ExecuteAsync();
+            }
+        });
+
+        await screen.NewCommand.ExecuteAsync();
+
+        Assert.False(api.Datapads.Single().IsReadWrite);
+    }
+
+    [Fact]
+    public async Task ChoosingReadWriteInTheDialogSavesIt()
+    {
+        var api = new FakeDatapadApi();
+        var datapad = api.AddDatapad("Captain's log");
+        var screen = await LoadedScreenAsync(api, new FakeDatapadDialogs
+        {
+            OnDatapadEditor = editor =>
+            {
+                editor.IsReadWrite = true;
+                return editor.SaveCommand.ExecuteAsync();
+            }
+        });
+        Select(screen, screen.Datapads[0]);
+
+        await screen.EditCommand.ExecuteAsync();
+
+        Assert.True(datapad.IsReadWrite);
+    }
+
+    [Fact]
+    public async Task EditingAReadWriteDatapadKeepsItReadWrite()
+    {
+        var api = new FakeDatapadApi();
+        var datapad = api.AddDatapad("Captain's log");
+        datapad.IsReadWrite = true;
+        var screen = await LoadedScreenAsync(api, new FakeDatapadDialogs { OnDatapadEditor = editor => editor.SaveCommand.ExecuteAsync() });
+        Select(screen, screen.Datapads[0]);
+
+        await screen.EditCommand.ExecuteAsync();
+
+        Assert.True(datapad.IsReadWrite);
+    }
+
+    [Fact]
+    public async Task DeletedItemsAreNotInTheTreeAtFirst()
+    {
+        var api = new FakeDatapadApi();
+        api.AddDeletedFile(api.AddDatapad("Captain's log"), "Orders");
+        var screen = await LoadedScreenAsync(api);
+
+        Select(screen, screen.Datapads[0]);
+
+        Assert.Empty(screen.TreeRoots);
+    }
+
+    [Theory]
+    [InlineData("en", "Orders (level 0) — Deleted by Kira on ")]
+    [InlineData("it", "Orders (livello 0) — Eliminato da Kira il ")]
+    public async Task ShowDeletedAddsThemMarkedWithWhoAndWhen(string locale, string expected)
+    {
+        var api = new FakeDatapadApi();
+        var datapad = api.AddDatapad("Captain's log");
+        var deleted = api.AddDeletedFile(datapad, "Orders", api.AddFolder(datapad, "Logs"));
+        var screen = await LoadedScreenAsync(api, locale: locale);
+        Select(screen, screen.Datapads[0]);
+
+        screen.ShowDeleted = true;
+
+        Assert.Equal((true, expected + deleted.DeletedAtUtc.ToLocalTime().ToString("g", CultureInfo.CurrentCulture)),
+            (screen.TreeRoots.Single().Children.Single().IsDeleted, screen.TreeRoots.Single().Children.Single().DisplayName));
+    }
+
+    [Fact]
+    public async Task HidingDeletedItemsTakesThemOutOfTheTree()
+    {
+        var api = new FakeDatapadApi();
+        api.AddDeletedFile(api.AddDatapad("Captain's log"), "Orders");
+        var screen = await LoadedScreenAsync(api);
+        Select(screen, screen.Datapads[0]);
+        screen.ShowDeleted = true;
+
+        screen.ShowDeleted = false;
+
+        Assert.Empty(screen.TreeRoots);
+    }
+
+    [Fact]
+    public async Task ADeletedItemCanBeRestoredButNotEditedOrRemoved()
+    {
+        var screen = await ScreenWithDeletedFileAsync(new FakeDatapadApi(), new FakeDatapadDialogs());
+
+        Assert.Equal((true, false, false),
+            (screen.RestoreNodeCommand.CanExecute(null), screen.EditNodeCommand.CanExecute(null), screen.RemoveNodeCommand.CanExecute(null)));
+    }
+
+    [Fact]
+    public async Task ReadersSeeWhoDeletedAnItemButCannotRestoreIt()
+    {
+        var screen = await ScreenWithDeletedFileAsync(new FakeDatapadApi { CanWrite = false }, new FakeDatapadDialogs());
+
+        Assert.Equal((true, false, false), (screen.IsNodeDeleted, screen.CanRestoreNode, screen.RestoreNodeCommand.CanExecute(null)));
+    }
+
+    [Fact]
+    public async Task RestoringBringsTheItemBackAndSelectsIt()
+    {
+        var api = new FakeDatapadApi();
+        var screen = await ScreenWithDeletedFileAsync(api, new FakeDatapadDialogs());
+
+        await screen.RestoreNodeCommand.ExecuteAsync();
+
+        Assert.Equal(("Orders", false, "“Orders” is back."), (screen.SelectedNode?.Entry.Name, screen.IsNodeDeleted, screen.StatusMessage));
+    }
+
+    [Fact]
+    public async Task RestoringAsksWithoutLevelsWhenTheProtectionStays()
+    {
+        var dialogs = new FakeDatapadDialogs();
+        var screen = await ScreenWithDeletedFileAsync(new FakeDatapadApi(), dialogs, deletedLevel: 3, restoredLevel: 3);
+
+        await screen.RestoreNodeCommand.ExecuteAsync();
+
+        Assert.Equal("Restore “Orders”?", dialogs.LastConfirmation!.Message);
+    }
+
+    [Theory]
+    [InlineData("en", "“Orders” was protected at level 6 when it was deleted. Restored now, it will be at level 2. Restore it?")]
+    [InlineData("it", null)]
+    public async Task RestoringALessProtectedItemShowsBothLevels(string locale, string? expected)
+    {
+        var dialogs = new FakeDatapadDialogs();
+        var screen = await ScreenWithDeletedFileAsync(new FakeDatapadApi(), dialogs, deletedLevel: 6, restoredLevel: 2, locale);
+
+        await screen.RestoreNodeCommand.ExecuteAsync();
+
+        Assert.Equal(
+            expected ?? string.Format(CultureInfo.CurrentCulture, new JsonLocalizer().Translate("datapads.restoreLowersLevel", "it"), "Orders", 6, 2),
+            dialogs.LastConfirmation!.Message);
+    }
+
+    [Fact]
+    public async Task NothingIsRestoredWhenTheQuestionIsRefused()
+    {
+        var api = new FakeDatapadApi();
+        var screen = await ScreenWithDeletedFileAsync(api, new FakeDatapadDialogs { ConfirmResult = false }, deletedLevel: 6, restoredLevel: 2);
+
+        await screen.RestoreNodeCommand.ExecuteAsync();
+
+        Assert.DoesNotContain(api.Submissions, submission => submission.ActionName == "restore-datapad-item");
+    }
+
+    [Fact]
+    public async Task ALevelThatDropsBeforeTheRestoreIsAskedAboutAgain()
+    {
+        var api = new FakeDatapadApi();
+        var dialogs = new FakeDatapadDialogs();
+        var screen = await ScreenWithDeletedFileAsync(api, dialogs, deletedLevel: 6, restoredLevel: 6);
+        api.BeforeSubmit["restore-datapad-item"] = () => api.Datapads[0].Deleted[0].RestoredEffectiveLevel = 1;
+
+        await screen.RestoreNodeCommand.ExecuteAsync();
+
+        Assert.Contains("it will be at level 1", dialogs.LastConfirmation!.Message, StringComparison.Ordinal);
+        Assert.Empty(api.Datapads[0].Deleted);
+    }
+
+    [Fact]
+    public async Task AnItemSomeoneElseRestoredIsShownAsItIsNow()
+    {
+        var api = new FakeDatapadApi();
+        var screen = await ScreenWithDeletedFileAsync(api, new FakeDatapadDialogs());
+        api.Datapads[0].Deleted.Clear();
+
+        await screen.RestoreNodeCommand.ExecuteAsync();
+
+        Assert.Equal((0, new JsonLocalizer().Translate("errors.concurrentChange", "en")), (screen.TreeRoots.Count, screen.StatusMessage));
+    }
+
+    [Fact]
+    public async Task RestoringIntoAFullDatapadSaysWhyItFailed()
+    {
+        var api = new FakeDatapadApi();
+        var screen = await ScreenWithDeletedFileAsync(api, new FakeDatapadDialogs());
+        api.SubmitFailures["restore-datapad-item"] = new ManagementApiException("errors.tooManyDatapadItems", HttpStatusCode.Conflict);
+
+        await screen.RestoreNodeCommand.ExecuteAsync();
+
+        Assert.Equal(new JsonLocalizer().Translate("errors.tooManyDatapadItems", "en"), screen.StatusMessage);
+    }
+
     [Fact]
     public async Task ReadersCanBrowseButNotChange()
     {
@@ -549,6 +764,17 @@ public sealed class DatapadScreenViewModelTests
 
         Assert.Equal(("Cartelle e file", "Aggiungi cartella", "Per nome"),
             (screen.TreeHeading, screen.AddFolderLabel, screen.SortChoices[0].DisplayName));
+    }
+
+    private static async Task<DatapadScreenViewModel> ScreenWithDeletedFileAsync(FakeDatapadApi api, FakeDatapadDialogs dialogs,
+        int deletedLevel = 0, int restoredLevel = 0, string locale = "en")
+    {
+        api.AddDeletedFile(api.AddDatapad("Captain's log"), "Orders", deletedLevel: deletedLevel, restoredLevel: restoredLevel);
+        var screen = await LoadedScreenAsync(api, dialogs, locale);
+        Select(screen, screen.Datapads[0]);
+        screen.ShowDeleted = true;
+        screen.SelectedNode = Node(screen, "Orders");
+        return screen;
     }
 
     private static async Task<DatapadScreenViewModel> LoadedScreenAsync(FakeDatapadApi api, FakeDatapadDialogs? dialogs = null,

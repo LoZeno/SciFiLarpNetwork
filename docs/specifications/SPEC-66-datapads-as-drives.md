@@ -56,6 +56,19 @@ Approved with the user on 2026-12-26.
 - A player's copy to a full datapad is refused with `errors.datapadFull`: “This storage drive is full.” (Italian “Questa unità di memoria è piena.”). This row adds the code and its texts; the rows that copy use it.
 - A restore into a full datapad is refused with the message the Management application already shows for the limit.
 
+## Decided when it was built
+
+- The datapad's dialog has the two choices **Read-only** and **Read-write** under **What players can do**, and the datapad's details show the choice. Changing a datapad through the API must name the setting; a new datapad that does not name it is read-only.
+- A datapad's own version covers the setting, so two administrators cannot overwrite each other's choice unseen.
+- **Delete** is on every open folder in the tree, also on one that is not empty: the server refuses that one with the MANAGER-08 message. For a file it is in the opened file. An archived datapad still allows deletes, because its cards still open it.
+- A delete names the opening, by the WEBFORM-17 rules, so a stopped card or a changed access code stops deletes too. It is decided on the datapad as it is stored when the delete is saved, so of two deletes of one file only one happens.
+- The player learns that the datapad has become read-only, or that the item has changed, from the refusal, and **Reload** shows the datapad as it is now.
+- The Computer's **Hack a datapad** section shows the **Read-only** mark too, and never offers **Delete**.
+- The effective level is the highest level on the way to the item: the datapad's hacking difficulty, the folders above, and its own. The server keeps the one an item had when it was deleted.
+- A restore that lowers the level needs the level the administrator saw. When it has changed since, the server refuses with `errors.datapadRestoreLowersLevel` and the question is asked again with the new levels. Restoring an item that is already back is refused with `errors.concurrentChange`.
+- The Hacking log gets the kinds **Deleted** and **Restored**, for datapad folders and files. A restore names the administrator and has no network or device.
+- Items deleted before this row can be restored too: on start, `DatapadRemovalBackfill` rebuilds their datapads from the events. When the events do not say who deleted an item, it shows only when it was deleted. Those old events do not name the item, so the Hacking log has no entry for them.
+
 ## Acceptance criteria
 
 - Every existing and new datapad is read-only until an administrator changes it.

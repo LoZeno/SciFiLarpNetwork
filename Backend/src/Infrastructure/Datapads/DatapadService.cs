@@ -94,6 +94,7 @@ internal sealed class DatapadService(AttributedSessionFactory sessions, TimeProv
             ItemTexts.Normalize(definition.Description),
             accessCode,
             definition.HackingDifficulty,
+            definition.IsReadWrite,
             timeProvider.GetUtcNow()));
         try
         {
@@ -153,6 +154,7 @@ internal sealed class DatapadService(AttributedSessionFactory sessions, TimeProv
             ItemTexts.Normalize(definition.Description),
             accessCode,
             definition.HackingDifficulty,
+            definition.IsReadWrite,
             timeProvider.GetUtcNow());
         if (SameDetails(current, changed))
         {
@@ -228,7 +230,8 @@ internal sealed class DatapadService(AttributedSessionFactory sessions, TimeProv
         existing.Description == ItemTexts.Normalize(definition.Description) &&
         (string.IsNullOrWhiteSpace(definition.AccessCode) ||
          existing.AccessCode == DatapadAccessCodes.Normalize(definition.AccessCode)) &&
-        existing.HackingDifficulty == definition.HackingDifficulty
+        existing.HackingDifficulty == definition.HackingDifficulty &&
+        existing.IsReadWrite == definition.IsReadWrite
             ? DatapadResult<DatapadDetails>.Success(DatapadTrees.ToDetails(existing))
             : Failure(DatapadOutcome.IdInUse);
 
@@ -258,7 +261,8 @@ internal sealed class DatapadService(AttributedSessionFactory sessions, TimeProv
         current.Name == changed.Name &&
         current.Description == changed.Description &&
         current.AccessCode == changed.AccessCode &&
-        current.HackingDifficulty == changed.HackingDifficulty;
+        current.HackingDifficulty == changed.HackingDifficulty &&
+        current.IsReadWrite == changed.IsReadWrite;
 
     private static Task<bool> IsNameUsedAsync(IQuerySession session, string normalizedName, Guid datapadId,
         CancellationToken cancellationToken) =>

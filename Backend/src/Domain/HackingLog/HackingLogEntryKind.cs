@@ -11,5 +11,11 @@ public enum HackingLogEntryKind
     ChallengeTargetChanged,
 
     /// <summary>A won challenge opened the target to the character.</summary>
-    TargetOpened
+    TargetOpened,
+
+    /// <summary>A player or a game master deleted the target.</summary>
+    ItemDeleted,
+
+    /// <summary>A game master brought the deleted target back.</summary>
+    ItemRestored
 }

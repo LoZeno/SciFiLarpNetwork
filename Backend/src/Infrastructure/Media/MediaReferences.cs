@@ -48,6 +48,31 @@ internal sealed class MediaReferences(StreamLocks streamLocks, TimeProvider time
             : null;
     }
 
+    /// <summary>
+    /// Tells the media that content brought back after its removal uses them again. Media removed from the library meanwhile
+    /// are left out instead of refusing the content (SPEC-66).
+    /// </summary>
+    /// <returns>The media still in the library, in the given order.</returns>
+    public async Task<Guid[]> PlaceAvailableAsync(
+        IDocumentSession session,
+        MediaUser usedBy,
+        Guid contentId,
+        IReadOnlyCollection<Guid> mediaIds,
+        CancellationToken cancellationToken)
+    {
+        var reference = new Reference(usedBy, contentId, timeProvider.GetUtcNow());
+        var available = new HashSet<Guid>();
+        foreach (var mediaId in mediaIds.Order())
+        {
+            if (await LoadAsync(session, reference, mediaId, isAlreadyUsed: false, cancellationToken) is { IsRemoved: false })
+            {
+                available.Add(mediaId);
+            }
+        }
+
+        return [.. mediaIds.Where(available.Contains)];
+    }
+
     private async Task<IReadOnlyDictionary<Guid, MediaDocument>?> ReferenceAsync(
         IDocumentSession session,
         Reference reference,

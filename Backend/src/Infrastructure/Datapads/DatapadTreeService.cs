@@ -1,4 +1,3 @@
-using JasperFx.Events;
 using Marten;
 using SciFiLarpNetwork.Backend.Application.Datapads;
 using SciFiLarpNetwork.Backend.Domain.ContentTrees;
@@ -24,6 +23,7 @@ namespace SciFiLarpNetwork.Backend.Infrastructure.Datapads;
 /// </summary>
 internal sealed class DatapadTreeService(
     AttributedSessionFactory sessions,
+    DatapadChanges changes,
     MediaReferences mediaReferences,
     TimeProvider timeProvider)
     : IDatapadTreeService
@@ -70,7 +70,7 @@ internal sealed class DatapadTreeService(
             return Failure(invalid);
         }
 
-        return await RunAsync(datapadId, (stream, datapad) =>
+        return await changes.RunAsync(datapadId, (stream, datapad) =>
         {
             if (IsIdUsed(datapad, folderId))
             {
@@ -81,7 +81,7 @@ internal sealed class DatapadTreeService(
             var normalizedName = ContentTree.Normalize(name);
             var placed = new ContentNode(folderId, ContentNodeKind.Folder, definition.ParentFolderId, normalizedName,
                 definition.EncryptionLevel);
-            if (ToOutcome(ContentTree.CheckPlacement(DatapadTrees.CurrentNodes(datapad), placed)) is { } refused)
+            if (DatapadChanges.ToOutcome(ContentTree.CheckPlacement(DatapadTrees.CurrentNodes(datapad), placed)) is { } refused)
             {
                 return Failure(refused);
             }
@@ -100,7 +100,7 @@ internal sealed class DatapadTreeService(
             return Failure(invalid);
         }
 
-        return await RunAsync(datapadId, (stream, datapad) =>
+        return await changes.RunAsync(datapadId, (stream, datapad) =>
         {
             if (CurrentFolder(datapad, folderId) is not { } folder)
             {
@@ -121,7 +121,7 @@ internal sealed class DatapadTreeService(
             var normalizedName = ContentTree.Normalize(name);
             var placed = new ContentNode(folderId, ContentNodeKind.Folder, definition.ParentFolderId, normalizedName,
                 definition.EncryptionLevel);
-            if (ToOutcome(ContentTree.CheckPlacement(DatapadTrees.CurrentNodes(datapad), placed)) is { } refused)
+            if (DatapadChanges.ToOutcome(ContentTree.CheckPlacement(DatapadTrees.CurrentNodes(datapad), placed)) is { } refused)
             {
                 return Failure(refused);
             }
@@ -135,7 +135,7 @@ internal sealed class DatapadTreeService(
     public async Task<DatapadResult<DatapadDetails>> RemoveFolderAsync(Guid datapadId, Guid folderId, long expectedVersion,
         CancellationToken cancellationToken = default)
     {
-        return await RunAsync(datapadId, (stream, datapad) =>
+        return await changes.RunAsync(datapadId, (stream, datapad) =>
         {
             if (CurrentFolder(datapad, folderId) is not { } folder)
             {
@@ -147,12 +147,13 @@ internal sealed class DatapadTreeService(
                 return Failure(DatapadOutcome.ConcurrentChange);
             }
 
-            if (ToOutcome(ContentTree.CheckRemoval(DatapadTrees.CurrentNodes(datapad), folderId)) is { } refused)
+            if (DatapadChanges.ToOutcome(ContentTree.CheckRemoval(DatapadTrees.CurrentNodes(datapad), folderId)) is { } refused)
             {
                 return Failure(refused);
             }
 
-            stream.AppendOne(new DatapadFolderRemoved(datapadId, folderId, timeProvider.GetUtcNow()));
+            stream.AppendOne(new DatapadFolderRemoved(datapadId, folderId, folder.Name, Player: null,
+                timeProvider.GetUtcNow()));
             return null;
         }, cancellationToken);
     }
@@ -171,7 +172,7 @@ internal sealed class DatapadTreeService(
             return Failure(invalid.Value);
         }
 
-        return await RunAsync(datapadId, async (session, stream, datapad) =>
+        return await changes.RunAsync(datapadId, async (session, stream, datapad) =>
         {
             if (IsIdUsed(datapad, fileId))
             {
@@ -199,7 +200,7 @@ internal sealed class DatapadTreeService(
             return Failure(invalid.Value);
         }
 
-        return await RunAsync(datapadId, async (session, stream, datapad) =>
+        return await changes.RunAsync(datapadId, async (session, stream, datapad) =>
         {
             if (CurrentFile(datapad, fileId) is not { } file)
             {
@@ -231,7 +232,7 @@ internal sealed class DatapadTreeService(
     public async Task<DatapadResult<DatapadDetails>> RemoveFileAsync(Guid datapadId, Guid fileId, long expectedVersion,
         CancellationToken cancellationToken = default)
     {
-        return await RunAsync(datapadId, (stream, datapad) =>
+        return await changes.RunAsync(datapadId, (stream, datapad) =>
         {
             if (CurrentFile(datapad, fileId) is not { } file)
             {
@@ -243,7 +244,8 @@ internal sealed class DatapadTreeService(
                 return Failure(DatapadOutcome.ConcurrentChange);
             }
 
-            stream.AppendOne(new DatapadFileRemoved(datapadId, fileId, timeProvider.GetUtcNow()));
+            stream.AppendOne(new DatapadFileRemoved(datapadId, fileId, file.Title, Player: null,
+                timeProvider.GetUtcNow()));
             return null;
         }, cancellationToken);
     }
@@ -273,53 +275,13 @@ internal sealed class DatapadTreeService(
     {
         var placed = new ContentNode(values.FileId, ContentNodeKind.File, values.ParentFolderId, values.NormalizedTitle,
             values.EncryptionLevel);
-        if (ToOutcome(ContentTree.CheckPlacement(DatapadTrees.CurrentNodes(datapad), placed)) is { } refused)
+        if (DatapadChanges.ToOutcome(ContentTree.CheckPlacement(DatapadTrees.CurrentNodes(datapad), placed)) is { } refused)
         {
             return refused;
         }
 
         return BodyOutcomes.Map(await mediaReferences.PlaceAsync(session, MediaUser.Datapads, values.FileId, embeds,
             alreadyUsed, cancellationToken));
-    }
-
-    private Task<DatapadResult<DatapadDetails>> RunAsync(
-        Guid datapadId,
-        Func<IEventStream<DatapadDocument>, DatapadDocument, DatapadResult<DatapadDetails>?> decide,
-        CancellationToken cancellationToken) =>
-        RunAsync(datapadId, (_, stream, datapad) => Task.FromResult(decide(stream, datapad)), cancellationToken);
-
-    /// <summary>
-    /// Runs a command on the datapad as it is now. <paramref name="decide"/> answers at once, or appends its event and
-    /// answers <see langword="null"/> to have it committed. When the commit loses to another command on the datapad or
-    /// its media, nothing was written and the whole command runs again on the datapad as that command left it, so only a
-    /// change to the same folder or file, or a tree rule that now fails, refuses it. Each lost commit means another
-    /// command was saved, so the runs always end.
-    /// </summary>
-    private async Task<DatapadResult<DatapadDetails>> RunAsync(
-        Guid datapadId,
-        Func<IDocumentSession, IEventStream<DatapadDocument>, DatapadDocument, Task<DatapadResult<DatapadDetails>?>> decide,
-        CancellationToken cancellationToken)
-    {
-        while (true)
-        {
-            await using var session = sessions.OpenSession();
-            var stream = await session.Events.FetchForWriting<DatapadDocument>(datapadId, cancellationToken);
-            if (stream.Aggregate is not { } datapad)
-            {
-                return Failure(DatapadOutcome.NotFound);
-            }
-
-            if (await decide(session, stream, datapad) is { } answer)
-            {
-                return answer;
-            }
-
-            if (await session.TrySaveChangesAsync(cancellationToken))
-            {
-                var saved = await session.LoadAsync<DatapadDocument>(datapadId, CancellationToken.None);
-                return Success(saved!);
-            }
-        }
     }
 
     private static bool IsIdUsed(DatapadDocument datapad, Guid id) =>
@@ -353,17 +315,6 @@ internal sealed class DatapadTreeService(
 
     private static StoredDatapadFile? CurrentFile(DatapadDocument datapad, Guid fileId) =>
         datapad.Files.FirstOrDefault(file => file.Id == fileId && !file.IsRemoved);
-
-    private static DatapadOutcome? ToOutcome(ContentTreeProblem problem) =>
-        problem switch
-        {
-            ContentTreeProblem.UnknownFolder => DatapadOutcome.UnknownFolder,
-            ContentTreeProblem.NameAlreadyUsed => DatapadOutcome.NameUsedInFolder,
-            ContentTreeProblem.MoveIntoItself => DatapadOutcome.MoveIntoItself,
-            ContentTreeProblem.TooManyNodes => DatapadOutcome.TooManyItems,
-            ContentTreeProblem.FolderNotEmpty => DatapadOutcome.FolderNotEmpty,
-            _ => null
-        };
 
     private static DatapadResult<DatapadDetails> Success(DatapadDocument datapad) =>
         DatapadResult<DatapadDetails>.Success(DatapadTrees.ToDetails(datapad));

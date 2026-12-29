@@ -58,14 +58,17 @@ internal sealed class DatapadReaderResources(IApplicationText text, string pathB
         new()
         {
             Class = ["opened-datapad"],
-            Properties = new OpenedDatapadProperties(datapad.OpeningId, datapad.Name, datapad.IsProtected),
+            Properties = new OpenedDatapadProperties(datapad.OpeningId, datapad.Name, datapad.IsProtected, datapad.IsReadWrite),
             Entities =
             [
                 .. datapad.Folders.Select(folder => new SirenSubEntity
                 {
                     Rel = [SirenRelations.DatapadFolder],
                     Class = ["datapad-folder"],
-                    Properties = SirenJson.ToElement(folder)
+                    Properties = SirenJson.ToElement(folder),
+                    Actions = datapad.IsReadWrite && folder is { IsLocked: false, Version: { } version }
+                        ? [DeleteAction("delete-datapad-folder", FolderPath(datapad.OpeningId, folder.FolderId), version)]
+                        : null
                 }),
                 .. datapad.Files.Select(file => new SirenSubEntity
                 {
@@ -75,7 +78,24 @@ internal sealed class DatapadReaderResources(IApplicationText text, string pathB
                     Properties = SirenJson.ToElement(file)
                 })
             ],
-            Links = [new SirenLink { Rel = ["self"], Href = OpeningPath(datapad.OpeningId) }, ReaderLink()]
+            Links = [new SirenLink { Rel = ["self"], Href = OpeningPath(datapad.OpeningId) }, ReaderLink()],
+            Actions = [CloseAction()]
+        };
+
+    public SirenEntity<DeletedDatapadItemProperties> Deleted(Guid openingId, Guid itemId) =>
+        new()
+        {
+            Class = ["deleted-datapad-item"],
+            Properties = new DeletedDatapadItemProperties(itemId),
+            Links = [new SirenLink { Rel = [SirenRelations.OpenedDatapad], Href = OpeningPath(openingId) }]
+        };
+
+    public SirenEntity<ClosedDatapadRequestProperties> Closed(ClosedDatapadDeletion closed) =>
+        new()
+        {
+            Class = ["closed-request"],
+            Properties = new ClosedDatapadRequestProperties(closed.ItemId is not null, closed.ItemId),
+            Links = [ReaderLink()]
         };
 
     public SirenEntity<OpenedDatapadFileProperties> File(OpenedDatapadFileDetails file) =>
@@ -83,7 +103,7 @@ internal sealed class DatapadReaderResources(IApplicationText text, string pathB
         {
             Class = ["datapad-file"],
             Properties = new OpenedDatapadFileProperties(file.FileId, file.Title, file.CreatedAtUtc,
-                ContentBlockProperties.From(file.BodyBlocks), file.IsHacked),
+                ContentBlockProperties.From(file.BodyBlocks), file.IsHacked, file.Version),
             Links =
             [
                 new SirenLink { Rel = ["self"], Href = FilePath(file.OpeningId, file.FileId) },
@@ -101,8 +121,38 @@ internal sealed class DatapadReaderResources(IApplicationText text, string pathB
                     Title = text.GetLocalizedText("storage.saveToStorage"),
                     Fields = [new SirenField { Name = "requestId", Type = "hidden" }]
                 },
+                .. file.IsReadWrite
+                    ? [DeleteAction("delete-datapad-file", FilePath(file.OpeningId, file.FileId), file.Version)]
+                    : Array.Empty<SirenAction>(),
                 .. file.IsDecodingDue ? [MarkDecodedAction(file)] : Array.Empty<SirenAction>()
             ]
+        };
+
+    private SirenAction DeleteAction(string name, string href, long version) =>
+        new()
+        {
+            Name = name,
+            Href = href,
+            Method = "DELETE",
+            Type = JsonType,
+            Title = text.GetLocalizedText("datapadReader.delete"),
+            Fields =
+            [
+                new SirenField { Name = "requestId", Type = "hidden" },
+                new SirenField { Name = "version", Type = "hidden", Value = SirenJson.ToElement(version) }
+            ]
+        };
+
+    /// <summary>Settles a delete whose answer never arrived.</summary>
+    private SirenAction CloseAction() =>
+        new()
+        {
+            Name = "close-request",
+            Href = $"{ReaderPath}/closed-requests",
+            Method = "POST",
+            Type = JsonType,
+            Title = text.GetLocalizedText("common.close"),
+            Fields = [new SirenField { Name = "requestId", Type = "hidden" }]
         };
 
     /// <summary>Offered while the text of a hacked file still has to be shown decoding, once for each character.</summary>
@@ -115,6 +165,8 @@ internal sealed class DatapadReaderResources(IApplicationText text, string pathB
             Type = JsonType,
             Title = text.GetLocalizedText("datapadReader.markDecoded")
         };
+
+    private string FolderPath(Guid openingId, Guid folderId) => $"{OpeningPath(openingId)}/folders/{folderId:D}";
 
     private string FilePath(Guid openingId, Guid fileId) => $"{OpeningPath(openingId)}/files/{fileId:D}";
 

@@ -11,7 +11,8 @@ public sealed record DatapadUpdateRequest(
     string? Name,
     string? Description,
     string? AccessCode,
-    [property: JsonRequired] int HackingDifficulty)
+    [property: JsonRequired] int HackingDifficulty,
+    [property: JsonRequired] bool IsReadWrite)
 {
-    public DatapadDefinition ToDefinition() => new(Name, Description, AccessCode, HackingDifficulty);
+    public DatapadDefinition ToDefinition() => new(Name, Description, AccessCode, HackingDifficulty, IsReadWrite);
 }

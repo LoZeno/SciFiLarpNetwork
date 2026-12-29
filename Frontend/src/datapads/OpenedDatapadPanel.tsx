@@ -7,17 +7,27 @@ import { useDeviceApiClient } from '../device/useDeviceApiClient';
 import { LoadingLine } from '../hud/Crt';
 import { HudButton } from '../hud/HudButton';
 import { StatusMessage } from '../hud/StatusMessage';
+import { SuccessNotice } from '../hud/SuccessNotice';
 import { TitledPanel } from '../hud/TitledPanel';
 import { useLocale } from '../i18n/LocaleProvider';
 import { LoadFailure } from '../networks/PlayerShell';
 import { FrontLayer } from '../signedIn/FrontLayer';
+import { useDeletionRequests, type DeletableItem } from './datapadDeletion';
 import { DatapadFileView } from './DatapadFileView';
-import { loadOpenedDatapad, type OpenedDatapad } from './datapads';
+import { DatapadItemDeletion } from './DatapadItemDeletion';
+import {
+  loadOpenedDatapad,
+  type DatapadFolder,
+  type FolderRemoval,
+  type OpenedDatapad,
+} from './datapads';
 import type { OpenedDatapadView } from './openedDatapadView';
+import { ReadOnlyMark } from './ReadOnlyMark';
 
 /**
  * An opened datapad: its folders and files as a tree, or only its name when it is protected. A file opens in front of
- * the tree, which is read again when the file is closed and keeps its open folders and its sort.
+ * the tree, which is read again when the file is closed and keeps its open folders and its sort. On a read-write datapad
+ * the player can delete what is open to them (SPEC-66).
  * @param answered The datapad as the server sent it when it was opened, so it is not read twice.
  * @param isHandled Takes over an error that ends the opening or the session.
  */
@@ -54,6 +64,14 @@ export function OpenedDatapadPanel({
   if (load.state === 'loaded') {
     last.current = load.value;
   }
+  const deletions = useDeletionRequests(client, last.current?.closeRequest ?? null);
+  /** The folder the player is asked about, kept while the question closes. */
+  const [folder, setFolder] = useState<DeletableItem | null>(null);
+  const [isAsking, setIsAsking] = useState(false);
+  /** Counts the questions, so each one starts without the last one's failure. */
+  const [question, setQuestion] = useState(0);
+  const [deletedCount, setDeletedCount] = useState(0);
+  const [isNoticeOpen, setIsNoticeOpen] = useState(false);
   const failedCode = load.state === 'failed' ? load.code : null;
   const isHandledRef = useRef(isHandled);
   isHandledRef.current = isHandled;
@@ -91,6 +109,22 @@ export function OpenedDatapadPanel({
     readAgain();
   }
 
+  function askToDelete({ folderId, name }: DatapadFolder, { action, version }: FolderRemoval) {
+    setFolder({ itemId: folderId, name, version, remove: action });
+    setQuestion((count) => count + 1);
+    setIsAsking(true);
+  }
+
+  function stopAsking() {
+    setIsAsking(false);
+    readAgain();
+  }
+
+  function onDeleted() {
+    setDeletedCount((count) => count + 1);
+    setIsNoticeOpen(true);
+  }
+
   const datapad = last.current;
   return (
     <>
@@ -102,6 +136,12 @@ export function OpenedDatapadPanel({
       {load.state === 'loading' && datapad === null && <LoadingLine />}
       {load.state !== 'failed' && datapad !== null && (
         <TitledPanel title={datapad.name} className="storage-panel list-panel">
+          <ReadOnlyMark datapad={datapad} />
+          {isNoticeOpen && (
+            <SuccessNotice key={deletedCount} onClose={() => setIsNoticeOpen(false)}>
+              <p>{t('datapadReader.deleted')}</p>
+            </SuccessNotice>
+          )}
           {datapad.isProtected ? (
             <StatusMessage kind="warning">
               <p>{t('datapadReader.protected')}</p>
@@ -124,6 +164,17 @@ export function OpenedDatapadPanel({
                 }))
               }
               onOpenFile={({ href }) => openFile(href)}
+              renderFolderActions={(shown) => {
+                const { removal } = shown;
+                return removal === null ? null : (
+                  <HudButton
+                    aria-label={t('datapadReader.deleteItem').replace('{0}', () => shown.name)}
+                    onClick={() => askToDelete(shown, removal)}
+                  >
+                    {t('datapadReader.delete')}
+                  </HudButton>
+                );
+              }}
             />
           )}
           <div className="list-panel-actions">
@@ -137,11 +188,31 @@ export function OpenedDatapadPanel({
             key={file.opening}
             href={file.href}
             requests={requests}
+            deletions={deletions}
             isHandled={isHandled}
+            onDeleted={() => {
+              onDeleted();
+              closeFile();
+            }}
             onClose={closeFile}
           />
         )}
       </FrontLayer>
+      {folder !== null && (
+        <DatapadItemDeletion
+          key={question}
+          open={isAsking}
+          item={folder}
+          requests={deletions}
+          isHandled={isHandled}
+          onDeleted={() => {
+            onDeleted();
+            stopAsking();
+          }}
+          onReload={stopAsking}
+          onCancel={() => setIsAsking(false)}
+        />
+      )}
     </>
   );
 }

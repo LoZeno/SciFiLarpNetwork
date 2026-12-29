@@ -82,6 +82,34 @@ public sealed class ContentBodyMediaTests
         Assert.Equal([embed], ContentBodyMedia.Scan(ContentBodyMedia.Write(embed)).Embeds);
     }
 
+    [Theory]
+    [InlineData("Intro\n\n![Harbour at dawn](media:{0})\n\nEnd", "Intro\n\nHarbour at dawn\n\nEnd")]
+    [InlineData("See ![one](media:{0}) and ![two](media:{0}?loop).", "See one and two.")]
+    [InlineData("- **Map** ![A \\[secret\\] *map*](media:{0})", "- **Map** A \\[secret\\] map")]
+    [InlineData("![1. Harbour](media:{0})", "1\\. Harbour")]
+    [InlineData("![# Harbour](media:{0})", "\\# Harbour")]
+    [InlineData("![Harbour][pic]\n\n[pic]: media:{0}", "Harbour\n\n[pic]: media:{0}")]
+    [InlineData("[![Harbour](media:{0})](https://example.com)", "[Harbour](https://example.com)")]
+    [InlineData("`![Harbour](media:{0})`", "`![Harbour](media:{0})`")]
+    public void ReplacedMediaLeaveTheirText(string body, string expected) =>
+        Assert.Equal(expected.Replace("{0}", Harbour, StringComparison.Ordinal),
+            ContentBodyMedia.ReplaceWithText(body.Replace("{0}", Harbour, StringComparison.Ordinal), _ => true));
+
+    [Fact]
+    public void OnlyThePickedMediaAreReplaced() =>
+        Assert.Equal($"Harbour ![Launch](media:{Launch})", ContentBodyMedia.ReplaceWithText(
+            $"![Harbour](media:{Harbour}) ![Launch](media:{Launch})", mediaId => mediaId == HarbourId));
+
+    [Fact]
+    public void LabelledLineAboveAReplacedPictureStaysText() =>
+        Assert.Empty(ContentBodyMedia.Scan(ContentBodyMedia.ReplaceWithText(
+            $"[Note]: keep this\n\n![Harbour](media:{Harbour})", _ => true)).Embeds);
+
+    [Fact]
+    public void PictureInTheTextOfAReplacedOneIsPartOfThatText() =>
+        Assert.Equal("Harbour and boat", ContentBodyMedia.ReplaceWithText(
+            $"![Harbour and ![boat](media:{Launch})](media:{Harbour})", _ => true));
+
     [Fact]
     public void WrittenPictureHasNoOptions() =>
         Assert.Equal($"![Harbour](media:{Harbour})", ContentBodyMedia.Write(new ContentMediaEmbed(HarbourId, "Harbour", ContentVideoOptions.None)));

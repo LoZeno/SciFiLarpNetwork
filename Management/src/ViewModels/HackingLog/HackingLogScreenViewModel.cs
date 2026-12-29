@@ -20,7 +20,8 @@ namespace SciFiLarpNetwork.Management.ViewModels.HackingLog;
 public sealed class HackingLogScreenViewModel : ScreenViewModel, IDisposable
 {
     private static readonly string[] Kinds =
-        ["challengeStarted", "challengeSucceeded", "challengeFailed", "challengeTargetChanged", "targetOpened"];
+        ["challengeStarted", "challengeSucceeded", "challengeFailed", "challengeTargetChanged", "targetOpened",
+            "itemDeleted", "itemRestored"];
 
     private static readonly HackingLogActor GameMasters = new((Guid?)null);
     private readonly string _logHref;

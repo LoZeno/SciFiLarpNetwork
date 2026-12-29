@@ -32,7 +32,8 @@ public sealed class ComputerDatapadsController(IDatapadHackingService datapads, 
         get
         {
             var current = HttpContext.Features.GetRequiredFeature<CurrentCharacterSession>();
-            return new DatapadReader(current.Session.SessionId, current.Session.CharacterId, current.Network.NetworkId);
+            return new DatapadReader(current.Session.SessionId, current.Session.CharacterId, current.Network.NetworkId,
+                current.Device.DeviceId);
         }
     }
 

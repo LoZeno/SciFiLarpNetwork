@@ -20,5 +20,26 @@ public enum DatapadReaderOutcome
     NoLongerWorks,
 
     /// <summary>The opened datapad does not show a file with this identifier, or shows it locked.</summary>
-    FileNotFound
+    FileNotFound,
+
+    /// <summary>Players cannot change this datapad (SPEC-66).</summary>
+    ReadOnly,
+
+    /// <summary>The folder or file was changed or deleted since the player read it.</summary>
+    ChangedSinceRead,
+
+    /// <summary>The folder still holds folders or files.</summary>
+    FolderNotEmpty,
+
+    /// <summary>A change needs a client request id that is not empty.</summary>
+    InvalidRequestId,
+
+    /// <summary>The client request id was already used with other content.</summary>
+    RequestIdInUse,
+
+    /// <summary>The client closed this request before it arrived.</summary>
+    RequestCancelled,
+
+    /// <summary>Other changes kept being saved first; nothing was changed.</summary>
+    ConcurrentChange
 }

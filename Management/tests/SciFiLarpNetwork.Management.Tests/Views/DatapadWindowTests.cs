@@ -24,6 +24,23 @@ public sealed class DatapadWindowTests
     });
 
     [Fact]
+    public Task TheDialogOffersReadOnlyFirstAndReadWrite() => AvaloniaUi.Run(async () =>
+    {
+        var owner = ShowOwner();
+        var screen = await LoadedScreenAsync(new FakeDatapadApi(), new WindowDatapadDialogService(() => owner));
+        var running = screen.NewCommand.ExecuteAsync();
+        Dispatcher.UIThread.RunJobs();
+        var dialog = owner.OwnedWindows.Single();
+
+        var choices = dialog.GetVisualDescendants().OfType<RadioButton>().Select(choice => (choice.Content, choice.IsChecked)).ToArray();
+        dialog.Close();
+        Dispatcher.UIThread.RunJobs();
+        await running;
+
+        Assert.Equal([("Read-only", (bool?)true), ("Read-write", (bool?)false)], choices);
+    });
+
+    [Fact]
     public Task AddFolderOpensTheFolderDialog() => AvaloniaUi.Run(async () =>
     {
         var owner = ShowOwner();

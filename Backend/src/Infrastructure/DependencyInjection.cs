@@ -274,11 +274,14 @@ public static class DependencyInjection
         services.AddSingleton<ISubstanceCopyService, SubstanceCopyService>();
         services.AddSingleton<ISubstancePrintService, SubstancePrintService>();
         services.AddSingleton<IDatapadService, DatapadService>();
+        services.AddSingleton<DatapadChanges>();
         services.AddSingleton<IDatapadTreeService, DatapadTreeService>();
+        services.AddSingleton<IDatapadRestoreService, DatapadRestoreService>();
         services.AddSingleton<IDatapadCopyService, DatapadCopyService>();
         services.AddSingleton<IDatapadPrintService, DatapadPrintService>();
         services.AddSingleton<WrongAccessCodeLimit>();
         services.AddSingleton<IDatapadReaderService, DatapadReaderService>();
+        services.AddSingleton<IDatapadDeletionService, DatapadDeletionService>();
         services.AddSingleton<IDatapadHackingService, DatapadHackingService>();
         foreach (var kind in new[] { HackingTarget.Datapad, HackingTarget.DatapadFolder, HackingTarget.DatapadFile })
         {
@@ -301,6 +304,8 @@ public static class DependencyInjection
         services.AddHostedService<EventStoreSchemaInitializer>();
         services.AddSingleton<DeviceRegistrationBackfill>();
         services.AddHostedService(provider => provider.GetRequiredService<DeviceRegistrationBackfill>());
+        services.AddSingleton<DatapadRemovalBackfill>();
+        services.AddHostedService(provider => provider.GetRequiredService<DatapadRemovalBackfill>());
         services.AddSingleton<ClientRequestCleanup>();
         services.AddHostedService(provider => provider.GetRequiredService<ClientRequestCleanup>());
         services.AddSingleton(provider => new HackingChallengeSweep(
@@ -809,9 +814,11 @@ public static class DependencyInjection
             options.Events.AddEventType<DatapadFolderAdded>();
             options.Events.AddEventType<DatapadFolderEdited>();
             options.Events.AddEventType<DatapadFolderRemoved>();
+            options.Events.AddEventType<DatapadFolderRestored>();
             options.Events.AddEventType<DatapadFileAdded>();
             options.Events.AddEventType<DatapadFileEdited>();
             options.Events.AddEventType<DatapadFileRemoved>();
+            options.Events.AddEventType<DatapadFileRestored>();
 
             // Datapad commands query this write model (unique names and access codes, a repeated creation, media in
             // use), and lists show a change right after it is saved.

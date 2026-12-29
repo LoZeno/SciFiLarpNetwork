@@ -14,10 +14,18 @@ export interface DatapadReader {
   readonly maximumCodeLength: number;
 }
 
+export interface FolderRemoval {
+  readonly action: SirenAction;
+  /** The version the delete is based on. */
+  readonly version: number;
+}
+
 export interface DatapadFolder extends TreeFolder {
   readonly isLocked: boolean;
   /** The level of the lock, only when a hacker may know it. */
   readonly encryptionLevel?: number;
+  /** Offered for an open folder of a read-write datapad (SPEC-66). */
+  readonly removal: FolderRemoval | null;
 }
 
 export interface DatapadFileSummary extends TreeFile {
@@ -32,6 +40,8 @@ export interface DatapadTree {
   readonly name: string;
   /** A protected datapad lists nothing. */
   readonly isProtected: boolean;
+  /** Whether players may delete what is open to them. */
+  readonly isReadWrite: boolean;
   readonly folders: readonly DatapadFolder[];
   readonly files: readonly DatapadFileSummary[];
 }
@@ -39,13 +49,19 @@ export interface DatapadTree {
 export interface OpenedDatapad extends DatapadTree {
   /** Where this opening is read again; it works only in the session that made it. */
   readonly href: string;
+  /** Settles a delete whose answer never arrived. */
+  readonly closeRequest: SirenAction | null;
 }
 
 export interface DatapadFile {
   readonly fileId: string;
   readonly title: string;
+  /** The version a delete is based on. */
+  readonly version: number;
   readonly bodyBlocks: readonly ContentBlock[];
   readonly save: SirenAction;
+  /** Offered on a read-write datapad (SPEC-66). */
+  readonly remove: SirenAction | null;
   readonly mediaContent: string | null;
   /** Read thanks to a hack, so a copy is less protected than the file. */
   readonly isHacked: boolean;
@@ -82,16 +98,23 @@ export async function loadOpenedDatapad(client: ApiClient, href: string): Promis
 
 export async function loadDatapadFile(client: ApiClient, href: string): Promise<DatapadFile> {
   const entity = await client.getResource(href);
-  const { fileId, title, bodyBlocks, isHacked } = entity.properties ?? {};
+  const { fileId, title, version, bodyBlocks, isHacked } = entity.properties ?? {};
   const save = findAction(entity, 'save-to-storage');
-  if (typeof fileId !== 'string' || typeof title !== 'string' || save === null) {
+  if (
+    typeof fileId !== 'string' ||
+    typeof title !== 'string' ||
+    typeof version !== 'number' ||
+    save === null
+  ) {
     throw unreadable();
   }
   return {
     fileId,
     title,
+    version,
     bodyBlocks: readContentBlocks(bodyBlocks),
     save,
+    remove: findAction(entity, 'delete-datapad-file'),
     mediaContent: linkHref(entity, mediaContentRelation),
     isHacked: isHacked === true,
     markDecoded: findAction(entity, 'mark-decoded'),
@@ -103,18 +126,23 @@ function readOpened(entity: SirenEntity): OpenedDatapad {
   if (href === null) {
     throw unreadable();
   }
-  return { href, ...readDatapadTree(entity) };
+  return { href, closeRequest: findAction(entity, 'close-request'), ...readDatapadTree(entity) };
 }
 
 export function readDatapadTree(entity: SirenEntity): DatapadTree {
-  const { name, isProtected } = entity.properties ?? {};
-  if (typeof name !== 'string' || typeof isProtected !== 'boolean') {
+  const { name, isProtected, isReadWrite } = entity.properties ?? {};
+  if (
+    typeof name !== 'string' ||
+    typeof isProtected !== 'boolean' ||
+    typeof isReadWrite !== 'boolean'
+  ) {
     throw unreadable();
   }
   const entities = entity.entities ?? [];
   return {
     name,
     isProtected,
+    isReadWrite,
     folders: entities.flatMap(readFolder),
     files: entities.flatMap(readFile),
   };
@@ -127,8 +155,21 @@ function readFolder(entity: SirenEntity): readonly DatapadFolder[] {
     typeof folderId === 'string' &&
     typeof name === 'string' &&
     placed !== null
-    ? [{ folderId, name, ...placed }]
+    ? [
+        {
+          folderId,
+          name,
+          removal: readFolderRemoval(entity),
+          ...placed,
+        },
+      ]
     : [];
+}
+
+function readFolderRemoval({ actions, properties }: SirenEntity): FolderRemoval | null {
+  const action = actions?.find(({ name }) => name === 'delete-datapad-folder');
+  const version = properties?.version;
+  return action !== undefined && typeof version === 'number' ? { action, version } : null;
 }
 
 function readFile(entity: SirenEntity): readonly DatapadFileSummary[] {

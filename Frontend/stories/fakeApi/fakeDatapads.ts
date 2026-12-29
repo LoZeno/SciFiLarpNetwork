@@ -30,6 +30,8 @@ export interface FakeDatapadItem {
   readonly body: string;
   readonly createdAtUtc: string;
   readonly isLocked: boolean;
+  /** Its version on the server; 1 when absent. */
+  readonly version?: number;
   /** The level of its lock, for a hacker who may know it. */
   readonly level?: number;
 }
@@ -48,6 +50,8 @@ export interface FakeDatapad {
   readonly qrCode: string;
   readonly isCardActive: boolean;
   readonly isProtected: boolean;
+  /** Whether players may delete its files (SPEC-66); read-only when absent. */
+  readonly isReadWrite?: boolean;
   /** The level that protects it, for a hacker who may know it. */
   readonly level?: number;
   readonly items: readonly FakeDatapadItem[];
@@ -100,6 +104,8 @@ export class FakeDatapads {
   /** The datapads, folders and files the character hacked. */
   private readonly hacked = new Set<string>();
   private readonly decoded = new Set<string>();
+  /** The item each delete request deleted; `null` for a request closed before it deleted anything. */
+  private readonly deletions = new Map<string, string | null>();
   private wrongCodes = 0;
 
   constructor(
@@ -132,8 +138,8 @@ export class FakeDatapads {
 
   /**
    * Interrupts the next request with this method and route after the datapads address, such as `POST /openings`,
-   * `GET /openings/:id`, `GET /openings/:id/files/:id` or `POST /openings/:id/files/:id/saved-copies`. The same openings on the
-   * Computer are `POST /computer/openings` and `GET /computer/openings/:id`.
+   * `GET /openings/:id`, `GET /openings/:id/files/:id`, `POST /openings/:id/files/:id/saved-copies` or
+   * `DELETE /openings/:id/folders/:id`. The same openings on the Computer are `POST /computer/openings` and `GET /computer/openings/:id`.
    */
   interrupt(request: string, interruption: Interruption): this {
     this.interruptions.set(request, [...(this.interruptions.get(request) ?? []), interruption]);
@@ -145,7 +151,8 @@ export class FakeDatapads {
     const route = path.startsWith(computerDatapadsPath)
       ? path.replace(computerDatapadsPath, '/computer/openings')
       : path.slice(datapadsPath.length);
-    const request = `${method} ${route.replace(/\/(openings|files)\/[^/]+/g, '/$1/:id')}`.trim();
+    const request =
+      `${method} ${route.replace(/\/(openings|files|folders)\/[^/]+/g, '/$1/:id')}`.trim();
     const interruption = this.interruptions.get(request)?.shift();
     if (interruption === 'requestLost') {
       throw new TypeError('Failed to fetch');
@@ -179,8 +186,11 @@ export class FakeDatapads {
     if (`${method} ${route}` === 'POST /computer/openings') {
       return this.open(accessCode, hackedResource);
     }
+    if (`${method} ${route}` === 'POST /closed-requests') {
+      return this.close(values);
+    }
     const [, onComputer, openingId = '', fileId, command] =
-      /^(\/computer)?\/openings\/([^/]+)(?:\/files\/([^/]+)(?:\/(saved-copies|decoding))?)?$/.exec(
+      /^(\/computer)?\/openings\/([^/]+)(?:\/(?:files|folders)\/([^/]+)(?:\/(saved-copies|decoding))?)?$/.exec(
         route,
       ) ?? [];
     const opening = this.openings.get(openingId);
@@ -197,6 +207,9 @@ export class FakeDatapads {
         (onComputer === undefined ? openedResource : hackedResource)(openingId, datapad),
       );
     }
+    if (method === 'DELETE') {
+      return this.delete(datapad, fileId, values);
+    }
     const file = visibleItems(datapad).find(
       ({ kind, itemId, isLocked }) => kind === 'file' && itemId === fileId && !isLocked,
     );
@@ -207,7 +220,9 @@ export class FakeDatapads {
       case undefined: {
         const isHacked = this.isHacked(datapad, file);
         const isDecodingDue = isHacked && !this.decoded.has(file.itemId);
-        return sirenResponse(fileResource(openingId, file, isHacked, isDecodingDue));
+        return sirenResponse(
+          fileResource(openingId, file, isHacked, isDecodingDue, datapad.isReadWrite === true),
+        );
       }
       case 'decoding':
         this.decoded.add(file.itemId);
@@ -218,6 +233,46 @@ export class FakeDatapads {
           errorResponse(404, 'errors.notFound')
         );
     }
+  }
+
+  /** As the server: a known request id first, then the refusals in its order. */
+  private delete(
+    datapad: FakeDatapad,
+    itemId: string,
+    values: Readonly<Record<string, unknown>>,
+  ): Response {
+    const requestId = String(values.requestId);
+    const known = this.deletions.get(requestId);
+    if (known !== undefined) {
+      return known === itemId
+        ? sirenResponse(deletedResource(itemId))
+        : errorResponse(409, known === null ? 'errors.requestCancelled' : 'errors.requestIdInUse');
+    }
+    if (datapad.isReadWrite !== true) {
+      return errorResponse(409, 'errors.datapadReadOnly');
+    }
+    const item = visibleItems(datapad).find((visible) => visible.itemId === itemId);
+    if (item?.isLocked === true) {
+      return errorResponse(404, 'errors.notFound');
+    }
+    if (item === undefined || values.version !== (item.version ?? 1)) {
+      return errorResponse(409, 'errors.changedOnAnotherDevice');
+    }
+    if (datapad.items.some(({ parentFolderId }) => parentFolderId === itemId)) {
+      return errorResponse(409, 'errors.datapadFolderNotEmpty');
+    }
+    this.deletions.set(requestId, itemId);
+    this.change(datapad.name, { items: datapad.items.filter((kept) => kept !== item) });
+    return sirenResponse(deletedResource(itemId));
+  }
+
+  private close({ requestId }: Readonly<Record<string, unknown>>): Response {
+    const known = this.deletions.get(String(requestId)) ?? null;
+    this.deletions.set(String(requestId), known);
+    return sirenResponse({
+      class: ['closed-request'],
+      properties: { succeeded: known !== null, itemId: known },
+    });
   }
 
   /** Whether a hack of the item, or of something it is in, let the character read it. */
@@ -287,6 +342,21 @@ function action(name: string, href: string, field: string) {
   };
 }
 
+function deleteAction(name: string, href: string, version: number) {
+  return {
+    ...action(name, href, 'requestId'),
+    method: 'DELETE',
+    fields: [
+      { name: 'requestId', type: 'hidden' },
+      { name: 'version', type: 'hidden', value: version },
+    ],
+  };
+}
+
+function deletedResource(itemId: string) {
+  return { class: ['deleted-datapad-item'], properties: { itemId } };
+}
+
 const readerResource = {
   class: ['datapad-reader'],
   properties: { maximumCodeLength: 32 },
@@ -309,6 +379,7 @@ function hackedResource(openingId: string, datapad: FakeDatapad) {
     entities: visibleItems(datapad).map((item, index) => ({
       ...entities[index],
       href: undefined,
+      actions: undefined,
       properties: {
         ...entities[index]?.properties,
         ...(item.isLocked ? { level: item.level } : {}),
@@ -326,7 +397,12 @@ function openedResource(openingId: string, datapad: FakeDatapad) {
   const href = `${datapadsPath}/openings/${openingId}`;
   return {
     class: ['opened-datapad'],
-    properties: { openingId, name: datapad.name, isProtected: datapad.isProtected },
+    properties: {
+      openingId,
+      name: datapad.name,
+      isProtected: datapad.isProtected,
+      isReadWrite: datapad.isReadWrite === true,
+    },
     entities: visibleItems(datapad).map((item) => ({
       rel: [`urn:scifilarnetwork:rels:datapad-${item.kind}`],
       class: [`datapad-${item.kind}`],
@@ -338,12 +414,25 @@ function openedResource(openingId: string, datapad: FakeDatapad) {
         parentFolderId: item.parentFolderId,
         isLocked: item.isLocked,
         createdAtUtc: item.createdAtUtc,
+        ...(item.isLocked ? {} : { version: item.version ?? 1 }),
       },
+      ...(item.kind === 'folder' && !item.isLocked && datapad.isReadWrite === true
+        ? {
+            actions: [
+              deleteAction(
+                'delete-datapad-folder',
+                `${href}/folders/${item.itemId}`,
+                item.version ?? 1,
+              ),
+            ],
+          }
+        : {}),
     })),
     links: [
       { rel: ['self'], href },
       { rel: [datapadReaderRelation], href: datapadsPath },
     ],
+    actions: [action('close-request', `${datapadsPath}/closed-requests`, 'requestId')],
   };
 }
 
@@ -352,6 +441,7 @@ function fileResource(
   file: FakeDatapadItem,
   isHacked: boolean,
   isDecodingDue: boolean,
+  isReadWrite: boolean,
 ) {
   const href = `${datapadsPath}/openings/${openingId}/files/${file.itemId}`;
   return {
@@ -362,6 +452,7 @@ function fileResource(
       createdAtUtc: file.createdAtUtc,
       bodyBlocks: fakeBlocks(file.body),
       isHacked,
+      version: file.version ?? 1,
     },
     links: [
       { rel: ['self'], href },
@@ -369,6 +460,7 @@ function fileResource(
     ],
     actions: [
       action('save-to-storage', `${href}/saved-copies`, 'requestId'),
+      ...(isReadWrite ? [deleteAction('delete-datapad-file', href, file.version ?? 1)] : []),
       ...(isDecodingDue
         ? [
             {

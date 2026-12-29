@@ -58,6 +58,12 @@ public enum DatapadOutcome
     /// <summary>The body gives video options to a picture.</summary>
     OptionsOnPicture,
 
+    /// <summary>
+    /// A deleted folder or file would come back less protected than it was, and the administrator did not agree to that
+    /// level; nothing was restored.
+    /// </summary>
+    RestoreLowersLevel,
+
     NoDatapadsSelected,
     InvalidCopyCount,
     TooManyCards,

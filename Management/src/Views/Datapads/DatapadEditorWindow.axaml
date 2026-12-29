@@ -42,6 +42,12 @@
         Maximum="{x:Static vm:DatapadEditorViewModel.MaximumLevel}"
         Minimum="0"
         Value="{Binding HackingDifficulty, Mode=TwoWay}" />
+    <TextBlock Text="{Binding AccessLabel}" />
+    <StackPanel AutomationProperties.Name="{Binding AccessLabel}" Orientation="Horizontal" Spacing="16">
+      <RadioButton Content="{Binding ReadOnlyLabel}" GroupName="DatapadAccess" IsChecked="{Binding IsReadOnly, Mode=TwoWay}" />
+      <RadioButton Content="{Binding ReadWriteLabel}" GroupName="DatapadAccess" IsChecked="{Binding IsReadWrite, Mode=TwoWay}" />
+    </StackPanel>
+    <TextBlock FontSize="12" Text="{Binding ReadWriteHelp}" TextWrapping="Wrap" />
     <TextBlock
         AutomationProperties.LiveSetting="Assertive"
         Foreground="{DynamicResource SystemControlErrorTextForegroundBrush}"

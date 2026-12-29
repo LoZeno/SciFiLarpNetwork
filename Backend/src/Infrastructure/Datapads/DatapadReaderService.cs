@@ -9,6 +9,7 @@ using SciFiLarpNetwork.Backend.Domain.Storages;
 using SciFiLarpNetwork.Backend.Infrastructure.Copies;
 using SciFiLarpNetwork.Backend.Infrastructure.Datapads.DatapadDocuments;
 using SciFiLarpNetwork.Backend.Infrastructure.Persistence.EventStore;
+using SciFiLarpNetwork.Common.ContentMarkdown;
 
 namespace SciFiLarpNetwork.Backend.Infrastructure.Datapads;
 
@@ -86,7 +87,8 @@ internal sealed class DatapadReaderService(
         return access.FindReadableFile(fileId) is { } file
             ? Success(new OpenedDatapadFileDetails(openingId, file.Id, file.Title, file.CreatedAtUtc,
                 await contentBlocks.BuildAsync(file.Body, cancellationToken), access.IsHacked(file.Id),
-                IsDecodingDue: access.IsHacked(file.Id) && !access.IsDecoded(file.Id)))
+                IsDecodingDue: access.IsHacked(file.Id) && !access.IsDecoded(file.Id), access.Datapad.IsReadWrite,
+                file.Version))
             : Failure<OpenedDatapadFileDetails>(DatapadReaderOutcome.FileNotFound);
     }
 
@@ -100,10 +102,17 @@ internal sealed class DatapadReaderService(
 
         return access.FindReadableFile(fileId) is { } file
             ? await copies.CopyAsync(new StorageOwner(reader.CharacterId, reader.NetworkId), requestId,
-                new StorageCopy(file.Title, file.Body, new StorageCopySource(StorageCopySourceKind.DatapadFile, file.Id)),
+                new StorageCopy(file.Title, WithoutLostMedia(file), new StorageCopySource(StorageCopySourceKind.DatapadFile, file.Id)),
                 cancellationToken)
             : new StorageResult<SavedStorageItem>(StorageOutcome.NotFound, null);
     }
+
+    /// <summary>
+    /// A restored file can place media removed from the library while it was deleted (SPEC-66). Media a file uses cannot be
+    /// removed, so what it does not record as used is lost, and a copy keeps only its text.
+    /// </summary>
+    private static string WithoutLostMedia(StoredDatapadFile file) =>
+        ContentBodyMedia.ReplaceWithText(file.Body, mediaId => !file.MediaIds.Contains(mediaId));
 
     public Task<DatapadReaderOutcome> MarkDecodedAsync(DatapadReader reader, Guid openingId, Guid fileId,
         CancellationToken cancellationToken = default) =>
