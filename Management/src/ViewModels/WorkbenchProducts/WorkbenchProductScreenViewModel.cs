@@ -157,6 +157,8 @@ public sealed class WorkbenchProductScreenViewModel : ScreenViewModel, IDisposab
 
     public string WorkbenchLabel => Translate("workbenchProducts.workbench");
 
+    public string KindLabel => Translate("eventPrints.kind");
+
     public string ProductLabel => Translate("workbenchProducts.product");
 
     public string PickupCodeLabel => Translate("workbenchProducts.pickupCode");
@@ -193,7 +195,7 @@ public sealed class WorkbenchProductScreenViewModel : ScreenViewModel, IDisposab
         foreach (var name in new[]
                  {
                      nameof(Heading), nameof(ShowAllLabel), nameof(FindByCodeLabel), nameof(MadeAtLabel), nameof(CharacterLabel),
-                     nameof(WorkbenchLabel), nameof(ProductLabel), nameof(PickupCodeLabel), nameof(StateLabel),
+                     nameof(WorkbenchLabel), nameof(KindLabel), nameof(ProductLabel), nameof(PickupCodeLabel), nameof(StateLabel),
                      nameof(PreviousLabel), nameof(NextLabel), nameof(ReloadLabel), nameof(PrintLabel), nameof(ReprintLabel),
                      nameof(HandOverLabel), nameof(CancelProductLabel), nameof(LiveUpdatesNote), nameof(SelectionNote),
                      nameof(Placeholder)
@@ -333,6 +335,7 @@ public sealed class WorkbenchProductScreenViewModel : ScreenViewModel, IDisposab
             product,
             product.MadeAtUtc.ToLocalTime().ToString("g", CultureInfo.CurrentCulture),
             Translate($"workbenches.{product.Workbench}"),
+            Translate($"eventPrints.kind.{product.CardKind}"),
             Translate($"workbenches.state{char.ToUpperInvariant(product.State[0])}{product.State[1..]}"));
     }
 
@@ -358,11 +361,11 @@ public sealed class WorkbenchProductScreenViewModel : ScreenViewModel, IDisposab
         OnPropertyChanged(nameof(HasLiveUpdatesNote));
     }
 
-    /// <summary>Items and substances print on different cards, so one print holds only one kind.</summary>
+    /// <summary>Items, substances and new datapads print on different cards, so one print holds only one kind.</summary>
     private bool CanPrint() =>
         !IsBusy && SelectedProducts.Count > 0 && _products?.FindAction("print-products") is not null
         && SelectedProducts.All(item => item.Product.State == WorkbenchProductProperties.Waiting)
-        && SelectedProducts.Select(item => item.Product.SubjectKind).Distinct().Count() == 1;
+        && SelectedProducts.Select(item => item.Product.CardKind).Distinct().Count() == 1;
 
     private bool CanActOnOne(string actionName) =>
         !IsBusy && SelectedProducts.Count == 1 && SelectedProducts[0].Resource.FindAction(actionName) is not null;
@@ -390,6 +393,7 @@ public sealed class WorkbenchProductScreenViewModel : ScreenViewModel, IDisposab
         var printId = _unansweredPrint is { } unanswered && unanswered.ProductIds.SequenceEqual(productIds)
             ? unanswered.PrintId
             : Guid.NewGuid();
+        var printedKey = PrintsDatapads() ? "datapads.printed" : "workbenchProducts.printed";
         _unansweredPrint = (printId, productIds);
         byte[] pdf;
         try
@@ -405,7 +409,7 @@ public sealed class WorkbenchProductScreenViewModel : ScreenViewModel, IDisposab
 
         _unansweredPrint = null;
         await ReportAndReloadAsync(await _dialogs.OpenPdfAsync(pdf, CardsFileName)
-            ? Translate("workbenchProducts.printed")
+            ? Translate(printedKey)
             : Translate("workbenchProducts.printedNotOpened"));
     }
 
@@ -418,12 +422,17 @@ public sealed class WorkbenchProductScreenViewModel : ScreenViewModel, IDisposab
 
     private async Task ReprintAsync()
     {
+        var reprintsDatapads = PrintsDatapads();
         var copyIds = Products.Where(SelectedProducts.Contains).Select(item => item.Product.CopyId).ToArray();
         var pdf = await DownloadAsync(ReprintAction(), new { copyIds });
-        StatusMessage = await _dialogs.OpenPdfAsync(pdf, CardsFileName)
-            ? Translate("substances.reprinted")
-            : Translate("players.cardsPreviewFailed");
+        StatusMessage = !await _dialogs.OpenPdfAsync(pdf, CardsFileName) ? Translate("players.cardsPreviewFailed")
+            : reprintsDatapads ? null
+            : Translate("substances.reprinted");
     }
+
+    /// <summary>Whether the selection prints on datapad cards, which have one side: no message then asks for both.</summary>
+    private bool PrintsDatapads() =>
+        SelectedProducts.Any(item => item.Product.CardKind == WorkbenchProductProperties.DatapadCard);
 
     private Task<byte[]> DownloadAsync(SirenAction? action, object body) =>
         ApiClient.DownloadActionAsync(

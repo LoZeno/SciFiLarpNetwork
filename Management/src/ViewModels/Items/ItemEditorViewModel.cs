@@ -24,6 +24,7 @@ public sealed class ItemEditorViewModel : CatalogEditorViewModel
     private string _effect = string.Empty;
     private string _costText = "0";
     private string _recipeLevelText = "0";
+    private bool _makesEmptyDatapad;
     private bool _hasSavedComponents;
     private string _chargesText = string.Empty;
     private DateTime? _expiresOn;
@@ -162,7 +163,27 @@ public sealed class ItemEditorViewModel : CatalogEditorViewModel
         set => Set(ref _recipeLevelText, value);
     }
 
-    /// <summary>Whether the dialog shows the recipe level: only for an item with components.</summary>
+    public string MakesEmptyDatapadLabel => Translate("items.makesEmptyDatapad");
+
+    public string MakesEmptyDatapadHelp => Translate("items.makesEmptyDatapadHelp");
+
+    /// <summary>Whether making the item at the workbench gives a new empty datapad instead of the item's card.</summary>
+    public bool MakesEmptyDatapad
+    {
+        get => _makesEmptyDatapad;
+        set
+        {
+            if (_makesEmptyDatapad == value)
+            {
+                return;
+            }
+
+            _makesEmptyDatapad = value;
+            OnPropertyChanged();
+        }
+    }
+
+    /// <summary>Whether the dialog shows what counts at the workbench, the recipe level and the datapad mark: only for an item with components.</summary>
     public bool HasRecipeLevel => EditsComponents ? Components.Count > 0 : _hasSavedComponents;
 
     public DateTime? ExpiresOn
@@ -234,6 +255,7 @@ public sealed class ItemEditorViewModel : CatalogEditorViewModel
         Effect = item.Effect ?? string.Empty;
         CostText = item.Cost.ToString(CultureInfo.CurrentCulture);
         RecipeLevelText = item.RecipeLevel.ToString(CultureInfo.CurrentCulture);
+        MakesEmptyDatapad = item.MakesEmptyDatapad;
         _hasSavedComponents = item.Components.Count > 0;
         OnPropertyChanged(nameof(HasRecipeLevel));
         ChargesText = item.Charges?.ToString(CultureInfo.CurrentCulture) ?? string.Empty;
@@ -322,6 +344,7 @@ public sealed class ItemEditorViewModel : CatalogEditorViewModel
                 charges = ChargesText.Trim().Length == 0 ? (int?)null : int.Parse(ChargesText.Trim(), NumberStyles.Integer, CultureInfo.CurrentCulture),
                 expiresOn = ExpiresOn is { } date ? DateOnly.FromDateTime(date) : (DateOnly?)null,
                 recipeLevel = HasRecipeLevel ? int.Parse(RecipeLevelText.Trim(), NumberStyles.Integer, CultureInfo.CurrentCulture) : 0,
+                makesEmptyDatapad = HasRecipeLevel && MakesEmptyDatapad,
                 components = components?.Select(component => new { itemId = component.ItemId, quantity = component.Quantity }).ToArray(),
                 clonedFromItemId
             },
@@ -399,12 +422,13 @@ public sealed class ItemEditorViewModel : CatalogEditorViewModel
         new(itemId, name, quantity, isArchived,
             isArchived ? $"{quantity} × {name} {Translate("items.archivedTag")}" : $"{quantity} × {name}");
 
-    /// <summary>An item left without components has no level, so components added later start again from 0.</summary>
+    /// <summary>An item left without components has no level and no datapad mark, so components added later start again without them.</summary>
     private void UpdateRecipeLevel()
     {
         if (Components.Count == 0)
         {
             RecipeLevelText = "0";
+            MakesEmptyDatapad = false;
         }
 
         OnPropertyChanged(nameof(HasRecipeLevel));

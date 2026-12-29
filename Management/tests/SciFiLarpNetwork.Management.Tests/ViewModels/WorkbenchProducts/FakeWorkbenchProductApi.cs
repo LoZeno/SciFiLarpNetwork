@@ -43,13 +43,13 @@ internal sealed class FakeWorkbenchProductApi : IManagementApiClient
     public string? ListeningTo { get; private set; }
 
     public FakeWorkbenchProduct Add(
-        string name, string pickupCode = "ABC234", string state = "waiting", string subjectKind = "substance",
+        string name, string pickupCode = "ABC234", string state = "waiting", string cardKind = "substance",
         string workbench = "biochemistryLab")
     {
         var product = new FakeWorkbenchProduct(name, pickupCode)
         {
             State = state,
-            SubjectKind = subjectKind,
+            CardKind = cardKind,
             Workbench = workbench,
             CopyId = state is "printed" or "handedOver" ? Guid.NewGuid() : null
         };
@@ -276,7 +276,7 @@ internal sealed class FakeWorkbenchProductApi : IManagementApiClient
         madeAtUtc = new DateTimeOffset(2026, 12, 25, 18, 30, 0, TimeSpan.Zero),
         characterName = "Kira",
         workbench = product.Workbench,
-        subjectKind = product.SubjectKind,
+        cardKind = product.CardKind,
         productName = product.Name,
         pickupCode = product.PickupCode,
         state = product.State,
