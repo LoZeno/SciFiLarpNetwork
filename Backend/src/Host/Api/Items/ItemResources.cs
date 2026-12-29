@@ -422,7 +422,8 @@ internal sealed class ItemResources(IApplicationText text, string pathBase, bool
         Field("cost", "number", "items.cost", item?.Cost),
         Field("charges", "number", "items.charges", item?.Charges),
         Field("expiresOn", "date", "items.expiresOn", item?.ExpiresOn),
-        Field("recipeLevel", "number", "items.recipeLevel", item?.RecipeLevel ?? 0)
+        Field("recipeLevel", "number", "items.recipeLevel", item?.RecipeLevel ?? 0),
+        Field("makesEmptyDatapad", "checkbox", "items.makesEmptyDatapad", item?.MakesEmptyDatapad ?? false)
     ];
 
     private SirenField Field<T>(string name, string type, string titleKey, T? value) =>

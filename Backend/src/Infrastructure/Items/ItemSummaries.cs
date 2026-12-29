@@ -35,6 +35,7 @@ internal static class ItemSummaries
             item.Charges,
             item.ExpiresOn,
             item.RecipeLevel,
+            item.MakesEmptyDatapad,
             item.ImageId,
             [
                 .. item.Components

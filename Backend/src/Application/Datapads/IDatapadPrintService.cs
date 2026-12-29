@@ -2,7 +2,7 @@ using SciFiLarpNetwork.Backend.Application.Copies;
 
 namespace SciFiLarpNetwork.Backend.Application.Datapads;
 
-/// <summary>Collects the datapad cards to print. Only <see cref="PrintAsync"/> saves anything: it creates the copies.</summary>
+/// <summary>Collects the datapad cards to print. Only the prints save anything: they create the copies.</summary>
 public interface IDatapadPrintService
 {
     /// <summary>The most cards one request can print.</summary>
@@ -44,6 +44,15 @@ public interface IDatapadPrintService
     /// reports <see cref="DatapadOutcome.PrintIdInUse"/>.
     /// </summary>
     Task<DatapadResult<IReadOnlyList<DatapadCard>>> PrintLinesAsync(Guid printId, IReadOnlyList<PrintLine> lines, Guid larpEventId,
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Creates a new empty datapad for each workbench product that makes one, prints its card, and marks the products as
+    /// printed, in the requested order; all or nothing (SPEC-72). An archived item still prints, because the player already
+    /// paid for it. Sending the same <paramref name="printId"/> again with the same products returns the cards already
+    /// made; with different ones it reports <see cref="DatapadOutcome.PrintIdInUse"/>.
+    /// </summary>
+    Task<DatapadResult<IReadOnlyList<DatapadCard>>> PrintProductsAsync(Guid printId, IReadOnlyList<Guid> productIds,
         CancellationToken cancellationToken = default);
 
     /// <summary>The cards <see cref="PrintLinesAsync"/> would make, with <see cref="SampleQrCode"/>. Saves nothing.</summary>

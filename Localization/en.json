@@ -916,6 +916,8 @@
   "items.expiresOn": "Expires on",
   "items.components": "Components",
   "items.recipeLevel": "Recipe level",
+  "items.makesEmptyDatapad": "Makes an empty datapad",
+  "items.makesEmptyDatapadHelp": "When a player makes this item at the workbench, a new empty datapad is created and its card is printed.",
   "items.component": "Component",
   "items.quantity": "Quantity",
   "items.clonedFrom": "Cloned from",

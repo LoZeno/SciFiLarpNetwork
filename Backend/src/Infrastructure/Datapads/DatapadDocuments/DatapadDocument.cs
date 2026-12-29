@@ -1,4 +1,5 @@
 using SciFiLarpNetwork.Backend.Domain.ContentTrees;
+using SciFiLarpNetwork.Backend.Domain.Events.DatapadEvents;
 
 namespace SciFiLarpNetwork.Backend.Infrastructure.Datapads.DatapadDocuments;
 
@@ -36,4 +37,12 @@ public sealed record DatapadDocument(
 
     /// <summary>The datapad stream version, set by Marten for aggregate projection documents.</summary>
     public long Version { get; set; }
+
+    /// <summary>A new datapad, before the projection works out its search text.</summary>
+    internal static DatapadDocument New(DatapadCreated created, long version) =>
+        new(created.DatapadId, created.Name, created.NormalizedName, created.Description, created.AccessCode,
+            created.HackingDifficulty, [], [], [], string.Empty, IsArchived: false, version)
+        {
+            IsReadWrite = created.IsReadWrite
+        };
 }

@@ -1,6 +1,7 @@
 using JasperFx.Events;
 using Marten;
 using SciFiLarpNetwork.Backend.Application.Copies;
+using SciFiLarpNetwork.Backend.Domain.Copies;
 using SciFiLarpNetwork.Backend.Domain.Events.CopyEvents;
 using SciFiLarpNetwork.Backend.Domain.Events.WorkbenchEvents;
 using SciFiLarpNetwork.Backend.Domain.Workbenches;
@@ -100,8 +101,10 @@ internal sealed class CopyPrinter<TSubject, TRefusal>(
     /// Prints one card for each workbench product and marks the products as printed, all or nothing. A product whose
     /// subject was archived still prints, because the player already paid for it (WEBFORM-23).
     /// </summary>
+    /// <param name="createSubjects">Creates the subjects of the cards with the print; <see langword="null"/> when the cards
+    /// are those of what was made.</param>
     public async Task<PrintOutcome<TSubject, TRefusal>> PrintProductsAsync(Guid printId, IReadOnlyList<Guid> productIds,
-        CancellationToken cancellationToken)
+        ProductSubjectCreation<TSubject>? createSubjects, CancellationToken cancellationToken)
     {
         if (printId == Guid.Empty)
         {
@@ -117,7 +120,7 @@ internal sealed class CopyPrinter<TSubject, TRefusal>(
 
         for (var attempt = 0; attempt < ProductAttempts; attempt++)
         {
-            if (await TryPrintProductsAsync(printId, products, cancellationToken) is { } outcome)
+            if (await TryPrintProductsAsync(printId, products, createSubjects ?? LoadMadeSubjectsAsync, cancellationToken) is { } outcome)
             {
                 return outcome;
             }
@@ -128,7 +131,7 @@ internal sealed class CopyPrinter<TSubject, TRefusal>(
 
     /// <returns><see langword="null"/> when another change was saved first and nothing was written.</returns>
     private async Task<PrintOutcome<TSubject, TRefusal>?> TryPrintProductsAsync(Guid printId, Guid[] productIds,
-        CancellationToken cancellationToken)
+        ProductSubjectCreation<TSubject> subjectsOf, CancellationToken cancellationToken)
     {
         await using var session = sessions.OpenSession();
         if (await FindRepeatedProductsAsync(session, printId, productIds, cancellationToken) is { } repeated)
@@ -137,7 +140,7 @@ internal sealed class CopyPrinter<TSubject, TRefusal>(
         }
 
         var streams = await session.Events.FetchManyForWriting<WorkbenchProductDocument>(productIds, cancellationToken);
-        Guid[] unknown = [.. productIds.Where((_, index) => streams[index].Aggregate?.SubjectKind != rules.Kind)];
+        Guid[] unknown = [.. productIds.Where((_, index) => streams[index].Aggregate?.CardKind != rules.Kind)];
         if (unknown.Length > 0)
         {
             return PrintOutcome<TSubject, TRefusal>.Unknown(CopyOutcome.UnknownProducts, unknown);
@@ -153,8 +156,14 @@ internal sealed class CopyPrinter<TSubject, TRefusal>(
                     : CopyOutcome.ProductAlreadyPrinted);
         }
 
-        Guid[] subjectIds = [.. products.Select(product => product.SubjectId)];
         var now = timeProvider.GetUtcNow();
+        var subjects = await subjectsOf(session, products, now, cancellationToken);
+        if (rules.RefuseExisting([.. subjects]) is { } refusal)
+        {
+            return PrintOutcome<TSubject, TRefusal>.Refused(refusal);
+        }
+
+        Guid[] subjectIds = [.. subjects.Select(rules.SubjectId)];
         Guid[] copyIds = [.. products.Select(_ => Guid.NewGuid())];
         session.Events.StartStream<PrintDocument>(printId, new PrintCreated(
             printId, rules.Kind, subjectIds, CopiesPerSubject: 1, copyIds, now, ProductIds: productIds));
@@ -162,24 +171,24 @@ internal sealed class CopyPrinter<TSubject, TRefusal>(
         {
             session.Events.StartStream<CopyDocument>(copyIds[index],
                 new CopyPrinted(copyIds[index], rules.Kind, subjectIds[index], printId, now));
-            streams[index].AppendOne(new WorkbenchProductPrinted(productIds[index], printId, copyIds[index], now));
+            streams[index].AppendOne(new WorkbenchProductPrinted(productIds[index], printId, copyIds[index],
+                rules.Kind == CopySubjectKind.Datapad ? subjectIds[index] : null, now));
         }
 
-        var cards = await ExistingCardsAsync(session,
-            [.. subjectIds.Select((subjectId, index) => (subjectId, CopyCodes.Format(copyIds[index])))], cancellationToken);
-        if (cards.Cards is null)
-        {
-            return cards;
-        }
+        return await session.TrySaveFirstAsync(cancellationToken)
+            ? PrintOutcome<TSubject, TRefusal>.Printed(
+                [.. subjects.Select((subject, index) => new PrintedCard<TSubject>(subject, CopyCodes.Format(copyIds[index])))])
+            : null;
+    }
 
-        try
-        {
-            return await session.TrySaveChangesAsync(cancellationToken) ? cards : null;
-        }
-        catch (ExistingStreamIdCollisionException)
-        {
-            return null;
-        }
+    /// <summary>What was made, for the products whose cards show it.</summary>
+    private async Task<IReadOnlyList<TSubject>> LoadMadeSubjectsAsync(IDocumentSession session,
+        IReadOnlyList<WorkbenchProductDocument> products, DateTimeOffset now, CancellationToken cancellationToken)
+    {
+        var subjects = (await session.LoadManyAsync<TSubject>(
+                cancellationToken, [.. products.Select(product => product.SubjectId).Distinct()]))
+            .ToDictionary(rules.SubjectId);
+        return [.. products.Select(product => subjects[product.SubjectId])];
     }
 
     /// <returns>The answer to a print identifier used before, or <see langword="null"/> when it is new.</returns>

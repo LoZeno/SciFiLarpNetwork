@@ -937,7 +937,7 @@ public sealed class CardTemplatesApiTests(AdministratorAuthenticationFactory fac
         var typeId = await CreateCatalogEntryAsync(client, token, "/local/api/v1/item-types", "itemTypeId");
         var rarityId = await CreateCatalogEntryAsync(client, token, "/local/api/v1/rarities", "rarityId");
         using var item = await AdministratorAuthenticationFactory.SendAuthorizedJsonAsync(client, HttpMethod.Post, ItemsPath, token,
-            new { name = "Medkit", itemTypeId = typeId, rarityId, cost = 25, recipeLevel = 0 });
+            new { name = "Medkit", itemTypeId = typeId, rarityId, cost = 25, recipeLevel = 0, makesEmptyDatapad = false });
         return (await JsonAsync(item)).GetProperty("properties").GetProperty("itemId").GetGuid();
     }
 

@@ -2,6 +2,7 @@ using SciFiLarpNetwork.Backend.Api.CharacterCards;
 using SciFiLarpNetwork.Backend.Api.Items;
 using SciFiLarpNetwork.Backend.Api.News;
 using SciFiLarpNetwork.Backend.Api.Skills;
+using SciFiLarpNetwork.Backend.Api.WorkbenchProducts;
 using SciFiLarpNetwork.Backend.Application.Datapads;
 
 namespace SciFiLarpNetwork.Backend.Api.Datapads;
@@ -76,6 +77,10 @@ public static class DatapadErrors
             DatapadOutcome.InvalidPrintId => BadRequest(ItemErrors.InvalidPrintId),
             DatapadOutcome.NoCopiesSelected => BadRequest(ItemErrors.NoCopiesSelected),
             DatapadOutcome.UnknownCopies => BadRequest(ItemErrors.UnknownCopies),
+            DatapadOutcome.UnknownProducts => BadRequest(WorkbenchProductErrors.UnknownProducts),
+            DatapadOutcome.ProductAlreadyPrinted =>
+                Create(StatusCodes.Status409Conflict, WorkbenchProductErrors.ProductAlreadyPrinted),
+            DatapadOutcome.ProductCancelled => Create(StatusCodes.Status409Conflict, WorkbenchProductErrors.ProductCancelled),
             _ => throw new ArgumentOutOfRangeException(nameof(outcome), outcome, "A successful outcome is not an error.")
         };
 
@@ -87,6 +92,8 @@ public static class DatapadErrors
             { Outcome: DatapadOutcome.UnknownDatapads } => throw WithIds(UnknownDatapads, DatapadIdsErrorKey, result.UnknownIds),
             { Outcome: DatapadOutcome.UnknownCopies } =>
                 throw WithIds(ItemErrors.UnknownCopies, ItemErrors.CopyIdsErrorKey, result.UnknownIds),
+            { Outcome: DatapadOutcome.UnknownProducts } =>
+                throw WithIds(WorkbenchProductErrors.UnknownProducts, WorkbenchProductErrors.ProductIdsErrorKey, result.UnknownIds),
             _ => throw ToApiException(result.Outcome)
         };
 

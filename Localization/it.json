@@ -916,6 +916,8 @@
   "items.expiresOn": "Scade il",
   "items.components": "Componenti",
   "items.recipeLevel": "Livello ricetta",
+  "items.makesEmptyDatapad": "Crea un datapad vuoto",
+  "items.makesEmptyDatapadHelp": "Quando un giocatore crea questo oggetto al banco, viene creato un nuovo datapad vuoto e ne viene stampato il cartellino.",
   "items.component": "Componente",
   "items.quantity": "Quantità",
   "items.clonedFrom": "Clonato da",

@@ -122,6 +122,7 @@ internal sealed class ItemService(AttributedSessionFactory sessions, TimeProvide
             components,
             recipeKey,
             RecipeLevels.ForRecipe(definition.RecipeLevel, components.Length > 0),
+            definition.MakesEmptyDatapad && components.Length > 0,
             source?.Id,
             now)];
         if (source?.ImageId is { } imageId &&
@@ -174,6 +175,7 @@ internal sealed class ItemService(AttributedSessionFactory sessions, TimeProvide
             definition.Charges,
             definition.ExpiresOn,
             RecipeLevels.ForRecipe(definition.RecipeLevel, current.Components.Length > 0),
+            definition.MakesEmptyDatapad && current.Components.Length > 0,
             timeProvider.GetUtcNow());
         if (SameDetails(current, changed))
         {
@@ -340,7 +342,8 @@ internal sealed class ItemService(AttributedSessionFactory sessions, TimeProvide
         current.Cost == changed.Cost &&
         current.Charges == changed.Charges &&
         current.ExpiresOn == changed.ExpiresOn &&
-        current.RecipeLevel == changed.RecipeLevel;
+        current.RecipeLevel == changed.RecipeLevel &&
+        current.MakesEmptyDatapad == changed.MakesEmptyDatapad;
 
     private static Task<bool> IsNameUsedAsync(IQuerySession session, string normalizedName, Guid itemId,
         CancellationToken cancellationToken) =>

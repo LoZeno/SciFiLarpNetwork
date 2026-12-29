@@ -18,6 +18,9 @@ internal static class DatapadCopyOutcomes
             CopyOutcome.UnknownSubjects => DatapadOutcome.UnknownDatapads,
             CopyOutcome.NoCopiesSelected => DatapadOutcome.NoCopiesSelected,
             CopyOutcome.UnknownCopies => DatapadOutcome.UnknownCopies,
+            CopyOutcome.UnknownProducts => DatapadOutcome.UnknownProducts,
+            CopyOutcome.ProductAlreadyPrinted => DatapadOutcome.ProductAlreadyPrinted,
+            CopyOutcome.ProductCancelled => DatapadOutcome.ProductCancelled,
             _ => throw new ArgumentOutOfRangeException(nameof(outcome), outcome, null)
         };
 }

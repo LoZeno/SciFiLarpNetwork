@@ -70,7 +70,7 @@ internal static class WorkbenchCompletion
             var productId = Guid.NewGuid();
             session.Events.StartStream<WorkbenchProductDocument>(productId, new WorkbenchProductMade(
                 productId, attempt.Id, attempt.CharacterId, attempt.Workbench, attempt.ProductKind!.Value,
-                attempt.ProductSubjectId!.Value, PickupCodes.Create(), now));
+                attempt.ProductSubjectId!.Value, attempt.MakesEmptyDatapad, PickupCodes.Create(), now));
             return productId;
         }
     }

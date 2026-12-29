@@ -148,7 +148,7 @@ internal sealed class WorkbenchService(
             .MatchAsync(session, workbench, subjectIds, level, cancellationToken);
         var waitSeconds = workbench.WaitSeconds((await waitTimes.GetAsync(cancellationToken)).Values);
         var started = new WorkbenchAttemptStarted(Guid.NewGuid(), characterId, workbench.Workbench, [.. cardIds], mix.Match,
-            mix.ProductKind, mix.ProductSubjectId, mix.RecipeLevel, level, waitSeconds, usesUp, now);
+            mix.ProductKind, mix.ProductSubjectId, mix.RecipeLevel, mix.MakesEmptyDatapad, level, waitSeconds, usesUp, now);
         stream.AppendOne(started);
         requests.SaveResult(session, request, new SavedClientRequest(started.AttemptId, RecordVersion: 1));
         return await session.TrySaveFirstAsync(cancellationToken)

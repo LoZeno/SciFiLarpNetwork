@@ -24,7 +24,7 @@ internal sealed class ItemWorkbenchCatalog : IWorkbenchCatalog
             .FirstOrDefaultAsync(item => item.RecipeKey == recipeKey, cancellationToken);
         return product is null || product.IsArchived
             ? WorkbenchMix.Nothing
-            : WorkbenchMix.Of(CopySubjectKind.Item, product.Id, product.RecipeLevel, characterLevel);
+            : WorkbenchMix.Of(CopySubjectKind.Item, product.Id, product.RecipeLevel, characterLevel, product.MakesEmptyDatapad);
     }
 
     public async Task<bool> CanStillBeMadeAsync(IDocumentSession session, Guid subjectId, CancellationToken cancellationToken)
