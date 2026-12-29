@@ -154,7 +154,7 @@ The current backend exposes only API discovery roots, so the shell displays the 
 
 `HackingAccessPage` (`src/breaches/`) is a screen before sign-in until the hacker has said who they are, and then has the frame of the signed-in pages (`SignedInScreen`) with **Leave** in the bar and no Navigation pane ([SPEC-68](../specifications/SPEC-68-network-breach.md)).
 
-- `useHackingSession` reads the session every 30 seconds, also in the background, because the server ends it after 2 minutes of silence. A lost request changes nothing.
+- `useHackingSession` reads the session every 30 seconds, also in the background, because the server ends it after 2 minutes of silence. A lost request changes nothing on the page and is repeated after 5 seconds, because browsers slow the regular reads of a hidden tab down to one a minute.
 - A closed connection shows “The connection was closed.” with a link to the sign-in screen. The page never opens that screen by itself, because that would sign out a character who signed in on the device meanwhile, in another tab.
 - **Leave** goes through `useLeave`, so it asks during a challenge and with unsaved text. A form or a challenge inside the breach needs nothing more than `useUnsavedText` or `HackingChallengeLayer`.
 - `BreachedNetworkPage` holds the places inside the breach. Give each request `isLostAccess`, which closes the page when the connection is over.

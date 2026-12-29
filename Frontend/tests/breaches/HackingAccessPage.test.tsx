@@ -420,6 +420,17 @@ describe('Connection', () => {
     expect(headings()).toContain('Nodes');
   });
 
+  it('is tried again soon after a lost request, because a hidden tab is slow to ask again', async () => {
+    const { breaches } = await openBreached();
+    breaches.interrupt('GET /hacking-session', 'requestLost');
+    await pass(30_000);
+    const before = breaches.contactCount;
+
+    await pass(10_000);
+
+    expect(breaches.contactCount).toBe(before + 1);
+  });
+
   it.each([
     ['en', closed],
     ['it', 'La connessione è stata chiusa.'],
