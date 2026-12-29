@@ -631,6 +631,19 @@ describe('Datapads page (WEBFORM-17, WEBFORM-18)', () => {
       expect(await screen.findByText('Empty the folder before removing it.')).toBeTruthy();
     });
 
+    it('shows what was put in the folder meanwhile after the refusal is closed', async () => {
+      const { datapads } = await openedPage({ isReadWrite: true, items: [datapadFolder()] });
+      await press('Reports');
+      datapads.change("Captain's log", {
+        items: [datapadFolder(), datapadFile({ parentFolderId: 'folder-reports' })],
+      });
+      await deleteFolder();
+      await screen.findByText('Empty the folder before removing it.');
+      await press('Cancel');
+
+      await waitFor(async () => expect(await rows()).toEqual(['Reports', 'Day one']));
+    });
+
     it.each([
       ['a file', deleteFileRoute, deleteOpenFile, ['Reports']],
       ['a folder', deleteFolderRoute, deleteFolder, ['Day one']],

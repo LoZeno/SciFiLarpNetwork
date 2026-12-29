@@ -16,6 +16,9 @@ const outdatedCodes: readonly string[] = [
   'errors.notFound',
 ];
 
+/** The folder may have been filled since it was read, so the tree behind the question may be old. */
+const folderNotEmptyCode = 'errors.datapadFolderNotEmpty';
+
 /** Asks before it deletes a folder or file, because players cannot bring it back. */
 export function DatapadItemDeletion({
   open,
@@ -56,10 +59,15 @@ export function DatapadItemDeletion({
   }
 
   function cancel() {
-    if (!deleting) {
-      setFailure(null);
-      onCancel();
+    if (deleting) {
+      return;
     }
+    if (failure === folderNotEmptyCode) {
+      onReload();
+      return;
+    }
+    setFailure(null);
+    onCancel();
   }
 
   const isOutdated = failure !== null && outdatedCodes.includes(failure);
