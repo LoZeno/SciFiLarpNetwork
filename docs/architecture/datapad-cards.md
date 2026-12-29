@@ -13,6 +13,7 @@ Cards print with the datapad-card template in use: the one an administrator uplo
 1. The datapad collection advertises `print-datapad-cards`, `reprint-datapad-cards` and `reprint-datapad-print` to administrators, and `preview-datapad-cards` to readers and administrators (see the [Siren API profile](siren-api-profile.md)).
 2. `IDatapadPrintService` collects the cards: a print creates the copies first, a reprint reads existing copies, and a preview uses the sample QR code `00000000000000000000000000000000`. Archived datapads cannot be printed or previewed (`errors.datapadArchived`); their existing copies can be reprinted.
 3. A print carries a `printId` chosen by the client. Sending the same print again returns the copies already made instead of making more; the same `printId` with other datapads or another count is refused with `errors.datapadPrintIdInUse`.
+   The **Workbench products** screen makes datapad cards too: `PrintProductsAsync` creates one new datapad and one copy for each product, in the transaction that marks the products as printed ([SPEC-72](../specifications/SPEC-72-workbench-datapads.md)).
 4. The renderer writes `cards.json` and runs Typst with the template in use. The QR image is drawn by the backend (QRCoder) as SVG.
 
 ## The `cards.json` data

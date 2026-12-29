@@ -97,7 +97,7 @@ Approved with the user on 2026-12-18, during the backlog grooming before Phase F
   - The list is reloaded once after a reconnect.
   - States are **Waiting**, **Printed**, **Handed over** and **Cancelled** (Italian: **Annullato**).
   - A **pickup code** search finds the one Waiting or Printed product with that code, whatever the list shows, so a game master types the player's code and goes straight to the product.
-- **Print cards** prints the selected waiting products through the normal print flow of [SPEC-34](../../SPEC-34-shared-copies-and-printing.md), one card each; items and substances print separately, as their cards differ.
+- **Print cards** prints the selected waiting products through the normal print flow of [SPEC-34](../../SPEC-34-shared-copies-and-printing.md), one card each; items, substances and datapads ([SPEC-72](../../SPEC-72-workbench-datapads.md)) print separately, as their cards differ. The list shows which of the three a product is, under **Kind** (Italian: **Tipo**).
   - The products become **Printed** and link to their new copies.
   - Creating the copies and the change to Printed happen in one transaction with optimistic concurrency: if any selected product is already Printed or Handed over, the whole print is refused with `errors.productAlreadyPrinted`: “One of these products is already printed. Reload the list.” (Italian “Uno di questi prodotti è già stato stampato. Ricarica l'elenco.”), unless it repeats the same print identifier.
   - The print records the identifiers of its products, in the order of its copies, so each product has its own card even when two products are the same item. It can hold several products of one item beside products of others, with no event.
