@@ -71,6 +71,60 @@ public sealed class ContentTreeEncryptionTests
     }
 
     [Theory]
+    [InlineData(3)]
+    [InlineData(4)]
+    public void LockedFileStaysLockedWhenItsFolderIsRaisedToALevelTheCharacterGave(int folderLevel)
+    {
+        ContentLevelChange[] changes = [.. LockedMemoInEncryptedPad(), new(5, Folder, null, folderLevel)];
+
+        Assert.Equal([Pad, Folder], OpenTo(Vex, changes));
+    }
+
+    [Fact]
+    public void LockedFileStaysLockedInALaterFolderThatOpensByTheLevelTheCharacterGave()
+    {
+        var later = Guid.NewGuid();
+        ContentLevelChange[] changes = [.. LockedMemoInEncryptedPad(), new(5, later, null, 3), new(6, Memo, later, 3)];
+
+        Assert.DoesNotContain(Memo, OpenTo(Vex, changes));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void LockedFileInARaisedFolderStaysLockedAfterAnotherEncryption(bool isFolderEncrypted)
+    {
+        var encrypted = isFolderEncrypted
+            ? Encrypted(6, Folder, null, 5, Vex, Folder)
+            : Encrypted(6, Pad, null, 5, Vex, Pad, Folder);
+        ContentLevelChange[] changes = [.. LockedMemoInEncryptedPad(), new(5, Folder, null, 3), encrypted];
+
+        Assert.DoesNotContain(Memo, OpenTo(Vex, changes));
+    }
+
+    [Fact]
+    public void LockedFileInARaisedFolderOpensByItsOwnHack()
+    {
+        ContentLevelChange[] changes = [.. LockedMemoInEncryptedPad(), new(5, Folder, null, 3)];
+
+        Assert.Contains(Memo, OpenTo(Vex, changes, new ContentNodeHack(Memo, 5)));
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void LockedFileLoweredToTheLevelOfAHackedFolderOpensAlsoWhenThatHackHasEnded(bool hackLasts)
+    {
+        ContentLevelChange[] changes =
+        [
+            new(1, Pad, null, 0), new(2, Folder, null, 3), new(3, Memo, Folder, 5), Encrypted(4, Pad, null, 6, Vex, Pad, Folder),
+            new(5, Memo, Folder, 3)
+        ];
+
+        Assert.Contains(Memo, OpenTo(Vex, changes, hackLasts ? [new ContentNodeHack(Folder, 3)] : []));
+    }
+
+    [Theory]
     [InlineData(0, true)]
     [InlineData(4, true)]
     [InlineData(5, false)]
@@ -171,6 +225,10 @@ public sealed class ContentTreeEncryptionTests
     /// <summary>A level 3 folder with a level 2 file, locked for Vex in the tree Vex then encrypts at level 4.</summary>
     private static ContentLevelChange[] LockedFolderInEncryptedPad() =>
         [new(1, Pad, null, 0), new(2, Folder, null, 3), new(3, Memo, Folder, 2), Encrypted(4, Pad, null, 4, Vex, Pad)];
+
+    /// <summary>A level 3 file in an open folder, locked for Vex in the tree Vex then encrypts at level 4.</summary>
+    private static ContentLevelChange[] LockedMemoInEncryptedPad() =>
+        [new(1, Pad, null, 0), new(2, Folder, null, 0), new(3, Memo, Folder, 3), Encrypted(4, Pad, null, 4, Vex, Pad, Folder)];
 
     private static ContentLevelChange[] EncryptedMemo() =>
         [new(1, Pad, null, 0), new(2, Memo, null, 0), Encrypted(3, Memo, null, 3, Vex, Memo)];

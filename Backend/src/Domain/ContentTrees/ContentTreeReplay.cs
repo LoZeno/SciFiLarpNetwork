@@ -8,6 +8,11 @@ internal sealed class ContentTreeReplay(Guid treeId, Guid characterId)
     /// <summary>What a hack or the character's own encryption opened. It waits while something above it is locked.</summary>
     private readonly HashSet<Guid> opened = [];
 
+    /// <summary>
+    /// The nodes the character got past without the help of a level they gave themselves: by a hack, or by the gate rule.
+    /// </summary>
+    private readonly HashSet<Guid> passed = [];
+
     /// <summary>The part of <see cref="opened"/> that the character's own encryptions keep open.</summary>
     private readonly HashSet<Guid> lasting = [];
 
@@ -28,6 +33,7 @@ internal sealed class ContentTreeReplay(Guid treeId, Guid characterId)
         if (nodes.ContainsKey(nodeId))
         {
             opened.Add(nodeId);
+            passed.Add(nodeId);
             KeepWhatIsOpen();
         }
     }
@@ -55,9 +61,12 @@ internal sealed class ContentTreeReplay(Guid treeId, Guid characterId)
     }
 
     /// <returns>The tree itself and every node whose parent is open to the character.</returns>
-    public Dictionary<Guid, ContentNodeAccess> Reach()
+    public Dictionary<Guid, ContentNodeAccess> Reach() =>
+        ReachNodes().ToDictionary(node => node.Key, node => node.Value.Access);
+
+    private Dictionary<Guid, (ContentNodeAccess Access, bool IsPassed)> ReachNodes()
     {
-        var reached = new Dictionary<Guid, ContentNodeAccess>();
+        var reached = new Dictionary<Guid, (ContentNodeAccess Access, bool IsPassed)>();
         if (!nodes.TryGetValue(treeId, out var tree))
         {
             return reached;
@@ -65,25 +74,27 @@ internal sealed class ContentTreeReplay(Guid treeId, Guid characterId)
 
         var lockedIds = stillLocked.Select(locked => locked.NodeId).ToHashSet();
         var children = nodes.Values.Where(node => node.NodeId != treeId).ToLookup(node => node.ParentId);
-        var pending = new Queue<(Guid? FolderId, int EffectiveLevel, int LevelWithoutEncryption)>();
-        reached[treeId] = new ContentNodeAccess(tree.Level == 0 || opened.Contains(treeId), tree.Level, tree.Level);
-        if (reached[treeId].IsOpen)
+        var pending = new Queue<(Guid? FolderId, int EffectiveLevel, int PassedLevel)>();
+        var isTreeOpen = tree.Level == 0 || opened.Contains(treeId);
+        reached[treeId] = (new ContentNodeAccess(isTreeOpen, tree.Level, tree.Level), isTreeOpen && IsPassed(tree, 0));
+        if (isTreeOpen)
         {
-            pending.Enqueue((null, tree.Level, LevelWithoutEncryption(tree)));
+            pending.Enqueue((null, tree.Level, reached[treeId].IsPassed ? LevelWithoutEncryption(tree) : 0));
         }
 
         while (pending.TryDequeue(out var folder))
         {
             foreach (var child in children[folder.FolderId])
             {
-                var inherited = lockedIds.Contains(child.NodeId) ? folder.LevelWithoutEncryption : folder.EffectiveLevel;
+                var inherited = lockedIds.Contains(child.NodeId) ? folder.PassedLevel : folder.EffectiveLevel;
                 var access = new ContentNodeAccess(child.Level <= inherited || opened.Contains(child.NodeId), child.Level,
                     Math.Max(child.Level, folder.EffectiveLevel));
-                reached[child.NodeId] = access;
+                var isPassed = access.IsOpen && IsPassed(child, folder.PassedLevel);
+                reached[child.NodeId] = (access, isPassed);
                 if (access.IsOpen)
                 {
                     pending.Enqueue((child.NodeId, access.EffectiveLevel,
-                        Math.Max(LevelWithoutEncryption(child), folder.LevelWithoutEncryption)));
+                        isPassed ? Math.Max(LevelWithoutEncryption(child), folder.PassedLevel) : folder.PassedLevel));
                 }
             }
         }
@@ -91,8 +102,14 @@ internal sealed class ContentTreeReplay(Guid treeId, Guid characterId)
         return reached;
     }
 
+    private bool IsPassed(ContentLevelChange node, int passedLevel) =>
+        passed.Contains(node.NodeId) || LevelWithoutEncryption(node) <= passedLevel;
+
     private void ApplyOwnEncryption(ContentLevelChange change, ContentEncryption encryption)
     {
+        // A hack that has ended is not played again, so what was open then but is not now was hacked.
+        var openWithoutEndedHacks = OpenNodes();
+        passed.UnionWith(encryption.OpenNodeIds.Where(nodeId => !openWithoutEndedHacks.Contains(nodeId)));
         levelsBeforeEncryption[change.NodeId] = LevelWithoutEncryption(nodes[change.NodeId]);
         nodes[change.NodeId] = change;
         opened.UnionWith(encryption.OpenNodeIds);
@@ -149,6 +166,7 @@ internal sealed class ContentTreeReplay(Guid treeId, Guid characterId)
     private void Close(Guid nodeId)
     {
         opened.Remove(nodeId);
+        passed.Remove(nodeId);
         lasting.Remove(nodeId);
         levelsBeforeEncryption.Remove(nodeId);
     }
@@ -161,9 +179,14 @@ internal sealed class ContentTreeReplay(Guid treeId, Guid characterId)
     {
         if (opened.Count > 0)
         {
-            opened.UnionWith(Reach().Where(node => node.Value.IsOpen).Select(node => node.Key));
+            var reached = ReachNodes();
+            opened.UnionWith(reached.Where(node => node.Value.Access.IsOpen).Select(node => node.Key));
+            passed.UnionWith(reached.Where(node => node.Value.IsPassed).Select(node => node.Key));
         }
     }
+
+    private HashSet<Guid> OpenNodes() =>
+        [.. ReachNodes().Where(node => node.Value.Access.IsOpen).Select(node => node.Key)];
 
     private int LevelWithoutEncryption(ContentLevelChange node) =>
         levelsBeforeEncryption.GetValueOrDefault(node.NodeId, node.Level);
