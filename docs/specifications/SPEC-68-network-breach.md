@@ -112,6 +112,18 @@ A new breach starts from nothing: what was open before must be opened again. An 
 - It also builds the node rules on the server, as a query with no route or page, and the breach's media route with a test source. WEBFORM-16 adds the routes and the list of nodes; WEBFORM-11, WEBFORM-12 and WEBFORM-14 add what the media route serves.
 - Until later rows bring real ones, tests use a test target for a challenge inside the breach, and a test form for unsaved text.
 
+## Decided when it was built
+
+- Without a chosen datapad, a copy is refused with `errors.datapadNoLongerWorks`.
+- Choosing a datapad checks only its code. Whether it is read-write, not encrypted and not full is checked at each copy, because all three can change meanwhile.
+- A character who loses Access Hacking during a breach keeps it until it ends: it is no sign-in rule.
+- A node needs an Active character. The state of its player does not count.
+- A breach that ran out of contact has ended 2 minutes after the last contact, also when the server noticed it later.
+- **Show levels to hackers** also shows the level of the network, before its challenge.
+- The hacker presses **Start hacking** on the network's page, and then **Start** in the challenge panel, as for a datapad. The panel stays after a success until it is closed; the breached network is already behind it.
+- An ended breach shows its message with the link **Back to sign in**. The sign-in screen does not open by itself, because it would sign out a character who signed in on the device meanwhile, in another tab.
+- When a hacker enters another network in a second tab of the same browser, the first tab follows there.
+
 ## Acceptance criteria
 
 - A new and an existing network have level 1. Administrators can set 0, with the warning, and any higher number; readers only see it.
