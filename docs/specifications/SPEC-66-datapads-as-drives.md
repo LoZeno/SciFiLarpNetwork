@@ -67,7 +67,7 @@ Approved with the user on 2026-12-26.
 - The effective level is the highest level on the way to the item: the datapad's hacking difficulty, the folders above, and its own. The server keeps the one an item had when it was deleted.
 - A restore that lowers the level needs the level the administrator saw. When it has changed since, the server refuses with `errors.datapadRestoreLowersLevel` and the question is asked again with the new levels. Restoring an item that is already back is refused with `errors.concurrentChange`.
 - The Hacking log gets the kinds **Deleted** and **Restored**, for datapad folders and files. A restore names the administrator and has no network or device.
-- Events saved before this row do not say who deleted an item: such an item shows only when it was deleted.
+- Items deleted before this row can be restored too: on start, `DatapadRemovalBackfill` rebuilds their datapads from the events. When the events do not say who deleted an item, it shows only when it was deleted. Those old events do not name the item, so the Hacking log has no entry for them.
 
 ## Acceptance criteria
 

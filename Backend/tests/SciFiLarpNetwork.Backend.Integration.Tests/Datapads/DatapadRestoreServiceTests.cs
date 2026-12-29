@@ -1,11 +1,15 @@
 using System.Net;
 using Marten;
+using Marten.Events.Daemon.Coordination;
 using Microsoft.Extensions.DependencyInjection;
 using SciFiLarpNetwork.Backend.Application.Datapads;
 using SciFiLarpNetwork.Backend.Application.Media;
 using SciFiLarpNetwork.Backend.Domain.Events.DatapadEvents;
 using SciFiLarpNetwork.Backend.Domain.Hacking;
 using SciFiLarpNetwork.Backend.Domain.HackingLog;
+using SciFiLarpNetwork.Backend.Infrastructure.Datapads;
+using SciFiLarpNetwork.Backend.Infrastructure.Datapads.DatapadDocuments;
+using SciFiLarpNetwork.Backend.Infrastructure.HackingLog;
 using SciFiLarpNetwork.Backend.Tests.Integration.Api;
 using SciFiLarpNetwork.Backend.Tests.Integration.HackingLog;
 using SciFiLarpNetwork.Backend.Tests.Integration.News;
@@ -20,6 +24,8 @@ public sealed class DatapadRestoreServiceTests(AdministratorAuthenticationFactor
     private readonly DatapadTestData _data = new(factory);
 
     private static CancellationToken Token => DatapadTestData.Token;
+
+    private IDocumentStore Store => factory.Services.GetRequiredService<IDocumentStore>();
 
     private IDatapadRestoreService Restores => factory.Services.GetRequiredService<IDatapadRestoreService>();
 
@@ -307,6 +313,88 @@ public sealed class DatapadRestoreServiceTests(AdministratorAuthenticationFactor
         await new HackingLogTestData(factory).AssertHoldsNoneOfAsync("Meet at dawn", "ABC123");
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ItemRemovedBeforeRemovalsWereToldIsListedAfterAStart(bool isFolder)
+    {
+        var (datapad, itemId) = await RemovedAsync(isFolder);
+        var removed = await DeletedAsync(datapad, itemId);
+        await ForgetRemovalsAsync();
+
+        await StartAgainAsync();
+
+        Assert.Equal(removed, await DeletedAsync(datapad, itemId));
+    }
+
+    [Fact]
+    public async Task FileRemovedBeforeRemovalsWereToldIsRestoredWithItsTextAfterAStart()
+    {
+        var (datapad, fileId) = await RemovedAsync(isFolder: false);
+        await ForgetRemovalsAsync();
+        await StartAgainAsync();
+
+        await RestoreAsync(datapad, fileId);
+
+        Assert.Equal("Run.", (await _data.Tree.GetFileAsync(datapad.DatapadId, fileId, Token))!.Body);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task HackingLogIsRebuiltWithoutRemovalsThatDoNotNameTheItem(bool isFolder)
+    {
+        var (datapad, itemId) = await RemovedAsync(isFolder);
+        await ForgetRemovalNamesAsync();
+        await RestoreAsync(datapad, itemId);
+
+        await factory.Services.GetRequiredService<IProjectionCoordinator>().DaemonForMainDatabase()
+            .RebuildProjectionAsync<HackingLogProjection>(Token);
+
+        Assert.Equal([HackingLogEntryKind.ItemRestored],
+            (await new HackingLogTestData(factory).EntriesAsync()).Select(entry => entry.Kind));
+    }
+
+    private async Task<(DatapadDetails Datapad, Guid ItemId)> RemovedAsync(bool isFolder)
+    {
+        var datapad = await _data.DatapadAsync();
+        if (isFolder)
+        {
+            (datapad, var folderId) = await _data.FolderAsync(datapad);
+            return (await RemoveFolderAsync(datapad, folderId), folderId);
+        }
+
+        (datapad, var fileId) = await _data.FileAsync(datapad, DatapadTestData.File(body: "Run."));
+        return (await RemoveFileAsync(datapad, fileId), fileId);
+    }
+
+    private Task StartAgainAsync() => factory.Services.GetRequiredService<DatapadRemovalBackfill>().StartAsync(Token);
+
+    /// <summary>Leaves the stored datapads as they were before SPEC-66.</summary>
+    private Task ForgetRemovalsAsync()
+    {
+        var table = Store.Options.FindOrResolveDocumentType(typeof(DatapadDocument)).TableName.QualifiedName;
+        return RunSqlAsync($"""
+            update {table} set data = data || jsonb_build_object(
+                'Folders', (select coalesce(jsonb_agg(folder - 'Removal'), '[]') from jsonb_array_elements(data -> 'Folders') folder),
+                'Files', (select coalesce(jsonb_agg(file - 'Removal'), '[]') from jsonb_array_elements(data -> 'Files') file))
+            """);
+    }
+
+    /// <summary>Leaves the stored removal events as they were before SPEC-66.</summary>
+    private Task ForgetRemovalNamesAsync() =>
+        RunSqlAsync($"""
+            update {Store.Options.Events.DatabaseSchemaName}.mt_events set data = data - 'Name' - 'Title' - 'Player'
+            where type in ('datapad_folder_removed', 'datapad_file_removed')
+            """);
+
+    private async Task RunSqlAsync(string sql)
+    {
+        await using var session = Store.LightweightSession();
+        session.QueueSqlCommand(sql);
+        await session.SaveChangesAsync(Token);
+    }
+
     /// <summary>A file without a level of its own, deleted from a folder that was then deleted too.</summary>
     private async Task<(DatapadDetails Datapad, Guid FileId)> FileOfADeletedFolderAsync(int folderLevel)
     {
@@ -355,7 +443,7 @@ public sealed class DatapadRestoreServiceTests(AdministratorAuthenticationFactor
 
     private async Task<Type[]> EventsAsync(DatapadDetails datapad)
     {
-        await using var query = factory.Services.GetRequiredService<IDocumentStore>().QuerySession();
+        await using var query = Store.QuerySession();
         return [.. (await query.Events.FetchStreamAsync(datapad.DatapadId, token: Token)).Select(stored => stored.Data.GetType())];
     }
 }

@@ -304,6 +304,8 @@ public static class DependencyInjection
         services.AddHostedService<EventStoreSchemaInitializer>();
         services.AddSingleton<DeviceRegistrationBackfill>();
         services.AddHostedService(provider => provider.GetRequiredService<DeviceRegistrationBackfill>());
+        services.AddSingleton<DatapadRemovalBackfill>();
+        services.AddHostedService(provider => provider.GetRequiredService<DatapadRemovalBackfill>());
         services.AddSingleton<ClientRequestCleanup>();
         services.AddHostedService(provider => provider.GetRequiredService<ClientRequestCleanup>());
         services.AddSingleton(provider => new HackingChallengeSweep(

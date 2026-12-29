@@ -12,7 +12,10 @@ using SciFiLarpNetwork.Backend.Infrastructure.HackingLog.HackingLogDocuments;
 
 namespace SciFiLarpNetwork.Backend.Infrastructure.HackingLog;
 
-/// <summary>Writes one entry of the hacking log for each event that game masters should hear about.</summary>
+/// <summary>
+/// Writes one entry of the hacking log for each event that game masters should hear about. Removals stored before SPEC-66
+/// do not name what was removed, and the log had no entries for them then, so they get none.
+/// </summary>
 public partial class HackingLogProjection : EventProjection
 {
     public HackingLogProjection() => Options.DeleteViewTypeOnTeardown<HackingLogEntryDocument>();
@@ -54,10 +57,10 @@ public partial class HackingLogProjection : EventProjection
                 ChallengeId = hacked.ChallengeId,
                 Difficulty = hacked.Level
             },
-            DatapadFolderRemoved removed => ItemEntry(e, removed.OccurredAtUtc, HackingLogEntryKind.ItemDeleted,
-                HackingTarget.DatapadFolder, removed.FolderId, removed.Name, removed.DatapadId, removed.Player),
-            DatapadFileRemoved removed => ItemEntry(e, removed.OccurredAtUtc, HackingLogEntryKind.ItemDeleted,
-                HackingTarget.DatapadFile, removed.FileId, removed.Title, removed.DatapadId, removed.Player),
+            DatapadFolderRemoved { Name: { } name } removed => ItemEntry(e, removed.OccurredAtUtc,
+                HackingLogEntryKind.ItemDeleted, HackingTarget.DatapadFolder, removed.FolderId, name, removed.DatapadId, removed.Player),
+            DatapadFileRemoved { Title: { } title } removed => ItemEntry(e, removed.OccurredAtUtc,
+                HackingLogEntryKind.ItemDeleted, HackingTarget.DatapadFile, removed.FileId, title, removed.DatapadId, removed.Player),
             DatapadFolderRestored restored => ItemEntry(e, restored.OccurredAtUtc, HackingLogEntryKind.ItemRestored,
                 HackingTarget.DatapadFolder, restored.FolderId, restored.Name, restored.DatapadId, player: null),
             DatapadFileRestored restored => ItemEntry(e, restored.OccurredAtUtc, HackingLogEntryKind.ItemRestored,
