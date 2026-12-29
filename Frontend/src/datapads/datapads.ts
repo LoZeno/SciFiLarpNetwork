@@ -14,14 +14,18 @@ export interface DatapadReader {
   readonly maximumCodeLength: number;
 }
 
+export interface FolderRemoval {
+  readonly action: SirenAction;
+  /** The version the delete is based on. */
+  readonly version: number;
+}
+
 export interface DatapadFolder extends TreeFolder {
   readonly isLocked: boolean;
   /** The level of the lock, only when a hacker may know it. */
   readonly encryptionLevel?: number;
-  /** The version a delete is based on. */
-  readonly version: number;
   /** Offered for an open folder of a read-write datapad (SPEC-66). */
-  readonly remove: SirenAction | null;
+  readonly removal: FolderRemoval | null;
 }
 
 export interface DatapadFileSummary extends TreeFile {
@@ -145,23 +149,27 @@ export function readDatapadTree(entity: SirenEntity): DatapadTree {
 }
 
 function readFolder(entity: SirenEntity): readonly DatapadFolder[] {
-  const { folderId, name, version } = entity.properties ?? {};
+  const { folderId, name } = entity.properties ?? {};
   const placed = readPlaced(entity);
   return entity.class?.includes('datapad-folder') === true &&
     typeof folderId === 'string' &&
     typeof name === 'string' &&
-    typeof version === 'number' &&
     placed !== null
     ? [
         {
           folderId,
           name,
-          version,
-          remove: entity.actions?.find((action) => action.name === 'delete-datapad-folder') ?? null,
+          removal: readFolderRemoval(entity),
           ...placed,
         },
       ]
     : [];
+}
+
+function readFolderRemoval({ actions, properties }: SirenEntity): FolderRemoval | null {
+  const action = actions?.find(({ name }) => name === 'delete-datapad-folder');
+  const version = properties?.version;
+  return action !== undefined && typeof version === 'number' ? { action, version } : null;
 }
 
 function readFile(entity: SirenEntity): readonly DatapadFileSummary[] {

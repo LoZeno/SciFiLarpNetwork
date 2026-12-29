@@ -66,8 +66,8 @@ internal sealed class DatapadReaderResources(IApplicationText text, string pathB
                     Rel = [SirenRelations.DatapadFolder],
                     Class = ["datapad-folder"],
                     Properties = SirenJson.ToElement(folder),
-                    Actions = datapad.IsReadWrite && !folder.IsLocked
-                        ? [DeleteAction("delete-datapad-folder", FolderPath(datapad.OpeningId, folder.FolderId), folder.Version)]
+                    Actions = datapad.IsReadWrite && folder is { IsLocked: false, Version: { } version }
+                        ? [DeleteAction("delete-datapad-folder", FolderPath(datapad.OpeningId, folder.FolderId), version)]
                         : null
                 }),
                 .. datapad.Files.Select(file => new SirenSubEntity

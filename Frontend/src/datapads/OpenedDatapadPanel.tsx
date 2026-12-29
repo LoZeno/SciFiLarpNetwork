@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
 import type { ClientRequests } from '../api/clientRequests';
-import type { SirenAction } from '../api/siren';
 import { useLoad } from '../api/useLoad';
 import { withFolderToggled } from '../content/contentTree';
 import { ContentTreeView } from '../content/ContentTreeView';
@@ -16,7 +15,12 @@ import { FrontLayer } from '../signedIn/FrontLayer';
 import { useDeletionRequests, type DeletableItem } from './datapadDeletion';
 import { DatapadFileView } from './DatapadFileView';
 import { DatapadItemDeletion } from './DatapadItemDeletion';
-import { loadOpenedDatapad, type DatapadFolder, type OpenedDatapad } from './datapads';
+import {
+  loadOpenedDatapad,
+  type DatapadFolder,
+  type FolderRemoval,
+  type OpenedDatapad,
+} from './datapads';
 import type { OpenedDatapadView } from './openedDatapadView';
 import { ReadOnlyMark } from './ReadOnlyMark';
 
@@ -105,8 +109,8 @@ export function OpenedDatapadPanel({
     readAgain();
   }
 
-  function askToDelete({ folderId, name, version }: DatapadFolder, remove: SirenAction) {
-    setFolder({ itemId: folderId, name, version, remove });
+  function askToDelete({ folderId, name }: DatapadFolder, { action, version }: FolderRemoval) {
+    setFolder({ itemId: folderId, name, version, remove: action });
     setQuestion((count) => count + 1);
     setIsAsking(true);
   }
@@ -161,11 +165,11 @@ export function OpenedDatapadPanel({
               }
               onOpenFile={({ href }) => openFile(href)}
               renderFolderActions={(shown) => {
-                const { remove } = shown;
-                return remove === null ? null : (
+                const { removal } = shown;
+                return removal === null ? null : (
                   <HudButton
                     aria-label={t('datapadReader.deleteItem').replace('{0}', () => shown.name)}
-                    onClick={() => askToDelete(shown, remove)}
+                    onClick={() => askToDelete(shown, removal)}
                   >
                     {t('datapadReader.delete')}
                   </HudButton>

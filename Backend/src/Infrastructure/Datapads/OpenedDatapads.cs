@@ -19,15 +19,17 @@ internal static class OpenedDatapads
             [
                 .. datapad.Folders.Where(folder => access.Find(folder.Id) is not null).Select(folder => new OpenedDatapadFolder(
                     folder.Id, folder.ParentFolderId, folder.Name, IsLocked(folder.Id), LevelOf(folder.Id), folder.CreatedAtUtc,
-                    folder.Version))
+                    VersionOf(folder.Id, folder.Version)))
             ],
             [
                 .. datapad.Files.Where(file => access.Find(file.Id) is not null).Select(file => new OpenedDatapadFile(
                     file.Id, file.ParentFolderId, file.Title, IsLocked(file.Id), LevelOf(file.Id), file.CreatedAtUtc,
-                    file.Version))
+                    VersionOf(file.Id, file.Version)))
             ]);
 
         bool IsLocked(Guid itemId) => access.Find(itemId) is not { IsOpen: true };
+
+        long? VersionOf(Guid itemId, long version) => IsLocked(itemId) ? null : version;
 
         int? LevelOf(Guid itemId) => showLevels && access.Find(itemId) is { IsOpen: false } locked ? locked.Level : null;
     }

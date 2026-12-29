@@ -113,6 +113,32 @@ public sealed class OpenedDatapadApiTests(AdministratorAuthenticationFactory fac
     }
 
     [Theory]
+    [InlineData(0, true)]
+    [InlineData(1, false)]
+    public async Task OnlyAnOpenFolderTellsItsVersion(int encryptionLevel, bool isTold)
+    {
+        var kira = await data.Characters.SignedInAsync();
+        await data.Datapads.FolderAsync(await data.DatapadAsync(), encryptionLevel: encryptionLevel);
+
+        var folder = Assert.Single((await data.OpenedAsync(kira)).Entities());
+
+        Assert.Equal(isTold, folder.GetProperty("properties").TryGetProperty("version", out _));
+    }
+
+    [Theory]
+    [InlineData(0, true)]
+    [InlineData(1, false)]
+    public async Task OnlyAnOpenFileTellsItsVersion(int encryptionLevel, bool isTold)
+    {
+        var kira = await data.Characters.SignedInAsync();
+        await data.Datapads.FileAsync(await data.DatapadAsync(), DatapadTestData.File(encryptionLevel: encryptionLevel));
+
+        var file = Assert.Single((await data.OpenedAsync(kira)).Entities());
+
+        Assert.Equal(isTold, file.GetProperty("properties").TryGetProperty("version", out _));
+    }
+
+    [Theory]
     [MemberData(nameof(FileRequests))]
     public async Task FileOfAProtectedDatapadCanBeNeitherReadNorCopied(string method, string path)
     {

@@ -414,7 +414,7 @@ function openedResource(openingId: string, datapad: FakeDatapad) {
         parentFolderId: item.parentFolderId,
         isLocked: item.isLocked,
         createdAtUtc: item.createdAtUtc,
-        version: item.version ?? 1,
+        ...(item.isLocked ? {} : { version: item.version ?? 1 }),
       },
       ...(item.kind === 'folder' && !item.isLocked && datapad.isReadWrite === true
         ? {

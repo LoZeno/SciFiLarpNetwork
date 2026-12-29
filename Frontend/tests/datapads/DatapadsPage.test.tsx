@@ -573,6 +573,12 @@ describe('Datapads page (WEBFORM-17, WEBFORM-18)', () => {
       expect(screen.queryByRole('button', { name: /^Delete/ })).toBeNull();
     });
 
+    it('lists a locked folder', async () => {
+      await openedPage({ isReadWrite: true, items: [datapadFolder({ isLocked: true })] });
+
+      expect(await rows()).toEqual(['Reports']);
+    });
+
     it('offers no Delete for a locked folder', async () => {
       await openedPage({ isReadWrite: true, items: [datapadFolder({ isLocked: true })] });
 
