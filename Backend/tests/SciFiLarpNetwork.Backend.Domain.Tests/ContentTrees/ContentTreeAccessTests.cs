@@ -181,7 +181,7 @@ public sealed class ContentTreeAccessTests
     }
 
     private static IReadOnlyDictionary<Guid, ContentNodeAccess> Of(ContentLevelChange[] changes, params ContentNodeHack[] hacks) =>
-        ContentTreeAccess.Of(Pad, changes, hacks);
+        ContentTreeAccess.Of(Pad, characterId: Guid.NewGuid(), changes, hacks);
 
     private static Guid[] ReachedBy(ContentLevelChange[] changes, params ContentNodeHack[] hacks) =>
         [.. Of(changes, hacks).Keys];

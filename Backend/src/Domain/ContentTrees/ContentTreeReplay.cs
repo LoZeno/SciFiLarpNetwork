@@ -1,0 +1,188 @@
+namespace SciFiLarpNetwork.Backend.Domain.ContentTrees;
+
+/// <summary>The changes of a tree played again for one character, who may have hacked or encrypted some of its nodes.</summary>
+internal sealed class ContentTreeReplay(Guid treeId, Guid characterId)
+{
+    private readonly Dictionary<Guid, ContentLevelChange> nodes = [];
+
+    /// <summary>What a hack or the character's own encryption opened. It waits while something above it is locked.</summary>
+    private readonly HashSet<Guid> opened = [];
+
+    /// <summary>The part of <see cref="opened"/> that the character's own encryptions keep open.</summary>
+    private readonly HashSet<Guid> lasting = [];
+
+    /// <summary>The folder each removed node of <see cref="lasting"/> was in, where a restore gives the access back.</summary>
+    private readonly Dictionary<Guid, Guid?> removedLasting = [];
+
+    /// <summary>The level of a node the character encrypted, as it was before.</summary>
+    private readonly Dictionary<Guid, int> levelsBeforeEncryption = [];
+
+    /// <summary>
+    /// What was locked for the character inside something they encrypted. Its lock ignores the level they gave, so that
+    /// encrypting never takes the place of a hack.
+    /// </summary>
+    private readonly HashSet<(Guid NodeId, Guid EncryptedId)> stillLocked = [];
+
+    public void ApplyHack(Guid nodeId)
+    {
+        if (nodes.ContainsKey(nodeId))
+        {
+            opened.Add(nodeId);
+            KeepWhatIsOpen();
+        }
+    }
+
+    public void Apply(ContentLevelChange change)
+    {
+        if (change.Encryption is { } encryption && encryption.CharacterId == characterId)
+        {
+            ApplyOwnEncryption(change, encryption);
+        }
+        else if (change.IsRemoved)
+        {
+            Remove(change.NodeId);
+        }
+        else if (nodes.TryGetValue(change.NodeId, out var before))
+        {
+            Replace(before, change);
+        }
+        else
+        {
+            Add(change);
+        }
+
+        KeepWhatIsOpen();
+    }
+
+    /// <returns>The tree itself and every node whose parent is open to the character.</returns>
+    public Dictionary<Guid, ContentNodeAccess> Reach()
+    {
+        var reached = new Dictionary<Guid, ContentNodeAccess>();
+        if (!nodes.TryGetValue(treeId, out var tree))
+        {
+            return reached;
+        }
+
+        var lockedIds = stillLocked.Select(locked => locked.NodeId).ToHashSet();
+        var children = nodes.Values.Where(node => node.NodeId != treeId).ToLookup(node => node.ParentId);
+        var pending = new Queue<(Guid? FolderId, int EffectiveLevel, int LevelWithoutEncryption)>();
+        reached[treeId] = new ContentNodeAccess(tree.Level == 0 || opened.Contains(treeId), tree.Level, tree.Level);
+        if (reached[treeId].IsOpen)
+        {
+            pending.Enqueue((null, tree.Level, LevelWithoutEncryption(tree)));
+        }
+
+        while (pending.TryDequeue(out var folder))
+        {
+            foreach (var child in children[folder.FolderId])
+            {
+                var inherited = lockedIds.Contains(child.NodeId) ? folder.LevelWithoutEncryption : folder.EffectiveLevel;
+                var access = new ContentNodeAccess(child.Level <= inherited || opened.Contains(child.NodeId), child.Level,
+                    Math.Max(child.Level, folder.EffectiveLevel));
+                reached[child.NodeId] = access;
+                if (access.IsOpen)
+                {
+                    pending.Enqueue((child.NodeId, access.EffectiveLevel,
+                        Math.Max(LevelWithoutEncryption(child), folder.LevelWithoutEncryption)));
+                }
+            }
+        }
+
+        return reached;
+    }
+
+    private void ApplyOwnEncryption(ContentLevelChange change, ContentEncryption encryption)
+    {
+        levelsBeforeEncryption[change.NodeId] = LevelWithoutEncryption(nodes[change.NodeId]);
+        nodes[change.NodeId] = change;
+        opened.UnionWith(encryption.OpenNodeIds);
+        lasting.UnionWith(encryption.OpenNodeIds);
+        stillLocked.RemoveWhere(locked => encryption.OpenNodeIds.Contains(locked.NodeId));
+        stillLocked.UnionWith(nodes.Keys
+            .Where(nodeId => nodeId != change.NodeId && IsWithin(nodeId, change.NodeId)
+                && !encryption.OpenNodeIds.Contains(nodeId))
+            .Select(nodeId => (nodeId, change.NodeId)));
+    }
+
+    private void Remove(Guid nodeId)
+    {
+        if (lasting.Contains(nodeId))
+        {
+            removedLasting[nodeId] = nodes[nodeId].ParentId;
+        }
+
+        Close(nodeId);
+        stillLocked.RemoveWhere(locked => locked.NodeId == nodeId);
+        nodes.Remove(nodeId);
+    }
+
+    private void Add(ContentLevelChange change)
+    {
+        nodes[change.NodeId] = change;
+        if (removedLasting.Remove(change.NodeId, out var folderId) && folderId == change.ParentId)
+        {
+            opened.Add(change.NodeId);
+            lasting.Add(change.NodeId);
+        }
+    }
+
+    /// <summary>Closes a raised or moved node; what it holds stays opened and waits behind it.</summary>
+    private void Replace(ContentLevelChange before, ContentLevelChange change)
+    {
+        nodes[change.NodeId] = change;
+        var isMoved = change.ParentId != before.ParentId;
+        if (isMoved || change.Level > before.Level)
+        {
+            Close(change.NodeId);
+        }
+        else if (levelsBeforeEncryption.TryGetValue(change.NodeId, out var level))
+        {
+            levelsBeforeEncryption[change.NodeId] = Math.Min(level, change.Level);
+        }
+
+        if (isMoved)
+        {
+            stillLocked.RemoveWhere(locked => !IsWithin(locked.NodeId, locked.EncryptedId));
+        }
+    }
+
+    private void Close(Guid nodeId)
+    {
+        opened.Remove(nodeId);
+        lasting.Remove(nodeId);
+        levelsBeforeEncryption.Remove(nodeId);
+    }
+
+    /// <summary>
+    /// Records what is open now, so that a level lowered later above it does not close it. While nothing was opened only
+    /// unprotected nodes are open, and those need no record.
+    /// </summary>
+    private void KeepWhatIsOpen()
+    {
+        if (opened.Count > 0)
+        {
+            opened.UnionWith(Reach().Where(node => node.Value.IsOpen).Select(node => node.Key));
+        }
+    }
+
+    private int LevelWithoutEncryption(ContentLevelChange node) =>
+        levelsBeforeEncryption.GetValueOrDefault(node.NodeId, node.Level);
+
+    private bool IsWithin(Guid nodeId, Guid ancestorId)
+    {
+        if (ancestorId == treeId)
+        {
+            return nodes.ContainsKey(nodeId);
+        }
+
+        for (Guid? current = nodeId; current is { } id; current = nodes.GetValueOrDefault(id)?.ParentId)
+        {
+            if (id == ancestorId)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+}

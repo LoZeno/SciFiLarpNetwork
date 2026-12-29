@@ -65,6 +65,12 @@ public partial class HackingLogProjection : EventProjection
                 HackingTarget.DatapadFolder, restored.FolderId, restored.Name, restored.DatapadId, player: null),
             DatapadFileRestored restored => ItemEntry(e, restored.OccurredAtUtc, HackingLogEntryKind.ItemRestored,
                 HackingTarget.DatapadFile, restored.FileId, restored.Title, restored.DatapadId, player: null),
+            DatapadItemEncrypted encrypted => ItemEntry(e, encrypted.OccurredAtUtc, HackingLogEntryKind.ItemEncrypted,
+                encrypted.Target, encrypted.ItemId, encrypted.ItemName, encrypted.DatapadId, encrypted.Player) with
+            {
+                OldLevel = encrypted.PreviousLevel,
+                NewLevel = encrypted.Level
+            },
             _ => null
         };
 

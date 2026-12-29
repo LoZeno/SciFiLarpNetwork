@@ -5,4 +5,8 @@ namespace SciFiLarpNetwork.Backend.Domain.ContentTrees;
 /// <param name="NodeId">The folder or file, or the tree itself, whose level is that of its top.</param>
 /// <param name="ParentId">The folder holding the node; <see langword="null"/> at the top, and for the tree itself.</param>
 /// <param name="Level">The node's own level after the change.</param>
-public sealed record ContentLevelChange(long Version, Guid NodeId, Guid? ParentId, int Level, bool IsRemoved = false);
+public sealed record ContentLevelChange(long Version, Guid NodeId, Guid? ParentId, int Level, bool IsRemoved = false)
+{
+    /// <summary>Who gave the level, when a character encrypted the node; <see langword="null"/> for any other change.</summary>
+    public ContentEncryption? Encryption { get; init; }
+}

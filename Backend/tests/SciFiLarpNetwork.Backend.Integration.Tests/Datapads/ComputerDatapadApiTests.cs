@@ -37,8 +37,9 @@ public sealed class ComputerDatapadApiTests(AdministratorAuthenticationFactory f
 
     [Theory]
     [InlineData(new[] { GameFlag.AccessHacking }, new[] { "open-datapad" })]
-    [InlineData(new[] { GameFlag.AccessCybersecurity }, new[] { "open-encryption-request" })]
-    [InlineData(new[] { GameFlag.AccessHacking, GameFlag.AccessCybersecurity }, new[] { "open-encryption-request", "open-datapad" })]
+    [InlineData(new[] { GameFlag.AccessCybersecurity }, new[] { "open-encryption-request", "open-datapad-to-encrypt" })]
+    [InlineData(new[] { GameFlag.AccessHacking, GameFlag.AccessCybersecurity },
+        new[] { "open-encryption-request", "open-datapad-to-encrypt", "open-datapad" })]
     public async Task ScreenHasASectionForEachSkill(GameFlag[] gameFlags, string[] actions)
     {
         var kira = await _data.Challenges.SkilledAsync("Kira", gameFlags);

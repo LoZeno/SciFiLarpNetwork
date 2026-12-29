@@ -33,7 +33,8 @@ internal static class DatapadReads
 
         public async Task<DatapadAccess> LoadAccessAsync(Guid characterId, DatapadDocument datapad, DateTimeOffset now,
             CancellationToken cancellationToken) =>
-            new(datapad,
+            new(characterId,
+                datapad,
                 await session.LoadAsync<DatapadAccessDocument>(DatapadAccess.StreamId(characterId, datapad.Id),
                     cancellationToken),
                 now);

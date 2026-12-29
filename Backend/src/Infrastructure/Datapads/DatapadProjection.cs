@@ -3,6 +3,7 @@ using Marten.Events.Aggregation;
 using SciFiLarpNetwork.Backend.Domain.ContentTrees;
 using SciFiLarpNetwork.Backend.Domain.Datapads;
 using SciFiLarpNetwork.Backend.Domain.Events.DatapadEvents;
+using SciFiLarpNetwork.Backend.Domain.Hacking;
 using SciFiLarpNetwork.Backend.Domain.Skills;
 using SciFiLarpNetwork.Backend.Infrastructure.Datapads.DatapadDocuments;
 
@@ -29,6 +30,7 @@ public partial class DatapadProjection : SingleStreamProjection<DatapadDocument,
         IncludeType<DatapadFileEdited>();
         IncludeType<DatapadFileRemoved>();
         IncludeType<DatapadFileRestored>();
+        IncludeType<DatapadItemEncrypted>();
     }
 
     public override DatapadDocument? Evolve(DatapadDocument? snapshot, Guid id, IEvent e) =>
@@ -143,7 +145,25 @@ public partial class DatapadProjection : SingleStreamProjection<DatapadDocument,
                     Removal = null
                 })
             },
+            DatapadItemEncrypted encrypted when snapshot is not null => WithLevel(snapshot, encrypted, e.Version),
             _ => snapshot
+        };
+
+    private static DatapadDocument WithLevel(DatapadDocument datapad, DatapadItemEncrypted encrypted, long version) =>
+        encrypted.Target switch
+        {
+            HackingTarget.Datapad => datapad with { HackingDifficulty = encrypted.Level, DetailsVersion = version },
+            HackingTarget.DatapadFolder => datapad with
+            {
+                Folders = ReplaceFolder(datapad, encrypted.ItemId,
+                    folder => folder with { EncryptionLevel = encrypted.Level, Version = version })
+            },
+            HackingTarget.DatapadFile => datapad with
+            {
+                Files = ReplaceFile(datapad, encrypted.ItemId,
+                    file => file with { EncryptionLevel = encrypted.Level, Version = version })
+            },
+            _ => throw new InvalidOperationException($"{encrypted.Target} is not part of a datapad.")
         };
 
     private static StoredDatapadRemoval Removal(DatapadDocument before, ContentNode node, DatapadPlayer? player,

@@ -44,10 +44,12 @@ internal sealed class DatapadHackingTestData
     private DatapadTestData Datapads => Reader.Datapads;
 
     /// <summary>A datapad with one folder and one file in it.</summary>
-    public async Task<HackableDatapad> DatapadAsync(int difficulty, int folderLevel = 0, int fileLevel = 0)
+    public async Task<HackableDatapad> DatapadAsync(int difficulty, int folderLevel = 0, int fileLevel = 0,
+        bool isReadWrite = false)
     {
         var (datapad, folderId) = await Datapads.FolderAsync(
-            await Reader.DatapadAsync(difficulty), "Vault", encryptionLevel: folderLevel);
+            isReadWrite ? await Reader.ReadWriteAsync(difficulty) : await Reader.DatapadAsync(difficulty), "Vault",
+            encryptionLevel: folderLevel);
         (datapad, var fileId) = await Datapads.FileAsync(datapad,
             DatapadTestData.File(folderId, "Secret plan", "Meet at dawn.", fileLevel));
         return new HackableDatapad(datapad.DatapadId, folderId, fileId);
@@ -133,7 +135,25 @@ internal sealed class DatapadHackingTestData
         return response.StatusCode;
     }
 
-    private async Task<DatapadDetails> DetailsAsync(HackableDatapad datapad) =>
+    public async Task RemoveFileAsync(HackableDatapad datapad) =>
+        Succeeded(await Datapads.Tree.RemoveFileAsync(datapad.DatapadId, datapad.FileId,
+            DatapadTestData.FileOf(await DetailsAsync(datapad), datapad.FileId).Version, Token));
+
+    /// <summary>Removes the folder, which must be empty.</summary>
+    public async Task RemoveFolderAsync(HackableDatapad datapad) =>
+        Succeeded(await Datapads.Tree.RemoveFolderAsync(datapad.DatapadId, datapad.FolderId,
+            DatapadTestData.FolderOf(await DetailsAsync(datapad), datapad.FolderId).Version, Token));
+
+    /// <summary>Restores the removed file to its folder, or to the top when that is gone too.</summary>
+    public async Task RestoreFileAsync(HackableDatapad datapad)
+    {
+        var restores = _factory.Services.GetRequiredService<IDatapadRestoreService>();
+        var deleted = (await restores.GetDeletedItemsAsync(datapad.DatapadId, Token))!.Items
+            .Single(item => item.ItemId == datapad.FileId);
+        Succeeded(await restores.RestoreAsync(datapad.DatapadId, datapad.FileId, deleted.Version, confirmedLevel: null, Token));
+    }
+
+    public async Task<DatapadDetails> DetailsAsync(HackableDatapad datapad) =>
         (await Datapads.Datapads.GetDatapadAsync(datapad.DatapadId, Token))!;
 
     private static void Succeeded(DatapadResult<DatapadDetails> result) =>

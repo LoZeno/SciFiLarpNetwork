@@ -1,5 +1,6 @@
 using SciFiLarpNetwork.Backend.Api.Contacts;
 using SciFiLarpNetwork.Backend.Api.Datapads;
+using SciFiLarpNetwork.Backend.Api.Encryption;
 using SciFiLarpNetwork.Backend.Api.ScannedCards;
 using SciFiLarpNetwork.Backend.Api.Skills;
 using SciFiLarpNetwork.Backend.Application.Datapads;
@@ -32,6 +33,8 @@ public static class DatapadReaderErrors
             DatapadReaderOutcome.ReadOnly => Create(StatusCodes.Status409Conflict, DatapadReadOnly),
             DatapadReaderOutcome.ChangedSinceRead =>
                 Create(StatusCodes.Status409Conflict, ContactErrors.ChangedOnAnotherDevice),
+            DatapadReaderOutcome.LevelNotAllowed =>
+                Create(StatusCodes.Status403Forbidden, EncryptionErrors.LevelNotAllowed),
             DatapadReaderOutcome.FolderNotEmpty => Create(StatusCodes.Status409Conflict, DatapadErrors.FolderNotEmpty),
             DatapadReaderOutcome.InvalidRequestId => Create(StatusCodes.Status400BadRequest, ApiErrorCodes.Validation),
             DatapadReaderOutcome.RequestIdInUse => Create(StatusCodes.Status409Conflict, ContactErrors.RequestIdInUse),

@@ -283,6 +283,7 @@ public static class DependencyInjection
         services.AddSingleton<IDatapadReaderService, DatapadReaderService>();
         services.AddSingleton<IDatapadDeletionService, DatapadDeletionService>();
         services.AddSingleton<IDatapadHackingService, DatapadHackingService>();
+        services.AddSingleton<IDatapadEncryptionService, DatapadEncryptionService>();
         foreach (var kind in new[] { HackingTarget.Datapad, HackingTarget.DatapadFolder, HackingTarget.DatapadFile })
         {
             services.AddSingleton<IChallengeTarget>(provider => new DatapadChallengeTarget(kind,
@@ -819,6 +820,7 @@ public static class DependencyInjection
             options.Events.AddEventType<DatapadFileEdited>();
             options.Events.AddEventType<DatapadFileRemoved>();
             options.Events.AddEventType<DatapadFileRestored>();
+            options.Events.AddEventType<DatapadItemEncrypted>();
 
             // Datapad commands query this write model (unique names and access codes, a repeated creation, media in
             // use), and lists show a change right after it is saved.

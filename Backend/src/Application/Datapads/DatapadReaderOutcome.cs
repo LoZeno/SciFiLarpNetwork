@@ -28,6 +28,9 @@ public enum DatapadReaderOutcome
     /// <summary>The folder or file was changed or deleted since the player read it.</summary>
     ChangedSinceRead,
 
+    /// <summary>The character chose an encryption level above their own, or below the lowest (SPEC-67).</summary>
+    LevelNotAllowed,
+
     /// <summary>The folder still holds folders or files.</summary>
     FolderNotEmpty,
 

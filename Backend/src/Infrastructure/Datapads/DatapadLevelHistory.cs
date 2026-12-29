@@ -26,15 +26,15 @@ internal static class DatapadLevelHistory
     public static ContentLevelChange[] After(DatapadDocument? before, IEvent e)
     {
         ContentLevelChange[] changes = before is null ? [] : Of(before);
-        return ChangeOf(e) is { } change && !IsKnown(changes, change) ? [.. changes, change] : changes;
+        return ChangeOf(before, e) is { } change && !IsKnown(changes, change) ? [.. changes, change] : changes;
     }
 
     /// <summary>Whether the node already has this level and place, as after a new name or text.</summary>
     private static bool IsKnown(ContentLevelChange[] changes, ContentLevelChange change) =>
         changes.LastOrDefault(known => known.NodeId == change.NodeId) is { } last
-        && last with { Version = change.Version } == change;
+        && last with { Version = change.Version, Encryption = change.Encryption } == change;
 
-    private static ContentLevelChange? ChangeOf(IEvent e) =>
+    private static ContentLevelChange? ChangeOf(DatapadDocument? before, IEvent e) =>
         e.Data switch
         {
             DatapadCreated created => new ContentLevelChange(e.Version, created.DatapadId, null, created.HackingDifficulty),
@@ -54,6 +54,16 @@ internal static class DatapadLevelHistory
             DatapadFileRemoved removed => new ContentLevelChange(e.Version, removed.FileId, null, 0, IsRemoved: true),
             DatapadFileRestored restored =>
                 new ContentLevelChange(e.Version, restored.FileId, restored.ParentFolderId, restored.EncryptionLevel),
+            DatapadItemEncrypted encrypted =>
+                new ContentLevelChange(e.Version, encrypted.ItemId, ParentOf(before, encrypted.ItemId), encrypted.Level)
+                {
+                    Encryption = new ContentEncryption(encrypted.Player.CharacterId, encrypted.OpenItemIds)
+                },
             _ => null
         };
+
+    private static Guid? ParentOf(DatapadDocument? datapad, Guid itemId) =>
+        datapad is null
+            ? null
+            : DatapadTrees.CurrentNodes(datapad).FirstOrDefault(node => node.Id == itemId)?.ParentId;
 }

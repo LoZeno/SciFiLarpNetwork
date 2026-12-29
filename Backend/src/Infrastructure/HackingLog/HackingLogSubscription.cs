@@ -31,6 +31,7 @@ internal sealed partial class HackingLogSubscription : SubscriptionBase
         IncludeType<DatapadFileRemoved>();
         IncludeType<DatapadFolderRestored>();
         IncludeType<DatapadFileRestored>();
+        IncludeType<DatapadItemEncrypted>();
         Options.SubscribeFromPresent();
     }
 
