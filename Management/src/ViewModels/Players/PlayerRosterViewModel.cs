@@ -45,6 +45,7 @@ public sealed class PlayerRosterViewModel : ScreenViewModel
     private bool _isCharacterSearchActive;
     private int _playerLoadGeneration;
     private int _characterLoadGeneration;
+    private IReadOnlyDictionary<Guid, string> _networkCodes = new Dictionary<Guid, string>();
 
     public PlayerRosterViewModel(
         IManagementApiClient apiClient,
@@ -386,14 +387,17 @@ public sealed class PlayerRosterViewModel : ScreenViewModel
             }));
         }
 
+        var canWrite = collection.FindAction("create-player") is not null;
+        var networkCodes = canWrite ? _networkCodes : await LoadNetworkCodesAsync(collection);
         if (generation != _playerLoadGeneration)
         {
             return;
         }
 
         _players = collection;
+        _networkCodes = networkCodes;
         IsLoaded = true;
-        CanWrite = collection.FindAction("create-player") is not null;
+        CanWrite = canWrite;
         var page = SirenProperties.Read<RosterCollectionProperties>(collection.Properties);
         PlayerPage = PageText(page);
         OnPropertyChanged(nameof(PlayerPage));
@@ -818,13 +822,21 @@ public sealed class PlayerRosterViewModel : ScreenViewModel
         CharacterProperties? character,
         string newCharacterKind)
     {
-        var networks = await GetAsync(resource.FindLinkHref(SirenRelations.Networks) ?? throw MissingAction());
-        networks = await GetAsync(networks.FindLinkHref(SirenRelations.WithDisabled) ?? throw MissingAction());
-        var choices = (networks.Entities ?? [])
-            .Select(entity => SirenProperties.Read<NetworkProperties>(entity.Properties))
+        var choices = (await LoadNetworksAsync(resource))
             .Select(network => new NetworkChoice(network.NetworkId, NetworkTitle(network), network.IsEnabled, network.IsDefault))
             .ToArray();
         editor.SetNetworks(choices, character, newCharacterKind);
+    }
+
+    private async Task<IReadOnlyDictionary<Guid, string>> LoadNetworkCodesAsync(SirenEntity resource) =>
+        (await LoadNetworksAsync(resource)).ToDictionary(network => network.NetworkId, network => network.Code);
+
+    /// <summary>Loads every network, including disabled ones.</summary>
+    private async Task<IEnumerable<NetworkProperties>> LoadNetworksAsync(SirenEntity resource)
+    {
+        var networks = await GetAsync(resource.FindLinkHref(SirenRelations.Networks) ?? throw MissingAction());
+        networks = await GetAsync(networks.FindLinkHref(SirenRelations.WithDisabled) ?? throw MissingAction());
+        return (networks.Entities ?? []).Select(entity => SirenProperties.Read<NetworkProperties>(entity.Properties));
     }
 
     /// <summary>A new character is a PC when its player's type is Player, and an NPC for every other type.</summary>
@@ -933,7 +945,17 @@ public sealed class PlayerRosterViewModel : ScreenViewModel
             character.IsArchived,
             entity.Href ?? throw MissingAction(),
             string.Join(' ', [name, .. tags]),
-            character.SignInUserName is { } userName ? $"{Translate("characters.signInUserName")}: {userName}" : null);
+            character.SignInUserName is { } userName ? $"{Translate("characters.signInUserName")}: {userName}" : null,
+            CanWrite || character.Inboxes.Count == 0
+                ? null
+                : string.Join(Environment.NewLine, character.Inboxes.Select(InboxLevelText)));
+    }
+
+    private string InboxLevelText(InboxProperties inbox)
+    {
+        var address = _networkCodes.TryGetValue(inbox.NetworkId, out var code) ? $"#{inbox.Name}@{code}" : $"#{inbox.Name}";
+        var level = string.Format(CultureInfo.CurrentCulture, Translate("networks.protectionLevelValue"), inbox.ProtectionLevel);
+        return inbox.IsOpen ? $"{address} — {level}" : $"{address} {Translate("messages.closedTag")} — {level}";
     }
 
     private bool CanChangePlayer() => CanWrite && !IsBusy && SelectedPlayer is not null;

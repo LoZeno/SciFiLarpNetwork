@@ -381,6 +381,7 @@ internal sealed class FakePlayerApi : IManagementApiClient
         if (playerCollection)
         {
             links.Add(new SirenLink { Rel = [SirenRelations.CharacterStats], Href = StatsHref });
+            links.Add(new SirenLink { Rel = [SirenRelations.Networks], Href = NetworksHref });
         }
 
         var searchFields = new[] { new SirenField { Name = "search" }, new SirenField { Name = "includeArchived" } };

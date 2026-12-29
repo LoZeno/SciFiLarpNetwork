@@ -129,6 +129,7 @@
               <StackPanel>
                 <TextBlock Text="{Binding DisplayName}" TextWrapping="Wrap" />
                 <TextBlock IsVisible="{Binding HasSignInUserName}" Text="{Binding SignInUserNameText}" TextWrapping="Wrap" />
+                <TextBlock IsVisible="{Binding HasInboxLevels}" Text="{Binding InboxLevelsText}" TextWrapping="Wrap" />
               </StackPanel>
             </DataTemplate>
           </ListBox.ItemTemplate>

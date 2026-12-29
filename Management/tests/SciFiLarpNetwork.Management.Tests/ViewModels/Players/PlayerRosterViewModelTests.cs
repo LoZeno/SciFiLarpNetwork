@@ -34,6 +34,58 @@ public sealed class PlayerRosterViewModelTests
         Assert.False(roster.NewPlayerCommand.CanExecute(null));
     }
 
+    [Theory]
+    [InlineData(true, "#vex@core — Protection level: 3")]
+    [InlineData(false, "#vex@core (closed) — Protection level: 3")]
+    public async Task ReaderSeesTheLevelOfAnInbox(bool isOpen, string expected)
+    {
+        var roster = await RosterWithInboxesAsync(canWrite: false, ("Core", isOpen, 3));
+
+        Assert.Equal(expected, roster.Characters.Single().InboxLevelsText);
+    }
+
+    [Fact]
+    public async Task ReaderSeesTheLevelOfEveryInbox()
+    {
+        var roster = await RosterWithInboxesAsync(canWrite: false, ("Core", true, 3), ("Rim", true, 0));
+
+        Assert.Equal(
+            ["#vex@core — Protection level: 3", "#vex@rim — Protection level: 0"],
+            roster.Characters.Single().InboxLevelsText!.Split(Environment.NewLine));
+    }
+
+    [Fact]
+    public async Task ReaderSeesNoInboxLineWithoutAnInbox()
+    {
+        var roster = await RosterWithInboxesAsync(canWrite: false);
+
+        Assert.False(roster.Characters.Single().HasInboxLevels);
+    }
+
+    [Fact]
+    public async Task AdministratorFindsTheLevelOnlyInTheDialog()
+    {
+        var roster = await RosterWithInboxesAsync(canWrite: true, ("Core", true, 3));
+
+        Assert.False(roster.Characters.Single().HasInboxLevels);
+    }
+
+    private static async Task<PlayerRosterViewModel> RosterWithInboxesAsync(
+        bool canWrite, params (string Network, bool IsOpen, int Level)[] inboxes)
+    {
+        var api = new FakePlayerApi { CanWrite = canWrite };
+        var vex = api.AddCharacter(api.AddPlayer("Ann"), "Vex");
+        foreach (var (network, isOpen, level) in inboxes)
+        {
+            vex.Inboxes.Add(new FakeInbox(api.AddNetwork(network).Id, "vex", isOpen, level));
+        }
+
+        var roster = CreateRoster(api);
+        await roster.LoadAsync();
+        roster.SelectedPlayer = roster.Players.Single();
+        return roster;
+    }
+
     [Fact]
     public async Task SelectingAPlayerListsTheirCharacters()
     {
