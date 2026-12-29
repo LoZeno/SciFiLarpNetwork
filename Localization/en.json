@@ -1392,6 +1392,7 @@
   "workbenchProducts.cancel": "Cancel product",
   "workbenchProducts.close": "Close",
   "workbenchProducts.confirmCancel": "Cancel this product? Its pickup code and its printed card will stop working. This cannot be undone.",
+  "workbenchProducts.confirmCancelPrintedDatapad": "Cancel this product? Its pickup code and its printed card will stop working, and its datapad will be archived with a new access code. This cannot be undone.",
   "workbenchProducts.confirmPrint.one": "Print 1 new card? The product becomes printed.",
   "workbenchProducts.confirmPrint.other": "Print {0} new cards? The products become printed.",
   "workbenchProducts.printed": "The cards were made and opened. Print the default cards on both sides of the paper, flipped on the long edge.",

@@ -115,6 +115,7 @@ Approved with the user on 2026-12-18, during the backlog grooming before Phase F
   - The event records the administrator and the time.
   - A printed card is deactivated in the same transaction; one that is already deactivated stays so. Reactivating the card by hand later does not bring the product back.
   - The confirmation says: “Cancel this product? Its pickup code and its printed card will stop working. This cannot be undone.” (Italian “Annullare questo prodotto? Il codice di ritiro e il cartellino stampato non funzioneranno più. L'operazione non può essere annullata.”).
+  - For a printed product that made a datapad ([SPEC-72](../../SPEC-72-workbench-datapads.md)), it says: “Cancel this product? Its pickup code and its printed card will stop working, and its datapad will be archived with a new access code. This cannot be undone.” (Italian “Annullare questo prodotto? Il codice di ritiro e il cartellino stampato non funzioneranno più, e il suo datapad verrà archiviato con un nuovo codice di accesso. L'operazione non può essere annullata.”).
   - Of a cancellation and a print or hand-over at the same moment, only one succeeds.
   - A product already handed over is refused with `errors.productAlreadyHandedOver`.
   - Printing, handing over or cancelling a cancelled product is refused with `errors.productCancelled`: “This product was cancelled.” (Italian “Questo prodotto è stato annullato.”).

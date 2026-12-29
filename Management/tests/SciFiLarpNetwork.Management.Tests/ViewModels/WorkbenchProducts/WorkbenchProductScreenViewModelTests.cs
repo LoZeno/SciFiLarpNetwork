@@ -407,6 +407,17 @@ public sealed class WorkbenchProductScreenViewModelTests
     }
 
     [Theory]
+    [InlineData("en", "Cancel this product? Its pickup code and its printed card will stop working, and its datapad will be archived with a new access code. This cannot be undone.")]
+    [InlineData("it", "Annullare questo prodotto? Il codice di ritiro e il cartellino stampato non funzioneranno più, e il suo datapad verrà archiviato con un nuovo codice di accesso. L'operazione non può essere annullata.")]
+    public async Task CancellingAPrintedDatapadWarnsThatItIsArchived(string locale, string expected) =>
+        Assert.Equal(expected, await CancelWarningForDatapadAsync("printed", locale));
+
+    [Fact]
+    public async Task CancellingAWaitingDatapadDoesNotSpeakOfAnArchivedOne() =>
+        Assert.Equal("Cancel this product? Its pickup code and its printed card will stop working. This cannot be undone.",
+            await CancelWarningForDatapadAsync("waiting", "en"));
+
+    [Theory]
     [InlineData("waiting", false)]
     [InlineData("printed", true)]
     public async Task CancellationSaysWhichStateTheUserSaw(string state, bool expected)
@@ -591,6 +602,21 @@ public sealed class WorkbenchProductScreenViewModelTests
         await FindAsync(screen, "ABC234");
         SelectFirst(screen, 1);
         return screen;
+    }
+
+    /// <summary>What the user is asked when cancelling a datapad product in this state.</summary>
+    private static async Task<string?> CancelWarningForDatapadAsync(string state, string locale)
+    {
+        var dialogs = new FakeWorkbenchProductDialogs { ConfirmResult = false };
+        var api = new FakeWorkbenchProductApi();
+        api.Add("Tablet", state: state, cardKind: "datapad");
+        var screen = await OpenAsync(api, dialogs, locale);
+        await FindAsync(screen, "ABC234");
+        SelectFirst(screen, 1);
+
+        await screen.CancelProductCommand.ExecuteAsync();
+
+        return dialogs.LastConfirmation?.Message;
     }
 
     private static FakeWorkbenchProductDialogs HandingOver(string pickupCode) => new()

@@ -466,9 +466,11 @@ public sealed class WorkbenchProductScreenViewModel : ScreenViewModel, IDisposab
     private async Task CancelProductAsync()
     {
         var product = OneSelected();
+        var sawPrinted = product.Product.State == WorkbenchProductProperties.Printed;
+        var archivesDatapad = sawPrinted && product.Product.CardKind == WorkbenchProductProperties.DatapadCard;
         var confirmed = await _dialogs.ConfirmAsync(new ConfirmationRequest(
             Translate("skills.confirmTitle"),
-            Translate("workbenchProducts.confirmCancel"),
+            Translate(archivesDatapad ? "workbenchProducts.confirmCancelPrintedDatapad" : "workbenchProducts.confirmCancel"),
             CancelProductLabel,
             Translate("common.back")));
         if (!confirmed)
@@ -476,7 +478,6 @@ public sealed class WorkbenchProductScreenViewModel : ScreenViewModel, IDisposab
             return;
         }
 
-        var sawPrinted = product.Product.State == WorkbenchProductProperties.Printed;
         var result = await SubmitOnceAsync(product, "cancel-product", CancelAction, sawPrinted.ToString(),
             requestId => new { requestId, sawPrinted });
         await ReportAndReloadAsync(result);
