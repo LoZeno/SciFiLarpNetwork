@@ -45,6 +45,14 @@ Approved with the user on 2026-12-26.
 - The folders and files inside a Storage stay read-only there.
 - Readers see both levels.
 
+## Decided when it was built
+
+- On both pages the state and **Encrypt** are the first row under the title, so that they fit on a phone.
+- The Hacking log has one kind of entry, **Level given** (Italian: **Livello assegnato**), for a helper and for a game master. It names the inbox as `#name@code (character)` and the Storage as `#<guid>@code (character)`, and no device.
+- A game master's change of a Storage's level is checked only against other changes of that level. A player who edits a file meanwhile does not make it out of date.
+- The level of an inbox is saved with the character. When a player encrypts the inbox while a game master has the character's dialog open, saving the dialog says that the character changed, and loads it again.
+- The server says whether a copy would be less protected, and with which levels. The web client reads it again when a level changes.
+
 ## Acceptance criteria
 
 - An inbox and a Storage of one character take different levels, and encrypting one leaves the other as it was.

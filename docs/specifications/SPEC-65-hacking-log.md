@@ -49,7 +49,7 @@ This row builds the screen with the entries of the challenge itself ([CROSSCUT-0
 - When a challenge was won but the target had changed meanwhile, the entry says so, instead of counting it as a success or a failure.
 - **Show in Hacking log** shows the datapad's entries of every event, with what is in the datapad. **Show this breach** drops the other filters. Both filters have no field: a line says they are on, and **Clear filters** removes them.
 - A live update keeps the open entry open, even when newer entries push it off the first page. Later pages are not reloaded.
-- No feature makes an entry of an administrator yet. Tests make them, so the filter is ready for the later rows. Breaches have entries since [SPEC-68](SPEC-68-network-breach.md).
+- Breaches have entries since [SPEC-68](SPEC-68-network-breach.md). The first entries of an administrator are the levels given to inboxes and Storages ([SPEC-69](SPEC-69-inbox-and-storage-protection.md)).
 
 ## Acceptance criteria
 

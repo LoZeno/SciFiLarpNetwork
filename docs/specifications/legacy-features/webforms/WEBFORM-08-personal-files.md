@@ -121,7 +121,7 @@ Approved with the user on 2026-12-18, during the backlog grooming before Phase F
   - Closing the pop-over cancels the request.
 - When a check finds that the request has expired, before or after its approval, the pop-over removes the code and says “This code has expired.” (Italian “Questo codice è scaduto.”) with a **New code** button (Italian **Nuovo codice**).
   - It creates a new request for the same item, or the same message with its draft kept (WEBFORM-33).
-- Until SPEC-69 gives a Storage its own level, the pop-over and the move warning compare only with the folders above the item and count the top of the Storage as 0. SPEC-69 adds that level to both comparisons.
+- The pop-over and the move warning count the Storage's own level as the top of the tree, together with the folders above the item ([SPEC-69](../../SPEC-69-inbox-and-storage-protection.md)).
 - The owner's confirmation carries a client request id, checked before the encryption request: repeating a successful confirmation returns the first result instead of `errors.encryptionProofInvalid`.
 - The usual gate rule applies; the confirmation above covers a level with no effect.
 - Every encryption records the helper, the time and the level. The Management view ([SPEC-39](../../SPEC-39-management-personal-files.md)) shows it.
