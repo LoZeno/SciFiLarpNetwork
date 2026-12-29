@@ -1,3 +1,5 @@
+using SciFiLarpNetwork.Management.Api.Players;
+
 namespace SciFiLarpNetwork.Management.ViewModels.Players;
 
 /// <summary>
@@ -9,20 +11,22 @@ public sealed class CharacterNetworkRowViewModel : ObservableViewModel
     private readonly Action _changed;
     private bool _hasInbox;
     private string _inboxName;
+    private decimal? _protectionLevel;
     private bool _canRemove;
 
     internal CharacterNetworkRowViewModel(
         NetworkChoice network,
         bool isStored,
-        string? savedInboxName,
+        InboxProperties? savedInbox,
         bool hasInbox,
         Action<CharacterNetworkRowViewModel> remove,
         Action changed)
     {
         Network = network;
         IsStored = isStored;
-        HasSavedInbox = savedInboxName is not null;
-        _inboxName = savedInboxName ?? string.Empty;
+        HasSavedInbox = savedInbox is not null;
+        _inboxName = savedInbox?.Name ?? string.Empty;
+        _protectionLevel = savedInbox?.ProtectionLevel ?? 0;
         _hasInbox = hasInbox;
         _changed = changed;
         RemoveCommand = new DelegateCommand(() => remove(this));
@@ -77,7 +81,24 @@ public sealed class CharacterNetworkRowViewModel : ObservableViewModel
         }
     }
 
-    public bool CanEditInboxName => HasInbox || HasSavedInbox;
+    /// <summary>The level of the whole inbox; 0 leaves it open to every hacker inside the network.</summary>
+    public decimal? ProtectionLevel
+    {
+        get => _protectionLevel;
+        set
+        {
+            if (_protectionLevel == value)
+            {
+                return;
+            }
+
+            _protectionLevel = value;
+            OnPropertyChanged();
+        }
+    }
+
+    /// <summary>Whether the row has an inbox to name and protect: a ticked one, or a saved one that is closed.</summary>
+    public bool CanEditInbox => HasInbox || HasSavedInbox;
 
     public bool CanRemove
     {
@@ -120,7 +141,7 @@ public sealed class CharacterNetworkRowViewModel : ObservableViewModel
 
         _hasInbox = value;
         OnPropertyChanged(nameof(HasInbox));
-        OnPropertyChanged(nameof(CanEditInboxName));
+        OnPropertyChanged(nameof(CanEditInbox));
         _changed();
     }
 }

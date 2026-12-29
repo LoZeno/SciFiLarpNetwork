@@ -4,6 +4,7 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:converters="using:SciFiLarpNetwork.Management.Views.Converters"
     xmlns:svg="using:Avalonia.Svg.Skia"
+    xmlns:root="using:SciFiLarpNetwork.Management.ViewModels"
     xmlns:vm="using:SciFiLarpNetwork.Management.ViewModels.Networks"
     x:DataType="vm:NetworkEditorViewModel"
     Title="{Binding Title}"
@@ -98,7 +99,7 @@
             AutomationProperties.Name="{Binding ProtectionLevelLabel}"
             FormatString="0"
             Increment="1"
-            Maximum="{x:Static vm:NetworkEditorViewModel.MaximumProtectionLevel}"
+            Maximum="{x:Static root:ProtectionLevels.Maximum}"
             Minimum="0"
             Value="{Binding ProtectionLevel, Mode=TwoWay}" />
         <TextBlock FontSize="12" Text="{Binding ProtectionLevelHelp}" TextWrapping="Wrap" />

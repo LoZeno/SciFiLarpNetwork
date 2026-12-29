@@ -60,9 +60,6 @@ public sealed class NetworkEditorViewModel : CatalogEditorViewModel
 
     public string ThemeLabel => Translate("networks.theme");
 
-    /// <summary>The API reads a level as a 32-bit whole number.</summary>
-    public static decimal MaximumProtectionLevel => int.MaxValue;
-
     public string ProtectionLevelLabel => Translate("networks.protectionLevel");
 
     public string ProtectionLevelHelp => Translate("networks.protectionLevelHelp");
@@ -184,14 +181,11 @@ public sealed class NetworkEditorViewModel : CatalogEditorViewModel
 
     private protected override async Task<bool> SubmitAsync()
     {
-        ErrorMessage = IsValidLevel(ProtectionLevel)
+        ErrorMessage = ProtectionLevels.IsValid(ProtectionLevel)
             ? null
             : Localizer.TranslateApiError("errors.invalidProtectionLevel", Locale);
         return ErrorMessage is null && await _submit(this);
     }
-
-    private static bool IsValidLevel(decimal? level) =>
-        level is { } value && value >= 0 && value <= MaximumProtectionLevel && value == decimal.Truncate(value);
 
     private async Task ChooseImageAsync()
     {

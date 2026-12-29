@@ -41,9 +41,9 @@ public sealed class PersonalFilesScreenViewTests
     });
 
     [Fact]
-    public Task OnlyTextBoxIsTheSearch() => AvaloniaUi.Run(async () =>
+    public Task OnlyTextBoxOfAReaderIsTheSearch() => AvaloniaUi.Run(async () =>
     {
-        var api = new FakeStorageApi();
+        var api = new FakeStorageApi { IsAdministrator = false };
         api.AddStorage("Core").AddFile("Memo");
         var window = await ShownAsync(api);
 

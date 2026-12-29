@@ -1,5 +1,6 @@
 using System.Collections.ObjectModel;
 using System.Globalization;
+using System.Text.Json;
 using SciFiLarpNetwork.Common.ContentMarkdown.Blocks;
 using SciFiLarpNetwork.Common.Siren;
 using SciFiLarpNetwork.Management.Api;
@@ -15,10 +16,12 @@ namespace SciFiLarpNetwork.Management.ViewModels.PersonalFiles;
 
 /// <summary>
 /// The Personal files screen (SPEC-39): find a character by number, name or Storage label, choose one of its Storages,
-/// and read its folders and files as a tree. It offers no change; reading a Storage nobody has used stores nothing.
+/// and read its folders and files as a tree. The only change it offers is the level of the Storage itself (SPEC-69);
+/// reading a Storage nobody has used stores nothing.
 /// </summary>
 public sealed class PersonalFilesScreenViewModel : ScreenViewModel
 {
+    private const string StaleVersionCode = "errors.staleVersion";
     private readonly string _charactersHref;
     private readonly ContentTreeState _tree = new();
     private readonly MediaCache _media;
@@ -39,6 +42,8 @@ public sealed class PersonalFilesScreenViewModel : ScreenViewModel
     private (CharacterStorageProperties Storage, string Href)[] _storages = [];
     private bool _hasLoadedStorages;
     private CharacterStorageTreeProperties? _storage;
+    private SirenAction? _setLevelAction;
+    private decimal? _storageLevel;
     private Dictionary<Guid, string> _fileHrefs = [];
     private ContentTreeEntry[] _entries = [];
     private CharacterStorageFileDetailsProperties? _file;
@@ -69,6 +74,8 @@ public sealed class PersonalFilesScreenViewModel : ScreenViewModel
         _repeatSearchCommand = new AsyncCommand(() => RunAsync(RepeatSearchAsync), HandleUnexpectedFailure);
         ReloadCommand = new AsyncCommand(() => RunAsync(ReloadCoreAsync), HandleUnexpectedFailure,
             () => !IsBusy && HasCharacter);
+        SetLevelCommand = new AsyncCommand(() => RunAsync(SetLevelCoreAsync), HandleUnexpectedFailure,
+            () => !IsBusy && CanSetLevel);
         ReplaceAll(SortChoices, NewSortChoices());
         _selectedSort = SortChoices[0];
     }
@@ -76,6 +83,8 @@ public sealed class PersonalFilesScreenViewModel : ScreenViewModel
     public AsyncCommand FindCharactersCommand { get; }
 
     public AsyncCommand ReloadCommand { get; }
+
+    public AsyncCommand SetLevelCommand { get; }
 
     public ObservableCollection<PersonalFilesCharacterChoice> FoundCharacters { get; } = [];
 
@@ -192,6 +201,22 @@ public sealed class PersonalFilesScreenViewModel : ScreenViewModel
         }
     }
 
+    /// <summary>The level typed for the Storage itself; it starts as the saved one.</summary>
+    public decimal? StorageLevel
+    {
+        get => _storageLevel;
+        set
+        {
+            if (_storageLevel == value)
+            {
+                return;
+            }
+
+            _storageLevel = value;
+            OnPropertyChanged();
+        }
+    }
+
     public string Title => Translate("personalFiles.title");
 
     public string HelpText => Translate("personalFiles.help");
@@ -213,6 +238,12 @@ public sealed class PersonalFilesScreenViewModel : ScreenViewModel
     public string NodeHeading => Translate("personalFiles.selectedItem");
 
     public string ReloadLabel => Translate("common.reload");
+
+    public string StorageLevelLabel => Translate("networks.protectionLevel");
+
+    public string StorageLevelHelp => Translate("personalFiles.levelHelp");
+
+    public string SetLevelLabel => Translate("personalFiles.setLevel");
 
     public bool HasFoundCharacters => FoundCharacters.Count > 0;
 
@@ -244,6 +275,15 @@ public sealed class PersonalFilesScreenViewModel : ScreenViewModel
     public bool HasStoragePlaceholder => StoragePlaceholder is not null;
 
     public bool HasStorage => _storage is not null;
+
+    /// <summary>Whether the level can be changed; everybody else only reads it.</summary>
+    public bool CanSetLevel => _setLevelAction is not null;
+
+    public bool IsLevelReadOnly => HasStorage && !CanSetLevel;
+
+    public string StorageLevelText => _storage is { } storage
+        ? string.Format(CultureInfo.CurrentCulture, Translate("networks.protectionLevelValue"), storage.ProtectionLevel)
+        : string.Empty;
 
     public bool HasTree => TreeRoots.Count > 0;
 
@@ -310,6 +350,7 @@ public sealed class PersonalFilesScreenViewModel : ScreenViewModel
                      nameof(Title), nameof(HelpText), nameof(SearchLabel), nameof(FindLabel), nameof(ShowArchivedCharactersLabel),
                      nameof(CharacterLabel),
                      nameof(StorageLabel), nameof(SortLabel), nameof(TreeHeading), nameof(NodeHeading), nameof(ReloadLabel),
+                     nameof(StorageLevelLabel), nameof(StorageLevelHelp), nameof(SetLevelLabel),
                      nameof(NodeGateText), nameof(EncryptionHistoryHeading), nameof(SearchMessage), nameof(CharacterPlaceholder)
                  })
         {
@@ -321,6 +362,7 @@ public sealed class PersonalFilesScreenViewModel : ScreenViewModel
     {
         FindCharactersCommand.NotifyCanExecuteChanged();
         ReloadCommand.NotifyCanExecuteChanged();
+        SetLevelCommand.NotifyCanExecuteChanged();
     }
 
     private ContentTreeSortChoice[] NewSortChoices() =>
@@ -507,6 +549,8 @@ public sealed class PersonalFilesScreenViewModel : ScreenViewModel
         }
 
         _storage = storage is null ? null : SirenProperties.Read<CharacterStorageTreeProperties>(storage.Properties);
+        _setLevelAction = storage?.FindAction("set-storage-level");
+        StorageLevel = _storage?.ProtectionLevel;
         _fileHrefs = (storage?.Entities ?? [])
             .Where(entity => entity.Href is not null && entity.Rel?.Contains(SirenRelations.CharacterStorageFile) == true)
             .ToDictionary(entity => SirenProperties.Read<CharacterStorageFileProperties>(entity.Properties).FileId,
@@ -515,9 +559,46 @@ public sealed class PersonalFilesScreenViewModel : ScreenViewModel
         await LoadFileCoreAsync();
     }
 
+    private async Task SetLevelCoreAsync()
+    {
+        if (_setLevelAction is not { } action || _storage is not { } storage)
+        {
+            return;
+        }
+
+        if (!ProtectionLevels.IsValid(StorageLevel))
+        {
+            StatusMessage = Localizer.TranslateApiError("errors.invalidProtectionLevel", Locale);
+            return;
+        }
+
+        string result;
+        try
+        {
+            await SubmitAsync(action, JsonSerializer.SerializeToElement(new
+            {
+                levelVersion = storage.LevelVersion,
+                protectionLevel = (int)StorageLevel!.Value
+            }));
+            result = Translate("personalFiles.levelSaved");
+        }
+        catch (ManagementApiException failure) when (failure.ErrorCode == StaleVersionCode)
+        {
+            result = Describe(failure);
+        }
+
+        // The first level gives an unused Storage its identifier, which its choice in the list shows.
+        await ReportAndReloadAsync(result, LoadStoragesCoreAsync, "workbenchProducts.notReloaded");
+    }
+
     private void ShowStorage(CharacterStorageTreeProperties? storage)
     {
         _storage = storage;
+        if (storage is null)
+        {
+            _setLevelAction = null;
+        }
+
         _entries = storage is null
             ? []
             :
@@ -553,11 +634,14 @@ public sealed class PersonalFilesScreenViewModel : ScreenViewModel
         OnPropertyChanged(nameof(SelectedNode));
         foreach (var name in new[]
                  {
-                     nameof(HasStorage), nameof(HasTree), nameof(TreePlaceholder), nameof(HasTreePlaceholder)
+                     nameof(HasStorage), nameof(HasTree), nameof(TreePlaceholder), nameof(HasTreePlaceholder),
+                     nameof(CanSetLevel), nameof(IsLevelReadOnly), nameof(StorageLevelText)
                  })
         {
             OnPropertyChanged(name);
         }
+
+        SetLevelCommand.NotifyCanExecuteChanged();
 
         RefreshNode();
     }

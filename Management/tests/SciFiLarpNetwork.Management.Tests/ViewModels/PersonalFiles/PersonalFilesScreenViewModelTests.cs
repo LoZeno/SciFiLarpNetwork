@@ -568,7 +568,7 @@ public sealed class PersonalFilesScreenViewModelTests
 
         await SelectAsync(personalFiles, "Vault");
 
-        Assert.Equal(("Vault", "Encryption level 3; the folders above open at level 0.", true),
+        Assert.Equal(("Vault", "Encryption level 3; what is above it opens at level 0.", true),
             (personalFiles.NodeName, personalFiles.NodeLevelText, personalFiles.IsNodeGate));
     }
 
@@ -793,6 +793,142 @@ public sealed class PersonalFilesScreenViewModelTests
         storage.AddFile("Bravo", createdAtUtc: DateTimeOffset.UnixEpoch);
         storage.AddFile("Alpha", createdAtUtc: DateTimeOffset.UnixEpoch.AddDays(1));
         return api;
+    }
+
+    [Fact]
+    public async Task StorageShowsItsLevel()
+    {
+        var api = new FakeStorageApi();
+        api.AddStorage("Core").SetLevel(3);
+
+        var personalFiles = await LoadedAsync(api);
+
+        Assert.Equal(3, personalFiles.StorageLevel);
+    }
+
+    [Fact]
+    public async Task ReaderSeesTheLevelAsText()
+    {
+        var api = new FakeStorageApi { IsAdministrator = false };
+        api.AddStorage("Core").SetLevel(3);
+
+        var personalFiles = await LoadedAsync(api);
+
+        Assert.Equal((true, "Protection level: 3"), (personalFiles.IsLevelReadOnly, personalFiles.StorageLevelText));
+    }
+
+    [Fact]
+    public async Task ReaderCannotSetTheLevel()
+    {
+        var api = new FakeStorageApi { IsAdministrator = false };
+        api.AddStorage("Core");
+
+        var personalFiles = await LoadedAsync(api);
+
+        Assert.False(personalFiles.SetLevelCommand.CanExecute(null));
+    }
+
+    [Theory]
+    [InlineData(5)]
+    [InlineData(1)]
+    [InlineData(0)]
+    public async Task LevelIsRaisedLoweredAndCleared(int level)
+    {
+        var api = new FakeStorageApi();
+        var storage = api.AddStorage("Core");
+        storage.SetLevel(3);
+        var personalFiles = await LoadedAsync(api);
+
+        await SetLevelAsync(personalFiles, level);
+
+        Assert.Equal(level, storage.Level);
+    }
+
+    [Fact]
+    public async Task SavedLevelIsConfirmed()
+    {
+        var api = new FakeStorageApi();
+        api.AddStorage("Core");
+        var personalFiles = await LoadedAsync(api);
+
+        await SetLevelAsync(personalFiles, 2);
+
+        Assert.Equal("Level saved.", personalFiles.StatusMessage);
+    }
+
+    [Fact]
+    public async Task LevelOfAnUnusedStorageShowsItsNewLabel()
+    {
+        var api = new FakeStorageApi();
+        var storage = api.AddStorage("Core");
+        var personalFiles = await LoadedAsync(api);
+
+        await SetLevelAsync(personalFiles, 2);
+
+        Assert.Equal($"Core · #{storage.StorageId:D}@core", personalFiles.SelectedStorage!.DisplayName);
+    }
+
+    [Fact]
+    public async Task LevelChangedMeanwhileIsNotOverwritten()
+    {
+        var api = new FakeStorageApi();
+        var storage = api.AddStorage("Core");
+        var personalFiles = await LoadedAsync(api);
+        storage.SetLevel(4);
+
+        await SetLevelAsync(personalFiles, 2);
+
+        Assert.Equal(4, storage.Level);
+    }
+
+    [Fact]
+    public async Task LevelChangedMeanwhileIsShownWithTheReason()
+    {
+        var api = new FakeStorageApi();
+        var storage = api.AddStorage("Core");
+        var personalFiles = await LoadedAsync(api);
+        storage.SetLevel(4);
+
+        await SetLevelAsync(personalFiles, 2);
+
+        Assert.Equal((4m, "Someone else changed this item. Reload it and try again."),
+            (personalFiles.StorageLevel, personalFiles.StatusMessage));
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData(-1.0)]
+    [InlineData(1.5)]
+    public async Task LevelThatIsNoWholeNumberOfZeroOrMoreIsNotSent(double? level)
+    {
+        var api = new FakeStorageApi();
+        api.AddStorage("Core");
+        var personalFiles = await LoadedAsync(api);
+
+        await SetLevelAsync(personalFiles, (decimal?)level);
+
+        Assert.Empty(api.LevelsSent);
+    }
+
+    [Fact]
+    public async Task AnotherStorageShowsItsOwnLevel()
+    {
+        var api = new FakeStorageApi();
+        api.AddStorage("Core").SetLevel(3);
+        api.AddStorage("Rim").SetLevel(1);
+        var personalFiles = await LoadedAsync(api);
+        await ChooseAsync(personalFiles, "Core");
+
+        await ChooseAsync(personalFiles, "Rim");
+
+        Assert.Equal(1, personalFiles.StorageLevel);
+    }
+
+    private static async Task SetLevelAsync(PersonalFilesScreenViewModel personalFiles, decimal? level)
+    {
+        personalFiles.StorageLevel = level;
+        await personalFiles.SetLevelCommand.ExecuteAsync();
+        await IdleAsync(personalFiles);
     }
 
     private static async Task<PersonalFilesScreenViewModel> OpenedAsync(FakeStorageApi api, string locale = "en")

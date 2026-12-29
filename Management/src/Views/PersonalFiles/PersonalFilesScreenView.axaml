@@ -4,6 +4,7 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:bodies="using:SciFiLarpNetwork.Management.Views.ContentBodies"
     xmlns:conv="using:SciFiLarpNetwork.Management.Views.Converters"
+    xmlns:root="using:SciFiLarpNetwork.Management.ViewModels"
     xmlns:tree="using:SciFiLarpNetwork.Management.ViewModels.ContentTrees"
     xmlns:vm="using:SciFiLarpNetwork.Management.ViewModels.PersonalFiles"
     x:DataType="vm:PersonalFilesScreenViewModel">
@@ -105,6 +106,27 @@
         </Border>
       </DockPanel>
       <DockPanel Grid.Column="1">
+        <WrapPanel DockPanel.Dock="Top" IsVisible="{Binding CanSetLevel}" ItemSpacing="8" LineSpacing="8">
+          <TextBlock VerticalAlignment="Center" Text="{Binding StorageLevelLabel}" />
+          <NumericUpDown
+              MinWidth="140"
+              AutomationProperties.HelpText="{Binding StorageLevelHelp}"
+              AutomationProperties.Name="{Binding StorageLevelLabel}"
+              FormatString="0"
+              Increment="1"
+              Maximum="{x:Static root:ProtectionLevels.Maximum}"
+              Minimum="0"
+              Value="{Binding StorageLevel, Mode=TwoWay}" />
+          <Button Command="{Binding SetLevelCommand}" Content="{Binding SetLevelLabel}" />
+        </WrapPanel>
+        <TextBlock DockPanel.Dock="Top" IsVisible="{Binding IsLevelReadOnly}" Text="{Binding StorageLevelText}" TextWrapping="Wrap" />
+        <TextBlock
+            Margin="0,4,0,12"
+            DockPanel.Dock="Top"
+            FontSize="12"
+            IsVisible="{Binding HasStorage}"
+            Text="{Binding StorageLevelHelp}"
+            TextWrapping="Wrap" />
         <TextBlock DockPanel.Dock="Top" Classes="heading" Text="{Binding NodeHeading, Converter={x:Static conv:UpperCaseConverter.Instance}}" />
         <TextBlock
             Margin="0,8"

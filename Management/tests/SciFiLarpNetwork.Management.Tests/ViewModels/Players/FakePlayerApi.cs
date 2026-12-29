@@ -799,7 +799,8 @@ internal sealed class FakePlayerApi : IManagementApiClient
                 inboxId = inbox.Id,
                 networkId = inbox.NetworkId,
                 name = inbox.Name,
-                isOpen = inbox.IsOpen
+                isOpen = inbox.IsOpen,
+                protectionLevel = inbox.ProtectionLevel
             }).ToArray(),
             qrIdentifier = character.QrIdentifier,
             signInUserName = character.SignInUserName,
@@ -981,7 +982,7 @@ internal sealed record FakeBaselineSkill(Guid SkillId, int Count);
 
 internal sealed record FakePurchase(Guid SkillId, Guid TalentId, int Count, string? Specifics);
 
-internal sealed record FakeInbox(Guid NetworkId, string Name, bool IsOpen)
+internal sealed record FakeInbox(Guid NetworkId, string Name, bool IsOpen, int ProtectionLevel = 0)
 {
     public Guid Id { get; } = Guid.NewGuid();
 }

@@ -690,8 +690,12 @@ public sealed class ScreenLayoutTests
     private static bool IsScrolledContent(Control view, Control control) =>
         control.GetVisualAncestors().TakeWhile(ancestor => !ReferenceEquals(ancestor, view)).OfType<ScrollContentPresenter>().Any();
 
-    /// <summary>A text field scrolls its own text, so its placeholder and text may be wider than the field.</summary>
-    private static bool IsInsideTextField(Control control) => control.GetVisualAncestors().OfType<TextBox>().Any();
+    /// <summary>
+    /// A text field scrolls its own text, so its placeholder and text may be wider than the field. A number field lays its
+    /// text box over its own border by design.
+    /// </summary>
+    private static bool IsInsideTextField(Control control) =>
+        control.GetVisualAncestors().Any(ancestor => ancestor is TextBox or NumericUpDown);
 
     /// <summary>
     /// A drop-down list's popup anchor draws nothing in place (its list opens in an overlay), and a viewbox's content is
