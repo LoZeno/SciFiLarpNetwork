@@ -309,6 +309,7 @@ public sealed class NetworkCatalogViewModel : ScreenViewModel
         editor.Name = properties.Name;
         editor.Description = properties.Description ?? string.Empty;
         editor.SelectTheme(properties.Theme);
+        editor.ProtectionLevel = properties.ProtectionLevel;
         editor.ShowSavedImage(network.FindLinkHref(SirenRelations.BackgroundImage) is { } imageHref
             ? await TryDownloadPreviewAsync(editor, imageHref)
             : null);
@@ -429,7 +430,8 @@ public sealed class NetworkCatalogViewModel : ScreenViewModel
             network.IsEnabled,
             network.IsDefault,
             entity.Href ?? throw MissingAction(),
-            string.Join(' ', [$"{network.Name} [{network.Code}]", .. tags]));
+            string.Join(' ', [$"{network.Name} [{network.Code}]", .. tags]),
+            string.Format(CultureInfo.CurrentCulture, Translate("networks.protectionLevelValue"), network.ProtectionLevel));
     }
 
     private bool CanChangeSelected() => CanWrite && !IsBusy && SelectedNetwork is not null;

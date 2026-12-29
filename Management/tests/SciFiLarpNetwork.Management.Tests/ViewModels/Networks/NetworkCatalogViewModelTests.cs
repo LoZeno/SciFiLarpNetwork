@@ -156,7 +156,7 @@ public sealed class NetworkCatalogViewModelTests
         await catalog.NewNetworkCommand.ExecuteAsync();
 
         Assert.Equal(
-            new Submission("create-network", """{"code":"rim","name":"Outer Rim","description":"Frontier relay","theme":"grey"}"""),
+            new Submission("create-network", """{"code":"rim","name":"Outer Rim","description":"Frontier relay","theme":"grey","protectionLevel":1}"""),
             api.Submissions.Single());
     }
 
@@ -366,7 +366,80 @@ public sealed class NetworkCatalogViewModelTests
 
         await catalog.EditNetworkCommand.ExecuteAsync();
 
-        Assert.Equal(new Submission("update-network", """{"version":3,"name":"Far Rim","theme":"blue"}"""), api.Submissions.Single());
+        Assert.Equal(new Submission("update-network", """{"version":3,"name":"Far Rim","theme":"blue","protectionLevel":1}"""),
+            api.Submissions.Single());
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(7)]
+    public async Task EditSavesTheProtectionLevel(int level)
+    {
+        var api = new FakeNetworkApi();
+        var network = api.AddNetwork("rim", "Outer Rim");
+        var dialogs = new FakeNetworkDialogs
+        {
+            OnNetworkEditor = editor =>
+            {
+                editor.ProtectionLevel = level;
+                return editor.SaveCommand.ExecuteAsync();
+            }
+        };
+        var catalog = await LoadWithSelectionAsync(api, dialogs);
+
+        await catalog.EditNetworkCommand.ExecuteAsync();
+
+        Assert.Equal(level, network.ProtectionLevel);
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData(-1.0)]
+    [InlineData(1.5)]
+    public async Task InvalidProtectionLevelIsRefusedInTheDialog(double? level)
+    {
+        var api = new FakeNetworkApi();
+        api.AddNetwork("rim", "Outer Rim");
+        var dialogs = new FakeNetworkDialogs
+        {
+            OnNetworkEditor = editor =>
+            {
+                editor.ProtectionLevel = (decimal?)level;
+                return editor.SaveCommand.ExecuteAsync();
+            }
+        };
+        var catalog = await LoadWithSelectionAsync(api, dialogs);
+
+        await catalog.EditNetworkCommand.ExecuteAsync();
+
+        Assert.Equal((0, "Enter a protection level of 0 or more."), (api.Submissions.Count, dialogs.LastEditor!.ErrorMessage));
+    }
+
+    [Theory]
+    [InlineData(0, true)]
+    [InlineData(1, false)]
+    public async Task DialogWarnsThatLevelZeroGivesFreeEntry(int savedLevel, bool warns)
+    {
+        var api = new FakeNetworkApi();
+        api.AddNetwork("rim", "Outer Rim").ProtectionLevel = savedLevel;
+        var dialogs = new FakeNetworkDialogs();
+        var catalog = await LoadWithSelectionAsync(api, dialogs);
+
+        await catalog.EditNetworkCommand.ExecuteAsync();
+
+        Assert.Equal(warns, dialogs.LastEditor!.GivesFreeEntry);
+    }
+
+    [Fact]
+    public async Task ReaderSeesTheProtectionLevelInTheList()
+    {
+        var api = new FakeNetworkApi { CanWrite = false };
+        api.AddNetwork("rim", "Outer Rim").ProtectionLevel = 4;
+        var catalog = CreateCatalog(api);
+
+        await catalog.LoadAsync();
+
+        Assert.Equal("Protection level: 4", catalog.Networks.Single().ProtectionLevel);
     }
 
     [Fact]

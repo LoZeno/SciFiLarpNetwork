@@ -16,6 +16,9 @@ public sealed record NetworkDocument(
     bool IsEnabled,
     bool IsDefault)
 {
+    /// <summary>What a hacker must beat to breach the network. Documents stored before SPEC-68 have the default level.</summary>
+    public int ProtectionLevel { get; init; } = NetworkProtection.DefaultLevel;
+
     /// <summary>The network stream version, set by Marten for aggregate projection documents.</summary>
     public long Version { get; set; }
 }

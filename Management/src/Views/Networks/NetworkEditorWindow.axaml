@@ -90,6 +90,24 @@
             </DataTemplate>
           </ComboBox.ItemTemplate>
         </ComboBox>
+        <TextBlock Text="{Binding ProtectionLevelLabel}" />
+        <NumericUpDown
+            HorizontalAlignment="Left"
+            MinWidth="160"
+            AutomationProperties.HelpText="{Binding ProtectionLevelHelp}"
+            AutomationProperties.Name="{Binding ProtectionLevelLabel}"
+            FormatString="0"
+            Increment="1"
+            Maximum="{x:Static vm:NetworkEditorViewModel.MaximumProtectionLevel}"
+            Minimum="0"
+            Value="{Binding ProtectionLevel, Mode=TwoWay}" />
+        <TextBlock FontSize="12" Text="{Binding ProtectionLevelHelp}" TextWrapping="Wrap" />
+        <TextBlock
+            AutomationProperties.LiveSetting="Polite"
+            Classes="warning"
+            IsVisible="{Binding GivesFreeEntry}"
+            Text="{Binding FreeEntryWarning}"
+            TextWrapping="Wrap" />
         <TextBlock FontWeight="SemiBold" Text="{Binding BackgroundImageLabel}" />
         <TextBlock Text="{Binding ImageStatus}" TextWrapping="Wrap" />
         <Border

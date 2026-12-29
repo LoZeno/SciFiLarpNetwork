@@ -22,6 +22,7 @@ public sealed class NetworkEditorViewModel : CatalogEditorViewModel
     private readonly Func<Task<byte[]?>> _pickImage;
     private string _code = string.Empty;
     private NetworkThemeChoice? _selectedTheme;
+    private decimal? _protectionLevel = 1;
     private byte[]? _previewImage;
     private NetworkImageChange _imageChange;
 
@@ -58,6 +59,15 @@ public sealed class NetworkEditorViewModel : CatalogEditorViewModel
     public string CodeHelp => Translate("networks.codeHelp");
 
     public string ThemeLabel => Translate("networks.theme");
+
+    /// <summary>The API reads a level as a 32-bit whole number.</summary>
+    public static decimal MaximumProtectionLevel => int.MaxValue;
+
+    public string ProtectionLevelLabel => Translate("networks.protectionLevel");
+
+    public string ProtectionLevelHelp => Translate("networks.protectionLevelHelp");
+
+    public string FreeEntryWarning => Translate("networks.freeEntryWarning");
 
     public string BackgroundImageLabel => Translate("networks.backgroundImage");
 
@@ -99,6 +109,26 @@ public sealed class NetworkEditorViewModel : CatalogEditorViewModel
             OnPropertyChanged(nameof(ThemeBackground));
         }
     }
+
+    /// <summary>What a hacker must beat to breach the network; <see langword="null"/> while the field is empty.</summary>
+    public decimal? ProtectionLevel
+    {
+        get => _protectionLevel;
+        set
+        {
+            if (_protectionLevel == value)
+            {
+                return;
+            }
+
+            _protectionLevel = value;
+            OnPropertyChanged();
+            OnPropertyChanged(nameof(GivesFreeEntry));
+        }
+    }
+
+    /// <summary>Whether the level lets every hacker in; it can still be saved.</summary>
+    public bool GivesFreeEntry => ProtectionLevel == 0;
 
     /// <summary>The selected theme's background, shown while the network has no image of its own.</summary>
     public string? ThemeBackground => SelectedTheme?.Look.Background;
@@ -142,7 +172,8 @@ public sealed class NetworkEditorViewModel : CatalogEditorViewModel
                 code = IsCodeEditable && version is null ? Code : null,
                 name = Name,
                 description = string.IsNullOrWhiteSpace(Description) ? null : Description,
-                theme = SelectedTheme?.Name
+                theme = SelectedTheme?.Name,
+                protectionLevel = (int)(ProtectionLevel ?? 0)
             },
             JsonOptions);
 
@@ -151,7 +182,16 @@ public sealed class NetworkEditorViewModel : CatalogEditorViewModel
             _imageChange == NetworkImageChange.Upload ? new { version, content = PreviewImage } : (object)new { version },
             JsonOptions);
 
-    private protected override Task<bool> SubmitAsync() => _submit(this);
+    private protected override async Task<bool> SubmitAsync()
+    {
+        ErrorMessage = IsValidLevel(ProtectionLevel)
+            ? null
+            : Localizer.TranslateApiError("errors.invalidProtectionLevel", Locale);
+        return ErrorMessage is null && await _submit(this);
+    }
+
+    private static bool IsValidLevel(decimal? level) =>
+        level is { } value && value >= 0 && value <= MaximumProtectionLevel && value == decimal.Truncate(value);
 
     private async Task ChooseImageAsync()
     {

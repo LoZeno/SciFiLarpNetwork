@@ -19,7 +19,10 @@ internal static class NetworkMappings
                     : null,
                 network.IsEnabled,
                 network.IsDefault,
-                network.Version);
+                network.Version)
+            {
+                ProtectionLevel = network.ProtectionLevel
+            };
     }
 
     extension(NetworkResult)

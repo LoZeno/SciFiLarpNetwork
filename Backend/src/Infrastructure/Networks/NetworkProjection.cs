@@ -33,13 +33,17 @@ public partial class NetworkProjection : SingleStreamProjection<NetworkDocument,
                 BackgroundImageMediaType: null,
                 BackgroundImageByteCount: 0,
                 IsEnabled: true,
-                IsDefault: false),
+                IsDefault: false)
+            {
+                ProtectionLevel = created.ProtectionLevel
+            },
             NetworkDetailsChanged changed when snapshot is not null => snapshot with
             {
                 Name = changed.Name,
                 NormalizedName = changed.NormalizedName,
                 Description = changed.Description,
-                Theme = changed.Theme
+                Theme = changed.Theme,
+                ProtectionLevel = changed.ProtectionLevel
             },
             NetworkBackgroundImageSet image when snapshot is not null => snapshot with
             {

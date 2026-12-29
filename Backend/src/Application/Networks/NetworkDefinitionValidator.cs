@@ -12,6 +12,7 @@ public static class NetworkDefinitionValidator
         !CatalogNames.IsValid(definition.Name) ? NetworkOutcome.InvalidName
         : !CatalogTexts.IsValidDescription(definition.Description) ? NetworkOutcome.InvalidDescription
         : !Enum.IsDefined(definition.Theme) ? NetworkOutcome.InvalidTheme
+        : !NetworkProtection.IsValidLevel(definition.ProtectionLevel) ? NetworkOutcome.InvalidProtectionLevel
         : null;
 
     /// <summary>Like <see cref="Validate"/>, and also checks the code, which is set only at creation.</summary>

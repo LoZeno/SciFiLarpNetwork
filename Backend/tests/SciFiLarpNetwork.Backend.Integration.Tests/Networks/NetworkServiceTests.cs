@@ -35,6 +35,35 @@ public sealed class NetworkServiceTests(AdministratorAuthenticationFactory facto
     }
 
     [Fact]
+    public async Task NewNetworkHasLevelOne() =>
+        Assert.Equal(1, (await CreateAsync("rim", "Outer Rim")).ProtectionLevel);
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(12)]
+    public async Task EditChangesTheProtectionLevel(int level)
+    {
+        var network = await CreateAsync("rim", "Outer Rim");
+
+        await Networks.UpdateNetworkAsync(network.NetworkId, network.Version,
+            Definition("Outer Rim") with { ProtectionLevel = level }, TestContext.Current.CancellationToken);
+
+        var saved = await Networks.GetNetworkAsync(network.NetworkId, TestContext.Current.CancellationToken);
+        Assert.Equal(level, saved!.ProtectionLevel);
+    }
+
+    [Fact]
+    public async Task NetworkStoredBeforeLevelsExistedHasLevelOne()
+    {
+        var network = await CreateAsync("rim", "Outer Rim");
+        await ForgetProtectionLevelAsync(network.NetworkId);
+
+        var saved = await Networks.GetNetworkAsync(network.NetworkId, TestContext.Current.CancellationToken);
+
+        Assert.Equal(1, saved!.ProtectionLevel);
+    }
+
+    [Fact]
     public async Task InvalidNewNetworkIsRejectedAndNotStored()
     {
         var result = await Networks.CreateNetworkAsync("outer rim", Definition("Outer Rim"), TestContext.Current.CancellationToken);
@@ -422,6 +451,19 @@ public sealed class NetworkServiceTests(AdministratorAuthenticationFactory facto
         session.Events.StartStream<NetworkDocument>(
             networkId,
             new NetworkCreated(networkId, code, name, CatalogNames.Normalize(name), null, NetworkTheme.Blue, DateTimeOffset.UtcNow));
+        await session.SaveChangesAsync(TestContext.Current.CancellationToken);
+    }
+
+    /// <summary>Leaves the network as it was stored before SPEC-68.</summary>
+    private async Task ForgetProtectionLevelAsync(Guid networkId)
+    {
+        var store = factory.Services.GetRequiredService<IDocumentStore>();
+        var table = store.Options.FindOrResolveDocumentType(typeof(NetworkDocument)).TableName.QualifiedName;
+        await using var session = store.LightweightSession();
+        session.QueueSqlCommand(
+            $"update {store.Options.Events.DatabaseSchemaName}.mt_events set data = data - 'ProtectionLevel' where stream_id = ?",
+            networkId);
+        session.QueueSqlCommand($"update {table} set data = data - 'ProtectionLevel' where id = ?", networkId);
         await session.SaveChangesAsync(TestContext.Current.CancellationToken);
     }
 
