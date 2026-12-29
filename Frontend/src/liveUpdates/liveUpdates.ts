@@ -9,6 +9,8 @@ import { resolveApiAddress } from '../device/deviceApi';
 export interface LiveHandlers {
   readonly onInboxChanged: () => void;
   readonly onFeedChanged: () => void;
+  /** The level of the character's Storage changed. */
+  readonly onStorageChanged: () => void;
   /** The connection is gone for good, because the server closed it or could not be reached. */
   readonly onClosed: () => void;
 }
@@ -25,6 +27,7 @@ export interface LiveUpdates {
 
 const inboxChangedMethod = 'inboxChanged';
 const feedChangedMethod = 'feedChanged';
+const storageChangedMethod = 'storageChanged';
 
 /**
  * Connects to the player hub (WEBFORM-33). It is on the page's own origin, so the session cookies authenticate it and
@@ -48,6 +51,7 @@ export function connectSignalR(address: string, handlers: LiveHandlers): LiveCon
     .build();
   connection.on(inboxChangedMethod, unlessStopped(handlers.onInboxChanged));
   connection.on(feedChangedMethod, unlessStopped(handlers.onFeedChanged));
+  connection.on(storageChangedMethod, unlessStopped(handlers.onStorageChanged));
   connection.onclose(unlessStopped(handlers.onClosed));
   connection.start().catch(unlessStopped(handlers.onClosed));
   return {

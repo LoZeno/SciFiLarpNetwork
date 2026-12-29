@@ -131,6 +131,19 @@ describe('Computer page (WEBFORM-22)', () => {
     expect(facts()).toEqual(shown);
   });
 
+  it.each([
+    ['en', 'inbox', 'Inbox'],
+    ['en', 'storage', 'Storage'],
+    ['it', 'inbox', 'Casella'],
+    ['it', 'storage', 'Archivio'],
+  ] as const)('names in %s a whole %s', async (locale, itemKind, name) => {
+    openPage({ waiting: [{ itemKind, ownerInboxName: 'vex' }] }, locale);
+    await openRequest(sampleRequestCode, locale);
+    await screen.findByText('vex');
+
+    expect(facts()[1]?.[1]).toBe(name);
+  });
+
   it('names no owner without an inbox on this network', async () => {
     openPage({ waiting: [{ itemKind: 'file' }] });
     await openRequest();

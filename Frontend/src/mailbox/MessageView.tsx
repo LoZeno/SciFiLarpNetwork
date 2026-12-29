@@ -5,7 +5,6 @@ import { ContentDisplay } from '../content/ContentDisplay';
 import { useDeviceApiClient } from '../device/useDeviceApiClient';
 import type { SirenAction } from '../api/siren';
 import { EncryptionMark } from '../encryption/EncryptionMark';
-import { UnencryptedCopyQuestion } from '../encryption/UnencryptedCopyQuestion';
 import { LoadingLine, LoadingSign } from '../hud/Crt';
 import { HudButton } from '../hud/HudButton';
 import { TitledPanel } from '../hud/TitledPanel';
@@ -13,6 +12,8 @@ import { formatDateTime, useLocale } from '../i18n/LocaleProvider';
 import { LoadFailure } from '../networks/PlayerShell';
 import { errorCodeOf } from '../networks/useDeviceNetworks';
 import { FrontLayer } from '../signedIn/FrontLayer';
+import { useLessProtectedCopy } from '../storage/lessProtectedCopy';
+import { LessProtectedCopyQuestion } from '../storage/LessProtectedCopyQuestion';
 import { StorageCopyNotice, useStorageCopies } from '../storage/storageCopies';
 import { loadMessage, markRead, type OpenMessage, type ReceivedMessage } from './mailbox';
 import { MessageHiding } from './MessageHiding';
@@ -30,6 +31,7 @@ export interface MessageRequests {
  */
 export function MessageView({
   href,
+  inboxLevel,
   requests,
   notices,
   mediaAddress,
@@ -41,6 +43,7 @@ export function MessageView({
   onClose,
 }: {
   readonly href: string;
+  readonly inboxLevel: number;
   readonly requests: MessageRequests;
   readonly notices: ReactNode;
   readonly mediaAddress: (mediaId: string) => string | null;
@@ -89,6 +92,7 @@ export function MessageView({
       {load.state === 'loaded' && (
         <MessageDetails
           message={load.value}
+          inboxLevel={inboxLevel}
           requests={requests}
           notices={notices}
           mediaAddress={mediaAddress}
@@ -105,6 +109,7 @@ export function MessageView({
 
 function MessageDetails({
   message,
+  inboxLevel,
   requests,
   notices,
   mediaAddress,
@@ -115,6 +120,7 @@ function MessageDetails({
   onClose,
 }: {
   readonly message: OpenMessage;
+  readonly inboxLevel: number;
   readonly requests: MessageRequests;
   readonly notices: ReactNode;
   readonly mediaAddress: (mediaId: string) => string | null;
@@ -126,13 +132,20 @@ function MessageDetails({
 }) {
   const { t, locale } = useLocale();
   const [hiding, setHiding] = useState(false);
-  /** A copy that waits for the player, since it is not encrypted as the message is. */
-  const [unprotectedCopy, setUnprotectedCopy] = useState<SirenAction | null>(null);
+  /** A copy that waits for the player, since it would be less protected than the message. */
+  const [waitingCopy, setWaitingCopy] = useState<SirenAction | null>(null);
+  const client = useDeviceApiClient();
+  const lessProtected = useLessProtectedCopy(
+    client,
+    message.href,
+    message.lessProtectedCopy,
+    inboxLevel,
+  );
   const copies = useStorageCopies(requests.copy, isLostAccess);
 
   function saveCopy(action: SirenAction) {
-    if (message.encryptionLevel > 0) {
-      setUnprotectedCopy(action);
+    if (lessProtected !== null) {
+      setWaitingCopy(action);
     } else {
       void copies.save(action);
     }
@@ -211,15 +224,16 @@ function MessageDetails({
           onCancel={() => setHiding(false)}
         />
       </FrontLayer>
-      <UnencryptedCopyQuestion
-        open={unprotectedCopy !== null}
+      <LessProtectedCopyQuestion
+        open={waitingCopy !== null}
+        copy={lessProtected}
         onSave={() => {
-          if (unprotectedCopy !== null) {
-            setUnprotectedCopy(null);
-            void copies.save(unprotectedCopy);
+          if (waitingCopy !== null) {
+            setWaitingCopy(null);
+            void copies.save(waitingCopy);
           }
         }}
-        onCancel={() => setUnprotectedCopy(null)}
+        onCancel={() => setWaitingCopy(null)}
       />
     </TitledPanel>
   );

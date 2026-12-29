@@ -438,6 +438,28 @@ export const SavingEncryptedMessage: Story = {
   }),
   play: async (context) => {
     await press(context, 'storage.saveToStorage');
-    await expectText(context, 'encryption.copyWarning');
+    await expectText(context, 'encryption.copyAnyway');
+  },
+};
+
+export const NotProtected: Story = {
+  parameters: at({ mailbox: { messages: [supplyRun] } }),
+  play: (context) => expectText(context, 'encryption.notProtectedHelp'),
+};
+
+export const Protected: Story = {
+  parameters: at({ mailbox: { messages: [supplyRun], protectionLevel: 3 } }),
+  play: async (context) => {
+    const mark = storyText(context, 'encryption.lockLevel').replace('{0}', '3');
+    await waitFor(() => expect(page(context).getByText(mark)).toBeVisible());
+  },
+};
+
+export const EncryptingTheInbox: Story = {
+  parameters: at({ mailbox: { messages: [supplyRun] }, encryption: { helperLevel: 2 } }),
+  play: async (context) => {
+    const encrypt = `${storyText(context, 'encryption.encrypt')}: ${storyText(context, 'encryption.inbox')}`;
+    await userEvent.click(await page(context).findByRole('button', { name: encrypt }));
+    await expectText(context, 'encryption.confirm');
   },
 };

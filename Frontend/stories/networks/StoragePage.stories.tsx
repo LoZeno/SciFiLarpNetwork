@@ -190,6 +190,32 @@ function inFront(context: StoryContext) {
   return within(context.canvasElement.ownerDocument.body);
 }
 
+export const NotProtected: Story = {
+  parameters: at({ stored }),
+  play: (context) => expectText(context, 'encryption.notProtectedHelp'),
+};
+
+export const Protected: Story = {
+  parameters: at({ stored, protectionLevel: 3 }),
+  play: async (context) => {
+    const mark = storyText(context, 'encryption.lockLevel').replace('{0}', '3');
+    await expect(await within(context.canvasElement).findByText(mark)).toBeVisible();
+  },
+};
+
+export const EncryptingTheStorage: Story = {
+  parameters: at({ stored }, { helperLevel: 2 }),
+  play: async (context) => {
+    const encrypt = `${storyText(context, 'encryption.encrypt')}: ${storyText(context, 'encryption.storage')}`;
+    await press(context, encrypt);
+    await expect(
+      await inFront(context).findByRole('button', {
+        name: storyText(context, 'encryption.confirm'),
+      }),
+    ).toBeVisible();
+  },
+};
+
 export const EncryptedItems: Story = {
   parameters: at({ stored: encrypted }),
   play: async (context) => {

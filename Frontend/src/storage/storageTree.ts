@@ -1,6 +1,6 @@
 import { sortedFoldersIn } from '../content/contentTree';
 import type { LevelChange } from '../encryption/encryptionRequest';
-import type { StorageFolder } from './storage';
+import type { Storage, StorageFolder } from './storage';
 
 /** A folder a folder or file can go into; `null` is the top of the Storage. */
 export interface StorageDestination {
@@ -39,10 +39,18 @@ export interface PlacedItem {
   readonly encryptionLevel: number;
 }
 
-/** The highest level on the item's path: its own and every folder's above it. The top of the Storage counts as 0. */
-export function effectiveLevel(folders: readonly StorageFolder[], item: PlacedItem): number {
+/**
+ * The highest level on the item's path: its own and every folder's above it.
+ * @param topLevel The level of the Storage itself; left out for an attachment, which leaves the Storage behind.
+ */
+export function effectiveLevel(
+  folders: readonly StorageFolder[],
+  item: PlacedItem,
+  topLevel = 0,
+): number {
   const above = foldersAbove(folders, item.parentFolderId);
   return Math.max(
+    topLevel,
     item.encryptionLevel,
     ...folders
       .filter(({ folderId }) => above.includes(folderId))
@@ -55,13 +63,13 @@ export function effectiveLevel(folders: readonly StorageFolder[], item: PlacedIt
  * protected either, since everything there has at least the folder's own level.
  */
 export function levelsOfMove(
-  folders: readonly StorageFolder[],
+  { folders, protectionLevel }: Pick<Storage, 'folders' | 'protectionLevel'>,
   item: PlacedItem,
   parentFolderId: string | null,
 ): LevelChange {
   return {
-    levelBefore: effectiveLevel(folders, item),
-    levelAfter: effectiveLevel(folders, { ...item, parentFolderId }),
+    levelBefore: effectiveLevel(folders, item, protectionLevel),
+    levelAfter: effectiveLevel(folders, { ...item, parentFolderId }, protectionLevel),
   };
 }
 

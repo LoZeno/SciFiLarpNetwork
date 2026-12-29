@@ -240,7 +240,13 @@ export class FakeDatapads {
         const isHacked = this.isHacked(datapad, file);
         const isDecodingDue = isHacked && !this.decoded.has(file.itemId);
         return sirenResponse(
-          fileResource(openingId, file, isHacked, isDecodingDue, datapad.isReadWrite === true),
+          fileResource(
+            openingId,
+            file,
+            this.lessProtectedCopy(datapad, file),
+            isDecodingDue,
+            datapad.isReadWrite === true,
+          ),
         );
       }
       case 'decoding':
@@ -370,6 +376,16 @@ export class FakeDatapads {
       class: ['closed-request'],
       properties: { succeeded: known !== null, itemId: known },
     });
+  }
+
+  /** Tells no levels, as the game settings hide them from hackers unless a story says otherwise. */
+  private lessProtectedCopy(datapad: FakeDatapad, file: FakeDatapadItem) {
+    const level = Math.max(
+      encryptableItem(datapad, file.itemId)?.effectiveLevel ?? 0,
+      // What was hacked had a level, also when a story leaves out which.
+      this.isHacked(datapad, file) ? 1 : 0,
+    );
+    return level > (this.storage?.protectionLevel ?? 0) ? { lessProtectedCopy: {} } : {};
   }
 
   /** Whether a hack of the item, or of something it is in, let the character read it. */
@@ -650,7 +666,7 @@ function openedResource(openingId: string, datapad: FakeDatapad) {
 function fileResource(
   openingId: string,
   file: FakeDatapadItem,
-  isHacked: boolean,
+  warning: object,
   isDecodingDue: boolean,
   isReadWrite: boolean,
 ) {
@@ -662,7 +678,7 @@ function fileResource(
       title: file.name,
       createdAtUtc: file.createdAtUtc,
       bodyBlocks: fakeBlocks(file.body),
-      isHacked,
+      ...warning,
       version: file.version ?? 1,
     },
     links: [

@@ -120,7 +120,7 @@ function fakeEncryption({ encryption = {} }: FakeApiScenario): FakeEncryption {
 }
 
 function fakeStorage({ storage = {} }: FakeApiScenario, encryption: FakeEncryption): FakeStorage {
-  const fake = new FakeStorage(storage.stored, encryption);
+  const fake = new FakeStorage(storage.stored, encryption, storage.protectionLevel);
   for (const [request, interruption] of Object.entries(storage.interruptions ?? {})) {
     fake.interrupt(request, interruption);
   }
@@ -214,7 +214,12 @@ export function fakeApiHandlers(scenario: FakeApiScenario, theme: () => string):
       return HttpResponse.error();
     }
   };
-  const mailbox = new FakeMailbox(scenario.mailbox?.messages, { contacts, storage, encryption });
+  const mailbox = new FakeMailbox(scenario.mailbox?.messages, {
+    contacts,
+    storage,
+    encryption,
+    protectionLevel: scenario.mailbox?.protectionLevel ?? 0,
+  });
   for (const [request, interruption] of Object.entries(scenario.mailbox?.interruptions ?? {})) {
     mailbox.interrupt(request, interruption);
   }

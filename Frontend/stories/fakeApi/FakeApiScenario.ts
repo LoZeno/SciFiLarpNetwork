@@ -166,6 +166,8 @@ export interface FakeCardsScenario<Card> extends FakeCardsOptions<Card> {
 }
 
 export interface FakeStorageScenario {
+  /** The level of the Storage itself; not protected when absent. */
+  readonly protectionLevel?: number;
   readonly stored?: readonly FakeStorageItem[];
   /** The items as the story finds them when it opens a file: changed on another device since the tree was read. */
   readonly changedOnceOpened?: boolean;
@@ -174,6 +176,8 @@ export interface FakeStorageScenario {
 }
 
 export interface FakeMailboxScenario {
+  /** The level of the inbox itself; not protected when absent. */
+  readonly protectionLevel?: number;
   readonly messages?: readonly FakeMessage[];
   /** Keeps the mailbox loading. */
   readonly pending?: boolean;

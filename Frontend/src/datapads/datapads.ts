@@ -4,6 +4,7 @@ import { readContentBlocks, type ContentBlock } from '../content/contentBlocks';
 import type { TreeFile, TreeFolder } from '../content/contentTree';
 import { linkHref } from '../device/deviceApi';
 import { findAction } from '../networks/characterSession';
+import { readLessProtectedCopy, type LessProtectedCopy } from '../storage/lessProtectedCopy';
 
 /** Refused for good: the card is deactivated, the access code changed, or the opening is of an earlier session. */
 export const datapadNoLongerWorksCode = 'errors.datapadNoLongerWorks';
@@ -63,8 +64,9 @@ export interface DatapadFile {
   /** Offered on a read-write datapad (SPEC-66). */
   readonly remove: SirenAction | null;
   readonly mediaContent: string | null;
-  /** Read thanks to a hack, so a copy is less protected than the file. */
-  readonly isHacked: boolean;
+  readonly href: string;
+  /** What to warn about before the file is saved to the Storage. */
+  readonly lessProtectedCopy: LessProtectedCopy | null;
   /** Offered until the character has seen the hacked file decode, once (SPEC-37). */
   readonly markDecoded: SirenAction | null;
 }
@@ -98,7 +100,7 @@ export async function loadOpenedDatapad(client: ApiClient, href: string): Promis
 
 export async function loadDatapadFile(client: ApiClient, href: string): Promise<DatapadFile> {
   const entity = await client.getResource(href);
-  const { fileId, title, version, bodyBlocks, isHacked } = entity.properties ?? {};
+  const { fileId, title, version, bodyBlocks } = entity.properties ?? {};
   const save = findAction(entity, 'save-to-storage');
   if (
     typeof fileId !== 'string' ||
@@ -116,7 +118,8 @@ export async function loadDatapadFile(client: ApiClient, href: string): Promise<
     save,
     remove: findAction(entity, 'delete-datapad-file'),
     mediaContent: linkHref(entity, mediaContentRelation),
-    isHacked: isHacked === true,
+    href,
+    lessProtectedCopy: readLessProtectedCopy(entity),
     markDecoded: findAction(entity, 'mark-decoded'),
   };
 }

@@ -3,12 +3,13 @@ import type { ClientRequests } from '../api/clientRequests';
 import { useLoad } from '../api/useLoad';
 import { ContentDisplay } from '../content/ContentDisplay';
 import { useDeviceApiClient } from '../device/useDeviceApiClient';
-import { UnencryptedCopyQuestion } from '../encryption/UnencryptedCopyQuestion';
 import { LoadingLine, LoadingSign } from '../hud/Crt';
 import { HudButton } from '../hud/HudButton';
 import { TitledPanel } from '../hud/TitledPanel';
 import { useLocale } from '../i18n/LocaleProvider';
 import { LoadFailure } from '../networks/PlayerShell';
+import { useLessProtectedCopy } from '../storage/lessProtectedCopy';
+import { LessProtectedCopyQuestion } from '../storage/LessProtectedCopyQuestion';
 import { storageMediaAddress } from '../storage/storage';
 import { StorageCopyNotice, useStorageCopies } from '../storage/storageCopies';
 import { DatapadItemDeletion } from './DatapadItemDeletion';
@@ -84,6 +85,7 @@ function FileDetails({
   const { t } = useLocale();
   const client = useDeviceApiClient();
   const copies = useStorageCopies(requests, isHandled);
+  const lessProtected = useLessProtectedCopy(client, file.href, file.lessProtectedCopy);
   const [askingToSave, setAskingToSave] = useState(false);
   const [askingToDelete, setAskingToDelete] = useState(false);
   // The file, not its address: opened again with the code, it is still the same copy to make.
@@ -111,7 +113,7 @@ function FileDetails({
         <HudButton
           variant="main"
           disabled={copies.saving}
-          onClick={file.isHacked ? () => setAskingToSave(true) : save}
+          onClick={lessProtected !== null ? () => setAskingToSave(true) : save}
         >
           {t('storage.saveToStorage')}
         </HudButton>
@@ -123,8 +125,9 @@ function FileDetails({
         <HudButton onClick={onClose}>{t('common.close')}</HudButton>
         {copies.saving && <LoadingSign />}
       </div>
-      <UnencryptedCopyQuestion
+      <LessProtectedCopyQuestion
         open={askingToSave}
+        copy={lessProtected}
         onSave={() => {
           setAskingToSave(false);
           save();

@@ -44,12 +44,16 @@ export interface StorageFileSummary {
 }
 
 export interface Storage {
+  /** The level of the Storage itself, above every folder and file in it. */
+  readonly protectionLevel: number;
   readonly folders: readonly StorageFolder[];
   readonly files: readonly StorageFileSummary[];
   readonly addFolder: SirenAction;
   readonly addFile: SirenAction;
   readonly preview: SirenAction;
   readonly close: SirenAction;
+  readonly requestEncryption: SirenAction;
+  readonly encrypt: SirenAction;
   /** Where a picture or video is loaded, with `{mediaId}` to fill in. */
   readonly mediaContent: string | null;
 }
@@ -79,12 +83,15 @@ export async function loadStorage(client: ApiClient, href: string): Promise<Stor
   const entity = await client.getResource(href);
   const entities = entity.entities ?? [];
   return {
+    protectionLevel: readLevel(entity.properties?.protectionLevel),
     folders: entities.flatMap(readFolder),
     files: entities.flatMap(readFileSummary),
     addFolder: requiredAction(entity, 'add-folder'),
     addFile: requiredAction(entity, 'add-file'),
     preview: requiredAction(entity, 'preview-body'),
     close: requiredAction(entity, 'close-request'),
+    requestEncryption: requiredAction(entity, 'request-storage-encryption'),
+    encrypt: requiredAction(entity, 'encrypt-storage'),
     mediaContent: linkHref(entity, mediaContentRelation),
   };
 }
@@ -238,7 +245,7 @@ function readFileSummary(entity: SirenEntity): readonly StorageFileSummary[] {
     : [];
 }
 
-/** An item without a level is not encrypted. */
+/** What has no level is not encrypted. */
 function readLevel(value: unknown): number {
   return typeof value === 'number' ? value : 0;
 }

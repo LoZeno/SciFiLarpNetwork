@@ -12,13 +12,7 @@ import { TitledPanel } from '../hud/TitledPanel';
 import { usePanelResize } from '../hud/usePanelResize';
 import { useLocale } from '../i18n/LocaleProvider';
 import { LoadFailure } from '../networks/PlayerShell';
-import {
-  loadStorageFile,
-  storageMediaAddress,
-  type Storage,
-  type StorageFile,
-  type StorageFolder,
-} from './storage';
+import { loadStorageFile, storageMediaAddress, type Storage, type StorageFile } from './storage';
 import { alreadyRemoved, existingItem } from './storageCommands';
 import type { StorageDestination } from './storageTree';
 import { StorageEncryption } from './StorageEncryption';
@@ -31,7 +25,7 @@ type Mode = 'details' | 'edit' | 'move';
 /** One file in a panel in front of the tree: its text, and its edit or move form while it is changed. */
 export function StorageFileView({
   href,
-  folders,
+  storage,
   destinations,
   requests,
   readStorage,
@@ -42,7 +36,7 @@ export function StorageFileView({
   onClose,
 }: {
   readonly href: string;
-  readonly folders: readonly StorageFolder[];
+  readonly storage: Storage;
   readonly destinations: readonly StorageDestination[];
   readonly requests: ClientRequests;
   readonly readStorage: () => Promise<Storage>;
@@ -117,7 +111,7 @@ export function StorageFileView({
           target={targetOf(file)}
           name={file.title}
           placed={file}
-          folders={folders}
+          storage={storage}
           destinations={destinations}
           requests={requests}
           readStorage={readStorage}

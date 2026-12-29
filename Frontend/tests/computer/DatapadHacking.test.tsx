@@ -393,7 +393,7 @@ describe('Hack a datapad (SPEC-37)', () => {
       return world;
     }
 
-    it('warns that a copy is not encrypted', async () => {
+    it('warns that a copy is less protected', async () => {
       await openHackedFile();
       await press('Save to Storage');
 

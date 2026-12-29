@@ -39,6 +39,7 @@ const emptyTexts: Readonly<Record<MailboxView, MessageKey>> = {
  */
 export function MailboxListPanel({
   place,
+  protection,
   unreadCount,
   shown,
   failure,
@@ -48,6 +49,8 @@ export function MailboxListPanel({
   onWrite,
 }: {
   readonly place: MailboxPlace;
+  /** Says whether the inbox itself is protected. */
+  readonly protection: ReactNode;
   readonly unreadCount: number;
   /** The page to show, which stays while the same page is read again after a change, and after a failed read. */
   readonly shown: MessagePage | null;
@@ -65,6 +68,7 @@ export function MailboxListPanel({
       : t('mailbox.inboxUnread').replace('{0}', formatNumber(unreadCount, locale));
   return (
     <TitledPanel title={t('mailbox.title')} className="mailbox-panel list-panel">
+      {failure !== noInboxCode && protection}
       <nav className="mailbox-views" aria-label={t('mailbox.views')}>
         <ViewLink place={place} view="inbox">
           {inboxLabel}
