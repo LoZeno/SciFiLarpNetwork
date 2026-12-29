@@ -754,6 +754,7 @@ public sealed class AdministratorAuthenticationFactory : WebApplicationFactory<P
             AccessCardRenderer.Decorate(services);
             PlugCardRenderer.Decorate(services);
             HackingTargets.Register(services);
+            StolenSources.Register(services);
         });
     }
 
@@ -772,6 +773,8 @@ public sealed class AdministratorAuthenticationFactory : WebApplicationFactory<P
     public RecordingPlugCardRenderer PlugCardRenderer { get; } = new();
 
     public ChallengeTargets HackingTargets { get; } = new();
+
+    public StolenSources StolenSources { get; } = new();
 
     private const int UnlimitedAttempts = 1_000_000;
 
@@ -839,6 +842,7 @@ public sealed class AdministratorAuthenticationFactory : WebApplicationFactory<P
         NextRead.Disarm();
         LogMessages.Messages.Clear();
         HackingTargets.Clear();
+        StolenSources.Clear();
         RestoreSettings();
         UseNextClientAddresses();
         // Async projections are running, so the daemon must restart along with the data reset.

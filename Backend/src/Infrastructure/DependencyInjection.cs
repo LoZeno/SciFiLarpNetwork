@@ -31,7 +31,11 @@ using SciFiLarpNetwork.Backend.Application.EventPrints;
 using SciFiLarpNetwork.Backend.Application.EventSourcing;
 using SciFiLarpNetwork.Backend.Application.Copies;
 using SciFiLarpNetwork.Backend.Application.GameSettings;
+using SciFiLarpNetwork.Backend.Application.Breaches;
 using SciFiLarpNetwork.Backend.Application.HackingChallenges;
+using SciFiLarpNetwork.Backend.Domain.Events.BreachEvents;
+using SciFiLarpNetwork.Backend.Infrastructure.Breaches;
+using SciFiLarpNetwork.Backend.Infrastructure.Breaches.BreachDocuments;
 using SciFiLarpNetwork.Backend.Domain.Events.HackingChallengeEvents;
 using SciFiLarpNetwork.Backend.Domain.Hacking;
 using SciFiLarpNetwork.Backend.Infrastructure.HackingChallenges;
@@ -232,7 +236,16 @@ public static class DependencyInjection
             provider.GetRequiredService<TimeProvider>(),
             gameDayEndsAt,
             provider.GetRequiredService<ILogger<GameDayStartupLog>>()));
+        services.AddSingleton<SignInProofs>();
         services.AddSingleton<ICharacterSessionService, CharacterSessionService>();
+        services.AddSingleton<HackingSessionEnds>();
+        services.AddSingleton<BreachStarts>();
+        services.AddSingleton<IHackingSessionService, HackingSessionService>();
+        services.AddSingleton<IChallengeTarget, NetworkChallengeTarget>();
+        services.AddSingleton<IBreachNodeService, BreachNodeService>();
+        services.AddSingleton<IBreachMediaService, BreachMediaService>();
+        services.AddSingleton<IBreachDatapadService, BreachDatapadService>();
+        services.AddSingleton<IBreachCopyService, BreachCopyService>();
         services.AddSingleton<INetworkSignInService, NetworkSignInService>();
         services.AddSingleton<ISignInCredentialsService, SignInCredentialsService>();
         services.AddSingleton<ClientRequestStore>();
@@ -280,6 +293,7 @@ public static class DependencyInjection
         services.AddSingleton<IDatapadCopyService, DatapadCopyService>();
         services.AddSingleton<IDatapadPrintService, DatapadPrintService>();
         services.AddSingleton<WrongAccessCodeLimit>();
+        services.AddSingleton<DatapadCodes>();
         services.AddSingleton<IDatapadReaderService, DatapadReaderService>();
         services.AddSingleton<IDatapadDeletionService, DatapadDeletionService>();
         services.AddSingleton<IDatapadHackingService, DatapadHackingService>();
@@ -314,6 +328,11 @@ public static class DependencyInjection
             provider.GetRequiredService<TimeProvider>(),
             provider.GetRequiredService<ILogger<HackingChallengeSweep>>()));
         services.AddHostedService(provider => provider.GetRequiredService<HackingChallengeSweep>());
+        services.AddSingleton(provider => new HackingSessionSweep(
+            provider.GetRequiredService<HackingSessionEnds>(),
+            provider.GetRequiredService<TimeProvider>(),
+            provider.GetRequiredService<ILogger<HackingSessionSweep>>()));
+        services.AddHostedService(provider => provider.GetRequiredService<HackingSessionSweep>());
         services.AddMarten(options =>
         {
             options.Connection(connectionString);
@@ -473,6 +492,19 @@ public static class DependencyInjection
             // Every player request finds its session by token hash, and signing in finds the device's sessions to end them.
             options.Projections.Add<CharacterSessionProjection>(ProjectionLifecycle.Inline);
             options.Schema.For<CharacterSessionDocument>()
+                .UniqueIndex(UniqueIndexType.Computed, session => session.TokenHash)
+                .Index(session => session.DeviceId);
+
+            options.Events.AddEventType<HackingSessionStarted>();
+            options.Events.AddEventType<HackingSessionEnded>();
+            options.Events.AddEventType<BreachStarted>();
+            options.Events.AddEventType<BreachEnded>();
+            options.Events.AddEventType<BreachDatapadChosen>();
+
+            // Every request of a hacker finds its session by token hash, and then reads whether its breach is open.
+            options.Projections.Add<HackingSessionProjection>(ProjectionLifecycle.Inline);
+            options.Projections.Add<BreachProjection>(ProjectionLifecycle.Inline);
+            options.Schema.For<HackingSessionDocument>()
                 .UniqueIndex(UniqueIndexType.Computed, session => session.TokenHash)
                 .Index(session => session.DeviceId);
 

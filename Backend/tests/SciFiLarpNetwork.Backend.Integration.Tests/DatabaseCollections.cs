@@ -14,6 +14,9 @@ public sealed class AccessCardsDatabaseCollection : ICollectionFixture<Administr
 [CollectionDefinition("Api database")]
 public sealed class ApiDatabaseCollection : ICollectionFixture<AdministratorAuthenticationFactory>;
 
+[CollectionDefinition("Breaches database")]
+public sealed class BreachesDatabaseCollection : ICollectionFixture<AdministratorAuthenticationFactory>;
+
 [CollectionDefinition("CardTemplates database")]
 public sealed class CardTemplatesDatabaseCollection : ICollectionFixture<AdministratorAuthenticationFactory>;
 

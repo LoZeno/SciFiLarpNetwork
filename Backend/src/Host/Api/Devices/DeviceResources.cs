@@ -63,12 +63,13 @@ internal sealed class DeviceResources(IApplicationText text, string pathBase)
             [
                 SignInAction(network.NetworkId),
                 EndCharacterSessionAction(),
-                CreateCredentialsAction(network.NetworkId)
+                CreateCredentialsAction(network.NetworkId),
+                HackingAccessAction(network.NetworkId)
             ]
         };
 
     /// <summary>
-    /// Ends every character session of this device; the sign-in screen sends it when it opens, and a signed-in
+    /// Ends every session of this device; the sign-in screen sends it when it opens, and a signed-in
     /// character's pages when the character signs out (WEBFORM-26).
     /// </summary>
     public SirenAction EndCharacterSessionAction() =>
@@ -102,6 +103,18 @@ internal sealed class DeviceResources(IApplicationText text, string pathBase)
             Method = "POST",
             Type = JsonType,
             Title = text.GetLocalizedText("networkSignIn.createCredentials"),
+            Fields = CredentialFields()
+        };
+
+    /// <summary>Lets a hacker in to the network's hacking access, with the same proofs as a sign-in (SPEC-68).</summary>
+    private SirenAction HackingAccessAction(Guid networkId) =>
+        new()
+        {
+            Name = "hacking-access",
+            Href = $"{NetworkPath(networkId)}/hacking-access",
+            Method = "POST",
+            Type = JsonType,
+            Title = text.GetLocalizedText("networkSignIn.hackingAccess"),
             Fields = CredentialFields()
         };
 

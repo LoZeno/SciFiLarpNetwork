@@ -2,6 +2,7 @@ using JasperFx.Events;
 using Marten;
 using Marten.Events.Projections;
 using SciFiLarpNetwork.Backend.Domain.Datapads;
+using SciFiLarpNetwork.Backend.Domain.Events.BreachEvents;
 using SciFiLarpNetwork.Backend.Domain.Events.DatapadEvents;
 using SciFiLarpNetwork.Backend.Domain.Events.HackingChallengeEvents;
 using SciFiLarpNetwork.Backend.Domain.Hacking;
@@ -71,6 +72,27 @@ public partial class HackingLogProjection : EventProjection
                 OldLevel = encrypted.PreviousLevel,
                 NewLevel = encrypted.Level
             },
+            BreachStarted started => new HackingLogEntryDocument(e.Id, e.Sequence, started.OccurredAtUtc,
+                HackingLogEntryKind.BreachStarted, HackingTarget.Network, started.NetworkId, started.NetworkName,
+                CatalogNames.Normalize(started.NetworkName))
+            {
+                CharacterId = started.CharacterId,
+                NetworkId = started.NetworkId,
+                DeviceId = started.DeviceId,
+                BreachId = started.BreachId,
+                ChallengeId = started.ChallengeId,
+                Difficulty = started.NetworkLevel
+            },
+            BreachEnded ended => new HackingLogEntryDocument(e.Id, e.Sequence, ended.OccurredAtUtc,
+                HackingLogEntryKind.BreachEnded, HackingTarget.Network, ended.NetworkId, ended.NetworkName,
+                CatalogNames.Normalize(ended.NetworkName))
+            {
+                ListedUnderUtc = ended.StartedAtUtc,
+                CharacterId = ended.CharacterId,
+                NetworkId = ended.NetworkId,
+                DeviceId = ended.DeviceId,
+                BreachId = ended.BreachId
+            },
             _ => null
         };
 
@@ -94,6 +116,7 @@ public partial class HackingLogProjection : EventProjection
             NetworkId = facts.NetworkId,
             DeviceId = facts.DeviceId,
             DatapadId = facts.DatapadId,
+            BreachId = facts.BreachId,
             Difficulty = facts.Difficulty,
             CharacterLevel = facts.CharacterLevel,
             PlugName = facts.PlugName

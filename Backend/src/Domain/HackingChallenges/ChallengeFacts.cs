@@ -8,6 +8,7 @@ namespace SciFiLarpNetwork.Backend.Domain.HackingChallenges;
 /// <param name="TargetName">What game masters know the target by.</param>
 /// <param name="DatapadId">The datapad the target is, or is in, when there is one.</param>
 /// <param name="StartedAtUtc">When the challenge started; missing in ends recorded before it was kept.</param>
+/// <param name="BreachId">The network breach it was started in, when there was one.</param>
 public sealed record ChallengeFacts(
     Guid? NetworkId,
     Guid? DeviceId,
@@ -16,9 +17,10 @@ public sealed record ChallengeFacts(
     int Difficulty,
     int CharacterLevel,
     string? PlugName,
-    DateTimeOffset? StartedAtUtc = null)
+    DateTimeOffset? StartedAtUtc = null,
+    Guid? BreachId = null)
 {
     public static ChallengeFacts Of(HackingChallengeStarted started) =>
         new(started.NetworkId, started.DeviceId, started.TargetName, started.DatapadId, started.Difficulty,
-            started.CharacterLevel, started.PlugName, started.OccurredAtUtc);
+            started.CharacterLevel, started.PlugName, started.OccurredAtUtc, started.BreachId);
 }

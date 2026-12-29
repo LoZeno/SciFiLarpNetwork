@@ -20,5 +20,11 @@ public enum HackingLogEntryKind
     ItemRestored,
 
     /// <summary>A character gave the target a higher level.</summary>
-    ItemEncrypted
+    ItemEncrypted,
+
+    /// <summary>The target, a network, opened to a hacker.</summary>
+    BreachStarted,
+
+    /// <summary>The hacker's connection to the target, a network, closed.</summary>
+    BreachEnded
 }

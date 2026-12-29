@@ -3,23 +3,23 @@ using Microsoft.AspNetCore.Http.Features;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
 using SciFiLarpNetwork.Backend.Api.Devices;
-using SciFiLarpNetwork.Backend.Api.NetworkSignIn;
+
 using SciFiLarpNetwork.Backend.Application.HackingChallenges;
-using SciFiLarpNetwork.Backend.Application.NetworkSignIn;
+
 using SciFiLarpNetwork.Backend.Localization.Text;
 using SciFiLarpNetwork.Common.Siren;
 
 namespace SciFiLarpNetwork.Backend.Api.HackingChallenges;
 
 /// <summary>
-/// The challenges of the signed-in character (CROSSCUT-03). The character and the session come from the character session
-/// only, and no answer ever holds a character the player has to find.
+/// The challenges of the signed-in character, or of the hacker in a hacking session (CROSSCUT-03, SPEC-68). The character
+/// and the session come from that session only, and no answer ever holds a character the player has to find.
 /// </summary>
 [ApiController]
 [Route("api/v1/device/hacking-challenges")]
 [Produces(SirenMediaTypes.Json)]
 [AllowAnonymous]
-[RequireCharacterSession]
+[RequireChallengeSession]
 [EnableRateLimiting(HackingChallengeRateLimit.PolicyName)]
 public sealed class HackingChallengesController(IHackingChallengeService challenges, IApplicationText text) : ControllerBase
 {
@@ -27,15 +27,7 @@ public sealed class HackingChallengesController(IHackingChallengeService challen
 
     private HackingChallengeResources Resources => new(text, Request.PathBase);
 
-    private ChallengeActor Actor
-    {
-        get
-        {
-            var current = HttpContext.Features.GetRequiredFeature<CurrentCharacterSession>();
-            return new ChallengeActor(current.Session.CharacterId, current.Session.SessionId, current.Session.NetworkId,
-                current.Device.DeviceId);
-        }
-    }
+    private ChallengeActor Actor => HttpContext.Features.GetRequiredFeature<ChallengeActor>();
 
     /// <summary>The challenge running in this session, if any, so a page that was loaded again can go on.</summary>
     [HttpGet]

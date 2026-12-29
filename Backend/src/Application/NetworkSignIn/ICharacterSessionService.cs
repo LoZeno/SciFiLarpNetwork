@@ -13,8 +13,8 @@ public interface ICharacterSessionService
     /// host's session check (<c>[RequireCharacterSession]</c>), which applies every session rule.</remarks>
     Task<CharacterSession?> FindAsync(string? token, Guid deviceId, CancellationToken cancellationToken = default);
 
-    /// <summary>Ends every session of the device for <paramref name="reason"/>; a device without sessions is left
-    /// unchanged.</summary>
+    /// <summary>Ends every session of the device for <paramref name="reason"/>, hacking sessions too (SPEC-68); a device
+    /// without sessions is left unchanged.</summary>
     Task EndDeviceSessionsAsync(
         Guid deviceId,
         CharacterSessionEndReason reason,

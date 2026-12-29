@@ -1,9 +1,11 @@
 using Marten;
 using Microsoft.Extensions.Logging;
 using SciFiLarpNetwork.Backend.Application.NetworkSignIn;
+using SciFiLarpNetwork.Backend.Domain.Breaches;
 using SciFiLarpNetwork.Backend.Domain.Events.CharacterSessionEvents;
 using SciFiLarpNetwork.Backend.Domain.NetworkSignIn;
 using SciFiLarpNetwork.Backend.Infrastructure.AccessCards.AccessCardDocuments;
+using SciFiLarpNetwork.Backend.Infrastructure.Breaches;
 using SciFiLarpNetwork.Backend.Infrastructure.HackingChallenges;
 using SciFiLarpNetwork.Backend.Infrastructure.NetworkSignIn.CharacterSessionDocuments;
 using SciFiLarpNetwork.Backend.Infrastructure.Persistence.EventStore;
@@ -15,6 +17,7 @@ namespace SciFiLarpNetwork.Backend.Infrastructure.NetworkSignIn;
 internal sealed partial class CharacterSessionService(
     AttributedSessionFactory sessions,
     HackingChallengeEnds hackingChallenges,
+    HackingSessionEnds hackingSessions,
     TimeProvider timeProvider,
     ILogger<CharacterSessionService> logger) : ICharacterSessionService
 {
@@ -65,29 +68,15 @@ internal sealed partial class CharacterSessionService(
             return (CharacterSessionEndReason.Expired, null);
         }
 
-        if (character is null)
+        var basis = new SignInBasis(session.CharacterId, session.NetworkId, session.EventId, session.GameDay,
+            session.AccessCodeId, session.AccessCodeVersion, session.CredentialsId);
+        return await query.FindSignInLossAsync(basis, character, cancellationToken) switch
         {
-            return (CharacterSessionEndReason.Refused, SignInRefusal.NotRecognised);
-        }
-
-        if (session.AccessCodeId is { } accessCodeId)
-        {
-            var card = await query.LoadAsync<AccessCodeDocument>(accessCodeId, cancellationToken);
-            if (card?.Version != session.AccessCodeVersion)
-            {
-                return (CharacterSessionEndReason.CardPrintedAgain, null);
-            }
-        }
-        else if (character.Credentials?.CredentialsId != session.CredentialsId)
-        {
-            return (CharacterSessionEndReason.CredentialsChanged, null);
-        }
-
-        var candidate = await SignInCandidates.LoadAsync(query, character, session.EventId, session.GameDay,
-            cancellationToken);
-        return NetworkSignInRules.Check(candidate, session.NetworkId) is { } refusal
-            ? (CharacterSessionEndReason.Refused, refusal)
-            : null;
+            null => null,
+            { Kind: SignInLossKind.CardPrintedAgain } => (CharacterSessionEndReason.CardPrintedAgain, null),
+            { Kind: SignInLossKind.CredentialsChanged } => (CharacterSessionEndReason.CredentialsChanged, null),
+            { Refusal: var refusal } => (CharacterSessionEndReason.Refused, refusal)
+        };
     }
 
     public async Task EndDeviceSessionsAsync(
@@ -107,7 +96,19 @@ internal sealed partial class CharacterSessionService(
         {
             await EndAsync(deviceSession, reason, null, cancellationToken);
         }
+
+        await hackingSessions.EndDeviceSessionsAsync(deviceId, HackingReason(reason), cancellationToken);
     }
+
+    private static HackingSessionEndReason HackingReason(CharacterSessionEndReason reason) =>
+        reason switch
+        {
+            CharacterSessionEndReason.SignedOut => HackingSessionEndReason.Left,
+            CharacterSessionEndReason.SignInAttempt => HackingSessionEndReason.DeviceTakenOver,
+            CharacterSessionEndReason.NetworkClosed => HackingSessionEndReason.NetworkClosed,
+            CharacterSessionEndReason.DeviceUnregistered => HackingSessionEndReason.DeviceUnregistered,
+            _ => throw new ArgumentOutOfRangeException(nameof(reason), reason, "This reason ends one session, not a device's.")
+        };
 
     public static CharacterSession ToSession(CharacterSessionDocument session, CharacterDocument character) =>
         new(session.Id, character.Id, character.Title, character.Name, session.NetworkId, session.GameDay,

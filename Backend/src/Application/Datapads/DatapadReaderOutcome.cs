@@ -25,6 +25,15 @@ public enum DatapadReaderOutcome
     /// <summary>Players cannot change this datapad (SPEC-66).</summary>
     ReadOnly,
 
+    /// <summary>The datapad itself has a level, so it takes no stolen copies (SPEC-68).</summary>
+    Encrypted,
+
+    /// <summary>The datapad already holds as many folders and files as it can.</summary>
+    Full,
+
+    /// <summary>The breach the request belongs to ended meanwhile (SPEC-68).</summary>
+    BreachEnded,
+
     /// <summary>The folder or file was changed or deleted since the player read it.</summary>
     ChangedSinceRead,
 
