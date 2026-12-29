@@ -57,7 +57,8 @@ internal static class DatapadLevelHistory
             DatapadItemEncrypted encrypted =>
                 new ContentLevelChange(e.Version, encrypted.ItemId, ParentOf(before, encrypted.ItemId), encrypted.Level)
                 {
-                    Encryption = new ContentEncryption(encrypted.Player.CharacterId, encrypted.OpenItemIds)
+                    Encryption = new ContentEncryption(encrypted.Player.CharacterId, encrypted.OpenItemIds,
+                        encrypted.PassedItemIds)
                 },
             _ => null
         };

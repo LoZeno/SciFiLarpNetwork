@@ -93,6 +93,20 @@ public sealed class DatapadEncryptionAccessTests(AdministratorAuthenticationFact
     }
 
     [Fact]
+    public async Task FileLoweredToTheLevelOfAFolderHackedBeforeTheEncryptionOpensTheNextGameDay()
+    {
+        var datapad = await _data.DatapadAsync(folderLevel: 1, fileLevel: 3);
+        var vex = await _data.HelperAsync(canHack: true);
+        await Hacking.OpenedAsync(vex);
+        await Hacking.HackAsync(vex, FolderTarget, datapad.FolderId);
+        await _data.EncryptedAsync(vex, datapad.DatapadId, 4);
+        await Hacking.ChangeFileAsync(datapad, 1);
+        Hacking.Characters.EndGameDay();
+
+        Assert.Equal(Everything, await Hacking.OpenItemsAsync(await Hacking.Characters.SignedInAgainAsync(vex)));
+    }
+
+    [Fact]
     public async Task ThatFolderIsOpenToAnotherCharacterWhoHacksTheDatapad()
     {
         var datapad = await _data.DatapadAsync(folderLevel: 3, fileLevel: 2);

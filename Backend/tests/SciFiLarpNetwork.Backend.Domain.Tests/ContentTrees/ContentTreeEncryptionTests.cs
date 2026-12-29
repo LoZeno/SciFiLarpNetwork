@@ -8,6 +8,7 @@ public sealed class ContentTreeEncryptionTests
     private static readonly Guid Vex = Guid.NewGuid();
     private static readonly Guid Kira = Guid.NewGuid();
     private static readonly Guid Pad = Guid.NewGuid();
+    private static readonly Guid OuterFolder = Guid.NewGuid();
     private static readonly Guid Folder = Guid.NewGuid();
     private static readonly Guid Memo = Guid.NewGuid();
 
@@ -117,11 +118,33 @@ public sealed class ContentTreeEncryptionTests
     {
         ContentLevelChange[] changes =
         [
-            new(1, Pad, null, 0), new(2, Folder, null, 3), new(3, Memo, Folder, 5), Encrypted(4, Pad, null, 6, Vex, Pad, Folder),
-            new(5, Memo, Folder, 3)
+            new(1, Pad, null, 0), new(2, Folder, null, 3), new(3, Memo, Folder, 5),
+            EncryptedPassing([Pad, Folder], 4, Pad, null, 6, Vex, Pad, Folder), new(5, Memo, Folder, 3)
         ];
 
         Assert.Contains(Memo, OpenTo(Vex, changes, hackLasts ? [new ContentNodeHack(Folder, 3)] : []));
+    }
+
+    [Fact]
+    public void RaisedFolderOpenOnlyByTheLevelTheCharacterGaveIsNotPassed()
+    {
+        var access = ContentTreeAccess.Of(Pad, Vex, RaisedFolderInAHackedPad(), [new ContentNodeHack(Pad, 4)]);
+
+        Assert.Equal(new ContentNodeAccess(IsOpen: true, Level: 3, EffectiveLevel: 4, IsPassed: false), access[Folder]);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void LockedFileInThatFolderStaysLockedAfterTheHackedPadIsEncrypted(bool hackLasts)
+    {
+        ContentLevelChange[] changes =
+        [
+            .. RaisedFolderInAHackedPad(),
+            EncryptedPassing([Pad, OuterFolder], 7, Pad, null, 5, Vex, Pad, OuterFolder, Folder)
+        ];
+
+        Assert.DoesNotContain(Memo, OpenTo(Vex, changes, hackLasts ? [new ContentNodeHack(Pad, 4)] : []));
     }
 
     [Theory]
@@ -230,6 +253,17 @@ public sealed class ContentTreeEncryptionTests
     private static ContentLevelChange[] LockedMemoInEncryptedPad() =>
         [new(1, Pad, null, 0), new(2, Folder, null, 0), new(3, Memo, Folder, 3), Encrypted(4, Pad, null, 4, Vex, Pad, Folder)];
 
+    /// <summary>
+    /// Vex hacks the level 1 tree and encrypts the outer folder at 4 while the level 3 file is locked. Then the folder that
+    /// holds the file is raised to 3.
+    /// </summary>
+    private static ContentLevelChange[] RaisedFolderInAHackedPad() =>
+    [
+        new(1, Pad, null, 1), new(2, OuterFolder, null, 0), new(3, Folder, OuterFolder, 0), new(4, Memo, Folder, 3),
+        EncryptedPassing([OuterFolder, Folder], 5, OuterFolder, null, 4, Vex, OuterFolder, Folder),
+        new(6, Folder, OuterFolder, 3)
+    ];
+
     private static ContentLevelChange[] EncryptedMemo() =>
         [new(1, Pad, null, 0), new(2, Memo, null, 0), Encrypted(3, Memo, null, 3, Vex, Memo)];
 
@@ -241,7 +275,11 @@ public sealed class ContentTreeEncryptionTests
 
     private static ContentLevelChange Encrypted(long version, Guid nodeId, Guid? parentId, int level, Guid characterId,
         params Guid[] openNodeIds) =>
-        new(version, nodeId, parentId, level) { Encryption = new ContentEncryption(characterId, openNodeIds) };
+        EncryptedPassing([], version, nodeId, parentId, level, characterId, openNodeIds);
+
+    private static ContentLevelChange EncryptedPassing(Guid[] passedNodeIds, long version, Guid nodeId, Guid? parentId,
+        int level, Guid characterId, params Guid[] openNodeIds) =>
+        new(version, nodeId, parentId, level) { Encryption = new ContentEncryption(characterId, openNodeIds, passedNodeIds) };
 
     private static Guid[] OpenTo(Guid characterId, ContentLevelChange[] changes, params ContentNodeHack[] hacks) =>
         [.. ContentTreeAccess.Of(Pad, characterId, changes, hacks).Where(node => node.Value.IsOpen).Select(node => node.Key)];

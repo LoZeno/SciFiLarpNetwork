@@ -104,9 +104,10 @@ internal sealed class DatapadEncryptionService(
             return await KnownAsync(session, request, cancellationToken) ?? refusal;
         }
 
-        stream.AppendOne(new DatapadItemEncrypted(datapad.Id, item!.Kind, item.Id, item.Name, item.Level, encryption.Level,
-            access.OpenItemsWithin(item.Id), new DatapadPlayer(reader.CharacterId, reader.NetworkId, reader.DeviceId),
-            timeProvider.GetUtcNow()));
+        var openItemIds = access.OpenItemsWithin(item!.Id);
+        stream.AppendOne(new DatapadItemEncrypted(datapad.Id, item.Kind, item.Id, item.Name, item.Level, encryption.Level,
+            openItemIds, [.. openItemIds.Where(itemId => access.Find(itemId) is { IsPassed: true })],
+            new DatapadPlayer(reader.CharacterId, reader.NetworkId, reader.DeviceId), timeProvider.GetUtcNow()));
         requests.SaveResult(session, request, new SavedClientRequest(item.Id, datapad.Version + 1));
         return await session.TrySaveFirstAsync(cancellationToken) ? DatapadReaderOutcome.Succeeded : null;
     }
