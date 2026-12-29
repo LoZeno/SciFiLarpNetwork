@@ -60,7 +60,7 @@
     <Grid
         Name="ProductHeadings"
         Margin="14,12,10,0"
-        ColumnDefinitions="3*,3*,3*,2*,4*,2*,3*"
+        ColumnDefinitions="5*,5*,7*,4*,7*,4*,5*"
         ColumnSpacing="12"
         DockPanel.Dock="Top">
       <TextBlock Grid.Column="0" FontWeight="SemiBold" Text="{Binding MadeAtLabel}" TextWrapping="Wrap" />
@@ -86,7 +86,7 @@
         SelectionMode="Multiple,Toggle">
       <ListBox.ItemTemplate>
         <DataTemplate x:DataType="vm:WorkbenchProductListItem">
-          <Grid AutomationProperties.Name="{Binding DisplayName}" ColumnDefinitions="3*,3*,3*,2*,4*,2*,3*" ColumnSpacing="12">
+          <Grid AutomationProperties.Name="{Binding DisplayName}" ColumnDefinitions="5*,5*,7*,4*,7*,4*,5*" ColumnSpacing="12">
             <TextBlock Grid.Column="0" Text="{Binding MadeAt}" TextWrapping="Wrap" />
             <TextBlock Grid.Column="1" Text="{Binding CharacterName}" TextWrapping="Wrap" />
             <TextBlock Grid.Column="2" Text="{Binding Workbench}" TextWrapping="Wrap" />
