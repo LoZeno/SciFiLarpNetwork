@@ -222,3 +222,4 @@ pip-log.txt
 **/coverage/
 **/dist/
 **/storybook-static/
+*.tsbuildinfo
