@@ -1,4 +1,4 @@
-import type { CSSProperties, ReactNode } from 'react';
+import { useId, type CSSProperties, type ReactNode } from 'react';
 import { EncryptionMark } from '../encryption/EncryptionMark';
 import { HudButton } from '../hud/HudButton';
 import { LockMark } from '../hud/LockMark';
@@ -60,6 +60,9 @@ export function ContentTreeView<
   };
 }) {
   const { t, locale } = useLocale();
+  const treeId = useId();
+  // A page can show the same item in two trees.
+  const rowId = (itemId: string) => `${treeId}-${itemId}`;
   const rows = treeRows({ folders, files }, sort, openFolderIds, locale);
   const named = (key: MessageKey, name: string) => t(key).replace('{0}', () => name);
   return (
@@ -86,7 +89,7 @@ export function ContentTreeView<
             {row.kind === 'folder' ? (
               <>
                 <TreeItemRow
-                  id={row.folder.folderId}
+                  id={rowId(row.folder.folderId)}
                   item={row.folder}
                   sort={sort}
                   isOpen={row.isOpen}
@@ -98,7 +101,7 @@ export function ContentTreeView<
                         onHack: () => hacking.onFolder(row.folder),
                       })}
                 >
-                  <span id={nameId(row.folder.folderId)} className="tree-folder-name">
+                  <span id={nameId(rowId(row.folder.folderId))} className="tree-folder-name">
                     {row.folder.name}
                   </span>
                 </TreeItemRow>
@@ -106,7 +109,7 @@ export function ContentTreeView<
               </>
             ) : (
               <TreeItemRow
-                id={row.file.fileId}
+                id={rowId(row.file.fileId)}
                 item={row.file}
                 sort={sort}
                 {...(onOpenFile === undefined ? {} : { onClick: () => onOpenFile(row.file) })}
@@ -120,7 +123,7 @@ export function ContentTreeView<
                       onHack: () => hacking.onFile(row.file),
                     })}
               >
-                <span id={nameId(row.file.fileId)}>{row.file.title}</span>
+                <span id={nameId(rowId(row.file.fileId))}>{row.file.title}</span>
               </TreeItemRow>
             )}
           </li>
@@ -249,14 +252,14 @@ function ItemDate({
   );
 }
 
-function nameId(itemId: string): string {
-  return `tree-name-${itemId}`;
+function nameId(rowId: string): string {
+  return `tree-name-${rowId}`;
 }
 
-function levelId(itemId: string): string {
-  return `tree-level-${itemId}`;
+function levelId(rowId: string): string {
+  return `tree-level-${rowId}`;
 }
 
-function dateId(itemId: string): string {
-  return `tree-date-${itemId}`;
+function dateId(rowId: string): string {
+  return `tree-date-${rowId}`;
 }

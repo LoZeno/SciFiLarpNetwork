@@ -151,6 +151,14 @@ function encryptButtons() {
     .filter((name) => name.startsWith(words.en.encrypt));
 }
 
+/** What a screen reader says after the name of the element. */
+function describedBy(element: HTMLElement) {
+  return (element.getAttribute('aria-describedby') ?? '')
+    .split(' ')
+    .map((id) => document.getElementById(id)?.textContent)
+    .join(' ');
+}
+
 async function offeredLevels() {
   const field = await screen.findByLabelText<HTMLSelectElement>(words.en.level);
   return [...field.options].map(({ value }) => Number(value));
@@ -329,6 +337,16 @@ describe('Encrypt a datapad (SPEC-67)', () => {
 
       expect(await offeredLevels()).toEqual([3]);
     });
+  });
+
+  it('leaves the level on the lock to hack while both sections show the same datapad', async () => {
+    openPage({ skills: ['cybersecurity', 'hacking'] });
+    await openDatapad();
+    await openDatapad('Hack a datapad');
+
+    expect(describedBy(screen.getByRole('button', { name: 'Hack Vault' }))).toContain(
+      'Encrypted, level 2',
+    );
   });
 
   it('offers what the character has just hacked in the other section', async () => {
