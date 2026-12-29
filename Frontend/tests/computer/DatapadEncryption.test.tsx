@@ -40,6 +40,7 @@ const words = {
     terminal: 'Fictional terminal display',
     encrypted: 'ENCRYPTED',
     noHigherLevel: "You can't protect this any better.",
+    changedMeanwhile: 'This was changed meanwhile. Close this and choose it again.',
   },
   it: {
     section: 'Cifra un datapad',
@@ -52,6 +53,7 @@ const words = {
     terminal: 'Schermata del terminale fittizio',
     encrypted: 'CIFRATO',
     noHigherLevel: 'Non puoi proteggerlo meglio di così.',
+    changedMeanwhile: 'Nel frattempo è stato modificato. Chiudi e sceglilo di nuovo.',
   },
 } as const;
 
@@ -316,15 +318,15 @@ describe('Encrypt a datapad (SPEC-67)', () => {
       expect(second).toEqual(first);
     });
 
-    it('says when the item changed meanwhile', async () => {
-      const { datapads } = await openedPage();
-      await choose('Day one');
-      await screen.findByLabelText(words.en.level);
+    it.each(['en', 'it'] as const)('says in %s when the item changed meanwhile', async (locale) => {
+      const { datapads } = await openedPage({ locale });
+      await choose('Day one', locale);
+      await screen.findByLabelText(words[locale].level);
       datapads.change(datapadName, { items: [datapadFile({ version: 2 })] });
-      await press(words.en.start);
-      await playMinigame();
+      await press(words[locale].start);
+      await playMinigame(words[locale].terminal);
 
-      expect(await screen.findByText(/^This was changed on another device/)).toBeTruthy();
+      expect(await screen.findByText(words[locale].changedMeanwhile)).toBeTruthy();
     });
 
     it('offers only higher levels the next time', async () => {

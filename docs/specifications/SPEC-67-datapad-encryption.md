@@ -37,7 +37,7 @@ Approved with the user on 2026-12-26.
 - The answer that lists the levels offered for the chosen item also carries the keystroke cap and the seconds per level. The client keeps them for that game, so a change to the settings applies to the next one.
 - The character plays the show-only minigame. When the server accepts the result, the new level is saved at once and the screen shows **ENCRYPTED**. There is no owner to confirm.
 - The saving carries a client request id, by the WEBFORM-22 rules, with **Try again** after a lost answer.
-- The server checks again when it saves: the flag, the character's own level, that the item is still open for them, that the datapad is read-write, and that the level is still higher than the effective one. When the item was changed or removed meanwhile, nothing is saved and `errors.changedOnAnotherDevice` is shown.
+- The server checks again when it saves: the flag, the character's own level, that the item is still open for them, that the datapad is read-write, and that the level is still higher than the effective one. When the item was changed or removed meanwhile, nothing is saved, the server answers `errors.changedOnAnotherDevice`, and the screen says “This was changed meanwhile. Close this and choose it again.” (Italian “Nel frattempo è stato modificato. Chiudi e sceglilo di nuovo.”).
 
 ### Who can read it afterwards
 

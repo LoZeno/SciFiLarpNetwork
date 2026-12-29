@@ -26,6 +26,7 @@ export function EncryptionMinigame({
   level,
   send,
   sendingText = 'encryption.sending',
+  refusalText = errorMessageKey,
   isLostAccess,
   onFinished,
   onAnswered,
@@ -36,6 +37,8 @@ export function EncryptionMinigame({
   /** Sends the level; with no answer it is called again with the same request id. */
   readonly send: (requestId: string) => Promise<void>;
   readonly sendingText?: MessageKey;
+  /** The message for the code of a refusal. */
+  readonly refusalText?: (code: string) => MessageKey;
   readonly isLostAccess: (code: string) => boolean;
   /** Every key was pressed. */
   readonly onFinished?: () => void;
@@ -124,7 +127,7 @@ export function EncryptionMinigame({
       )}
       {approval.state === 'refused' && (
         <StatusMessage kind="error">
-          <p>{t(errorMessageKey(approval.code))}</p>
+          <p>{t(refusalText(approval.code))}</p>
         </StatusMessage>
       )}
       {approval.state === 'accepted' && <EncryptionComplete />}

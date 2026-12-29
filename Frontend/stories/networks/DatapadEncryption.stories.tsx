@@ -173,6 +173,6 @@ export const ChangedMeanwhile: Story = {
   ),
   play: async (context) => {
     await encrypt(context);
-    await expectText(context, 'errors.changedOnAnotherDevice');
+    await expectText(context, 'computer.changedMeanwhile');
   },
 };

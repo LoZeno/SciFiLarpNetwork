@@ -7,7 +7,9 @@ import { LoadingSign } from '../hud/Crt';
 import { HudButton } from '../hud/HudButton';
 import { TitledPanel } from '../hud/TitledPanel';
 import { useLocale } from '../i18n/LocaleProvider';
+import { errorMessageKey, type MessageKey } from '../i18n/messages';
 import { LoadFailure } from '../networks/PlayerShell';
+import { changedOnAnotherDeviceCode } from '../storage/storage';
 import { encryptDatapadItem, loadEncryptionLevels, type OfferedLevels } from './datapadEncryption';
 
 /**
@@ -70,6 +72,7 @@ export function DatapadEncryptionPanel({
               level={level}
               sendingText="computer.savingLevel"
               send={(requestId) => encryptDatapadItem(client, encrypt, requestId, level)}
+              refusalText={refusalText}
               isLostAccess={isLostAccess}
               onAnswered={onChanged}
             />
@@ -94,4 +97,9 @@ export function DatapadEncryptionPanel({
       </TitledPanel>
     </div>
   );
+}
+
+/** The usual text for a changed item speaks of typed text and of **Reload**, and this panel has neither. */
+function refusalText(code: string): MessageKey {
+  return code === changedOnAnotherDeviceCode ? 'computer.changedMeanwhile' : errorMessageKey(code);
 }

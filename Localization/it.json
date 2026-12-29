@@ -2040,6 +2040,7 @@
   "computer.encryptLocked": "Ciò che mostra un lucchetto va prima hackerato, da te.",
   "computer.newLevel": "Nuovo livello di cifratura",
   "computer.noHigherLevel": "Non puoi proteggerlo meglio di così.",
+  "computer.changedMeanwhile": "Nel frattempo è stato modificato. Chiudi e sceglilo di nuovo.",
   "computer.savingLevel": "Salvataggio del nuovo livello…",
   "encryption.file": "File",
   "encryption.folder": "Cartella",

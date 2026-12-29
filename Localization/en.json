@@ -2040,6 +2040,7 @@
   "computer.encryptLocked": "What shows a padlock must be hacked first, by you.",
   "computer.newLevel": "New encryption level",
   "computer.noHigherLevel": "You can't protect this any better.",
+  "computer.changedMeanwhile": "This was changed meanwhile. Close this and choose it again.",
   "computer.savingLevel": "Saving the new level…",
   "encryption.file": "File",
   "encryption.folder": "Folder",
