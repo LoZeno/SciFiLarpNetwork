@@ -1,3 +1,4 @@
+import type { FakeBreachesOptions } from './fakeBreaches';
 import type { FakeContact, Interruption } from './fakeContacts';
 import type { FakeDatapad } from './fakeDatapads';
 import type { FakeEncryptionOptions } from './fakeEncryption';
@@ -79,6 +80,8 @@ export interface FakeApiScenario {
   readonly encryption?: FakeEncryptionScenario;
   /** The hacking challenges of the character. Each time the story opens they start like this again. */
   readonly hackingChallenges?: FakeHackingChallengesScenario;
+  /** The hacking access of the networks, and their breach. Each time the story opens it starts like this again. */
+  readonly breaches?: FakeBreachesScenario;
   /** The character's mailbox; empty when absent. Each time the story opens it starts like this again. */
   readonly mailbox?: FakeMailboxScenario;
   /** The news of the network; none when absent. Each time the story opens it starts like this again. */
@@ -139,6 +142,13 @@ export interface FakeHackingChallengesScenario extends FakeHackingChallengesOpti
   /** Keeps every answer to pressed keys from arriving. */
   readonly keysPending?: boolean;
   /** What happens to requests, by method and route after the challenges address, such as `POST /:id/keys`. */
+  readonly interruptions?: Readonly<Record<string, Interruption>>;
+}
+
+export interface FakeBreachesScenario extends FakeBreachesOptions {
+  /** Keeps the answer to the hacking access from arriving. */
+  readonly accessPending?: boolean;
+  /** What happens to requests, by method and route after `/device`, such as `POST /hacking-access`. */
   readonly interruptions?: Readonly<Record<string, Interruption>>;
 }
 

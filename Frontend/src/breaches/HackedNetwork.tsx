@@ -1,0 +1,135 @@
+import { useState } from 'react';
+import { Navigate, useNavigate } from 'react-router-dom';
+import { deviceNotRegisteredCode, deviceRegistrationPath } from '../device/deviceApi';
+import { useDeviceApiClient } from '../device/useDeviceApiClient';
+import { Crt, LoadingLine } from '../hud/Crt';
+import { useLocale } from '../i18n/LocaleProvider';
+import {
+  hackingAccessPath,
+  networkSignInPath,
+  type DeviceNetwork,
+} from '../networks/deviceNetworks';
+import { PageStage } from '../signedIn/PageStage';
+import { SessionMemory } from '../signedIn/sessionMemory';
+import { SignedInScreen } from '../signedIn/SignedInScreen';
+import { withoutAsking } from '../signedIn/unsavedText';
+import { BreachedNetworkPage, type BreachedPlaces } from './BreachedNetworkPage';
+import { isClosedConnection, type HackingSession } from './hackingSession';
+import { NetworkChallenge } from './NetworkChallenge';
+import { useHackingSession } from './useHackingSession';
+
+/**
+ * The screen of a hacker who has said who they are: the network's challenge, and then the breached network. **Leave** is
+ * always in the bar (SPEC-68).
+ * @param onClosed The connection is over, so nothing of the network may stay on screen.
+ */
+export function HackedNetwork({
+  network,
+  firstSession,
+  places,
+  onClosed,
+}: {
+  readonly network: DeviceNetwork;
+  readonly firstSession: HackingSession;
+  readonly places?: BreachedPlaces;
+  readonly onClosed: () => void;
+}) {
+  const client = useDeviceApiClient();
+  const navigate = useNavigate();
+  const [isLeaving, setIsLeaving] = useState(false);
+
+  /** The sign-in screen ends the session too, so it opens even when the server did not answer. */
+  async function leave({ leave: action }: HackingSession) {
+    setIsLeaving(true);
+    await client.submitAction(action, {}, { mayGiveUp: true }).catch(() => null);
+    navigate(networkSignInPath(network.code), { replace: true, state: withoutAsking() });
+  }
+
+  if (isLeaving) {
+    return (
+      <SignedInScreen network={network} offersAbout={false}>
+        <Crt state="on">
+          <LoadingLine />
+        </Crt>
+      </SignedInScreen>
+    );
+  }
+
+  return (
+    <LiveConnection
+      network={network}
+      firstSession={firstSession}
+      {...(places === undefined ? {} : { places })}
+      onLeave={(session) => void leave(session)}
+      onClosed={onClosed}
+    />
+  );
+}
+
+function LiveConnection({
+  network,
+  firstSession,
+  places,
+  onLeave,
+  onClosed,
+}: {
+  readonly network: DeviceNetwork;
+  readonly firstSession: HackingSession;
+  readonly places?: BreachedPlaces;
+  readonly onLeave: (session: HackingSession) => void;
+  readonly onClosed: () => void;
+}) {
+  const { t } = useLocale();
+  const navigate = useNavigate();
+  const { session, check } = useHackingSession(firstSession, isLostAccess);
+
+  function isLostAccess(code: string): boolean {
+    if (isClosedConnection(code)) {
+      onClosed();
+      return true;
+    }
+    if (code === deviceNotRegisteredCode) {
+      navigate(deviceRegistrationPath, { replace: true, state: withoutAsking() });
+      return true;
+    }
+    return false;
+  }
+
+  if (session.networkId !== network.networkId) {
+    // A hacker went on to another network in another tab; opening a sign-in screen here would end that session.
+    return <Navigate to={hackingAccessPath(session.networkCode)} replace state={withoutAsking()} />;
+  }
+
+  const { breachHref, challengesHref } = session;
+  return (
+    <SignedInScreen
+      network={network}
+      offersAbout
+      exit={{ label: t('breach.leave'), onExit: () => onLeave(session) }}
+    >
+      <SessionMemory key={session.sessionId}>
+        <NetworkChallenge
+          network={network}
+          session={session}
+          isLostAccess={isLostAccess}
+          onChanged={() => void check()}
+        >
+          {(challenge) => (
+            <PageStage address={breachHref === null ? 'protected' : 'breached'}>
+              {breachHref === null ? (
+                challenge
+              ) : (
+                <BreachedNetworkPage
+                  breachHref={breachHref}
+                  challengesHref={challengesHref}
+                  {...(places === undefined ? {} : { places })}
+                  isLostAccess={isLostAccess}
+                />
+              )}
+            </PageStage>
+          )}
+        </NetworkChallenge>
+      </SessionMemory>
+    </SignedInScreen>
+  );
+}

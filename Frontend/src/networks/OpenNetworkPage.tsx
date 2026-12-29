@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Navigate, useParams } from 'react-router-dom';
 import type { ApiClient } from '../api/client';
 import type { SirenEntity } from '../api/siren';
@@ -21,33 +21,45 @@ type Opening =
   | { readonly state: 'open'; readonly entity: SirenEntity }
   | { readonly state: 'failed'; readonly code: string };
 
+/** Looks for a session that the screen goes on with, which therefore must not end; `true` when there is one. */
+type GoOn = (entity: SirenEntity, network: DeviceNetwork) => Promise<boolean>;
+
 /**
- * Opens the network, which runs the server's device check (SPEC-41), then ends any character session of this device,
- * because opening a screen before sign-in signs the previous character out (SPEC-43).
+ * Opens the network, which runs the server's device check (SPEC-41), then ends any session of this device, because
+ * opening a screen before sign-in signs the previous character out (SPEC-43).
  */
-async function openNetwork(client: ApiClient, href: string): Promise<SirenEntity> {
-  const entity = await client.getResource(href);
+async function openNetwork(
+  client: ApiClient,
+  network: DeviceNetwork,
+  goOn: GoOn,
+): Promise<SirenEntity> {
+  const entity = await client.getResource(network.href);
   const endSession = findAction(entity, endCharacterSessionActionName);
-  if (endSession !== null) {
+  if (!(await goOn(entity, network)) && endSession !== null) {
     await endCharacterSession(client, endSession);
   }
 
   return entity;
 }
 
-function useNetworkOpening(network: DeviceNetwork | undefined, attempt: number): Opening {
+function useNetworkOpening(
+  network: DeviceNetwork | undefined,
+  attempt: number,
+  goOn: GoOn,
+): Opening {
   const client = useDeviceApiClient();
   const [opening, setOpening] = useState<Opening>({ state: 'opening' });
-  const href = network?.href;
+  const goOnRef = useRef(goOn);
+  goOnRef.current = goOn;
 
   useEffect(() => {
-    if (href === undefined) {
+    if (network === undefined) {
       return undefined;
     }
 
     let active = true;
     setOpening({ state: 'opening' });
-    void openNetwork(client, href)
+    void openNetwork(client, network, goOnRef.current)
       .then((entity) => {
         if (active) {
           setOpening({ state: 'open', entity });
@@ -62,7 +74,7 @@ function useNetworkOpening(network: DeviceNetwork | undefined, attempt: number):
     return () => {
       active = false;
     };
-  }, [attempt, client, href]);
+  }, [attempt, client, network]);
 
   return opening;
 }
@@ -77,10 +89,13 @@ export interface OpenedNetwork {
 /**
  * A screen before sign-in of the network in the address: it opens the network, shows loading and failures, and then
  * `children` in the network's look.
+ * @param goOn Set only by a screen that a reload does not end; the others end every session of the device.
  */
 export function OpenNetworkPage({
+  goOn = () => Promise.resolve(false),
   children,
 }: {
+  readonly goOn?: GoOn;
   readonly children: (opened: OpenedNetwork) => ReactNode;
 }) {
   const { code } = useParams();
@@ -90,7 +105,7 @@ export function OpenNetworkPage({
   const load = useDeviceNetworks(loadAttempt);
   const networks = load.state === 'loaded' ? load.networks : [];
   const network = networks.find((candidate) => candidate.code === code);
-  const opening = useNetworkOpening(network, openAttempt);
+  const opening = useNetworkOpening(network, openAttempt, goOn);
 
   if (load.state === 'failed') {
     return load.code === deviceNotRegisteredCode ? (

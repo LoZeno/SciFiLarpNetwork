@@ -5,6 +5,7 @@ import {
   deviceRegistrationRelation,
   deviceRelation,
   hackingChallengesRelation,
+  hackingSessionRelation,
   helpRelation,
   latestVersionRelation,
   licenseRelation,
@@ -34,6 +35,8 @@ export const devicePath = '/api/v1/device';
 export const registrationPath = '/api/v1/device/registration';
 export const networksPath = '/api/v1/device/networks';
 export const sessionPath = '/api/v1/device/character-session';
+export const hackingSessionPath = '/api/v1/device/hacking-session';
+export const breachPath = '/api/v1/device/breach';
 export const livePath = '/api/v1/device/live';
 export const aboutApiPath = '/api/v1/about';
 
@@ -182,33 +185,29 @@ export function networkResource(network: Pick<SirenNetwork, 'networkId' | 'name'
     links: [
       { rel: ['self'], href },
       { rel: [characterSessionRelation], href: sessionPath },
+      { rel: [hackingSessionRelation], href: hackingSessionPath },
     ],
     actions: [
-      {
-        name: 'sign-in',
-        href: `${href}/sign-in`,
-        method: 'POST',
-        type: 'application/json',
-        title: 'Sign in',
-        fields: [
-          { name: 'accessCode', type: 'password' },
-          { name: 'userName', type: 'text' },
-          { name: 'password', type: 'password' },
-        ],
-      },
+      proofAction('sign-in', `${href}/sign-in`, 'Sign in'),
       endCharacterSessionAction,
-      {
-        name: 'create-credentials',
-        href: `${href}/credentials`,
-        method: 'POST',
-        type: 'application/json',
-        title: 'Create sign-in credentials',
-        fields: [
-          { name: 'accessCode', type: 'password' },
-          { name: 'userName', type: 'text' },
-          { name: 'password', type: 'password' },
-        ],
-      },
+      proofAction('create-credentials', `${href}/credentials`, 'Create sign-in credentials'),
+      proofAction('hacking-access', `${href}/hacking-access`, 'Hacking access'),
+    ],
+  };
+}
+
+/** An action that takes the proof of who a character is. */
+function proofAction(name: string, href: string, title: string) {
+  return {
+    name,
+    href,
+    method: 'POST',
+    type: 'application/json',
+    title,
+    fields: [
+      { name: 'accessCode', type: 'password' },
+      { name: 'userName', type: 'text' },
+      { name: 'password', type: 'password' },
     ],
   };
 }

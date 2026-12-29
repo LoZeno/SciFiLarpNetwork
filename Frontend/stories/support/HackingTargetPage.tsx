@@ -25,7 +25,7 @@ export const sampleTarget: HackedTarget = {
 };
 
 /** Stands in for a form on the page, whose text is not saved yet. */
-function NoteForm() {
+export function NoteForm() {
   const [note, setNote] = useState('');
   const [savedNote, setSavedNote] = useState('');
   useUnsavedText(note !== savedNote, {
