@@ -47,7 +47,9 @@ internal sealed class HackingLogNames(
             entry.Failure,
             entry.Difficulty,
             entry.CharacterLevel,
-            entry.PlugName);
+            entry.PlugName,
+            entry.OldLevel,
+            entry.NewLevel);
 
     /// <summary>An unregistered device has no document any more, so its name comes from its registration.</summary>
     private static async Task<IReadOnlyDictionary<Guid, string>> DeviceNamesAsync(IQuerySession session, Guid[] deviceIds,

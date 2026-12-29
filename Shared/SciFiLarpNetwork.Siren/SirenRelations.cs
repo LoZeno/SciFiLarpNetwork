@@ -70,6 +70,7 @@ public static class SirenRelations
     public const string IdentifiedSubstance = "urn:scifilarnetwork:rels:identified-substance";
     public const string MedicalAnalysis = "urn:scifilarnetwork:rels:medical-analysis";
     public const string Computer = "urn:scifilarnetwork:rels:computer";
+    public const string EncryptionLevels = "urn:scifilarnetwork:rels:encryption-levels";
     public const string HackingChallenges = "urn:scifilarnetwork:rels:hacking-challenges";
     public const string MedicalChemistryLab = "urn:scifilarnetwork:rels:medical-chemistry-lab";
     public const string BiochemistryLab = "urn:scifilarnetwork:rels:biochemistry-lab";

@@ -9,7 +9,11 @@ import { errorMessageKey } from '../i18n/messages';
 import { errorCodeOf } from '../networks/useDeviceNetworks';
 import { EncryptionLevelField } from './EncryptionLevelField';
 import { EncryptionMinigame } from './EncryptionMinigame';
-import { openEncryptionRequest, type OpenedEncryptionRequest } from './encryptionRequest';
+import {
+  approveEncryption,
+  openEncryptionRequest,
+  type OpenedEncryptionRequest,
+} from './encryptionRequest';
 
 /** **Approve it myself**: opens the owner's request as a helper does, which also gives it the time for the minigame. */
 export function OwnApprovalButton({
@@ -72,19 +76,28 @@ export function OwnApproval({
   readonly onAnswered: () => void;
 }) {
   const { t } = useLocale();
-  const [level, setLevel] = useState(request.highestLevel);
+  const client = useDeviceApiClient();
+  const { approve, highestLevel, pace } = request;
+  const [level, setLevel] = useState(highestLevel);
   const [isStarted, setIsStarted] = useState(false);
   return isStarted ? (
     <EncryptionMinigame
-      request={request}
+      pace={pace}
       level={level}
+      send={(requestId) => approveEncryption(client, approve, requestId, level)}
       isLostAccess={isLostAccess}
       onFinished={onFinished}
       onAnswered={onAnswered}
     />
   ) : (
     <>
-      <EncryptionLevelField request={request} level={level} takesFocus onChange={setLevel} />
+      <EncryptionLevelField
+        highestLevel={highestLevel}
+        pace={pace}
+        level={level}
+        takesFocus
+        onChange={setLevel}
+      />
       <div className="form-buttons">
         <HudButton variant="main" onClick={() => setIsStarted(true)}>
           {t('computer.start')}

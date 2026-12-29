@@ -92,7 +92,7 @@ Approved with the user on 2026-12-21, during [SPEC-58](SPEC-58-web-client-layout
 - A datapad opened on the Computer is the same opening as on the Datapads screen, so **Read in Datapads** needs no second scan. Wrong codes on both screens count together.
 - A challenge needs an opening made in this session, on either screen, whose card or code still works. Without one, or for an item that cannot be reached, a start answers `errors.notFound`.
 - Levels are sent only for locks on the Computer screen, only while **Show levels to hackers** is on ([SPEC-26](SPEC-26-hacking-game-settings.md)). The Datapads screen shows a lock without its level.
-- A file needs the warning before a copy, and decodes, also when a hacked folder or datapad opened it: what counts is that a level above 0 protects it.
+- A file needs the warning before a copy, and decodes, also when a hacked folder or datapad opened it: what counts is that a level above 0 protects it. A file that the character's own encryption keeps open needs the warning too, but does not decode ([SPEC-67](SPEC-67-datapad-encryption.md)).
 - A file decodes once for each character, on whichever device reads it first. The client reports it when the text is shown, so a lost report only makes it decode once more.
 - After a page reload the Computer shows no datapad, so a challenge that still runs is offered by its kind, such as **Datapad folder**, until its datapad is opened again.
 - The Hacking log gets a **Target opened** entry next to **Challenge won**. A target that opens without a challenge has only the first ([SPEC-65](SPEC-65-hacking-log.md)).

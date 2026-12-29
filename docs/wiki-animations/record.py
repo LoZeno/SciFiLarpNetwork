@@ -77,8 +77,18 @@ class Stage:
     def text(self, key):
         return self.labels[key]
 
-    def button(self, key):
-        return self.page.get_by_role("button", name=self.text(key), exact=True)
+    def section(self, key):
+        return self.page.get_by_role("region", name=self.text(key), exact=True)
+
+    def scroll_to(self, section):
+        """Leaves room under the section's title for what opens there."""
+        self.section(section).evaluate("element => element.scrollIntoView({ block: 'start', behavior: 'smooth' })")
+        self.pause(0.8)
+
+    def button(self, key, section=None):
+        """The button with that text, in the section with that title when others have the same button."""
+        place = self.page if section is None else self.section(section)
+        return place.get_by_role("button", name=self.text(key), exact=True)
 
     def field(self, key):
         return self.page.locator("input, textarea").and_(self.page.get_by_label(self.text(key), exact=True))
@@ -125,10 +135,12 @@ class Stage:
         field.press_sequentially(text, delay=45)
         self.pause(0.3)
 
-    def scan(self, button, qr_text):
+    def scan(self, button, qr_text, section=None):
         """Opens the scanner, then holds a card with the QR code in front of the camera."""
-        self.click(self.button(button))
+        self.click(self.button(button, section))
         self.see(self.button("scanner.stopCamera"))
+        if section is not None:
+            self.scroll_to(section)
         self.pause(0.8)
         card = base64.b64encode(pictures.card(qr_text)).decode()
         self.page.evaluate("address => wikiCamera.show(address)", f"data:image/png;base64,{card}")

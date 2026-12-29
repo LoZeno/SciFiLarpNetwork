@@ -38,7 +38,10 @@ internal sealed class ComputerResources(IApplicationText text, string pathBase)
                 {
                     (GameFlag.AccessCybersecurity, OpenAction("computer.openRequest",
                         new SirenField { Name = "code", Type = "text", Title = text.GetLocalizedText("encryption.requestCode") })),
-                    (GameFlag.AccessHacking, OpenDatapadAction())
+                    (GameFlag.AccessCybersecurity,
+                        OpenDatapadAction("open-datapad-to-encrypt", "datapads-to-encrypt", "computer.encryptDatapad")),
+                    (GameFlag.AccessHacking,
+                        OpenDatapadAction("open-datapad", "datapad-openings", "computer.hackDatapad"))
                 }.Where(section => gameFlags.Contains(section.Flag)).Select(section => section.Action)
             ]
         };
@@ -83,6 +86,77 @@ internal sealed class ComputerResources(IApplicationText text, string pathBase)
             ]
         };
 
+    public string DatapadToEncryptPath(Guid openingId) => $"{ScreenPath}/datapads-to-encrypt/{openingId:D}";
+
+    /// <summary>
+    /// The datapad's names and locks. On a read-write datapad, the datapad itself and each open folder and file link the
+    /// levels it can get.
+    /// </summary>
+    public SirenEntity<HackedDatapadProperties> DatapadToEncrypt(OpenedDatapad datapad)
+    {
+        return new SirenEntity<HackedDatapadProperties>
+        {
+            Class = ["datapad-to-encrypt"],
+            Properties = new HackedDatapadProperties(
+                datapad.OpeningId, datapad.DatapadId, datapad.Name, datapad.IsProtected, datapad.IsReadWrite, Level: null),
+            Entities =
+            [
+                .. datapad.Folders.Select(folder => new SirenSubEntity
+                {
+                    Rel = [SirenRelations.DatapadFolder],
+                    Class = ["datapad-folder"],
+                    Properties = SirenJson.ToElement(folder),
+                    Links = LevelsLinks(folder.FolderId, folder.IsLocked)
+                }),
+                .. datapad.Files.Select(file => new SirenSubEntity
+                {
+                    Rel = [SirenRelations.DatapadFile],
+                    Class = ["datapad-file"],
+                    Properties = SirenJson.ToElement(file),
+                    Links = LevelsLinks(file.FileId, file.IsLocked)
+                })
+            ],
+            Links =
+            [
+                new SirenLink { Rel = ["self"], Href = DatapadToEncryptPath(datapad.OpeningId) },
+                new SirenLink { Rel = [SirenRelations.Computer], Href = ScreenPath },
+                .. LevelsLinks(datapad.DatapadId, datapad.IsProtected)
+            ]
+        };
+
+        SirenLink[] LevelsLinks(Guid itemId, bool isLocked) =>
+            datapad.IsReadWrite && !isLocked
+                ?
+                [
+                    new SirenLink
+                    {
+                        Rel = [SirenRelations.EncryptionLevels],
+                        Href = $"{DatapadToEncryptPath(datapad.OpeningId)}/items/{itemId:D}/levels"
+                    }
+                ]
+                : [];
+    }
+
+    /// <returns>The levels, with the action to encrypt while one is left.</returns>
+    public SirenEntity<DatapadEncryptionLevelsProperties> EncryptionLevels(DatapadEncryptionLevels levels) =>
+        new()
+        {
+            Class = ["datapad-encryption-levels"],
+            Properties = new DatapadEncryptionLevelsProperties(
+                levels.ItemKind, levels.ItemId, levels.Name, levels.LowestLevel, levels.HighestLevel,
+                levels.MaxKeystrokesPerSecond, levels.EncryptionSecondsPerLevel),
+            Links = [new SirenLink { Rel = [SirenRelations.Computer], Href = ScreenPath }],
+            Actions = levels.LowestLevel <= levels.HighestLevel ? [EncryptAction(levels)] : []
+        };
+
+    public SirenEntity<EncryptedDatapadItemProperties> Encrypted(Guid openingId, EncryptedDatapadItem encrypted) =>
+        new()
+        {
+            Class = ["encrypted-datapad-item"],
+            Properties = new EncryptedDatapadItemProperties(encrypted.ItemId, encrypted.Level),
+            Links = [new SirenLink { Rel = ["up"], Href = DatapadToEncryptPath(openingId) }]
+        };
+
     public SirenEntity<OpenedEncryptionRequestProperties> Opened(OpenedEncryptionRequest request) =>
         new()
         {
@@ -118,14 +192,30 @@ internal sealed class ComputerResources(IApplicationText text, string pathBase)
             Fields = [code]
         };
 
-    private SirenAction OpenDatapadAction() =>
+    private SirenAction EncryptAction(DatapadEncryptionLevels levels) =>
         new()
         {
-            Name = "open-datapad",
-            Href = $"{ScreenPath}/datapad-openings",
+            Name = "encrypt-datapad-item",
+            Href = $"{DatapadToEncryptPath(levels.OpeningId)}/items/{levels.ItemId:D}/encryption",
             Method = "POST",
             Type = JsonType,
-            Title = text.GetLocalizedText("computer.hackDatapad"),
+            Title = text.GetLocalizedText("encryption.encrypt"),
+            Fields =
+            [
+                new SirenField { Name = "requestId", Type = "hidden" },
+                new SirenField { Name = "level", Type = "number", Title = text.GetLocalizedText("computer.newLevel") },
+                new SirenField { Name = "version", Type = "hidden", Value = SirenJson.ToElement(levels.Version) }
+            ]
+        };
+
+    private SirenAction OpenDatapadAction(string name, string route, string titleKey) =>
+        new()
+        {
+            Name = name,
+            Href = $"{ScreenPath}/{route}",
+            Method = "POST",
+            Type = JsonType,
+            Title = text.GetLocalizedText(titleKey),
             Fields =
             [
                 new SirenField { Name = "accessCode", Type = "text", Title = text.GetLocalizedText("datapads.accessCode") }

@@ -86,8 +86,8 @@ internal sealed class DatapadReaderService(
 
         return access.FindReadableFile(fileId) is { } file
             ? Success(new OpenedDatapadFileDetails(openingId, file.Id, file.Title, file.CreatedAtUtc,
-                await contentBlocks.BuildAsync(file.Body, cancellationToken), access.IsHacked(file.Id),
-                IsDecodingDue: access.IsHacked(file.Id) && !access.IsDecoded(file.Id), access.Datapad.IsReadWrite,
+                await contentBlocks.BuildAsync(file.Body, cancellationToken), access.IsProtected(file.Id),
+                IsDecodingDue: access.IsOpenedByHack(file.Id) && !access.IsDecoded(file.Id), access.Datapad.IsReadWrite,
                 file.Version))
             : Failure<OpenedDatapadFileDetails>(DatapadReaderOutcome.FileNotFound);
     }
@@ -134,7 +134,7 @@ internal sealed class DatapadReaderService(
 
         var stream = await session.Events.FetchForWriting<DatapadAccessDocument>(
             DatapadAccess.StreamId(reader.CharacterId, access.Datapad.Id), cancellationToken);
-        if (access.IsHacked(fileId) && stream.Aggregate?.DecodedFileIds.Contains(fileId) == false)
+        if (access.IsOpenedByHack(fileId) && stream.Aggregate?.DecodedFileIds.Contains(fileId) == false)
         {
             stream.AppendOne(new HackedDatapadFileDecoded(reader.CharacterId, access.Datapad.Id, fileId,
                 timeProvider.GetUtcNow()));

@@ -51,4 +51,10 @@ public sealed record HackingLogEntryDocument(
     public int? CharacterLevel { get; init; }
 
     public string? PlugName { get; init; }
+
+    /// <summary>The target's own level before a character encrypted it.</summary>
+    public int? OldLevel { get; init; }
+
+    /// <summary>The level that character gave the target.</summary>
+    public int? NewLevel { get; init; }
 }

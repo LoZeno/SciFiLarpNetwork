@@ -70,6 +70,26 @@ public sealed class HackingLogScreenViewModelTests
         Assert.Subset(screen.Details.Select(line => $"{line.Label}: {line.Value}").ToHashSet(), expected.ToHashSet());
     }
 
+    [Theory]
+    [InlineData("en", "Encrypted", "Old level: 0 · New level: 4")]
+    [InlineData("it", "Cifratura", "Livello precedente: 0 · Nuovo livello: 4")]
+    public async Task EncryptionTellsItsOldAndNewLevel(string locale, string kind, string levels)
+    {
+        var api = new FakeHackingLogApi();
+        api.Add(new FakeHackingLogEntry("Winter pad")
+        {
+            Kind = "itemEncrypted",
+            Difficulty = null,
+            CharacterLevel = null,
+            OldLevel = 0,
+            NewLevel = 4
+        });
+
+        var row = (await OpenAsync(api, locale)).Entries.Single();
+
+        Assert.Equal((kind, levels), (row.Kind, row.Levels));
+    }
+
     [Fact]
     public async Task DetailsLeaveOutWhatTheEntryDoesNotHave()
     {

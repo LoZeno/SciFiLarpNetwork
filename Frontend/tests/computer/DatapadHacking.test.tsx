@@ -166,11 +166,11 @@ describe('Hack a datapad (SPEC-37)', () => {
 
     it.each([
       ['a hacker', ['hacking'], ['Hack a datapad']],
-      ['a helper with encryption', ['cybersecurity'], ['Encryption requests']],
+      ['a helper with encryption', ['cybersecurity'], ['Encryption requests', 'Encrypt a datapad']],
       [
         'a character with both skills',
         ['cybersecurity', 'hacking'],
-        ['Encryption requests', 'Hack a datapad'],
+        ['Encryption requests', 'Encrypt a datapad', 'Hack a datapad'],
       ],
     ] as const)('stands beside the others for %s', async (_, skills, sections) => {
       openPage({ skills });

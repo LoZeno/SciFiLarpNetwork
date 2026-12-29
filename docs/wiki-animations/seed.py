@@ -289,9 +289,10 @@ class Seed:
         return {
             "datapad": self.add_datapad("datapad", "security", ("station_map", "roster")),
             "protected_datapad": self.add_datapad("protected_datapad", "deals", ("ambush", "prices"), difficulty=1),
+            "open_drive": self.add_datapad("open_drive", "shipments", ("cargo", "crew"), is_read_write=True),
         }
 
-    def add_datapad(self, name, folder_name, files, difficulty=0):
+    def add_datapad(self, name, folder_name, files, difficulty=0, is_read_write=False):
         """A datapad with the first file in its folder and the second beside it."""
         datapad, folder = new_id(), new_id()
         details = {
@@ -299,6 +300,7 @@ class Seed:
             "description": None,
             "accessCode": None,
             "hackingDifficulty": difficulty,
+            "isReadWrite": is_read_write,
         }
         self.api.call("POST", "/datapads", {"datapadId": datapad, **details})
         details = {"parentFolderId": None, "name": self.texts[folder_name], "encryptionLevel": 0}

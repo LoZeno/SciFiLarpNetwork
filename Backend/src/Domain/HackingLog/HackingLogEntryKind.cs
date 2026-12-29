@@ -17,5 +17,8 @@ public enum HackingLogEntryKind
     ItemDeleted,
 
     /// <summary>A game master brought the deleted target back.</summary>
-    ItemRestored
+    ItemRestored,
+
+    /// <summary>A character gave the target a higher level.</summary>
+    ItemEncrypted
 }

@@ -13,6 +13,7 @@ public sealed class DatapadReaderErrorsTests
     [InlineData(DatapadReaderOutcome.FileNotFound, 404, "errors.notFound")]
     [InlineData(DatapadReaderOutcome.ReadOnly, 409, "errors.datapadReadOnly")]
     [InlineData(DatapadReaderOutcome.ChangedSinceRead, 409, "errors.changedOnAnotherDevice")]
+    [InlineData(DatapadReaderOutcome.LevelNotAllowed, 403, "errors.encryptionLevelNotAllowed")]
     [InlineData(DatapadReaderOutcome.FolderNotEmpty, 409, "errors.datapadFolderNotEmpty")]
     [InlineData(DatapadReaderOutcome.InvalidRequestId, 400, "errors.validation")]
     [InlineData(DatapadReaderOutcome.RequestIdInUse, 409, "errors.requestIdInUse")]

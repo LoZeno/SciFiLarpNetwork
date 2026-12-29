@@ -1187,10 +1187,12 @@ a {
 }
 
 .tree-item-date {
-  flex: 0 0 auto;
+  flex: 0 1 auto;
   margin-left: auto;
   color: var(--hud-muted-text);
   font-size: 0.875em;
+  text-align: right;
+  white-space: normal;
 }
 
 button.tree-item:hover {

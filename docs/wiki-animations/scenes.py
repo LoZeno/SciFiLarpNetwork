@@ -206,7 +206,21 @@ def ask_for_encryption(stage):
 def computer(stage):
     stage.pause(0.8)
     stage.scan("computer.scan", stage.request_code)
-    level = stage.page.get_by_role("combobox", name=stage.text("computer.levelGiven"))
+    play_encryption(stage, "computer.levelGiven")
+
+
+def computer_datapad_encryption(stage):
+    stage.pause(0.8)
+    stage.scan("datapadReader.scan", stage.cards["open_drive"][0], "computer.encryptDatapad")
+    stage.see(stage.heading_named(stage.texts["open_drive"]))
+    stage.scroll_to("computer.encryptDatapad")
+    name = stage.text("computer.encryptItem").replace("{0}", stage.texts["shipments"])
+    stage.click(stage.page.get_by_role("button", name=name, exact=True))
+    play_encryption(stage, "computer.newLevel")
+
+
+def play_encryption(stage, level_field):
+    level = stage.page.get_by_role("combobox", name=stage.text(level_field))
     stage.point_at(level)
     stage.pause(0.6)
     level.select_option("2")
@@ -225,7 +239,9 @@ def computer(stage):
 
 def computer_hacking(stage):
     stage.pause(0.8)
-    stage.scan("datapadReader.scan", stage.cards["protected_datapad"][0])
+    stage.scan("datapadReader.scan", stage.cards["protected_datapad"][0], "computer.hackDatapad")
+    stage.see(stage.heading_named(stage.texts["protected_datapad"]))
+    stage.scroll_to("computer.hackDatapad")
     name = stage.text("computer.hackItem").replace("{0}", stage.texts["protected_datapad"])
     stage.click(stage.page.get_by_role("button", name=name, exact=True))
     stage.click(stage.button("hacking.startNow"))
@@ -242,6 +258,8 @@ def computer_hacking(stage):
         stage.pause(0.35)
     stage.pause(1)
     stage.click(stage.button("common.close"))
+    stage.see(stage.tree_item(stage.texts["deals"]))
+    stage.scroll_to("computer.hackDatapad")
     stage.click(stage.tree_item(stage.texts["deals"]))
     stage.click(stage.tree_item(stage.texts["ambush"][0]))
     stage.see(stage.button("storage.saveToStorage"))
@@ -284,6 +302,7 @@ SCENES = {
     "web-biochemistry-lab": Scene(make_product("salt", "root", card=1), page_of("biochemistry-lab"), "Jade Moro"),
     "web-technical-workbench": Scene(make_product("coil", "cell"), page_of("technical-workbench"), "Tomas Ferro"),
     "web-computer": Scene(computer, page_of("computer"), "Vex Tarn", prepare=ask_for_encryption),
+    "web-computer-datapad-encryption": Scene(computer_datapad_encryption, page_of("computer"), "Jade Moro"),
     "web-computer-hacking": Scene(computer_hacking, page_of("computer"), "Odo Rell"),
     "web-my-products": Scene(my_products, page_of("my-products"), "Odo Rell"),
     "about": Scene(about, HOME, "Kira Nox"),

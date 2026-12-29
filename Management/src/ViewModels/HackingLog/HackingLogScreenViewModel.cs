@@ -21,7 +21,7 @@ public sealed class HackingLogScreenViewModel : ScreenViewModel, IDisposable
 {
     private static readonly string[] Kinds =
         ["challengeStarted", "challengeSucceeded", "challengeFailed", "challengeTargetChanged", "targetOpened",
-            "itemDeleted", "itemRestored"];
+            "itemDeleted", "itemRestored", "itemEncrypted"];
 
     private static readonly HackingLogActor GameMasters = new((Guid?)null);
     private readonly string _logHref;
@@ -701,7 +701,9 @@ public sealed class HackingLogScreenViewModel : ScreenViewModel, IDisposable
             string.Join(" · ", new[]
             {
                 entry.Difficulty is { } difficulty ? $"{Translate("hackingLog.difficulty")}: {difficulty}" : null,
-                entry.CharacterLevel is { } level ? $"{Translate("hackingLog.characterLevel")}: {level}" : null
+                entry.CharacterLevel is { } level ? $"{Translate("hackingLog.characterLevel")}: {level}" : null,
+                entry.OldLevel is { } oldLevel ? $"{Translate("hackingLog.oldLevel")}: {oldLevel}" : null,
+                entry.NewLevel is { } newLevel ? $"{Translate("hackingLog.newLevel")}: {newLevel}" : null
             }.OfType<string>()));
 
     private IEnumerable<HackingLogDetailLine> DescribeDetails(HackingLogEntryProperties entry) =>
@@ -716,7 +718,9 @@ public sealed class HackingLogScreenViewModel : ScreenViewModel, IDisposable
                 ("hackingLog.device", DeviceText(entry)),
                 ("hackingLog.difficulty", entry.Difficulty?.ToString(CultureInfo.CurrentCulture)),
                 ("hackingLog.characterLevel", entry.CharacterLevel?.ToString(CultureInfo.CurrentCulture)),
-                ("hackingLog.plug", entry.PlugName)
+                ("hackingLog.plug", entry.PlugName),
+                ("hackingLog.oldLevel", entry.OldLevel?.ToString(CultureInfo.CurrentCulture)),
+                ("hackingLog.newLevel", entry.NewLevel?.ToString(CultureInfo.CurrentCulture))
             }
             .Where(line => line.Value is not null)
             .Select(line => new HackingLogDetailLine(Translate(line.Key), line.Value!));

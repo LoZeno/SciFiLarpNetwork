@@ -37,7 +37,7 @@ Approved with the user on 2026-12-26.
 - The answer that lists the levels offered for the chosen item also carries the keystroke cap and the seconds per level. The client keeps them for that game, so a change to the settings applies to the next one.
 - The character plays the show-only minigame. When the server accepts the result, the new level is saved at once and the screen shows **ENCRYPTED**. There is no owner to confirm.
 - The saving carries a client request id, by the WEBFORM-22 rules, with **Try again** after a lost answer.
-- The server checks again when it saves: the flag, the character's own level, that the item is still open for them, that the datapad is read-write, and that the level is still higher than the effective one. When the item was changed or removed meanwhile, nothing is saved and `errors.changedOnAnotherDevice` is shown.
+- The server checks again when it saves: the flag, the character's own level, that the item is still open for them, that the datapad is read-write, and that the level is still higher than the effective one. When the item was changed or removed meanwhile, nothing is saved, the server answers `errors.changedOnAnotherDevice`, and the screen says “This was changed meanwhile. Close this and choose it again.” (Italian “Nel frattempo è stato modificato. Chiudi e sceglilo di nuovo.”).
 
 ### Who can read it afterwards
 
@@ -50,6 +50,17 @@ Approved with the user on 2026-12-26.
 - The same holds for each thing inside the item. When someone else raises its level or encrypts it, or a game master moves it, also within the same datapad, the lasting access to that thing ends, and it follows the gate rule from then on.
 - One datapad can have many printed cards. Encrypting it locks all of them.
 - An encrypted datapad no longer takes stolen copies, because only one at level 0 does ([SPEC-68](SPEC-68-network-breach.md)). A datapad with only some encrypted folders or files still does.
+
+## Decided when it was built
+
+- **Encrypt a datapad** and **Hack a datapad** each open their own datapad. When both have the same one open, a hack or an encryption in one section shows in the other at once.
+- Pressing a file's row, or the button beside a folder, chooses it. A button under the tree chooses the datapad itself.
+- The highest level the character can give is chosen at first, as for a request. When no level is left, the screen says so.
+- The section never shows levels, also while **Show levels to hackers** is on. The offered levels hint at them only for an open item ([SPEC-26](SPEC-26-hacking-game-settings.md)).
+- An item that is locked or unknown when the encryption is saved is refused with `errors.changedOnAnotherDevice`, so that the answer does not tell what is behind a lock. Asking for its levels answers `errors.notFound`.
+- Encrypting a file does not make it decode on the **Datapads** screen; only a hack does. Saving a copy of it to Storage still warns that the copy is less protected.
+- A locked item inside the encrypted one stays locked for the character also when a game master raises it, or moves it within the encrypted item. The same holds when a game master raises the folder it is in, or moves it into a folder that is open for the character only because of the level they gave, and also after a hack of the datapad ends. When it is deleted and restored, it follows the gate rule.
+- The Hacking log shows the item's own old and new level, not the effective one.
 
 ## Acceptance criteria
 

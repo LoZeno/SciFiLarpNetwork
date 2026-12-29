@@ -244,7 +244,9 @@ internal sealed class FakeHackingLogApi : IManagementApiClient
                 failure = entry.Failure,
                 difficulty = entry.Difficulty,
                 characterLevel = entry.CharacterLevel,
-                plugName = entry.PlugName
+                plugName = entry.PlugName,
+                oldLevel = entry.OldLevel,
+                newLevel = entry.NewLevel
             })
         };
 
