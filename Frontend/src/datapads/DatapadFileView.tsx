@@ -92,6 +92,15 @@ function FileDetails({
   const save = () => void copies.save(file.save, file.fileId);
   const { markDecoded } = file;
 
+  async function saveUnlessLessProtected() {
+    const next = await copies.check(lessProtected);
+    if (next === 'ask') {
+      setAskingToSave(true);
+    } else if (next === 'save') {
+      save();
+    }
+  }
+
   useEffect(() => {
     if (markDecoded !== null) {
       // Without an answer the text only decodes once more, the next time it is read.
@@ -113,7 +122,7 @@ function FileDetails({
         <HudButton
           variant="main"
           disabled={copies.saving}
-          onClick={lessProtected !== null ? () => setAskingToSave(true) : save}
+          onClick={() => void saveUnlessLessProtected()}
         >
           {t('storage.saveToStorage')}
         </HudButton>
@@ -127,7 +136,7 @@ function FileDetails({
       </div>
       <LessProtectedCopyQuestion
         open={askingToSave}
-        copy={lessProtected}
+        copy={lessProtected.copy}
         onSave={() => {
           setAskingToSave(false);
           save();

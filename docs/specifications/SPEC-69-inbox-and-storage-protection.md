@@ -51,7 +51,7 @@ Approved with the user on 2026-12-26.
 - The Hacking log has one kind of entry, **Level given** (Italian: **Livello assegnato**), for a helper and for a game master. It names the inbox as `#name@code (character)` and the Storage as `#<guid>@code (character)`, and no device.
 - A game master's change of a Storage's level is checked only against other changes of that level. A player who edits a file meanwhile does not make it out of date.
 - The level of an inbox is saved with the character. When a player encrypts the inbox while a game master has the character's dialog open, saving the dialog says that the character changed, and loads it again.
-- The server says whether a copy would be less protected, and with which levels. The web client reads it again when a level changes.
+- The server says whether a copy would be less protected, and with which levels. The web client reads it again when a level changes. When that fails, it asks once more before it saves a copy, and saves nothing without an answer.
 
 ## Acceptance criteria
 

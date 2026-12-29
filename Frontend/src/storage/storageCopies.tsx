@@ -6,6 +6,7 @@ import { SuccessNotice } from '../hud/SuccessNotice';
 import { useLocale } from '../i18n/LocaleProvider';
 import { errorMessageKey, type MessageKey } from '../i18n/messages';
 import { errorCodeOf } from '../networks/useDeviceNetworks';
+import type { LessProtectedCopyWarning } from './lessProtectedCopy';
 
 interface StorageCopyResult {
   readonly id: number;
@@ -18,6 +19,11 @@ export interface StorageCopies {
   readonly result: StorageCopyResult | null;
   /** @param subject What is copied; the same one again after a lost answer makes no second copy. */
   readonly save: (action: SirenAction, subject?: string) => Promise<void>;
+  /**
+   * Whether a copy must be asked about before it is saved, `ask`, or may be saved at once. Nothing is saved after
+   * `failed`: the server could not say it, and the player is told so.
+   */
+  readonly check: (warning: LessProtectedCopyWarning) => Promise<'ask' | 'save' | 'failed'>;
   readonly clear: () => void;
 }
 
@@ -34,27 +40,50 @@ export function useStorageCopies(
   const [result, setResult] = useState<StorageCopyResult | null>(null);
   const saves = useRef(0);
 
-  async function save(action: SirenAction, subject = action.href) {
-    const command = { kind: 'copy', subject, action, values: {} };
+  function begin(): number {
     setSaving(true);
     setResult(null);
     saves.current += 1;
-    const id = saves.current;
+    return saves.current;
+  }
+
+  function fail(id: number, error: unknown) {
+    const code = errorCodeOf(error);
+    if (!isHandled(code)) {
+      setResult({ id, kind: 'error', text: errorMessageKey(code) });
+      setSaving(false);
+    }
+  }
+
+  async function check(warning: LessProtectedCopyWarning) {
+    if (!warning.isOutOfDate()) {
+      return warning.copy === null ? 'save' : 'ask';
+    }
+    const id = begin();
+    try {
+      const copy = await warning.latest();
+      setSaving(false);
+      return copy === null ? 'save' : 'ask';
+    } catch (error: unknown) {
+      fail(id, error);
+      return 'failed';
+    }
+  }
+
+  async function save(action: SirenAction, subject = action.href) {
+    const command = { kind: 'copy', subject, action, values: {} };
+    const id = begin();
     try {
       await requests.settle(command);
       await requests.send(command);
       setResult({ id, kind: 'success', text: 'storage.savedToStorage' });
+      setSaving(false);
     } catch (error: unknown) {
-      const code = errorCodeOf(error);
-      if (isHandled(code)) {
-        return;
-      }
-      setResult({ id, kind: 'error', text: errorMessageKey(code) });
+      fail(id, error);
     }
-    setSaving(false);
   }
 
-  return { saving, result, save, clear: () => setResult(null) };
+  return { saving, result, save, check, clear: () => setResult(null) };
 }
 
 /** Says whether the last copy was saved. */

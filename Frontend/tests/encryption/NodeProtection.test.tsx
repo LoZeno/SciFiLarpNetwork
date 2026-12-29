@@ -332,5 +332,45 @@ describe('Protection of the inbox and the Storage (SPEC-69)', () => {
 
       expect(await screen.findByText(/level 0 instead of level 2/)).toBeTruthy();
     });
+
+    describe('after a level changed while the server could not be reached', () => {
+      const unreachable = { status: 503, code: 'errors.requestFailed' };
+
+      async function openAndLoseTheChange() {
+        const world = await openSupplyRun(3, 0, 3);
+        const reads = () => requestsTo(world, 'GET', /\/inbox\/message-supply$/).length;
+        const before = reads();
+        world.storage.setLevel(1);
+        world.mailbox.interrupt('GET /inbox/:id', unreachable);
+        act(() => world.live.signalStorageChanged());
+        await waitFor(() => expect(reads()).toBeGreaterThan(before));
+        await settle();
+        return world;
+      }
+
+      it('warns once the server answers again', async () => {
+        await openAndLoseTheChange();
+        await press('Save to Storage');
+
+        expect(await screen.findByText(/level 1 instead of level 3/)).toBeTruthy();
+      });
+
+      it('saves nothing before the player confirms', async () => {
+        const world = await openAndLoseTheChange();
+        await press('Save to Storage');
+        await screen.findByRole('button', { name: 'Save anyway' });
+
+        expect(world.storage.items).toEqual([]);
+      });
+
+      it('saves nothing while the server still cannot be reached', async () => {
+        const world = await openAndLoseTheChange();
+        world.mailbox.interrupt('GET /inbox/:id', unreachable);
+        await press('Save to Storage');
+        await screen.findByText('The request could not be completed.');
+
+        expect(world.storage.items).toEqual([]);
+      });
+    });
   });
 });

@@ -143,11 +143,12 @@ function MessageDetails({
   );
   const copies = useStorageCopies(requests.copy, isLostAccess);
 
-  function saveCopy(action: SirenAction) {
-    if (lessProtected !== null) {
+  async function saveCopy(action: SirenAction) {
+    const next = await copies.check(lessProtected);
+    if (next === 'ask') {
       setWaitingCopy(action);
-    } else {
-      void copies.save(action);
+    } else if (next === 'save') {
+      await copies.save(action);
     }
   }
 
@@ -182,7 +183,7 @@ function MessageDetails({
                   <HudButton
                     aria-label={`${t('storage.saveToStorage')}: ${attachment.title}`}
                     disabled={copies.saving}
-                    onClick={() => saveCopy(attachment.save)}
+                    onClick={() => void saveCopy(attachment.save)}
                   >
                     {t('storage.saveToStorage')}
                   </HudButton>
@@ -203,7 +204,7 @@ function MessageDetails({
             <HudButton onClick={() => onAddSender(message)}>{t('mailbox.addToContacts')}</HudButton>
           </>
         )}
-        <HudButton disabled={copies.saving} onClick={() => saveCopy(message.save)}>
+        <HudButton disabled={copies.saving} onClick={() => void saveCopy(message.save)}>
           {t('storage.saveToStorage')}
         </HudButton>
         <HudButton onClick={() => setHiding(true)}>{t('mailbox.hide')}</HudButton>
@@ -226,7 +227,7 @@ function MessageDetails({
       </FrontLayer>
       <LessProtectedCopyQuestion
         open={waitingCopy !== null}
-        copy={lessProtected}
+        copy={lessProtected.copy}
         onSave={() => {
           if (waitingCopy !== null) {
             setWaitingCopy(null);

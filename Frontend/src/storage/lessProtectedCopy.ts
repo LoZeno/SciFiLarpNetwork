@@ -10,6 +10,11 @@ export interface LessProtectedCopy {
   readonly levels: LevelChange | null;
 }
 
+interface Reading {
+  readonly answer: Promise<LessProtectedCopy | null>;
+  failed: boolean;
+}
+
 /** What the server says of a copy of the message or file in `entity`; `null` when there is nothing to warn about. */
 export function readLessProtectedCopy({ properties }: SirenEntity): LessProtectedCopy | null {
   const value = properties?.lessProtectedCopy;
@@ -25,6 +30,15 @@ export function readLessProtectedCopy({ properties }: SirenEntity): LessProtecte
   };
 }
 
+/** The warning of an open message or file, and whether a level changed since it was read. */
+export interface LessProtectedCopyWarning {
+  readonly copy: LessProtectedCopy | null;
+  /** Whether a level changed and the server has not said yet what that means for a copy. */
+  readonly isOutOfDate: () => boolean;
+  /** Waits for the answer of the server, and asks again when it could not be reached the last time. */
+  readonly latest: () => Promise<LessProtectedCopy | null>;
+}
+
 /**
  * The warning of the message or file that is open, asked for again when the level of the Storage changes meanwhile.
  * @param href The message or file.
@@ -36,24 +50,53 @@ export function useLessProtectedCopy(
   href: string,
   first: LessProtectedCopy | null,
   inboxLevel = 0,
-): LessProtectedCopy | null {
+): LessProtectedCopyWarning {
   const [copy, setCopy] = useState(first);
-  const round = useRef(0);
-  const readAgain = useRef(() => undefined as void);
-  readAgain.current = () => {
-    round.current += 1;
-    const mine = round.current;
-    client.getResource(href).then(
-      (entity) => {
-        if (mine === round.current) {
-          setCopy(readLessProtectedCopy(entity));
+  /** The last question to the server, until it is answered; it stays when it failed. */
+  const reading = useRef<Reading | null>(null);
+
+  function read(): Reading {
+    const mine: Reading = {
+      answer: client.getResource(href).then(readLessProtectedCopy),
+      failed: false,
+    };
+    reading.current = mine;
+    mine.answer.then(
+      (answer) => {
+        if (reading.current === mine) {
+          reading.current = null;
+          setCopy(answer);
         }
       },
-      // The warning stays as it is; whatever is asked for next reports what is wrong.
-      () => undefined,
+      // Nothing to say yet: the player hears of it only when a copy is saved.
+      () => {
+        mine.failed = true;
+      },
     );
-  };
-  useLiveSignal('storage', () => readAgain.current());
+    return mine;
+  }
+
+  async function latest(): Promise<LessProtectedCopy | null> {
+    const known = reading.current;
+    const mine = known === null || known.failed ? read() : known;
+    try {
+      const answer = await mine.answer;
+      return isReplaced(mine) ? await latest() : answer;
+    } catch (error: unknown) {
+      if (isReplaced(mine)) {
+        return latest();
+      }
+      throw error;
+    }
+  }
+
+  function isReplaced(mine: Reading): boolean {
+    return reading.current !== null && reading.current !== mine;
+  }
+
+  const readAgain = useRef(read);
+  readAgain.current = read;
+  useLiveSignal('storage', () => void readAgain.current());
 
   const shownLevel = useRef(inboxLevel);
   useEffect(() => {
@@ -63,11 +106,5 @@ export function useLessProtectedCopy(
     }
   }, [inboxLevel]);
 
-  useEffect(
-    () => () => {
-      round.current += 1;
-    },
-    [],
-  );
-  return copy;
+  return { copy, isOutOfDate: () => reading.current !== null, latest };
 }
