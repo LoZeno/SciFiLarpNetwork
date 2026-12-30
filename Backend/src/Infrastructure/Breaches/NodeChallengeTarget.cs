@@ -18,7 +18,7 @@ internal sealed class NodeChallengeTarget(BreachNodeKind kind, BreachNodeReader 
 
     public async Task<ChallengeTargetState?> FindAsync(IDocumentSession session, ChallengeActor actor, Guid targetId,
         CancellationToken cancellationToken) =>
-        BreachOf(actor) is { } breach
+        actor.Breach is { } breach
         && await session.FindOpenBreachAsync(breach, cancellationToken) is { } open
         && await FindNodeAsync(session, breach, targetId, cancellationToken) is { } node
             ? new ChallengeTargetState(node.TargetName, node.IsOpenIn(open) ? 0 : node.Level,
@@ -29,18 +29,13 @@ internal sealed class NodeChallengeTarget(BreachNodeKind kind, BreachNodeReader 
         Guid? challengeId, CancellationToken cancellationToken)
     {
         // A level raised since the state was read has not been beaten, so the node stays closed.
-        if (BreachOf(actor) is { } breach
+        if (actor.Breach is { } breach
             && await FindNodeAsync(session, breach, targetId, cancellationToken) is { } node
             && node.LevelRaisedVersion == state.Version)
         {
             await openings.TryAppendAsync(session, breach, node, challengeId, cancellationToken);
         }
     }
-
-    private static OpenBreach? BreachOf(ChallengeActor actor) =>
-        actor is { BreachId: { } breachId, NetworkId: { } networkId }
-            ? new OpenBreach(breachId, actor.CharacterId, networkId)
-            : null;
 
     private async Task<ReachableNode?> FindNodeAsync(IQuerySession session, OpenBreach breach, Guid nodeId,
         CancellationToken cancellationToken) =>

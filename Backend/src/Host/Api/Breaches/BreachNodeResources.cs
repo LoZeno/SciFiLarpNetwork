@@ -1,5 +1,6 @@
 using SciFiLarpNetwork.Backend.Api.Devices;
 using SciFiLarpNetwork.Backend.Application.Breaches;
+using SciFiLarpNetwork.Backend.Domain.Breaches;
 using SciFiLarpNetwork.Backend.Localization.Text;
 using SciFiLarpNetwork.Common.Siren;
 
@@ -48,6 +49,9 @@ internal sealed class BreachNodeResources(IApplicationText text, string pathBase
             [
                 new SirenLink { Rel = ["self"], Href = NodePath(node) },
                 new SirenLink { Rel = [SirenRelations.BreachNodes], Href = NodesPath },
+                .. node.Kind == BreachNodeKind.Storage
+                    ? [new SirenLink { Rel = [SirenRelations.BreachFiles], Href = $"{NodePath(node)}/files" }]
+                    : Array.Empty<SirenLink>(),
                 BreachLink()
             ]
         };

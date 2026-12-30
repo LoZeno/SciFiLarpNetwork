@@ -252,6 +252,18 @@ public static class DependencyInjection
                 provider.GetRequiredService<BreachNodeReader>(), provider.GetRequiredService<BreachNodeOpenings>()));
         }
 
+        services.AddSingleton<BreachStorageReader>();
+        services.AddSingleton<BreachItemOpenings>();
+        services.AddSingleton<IBreachStorageService, BreachStorageService>();
+        foreach (var kind in new[] { HackingTarget.PersonalFolder, HackingTarget.PersonalFile })
+        {
+            services.AddSingleton<IChallengeTarget>(provider => new StorageItemChallengeTarget(kind,
+                provider.GetRequiredService<BreachStorageReader>(), provider.GetRequiredService<BreachItemOpenings>()));
+        }
+
+        services.AddSingleton<BreachStorageFiles>();
+        services.AddSingleton<IBreachCopySource>(provider => provider.GetRequiredService<BreachStorageFiles>());
+        services.AddSingleton<IBreachMediaSource>(provider => provider.GetRequiredService<BreachStorageFiles>());
         services.AddSingleton<IBreachMediaService, BreachMediaService>();
         services.AddSingleton<IBreachDatapadService, BreachDatapadService>();
         services.AddSingleton<IBreachCopyService, BreachCopyService>();
@@ -513,6 +525,9 @@ public static class DependencyInjection
             options.Events.AddEventType<BreachEnded>();
             options.Events.AddEventType<BreachDatapadChosen>();
             options.Events.AddEventType<BreachNodeOpened>();
+            options.Events.AddEventType<BreachItemOpened>();
+            options.Events.AddEventType<BreachFileDecoded>();
+            options.Events.AddEventType<BreachItemCopied>();
 
             // Every request of a hacker finds its session by token hash, and then reads whether its breach is open.
             options.Projections.Add<HackingSessionProjection>(ProjectionLifecycle.Inline);

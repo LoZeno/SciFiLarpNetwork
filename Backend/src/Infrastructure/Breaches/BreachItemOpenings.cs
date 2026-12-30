@@ -1,0 +1,66 @@
+using Marten;
+using SciFiLarpNetwork.Backend.Application.Breaches;
+using SciFiLarpNetwork.Backend.Domain.Breaches;
+using SciFiLarpNetwork.Backend.Domain.Events.BreachEvents;
+using SciFiLarpNetwork.Backend.Infrastructure.Breaches.BreachDocuments;
+
+namespace SciFiLarpNetwork.Backend.Infrastructure.Breaches;
+
+/// <summary>
+/// Records which folders and files a hacker opened. As with <see cref="BreachNodeOpenings"/>, a record cannot be saved at
+/// the same moment as the end of its breach. The caller saves the session.
+/// </summary>
+internal sealed class BreachItemOpenings(TimeProvider timeProvider)
+{
+    /// <summary>Appends what a won challenge opened.</summary>
+    /// <param name="nodeVersion">The version of the node whose lock was beaten.</param>
+    /// <returns><see langword="false"/> when the breach has ended.</returns>
+    public Task<bool> TryAppendHackedAsync(IDocumentSession session, OpenBreach breach, BreachedItem item, long nodeVersion,
+        Guid challengeId, CancellationToken cancellationToken) =>
+        TryAppendAsync(session, breach, open => Opened(open, item, nodeVersion, challengeId), cancellationToken);
+
+    /// <summary>
+    /// Appends the first reading of an open file. Nothing is appended for a file already read or hacked in the breach.
+    /// </summary>
+    /// <returns><see langword="false"/> when the breach has ended.</returns>
+    public Task<bool> TryAppendReadAsync(IDocumentSession session, OpenBreach breach, BreachedItem item, long nodeVersion,
+        CancellationToken cancellationToken) =>
+        TryAppendAsync(session, breach,
+            open => open.OpenedItems.Any(opened => opened.ItemId == item.ItemId)
+                ? null
+                : Opened(open, item, nodeVersion, challengeId: null),
+            cancellationToken);
+
+    /// <summary>Appends that the file was shown decoding, once.</summary>
+    /// <returns><see langword="false"/> when the breach has ended.</returns>
+    public Task<bool> TryAppendDecodedAsync(IDocumentSession session, OpenBreach breach, Guid fileId,
+        CancellationToken cancellationToken) =>
+        TryAppendAsync(session, breach,
+            open => open.DecodedFileIds.Contains(fileId)
+                ? null
+                : new BreachFileDecoded(open.BreachId, fileId, timeProvider.GetUtcNow()),
+            cancellationToken);
+
+    private BreachItemOpened Opened(BreachDocument open, BreachedItem item, long nodeVersion, Guid? challengeId) =>
+        new(open.BreachId, open.CharacterId, open.NetworkId, open.DeviceId, item, nodeVersion, challengeId,
+            timeProvider.GetUtcNow());
+
+    /// <param name="eventOf">The event to append; <see langword="null"/> for none.</param>
+    private static async Task<bool> TryAppendAsync(IDocumentSession session, OpenBreach breach,
+        Func<BreachDocument, object?> eventOf, CancellationToken cancellationToken)
+    {
+        var stream = await session.Events.FetchForWriting<BreachDocument>(
+            BreachRules.StreamId(breach.CharacterId, breach.NetworkId), cancellationToken);
+        if (!stream.Aggregate.IsStillOpen(breach))
+        {
+            return false;
+        }
+
+        if (eventOf(stream.Aggregate) is { } recorded)
+        {
+            stream.AppendOne(recorded);
+        }
+
+        return true;
+    }
+}

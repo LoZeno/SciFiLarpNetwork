@@ -28,7 +28,9 @@ public partial class StorageProjection : SingleStreamProjection<StorageDocument,
     }
 
     public override StorageDocument? Evolve(StorageDocument? snapshot, Guid id, IEvent e) =>
-        WithEvent(snapshot, e) is { } evolved ? WithDerivedValues(evolved) : null;
+        WithEvent(snapshot, e) is { } evolved
+            ? WithDerivedValues(evolved) with { LevelChanges = StorageLevelHistory.After(snapshot, e) }
+            : null;
 
     /// <summary>Not named <c>Apply</c>: Marten refuses a projection that has both <c>Evolve</c> and convention methods.</summary>
     private static StorageDocument? WithEvent(StorageDocument? snapshot, IEvent e) =>

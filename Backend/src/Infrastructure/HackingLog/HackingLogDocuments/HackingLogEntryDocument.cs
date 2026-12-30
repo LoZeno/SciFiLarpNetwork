@@ -39,7 +39,7 @@ public sealed record HackingLogEntryDocument(
     /// <summary>The network breach the entry is part of.</summary>
     public Guid? BreachId { get; init; }
 
-    /// <summary>The datapad the target is, or is in.</summary>
+    /// <summary>The datapad the target is, is in, or was copied to.</summary>
     public Guid? DatapadId { get; init; }
 
     public Guid? ChallengeId { get; init; }

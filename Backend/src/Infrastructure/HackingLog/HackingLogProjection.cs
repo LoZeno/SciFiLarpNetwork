@@ -107,6 +107,23 @@ public partial class HackingLogProjection : EventProjection
                 ChallengeId = opened.ChallengeId,
                 Difficulty = opened.Level
             },
+            BreachItemOpened opened => BreachItemEntry(e, opened.OccurredAtUtc, HackingLogEntryKind.TargetOpened, opened.Item) with
+            {
+                CharacterId = opened.CharacterId,
+                NetworkId = opened.NetworkId,
+                DeviceId = opened.DeviceId,
+                BreachId = opened.BreachId,
+                ChallengeId = opened.ChallengeId,
+                Difficulty = opened.Item.Level
+            },
+            BreachItemCopied copied => BreachItemEntry(e, copied.OccurredAtUtc, HackingLogEntryKind.ItemCopied, copied.Item) with
+            {
+                CharacterId = copied.CharacterId,
+                NetworkId = copied.NetworkId,
+                DeviceId = copied.DeviceId,
+                BreachId = copied.BreachId,
+                DatapadId = copied.DatapadId
+            },
             InboxProtectionLevelChanged changed => LevelEntry(e, changed.OccurredAtUtc, HackingTarget.Inbox, changed.InboxId,
                 changed.TargetName, changed.NetworkId, changed.HelperCharacterId) with
             {
@@ -121,6 +138,11 @@ public partial class HackingLogProjection : EventProjection
             },
             _ => null
         };
+
+    private static HackingLogEntryDocument BreachItemEntry(IEvent e, DateTimeOffset occurredAtUtc, HackingLogEntryKind kind,
+        BreachedItem item) =>
+        new(e.Id, e.Sequence, occurredAtUtc, kind, item.Target, item.ItemId, item.TargetName,
+            CatalogNames.Normalize(item.TargetName));
 
     /// <param name="helperCharacterId">The character who gave the level; <see langword="null"/> when a game master did.</param>
     private static HackingLogEntryDocument LevelEntry(IEvent e, DateTimeOffset occurredAtUtc, HackingTarget target,

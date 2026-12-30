@@ -1,3 +1,4 @@
+using SciFiLarpNetwork.Backend.Domain.ContentTrees;
 using SciFiLarpNetwork.Backend.Domain.Storages;
 
 namespace SciFiLarpNetwork.Backend.Infrastructure.Storages.StorageDocuments;
@@ -36,6 +37,12 @@ public sealed record StorageDocument(
     /// who opened it before.
     /// </summary>
     public long LevelRaisedVersion { get; init; }
+
+    /// <summary>
+    /// Every change that can open or close a lock, oldest first. Read it with <see cref="StorageLevelHistory"/>: documents
+    /// stored before WEBFORM-11 have none.
+    /// </summary>
+    public ContentLevelChange[] LevelChanges { get; init; } = [];
 
     /// <summary>The Storage stream version, set by Marten for aggregate projection documents.</summary>
     public long Version { get; set; }

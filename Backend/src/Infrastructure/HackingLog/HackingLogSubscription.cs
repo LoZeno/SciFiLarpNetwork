@@ -38,6 +38,8 @@ internal sealed partial class HackingLogSubscription : SubscriptionBase
         IncludeType<BreachStarted>();
         IncludeType<BreachEnded>();
         IncludeType<BreachNodeOpened>();
+        IncludeType<BreachItemOpened>();
+        IncludeType<BreachItemCopied>();
         IncludeType<InboxProtectionLevelChanged>();
         IncludeType<StorageProtectionLevelChanged>();
         Options.SubscribeFromPresent();
