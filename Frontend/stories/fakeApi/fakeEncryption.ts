@@ -60,6 +60,8 @@ export interface FakeEncryptionOptions {
   readonly helperLevel?: number;
   /** Whether a helper on another device opens each new request at once, so their game is under way. */
   readonly helperStarts?: boolean;
+  /** Whether each open request has run out by the first check of it. */
+  readonly runsOut?: boolean;
 }
 
 /** What an approved level does to what is encrypted, as the owner's pop-over shows it. */
@@ -228,9 +230,12 @@ export class FakeEncryption {
       case 'POST /computer/encryption-requests/:id/approval':
         return this.approve(found, String(values.requestId), Number(values.level));
       case 'GET /encryption-requests/:id':
+        if (this.options.runsOut === true && found?.state === 'open') {
+          this.change(found, { state: 'expired' });
+        }
         return found === undefined
           ? errorResponse(404, 'errors.notFound')
-          : sirenResponse(this.ownerResource(found));
+          : sirenResponse(this.ownerResource(this.find(id) ?? found));
       case 'DELETE /encryption-requests/:id':
         if (found?.state === 'open' || found?.state === 'approved') {
           this.change(found, { state: 'cancelled' });

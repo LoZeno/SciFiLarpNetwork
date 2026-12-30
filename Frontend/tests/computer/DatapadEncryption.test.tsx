@@ -410,8 +410,8 @@ describe('Encrypt a datapad (SPEC-67)', () => {
     });
 
     it.each([
-      ['en', 'There is more to protect than when the encryption started.'],
-      ['it', "C'è più da proteggere di quando è iniziata la cifratura."],
+      ['en', 'There is more to protect than when you started. Close this and encrypt it again.'],
+      ['it', "C'è più da proteggere di quando hai iniziato. Chiudi e cifralo di nuovo."],
     ] as const)('says in %s that files were added meanwhile', async (locale, text) => {
       const { datapads } = await openedPage({ locale });
       datapads.interrupt('POST /to-encrypt/:id/items/:id/encryption', {
@@ -420,7 +420,55 @@ describe('Encrypt a datapad (SPEC-67)', () => {
       });
       await encrypt('Reports', 1, locale);
 
-      expect(await screen.findByText(new RegExp(text))).toBeTruthy();
+      expect(await screen.findByText(text)).toBeTruthy();
+    });
+
+    describe('whose times changed since they were shown', () => {
+      async function startLate(locale: TestLocale = 'en') {
+        const { datapads } = await openedPage({ locale });
+        await choose('Day one', locale);
+        fireEvent.change(await screen.findByLabelText(words[locale].level), {
+          target: { value: '2' },
+        });
+        datapads.changeEncryption({ encryptionSecondsPerLevel: 5 });
+        await press(words[locale].start);
+      }
+
+      it.each([
+        ['en', 'The times have changed. Check them, then start the encryption.'],
+        ['it', 'I tempi sono cambiati. Controllali, poi avvia la cifratura.'],
+      ] as const)('says so in %s', async (locale, text) => {
+        await startLate(locale);
+
+        expect(await screen.findByText(text)).toBeTruthy();
+      });
+
+      it('shows the new times before it begins', async () => {
+        await startLate();
+        await screen.findByText(/The times have changed/);
+        const field = screen.getByLabelText<HTMLSelectElement>(words.en.level);
+
+        expect([...field.options].map(({ textContent }) => textContent)).toEqual([
+          'Level 1, at least 5 s',
+          'Level 2, at least 10 s',
+          'Level 3, at least 15 s',
+        ]);
+      });
+
+      it('keeps the chosen level', async () => {
+        await startLate();
+        await screen.findByText(/The times have changed/);
+
+        expect(screen.getByLabelText<HTMLSelectElement>(words.en.level).value).toBe('2');
+      });
+
+      it('begins once it is started again', async () => {
+        await startLate();
+        await screen.findByText(/The times have changed/);
+        await press(words.en.start);
+
+        expect(await screen.findByRole('group', { name: words.en.terminal })).toBeTruthy();
+      });
     });
 
     it('offers only higher levels the next time', async () => {

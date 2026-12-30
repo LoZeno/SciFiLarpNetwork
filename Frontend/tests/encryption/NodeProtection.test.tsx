@@ -1,5 +1,6 @@
 import { act, cleanup, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { encryptionCheckIntervalMs } from '../../src/encryption/useEncryptionRequest';
 import { receivedMessage } from '../../stories/fakeApi/fakeMailbox';
 import { sampleFile, sampleFolder } from '../../stories/fakeApi/fakeStorage';
 import {
@@ -135,6 +136,49 @@ describe('Protection of the inbox and the Storage (SPEC-69)', () => {
       await press('Close');
 
       expect(await screen.findByRole('button', { name: `Continue: ${name}` })).toBeTruthy();
+    });
+
+    describe('when a helped encryption is over while the pop-over is closed', () => {
+      const ranOut = 'This encryption ran out before it was confirmed. Nothing was saved.';
+
+      async function endWhileClosed(state: 'expired' | 'cancelled') {
+        const { encryption } = await open(path);
+        await press(encrypt);
+        await screen.findByText('K7M2Q1');
+        encryption.startLast();
+        await press('Close');
+        await screen.findByRole('button', { name: `Continue: ${name}` });
+        encryption.endLast(state);
+        await settle(encryptionCheckIntervalMs);
+        await screen.findByRole('button', { name: encrypt });
+      }
+
+      it('says that it ran out', async () => {
+        await endWhileClosed('expired');
+
+        expect(screen.getByText(ranOut)).toBeTruthy();
+      });
+
+      it('says nothing when it was ended on purpose in another tab', async () => {
+        await endWhileClosed('cancelled');
+
+        expect(screen.queryByText(ranOut)).toBeNull();
+      });
+
+      it('says it until the player closes the notice', async () => {
+        await endWhileClosed('expired');
+        await press(`Close: ${name}`);
+
+        expect(screen.queryByText(ranOut)).toBeNull();
+      });
+
+      it('says it no more once the player encrypts again', async () => {
+        await endWhileClosed('expired');
+        await press(encrypt);
+        await screen.findByText('K7M2Q2');
+
+        expect(screen.queryByText(ranOut)).toBeNull();
+      });
     });
 
     it('says when the level goes down', async () => {

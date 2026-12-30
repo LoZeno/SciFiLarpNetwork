@@ -125,8 +125,13 @@ export class FakeDatapads {
     private stored: readonly FakeDatapad[] = [],
     private readonly storage?: FakeStorage,
     /** The level of the signed-in character, and the pace of the minigame. */
-    private readonly encryption: FakeEncryptionOptions = {},
+    private encryption: FakeEncryptionOptions = {},
   ) {}
+
+  /** Such as other times, after a game master changed the settings or files were removed. */
+  changeEncryption(changes: FakeEncryptionOptions): void {
+    this.encryption = { ...this.encryption, ...changes };
+  }
 
   /** A game master's change to the datapad of that name. */
   change(name: string, values: Partial<FakeDatapad>): void {

@@ -31,7 +31,7 @@ export function EncryptionInProgress({
   readonly onContinue: () => void;
   readonly onCancel: () => void;
   /** The request ran out, was used or was cancelled. */
-  readonly onOver: () => void;
+  readonly onOver: (hasRunOut: boolean) => void;
 }) {
   const { t } = useLocale();
   const client = useDeviceApiClient();
@@ -51,8 +51,8 @@ export function EncryptionInProgress({
       if (!active) {
         return;
       }
-      if (found === 'over') {
-        latestOnOver.current();
+      if (found === 'gone' || found?.state === 'over') {
+        latestOnOver.current(found !== 'gone' && found.hasRunOut);
         return;
       }
       if (found !== null) {
@@ -63,10 +63,9 @@ export function EncryptionInProgress({
     /** @returns `null` when there is no answer, so the next check decides. */
     const readRequest = async () => {
       try {
-        const answer = await readEncryptionRequest(client, href);
-        return answer.state === 'over' ? 'over' : answer;
+        return await readEncryptionRequest(client, href);
       } catch (error: unknown) {
-        return error instanceof ApiError && error.status === 404 ? 'over' : null;
+        return error instanceof ApiError && error.status === 404 ? 'gone' : null;
       }
     };
     void check();

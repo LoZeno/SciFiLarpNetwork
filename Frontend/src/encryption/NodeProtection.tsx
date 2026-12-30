@@ -9,6 +9,7 @@ import { useLocale } from '../i18n/LocaleProvider';
 import { EncryptionInProgress } from './EncryptionInProgress';
 import { EncryptionMark } from './EncryptionMark';
 import { EncryptionPopOver } from './EncryptionPopOver';
+import { EncryptionRanOut } from './EncryptionRanOut';
 import type { EncryptionComparison } from './encryptionRequest';
 import { useKeptEncryption } from './keptEncryptions';
 
@@ -41,11 +42,13 @@ export function NodeProtection({
   const { t } = useLocale();
   const [encrypting, setEncrypting] = useState(false);
   const [saved, setSaved] = useState<{ readonly id: string; readonly level: number } | null>(null);
+  const [hasRunOut, setHasRunOut] = useState(false);
   const name = t(`encryption.${node.kind}`);
   const { kept, drop, giveUp } = useKeptEncryption(useDeviceApiClient(), node.kind);
 
   function openEncryption() {
     setSaved(null);
+    setHasRunOut(false);
     setEncrypting(true);
   }
 
@@ -83,12 +86,14 @@ export function NodeProtection({
           isPaused={encrypting}
           onContinue={openEncryption}
           onCancel={giveUp}
-          onOver={() => {
+          onOver={(ranOut) => {
+            setHasRunOut(ranOut);
             drop();
             onChanged();
           }}
         />
       )}
+      {hasRunOut && <EncryptionRanOut name={name} onClose={() => setHasRunOut(false)} />}
       {node.level === 0 && <p>{t('encryption.notProtectedHelp')}</p>}
       {saved !== null && (
         <SuccessNotice key={saved.id} onClose={() => setSaved(null)}>

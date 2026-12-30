@@ -402,6 +402,53 @@ describe('Encrypting personal files (WEBFORM-08, WEBFORM-22)', () => {
       expect(await screen.findByRole('button', { name: 'Encrypt' })).toBeTruthy();
     });
 
+    describe('that is over while its pop-over is closed', () => {
+      const ranOut = {
+        en: 'This encryption ran out before it was confirmed. Nothing was saved.',
+        it: 'Questa cifratura è scaduta prima della conferma. Non è stato salvato nulla.',
+      } as const;
+
+      async function endWhileClosed(state: 'expired' | 'cancelled', locale: TestLocale = 'en') {
+        const { encryption } = await encryptMemo(locale);
+        encryption.startLast();
+        await pass(encryptionCheckIntervalMs);
+        await closePopOver(locale === 'en' ? 'Close' : 'Chiudi');
+        await screen.findByText(locale === 'en' ? 'Encryption in progress' : 'Cifratura in corso');
+        encryption.endLast(state);
+        await pass(encryptionCheckIntervalMs);
+        await screen.findByRole('button', { name: locale === 'en' ? 'Encrypt' : 'Cifra' });
+      }
+
+      it.each(['en', 'it'] as const)('says in %s that it ran out', async (locale) => {
+        await endWhileClosed('expired', locale);
+
+        expect(screen.getByText(ranOut[locale])).toBeTruthy();
+      });
+
+      it('says nothing when it was ended on purpose in another tab', async () => {
+        await endWhileClosed('cancelled');
+
+        expect(screen.queryByText(ranOut.en)).toBeNull();
+      });
+
+      it('says it until the player closes the notice', async () => {
+        await endWhileClosed('expired');
+        await press('Close: Memo');
+
+        expect(screen.queryByText(ranOut.en)).toBeNull();
+      });
+
+      it('says it no more once the player encrypts again', async () => {
+        await endWhileClosed('expired');
+        await press('Encrypt');
+        await screen.findByText('K7M2Q2');
+        await closePopOver();
+        await waitFor(() => expect(screen.queryByText('K7M2Q2')).toBeNull());
+
+        expect(screen.queryByText(ranOut.en)).toBeNull();
+      });
+    });
+
     it('is still in progress after a reload', async () => {
       const { storage, encryption } = await encryptMemo();
       encryption.startLast();

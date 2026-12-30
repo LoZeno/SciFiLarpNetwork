@@ -1,8 +1,10 @@
+import { useState } from 'react';
 import { ApiError } from '../api/client';
 import type { ClientRequests } from '../api/clientRequests';
 import { useDeviceApiClient } from '../device/useDeviceApiClient';
 import { EncryptionInProgress } from '../encryption/EncryptionInProgress';
 import { EncryptionPopOver } from '../encryption/EncryptionPopOver';
+import { EncryptionRanOut } from '../encryption/EncryptionRanOut';
 import type { EncryptionComparison } from '../encryption/encryptionRequest';
 import { useKeptEncryption, type MoveDestination } from '../encryption/keptEncryptions';
 import { useLocale } from '../i18n/LocaleProvider';
@@ -53,7 +55,12 @@ export function StorageEncryption({
   readonly onClose: (isOutdated: boolean) => void;
 }) {
   const { kept, drop, giveUp } = useStorageEncryption(target);
+  const [hasRunOut, setHasRunOut] = useState(false);
   const destination = purpose?.destination ?? null;
+
+  if (hasRunOut && purpose !== null) {
+    setHasRunOut(false);
+  }
 
   async function encrypt(encryptionRequestId: string, comparison: EncryptionComparison) {
     if (destination === null) {
@@ -83,9 +90,13 @@ export function StorageEncryption({
           isPaused={purpose !== null}
           onContinue={() => onContinue({ destination: kept.destination })}
           onCancel={giveUp}
-          onOver={drop}
+          onOver={(ranOut) => {
+            setHasRunOut(ranOut);
+            drop();
+          }}
         />
       )}
+      {hasRunOut && <EncryptionRanOut name={name} onClose={() => setHasRunOut(false)} />}
       <EncryptionPopOver
         open={purpose !== null}
         name={name}

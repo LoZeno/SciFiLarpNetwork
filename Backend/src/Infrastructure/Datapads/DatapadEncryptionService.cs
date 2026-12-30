@@ -98,13 +98,12 @@ internal sealed class DatapadEncryptionService(
             return null;
         }
 
-        var scope = offered.Game.Scope;
         var lowestLevel = offered.Item.EffectiveLevel + 1;
         var ownLevel = await OwnLevelAsync(reader, cancellationToken);
         var sinceTheStart = timeProvider.GetUtcNow() - started.StartedAtUtc;
         var countedPlay = TimeSpan.FromTicks(Math.Clamp(played.Ticks, 0, Math.Max(0, sinceTheStart.Ticks)));
-        return started.Game.IsOutgrownBy(scope, lowestLevel, ownLevel)
-            || started.Game.IsLongerThanAnewFor(scope, countedPlay, lowestLevel, ownLevel)
+        return started.Game.IsOutgrownBy(offered.Game.Scope, lowestLevel, ownLevel)
+            || started.Game.IsLongerThan(offered.Game, countedPlay, lowestLevel, ownLevel)
                 ? null
                 : started;
     }

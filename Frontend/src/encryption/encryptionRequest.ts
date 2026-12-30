@@ -34,6 +34,8 @@ export interface EncryptionRequest {
   /** What a helper types or scans on the Computer screen. */
   readonly code: string;
   readonly state: 'open' | 'approved' | 'over';
+  /** It is over because nobody confirmed it in time, and not because it was used or cancelled. */
+  readonly hasRunOut: boolean;
   /** The rest of its time by the server's clock when it was read; 0 once it is over. */
   readonly secondsLeft: number;
   /** The level the helper gave; `null` until it is approved. */
@@ -91,6 +93,7 @@ export async function resumeEncryptionRequest(
         href,
         code: '',
         state: 'over',
+        hasRunOut: false,
         secondsLeft: 0,
         level: null,
         isStarted: true,
@@ -192,6 +195,7 @@ function readRequest(entity: SirenEntity | null): EncryptionRequest {
     href,
     code,
     state: state === 'open' || state === 'approved' ? state : 'over',
+    hasRunOut: state === 'expired',
     secondsLeft,
     level: typeof level === 'number' ? level : null,
     isStarted: isStarted === true,

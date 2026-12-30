@@ -173,7 +173,7 @@ export const FilesAddedMeanwhile: Story = {
   ),
   play: async (context) => {
     await encrypt(context);
-    await expectText(context, 'errors.encryptionContentGrew');
+    await expectText(context, 'computer.contentGrew');
   },
 };
 

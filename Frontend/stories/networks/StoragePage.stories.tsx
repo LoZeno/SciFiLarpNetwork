@@ -303,6 +303,29 @@ export const StorageEncryptionInProgress: Story = {
   },
 };
 
+export const EncryptionRanOut: Story = {
+  parameters: at({ stored }, { helperStarts: true, runsOut: true }),
+  play: async (context) => {
+    await encryptFile(context, 'Supply run');
+    await closeEncryption(context);
+    await expect(
+      await inFront(context).findByText(storyText(context, 'encryption.ranOut')),
+    ).toBeVisible();
+  },
+};
+
+export const StorageEncryptionRanOut: Story = {
+  parameters: at({ stored }, { helperStarts: true, runsOut: true }),
+  play: async (context) => {
+    const encrypt = `${storyText(context, 'encryption.encrypt')}: ${storyText(context, 'encryption.storage')}`;
+    await press(context, encrypt);
+    await closeEncryption(context);
+    await expect(
+      await inFront(context).findByText(storyText(context, 'encryption.ranOut')),
+    ).toBeVisible();
+  },
+};
+
 /** The first answer already says that the code has expired. */
 export const EncryptionCodeExpired: Story = {
   parameters: at(

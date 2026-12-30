@@ -244,6 +244,22 @@ public sealed class DatapadEncryptionEffortTests(AdministratorAuthenticationFact
     }
 
     [Fact]
+    public async Task GameGoesOnAfterTheFolderShrankWhenHigherSettingsMakeANewOneLonger()
+    {
+        var datapad = await _data.DatapadAsync();
+        await _data.AddFilesAsync(datapad, 3);
+        var vex = await _data.HelperAsync();
+        var offered = await _data.ShownLevelsAsync(vex, datapad.FolderId);
+        using var first = await _data.StartAsync(vex, offered.Path, offered.Version!.Value);
+        await _data.Hacking.RemoveFilesAsync(datapad, level: 0);
+        await _data.Hacking.Challenges.SaveSettingsAsync(HackingSettings.Default with { EncryptionSecondsPerLevel = 120 });
+
+        using var again = await _data.StartAsync(vex, offered.Path, offered.Version!.Value);
+
+        Assert.Equal(await GameIdAsync(first), await GameIdAsync(again));
+    }
+
+    [Fact]
     public async Task ChangedSettingsNeverChangeAGameThatStarted()
     {
         var datapad = await _data.DatapadAsync();
