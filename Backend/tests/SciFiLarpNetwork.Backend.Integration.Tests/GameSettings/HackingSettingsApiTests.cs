@@ -43,7 +43,9 @@ public sealed class HackingSettingsApiTests(AdministratorAuthenticationFactory f
             {"penaltyCharacterCount":{"minimum":0,"maximum":31},"maxKeystrokesPerSecond":{"minimum":1,"maximum":20},
             "requiredHitsBase":{"minimum":0,"maximum":50},"requiredHitsPerDifficulty":{"minimum":0,"maximum":20},
             "durationBaseSeconds":{"minimum":0,"maximum":600},"durationSecondsPerLevel":{"minimum":0,"maximum":120},
-            "cooldownSecondsPerDifficulty":{"minimum":0,"maximum":900},"encryptionSecondsPerLevel":{"minimum":0,"maximum":300}}
+            "cooldownSecondsPerDifficulty":{"minimum":0,"maximum":900},"encryptionSecondsPerLevel":{"minimum":0,"maximum":300},
+            "encryptionGroupPercent":{"minimum":1,"maximum":99},"longestEncryptionMinutes":{"minimum":1,"maximum":240},
+            "encryptionMinimumItems":{"minimum":1,"maximum":200}}
             """,
             (await ReadAsync(response)).Property("limits"));
     }
@@ -84,7 +86,7 @@ public sealed class HackingSettingsApiTests(AdministratorAuthenticationFactory f
         AssertJson(
             """
             {"level":8,"requiredHits":18,"cooldownSeconds":480,"durationSeconds":140,"encryptionKeys":480,
-            "shortestEncryptionSeconds":240}
+            "shortestEncryptionSeconds":240,"smallFolderSeconds":900,"largeFolderSeconds":900}
             """,
             (await ReadAsync(response)).Property("rows")[7]);
     }
@@ -142,7 +144,8 @@ public sealed class HackingSettingsApiTests(AdministratorAuthenticationFactory f
             """
             {"penaltyCharacterCount":0,"maxKeystrokesPerSecond":3,"requiredHitsBase":4,"requiredHitsPerDifficulty":1,
             "durationBaseSeconds":44,"durationSecondsPerLevel":12,"cooldownSecondsPerDifficulty":120,
-            "encryptionSecondsPerLevel":30,"showLevelsToHackers":false}
+            "encryptionSecondsPerLevel":30,"encryptionGroupPercent":50,"limitsEncryptionTime":true,
+            "longestEncryptionMinutes":15,"encryptionMinimumItems":10,"showLevelsToHackers":false}
             """)!.AsObject();
         foreach (var change in JsonNode.Parse(changes)!.AsObject())
         {

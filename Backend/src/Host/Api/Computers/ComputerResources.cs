@@ -143,10 +143,9 @@ internal sealed class ComputerResources(IApplicationText text, string pathBase)
         {
             Class = ["datapad-encryption-levels"],
             Properties = new DatapadEncryptionLevelsProperties(
-                levels.ItemKind, levels.ItemId, levels.Name, levels.LowestLevel, levels.HighestLevel,
-                levels.MaxKeystrokesPerSecond, levels.EncryptionSecondsPerLevel),
+                levels.ItemKind, levels.ItemId, levels.Name, levels.Choices, levels.MaxKeystrokesPerSecond),
             Links = [new SirenLink { Rel = [SirenRelations.Computer], Href = ScreenPath }],
-            Actions = levels.LowestLevel <= levels.HighestLevel ? [EncryptAction(levels)] : []
+            Actions = levels.Choices.Count > 0 ? [StartEncryptionAction(levels), EncryptAction(levels)] : []
         };
 
     public SirenEntity<EncryptedDatapadItemProperties> Encrypted(Guid openingId, EncryptedDatapadItem encrypted) =>
@@ -162,8 +161,8 @@ internal sealed class ComputerResources(IApplicationText text, string pathBase)
         {
             Class = ["opened-encryption-request"],
             Properties = new OpenedEncryptionRequestProperties(
-                request.EncryptionRequestId, request.ItemKind, request.OwnerInboxName, request.HighestLevel,
-                request.MaxKeystrokesPerSecond, request.EncryptionSecondsPerLevel),
+                request.EncryptionRequestId, request.ItemKind, request.OwnerInboxName, request.IsMove,
+                request.Choices, request.MaxKeystrokesPerSecond),
             Links = [new SirenLink { Rel = [SirenRelations.Computer], Href = ScreenPath }],
             Actions = [ApproveAction(request.EncryptionRequestId)]
         };
@@ -190,6 +189,17 @@ internal sealed class ComputerResources(IApplicationText text, string pathBase)
             Type = JsonType,
             Title = text.GetLocalizedText(titleKey),
             Fields = [code]
+        };
+
+    private SirenAction StartEncryptionAction(DatapadEncryptionLevels levels) =>
+        new()
+        {
+            Name = "start-datapad-encryption",
+            Href = $"{DatapadToEncryptPath(levels.OpeningId)}/items/{levels.ItemId:D}/encryption-start",
+            Method = "POST",
+            Type = JsonType,
+            Title = text.GetLocalizedText("encryption.encrypt"),
+            Fields = [new SirenField { Name = "version", Type = "hidden", Value = SirenJson.ToElement(levels.Version) }]
         };
 
     private SirenAction EncryptAction(DatapadEncryptionLevels levels) =>

@@ -13,6 +13,13 @@ public interface IDatapadEncryptionService
         CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Starts the encryption game of an item, whose terms and time count from then on (SPEC-73). Starting it again goes on with
+    /// the same game, unless the item changed or holds more by then.
+    /// </summary>
+    Task<DatapadReaderResult<DatapadEncryptionLevels>> StartAsync(DatapadReader reader, Guid openingId, Guid itemId,
+        long version, CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Gives the item its new level. It then stays open to the character, and to nobody else without a hack. An item
     /// changed, removed or locked since its levels were read is <see cref="DatapadReaderOutcome.ChangedSinceRead"/>.
     /// </summary>

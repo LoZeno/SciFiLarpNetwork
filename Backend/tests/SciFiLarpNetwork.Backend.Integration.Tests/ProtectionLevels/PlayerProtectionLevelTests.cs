@@ -270,8 +270,8 @@ public sealed class PlayerProtectionLevelTests(AdministratorAuthenticationFactor
     {
         var (kira, vex) = await _data.OwnerAndHelperAsync(level: 2);
         var folder = await _data.Encryption.FolderAsync(kira);
-        await _data.Encryption.EncryptedAsync(kira, vex, folder);
         var file = await _data.Encryption.FileAsync(kira, parentFolderId: folder.Id);
+        await _data.Encryption.EncryptedAsync(kira, vex, folder);
         await _data.SetAsync(kira, ProtectionLevelTestData.Storage, 3);
 
         using var response = await _data.Encryption.MoveAsync(kira, file, null, 3, 3);

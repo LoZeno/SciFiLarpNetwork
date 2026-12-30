@@ -54,6 +54,8 @@ public static class StorageErrors
                 Create(StatusCodes.Status409Conflict, EncryptionErrors.ProofInvalid),
             StorageOutcome.EncryptionLevelsChanged =>
                 Create(StatusCodes.Status409Conflict, EncryptionErrors.LevelsChanged),
+            StorageOutcome.EncryptionContentGrew => Create(StatusCodes.Status409Conflict, EncryptionErrors.ContentGrew),
+            StorageOutcome.EncryptionNeeded => Create(StatusCodes.Status409Conflict, EncryptionErrors.Needed),
             StorageOutcome.CopyLessProtected => Create(StatusCodes.Status409Conflict, CopyLessProtected),
             _ => throw new ArgumentOutOfRangeException(nameof(outcome), outcome, "A successful outcome is not an error.")
         };

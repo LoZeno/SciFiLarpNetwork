@@ -24,6 +24,18 @@ public enum EncryptionOutcome
     /// <summary>The helper chose a level above their own, or below the lowest.</summary>
     LevelNotAllowed,
 
+    /// <summary>The folder to move something into has a level above the helper's own (SPEC-73).</summary>
+    LevelTooLow,
+
+    /// <summary>The helper's game cannot be over yet, or they never opened the request (SPEC-73).</summary>
+    TooEarly,
+
+    /// <summary>The folder to move something into already holds that name (SPEC-73).</summary>
+    NameUsedInFolder,
+
+    /// <summary>The move gives nothing a higher level, so it needs no encryption (SPEC-73).</summary>
+    NotNeeded,
+
     InvalidRequestId,
 
     /// <summary>The client request id was already used for another approval.</summary>

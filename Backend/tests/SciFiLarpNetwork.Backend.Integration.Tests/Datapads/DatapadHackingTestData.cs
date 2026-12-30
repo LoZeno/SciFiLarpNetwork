@@ -144,6 +144,17 @@ internal sealed class DatapadHackingTestData
         Succeeded(await Datapads.Tree.RemoveFolderAsync(datapad.DatapadId, datapad.FolderId,
             DatapadTestData.FolderOf(await DetailsAsync(datapad), datapad.FolderId).Version, Token));
 
+    /// <summary>Adds files at level 0 to the folder, as a game master does.</summary>
+    public async Task AddFilesAsync(HackableDatapad datapad, int count)
+    {
+        var details = await DetailsAsync(datapad);
+        for (var index = 0; index < count; index++)
+        {
+            (details, _) = await Datapads.FileAsync(details,
+                DatapadTestData.File(datapad.FolderId, $"File {index}", "Meet at dusk.", 0));
+        }
+    }
+
     /// <summary>Restores the removed file to its folder, or to the top when that is gone too.</summary>
     public async Task RestoreFileAsync(HackableDatapad datapad)
     {

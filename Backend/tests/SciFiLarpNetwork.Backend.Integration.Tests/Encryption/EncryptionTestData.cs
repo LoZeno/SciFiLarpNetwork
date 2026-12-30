@@ -6,6 +6,7 @@ using SciFiLarpNetwork.Backend.Application.GameSettings;
 using SciFiLarpNetwork.Backend.Application.Skills;
 using SciFiLarpNetwork.Backend.Domain.CharacterSkills;
 using SciFiLarpNetwork.Backend.Application.Players;
+using SciFiLarpNetwork.Backend.Domain.Events.EncryptionEvents;
 using SciFiLarpNetwork.Backend.Domain.GameSettings;
 using SciFiLarpNetwork.Backend.Domain.Skills;
 using SciFiLarpNetwork.Backend.Tests.Integration.Api;
@@ -29,6 +30,8 @@ internal sealed class EncryptionTestData(AdministratorAuthenticationFactory fact
     public static readonly ErrorSnapshot Expired = new(HttpStatusCode.Gone, "errors.encryptionRequestExpired");
     public static readonly ErrorSnapshot UnknownCode = new(HttpStatusCode.NotFound, "errors.encryptionRequestNotFound");
     public static readonly ErrorSnapshot LevelNotAllowed = new(HttpStatusCode.Forbidden, "errors.encryptionLevelNotAllowed");
+    public static readonly ErrorSnapshot TooEarly = new(HttpStatusCode.Conflict, "errors.encryptionTooEarly");
+    public static readonly ErrorSnapshot ContentGrew = new(HttpStatusCode.Conflict, "errors.encryptionContentGrew");
 
     private readonly GameFlagTestData gameFlags = new(factory);
     private readonly Dictionary<Guid, int> levels = [];
@@ -66,14 +69,17 @@ internal sealed class EncryptionTestData(AdministratorAuthenticationFactory fact
     }
 
     /// <summary>Saves the numbers the encryption minigame goes by, as an administrator does.</summary>
-    public async Task SaveMinigameAsync(int maxKeystrokesPerSecond, int encryptionSecondsPerLevel)
-    {
-        var settings = factory.Services.GetRequiredService<IGameSettingsService<HackingSettings>>();
-        var saved = await settings.SaveAsync((await settings.GetAsync(Token)).Version, HackingSettings.Default with
+    public Task SaveMinigameAsync(int maxKeystrokesPerSecond, int encryptionSecondsPerLevel) =>
+        SaveSettingsAsync(HackingSettings.Default with
         {
             MaxKeystrokesPerSecond = maxKeystrokesPerSecond,
             EncryptionSecondsPerLevel = encryptionSecondsPerLevel
-        }, Token);
+        });
+
+    public async Task SaveSettingsAsync(HackingSettings values)
+    {
+        var settings = factory.Services.GetRequiredService<IGameSettingsService<HackingSettings>>();
+        var saved = await settings.SaveAsync((await settings.GetAsync(Token)).Version, values, Token);
         Assert.Equal(GameSettingsOutcome.Succeeded, saved.Outcome);
     }
 
@@ -116,9 +122,42 @@ internal sealed class EncryptionTestData(AdministratorAuthenticationFactory fact
     public Task<HttpResponseMessage> OpenAsync(SignedInCharacter helper, string code) =>
         PostAsync(helper, $"{ComputerPath}/encryption-requests", new { code });
 
+    /// <summary>The levels a helper is offered, with the shortest time of each.</summary>
+    public async Task<IReadOnlyDictionary<int, long>> ChoicesAsync(SignedInCharacter helper, string code)
+    {
+        using var response = await OpenAsync(helper, code);
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        return Choices(await ReadAsync(response));
+    }
+
+    /// <summary>The helper opens the request and plays the game for as long as it takes at least, if they can open it.</summary>
+    public async Task PlayAsync(SignedInCharacter helper, Guid encryptionRequestId, int? level = null)
+    {
+        if (await EventsAsync<EncryptionRequested>(encryptionRequestId) is not [{ Code: var code }])
+        {
+            return;
+        }
+
+        using var response = await OpenAsync(helper, code);
+        if (response.StatusCode == HttpStatusCode.OK)
+        {
+            factory.Clock.Advance(TimeSpan.FromSeconds(
+                Choices(await ReadAsync(response)).GetValueOrDefault(level ?? levels[helper.Summary.CharacterId])));
+        }
+    }
+
+    /// <summary>The helper plays the game and approves.</summary>
     /// <param name="level">The level to give; the helper's own when left out.</param>
-    public Task<HttpResponseMessage> ApproveAsync(SignedInCharacter helper, Guid encryptionRequestId, Guid? requestId = null,
-        int? level = null) =>
+    public async Task<HttpResponseMessage> ApproveAsync(SignedInCharacter helper, Guid encryptionRequestId,
+        Guid? requestId = null, int? level = null)
+    {
+        await PlayAsync(helper, encryptionRequestId, level);
+        return await ApproveNowAsync(helper, encryptionRequestId, requestId, level);
+    }
+
+    /// <summary>The helper approves without playing first.</summary>
+    public Task<HttpResponseMessage> ApproveNowAsync(SignedInCharacter helper, Guid encryptionRequestId,
+        Guid? requestId = null, int? level = null) =>
         PostAsync(helper, $"{ComputerPath}/encryption-requests/{encryptionRequestId:D}/approval",
             new
             {
@@ -127,10 +166,13 @@ internal sealed class EncryptionTestData(AdministratorAuthenticationFactory fact
             });
 
     /// <summary>A request for the item, approved by the helper.</summary>
-    public async Task<RequestSnapshot> ApprovedAsync(SignedInCharacter owner, SignedInCharacter helper, ItemSnapshot item)
+    public async Task<RequestSnapshot> ApprovedAsync(SignedInCharacter owner, SignedInCharacter helper, ItemSnapshot item) =>
+        await ApprovedAsync(owner, helper, await RequestAsync(owner, item));
+
+    public async Task<RequestSnapshot> ApprovedAsync(SignedInCharacter owner, SignedInCharacter helper,
+        RequestSnapshot request, int? level = null)
     {
-        var request = await RequestAsync(owner, item);
-        using var approval = await ApproveAsync(helper, request.Id);
+        using var approval = await ApproveAsync(helper, request.Id, level: level);
         Assert.Equal(HttpStatusCode.OK, approval.StatusCode);
         return await CheckAsync(owner, request.Id);
     }
@@ -156,9 +198,20 @@ internal sealed class EncryptionTestData(AdministratorAuthenticationFactory fact
     }
 
     public Task<HttpResponseMessage> MoveAsync(SignedInCharacter owner, ItemSnapshot item, Guid? parentFolderId,
-        int levelBefore, int levelAfter) =>
-        PostAsync(owner, $"{item.Path}/move",
-            new { requestId = Guid.NewGuid(), version = item.Version, parentFolderId, levelBefore, levelAfter });
+        int levelBefore, int levelAfter, Guid? encryptionRequestId = null) =>
+        PostAsync(owner, $"{item.Path}/move", new
+        {
+            requestId = Guid.NewGuid(),
+            version = item.Version,
+            parentFolderId,
+            levelBefore,
+            levelAfter,
+            encryptionRequestId
+        });
+
+    /// <summary>Asks to encrypt a folder or file so that it can move into an encrypted folder.</summary>
+    public Task<HttpResponseMessage> RequestMoveAsync(SignedInCharacter owner, ItemSnapshot item, Guid parentFolderId) =>
+        PostAsync(owner, $"{item.Path}/move/encryption-requests", new { parentFolderId });
 
     /// <summary>The folder or file as the owner's Storage lists it.</summary>
     public async Task<JsonElement> ListedAsync(SignedInCharacter owner, ItemSnapshot item)
@@ -186,6 +239,10 @@ internal sealed class EncryptionTestData(AdministratorAuthenticationFactory fact
         var id = saved.Property("itemId").GetGuid();
         return new ItemSnapshot(id, saved.Property("version").GetInt64(), $"{StoragePath}/{kind}/{id:D}");
     }
+
+    private static Dictionary<int, long> Choices(SirenDocument opened) =>
+        opened.Property("choices").EnumerateArray()
+            .ToDictionary(choice => choice.GetProperty("level").GetInt32(), choice => choice.GetProperty("seconds").GetInt64());
 
     private static RequestSnapshot Snapshot(SirenDocument document)
     {

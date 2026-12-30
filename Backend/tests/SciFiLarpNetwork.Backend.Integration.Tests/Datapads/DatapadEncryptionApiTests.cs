@@ -22,6 +22,8 @@ public sealed class DatapadEncryptionApiTests(AdministratorAuthenticationFactory
     private static readonly ErrorSnapshot ReadOnly = new(HttpStatusCode.Conflict, "errors.datapadReadOnly");
     private static readonly ErrorSnapshot LevelNotAllowed = new(HttpStatusCode.Forbidden, "errors.encryptionLevelNotAllowed");
 
+    private static readonly Dictionary<int, long> NoTimes = [];
+
     private readonly DatapadEncryptionTestData _data = new(factory);
 
     public async ValueTask InitializeAsync() => await factory.ResetAsync();
@@ -85,7 +87,7 @@ public sealed class DatapadEncryptionApiTests(AdministratorAuthenticationFactory
         var vex = await _data.HelperAsync();
 
         using var response = await _data.SaveAsync(vex,
-            new OfferedLevels(await _data.ItemPathAsync(vex, ItemOf(datapad, target)), 1, 5, 1), 5);
+            new OfferedLevels(await _data.ItemPathAsync(vex, ItemOf(datapad, target)), 1, NoTimes), 5);
 
         Assert.Equal(Changed, await ErrorAsync(response));
     }
@@ -107,7 +109,7 @@ public sealed class DatapadEncryptionApiTests(AdministratorAuthenticationFactory
         var vex = await _data.HelperAsync();
 
         using var response = await _data.SaveAsync(vex,
-            new OfferedLevels(await _data.ItemPathAsync(vex, datapad.DatapadId), 1, 5, 1), 5);
+            new OfferedLevels(await _data.ItemPathAsync(vex, datapad.DatapadId), 1, NoTimes), 5);
 
         Assert.Equal(ReadOnly, await ErrorAsync(response));
     }
@@ -134,7 +136,7 @@ public sealed class DatapadEncryptionApiTests(AdministratorAuthenticationFactory
 
         var offered = await _data.LevelsAsync(vex, datapad.FileId);
 
-        Assert.Equal((4, 5), (offered.Lowest, offered.Highest));
+        Assert.Equal([4, 5], offered.Times.Keys.Order());
     }
 
     [Theory]
@@ -188,7 +190,7 @@ public sealed class DatapadEncryptionApiTests(AdministratorAuthenticationFactory
         var levels = await ReadAsync(await _data.GetLevelsAsync(vex, datapad.FileId));
 
         Assert.Equal((7, 11), (levels.Property("maxKeystrokesPerSecond").GetInt32(),
-            levels.Property("encryptionSecondsPerLevel").GetInt32()));
+            levels.Property("choices")[0].GetProperty("seconds").GetInt32()));
     }
 
     [Theory]

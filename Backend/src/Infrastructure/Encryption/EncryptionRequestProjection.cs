@@ -29,15 +29,19 @@ public partial class EncryptionRequestProjection : SingleStreamProjection<Encryp
                 requested.ItemKind,
                 requested.ItemId,
                 requested.InboxId,
+                requested.DestinationFolderId,
                 EncryptionRequestState.Open,
                 HelperCharacterId: null,
                 Level: null,
                 requested.ExpiresAtUtc),
             EncryptionRequestOpened opened when snapshot is not null => snapshot with
             {
-                HelperLifetimes = new Dictionary<Guid, TimeSpan>(snapshot.HelperLifetimes)
+                Openings = new Dictionary<Guid, StoredEncryptionOpening>(snapshot.Openings)
                 {
-                    [opened.HelperCharacterId] = opened.Lifetime
+                    [opened.HelperCharacterId] = new StoredEncryptionOpening(
+                        opened.Game,
+                        snapshot.Openings.GetValueOrDefault(opened.HelperCharacterId)?.OpenedAtUtc ?? opened.OccurredAtUtc,
+                        opened.Lifetime)
                 },
                 ExpiresAtUtc = opened.ExpiresAtUtc
             },

@@ -1,6 +1,7 @@
 using JasperFx.Events;
 using Marten;
 using SciFiLarpNetwork.Backend.Application.Encryption;
+using SciFiLarpNetwork.Backend.Domain.Encryption;
 using SciFiLarpNetwork.Backend.Infrastructure.Encryption.EncryptionDocuments;
 
 namespace SciFiLarpNetwork.Backend.Infrastructure.Encryption;
@@ -13,6 +14,12 @@ internal static class EncryptionRequestReads
             request.State is EncryptionRequestState.Open or EncryptionRequestState.Approved && request.ExpiresAtUtc <= now
                 ? EncryptionRequestState.Expired
                 : request.State;
+
+        /// <summary>Whether there is more to protect now than the helper who approved it played for.</summary>
+        public bool IsOutgrownBy(EncryptionScope scope, int level) =>
+            request.HelperCharacterId is not { } helperId
+            || !request.Openings.TryGetValue(helperId, out var opening)
+            || opening.Game.IsOutgrownBy(scope, level);
     }
 
     extension(IDocumentSession session)

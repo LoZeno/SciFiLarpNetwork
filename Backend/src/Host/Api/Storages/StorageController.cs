@@ -78,7 +78,7 @@ public sealed class StorageController(
         [FromBody] StorageMoveRequest request,
         CancellationToken cancellationToken) =>
         Changed(await commands.MoveAsync(Owner, StorageAction.MoveFolder, request.RequestId, folderId,
-            request.ToMove(), cancellationToken), isFolder: true);
+            request.ToMove(HttpContext.EncryptionOwner.SessionId), cancellationToken), isFolder: true);
 
     [HttpDelete("folders/{folderId:guid}")]
     public async Task<ActionResult<SirenEntity<SavedStorageItemProperties>>> RemoveFolder(
@@ -109,7 +109,7 @@ public sealed class StorageController(
         [FromBody] StorageMoveRequest request,
         CancellationToken cancellationToken) =>
         Changed(await commands.MoveAsync(Owner, StorageAction.MoveFile, request.RequestId, fileId,
-            request.ToMove(), cancellationToken), isFolder: false);
+            request.ToMove(HttpContext.EncryptionOwner.SessionId), cancellationToken), isFolder: false);
 
     [HttpDelete("files/{fileId:guid}")]
     public async Task<ActionResult<SirenEntity<SavedStorageItemProperties>>> RemoveFile(
@@ -130,6 +130,24 @@ public sealed class StorageController(
     public Task<ActionResult<SirenEntity<EncryptionRequestProperties>>> RequestFileEncryption(Guid fileId,
         CancellationToken cancellationToken) =>
         RequestEncryptionAsync(EncryptedItemKind.File, fileId, cancellationToken);
+
+    /// <summary>Asks for a helper to move the folder into an encrypted one, at that folder's level (SPEC-73).</summary>
+    [HttpPost("folders/{folderId:guid}/move/encryption-requests")]
+    public async Task<ActionResult<SirenEntity<EncryptionRequestProperties>>> RequestFolderMove(
+        Guid folderId,
+        [FromBody] StorageMoveEncryptionRequest request,
+        CancellationToken cancellationToken) =>
+        Requested(await encryptionRequests.RequestForMoveAsync(HttpContext.EncryptionOwner, EncryptedItemKind.Folder, folderId,
+            request.ParentFolderId, cancellationToken));
+
+    /// <inheritdoc cref="RequestFolderMove"/>
+    [HttpPost("files/{fileId:guid}/move/encryption-requests")]
+    public async Task<ActionResult<SirenEntity<EncryptionRequestProperties>>> RequestFileMove(
+        Guid fileId,
+        [FromBody] StorageMoveEncryptionRequest request,
+        CancellationToken cancellationToken) =>
+        Requested(await encryptionRequests.RequestForMoveAsync(HttpContext.EncryptionOwner, EncryptedItemKind.File, fileId,
+            request.ParentFolderId, cancellationToken));
 
     /// <summary><b>Encrypt</b> beside the page's title: the same for the Storage itself.</summary>
     [HttpPost("encryption-requests")]
@@ -198,14 +216,16 @@ public sealed class StorageController(
     }
 
     private async Task<ActionResult<SirenEntity<EncryptionRequestProperties>>> RequestEncryptionAsync(
-        EncryptedItemKind itemKind, Guid itemId, CancellationToken cancellationToken)
+        EncryptedItemKind itemKind, Guid itemId, CancellationToken cancellationToken) =>
+        Requested(await encryptionRequests.RequestForItemAsync(HttpContext.EncryptionOwner, itemKind, itemId,
+            cancellationToken));
+
+    private ActionResult<SirenEntity<EncryptionRequestProperties>> Requested(EncryptionResult<EncryptionRequest> result)
     {
-        var result = await encryptionRequests.RequestForItemAsync(HttpContext.EncryptionOwner, itemKind, itemId,
-            cancellationToken);
         var resources = new EncryptionRequestResources(text, Request.PathBase);
         return result.Value is { } created
             ? Created(resources.RequestPath(created.EncryptionRequestId), resources.Request(created))
-            : DeviceErrorResults.Create(HttpContext, EncryptionErrors.ToApiException(result.Outcome));
+            : DeviceErrorResults.Create(HttpContext, EncryptionErrors.ToApiException(result));
     }
 
     private ActionResult<SirenEntity<SavedStorageItemProperties>> Added(StorageResult<SavedStorageItem> result,

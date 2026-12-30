@@ -14,7 +14,8 @@ public sealed class EncryptionRequestApiTests(AdministratorAuthenticationFactory
 {
     private const string Relation = "urn:scifilarnetwork:rels:computer";
     private const int Lifetime = 300;
-    private const int OpenedLifetimeAtLevelOne = 360;
+    private const int ApprovedLifetime = 1800;
+    private const int OpenedLifetimeAtLevelOne = 1860;
 
     private static readonly ErrorSnapshot SkillRequired = new(HttpStatusCode.Forbidden, "errors.characterSkillRequired");
 
@@ -107,7 +108,7 @@ public sealed class EncryptionRequestApiTests(AdministratorAuthenticationFactory
 
         Assert.Equal(("kira", "file", 3),
             (opened.Property("ownerInboxName").GetString(), opened.Property("itemKind").GetString(),
-                opened.Property("highestLevel").GetInt32()));
+                opened.Property("choices").GetArrayLength()));
     }
 
     [Fact]
@@ -120,13 +121,65 @@ public sealed class EncryptionRequestApiTests(AdministratorAuthenticationFactory
     }
 
     [Fact]
-    public async Task ChangedGameSettingsApplyToTheNextOpening()
+    public async Task ChangedGameSettingsApplyToARequestOpenedLater()
     {
         var (_, request) = await FileRequestAsync();
         var vex = await data.HelperAsync();
         await data.SaveMinigameAsync(maxKeystrokesPerSecond: 5, encryptionSecondsPerLevel: 40);
 
         Assert.Equal((5, 40), await MinigameAsync(vex, request));
+    }
+
+    [Fact]
+    public async Task ChangedGameSettingsNeverChangeAGameThatStarted()
+    {
+        var (_, request) = await FileRequestAsync();
+        var vex = await data.HelperAsync();
+        await MinigameAsync(vex, request);
+        await data.SaveMinigameAsync(maxKeystrokesPerSecond: 5, encryptionSecondsPerLevel: 40);
+
+        Assert.Equal((3, 30), await MinigameAsync(vex, request));
+    }
+
+    [Fact]
+    public async Task ApprovalBeforeTheShortestTimeIsRefused()
+    {
+        var (_, request) = await FileRequestAsync();
+        var vex = await data.HelperAsync(level: 2);
+        using var opened = await data.OpenAsync(vex, request.Code);
+        factory.Clock.Advance(TimeSpan.FromSeconds(30));
+
+        using var approval = await data.ApproveNowAsync(vex, request.Id);
+
+        Assert.Equal(TooEarly, await ErrorAsync(approval));
+    }
+
+    [Fact]
+    public async Task EarlyApprovalIsAcceptedOnceTheTimeHasPassed()
+    {
+        var (_, request) = await FileRequestAsync();
+        var vex = await data.HelperAsync(level: 2);
+        var requestId = Guid.NewGuid();
+        using var opened = await data.OpenAsync(vex, request.Code);
+        using var early = await data.ApproveNowAsync(vex, request.Id, requestId);
+        factory.Clock.Advance(TimeSpan.FromSeconds(60));
+
+        using var approval = await data.ApproveNowAsync(vex, request.Id, requestId);
+
+        Assert.Equal((HttpStatusCode.Conflict, HttpStatusCode.OK), (early.StatusCode, approval.StatusCode));
+    }
+
+    [Fact]
+    public async Task HelperWhoNeverOpenedTheRequestCannotApproveIt()
+    {
+        var (_, request) = await FileRequestAsync();
+        var vex = await data.HelperAsync();
+        await data.PlayAsync(vex, request.Id);
+        var jon = await data.HelperAsync("Jon", "jon");
+
+        using var approval = await data.ApproveNowAsync(jon, request.Id);
+
+        Assert.Equal(TooEarly, await ErrorAsync(approval));
     }
 
     [Fact]
@@ -196,8 +249,8 @@ public sealed class EncryptionRequestApiTests(AdministratorAuthenticationFactory
     }
 
     [Theory]
-    [InlineData(3, 10, 600)]
-    [InlineData(20, 4, 800)]
+    [InlineData(3, 10, 2300)]
+    [InlineData(20, 4, 3300)]
     public async Task OpenedRequestOutlivesASlowGameAtTheHighestLevel(int keystrokeCap, int level, int gameSeconds)
     {
         await data.SaveMinigameAsync(keystrokeCap, encryptionSecondsPerLevel: 30);
@@ -206,7 +259,7 @@ public sealed class EncryptionRequestApiTests(AdministratorAuthenticationFactory
         using var opened = await data.OpenAsync(vex, request.Code);
         factory.Clock.Advance(TimeSpan.FromSeconds(gameSeconds));
 
-        using var approval = await data.ApproveAsync(vex, request.Id);
+        using var approval = await data.ApproveNowAsync(vex, request.Id);
 
         Assert.Equal(HttpStatusCode.OK, approval.StatusCode);
     }
@@ -219,9 +272,9 @@ public sealed class EncryptionRequestApiTests(AdministratorAuthenticationFactory
         var nyx = await data.HelperAsync("Nyx", "nyx", level: 10);
         using var first = await data.OpenAsync(vex, request.Code);
         using var second = await data.OpenAsync(nyx, request.Code);
-        factory.Clock.Advance(TimeSpan.FromSeconds(600));
+        factory.Clock.Advance(TimeSpan.FromSeconds(2300));
 
-        using var approval = await data.ApproveAsync(nyx, request.Id);
+        using var approval = await data.ApproveNowAsync(nyx, request.Id);
 
         Assert.Equal(HttpStatusCode.OK, approval.StatusCode);
     }
@@ -233,26 +286,26 @@ public sealed class EncryptionRequestApiTests(AdministratorAuthenticationFactory
         var vex = await data.HelperAsync(level: 4);
         var nyx = await data.HelperAsync("Nyx", "nyx", level: 4);
         using var first = await data.OpenAsync(vex, request.Code);
-        factory.Clock.Advance(TimeSpan.FromSeconds(460));
+        factory.Clock.Advance(TimeSpan.FromSeconds(1900));
         using var second = await data.OpenAsync(nyx, request.Code);
-        factory.Clock.Advance(TimeSpan.FromSeconds(240));
+        factory.Clock.Advance(TimeSpan.FromSeconds(1900));
 
-        using var approval = await data.ApproveAsync(nyx, request.Id);
+        using var approval = await data.ApproveNowAsync(nyx, request.Id);
 
         Assert.Equal(HttpStatusCode.OK, approval.StatusCode);
     }
 
     [Fact]
-    public async Task HelperWhoOpensAgainAfterTheGameGotLongerGetsTimeForIt()
+    public async Task HelperWhoOpensAgainWithAHigherLevelGetsTimeForIt()
     {
         var (_, request) = await FileRequestAsync();
         var vex = await data.HelperAsync();
         using var first = await data.OpenAsync(vex, request.Code);
-        await data.SaveMinigameAsync(maxKeystrokesPerSecond: 3, encryptionSecondsPerLevel: 300);
+        await data.TeachAsync(vex, level: 10);
         using var second = await data.OpenAsync(vex, request.Code);
-        factory.Clock.Advance(TimeSpan.FromSeconds(600));
+        factory.Clock.Advance(TimeSpan.FromSeconds(2300));
 
-        using var approval = await data.ApproveAsync(vex, request.Id);
+        using var approval = await data.ApproveNowAsync(vex, request.Id);
 
         Assert.Equal(HttpStatusCode.OK, approval.StatusCode);
     }
@@ -260,7 +313,7 @@ public sealed class EncryptionRequestApiTests(AdministratorAuthenticationFactory
     [Fact]
     public async Task LaterHelperNeverShortensTheTime()
     {
-        const int longLifetime = 900;
+        const int longLifetime = 2400;
         await data.SaveMinigameAsync(maxKeystrokesPerSecond: 3, encryptionSecondsPerLevel: 300);
         var (kira, request) = await FileRequestAsync();
         var vex = await data.HelperAsync();
@@ -281,7 +334,7 @@ public sealed class EncryptionRequestApiTests(AdministratorAuthenticationFactory
         factory.Clock.Advance(TimeSpan.FromSeconds(200));
         using var approval = await data.ApproveAsync(vex, request.Id);
 
-        Assert.Equal(Lifetime, Near(await SecondsLeftAsync(kira, request)));
+        Assert.Equal(ApprovedLifetime, Near(await SecondsLeftAsync(kira, request), ApprovedLifetime));
     }
 
     [Fact]
@@ -414,7 +467,7 @@ public sealed class EncryptionRequestApiTests(AdministratorAuthenticationFactory
         var vex = await data.HelperAsync();
         var requestId = Guid.NewGuid();
         using var first = await data.ApproveAsync(vex, request.Id, requestId);
-        factory.Clock.Advance(TimeSpan.FromSeconds(Lifetime));
+        factory.Clock.Advance(TimeSpan.FromSeconds(ApprovedLifetime));
 
         using var repeated = await data.ApproveAsync(vex, request.Id, requestId);
 
@@ -432,8 +485,8 @@ public sealed class EncryptionRequestApiTests(AdministratorAuthenticationFactory
 
         using var repeated = await data.ApproveAsync(vex, request.Id, requestId);
 
-        Assert.Equal((1, Lifetime - 100), ((await data.EventsAsync<EncryptionRequestApproved>(request.Id)).Count,
-            Near(await SecondsLeftAsync(kira, request) + 100) - 100));
+        Assert.Equal((1, ApprovedLifetime - 100), ((await data.EventsAsync<EncryptionRequestApproved>(request.Id)).Count,
+            Near(await SecondsLeftAsync(kira, request) + 100, ApprovedLifetime) - 100));
     }
 
     [Fact]
@@ -457,7 +510,10 @@ public sealed class EncryptionRequestApiTests(AdministratorAuthenticationFactory
         var vex = await data.HelperAsync();
         var jon = await data.HelperAsync("Jon", "jon");
 
-        var answers = await Task.WhenAll(data.ApproveAsync(vex, request.Id), data.ApproveAsync(jon, request.Id));
+        await data.PlayAsync(vex, request.Id);
+        await data.PlayAsync(jon, request.Id);
+
+        var answers = await Task.WhenAll(data.ApproveNowAsync(vex, request.Id), data.ApproveNowAsync(jon, request.Id));
 
         Assert.Equal([HttpStatusCode.OK, HttpStatusCode.Gone], answers.Select(answer => answer.StatusCode).Order());
     }
@@ -468,7 +524,9 @@ public sealed class EncryptionRequestApiTests(AdministratorAuthenticationFactory
         var (kira, request) = await FileRequestAsync();
         var vex = await data.HelperAsync();
 
-        var answers = await Task.WhenAll(data.ApproveAsync(vex, request.Id), data.CancelAsync(kira, request.Id));
+        await data.PlayAsync(vex, request.Id);
+
+        var answers = await Task.WhenAll(data.ApproveNowAsync(vex, request.Id), data.CancelAsync(kira, request.Id));
 
         var recorded = (await data.EventsAsync<EncryptionRequestApproved>(request.Id)).Count;
         Assert.Equal(("cancelled", answers[0].StatusCode == HttpStatusCode.OK ? 1 : 0),
@@ -507,7 +565,7 @@ public sealed class EncryptionRequestApiTests(AdministratorAuthenticationFactory
         var request = await data.RequestAsync(kira, await data.FileAsync(kira));
         using var opened = await data.OpenAsync(kira, request.Code);
 
-        Assert.Equal(540, Near(await SecondsLeftAsync(kira, request), 540));
+        Assert.Equal(2040, Near(await SecondsLeftAsync(kira, request), 2040));
     }
 
     [Fact]
@@ -584,17 +642,17 @@ public sealed class EncryptionRequestApiTests(AdministratorAuthenticationFactory
         }
     }
 
-    private async Task<(int KeystrokeCap, int SecondsPerLevel)> MinigameAsync(SignedInCharacter helper, RequestSnapshot request)
+    private async Task<(int KeystrokeCap, long Seconds)> MinigameAsync(SignedInCharacter helper, RequestSnapshot request)
     {
         var opened = await ReadAsync(await data.OpenAsync(helper, request.Code));
-        return (opened.Property("maxKeystrokesPerSecond").GetInt32(), opened.Property("encryptionSecondsPerLevel").GetInt32());
+        return (opened.Property("maxKeystrokesPerSecond").GetInt32(), opened.Property("choices")[0].GetProperty("seconds").GetInt64());
     }
 
     private async Task<int> SecondsLeftAsync(SignedInCharacter owner, RequestSnapshot request) =>
         (await data.CheckAsync(owner, request.Id)).SecondsLeft;
 
     /// <summary>The test clock runs on between two requests, so a value just under the full time counts as the full time.</summary>
-    private static int Near(int seconds, int full = Lifetime) => seconds > full - 30 && seconds <= full ? full : seconds;
+    private static int Near(int seconds, int full) => seconds > full - 30 && seconds <= full ? full : seconds;
 
     private async Task<string?> ComputerLinkAsync(SignedInCharacter character)
     {

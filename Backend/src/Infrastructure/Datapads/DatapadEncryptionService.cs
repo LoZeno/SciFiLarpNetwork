@@ -33,27 +33,77 @@ internal sealed class DatapadEncryptionService(
         Guid itemId, CancellationToken cancellationToken = default)
     {
         await using var session = sessions.QuerySession();
+        var found = await OfferedAsync(session, reader, openingId, itemId, cancellationToken);
+        return found.Value is { } offered
+            ? Success(await ToLevelsAsync(reader, openingId, offered.Item, offered.Game, cancellationToken))
+            : Failure<DatapadEncryptionLevels>(found.Outcome);
+    }
+
+    public async Task<DatapadReaderResult<DatapadEncryptionLevels>> StartAsync(DatapadReader reader, Guid openingId,
+        Guid itemId, long version, CancellationToken cancellationToken = default)
+    {
+        for (var attempt = 0; attempt < Attempts; attempt++)
+        {
+            await using var session = sessions.OpenSession(reader.CharacterId.ToString("D"));
+            var found = await OfferedAsync(session, reader, openingId, itemId, cancellationToken);
+            if (found.Value is not { } offered)
+            {
+                return Failure<DatapadEncryptionLevels>(found.Outcome);
+            }
+
+            if (offered.Item.Version != version)
+            {
+                return Failure<DatapadEncryptionLevels>(DatapadReaderOutcome.ChangedSinceRead);
+            }
+
+            var gameId = DatapadEncryptionGames.StreamId(reader.CharacterId, openingId, itemId, version);
+            var started = await session.LoadAsync<DatapadEncryptionGameDocument>(gameId, cancellationToken);
+            if (started is not null
+                && !started.Game.IsOutgrownBy(offered.Game.Scope, await OwnLevelAsync(reader, cancellationToken)))
+            {
+                return Success(await ToLevelsAsync(reader, openingId, offered.Item, started.Game, cancellationToken));
+            }
+
+            session.Events.Append(gameId, (started?.Version ?? 0) + 1, new DatapadEncryptionStarted(gameId, offered.DatapadId,
+                itemId, reader.CharacterId, offered.Game, timeProvider.GetUtcNow()));
+            if (await session.TrySaveFirstAsync(cancellationToken))
+            {
+                return Success(await ToLevelsAsync(reader, openingId, offered.Item, offered.Game, cancellationToken));
+            }
+        }
+
+        return Failure<DatapadEncryptionLevels>(DatapadReaderOutcome.ConcurrentChange);
+    }
+
+    /// <summary>The open item, and the game that encrypting it now would start.</summary>
+    private async Task<DatapadReaderResult<OfferedDatapadEncryption>> OfferedAsync(IQuerySession session,
+        DatapadReader reader, Guid openingId, Guid itemId, CancellationToken cancellationToken)
+    {
         if (await session.FindOpenedDatapadAsync(reader.CharacterSessionId, openingId, cancellationToken) is not { } datapad)
         {
-            return Failure<DatapadEncryptionLevels>(DatapadReaderOutcome.NoLongerWorks);
+            return Failure<OfferedDatapadEncryption>(DatapadReaderOutcome.NoLongerWorks);
         }
 
         if (!datapad.IsReadWrite)
         {
-            return Failure<DatapadEncryptionLevels>(DatapadReaderOutcome.ReadOnly);
+            return Failure<OfferedDatapadEncryption>(DatapadReaderOutcome.ReadOnly);
         }
 
         var access = await session.LoadAccessAsync(reader.CharacterId, datapad, timeProvider.GetUtcNow(), cancellationToken);
         if (EncryptableDatapadItem.Find(access, itemId) is not { } item)
         {
-            return Failure<DatapadEncryptionLevels>(DatapadReaderOutcome.FileNotFound);
+            return Failure<OfferedDatapadEncryption>(DatapadReaderOutcome.FileNotFound);
         }
 
         var settings = (await hackingSettings.GetAsync(cancellationToken)).Values;
-        return Success(new DatapadEncryptionLevels(openingId, item.Kind, item.Id, item.Name, item.EffectiveLevel + 1,
-            await OwnLevelAsync(reader, cancellationToken), settings.MaxKeystrokesPerSecond,
-            settings.EncryptionSecondsPerLevel, item.Version));
+        return Success(new OfferedDatapadEncryption(datapad.Id, item, new EncryptionGame(settings, access.ScopeOf(item))));
     }
+
+    private async Task<DatapadEncryptionLevels> ToLevelsAsync(DatapadReader reader, Guid openingId,
+        EncryptableDatapadItem item, EncryptionGame game, CancellationToken cancellationToken) =>
+        new(openingId, item.Kind, item.Id, item.Name,
+            game.Choices(item.EffectiveLevel + 1, await OwnLevelAsync(reader, cancellationToken)),
+            game.Settings.MaxKeystrokesPerSecond, item.Version);
 
     public async Task<DatapadReaderResult<EncryptedDatapadItem>> EncryptAsync(DatapadReader reader,
         DatapadEncryption encryption, CancellationToken cancellationToken = default)
@@ -104,12 +154,32 @@ internal sealed class DatapadEncryptionService(
             return await KnownAsync(session, request, cancellationToken) ?? refusal;
         }
 
+        if (await GameRefusalAsync(session, reader, encryption, access.ScopeOf(item!), cancellationToken) is { } unfinished)
+        {
+            return unfinished;
+        }
+
         var openItemIds = access.OpenItemsWithin(item!.Id);
         stream.AppendOne(new DatapadItemEncrypted(datapad.Id, item.Kind, item.Id, item.Name, item.Level, encryption.Level,
             openItemIds, [.. openItemIds.Where(itemId => access.Find(itemId) is { IsPassed: true })],
             new DatapadPlayer(reader.CharacterId, reader.NetworkId, reader.DeviceId), timeProvider.GetUtcNow()));
         requests.SaveResult(session, request, new SavedClientRequest(item.Id, datapad.Version + 1));
         return await session.TrySaveFirstAsync(cancellationToken) ? DatapadReaderOutcome.Succeeded : null;
+    }
+
+    /// <returns>Why the character's game does not count, or <see langword="null"/> when it does.</returns>
+    private async Task<DatapadReaderOutcome?> GameRefusalAsync(IQuerySession session, DatapadReader reader,
+        DatapadEncryption encryption, EncryptionScope scope, CancellationToken cancellationToken)
+    {
+        var gameId = DatapadEncryptionGames.StreamId(reader.CharacterId, encryption.OpeningId, encryption.ItemId,
+            encryption.Version);
+        if (await session.LoadAsync<DatapadEncryptionGameDocument>(gameId, cancellationToken) is not { } started
+            || (timeProvider.GetUtcNow() - started.StartedAtUtc).TotalSeconds < started.Game.Seconds(encryption.Level))
+        {
+            return DatapadReaderOutcome.EncryptionTooEarly;
+        }
+
+        return started.Game.IsOutgrownBy(scope, encryption.Level) ? DatapadReaderOutcome.EncryptionContentGrew : null;
     }
 
     /// <returns><see langword="null"/> for a request the server has not seen.</returns>

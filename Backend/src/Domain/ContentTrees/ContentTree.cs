@@ -90,6 +90,30 @@ public static class ContentTree
         return gates;
     }
 
+    /// <returns>Every file inside the folder, down to the last subfolder; <see langword="null"/> stands for the whole tree.</returns>
+    public static IReadOnlyList<Guid> FilesWithin(IReadOnlyCollection<ContentNode> current, Guid? folderId)
+    {
+        var children = current.ToLookup(node => node.ParentId);
+        var files = new List<Guid>();
+        var pending = new Queue<Guid?>([folderId]);
+        while (pending.TryDequeue(out var parentId))
+        {
+            foreach (var child in children[parentId])
+            {
+                if (child.Kind == ContentNodeKind.Folder)
+                {
+                    pending.Enqueue(child.Id);
+                }
+                else
+                {
+                    files.Add(child.Id);
+                }
+            }
+        }
+
+        return files;
+    }
+
     /// <summary>Whether <paramref name="folderId"/> is <paramref name="ancestorId"/> or sits inside it.</summary>
     private static bool IsInside(Dictionary<Guid, ContentNode> nodes, Guid? folderId, Guid ancestorId)
     {

@@ -70,10 +70,11 @@ public sealed class StorageEncryptionApiTests(AdministratorAuthenticationFactory
     {
         var (kira, vex) = await OwnerAndHelperAsync(level: 2);
         var folder = await data.FolderAsync(kira);
+        var file = await data.FileAsync(kira, parentFolderId: folder.Id);
         await data.EncryptedAsync(kira, vex, folder);
         var jon = await data.HelperAsync("Jon", "jon");
 
-        var approved = await data.ApprovedAsync(kira, jon, await data.FileAsync(kira, parentFolderId: folder.Id));
+        var approved = await data.ApprovedAsync(kira, jon, file);
 
         Assert.Equal((2, 2), (approved.Comparison?.Before, approved.Comparison?.After));
     }
@@ -150,11 +151,24 @@ public sealed class StorageEncryptionApiTests(AdministratorAuthenticationFactory
         var (kira, vex) = await OwnerAndHelperAsync();
         var file = await data.FileAsync(kira);
         var approved = await data.ApprovedAsync(kira, vex, file);
-        factory.Clock.Advance(TimeSpan.FromMinutes(5));
+        factory.Clock.Advance(TimeSpan.FromMinutes(31));
 
         using var response = await data.ConfirmAsync(kira, file, approved);
 
         Assert.Equal((ProofInvalid, 0), (await ErrorAsync(response), await data.LevelAsync(kira, file)));
+    }
+
+    [Fact]
+    public async Task ApprovalCanBeConfirmedAlmostHalfAnHourLater()
+    {
+        var (kira, vex) = await OwnerAndHelperAsync();
+        var file = await data.FileAsync(kira);
+        var approved = await data.ApprovedAsync(kira, vex, file);
+        factory.Clock.Advance(TimeSpan.FromMinutes(29));
+
+        using var response = await data.ConfirmAsync(kira, file, approved);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
     }
 
     [Fact]
@@ -246,8 +260,8 @@ public sealed class StorageEncryptionApiTests(AdministratorAuthenticationFactory
     {
         var (kira, vex) = await OwnerAndHelperAsync(level: 2);
         var folder = await data.FolderAsync(kira);
-        await data.EncryptedAsync(kira, vex, folder);
         var file = await data.FileAsync(kira, parentFolderId: folder.Id);
+        await data.EncryptedAsync(kira, vex, folder);
 
         using var response = await data.MoveAsync(kira, file, null, 2, 0);
 

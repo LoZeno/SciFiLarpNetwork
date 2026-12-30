@@ -16,7 +16,7 @@ internal sealed class EncryptionRequestResources(IApplicationText text, string p
         {
             Class = ["encryption-request"],
             Properties = new EncryptionRequestProperties(request.EncryptionRequestId, request.Code, request.ItemKind,
-                request.State, request.SecondsLeft, request.Level, request.Comparison),
+                request.State, request.SecondsLeft, request.Level, request.IsStarted, request.Comparison),
             Links = [new SirenLink { Rel = ["self"], Href = RequestPath(request.EncryptionRequestId) }],
             Actions =
             [

@@ -1,0 +1,37 @@
+using SciFiLarpNetwork.Backend.Domain.Encryption;
+using SciFiLarpNetwork.Backend.Domain.GameSettings;
+
+namespace SciFiLarpNetwork.Backend.Tests.Domain.Encryption;
+
+public sealed class EncryptionGameTests
+{
+    private static readonly EncryptionGame ThreeFiles = new(HackingSettings.Default, FolderWith(3));
+
+    [Fact]
+    public void ChoicesHaveTheTimeOfEachLevel() =>
+        Assert.Equal([new EncryptionChoice(2, 90), new EncryptionChoice(3, 135)], ThreeFiles.Choices(2, 3));
+
+    [Fact]
+    public void NoLevelIsLeftBelowTheLowest() => Assert.Empty(ThreeFiles.Choices(3, 2));
+
+    [Fact]
+    public void MoveOffersOnlyTheLevelOfItsFolder() =>
+        Assert.Equal([3], (ThreeFiles with { OnlyLevel = 3 }).Choices(1, 5).Select(choice => choice.Level));
+
+    [Fact]
+    public void MoveOffersNothingBelowTheLevelOfItsFolder() =>
+        Assert.Empty((ThreeFiles with { OnlyLevel = 3 }).Choices(1, 2));
+
+    [Theory]
+    [InlineData(2, false)]
+    [InlineData(3, false)]
+    [InlineData(4, true)]
+    public void GameIsOutgrownByMoreFiles(int files, bool isOutgrown) =>
+        Assert.Equal(isOutgrown, ThreeFiles.IsOutgrownBy(FolderWith(files), 2));
+
+    [Fact]
+    public void FilesAddedBeyondTheLongestTimeStillOutgrowTheGame() =>
+        Assert.True(new EncryptionGame(HackingSettings.Default, FolderWith(100)).IsOutgrownBy(FolderWith(101), 1));
+
+    private static EncryptionScope FolderWith(int files) => EncryptionScope.Folder(0, Enumerable.Repeat(0, files));
+}

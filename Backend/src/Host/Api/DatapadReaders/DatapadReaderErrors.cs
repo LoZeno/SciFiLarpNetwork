@@ -39,6 +39,9 @@ public static class DatapadReaderErrors
                 Create(StatusCodes.Status409Conflict, ContactErrors.ChangedOnAnotherDevice),
             DatapadReaderOutcome.LevelNotAllowed =>
                 Create(StatusCodes.Status403Forbidden, EncryptionErrors.LevelNotAllowed),
+            DatapadReaderOutcome.EncryptionTooEarly => Create(StatusCodes.Status409Conflict, EncryptionErrors.TooEarly),
+            DatapadReaderOutcome.EncryptionContentGrew =>
+                Create(StatusCodes.Status409Conflict, EncryptionErrors.ContentGrew),
             DatapadReaderOutcome.FolderNotEmpty => Create(StatusCodes.Status409Conflict, DatapadErrors.FolderNotEmpty),
             DatapadReaderOutcome.InvalidRequestId => Create(StatusCodes.Status400BadRequest, ApiErrorCodes.Validation),
             DatapadReaderOutcome.RequestIdInUse => Create(StatusCodes.Status409Conflict, ContactErrors.RequestIdInUse),

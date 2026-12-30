@@ -74,6 +74,20 @@ public sealed class ComputerDatapadEncryptionController(
         return result.Value is { } levels ? Ok(Resources.EncryptionLevels(levels)) : Refused(result.Outcome);
     }
 
+    /// <summary>
+    /// Starts the game, or goes on with the one already started for the item as it is. The time counts from its start.
+    /// </summary>
+    [HttpPost("{openingId:guid}/items/{itemId:guid}/encryption-start")]
+    public async Task<ActionResult<SirenEntity<DatapadEncryptionLevelsProperties>>> Start(
+        Guid openingId,
+        Guid itemId,
+        [FromBody] DatapadEncryptionStartRequest request,
+        CancellationToken cancellationToken)
+    {
+        var result = await encryption.StartAsync(Reader, openingId, itemId, request.Version, cancellationToken);
+        return result.Value is { } levels ? Ok(Resources.EncryptionLevels(levels)) : Refused(result.Outcome);
+    }
+
     [HttpPost("{openingId:guid}/items/{itemId:guid}/encryption")]
     public async Task<ActionResult<SirenEntity<EncryptedDatapadItemProperties>>> Encrypt(
         Guid openingId,

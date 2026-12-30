@@ -1,8 +1,15 @@
+using SciFiLarpNetwork.Backend.Domain.Encryption;
 using SciFiLarpNetwork.Backend.Domain.Hacking;
 
 namespace SciFiLarpNetwork.Backend.Domain.GameSettings;
 
-/// <summary>The numbers that <see cref="HackingRules"/> works with, and what hackers see of a level (SPEC-26).</summary>
+/// <summary>
+/// The numbers that <see cref="HackingRules"/> and <see cref="EncryptionEffort"/> work with, and what hackers see of a level
+/// (SPEC-26, SPEC-73).
+/// </summary>
+/// <param name="EncryptionGroupPercent">The part of the time of its files or messages that a group takes.</param>
+/// <param name="LongestEncryptionMinutes">Used only while <paramref name="LimitsEncryptionTime"/> is on.</param>
+/// <param name="EncryptionMinimumItems">How many items a whole inbox, Storage or datapad counts as at least.</param>
 public sealed record HackingSettings(
     int PenaltyCharacterCount,
     int MaxKeystrokesPerSecond,
@@ -12,6 +19,10 @@ public sealed record HackingSettings(
     int DurationSecondsPerLevel,
     int CooldownSecondsPerDifficulty,
     int EncryptionSecondsPerLevel,
+    int EncryptionGroupPercent,
+    bool LimitsEncryptionTime,
+    int LongestEncryptionMinutes,
+    int EncryptionMinimumItems,
     bool ShowLevelsToHackers)
 {
     public const int MinimumLevelOneDurationSeconds = 10;
@@ -26,6 +37,10 @@ public sealed record HackingSettings(
         DurationSecondsPerLevel: 12,
         CooldownSecondsPerDifficulty: 120,
         EncryptionSecondsPerLevel: 30,
+        EncryptionGroupPercent: 50,
+        LimitsEncryptionTime: true,
+        LongestEncryptionMinutes: 15,
+        EncryptionMinimumItems: 10,
         ShowLevelsToHackers: false);
 
     public static HackingSettingsLimits Limits { get; } = new(
@@ -36,7 +51,10 @@ public sealed record HackingSettings(
         DurationBaseSeconds: new(0, 600),
         DurationSecondsPerLevel: new(0, 120),
         CooldownSecondsPerDifficulty: new(0, 900),
-        EncryptionSecondsPerLevel: new(0, 300));
+        EncryptionSecondsPerLevel: new(0, 300),
+        EncryptionGroupPercent: new(1, 99),
+        LongestEncryptionMinutes: new(1, 240),
+        EncryptionMinimumItems: new(1, 200));
 
     public bool IsWithinLimits() =>
         Limits.PenaltyCharacterCount.Allow(PenaltyCharacterCount)
@@ -46,7 +64,10 @@ public sealed record HackingSettings(
         && Limits.DurationBaseSeconds.Allow(DurationBaseSeconds)
         && Limits.DurationSecondsPerLevel.Allow(DurationSecondsPerLevel)
         && Limits.CooldownSecondsPerDifficulty.Allow(CooldownSecondsPerDifficulty)
-        && Limits.EncryptionSecondsPerLevel.Allow(EncryptionSecondsPerLevel);
+        && Limits.EncryptionSecondsPerLevel.Allow(EncryptionSecondsPerLevel)
+        && Limits.EncryptionGroupPercent.Allow(EncryptionGroupPercent)
+        && Limits.LongestEncryptionMinutes.Allow(LongestEncryptionMinutes)
+        && Limits.EncryptionMinimumItems.Allow(EncryptionMinimumItems);
 
     /// <summary>
     /// Whether difficulty 1 asks for a hit by the settings themselves, not only by the minimum of
