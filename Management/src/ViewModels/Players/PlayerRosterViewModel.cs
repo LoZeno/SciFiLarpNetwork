@@ -1,5 +1,6 @@
 using System.Collections.ObjectModel;
 using System.Globalization;
+using System.Net;
 using System.Text.Json;
 using SciFiLarpNetwork.Common.Siren;
 using SciFiLarpNetwork.Management.Api;
@@ -45,7 +46,7 @@ public sealed class PlayerRosterViewModel : ScreenViewModel
     private bool _isCharacterSearchActive;
     private int _playerLoadGeneration;
     private int _characterLoadGeneration;
-    private IReadOnlyDictionary<Guid, string> _networkCodes = new Dictionary<Guid, string>();
+    private IReadOnlyDictionary<Guid, string>? _networkCodes;
 
     public PlayerRosterViewModel(
         IManagementApiClient apiClient,
@@ -334,7 +335,11 @@ public sealed class PlayerRosterViewModel : ScreenViewModel
 
     public bool HasCharactersPlaceholder => CharactersPlaceholder is not null;
 
-    public override Task LoadAsync() => RunAsync(() => LoadPlayersCoreAsync(null));
+    public override Task LoadAsync()
+    {
+        _networkCodes = null;
+        return RunAsync(() => LoadPlayersCoreAsync(null));
+    }
 
     private protected override void OnLocaleChanged()
     {
@@ -388,14 +393,17 @@ public sealed class PlayerRosterViewModel : ScreenViewModel
         }
 
         var canWrite = collection.FindAction("create-player") is not null;
-        var networkCodes = canWrite ? _networkCodes : await LoadNetworkCodesAsync(collection);
+        if (!canWrite)
+        {
+            _networkCodes ??= await TryLoadNetworkCodesAsync(collection);
+        }
+
         if (generation != _playerLoadGeneration)
         {
             return;
         }
 
         _players = collection;
-        _networkCodes = networkCodes;
         IsLoaded = true;
         CanWrite = canWrite;
         var page = SirenProperties.Read<RosterCollectionProperties>(collection.Properties);
@@ -828,8 +836,20 @@ public sealed class PlayerRosterViewModel : ScreenViewModel
         editor.SetNetworks(choices, character, newCharacterKind);
     }
 
-    private async Task<IReadOnlyDictionary<Guid, string>> LoadNetworkCodesAsync(SirenEntity resource) =>
-        (await LoadNetworksAsync(resource)).ToDictionary(network => network.NetworkId, network => network.Code);
+    /// <summary>The codes only complete the address of an inbox, so the players are shown without them too.</summary>
+    /// <returns><see langword="null"/> when they could not be read; the next load tries again.</returns>
+    private async Task<IReadOnlyDictionary<Guid, string>?> TryLoadNetworkCodesAsync(SirenEntity resource)
+    {
+        try
+        {
+            return (await LoadNetworksAsync(resource)).ToDictionary(network => network.NetworkId, network => network.Code);
+        }
+        catch (Exception failure) when (IsExpectedFailure(failure)
+                                        && failure is not ManagementApiException { StatusCode: HttpStatusCode.Unauthorized })
+        {
+            return null;
+        }
+    }
 
     /// <summary>Loads every network, including disabled ones.</summary>
     private async Task<IEnumerable<NetworkProperties>> LoadNetworksAsync(SirenEntity resource)
@@ -953,7 +973,7 @@ public sealed class PlayerRosterViewModel : ScreenViewModel
 
     private string InboxLevelText(InboxProperties inbox)
     {
-        var address = _networkCodes.TryGetValue(inbox.NetworkId, out var code) ? $"#{inbox.Name}@{code}" : $"#{inbox.Name}";
+        var address = _networkCodes?.TryGetValue(inbox.NetworkId, out var code) == true ? $"#{inbox.Name}@{code}" : $"#{inbox.Name}";
         var level = string.Format(CultureInfo.CurrentCulture, Translate("networks.protectionLevelValue"), inbox.ProtectionLevel);
         return inbox.IsOpen ? $"{address} — {level}" : $"{address} {Translate("messages.closedTag")} — {level}";
     }

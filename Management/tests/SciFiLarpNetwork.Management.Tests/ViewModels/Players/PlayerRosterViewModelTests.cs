@@ -9,6 +9,8 @@ namespace SciFiLarpNetwork.Management.Tests.ViewModels.Players;
 
 public sealed class PlayerRosterViewModelTests
 {
+    private const string NetworksPath = "/api/v1/networks";
+
     [Fact]
     public async Task LoadListsPlayersWithNumbersAndTags()
     {
@@ -69,6 +71,66 @@ public sealed class PlayerRosterViewModelTests
 
         Assert.False(roster.Characters.Single().HasInboxLevels);
     }
+
+    [Fact]
+    public async Task ReaderSeesTheLevelWithoutTheNetworkWhenTheNetworksCannotBeRead()
+    {
+        var api = new FakePlayerApi { CanWrite = false };
+        var vex = api.AddCharacter(api.AddPlayer("Ann"), "Vex");
+        vex.Inboxes.Add(new FakeInbox(api.AddNetwork("Core").Id, "vex", true, 3));
+        api.GetFailures[NetworksPath] = new HttpRequestException("Unreachable.");
+        var roster = await LoadedRosterAsync(api);
+
+        roster.SelectedPlayer = roster.Players.Single();
+
+        Assert.Equal("#vex — Protection level: 3", roster.Characters.Single().InboxLevelsText);
+    }
+
+    [Fact]
+    public async Task ReaderReadsTheNetworksOnceForLaterSearches()
+    {
+        var api = new FakePlayerApi { CanWrite = false };
+        api.AddPlayer("Ann");
+        var roster = await LoadedRosterAsync(api);
+        var reads = NetworkReads(api);
+
+        await roster.SearchPlayersCommand.ExecuteAsync();
+
+        Assert.Equal(reads, NetworkReads(api));
+    }
+
+    [Fact]
+    public async Task SearchReadsTheNetworksAgainAfterAFailure()
+    {
+        var api = new FakePlayerApi { CanWrite = false };
+        api.AddPlayer("Ann");
+        api.GetFailures[NetworksPath] = new HttpRequestException("Unreachable.");
+        var roster = await LoadedRosterAsync(api);
+        api.GetFailures.Clear();
+        var reads = NetworkReads(api);
+
+        await roster.SearchPlayersCommand.ExecuteAsync();
+
+        Assert.True(NetworkReads(api) > reads);
+    }
+
+    [Fact]
+    public async Task EndedSessionIsReportedWhenTheNetworksAreRead()
+    {
+        var api = new FakePlayerApi { CanWrite = false };
+        api.AddPlayer("Ann");
+        api.GetFailures[NetworksPath] = new ManagementApiException("errors.unauthorized", HttpStatusCode.Unauthorized);
+        var roster = CreateRoster(api);
+        var ended = 0;
+        roster.SessionExpired += (_, _) => ended++;
+
+        await roster.LoadAsync();
+
+        Assert.Equal(1, ended);
+    }
+
+    private static int NetworkReads(FakePlayerApi api) =>
+        api.Gets.Count(href => href.StartsWith(NetworksPath, StringComparison.Ordinal));
 
     private static async Task<PlayerRosterViewModel> RosterWithInboxesAsync(
         bool canWrite, params (string Network, bool IsOpen, int Level)[] inboxes)

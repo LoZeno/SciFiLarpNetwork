@@ -53,5 +53,5 @@ Approved with the user on 2026-12-18, during the backlog grooming before Phase F
 - After the access code changes, an opening made with the old code lists nothing, reads nothing and copies nothing, and answers “This datapad no longer works.”
   - The same requests are refused without an opening, or with one from another session.
   - Each has an API test; row 76 adds one for a card deactivated after it was scanned.
-- **Save to Storage** copies an open file to the top folder of the signed-in network's Storage at level 0, with its pictures and videos, by the WEBFORM-08 copy rules (numbered title suffix, `errors.storageFull`); files behind locked gates cannot be copied.
+- **Save to Storage** copies an open file to the top folder of the signed-in network's Storage, with no level of its own, with its pictures and videos, by the WEBFORM-08 copy rules (numbered title suffix, `errors.storageFull`); files behind locked gates cannot be copied.
 - Every opening is recorded with the character, the datapad and the time; the card, when scanned, is added with row 76.

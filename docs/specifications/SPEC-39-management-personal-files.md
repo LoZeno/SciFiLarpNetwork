@@ -5,7 +5,7 @@
 
 ## Purpose and scope
 
-[WEBFORM-08](legacy-features/webforms/WEBFORM-08-personal-files.md) lets a character keep personal files in the web client, but no specification lets administrators see them. This specification adds a read-only view of a character's personal files to the Management application, so organizers can follow what characters store.
+[WEBFORM-08](legacy-features/webforms/WEBFORM-08-personal-files.md) lets a character keep personal files in the web client, but no specification lets administrators see them. This specification adds a view of a character's personal files to the Management application, so organizers can follow what characters store. It is read-only, except for the level of the Storage itself ([SPEC-69](SPEC-69-inbox-and-storage-protection.md)).
 
 Requested by the user on 2026-12-02.
 
@@ -34,7 +34,7 @@ Approved with the user on 2026-12-02:
   - Row 70 builds the label and the search with the screen (moved from the WEBFORM-16 row with the user on 2026-12-23); row 101 ([WEBFORM-16](legacy-features/webforms/WEBFORM-16-network-account-list.md)) first shows the label to hackers.
   - A Storage that nobody has used has no GUID yet (WEBFORM-08): it shows **Not used yet** (Italian: **Non ancora usato**) instead, as no hacker can have seen a label for it. Opening this screen never creates one.
 - Selecting an encrypted folder or file also shows its encryption history: helper, time and level, newest first. Encryption arrives with row 86 (WEBFORM-22), which adds the history to this view with its tests; row 70 builds the view without it.
-- The view is read-only: administrators cannot create, edit, move or remove personal files here.
+- The view is read-only for folders and files: administrators cannot create, edit, move or remove them here. They can only set the protection level of the Storage itself ([SPEC-69](SPEC-69-inbox-and-storage-protection.md)).
 
 
 ## Acceptance criteria
@@ -44,11 +44,11 @@ Approved with the user on 2026-12-02:
 - Each Storage that has a GUID shows its `#<guid>@<network code>` label, and the character search finds its character by it or by the GUID alone; one without a GUID shows **Not used yet**, and opening the screen stores nothing.
 - The view changes no folder and no file, and offers no action to edit them. Game masters can set the level of the Storage itself ([SPEC-69](SPEC-69-inbox-and-storage-protection.md)).
 - Empty trees, missing or removed files, very long bodies, and load failures are shown clearly, without stale details from another character.
-- The backend exposes the view as authorized, read-only MVC/Siren resources under the character; each request is authenticated and authorized independently.
+- The backend exposes the view as authorized MVC/Siren resources under the character, read-only except for `set-storage-level`, which only administrators get; each request is authenticated and authorized independently.
 - All labels are localized in English and Italian; user content is shown as entered.
 
 
 ## Verification
 
-- API tests cover discovery, authorization for readers and administrators, a missing character, the Storages of a character (open and closed, with and without a GUID), the creation and last change times, the search by label and by GUID (also for an archived character), removed items, the encryption history, and that no write action is offered.
+- API tests cover discovery, authorization for readers and administrators, a missing character, the Storages of a character (open and closed, with and without a GUID), the creation and last change times, the search by label and by GUID (also for an archived character), removed items, the encryption history, and that the level of the Storage is the only thing that can be changed, by administrators only.
 - Management-client tests cover opening the screen from the navigation list, the character search with and without archived characters, the tree (expand, collapse, both sorts, level and gate marks), the Storage choice with its label or **Not used yet**, the times, file display with the encryption history, empty and error states, switching characters, and English and Italian labels.
