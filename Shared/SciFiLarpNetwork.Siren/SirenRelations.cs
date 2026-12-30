@@ -74,6 +74,7 @@ public static class SirenRelations
     public const string HackingChallenges = "urn:scifilarnetwork:rels:hacking-challenges";
     public const string HackingSession = "urn:scifilarnetwork:rels:hacking-session";
     public const string Breach = "urn:scifilarnetwork:rels:breach";
+    public const string BreachNodes = "urn:scifilarnetwork:rels:breach-nodes";
     public const string MedicalChemistryLab = "urn:scifilarnetwork:rels:medical-chemistry-lab";
     public const string BiochemistryLab = "urn:scifilarnetwork:rels:biochemistry-lab";
     public const string TechnicalWorkbench = "urn:scifilarnetwork:rels:technical-workbench";

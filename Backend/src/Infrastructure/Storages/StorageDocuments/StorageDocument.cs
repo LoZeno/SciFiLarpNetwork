@@ -31,6 +31,12 @@ public sealed record StorageDocument(
     /// <summary>The stream version of the last change of <see cref="ProtectionLevel"/>, or of the first event.</summary>
     public long LevelVersion { get; init; } = 1;
 
+    /// <summary>
+    /// The stream version of the last change that raised <see cref="ProtectionLevel"/>, or 0. It closes the node to a hacker
+    /// who opened it before.
+    /// </summary>
+    public long LevelRaisedVersion { get; init; }
+
     /// <summary>The Storage stream version, set by Marten for aggregate projection documents.</summary>
     public long Version { get; set; }
 }

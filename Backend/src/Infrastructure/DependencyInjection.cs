@@ -33,6 +33,7 @@ using SciFiLarpNetwork.Backend.Application.Copies;
 using SciFiLarpNetwork.Backend.Application.GameSettings;
 using SciFiLarpNetwork.Backend.Application.Breaches;
 using SciFiLarpNetwork.Backend.Application.HackingChallenges;
+using SciFiLarpNetwork.Backend.Domain.Breaches;
 using SciFiLarpNetwork.Backend.Domain.Events.BreachEvents;
 using SciFiLarpNetwork.Backend.Infrastructure.Breaches;
 using SciFiLarpNetwork.Backend.Infrastructure.Breaches.BreachDocuments;
@@ -242,7 +243,15 @@ public static class DependencyInjection
         services.AddSingleton<BreachStarts>();
         services.AddSingleton<IHackingSessionService, HackingSessionService>();
         services.AddSingleton<IChallengeTarget, NetworkChallengeTarget>();
+        services.AddSingleton<BreachNodeReader>();
+        services.AddSingleton<BreachNodeOpenings>();
         services.AddSingleton<IBreachNodeService, BreachNodeService>();
+        foreach (var kind in Enum.GetValues<BreachNodeKind>())
+        {
+            services.AddSingleton<IChallengeTarget>(provider => new NodeChallengeTarget(kind,
+                provider.GetRequiredService<BreachNodeReader>(), provider.GetRequiredService<BreachNodeOpenings>()));
+        }
+
         services.AddSingleton<IBreachMediaService, BreachMediaService>();
         services.AddSingleton<IBreachDatapadService, BreachDatapadService>();
         services.AddSingleton<IBreachCopyService, BreachCopyService>();
@@ -503,6 +512,7 @@ public static class DependencyInjection
             options.Events.AddEventType<BreachStarted>();
             options.Events.AddEventType<BreachEnded>();
             options.Events.AddEventType<BreachDatapadChosen>();
+            options.Events.AddEventType<BreachNodeOpened>();
 
             // Every request of a hacker finds its session by token hash, and then reads whether its breach is open.
             options.Projections.Add<HackingSessionProjection>(ProjectionLifecycle.Inline);

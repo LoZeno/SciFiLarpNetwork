@@ -10,28 +10,37 @@ using SciFiLarpNetwork.Backend.Infrastructure.HackingChallenges;
 namespace SciFiLarpNetwork.Backend.Tests.Integration.TestDoubles;
 
 /// <summary>
-/// Made-up things to hack, as a feature would register them. What a success opens is recorded as one event in the stream
-/// with the target's id; opening it again records nothing.
+/// Made-up things to hack, beside the real ones of every registered kind. What a success opens is recorded as one event in
+/// the stream with the target's id; opening it again records nothing.
 /// </summary>
 public sealed class ChallengeTargets
 {
-    private static readonly HackingTarget[] Kinds = [HackingTarget.Inbox, HackingTarget.TrackedHacker];
-
     private readonly ConcurrentDictionary<Guid, ChallengeTargetState> states = [];
+    private readonly ConcurrentDictionary<Guid, bool> made = [];
     private readonly ConcurrentDictionary<Guid, bool> unsavable = [];
     private Func<Task>? beforeNextFind;
 
     public void Register(IServiceCollection services)
     {
-        foreach (var kind in Kinds)
+        foreach (var registered in services.Where(service => service.ServiceType == typeof(IChallengeTarget)).ToArray())
         {
-            services.AddSingleton<IChallengeTarget>(new Target(kind, this));
+            services.Remove(registered);
+            services.AddSingleton<IChallengeTarget>(provider =>
+            {
+                var real = (IChallengeTarget)(registered.ImplementationFactory?.Invoke(provider)
+                    ?? ActivatorUtilities.CreateInstance(provider, registered.ImplementationType!));
+                return new Target(real.Kind, this, real);
+            });
         }
+
+        // No feature lets characters track hackers yet.
+        services.AddSingleton<IChallengeTarget>(new Target(HackingTarget.TrackedHacker, this, real: null));
     }
 
     public Guid Add(int level, int bonus = 0, string name = "Vault")
     {
         var targetId = Guid.NewGuid();
+        made[targetId] = true;
         Change(targetId, level, bonus, name);
         return targetId;
     }
@@ -50,6 +59,7 @@ public sealed class ChallengeTargets
     public void Clear()
     {
         states.Clear();
+        made.Clear();
         unsavable.Clear();
         beforeNextFind = null;
     }
@@ -72,16 +82,25 @@ public sealed class ChallengeTargets
         return states.GetValueOrDefault(targetId);
     }
 
-    private sealed class Target(HackingTarget kind, ChallengeTargets targets) : IChallengeTarget
+    private sealed class Target(HackingTarget kind, ChallengeTargets targets, IChallengeTarget? real) : IChallengeTarget
     {
         public HackingTarget Kind => kind;
 
         public Task<ChallengeTargetState?> FindAsync(IDocumentSession session, ChallengeActor actor, Guid targetId,
-            CancellationToken cancellationToken) => targets.FindAsync(targetId);
+            CancellationToken cancellationToken) =>
+            real is null || targets.made.ContainsKey(targetId)
+                ? targets.FindAsync(targetId)
+                : real.FindAsync(session, actor, targetId, cancellationToken);
 
         public async Task OpenAsync(IDocumentSession session, ChallengeActor actor, Guid targetId, ChallengeTargetState state,
             Guid? challengeId, CancellationToken cancellationToken)
         {
+            if (real is not null && !targets.made.ContainsKey(targetId))
+            {
+                await real.OpenAsync(session, actor, targetId, state, challengeId, cancellationToken);
+                return;
+            }
+
             if (targets.unsavable.ContainsKey(targetId)
                 || await session.Events.FetchStreamStateAsync(targetId, cancellationToken) is null)
             {

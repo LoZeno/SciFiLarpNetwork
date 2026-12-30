@@ -50,6 +50,7 @@ internal sealed class BreachResources(IApplicationText text, string pathBase)
             [
                 new SirenLink { Rel = ["self"], Href = BreachPath },
                 new SirenLink { Rel = [SirenRelations.HackingSession], Href = SessionPath },
+                new SirenLink { Rel = [SirenRelations.BreachNodes], Href = $"{BreachPath}/nodes" },
                 new SirenLink { Rel = [SirenRelations.MediaContent], Href = $"{BreachPath}/media/{{mediaId}}/content" }
             ],
             Actions =

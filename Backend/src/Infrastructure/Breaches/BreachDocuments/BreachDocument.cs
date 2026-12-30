@@ -16,4 +16,8 @@ public sealed record BreachDocument(
     Guid SessionId,
     DateTimeOffset StartedAtUtc,
     DateTimeOffset? EndedAtUtc = null,
-    DatapadKey? CopyDatapad = null);
+    DatapadKey? CopyDatapad = null)
+{
+    /// <summary>The nodes opened in this breach, each once.</summary>
+    public OpenedBreachNode[] OpenedNodes { get; init; } = [];
+}

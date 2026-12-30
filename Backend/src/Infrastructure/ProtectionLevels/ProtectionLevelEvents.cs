@@ -1,7 +1,6 @@
 using Marten;
 using SciFiLarpNetwork.Backend.Domain.Events.InboxEvents;
 using SciFiLarpNetwork.Backend.Domain.Events.StorageEvents;
-using SciFiLarpNetwork.Backend.Domain.Inboxes;
 using SciFiLarpNetwork.Backend.Infrastructure.Inboxes.InboxDocuments;
 using SciFiLarpNetwork.Backend.Infrastructure.Networks.NetworkDocuments;
 using SciFiLarpNetwork.Backend.Infrastructure.Players.PlayerDocuments;
@@ -41,7 +40,7 @@ internal static class ProtectionLevelEvents
         {
             var network = await session.LoadAsync<NetworkDocument>(networkId, cancellationToken)
                 ?? throw new InvalidOperationException("An inbox or a Storage belongs to a network.");
-            return $"{InboxAddresses.Format(name, network.Code)} ({characterName})";
+            return NodeTargetNames.Format(name, network.Code, characterName);
         }
     }
 }

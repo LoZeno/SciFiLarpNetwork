@@ -89,7 +89,8 @@ public partial class StorageProjection : SingleStreamProjection<StorageDocument,
             StorageProtectionLevelChanged changed when snapshot is not null => snapshot with
             {
                 ProtectionLevel = changed.Level,
-                LevelVersion = e.Version
+                LevelVersion = e.Version,
+                LevelRaisedVersion = changed.Level > snapshot.ProtectionLevel ? e.Version : snapshot.LevelRaisedVersion
             },
             StorageFolderRemoved removed when snapshot is not null => snapshot with
             {

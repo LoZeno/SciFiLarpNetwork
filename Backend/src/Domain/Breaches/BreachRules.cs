@@ -8,6 +8,8 @@ public static class BreachRules
     /// <summary>How long the server waits to hear from the hacker's page before the connection is closed.</summary>
     public static readonly TimeSpan MaximumSilence = TimeSpan.FromMinutes(2);
 
+    public const int NodePageSize = 20;
+
     private static readonly Guid StreamNamespace = new("5b0f6c3e-9d14-4a7e-8f52-61c7a0be93d4");
 
     /// <summary>
