@@ -313,7 +313,9 @@ export class FakeDatapads {
       if (values.version !== item.version) {
         return errorResponse(409, 'errors.changedOnAnotherDevice');
       }
-      this.startedGames.add(game);
+      if (fakeChoices(this.encryption, item.effectiveLevel + 1).length > 0) {
+        this.startedGames.add(game);
+      }
     }
     const gameId = this.startedGames.has(game) ? `game-${game}` : null;
     return sirenResponse(encryptionLevelsResource(openingId, item, this.encryption, gameId));

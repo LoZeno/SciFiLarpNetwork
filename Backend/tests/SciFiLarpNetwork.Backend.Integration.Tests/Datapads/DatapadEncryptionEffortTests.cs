@@ -1,4 +1,7 @@
 using System.Net;
+using Marten;
+using Microsoft.Extensions.DependencyInjection;
+using SciFiLarpNetwork.Backend.Domain.Events.DatapadEvents;
 using SciFiLarpNetwork.Backend.Domain.GameSettings;
 using SciFiLarpNetwork.Backend.Tests.Integration.Api;
 using SciFiLarpNetwork.Backend.Tests.Integration.Devices;
@@ -298,6 +301,47 @@ public sealed class DatapadEncryptionEffortTests(AdministratorAuthenticationFact
         using var response = await _data.SaveNowAsync(vex, offered, 4);
 
         Assert.Equal(TooEarly, await ErrorAsync(response));
+    }
+
+    [Fact]
+    public async Task StartAnswersWithTheLevelsLeftAfterTheFolderWasEncrypted()
+    {
+        var datapad = await _data.DatapadAsync();
+        var vex = await _data.HelperAsync();
+        var offered = await _data.ShownLevelsAsync(vex, datapad.FileId);
+        await _data.EncryptedAsync(vex, datapad.FolderId, 3);
+
+        using var response = await _data.StartAsync(vex, offered.Path, offered.Version!.Value);
+
+        Assert.Equal([4, 5], DatapadEncryptionTestData.Choices(await ReadAsync(response)).Keys);
+    }
+
+    [Fact]
+    public async Task StartWithNoLevelLeftOffersNone()
+    {
+        var datapad = await _data.DatapadAsync();
+        var vex = await _data.HelperAsync();
+        var offered = await _data.ShownLevelsAsync(vex, datapad.FileId);
+        await _data.EncryptedAsync(vex, datapad.FolderId, 5);
+
+        using var response = await _data.StartAsync(vex, offered.Path, offered.Version!.Value);
+
+        Assert.Empty(DatapadEncryptionTestData.Choices(await ReadAsync(response)));
+    }
+
+    [Fact]
+    public async Task StartWithNoLevelLeftStoresNoGame()
+    {
+        var datapad = await _data.DatapadAsync();
+        var vex = await _data.HelperAsync();
+        var offered = await _data.ShownLevelsAsync(vex, datapad.FileId);
+        await _data.EncryptedAsync(vex, datapad.FolderId, 5);
+
+        (await _data.StartAsync(vex, offered.Path, offered.Version!.Value)).Dispose();
+
+        await using var session = factory.Services.GetRequiredService<IDocumentStore>().QuerySession();
+        Assert.Equal([datapad.FolderId], (await session.Events.QueryRawEventDataOnly<DatapadEncryptionStarted>()
+            .ToListAsync(TestContext.Current.CancellationToken)).Select(started => started.ItemId));
     }
 
     private static async Task<Guid> GameIdAsync(HttpResponseMessage started) =>

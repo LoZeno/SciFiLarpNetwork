@@ -2090,7 +2090,7 @@
   "computer.noHigherLevel": "You can't protect this any better.",
   "computer.changedMeanwhile": "This was changed meanwhile. Close this and choose it again.",
   "computer.contentGrew": "This now needs a longer encryption than when you started. Close this and encrypt it again.",
-  "computer.timesChanged": "The times have changed. Check them, then start the encryption.",
+  "computer.timesChanged": "The levels or their times have changed. Check them, then start the encryption.",
   "computer.savingLevel": "Saving the new level…",
   "encryption.file": "File",
   "encryption.folder": "Folder",

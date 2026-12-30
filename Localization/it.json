@@ -2090,7 +2090,7 @@
   "computer.noHigherLevel": "Non puoi proteggerlo meglio di così.",
   "computer.changedMeanwhile": "Nel frattempo è stato modificato. Chiudi e sceglilo di nuovo.",
   "computer.contentGrew": "Ora serve una cifratura più lunga di quando hai iniziato. Chiudi e cifralo di nuovo.",
-  "computer.timesChanged": "I tempi sono cambiati. Controllali, poi avvia la cifratura.",
+  "computer.timesChanged": "I livelli o i loro tempi sono cambiati. Controllali, poi avvia la cifratura.",
   "computer.savingLevel": "Salvataggio del nuovo livello…",
   "encryption.file": "File",
   "encryption.folder": "Cartella",

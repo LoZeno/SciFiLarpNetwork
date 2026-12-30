@@ -15,6 +15,7 @@ public interface IDatapadEncryptionService
     /// <summary>
     /// Starts the encryption game of an item, whose terms and time count from then on (SPEC-73). Starting it again goes on with
     /// the same game, unless the item changed or holds more by then, or holds so much less that a new game is over sooner.
+    /// Nothing starts when no level is left to give; the answer then has no choices and no game.
     /// </summary>
     /// <param name="played">
     /// How much of the started game the player has played, without the time away. It never counts as more than the time since

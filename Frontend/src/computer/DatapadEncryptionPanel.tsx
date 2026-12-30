@@ -24,7 +24,7 @@ import {
 
 /**
  * Chooses the new level of a datapad, or of something in it, then plays the minigame that saves it (SPEC-67). The server
- * fixes the time when the game starts (SPEC-73). When that is not the time shown before, the player chooses again first.
+ * fixes the time when the game starts (SPEC-73). When the level or its time is not the one shown before, the player chooses again first.
  */
 export function DatapadEncryptionPanel({
   name,
@@ -47,7 +47,7 @@ export function DatapadEncryptionPanel({
   const [game, setGame] = useState<EncryptionGame | null>(null);
   const [starting, setStarting] = useState(false);
   const [startFailure, setStartFailure] = useState<string | null>(null);
-  /** What the server started, when its times are not the ones shown before. */
+  /** What the server answered to a start, when it is not what was shown before. */
   const [revised, setRevised] = useState<OfferedLevels | null>(null);
   const load = useLoad(() => loadEncryptionLevels(client, levelsHref), attempt);
   const failedCode = load.state === 'failed' ? load.code : null;
@@ -79,13 +79,13 @@ export function DatapadEncryptionPanel({
       const started = await startDatapadEncryption(client, offer, played);
       const { gameId, choices, maxKeystrokesPerSecond } = started;
       const startedChoice = choices.find((other) => other.level === shown.level);
-      if (gameId === null || startedChoice === undefined) {
+      if (gameId === null && choices.length > 0) {
         throw unreadable();
       }
-      if (startedChoice.seconds === shown.seconds) {
+      if (gameId !== null && startedChoice?.seconds === shown.seconds) {
         setGame({ gameId, choice: startedChoice, maxKeystrokesPerSecond });
       } else {
-        setChosenLevel(shown.level);
+        setChosenLevel(startedChoice?.level ?? null);
         setRevised(started);
       }
     } catch (error: unknown) {
@@ -115,7 +115,7 @@ export function DatapadEncryptionPanel({
             <p>{t(refusalText(startFailure))}</p>
           </StatusMessage>
         )}
-        {revised !== null && game === null && startFailure === null && (
+        {revised !== null && encrypt !== null && game === null && startFailure === null && (
           <StatusMessage kind="warning">
             <p>{t('computer.timesChanged')}</p>
           </StatusMessage>

@@ -28,6 +28,9 @@ const winningPlug = 'WIN2-WIN2';
 
 const datapadName = "Captain's log";
 
+const changedText =
+  'The levels or their times have changed. Check them, then start the encryption.';
+
 const words = {
   en: {
     section: 'Encrypt a datapad',
@@ -441,8 +444,8 @@ describe('Encrypt a datapad (SPEC-67)', () => {
       }
 
       it.each([
-        ['en', 'The times have changed. Check them, then start the encryption.'],
-        ['it', 'I tempi sono cambiati. Controllali, poi avvia la cifratura.'],
+        ['en', changedText],
+        ['it', 'I livelli o i loro tempi sono cambiati. Controllali, poi avvia la cifratura.'],
       ] as const)('says so in %s', async (locale, text) => {
         await startLate(locale);
 
@@ -451,7 +454,7 @@ describe('Encrypt a datapad (SPEC-67)', () => {
 
       it('shows the new times before it begins', async () => {
         await startLate();
-        await screen.findByText(/The times have changed/);
+        await screen.findByText(changedText);
         const field = screen.getByLabelText<HTMLSelectElement>(words.en.level);
 
         expect([...field.options].map(({ textContent }) => textContent)).toEqual([
@@ -463,17 +466,61 @@ describe('Encrypt a datapad (SPEC-67)', () => {
 
       it('keeps the chosen level', async () => {
         await startLate();
-        await screen.findByText(/The times have changed/);
+        await screen.findByText(changedText);
 
         expect(screen.getByLabelText<HTMLSelectElement>(words.en.level).value).toBe('2');
       });
 
       it('begins once it is started again', async () => {
         await startLate();
-        await screen.findByText(/The times have changed/);
+        await screen.findByText(changedText);
         await press(words.en.start);
 
         expect(await screen.findByRole('group', { name: words.en.terminal })).toBeTruthy();
+      });
+    });
+
+    describe('at a level that is no longer offered', () => {
+      async function startAtLevelOne(protectedAt: number) {
+        const { datapads } = await openedPage();
+        await choose('Day one');
+        fireEvent.change(await screen.findByLabelText(words.en.level), { target: { value: '1' } });
+        datapads.change(datapadName, { level: protectedAt });
+        await press(words.en.start);
+      }
+
+      it('says that the levels changed', async () => {
+        await startAtLevelOne(1);
+
+        expect(await screen.findByText(changedText)).toBeTruthy();
+      });
+
+      it('offers the levels that are left', async () => {
+        await startAtLevelOne(1);
+        await screen.findByText(changedText);
+
+        expect(await offeredLevels()).toEqual([2, 3]);
+      });
+
+      it('begins at one that is left', async () => {
+        await startAtLevelOne(1);
+        await screen.findByText(changedText);
+        await press(words.en.start);
+
+        expect(await screen.findByRole('group', { name: words.en.terminal })).toBeTruthy();
+      });
+
+      it('says when none is left', async () => {
+        await startAtLevelOne(3);
+
+        expect(await screen.findByText(words.en.noHigherLevel)).toBeTruthy();
+      });
+
+      it('asks to check no levels when none is left', async () => {
+        await startAtLevelOne(3);
+        await screen.findByText(words.en.noHigherLevel);
+
+        expect(screen.queryByText(changedText)).toBeNull();
       });
     });
 

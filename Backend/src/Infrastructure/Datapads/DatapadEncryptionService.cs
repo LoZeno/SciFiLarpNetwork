@@ -64,6 +64,13 @@ internal sealed class DatapadEncryptionService(
                 return Failure<DatapadEncryptionLevels>(DatapadReaderOutcome.ChangedSinceRead);
             }
 
+            var notStarted = await ToLevelsAsync(reader, openingId, offered.Item, offered.Game, gameId: null,
+                cancellationToken);
+            if (notStarted.Choices.Count == 0)
+            {
+                return Success(notStarted);
+            }
+
             var streamId = DatapadEncryptionGames.StreamId(reader, itemId, version);
             if (await FindStartedAsync(session, reader, streamId, offered, played, cancellationToken) is { } started)
             {
