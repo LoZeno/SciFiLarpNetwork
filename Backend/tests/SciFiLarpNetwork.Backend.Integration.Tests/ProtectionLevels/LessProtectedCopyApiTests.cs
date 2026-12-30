@@ -1,8 +1,11 @@
 using System.Net;
 using System.Text.Json;
+using Marten;
 using Microsoft.Extensions.DependencyInjection;
 using SciFiLarpNetwork.Backend.Application.Storages.CharacterStorages;
 using SciFiLarpNetwork.Backend.Domain.GameSettings;
+using SciFiLarpNetwork.Backend.Domain.Storages;
+using SciFiLarpNetwork.Backend.Infrastructure.Storages.StorageDocuments;
 using SciFiLarpNetwork.Backend.Tests.Integration.Api;
 using SciFiLarpNetwork.Backend.Tests.Integration.Contacts;
 using SciFiLarpNetwork.Backend.Tests.Integration.Datapads;
@@ -61,6 +64,28 @@ public sealed class LessProtectedCopyApiTests(AdministratorAuthenticationFactory
         var sent = await _data.DocumentAsync(kira, $"{MailboxPath}/sent/{messageId:D}");
 
         Assert.Equal((4, 0), Levels(sent));
+    }
+
+    [Fact]
+    public async Task StorageStoredBeforeLevelsExistedCountsAsUnprotected()
+    {
+        var (vex, messageId) = await ReceivedAsync(message: 0, inbox: 5, storage: 2);
+        await RewriteStorageAsync(vex, "data - 'ProtectionLevel'");
+
+        var received = await _data.DocumentAsync(vex, $"{MailboxPath}/inbox/{messageId:D}");
+
+        Assert.Equal((5, 0), Levels(received));
+    }
+
+    [Fact]
+    public async Task MessageIsReadWithoutLoadingTheFilesOfTheStorage()
+    {
+        var (vex, messageId) = await ReceivedAsync(message: 0, inbox: 5, storage: 2);
+        await RewriteStorageAsync(vex, "jsonb_set(data, '{Files}', '\"unreadable\"')");
+
+        var received = await _data.DocumentAsync(vex, $"{MailboxPath}/inbox/{messageId:D}");
+
+        Assert.Equal((5, 2), Levels(received));
     }
 
     [Fact]
@@ -232,6 +257,17 @@ public sealed class LessProtectedCopyApiTests(AdministratorAuthenticationFactory
         await _data.SetAsync(vex, ProtectionLevelTestData.Inbox, inbox);
         await _data.SetAsync(vex, ProtectionLevelTestData.Storage, storage);
         return (vex, messageId);
+    }
+
+    /// <param name="data">The SQL for the new stored JSON, from the current <c>data</c>.</param>
+    private async Task RewriteStorageAsync(SignedInCharacter owner, string data)
+    {
+        var store = factory.Services.GetRequiredService<IDocumentStore>();
+        var table = store.Options.FindOrResolveDocumentType(typeof(StorageDocument)).TableName.QualifiedName;
+        await using var session = store.LightweightSession();
+        session.QueueSqlCommand($"update {table} set data = {data} where id = ?",
+            StorageRules.StreamId(owner.Summary.CharacterId, _data.Characters.NetworkId));
+        await session.SaveChangesAsync(Token);
     }
 
     private Task<HttpResponseMessage> SaveMessageAsync(SignedInCharacter reader, Guid messageId, bool accepts,
