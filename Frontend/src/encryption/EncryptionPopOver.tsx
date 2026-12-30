@@ -103,13 +103,13 @@ function OpenEncryption<Saved>({
       const { kept, giveUp } = keeping;
       const canResume = kept?.destination?.folderId === destination?.folderId && !asksAnew.current;
       hasLeft.current = false;
-      asksAnew.current = false;
       if (kept !== null && canResume) {
         return resumeEncryptionRequest(client, kept);
       }
       const values: Readonly<Record<string, ActionValue>> =
         destination === null ? {} : { parentFolderId: destination.folderId };
       const created = await requestEncryption(client, requestAction, values);
+      asksAnew.current = false;
       if (!hasLeft.current) {
         giveUp();
       }
@@ -162,14 +162,17 @@ function OpenEncryption<Saved>({
     }
   }
 
-  const isGone =
-    failure === notFoundCode ||
-    requesting.failure?.code === notFoundCode ||
-    (held !== null && isForRemovedItem(held));
+  /** The approval has nothing left to encrypt, or no folder to move it into. */
+  const isUseless = held !== null && (failure === notFoundCode || isForRemovedItem(held));
+  const isGone = isUseless || requesting.failure?.code === notFoundCode;
+  const goneText: MessageKey = destination === null ? notFoundCode : 'encryption.moveGone';
 
   function close() {
     if (!confirming) {
       leave.current();
+      if (isUseless) {
+        keeping.giveUp();
+      }
       onClose(isGone || isUnanswered);
     }
   }
@@ -213,7 +216,7 @@ function OpenEncryption<Saved>({
     if (comparison === null) {
       return (
         <StatusMessage kind="error">
-          <p>{t(notFoundCode)}</p>
+          <p>{t(goneText)}</p>
         </StatusMessage>
       );
     }
@@ -249,7 +252,7 @@ function OpenEncryption<Saved>({
         {intro !== null && <p>{intro}</p>}
         {failure !== null && (
           <StatusMessage kind="error">
-            <p>{t(isOutOfDate(failure) ? 'encryption.levelsChanged' : errorMessageKey(failure))}</p>
+            <p>{t(failureText(failure, goneText))}</p>
           </StatusMessage>
         )}
         {failure !== notFoundCode && (
@@ -270,6 +273,13 @@ function OpenEncryption<Saved>({
   );
 }
 
+function failureText(code: string, goneText: MessageKey): MessageKey {
+  if (code === notFoundCode) {
+    return goneText;
+  }
+  return isOutOfDate(code) ? 'encryption.levelsChanged' : errorMessageKey(code);
+}
+
 /** The refusal says that the comparison shown is not the one now. */
 function isOutOfDate(code: string): boolean {
   return code === levelsChangedCode || code === 'errors.changedOnAnotherDevice';
@@ -282,7 +292,7 @@ function confirmText(raises: boolean, isMove: boolean): MessageKey {
   return raises ? 'encryption.confirm' : 'encryption.confirmAnyway';
 }
 
-/** The server compares levels for every approved request whose item is still there. */
+/** The server compares levels for every approved request whose item, and folder to move it into, are still there. */
 function isForRemovedItem({ state, comparison }: EncryptionRequest): boolean {
   return state === 'approved' && comparison === null;
 }

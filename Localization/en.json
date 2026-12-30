@@ -2144,6 +2144,7 @@
   "encryption.movedIn": "Encrypted and moved.",
   "encryption.moveStopsOther": "An encryption of this is already in progress. If you go on, it stops and your helper's work is lost.",
   "encryption.levelFixed": "This goes into an encrypted folder, so its level is fixed.",
+  "encryption.moveGone": "This, or the folder it was to go into, is no longer there.",
   "encryption.savedAtTop": "Saved in the top folder. Encrypt it to move it into {0}.",
   "encryption.progressKept": "You can close this and come back: your progress is kept on this device.",
   "errors.encryptionRequestNotFound": "This request code is not recognised.",

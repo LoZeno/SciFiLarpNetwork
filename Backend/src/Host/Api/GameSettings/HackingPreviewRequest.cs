@@ -23,6 +23,6 @@ public sealed record HackingPreviewRequest(
     public HackingSettings ToValues() =>
         new(PenaltyCharacterCount, MaxKeystrokesPerSecond, RequiredHitsBase, RequiredHitsPerDifficulty,
             DurationBaseSeconds, DurationSecondsPerLevel, CooldownSecondsPerDifficulty, EncryptionSecondsPerLevel,
-            EncryptionGroupPercent, LimitsEncryptionTime, LongestEncryptionMinutes, EncryptionMinimumItems,
-            ShowLevelsToHackers);
+            ShowLevelsToHackers, EncryptionGroupPercent, LimitsEncryptionTime, LongestEncryptionMinutes,
+            EncryptionMinimumItems);
 }

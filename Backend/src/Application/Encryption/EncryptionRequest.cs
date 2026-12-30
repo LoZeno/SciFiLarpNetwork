@@ -9,7 +9,7 @@ namespace SciFiLarpNetwork.Backend.Application.Encryption;
 /// <param name="CanOwnerApprove">Whether the request is open and the owner has Access Cybersecurity.</param>
 /// <param name="Comparison">
 /// What the approved level does to the folder or file; <see langword="null"/> for a message, before the approval, and when
-/// the item was removed.
+/// the item, or the folder it was to go into, was removed.
 /// </param>
 public sealed record EncryptionRequest(
     Guid EncryptionRequestId,

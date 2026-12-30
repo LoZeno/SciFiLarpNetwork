@@ -2144,6 +2144,7 @@
   "encryption.movedIn": "Cifrato e spostato.",
   "encryption.moveStopsOther": "Una cifratura di questo elemento è già in corso. Se continui, si interrompe e il lavoro di chi ti aiuta va perso.",
   "encryption.levelFixed": "Va in una cartella cifrata, quindi il livello è fisso.",
+  "encryption.moveGone": "Questo elemento, o la cartella in cui doveva andare, non c'è più.",
   "encryption.savedAtTop": "Salvato nella cartella principale. Cifralo per spostarlo in {0}.",
   "encryption.progressKept": "Puoi chiudere e tornare più tardi: i tuoi progressi restano su questo dispositivo.",
   "errors.encryptionRequestNotFound": "Questo codice di richiesta non è riconosciuto.",

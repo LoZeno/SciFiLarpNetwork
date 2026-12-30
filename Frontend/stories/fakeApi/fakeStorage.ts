@@ -432,7 +432,9 @@ export class FakeStorage {
       return { itemVersion: this.levelVersion, levelBefore: this.level, levelAfter: level };
     }
     const item = this.stored.find((other) => other.itemId === itemId);
-    return item === undefined
+    const isFolderGone =
+      move !== undefined && this.find('folder', move.parentFolderId) === undefined;
+    return item === undefined || isFolderGone
       ? null
       : {
           itemVersion: item.version,

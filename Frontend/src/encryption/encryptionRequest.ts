@@ -38,7 +38,7 @@ export interface EncryptionRequest {
   readonly level: number | null;
   /** A helper has opened it, so their game may be under way. */
   readonly isStarted: boolean;
-  /** `null` for a message, and for something that is no longer there. */
+  /** `null` for a message, and when what is encrypted, or the folder it was to go into, is no longer there. */
   readonly comparison: EncryptionComparison | null;
   readonly cancel: SirenAction;
   /** **Approve it myself**, for an owner who can be their own helper. */

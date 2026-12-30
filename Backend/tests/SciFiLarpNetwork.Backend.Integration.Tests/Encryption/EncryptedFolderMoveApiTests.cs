@@ -284,6 +284,18 @@ public sealed class EncryptedFolderMoveApiTests(AdministratorAuthenticationFacto
         Assert.Equal((HttpStatusCode.OK, folder.Id), (response.StatusCode, await FolderOfAsync(kira, file)));
     }
 
+    [Fact]
+    public async Task ApprovedMoveHasNothingToCompareOnceItsFolderIsRemoved()
+    {
+        var (kira, vex, vault) = await VaultAsync();
+        var request = await RequestedMoveAsync(kira, await _data.FileAsync(kira), vault);
+        await _data.ApprovedAsync(kira, vex, request, VaultLevel);
+        using var removed = await _data.Characters.SendAsync(kira, HttpMethod.Delete, vault.Path,
+            new { requestId = Guid.NewGuid(), version = vault.Version });
+
+        Assert.Equal((HttpStatusCode.OK, null), (removed.StatusCode, (await _data.CheckAsync(kira, request.Id)).Comparison));
+    }
+
     private async Task<(SignedInCharacter Owner, SignedInCharacter Helper)> OwnerAndHelperAsync() =>
         (await _data.Characters.SignedInAsync(), await _data.HelperAsync(level: VaultLevel));
 

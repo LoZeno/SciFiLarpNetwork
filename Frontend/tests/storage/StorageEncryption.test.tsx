@@ -534,6 +534,17 @@ describe('Encrypting personal files (WEBFORM-08, WEBFORM-22)', () => {
         await waitFor(() => expect(itemNamed(storage, 'Memo')?.encryptionLevel).toBe(2));
       });
 
+      it('asks for a new code again when the first try got no answer', async () => {
+        const { storage, encryption } = await refused();
+        storage.interrupt('POST /files/:id/encryption-requests', 'requestLost');
+        await press('New code');
+        await press('Retry');
+
+        await waitFor(() =>
+          expect(encryption.requests.map(({ state }) => state)).toEqual(['cancelled', 'approved']),
+        );
+      });
+
       it('can ask for a new code', async () => {
         const { encryption } = await refused();
         await press('New code');
@@ -859,6 +870,44 @@ describe('Encrypting personal files (WEBFORM-08, WEBFORM-22)', () => {
         await screen.findByRole('button', { name: words.en.encrypt });
 
         expect(screen.queryByText(/already in progress/)).toBeNull();
+      });
+
+      describe('that is removed meanwhile', () => {
+        async function goOnWithoutTheFolder(locale: TestLocale = 'en') {
+          const world = await moveIn({}, sampleFile(), locale);
+          await press(words[locale].encrypt);
+          await screen.findByText('K7M2Q1');
+          world.encryption.startLast();
+          await pass(encryptionCheckIntervalMs);
+          fireEvent.click(
+            within(screen.getAllByRole('dialog').at(-1)!).getByRole('button', {
+              name: locale === 'en' ? 'Close' : 'Chiudi',
+            }),
+          );
+          world.storage.changeElsewhere((items) => items.filter(({ kind }) => kind !== 'folder'));
+          world.encryption.approveLast(2);
+          await press(locale === 'en' ? 'Continue: Memo' : 'Continua: Memo');
+          return world;
+        }
+
+        it.each([
+          ['en', 'This, or the folder it was to go into, is no longer there.'],
+          ['it', "Questo elemento, o la cartella in cui doveva andare, non c'è più."],
+        ] as const)('says so in %s', async (locale, text) => {
+          await goOnWithoutTheFolder(locale);
+
+          expect(await screen.findByText(text)).toBeTruthy();
+        });
+
+        it('lets the file be encrypted again', async () => {
+          await goOnWithoutTheFolder();
+          await screen.findByText(/is no longer there/);
+          fireEvent.click(
+            within(screen.getAllByRole('dialog').at(-1)!).getByRole('button', { name: 'Close' }),
+          );
+
+          expect(await screen.findByRole('button', { name: 'Encrypt' })).toBeTruthy();
+        });
       });
 
       it('leaves no name of a folder in the browser', async () => {
