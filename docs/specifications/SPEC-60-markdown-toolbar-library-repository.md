@@ -36,6 +36,8 @@ Players and administrators see no change from the move itself. The fixes of the 
 
 `npm run markdown-toolbar:copy` in `Frontend` copies the bundled file, the cases, the licence and `package.json` from the installed package to `Management/markdown-toolbar-actions`. `npm run markdown-toolbar:check`, part of the web client's `npm run check`, fails when the copy differs, so both applications always use the same version.
 
+The CodeQL scan (`.github/workflows/codeql.yml`) leaves the copy out, through `.github/codeql/codeql-config.yml`: its alerts would be about the third-party parser inside it. The library's own source is scanned in its repository. This needs GitHub's CodeQL default setup to stay off, because it cannot leave folders out and blocks the results of the workflow.
+
 The bundled file holds the parser it was built with, while the web client resolves the parser from its own lockfile. So a web client test runs every shared case through the installed package as well: when a parser update in the web client changes a result, it fails, as the Jint test does for the Management application.
 
 ## Decisions

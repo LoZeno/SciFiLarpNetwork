@@ -1,0 +1,6 @@
+name: CodeQL config
+
+# A copy of the markdown-toolbar-actions npm package's bundled file, with third-party @lezer/markdown code in it (SPEC-60).
+# Its source is scanned in its own repository.
+paths-ignore:
+  - Management/markdown-toolbar-actions
