@@ -16,6 +16,7 @@ import { useLocale } from '../i18n/LocaleProvider';
 import { errorMessageKey } from '../i18n/messages';
 import { LoadFailure } from '../networks/PlayerShell';
 import { errorCodeOf } from '../networks/useDeviceNetworks';
+import { useIsLeaving } from '../signedIn/PageStage';
 import type { BreachedPlaceProps } from './BreachedNetworkPage';
 import {
   isBreachNodeKind,
@@ -52,9 +53,13 @@ function useNodePage(
     () => loadNodePage(client, href, { search, pageNumber }),
     attempt.current.count,
   );
-  const last = useRef<{ readonly page: BreachNodePage; readonly reading: number } | null>(null);
+  const last = useRef<{
+    readonly page: BreachNodePage;
+    readonly search: string;
+    readonly reading: number;
+  } | null>(null);
   if (load.state === 'loaded') {
-    last.current = { page: load.value, reading: attempt.current.count };
+    last.current = { page: load.value, search, reading: attempt.current.count };
   }
   const failure = load.state === 'failed' ? load.code : null;
   const isLostAccessRef = useRef(isLostAccess);
@@ -66,14 +71,18 @@ function useNodePage(
   }, [failure]);
   return {
     shown: last.current?.page ?? null,
+    shownSearch: last.current?.search ?? '',
     reading: last.current?.reading ?? 0,
     failure,
     answeredPage: load.state === 'loaded' ? load.value.pageNumber : null,
   };
 }
 
-/** The search as typed, which goes into the page's address once the hacker stops typing, and follows Back and Forward. */
-function useTypedSearch(place: NodePlace, onPlace: GoToNodePlace) {
+/**
+ * The search as typed, which goes into the page's address once the hacker stops typing, and follows Back and Forward.
+ * It is not sent while the list `isPaused`.
+ */
+function useTypedSearch(place: NodePlace, onPlace: GoToNodePlace, isPaused: boolean) {
   const [text, setText] = useState(place.search);
   const sent = useRef(place.search);
   const latest = useRef({ place, onPlace });
@@ -81,7 +90,7 @@ function useTypedSearch(place: NodePlace, onPlace: GoToNodePlace) {
   const search = text.trim();
 
   useEffect(() => {
-    if (search === sent.current) {
+    if (isPaused || search === sent.current) {
       return undefined;
     }
     const timer = window.setTimeout(() => {
@@ -90,7 +99,7 @@ function useTypedSearch(place: NodePlace, onPlace: GoToNodePlace) {
       go({ ...current, search, pageNumber: 1 }, { replace: true });
     }, searchDelayMs);
     return () => window.clearTimeout(timer);
-  }, [search]);
+  }, [search, isPaused]);
 
   useEffect(() => {
     if (place.search !== sent.current) {
@@ -121,8 +130,10 @@ export function BreachNodes({
   const [refreshes, setRefreshes] = useState(0);
   const [isOpening, setIsOpening] = useState(false);
   const [refusal, setRefusal] = useState<string | null>(null);
-  const { text, setText } = useTypedSearch(place, onPlace);
-  const { shown, reading, failure, answeredPage } = useNodePage(
+  // A list that leaves, or that is behind a game, must not take the hacker anywhere.
+  const isPaused = useIsLeaving() || !hacking.isIdle;
+  const { text, setText } = useTypedSearch(place, onPlace, isPaused);
+  const { shown, shownSearch, reading, failure, answeredPage } = useNodePage(
     href,
     place,
     refreshes + hacking.changes,
@@ -143,10 +154,10 @@ export function BreachNodes({
   useEffect(() => {
     // A page past the end, as one becomes when nodes go away, is answered with the last page there is.
     const { place: current, onPlace: go } = latest.current;
-    if (answeredPage !== null && answeredPage !== current.pageNumber) {
+    if (!isPaused && answeredPage !== null && answeredPage !== current.pageNumber) {
       go({ ...current, pageNumber: answeredPage }, { replace: true });
     }
-  }, [answeredPage]);
+  }, [answeredPage, isPaused]);
 
   function refresh() {
     setRefreshes((count) => count + 1);
@@ -190,7 +201,7 @@ export function BreachNodes({
     }
   }
 
-  const isSearching = place.search !== '';
+  const isSearching = shownSearch !== '';
   return (
     <TitledPanel title={t('breach.nodes')} className="network-panel">
       {hacking.isIdle && (

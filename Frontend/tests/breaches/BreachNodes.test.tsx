@@ -2,6 +2,7 @@ import { cleanup, fireEvent, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { FakeBreachNode } from '../../stories/fakeApi/fakeBreaches';
 import { click, makeHits, pass } from '../hacking/openHackingChallenge';
+import { holdBack, removeAnimations, stubAnimations } from '../signedIn/openSignedIn';
 import { headings, openBreached } from './openHackingAccess';
 
 const accessAddress = '/networks/enemy/hacking-access';
@@ -44,6 +45,31 @@ async function searchFor(text: string) {
   await pass(1_000);
 }
 
+/** Lets the page that leaves collapse, and the next one come in, after `ms` in which it was still there. */
+async function leaveAfter(ms: number, { finishAll }: ReturnType<typeof stubAnimations>) {
+  await pass(ms);
+  for (let step = 0; step < 5; step += 1) {
+    finishAll();
+    await pass(200);
+  }
+}
+
+/** The last page of three, with a node that is open, and a wait that is over after 5 seconds. */
+function lastPage(): FakeBreachNode[] {
+  return crew.map((node, index) => {
+    switch (index) {
+      case 40:
+        return { ...node, isOpen: true };
+      case 43:
+        return { ...node, level: 1 };
+      case 44:
+        return { ...node, level: 1, cooldownSeconds: 5 };
+      default:
+        return node;
+    }
+  });
+}
+
 async function startChallenge(node: RegExp) {
   await press(node);
   click('Start');
@@ -57,6 +83,7 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup();
+  removeAnimations();
   vi.useRealTimers();
   vi.unstubAllGlobals();
 });
@@ -143,7 +170,70 @@ describe('Pages of nodes', () => {
   });
 });
 
+describe('Node that opens', () => {
+  it('is not closed by a search typed just before', async () => {
+    await openNodes([inbox, { ...storage, isOpen: true }]);
+    const animations = stubAnimations();
+    fireEvent.change(screen.getByLabelText('Search nodes by address'), { target: { value: 'r' } });
+    await pass(200);
+
+    click(/^rook@enemy/);
+    await leaveAfter(1_000, animations);
+
+    expect(headings()).toEqual(storageHeadings);
+  });
+
+  it('is not closed by a list that got shorter', async () => {
+    const nodes = lastPage();
+    await openNodes(nodes, { path: `${accessAddress}?page=3` });
+    const animations = stubAnimations();
+    nodes.splice(0, 20);
+    const release = holdBack('GET', '/breach/nodes?');
+    await pass(6_000);
+
+    click(/^crew41/);
+    release();
+    await leaveAfter(1_000, animations);
+
+    expect(headings()[1]).toBe('crew41@enemy (Inbox)');
+  });
+});
+
+describe('Running game', () => {
+  it('is not interrupted by a list that got shorter', async () => {
+    const nodes = lastPage();
+    await openNodes(nodes, { path: `${accessAddress}?page=3` });
+    await startChallenge(/^crew44/);
+    nodes.splice(0, 20);
+
+    await pass(6_000);
+
+    expect(screen.queryByText('Give up? It counts as a failure.')).toBeNull();
+  });
+});
+
 describe('Search for nodes', () => {
+  it('keeps its field while the list comes back after an empty result', async () => {
+    await openNodes([inbox]);
+    await searchFor('nobody');
+    const field = screen.getByLabelText('Search nodes by address');
+    holdBack('GET', '/breach/nodes?');
+
+    await searchFor('');
+
+    expect(field.isConnected).toBe(true);
+  });
+
+  it('does not say that there are no nodes while the list comes back', async () => {
+    await openNodes([inbox]);
+    await searchFor('nobody');
+    holdBack('GET', '/breach/nodes?');
+
+    await searchFor('');
+
+    expect(screen.queryByText('No node can be reached right now.')).toBeNull();
+  });
+
   it('finds a part of an address', async () => {
     await openNodes(crew);
 

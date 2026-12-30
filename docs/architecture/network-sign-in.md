@@ -67,7 +67,7 @@ A hacker enters a network from its sign-in screen ([SPEC-68](../specifications/S
 - The network's challenge has the target `network` with the network's id ([CROSSCUT-03](../specifications/CROSSCUT-03-server-authoritative-hacking-challenges.md)). The challenge routes take a live hacking session first, and else a character session.
 - The time of the last contact is in a document of its own, so that keeping in contact adds no event. `HackingSessionSweep` ends silent and expired sessions once a minute, also after a restart; a request finds them ended at once.
 - A feature that shows something inside a breach adds an `IBreachMediaSource` for its pictures and an `IBreachCopySource` for its copies. Both ask `IBreachNodeService.FindOpenAsync` whether the node is open.
-- A protected node is opened by a challenge with the target `inbox` or `storage` and the node's id. `BreachNodeOpened` records each opening in the stream of the breach, with the number of times the level had been raised (`LevelRaisedVersion`). When that number has changed since, the node is closed again. A new breach starts with every node closed.
+- A protected node is opened by a challenge with the target `inbox` or `storage` and the node's id. `BreachNodeOpened` records each opening in the stream of the breach, with the stream version of the last raise of the inbox's or Storage's level (`LevelRaisedVersion`, 0 for none). When a later raise has changed that version, the node is closed again. A new breach starts with every node closed.
 
 ## Character features
 
