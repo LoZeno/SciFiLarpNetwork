@@ -2117,6 +2117,7 @@
   "errors.encryptionLevelNotAllowed": "You can't give that level.",
   "errors.encryptionProofInvalid": "This check is no longer valid. Ask your helper to check again.",
   "errors.encryptionLevelsChanged": "The protection levels have changed. Nothing was saved.",
+  "errors.copyLessProtected": "The copy would be less protected than the original. Nothing was saved.",
   "errors.attachmentLevelsChanged": "An attached file is now more protected than before. Nothing was sent.",
   "messages.encryptionLevel": "Encryption level: {0}",
   "personalFiles.encryptionHistory": "Encryption history",

@@ -256,5 +256,5 @@ public sealed class DatapadCardOpeningApiTests(AdministratorAuthenticationFactor
         Guid fileId) =>
         data.Characters.SendAsync(character, HttpMethod.Parse(method),
             OpeningPath(openingId) + path.Replace("{0}", fileId.ToString("D"), StringComparison.Ordinal),
-            method == "POST" ? new { requestId = Guid.NewGuid() } : null);
+            method == "POST" ? new { requestId = Guid.NewGuid(), acceptsLessProtectedCopy = false } : null);
 }

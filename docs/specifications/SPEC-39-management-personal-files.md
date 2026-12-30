@@ -42,7 +42,7 @@ Approved with the user on 2026-12-02:
 - Readers and administrators can open **Personal files** from the navigation list, find any character by number, name or Storage label, choose one of its Storages (chosen at once when there is one, closed ones marked), and browse the tree, sort it, see each item's creation and last change times, and read every file.
 - An encrypted folder or file shows its encryption history: helper, time and level, newest first (built with row 86).
 - Each Storage that has a GUID shows its `#<guid>@<network code>` label, and the character search finds its character by it or by the GUID alone; one without a GUID shows **Not used yet**, and opening the screen stores nothing.
-- The view changes nothing and offers no edit action.
+- The view changes no folder and no file, and offers no action to edit them. Game masters can set the level of the Storage itself ([SPEC-69](SPEC-69-inbox-and-storage-protection.md)).
 - Empty trees, missing or removed files, very long bodies, and load failures are shown clearly, without stale details from another character.
 - The backend exposes the view as authorized, read-only MVC/Siren resources under the character; each request is authenticated and authorized independently.
 - All labels are localized in English and Italian; user content is shown as entered.

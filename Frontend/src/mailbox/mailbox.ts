@@ -8,7 +8,6 @@ import {
 import { readContentBlocks, type ContentBlock } from '../content/contentBlocks';
 import { linkHref } from '../device/deviceApi';
 import { findAction } from '../networks/characterSession';
-import { readLessProtectedCopy, type LessProtectedCopy } from '../storage/lessProtectedCopy';
 
 export type MailboxView = 'inbox' | 'sent';
 
@@ -78,8 +77,6 @@ interface MessageDetails extends Encryptable {
   readonly attachments: readonly Attachment[];
   readonly hide: SirenAction;
   readonly save: SirenAction;
-  /** What to warn about before the message or one of its attachments is saved to the Storage. */
-  readonly lessProtectedCopy: LessProtectedCopy | null;
 }
 
 export interface ReceivedMessage extends MessageDetails {
@@ -191,7 +188,6 @@ export async function loadMessage(client: ApiClient, href: string): Promise<Open
     attachments: (entity.entities ?? []).flatMap(readAttachment),
     hide: requiredAction(entity, 'hide-message'),
     save: requiredAction(entity, 'save-to-storage'),
-    lessProtectedCopy: readLessProtectedCopy(entity),
   };
   return entity.class?.includes('received-message')
     ? readReceivedDetails(entity, details)

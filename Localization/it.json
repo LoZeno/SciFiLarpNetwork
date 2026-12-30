@@ -2117,6 +2117,7 @@
   "errors.encryptionLevelNotAllowed": "Non puoi assegnare quel livello.",
   "errors.encryptionProofInvalid": "Questa verifica non è più valida. Chiedi a chi ti aiuta di verificare di nuovo.",
   "errors.encryptionLevelsChanged": "I livelli di protezione sono cambiati. Non è stato salvato nulla.",
+  "errors.copyLessProtected": "La copia sarebbe meno protetta dell'originale. Non è stato salvato nulla.",
   "errors.attachmentLevelsChanged": "Un file allegato ora è più protetto di prima. Non è stato inviato nulla.",
   "messages.encryptionLevel": "Livello di cifratura: {0}",
   "personalFiles.encryptionHistory": "Cronologia delle cifrature",

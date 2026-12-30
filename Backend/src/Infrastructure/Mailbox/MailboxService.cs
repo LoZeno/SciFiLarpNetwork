@@ -113,11 +113,10 @@ internal sealed class MailboxService(AttributedSessionFactory sessions, IContent
             await LessProtectedCopyAsync(session, owner, entry.InboxId, message, cancellationToken)));
     }
 
-    /// <summary>A message is as protected as the higher of its own level and that of the inbox it is read in.</summary>
     private static async Task<LessProtectedCopy?> LessProtectedCopyAsync(IQuerySession session, MessageOwner owner,
         Guid inboxId, MessageDocument message, CancellationToken cancellationToken) =>
         LessProtectedCopy.Of(
-            Math.Max(message.EncryptionLevel, await session.LoadInboxLevelAsync(inboxId, cancellationToken)),
+            await session.LoadMessageLevelAsync(inboxId, message, cancellationToken),
             await session.LoadStorageLevelAsync(owner.CharacterId, owner.NetworkId, cancellationToken));
 
     private async Task<IReadOnlyList<MailboxAttachment>> AttachmentsAsync(MessageDocument message,

@@ -172,9 +172,13 @@ export class FakeMailbox {
     return receivedMessage({ messageId: inboxItemId });
   }
 
-  /** A copy keeps only the level of the Storage; the message counts with the inbox it is read in. */
-  private lessProtectedCopy({ encryptionLevel = 0 }: FakeMessage) {
-    const levelBefore = Math.max(encryptionLevel, this.level);
+  /** A message is as protected as the higher of its own level and that of the inbox it is read in. */
+  private levelOf({ encryptionLevel = 0 }: FakeMessage): number {
+    return Math.max(encryptionLevel, this.level);
+  }
+
+  private lessProtectedCopy(message: FakeMessage) {
+    const levelBefore = this.levelOf(message);
     const levelAfter = this.parts.storage?.protectionLevel ?? 0;
     return levelBefore > levelAfter ? { lessProtectedCopy: { levelBefore, levelAfter } } : {};
   }
@@ -289,20 +293,25 @@ export class FakeMailbox {
           return message;
         });
       case 'POST /saved-copies':
-        return this.saveCopy(values, `${view}/${messageId}`, message.title, message.body);
+        return this.saveCopy(values, `${view}/${messageId}`, message, this.levelOf(message));
     }
     const attachment = message.attachments.find(
       ({ attachmentId }) => rest === `/attachments/${attachmentId}/saved-copies`,
     );
     return method === 'POST' && attachment !== undefined
-      ? this.saveCopy(values, `${view}/${messageId}${rest}`, attachment.title, attachment.body)
+      ? this.saveCopy(values, `${view}/${messageId}${rest}`, attachment, this.levelOf(message))
       : errorResponse(404, 'errors.notFound');
   }
 
-  private saveCopy(values: Values, source: string, title: string, body: string): Response {
+  private saveCopy(
+    values: Values,
+    source: string,
+    { title, body }: { readonly title: string; readonly body: string },
+    level: number,
+  ): Response {
     return this.parts.storage === undefined
       ? errorResponse(404, 'errors.notFound')
-      : this.parts.storage.saveCopy(values, source, title, body);
+      : this.parts.storage.saveCopy(values, source, title, body, level);
   }
 
   private once(

@@ -146,9 +146,23 @@ export class FakeStorage {
    * **Save to Storage** from the mailbox: a new file at the top, with the copy's own request id, which the Storage's
    * close action settles.
    * @param source What is copied, so the same id for another source is refused.
+   * @param sourceLevel A Storage below it refuses the copy until the player accepts that.
    */
-  saveCopy(values: Values, source: string, title: string, body: string): Response {
-    return this.once('copy', values, source, () => this.addCopy(title, body));
+  saveCopy(
+    values: Values,
+    source: string,
+    title: string,
+    body: string,
+    sourceLevel: number,
+  ): Response {
+    if (typeof values.acceptsLessProtectedCopy !== 'boolean') {
+      return errorResponse(400, 'errors.validation');
+    }
+    return this.once('copy', values, source, () =>
+      this.level < sourceLevel && values.acceptsLessProtectedCopy !== true
+        ? errorResponse(409, 'errors.copyLessProtected')
+        : this.addCopy(title, body),
+    );
   }
 
   /** @throws a `TypeError`, as `fetch` does, when the request or its answer is lost. */

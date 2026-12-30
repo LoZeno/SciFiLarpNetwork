@@ -241,7 +241,7 @@ internal sealed class MailboxResources(IApplicationText text, string pathBase)
             Method = "POST",
             Type = JsonType,
             Title = text.GetLocalizedText("storage.saveToStorage"),
-            Fields = [RequestIdField()]
+            Fields = [RequestIdField(), new SirenField { Name = "acceptsLessProtectedCopy", Type = "checkbox" }]
         };
 
     private SirenAction CloseAction() =>

@@ -254,8 +254,13 @@ export class FakeDatapads {
         return new Response(null, { status: 204 });
       default:
         return (
-          this.storage?.saveCopy(values, file.itemId, file.name, file.body) ??
-          errorResponse(404, 'errors.notFound')
+          this.storage?.saveCopy(
+            values,
+            file.itemId,
+            file.name,
+            file.body,
+            this.levelOf(datapad, file),
+          ) ?? errorResponse(404, 'errors.notFound')
         );
     }
   }
@@ -378,14 +383,19 @@ export class FakeDatapads {
     });
   }
 
-  /** Tells no levels, as the game settings hide them from hackers unless a story says otherwise. */
-  private lessProtectedCopy(datapad: FakeDatapad, file: FakeDatapadItem) {
-    const level = Math.max(
+  private levelOf(datapad: FakeDatapad, file: FakeDatapadItem): number {
+    return Math.max(
       encryptableItem(datapad, file.itemId)?.effectiveLevel ?? 0,
       // What was hacked had a level, also when a story leaves out which.
       this.isHacked(datapad, file) ? 1 : 0,
     );
-    return level > (this.storage?.protectionLevel ?? 0) ? { lessProtectedCopy: {} } : {};
+  }
+
+  /** Tells no levels, as the game settings hide them from hackers unless a story says otherwise. */
+  private lessProtectedCopy(datapad: FakeDatapad, file: FakeDatapadItem) {
+    return this.levelOf(datapad, file) > (this.storage?.protectionLevel ?? 0)
+      ? { lessProtectedCopy: {} }
+      : {};
   }
 
   /** Whether a hack of the item, or of something it is in, let the character read it. */

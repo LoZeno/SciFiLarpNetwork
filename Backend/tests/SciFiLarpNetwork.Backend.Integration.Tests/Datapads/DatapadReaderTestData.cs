@@ -80,9 +80,9 @@ internal sealed class DatapadReaderTestData(AdministratorAuthenticationFactory f
     public static string SavePath(Guid openingId, Guid fileId) => $"{FilePath(openingId, fileId)}/saved-copies";
 
     public Task<HttpResponseMessage> SaveAsync(SignedInCharacter character, Guid openingId, Guid fileId,
-        Guid? requestId = null) =>
+        Guid? requestId = null, bool acceptsLessProtectedCopy = false) =>
         Characters.SendAsync(character, HttpMethod.Post, SavePath(openingId, fileId),
-            new { requestId = requestId ?? Guid.NewGuid() });
+            new { requestId = requestId ?? Guid.NewGuid(), acceptsLessProtectedCopy });
 
     /// <summary>The folders and files the player sees, each with whether it is locked.</summary>
     public static (string? Name, bool IsLocked)[] ItemsOf(SirenDocument opened) =>

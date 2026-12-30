@@ -206,7 +206,8 @@ public sealed class MailboxController(
         Guid? attachmentId, MailboxSaveRequest request, CancellationToken cancellationToken)
     {
         var result = await commands.SaveToStorageAsync(Owner, request.RequestId,
-            view == "inbox" ? MailboxView.Inbox : MailboxView.Sent, messageId, attachmentId, cancellationToken);
+            view == "inbox" ? MailboxView.Inbox : MailboxView.Sent, messageId, attachmentId,
+            request.AcceptsLessProtectedCopy, cancellationToken);
         return result.Value is { } saved
             ? Created(new StorageResources(text, Request.PathBase).FilePath(saved.ItemId), Resources.Saved(saved))
             : DeviceErrorResults.Create(HttpContext, StorageErrors.ToApiException(result.Outcome));

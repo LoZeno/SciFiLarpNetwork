@@ -21,8 +21,9 @@ public interface IDatapadReaderService
         CancellationToken cancellationToken = default);
 
     /// <summary><b>Save to Storage</b>: copies an open file by the rules of <see cref="IStorageCopyService"/>.</summary>
+    /// <param name="acceptsLessProtectedCopy">Whether the player agreed to a copy less protected than the file.</param>
     Task<StorageResult<SavedStorageItem>> SaveToStorageAsync(DatapadReader reader, Guid openingId, Guid fileId,
-        Guid requestId, CancellationToken cancellationToken = default);
+        Guid requestId, bool acceptsLessProtectedCopy, CancellationToken cancellationToken = default);
 
     /// <summary>Records that the player saw the text of a hacked file decode, so that it never does again.</summary>
     Task<DatapadReaderOutcome> MarkDecodedAsync(DatapadReader reader, Guid openingId, Guid fileId,

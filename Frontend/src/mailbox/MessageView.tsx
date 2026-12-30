@@ -3,7 +3,6 @@ import type { ClientRequests } from '../api/clientRequests';
 import { useLoad } from '../api/useLoad';
 import { ContentDisplay } from '../content/ContentDisplay';
 import { useDeviceApiClient } from '../device/useDeviceApiClient';
-import type { SirenAction } from '../api/siren';
 import { EncryptionMark } from '../encryption/EncryptionMark';
 import { LoadingLine, LoadingSign } from '../hud/Crt';
 import { HudButton } from '../hud/HudButton';
@@ -12,7 +11,6 @@ import { formatDateTime, useLocale } from '../i18n/LocaleProvider';
 import { LoadFailure } from '../networks/PlayerShell';
 import { errorCodeOf } from '../networks/useDeviceNetworks';
 import { FrontLayer } from '../signedIn/FrontLayer';
-import { useLessProtectedCopy, type ReadInbox } from '../storage/lessProtectedCopy';
 import { LessProtectedCopyQuestion } from '../storage/LessProtectedCopyQuestion';
 import { StorageCopyNotice, useStorageCopies } from '../storage/storageCopies';
 import { loadMessage, markRead, type OpenMessage, type ReceivedMessage } from './mailbox';
@@ -31,7 +29,6 @@ export interface MessageRequests {
  */
 export function MessageView({
   href,
-  inbox,
   requests,
   notices,
   mediaAddress,
@@ -43,7 +40,6 @@ export function MessageView({
   onClose,
 }: {
   readonly href: string;
-  readonly inbox: ReadInbox;
   readonly requests: MessageRequests;
   readonly notices: ReactNode;
   readonly mediaAddress: (mediaId: string) => string | null;
@@ -92,7 +88,6 @@ export function MessageView({
       {load.state === 'loaded' && (
         <MessageDetails
           message={load.value}
-          inbox={inbox}
           requests={requests}
           notices={notices}
           mediaAddress={mediaAddress}
@@ -109,7 +104,6 @@ export function MessageView({
 
 function MessageDetails({
   message,
-  inbox,
   requests,
   notices,
   mediaAddress,
@@ -120,7 +114,6 @@ function MessageDetails({
   onClose,
 }: {
   readonly message: OpenMessage;
-  readonly inbox: ReadInbox;
   readonly requests: MessageRequests;
   readonly notices: ReactNode;
   readonly mediaAddress: (mediaId: string) => string | null;
@@ -132,26 +125,7 @@ function MessageDetails({
 }) {
   const { t, locale } = useLocale();
   const [hiding, setHiding] = useState(false);
-  /** A copy that waits for the player, since it would be less protected than the message. */
-  const [waitingCopy, setWaitingCopy] = useState<SirenAction | null>(null);
-  const client = useDeviceApiClient();
-  const lessProtected = useLessProtectedCopy(
-    client,
-    message.href,
-    message.lessProtectedCopy,
-    inbox,
-  );
-  const copies = useStorageCopies(requests.copy, isLostAccess);
-
-  async function saveCopy(action: SirenAction) {
-    const next = await copies.check(lessProtected);
-    if (next === 'ask') {
-      setWaitingCopy(action);
-    } else if (next === 'save') {
-      await copies.save(action);
-    }
-  }
-
+  const copies = useStorageCopies(message.href, requests.copy, isLostAccess);
   const [sentBefore, sentAfter = ''] = t('messages.sentAt').split('{0}');
   return (
     <TitledPanel title={message.title} className="mailbox-panel mailbox-message">
@@ -183,7 +157,7 @@ function MessageDetails({
                   <HudButton
                     aria-label={`${t('storage.saveToStorage')}: ${attachment.title}`}
                     disabled={copies.saving}
-                    onClick={() => void saveCopy(attachment.save)}
+                    onClick={() => void copies.save(attachment.save)}
                   >
                     {t('storage.saveToStorage')}
                   </HudButton>
@@ -204,7 +178,7 @@ function MessageDetails({
             <HudButton onClick={() => onAddSender(message)}>{t('mailbox.addToContacts')}</HudButton>
           </>
         )}
-        <HudButton disabled={copies.saving} onClick={() => void saveCopy(message.save)}>
+        <HudButton disabled={copies.saving} onClick={() => void copies.save(message.save)}>
           {t('storage.saveToStorage')}
         </HudButton>
         <HudButton onClick={() => setHiding(true)}>{t('mailbox.hide')}</HudButton>
@@ -225,17 +199,7 @@ function MessageDetails({
           onCancel={() => setHiding(false)}
         />
       </FrontLayer>
-      <LessProtectedCopyQuestion
-        open={waitingCopy !== null}
-        copy={lessProtected.copy}
-        onSave={() => {
-          if (waitingCopy !== null) {
-            setWaitingCopy(null);
-            void copies.save(waitingCopy);
-          }
-        }}
-        onCancel={() => setWaitingCopy(null)}
-      />
+      <LessProtectedCopyQuestion copies={copies} />
     </TitledPanel>
   );
 }

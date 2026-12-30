@@ -172,7 +172,7 @@ public sealed class MessageAttachmentTests(AdministratorAuthenticationFactory fa
         var vex = await storage.OwnerAsync("Vex");
         var sent = await SendToVexAsync(kira);
 
-        var saved = await Mailbox.SaveToStorageAsync(Owner(vex), Guid.NewGuid(), MailboxView.Inbox, sent, null, Token);
+        var saved = await Mailbox.SaveToStorageAsync(Owner(vex), Guid.NewGuid(), MailboxView.Inbox, sent, null, false, Token);
 
         var read = (await storage.Storages.GetFileAsync(vex, saved.Value!.ItemId, Token)).Value!;
         Assert.Equal(("Supply run", null, "Meet at the dock."), (read.File.Title, read.File.ParentFolderId, read.Body));
@@ -189,7 +189,7 @@ public sealed class MessageAttachmentTests(AdministratorAuthenticationFactory fa
         var attachment = Assert.Single((await StoredAsync(sent)).AttachmentList);
 
         var saved = await Mailbox.SaveToStorageAsync(Owner(vex), Guid.NewGuid(), MailboxView.Inbox, sent,
-            attachment.AttachmentId, Token);
+            attachment.AttachmentId, false, Token);
 
         var stored = Assert.Single((await storage.StoredAsync(vex))!.Files);
         Assert.Equal(("Dock plan", "Pier *four*.", new StorageCopySource(StorageCopySourceKind.Attachment, attachment.AttachmentId)),
@@ -205,8 +205,8 @@ public sealed class MessageAttachmentTests(AdministratorAuthenticationFactory fa
         var sent = await SendToVexAsync(kira);
         var requestId = Guid.NewGuid();
 
-        var first = await Mailbox.SaveToStorageAsync(Owner(vex), requestId, MailboxView.Inbox, sent, null, Token);
-        var repeated = await Mailbox.SaveToStorageAsync(Owner(vex), requestId, MailboxView.Inbox, sent, null, Token);
+        var first = await Mailbox.SaveToStorageAsync(Owner(vex), requestId, MailboxView.Inbox, sent, null, false, Token);
+        var repeated = await Mailbox.SaveToStorageAsync(Owner(vex), requestId, MailboxView.Inbox, sent, null, false, Token);
 
         Assert.Equal((first.Value, 1), (repeated.Value, (await storage.StoredAsync(vex))!.Files.Length));
     }
@@ -218,7 +218,7 @@ public sealed class MessageAttachmentTests(AdministratorAuthenticationFactory fa
         await storage.OwnerAsync("Vex");
         var sent = await SendToVexAsync(kira);
 
-        var saved = await Mailbox.SaveToStorageAsync(Owner(kira), Guid.NewGuid(), MailboxView.Sent, sent, null, Token);
+        var saved = await Mailbox.SaveToStorageAsync(Owner(kira), Guid.NewGuid(), MailboxView.Sent, sent, null, false, Token);
 
         Assert.Equal(StorageOutcome.Succeeded, saved.Outcome);
     }
@@ -233,9 +233,9 @@ public sealed class MessageAttachmentTests(AdministratorAuthenticationFactory fa
 
         StorageOutcome[] outcomes =
         [
-            (await Mailbox.SaveToStorageAsync(Owner(jon), Guid.NewGuid(), MailboxView.Inbox, sent, null, Token)).Outcome,
-            (await Mailbox.SaveToStorageAsync(Owner(vex), Guid.NewGuid(), MailboxView.Sent, sent, null, Token)).Outcome,
-            (await Mailbox.SaveToStorageAsync(Owner(vex), Guid.NewGuid(), MailboxView.Inbox, sent, Guid.NewGuid(), Token)).Outcome
+            (await Mailbox.SaveToStorageAsync(Owner(jon), Guid.NewGuid(), MailboxView.Inbox, sent, null, false, Token)).Outcome,
+            (await Mailbox.SaveToStorageAsync(Owner(vex), Guid.NewGuid(), MailboxView.Sent, sent, null, false, Token)).Outcome,
+            (await Mailbox.SaveToStorageAsync(Owner(vex), Guid.NewGuid(), MailboxView.Inbox, sent, Guid.NewGuid(), false, Token)).Outcome
         ];
 
         Assert.All(outcomes, outcome => Assert.Equal(StorageOutcome.NotFound, outcome));
@@ -249,7 +249,7 @@ public sealed class MessageAttachmentTests(AdministratorAuthenticationFactory fa
         var sent = await SendToVexAsync(kira);
         await Mailbox.HideAsync(Owner(vex), Guid.NewGuid(), MailboxView.Inbox, sent, Token);
 
-        var saved = await Mailbox.SaveToStorageAsync(Owner(vex), Guid.NewGuid(), MailboxView.Inbox, sent, null, Token);
+        var saved = await Mailbox.SaveToStorageAsync(Owner(vex), Guid.NewGuid(), MailboxView.Inbox, sent, null, false, Token);
 
         Assert.Equal(StorageOutcome.NotFound, saved.Outcome);
     }

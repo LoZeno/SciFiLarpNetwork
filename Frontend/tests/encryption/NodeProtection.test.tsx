@@ -4,11 +4,11 @@ import { receivedMessage } from '../../stories/fakeApi/fakeMailbox';
 import { sampleFile, sampleFolder } from '../../stories/fakeApi/fakeStorage';
 import {
   createWorld,
+  follow,
   mailboxPagePath,
   openApp,
   openMessage,
   press,
-  requestsTo,
   settle,
   type,
   valueOf,
@@ -268,7 +268,7 @@ describe('Protection of the inbox and the Storage (SPEC-69)', () => {
       const world = await open(mailboxPagePath, {
         inboxLevel: inbox,
         storageLevel: storage,
-        messages: [receivedMessage({ encryptionLevel: message })],
+        messages: [receivedMessage({ encryptionLevel: message, isRead: true })],
       });
       await openMessage('Supply run');
       return world;
@@ -309,99 +309,74 @@ describe('Protection of the inbox and the Storage (SPEC-69)', () => {
 
     it('no longer warns once a game master protected the Storage enough', async () => {
       const world = await openSupplyRun(3, 0, 0);
-      const reads = () => requestsTo(world, 'GET', /\/inbox\/message-supply$/).length;
-      const before = reads();
       world.storage.setLevel(3);
-      act(() => world.live.signalStorageChanged());
-      await waitFor(() => expect(reads()).toBeGreaterThan(before));
-      await settle();
       await press('Save to Storage');
 
       await waitFor(() => expect(world.storage.items).toHaveLength(1));
     });
 
-    it('warns once a game master protected the inbox meanwhile', async () => {
-      const world = await openSupplyRun(0, 0, 0);
-      const reads = () => requestsTo(world, 'GET', /\/inbox\/message-supply$/).length;
-      const before = reads();
-      world.mailbox.setLevel(2);
-      act(() => world.live.signalInboxChanged());
-      await waitFor(() => expect(reads()).toBeGreaterThan(before));
-      await settle();
-      await press('Save to Storage');
-
-      expect(await screen.findByText(/level 0 instead of level 2/)).toBeTruthy();
-    });
-
-    describe('after a level changed while the server could not be reached', () => {
-      const unreachable = { status: 503, code: 'errors.requestFailed' };
-
-      async function openAndLoseTheChange() {
-        const world = await openSupplyRun(3, 0, 3);
-        const reads = () => requestsTo(world, 'GET', /\/inbox\/message-supply$/).length;
-        const before = reads();
-        world.storage.setLevel(1);
-        world.mailbox.interrupt('GET /inbox/:id', unreachable);
-        act(() => world.live.signalStorageChanged());
-        await waitFor(() => expect(reads()).toBeGreaterThan(before));
-        await settle();
-        return world;
-      }
-
-      /** Both the page and the count of new messages read the mailbox after the signal. */
-      async function openAndLoseTheInbox() {
+    describe('after a level changed and no signal arrived', () => {
+      it('warns that the inbox is now more protected', async () => {
         const world = await openSupplyRun(0, 0, 0);
-        await settle();
-        const reads = () => requestsTo(world, 'GET', /\/mailbox$/).length;
-        const before = reads();
-        world.mailbox.setLevel(5);
-        world.mailbox.interrupt('GET', unreachable).interrupt('GET', unreachable);
-        act(() => world.live.signalInboxChanged());
-        await waitFor(() => expect(reads()).toBe(before + 2));
-        await settle();
-        return world;
-      }
+        world.mailbox.setLevel(2);
+        await press('Save to Storage');
 
-      it('warns once the server answers again', async () => {
-        await openAndLoseTheChange();
+        expect(await screen.findByText(/level 0 instead of level 2/)).toBeTruthy();
+      });
+
+      it('warns that the Storage is now less protected', async () => {
+        const world = await openSupplyRun(3, 0, 3);
+        world.storage.setLevel(1);
         await press('Save to Storage');
 
         expect(await screen.findByText(/level 1 instead of level 3/)).toBeTruthy();
       });
 
       it('saves nothing before the player confirms', async () => {
-        const world = await openAndLoseTheChange();
+        const world = await openSupplyRun(0, 0, 0);
+        world.mailbox.setLevel(2);
         await press('Save to Storage');
         await screen.findByRole('button', { name: 'Save anyway' });
 
         expect(world.storage.items).toEqual([]);
       });
 
-      it('saves nothing while the server still cannot be reached', async () => {
-        const world = await openAndLoseTheChange();
-        world.mailbox.interrupt('GET /inbox/:id', unreachable);
+      it('saves nothing while the message cannot be read again', async () => {
+        const world = await openSupplyRun(0, 0, 0);
+        world.mailbox.setLevel(2);
+        world.mailbox.interrupt('GET /inbox/:id', { status: 503, code: 'errors.requestFailed' });
         await press('Save to Storage');
         await screen.findByText('The request could not be completed.');
 
         expect(world.storage.items).toEqual([]);
       });
+    });
 
-      it('warns when only the change of the inbox was lost', async () => {
-        const world = await openAndLoseTheInbox();
-        await press('Save to Storage');
-        await screen.findByText(/level 0 instead of level 5/);
+    it('warns when the inbox was protected while the message was loading', async () => {
+      const world = await open(mailboxPagePath, { messages: [receivedMessage({ isRead: true })] });
+      const answer = world.mailbox.holdAnswer('GET /inbox/:id');
+      await follow(/Supply run/);
+      await settle();
+      world.mailbox.setLevel(2);
+      act(() => world.live.signalInboxChanged());
+      await settle();
+      answer();
+      await press('Save to Storage');
 
-        expect(world.storage.items).toEqual([]);
-      });
+      expect(await screen.findByText(/level 0 instead of level 2/)).toBeTruthy();
+    });
 
-      it('saves nothing when neither the inbox nor the message can be read', async () => {
-        const world = await openAndLoseTheInbox();
-        world.mailbox.interrupt('GET /inbox/:id', unreachable);
-        await press('Save to Storage');
-        await screen.findByText('The request could not be completed.');
+    it('makes one copy when the answer to Save anyway was lost', async () => {
+      const world = await openSupplyRun(3, 0, 0);
+      await press('Save to Storage');
+      await screen.findByRole('button', { name: 'Save anyway' });
+      world.mailbox.interrupt('POST /inbox/:id/saved-copies', 'answerLost');
+      await press('Save anyway');
+      await screen.findByText('The request could not be completed.');
+      await press('Save to Storage');
+      await screen.findByText('A copy was saved at the top of your Storage.');
 
-        expect(world.storage.items).toEqual([]);
-      });
+      expect(world.storage.items).toHaveLength(1);
     });
   });
 });

@@ -392,7 +392,6 @@ function OpenMailbox({
           <MessageView
             key={`${place.view} ${place.messageId}`}
             href={messageHref(last, place.view, place.messageId)}
-            inbox={{ level: last.protectionLevel, isUpToDate: mailbox.load.state === 'loaded' }}
             requests={{ hide: hide.requests, copy: copy.requests }}
             notices={notices}
             mediaAddress={mediaAddress}

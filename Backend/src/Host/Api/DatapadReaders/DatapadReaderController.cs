@@ -82,7 +82,8 @@ public sealed class DatapadReaderController(
         [FromBody] DatapadFileSaveRequest request,
         CancellationToken cancellationToken)
     {
-        var result = await datapads.SaveToStorageAsync(Reader, openingId, fileId, request.RequestId, cancellationToken);
+        var result = await datapads.SaveToStorageAsync(Reader, openingId, fileId, request.RequestId,
+            request.AcceptsLessProtectedCopy, cancellationToken);
         var storage = new StorageResources(text, Request.PathBase);
         return result.Value is { } saved
             ? Created(storage.FilePath(saved.ItemId), storage.Saved(saved, isFolder: false))

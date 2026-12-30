@@ -74,7 +74,7 @@ internal sealed class DatapadReaderService(
     }
 
     public async Task<StorageResult<SavedStorageItem>> SaveToStorageAsync(DatapadReader reader, Guid openingId,
-        Guid fileId, Guid requestId, CancellationToken cancellationToken = default)
+        Guid fileId, Guid requestId, bool acceptsLessProtectedCopy, CancellationToken cancellationToken = default)
     {
         if (await FindOpenedAsync(reader, openingId, cancellationToken) is not { } access)
         {
@@ -83,7 +83,9 @@ internal sealed class DatapadReaderService(
 
         return access.FindReadableFile(fileId) is { } file
             ? await copies.CopyAsync(new StorageOwner(reader.CharacterId, reader.NetworkId), requestId,
-                new StorageCopy(file.Title, WithoutLostMedia(file), new StorageCopySource(StorageCopySourceKind.DatapadFile, file.Id)),
+                new StorageCopy(file.Title, WithoutLostMedia(file),
+                    new StorageCopySource(StorageCopySourceKind.DatapadFile, file.Id),
+                    acceptsLessProtectedCopy ? 0 : access.Find(file.Id)!.EffectiveLevel),
                 cancellationToken)
             : new StorageResult<SavedStorageItem>(StorageOutcome.NotFound, null);
     }

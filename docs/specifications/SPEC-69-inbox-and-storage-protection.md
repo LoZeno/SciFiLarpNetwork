@@ -52,7 +52,7 @@ Approved with the user on 2026-12-26.
 - A game master's change of a Storage's level is checked only against other changes of that level. A player who edits a file meanwhile does not make it out of date.
 - The level of an inbox is saved with the character. When a player encrypts the inbox while a game master has the character's dialog open, saving the dialog says that the character changed, and loads it again.
 - Readers cannot open the character dialog, so they see the level of each inbox under the character's name in the character list.
-- The server says whether a copy would be less protected, and with which levels. The web client reads it again when a level changes. When that fails, or the inbox itself could not be read again, it asks once more before it saves a copy, and saves nothing without an answer.
+- The server decides whether a copy would be less protected, at the moment it is saved. It refuses such a copy and saves nothing, until the request says that the player accepts it. So a level that changed while the web client did not notice can never skip the warning. After a refusal the client reads the message or file again for the levels to show, and asks.
 
 ## Acceptance criteria
 

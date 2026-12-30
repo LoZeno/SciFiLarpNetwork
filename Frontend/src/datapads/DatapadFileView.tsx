@@ -8,7 +8,6 @@ import { HudButton } from '../hud/HudButton';
 import { TitledPanel } from '../hud/TitledPanel';
 import { useLocale } from '../i18n/LocaleProvider';
 import { LoadFailure } from '../networks/PlayerShell';
-import { useLessProtectedCopy } from '../storage/lessProtectedCopy';
 import { LessProtectedCopyQuestion } from '../storage/LessProtectedCopyQuestion';
 import { storageMediaAddress } from '../storage/storage';
 import { StorageCopyNotice, useStorageCopies } from '../storage/storageCopies';
@@ -84,22 +83,9 @@ function FileDetails({
 }) {
   const { t } = useLocale();
   const client = useDeviceApiClient();
-  const copies = useStorageCopies(requests, isHandled);
-  const lessProtected = useLessProtectedCopy(client, file.href, file.lessProtectedCopy);
-  const [askingToSave, setAskingToSave] = useState(false);
+  const copies = useStorageCopies(file.href, requests, isHandled);
   const [askingToDelete, setAskingToDelete] = useState(false);
-  // The file, not its address: opened again with the code, it is still the same copy to make.
-  const save = () => void copies.save(file.save, file.fileId);
   const { markDecoded } = file;
-
-  async function saveUnlessLessProtected() {
-    const next = await copies.check(lessProtected);
-    if (next === 'ask') {
-      setAskingToSave(true);
-    } else if (next === 'save') {
-      save();
-    }
-  }
 
   useEffect(() => {
     if (markDecoded !== null) {
@@ -122,7 +108,8 @@ function FileDetails({
         <HudButton
           variant="main"
           disabled={copies.saving}
-          onClick={() => void saveUnlessLessProtected()}
+          // The file, not its address: opened again with the code, it is still the same copy to make.
+          onClick={() => void copies.save(file.save, file.fileId)}
         >
           {t('storage.saveToStorage')}
         </HudButton>
@@ -134,15 +121,7 @@ function FileDetails({
         <HudButton onClick={onClose}>{t('common.close')}</HudButton>
         {copies.saving && <LoadingSign />}
       </div>
-      <LessProtectedCopyQuestion
-        open={askingToSave}
-        copy={lessProtected.copy}
-        onSave={() => {
-          setAskingToSave(false);
-          save();
-        }}
-        onCancel={() => setAskingToSave(false)}
-      />
+      <LessProtectedCopyQuestion copies={copies} />
       {file.remove !== null && (
         <DatapadItemDeletion
           open={askingToDelete}

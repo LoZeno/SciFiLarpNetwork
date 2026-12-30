@@ -69,7 +69,8 @@ public sealed class DatapadHackingApiTests(AdministratorAuthenticationFactory fa
         var datapad = await _data.DatapadAsync(1);
         var kira = await _data.HackerOfAsync(datapad);
 
-        using var response = await _data.Reader.SaveAsync(kira, await _data.Reader.OpeningIdAsync(kira), datapad.FileId);
+        using var response = await _data.Reader.SaveAsync(kira, await _data.Reader.OpeningIdAsync(kira), datapad.FileId,
+            acceptsLessProtectedCopy: true);
 
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
     }
@@ -369,7 +370,7 @@ public sealed class DatapadHackingApiTests(AdministratorAuthenticationFactory fa
         var address = DatapadReaderTestData.FilePath(await _data.Reader.OpeningIdAsync(kira), datapad.FileId) + path;
 
         using var response = await _data.Characters.SendAsync(kira, HttpMethod.Parse(method), address,
-            method == "POST" ? new { requestId = Guid.NewGuid() } : null);
+            method == "POST" ? new { requestId = Guid.NewGuid(), acceptsLessProtectedCopy = false } : null);
 
         Assert.Equal(NotFound, await ErrorAsync(response));
     }

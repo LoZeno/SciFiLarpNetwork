@@ -63,7 +63,7 @@ internal sealed class StorageTestData(AdministratorAuthenticationFactory factory
         Saved(await Copies.CopyAsync(owner, Guid.NewGuid(), Copy(title, body), Token));
 
     public static StorageCopy Copy(string title = "Supply run", string body = "Meet at the dock.") =>
-        new(title, body, new StorageCopySource(StorageCopySourceKind.Message, Guid.NewGuid()));
+        new(title, body, new StorageCopySource(StorageCopySourceKind.Message, Guid.NewGuid()), LowestStorageLevel: 0);
 
     public async Task<StorageDetails> TreeAsync(StorageOwner owner) => (await Storages.GetStorageAsync(owner, Token)).Value!;
 
