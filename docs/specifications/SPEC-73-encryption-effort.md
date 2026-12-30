@@ -22,7 +22,7 @@ Items marked **(user)** were decided with the user on 2026-12-30. Items marked *
 
 - **(user)** An item pays for the **levels it gains**: the new level minus its effective level now, the highest level on its path. An item already at the new level or above pays nothing.
 - One file or message takes `encryptionSecondsPerLevel × levels gained`.
-- **(user)** A folder, inbox, Storage or datapad takes the sum of the times of all the files or messages in it, at any depth, multiplied once by the **group factor**, 50 % by default. Folders themselves add nothing, so nesting them gives no second discount.
+- **(user)** A folder, inbox, Storage or datapad takes the sum of the times of all the files or messages in it, at any depth, multiplied once by the **group factor**, 50 % by default. The whole tree is walked, down to the last subfolder: a folder with two subfolders of 3 files each counts 6 files. Folders themselves add nothing, so nesting them gives no second discount.
 - **(user)** A folder never takes less than one file would. An empty folder can be encrypted, at that price.
 - **(user)** A whole inbox, Storage or datapad counts as at least 10 items, each gaining the levels the whole gains.
 - **(user)** The time of a folder or a whole is at most the **longest time**, 15 minutes by default. The limit can be turned off. It never shortens a single file or message.
@@ -51,6 +51,7 @@ Test vectors, with the default settings and everything at level 0 at first:
 | Empty folder | 3 | 1:30 |
 | Folder with 1 file | 3 | 1:30 |
 | Folder with 3 files | 3 | 2:15 |
+| Folder with 2 subfolders of 3 files each (6 files) | 3 | 4:30 |
 | Folder with 10 files, in 1 or in 5 nested folders | 4 | 10:00 |
 | Folder with 100 files | 1 | 15:00 (25:00 with no limit) |
 | Empty inbox, Storage or datapad | 4 | 10:00 |
