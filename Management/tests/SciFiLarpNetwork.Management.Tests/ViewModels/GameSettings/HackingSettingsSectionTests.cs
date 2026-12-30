@@ -46,7 +46,7 @@ public sealed class HackingSettingsSectionTests
     [InlineData("it", "longestEncryptionMinutes",
         "Usato solo se il tempo di cifratura è limitato. Un singolo file o messaggio può richiedere di più.")]
     [InlineData("it", "encryptionMinimumItems",
-        "Una casella, uno Storage o un datapad intero conta almeno come questo numero di file, anche se è vuoto.")]
+        "Una casella, un Archivio o un datapad intero conta almeno come questo numero di file, anche se è vuoto.")]
     [InlineData("en", KeystrokeCap, null)]
     public async Task SettingThatNeedsItIsExplained(string locale, string setting, string? hint)
     {
