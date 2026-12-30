@@ -22,6 +22,15 @@ public sealed record EncryptionGame(HackingSettings Settings, EncryptionScope Sc
     public bool IsOutgrownBy(EncryptionScope scope, int lowestLevel, int highestLevel) =>
         Levels(lowestLevel, highestLevel).Any(level => IsOutgrownBy(scope, level));
 
+    /// <summary>
+    /// Whether playing anew for <paramref name="scope"/> takes less than the rest of this game, whichever level is chosen.
+    /// </summary>
+    public bool IsLongerThanAnewFor(EncryptionScope scope, TimeSpan played, int lowestLevel, int highestLevel)
+    {
+        var anew = this with { Scope = scope };
+        return Levels(lowestLevel, highestLevel).All(level => anew.Seconds(level) < Seconds(level) - played.TotalSeconds);
+    }
+
     private IEnumerable<int> Levels(int lowestLevel, int highestLevel)
     {
         var lowest = Math.Max(lowestLevel, OnlyLevel ?? lowestLevel);

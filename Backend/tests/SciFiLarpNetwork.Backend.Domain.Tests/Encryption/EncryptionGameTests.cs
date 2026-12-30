@@ -43,5 +43,13 @@ public sealed class EncryptionGameTests
         Assert.Equal(isOutgrown, game.IsOutgrownBy(FolderWith(4), lowest, highest));
     }
 
+    [Theory]
+    [InlineData(0, 2, 2, true)]
+    [InlineData(29, 2, 2, true)]
+    [InlineData(30, 2, 2, false)]
+    [InlineData(20, 1, 2, false)]
+    public void PlayingAnewIsShorterOnlyWhenItIsAtEveryLevel(int playedSeconds, int lowest, int highest, bool isShorter) =>
+        Assert.Equal(isShorter, ThreeFiles.IsLongerThanAnewFor(FolderWith(2), TimeSpan.FromSeconds(playedSeconds), lowest, highest));
+
     private static EncryptionScope FolderWith(int files) => EncryptionScope.Folder(0, Enumerable.Repeat(0, files));
 }

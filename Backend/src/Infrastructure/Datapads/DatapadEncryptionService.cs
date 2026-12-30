@@ -70,8 +70,8 @@ internal sealed class DatapadEncryptionService(
                     DatapadEncryptionGames.GameId(streamId, started.Version), cancellationToken));
             }
 
-            var outgrown = await session.LoadAsync<DatapadEncryptionGameDocument>(streamId, cancellationToken);
-            var streamVersion = (outgrown?.Version ?? 0) + 1;
+            var replaced = await session.LoadAsync<DatapadEncryptionGameDocument>(streamId, cancellationToken);
+            var streamVersion = (replaced?.Version ?? 0) + 1;
             session.Events.Append(streamId, streamVersion, new DatapadEncryptionStarted(streamId, offered.DatapadId,
                 itemId, reader.CharacterId, offered.Game, timeProvider.GetUtcNow()));
             if (await session.TrySaveFirstAsync(cancellationToken))
@@ -84,14 +84,27 @@ internal sealed class DatapadEncryptionService(
         return Failure<DatapadEncryptionLevels>(DatapadReaderOutcome.ConcurrentChange);
     }
 
-    /// <returns>The game the character can go on with, or <see langword="null"/> when there is none or it was outgrown.</returns>
+    /// <returns>
+    /// The game the character can go on with, or <see langword="null"/> when there is none, it was outgrown, or a new one is
+    /// over sooner.
+    /// </returns>
     private async Task<DatapadEncryptionGameDocument?> FindStartedAsync(IQuerySession session, DatapadReader reader,
-        Guid streamId, OfferedDatapadEncryption offered, CancellationToken cancellationToken) =>
-        await session.LoadAsync<DatapadEncryptionGameDocument>(streamId, cancellationToken) is { } started
-        && !started.Game.IsOutgrownBy(offered.Game.Scope, offered.Item.EffectiveLevel + 1,
-            await OwnLevelAsync(reader, cancellationToken))
-            ? started
-            : null;
+        Guid streamId, OfferedDatapadEncryption offered, CancellationToken cancellationToken)
+    {
+        if (await session.LoadAsync<DatapadEncryptionGameDocument>(streamId, cancellationToken) is not { } started)
+        {
+            return null;
+        }
+
+        var scope = offered.Game.Scope;
+        var lowestLevel = offered.Item.EffectiveLevel + 1;
+        var ownLevel = await OwnLevelAsync(reader, cancellationToken);
+        var played = timeProvider.GetUtcNow() - started.StartedAtUtc;
+        return started.Game.IsOutgrownBy(scope, lowestLevel, ownLevel)
+            || started.Game.IsLongerThanAnewFor(scope, played, lowestLevel, ownLevel)
+                ? null
+                : started;
+    }
 
     /// <summary>The open item, and the game that encrypting it now would start.</summary>
     private async Task<DatapadReaderResult<OfferedDatapadEncryption>> OfferedAsync(IQuerySession session,

@@ -14,7 +14,7 @@ public interface IDatapadEncryptionService
 
     /// <summary>
     /// Starts the encryption game of an item, whose terms and time count from then on (SPEC-73). Starting it again goes on with
-    /// the same game, unless the item changed or holds more by then.
+    /// the same game, unless the item changed or holds more by then, or holds so much less that a new game is over sooner.
     /// </summary>
     Task<DatapadReaderResult<DatapadEncryptionLevels>> StartAsync(DatapadReader reader, Guid openingId, Guid itemId,
         long version, CancellationToken cancellationToken = default);

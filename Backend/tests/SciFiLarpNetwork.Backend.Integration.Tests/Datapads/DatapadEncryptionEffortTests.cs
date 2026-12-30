@@ -170,6 +170,50 @@ public sealed class DatapadEncryptionEffortTests(AdministratorAuthenticationFact
     }
 
     [Fact]
+    public async Task GameStartedAnewAfterTheFolderShrankTakesLessTime()
+    {
+        var datapad = await _data.DatapadAsync();
+        await _data.AddFilesAsync(datapad, 3);
+        var vex = await _data.HelperAsync();
+        var offered = await _data.LevelsAsync(vex, datapad.FolderId);
+        await _data.Hacking.RemoveFilesAsync(datapad, level: 0);
+
+        using var again = await _data.StartAsync(vex, offered.Path, offered.Version!.Value);
+
+        Assert.Equal(120, DatapadEncryptionTestData.Choices(await ReadAsync(again))[4]);
+    }
+
+    [Fact]
+    public async Task GameGoesOnAfterTheFolderShrankWhenANewOneWouldTakeLonger()
+    {
+        var datapad = await _data.DatapadAsync();
+        await _data.AddFilesAsync(datapad, 3);
+        var vex = await _data.HelperAsync();
+        var offered = await _data.ShownLevelsAsync(vex, datapad.FolderId);
+        using var first = await _data.StartAsync(vex, offered.Path, offered.Version!.Value);
+        factory.Clock.Advance(TimeSpan.FromSeconds(200));
+        await _data.Hacking.RemoveFilesAsync(datapad, level: 0);
+
+        using var again = await _data.StartAsync(vex, offered.Path, offered.Version!.Value);
+
+        Assert.Equal(await GameIdAsync(first), await GameIdAsync(again));
+    }
+
+    [Fact]
+    public async Task LowerSettingsDoNotStartAGameAnew()
+    {
+        var datapad = await _data.DatapadAsync();
+        var vex = await _data.HelperAsync();
+        var offered = await _data.ShownLevelsAsync(vex, datapad.FolderId);
+        using var first = await _data.StartAsync(vex, offered.Path, offered.Version!.Value);
+        await _data.Hacking.Challenges.SaveSettingsAsync(HackingSettings.Default with { EncryptionSecondsPerLevel = 1 });
+
+        using var again = await _data.StartAsync(vex, offered.Path, offered.Version!.Value);
+
+        Assert.Equal(await GameIdAsync(first), await GameIdAsync(again));
+    }
+
+    [Fact]
     public async Task ChangedSettingsNeverChangeAGameThatStarted()
     {
         var datapad = await _data.DatapadAsync();
