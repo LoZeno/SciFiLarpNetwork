@@ -6,7 +6,7 @@ namespace SciFiLarpNetwork.Backend.Infrastructure.Storages.StorageDocuments;
 /// <summary>
 /// A character's Storage on one network, with its current folders and files. Of a removed folder or file only the
 /// identifier is kept, for the latest <see cref="StorageRules.RemovedIdsKept"/> of each, since the event stream already
-/// holds its history.
+/// holds its history. A removed folder also stays in <see cref="LevelChanges"/>.
 /// </summary>
 /// <param name="Id">The stream, made from the character and the network (see <c>StorageRules.StreamId</c>).</param>
 /// <param name="StorageId">The Storage's own random identifier.</param>
@@ -39,8 +39,8 @@ public sealed record StorageDocument(
     public long LevelRaisedVersion { get; init; }
 
     /// <summary>
-    /// Every change that can open or close a lock, oldest first. Read it with <see cref="StorageLevelHistory"/>: documents
-    /// stored before WEBFORM-11 have none.
+    /// Every change that can open or close a lock, oldest first, without those of removed files. Read it with
+    /// <see cref="StorageLevelHistory"/>: documents stored before WEBFORM-11 have none.
     /// </summary>
     public ContentLevelChange[] LevelChanges { get; init; } = [];
 

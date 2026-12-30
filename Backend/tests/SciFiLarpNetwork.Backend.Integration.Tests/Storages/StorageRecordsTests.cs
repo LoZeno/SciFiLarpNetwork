@@ -61,6 +61,18 @@ public sealed class StorageRecordsTests(AdministratorAuthenticationFactory facto
     }
 
     [Fact]
+    public async Task RemovedFileLeavesNoLevelChanges()
+    {
+        var owner = await data.OwnerAsync();
+        await data.FolderAsync(owner);
+        var before = (await data.StoredAsync(owner))!.LevelChanges;
+        var file = await data.FileAsync(owner);
+        await data.Commands.RemoveAsync(owner, StorageAction.RemoveFile, Guid.NewGuid(), file.ItemId, file.Version, Token);
+
+        Assert.Equal(before, (await data.StoredAsync(owner))!.LevelChanges);
+    }
+
+    [Fact]
     public async Task SavedRequestsHoldNoTitleOrBody()
     {
         var owner = await data.OwnerAsync();
