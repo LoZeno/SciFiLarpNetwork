@@ -157,6 +157,9 @@ The current backend exposes only API discovery roots, so the shell displays the 
 - `useHackingSession` reads the session every 30 seconds, also in the background, because the server ends it after 2 minutes of silence. A lost request changes nothing on the page and is repeated after 5 seconds, because browsers slow the regular reads of a hidden tab down to one a minute.
 - A closed connection shows “The connection was closed.” with a link to the sign-in screen. The page never opens that screen by itself, because that would sign out a character who signed in on the device meanwhile, in another tab.
 - **Leave** goes through `useLeave`, so it asks during a challenge and with unsaved text. A form or a challenge inside the breach needs nothing more than `useUnsavedText` or `HackingChallengeLayer`.
+- The query of the address keeps the place among the nodes: `page`, `search`, `node` for the open one, and `view=sent` for its sent messages. So a reload and the browser's Back button work ([WEBFORM-16](../specifications/legacy-features/webforms/WEBFORM-16-network-account-list.md)). A new hacking session starts without it.
+- `NodeChallenge` plays for a protected node from above the page, so its panel stays in front while the open node comes in behind it. It goes to the node only after the game has ended, because a running game stops every navigation.
+- `BreachNodes` reads the list again when the hacker comes back to it, after each challenge, and when a wait is over.
 - `BreachedNetworkPage` holds the places inside the breach. Give each request `isLostAccess`, which closes the page when the connection is over.
 - Tests and stories use `FakeBreaches`, and `BreachTestPlace` for a challenge and a form inside the breach.
 
