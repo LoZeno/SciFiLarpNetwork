@@ -318,6 +318,42 @@ describe('Encrypt a datapad (SPEC-67)', () => {
       expect(second).toEqual(first);
     });
 
+    describe.each([
+      'errors.encryptionTooEarly',
+      'errors.encryptionContentGrew',
+      'errors.concurrentChange',
+    ])('refused with %s', (code) => {
+      async function refusedOnce() {
+        const world = await openedPage();
+        world.datapads.interrupt('POST /to-encrypt/:id/items/:id/encryption', {
+          status: 409,
+          code,
+        });
+        await encrypt('Day one');
+        await screen.findByRole('button', { name: 'Try again' });
+        return world;
+      }
+
+      it('sends the same request again', async () => {
+        const { requests } = await refusedOnce();
+        await press('Try again');
+        await screen.findByText(words.en.encrypted);
+        const [first, second] = sentEncryptions(requests);
+
+        expect(second).toEqual(first);
+      });
+
+      it('needs no new minigame after the panel was closed', async () => {
+        await refusedOnce();
+        await press('Close');
+        await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+        await choose('Day one');
+        await press(words.en.start);
+
+        expect(await screen.findByText(words.en.encrypted)).toBeTruthy();
+      });
+    });
+
     it.each(['en', 'it'] as const)('says in %s when the item changed meanwhile', async (locale) => {
       const { datapads } = await openedPage({ locale });
       await choose('Day one', locale);

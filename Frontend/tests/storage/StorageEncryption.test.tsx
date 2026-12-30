@@ -279,6 +279,22 @@ describe('Encrypting personal files (WEBFORM-08, WEBFORM-22)', () => {
       expect(await screen.findByText('K7M2Q1')).toBeTruthy();
     });
 
+    it('is not cancelled when it is closed again before it could be read', async () => {
+      const { encryption } = await encryptMemo();
+      encryption.startLast();
+      await pass(encryptionCheckIntervalMs);
+      await closePopOver();
+      const goOn = await screen.findByRole('button', { name: 'Continue: Memo' });
+      const release = encryption.holdAnswer('GET /encryption-requests/:id');
+      fireEvent.click(goOn);
+      await screen.findByRole('heading', { name: 'Encrypt: Memo' });
+      await closePopOver();
+      release();
+      await pass(100);
+
+      expect(encryption.requests[0]?.state).toBe('open');
+    });
+
     it('can be confirmed after it was gone on with', async () => {
       const { storage, encryption } = await encryptMemo();
       encryption.startLast();
@@ -746,8 +762,13 @@ describe('Encrypting personal files (WEBFORM-08, WEBFORM-22)', () => {
     });
 
     describe('of a new file written for an encrypted folder', () => {
-      async function writeInFolder(options: FakeEncryptionOptions = {}) {
-        const world = openPage([lockedFolder], options);
+      const vault = sampleFolder({ itemId: 'folder-vault', name: 'Vault', encryptionLevel: 3 });
+
+      async function writeInFolder(
+        options: FakeEncryptionOptions = {},
+        folders: readonly FakeStorageItem[] = [lockedFolder],
+      ) {
+        const world = openPage(folders, options);
         await press('New file');
         fireEvent.change(await screen.findByLabelText('Title', { selector: 'input' }), {
           target: { value: 'Plans' },
@@ -759,6 +780,76 @@ describe('Encrypting personal files (WEBFORM-08, WEBFORM-22)', () => {
         await press('Save');
         return world;
       }
+
+      function closePopOver() {
+        fireEvent.click(
+          within(screen.getAllByRole('dialog').at(-1)!).getByRole('button', { name: 'Close' }),
+        );
+      }
+
+      async function moveTo(folderId: string) {
+        await press('Move file');
+        fireEvent.change(await screen.findByRole('combobox'), { target: { value: folderId } });
+        await press('Move');
+      }
+
+      /** Gives the first request up, then asks for the encryption that moves the file into another folder. */
+      async function chooseVault() {
+        const world = await writeInFolder({}, [lockedFolder, vault]);
+        await screen.findByText('K7M2Q1');
+        closePopOver();
+        await moveTo('folder-vault');
+        await press('Encrypt and move');
+        await screen.findByText('K7M2Q2');
+        return world;
+      }
+
+      async function cancelAnEdit() {
+        await press('Edit file');
+        await press('Cancel');
+        await screen.findByRole('button', { name: 'Move file' });
+        await pass(100);
+      }
+
+      it('can go into another encrypted folder instead', async () => {
+        const { storage, encryption } = await chooseVault();
+        encryption.approveLast(3);
+        await pass(encryptionCheckIntervalMs);
+        await press('Confirm and move');
+
+        await waitFor(() =>
+          expect(itemNamed(storage, 'Plans')?.parentFolderId).toBe('folder-vault'),
+        );
+      });
+
+      it('leaves a helper at work when an edit is cancelled', async () => {
+        const { encryption } = await chooseVault();
+        encryption.startLast();
+        await pass(encryptionCheckIntervalMs);
+        closePopOver();
+        await cancelAnEdit();
+
+        expect(encryption.requests[1]?.state).toBe('open');
+      });
+
+      it('does not ask again by itself when an edit is cancelled', async () => {
+        const { encryption } = await writeInFolder();
+        await screen.findByText('K7M2Q1');
+        closePopOver();
+        await cancelAnEdit();
+
+        expect(encryption.requests).toHaveLength(1);
+      });
+
+      it('asks for nothing when it is moved to the top from a folder that took it', async () => {
+        const { storage, encryption } = await writeInFolder({}, [sampleFolder()]);
+        await moveTo('');
+        await waitFor(() => expect(itemNamed(storage, 'Plans')?.parentFolderId).toBeNull());
+        await screen.findByRole('button', { name: 'Move file' });
+        await pass(100);
+
+        expect(encryption.requests).toEqual([]);
+      });
 
       it('says that it is in the top folder', async () => {
         await writeInFolder();

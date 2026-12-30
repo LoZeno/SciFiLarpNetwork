@@ -12,11 +12,16 @@ import { errorCodeOf } from '../networks/useDeviceNetworks';
 import { encryptionKeys, type EncryptionGame } from './encryptionGame';
 import { forgetProgress, readProgress, saveProgress } from './savedProgress';
 
-const tooEarlyCode = 'errors.encryptionTooEarly';
+/** After these the server still accepts the same game: later, or once the files added meanwhile are taken out. */
+const passingRefusals: readonly string[] = [
+  'errors.encryptionTooEarly',
+  'errors.encryptionContentGrew',
+  'errors.concurrentChange',
+];
 
 /** Where the level is on its way to the server, once every key is pressed. */
 type Approval =
-  | { readonly state: 'notSent' | 'sending' | 'unanswered' | 'tooEarly' | 'accepted' }
+  | { readonly state: 'notSent' | 'sending' | 'unanswered' | 'accepted' }
   | { readonly state: 'refused'; readonly code: string };
 
 /**
@@ -74,10 +79,10 @@ export function EncryptionMinigame({
       if (isLostAccess(code)) {
         return;
       }
-      if (code === tooEarlyCode) {
-        setApproval({ state: 'tooEarly' });
-      } else if (isRefusal(error)) {
-        forgetProgress(game);
+      if (isRefusal(error)) {
+        if (!passingRefusals.includes(code)) {
+          forgetProgress(game);
+        }
         setApproval({ state: 'refused', code });
         onAnswered?.();
       } else {
@@ -142,17 +147,16 @@ export function EncryptionMinigame({
           <LoadingSign />
         </>
       )}
-      {(approval.state === 'unanswered' || approval.state === 'tooEarly') && (
+      {(approval.state === 'unanswered' || approval.state === 'refused') && (
         <StatusMessage kind="error">
-          <p>{t(approval.state === 'tooEarly' ? tooEarlyCode : 'encryption.noAnswer')}</p>
-          <HudButton variant="main" onClick={() => void sendLevel()}>
-            {t('encryption.tryAgain')}
-          </HudButton>
-        </StatusMessage>
-      )}
-      {approval.state === 'refused' && (
-        <StatusMessage kind="error">
-          <p>{t(refusalText(approval.code))}</p>
+          <p>
+            {t(approval.state === 'refused' ? refusalText(approval.code) : 'encryption.noAnswer')}
+          </p>
+          {(approval.state !== 'refused' || passingRefusals.includes(approval.code)) && (
+            <HudButton variant="main" onClick={() => void sendLevel()}>
+              {t('encryption.tryAgain')}
+            </HudButton>
+          )}
         </StatusMessage>
       )}
       {approval.state === 'accepted' && <EncryptionComplete />}

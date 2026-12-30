@@ -530,14 +530,17 @@ describe('Computer page (WEBFORM-22)', () => {
     expect(await screen.findByText(text)).toBeTruthy();
   });
 
-  it('can send an approval that came too early again', async () => {
-    const { encryption } = openPage();
-    encryption.interrupt(approvalRequest, { status: 409, code: 'errors.encryptionTooEarly' });
-    await openAndPlay();
-    await press('Try again');
+  it.each(['errors.encryptionTooEarly', 'errors.concurrentChange'])(
+    'can send an approval again after %s',
+    async (code) => {
+      const { encryption } = openPage();
+      encryption.interrupt(approvalRequest, { status: 409, code });
+      await openAndPlay();
+      await press('Try again');
 
-    expect(await screen.findByText('ENCRYPTED')).toBeTruthy();
-  });
+      expect(await screen.findByText('ENCRYPTED')).toBeTruthy();
+    },
+  );
 
   it('goes back to the code entry when the request is closed', async () => {
     openPage();

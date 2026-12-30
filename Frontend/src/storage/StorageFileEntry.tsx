@@ -7,16 +7,19 @@ import type { ExistingStorageItem } from './storageCommands';
 import { useStorageEncryption, type StorageEncryptionPurpose } from './StorageEncryption';
 
 /**
- * A new file that was written for an encrypted folder waits in the top folder (SPEC-73). It asks by itself for the
+ * A new file that was written for an encrypted folder waits in the top folder (SPEC-73). It asks once by itself for the
  * encryption that moves it, and again when the player wants to.
  */
 export function StorageFileEntry({
   target,
   folder,
+  asksByItself,
   onEncrypt,
 }: {
   readonly target: ExistingStorageItem;
   readonly folder: StorageFolder;
+  /** Nothing was asked for yet. */
+  readonly asksByItself: boolean;
   readonly onEncrypt: (purpose: StorageEncryptionPurpose) => void;
 }) {
   const { t } = useLocale();
@@ -25,14 +28,12 @@ export function StorageFileEntry({
   const encrypt = useRef(() => {});
   encrypt.current = () =>
     onEncrypt({ destination: { folderId: folder.folderId, name: folder.name }, intro: text });
-  const hasAsked = useRef(false);
 
   useEffect(() => {
-    if (!hasAsked.current) {
-      hasAsked.current = true;
+    if (asksByItself) {
       encrypt.current();
     }
-  }, []);
+  }, [asksByItself]);
 
   return kept === null ? (
     <StatusMessage kind="warning">

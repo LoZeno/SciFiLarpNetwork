@@ -30,6 +30,9 @@ import { StorageRemoval } from './StorageRemoval';
 
 type Mode = 'details' | 'edit' | 'move';
 
+/** Whether a new file waits at the top for the encrypted folder it was written for, and has asked for its encryption. */
+type Entry = 'waiting' | 'asked' | 'over';
+
 /** One file in a panel in front of the tree: its text, and its edit or move form while it is changed. */
 export function StorageFileView({
   href,
@@ -45,7 +48,7 @@ export function StorageFileView({
   onClose,
 }: {
   readonly href: string;
-  /** The folder a new file was written for, which takes it only once it is encrypted (SPEC-73). */
+  /** The folder a new file was written for; an encrypted one takes it only once it is encrypted (SPEC-73). */
   readonly intendedFolderId?: string | null;
   readonly storage: Storage;
   readonly destinations: readonly StorageDestination[];
@@ -64,6 +67,7 @@ export function StorageFileView({
   const [confirming, setConfirming] = useState(false);
   const [encrypting, setEncrypting] = useState<StorageEncryptionPurpose | null>(null);
   const [encrypted, setEncrypted] = useState<EncryptedStorageItem | null>(null);
+  const [entry, setEntry] = useState<Entry>(intendedFolderId === null ? 'over' : 'waiting');
   const encryptedNotice = useEncryptedNotice();
   const load = useLoad(() => loadStorageFile(client, href), attempt);
   const failedCode = load.state === 'failed' ? load.code : null;
@@ -96,6 +100,13 @@ export function StorageFileView({
   }
 
   const file = load.state === 'loaded' ? load.value : null;
+  const isInFolder = file !== null && file.parentFolderId !== null;
+  useEffect(() => {
+    if (isInFolder) {
+      setEntry('over');
+    }
+  }, [isInFolder]);
+
   const intended = storage.folders.find(({ folderId }) => folderId === intendedFolderId) ?? null;
   return (
     <div ref={box} className="front-panel">
@@ -153,8 +164,16 @@ export function StorageFileView({
               <p>{encryptedNotice(encrypted)}</p>
             </SuccessNotice>
           )}
-          {intended !== null && file.parentFolderId === null && (
-            <StorageFileEntry target={targetOf(file)} folder={intended} onEncrypt={setEncrypting} />
+          {intended !== null && entry !== 'over' && !isInFolder && (
+            <StorageFileEntry
+              target={targetOf(file)}
+              folder={intended}
+              asksByItself={entry === 'waiting'}
+              onEncrypt={(purpose) => {
+                setEntry('asked');
+                setEncrypting(purpose);
+              }}
+            />
           )}
           <div className="form-buttons">
             <HudButton variant="main" onClick={() => show('edit')}>

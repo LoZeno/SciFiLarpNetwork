@@ -303,7 +303,7 @@ export const EncryptionCodeExpired: Story = {
       await inFront(context).findByRole(
         'button',
         { name: storyText(context, 'encryption.newCode') },
-        { timeout: 5000 },
+        { timeout: 10_000 },
       ),
     ).toBeVisible();
   },

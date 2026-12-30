@@ -1,6 +1,7 @@
 import { computerRelation } from '../../src/api/siren';
 import type { EncryptedItemKind } from '../../src/encryption/encryptionRequest';
 import type { Interruption } from './fakeContacts';
+import { HeldAnswers } from './heldAnswers';
 import { errorResponse, sirenResponse } from './sirenResources';
 
 export const computerPath = '/api/v1/device/computer';
@@ -88,6 +89,7 @@ export class FakeEncryption {
   private stored: readonly FakeEncryptionRequest[];
   private readonly approvals = new Map<string, FakeEncryptionRequest>();
   private readonly interruptions = new Map<string, Interruption[]>();
+  private readonly held = new HeldAnswers();
   private readonly comparers: Compare[] = [];
 
   constructor(private readonly options: FakeEncryptionOptions = {}) {
@@ -127,6 +129,11 @@ export class FakeEncryption {
   interrupt(request: string, interruption: Interruption): this {
     this.interruptions.set(request, [...(this.interruptions.get(request) ?? []), interruption]);
     return this;
+  }
+
+  /** Carries out the next request, named as in `interrupt`, but holds its answer until the returned function is called. */
+  holdAnswer(request: string): () => void {
+    return this.held.hold(request);
   }
 
   /** A helper approves the last request on their own device. */
@@ -181,7 +188,7 @@ export class FakeEncryption {
   }
 
   /** @throws a `TypeError`, as `fetch` does, when the request or its answer is lost. */
-  answer(method: string, path: string, body: unknown): Response {
+  answer(method: string, path: string, body: unknown): Response | Promise<Response> {
     const route = path.slice('/api/v1/device'.length);
     const id = /encryption-requests\/([^/]+)/.exec(route)?.[1];
     const request = `${method} ${id === undefined ? route : route.replace(id, ':id')}`;
@@ -196,7 +203,7 @@ export class FakeEncryption {
     if (interruption === 'answerLost') {
       throw new TypeError('Failed to fetch');
     }
-    return answer;
+    return this.held.answer(request, answer);
   }
 
   private carryOut(

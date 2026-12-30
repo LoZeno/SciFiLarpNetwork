@@ -81,6 +81,7 @@ So a low gate in front of a high one costs nothing extra.
 ### Playing a long game
 
 - **(user)** Progress is kept in the browser. After the panel is closed or the page is reloaded, the same character on the same device goes on from the same key, while the request or the datapad opening still holds. Time away does not count as playing.
+- A finished game is not lost when its result is refused as too early, because of files added meanwhile, or because of another change saved at the same moment: **Try again** (Italian: **Riprova**) sends it once more, also after the panel was closed.
 - **(proposed)** Once a helper has opened a request for a file, folder, inbox or Storage, closing the owner's pop-over only hides it. The item shows **Encryption in progress** (Italian: **Cifratura in corso**), with **Continue** (Italian: **Continua**) and **Cancel** (Italian: **Annulla**). A request for a message keeps its WEBFORM-33 rules.
 - **(user)** After an approval the owner has 30 minutes to confirm.
 - An opened request lasts for the game of its longest offered level at the slow pace of CROSSCUT-04, plus **(proposed)** 30 minutes for pauses. A request nobody opened still lasts 5 minutes.
