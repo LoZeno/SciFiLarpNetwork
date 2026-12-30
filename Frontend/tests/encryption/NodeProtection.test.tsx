@@ -226,7 +226,10 @@ describe('Protection of the inbox and the Storage (SPEC-69)', () => {
     it('keeps the files in view when reading them again fails', async () => {
       const world = await open(storagePagePath, { files: [sampleFile()] });
       await screen.findByText('Memo');
-      world.storage.interrupt('GET', { status: 503, code: 'errors.requestFailed' });
+      // The first signal of the connection may still come and have the page read once more.
+      world.storage
+        .interrupt('GET', { status: 503, code: 'errors.requestFailed' })
+        .interrupt('GET', { status: 503, code: 'errors.requestFailed' });
       act(() => world.live.signalStorageChanged());
       await screen.findByRole('button', { name: 'Retry' });
 
