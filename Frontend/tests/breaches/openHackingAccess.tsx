@@ -43,6 +43,7 @@ export async function openAccess({
   prepare(breaches);
   const hackingChallenges = new FakeHackingChallenges(challenges);
   hackingChallenges.whenOpened((targetId) => breaches.breach(targetId));
+  hackingChallenges.whenFailed((targetId, seconds) => breaches.coolDown(targetId, seconds));
   const requests = stubDeviceServer({
     registered: true,
     deviceNetworks: networks,

@@ -1,4 +1,5 @@
 import {
+  breachNodesRelation,
   breachRelation,
   deviceRelation,
   hackingChallengesRelation,
@@ -6,6 +7,7 @@ import {
 } from '../../src/api/siren';
 import type { Interruption } from './fakeContacts';
 import { hackingChallengesPath } from './fakeHackingChallenges';
+import type { BreachNodeKind } from '../../src/breaches/breachNode';
 import {
   breachPath,
   devicePath,
@@ -15,7 +17,22 @@ import {
   sirenResponse,
 } from './sirenResources';
 
+const nodesPath = `${breachPath}/nodes`;
+const nodePageSize = 20;
+
 const accessPattern = new RegExp(`^${networksPath}/([^/]+)/hacking-access$`);
+
+export interface FakeBreachNode {
+  readonly nodeId: string;
+  readonly kind: BreachNodeKind;
+  readonly label: string;
+  /** What it needs to open; 0 when absent. */
+  readonly level?: number;
+  /** The hacker has opened it before the page was loaded. */
+  readonly isOpen?: boolean;
+  /** The wait it is already in when the page is loaded. */
+  readonly cooldownSeconds?: number;
+}
 
 export interface FakeBreachesOptions {
   /** What every network needs to open; at 0 it opens with no challenge. */
@@ -28,6 +45,8 @@ export interface FakeBreachesOptions {
   readonly datapads?: Readonly<Record<string, string>>;
   /** The datapad chosen before the page was loaded. */
   readonly datapadName?: string;
+  /** The inboxes and Storages of every network, in the order of the list. */
+  readonly nodes?: readonly FakeBreachNode[];
 }
 
 interface Session {
@@ -43,8 +62,21 @@ export class FakeBreaches {
   private sessionCount = 0;
   private contacts = 0;
   private readonly interruptions = new Map<string, Interruption[]>();
+  private readonly openNodes = new Set<string>();
+  private readonly cooldowns = new Map<string, number>();
 
-  constructor(private readonly options: FakeBreachesOptions = {}) {
+  constructor(
+    private readonly options: FakeBreachesOptions = {},
+    private readonly now: () => number = () => performance.now(),
+  ) {
+    for (const { nodeId, isOpen, cooldownSeconds } of options.nodes ?? []) {
+      if (isOpen === true) {
+        this.openNodes.add(nodeId);
+      }
+      if (cooldownSeconds !== undefined) {
+        this.coolDown(nodeId, cooldownSeconds);
+      }
+    }
     if (options.session !== undefined) {
       this.start(options.session.networkId, options.session.isBreached ?? false);
       this.session!.datapadName = options.datapadName ?? null;
@@ -70,11 +102,19 @@ export class FakeBreaches {
     return this.contacts;
   }
 
-  /** A challenge on the network was won. */
-  breach(networkId: string): void {
-    if (this.session?.networkId === networkId) {
+  /** A challenge on the network, or on a node inside it, was won. */
+  breach(targetId: string): void {
+    if (this.session?.networkId === targetId) {
       this.session.isBreached = true;
     }
+    if (this.findNode(targetId) !== undefined) {
+      this.openNodes.add(targetId);
+    }
+  }
+
+  /** A challenge on a node was lost, so the hacker has to wait. */
+  coolDown(targetId: string, seconds: number): void {
+    this.cooldowns.set(targetId, this.now() + seconds * 1000);
   }
 
   /** The session ends without the page, or another screen of the device ended it. */
@@ -94,7 +134,7 @@ export class FakeBreaches {
   }
 
   /** @throws a `TypeError`, as `fetch` does, when the request or its answer is lost. */
-  answer(method: string, path: string, body: unknown): Response {
+  answer(method: string, { pathname: path, searchParams }: URL, body: unknown): Response {
     const networkId = accessPattern.exec(path)?.[1];
     const request = `${method} ${networkId === undefined ? path.slice(devicePath.length) : '/hacking-access'}`;
     const interruption = this.interruptions.get(request)?.shift();
@@ -104,14 +144,19 @@ export class FakeBreaches {
     if (interruption === 'requestLost') {
       throw new TypeError('Failed to fetch');
     }
-    const answer = this.carryOut(request, networkId, body);
+    const answer = this.carryOut(request, networkId, searchParams, body);
     if (interruption === 'answerLost') {
       throw new TypeError('Failed to fetch');
     }
     return answer;
   }
 
-  private carryOut(request: string, networkId: string | undefined, body: unknown): Response {
+  private carryOut(
+    request: string,
+    networkId: string | undefined,
+    query: URLSearchParams,
+    body: unknown,
+  ): Response {
     if (request === 'POST /hacking-access') {
       this.start(networkId ?? '');
       return sirenResponse(this.sessionEntity(this.session!), 201);
@@ -136,9 +181,93 @@ export class FakeBreaches {
         return sirenResponse(breachEntity(session));
       case 'POST /breach/datapad':
         return this.chooseDatapad(session, (body as { readonly accessCode: string }).accessCode);
+      case 'GET /breach/nodes':
+        return sirenResponse(this.nodePage(query.get('search') ?? '', Number(query.get('page'))));
       default:
-        return errorResponse(404, 'errors.notFound');
+        return this.answerNode(request);
     }
+  }
+
+  private answerNode(request: string): Response {
+    const [, method, nodeId = '', open] =
+      /^(GET|POST) \/breach\/nodes\/([^/]+)(\/open)?$/.exec(request) ?? [];
+    const node = this.findNode(decodeURIComponent(nodeId));
+    if (node === undefined || (method === 'POST') !== (open !== undefined)) {
+      return errorResponse(404, 'errors.notFound');
+    }
+    if (method === 'POST' && (node.level ?? 0) === 0) {
+      this.openNodes.add(node.nodeId);
+    }
+    if (!this.openNodes.has(node.nodeId)) {
+      return errorResponse(403, method === 'POST' ? 'errors.nodeProtected' : 'errors.nodeNotOpen');
+    }
+    return sirenResponse({
+      ...this.nodeEntity(node),
+      links: [
+        { rel: ['self'], href: nodeHref(node) },
+        { rel: [breachNodesRelation], href: nodesPath },
+        { rel: [breachRelation], href: breachPath },
+      ],
+    });
+  }
+
+  private findNode(nodeId: string): FakeBreachNode | undefined {
+    return this.options.nodes?.find((node) => node.nodeId === nodeId);
+  }
+
+  /** Answers a page past the end with the last one, as the server does. */
+  private nodePage(search: string, page: number) {
+    const found = (this.options.nodes ?? []).filter(({ label }) =>
+      label.toLowerCase().includes(search.toLowerCase()),
+    );
+    const pageCount = Math.max(1, Math.ceil(found.length / nodePageSize));
+    const pageNumber = Math.min(Math.max(1, page), pageCount);
+    const hrefTo = (target: number) =>
+      `${nodesPath}?${new URLSearchParams({ page: String(target), search }).toString()}`;
+    return {
+      class: ['breach-nodes', 'collection'],
+      properties: { pageNumber, pageCount, totalCount: found.length },
+      entities: found
+        .slice((pageNumber - 1) * nodePageSize, pageNumber * nodePageSize)
+        .map((node) => ({ rel: ['item'], href: nodeHref(node), ...this.nodeEntity(node) })),
+      links: [
+        { rel: ['self'], href: hrefTo(pageNumber) },
+        ...(pageNumber > 1 ? [{ rel: ['prev'], href: hrefTo(pageNumber - 1) }] : []),
+        ...(pageNumber < pageCount ? [{ rel: ['next'], href: hrefTo(pageNumber + 1) }] : []),
+        { rel: [breachRelation], href: breachPath },
+      ],
+    };
+  }
+
+  private nodeEntity(node: FakeBreachNode) {
+    const { nodeId, kind, label, level = 0 } = node;
+    const isOpen = this.openNodes.has(nodeId);
+    const wait = Math.ceil(((this.cooldowns.get(nodeId) ?? 0) - this.now()) / 1000);
+    return {
+      class: ['breach-node'],
+      properties: {
+        nodeId,
+        kind,
+        label,
+        isProtected: level > 0,
+        isOpen,
+        ...(this.options.showsLevels === true ? { protectionLevel: level } : {}),
+        ...(isOpen || wait <= 0 ? {} : { cooldownSeconds: wait }),
+      },
+      ...(isOpen || level > 0
+        ? {}
+        : {
+            actions: [
+              {
+                name: 'open-node',
+                href: `${nodeHref(node)}/open`,
+                method: 'POST',
+                type: 'application/json',
+                title: 'Open',
+              },
+            ],
+          }),
+    };
   }
 
   private chooseDatapad(session: Session, code: string): Response {
@@ -176,6 +305,10 @@ export class FakeBreaches {
   }
 }
 
+function nodeHref({ nodeId }: FakeBreachNode): string {
+  return `${nodesPath}/${encodeURIComponent(nodeId)}`;
+}
+
 const leaveAction = {
   name: 'leave',
   href: hackingSessionPath,
@@ -195,6 +328,7 @@ function breachEntity({ networkId, datapadName }: Session) {
     links: [
       { rel: ['self'], href: breachPath },
       { rel: [hackingSessionRelation], href: hackingSessionPath },
+      { rel: [breachNodesRelation], href: nodesPath },
     ],
     actions: [
       {

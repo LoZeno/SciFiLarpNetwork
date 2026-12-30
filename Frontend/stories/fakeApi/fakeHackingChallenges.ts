@@ -49,6 +49,7 @@ export class FakeHackingChallenges {
   private readonly interruptions = new Map<string, Interruption[]>();
   private cooldownEndsAt: number;
   private onOpened: (targetId: string) => void = () => undefined;
+  private onFailed: (targetId: string, cooldownSeconds: number) => void = () => undefined;
 
   constructor(
     private readonly options: FakeHackingChallengesOptions = {},
@@ -69,6 +70,11 @@ export class FakeHackingChallenges {
   /** What a success opens, such as an item of the fake datapads. */
   whenOpened(open: (targetId: string) => void): void {
     this.onOpened = open;
+  }
+
+  /** What a failure makes wait, such as a node of the fake breaches. */
+  whenFailed(fail: (targetId: string, cooldownSeconds: number) => void): void {
+    this.onFailed = fail;
   }
 
   get hits(): number {
@@ -274,7 +280,9 @@ export class FakeHackingChallenges {
 
   private fail(challenge: Challenge): void {
     challenge.outcome = 'failed';
-    this.cooldownEndsAt = this.now() + (this.options.cooldownSeconds ?? 60) * 1000;
+    const seconds = this.options.cooldownSeconds ?? 60;
+    this.cooldownEndsAt = this.now() + seconds * 1000;
+    this.onFailed(challenge.targetId, seconds);
   }
 
   private get running(): Challenge | undefined {

@@ -296,6 +296,7 @@ export function fakeApiHandlers(scenario: FakeApiScenario, theme: () => string):
     datapads.hack(targetId);
     breaches.breach(targetId);
   });
+  hackingChallenges.whenFailed((targetId, seconds) => breaches.coolDown(targetId, seconds));
   for (const [request, interruption] of Object.entries(
     scenario.hackingChallenges?.interruptions ?? {},
   )) {
@@ -314,13 +315,13 @@ export function fakeApiHandlers(scenario: FakeApiScenario, theme: () => string):
     }
   };
   const answerBreaches = async (request: Request): Promise<Response> => {
-    const path = new URL(request.url).pathname;
-    if (scenario.breaches?.accessPending === true && path.endsWith('/hacking-access')) {
+    const url = new URL(request.url);
+    if (scenario.breaches?.accessPending === true && url.pathname.endsWith('/hacking-access')) {
       await delay('infinite');
     }
     const body = request.method === 'POST' ? await request.json() : null;
     try {
-      return breaches.answer(request.method, path, body);
+      return breaches.answer(request.method, url, body);
     } catch {
       return HttpResponse.error();
     }

@@ -13,6 +13,7 @@ import type {
   FakeNetwork,
 } from '../fakeApi/FakeApiScenario';
 import { fakeHitKey } from '../fakeApi/fakeHackingChallenges';
+import type { FakeBreachNode } from '../fakeApi/fakeBreaches';
 import { BreachTestPlace } from '../support/BreachTestPlace';
 import { expectText, press } from '../support/identifyCardStory';
 import { playerStory, storyText } from '../support/playerStory';
@@ -29,15 +30,43 @@ const enemyNet: FakeNetwork = { code: 'enemy', name: 'Enemy Net' };
 const datapadName = "Captain's log";
 const identified = { networkId: enemyNet.code };
 const breached = { networkId: enemyNet.code, isBreached: true };
+const openInbox: FakeBreachNode = {
+  nodeId: 'inbox-kira',
+  kind: 'inbox',
+  label: 'kira@enemy',
+  isOpen: true,
+};
+const openStorage: FakeBreachNode = {
+  nodeId: 'storage-rook',
+  kind: 'storage',
+  label: 'rook@enemy',
+  level: 3,
+  isOpen: true,
+};
+const lockedStorage: FakeBreachNode = {
+  nodeId: 'storage-vex',
+  kind: 'storage',
+  label: '#3f0c7a52-91de-4b6a-8c55-0d2be17f6a34@enemy',
+  level: 5,
+};
+const nodes: readonly FakeBreachNode[] = [
+  openInbox,
+  { nodeId: 'storage-kira', kind: 'storage', label: 'kira@enemy', level: 2 },
+  { nodeId: 'inbox-rook', kind: 'inbox', label: 'rook@enemy' },
+  openStorage,
+  lockedStorage,
+];
 
 function at(
   breaches: FakeBreachesScenario = {},
   hackingChallenges: FakeHackingChallengesScenario = {},
+  search = '',
 ) {
   return playerStory({
     route: {
       path: `${networkSelectionPath}/:code/hacking-access`,
       url: hackingAccessPath(enemyNet.code),
+      search,
     },
     fakeApi: {
       device: [enemyNet],
@@ -71,6 +100,15 @@ async function startChallenge(context: StoryContext) {
   await press(context, 'hacking.startChallenge');
   await press(context, 'hacking.startNow');
   return page(context).findByRole('group', { name: storyText(context, 'hacking.terminal') });
+}
+
+/** Waits until the page with the nodes has come in. */
+async function expectNodes(context: StoryContext) {
+  await waitFor(() =>
+    expect(
+      page(context).getByRole('heading', { name: storyText(context, 'breach.nodes') }),
+    ).toBeVisible(),
+  );
 }
 
 async function expectSignInScreen(context: StoryContext) {
@@ -183,11 +221,7 @@ export const Won: Story = {
       { timeout: 5_000 },
     );
     await press(context, 'common.close');
-    await waitFor(() =>
-      expect(
-        page(context).getByRole('heading', { name: storyText(context, 'breach.nodes') }),
-      ).toBeVisible(),
-    );
+    await expectNodes(context);
   },
 };
 
@@ -214,6 +248,106 @@ export const BreachLoadFailed: Story = {
     interruptions: { 'GET /breach': { status: 500, code: 'errors.requestFailed' } },
   }),
   play: (context) => expectText(context, 'errors.requestFailed'),
+};
+
+async function pressNode(context: StoryContext, label: string, kind: MessageKey) {
+  const name = new RegExp(`^${label}\\s*${storyText(context, kind)}`);
+  await userEvent.click(await page(context).findByRole('button', { name }));
+}
+
+export const Nodes: Story = {
+  parameters: at({ session: breached, nodes }),
+  play: async (context) => {
+    await expect(await page(context).findAllByRole('listitem')).toHaveLength(nodes.length);
+  },
+};
+
+export const NodesWithLevels: Story = {
+  parameters: at({ session: breached, nodes, showsLevels: true }),
+  play: async (context) => {
+    const mark = storyText(context, 'encryption.lockLevel').replace('{0}', '5');
+    await expect(await page(context).findByText(mark)).toBeVisible();
+  },
+};
+
+export const NodesOnPages: Story = {
+  parameters: at({
+    session: breached,
+    nodes: Array.from({ length: 45 }, (_, index) => ({
+      nodeId: `inbox-${index}`,
+      kind: 'inbox',
+      label: `crew${String(index + 1).padStart(2, '0')}@enemy`,
+      level: index % 4,
+    })),
+  }),
+  play: async (context) => {
+    await userEvent.click(
+      await page(context).findByRole('link', { name: storyText(context, 'mailbox.nextPage') }),
+    );
+    await expect(await page(context).findByText('crew21@enemy')).toBeVisible();
+  },
+};
+
+export const NoNodeFound: Story = {
+  parameters: at({ session: breached, nodes }),
+  play: async (context) => {
+    await typeInto(context, 'breach.searchNodes', 'nobody');
+    await expectText(context, 'common.noResults');
+  },
+};
+
+export const NodeInCooldown: Story = {
+  parameters: at({
+    session: breached,
+    nodes: [openInbox, { ...lockedStorage, cooldownSeconds: 300 }],
+  }),
+  play: async (context) => {
+    await expect(await page(context).findByRole('timer')).toBeVisible();
+  },
+};
+
+export const NodeStartPanel: Story = {
+  parameters: at({ session: breached, nodes }),
+  play: async (context) => {
+    await pressNode(context, 'kira@enemy', 'breach.storage');
+    await expectText(context, 'hacking.startNow');
+  },
+};
+
+export const NodeRefused: Story = {
+  parameters: at({
+    session: breached,
+    nodes,
+    interruptions: {
+      'POST /breach/nodes/inbox-rook/open': { status: 403, code: 'errors.nodeProtected' },
+    },
+  }),
+  play: async (context) => {
+    await pressNode(context, 'rook@enemy', 'breach.inbox');
+    await expectText(context, 'errors.nodeProtected');
+  },
+};
+
+export const OpenInbox: Story = {
+  parameters: at({ session: breached, nodes }, {}, `?node=${openInbox.nodeId}`),
+  play: async (context) => {
+    await expectText(context, 'mailbox.sent');
+    await expectText(context, 'breach.nothingToShow');
+  },
+};
+
+export const OpenStorage: Story = {
+  parameters: at({ session: breached, nodes }, {}, `?node=${openStorage.nodeId}`),
+  play: async (context) => {
+    await expectText(context, 'breach.nothingToShow');
+    await press(context, 'breach.backToNodes');
+    await expectNodes(context);
+  },
+};
+
+export const NodeNotOpen: Story = {
+  parameters: at({ session: breached, nodes }, {}, `?node=${lockedStorage.nodeId}`),
+  play: (context) => expectText(context, 'errors.nodeNotOpen'),
 };
 
 export const DatapadChosen: Story = {

@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
-import { Link, useLocation, useSearchParams } from 'react-router-dom';
+import { useLocation, useSearchParams } from 'react-router-dom';
 import { characterProductsRelation } from '../api/siren';
 import { useLoad } from '../api/useLoad';
 import { useDeviceApiClient } from '../device/useDeviceApiClient';
 import { LoadingLine } from '../hud/Crt';
+import { ListPaging } from '../hud/ListPaging';
 import { TitledPanel } from '../hud/TitledPanel';
-import { formatDateTime, formatNumber, useLocale } from '../i18n/LocaleProvider';
+import { formatDateTime, useLocale } from '../i18n/LocaleProvider';
 import { isMessageKey, type MessageKey } from '../i18n/messages';
 import { characterLink } from '../networks/characterSession';
 import { LoadFailure } from '../networks/PlayerShell';
@@ -17,7 +18,6 @@ import {
   readMyProductsState,
   readProductPlace,
   type CharacterProduct,
-  type ProductPage,
   type ProductPlace,
   type ProductState,
 } from './characterProducts';
@@ -91,6 +91,7 @@ function ProductList({
   readonly onPastEnd: (lastPage: number) => void;
 }) {
   const { t } = useLocale();
+  const { state } = useLocation();
   const client = useDeviceApiClient();
   const isLostAccess = useLostAccess(networkCode);
   const [attempt, setAttempt] = useState(0);
@@ -134,7 +135,11 @@ function ProductList({
           ))}
         </ul>
       )}
-      <Paging place={place} page={load.value} />
+      <ListPaging
+        page={load.value}
+        linkTo={(pageNumber) => productSearch({ ...place, pageNumber })}
+        linkState={state}
+      />
     </>
   );
 }
@@ -162,35 +167,5 @@ function ProductRow({
         <time dateTime={madeAtUtc}>{formatDateTime(new Date(madeAtUtc), locale)}</time>
       </span>
     </div>
-  );
-}
-
-function Paging({ place, page }: { readonly place: ProductPlace; readonly page: ProductPage }) {
-  const { t, locale } = useLocale();
-  const { state } = useLocation();
-  if (!page.hasPrevious && !page.hasNext) {
-    return null;
-  }
-  const link = (pageNumber: number, text: MessageKey) => (
-    <span className="hud-glow">
-      <Link
-        className="button button-secondary"
-        to={productSearch({ ...place, pageNumber })}
-        state={state}
-      >
-        {t(text)}
-      </Link>
-    </span>
-  );
-  return (
-    <nav className="mailbox-paging" aria-label={t('mailbox.paging')}>
-      {page.hasPrevious && link(page.pageNumber - 1, 'mailbox.previousPage')}
-      <span>
-        {t('mailbox.pageOf')
-          .replace('{0}', formatNumber(page.pageNumber, locale))
-          .replace('{1}', formatNumber(page.pageCount, locale))}
-      </span>
-      {page.hasNext && link(page.pageNumber + 1, 'mailbox.nextPage')}
-    </nav>
   );
 }

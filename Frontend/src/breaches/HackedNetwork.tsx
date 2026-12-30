@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Navigate, useNavigate } from 'react-router-dom';
+import { Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import { deviceNotRegisteredCode, deviceRegistrationPath } from '../device/deviceApi';
 import { useDeviceApiClient } from '../device/useDeviceApiClient';
 import { Crt, LoadingLine } from '../hud/Crt';
@@ -14,8 +14,10 @@ import { SessionMemory } from '../signedIn/sessionMemory';
 import { SignedInScreen } from '../signedIn/SignedInScreen';
 import { withoutAsking } from '../signedIn/unsavedText';
 import { BreachedNetworkPage, type BreachedPlaces } from './BreachedNetworkPage';
+import { nodeSearch, readNodePlace, type GoToNodePlace } from './breachNode';
 import { isClosedConnection, type HackingSession } from './hackingSession';
 import { NetworkChallenge } from './NetworkChallenge';
+import { NodeChallenge } from './NodeChallenge';
 import { useHackingSession } from './useHackingSession';
 
 /**
@@ -81,6 +83,9 @@ function LiveConnection({
 }) {
   const { t } = useLocale();
   const navigate = useNavigate();
+  const [search, setSearch] = useSearchParams();
+  const nodePlace = readNodePlace(search);
+  const goToNodePlace: GoToNodePlace = (place, options) => setSearch(nodeSearch(place), options);
   const { session, check } = useHackingSession(firstSession, isLostAccess);
 
   function isLostAccess(code: string): boolean {
@@ -115,18 +120,31 @@ function LiveConnection({
           onChanged={() => void check()}
         >
           {(challenge) => (
-            <PageStage address={breachHref === null ? 'protected' : 'breached'}>
-              {breachHref === null ? (
-                challenge
-              ) : (
-                <BreachedNetworkPage
-                  breachHref={breachHref}
-                  challengesHref={challengesHref}
-                  {...(places === undefined ? {} : { places })}
-                  isLostAccess={isLostAccess}
-                />
+            <NodeChallenge
+              challengesHref={challengesHref}
+              isLostAccess={isLostAccess}
+              onOpened={(nodeId) => goToNodePlace({ ...nodePlace, nodeId })}
+            >
+              {(hacking) => (
+                <PageStage
+                  address={breachHref === null ? 'protected' : `breached ${nodePlace.nodeId ?? ''}`}
+                >
+                  {breachHref === null ? (
+                    challenge
+                  ) : (
+                    <BreachedNetworkPage
+                      breachHref={breachHref}
+                      challengesHref={challengesHref}
+                      nodePlace={nodePlace}
+                      onNodePlace={goToNodePlace}
+                      hacking={hacking}
+                      {...(places === undefined ? {} : { places })}
+                      isLostAccess={isLostAccess}
+                    />
+                  )}
+                </PageStage>
               )}
-            </PageStage>
+            </NodeChallenge>
           )}
         </NetworkChallenge>
       </SessionMemory>
