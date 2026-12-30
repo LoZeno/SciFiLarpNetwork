@@ -88,7 +88,8 @@ internal sealed class DatapadEncryptionService(
     private async Task<DatapadEncryptionGameDocument?> FindStartedAsync(IQuerySession session, DatapadReader reader,
         Guid streamId, OfferedDatapadEncryption offered, CancellationToken cancellationToken) =>
         await session.LoadAsync<DatapadEncryptionGameDocument>(streamId, cancellationToken) is { } started
-        && !started.Game.IsOutgrownBy(offered.Game.Scope, await OwnLevelAsync(reader, cancellationToken))
+        && !started.Game.IsOutgrownBy(offered.Game.Scope, offered.Item.EffectiveLevel + 1,
+            await OwnLevelAsync(reader, cancellationToken))
             ? started
             : null;
 

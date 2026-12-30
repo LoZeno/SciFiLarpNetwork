@@ -149,6 +149,27 @@ public sealed class DatapadEncryptionEffortTests(AdministratorAuthenticationFact
     }
 
     [Fact]
+    public async Task GameIsStartedAnewWhenOnlyALowerLevelNeedsMore()
+    {
+        var datapad = await _data.DatapadAsync();
+        await _data.AddFilesAsync(datapad, 4);
+        var vex = await _data.HelperAsync();
+        foreach (var file in (await _data.Hacking.DetailsAsync(datapad)).Files.Where(file => file.FileId != datapad.FileId))
+        {
+            await _data.EncryptedAsync(vex, file.FileId, 2);
+        }
+
+        var offered = await _data.ShownLevelsAsync(vex, datapad.FolderId);
+        using var first = await _data.StartAsync(vex, offered.Path, offered.Version!.Value);
+        await _data.Hacking.RemoveFilesAsync(datapad, level: 2);
+        await _data.AddFilesAsync(datapad, 2);
+
+        using var again = await _data.StartAsync(vex, offered.Path, offered.Version!.Value);
+
+        Assert.NotEqual(await GameIdAsync(first), await GameIdAsync(again));
+    }
+
+    [Fact]
     public async Task ChangedSettingsNeverChangeAGameThatStarted()
     {
         var datapad = await _data.DatapadAsync();

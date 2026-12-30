@@ -33,5 +33,15 @@ public sealed class EncryptionGameTests
     public void FilesAddedBeyondTheLongestTimeStillOutgrowTheGame() =>
         Assert.True(new EncryptionGame(HackingSettings.Default, FolderWith(100)).IsOutgrownBy(FolderWith(101), 1));
 
+    [Theory]
+    [InlineData(1, 4, true)]
+    [InlineData(4, 4, false)]
+    public void GameIsOutgrownWhenAnyLevelToChooseNeedsMore(int lowest, int highest, bool isOutgrown)
+    {
+        var game = new EncryptionGame(HackingSettings.Default, EncryptionScope.Folder(0, [0, 0, 2, 2, 2, 2]));
+
+        Assert.Equal(isOutgrown, game.IsOutgrownBy(FolderWith(4), lowest, highest));
+    }
+
     private static EncryptionScope FolderWith(int files) => EncryptionScope.Folder(0, Enumerable.Repeat(0, files));
 }

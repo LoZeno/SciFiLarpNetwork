@@ -144,6 +144,15 @@ internal sealed class DatapadHackingTestData
         Succeeded(await Datapads.Tree.RemoveFolderAsync(datapad.DatapadId, datapad.FolderId,
             DatapadTestData.FolderOf(await DetailsAsync(datapad), datapad.FolderId).Version, Token));
 
+    /// <summary>Removes the files with this level of their own.</summary>
+    public async Task RemoveFilesAsync(HackableDatapad datapad, int level)
+    {
+        foreach (var file in (await DetailsAsync(datapad)).Files.Where(file => file.EncryptionLevel == level))
+        {
+            Succeeded(await Datapads.Tree.RemoveFileAsync(datapad.DatapadId, file.FileId, file.Version, Token));
+        }
+    }
+
     /// <summary>Adds files at level 0 to the folder, as a game master does.</summary>
     public async Task AddFilesAsync(HackableDatapad datapad, int count)
     {

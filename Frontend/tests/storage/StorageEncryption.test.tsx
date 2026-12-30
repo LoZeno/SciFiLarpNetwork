@@ -406,6 +406,36 @@ describe('Encrypting personal files (WEBFORM-08, WEBFORM-22)', () => {
 
       expect(await screen.findByText('Encryption in progress')).toBeTruthy();
     });
+
+    it('is still in progress after a reload when another tab kept a request too', async () => {
+      const { storage, encryption } = openPage([
+        sampleFile(),
+        sampleFile({ itemId: 'file-plan', name: 'Plan' }),
+      ]);
+      const keepRequestFor = async (name: string, whileOpen = () => {}) => {
+        await press(name);
+        await press('Encrypt');
+        await screen.findByText(/^K7M2Q\d$/);
+        whileOpen();
+        encryption.startLast();
+        await pass(encryptionCheckIntervalMs);
+        await closePopOver();
+        await screen.findByText('Encryption in progress');
+      };
+      await keepRequestFor('Memo');
+      const keptByOtherTab = Object.entries(window.localStorage);
+      cleanup();
+      window.localStorage.clear();
+      showPage(storage, encryption);
+      await keepRequestFor('Plan', () =>
+        keptByOtherTab.forEach(([key, value]) => window.localStorage.setItem(key, value)),
+      );
+      cleanup();
+      showPage(storage, encryption);
+      await press('Memo');
+
+      expect(await screen.findByText('Encryption in progress')).toBeTruthy();
+    });
   });
 
   describe('confirmation', () => {

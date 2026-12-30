@@ -18,6 +18,10 @@ public sealed record EncryptionGame(HackingSettings Settings, EncryptionScope Sc
     public bool IsOutgrownBy(EncryptionScope scope, int level) =>
         EncryptionEffort.UnlimitedSeconds(Settings, scope, level) > EncryptionEffort.UnlimitedSeconds(Settings, Scope, level);
 
+    /// <summary>The same for any of the levels to choose from.</summary>
+    public bool IsOutgrownBy(EncryptionScope scope, int lowestLevel, int highestLevel) =>
+        Levels(lowestLevel, highestLevel).Any(level => IsOutgrownBy(scope, level));
+
     private IEnumerable<int> Levels(int lowestLevel, int highestLevel)
     {
         var lowest = Math.Max(lowestLevel, OnlyLevel ?? lowestLevel);

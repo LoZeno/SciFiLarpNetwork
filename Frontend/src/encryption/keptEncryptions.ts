@@ -35,11 +35,9 @@ export function useKeptEncryption(client: ApiClient, subject: string) {
   const kept = all.find((other) => other.subject === subject) ?? null;
 
   function change(update: (current: readonly KeptEncryption[]) => readonly KeptEncryption[]) {
-    setAll((current) => {
-      const next = update(current);
-      writeKept({ sessionId, kept: next });
-      return next;
-    });
+    setAll(update);
+    // Another tab of the same session may have kept requests that this one never read.
+    writeKept({ sessionId, kept: update(readKept(sessionId)) });
   }
 
   function drop() {
