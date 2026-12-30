@@ -31,6 +31,7 @@ export function CodeEntry<Answer>({
   firstFailure = null,
   request,
   isLostAccess,
+  valueInFailure = () => '',
   onAnswered,
 }: {
   readonly words: {
@@ -46,6 +47,8 @@ export function CodeEntry<Answer>({
   readonly firstFailure?: string | null;
   readonly request: (code: string, source: CodeSource) => Promise<Answer>;
   readonly isLostAccess: (code: string) => boolean;
+  /** What the text of a refusal says in place of `{0}`. */
+  readonly valueInFailure?: (error: unknown) => string;
   readonly onAnswered: (answer: Answer) => void;
 }) {
   const { t } = useLocale();
@@ -53,6 +56,7 @@ export function CodeEntry<Answer>({
   const [typed, setTyped] = useState('');
   const [requesting, setRequesting] = useState(false);
   const [failure, setFailure] = useState(firstFailure);
+  const [failureValue, setFailureValue] = useState('');
   const [outcome, setOutcome] = useState<Outcome<Answer> | null>(null);
   const scanBox = useRef<HTMLDivElement>(null);
   const typeBox = useRef<HTMLDivElement>(null);
@@ -106,6 +110,7 @@ export function CodeEntry<Answer>({
       const errorCode = errorCodeOf(error);
       if (!isLostAccess(errorCode)) {
         setFailure(errorCode);
+        setFailureValue(valueInFailure(error));
         setOutcome({ failure: errorCode });
         setRequesting(false);
       }
@@ -116,7 +121,7 @@ export function CodeEntry<Answer>({
     <>
       {failure !== null && (
         <StatusMessage kind="error">
-          <p>{t(errorMessageKey(failure))}</p>
+          <p>{t(errorMessageKey(failure)).replace('{0}', failureValue)}</p>
         </StatusMessage>
       )}
       <Unrolling shown={entry === 'scan'}>

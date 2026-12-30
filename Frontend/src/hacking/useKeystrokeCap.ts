@@ -1,39 +1,24 @@
-import { useEffect, useRef, useState } from 'react';
+import { useRef } from 'react';
 
-/** How long **Input too fast** stays after the last dropped key. */
-const cueMs = 1_000;
+/** Allows for the rounding of times, so that typing exactly at the cap loses no key. */
+const tolerance = 1e-6;
 
-export interface KeystrokeCap {
-  /** Whether keys are being dropped. */
-  readonly isTooFast: boolean;
-  /**
-   * Says whether a key typed now counts, and counts it.
-   * @param earliest The moment, by `performance.now()`, before which this key does not count in any case.
-   */
-  readonly take: (earliest?: number) => boolean;
-}
+/**
+ * Says whether a key typed now counts, and counts it. At most `maxKeystrokesPerSecond` keys count each second, with at
+ * most one second of keys saved up, so typing faster gives exactly as much as typing at the cap (SPEC-73).
+ * @param isResumed Starts with nothing saved up, so that closing and opening a game again earns no keys.
+ */
+export function useKeystrokeCap(maxKeystrokesPerSecond: number, isResumed = false): () => boolean {
+  const saved = useRef<{ readonly keys: number; readonly at: number }>(undefined);
+  saved.current ??= { keys: isResumed ? 0 : maxKeystrokesPerSecond, at: performance.now() };
 
-/** Lets in at most `maxKeystrokesPerSecond` keys in any second (SPEC-26); the others are dropped. */
-export function useKeystrokeCap(maxKeystrokesPerSecond: number): KeystrokeCap {
-  const [isTooFast, setIsTooFast] = useState(false);
-  const lastTaken = useRef<readonly number[]>([]);
-  const cueTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
-
-  useEffect(() => () => clearTimeout(cueTimer.current), []);
-
-  return {
-    isTooFast,
-    take(earliest = 0) {
-      const now = performance.now();
-      const inTheLastSecond = lastTaken.current.filter((moment) => now - moment < 1_000);
-      if (now < earliest || inTheLastSecond.length >= maxKeystrokesPerSecond) {
-        setIsTooFast(true);
-        clearTimeout(cueTimer.current);
-        cueTimer.current = setTimeout(() => setIsTooFast(false), cueMs);
-        return false;
-      }
-      lastTaken.current = [...inTheLastSecond, now];
-      return true;
-    },
+  return () => {
+    const { keys, at } = saved.current!;
+    const now = performance.now();
+    const refilled = keys + ((now - at) / 1_000) * maxKeystrokesPerSecond;
+    const available = Math.min(maxKeystrokesPerSecond, refilled);
+    const counts = available >= 1 - tolerance;
+    saved.current = { keys: counts ? Math.max(0, available - 1) : available, at: now };
+    return counts;
   };
 }

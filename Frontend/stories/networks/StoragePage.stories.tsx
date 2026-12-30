@@ -258,6 +258,39 @@ export const EncryptionLowersLevel: Story = {
   },
 };
 
+/** Closes the pop-over in front of the file, once its code shows. */
+async function closeEncryption(context: StoryContext) {
+  await inFront(context).findByText('K7M2Q1');
+  const popOver = (await inFront(context).findAllByRole('dialog')).at(-1)!;
+  await userEvent.click(
+    within(popOver).getByRole('button', { name: storyText(context, 'common.close') }),
+  );
+}
+
+/** A helper has opened the request, so closing its pop-over only hides it (SPEC-73). */
+export const EncryptionInProgress: Story = {
+  parameters: at({ stored }, { helperStarts: true }),
+  play: async (context) => {
+    await encryptFile(context, 'Supply run');
+    await closeEncryption(context);
+    await expect(
+      await inFront(context).findByText(storyText(context, 'encryption.inProgress')),
+    ).toBeVisible();
+  },
+};
+
+export const StorageEncryptionInProgress: Story = {
+  parameters: at({ stored }, { helperStarts: true }),
+  play: async (context) => {
+    const encrypt = `${storyText(context, 'encryption.encrypt')}: ${storyText(context, 'encryption.storage')}`;
+    await press(context, encrypt);
+    await closeEncryption(context);
+    await expect(
+      await inFront(context).findByText(storyText(context, 'encryption.inProgress')),
+    ).toBeVisible();
+  },
+};
+
 /** The first answer already says that the code has expired. */
 export const EncryptionCodeExpired: Story = {
   parameters: at(
@@ -273,6 +306,58 @@ export const EncryptionCodeExpired: Story = {
         { timeout: 5000 },
       ),
     ).toBeVisible();
+  },
+};
+
+const lockedFolder = [sampleFolder({ encryptionLevel: 2 }), sampleFile()];
+
+async function moveIntoLockedFolder(context: StoryContext) {
+  await press(context, 'Memo');
+  await press(context, storyText(context, 'storage.moveFile'));
+  await userEvent.selectOptions(await inFront(context).findByRole('combobox'), 'folder-notes');
+  await press(context, storyText(context, 'storage.move'));
+}
+
+/** A file enters an encrypted folder only after the game is played again (SPEC-73). */
+export const MoveNeedsEncryption: Story = {
+  parameters: at({ stored: lockedFolder }),
+  play: async (context) => {
+    await moveIntoLockedFolder(context);
+    await expect(
+      await inFront(context).findByRole('button', {
+        name: storyText(context, 'encryption.encryptAndMove'),
+      }),
+    ).toBeVisible();
+  },
+};
+
+export const ConfirmingAMove: Story = {
+  parameters: at({ stored: lockedFolder }, { helperLevel: 2 }),
+  play: async (context) => {
+    await moveIntoLockedFolder(context);
+    await press(context, storyText(context, 'encryption.encryptAndMove'));
+    await expect(
+      await inFront(context).findByRole('button', {
+        name: storyText(context, 'encryption.confirmMove'),
+      }),
+    ).toBeVisible();
+  },
+};
+
+/** A new file for an encrypted folder is saved at the top first, so its text is never lost (SPEC-73). */
+export const NewFileForAnEncryptedFolder: Story = {
+  parameters: at({ stored: lockedFolder }),
+  play: async (context) => {
+    await press(context, storyText(context, 'storage.addFile'));
+    const form = within(await inFront(context).findByRole('dialog'));
+    await userEvent.type(form.getByLabelText(storyText(context, 'storage.fileTitle')), 'Plans');
+    await userEvent.selectOptions(form.getByRole('combobox'), 'folder-notes');
+    await userEvent.type(
+      form.getByLabelText(storyText(context, 'storage.body'), { selector: 'textarea' }),
+      'At dawn.',
+    );
+    await press(context, storyText(context, 'common.save'));
+    await expect(await inFront(context).findByText('K7M2Q1')).toBeVisible();
   },
 };
 

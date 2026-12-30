@@ -39,9 +39,13 @@ public static class EncryptionErrors
     public static ApiException ToApiException<T>(EncryptionResult<T> result)
         where T : class =>
         result is { Outcome: EncryptionOutcome.LevelTooLow, NeededLevel: { } level }
-            ? new ApiException(StatusCodes.Status403Forbidden, LevelTooLow, LevelTooLow,
-                messageArguments: [level.ToString(CultureInfo.InvariantCulture)])
+            ? TooLow(level.ToString(CultureInfo.InvariantCulture))
             : ToApiException(result.Outcome);
+
+    private static ApiException TooLow(string neededLevel) =>
+        new(StatusCodes.Status403Forbidden, LevelTooLow, LevelTooLow,
+            new Dictionary<string, IReadOnlyList<string>> { ["neededLevels"] = [neededLevel] },
+            messageArguments: [neededLevel]);
 
     private static ApiException ToApiException(EncryptionOutcome outcome) =>
         outcome switch

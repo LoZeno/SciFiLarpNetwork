@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import type { ClientRequests } from '../api/clientRequests';
 import type { LevelChange } from '../encryption/encryptionRequest';
+import type { MoveDestination } from '../encryption/keptEncryptions';
 import { LoadingSign } from '../hud/Crt';
 import { HudButton } from '../hud/HudButton';
 import { StatusMessage } from '../hud/StatusMessage';
@@ -15,20 +16,29 @@ import {
   type Storage,
 } from './storage';
 import { alreadyRemoved, moveItem, type ExistingStorageItem } from './storageCommands';
-import { levelsOfMove, type PlacedItem, type StorageDestination } from './storageTree';
+import {
+  levelsOfMove,
+  levelToEnter,
+  type PlacedItem,
+  type StorageDestination,
+} from './storageTree';
 import { DestinationField } from './DestinationField';
 
 const levelsChangedCode = 'errors.encryptionLevelsChanged';
+const encryptionNeededCode = 'errors.encryptionNeeded';
 
-/** A move that waits for the player, since it lowers the protection. */
+/** A move that waits for the player, since it lowers the protection or needs an encryption. */
 interface MoveQuestion extends LevelChange {
   /** The levels the player saw before were out of date. */
   readonly hasChanged: boolean;
+  /** The level to encrypt at first; `null` for a move that lowers the protection. */
+  readonly neededLevel: number | null;
 }
 
 /**
  * Moves a folder or file into another folder. A move has no typed text, so one refused as out of date only says so and
- * offers **Reload**. One that lowers the protection asks first, with the old and the new level (WEBFORM-08).
+ * offers **Reload**. One that lowers the protection asks first, with the old and the new level (WEBFORM-08), and one into
+ * an encrypted folder may need an encryption (SPEC-73).
  */
 export function StorageMoveForm({
   target,
@@ -40,6 +50,7 @@ export function StorageMoveForm({
   readStorage,
   isLostAccess,
   onMoved,
+  onEncrypt,
   onRemoved,
   onReload,
   onCancel,
@@ -55,6 +66,8 @@ export function StorageMoveForm({
   readonly isLostAccess: (code: string) => boolean;
   /** Receives the item's version after the move. */
   readonly onMoved: (version: number) => void;
+  /** The player wants to encrypt the item, to move it into this folder. */
+  readonly onEncrypt: (destination: MoveDestination) => void;
   readonly onRemoved: () => void;
   readonly onReload: () => void;
   readonly onCancel: () => void;
@@ -67,6 +80,15 @@ export function StorageMoveForm({
   const [question, setQuestion] = useState<MoveQuestion | null>(null);
   const [moving, setMoving] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
+
+  /** @returns `null` when the move can go on without asking. */
+  function questionIn(read: Storage | null, hasChanged: boolean): MoveQuestion | null {
+    const levels = levelsIn(read);
+    const neededLevel = levelToEnter(read ?? storage, target, destination);
+    return neededLevel !== null || isLowered(levels)
+      ? { ...levels, hasChanged, neededLevel }
+      : null;
+  }
 
   function levelsIn(read: Storage | null): LevelChange {
     const item = read === null ? placed : (placeIn(read, target) ?? placed);
@@ -86,7 +108,7 @@ export function StorageMoveForm({
       }
     } catch (error: unknown) {
       const code = errorCodeOf(error);
-      if (code === levelsChangedCode) {
+      if (code === levelsChangedCode || code === encryptionNeededCode) {
         await compareAgain();
       } else {
         fail(code);
@@ -98,10 +120,10 @@ export function StorageMoveForm({
     try {
       const latest = await readStorage();
       setReread(latest);
-      const levels = levelsIn(latest);
-      if (isLowered(levels)) {
+      const next = questionIn(latest, true);
+      if (next !== null) {
         setMoving(false);
-        setQuestion({ ...levels, hasChanged: true });
+        setQuestion(next);
       } else {
         fail(levelsChangedCode);
       }
@@ -122,12 +144,20 @@ export function StorageMoveForm({
     if (moving) {
       return;
     }
-    const levels = levelsIn(reread);
-    if (isLowered(levels)) {
+    const next = questionIn(reread, false);
+    if (next !== null) {
       setFailure(null);
-      setQuestion({ ...levels, hasChanged: false });
+      setQuestion(next);
     } else {
-      void move(levels);
+      void move(levelsIn(reread));
+    }
+  }
+
+  function encryptFirst() {
+    const folder = (reread ?? storage).folders.find(({ folderId }) => folderId === destination);
+    if (folder !== undefined) {
+      setQuestion(null);
+      onEncrypt({ folderId: folder.folderId, name: folder.name });
     }
   }
 
@@ -170,21 +200,33 @@ export function StorageMoveForm({
       <FrontLayer
         open={question !== null}
         size="question"
-        label={t('encryption.moveAnyway')}
+        label={t(
+          (question?.neededLevel ?? null) === null
+            ? 'encryption.moveAnyway'
+            : 'encryption.encryptAndMove',
+        )}
         onDismiss={() => setQuestion(null)}
       >
         {question !== null && (
           <StatusMessage kind="warning" role="alert">
             {question.hasChanged && <p>{t('encryption.levelsChanged')}</p>}
             <p>
-              {t('encryption.moveLowers')
-                .replace('{0}', String(question.levelBefore))
-                .replace('{1}', String(question.levelAfter))}
+              {question.neededLevel === null
+                ? t('encryption.moveLowers')
+                    .replace('{0}', String(question.levelBefore))
+                    .replace('{1}', String(question.levelAfter))
+                : t('encryption.moveNeedsGame').replace('{0}', String(question.neededLevel))}
             </p>
             <div className="form-buttons">
-              <HudButton variant="main" onClick={() => void move(question)}>
-                {t('encryption.moveAnyway')}
-              </HudButton>
+              {question.neededLevel === null ? (
+                <HudButton variant="main" onClick={() => void move(question)}>
+                  {t('encryption.moveAnyway')}
+                </HudButton>
+              ) : (
+                <HudButton variant="main" onClick={encryptFirst}>
+                  {t('encryption.encryptAndMove')}
+                </HudButton>
+              )}
               <HudButton onClick={() => setQuestion(null)}>{t('common.cancel')}</HudButton>
             </div>
           </StatusMessage>

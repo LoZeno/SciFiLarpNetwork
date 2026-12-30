@@ -115,6 +115,19 @@ public sealed class EncryptedFolderMoveApiTests(AdministratorAuthenticationFacto
     }
 
     [Fact]
+    public async Task RefusalOfALowerHelperCarriesTheNeededLevel()
+    {
+        var (kira, _, vault) = await VaultAsync();
+        var request = await RequestedMoveAsync(kira, await _data.FileAsync(kira), vault);
+        var jon = await _data.HelperAsync("Jon", "jon", level: 2);
+
+        using var response = await _data.OpenAsync(jon, request.Code);
+
+        Assert.Contains("\"neededLevels\":[\"3\"]",
+            await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken), StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task AnotherHelperCanApproveAfterALowerOneWasRefused()
     {
         var (kira, vex, vault) = await VaultAsync();

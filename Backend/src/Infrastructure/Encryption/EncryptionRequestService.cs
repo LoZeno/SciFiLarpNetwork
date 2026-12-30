@@ -9,6 +9,7 @@ using SciFiLarpNetwork.Backend.Domain.ContentTrees;
 using SciFiLarpNetwork.Backend.Domain.Encryption;
 using SciFiLarpNetwork.Backend.Domain.Events.EncryptionEvents;
 using SciFiLarpNetwork.Backend.Domain.GameSettings;
+using SciFiLarpNetwork.Backend.Domain.Identifiers;
 using SciFiLarpNetwork.Backend.Domain.Skills;
 using SciFiLarpNetwork.Backend.Domain.Storages;
 using SciFiLarpNetwork.Backend.Infrastructure.ClientRequests;
@@ -233,7 +234,8 @@ internal sealed class EncryptionRequestService(
             await session.SaveChangesAsync(cancellationToken);
         }
 
-        return Success(new OpenedEncryptionRequest(request.Id, request.ItemKind,
+        return Success(new OpenedEncryptionRequest(request.Id,
+            NameBasedIds.Create(request.Id, helper.CharacterId.ToString("D")), request.ItemKind,
             await OwnerInboxNameAsync(request, cancellationToken), game.OnlyLevel is not null, choices,
             game.Settings.MaxKeystrokesPerSecond));
     }

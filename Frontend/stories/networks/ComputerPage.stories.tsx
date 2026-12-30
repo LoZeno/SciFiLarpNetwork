@@ -110,17 +110,68 @@ export const Minigame: Story = {
   },
 };
 
-export const TypingTooFast: Story = {
+async function typeSomeKeys(context: StoryContext) {
+  await openRequest(context);
+  await press(context, 'computer.start');
+  const terminal = await within(context.canvasElement).findByRole('group', {
+    name: storyText(context, 'hacking.terminal'),
+  });
+  await expect(terminal).toHaveFocus();
+  await userEvent.keyboard('access');
+}
+
+function progressBar(context: StoryContext) {
+  return within(context.canvasElement).findByRole<HTMLProgressElement>('progressbar', {
+    name: storyText(context, 'encryption.progressLabel'),
+  });
+}
+
+/** Keys faster than the cap move the code on, but not the bar (SPEC-73). */
+export const TypingFasterThanTheCap: Story = {
   parameters: at({ encryptionSecondsPerLevel: 30 }),
   play: async (context) => {
+    await typeSomeKeys(context);
+    await expect((await progressBar(context)).value).toBeLessThan('access'.length);
+  },
+};
+
+/** A game that was closed goes on from the same key (SPEC-73). */
+export const GoingOnWithAGame: Story = {
+  parameters: at({ encryptionSecondsPerLevel: 30 }),
+  play: async (context) => {
+    await typeSomeKeys(context);
+    await forgetFinishedAnimations();
+    await press(context, 'common.close');
     await openRequest(context);
     await press(context, 'computer.start');
-    const terminal = await within(context.canvasElement).findByRole('group', {
-      name: storyText(context, 'hacking.terminal'),
-    });
-    await expect(terminal).toHaveFocus();
-    await userEvent.keyboard('access');
-    await expectText(context, 'hacking.tooFast');
+    await expect((await progressBar(context)).value).toBeGreaterThan(0);
+  },
+};
+
+/** The time of a folder grows with the files in it (SPEC-73). */
+export const TimesOfAFolder: Story = {
+  parameters: at({ level: 4, encryptionSecondsPerLevel: 30, filesToEncrypt: 5 }),
+  play: async (context) => {
+    await openRequest(context);
+    await expect(await within(context.canvasElement).findByRole('combobox')).toHaveValue('4');
+  },
+};
+
+export const MoveIntoAnEncryptedFolder: Story = {
+  parameters: at({
+    level: 4,
+    encryptionSecondsPerLevel: 30,
+    waiting: [
+      {
+        itemKind: 'file',
+        ownerInboxName: 'vex',
+        move: { parentFolderId: 'folder-notes', level: 3 },
+      },
+    ],
+  }),
+  play: async (context) => {
+    await openRequest(context);
+    await expect(await within(context.canvasElement).findByRole('combobox')).toHaveValue('3');
   },
 };
 

@@ -108,6 +108,47 @@ public sealed class DatapadEncryptionEffortTests(AdministratorAuthenticationFact
     }
 
     [Fact]
+    public async Task GameGoesOnAfterTheDatapadIsOpenedAgain()
+    {
+        var datapad = await _data.DatapadAsync();
+        var vex = await _data.HelperAsync();
+        await _data.LevelsAsync(vex, datapad.FileId);
+        factory.Clock.Advance(TimeSpan.FromSeconds(120));
+        await _data.OpenedAsync(vex);
+
+        using var response = await _data.SaveNowAsync(vex, await _data.LevelsAsync(vex, datapad.FileId), 4);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task StartingAgainAnswersWithTheSameGame()
+    {
+        var datapad = await _data.DatapadAsync();
+        var vex = await _data.HelperAsync();
+        var offered = await _data.ShownLevelsAsync(vex, datapad.FileId);
+        using var first = await _data.StartAsync(vex, offered.Path, offered.Version!.Value);
+
+        using var again = await _data.StartAsync(vex, offered.Path, offered.Version!.Value);
+
+        Assert.Equal(await GameIdAsync(first), await GameIdAsync(again));
+    }
+
+    [Fact]
+    public async Task GameStartedAnewAfterTheFolderGrewIsAnotherGame()
+    {
+        var datapad = await _data.DatapadAsync();
+        var vex = await _data.HelperAsync();
+        var offered = await _data.ShownLevelsAsync(vex, datapad.FolderId);
+        using var first = await _data.StartAsync(vex, offered.Path, offered.Version!.Value);
+        await _data.AddFilesAsync(datapad, 3);
+
+        using var again = await _data.StartAsync(vex, offered.Path, offered.Version!.Value);
+
+        Assert.NotEqual(await GameIdAsync(first), await GameIdAsync(again));
+    }
+
+    [Fact]
     public async Task ChangedSettingsNeverChangeAGameThatStarted()
     {
         var datapad = await _data.DatapadAsync();
@@ -147,4 +188,7 @@ public sealed class DatapadEncryptionEffortTests(AdministratorAuthenticationFact
 
         Assert.Equal(TooEarly, await ErrorAsync(response));
     }
+
+    private static async Task<Guid> GameIdAsync(HttpResponseMessage started) =>
+        (await ReadAsync(started)).Property("gameId").GetGuid();
 }

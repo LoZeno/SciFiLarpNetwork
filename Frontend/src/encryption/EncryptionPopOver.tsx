@@ -9,22 +9,33 @@ import { TitledPanel } from '../hud/TitledPanel';
 import { useLocale } from '../i18n/LocaleProvider';
 import { errorMessageKey, type MessageKey } from '../i18n/messages';
 import { errorCodeOf } from '../networks/useDeviceNetworks';
+import type { ActionValue } from '../api/client';
 import { EncryptionLayer } from './EncryptionLayer';
 import { EncryptionProgress } from './EncryptionProgress';
 import {
+  cancelEncryptionRequest,
   requestEncryption,
+  resumeEncryptionRequest,
   type EncryptionComparison,
   type EncryptionRequest,
 } from './encryptionRequest';
+import { useKeptEncryption, type MoveDestination } from './keptEncryptions';
 import { useEncryptionRequest } from './useEncryptionRequest';
 
 const levelsChangedCode = 'errors.encryptionLevelsChanged';
 const notFoundCode = 'errors.notFound';
+const contentGrewCode = 'errors.encryptionContentGrew';
 
 interface EncryptionPopOverProps<Saved> {
   readonly name: string;
+  /** What the request is kept for once a helper has opened it. */
+  readonly subject: string;
   /** Asks for a helper. */
   readonly request: SirenAction;
+  /** The encrypted folder to move into; `null` when it is encrypted where it is. */
+  readonly destination?: MoveDestination | null;
+  /** Said above the request, such as why it is needed. */
+  readonly intro?: string | null;
   /** Confirms the approved request, which saves the helper's level; the same call again after a lost answer. */
   readonly encrypt: (
     encryptionRequestId: string,
@@ -39,7 +50,8 @@ interface EncryptionPopOverProps<Saved> {
 
 /**
  * **Encrypt** on a folder or file, on the inbox or on the Storage (WEBFORM-08, SPEC-69): asks for a helper, then says
- * what their level does and saves it only when the owner confirms. Closing the pop-over gives the request up.
+ * what their level does and saves it only when the owner confirms. Closing the pop-over gives the request up,
+ * unless a helper has opened it: then it is kept, so that a long game is not lost (SPEC-73).
  */
 export function EncryptionPopOver<Saved>({
   open,
@@ -47,7 +59,12 @@ export function EncryptionPopOver<Saved>({
 }: EncryptionPopOverProps<Saved> & { readonly open: boolean }) {
   const { t } = useLocale();
   return (
-    <EncryptionLayer open={open} label={t('encryption.encrypt')}>
+    <EncryptionLayer
+      open={open}
+      label={t(
+        (props.destination ?? null) === null ? 'encryption.encrypt' : 'encryption.encryptAndMove',
+      )}
+    >
       {(dismiss) => <OpenEncryption {...props} dismiss={dismiss} />}
     </EncryptionLayer>
   );
@@ -55,7 +72,10 @@ export function EncryptionPopOver<Saved>({
 
 function OpenEncryption<Saved>({
   name,
+  subject,
   request: requestAction,
+  destination = null,
+  intro = null,
   encrypt,
   isLostAccess,
   onEncrypted,
@@ -71,22 +91,71 @@ function OpenEncryption<Saved>({
   const [isUnanswered, setIsUnanswered] = useState(false);
   /** The comparison the server refused as out of date, which cannot be confirmed again. */
   const [refused, setRefused] = useState<EncryptionComparison | null>(null);
+  const keeping = useKeptEncryption(client, subject);
+  const hasLeft = useRef(false);
+  /** The next request is a new one, although one is kept. */
+  const asksAnew = useRef(false);
   const requesting = useEncryptionRequest({
     client,
     held,
     hold,
-    create: () => requestEncryption(client, requestAction),
+    create: () => {
+      const { kept } = keeping;
+      const canResume = kept?.destination?.folderId === destination?.folderId && !asksAnew.current;
+      hasLeft.current = false;
+      asksAnew.current = false;
+      if (kept !== null && canResume) {
+        return resumeEncryptionRequest(client, kept);
+      }
+      keeping.giveUp();
+      const values: Readonly<Record<string, ActionValue>> =
+        destination === null ? {} : { parentFolderId: destination.folderId };
+      return requestEncryption(client, requestAction, values);
+    },
     isPaused: confirming || isUnanswered,
     isLostAccess,
   });
-  const leave = useRef(() => undefined as void);
+  const keepStarted = useRef((_request: EncryptionRequest) => {});
+  keepStarted.current = (request) => {
+    if (request.state === 'over') {
+      keeping.drop();
+    } else if (request.isStarted && keeping.kept?.href !== request.href) {
+      keeping.keep(request, destination);
+    }
+  };
+  useEffect(() => {
+    if (held !== null) {
+      keepStarted.current(held);
+    }
+  }, [held]);
+
+  const leave = useRef(() => {});
   leave.current = () => {
     // Cancelling could overtake a confirmation the server has yet to handle, and make it refuse that one.
-    if (!confirming && !isUnanswered) {
+    if (confirming || isUnanswered || hasLeft.current) {
+      return;
+    }
+    hasLeft.current = true;
+    if (held === null) {
       requesting.cancel();
+      return;
+    }
+    requesting.finish();
+    if (held.state !== 'over' && !held.isStarted) {
+      void giveUpUnlessStarted(held);
     }
   };
   useEffect(() => () => leave.current(), []);
+
+  /** A helper may have opened it since the last check. */
+  async function giveUpUnlessStarted(request: EncryptionRequest) {
+    const latest = await resumeEncryptionRequest(client, request).catch(() => request);
+    if (latest.isStarted) {
+      keepStarted.current(latest);
+    } else {
+      cancelEncryptionRequest(client, latest);
+    }
+  }
 
   const isGone =
     failure === notFoundCode ||
@@ -95,7 +164,7 @@ function OpenEncryption<Saved>({
 
   function close() {
     if (!confirming) {
-      requesting.cancel();
+      leave.current();
       onClose(isGone || isUnanswered);
     }
   }
@@ -106,6 +175,12 @@ function OpenEncryption<Saved>({
     requesting.start();
   }
 
+  /** The approval no longer covers the item, so the owner needs another one. */
+  function askAnew() {
+    asksAnew.current = true;
+    startAgain();
+  }
+
   async function confirm(request: EncryptionRequest, comparison: EncryptionComparison) {
     setConfirming(true);
     setFailure(null);
@@ -113,6 +188,8 @@ function OpenEncryption<Saved>({
     try {
       const saved = await encrypt(request.encryptionRequestId, comparison);
       requesting.finish();
+      hasLeft.current = true;
+      keeping.drop();
       onEncrypted(saved, request.level ?? comparison.levelAfter);
     } catch (error: unknown) {
       const code = errorCodeOf(error);
@@ -122,7 +199,7 @@ function OpenEncryption<Saved>({
       setConfirming(false);
       setIsUnanswered(!isRefusal(error));
       setFailure(code);
-      setRefused(code === levelsChangedCode ? comparison : null);
+      setRefused(isOutOfDate(code) ? comparison : null);
     }
   }
 
@@ -138,15 +215,20 @@ function OpenEncryption<Saved>({
     const raises = comparison.levelAfter > comparison.levelBefore;
     return (
       <>
-        <LevelEffect comparison={comparison} />
+        <LevelEffect comparison={comparison} isMove={destination !== null} />
         <div className="form-buttons">
           <HudButton
             variant="main"
             disabled={confirming || comparison === refused}
             onClick={() => void confirm(request, comparison)}
           >
-            {t(raises ? 'encryption.confirm' : 'encryption.confirmAnyway')}
+            {t(confirmText(raises, destination !== null))}
           </HudButton>
+          {failure === contentGrewCode && (
+            <HudButton disabled={confirming} onClick={askAnew}>
+              {t('encryption.newCode')}
+            </HudButton>
+          )}
           {confirming && <LoadingSign />}
         </div>
       </>
@@ -155,16 +237,14 @@ function OpenEncryption<Saved>({
 
   return (
     <div className="front-panel">
-      <TitledPanel title={`${t('encryption.encrypt')}: ${name}`} className="minigame-panel">
+      <TitledPanel
+        title={`${t(destination === null ? 'encryption.encrypt' : 'encryption.encryptAndMove')}: ${name}`}
+        className="minigame-panel"
+      >
+        {intro !== null && <p>{intro}</p>}
         {failure !== null && (
           <StatusMessage kind="error">
-            <p>
-              {t(
-                failure === levelsChangedCode
-                  ? 'encryption.levelsChanged'
-                  : errorMessageKey(failure),
-              )}
-            </p>
+            <p>{t(isOutOfDate(failure) ? 'encryption.levelsChanged' : errorMessageKey(failure))}</p>
           </StatusMessage>
         )}
         {failure !== notFoundCode && (
@@ -185,19 +265,38 @@ function OpenEncryption<Saved>({
   );
 }
 
+/** The refusal says that the comparison shown is not the one now. */
+function isOutOfDate(code: string): boolean {
+  return code === levelsChangedCode || code === 'errors.changedOnAnotherDevice';
+}
+
+function confirmText(raises: boolean, isMove: boolean): MessageKey {
+  if (isMove) {
+    return raises ? 'encryption.confirmMove' : 'encryption.moveAnyway';
+  }
+  return raises ? 'encryption.confirm' : 'encryption.confirmAnyway';
+}
+
 /** The server compares levels for every approved request whose item is still there. */
 function isForRemovedItem({ state, comparison }: EncryptionRequest): boolean {
   return state === 'approved' && comparison === null;
 }
 
 /** Says what the approved level does to the level that protects what is encrypted. */
-function LevelEffect({ comparison }: { readonly comparison: EncryptionComparison }) {
+function LevelEffect({
+  comparison,
+  isMove,
+}: {
+  readonly comparison: EncryptionComparison;
+  readonly isMove: boolean;
+}) {
   const { t } = useLocale();
   const { levelBefore, levelAfter } = comparison;
   if (levelAfter > levelBefore) {
     return <p role="status">{withLevels(t('encryption.raises'), levelBefore, levelAfter)}</p>;
   }
-  const text: MessageKey = levelAfter < levelBefore ? 'encryption.lowers' : 'encryption.noEffect';
+  const lowers: MessageKey = isMove ? 'encryption.moveLowers' : 'encryption.lowers';
+  const text = levelAfter < levelBefore ? lowers : 'encryption.noEffect';
   return (
     <StatusMessage kind="warning" role="alert">
       <p>{withLevels(t(text), levelBefore, levelAfter)}</p>

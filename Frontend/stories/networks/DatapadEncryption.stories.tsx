@@ -164,6 +164,19 @@ export const NoAnswer: Story = {
   },
 };
 
+export const FilesAddedMeanwhile: Story = {
+  parameters: at(
+    {},
+    {
+      'POST /to-encrypt/:id/items/:id/encryption': failure(409, 'errors.encryptionContentGrew'),
+    },
+  ),
+  play: async (context) => {
+    await encrypt(context);
+    await expectText(context, 'errors.encryptionContentGrew');
+  },
+};
+
 export const ChangedMeanwhile: Story = {
   parameters: at(
     {},

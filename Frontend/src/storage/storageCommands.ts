@@ -80,6 +80,7 @@ export async function saveItem(
 /**
  * @param parentFolderId The folder to move into; `null` for the top of the Storage.
  * @param levels The levels the player was shown; the server refuses the move when they are others now.
+ * @param encryptionRequestId The approved request that lets a file into an encrypted folder.
  */
 export async function moveItem(
   requests: ClientRequests,
@@ -87,14 +88,17 @@ export async function moveItem(
   parentFolderId: string | null,
   levels: LevelChange,
   onSettled: (target: ExistingStorageItem) => void,
+  encryptionRequestId: string | null = null,
 ): Promise<typeof alreadyRemoved | number> {
-  const current = await settled(requests, target, moveCommand(target, parentFolderId, levels));
+  const command = (moved: ExistingStorageItem) =>
+    moveCommand(moved, parentFolderId, levels, encryptionRequestId);
+  const current = await settled(requests, target, command(target));
   if (current === alreadyRemoved || current.state === 'new') {
     return alreadyRemoved;
   }
 
   onSettled(current);
-  return readSaved(await requests.send(moveCommand(current, parentFolderId, levels))).version;
+  return readSaved(await requests.send(command(current))).version;
 }
 
 /**
@@ -162,12 +166,19 @@ function moveCommand(
   target: ExistingStorageItem,
   parentFolderId: string | null,
   { levelBefore, levelAfter }: LevelChange,
+  encryptionRequestId: string | null,
 ): RecordCommand {
   return {
     kind: target.item === 'file' ? 'moveFile' : 'moveFolder',
     subject: target.subject,
     action: target.actions.move,
-    values: { version: target.version, ...parent(parentFolderId), levelBefore, levelAfter },
+    values: {
+      version: target.version,
+      ...parent(parentFolderId),
+      levelBefore,
+      levelAfter,
+      ...(encryptionRequestId === null ? {} : { encryptionRequestId }),
+    },
   };
 }
 

@@ -143,7 +143,7 @@ internal sealed class ComputerResources(IApplicationText text, string pathBase)
         {
             Class = ["datapad-encryption-levels"],
             Properties = new DatapadEncryptionLevelsProperties(
-                levels.ItemKind, levels.ItemId, levels.Name, levels.Choices, levels.MaxKeystrokesPerSecond),
+                levels.ItemKind, levels.ItemId, levels.Name, levels.GameId, levels.Choices, levels.MaxKeystrokesPerSecond),
             Links = [new SirenLink { Rel = [SirenRelations.Computer], Href = ScreenPath }],
             Actions = levels.Choices.Count > 0 ? [StartEncryptionAction(levels), EncryptAction(levels)] : []
         };
@@ -161,7 +161,7 @@ internal sealed class ComputerResources(IApplicationText text, string pathBase)
         {
             Class = ["opened-encryption-request"],
             Properties = new OpenedEncryptionRequestProperties(
-                request.EncryptionRequestId, request.ItemKind, request.OwnerInboxName, request.IsMove,
+                request.EncryptionRequestId, request.GameId, request.ItemKind, request.OwnerInboxName, request.IsMove,
                 request.Choices, request.MaxKeystrokesPerSecond),
             Links = [new SirenLink { Rel = [SirenRelations.Computer], Href = ScreenPath }],
             Actions = [ApproveAction(request.EncryptionRequestId)]

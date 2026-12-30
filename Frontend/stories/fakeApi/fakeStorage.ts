@@ -1,6 +1,6 @@
 import { mediaContentRelation, storageRelation } from '../../src/api/siren';
 import { fakeBlocks, type Interruption } from './fakeContacts';
-import { FakeEncryption, type FakeComparison } from './fakeEncryption';
+import { FakeEncryption, type FakeComparison, type FakeEncryptedMove } from './fakeEncryption';
 import { HeldAnswers } from './heldAnswers';
 import { errorResponse, sirenResponse } from './sirenResources';
 
@@ -83,7 +83,7 @@ export class FakeStorage {
     private level = 0,
   ) {
     this.stored = items;
-    encryption.compareWith((itemId, level) => this.compare(itemId, level));
+    encryption.compareWith((itemId, level, move) => this.compare(itemId, level, move));
   }
 
   get items(): readonly FakeStorageItem[] {
@@ -214,7 +214,9 @@ export class FakeStorage {
     }
 
     const [, kindPath = '', itemId = '', rest = ''] =
-      /^\/(files|folders)\/([^/]+)(\/move|\/encryption-requests|\/encryption)?$/.exec(route) ?? [];
+      /^\/(files|folders)\/([^/]+)(\/move(?:\/encryption-requests)?|\/encryption-requests|\/encryption)?$/.exec(
+        route,
+      ) ?? [];
     const kind = kindPath === 'files' ? 'file' : 'folder';
     const label = kind === 'file' ? 'File' : 'Folder';
     switch (`${method}${rest}`) {
@@ -230,6 +232,8 @@ export class FakeStorage {
         );
       case 'POST/move':
         return this.once(`move${label}`, values, itemId, () => this.move(kind, itemId, values));
+      case 'POST/move/encryption-requests':
+        return this.requestMove(kind, itemId, values);
       case 'POST/encryption-requests':
         return this.find(kind, itemId) === undefined
           ? errorResponse(404, 'errors.notFound')
@@ -274,6 +278,40 @@ export class FakeStorage {
     );
   }
 
+  /** @returns the level of the folder when a file gains it by this move, or `null` when none does (SPEC-73). */
+  private levelToEnter(item: FakeStorageItem, parentFolderId: string | null): number | null {
+    const folder = parentFolderId === null ? undefined : this.find('folder', parentFolderId);
+    if (folder === undefined) {
+      return null;
+    }
+    const level = this.effectiveLevel(folder);
+    return this.filesWithin(item).some((file) => this.effectiveLevel(file) < level) ? level : null;
+  }
+
+  private filesWithin(item: FakeStorageItem): readonly FakeStorageItem[] {
+    return item.kind === 'file'
+      ? [item]
+      : this.stored
+          .filter(({ parentFolderId }) => parentFolderId === item.itemId)
+          .flatMap((child) => this.filesWithin(child));
+  }
+
+  private requestMove(kind: 'folder' | 'file', itemId: string, values: Values): Response {
+    const item = this.find(kind, itemId);
+    if (item === undefined) {
+      return errorResponse(404, 'errors.notFound');
+    }
+    const parentFolderId = text(values.parentFolderId);
+    const refusal = this.refusal(item.name, parentFolderId, itemId);
+    if (refusal !== null) {
+      return refusal;
+    }
+    const level = this.levelToEnter(item, parentFolderId);
+    return level === null
+      ? errorResponse(409, 'errors.encryptionLevelsChanged')
+      : this.encryption.create(kind, itemId, { parentFolderId, level });
+  }
+
   /** A copy whose title is already used at the top gets a number, as the copy rules of WEBFORM-08 say. */
   private addCopy(title: string, body: string): FakeStorageItem {
     const isUsed = (name: string) =>
@@ -315,6 +353,10 @@ export class FakeStorage {
     }
     if (this.stored.length >= 200) {
       return errorResponse(409, 'errors.storageFull');
+    }
+    const folder = parentFolderId === null ? undefined : this.find('folder', parentFolderId);
+    if (kind === 'file' && folder !== undefined && this.effectiveLevel(folder) > this.level) {
+      return this.addCopy(name, text(values.body));
     }
     this.added += 1;
     const item: FakeStorageItem = {
@@ -367,13 +409,25 @@ export class FakeStorage {
     if (refusal !== null) {
       return refusal;
     }
+    if (this.levelToEnter(item, parentFolderId) !== null) {
+      const { encryptionRequestId } = values;
+      if (encryptionRequestId === undefined) {
+        return errorResponse(409, 'errors.encryptionNeeded');
+      }
+      if (
+        this.encryption.approvedLevel(encryptionRequestId, itemId, parentFolderId ?? '') === null
+      ) {
+        return errorResponse(409, 'errors.encryptionProofInvalid');
+      }
+      this.encryption.use(encryptionRequestId);
+    }
     return values.levelBefore === this.effectiveLevel(item) &&
       values.levelAfter === this.effectiveLevel(item, { parentFolderId })
       ? this.replace(item, { parentFolderId })
       : errorResponse(409, 'errors.encryptionLevelsChanged');
   }
 
-  private compare(itemId: string, level: number): FakeComparison | null {
+  private compare(itemId: string, level: number, move?: FakeEncryptedMove): FakeComparison | null {
     if (itemId === storageItemId) {
       return { itemVersion: this.levelVersion, levelBefore: this.level, levelAfter: level };
     }
@@ -383,7 +437,12 @@ export class FakeStorage {
       : {
           itemVersion: item.version,
           levelBefore: this.effectiveLevel(item),
-          levelAfter: this.effectiveLevel(item, { encryptionLevel: level }),
+          levelAfter: this.effectiveLevel(
+            item,
+            move === undefined
+              ? { encryptionLevel: level }
+              : { parentFolderId: move.parentFolderId },
+          ),
         };
   }
 
@@ -506,7 +565,14 @@ export class FakeStorage {
   }
 }
 
-const moveFields = ['requestId', 'version', 'parentFolderId', 'levelBefore', 'levelAfter'];
+const moveFields = [
+  'requestId',
+  'encryptionRequestId',
+  'version',
+  'parentFolderId',
+  'levelBefore',
+  'levelAfter',
+];
 const encryptionFields = [
   'requestId',
   'encryptionRequestId',
@@ -538,6 +604,8 @@ const knownFields: Readonly<Record<string, readonly string[]>> = {
   'PUT /files/:id': ['requestId', 'version', 'title', 'body'],
   'POST /folders/:id/move': moveFields,
   'POST /files/:id/move': moveFields,
+  'POST /folders/:id/move/encryption-requests': ['parentFolderId'],
+  'POST /files/:id/move/encryption-requests': ['parentFolderId'],
   'POST /folders/:id/encryption-requests': [],
   'POST /files/:id/encryption-requests': [],
   'POST /folders/:id/encryption': encryptionFields,
@@ -572,6 +640,7 @@ function itemActions(item: Pick<FakeStorageItem, 'kind' | 'itemId'>) {
   const href = itemHref(item);
   const encryptActions = [
     action(`request-${item.kind}-encryption`, 'Encrypt', `${href}/encryption-requests`, 'POST'),
+    action('request-move-encryption', 'Encrypt', `${href}/move/encryption-requests`, 'POST'),
     action(`encrypt-${item.kind}`, 'Confirm encryption', `${href}/encryption`, 'POST'),
   ];
   return item.kind === 'file'

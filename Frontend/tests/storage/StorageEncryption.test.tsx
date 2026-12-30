@@ -30,13 +30,16 @@ function openPage(
 ): World {
   const encryption = new FakeEncryption(options);
   const storage = new FakeStorage(items, encryption);
-  const requests = openPlayerPage({
+  return { storage, encryption, requests: showPage(storage, encryption, locale) };
+}
+
+function showPage(storage: FakeStorage, encryption: FakeEncryption, locale: TestLocale = 'en') {
+  return openPlayerPage({
     locale,
     page: 'storage',
     features: [storageFeature],
     server: { storage, encryption },
   });
-  return { storage, encryption, requests };
 }
 
 function itemNamed(storage: FakeStorage, name: string) {
@@ -223,6 +226,119 @@ describe('Encrypting personal files (WEBFORM-08, WEBFORM-22)', () => {
     });
   });
 
+  describe('request a helper has opened', () => {
+    async function encryptMemo(locale: TestLocale = 'en') {
+      const world = openPage([sampleFile()], {}, locale);
+      await press('Memo');
+      await press(locale === 'en' ? 'Encrypt' : 'Cifra');
+      await screen.findByText('K7M2Q1');
+      return world;
+    }
+
+    async function closePopOver(name = 'Close') {
+      fireEvent.click(within(screen.getAllByRole('dialog').at(-1)!).getByRole('button', { name }));
+    }
+
+    it.each([
+      ['en', 'Close', 'Encryption in progress'],
+      ['it', 'Chiudi', 'Cifratura in corso'],
+    ] as const)('is in progress in %s once its pop-over is closed', async (locale, close, text) => {
+      const { encryption } = await encryptMemo(locale);
+      encryption.startLast();
+      await pass(encryptionCheckIntervalMs);
+      await closePopOver(close);
+
+      expect(await screen.findByText(text)).toBeTruthy();
+    });
+
+    it('is not cancelled when its pop-over is closed', async () => {
+      const { encryption } = await encryptMemo();
+      encryption.startLast();
+      await pass(encryptionCheckIntervalMs);
+      await closePopOver();
+      await screen.findByText('Encryption in progress');
+
+      expect(encryption.requests[0]?.state).toBe('open');
+    });
+
+    it('is kept when the helper opened it just before the pop-over is closed', async () => {
+      const { encryption } = await encryptMemo();
+      encryption.startLast();
+      await closePopOver();
+
+      expect(await screen.findByText('Encryption in progress')).toBeTruthy();
+    });
+
+    it('can be gone on with', async () => {
+      const { encryption } = await encryptMemo();
+      encryption.startLast();
+      await pass(encryptionCheckIntervalMs);
+      await closePopOver();
+      await press('Continue: Memo');
+
+      expect(await screen.findByText('K7M2Q1')).toBeTruthy();
+    });
+
+    it('can be confirmed after it was gone on with', async () => {
+      const { storage, encryption } = await encryptMemo();
+      encryption.startLast();
+      await pass(encryptionCheckIntervalMs);
+      await closePopOver();
+      encryption.approveLast(2);
+      await press('Continue: Memo');
+      await press('Confirm encryption');
+
+      await waitFor(() => expect(itemNamed(storage, 'Memo')?.encryptionLevel).toBe(2));
+    });
+
+    it('says that the helper has finished', async () => {
+      const { encryption } = await encryptMemo();
+      encryption.startLast();
+      await pass(encryptionCheckIntervalMs);
+      await closePopOver();
+      await screen.findByText('Encryption in progress');
+      encryption.approveLast(2);
+      await pass(encryptionCheckIntervalMs);
+
+      expect(
+        await screen.findByText('Your helper has finished. Confirm within 30 minutes.'),
+      ).toBeTruthy();
+    });
+
+    it('can be cancelled', async () => {
+      const { encryption } = await encryptMemo();
+      encryption.startLast();
+      await pass(encryptionCheckIntervalMs);
+      await closePopOver();
+      await press('Cancel: Memo');
+
+      await waitFor(() => expect(encryption.requests[0]?.state).toBe('cancelled'));
+    });
+
+    it('offers to encrypt again once it has run out', async () => {
+      const { encryption } = await encryptMemo();
+      encryption.startLast();
+      await pass(encryptionCheckIntervalMs);
+      await closePopOver();
+      await screen.findByText('Encryption in progress');
+      encryption.endLast('expired');
+      await pass(encryptionCheckIntervalMs);
+
+      expect(await screen.findByRole('button', { name: 'Encrypt' })).toBeTruthy();
+    });
+
+    it('is still in progress after a reload', async () => {
+      const { storage, encryption } = await encryptMemo();
+      encryption.startLast();
+      await pass(encryptionCheckIntervalMs);
+      cleanup();
+      showPage(storage, encryption);
+      await press('Memo');
+
+      expect(await screen.findByText('Encryption in progress')).toBeTruthy();
+    });
+  });
+
   describe('confirmation', () => {
     async function encrypt(
       items: readonly FakeStorageItem[],
@@ -328,6 +444,35 @@ describe('Encrypting personal files (WEBFORM-08, WEBFORM-22)', () => {
       await press('Encrypt anyway');
 
       await waitFor(() => expect(itemNamed(storage, 'Memo')?.encryptionLevel).toBe(2));
+    });
+
+    describe('when files were added meanwhile', () => {
+      async function refused() {
+        const world = await encrypt([sampleFile()], 2);
+        world.storage.interrupt('POST /files/:id/encryption', {
+          status: 409,
+          code: 'errors.encryptionContentGrew',
+        });
+        await press('Confirm encryption');
+        await screen.findByText(/There is more to protect than when the encryption started/);
+        return world;
+      }
+
+      it('can be confirmed again with the same approval', async () => {
+        const { storage } = await refused();
+        await press('Confirm encryption');
+
+        await waitFor(() => expect(itemNamed(storage, 'Memo')?.encryptionLevel).toBe(2));
+      });
+
+      it('can ask for a new code', async () => {
+        const { encryption } = await refused();
+        await press('New code');
+
+        await waitFor(() =>
+          expect(encryption.requests.map(({ state }) => state)).toEqual(['cancelled', 'approved']),
+        );
+      });
     });
 
     it('says that a removed file is gone', async () => {
@@ -457,6 +602,202 @@ describe('Encrypting personal files (WEBFORM-08, WEBFORM-22)', () => {
       ]);
 
       await waitFor(() => expect(itemNamed(storage, 'Memo')?.parentFolderId).toBeNull());
+    });
+
+    describe('into an encrypted folder', () => {
+      const words = {
+        en: { move: 'Move file', submit: 'Move', encrypt: 'Encrypt and move' },
+        it: { move: 'Sposta file', submit: 'Sposta', encrypt: 'Cifra e sposta' },
+      } as const;
+
+      async function moveIn(
+        options: FakeEncryptionOptions = {},
+        file = sampleFile(),
+        locale: TestLocale = 'en',
+      ) {
+        const world = openPage([lockedFolder, file], options, locale);
+        await press('Memo');
+        await press(words[locale].move);
+        fireEvent.change(await screen.findByRole('combobox'), {
+          target: { value: 'folder-notes' },
+        });
+        await press(words[locale].submit);
+        return world;
+      }
+
+      it.each([
+        [
+          'en',
+          'This folder is encrypted at level 2. Encrypt this at the same level to move it there.',
+        ],
+        [
+          'it',
+          'Questa cartella è cifrata al livello 2. Cifra questo elemento allo stesso livello per spostarlo lì.',
+        ],
+      ] as const)('says in %s that the file must be encrypted', async (locale, text) => {
+        await moveIn({}, sampleFile(), locale);
+
+        expect(await screen.findByText(text)).toBeTruthy();
+      });
+
+      it('asks a helper for the level of the folder', async () => {
+        const { encryption } = await moveIn();
+        await press(words.en.encrypt);
+        await screen.findByText('K7M2Q1');
+
+        expect(encryption.requests[0]?.move).toEqual({ parentFolderId: 'folder-notes', level: 2 });
+      });
+
+      it('leaves the file where it is until the owner confirms', async () => {
+        const { storage } = await moveIn({ helperLevel: 2 });
+        await press(words.en.encrypt);
+        await screen.findByRole('button', { name: 'Confirm and move' });
+
+        expect(itemNamed(storage, 'Memo')?.parentFolderId).toBeNull();
+      });
+
+      it('moves the file once the owner confirms', async () => {
+        const { storage } = await moveIn({ helperLevel: 2 });
+        await press(words.en.encrypt);
+        await press('Confirm and move');
+
+        await waitFor(() =>
+          expect(itemNamed(storage, 'Memo')?.parentFolderId).toBe('folder-notes'),
+        );
+      });
+
+      it('says that it was moved', async () => {
+        await moveIn({ helperLevel: 2 });
+        await press(words.en.encrypt);
+        await press('Confirm and move');
+
+        expect(await screen.findByText('Encrypted and moved.')).toBeTruthy();
+      });
+
+      it('goes on with the same move after its pop-over was closed', async () => {
+        const { storage, encryption } = await moveIn();
+        await press(words.en.encrypt);
+        await screen.findByText('K7M2Q1');
+        encryption.startLast();
+        await pass(encryptionCheckIntervalMs);
+        fireEvent.click(
+          within(screen.getAllByRole('dialog').at(-1)!).getByRole('button', { name: 'Close' }),
+        );
+        encryption.approveLast(2);
+        await press('Continue: Memo');
+        await press('Confirm and move');
+
+        await waitFor(() =>
+          expect(itemNamed(storage, 'Memo')?.parentFolderId).toBe('folder-notes'),
+        );
+      });
+
+      it('asks nothing of a file that already has the level', async () => {
+        const { storage } = await moveIn({}, sampleFile({ encryptionLevel: 2 }));
+
+        await waitFor(() =>
+          expect(itemNamed(storage, 'Memo')?.parentFolderId).toBe('folder-notes'),
+        );
+      });
+
+      it('asks for the encryption when the folder was encrypted meanwhile', async () => {
+        const { storage } = openPage([sampleFolder(), sampleFile()]);
+        await press('Memo');
+        await press(words.en.move);
+        fireEvent.change(await screen.findByRole('combobox'), {
+          target: { value: 'folder-notes' },
+        });
+        storage.changeElsewhere((items) =>
+          items.map((item) => (item.kind === 'folder' ? { ...item, encryptionLevel: 4 } : item)),
+        );
+        await press(words.en.submit);
+
+        expect(await screen.findByText(/This folder is encrypted at level 4/)).toBeTruthy();
+      });
+
+      describe('of a folder', () => {
+        const moved = sampleFolder({ itemId: 'folder-plans', name: 'Plans' });
+
+        async function moveFolderIn(files: readonly FakeStorageItem[]) {
+          const world = openPage([lockedFolder, moved, ...files]);
+          await press('Folder actions: Plans');
+          await press('Move folder');
+          fireEvent.change(await screen.findByRole('combobox'), {
+            target: { value: 'folder-notes' },
+          });
+          await press('Move');
+          return world;
+        }
+
+        it('asks for the encryption when it holds a file', async () => {
+          await moveFolderIn([sampleFile({ parentFolderId: 'folder-plans' })]);
+
+          expect(await screen.findByRole('button', { name: words.en.encrypt })).toBeTruthy();
+        });
+
+        it('asks nothing when it is empty', async () => {
+          const { storage } = await moveFolderIn([]);
+
+          await waitFor(() =>
+            expect(itemNamed(storage, 'Plans')?.parentFolderId).toBe('folder-notes'),
+          );
+        });
+      });
+    });
+
+    describe('of a new file written for an encrypted folder', () => {
+      async function writeInFolder(options: FakeEncryptionOptions = {}) {
+        const world = openPage([lockedFolder], options);
+        await press('New file');
+        fireEvent.change(await screen.findByLabelText('Title', { selector: 'input' }), {
+          target: { value: 'Plans' },
+        });
+        fireEvent.change(screen.getByLabelText('Folder'), { target: { value: 'folder-notes' } });
+        fireEvent.change(screen.getByLabelText('Text', { selector: 'textarea' }), {
+          target: { value: 'At dawn.' },
+        });
+        await press('Save');
+        return world;
+      }
+
+      it('says that it is in the top folder', async () => {
+        await writeInFolder();
+
+        expect(
+          (await screen.findAllByText('Saved in the top folder. Encrypt it to move it into Notes.'))
+            .length,
+        ).toBeGreaterThan(0);
+      });
+
+      it('asks for the encryption by itself', async () => {
+        const { encryption } = await writeInFolder();
+
+        await waitFor(() =>
+          expect(encryption.requests[0]?.move).toEqual({
+            parentFolderId: 'folder-notes',
+            level: 2,
+          }),
+        );
+      });
+
+      it('keeps the file at the top when the player gives up', async () => {
+        const { storage } = await writeInFolder();
+        await screen.findByText('K7M2Q1');
+        fireEvent.click(
+          within(screen.getAllByRole('dialog').at(-1)!).getByRole('button', { name: 'Close' }),
+        );
+
+        expect(itemNamed(storage, 'Plans')?.parentFolderId).toBeNull();
+      });
+
+      it('moves it once the owner confirms', async () => {
+        const { storage } = await writeInFolder({ helperLevel: 2 });
+        await press('Confirm and move');
+
+        await waitFor(() =>
+          expect(itemNamed(storage, 'Plans')?.parentFolderId).toBe('folder-notes'),
+        );
+      });
     });
 
     it('asks again with the levels as they are now', async () => {

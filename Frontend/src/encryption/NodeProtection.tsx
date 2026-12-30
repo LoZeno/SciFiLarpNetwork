@@ -1,13 +1,16 @@
 import { useState } from 'react';
 import type { ClientRequests } from '../api/clientRequests';
+import { useDeviceApiClient } from '../device/useDeviceApiClient';
 import type { SirenAction } from '../api/siren';
 import { HudButton } from '../hud/HudButton';
 import { LockMark } from '../hud/LockMark';
 import { SuccessNotice } from '../hud/SuccessNotice';
 import { useLocale } from '../i18n/LocaleProvider';
+import { EncryptionInProgress } from './EncryptionInProgress';
 import { EncryptionMark } from './EncryptionMark';
 import { EncryptionPopOver } from './EncryptionPopOver';
 import type { EncryptionComparison } from './encryptionRequest';
+import { useKeptEncryption } from './keptEncryptions';
 
 /** The level of an inbox or a Storage as a whole, which hackers inside the network must beat to open it (SPEC-69). */
 export interface ProtectedNode {
@@ -39,6 +42,12 @@ export function NodeProtection({
   const [encrypting, setEncrypting] = useState(false);
   const [saved, setSaved] = useState<{ readonly id: string; readonly level: number } | null>(null);
   const name = t(`encryption.${node.kind}`);
+  const { kept, drop, giveUp } = useKeptEncryption(useDeviceApiClient(), node.kind);
+
+  function openEncryption() {
+    setSaved(null);
+    setEncrypting(true);
+  }
 
   async function encrypt(encryptionRequestId: string, comparison: EncryptionComparison) {
     const command = {
@@ -60,16 +69,26 @@ export function NodeProtection({
         ) : (
           <EncryptionMark level={node.level} />
         )}
-        <HudButton
-          aria-label={`${t('encryption.encrypt')}: ${name}`}
-          onClick={() => {
-            setSaved(null);
-            setEncrypting(true);
-          }}
-        >
-          {t('encryption.encrypt')}
-        </HudButton>
+        {kept === null && (
+          <HudButton aria-label={`${t('encryption.encrypt')}: ${name}`} onClick={openEncryption}>
+            {t('encryption.encrypt')}
+          </HudButton>
+        )}
       </div>
+      {kept !== null && (
+        <EncryptionInProgress
+          key={kept.href}
+          href={kept.href}
+          name={name}
+          isPaused={encrypting}
+          onContinue={openEncryption}
+          onCancel={giveUp}
+          onOver={() => {
+            drop();
+            onChanged();
+          }}
+        />
+      )}
       {node.level === 0 && <p>{t('encryption.notProtectedHelp')}</p>}
       {saved !== null && (
         <SuccessNotice key={saved.id} onClose={() => setSaved(null)}>
@@ -79,6 +98,7 @@ export function NodeProtection({
       <EncryptionPopOver
         open={encrypting}
         name={name}
+        subject={node.kind}
         request={node.requestEncryption}
         encrypt={encrypt}
         isLostAccess={isLostAccess}

@@ -1,0 +1,91 @@
+import { useEffect, useRef, useState } from 'react';
+import { ApiError } from '../api/client';
+import { useDeviceApiClient } from '../device/useDeviceApiClient';
+import { HudButton } from '../hud/HudButton';
+import { useLocale } from '../i18n/LocaleProvider';
+import { readEncryptionRequest, type EncryptionRequest } from './encryptionRequest';
+import { encryptionCheckIntervalMs } from './useEncryptionRequest';
+
+/**
+ * Shows in place of **Encrypt** that a helper is at work while the owner's pop-over is closed (SPEC-73). It keeps checking,
+ * since the owner has to confirm in time once the helper is done.
+ */
+export function EncryptionInProgress({
+  href,
+  name,
+  isPaused,
+  onContinue,
+  onCancel,
+  onOver,
+}: {
+  readonly href: string;
+  /** Tells the buttons of one item from another's. */
+  readonly name: string;
+  /** The pop-over is open, which does the checks itself. */
+  readonly isPaused: boolean;
+  readonly onContinue: () => void;
+  readonly onCancel: () => void;
+  /** The request ran out, was used or was cancelled. */
+  readonly onOver: () => void;
+}) {
+  const { t } = useLocale();
+  const client = useDeviceApiClient();
+  const [state, setState] = useState<EncryptionRequest['state']>('open');
+  const latestOnOver = useRef(onOver);
+  latestOnOver.current = onOver;
+
+  useEffect(() => {
+    if (isPaused) {
+      return undefined;
+    }
+    let active = true;
+    let timer: ReturnType<typeof setTimeout>;
+    const check = async () => {
+      const found = await readState();
+      if (!active) {
+        return;
+      }
+      if (found === 'over') {
+        latestOnOver.current();
+        return;
+      }
+      if (found !== null) {
+        setState(found);
+      }
+      timer = setTimeout(() => void check(), encryptionCheckIntervalMs);
+    };
+    /** @returns `null` when there is no answer, so the next check decides. */
+    const readState = async () => {
+      try {
+        return (await readEncryptionRequest(client, href)).state;
+      } catch (error: unknown) {
+        return error instanceof ApiError && error.status === 404 ? 'over' : null;
+      }
+    };
+    void check();
+    return () => {
+      active = false;
+      clearTimeout(timer);
+    };
+  }, [client, href, isPaused]);
+
+  return (
+    <div className="encryption-in-progress">
+      <p role="status">
+        {t(state === 'approved' ? 'encryption.readyToConfirm' : 'encryption.inProgress')}
+      </p>
+      <div className="form-buttons">
+        <HudButton
+          variant="main"
+          aria-label={`${t('encryption.continue')}: ${name}`}
+          onClick={onContinue}
+        >
+          {t('encryption.continue')}
+        </HudButton>
+        <HudButton aria-label={`${t('encryption.cancel')}: ${name}`} onClick={onCancel}>
+          {t('encryption.cancel')}
+        </HudButton>
+      </div>
+    </div>
+  );
+}

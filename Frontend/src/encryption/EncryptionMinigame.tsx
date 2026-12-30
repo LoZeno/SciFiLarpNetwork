@@ -1,5 +1,5 @@
-import { useRef, useState } from 'react';
-import { isRefusal, newRequestId } from '../api/clientRequests';
+import { useEffect, useRef, useState } from 'react';
+import { isRefusal } from '../api/clientRequests';
 import { HackingKeypad } from '../hacking/HackingKeypad';
 import { HackingTerminal } from '../hacking/HackingTerminal';
 import { useKeystrokeCap } from '../hacking/useKeystrokeCap';
@@ -9,21 +9,25 @@ import { StatusMessage } from '../hud/StatusMessage';
 import { useLocale } from '../i18n/LocaleProvider';
 import { errorMessageKey, type MessageKey } from '../i18n/messages';
 import { errorCodeOf } from '../networks/useDeviceNetworks';
-import { encryptionKeys, shortestSeconds, type EncryptionPace } from './encryptionGame';
+import { encryptionKeys, type EncryptionGame } from './encryptionGame';
+import { forgetProgress, readProgress, saveProgress } from './savedProgress';
+
+const tooEarlyCode = 'errors.encryptionTooEarly';
 
 /** Where the level is on its way to the server, once every key is pressed. */
 type Approval =
-  | { readonly state: 'notSent' | 'sending' | 'unanswered' | 'accepted' }
+  | { readonly state: 'notSent' | 'sending' | 'unanswered' | 'tooEarly' | 'accepted' }
   | { readonly state: 'refused'; readonly code: string };
 
 /**
  * The show-only profile of the theatrical minigame (CROSSCUT-04): the helper presses as many keys as the level asks for,
  * whichever they are. The last one counts only after the level's shortest time, there is no deadline, and it cannot fail.
- * Then it sends the level, and **ENCRYPTED** shows only once the server has accepted it.
+ * Then it sends the level, and **ENCRYPTED** shows only once the server has accepted it. A game closed before that goes on
+ * from the same key on the same device (SPEC-73).
  */
 export function EncryptionMinigame({
-  pace,
-  level,
+  game,
+  canComeBack = true,
   send,
   sendingText = 'encryption.sending',
   refusalText = errorMessageKey,
@@ -31,9 +35,9 @@ export function EncryptionMinigame({
   onFinished,
   onAnswered,
 }: {
-  readonly pace: EncryptionPace;
-  /** The level the helper chose to give. */
-  readonly level: number;
+  readonly game: EncryptionGame;
+  /** Whether closing it keeps what is encrypted waiting for the player. */
+  readonly canComeBack?: boolean;
   /** Sends the level; with no answer it is called again with the same request id. */
   readonly send: (requestId: string) => Promise<void>;
   readonly sendingText?: MessageKey;
@@ -46,20 +50,23 @@ export function EncryptionMinigame({
   readonly onAnswered?: () => void;
 }) {
   const { t } = useLocale();
-  const [requestId] = useState(newRequestId);
-  const { isTooFast, take } = useKeystrokeCap(pace.maxKeystrokesPerSecond);
-  const [pressed, setPressed] = useState(0);
+  const [start] = useState(() => readProgress(game));
+  const takeKey = useKeystrokeCap(game.maxKeystrokesPerSecond, start.pressed > 0);
+  const [pressed, setPressed] = useState(start.pressed);
+  const [typed, setTyped] = useState(start.pressed);
   const [approval, setApproval] = useState<Approval>({ state: 'notSent' });
   // Refs, since a fast typist's next key comes before the next render.
-  const pressedNow = useRef(0);
-  const firstKeyAt = useRef(0);
-  const keys = encryptionKeys(pace, level);
+  const pressedNow = useRef(start.pressed);
+  /** When this playing began, moved back by the time played before. */
+  const startedAt = useRef<number | null>(null);
+  const keys = encryptionKeys(game);
   const isActive = pressed < keys;
 
   async function sendLevel() {
     setApproval({ state: 'sending' });
     try {
-      await send(requestId);
+      await send(start.requestId);
+      forgetProgress(game);
       setApproval({ state: 'accepted' });
       onAnswered?.();
     } catch (error: unknown) {
@@ -67,7 +74,10 @@ export function EncryptionMinigame({
       if (isLostAccess(code)) {
         return;
       }
-      if (isRefusal(error)) {
+      if (code === tooEarlyCode) {
+        setApproval({ state: 'tooEarly' });
+      } else if (isRefusal(error)) {
+        forgetProgress(game);
         setApproval({ state: 'refused', code });
         onAnswered?.();
       } else {
@@ -76,24 +86,39 @@ export function EncryptionMinigame({
     }
   }
 
+  function finish() {
+    onFinished?.();
+    void sendLevel();
+  }
+
+  const finishAgain = useRef(finish);
+  finishAgain.current = finish;
+  const wasFinished = useRef(start.pressed >= keys);
+  useEffect(() => {
+    if (wasFinished.current) {
+      wasFinished.current = false;
+      finishAgain.current();
+    }
+  }, []);
+
   function pressKey() {
     if (pressedNow.current >= keys) {
       return;
     }
-    const isFirst = pressedNow.current === 0;
+    setTyped((count) => count + 1);
+    const now = performance.now();
+    startedAt.current ??= now - start.playedMs;
+    const playedMs = now - startedAt.current;
     const isLast = pressedNow.current === keys - 1;
-    const shortestEnd = firstKeyAt.current + shortestSeconds(pace, level) * 1_000;
-    if (!take(isLast && !isFirst ? shortestEnd : undefined)) {
+    const isTooEarly = isLast && playedMs < game.choice.seconds * 1_000;
+    if (isTooEarly || !takeKey()) {
       return;
-    }
-    if (isFirst) {
-      firstKeyAt.current = performance.now();
     }
     pressedNow.current += 1;
     setPressed(pressedNow.current);
+    saveProgress(game, { pressed: pressedNow.current, playedMs, requestId: start.requestId });
     if (isLast) {
-      onFinished?.();
-      void sendLevel();
+      finish();
     }
   }
 
@@ -102,24 +127,24 @@ export function EncryptionMinigame({
       <h3>{t('encryption.minigame')}</h3>
       <HackingTerminal
         isActive={isActive}
-        isTooFast={isTooFast}
         prompt={t('encryption.minigameHelp')}
-        typedCount={pressed}
+        typedCount={typed}
         onCharacter={pressKey}
       />
       <div className="hacking-progress">
         <progress aria-label={t('encryption.progressLabel')} max={keys} value={pressed} />
       </div>
       {isActive && <HackingKeypad isActive onCharacter={pressKey} />}
+      {isActive && canComeBack && <p>{t('encryption.progressKept')}</p>}
       {approval.state === 'sending' && (
         <>
           <p role="status">{t(sendingText)}</p>
           <LoadingSign />
         </>
       )}
-      {approval.state === 'unanswered' && (
+      {(approval.state === 'unanswered' || approval.state === 'tooEarly') && (
         <StatusMessage kind="error">
-          <p>{t('encryption.noAnswer')}</p>
+          <p>{t(approval.state === 'tooEarly' ? tooEarlyCode : 'encryption.noAnswer')}</p>
           <HudButton variant="main" onClick={() => void sendLevel()}>
             {t('encryption.tryAgain')}
           </HudButton>

@@ -321,12 +321,51 @@ describe('Encrypt a datapad (SPEC-67)', () => {
     it.each(['en', 'it'] as const)('says in %s when the item changed meanwhile', async (locale) => {
       const { datapads } = await openedPage({ locale });
       await choose('Day one', locale);
-      await screen.findByLabelText(words[locale].level);
-      datapads.change(datapadName, { items: [datapadFile({ version: 2 })] });
       await press(words[locale].start);
+      await screen.findByRole('group', { name: words[locale].terminal });
+      datapads.change(datapadName, { items: [datapadFile({ version: 2 })] });
       await playMinigame(words[locale].terminal);
 
       expect(await screen.findByText(words[locale].changedMeanwhile)).toBeTruthy();
+    });
+
+    it('starts no game for an item that changed after it was chosen', async () => {
+      const { datapads } = await openedPage();
+      await choose('Day one');
+      await screen.findByLabelText(words.en.level);
+      datapads.change(datapadName, { items: [datapadFile({ version: 2 })] });
+      await press(words.en.start);
+
+      expect(await screen.findByText(words.en.changedMeanwhile)).toBeTruthy();
+    });
+
+    it('goes on from the same key after the panel was closed', async () => {
+      await openedPage();
+      await choose('Day one');
+      await press(words.en.start);
+      fireEvent.keyDown(await screen.findByRole('group', { name: words.en.terminal }), {
+        key: 'a',
+      });
+      await press('Close');
+      await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+      await choose('Day one');
+      await press(words.en.start);
+
+      expect((await screen.findByRole<HTMLProgressElement>('progressbar')).value).toBe(1);
+    });
+
+    it.each([
+      ['en', 'There is more to protect than when the encryption started.'],
+      ['it', "C'è più da proteggere di quando è iniziata la cifratura."],
+    ] as const)('says in %s that files were added meanwhile', async (locale, text) => {
+      const { datapads } = await openedPage({ locale });
+      datapads.interrupt('POST /to-encrypt/:id/items/:id/encryption', {
+        status: 409,
+        code: 'errors.encryptionContentGrew',
+      });
+      await encrypt('Reports', 1, locale);
+
+      expect(await screen.findByText(new RegExp(text))).toBeTruthy();
     });
 
     it('offers only higher levels the next time', async () => {

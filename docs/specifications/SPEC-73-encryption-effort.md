@@ -108,6 +108,15 @@ In the **Hacking** section, in the SPEC-26 stream:
 - Each has a short explanation on the screen.
 - The preview adds, for each level, the time for a folder with 10 and with 50 files.
 
+## Decided when it was built
+
+- A datapad game lasts for the character's session, not for one opening of the datapad. So it goes on after the datapad is closed and opened again, or the page is reloaded.
+- Starting a datapad game again answers with the same game while its contents and levels are the same. After a change it is a new game, with a new time.
+- Once the helper has finished, the item says “Your helper has finished. Confirm within 30 minutes.” (Italian “Il tuo aiutante ha finito. Conferma entro 30 minuti.”).
+- The browser keeps the progress of the last 20 games.
+- A new file for an encrypted folder is saved at the top of the Storage first, and then asks to be moved in.
+- The refusal of a helper with too low a level names the level in its message and in the field `neededLevels`.
+
 ## Acceptance criteria
 
 - Every test vector above has a domain test, and so have a changed group factor, a changed minimum, a changed limit and no limit.

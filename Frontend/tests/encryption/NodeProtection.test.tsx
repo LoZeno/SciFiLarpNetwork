@@ -127,6 +127,16 @@ describe('Protection of the inbox and the Storage (SPEC-69)', () => {
       expect(await screen.findByRole('button', { name: 'Approve it myself' })).toBeTruthy();
     });
 
+    it('is in progress once a helper is at work and the pop-over is closed', async () => {
+      const { encryption } = await open(path);
+      await press(encrypt);
+      await screen.findByText('K7M2Q1');
+      encryption.startLast();
+      await press('Close');
+
+      expect(await screen.findByRole('button', { name: `Continue: ${name}` })).toBeTruthy();
+    });
+
     it('says when the level goes down', async () => {
       await open(path, { ...at(3), encryption: { helperLevel: 1 } });
       await press(encrypt);

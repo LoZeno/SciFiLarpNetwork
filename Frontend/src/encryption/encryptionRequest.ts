@@ -1,9 +1,9 @@
-import type { ActionValue, ApiClient } from '../api/client';
+import { ApiError, type ActionValue, type ApiClient } from '../api/client';
 import type { SirenAction, SirenEntity } from '../api/siren';
 import { linkHref } from '../device/deviceApi';
 import { unreadable } from '../identification/cardIdentification';
 import { findAction } from '../networks/characterSession';
-import type { EncryptionPace } from './encryptionGame';
+import { readChoices, type EncryptionChoice } from './encryptionGame';
 
 /** What is encrypted, as the server names it. */
 export type EncryptedItemKind = 'file' | 'folder' | 'message' | 'inbox' | 'storage';
@@ -36,6 +36,8 @@ export interface EncryptionRequest {
   readonly state: 'open' | 'approved' | 'over';
   /** The level the helper gave; `null` until it is approved. */
   readonly level: number | null;
+  /** A helper has opened it, so their game may be under way. */
+  readonly isStarted: boolean;
   /** `null` for a message, and for something that is no longer there. */
   readonly comparison: EncryptionComparison | null;
   readonly cancel: SirenAction;
@@ -46,12 +48,13 @@ export interface EncryptionRequest {
 /** A request a helper opened, who may be its owner: never what is encrypted, nor whose character it is. */
 export interface OpenedEncryptionRequest {
   readonly encryptionRequestId: string;
+  readonly gameId: string;
   readonly itemKind: EncryptedItemKind;
   /** `null` when the owner has no inbox on this network. */
   readonly ownerInboxName: string | null;
-  /** The helper's own level, the highest they can give. */
-  readonly highestLevel: number;
-  readonly pace: EncryptionPace;
+  /** The levels the helper can give; only the folder's own for a move into an encrypted folder. */
+  readonly choices: readonly EncryptionChoice[];
+  readonly maxKeystrokesPerSecond: number;
   readonly approve: SirenAction;
 }
 
@@ -70,8 +73,36 @@ export async function readEncryptionRequest(
   return readRequest(await client.getResource(href));
 }
 
+/** A request kept from before, which may be over by now. */
+export async function resumeEncryptionRequest(
+  client: ApiClient,
+  { href, cancel }: Pick<EncryptionRequest, 'href' | 'cancel'>,
+): Promise<EncryptionRequest> {
+  try {
+    return await readEncryptionRequest(client, href);
+  } catch (error: unknown) {
+    if (error instanceof ApiError && error.status === 404) {
+      return {
+        encryptionRequestId: '',
+        href,
+        code: '',
+        state: 'over',
+        level: null,
+        isStarted: true,
+        comparison: null,
+        cancel,
+        openOwn: null,
+      };
+    }
+    throw error;
+  }
+}
+
 /** A request that cannot be cancelled only runs out by itself, so a failure is not reported. */
-export function cancelEncryptionRequest(client: ApiClient, { cancel }: EncryptionRequest): void {
+export function cancelEncryptionRequest(
+  client: ApiClient,
+  { cancel }: Pick<EncryptionRequest, 'cancel'>,
+): void {
   client.submitAction(cancel, {}, { mayGiveUp: true }).catch(() => undefined);
 }
 
@@ -81,32 +112,31 @@ export async function openEncryptionRequest(
   code: string,
 ): Promise<OpenedEncryptionRequest> {
   const entity = await client.submitAction(open, { code }, { mayGiveUp: true });
-  const {
-    encryptionRequestId,
-    itemKind,
-    ownerInboxName,
-    highestLevel,
-    maxKeystrokesPerSecond,
-    encryptionSecondsPerLevel,
-  } = entity?.properties ?? {};
+  const { encryptionRequestId, gameId, itemKind, ownerInboxName, choices, maxKeystrokesPerSecond } =
+    entity?.properties ?? {};
   const approve = entity === null ? null : findAction(entity, 'approve-encryption-request');
   if (
     typeof encryptionRequestId !== 'string' ||
-    typeof highestLevel !== 'number' ||
+    typeof gameId !== 'string' ||
     typeof maxKeystrokesPerSecond !== 'number' ||
-    typeof encryptionSecondsPerLevel !== 'number' ||
     approve === null
   ) {
     throw unreadable();
   }
   return {
     encryptionRequestId,
+    gameId,
     itemKind: readItemKind(itemKind),
     ownerInboxName: typeof ownerInboxName === 'string' ? ownerInboxName : null,
-    highestLevel,
-    pace: { maxKeystrokesPerSecond, secondsPerLevel: encryptionSecondsPerLevel },
+    choices: readChoices(choices),
+    maxKeystrokesPerSecond,
     approve,
   };
+}
+
+/** The level a refused helper lacks, for the text that says so; empty for another error. */
+export function neededLevel(error: unknown): string {
+  return error instanceof ApiError ? (error.details.neededLevels?.[0] ?? '') : '';
 }
 
 /** @param requestId The same one again after a lost answer, so that the server answers with the first result. */
@@ -131,7 +161,8 @@ function readRequest(entity: SirenEntity | null): EncryptionRequest {
   if (entity === null) {
     throw unreadable();
   }
-  const { encryptionRequestId, code, state, level, comparison } = entity.properties ?? {};
+  const { encryptionRequestId, code, state, level, isStarted, comparison } =
+    entity.properties ?? {};
   const href = linkHref(entity, 'self');
   const cancel = findAction(entity, 'cancel-encryption-request');
   if (
@@ -148,6 +179,7 @@ function readRequest(entity: SirenEntity | null): EncryptionRequest {
     code,
     state: state === 'open' || state === 'approved' ? state : 'over',
     level: typeof level === 'number' ? level : null,
+    isStarted: isStarted === true,
     comparison: readComparison(comparison),
     cancel,
     openOwn: findAction(entity, 'open-encryption-request'),

@@ -3,6 +3,7 @@ import { computerRelation, hackingChallengesRelation } from '../api/siren';
 import { useLoad } from '../api/useLoad';
 import { useDeviceApiClient } from '../device/useDeviceApiClient';
 import {
+  neededLevel,
   openEncryptionRequest,
   type OpenedEncryptionRequest,
 } from '../encryption/encryptionRequest';
@@ -85,6 +86,12 @@ function Computer({
   }, [failedCode]);
 
   const close = () => setOpened(null);
+  // While the panel folds away another request may be opened, which must not go on with this one's game.
+  const openings = useRef(0);
+  function open(request: OpenedEncryptionRequest) {
+    openings.current += 1;
+    setOpened(request);
+  }
   const {
     openRequest,
     openDatapadToEncrypt,
@@ -108,7 +115,8 @@ function Computer({
               maximumLength={requestCodeLength}
               request={(code) => openEncryptionRequest(client, openRequest, code)}
               isLostAccess={isLostAccess}
-              onAnswered={setOpened}
+              valueInFailure={neededLevel}
+              onAnswered={open}
             />
           </>
         )}
@@ -135,7 +143,12 @@ function Computer({
       </TitledPanel>
       <FrontLayer open={opened !== null} label={t('computer.encryptionRequests')} onDismiss={close}>
         {opened !== null && (
-          <EncryptionHelpPanel request={opened} isLostAccess={isLostAccess} onClose={close} />
+          <EncryptionHelpPanel
+            key={openings.current}
+            request={opened}
+            isLostAccess={isLostAccess}
+            onClose={close}
+          />
         )}
       </FrontLayer>
     </>

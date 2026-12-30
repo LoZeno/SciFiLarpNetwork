@@ -4,32 +4,24 @@ import { HudField } from '../hud/HudField';
 import { durationText } from '../i18n/durationText';
 import { useLocale } from '../i18n/LocaleProvider';
 import type { MessageKey } from '../i18n/messages';
-import { shortestSeconds, type EncryptionPace } from './encryptionGame';
+import type { EncryptionChoice } from './encryptionGame';
 
 /** Chooses the level to give, each with the shortest time its minigame takes. */
 export function EncryptionLevelField({
   label = 'computer.levelGiven',
-  lowestLevel = 1,
-  highestLevel,
-  pace,
+  choices,
   level,
   takesFocus = false,
   onChange,
 }: {
   readonly label?: MessageKey;
-  readonly lowestLevel?: number;
-  readonly highestLevel: number;
-  readonly pace: EncryptionPace;
+  readonly choices: readonly EncryptionChoice[];
   readonly level: number;
   /** For a field that takes the place of the button that was pressed. */
   readonly takesFocus?: boolean;
   readonly onChange: (level: number) => void;
 }) {
   const { t } = useLocale();
-  const levels = Array.from(
-    { length: highestLevel - lowestLevel + 1 },
-    (_, index) => lowestLevel + index,
-  );
   const field = useRef<HTMLSelectElement>(null);
 
   useEffect(() => {
@@ -45,11 +37,11 @@ export function EncryptionLevelField({
         value={level}
         onChange={(event) => onChange(Number(event.currentTarget.value))}
       >
-        {levels.map((choice) => (
-          <option key={choice} value={choice}>
+        {choices.map((choice) => (
+          <option key={choice.level} value={choice.level}>
             {t('computer.levelChoice')
-              .replace('{0}', String(choice))
-              .replace('{1}', durationText(t, shortestSeconds(pace, choice)))}
+              .replace('{0}', String(choice.level))
+              .replace('{1}', durationText(t, choice.seconds))}
           </option>
         ))}
       </select>
