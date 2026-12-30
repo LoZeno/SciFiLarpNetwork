@@ -279,6 +279,18 @@ export const EncryptionInProgress: Story = {
   },
 };
 
+export const StoppingAnEncryption: Story = {
+  parameters: at({ stored }, { helperStarts: true }),
+  play: async (context) => {
+    await encryptFile(context, 'Supply run');
+    await closeEncryption(context);
+    await press(context, `${storyText(context, 'encryption.cancel')}: Supply run`);
+    await expect(
+      await inFront(context).findByText(storyText(context, 'encryption.stopQuestion')),
+    ).toBeVisible();
+  },
+};
+
 export const StorageEncryptionInProgress: Story = {
   parameters: at({ stored }, { helperStarts: true }),
   play: async (context) => {

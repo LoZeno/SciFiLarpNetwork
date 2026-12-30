@@ -265,6 +265,37 @@ public sealed class EncryptionRequestApiTests(AdministratorAuthenticationFactory
     }
 
     [Fact]
+    public async Task EachHelperOfARequestHasTheirOwnGame()
+    {
+        var (_, request) = await FileRequestAsync();
+        var vex = await data.HelperAsync();
+        var nyx = await data.HelperAsync("Nyx", "nyx");
+
+        var first = await GameIdAsync(vex, request.Code);
+        var second = await GameIdAsync(nyx, request.Code);
+
+        Assert.NotEqual(first, second);
+    }
+
+    [Fact]
+    public async Task HelperWhoOpensARequestAgainGoesOnWithTheSameGame()
+    {
+        var (_, request) = await FileRequestAsync();
+        var vex = await data.HelperAsync();
+
+        var first = await GameIdAsync(vex, request.Code);
+        var again = await GameIdAsync(vex, request.Code);
+
+        Assert.Equal(first, again);
+    }
+
+    private async Task<Guid> GameIdAsync(SignedInCharacter helper, string code)
+    {
+        using var opened = await data.OpenAsync(helper, code);
+        return (await ReadAsync(opened)).Property("gameId").GetGuid();
+    }
+
+    [Fact]
     public async Task LaterHelperWithAHigherLevelGetsTimeForTheirOwnSlowGame()
     {
         var (_, request) = await FileRequestAsync();

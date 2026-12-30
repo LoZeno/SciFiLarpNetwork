@@ -321,12 +321,43 @@ describe('Encrypting personal files (WEBFORM-08, WEBFORM-22)', () => {
       ).toBeTruthy();
     });
 
+    it.each([
+      ['en', 'Close', 'Cancel', "This encryption stops and your helper's work is lost."],
+      [
+        'it',
+        'Chiudi',
+        'Annulla',
+        'Questa cifratura si interrompe e il lavoro di chi ti aiuta va perso.',
+      ],
+    ] as const)('asks in %s before it is cancelled', async (locale, close, cancel, text) => {
+      const { encryption } = await encryptMemo(locale);
+      encryption.startLast();
+      await pass(encryptionCheckIntervalMs);
+      await closePopOver(close);
+      await press(`${cancel}: Memo`);
+
+      expect(await screen.findByText(text)).toBeTruthy();
+    });
+
+    it('stays when the player does not want to stop it', async () => {
+      const { encryption } = await encryptMemo();
+      encryption.startLast();
+      await pass(encryptionCheckIntervalMs);
+      await closePopOver();
+      await press('Cancel: Memo');
+      await press('Keep it');
+      await pass(100);
+
+      expect(encryption.requests[0]?.state).toBe('open');
+    });
+
     it('can be cancelled', async () => {
       const { encryption } = await encryptMemo();
       encryption.startLast();
       await pass(encryptionCheckIntervalMs);
       await closePopOver();
       await press('Cancel: Memo');
+      await press('Stop the encryption');
 
       await waitFor(() => expect(encryption.requests[0]?.state).toBe('cancelled'));
     });

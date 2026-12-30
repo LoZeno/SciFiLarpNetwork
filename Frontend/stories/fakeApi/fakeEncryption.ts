@@ -38,6 +38,8 @@ export interface FakeEncryptedMove {
 }
 
 export interface FakeEncryptionOptions {
+  /** Tells the games of one signed-in character from those of another. */
+  readonly characterId?: string;
   /** The skills of the signed-in character, each of which opens its section of the Computer. */
   readonly skills?: readonly ComputerSkill[];
   /** Requests of other characters, which the signed-in character may open on the Computer. */
@@ -250,7 +252,7 @@ export class FakeEncryption {
       class: ['opened-encryption-request'],
       properties: {
         encryptionRequestId: request.id,
-        gameId: `game-${request.id}`,
+        gameId: `game-${request.id}-${this.options.characterId ?? 'character-1'}`,
         itemKind: request.itemKind,
         ...(request.ownerInboxName === undefined ? {} : { ownerInboxName: request.ownerInboxName }),
         isMove: needed !== undefined,

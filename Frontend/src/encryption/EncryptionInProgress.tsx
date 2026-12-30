@@ -2,13 +2,15 @@ import { useEffect, useRef, useState } from 'react';
 import { ApiError } from '../api/client';
 import { useDeviceApiClient } from '../device/useDeviceApiClient';
 import { HudButton } from '../hud/HudButton';
+import { StatusMessage } from '../hud/StatusMessage';
 import { useLocale } from '../i18n/LocaleProvider';
+import { FrontLayer } from '../signedIn/FrontLayer';
 import { readEncryptionRequest, type EncryptionRequest } from './encryptionRequest';
 import { encryptionCheckIntervalMs } from './useEncryptionRequest';
 
 /**
  * Shows in place of **Encrypt** that a helper is at work while the owner's pop-over is closed (SPEC-73). It keeps checking,
- * since the owner has to confirm in time once the helper is done.
+ * since the owner has to confirm in time once the helper is done. **Cancel** asks first, as it loses the helper's work.
  */
 export function EncryptionInProgress({
   href,
@@ -31,6 +33,7 @@ export function EncryptionInProgress({
   const { t } = useLocale();
   const client = useDeviceApiClient();
   const [state, setState] = useState<EncryptionRequest['state']>('open');
+  const [asksToStop, setAsksToStop] = useState(false);
   const latestOnOver = useRef(onOver);
   latestOnOver.current = onOver;
 
@@ -82,10 +85,29 @@ export function EncryptionInProgress({
         >
           {t('encryption.continue')}
         </HudButton>
-        <HudButton aria-label={`${t('encryption.cancel')}: ${name}`} onClick={onCancel}>
+        <HudButton
+          aria-label={`${t('encryption.cancel')}: ${name}`}
+          onClick={() => setAsksToStop(true)}
+        >
           {t('encryption.cancel')}
         </HudButton>
       </div>
+      <FrontLayer
+        open={asksToStop}
+        size="question"
+        label={t('encryption.stop')}
+        onDismiss={() => setAsksToStop(false)}
+      >
+        <StatusMessage kind="warning" role="alert">
+          <p>{t('encryption.stopQuestion')}</p>
+          <div className="form-buttons">
+            <HudButton variant="main" onClick={onCancel}>
+              {t('encryption.stop')}
+            </HudButton>
+            <HudButton onClick={() => setAsksToStop(false)}>{t('encryption.keep')}</HudButton>
+          </div>
+        </StatusMessage>
+      </FrontLayer>
     </div>
   );
 }

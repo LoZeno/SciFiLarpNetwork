@@ -455,7 +455,8 @@ describe('Computer page (WEBFORM-22)', () => {
       cleanup();
       showPage(
         new FakeEncryption({
-          waiting: [{ id: 'request-other', itemKind: 'folder' }],
+          characterId: 'character-2',
+          waiting: [{ itemKind: 'folder', ownerInboxName: 'vex' }],
           level: 1,
         }),
       );
