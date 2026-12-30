@@ -20,25 +20,29 @@
           Text="{Binding Message}"
           TextWrapping="Wrap" />
       <StackPanel IsVisible="{Binding HasRows}" Spacing="4">
-        <Grid x:Name="PreviewHeadings" ColumnDefinitions="*,*,*,*,*,*" ColumnSpacing="8">
-          <TextBlock Grid.Column="0" Classes="label" Text="{Binding LevelHeading}" />
-          <TextBlock Grid.Column="1" Classes="label" Text="{Binding HitsHeading}" />
-          <TextBlock Grid.Column="2" Classes="label" Text="{Binding CooldownHeading}" />
-          <TextBlock Grid.Column="3" Classes="label" Text="{Binding DurationHeading}" />
-          <TextBlock Grid.Column="4" Classes="label" Text="{Binding KeysHeading}" />
-          <TextBlock Grid.Column="5" Classes="label" Text="{Binding ShortestTimeHeading}" />
+        <Grid x:Name="PreviewHeadings" ColumnDefinitions="*,*,*,*,*,*,*,*" ColumnSpacing="8">
+          <TextBlock Grid.Column="0" Classes="label" Text="{Binding LevelHeading}" TextWrapping="Wrap" />
+          <TextBlock Grid.Column="1" Classes="label" Text="{Binding HitsHeading}" TextWrapping="Wrap" />
+          <TextBlock Grid.Column="2" Classes="label" Text="{Binding CooldownHeading}" TextWrapping="Wrap" />
+          <TextBlock Grid.Column="3" Classes="label" Text="{Binding DurationHeading}" TextWrapping="Wrap" />
+          <TextBlock Grid.Column="4" Classes="label" Text="{Binding KeysHeading}" TextWrapping="Wrap" />
+          <TextBlock Grid.Column="5" Classes="label" Text="{Binding ShortestTimeHeading}" TextWrapping="Wrap" />
+          <TextBlock Grid.Column="6" Classes="label" Text="{Binding SmallFolderHeading}" TextWrapping="Wrap" />
+          <TextBlock Grid.Column="7" Classes="label" Text="{Binding LargeFolderHeading}" TextWrapping="Wrap" />
         </Grid>
         <Border Classes="rule" />
         <ItemsControl x:Name="PreviewRows" ItemsSource="{Binding Rows}">
           <ItemsControl.ItemTemplate>
             <DataTemplate x:DataType="vm:HackingPreviewRow">
-              <Grid Margin="0,2" ColumnDefinitions="*,*,*,*,*,*" ColumnSpacing="8">
+              <Grid Margin="0,2" ColumnDefinitions="*,*,*,*,*,*,*,*" ColumnSpacing="8">
                 <TextBlock Grid.Column="0" Text="{Binding Level}" />
                 <TextBlock Grid.Column="1" Text="{Binding Hits}" />
                 <TextBlock Grid.Column="2" Text="{Binding Cooldown}" TextWrapping="Wrap" />
                 <TextBlock Grid.Column="3" Text="{Binding Duration}" TextWrapping="Wrap" />
                 <TextBlock Grid.Column="4" Text="{Binding Keys}" />
                 <TextBlock Grid.Column="5" Text="{Binding ShortestTime}" TextWrapping="Wrap" />
+                <TextBlock Grid.Column="6" Text="{Binding SmallFolder}" TextWrapping="Wrap" />
+                <TextBlock Grid.Column="7" Text="{Binding LargeFolder}" TextWrapping="Wrap" />
               </Grid>
             </DataTemplate>
           </ItemsControl.ItemTemplate>

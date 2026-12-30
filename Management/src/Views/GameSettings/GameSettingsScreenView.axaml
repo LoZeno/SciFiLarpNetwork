@@ -37,10 +37,14 @@
                   <DataTemplate x:DataType="vm:NumberRowViewModel">
                     <StackPanel Spacing="4">
                       <TextBlock Text="{Binding Label}" TextWrapping="Wrap" />
+                      <TextBlock
+                          IsVisible="{Binding Hint, Converter={x:Static ObjectConverters.IsNotNull}}"
+                          Text="{Binding Hint}"
+                          TextWrapping="Wrap" />
                       <Grid ColumnDefinitions="100,*" ColumnSpacing="12">
                         <TextBox
                             Grid.Column="0"
-                            AutomationProperties.HelpText="{Binding Error}"
+                            AutomationProperties.HelpText="{Binding HelpText}"
                             AutomationProperties.Name="{Binding Label}"
                             IsReadOnly="{Binding !$parent[ItemsControl].((vm:GameSettingsSectionViewModel)DataContext).CanEdit}"
                             Text="{Binding Text, Mode=TwoWay}" />
@@ -59,16 +63,23 @@
                     </StackPanel>
                   </DataTemplate>
                   <DataTemplate x:DataType="vm:SwitchRowViewModel">
-                    <WrapPanel>
-                      <CheckBox
-                          Margin="0,0,12,0"
-                          AutomationProperties.Name="{Binding Label}"
-                          IsChecked="{Binding IsOn, Mode=TwoWay}"
-                          IsEnabled="{Binding $parent[ItemsControl].((vm:GameSettingsSectionViewModel)DataContext).CanEdit}">
-                        <TextBlock Text="{Binding Label}" TextWrapping="Wrap" />
-                      </CheckBox>
-                      <TextBlock VerticalAlignment="Center" Text="{Binding DefaultText}" />
-                    </WrapPanel>
+                    <StackPanel Spacing="4">
+                      <WrapPanel>
+                        <CheckBox
+                            Margin="0,0,12,0"
+                            AutomationProperties.HelpText="{Binding Hint}"
+                            AutomationProperties.Name="{Binding Label}"
+                            IsChecked="{Binding IsOn, Mode=TwoWay}"
+                            IsEnabled="{Binding $parent[ItemsControl].((vm:GameSettingsSectionViewModel)DataContext).CanEdit}">
+                          <TextBlock Text="{Binding Label}" TextWrapping="Wrap" />
+                        </CheckBox>
+                        <TextBlock VerticalAlignment="Center" Text="{Binding DefaultText}" />
+                      </WrapPanel>
+                      <TextBlock
+                          IsVisible="{Binding Hint, Converter={x:Static ObjectConverters.IsNotNull}}"
+                          Text="{Binding Hint}"
+                          TextWrapping="Wrap" />
+                    </StackPanel>
                   </DataTemplate>
                 </ItemsControl.DataTemplates>
               </ItemsControl>

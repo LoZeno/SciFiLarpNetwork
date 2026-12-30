@@ -59,6 +59,10 @@ internal sealed class FakeGameSettingsApi : IManagementApiClient
             ["durationSecondsPerLevel"] = 12,
             ["cooldownSecondsPerDifficulty"] = 120,
             ["encryptionSecondsPerLevel"] = 30,
+            ["encryptionGroupPercent"] = 50,
+            ["limitsEncryptionTime"] = true,
+            ["longestEncryptionMinutes"] = 15,
+            ["encryptionMinimumItems"] = 10,
             ["showLevelsToHackers"] = false
         },
         new JsonObject
@@ -70,7 +74,10 @@ internal sealed class FakeGameSettingsApi : IManagementApiClient
             ["durationBaseSeconds"] = Limits(0, 600),
             ["durationSecondsPerLevel"] = Limits(0, 120),
             ["cooldownSecondsPerDifficulty"] = Limits(0, 900),
-            ["encryptionSecondsPerLevel"] = Limits(0, 300)
+            ["encryptionSecondsPerLevel"] = Limits(0, 300),
+            ["encryptionGroupPercent"] = Limits(1, 99),
+            ["longestEncryptionMinutes"] = Limits(1, 240),
+            ["encryptionMinimumItems"] = Limits(1, 200)
         });
 
     /// <summary>Holds back the answer to every preview asked for while it is set.</summary>
@@ -191,7 +198,9 @@ internal sealed class FakeGameSettingsApi : IManagementApiClient
                     cooldownSeconds = Number("cooldownSecondsPerDifficulty") * level,
                     durationSeconds = Number("durationBaseSeconds") + (Number("durationSecondsPerLevel") * level),
                     encryptionKeys = 90 * level,
-                    shortestEncryptionSeconds = 30 * level
+                    shortestEncryptionSeconds = 30 * level,
+                    smallFolderSeconds = 150 * level,
+                    largeFolderSeconds = 750 * level
                 })
             })
         };

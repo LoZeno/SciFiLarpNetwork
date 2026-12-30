@@ -10,6 +10,9 @@ public interface IGameSettingRow : INotifyPropertyChanged
 
     string Label { get; }
 
+    /// <summary>What the setting does; <see langword="null"/> when its label says enough.</summary>
+    string? Hint { get; }
+
     /// <summary>"Default: …", in the screen's language.</summary>
     string DefaultText { get; }
 

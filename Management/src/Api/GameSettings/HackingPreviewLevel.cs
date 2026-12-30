@@ -7,4 +7,6 @@ internal sealed record HackingPreviewLevel(
     long CooldownSeconds,
     int DurationSeconds,
     long EncryptionKeys,
-    long ShortestEncryptionSeconds);
+    long ShortestEncryptionSeconds,
+    long SmallFolderSeconds,
+    long LargeFolderSeconds);

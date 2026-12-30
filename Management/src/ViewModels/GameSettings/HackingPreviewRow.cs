@@ -7,4 +7,6 @@ public sealed record HackingPreviewRow(
     string Cooldown,
     string Duration,
     string Keys,
-    string ShortestTime);
+    string ShortestTime,
+    string SmallFolder,
+    string LargeFolder);

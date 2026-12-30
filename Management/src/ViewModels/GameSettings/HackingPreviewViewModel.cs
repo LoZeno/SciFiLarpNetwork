@@ -70,6 +70,10 @@ public sealed class HackingPreviewViewModel : ObservableViewModel
 
     public string ShortestTimeHeading => Translate("previewShortestTime");
 
+    public string SmallFolderHeading => Translate("previewSmallFolder");
+
+    public string LargeFolderHeading => Translate("previewLargeFolder");
+
     /// <summary>Shows what the values give, in the screen's language.</summary>
     /// <param name="values">The edited values, or <see langword="null"/> while one is not valid.</param>
     internal async Task ShowAsync(SirenAction action, JsonElement? values)
@@ -111,6 +115,8 @@ public sealed class HackingPreviewViewModel : ObservableViewModel
         OnPropertyChanged(nameof(DurationHeading));
         OnPropertyChanged(nameof(KeysHeading));
         OnPropertyChanged(nameof(ShortestTimeHeading));
+        OnPropertyChanged(nameof(SmallFolderHeading));
+        OnPropertyChanged(nameof(LargeFolderHeading));
     }
 
     private async Task AnswerAsync(Question question)
@@ -147,7 +153,9 @@ public sealed class HackingPreviewViewModel : ObservableViewModel
             Time(level.CooldownSeconds),
             Time(level.DurationSeconds),
             Number(level.EncryptionKeys),
-            Time(level.ShortestEncryptionSeconds));
+            Time(level.ShortestEncryptionSeconds),
+            Time(level.SmallFolderSeconds),
+            Time(level.LargeFolderSeconds));
 
     private string Time(long seconds)
     {
