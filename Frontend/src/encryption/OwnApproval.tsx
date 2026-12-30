@@ -101,7 +101,13 @@ export function OwnApproval({
     />
   ) : (
     <>
-      <EncryptionLevelField choices={choices} level={choice.level} takesFocus onChange={setLevel} />
+      <EncryptionLevelField
+        choices={choices}
+        level={choice.level}
+        isFixed={request.isMove}
+        takesFocus
+        onChange={setLevel}
+      />
       <div className="form-buttons">
         <HudButton variant="main" onClick={() => setIsStarted(true)}>
           {t('computer.start')}

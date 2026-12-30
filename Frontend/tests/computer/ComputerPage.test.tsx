@@ -504,6 +504,30 @@ describe('Computer page (WEBFORM-22)', () => {
   });
 
   it.each([
+    ['en', 'This goes into an encrypted folder, so its level is fixed.'],
+    ['it', 'Va in una cartella cifrata, quindi il livello è fisso.'],
+  ] as const)('says in %s why a move has only one level', async (locale, text) => {
+    openPage(
+      {
+        level: 4,
+        waiting: [{ itemKind: 'file', move: { parentFolderId: 'folder-notes', level: 3 } }],
+      },
+      locale,
+    );
+    await openRequest(sampleRequestCode, locale);
+
+    expect(await screen.findByText(text)).toBeTruthy();
+  });
+
+  it('says nothing of a fixed level when it is for no move', async () => {
+    openPage();
+    await openRequest();
+    await screen.findByRole('combobox');
+
+    expect(screen.queryByText(/its level is fixed/)).toBeNull();
+  });
+
+  it.each([
     ['en', 'This needs an encryption level of 3.'],
     ['it', 'Serve un livello di cifratura 3.'],
   ] as const)('says in %s which level a helper lacks', async (locale, text) => {

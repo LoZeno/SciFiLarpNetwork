@@ -1,6 +1,6 @@
 import { sortedFoldersIn } from '../content/contentTree';
 import type { LevelChange } from '../encryption/encryptionRequest';
-import type { Storage, StorageFolder } from './storage';
+import type { Storage, StorageFileSummary, StorageFolder } from './storage';
 
 /** A folder a folder or file can go into; `null` is the top of the Storage. */
 export interface StorageDestination {
@@ -78,7 +78,16 @@ export function levelsOfMove(
  * played first (SPEC-73). `null` when the move needs none.
  */
 export function levelToEnter(
-  { folders, files, protectionLevel }: Pick<Storage, 'folders' | 'files' | 'protectionLevel'>,
+  {
+    folders,
+    files,
+    protectionLevel,
+  }: Pick<Storage, 'folders' | 'protectionLevel'> & {
+    readonly files: readonly Pick<
+      StorageFileSummary,
+      'fileId' | 'parentFolderId' | 'encryptionLevel'
+    >[];
+  },
   { item, itemId }: { readonly item: 'file' | 'folder'; readonly itemId: string },
   destinationFolderId: string | null,
 ): number | null {

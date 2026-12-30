@@ -11,12 +11,15 @@ export function EncryptionLevelField({
   label = 'computer.levelGiven',
   choices,
   level,
+  isFixed = false,
   takesFocus = false,
   onChange,
 }: {
   readonly label?: MessageKey;
   readonly choices: readonly EncryptionChoice[];
   readonly level: number;
+  /** The encrypted folder it goes into sets the only level. */
+  readonly isFixed?: boolean;
   /** For a field that takes the place of the button that was pressed. */
   readonly takesFocus?: boolean;
   readonly onChange: (level: number) => void;
@@ -31,20 +34,23 @@ export function EncryptionLevelField({
   }, [takesFocus]);
 
   return (
-    <HudField label={t(label)}>
-      <select
-        ref={field}
-        value={level}
-        onChange={(event) => onChange(Number(event.currentTarget.value))}
-      >
-        {choices.map((choice) => (
-          <option key={choice.level} value={choice.level}>
-            {t('computer.levelChoice')
-              .replace('{0}', String(choice.level))
-              .replace('{1}', durationText(t, choice.seconds))}
-          </option>
-        ))}
-      </select>
-    </HudField>
+    <>
+      {isFixed && <p>{t('encryption.levelFixed')}</p>}
+      <HudField label={t(label)}>
+        <select
+          ref={field}
+          value={level}
+          onChange={(event) => onChange(Number(event.currentTarget.value))}
+        >
+          {choices.map((choice) => (
+            <option key={choice.level} value={choice.level}>
+              {t('computer.levelChoice')
+                .replace('{0}', String(choice.level))
+                .replace('{1}', durationText(t, choice.seconds))}
+            </option>
+          ))}
+        </select>
+      </HudField>
+    </>
   );
 }

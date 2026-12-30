@@ -708,6 +708,106 @@ describe('Encrypting personal files (WEBFORM-08, WEBFORM-22)', () => {
         );
       });
 
+      it('says to an owner who helps themselves why there is only one level', async () => {
+        await moveIn({ canApproveOwn: true, level: 3 });
+        await press(words.en.encrypt);
+        await press('Approve it myself');
+
+        expect(
+          await screen.findByText('This goes into an encrypted folder, so its level is fixed.'),
+        ).toBeTruthy();
+      });
+
+      describe('while a helper encrypts the file where it is', () => {
+        const stops = {
+          en: "An encryption of this is already in progress. If you go on, it stops and your helper's work is lost.",
+          it: 'Una cifratura di questo elemento è già in corso. Se continui, si interrompe e il lavoro di chi ti aiuta va perso.',
+        } as const;
+        const moveEncryption = 'POST /files/:id/move/encryption-requests';
+
+        function closePopOver(name = 'Close') {
+          fireEvent.click(
+            within(screen.getAllByRole('dialog').at(-1)!).getByRole('button', { name }),
+          );
+        }
+
+        async function moveStarted(locale: TestLocale = 'en') {
+          const world = openPage([lockedFolder, sampleFile()], {}, locale);
+          await press('Memo');
+          await press(locale === 'en' ? 'Encrypt' : 'Cifra');
+          await screen.findByText('K7M2Q1');
+          world.encryption.startLast();
+          await pass(encryptionCheckIntervalMs);
+          closePopOver(locale === 'en' ? 'Close' : 'Chiudi');
+          await press(words[locale].move);
+          fireEvent.change(await screen.findByRole('combobox'), {
+            target: { value: 'folder-notes' },
+          });
+          await press(words[locale].submit);
+          await screen.findByRole('button', { name: words[locale].encrypt });
+          return world;
+        }
+
+        it.each(['en', 'it'] as const)('says in %s that going on stops it', async (locale) => {
+          await moveStarted(locale);
+
+          expect(await screen.findByText(stops[locale])).toBeTruthy();
+        });
+
+        it('stops it once there is a new request', async () => {
+          const { encryption } = await moveStarted();
+          await press(words.en.encrypt);
+          await screen.findByText('K7M2Q2');
+
+          await waitFor(() =>
+            expect(encryption.requests.map(({ state }) => state)).toEqual(['cancelled', 'open']),
+          );
+        });
+
+        it('leaves it alone when the new request is refused', async () => {
+          const { storage, encryption } = await moveStarted();
+          storage.interrupt(moveEncryption, {
+            status: 409,
+            code: 'errors.storageNameUsedInFolder',
+          });
+          await press(words.en.encrypt);
+          await pass(100);
+
+          expect(encryption.requests.map(({ state }) => state)).toEqual(['open']);
+        });
+
+        it('leaves it alone when the player closes before there is a new request', async () => {
+          const { storage, encryption } = await moveStarted();
+          const release = storage.holdAnswer(moveEncryption);
+          await press(words.en.encrypt);
+          await screen.findByRole('heading', { name: 'Encrypt and move: Memo' });
+          closePopOver();
+          release();
+          await pass(100);
+
+          expect(encryption.requests.map(({ state }) => state)).toEqual(['open', 'cancelled']);
+        });
+      });
+
+      it('does not warn about the same move that is already in progress', async () => {
+        const { encryption } = await moveIn();
+        await press(words.en.encrypt);
+        await screen.findByText('K7M2Q1');
+        encryption.startLast();
+        await pass(encryptionCheckIntervalMs);
+        fireEvent.click(
+          within(screen.getAllByRole('dialog').at(-1)!).getByRole('button', { name: 'Close' }),
+        );
+        await press(words.en.move);
+        fireEvent.change(await screen.findByRole('combobox'), {
+          target: { value: 'folder-notes' },
+        });
+        await press(words.en.submit);
+        await screen.findByRole('button', { name: words.en.encrypt });
+
+        expect(screen.queryByText(/already in progress/)).toBeNull();
+      });
+
       it('asks nothing of a file that already has the level', async () => {
         const { storage } = await moveIn({}, sampleFile({ encryptionLevel: 2 }));
 
@@ -810,6 +910,20 @@ describe('Encrypting personal files (WEBFORM-08, WEBFORM-22)', () => {
         await screen.findByRole('button', { name: 'Move file' });
         await pass(100);
       }
+
+      it('is not told to encrypt again once it has the level of the folder', async () => {
+        const { encryption } = await writeInFolder();
+        await screen.findByText('K7M2Q1');
+        closePopOver();
+        await press('Encrypt');
+        await screen.findByText('K7M2Q2');
+        encryption.approveLast(2);
+        await pass(encryptionCheckIntervalMs);
+        await press('Confirm encryption');
+        await screen.findByText('Encrypted at level 2.');
+
+        expect(screen.queryByText(/Encrypt it to move it into/)).toBeNull();
+      });
 
       it('can go into another encrypted folder instead', async () => {
         const { storage, encryption } = await chooseVault();

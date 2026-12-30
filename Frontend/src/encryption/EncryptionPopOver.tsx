@@ -99,18 +99,21 @@ function OpenEncryption<Saved>({
     client,
     held,
     hold,
-    create: () => {
-      const { kept } = keeping;
+    create: async () => {
+      const { kept, giveUp } = keeping;
       const canResume = kept?.destination?.folderId === destination?.folderId && !asksAnew.current;
       hasLeft.current = false;
       asksAnew.current = false;
       if (kept !== null && canResume) {
         return resumeEncryptionRequest(client, kept);
       }
-      keeping.giveUp();
       const values: Readonly<Record<string, ActionValue>> =
         destination === null ? {} : { parentFolderId: destination.folderId };
-      return requestEncryption(client, requestAction, values);
+      const created = await requestEncryption(client, requestAction, values);
+      if (!hasLeft.current) {
+        giveUp();
+      }
+      return created;
     },
     isPaused: confirming || isUnanswered,
     isLostAccess,

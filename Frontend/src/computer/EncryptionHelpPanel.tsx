@@ -45,7 +45,12 @@ export function EncryptionHelpPanel({
               <Fact term={t('computer.item')}>{t(`encryption.${request.itemKind}`)}</Fact>
             </dl>
             {choice !== null && (
-              <EncryptionLevelField choices={choices} level={choice.level} onChange={setLevel} />
+              <EncryptionLevelField
+                choices={choices}
+                level={choice.level}
+                isFixed={request.isMove}
+                onChange={setLevel}
+              />
             )}
           </>
         )}

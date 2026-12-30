@@ -50,6 +50,8 @@ export interface OpenedEncryptionRequest {
   readonly encryptionRequestId: string;
   readonly gameId: string;
   readonly itemKind: EncryptedItemKind;
+  /** It is for moving something into an encrypted folder. */
+  readonly isMove: boolean;
   /** `null` when the owner has no inbox on this network. */
   readonly ownerInboxName: string | null;
   /** The levels the helper can give; only the folder's own for a move into an encrypted folder. */
@@ -112,8 +114,15 @@ export async function openEncryptionRequest(
   code: string,
 ): Promise<OpenedEncryptionRequest> {
   const entity = await client.submitAction(open, { code }, { mayGiveUp: true });
-  const { encryptionRequestId, gameId, itemKind, ownerInboxName, choices, maxKeystrokesPerSecond } =
-    entity?.properties ?? {};
+  const {
+    encryptionRequestId,
+    gameId,
+    itemKind,
+    isMove,
+    ownerInboxName,
+    choices,
+    maxKeystrokesPerSecond,
+  } = entity?.properties ?? {};
   const approve = entity === null ? null : findAction(entity, 'approve-encryption-request');
   if (
     typeof encryptionRequestId !== 'string' ||
@@ -127,6 +136,7 @@ export async function openEncryptionRequest(
     encryptionRequestId,
     gameId,
     itemKind: readItemKind(itemKind),
+    isMove: isMove === true,
     ownerInboxName: typeof ownerInboxName === 'string' ? ownerInboxName : null,
     choices: readChoices(choices),
     maxKeystrokesPerSecond,

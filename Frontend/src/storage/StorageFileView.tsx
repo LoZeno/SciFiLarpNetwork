@@ -14,7 +14,7 @@ import { useLocale } from '../i18n/LocaleProvider';
 import { LoadFailure } from '../networks/PlayerShell';
 import { loadStorageFile, storageMediaAddress, type Storage, type StorageFile } from './storage';
 import { alreadyRemoved, existingItem } from './storageCommands';
-import type { StorageDestination } from './storageTree';
+import { levelToEnter, type StorageDestination } from './storageTree';
 import {
   encryptInPlace,
   StorageEncryption,
@@ -108,6 +108,10 @@ export function StorageFileView({
   }, [isInFolder]);
 
   const intended = storage.folders.find(({ folderId }) => folderId === intendedFolderId) ?? null;
+  const needsGameToEnter =
+    file !== null &&
+    intended !== null &&
+    levelToEnter({ ...storage, files: [file] }, targetOf(file), intended.folderId) !== null;
   return (
     <div ref={box} className="front-panel">
       {load.state === 'failed' && (
@@ -164,7 +168,7 @@ export function StorageFileView({
               <p>{encryptedNotice(encrypted)}</p>
             </SuccessNotice>
           )}
-          {intended !== null && entry !== 'over' && !isInFolder && (
+          {intended !== null && needsGameToEnter && entry !== 'over' && !isInFolder && (
             <StorageFileEntry
               target={targetOf(file)}
               folder={intended}

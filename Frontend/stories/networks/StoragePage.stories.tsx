@@ -313,6 +313,10 @@ const lockedFolder = [sampleFolder({ encryptionLevel: 2 }), sampleFile()];
 
 async function moveIntoLockedFolder(context: StoryContext) {
   await press(context, 'Memo');
+  await moveOpenFileIntoLockedFolder(context);
+}
+
+async function moveOpenFileIntoLockedFolder(context: StoryContext) {
   await press(context, storyText(context, 'storage.moveFile'));
   await userEvent.selectOptions(await inFront(context).findByRole('combobox'), 'folder-notes');
   await press(context, storyText(context, 'storage.move'));
@@ -327,6 +331,19 @@ export const MoveNeedsEncryption: Story = {
       await inFront(context).findByRole('button', {
         name: storyText(context, 'encryption.encryptAndMove'),
       }),
+    ).toBeVisible();
+  },
+};
+
+/** An item has one request at a time, so this one would stop the game of a helper (SPEC-73). */
+export const MoveStopsAnEncryption: Story = {
+  parameters: at({ stored: lockedFolder }, { helperStarts: true }),
+  play: async (context) => {
+    await encryptFile(context, 'Memo');
+    await closeEncryption(context);
+    await moveOpenFileIntoLockedFolder(context);
+    await expect(
+      await inFront(context).findByText(storyText(context, 'encryption.moveStopsOther')),
     ).toBeVisible();
   },
 };

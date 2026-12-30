@@ -23,6 +23,7 @@ import {
   type StorageDestination,
 } from './storageTree';
 import { DestinationField } from './DestinationField';
+import { useStorageEncryption } from './StorageEncryption';
 
 const levelsChangedCode = 'errors.encryptionLevelsChanged';
 const encryptionNeededCode = 'errors.encryptionNeeded';
@@ -73,6 +74,7 @@ export function StorageMoveForm({
   readonly onCancel: () => void;
 }) {
   const { t } = useLocale();
+  const { kept } = useStorageEncryption(target);
   const [current, setCurrent] = useState(target);
   /** The Storage as it was read again after the levels had changed. */
   const [reread, setReread] = useState<Storage | null>(null);
@@ -153,6 +155,8 @@ export function StorageMoveForm({
     }
   }
 
+  const stopsKept = kept !== null && kept.destination?.folderId !== destination;
+
   function encryptFirst() {
     const folder = (reread ?? storage).folders.find(({ folderId }) => folderId === destination);
     if (folder !== undefined) {
@@ -217,6 +221,7 @@ export function StorageMoveForm({
                     .replace('{1}', String(question.levelAfter))
                 : t('encryption.moveNeedsGame').replace('{0}', String(question.neededLevel))}
             </p>
+            {question.neededLevel !== null && stopsKept && <p>{t('encryption.moveStopsOther')}</p>}
             <div className="form-buttons">
               {question.neededLevel === null ? (
                 <HudButton variant="main" onClick={() => void move(question)}>
