@@ -269,6 +269,28 @@ describe('Encrypting personal files (WEBFORM-08, WEBFORM-22)', () => {
       expect(await screen.findByText('Encryption in progress')).toBeTruthy();
     });
 
+    it.each(['requestLost', 'answerLost'] as const)(
+      'is not cancelled when the check on closing ends with %s',
+      async (lost) => {
+        const { encryption } = await encryptMemo();
+        encryption.startLast();
+        encryption.interrupt('GET /encryption-requests/:id', lost);
+        await closePopOver();
+        await pass(100);
+
+        expect(encryption.requests[0]?.state).toBe('open');
+      },
+    );
+
+    it('can still be found when the check on closing got no answer', async () => {
+      const { encryption } = await encryptMemo();
+      encryption.startLast();
+      encryption.interrupt('GET /encryption-requests/:id', 'requestLost');
+      await closePopOver();
+
+      expect(await screen.findByRole('button', { name: 'Continue: Memo' })).toBeTruthy();
+    });
+
     it('can be gone on with', async () => {
       const { encryption } = await encryptMemo();
       encryption.startLast();
@@ -837,6 +859,16 @@ describe('Encrypting personal files (WEBFORM-08, WEBFORM-22)', () => {
         await screen.findByRole('button', { name: words.en.encrypt });
 
         expect(screen.queryByText(/already in progress/)).toBeNull();
+      });
+
+      it('leaves no name of a folder in the browser', async () => {
+        const { encryption } = await moveIn();
+        await press(words.en.encrypt);
+        await screen.findByText('K7M2Q1');
+        encryption.startLast();
+        await pass(encryptionCheckIntervalMs);
+
+        expect(JSON.stringify({ ...window.localStorage })).not.toContain('Notes');
       });
 
       it('asks nothing of a file that already has the level', async () => {

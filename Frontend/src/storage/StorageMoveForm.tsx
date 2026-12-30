@@ -158,10 +158,9 @@ export function StorageMoveForm({
   const stopsKept = kept !== null && kept.destination?.folderId !== destination;
 
   function encryptFirst() {
-    const folder = (reread ?? storage).folders.find(({ folderId }) => folderId === destination);
-    if (folder !== undefined) {
+    if (destination !== null) {
       setQuestion(null);
-      onEncrypt({ folderId: folder.folderId, name: folder.name });
+      onEncrypt({ folderId: destination });
     }
   }
 

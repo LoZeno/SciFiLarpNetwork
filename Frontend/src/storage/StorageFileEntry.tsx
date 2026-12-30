@@ -26,8 +26,7 @@ export function StorageFileEntry({
   const { kept } = useStorageEncryption(target);
   const text = t('encryption.savedAtTop').replace('{0}', () => folder.name);
   const encrypt = useRef(() => {});
-  encrypt.current = () =>
-    onEncrypt({ destination: { folderId: folder.folderId, name: folder.name }, intro: text });
+  encrypt.current = () => onEncrypt({ destination: { folderId: folder.folderId }, intro: text });
 
   useEffect(() => {
     if (asksByItself) {

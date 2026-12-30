@@ -150,10 +150,12 @@ function OpenEncryption<Saved>({
   };
   useEffect(() => () => leave.current(), []);
 
-  /** A helper may have opened it since the last check. */
+  /** A helper may have opened it since the last check. With no answer it is kept, and runs out soon if nobody has. */
   async function giveUpUnlessStarted(request: EncryptionRequest) {
-    const latest = await resumeEncryptionRequest(client, request).catch(() => request);
-    if (latest.isStarted) {
+    const latest = await resumeEncryptionRequest(client, request).catch(() => null);
+    if (latest === null) {
+      keeping.keep(request, destination);
+    } else if (latest.isStarted) {
       keepStarted.current(latest);
     } else {
       cancelEncryptionRequest(client, latest);

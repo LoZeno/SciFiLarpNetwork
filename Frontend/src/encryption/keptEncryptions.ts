@@ -9,7 +9,6 @@ const keptKey = 'scifi-larp-network.kept-encryptions';
 /** The encrypted folder that something is to be moved into. */
 export interface MoveDestination {
   readonly folderId: string;
-  readonly name: string;
 }
 
 /** A request that a helper has opened, which waits for its owner while its pop-over is closed (SPEC-73). */
