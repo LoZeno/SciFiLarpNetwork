@@ -125,7 +125,7 @@ Approved with the user on 2026-12-18. The legacy page had **Cripta e invia** (En
 
 - **Save to Storage** copies a message's title and body, or an attachment, to the top folder of the Storage of the signed-in network.
   - The copy follows the copy rules of WEBFORM-08.
-- Saving an encrypted message, or one of its attachments, first warns that hackers could read the copy more easily, and asks for confirmation.
+- Saving a message, or one of its attachments, first warns that hackers could read the copy more easily, and asks for confirmation, but only when the copy would be less protected than the message ([SPEC-69](../../SPEC-69-inbox-and-storage-protection.md)).
 
 ### Implementation choices
 
@@ -156,7 +156,7 @@ Approved with the user on 2026-12-23, when row 71 started.
 - A player-written body with a `media:` picture or video is refused with `errors.playerMediaNotAllowed`; an expired, used, cancelled or foreign encryption request is refused with `errors.encryptionProofInvalid`, and a message level supplied by the client is refused (attachment levels are only compared).
 - Live updates authenticate with the character session, carry only bare signals for the own inbox and network, and stop when the session ends for any reason, with integration tests for the end of the game day and a replaced card, and a client test that a lost connection with a valid session keeps the draft, and one that a message sent while the connection is down appears after the reconnect; a reload keeps the view, page and open message with its details, proved by a UI-level test that reloads while a message is open.
 - Drafts are held only in memory and are gone after every way a session ends (sign-out, ended-session screen, opening sign-in, expiry, refused session check), each covered by a client test.
-- **Save to Storage** creates one owned copy at level 0 by the WEBFORM-08 copy rules; saving an encrypted message or attachment warns and needs confirmation; **Hide** affects only the current inbox's view, takes an unread message out of the unread count (with an API test), asks for confirmation, and gives clear success/error feedback.
+- **Save to Storage** creates one owned copy, with no level of its own, by the WEBFORM-08 copy rules; a copy less protected than the message warns and needs confirmation ([SPEC-69](../../SPEC-69-inbox-and-storage-protection.md)); **Hide** affects only the current inbox's view, takes an unread message out of the unread count (with an API test), asks for confirmation, and gives clear success/error feedback.
 - A message with a removed attachment or a malformed address gets no request code, and a send refused at confirmation leaves the approved request usable after the draft is fixed, with API tests.
 - An approved request sends nothing until the sender confirms the level shown; closing the pop-over sends nothing and keeps the draft. A web client test covers an attachment above the approved level.
 - A file encrypted after it was attached is not sent by **Send**, nor by an **Encrypt and send** with a lower level, until the sender confirms the new warning; the approval stays usable. Each has an API test.

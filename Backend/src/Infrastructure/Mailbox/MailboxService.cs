@@ -3,11 +3,13 @@ using Marten.Pagination;
 using SciFiLarpNetwork.Backend.Application.ContentBodies;
 using SciFiLarpNetwork.Backend.Application.Mailbox;
 using SciFiLarpNetwork.Backend.Application.Messages;
+using SciFiLarpNetwork.Backend.Application.Storages;
 using SciFiLarpNetwork.Backend.Domain.Mailbox;
 using SciFiLarpNetwork.Backend.Infrastructure.Mailbox.MailboxDocuments;
 using SciFiLarpNetwork.Backend.Infrastructure.Messages;
 using SciFiLarpNetwork.Backend.Infrastructure.Messages.MessageDocuments;
 using SciFiLarpNetwork.Backend.Infrastructure.Persistence.EventStore;
+using SciFiLarpNetwork.Backend.Infrastructure.Storages;
 
 namespace SciFiLarpNetwork.Backend.Infrastructure.Mailbox;
 
@@ -22,7 +24,7 @@ internal sealed class MailboxService(AttributedSessionFactory sessions, IContent
     {
         await using var session = sessions.QuerySession();
         return await session.FindOpenInboxIdAsync(owner, cancellationToken) is { } inboxId
-            ? MessageResults.Success(new MailboxSummary(await session.CountUnreadAsync(inboxId, cancellationToken)))
+            ? MessageResults.Success(await session.LoadSummaryAsync(inboxId, cancellationToken))
             : MessageResults.Failure<MailboxSummary>(MessageOutcome.NoSenderInbox);
     }
 
@@ -85,7 +87,8 @@ internal sealed class MailboxService(AttributedSessionFactory sessions, IContent
             await contentBlocks.BuildAsync(message.Body, cancellationToken),
             message.ReplyToMessageId,
             await AttachmentsAsync(message, cancellationToken),
-            message.EncryptionLevel));
+            message.EncryptionLevel,
+            await LessProtectedCopyAsync(session, owner, entry.InboxId, message, cancellationToken)));
     }
 
     public async Task<MessageResult<SentMessage>> GetSentMessageAsync(MessageOwner owner, Guid messageId,
@@ -106,8 +109,15 @@ internal sealed class MailboxService(AttributedSessionFactory sessions, IContent
             await contentBlocks.BuildAsync(message.Body, cancellationToken),
             message.ReplyToMessageId,
             await AttachmentsAsync(message, cancellationToken),
-            message.EncryptionLevel));
+            message.EncryptionLevel,
+            await LessProtectedCopyAsync(session, owner, entry.InboxId, message, cancellationToken)));
     }
+
+    private static async Task<LessProtectedCopy?> LessProtectedCopyAsync(IQuerySession session, MessageOwner owner,
+        Guid inboxId, MessageDocument message, CancellationToken cancellationToken) =>
+        LessProtectedCopy.Of(
+            await session.LoadMessageLevelAsync(inboxId, message, cancellationToken),
+            await session.LoadStorageLevelAsync(owner.CharacterId, owner.NetworkId, cancellationToken));
 
     private async Task<IReadOnlyList<MailboxAttachment>> AttachmentsAsync(MessageDocument message,
         CancellationToken cancellationToken)

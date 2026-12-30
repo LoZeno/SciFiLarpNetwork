@@ -5,9 +5,11 @@ import { storageRelation, type SirenAction } from '../api/siren';
 import { useLoad, type Load } from '../api/useLoad';
 import { withFolderToggled, type TreeSort } from '../content/contentTree';
 import { useDeviceApiClient } from '../device/useDeviceApiClient';
+import { NodeProtection } from '../encryption/NodeProtection';
 import { LoadingLine } from '../hud/Crt';
 import { StatusMessage } from '../hud/StatusMessage';
 import { useLocale } from '../i18n/LocaleProvider';
+import { useLiveSignal } from '../liveUpdates/LiveSignals';
 import { LoadFailure } from '../networks/PlayerShell';
 import { FrontLayer } from '../signedIn/FrontLayer';
 import { useSignedInCharacter } from '../signedIn/signedInCharacter';
@@ -80,7 +82,7 @@ function useStorageTree(client: ApiClient, href: string) {
   return {
     load,
     last: last.current,
-    shown: load.state === 'loading' && !read.inView ? null : last.current,
+    shown: load.state !== 'loaded' && !read.inView ? null : last.current,
     refresh: () => readAgain(true),
     reload: () => readAgain(false),
   };
@@ -103,6 +105,7 @@ function OpenStorage({
   const [openFolderIds, setOpenFolderIds] = useState<ReadonlySet<string>>(new Set());
   const { load, last, shown, refresh, reload } = useStorageTree(client, href);
   const requests = useStorageRequests(client, load);
+  useLiveSignal('storage', refresh);
   const drafts = useRef(0);
   const openings = useRef(0);
   const failedCode = load.state === 'failed' ? load.code : null;
@@ -159,7 +162,7 @@ function OpenStorage({
   function renderFront(storage: Storage, opened: Front) {
     const topName = t('storage.top');
     const shared = { requests, isLostAccess };
-    const levels = { folders: storage.folders, readStorage: () => loadStorage(client, href) };
+    const levels = { storage, readStorage: () => loadStorage(client, href) };
     switch (opened.show) {
       case 'file':
         return (
@@ -236,9 +239,22 @@ function OpenStorage({
     <>
       {load.state === 'failed' && <LoadFailure code={load.code} onRetry={reload} />}
       {load.state !== 'failed' && shown === null && <LoadingLine />}
-      {load.state !== 'failed' && shown !== null && (
+      {shown !== null && (
         <StorageTreePanel
           storage={shown}
+          protection={
+            <NodeProtection
+              node={{
+                kind: 'storage',
+                level: shown.protectionLevel,
+                requestEncryption: shown.requestEncryption,
+                encrypt: shown.encrypt,
+              }}
+              requests={requests}
+              isLostAccess={isLostAccess}
+              onChanged={refresh}
+            />
+          }
           sort={sort}
           openFolderIds={openFolderIds}
           removed={removed}

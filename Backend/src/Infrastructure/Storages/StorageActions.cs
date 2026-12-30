@@ -19,6 +19,7 @@ internal static class StorageActions
             StorageAction.Copy => "storage/copy",
             StorageAction.EncryptFolder => "storage/encrypt-folder",
             StorageAction.EncryptFile => "storage/encrypt-file",
+            StorageAction.EncryptStorage => "storage/encrypt-storage",
             _ => throw new ArgumentOutOfRangeException(nameof(action), action, "Not a Storage action.")
         };
 }

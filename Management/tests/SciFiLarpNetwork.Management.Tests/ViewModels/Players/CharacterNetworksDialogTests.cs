@@ -1,3 +1,4 @@
+using System.Text.Json;
 using SciFiLarpNetwork.Management.Localization;
 using SciFiLarpNetwork.Management.ViewModels.Players;
 
@@ -298,7 +299,7 @@ public sealed class CharacterNetworksDialogTests
 
         Assert.Equal(
             new { Name = "kira", HasInbox = false, CanEdit = true },
-            new { Name = editor.Networks.Rows[0].InboxName, editor.Networks.Rows[0].HasInbox, CanEdit = editor.Networks.Rows[0].CanEditInboxName });
+            new { Name = editor.Networks.Rows[0].InboxName, editor.Networks.Rows[0].HasInbox, CanEdit = editor.Networks.Rows[0].CanEditInbox });
     }
 
     [Fact]
@@ -339,8 +340,210 @@ public sealed class CharacterNetworksDialogTests
         await roster.EditCharacterCommand.ExecuteAsync();
 
         Assert.EndsWith(
-            $$""","kind":"npc","statValues":[],"newStats":[],"hasDefaultNetwork":false,"networkIds":["{{rim.Id}}"],"inboxes":[{"networkId":"{{rim.Id}}","isOpen":true,"name":"vex"}],"version":1,"status":"active","deathDate":null,"speciesEntryId":null,"characterTypeEntryId":null}""",
+            $$""","kind":"npc","statValues":[],"newStats":[],"hasDefaultNetwork":false,"networkIds":["{{rim.Id}}"],"inboxes":[{"networkId":"{{rim.Id}}","isOpen":true,"name":"vex","protectionLevel":0}],"version":1,"status":"active","deathDate":null,"speciesEntryId":null,"characterTypeEntryId":null}""",
             api.Submissions.Single().Body);
+    }
+
+    [Fact]
+    public async Task InboxShowsItsSavedLevel()
+    {
+        var api = ApiWithProtectedInbox();
+
+        var editor = await EditCharacterEditorAsync(api);
+
+        Assert.Equal(3, editor.Networks.Rows[0].ProtectionLevel);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task OnlyARowWithAnInboxTakesALevel(bool hasInbox)
+    {
+        var api = ApiWithNetworks();
+        api.AddPlayer("Ann");
+        var editor = await NewCharacterEditorAsync(api);
+
+        editor.Networks.Rows[0].HasInbox = hasInbox;
+
+        Assert.Equal(hasInbox, editor.Networks.Rows[0].CanEditInbox);
+    }
+
+    [Theory]
+    [InlineData("pc", 5)]
+    [InlineData("pc", 1)]
+    [InlineData("pc", 0)]
+    [InlineData("npc", 5)]
+    public async Task SaveSendsTheLevelOfTheInbox(string kind, int level)
+    {
+        var api = ApiWithProtectedInbox(kind);
+
+        await SaveWithLevelAsync(api, level);
+
+        Assert.Contains($"\"name\":\"kira\",\"protectionLevel\":{level}}}", api.Submissions.Single().Body, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData(-1.0)]
+    [InlineData(1.5)]
+    public async Task LevelThatIsNoWholeNumberOfZeroOrMoreIsNotSent(double? level)
+    {
+        var api = ApiWithProtectedInbox();
+
+        await SaveWithLevelAsync(api, (decimal?)level);
+
+        Assert.Empty(api.Submissions);
+    }
+
+    [Fact]
+    public async Task InvalidLevelIsExplained()
+    {
+        var api = ApiWithProtectedInbox();
+
+        var editor = await SaveWithLevelAsync(api, -1);
+
+        Assert.Equal(new JsonLocalizer().TranslateApiError("errors.invalidProtectionLevel", "en"), editor.ErrorMessage);
+    }
+
+    [Fact]
+    public async Task ConflictShowsTheNewLevelOfTheInbox()
+    {
+        var api = ApiWithProtectedInbox();
+
+        var editor = await EditWithAsync(api, async editor =>
+        {
+            Encrypt(api, 7);
+            await editor.SaveCommand.ExecuteAsync();
+        });
+
+        Assert.Equal(7, editor.Networks.Rows[0].ProtectionLevel);
+    }
+
+    [Fact]
+    public async Task SaveAfterAConflictKeepsTheNewLevelOfTheInbox()
+    {
+        var api = ApiWithProtectedInbox();
+
+        await EditWithAsync(api, async editor =>
+        {
+            Encrypt(api, 7);
+            await editor.SaveCommand.ExecuteAsync();
+            await editor.SaveCommand.ExecuteAsync();
+        });
+
+        Assert.Contains("\"protectionLevel\":7}", api.Submissions[^1].Body, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task SaveStillHasTheOldVersionWhenTheNetworksCouldNotBeReadAfterAConflict()
+    {
+        var api = ApiWithProtectedInbox();
+
+        await EditWithAsync(api, async editor =>
+        {
+            Encrypt(api, 7);
+            api.GetFailures["/api/v1/networks"] = new HttpRequestException("Unreachable.");
+            await editor.SaveCommand.ExecuteAsync();
+            api.GetFailures.Clear();
+            await editor.SaveCommand.ExecuteAsync();
+        });
+
+        Assert.Equal(1, JsonElement.Parse(api.Submissions[^1].Body!).GetProperty("version").GetInt64());
+    }
+
+    [Fact]
+    public async Task SaveAfterTalentsAndSkillsKeepsTheNewLevelOfTheInbox()
+    {
+        var api = ApiWithProtectedInbox();
+
+        await EditWithAsync(
+            api,
+            async editor =>
+            {
+                Encrypt(api, 7);
+                await editor.ManageSkillsCommand.ExecuteAsync();
+                await editor.SaveCommand.ExecuteAsync();
+            });
+
+        Assert.Contains("\"protectionLevel\":7}", api.Submissions[^1].Body, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task ChangedInboxIsToldAfterTalentsAndSkills()
+    {
+        var api = ApiWithProtectedInbox();
+
+        var editor = await EditWithAsync(api, async editor =>
+        {
+            Encrypt(api, 7);
+            await editor.ManageSkillsCommand.ExecuteAsync();
+        });
+
+        Assert.Equal(new JsonLocalizer().TranslateApiError("errors.staleVersion", "en"), editor.ErrorMessage);
+    }
+
+    [Fact]
+    public async Task TypedLevelStaysAfterTalentsAndSkillsWhenNobodyChangedTheInbox()
+    {
+        var api = ApiWithProtectedInbox();
+
+        var editor = await EditWithAsync(api, async editor =>
+        {
+            editor.Networks.Rows[0].ProtectionLevel = 5;
+            await editor.ManageSkillsCommand.ExecuteAsync();
+        });
+
+        Assert.Equal(5, editor.Networks.Rows[0].ProtectionLevel);
+    }
+
+    /// <summary>The player encrypts the inbox while the dialog is open.</summary>
+    private static void Encrypt(FakePlayerApi api, int level)
+    {
+        var kira = api.Characters.Single();
+        kira.Inboxes[0] = kira.Inboxes[0] with { ProtectionLevel = level };
+        kira.Version++;
+    }
+
+    /// <summary>Opens the dialog for Kira; the talents and skills window saves at once.</summary>
+    private static async Task<CharacterEditorViewModel> EditWithAsync(
+        FakePlayerApi api, Func<CharacterEditorViewModel, Task> use)
+    {
+        var dialogs = new FakePlayerDialogs
+        {
+            OnCharacterEditor = use,
+            OnCharacterSkills = skills => skills.SaveCommand.ExecuteAsync()
+        };
+        var roster = await LoadedRosterAsync(api, dialogs);
+        roster.SelectedPlayer = roster.Players[0];
+        roster.SelectedCharacter = roster.Characters[0];
+        await roster.EditCharacterCommand.ExecuteAsync();
+        return dialogs.LastCharacterEditor!;
+    }
+
+    private static FakePlayerApi ApiWithProtectedInbox(string kind = "pc")
+    {
+        var api = ApiWithNetworks();
+        var kira = api.AddCharacter(api.AddPlayer("Ann"), "Kira");
+        kira.Kind = kind;
+        kira.Inboxes.Add(new FakeInbox(Network(api, "Core").Id, "kira", IsOpen: true, ProtectionLevel: 3));
+        return api;
+    }
+
+    private static async Task<CharacterEditorViewModel> SaveWithLevelAsync(FakePlayerApi api, decimal? level)
+    {
+        var dialogs = new FakePlayerDialogs
+        {
+            OnCharacterEditor = async editor =>
+            {
+                editor.Networks.Rows[0].ProtectionLevel = level;
+                await editor.SaveCommand.ExecuteAsync();
+            }
+        };
+        var roster = await LoadedRosterAsync(api, dialogs);
+        roster.SelectedPlayer = roster.Players[0];
+        roster.SelectedCharacter = roster.Characters[0];
+        await roster.EditCharacterCommand.ExecuteAsync();
+        return dialogs.LastCharacterEditor!;
     }
 
     private static FakePlayerApi ApiWithNetworks()

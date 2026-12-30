@@ -1,14 +1,17 @@
 using Marten;
 using SciFiLarpNetwork.Backend.Application.ContentBodies;
 using SciFiLarpNetwork.Backend.Application.Datapads;
+using SciFiLarpNetwork.Backend.Application.GameSettings;
 using SciFiLarpNetwork.Backend.Application.Storages;
 using SciFiLarpNetwork.Backend.Domain.Copies;
 using SciFiLarpNetwork.Backend.Domain.Datapads;
 using SciFiLarpNetwork.Backend.Domain.Events.DatapadEvents;
+using SciFiLarpNetwork.Backend.Domain.GameSettings;
 using SciFiLarpNetwork.Backend.Domain.Storages;
 using SciFiLarpNetwork.Backend.Infrastructure.Copies;
 using SciFiLarpNetwork.Backend.Infrastructure.Datapads.DatapadDocuments;
 using SciFiLarpNetwork.Backend.Infrastructure.Persistence.EventStore;
+using SciFiLarpNetwork.Backend.Infrastructure.Storages;
 using SciFiLarpNetwork.Common.ContentMarkdown;
 
 namespace SciFiLarpNetwork.Backend.Infrastructure.Datapads;
@@ -18,6 +21,7 @@ internal sealed class DatapadReaderService(
     DatapadCodes codes,
     IContentBlockService contentBlocks,
     IStorageCopyService copies,
+    IGameSettingsService<HackingSettings> hackingSettings,
     TimeProvider timeProvider) : IDatapadReaderService
 {
     public async Task<DatapadReaderResult<OpenedDatapad>> OpenAsync(DatapadReader reader, string? code,
@@ -53,14 +57,24 @@ internal sealed class DatapadReaderService(
 
         return access.FindReadableFile(fileId) is { } file
             ? Success(new OpenedDatapadFileDetails(openingId, file.Id, file.Title, file.CreatedAtUtc,
-                await contentBlocks.BuildAsync(file.Body, cancellationToken), access.IsProtected(file.Id),
+                await contentBlocks.BuildAsync(file.Body, cancellationToken),
+                await LessProtectedCopyAsync(reader, access, file.Id, cancellationToken),
                 IsDecodingDue: access.IsOpenedByHack(file.Id) && !access.IsDecoded(file.Id), access.Datapad.IsReadWrite,
                 file.Version))
             : Failure<OpenedDatapadFileDetails>(DatapadReaderOutcome.FileNotFound);
     }
 
+    private async Task<LessProtectedCopy?> LessProtectedCopyAsync(DatapadReader reader, DatapadAccess access, Guid fileId,
+        CancellationToken cancellationToken)
+    {
+        await using var session = sessions.QuerySession();
+        var storageLevel = await session.LoadStorageLevelAsync(reader.CharacterId, reader.NetworkId, cancellationToken);
+        var settings = await hackingSettings.GetAsync(cancellationToken);
+        return LessProtectedCopy.Of(access.Find(fileId)!.EffectiveLevel, storageLevel, settings.Values.ShowLevelsToHackers);
+    }
+
     public async Task<StorageResult<SavedStorageItem>> SaveToStorageAsync(DatapadReader reader, Guid openingId,
-        Guid fileId, Guid requestId, CancellationToken cancellationToken = default)
+        Guid fileId, Guid requestId, bool acceptsLessProtectedCopy, CancellationToken cancellationToken = default)
     {
         if (await FindOpenedAsync(reader, openingId, cancellationToken) is not { } access)
         {
@@ -69,7 +83,9 @@ internal sealed class DatapadReaderService(
 
         return access.FindReadableFile(fileId) is { } file
             ? await copies.CopyAsync(new StorageOwner(reader.CharacterId, reader.NetworkId), requestId,
-                new StorageCopy(file.Title, WithoutLostMedia(file), new StorageCopySource(StorageCopySourceKind.DatapadFile, file.Id)),
+                new StorageCopy(file.Title, WithoutLostMedia(file),
+                    new StorageCopySource(StorageCopySourceKind.DatapadFile, file.Id),
+                    acceptsLessProtectedCopy ? 0 : access.Find(file.Id)!.EffectiveLevel),
                 cancellationToken)
             : new StorageResult<SavedStorageItem>(StorageOutcome.NotFound, null);
     }

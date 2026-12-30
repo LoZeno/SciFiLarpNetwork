@@ -303,7 +303,7 @@ public sealed class StorageApiTests(AdministratorAuthenticationFactory factory) 
         var media = await UploadAsync(isVideo ? NewsTestData.Video() : NewsTestData.Picture());
         var copy = await factory.Services.GetRequiredService<IStorageCopyService>().CopyAsync(await OwnerOfAsync(kira), Guid.NewGuid(),
             new StorageCopy("Supply run", NewsTestData.Embed(media),
-                new StorageCopySource(StorageCopySourceKind.Message, Guid.NewGuid())), Token);
+                new StorageCopySource(StorageCopySourceKind.Message, Guid.NewGuid()), LowestStorageLevel: 0), Token);
 
         var read = await ReadAsync(await data.SendAsync(kira, HttpMethod.Get, $"{StoragePath}/files/{copy.Value!.ItemId:D}"));
 

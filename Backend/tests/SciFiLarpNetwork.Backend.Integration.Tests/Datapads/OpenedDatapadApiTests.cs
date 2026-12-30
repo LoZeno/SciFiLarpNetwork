@@ -223,5 +223,5 @@ public sealed class OpenedDatapadApiTests(AdministratorAuthenticationFactory fac
 
     private Task<HttpResponseMessage> RequestAsync(SignedInCharacter character, string method, string path) =>
         data.Characters.SendAsync(character, HttpMethod.Parse(method), path,
-            method == "POST" ? new { requestId = Guid.NewGuid() } : null);
+            method == "POST" ? new { requestId = Guid.NewGuid(), acceptsLessProtectedCopy = false } : null);
 }

@@ -1,5 +1,6 @@
 using System.Collections.ObjectModel;
 using System.Globalization;
+using System.Net;
 using System.Text.Json;
 using SciFiLarpNetwork.Common.Siren;
 using SciFiLarpNetwork.Management.Api;
@@ -45,6 +46,7 @@ public sealed class PlayerRosterViewModel : ScreenViewModel
     private bool _isCharacterSearchActive;
     private int _playerLoadGeneration;
     private int _characterLoadGeneration;
+    private IReadOnlyDictionary<Guid, string>? _networkCodes;
 
     public PlayerRosterViewModel(
         IManagementApiClient apiClient,
@@ -333,7 +335,11 @@ public sealed class PlayerRosterViewModel : ScreenViewModel
 
     public bool HasCharactersPlaceholder => CharactersPlaceholder is not null;
 
-    public override Task LoadAsync() => RunAsync(() => LoadPlayersCoreAsync(null));
+    public override Task LoadAsync()
+    {
+        _networkCodes = null;
+        return RunAsync(() => LoadPlayersCoreAsync(null));
+    }
 
     private protected override void OnLocaleChanged()
     {
@@ -386,6 +392,12 @@ public sealed class PlayerRosterViewModel : ScreenViewModel
             }));
         }
 
+        var canWrite = collection.FindAction("create-player") is not null;
+        if (!canWrite)
+        {
+            _networkCodes ??= await TryLoadNetworkCodesAsync(collection);
+        }
+
         if (generation != _playerLoadGeneration)
         {
             return;
@@ -393,7 +405,7 @@ public sealed class PlayerRosterViewModel : ScreenViewModel
 
         _players = collection;
         IsLoaded = true;
-        CanWrite = collection.FindAction("create-player") is not null;
+        CanWrite = canWrite;
         var page = SirenProperties.Read<RosterCollectionProperties>(collection.Properties);
         PlayerPage = PageText(page);
         OnPropertyChanged(nameof(PlayerPage));
@@ -727,23 +739,54 @@ public sealed class PlayerRosterViewModel : ScreenViewModel
             NamingAffected(editor, async () => saved = await UpdateCharacterAsync(saved, editor)),
             async () =>
             {
-                saved = await GetAsync(saved.FindLinkHref("self") ?? throw MissingAction());
-                editor.Apply(SirenProperties.Read<CharacterProperties>(saved.Properties));
+                var latest = await GetAsync(saved.FindLinkHref("self") ?? throw MissingAction());
+                await ApplyCharacterAsync(editor, latest);
+                saved = latest;
             }));
         editor.EnableManageSkills(async () =>
         {
             if (await ShowCharacterSkillsAsync(saved))
             {
-                // Saving talents and skills raises the character version; the dialog's other fields are unchanged.
-                saved = await GetAsync(saved.FindLinkHref("self") ?? throw MissingAction());
+                // Saving talents and skills raises the character version; the dialog keeps what was typed in it.
+                var latest = await GetAsync(saved.FindLinkHref("self") ?? throw MissingAction());
+                await ReloadChangedNetworksAsync(editor, saved, latest);
+                saved = latest;
             }
         });
-        var character = SirenProperties.Read<CharacterProperties>(saved.Properties);
-        editor.Apply(character);
-        await ApplyNetworksAsync(editor, saved, character, PcKind);
+        await ApplyCharacterAsync(editor, saved);
         await ApplyCategorySuggestionsAsync(editor, saved);
         await _dialogs.ShowCharacterEditorAsync(editor);
         await ReloadCharactersAfterSaveAsync(editor.IsSaved);
+    }
+
+    /// <summary>
+    /// Shows the whole saved character in the dialog. Take its version for the next save only afterwards: when the
+    /// networks cannot be read, a save with the new version would put the old inbox levels back.
+    /// </summary>
+    private async Task ApplyCharacterAsync(CharacterEditorViewModel editor, SirenEntity saved)
+    {
+        var character = SirenProperties.Read<CharacterProperties>(saved.Properties);
+        editor.Apply(character);
+        await ApplyNetworksAsync(editor, saved, character, PcKind);
+    }
+
+    /// <summary>
+    /// Shows the networks and inboxes again when someone else changed them, such as a player who encrypted an inbox.
+    /// The next save has the new version, so the server would no longer notice that it puts the old ones back.
+    /// </summary>
+    private async Task ReloadChangedNetworksAsync(CharacterEditorViewModel editor, SirenEntity shown, SirenEntity latest)
+    {
+        var before = SirenProperties.Read<CharacterProperties>(shown.Properties);
+        var now = SirenProperties.Read<CharacterProperties>(latest.Properties);
+        if (before.HasDefaultNetwork == now.HasDefaultNetwork
+            && before.NetworkIds.ToHashSet().SetEquals(now.NetworkIds)
+            && before.Inboxes.ToHashSet().SetEquals(now.Inboxes))
+        {
+            return;
+        }
+
+        await ApplyNetworksAsync(editor, latest, now, PcKind);
+        editor.ErrorMessage = Localizer.TranslateApiError("errors.staleVersion", Locale);
     }
 
     /// <summary>Shows the character's talents and skills window; returns whether anything was saved there.</summary>
@@ -818,13 +861,33 @@ public sealed class PlayerRosterViewModel : ScreenViewModel
         CharacterProperties? character,
         string newCharacterKind)
     {
-        var networks = await GetAsync(resource.FindLinkHref(SirenRelations.Networks) ?? throw MissingAction());
-        networks = await GetAsync(networks.FindLinkHref(SirenRelations.WithDisabled) ?? throw MissingAction());
-        var choices = (networks.Entities ?? [])
-            .Select(entity => SirenProperties.Read<NetworkProperties>(entity.Properties))
+        var choices = (await LoadNetworksAsync(resource))
             .Select(network => new NetworkChoice(network.NetworkId, NetworkTitle(network), network.IsEnabled, network.IsDefault))
             .ToArray();
         editor.SetNetworks(choices, character, newCharacterKind);
+    }
+
+    /// <summary>The codes only complete the address of an inbox, so the players are shown without them too.</summary>
+    /// <returns><see langword="null"/> when they could not be read; the next load tries again.</returns>
+    private async Task<IReadOnlyDictionary<Guid, string>?> TryLoadNetworkCodesAsync(SirenEntity resource)
+    {
+        try
+        {
+            return (await LoadNetworksAsync(resource)).ToDictionary(network => network.NetworkId, network => network.Code);
+        }
+        catch (Exception failure) when (IsExpectedFailure(failure)
+                                        && failure is not ManagementApiException { StatusCode: HttpStatusCode.Unauthorized })
+        {
+            return null;
+        }
+    }
+
+    /// <summary>Loads every network, including disabled ones.</summary>
+    private async Task<IEnumerable<NetworkProperties>> LoadNetworksAsync(SirenEntity resource)
+    {
+        var networks = await GetAsync(resource.FindLinkHref(SirenRelations.Networks) ?? throw MissingAction());
+        networks = await GetAsync(networks.FindLinkHref(SirenRelations.WithDisabled) ?? throw MissingAction());
+        return (networks.Entities ?? []).Select(entity => SirenProperties.Read<NetworkProperties>(entity.Properties));
     }
 
     /// <summary>A new character is a PC when its player's type is Player, and an NPC for every other type.</summary>
@@ -933,7 +996,17 @@ public sealed class PlayerRosterViewModel : ScreenViewModel
             character.IsArchived,
             entity.Href ?? throw MissingAction(),
             string.Join(' ', [name, .. tags]),
-            character.SignInUserName is { } userName ? $"{Translate("characters.signInUserName")}: {userName}" : null);
+            character.SignInUserName is { } userName ? $"{Translate("characters.signInUserName")}: {userName}" : null,
+            CanWrite || character.Inboxes.Count == 0
+                ? null
+                : string.Join(Environment.NewLine, character.Inboxes.Select(InboxLevelText)));
+    }
+
+    private string InboxLevelText(InboxProperties inbox)
+    {
+        var address = _networkCodes?.TryGetValue(inbox.NetworkId, out var code) == true ? $"#{inbox.Name}@{code}" : $"#{inbox.Name}";
+        var level = string.Format(CultureInfo.CurrentCulture, Translate("networks.protectionLevelValue"), inbox.ProtectionLevel);
+        return inbox.IsOpen ? $"{address} — {level}" : $"{address} {Translate("messages.closedTag")} — {level}";
     }
 
     private bool CanChangePlayer() => CanWrite && !IsBusy && SelectedPlayer is not null;

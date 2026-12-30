@@ -3,9 +3,7 @@ import type { ClientRequests } from '../api/clientRequests';
 import { useLoad } from '../api/useLoad';
 import { ContentDisplay } from '../content/ContentDisplay';
 import { useDeviceApiClient } from '../device/useDeviceApiClient';
-import type { SirenAction } from '../api/siren';
 import { EncryptionMark } from '../encryption/EncryptionMark';
-import { UnencryptedCopyQuestion } from '../encryption/UnencryptedCopyQuestion';
 import { LoadingLine, LoadingSign } from '../hud/Crt';
 import { HudButton } from '../hud/HudButton';
 import { TitledPanel } from '../hud/TitledPanel';
@@ -13,6 +11,7 @@ import { formatDateTime, useLocale } from '../i18n/LocaleProvider';
 import { LoadFailure } from '../networks/PlayerShell';
 import { errorCodeOf } from '../networks/useDeviceNetworks';
 import { FrontLayer } from '../signedIn/FrontLayer';
+import { LessProtectedCopyQuestion } from '../storage/LessProtectedCopyQuestion';
 import { StorageCopyNotice, useStorageCopies } from '../storage/storageCopies';
 import { loadMessage, markRead, type OpenMessage, type ReceivedMessage } from './mailbox';
 import { MessageHiding } from './MessageHiding';
@@ -126,18 +125,7 @@ function MessageDetails({
 }) {
   const { t, locale } = useLocale();
   const [hiding, setHiding] = useState(false);
-  /** A copy that waits for the player, since it is not encrypted as the message is. */
-  const [unprotectedCopy, setUnprotectedCopy] = useState<SirenAction | null>(null);
-  const copies = useStorageCopies(requests.copy, isLostAccess);
-
-  function saveCopy(action: SirenAction) {
-    if (message.encryptionLevel > 0) {
-      setUnprotectedCopy(action);
-    } else {
-      void copies.save(action);
-    }
-  }
-
+  const copies = useStorageCopies(message.href, requests.copy, isLostAccess);
   const [sentBefore, sentAfter = ''] = t('messages.sentAt').split('{0}');
   return (
     <TitledPanel title={message.title} className="mailbox-panel mailbox-message">
@@ -169,7 +157,7 @@ function MessageDetails({
                   <HudButton
                     aria-label={`${t('storage.saveToStorage')}: ${attachment.title}`}
                     disabled={copies.saving}
-                    onClick={() => saveCopy(attachment.save)}
+                    onClick={() => void copies.save(attachment.save)}
                   >
                     {t('storage.saveToStorage')}
                   </HudButton>
@@ -190,7 +178,7 @@ function MessageDetails({
             <HudButton onClick={() => onAddSender(message)}>{t('mailbox.addToContacts')}</HudButton>
           </>
         )}
-        <HudButton disabled={copies.saving} onClick={() => saveCopy(message.save)}>
+        <HudButton disabled={copies.saving} onClick={() => void copies.save(message.save)}>
           {t('storage.saveToStorage')}
         </HudButton>
         <HudButton onClick={() => setHiding(true)}>{t('mailbox.hide')}</HudButton>
@@ -211,16 +199,7 @@ function MessageDetails({
           onCancel={() => setHiding(false)}
         />
       </FrontLayer>
-      <UnencryptedCopyQuestion
-        open={unprotectedCopy !== null}
-        onSave={() => {
-          if (unprotectedCopy !== null) {
-            setUnprotectedCopy(null);
-            void copies.save(unprotectedCopy);
-          }
-        }}
-        onCancel={() => setUnprotectedCopy(null)}
-      />
+      <LessProtectedCopyQuestion copies={copies} />
     </TitledPanel>
   );
 }

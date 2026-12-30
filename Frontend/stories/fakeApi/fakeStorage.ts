@@ -62,6 +62,9 @@ export function sampleFile(values: Partial<FakeStorageItem> = {}): FakeStorageIt
   };
 }
 
+/** Names the whole Storage in an encryption request. */
+const storageItemId = 'storage';
+
 /** The server's Storage, kept in memory, with the tree and client request id rules of the real one. */
 export class FakeStorage {
   private stored: readonly FakeStorageItem[];
@@ -71,10 +74,13 @@ export class FakeStorage {
   private treeFromBefore: readonly FakeStorageItem[] | null = null;
   private added = 0;
   private version = 10;
+  /** The level has its own version, so changed files never disturb a change of it. */
+  private levelVersion = 1;
 
   constructor(
     items: readonly FakeStorageItem[] = [],
     private readonly encryption: FakeEncryption = new FakeEncryption(),
+    private level = 0,
   ) {
     this.stored = items;
     encryption.compareWith((itemId, level) => this.compare(itemId, level));
@@ -87,6 +93,17 @@ export class FakeStorage {
   /** Changes or removes items as the same character would on another device. */
   changeElsewhere(change: (items: readonly FakeStorageItem[]) => readonly FakeStorageItem[]): void {
     this.stored = change(this.stored);
+  }
+
+  /** The level of the Storage itself. */
+  get protectionLevel(): number {
+    return this.level;
+  }
+
+  /** A game master, or the player themselves, gives the Storage a level. */
+  setLevel(level: number): void {
+    this.level = level;
+    this.levelVersion += 1;
   }
 
   /** Answers the next tree read with the items as they are now, as a reload that has not landed yet would show. */
@@ -109,11 +126,16 @@ export class FakeStorage {
     return this.held.hold(request);
   }
 
-  /** The highest level on the item's path, as if it had `changes`. */
-  effectiveLevel(item: FakeStorageItem, changes: Partial<FakeStorageItem> = {}): number {
+  /** The highest level on the item's path below the Storage itself, which an attachment leaves behind. */
+  levelWithinStorage(item: FakeStorageItem, changes: Partial<FakeStorageItem> = {}): number {
     const { encryptionLevel = 0, parentFolderId } = { ...item, ...changes };
     const parent = parentFolderId === null ? undefined : this.find('folder', parentFolderId);
-    return Math.max(encryptionLevel, parent === undefined ? 0 : this.effectiveLevel(parent));
+    return Math.max(encryptionLevel, parent === undefined ? 0 : this.levelWithinStorage(parent));
+  }
+
+  /** The highest level on the item's path, as if it had `changes`; the Storage itself is its top. */
+  effectiveLevel(item: FakeStorageItem, changes: Partial<FakeStorageItem> = {}): number {
+    return Math.max(this.level, this.levelWithinStorage(item, changes));
   }
 
   hasFile(fileId: string): boolean {
@@ -124,9 +146,23 @@ export class FakeStorage {
    * **Save to Storage** from the mailbox: a new file at the top, with the copy's own request id, which the Storage's
    * close action settles.
    * @param source What is copied, so the same id for another source is refused.
+   * @param sourceLevel A Storage below it refuses the copy until the player accepts that.
    */
-  saveCopy(values: Values, source: string, title: string, body: string): Response {
-    return this.once('copy', values, source, () => this.addCopy(title, body));
+  saveCopy(
+    values: Values,
+    source: string,
+    title: string,
+    body: string,
+    sourceLevel: number,
+  ): Response {
+    if (typeof values.acceptsLessProtectedCopy !== 'boolean') {
+      return errorResponse(400, 'errors.validation');
+    }
+    return this.once('copy', values, source, () =>
+      this.level < sourceLevel && values.acceptsLessProtectedCopy !== true
+        ? errorResponse(409, 'errors.copyLessProtected')
+        : this.addCopy(title, body),
+    );
   }
 
   /** @throws a `TypeError`, as `fetch` does, when the request or its answer is lost. */
@@ -156,12 +192,16 @@ export class FakeStorage {
       case 'GET ': {
         const tree = this.treeFromBefore ?? this.stored;
         this.treeFromBefore = null;
-        return sirenResponse(storageResource(tree));
+        return sirenResponse(storageResource(tree, this.level));
       }
       case 'POST /folders':
         return this.once('addFolder', values, '', () => this.add('folder', values));
       case 'POST /files':
         return this.once('addFile', values, '', () => this.add('file', values));
+      case 'POST /encryption-requests':
+        return this.encryption.create('storage', storageItemId);
+      case 'POST /encryption':
+        return this.once(encryptStorageKind, values, '', () => this.encryptStorage(values));
       case 'POST /closed-requests':
         return this.close(values);
       case 'POST /body-preview':
@@ -334,6 +374,9 @@ export class FakeStorage {
   }
 
   private compare(itemId: string, level: number): FakeComparison | null {
+    if (itemId === storageItemId) {
+      return { itemVersion: this.levelVersion, levelBefore: this.level, levelAfter: level };
+    }
     const item = this.stored.find((other) => other.itemId === itemId);
     return item === undefined
       ? null
@@ -342,6 +385,15 @@ export class FakeStorage {
           levelBefore: this.effectiveLevel(item),
           levelAfter: this.effectiveLevel(item, { encryptionLevel: level }),
         };
+  }
+
+  private encryptStorage(values: Values): FakeStorageItem | Response {
+    const level = this.approvedLevel(storageItemId, values);
+    if (level instanceof Response) {
+      return level;
+    }
+    this.setLevel(level);
+    return sampleFolder({ itemId: storageItemId, version: this.levelVersion });
   }
 
   /** Saves the level of the approved request, unless the owner confirmed something else than it does now. */
@@ -354,20 +406,21 @@ export class FakeStorage {
     if (item === undefined) {
       return errorResponse(404, 'errors.notFound');
     }
+    const level = this.approvedLevel(itemId, values);
+    return level instanceof Response ? level : this.replace(item, { encryptionLevel: level });
+  }
+
+  /** Uses up the approved request and gives its level, or the refusal. */
+  private approvedLevel(itemId: string, values: Values): number | Response {
     const level = this.encryption.approvedLevel(values.encryptionRequestId, itemId);
     if (level === null) {
       return errorResponse(409, 'errors.encryptionProofInvalid');
     }
-    const now = this.compare(itemId, level);
-    if (
-      now?.itemVersion !== values.version ||
-      now?.levelBefore !== values.levelBefore ||
-      now?.levelAfter !== values.levelAfter
-    ) {
+    if (!isAsShown(this.compare(itemId, level), values)) {
       return errorResponse(409, 'errors.encryptionLevelsChanged');
     }
     this.encryption.use(values.encryptionRequestId);
-    return this.replace(item, { encryptionLevel: level });
+    return level;
   }
 
   private remove(
@@ -406,7 +459,7 @@ export class FakeStorage {
         ...(result === null ? {} : { itemId: result.itemId, version: result.version }),
       },
       links: [{ rel: [storageRelation], href: storagePath }],
-      actions: result === null || kind.startsWith('remove') ? [] : itemActions(result),
+      actions: result === null || !hasItem(kind) ? [] : itemActions(result),
     });
   }
 
@@ -462,6 +515,22 @@ const encryptionFields = [
   'levelAfter',
 ];
 
+const encryptStorageKind = 'encryptStorage';
+
+/** Whether a finished request leaves a folder or file that can be changed. */
+function hasItem(kind: string): boolean {
+  return !kind.startsWith('remove') && kind !== encryptStorageKind;
+}
+
+/** Whether the owner confirmed what the approved level does now. */
+export function isAsShown(now: FakeComparison | null, values: Values): boolean {
+  return (
+    now?.itemVersion === values.version &&
+    now?.levelBefore === values.levelBefore &&
+    now?.levelAfter === values.levelAfter
+  );
+}
+
 const knownFields: Readonly<Record<string, readonly string[]>> = {
   'POST /folders': ['requestId', 'parentFolderId', 'name'],
   'POST /files': ['requestId', 'parentFolderId', 'title', 'body'],
@@ -473,6 +542,8 @@ const knownFields: Readonly<Record<string, readonly string[]>> = {
   'POST /files/:id/encryption-requests': [],
   'POST /folders/:id/encryption': encryptionFields,
   'POST /files/:id/encryption': encryptionFields,
+  'POST /encryption-requests': [],
+  'POST /encryption': encryptionFields,
   'DELETE /folders/:id': ['requestId', 'version'],
   'DELETE /files/:id': ['requestId', 'version'],
   'POST /closed-requests': ['requestId', 'action'],
@@ -523,11 +594,12 @@ const maximumBodyLength = 20000;
 
 const mediaLink = { rel: [mediaContentRelation], href: mediaContentPath };
 
-function storageResource(items: readonly FakeStorageItem[]) {
+function storageResource(items: readonly FakeStorageItem[], protectionLevel: number) {
   return {
     class: ['storage'],
     properties: {
       storageId: 'storage-1',
+      protectionLevel,
       maximumNameLength,
       maximumBodyLength,
       maximumItems: 200,
@@ -553,6 +625,8 @@ function storageResource(items: readonly FakeStorageItem[]) {
       action('add-file', 'New file', `${storagePath}/files`, 'POST'),
       action('preview-body', 'Preview', `${storagePath}/body-preview`, 'POST'),
       action('close-request', 'Close', `${storagePath}/closed-requests`, 'POST'),
+      action('request-storage-encryption', 'Encrypt', `${storagePath}/encryption-requests`, 'POST'),
+      action('encrypt-storage', 'Confirm encryption', `${storagePath}/encryption`, 'POST'),
     ],
   };
 }
@@ -628,7 +702,9 @@ function savedResource(item: FakeStorageItem, kind: string) {
   return {
     class: ['saved-storage-item'],
     properties: { itemId: item.itemId, version: item.version },
-    links: [{ rel: ['item'], href: itemHref(item) }],
-    actions: kind.startsWith('remove') ? [] : itemActions(item),
+    links: hasItem(kind)
+      ? [{ rel: ['item'], href: itemHref(item) }]
+      : [{ rel: [storageRelation], href: storagePath }],
+    actions: hasItem(kind) ? itemActions(item) : [],
   };
 }

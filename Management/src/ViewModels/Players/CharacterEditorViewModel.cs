@@ -125,6 +125,8 @@ public sealed class CharacterEditorViewModel : CatalogEditorViewModel
 
     public string InboxNameLabel => Translate("characters.inboxName");
 
+    public string InboxLevelLabel => Translate("characters.inboxLevel");
+
     public string AddNetworkLabel => Translate("characters.addNetwork");
 
     public string NoDefaultNetworkNote => Translate("characters.noDefaultNetwork");
@@ -360,14 +362,20 @@ public sealed class CharacterEditorViewModel : CatalogEditorViewModel
     }
 
     /// <summary>
-    /// Checks that experience points and Number stat values are whole numbers of 0 or more; otherwise shows a
-    /// localized error and returns <see langword="false"/>.
+    /// Checks that experience points, inbox levels and Number stat values are whole numbers of 0 or more; otherwise
+    /// shows a localized error and returns <see langword="false"/>.
     /// </summary>
     internal bool ValidateNumbers()
     {
         if (ParseNumber(ExperiencePoints) is null)
         {
             ErrorMessage = Localizer.TranslateApiError("errors.invalidExperiencePoints", Locale);
+            return false;
+        }
+
+        if (!Networks.HasValidLevels)
+        {
+            ErrorMessage = Localizer.TranslateApiError("errors.invalidProtectionLevel", Locale);
             return false;
         }
 

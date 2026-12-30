@@ -91,5 +91,11 @@ public enum MessageOutcome
     /// The attached files listed in <see cref="MessageResult{T}.Subjects"/> now have a level above both the message's and
     /// the one the sender saw. Nothing was sent, and an approved encryption request stays usable.
     /// </summary>
-    AttachmentLevelsChanged
+    AttachmentLevelsChanged,
+
+    /// <summary>The level of the inbox changed since the owner saw it. Nothing was saved, and the approval stays usable.</summary>
+    EncryptionLevelsChanged,
+
+    /// <summary>Other changes were saved first every time; nothing was saved.</summary>
+    ConcurrentChange
 }

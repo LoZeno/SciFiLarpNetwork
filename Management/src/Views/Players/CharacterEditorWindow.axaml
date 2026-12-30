@@ -3,6 +3,7 @@
     xmlns="https://github.com/avaloniaui"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:conv="using:SciFiLarpNetwork.Management.Views.Converters"
+    xmlns:root="using:SciFiLarpNetwork.Management.ViewModels"
     xmlns:vm="using:SciFiLarpNetwork.Management.ViewModels.Players"
     x:DataType="vm:CharacterEditorViewModel"
     Title="{Binding Title}"
@@ -114,7 +115,7 @@
         <ItemsControl Grid.IsSharedSizeScope="True" ItemsSource="{Binding Networks.Rows}">
           <ItemsControl.ItemTemplate>
             <DataTemplate x:DataType="vm:CharacterNetworkRowViewModel">
-              <Grid Margin="0,2" ColumnSpacing="8">
+              <Grid Margin="0,2" ColumnSpacing="8" RowDefinitions="Auto,Auto" RowSpacing="4">
                 <Grid.ColumnDefinitions>
                   <ColumnDefinition Width="2*" />
                   <ColumnDefinition Width="Auto" SharedSizeGroup="InboxCheck" />
@@ -130,7 +131,7 @@
                 <TextBox
                     Grid.Column="2"
                     AutomationProperties.Name="{Binding $parent[ItemsControl].((vm:CharacterEditorViewModel)DataContext).InboxNameLabel}"
-                    IsEnabled="{Binding CanEditInboxName}"
+                    IsEnabled="{Binding CanEditInbox}"
                     MaxLength="32"
                     PlaceholderText="{Binding $parent[ItemsControl].((vm:CharacterEditorViewModel)DataContext).InboxNameLabel}"
                     Text="{Binding InboxName, Mode=TwoWay}" />
@@ -139,6 +140,29 @@
                     Command="{Binding RemoveCommand}"
                     Content="{Binding $parent[ItemsControl].((vm:CharacterEditorViewModel)DataContext).RemoveLabel}"
                     IsVisible="{Binding CanRemove}" />
+                <Grid
+                    Grid.Row="1"
+                    Grid.Column="0"
+                    Grid.ColumnSpan="3"
+                    ColumnDefinitions="*,Auto"
+                    ColumnSpacing="8"
+                    IsVisible="{Binding CanEditInbox}">
+                  <TextBlock
+                      Grid.Column="0"
+                      HorizontalAlignment="Right"
+                      VerticalAlignment="Center"
+                      Text="{Binding $parent[ItemsControl].((vm:CharacterEditorViewModel)DataContext).InboxLevelLabel}"
+                      TextWrapping="Wrap" />
+                  <NumericUpDown
+                      Grid.Column="1"
+                      MinWidth="140"
+                      AutomationProperties.Name="{Binding $parent[ItemsControl].((vm:CharacterEditorViewModel)DataContext).InboxLevelLabel}"
+                      FormatString="0"
+                      Increment="1"
+                      Maximum="{x:Static root:ProtectionLevels.Maximum}"
+                      Minimum="0"
+                      Value="{Binding ProtectionLevel, Mode=TwoWay}" />
+                </Grid>
               </Grid>
             </DataTemplate>
           </ItemsControl.ItemTemplate>

@@ -71,6 +71,9 @@ public sealed class MediaDatabaseCollection : ICollectionFixture<AdministratorAu
 [CollectionDefinition("Mailbox database")]
 public sealed class MailboxDatabaseCollection : ICollectionFixture<AdministratorAuthenticationFactory>;
 
+[CollectionDefinition("ProtectionLevels database")]
+public sealed class ProtectionLevelsDatabaseCollection : ICollectionFixture<AdministratorAuthenticationFactory>;
+
 [CollectionDefinition("EncryptedItems database")]
 public sealed class EncryptedItemsDatabaseCollection : ICollectionFixture<AdministratorAuthenticationFactory>;
 

@@ -62,6 +62,8 @@ internal sealed class CharacterStorageService(AttributedSessionFactory sessions)
         return new CharacterStorageDetails(
             characterId,
             summary,
+            storage?.ProtectionLevel ?? 0,
+            storage?.LevelVersion ?? 1,
             [.. (storage?.Folders ?? []).Select(folder => ToFolder(folder, gates, helpers))],
             [.. (storage?.Files ?? []).Select(file => ToFile(file, gates, helpers))]);
     }
@@ -129,7 +131,7 @@ internal sealed class CharacterStorageService(AttributedSessionFactory sessions)
         new(network.Id, network.Name, network.Code, held.Contains(network.Id), storageId);
 
     private static IReadOnlyDictionary<Guid, ContentNodeGate> Gates(StorageDocument? storage) =>
-        ContentTree.Gates(StorageTrees.CurrentNodes(storage), StorageTrees.RootLevel);
+        ContentTree.Gates(StorageTrees.CurrentNodes(storage), storage?.ProtectionLevel ?? 0);
 
     private static async Task<IReadOnlyDictionary<Guid, CharacterDocument>> HelpersAsync(IQuerySession query,
         IEnumerable<StoredEncryption> encryptions, CancellationToken cancellationToken)
@@ -171,5 +173,5 @@ internal sealed class CharacterStorageService(AttributedSessionFactory sessions)
 
     /// <summary>The tree rules keep every current node reachable from the top; this fallback is never expected.</summary>
     private static ContentNodeGate GateOf(IReadOnlyDictionary<Guid, ContentNodeGate> gates, Guid nodeId, int level) =>
-        gates.TryGetValue(nodeId, out var gate) ? gate : new ContentNodeGate(nodeId, StorageTrees.RootLevel, level > StorageTrees.RootLevel);
+        gates.TryGetValue(nodeId, out var gate) ? gate : new ContentNodeGate(nodeId, 0, level > 0);
 }

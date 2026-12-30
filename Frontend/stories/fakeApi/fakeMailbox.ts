@@ -13,7 +13,7 @@ import {
   type Interruption,
 } from './fakeContacts';
 import type { FakeEncryption } from './fakeEncryption';
-import type { FakeStorage } from './fakeStorage';
+import { isAsShown, type FakeStorage } from './fakeStorage';
 import { HeldAnswers } from './heldAnswers';
 import { errorResponse, livePath, sessionPath, sirenResponse } from './sirenResources';
 
@@ -106,6 +106,9 @@ const draftFields = [
 
 const sendFields = [...draftFields, 'requestId', 'encryptionRequestId', 'attachmentLevels'];
 
+/** Names the whole inbox in an encryption request. */
+const inboxItemId = 'inbox';
+
 /**
  * The server's mailbox of the signed-in character, kept in memory, with the client request id rules of the real one.
  * It reads picked contacts from `contacts` and attached files from `storage`, and saves copies there.
@@ -116,6 +119,8 @@ export class FakeMailbox {
   private readonly interruptions = new Map<string, Interruption[]>();
   private readonly held = new HeldAnswers();
   private sent = 0;
+  private level: number;
+  private levelVersion = 1;
 
   constructor(
     messages: readonly FakeMessage[] = [],
@@ -123,14 +128,59 @@ export class FakeMailbox {
       readonly contacts?: FakeContacts;
       readonly storage?: FakeStorage;
       readonly encryption?: FakeEncryption;
+      /** The level of the inbox itself; not protected when left out. */
+      readonly protectionLevel?: number;
     } = {},
   ) {
     this.stored = messages;
+    this.level = parts.protectionLevel ?? 0;
+    parts.encryption?.compareWith((itemId, level) => this.compare(itemId, level));
     parts.contacts?.readSendersFrom((messageId) => this.senderOf(messageId));
   }
 
   get messages(): readonly FakeMessage[] {
     return this.stored;
+  }
+
+  get protectionLevel(): number {
+    return this.level;
+  }
+
+  /** A game master, or the player themselves, gives the inbox a level. */
+  setLevel(level: number): void {
+    this.level = level;
+    this.levelVersion += 1;
+  }
+
+  private compare(itemId: string, level: number) {
+    return itemId === inboxItemId
+      ? { itemVersion: this.levelVersion, levelBefore: this.level, levelAfter: level }
+      : null;
+  }
+
+  private encryptInbox(values: Values): FakeMessage | Response {
+    const { encryption } = this.parts;
+    const level = encryption?.approvedLevel(values.encryptionRequestId, inboxItemId) ?? null;
+    if (level === null) {
+      return errorResponse(409, 'errors.encryptionProofInvalid');
+    }
+    if (!isAsShown(this.compare(inboxItemId, level), values)) {
+      return errorResponse(409, 'errors.encryptionLevelsChanged');
+    }
+    encryption?.use(values.encryptionRequestId);
+    this.setLevel(level);
+    return receivedMessage({ messageId: inboxItemId });
+  }
+
+  /** A message is as protected as the higher of its own level and that of the inbox it is read in. */
+  private levelOf({ encryptionLevel = 0 }: FakeMessage): number {
+    return Math.max(encryptionLevel, this.level);
+  }
+
+  private lessProtectedCopy(message: FakeMessage) {
+    const levelBefore = this.levelOf(message);
+    const levelAfter = this.parts.storage?.protectionLevel ?? 0;
+    return levelBefore > levelAfter ? { lessProtectedCopy: { levelBefore, levelAfter } } : {};
   }
 
   /** A message arrives in the inbox, as one sent by another character. */
@@ -167,7 +217,7 @@ export class FakeMailbox {
   answer(method: string, url: URL, body: unknown): Response | Promise<Response> {
     const route = url.pathname.slice(mailboxPath.length);
     const request = `${method} ${route
-      .replace(/^\/(inbox|sent)\/[^/]+/, '/$1/:id')
+      .replace(/^\/(inbox|sent)\/(?!encryption)[^/]+/, '/$1/:id')
       .replace(/\/attachments\/[^/]+/, '')}`.trim();
     const interruption = this.interruptions.get(request)?.shift();
     if (interruption === 'requestLost') {
@@ -211,6 +261,13 @@ export class FakeMailbox {
           ? checked
           : (this.parts.encryption?.create('message', '') ?? errorResponse(404, 'errors.notFound'));
       }
+      case 'POST /inbox/encryption-requests':
+        return (
+          this.parts.encryption?.create('inbox', inboxItemId) ??
+          errorResponse(404, 'errors.notFound')
+        );
+      case 'POST /inbox/encryption':
+        return this.once('encryptInbox', values, '', () => this.encryptInbox(values));
       case 'POST /closed-requests':
         return this.close(values);
     }
@@ -223,7 +280,7 @@ export class FakeMailbox {
     }
     switch (`${method} ${rest}`) {
       case 'GET ':
-        return sirenResponse(messageResource(message));
+        return sirenResponse(messageResource(message, this.lessProtectedCopy(message)));
       case 'POST /read':
         if (view !== 'inbox') {
           return errorResponse(404, 'errors.notFound');
@@ -236,20 +293,25 @@ export class FakeMailbox {
           return message;
         });
       case 'POST /saved-copies':
-        return this.saveCopy(values, `${view}/${messageId}`, message.title, message.body);
+        return this.saveCopy(values, `${view}/${messageId}`, message, this.levelOf(message));
     }
     const attachment = message.attachments.find(
       ({ attachmentId }) => rest === `/attachments/${attachmentId}/saved-copies`,
     );
     return method === 'POST' && attachment !== undefined
-      ? this.saveCopy(values, `${view}/${messageId}${rest}`, attachment.title, attachment.body)
+      ? this.saveCopy(values, `${view}/${messageId}${rest}`, attachment, this.levelOf(message))
       : errorResponse(404, 'errors.notFound');
   }
 
-  private saveCopy(values: Values, source: string, title: string, body: string): Response {
+  private saveCopy(
+    values: Values,
+    source: string,
+    { title, body }: { readonly title: string; readonly body: string },
+    level: number,
+  ): Response {
     return this.parts.storage === undefined
       ? errorResponse(404, 'errors.notFound')
-      : this.parts.storage.saveCopy(values, source, title, body);
+      : this.parts.storage.saveCopy(values, source, title, body, level);
   }
 
   private once(
@@ -328,7 +390,7 @@ export class FakeMailbox {
       .map(text)
       .filter((fileId) => {
         const file = this.parts.storage?.items.find(({ itemId }) => itemId === fileId);
-        const now = file === undefined ? 0 : this.parts.storage!.effectiveLevel(file);
+        const now = file === undefined ? 0 : this.parts.storage!.levelWithinStorage(file);
         const seen = shown.find((entry) => entry.fileId === fileId)?.level;
         return now > level && now > (typeof seen === 'number' ? seen : 0);
       });
@@ -461,6 +523,7 @@ export class FakeMailbox {
       class: ['mailbox'],
       properties: {
         unreadCount: this.shown('inbox').filter((message) => !message.isRead).length,
+        protectionLevel: this.level,
         pageSize,
         maximumTitleLength,
         maximumBodyLength: 10000,
@@ -477,6 +540,8 @@ export class FakeMailbox {
       actions: [
         sendAction('send-message'),
         action('request-message-encryption', `${mailboxPath}/encryption-requests`),
+        action('request-inbox-encryption', `${mailboxPath}/inbox/encryption-requests`),
+        action('encrypt-inbox', `${mailboxPath}/inbox/encryption`),
         action('close-request', `${mailboxPath}/closed-requests`),
       ],
     };
@@ -545,7 +610,7 @@ function sendAction(name: string) {
   return action(name, `${mailboxPath}/sent`);
 }
 
-function messageResource(message: FakeMessage) {
+function messageResource(message: FakeMessage, warning: object) {
   const href = messageHref(message);
   const common = {
     messageId: message.messageId,
@@ -554,6 +619,7 @@ function messageResource(message: FakeMessage) {
     bodyBlocks: fakeBlocks(message.body),
     replyToMessageId: null,
     encryptionLevel: message.encryptionLevel ?? 0,
+    ...warning,
   };
   return {
     class: [message.view === 'inbox' ? 'received-message' : 'sent-message'],

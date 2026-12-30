@@ -56,7 +56,8 @@ public sealed class MailboxAttachmentApiTests(AdministratorAuthenticationFactory
         var (_, vex, message) = await SentWithAttachmentAsync();
         var save = await SaveHrefAsync(vex, message);
 
-        using var response = await data.Characters.SendAsync(vex, HttpMethod.Post, save, new { requestId = Guid.NewGuid() });
+        using var response = await data.Characters.SendAsync(vex, HttpMethod.Post, save,
+            new { requestId = Guid.NewGuid(), acceptsLessProtectedCopy = false });
         var itemId = (await ReadAsync(response)).Property("itemId").GetGuid();
 
         var file = await data.DocumentAsync(vex, $"{StoragePath}/files/{itemId:D}");
@@ -71,8 +72,8 @@ public sealed class MailboxAttachmentApiTests(AdministratorAuthenticationFactory
         var requestId = Guid.NewGuid();
         var path = $"{MailboxPath}/inbox/{message:D}/saved-copies";
 
-        using var first = await data.Characters.SendAsync(vex, HttpMethod.Post, path, new { requestId });
-        using var repeated = await data.Characters.SendAsync(vex, HttpMethod.Post, path, new { requestId });
+        using var first = await data.Characters.SendAsync(vex, HttpMethod.Post, path, new { requestId, acceptsLessProtectedCopy = false });
+        using var repeated = await data.Characters.SendAsync(vex, HttpMethod.Post, path, new { requestId, acceptsLessProtectedCopy = false });
 
         Assert.Equal((await ReadAsync(first)).Property("itemId").GetGuid(), (await ReadAsync(repeated)).Property("itemId").GetGuid());
     }
@@ -83,7 +84,8 @@ public sealed class MailboxAttachmentApiTests(AdministratorAuthenticationFactory
         var (_, vex, message) = await SentWithAttachmentAsync();
         var requestId = Guid.NewGuid();
         using var saved = await data.Characters.SendAsync(vex, HttpMethod.Post,
-            $"{MailboxPath}/inbox/{message:D}/saved-copies", new { requestId });
+            $"{MailboxPath}/inbox/{message:D}/saved-copies",
+            new { requestId, acceptsLessProtectedCopy = false });
 
         using var closed = await data.Characters.SendAsync(vex, HttpMethod.Post, $"{StoragePath}/closed-requests",
             new { requestId, action = "copy" });
@@ -99,7 +101,8 @@ public sealed class MailboxAttachmentApiTests(AdministratorAuthenticationFactory
         using var hidden = await data.HideAsync(vex, "inbox", message);
 
         using var response = await data.Characters.SendAsync(vex, HttpMethod.Post,
-            $"{MailboxPath}/inbox/{message:D}/saved-copies", new { requestId = Guid.NewGuid() });
+            $"{MailboxPath}/inbox/{message:D}/saved-copies",
+            new { requestId = Guid.NewGuid(), acceptsLessProtectedCopy = false });
 
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
     }
@@ -144,7 +147,8 @@ public sealed class MailboxAttachmentApiTests(AdministratorAuthenticationFactory
         var path = attachment ? await SaveHrefAsync(vex, message) : $"{MailboxPath}/inbox/{message:D}/saved-copies";
         await data.Characters.ChangeInboxAsync(vex, "vex", isOpen: false);
 
-        using var response = await data.Characters.SendAsync(vex, HttpMethod.Post, path, new { requestId = Guid.NewGuid() });
+        using var response = await data.Characters.SendAsync(vex, HttpMethod.Post, path,
+            new { requestId = Guid.NewGuid(), acceptsLessProtectedCopy = false });
 
         Assert.Equal(new ErrorSnapshot(HttpStatusCode.Conflict, "errors.noSenderInbox"), await ErrorAsync(response));
     }
@@ -212,7 +216,8 @@ public sealed class MailboxAttachmentApiTests(AdministratorAuthenticationFactory
     /// <summary>Saves the message or attachment through its save address and reads the file the Storage made.</summary>
     private async Task<SirenDocument> SavedFileAsync(SignedInCharacter character, string savePath)
     {
-        using var saved = await data.Characters.SendAsync(character, HttpMethod.Post, savePath, new { requestId = Guid.NewGuid() });
+        using var saved = await data.Characters.SendAsync(character, HttpMethod.Post, savePath,
+            new { requestId = Guid.NewGuid(), acceptsLessProtectedCopy = false });
         Assert.Equal(HttpStatusCode.Created, saved.StatusCode);
         return await data.DocumentAsync(character, $"{StoragePath}/files/{(await ReadAsync(saved)).Property("itemId").GetGuid():D}");
     }

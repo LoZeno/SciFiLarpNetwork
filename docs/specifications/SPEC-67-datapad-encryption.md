@@ -58,7 +58,7 @@ Approved with the user on 2026-12-26.
 - The highest level the character can give is chosen at first, as for a request. When no level is left, the screen says so.
 - The section never shows levels, also while **Show levels to hackers** is on. The offered levels hint at them only for an open item ([SPEC-26](SPEC-26-hacking-game-settings.md)).
 - An item that is locked or unknown when the encryption is saved is refused with `errors.changedOnAnotherDevice`, so that the answer does not tell what is behind a lock. Asking for its levels answers `errors.notFound`.
-- Encrypting a file does not make it decode on the **Datapads** screen; only a hack does. Saving a copy of it to Storage still warns that the copy is less protected.
+- Encrypting a file does not make it decode on the **Datapads** screen; only a hack does. Saving a copy of it to a Storage with a lower level warns that the copy is less protected ([SPEC-69](SPEC-69-inbox-and-storage-protection.md)).
 - A locked item inside the encrypted one stays locked for the character also when a game master raises it, or moves it within the encrypted item. The same holds when a game master raises the folder it is in, or moves it into a folder that is open for the character only because of the level they gave, and also after a hack of the datapad ends. When it is deleted and restored, it follows the gate rule.
 - The Hacking log shows the item's own old and new level, not the effective one.
 

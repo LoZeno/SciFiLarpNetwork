@@ -6,7 +6,15 @@ import { findAction } from '../networks/characterSession';
 import type { EncryptionPace } from './encryptionGame';
 
 /** What is encrypted, as the server names it. */
-export type EncryptedItemKind = 'file' | 'folder' | 'message';
+export type EncryptedItemKind = 'file' | 'folder' | 'message' | 'inbox' | 'storage';
+
+const itemKinds: readonly unknown[] = [
+  'file',
+  'folder',
+  'message',
+  'inbox',
+  'storage',
+] satisfies readonly EncryptedItemKind[];
 
 /** The highest level on an item's path, before and after a change. */
 export interface LevelChange {
@@ -14,7 +22,7 @@ export interface LevelChange {
   readonly levelAfter: number;
 }
 
-/** What an approved level does to a folder or file, and the version of the item it was worked out for. */
+/** What an approved level does to what is encrypted, and the version of it that this was worked out for. */
 export interface EncryptionComparison extends LevelChange {
   readonly version: number;
 }
@@ -28,7 +36,7 @@ export interface EncryptionRequest {
   readonly state: 'open' | 'approved' | 'over';
   /** The level the helper gave; `null` until it is approved. */
   readonly level: number | null;
-  /** `null` for a message, and for a folder or file that was removed. */
+  /** `null` for a message, and for something that is no longer there. */
   readonly comparison: EncryptionComparison | null;
   readonly cancel: SirenAction;
   /** **Approve it myself**, for an owner who can be their own helper. */
@@ -113,8 +121,8 @@ export async function approveEncryption(
 
 /** @throws when `value` is none of the kinds. */
 function readItemKind(value: unknown): EncryptedItemKind {
-  if (value === 'file' || value === 'folder' || value === 'message') {
-    return value;
+  if (itemKinds.includes(value)) {
+    return value as EncryptedItemKind;
   }
   throw unreadable();
 }

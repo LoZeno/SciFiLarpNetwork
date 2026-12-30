@@ -14,6 +14,8 @@ export type MailboxView = 'inbox' | 'sent';
 /** The signed-in character's mailbox on the signed-in network (WEBFORM-33). */
 export interface Mailbox {
   readonly unreadCount: number;
+  /** The level of the inbox itself, above every message in it; 0 while it is not protected. */
+  readonly protectionLevel: number;
   readonly maximumTitleLength: number;
   readonly maximumRecipients: number;
   readonly maximumAttachments: number;
@@ -21,6 +23,8 @@ export interface Mailbox {
   readonly send: SirenAction;
   /** Asks for a helper for **Encrypt and send**; the draft it carries is only checked. */
   readonly requestEncryption: SirenAction;
+  readonly requestInboxEncryption: SirenAction;
+  readonly encryptInbox: SirenAction;
   readonly close: SirenAction;
 }
 
@@ -66,6 +70,7 @@ export interface Attachment {
 
 interface MessageDetails extends Encryptable {
   readonly messageId: string;
+  readonly href: string;
   readonly title: string;
   readonly sentAtUtc: string;
   readonly bodyBlocks: readonly ContentBlock[];
@@ -98,12 +103,18 @@ export async function loadMailbox(client: ApiClient, href: string): Promise<Mail
 
 /** The mailbox as the server sent it, also in the answer to marking a message read or hiding one. */
 export function readMailbox(entity: SirenEntity): Mailbox {
-  const { unreadCount, maximumTitleLength, maximumRecipients, maximumAttachments } =
-    entity.properties ?? {};
+  const {
+    unreadCount,
+    protectionLevel,
+    maximumTitleLength,
+    maximumRecipients,
+    maximumAttachments,
+  } = entity.properties ?? {};
   const inbox = linkHref(entity, mailboxInboxRelation);
   const sent = linkHref(entity, mailboxSentRelation);
   if (
     typeof unreadCount !== 'number' ||
+    typeof protectionLevel !== 'number' ||
     typeof maximumTitleLength !== 'number' ||
     typeof maximumRecipients !== 'number' ||
     typeof maximumAttachments !== 'number' ||
@@ -114,12 +125,15 @@ export function readMailbox(entity: SirenEntity): Mailbox {
   }
   return {
     unreadCount,
+    protectionLevel,
     maximumTitleLength,
     maximumRecipients,
     maximumAttachments,
     viewHrefs: { inbox, sent },
     send: requiredAction(entity, 'send-message'),
     requestEncryption: requiredAction(entity, 'request-message-encryption'),
+    requestInboxEncryption: requiredAction(entity, 'request-inbox-encryption'),
+    encryptInbox: requiredAction(entity, 'encrypt-inbox'),
     close: requiredAction(entity, 'close-request'),
   };
 }
@@ -166,6 +180,7 @@ export async function loadMessage(client: ApiClient, href: string): Promise<Open
   }
   const details: MessageDetails = {
     messageId,
+    href,
     title,
     sentAtUtc,
     encryptionLevel: encryptionLevel(entity),

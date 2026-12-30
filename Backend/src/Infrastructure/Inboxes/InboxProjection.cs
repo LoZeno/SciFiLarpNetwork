@@ -13,6 +13,7 @@ public partial class InboxProjection : SingleStreamProjection<InboxDocument, Gui
         IncludeType<InboxClosed>();
         IncludeType<InboxReopened>();
         IncludeType<InboxRenamed>();
+        IncludeType<InboxProtectionLevelChanged>();
     }
 
     public override InboxDocument? Evolve(InboxDocument? snapshot, Guid id, IEvent e) =>
@@ -31,6 +32,11 @@ public partial class InboxProjection : SingleStreamProjection<InboxDocument, Gui
             {
                 Name = renamed.Name,
                 NetworkName = InboxDocument.NetworkNameKey(snapshot.NetworkId, renamed.Name)
+            },
+            InboxProtectionLevelChanged changed when snapshot is not null => snapshot with
+            {
+                ProtectionLevel = changed.Level,
+                LevelVersion = e.Version
             },
             _ => snapshot
         };

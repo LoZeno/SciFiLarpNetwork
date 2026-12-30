@@ -19,7 +19,7 @@ export interface FakeEncryptionRequest {
   readonly id: string;
   readonly code: string;
   readonly itemKind: EncryptedItemKind;
-  /** The folder or file; empty for a message. */
+  /** The folder or file, or `inbox` or `storage` for the whole of it; empty for a message. */
   readonly itemId: string;
   /** Left out when the owner has no inbox on the network. */
   readonly ownerInboxName?: string;
@@ -44,7 +44,7 @@ export interface FakeEncryptionOptions {
   readonly helperLevel?: number;
 }
 
-/** What an approved level does to a folder or file, as the owner's pop-over shows it. */
+/** What an approved level does to what is encrypted, as the owner's pop-over shows it. */
 export interface FakeComparison {
   readonly itemVersion: number;
   readonly levelBefore: number;
@@ -58,7 +58,7 @@ export class FakeEncryption {
   private stored: readonly FakeEncryptionRequest[];
   private readonly approvals = new Map<string, FakeEncryptionRequest>();
   private readonly interruptions = new Map<string, Interruption[]>();
-  private compare: (itemId: string, level: number) => FakeComparison | null = () => null;
+  private readonly comparers: ((itemId: string, level: number) => FakeComparison | null)[] = [];
 
   constructor(private readonly options: FakeEncryptionOptions = {}) {
     this.stored = (options.waiting ?? []).map((request, index) => ({
@@ -76,9 +76,16 @@ export class FakeEncryption {
     return this.stored;
   }
 
-  /** The Storage that works out what a level does to one of its items. */
+  /** Adds a part of the server that works out what a level does to what it holds, or `null` for anything else. */
   compareWith(compare: (itemId: string, level: number) => FakeComparison | null): void {
-    this.compare = compare;
+    this.comparers.push(compare);
+  }
+
+  private compare(itemId: string, level: number): FakeComparison | null {
+    return (
+      this.comparers.map((compare) => compare(itemId, level)).find((found) => found !== null) ??
+      null
+    );
   }
 
   /**

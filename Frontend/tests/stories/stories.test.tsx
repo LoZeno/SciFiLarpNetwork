@@ -1,4 +1,4 @@
-import { composeStories, setProjectAnnotations } from '@storybook/react-vite';
+import { composeStories, composeStory, setProjectAnnotations } from '@storybook/react-vite';
 import type { Store_CSFExports } from 'storybook/internal/types';
 import { cleanup } from '@testing-library/react';
 import { setupServer } from 'msw/node';
@@ -35,7 +35,19 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-afterAll(() => server.close());
+afterAll(async () => {
+  await takeDownLastStory();
+  server.close();
+});
+
+/**
+ * Storybook takes a story down only when the next one runs. The last one would go on, with its clock and its
+ * connection, and React would fail when the test page is gone before it.
+ */
+async function takeDownLastStory(): Promise<void> {
+  await composeStory({ render: () => <></> }, {}).run();
+  await new Promise((resolve) => setTimeout(resolve));
+}
 
 describe.each(Object.entries(storyModules))('%s', (_path, storyModule) => {
   const stories = Object.entries(composeStories(storyModule)) as [string, RunnableStory][];

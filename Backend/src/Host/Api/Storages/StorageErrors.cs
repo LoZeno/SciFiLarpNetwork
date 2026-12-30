@@ -22,6 +22,7 @@ public static class StorageErrors
     public const string MoveIntoItself = "errors.storageMoveIntoItself";
     public const string FolderNotEmpty = "errors.storageFolderNotEmpty";
     public const string StorageFull = "errors.storageFull";
+    public const string CopyLessProtected = "errors.copyLessProtected";
 
     public static ApiException ToApiException(StorageOutcome outcome) =>
         outcome switch
@@ -53,6 +54,7 @@ public static class StorageErrors
                 Create(StatusCodes.Status409Conflict, EncryptionErrors.ProofInvalid),
             StorageOutcome.EncryptionLevelsChanged =>
                 Create(StatusCodes.Status409Conflict, EncryptionErrors.LevelsChanged),
+            StorageOutcome.CopyLessProtected => Create(StatusCodes.Status409Conflict, CopyLessProtected),
             _ => throw new ArgumentOutOfRangeException(nameof(outcome), outcome, "A successful outcome is not an error.")
         };
 

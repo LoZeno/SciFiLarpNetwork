@@ -25,6 +25,11 @@ internal sealed class StorageCopyService(
     private async Task<StorageDecision> DecideAsync(StorageContext context, StorageCopy copy,
         CancellationToken cancellationToken)
     {
+        if ((context.Storage?.ProtectionLevel ?? 0) < copy.LowestStorageLevel)
+        {
+            return StorageDecision.Refused(StorageOutcome.CopyLessProtected);
+        }
+
         var (invalid, embeds) = StorageBodies.CheckCopied(copy.Body);
         if (invalid is not null)
         {

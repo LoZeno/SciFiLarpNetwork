@@ -199,7 +199,8 @@ public sealed class ApiErrorMessagesTests
         "errors.encryptionLevelNotAllowed",
         "errors.encryptionProofInvalid",
         "errors.encryptionLevelsChanged",
-        "errors.attachmentLevelsChanged"
+        "errors.attachmentLevelsChanged",
+        "errors.copyLessProtected"
     ];
 
     private static readonly string[] Locales = ["en", "it"];

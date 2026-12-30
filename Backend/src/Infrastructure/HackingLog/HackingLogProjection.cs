@@ -5,6 +5,8 @@ using SciFiLarpNetwork.Backend.Domain.Datapads;
 using SciFiLarpNetwork.Backend.Domain.Events.BreachEvents;
 using SciFiLarpNetwork.Backend.Domain.Events.DatapadEvents;
 using SciFiLarpNetwork.Backend.Domain.Events.HackingChallengeEvents;
+using SciFiLarpNetwork.Backend.Domain.Events.InboxEvents;
+using SciFiLarpNetwork.Backend.Domain.Events.StorageEvents;
 using SciFiLarpNetwork.Backend.Domain.Hacking;
 using SciFiLarpNetwork.Backend.Domain.HackingChallenges;
 using SciFiLarpNetwork.Backend.Domain.HackingLog;
@@ -93,7 +95,30 @@ public partial class HackingLogProjection : EventProjection
                 DeviceId = ended.DeviceId,
                 BreachId = ended.BreachId
             },
+            InboxProtectionLevelChanged changed => LevelEntry(e, changed.OccurredAtUtc, HackingTarget.Inbox, changed.InboxId,
+                changed.TargetName, changed.NetworkId, changed.HelperCharacterId) with
+            {
+                OldLevel = changed.PreviousLevel,
+                NewLevel = changed.Level
+            },
+            StorageProtectionLevelChanged changed => LevelEntry(e, changed.OccurredAtUtc, HackingTarget.Storage,
+                changed.StorageId, changed.TargetName, changed.NetworkId, changed.HelperCharacterId) with
+            {
+                OldLevel = changed.PreviousLevel,
+                NewLevel = changed.Level
+            },
             _ => null
+        };
+
+    /// <param name="helperCharacterId">The character who gave the level; <see langword="null"/> when a game master did.</param>
+    private static HackingLogEntryDocument LevelEntry(IEvent e, DateTimeOffset occurredAtUtc, HackingTarget target,
+        Guid targetId, string targetName, Guid networkId, Guid? helperCharacterId) =>
+        new(e.Id, e.Sequence, occurredAtUtc, HackingLogEntryKind.LevelGiven, target, targetId, targetName,
+            CatalogNames.Normalize(targetName))
+        {
+            CharacterId = helperCharacterId,
+            AdministratorId = helperCharacterId is null ? e.UserName : null,
+            NetworkId = networkId
         };
 
     /// <param name="player">The player who acted; <see langword="null"/> when the event's recorded actor did.</param>

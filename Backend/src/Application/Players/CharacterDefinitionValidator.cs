@@ -1,3 +1,4 @@
+using SciFiLarpNetwork.Backend.Domain.Breaches;
 using SciFiLarpNetwork.Backend.Domain.Characters;
 using SciFiLarpNetwork.Backend.Domain.Inboxes;
 using SciFiLarpNetwork.Backend.Domain.Skills;
@@ -42,5 +43,7 @@ public static class CharacterDefinitionValidator
         : definition.Inboxes.DistinctBy(inbox => inbox.NetworkId).Count() != definition.Inboxes.Count
             ? RosterOutcome.DuplicateInbox
         : !definition.Inboxes.All(inbox => InboxNames.IsValid(inbox.Name)) ? RosterOutcome.InvalidInboxName
+        : definition.Inboxes.Any(inbox => inbox.ProtectionLevel is { } level && !NodeProtection.IsValidLevel(level))
+            ? RosterOutcome.InvalidProtectionLevel
         : null;
 }

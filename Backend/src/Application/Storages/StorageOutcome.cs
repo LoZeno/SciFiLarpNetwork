@@ -72,5 +72,8 @@ public enum StorageOutcome
     /// The levels the player saw are not the levels now, or, for an encryption, the folder or file changed. Nothing is saved
     /// and an approved encryption request stays usable.
     /// </summary>
-    EncryptionLevelsChanged
+    EncryptionLevelsChanged,
+
+    /// <summary>The copy would be less protected than its source and the player has not accepted that (SPEC-69).</summary>
+    CopyLessProtected
 }

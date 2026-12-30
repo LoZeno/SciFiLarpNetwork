@@ -94,7 +94,7 @@ Approved with the user on 2026-12-18, during the backlog grooming before Phase F
 - When its title is already used there, the copy takes the first free suffix ` (2)`, ` (3)` and so on, shortening the title so it stays within 128 characters.
   - Each save carries a client request id ([event-sourced domain](../../../architecture/event-sourced-domain.md)). A tap after an answered save is a new request and makes a new copy, so saving the same thing twice on purpose makes two copies.
   - A tap on the same source after a save with no answer repeats that request with its id and returns the first copy.
-- The copy starts at encryption level 0. When the source has a level above 0 (an encrypted message or its attachment), the player is first warned that hackers could read the copy more easily, and must confirm.
+- The copy has no level of its own, so only the Storage's level protects it. When the source's effective level is above the level of the Storage, the player is first warned that hackers could read the copy more easily, and must confirm ([SPEC-69](../../SPEC-69-inbox-and-storage-protection.md)).
 - The copy keeps the pictures and videos of its source: a message, an attachment or a datapad file.
 - A full Storage refuses the copy with `errors.storageFull`.
 
@@ -121,7 +121,7 @@ Approved with the user on 2026-12-18, during the backlog grooming before Phase F
   - Closing the pop-over cancels the request.
 - When a check finds that the request has expired, before or after its approval, the pop-over removes the code and says “This code has expired.” (Italian “Questo codice è scaduto.”) with a **New code** button (Italian **Nuovo codice**).
   - It creates a new request for the same item, or the same message with its draft kept (WEBFORM-33).
-- Until SPEC-69 gives a Storage its own level, the pop-over and the move warning compare only with the folders above the item and count the top of the Storage as 0. SPEC-69 adds that level to both comparisons.
+- The pop-over and the move warning count the Storage's own level as the top of the tree, together with the folders above the item ([SPEC-69](../../SPEC-69-inbox-and-storage-protection.md)).
 - The owner's confirmation carries a client request id, checked before the encryption request: repeating a successful confirmation returns the first result instead of `errors.encryptionProofInvalid`.
 - The usual gate rule applies; the confirmation above covers a level with no effect.
 - Every encryption records the helper, the time and the level. The Management view ([SPEC-39](../../SPEC-39-management-personal-files.md)) shows it.
@@ -140,7 +140,7 @@ Decided while building SPEC-22 row 68, on 2026-12-22:
 
 ## Acceptance criteria
 
-- Every criterion below about encryption was built with row 86, not row 68: **Encrypt**, its request, approval, confirmation and retry, the warning when copying a source above level 0, and the warning when a move lowers protection.
+- Every criterion below about encryption was built with row 86, not row 68: **Encrypt**, its request, approval, confirmation and retry, the warning about a less protected copy, and the warning when a move lowers protection.
 - Row 68 builds the copy rules on the server and tests them there. The **Save to Storage** buttons that use them come with row 71 (messages) and row 75 (datapad files).
 - A character can list, create, and read only the personal files in their Storage on the signed-in network; Storage ownership is enforced server-side for every operation.
 - Every Storage has its own random GUID, different for one character's Storages on two networks and unchanged when a network is lost and regained. It is stored at first use and never changes after, with tests for a PC's Storage on the default network, for one after Make default, and for two first uses at the same time.
@@ -173,6 +173,6 @@ Decided while building SPEC-22 row 68, on 2026-12-22:
 - The player media route serves a library item to a signed-in character, refuses anonymous requests, and offers no list; a character session is still refused by the administrator media endpoint. Each is an API test.
 - A video placed without options reaches the web client as a video, and a picture as a picture, by the content tree of [WEBFORM-34](WEBFORM-34-contacts.md), with an API test and a web client test.
 - A file body that places a picture or video the file did not already have is refused with `errors.playerMediaNotAllowed`.
-- A copy into a top folder that already has its title takes the first free numbered suffix within 128 characters; every Storage file body, written or copied, holds up to 20,000 characters; a copy keeps the pictures and videos of its source, with a server test of the copy rule in row 68, an API test for a message and one for an attachment (built with row 71), and one for a datapad file (built with row 75); copying a source above level 0 warns and needs confirmation; a Storage with 200 items refuses new files, folders and copies with `errors.storageFull`.
+- A copy into a top folder that already has its title takes the first free numbered suffix within 128 characters; every Storage file body, written or copied, holds up to 20,000 characters; a copy keeps the pictures and videos of its source, with a server test of the copy rule in row 68, an API test for a message and one for an attachment (built with row 71), and one for a datapad file (built with row 75); copying a source whose effective level is above the level of the Storage warns and needs confirmation ([SPEC-69](../../SPEC-69-inbox-and-storage-protection.md)); a Storage with 200 items refuses new files, folders and copies with `errors.storageFull`.
 - Save, retry, and error states do not lose the user's draft or create duplicate files after repeated submission: every create, copy, edit, move, removal and level confirmation is idempotent per request id, with API tests that repeat a successful edit, move, removal and confirmation.
 - Players upload no media. If player uploads are added later, they are stored in their own subfolder of the media folder and use the shared media library, as decided in [SPEC-30](../../SPEC-30-uploaded-file-storage-review.md).

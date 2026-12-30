@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import type { TreeSort } from '../content/contentTree';
 import { ContentTreeView } from '../content/ContentTreeView';
 import { HudButton } from '../hud/HudButton';
@@ -12,6 +13,7 @@ import type { Storage, StorageFileSummary, StorageFolder } from './storage';
  */
 export function StorageTreePanel({
   storage,
+  protection,
   sort,
   openFolderIds,
   removed,
@@ -24,6 +26,8 @@ export function StorageTreePanel({
   onAddFile,
 }: {
   readonly storage: Storage;
+  /** Says whether the Storage itself is protected. */
+  readonly protection: ReactNode;
   readonly sort: TreeSort;
   readonly openFolderIds: ReadonlySet<string>;
   readonly removed: boolean;
@@ -38,6 +42,7 @@ export function StorageTreePanel({
   const { t } = useLocale();
   return (
     <TitledPanel title={t('storage.title')} className="storage-panel list-panel">
+      {protection}
       {removed && (
         <SuccessNotice onClose={onRemovedClosed}>
           <p>{t('storage.removed')}</p>

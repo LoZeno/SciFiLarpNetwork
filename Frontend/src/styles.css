@@ -1218,10 +1218,31 @@ button.tree-item:hover {
   color: var(--hud-muted-text);
 }
 
+.lock-mark-open {
+  color: var(--status-warning);
+}
+
 .lock-mark svg {
   align-self: center;
   width: 1em;
   height: 1em;
+}
+
+.node-protection {
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+}
+
+.node-protection > * {
+  margin: 0;
+}
+
+.node-protection-state {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
 }
 
 .read-only-mark {

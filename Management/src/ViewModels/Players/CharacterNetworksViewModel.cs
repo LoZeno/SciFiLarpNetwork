@@ -107,16 +107,21 @@ public sealed class CharacterNetworksViewModel : ObservableViewModel
     /// <summary>Updates the suggested inbox names after the character name changes.</summary>
     internal void CharacterNameChanged() => Suggest();
 
+    /// <summary>Whether every inbox that will be saved has a level the API can store.</summary>
+    internal bool HasValidLevels => Rows.Where(row => row.CanEditInbox).All(row => ProtectionLevels.IsValid(row.ProtectionLevel));
+
+    /// <summary>Writes the networks and inboxes; check <see cref="HasValidLevels"/> first.</summary>
     internal void WriteBody(JsonObject body)
     {
         var inboxes = new JsonArray();
-        foreach (var row in Rows.Where(row => row.HasInbox || row.HasSavedInbox))
+        foreach (var row in Rows.Where(row => row.CanEditInbox))
         {
             inboxes.Add(new JsonObject
             {
                 ["networkId"] = row.NetworkId,
                 ["isOpen"] = row.HasInbox,
-                ["name"] = row.InboxName
+                ["name"] = row.InboxName,
+                ["protectionLevel"] = (int)(row.ProtectionLevel ?? 0)
             });
         }
 
@@ -196,7 +201,7 @@ public sealed class CharacterNetworksViewModel : ObservableViewModel
     }
 
     private CharacterNetworkRowViewModel NewRow(NetworkChoice network, bool isStored, bool hasInbox) =>
-        new(network, isStored, _savedInboxes.GetValueOrDefault(network.NetworkId)?.Name, hasInbox, Remove, RowChanged);
+        new(network, isStored, _savedInboxes.GetValueOrDefault(network.NetworkId), hasInbox, Remove, RowChanged);
 
     private void Remove(CharacterNetworkRowViewModel row)
     {

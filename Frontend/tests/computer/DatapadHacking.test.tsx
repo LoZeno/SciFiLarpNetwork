@@ -393,7 +393,7 @@ describe('Hack a datapad (SPEC-37)', () => {
       return world;
     }
 
-    it('warns that a copy is not encrypted', async () => {
+    it('warns that a copy is less protected', async () => {
       await openHackedFile();
       await press('Save to Storage');
 
@@ -409,11 +409,11 @@ describe('Hack a datapad (SPEC-37)', () => {
     });
 
     it('is not copied when the player says no', async () => {
-      const { requests } = await openHackedFile();
+      const { storage } = await openHackedFile();
       await press('Save to Storage');
       await press('Cancel');
 
-      expect(requests.filter(({ path }) => path.endsWith('/saved-copies'))).toEqual([]);
+      expect(storage.items).toEqual([]);
     });
 
     it('is marked as decoded when it is read, once', async () => {

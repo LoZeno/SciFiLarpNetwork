@@ -277,7 +277,7 @@ internal sealed partial class MessageSending(
             return MessageResults.Failure<IReadOnlyList<AttachedFile>>(MessageOutcome.AttachmentNotFound, missing);
         }
 
-        var levels = StorageTrees.EffectiveLevels(storage);
+        var levels = StorageTrees.LevelsWithinStorage(storage);
         return MessageResults.Success<IReadOnlyList<AttachedFile>>(
         [
             .. fileIds.Select(fileId => files[fileId]).Select(file => new AttachedFile(

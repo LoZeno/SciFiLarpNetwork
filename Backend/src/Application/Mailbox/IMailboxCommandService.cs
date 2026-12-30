@@ -31,8 +31,9 @@ public interface IMailboxCommandService
     /// <see cref="StorageOutcome.NotFound"/>. A save whose answer never arrived is
     /// settled with the Storage's own closing of a <see cref="StorageAction.Copy"/> request.
     /// </summary>
+    /// <param name="acceptsLessProtectedCopy">Whether the player agreed to a copy less protected than the message.</param>
     Task<StorageResult<SavedStorageItem>> SaveToStorageAsync(MessageOwner owner, Guid requestId, MailboxView view,
-        Guid messageId, Guid? attachmentId, CancellationToken cancellationToken = default);
+        Guid messageId, Guid? attachmentId, bool acceptsLessProtectedCopy, CancellationToken cancellationToken = default);
 
     /// <summary>Settles a hide whose answer never arrived, so the client can safely go on.</summary>
     Task<MessageResult<ClosedHideRequest>> CloseHideRequestAsync(MessageOwner owner, Guid requestId,

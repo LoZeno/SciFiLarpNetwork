@@ -5,6 +5,7 @@ using SciFiLarpNetwork.Backend.Domain.Events.NetworkEvents;
 using SciFiLarpNetwork.Backend.Domain.Inboxes;
 using SciFiLarpNetwork.Backend.Infrastructure.Inboxes.InboxDocuments;
 using SciFiLarpNetwork.Backend.Infrastructure.Networks.NetworkDocuments;
+using SciFiLarpNetwork.Backend.Infrastructure.ProtectionLevels;
 
 namespace SciFiLarpNetwork.Backend.Infrastructure.Players;
 
@@ -31,6 +32,7 @@ internal static class CharacterNetworkWrites
             return outcome == RosterOutcome.Succeeded
                 ? await session.ApplyInboxesAsync(
                     characterId,
+                    definition.Name.Trim(),
                     new CharacterNetworkSet(definition.NetworkIds, definition.HasDefaultNetwork),
                     definition.Inboxes,
                     now,
@@ -67,15 +69,17 @@ internal static class CharacterNetworkWrites
         }
 
         /// <summary>
-        /// Opens, reopens, closes, and renames the character's inboxes as asked, and closes every open inbox whose
+        /// Opens, reopens, closes, renames and protects the character's inboxes as asked, and closes every open inbox whose
         /// network the character no longer has. An inbox opening on the current default network of a character that
         /// does not store that network is also recorded on the network-default stream, so it conflicts with a
         /// concurrent Make default.
         /// </summary>
+        /// <param name="characterName">The character's name after the command.</param>
         /// <param name="networks">The networks the character has after the command.</param>
         /// <returns>The outcome, and the inboxes that changed.</returns>
         public async Task<(RosterOutcome Outcome, IReadOnlyList<Guid> ChangedInboxIds)> ApplyInboxesAsync(
             Guid characterId,
+            string characterName,
             CharacterNetworkSet networks,
             IReadOnlyList<InboxInput> inputs,
             DateTimeOffset now,
@@ -103,10 +107,14 @@ internal static class CharacterNetworkWrites
             var changed = new List<Guid>();
             foreach (var input in named)
             {
-                var change = existing.TryGetValue(input.NetworkId, out var inbox)
+                var inbox = existing.GetValueOrDefault(input.NetworkId);
+                var change = inbox is not null
                     ? session.ChangeInbox(inbox, input, now)
                     : session.OpenInbox(characterId, input, now);
-                if (change.ChangedId is { } changedId)
+                var protectedId = await session.ProtectInboxAsync(
+                    inbox ?? Opened(change.ChangedId!.Value, characterId, input), characterName, input, now,
+                    cancellationToken);
+                if ((change.ChangedId ?? protectedId) is { } changedId)
                 {
                     changed.Add(changedId);
                 }
@@ -159,6 +167,28 @@ internal static class CharacterNetworkWrites
                 new InboxOpened(inboxId, characterId, input.NetworkId, InboxNames.Normalize(input.Name), now));
             return new InboxChange(inboxId, Opened: true);
         }
+
+        /// <returns>The inbox when its level changed.</returns>
+        private async Task<Guid?> ProtectInboxAsync(InboxDocument inbox, string characterName, InboxInput input,
+            DateTimeOffset now, CancellationToken cancellationToken)
+        {
+            if (input.ProtectionLevel is not { } level || level == inbox.ProtectionLevel)
+            {
+                return null;
+            }
+
+            session.Events.Append(inbox.Id, await session.InboxLevelChangedAsync(
+                inbox with { Name = InboxNames.Normalize(input.Name) }, characterName, level, help: null, now,
+                cancellationToken));
+            return inbox.Id;
+        }
+    }
+
+    private static InboxDocument Opened(Guid inboxId, Guid characterId, InboxInput input)
+    {
+        var name = InboxNames.Normalize(input.Name);
+        return new InboxDocument(inboxId, characterId, input.NetworkId, name,
+            InboxDocument.NetworkNameKey(input.NetworkId, name), IsOpen: true);
     }
 
     extension(IQuerySession session)

@@ -59,7 +59,8 @@ internal sealed class MailboxCommandService(
     }
 
     public async Task<StorageResult<SavedStorageItem>> SaveToStorageAsync(MessageOwner owner, Guid requestId,
-        MailboxView view, Guid messageId, Guid? attachmentId, CancellationToken cancellationToken = default)
+        MailboxView view, Guid messageId, Guid? attachmentId, bool acceptsLessProtectedCopy,
+        CancellationToken cancellationToken = default)
     {
         if (requestId == Guid.Empty)
         {
@@ -77,7 +78,11 @@ internal sealed class MailboxCommandService(
             var message = await session.FindVisibleEntryAsync(inboxId, view, messageId, cancellationToken) is not null
                 ? await session.LoadAsync<MessageDocument>(messageId, cancellationToken)
                 : null;
-            copy = message is null ? null : Copy(message, attachmentId);
+            copy = message is null
+                ? null
+                : Copy(message, attachmentId, acceptsLessProtectedCopy
+                    ? 0
+                    : await session.LoadMessageLevelAsync(inboxId, message, cancellationToken));
         }
 
         return copy is null
@@ -162,14 +167,15 @@ internal sealed class MailboxCommandService(
     private async Task<MessageResult<MailboxSummary>> SummaryAsync(Guid inboxId, CancellationToken cancellationToken)
     {
         await using var query = sessions.QuerySession();
-        return MessageResults.Success(new MailboxSummary(await query.CountUnreadAsync(inboxId, cancellationToken)));
+        return MessageResults.Success(await query.LoadSummaryAsync(inboxId, cancellationToken));
     }
 
-    private static StorageCopy? Copy(MessageDocument message, Guid? attachmentId) =>
+    private static StorageCopy? Copy(MessageDocument message, Guid? attachmentId, int lowestStorageLevel) =>
         attachmentId is { } id
             ? message.AttachmentList.FirstOrDefault(attachment => attachment.AttachmentId == id) is { } attachment
                 ? new StorageCopy(attachment.Title, attachment.Body,
-                    new StorageCopySource(StorageCopySourceKind.Attachment, attachment.AttachmentId))
+                    new StorageCopySource(StorageCopySourceKind.Attachment, attachment.AttachmentId), lowestStorageLevel)
                 : null
-            : new StorageCopy(message.Title, message.Body, new StorageCopySource(StorageCopySourceKind.Message, message.Id));
+            : new StorageCopy(message.Title, message.Body,
+                new StorageCopySource(StorageCopySourceKind.Message, message.Id), lowestStorageLevel);
 }

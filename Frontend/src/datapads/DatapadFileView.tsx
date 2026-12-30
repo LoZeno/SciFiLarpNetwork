@@ -3,12 +3,12 @@ import type { ClientRequests } from '../api/clientRequests';
 import { useLoad } from '../api/useLoad';
 import { ContentDisplay } from '../content/ContentDisplay';
 import { useDeviceApiClient } from '../device/useDeviceApiClient';
-import { UnencryptedCopyQuestion } from '../encryption/UnencryptedCopyQuestion';
 import { LoadingLine, LoadingSign } from '../hud/Crt';
 import { HudButton } from '../hud/HudButton';
 import { TitledPanel } from '../hud/TitledPanel';
 import { useLocale } from '../i18n/LocaleProvider';
 import { LoadFailure } from '../networks/PlayerShell';
+import { LessProtectedCopyQuestion } from '../storage/LessProtectedCopyQuestion';
 import { storageMediaAddress } from '../storage/storage';
 import { StorageCopyNotice, useStorageCopies } from '../storage/storageCopies';
 import { DatapadItemDeletion } from './DatapadItemDeletion';
@@ -83,11 +83,8 @@ function FileDetails({
 }) {
   const { t } = useLocale();
   const client = useDeviceApiClient();
-  const copies = useStorageCopies(requests, isHandled);
-  const [askingToSave, setAskingToSave] = useState(false);
+  const copies = useStorageCopies(file.href, requests, isHandled);
   const [askingToDelete, setAskingToDelete] = useState(false);
-  // The file, not its address: opened again with the code, it is still the same copy to make.
-  const save = () => void copies.save(file.save, file.fileId);
   const { markDecoded } = file;
 
   useEffect(() => {
@@ -111,7 +108,8 @@ function FileDetails({
         <HudButton
           variant="main"
           disabled={copies.saving}
-          onClick={file.isHacked ? () => setAskingToSave(true) : save}
+          // The file, not its address: opened again with the code, it is still the same copy to make.
+          onClick={() => void copies.save(file.save, file.fileId)}
         >
           {t('storage.saveToStorage')}
         </HudButton>
@@ -123,14 +121,7 @@ function FileDetails({
         <HudButton onClick={onClose}>{t('common.close')}</HudButton>
         {copies.saving && <LoadingSign />}
       </div>
-      <UnencryptedCopyQuestion
-        open={askingToSave}
-        onSave={() => {
-          setAskingToSave(false);
-          save();
-        }}
-        onCancel={() => setAskingToSave(false)}
-      />
+      <LessProtectedCopyQuestion copies={copies} />
       {file.remove !== null && (
         <DatapadItemDeletion
           open={askingToDelete}

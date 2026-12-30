@@ -13,7 +13,6 @@ import {
   changedOnAnotherDeviceCode,
   removalChangedOnAnotherDeviceCode,
   type Storage,
-  type StorageFolder,
 } from './storage';
 import { alreadyRemoved, moveItem, type ExistingStorageItem } from './storageCommands';
 import { levelsOfMove, type PlacedItem, type StorageDestination } from './storageTree';
@@ -35,7 +34,7 @@ export function StorageMoveForm({
   target,
   name,
   placed,
-  folders,
+  storage,
   destinations,
   requests,
   readStorage,
@@ -48,7 +47,7 @@ export function StorageMoveForm({
   readonly target: ExistingStorageItem;
   readonly name: string;
   readonly placed: PlacedItem;
-  readonly folders: readonly StorageFolder[];
+  readonly storage: Storage;
   readonly destinations: readonly StorageDestination[];
   readonly requests: ClientRequests;
   /** Reads the levels again when the server says that they have changed. */
@@ -69,9 +68,9 @@ export function StorageMoveForm({
   const [moving, setMoving] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
 
-  function levelsIn(storage: Storage | null): LevelChange {
-    const item = storage === null ? placed : (placeIn(storage, target) ?? placed);
-    return levelsOfMove(storage?.folders ?? folders, item, destination);
+  function levelsIn(read: Storage | null): LevelChange {
+    const item = read === null ? placed : (placeIn(read, target) ?? placed);
+    return levelsOfMove(read ?? storage, item, destination);
   }
 
   async function move(levels: LevelChange) {
@@ -97,9 +96,9 @@ export function StorageMoveForm({
 
   async function compareAgain() {
     try {
-      const storage = await readStorage();
-      setReread(storage);
-      const levels = levelsIn(storage);
+      const latest = await readStorage();
+      setReread(latest);
+      const levels = levelsIn(latest);
       if (isLowered(levels)) {
         setMoving(false);
         setQuestion({ ...levels, hasChanged: true });

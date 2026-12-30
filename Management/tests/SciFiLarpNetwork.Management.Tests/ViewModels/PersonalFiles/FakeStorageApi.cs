@@ -8,8 +8,8 @@ using SciFiLarpNetwork.Management.Tests.TestDoubles;
 namespace SciFiLarpNetwork.Management.Tests.ViewModels.PersonalFiles;
 
 /// <summary>
-/// The character search and the characters' Storages as the backend lists them (SPEC-39): read-only resources, with
-/// the same Siren shape and links, served through a substitute API client. The first character, Kira, holds the
+/// The character search and the characters' Storages as the backend lists them (SPEC-39), with the same Siren shape,
+/// links and <c>set-storage-level</c> action, served through a substitute API client. The first character, Kira, holds the
 /// Storages added with <see cref="AddStorage"/>.
 /// </summary>
 internal sealed class FakeStorageApi
@@ -26,6 +26,8 @@ internal sealed class FakeStorageApi
 
     public FakeStorageApi()
     {
+        Client.SubmitActionAsync(default!, default!, default, default!, default)
+            .ReturnsForAnyArgs(call => SetLevel(call.ArgAt<SirenAction>(1).Href, call.ArgAt<JsonElement?>(2)!.Value));
         Client.GetResourceAsync(default!, default!, default!, default)
             .ReturnsForAnyArgs(call => Get(call.ArgAt<string>(1)));
         Client.GetImageAsync(default!, default!, default!, default)
@@ -43,6 +45,12 @@ internal sealed class FakeStorageApi
 
     /// <summary>Failures for every read of the given href.</summary>
     public Dictionary<string, Exception> GetFailures { get; } = [];
+
+    /// <summary>Whether the signed-in account is an administrator, who may set levels.</summary>
+    public bool IsAdministrator { get; set; } = true;
+
+    /// <summary>The bodies of the levels sent, in order.</summary>
+    public List<string> LevelsSent { get; } = [];
 
     /// <summary>The searches sent, as typed.</summary>
     public List<string> Searches { get; } = [];
@@ -85,6 +93,19 @@ internal sealed class FakeStorageApi
     public static string StorageHref(FakeStorage storage) => $"{StoragesOf(storage.CharacterId)}/{storage.NetworkId:D}";
 
     public static string FileHref(FakeStorage storage, FakeStorageFile file) => $"{StorageHref(storage)}/files/{file.Id:D}";
+
+    private Task<SirenEntity> SetLevel(string href, JsonElement body)
+    {
+        LevelsSent.Add(body.GetRawText());
+        var storage = _storages.Single(storage => href == $"{StorageHref(storage)}/level");
+        if (body.GetProperty("levelVersion").GetInt64() != storage.LevelVersion)
+        {
+            return Task.FromException<SirenEntity>(new ManagementApiException("errors.staleVersion", HttpStatusCode.Conflict));
+        }
+
+        storage.SetLevel(body.GetProperty("protectionLevel").GetInt32());
+        return Task.FromResult(StorageEntity(storage));
+    }
 
     private Task<SirenEntity> Get(string href) =>
         _held.Remove(href, out var gate) ? AfterAsync(gate.Task, href) : Answer(href);
@@ -230,7 +251,7 @@ internal sealed class FakeStorageApi
             Links = [new SirenLink { Rel = ["self"], Href = StoragesOf(character.Id) }]
         };
 
-    private static SirenEntity StorageEntity(FakeStorage storage) =>
+    private SirenEntity StorageEntity(FakeStorage storage) =>
         new()
         {
             Class = ["character-storage"],
@@ -238,6 +259,8 @@ internal sealed class FakeStorageApi
             {
                 characterId = Guid.Empty,
                 storage = Summary(storage),
+                protectionLevel = storage.Level,
+                levelVersion = storage.LevelVersion,
                 folders = storage.Folders.Select(folder => new
                 {
                     folderId = folder.Id,
@@ -262,7 +285,10 @@ internal sealed class FakeStorageApi
                     Properties = Json(FileSummary(file))
                 })
             ],
-            Links = [new SirenLink { Rel = ["self"], Href = StorageHref(storage) }]
+            Links = [new SirenLink { Rel = ["self"], Href = StorageHref(storage) }],
+            Actions = IsAdministrator
+                ? [new SirenAction { Name = "set-storage-level", Href = $"{StorageHref(storage)}/level", Method = "PUT" }]
+                : []
         };
 
     private static SirenEntity FileEntity(FakeStorage storage, FakeStorageFile file) =>
@@ -343,6 +369,20 @@ internal sealed record FakeStorageCharacter(Guid Id, int Number, string Name, bo
 internal sealed record FakeStorage(Guid CharacterId, Guid NetworkId, string NetworkName, string NetworkCode, bool IsOpen,
     Guid? StorageId)
 {
+    public Guid? StorageId { get; private set; } = StorageId;
+
+    public int Level { get; private set; }
+
+    public long LevelVersion { get; private set; } = 1;
+
+    /// <summary>Gives the Storage a level, and its identifier when nobody has used it.</summary>
+    public void SetLevel(int level)
+    {
+        StorageId ??= Guid.NewGuid();
+        Level = level;
+        LevelVersion++;
+    }
+
     public List<FakeStorageFolder> Folders { get; } = [];
 
     public List<FakeStorageFile> Files { get; } = [];

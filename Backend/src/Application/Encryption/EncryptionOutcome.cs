@@ -10,6 +10,9 @@ public enum EncryptionOutcome
     /// <summary>The character does not have the network, so its Storage there is closed.</summary>
     StorageClosed,
 
+    /// <summary>The character has no open inbox on the network.</summary>
+    NoInbox,
+
     /// <summary>No request has the code a helper entered.</summary>
     UnknownCode,
 

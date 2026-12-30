@@ -24,7 +24,7 @@ type Mode = 'details' | 'rename' | 'move';
  */
 export function StorageFolderView({
   folder,
-  folders,
+  storage,
   destinations,
   requests,
   readStorage,
@@ -36,7 +36,7 @@ export function StorageFolderView({
   onClose,
 }: {
   readonly folder: StorageFolder;
-  readonly folders: readonly StorageFolder[];
+  readonly storage: Storage;
   /** Where the folder can go: never into itself or a folder inside it. */
   readonly destinations: readonly StorageDestination[];
   readonly requests: ClientRequests;
@@ -102,7 +102,7 @@ export function StorageFolderView({
           target={target}
           name={folder.name}
           placed={folder}
-          folders={folders}
+          storage={storage}
           destinations={destinations}
           requests={requests}
           readStorage={readStorage}

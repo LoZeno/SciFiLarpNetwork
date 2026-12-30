@@ -66,6 +66,11 @@ export class FakeLiveUpdates implements LiveUpdates {
     [...this.open].forEach((handlers) => handlers.onFeedChanged());
   }
 
+  /** The bare signal the server sends when the level of the character's Storage changed. */
+  signalStorageChanged(): void {
+    [...this.open].forEach((handlers) => handlers.onStorageChanged());
+  }
+
   /** The server closes every connection, as it does when the character session ends. */
   close(): void {
     const closed = [...this.open];
@@ -93,6 +98,7 @@ export class FakeLiveUpdates implements LiveUpdates {
     setTimeout(() => {
       if (this.open.has(handlers)) {
         handlers.onFeedChanged();
+        handlers.onStorageChanged();
         handlers.onInboxChanged();
       }
     }, 0);

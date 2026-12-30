@@ -56,6 +56,9 @@ export interface WorldOptions {
   readonly messages?: readonly FakeMessage[];
   readonly contacts?: readonly FakeContact[];
   readonly files?: readonly FakeStorageItem[];
+  /** The levels of the inbox and of the Storage themselves; not protected when absent. */
+  readonly inboxLevel?: number;
+  readonly storageLevel?: number;
   readonly news?: FakeNews;
   readonly encryption?: FakeEncryptionOptions;
   readonly features?: readonly SirenFeature[];
@@ -76,9 +79,14 @@ function RouterProbe() {
 export function createWorld(options: WorldOptions = {}): MailboxWorld {
   const contacts = new FakeContacts(options.contacts);
   const encryption = new FakeEncryption(options.encryption);
-  const storage = new FakeStorage(options.files, encryption);
+  const storage = new FakeStorage(options.files, encryption, options.storageLevel);
   const news = options.news ?? new FakeNews();
-  const mailbox = new FakeMailbox(options.messages, { contacts, storage, encryption });
+  const mailbox = new FakeMailbox(options.messages, {
+    contacts,
+    storage,
+    encryption,
+    protectionLevel: options.inboxLevel ?? 0,
+  });
   const changing: Pick<MailboxWorld, 'session' | 'sessionError'> = {
     session: {
       title: 'Captain',

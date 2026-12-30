@@ -103,7 +103,7 @@ internal sealed class DatapadReaderResources(IApplicationText text, string pathB
         {
             Class = ["datapad-file"],
             Properties = new OpenedDatapadFileProperties(file.FileId, file.Title, file.CreatedAtUtc,
-                ContentBlockProperties.From(file.BodyBlocks), file.IsHacked, file.Version),
+                ContentBlockProperties.From(file.BodyBlocks), file.LessProtectedCopy, file.Version),
             Links =
             [
                 new SirenLink { Rel = ["self"], Href = FilePath(file.OpeningId, file.FileId) },
@@ -119,7 +119,11 @@ internal sealed class DatapadReaderResources(IApplicationText text, string pathB
                     Method = "POST",
                     Type = JsonType,
                     Title = text.GetLocalizedText("storage.saveToStorage"),
-                    Fields = [new SirenField { Name = "requestId", Type = "hidden" }]
+                    Fields =
+                    [
+                        new SirenField { Name = "requestId", Type = "hidden" },
+                        new SirenField { Name = "acceptsLessProtectedCopy", Type = "checkbox" }
+                    ]
                 },
                 .. file.IsReadWrite
                     ? [DeleteAction("delete-datapad-file", FilePath(file.OpeningId, file.FileId), file.Version)]

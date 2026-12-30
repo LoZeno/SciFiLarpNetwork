@@ -6,6 +6,7 @@ import { useLoad } from '../api/useLoad';
 import type { RequestPreview } from '../content/useContentPreview';
 import { useDeviceApiClient } from '../device/useDeviceApiClient';
 import { cancelEncryptionRequest } from '../encryption/encryptionRequest';
+import { NodeProtection } from '../encryption/NodeProtection';
 import { LoadingLine } from '../hud/Crt';
 import { HudButton } from '../hud/HudButton';
 import { StatusMessage } from '../hud/StatusMessage';
@@ -194,6 +195,8 @@ function OpenMailbox({
   const hide = usePageRequests(client);
   const copy = usePageRequests(client, closeStorageRequest);
   const contacts = usePageRequests(client);
+  const protection = usePageRequests(client);
+  protection.close.current = mailbox.last?.close ?? protection.close.current;
   hide.close.current = mailbox.last?.close ?? hide.close.current;
   copy.close.current = storage?.close ?? copy.close.current;
   const [draft, setDraft] = useSessionState<MessageDraft | null>(mailboxDraftKey, () => null);
@@ -351,6 +354,19 @@ function OpenMailbox({
       {last !== null && (
         <MailboxListPanel
           place={place}
+          protection={
+            <NodeProtection
+              node={{
+                kind: 'inbox',
+                level: last.protectionLevel,
+                requestEncryption: last.requestInboxEncryption,
+                encrypt: last.encryptInbox,
+              }}
+              requests={protection.requests}
+              isLostAccess={isLostAccess}
+              onChanged={mailbox.reload}
+            />
+          }
           unreadCount={last.unreadCount}
           shown={page.shown}
           failure={failedCode ?? (page.load.state === 'failed' ? page.load.code : null)}
