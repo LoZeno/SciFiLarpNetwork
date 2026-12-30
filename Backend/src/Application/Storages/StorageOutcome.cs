@@ -74,7 +74,7 @@ public enum StorageOutcome
     /// </summary>
     EncryptionLevelsChanged,
 
-    /// <summary>There is more to protect than when the encryption started; the approval stays usable (SPEC-73).</summary>
+    /// <summary>The encryption now takes longer than what was played for, because of added files or changed levels; the approval stays (SPEC-73).</summary>
     EncryptionContentGrew,
 
     /// <summary>A file would enter an encrypted folder without a game at the folder's level (SPEC-73).</summary>

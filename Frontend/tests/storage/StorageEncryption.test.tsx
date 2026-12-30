@@ -598,7 +598,22 @@ describe('Encrypting personal files (WEBFORM-08, WEBFORM-22)', () => {
       await waitFor(() => expect(itemNamed(storage, 'Memo')?.encryptionLevel).toBe(2));
     });
 
-    describe('when files were added meanwhile', () => {
+    it('says in it that it now takes longer', async () => {
+      const { storage } = await encrypt([sampleFile()], 2, 'it');
+      storage.interrupt('POST /files/:id/encryption', {
+        status: 409,
+        code: 'errors.encryptionContentGrew',
+      });
+      await press('Conferma la cifratura');
+
+      expect(
+        await screen.findByText(
+          'Ora serve una cifratura più lunga di quando è iniziata. Annulla ciò che è cambiato, o chiedi di nuovo.',
+        ),
+      ).toBeTruthy();
+    });
+
+    describe('when it now takes longer', () => {
       async function refused() {
         const world = await encrypt([sampleFile()], 2);
         world.storage.interrupt('POST /files/:id/encryption', {
@@ -606,7 +621,9 @@ describe('Encrypting personal files (WEBFORM-08, WEBFORM-22)', () => {
           code: 'errors.encryptionContentGrew',
         });
         await press('Confirm encryption');
-        await screen.findByText(/There is more to protect than when the encryption started/);
+        await screen.findByText(
+          'This now needs a longer encryption than when it started. Undo what changed, or ask again.',
+        );
         return world;
       }
 

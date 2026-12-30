@@ -195,6 +195,19 @@ public sealed class EncryptedFolderMoveApiTests(AdministratorAuthenticationFacto
     }
 
     [Fact]
+    public async Task FolderRaisedAfterTheApprovalRefusesTheMove()
+    {
+        var (kira, vex, vault) = await VaultAsync();
+        var file = await _data.FileAsync(kira);
+        var approved = await _data.ApprovedAsync(kira, vex, await RequestedMoveAsync(kira, file, vault), VaultLevel);
+        await _data.EncryptedAsync(kira, await _data.HelperAsync("Jon", "jon", level: VaultLevel + 1), vault);
+
+        using var response = await _data.MoveAsync(kira, file, vault.Id, 0, VaultLevel + 1, approved.Id);
+
+        Assert.Equal(ContentGrew, await ErrorAsync(response));
+    }
+
+    [Fact]
     public async Task FileAlreadyAtTheFoldersLevelNeedsNoGame()
     {
         var (kira, vex, vault) = await VaultAsync();

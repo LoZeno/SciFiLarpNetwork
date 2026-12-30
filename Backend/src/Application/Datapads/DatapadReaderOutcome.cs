@@ -43,7 +43,7 @@ public enum DatapadReaderOutcome
     /// <summary>The character's encryption game cannot be over yet, or was never started (SPEC-73).</summary>
     EncryptionTooEarly,
 
-    /// <summary>There is more to protect than when the encryption game started (SPEC-73).</summary>
+    /// <summary>The encryption now takes longer than the game that was started for it (SPEC-73).</summary>
     EncryptionContentGrew,
 
     /// <summary>The folder still holds folders or files.</summary>

@@ -21,7 +21,7 @@ public static class EncryptionErrors
     /// <summary>Less time has passed than the encryption game takes at least.</summary>
     public const string TooEarly = "errors.encryptionTooEarly";
 
-    /// <summary>There is more to protect than when the encryption started.</summary>
+    /// <summary>The encryption now takes longer than what was played for, because of added files or changed levels.</summary>
     public const string ContentGrew = "errors.encryptionContentGrew";
 
     /// <summary>A file can enter an encrypted folder only by an encryption.</summary>

@@ -410,9 +410,15 @@ describe('Encrypt a datapad (SPEC-67)', () => {
     });
 
     it.each([
-      ['en', 'There is more to protect than when you started. Close this and encrypt it again.'],
-      ['it', "C'è più da proteggere di quando hai iniziato. Chiudi e cifralo di nuovo."],
-    ] as const)('says in %s that files were added meanwhile', async (locale, text) => {
+      [
+        'en',
+        'This now needs a longer encryption than when you started. Close this and encrypt it again.',
+      ],
+      [
+        'it',
+        'Ora serve una cifratura più lunga di quando hai iniziato. Chiudi e cifralo di nuovo.',
+      ],
+    ] as const)('says in %s that it now takes longer', async (locale, text) => {
       const { datapads } = await openedPage({ locale });
       datapads.interrupt('POST /to-encrypt/:id/items/:id/encryption', {
         status: 409,

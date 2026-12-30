@@ -79,6 +79,23 @@ public sealed class EncryptionEffortApiTests(AdministratorAuthenticationFactory 
     }
 
     [Fact]
+    public async Task FileTakenOutOfItsEncryptedFolderMeanwhileRefusesTheConfirmation()
+    {
+        var (kira, vex) = await _data.OwnerAndHelperAsync();
+        var folder = await _data.Encryption.FolderAsync(kira);
+        var file = await _data.Encryption.FileAsync(kira, parentFolderId: folder.Id);
+        await _data.Encryption.EncryptedAsync(kira, vex, folder);
+        await _data.Encryption.TeachAsync(vex, 3);
+        var approved = await _data.Encryption.ApprovedAsync(kira, vex, file);
+        using var moved = await _data.Encryption.MoveAsync(kira, file, null, 2, 0);
+
+        using var response = await _data.Encryption.ConfirmAsync(kira, file,
+            await _data.Encryption.CheckAsync(kira, approved.Id));
+
+        Assert.Equal((HttpStatusCode.OK, ContentGrew), (moved.StatusCode, await ErrorAsync(response)));
+    }
+
+    [Fact]
     public async Task SameApprovalWorksAfterTheNewFilesWereTakenOut()
     {
         var (kira, vex) = await _data.OwnerAndHelperAsync();

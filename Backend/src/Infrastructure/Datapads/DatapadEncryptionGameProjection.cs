@@ -14,6 +14,6 @@ public partial class DatapadEncryptionGameProjection : SingleStreamProjection<Da
 
     public override DatapadEncryptionGameDocument? Evolve(DatapadEncryptionGameDocument? snapshot, Guid id, IEvent e) =>
         e.Data is DatapadEncryptionStarted started
-            ? new DatapadEncryptionGameDocument(started.GameId, started.Game, started.OccurredAtUtc)
+            ? new DatapadEncryptionGameDocument(started.GameStreamId, started.Game, started.OccurredAtUtc)
             : snapshot;
 }
