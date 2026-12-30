@@ -739,23 +739,54 @@ public sealed class PlayerRosterViewModel : ScreenViewModel
             NamingAffected(editor, async () => saved = await UpdateCharacterAsync(saved, editor)),
             async () =>
             {
-                saved = await GetAsync(saved.FindLinkHref("self") ?? throw MissingAction());
-                editor.Apply(SirenProperties.Read<CharacterProperties>(saved.Properties));
+                var latest = await GetAsync(saved.FindLinkHref("self") ?? throw MissingAction());
+                await ApplyCharacterAsync(editor, latest);
+                saved = latest;
             }));
         editor.EnableManageSkills(async () =>
         {
             if (await ShowCharacterSkillsAsync(saved))
             {
-                // Saving talents and skills raises the character version; the dialog's other fields are unchanged.
-                saved = await GetAsync(saved.FindLinkHref("self") ?? throw MissingAction());
+                // Saving talents and skills raises the character version; the dialog keeps what was typed in it.
+                var latest = await GetAsync(saved.FindLinkHref("self") ?? throw MissingAction());
+                await ReloadChangedNetworksAsync(editor, saved, latest);
+                saved = latest;
             }
         });
-        var character = SirenProperties.Read<CharacterProperties>(saved.Properties);
-        editor.Apply(character);
-        await ApplyNetworksAsync(editor, saved, character, PcKind);
+        await ApplyCharacterAsync(editor, saved);
         await ApplyCategorySuggestionsAsync(editor, saved);
         await _dialogs.ShowCharacterEditorAsync(editor);
         await ReloadCharactersAfterSaveAsync(editor.IsSaved);
+    }
+
+    /// <summary>
+    /// Shows the whole saved character in the dialog. Take its version for the next save only afterwards: when the
+    /// networks cannot be read, a save with the new version would put the old inbox levels back.
+    /// </summary>
+    private async Task ApplyCharacterAsync(CharacterEditorViewModel editor, SirenEntity saved)
+    {
+        var character = SirenProperties.Read<CharacterProperties>(saved.Properties);
+        editor.Apply(character);
+        await ApplyNetworksAsync(editor, saved, character, PcKind);
+    }
+
+    /// <summary>
+    /// Shows the networks and inboxes again when someone else changed them, such as a player who encrypted an inbox.
+    /// The next save has the new version, so the server would no longer notice that it puts the old ones back.
+    /// </summary>
+    private async Task ReloadChangedNetworksAsync(CharacterEditorViewModel editor, SirenEntity shown, SirenEntity latest)
+    {
+        var before = SirenProperties.Read<CharacterProperties>(shown.Properties);
+        var now = SirenProperties.Read<CharacterProperties>(latest.Properties);
+        if (before.HasDefaultNetwork == now.HasDefaultNetwork
+            && before.NetworkIds.ToHashSet().SetEquals(now.NetworkIds)
+            && before.Inboxes.ToHashSet().SetEquals(now.Inboxes))
+        {
+            return;
+        }
+
+        await ApplyNetworksAsync(editor, latest, now, PcKind);
+        editor.ErrorMessage = Localizer.TranslateApiError("errors.staleVersion", Locale);
     }
 
     /// <summary>Shows the character's talents and skills window; returns whether anything was saved there.</summary>

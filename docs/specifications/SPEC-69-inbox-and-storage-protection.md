@@ -50,7 +50,7 @@ Approved with the user on 2026-12-26.
 - On both pages the state and **Encrypt** are the first row under the title, so that they fit on a phone.
 - The Hacking log has one kind of entry, **Level given** (Italian: **Livello assegnato**), for a helper and for a game master. It names the inbox as `#name@code (character)` and the Storage as `#<guid>@code (character)`, and no device.
 - A game master's change of a Storage's level is checked only against other changes of that level. A player who edits a file meanwhile does not make it out of date.
-- The level of an inbox is saved with the character. When a player encrypts the inbox while a game master has the character's dialog open, saving the dialog says that the character changed, and loads it again.
+- The level of an inbox is saved with the character. When a player encrypts the inbox while a game master has the character's dialog open, saving the dialog says that the character changed, and loads it again with the new level. The same happens to the networks and inboxes when the character changed before **Talents and skills** was saved from the dialog.
 - Readers cannot open the character dialog, so they see the level of each inbox under the character's name in the character list.
 - The server decides whether a copy would be less protected, at the moment it is saved. It refuses such a copy and saves nothing, until the request says that the player accepts it. So a level that changed while the web client did not notice can never skip the warning. After a refusal the client reads the message or file again for the levels to show, and asks.
 

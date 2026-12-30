@@ -1,3 +1,4 @@
+using System.Text.Json;
 using SciFiLarpNetwork.Management.Localization;
 using SciFiLarpNetwork.Management.ViewModels.Players;
 
@@ -402,6 +403,121 @@ public sealed class CharacterNetworksDialogTests
         var editor = await SaveWithLevelAsync(api, -1);
 
         Assert.Equal(new JsonLocalizer().TranslateApiError("errors.invalidProtectionLevel", "en"), editor.ErrorMessage);
+    }
+
+    [Fact]
+    public async Task ConflictShowsTheNewLevelOfTheInbox()
+    {
+        var api = ApiWithProtectedInbox();
+
+        var editor = await EditWithAsync(api, async editor =>
+        {
+            Encrypt(api, 7);
+            await editor.SaveCommand.ExecuteAsync();
+        });
+
+        Assert.Equal(7, editor.Networks.Rows[0].ProtectionLevel);
+    }
+
+    [Fact]
+    public async Task SaveAfterAConflictKeepsTheNewLevelOfTheInbox()
+    {
+        var api = ApiWithProtectedInbox();
+
+        await EditWithAsync(api, async editor =>
+        {
+            Encrypt(api, 7);
+            await editor.SaveCommand.ExecuteAsync();
+            await editor.SaveCommand.ExecuteAsync();
+        });
+
+        Assert.Contains("\"protectionLevel\":7}", api.Submissions[^1].Body, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task SaveStillHasTheOldVersionWhenTheNetworksCouldNotBeReadAfterAConflict()
+    {
+        var api = ApiWithProtectedInbox();
+
+        await EditWithAsync(api, async editor =>
+        {
+            Encrypt(api, 7);
+            api.GetFailures["/api/v1/networks"] = new HttpRequestException("Unreachable.");
+            await editor.SaveCommand.ExecuteAsync();
+            api.GetFailures.Clear();
+            await editor.SaveCommand.ExecuteAsync();
+        });
+
+        Assert.Equal(1, JsonElement.Parse(api.Submissions[^1].Body!).GetProperty("version").GetInt64());
+    }
+
+    [Fact]
+    public async Task SaveAfterTalentsAndSkillsKeepsTheNewLevelOfTheInbox()
+    {
+        var api = ApiWithProtectedInbox();
+
+        await EditWithAsync(
+            api,
+            async editor =>
+            {
+                Encrypt(api, 7);
+                await editor.ManageSkillsCommand.ExecuteAsync();
+                await editor.SaveCommand.ExecuteAsync();
+            });
+
+        Assert.Contains("\"protectionLevel\":7}", api.Submissions[^1].Body, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task ChangedInboxIsToldAfterTalentsAndSkills()
+    {
+        var api = ApiWithProtectedInbox();
+
+        var editor = await EditWithAsync(api, async editor =>
+        {
+            Encrypt(api, 7);
+            await editor.ManageSkillsCommand.ExecuteAsync();
+        });
+
+        Assert.Equal(new JsonLocalizer().TranslateApiError("errors.staleVersion", "en"), editor.ErrorMessage);
+    }
+
+    [Fact]
+    public async Task TypedLevelStaysAfterTalentsAndSkillsWhenNobodyChangedTheInbox()
+    {
+        var api = ApiWithProtectedInbox();
+
+        var editor = await EditWithAsync(api, async editor =>
+        {
+            editor.Networks.Rows[0].ProtectionLevel = 5;
+            await editor.ManageSkillsCommand.ExecuteAsync();
+        });
+
+        Assert.Equal(5, editor.Networks.Rows[0].ProtectionLevel);
+    }
+
+    /// <summary>The player encrypts the inbox while the dialog is open.</summary>
+    private static void Encrypt(FakePlayerApi api, int level)
+    {
+        var kira = api.Characters.Single();
+        kira.Inboxes[0] = kira.Inboxes[0] with { ProtectionLevel = level };
+        kira.Version++;
+    }
+
+    /// <summary>Opens the dialog for Kira; the talents and skills window saves at once.</summary>
+    private static async Task<CharacterEditorViewModel> EditWithAsync(
+        FakePlayerApi api, Func<CharacterEditorViewModel, Task> use)
+    {
+        var dialogs = new FakePlayerDialogs
+        {
+            OnCharacterEditor = use,
+            OnCharacterSkills = skills => skills.SaveCommand.ExecuteAsync()
+        };
+        var roster = await LoadedRosterAsync(api, dialogs);
+        roster.SelectedPlayer = roster.Players[0];
+        roster.SelectedCharacter = roster.Characters[0];
+        await roster.EditCharacterCommand.ExecuteAsync();
+        return dialogs.LastCharacterEditor!;
     }
 
     private static FakePlayerApi ApiWithProtectedInbox(string kind = "pc")
