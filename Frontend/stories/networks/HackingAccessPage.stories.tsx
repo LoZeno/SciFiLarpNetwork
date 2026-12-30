@@ -262,6 +262,15 @@ export const Nodes: Story = {
   },
 };
 
+/** The page scrolls, and not the list: it shares the page with other panels. */
+export const NodesInFullHeight: Story = {
+  parameters: at({ session: breached, nodes }),
+  play: async (context) => {
+    const list = await page(context).findByRole('list');
+    await expect(list.scrollHeight).toBe(list.clientHeight);
+  },
+};
+
 export const NodesWithLevels: Story = {
   parameters: at({ session: breached, nodes, showsLevels: true }),
   play: async (context) => {

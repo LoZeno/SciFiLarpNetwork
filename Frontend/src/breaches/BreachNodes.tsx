@@ -192,7 +192,7 @@ export function BreachNodes({
 
   const isSearching = place.search !== '';
   return (
-    <TitledPanel title={t('breach.nodes')} className="network-panel list-panel">
+    <TitledPanel title={t('breach.nodes')} className="network-panel">
       {hacking.isIdle && (
         <RunningChallengeOffer
           challengesHref={challengesHref}

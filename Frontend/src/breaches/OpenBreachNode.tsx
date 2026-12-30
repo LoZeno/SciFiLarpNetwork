@@ -66,10 +66,7 @@ export function OpenBreachNode({
   }
   const { kind, label } = load.value;
   return (
-    <TitledPanel
-      title={`${label} (${t(`breach.${kind}`)})`}
-      className="network-panel list-panel open-node"
-    >
+    <TitledPanel title={`${label} (${t(`breach.${kind}`)})`} className="network-panel">
       {kind === 'inbox' && (
         <nav className="mailbox-views" aria-label={t('mailbox.views')}>
           {(['received', 'sent'] as const).map((view) => (

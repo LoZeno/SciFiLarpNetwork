@@ -190,6 +190,8 @@ public sealed class ApiErrorMessagesTests
         "errors.datapadEncrypted",
         "errors.breachEnded",
         "errors.networkNotBreached",
+        "errors.nodeProtected",
+        "errors.nodeNotOpen",
         "errors.tooManyAnalysisAttempts",
         "errors.analysisStopped",
         "errors.identificationStopped",

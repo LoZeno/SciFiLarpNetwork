@@ -87,6 +87,7 @@ class Seed:
         cards = self.add_items() | self.add_substances() | self.add_datapads()
         cards["blood"] = [self.character("Tomas Ferro")["qrIdentifier"]]
         self.add_personal_files(access_codes["Kira Nox"])
+        self.add_file(self.signed_in(access_codes["Nia Sol"], self.networks[2]), "supplies")
         self.set_wait(0)
         self.make_products(access_codes["Odo Rell"], cards)
         self.set_wait(WORK_SECONDS)
@@ -137,27 +138,42 @@ class Seed:
         )
 
     def add_characters(self):
+        core_planets, free_traders, frontier = self.networks
         for name in ("Kira Nox", "Vex Tarn", "Jade Moro", "Tomas Ferro", "Odo Rell"):
-            player = self.api.make(
-                "/players", displayName=f"Player of {name}", email=None, phone=None, notes=None, type="player"
-            )
-            inbox = {"networkId": self.networks[0], "isOpen": True, "name": name.lower().replace(" ", "-")}
-            self.characters[name] = self.api.make(
-                f"/players/{player}/characters",
-                name=name,
-                title=None,
-                species=None,
-                gender=None,
-                characterType=None,
-                experiencePoints=20,
-                kind="pc",
-                hasDefaultNetwork=True,
-                networkIds=[self.networks[1]],
-                statValues=[],
-                newStats=[],
-                inboxes=[inbox],
-            )
+            self.add_character(name, core_planets, networkIds=[free_traders])
             self.buy_every_skill(self.characters[name])
+        # Only for a hacker to find: nobody meets them on the default network.
+        stranger = {"kind": "npc", "hasDefaultNetwork": False, "networkIds": [frontier]}
+        self.add_character("Nia Sol", frontier, protection_level=1, **stranger)
+        self.add_character("Bram Oke", frontier, **stranger)
+
+    def add_character(self, name, inbox_network, protection_level=0, **details):
+        player = self.api.make(
+            "/players", displayName=f"Player of {name}", email=None, phone=None, notes=None, type="player"
+        )
+        inbox = {
+            "networkId": inbox_network,
+            "isOpen": True,
+            "name": name.lower().replace(" ", "-"),
+            "protectionLevel": protection_level,
+        }
+        self.characters[name] = self.api.make(
+            f"/players/{player}/characters",
+            **{
+                "name": name,
+                "title": None,
+                "species": None,
+                "gender": None,
+                "characterType": None,
+                "experiencePoints": 20,
+                "kind": "pc",
+                "hasDefaultNetwork": True,
+                "statValues": [],
+                "newStats": [],
+                "inboxes": [inbox],
+                **details,
+            },
+        )
 
     def buy_every_skill(self, character):
         path = f"/characters/{character}/skills"
@@ -325,27 +341,27 @@ class Seed:
         copies = self.api.call("GET", f"/{kind}s/{entity}/copies")["entities"]
         return [copy["properties"]["qrCode"] for copy in copies]
 
-    def signed_in(self, access_code):
-        """The cookies of a new device on which the character is signed in."""
+    def signed_in(self, access_code, network=None):
+        """The cookies of a new device on which the character is signed in, on the default network if none is given."""
         issued = self.api.call("POST", "/devices/registration-codes", {"networkIds": self.networks})
         registration = {"code": issued["properties"]["code"], "name": f"Seed {new_id()}"}
         headers, _ = self.api.send("POST", "/device/registration", registration, cookie="")
         device = headers["Set-Cookie"].split(";")[0]
-        path = f"/device/networks/{self.networks[0]}/sign-in"
+        path = f"/device/networks/{network or self.networks[0]}/sign-in"
         headers, _ = self.api.send("POST", path, {"accessCode": access_code}, device)
         return "; ".join([device, *(cookie.split(";")[0] for cookie in headers.get_all("Set-Cookie"))])
 
     def add_personal_files(self, access_code):
         session = self.signed_in(access_code)
-
-        def add(what, **body):
-            answer = self.api.call("POST", f"/device/storage/{what}", {"requestId": new_id(), **body}, session)
-            return answer["properties"]["itemId"]
-
-        logs = add("folders", name=self.texts["logs"])
+        folder = {"requestId": new_id(), "name": self.texts["logs"]}
+        logs = self.api.call("POST", "/device/storage/folders", folder, session)["properties"]["itemId"]
         for key, parent in (("day_one", logs), ("harbour", None), ("supplies", None)):
-            title, body = self.texts[key]
-            add("files", parentFolderId=parent, title=title, body=body)
+            self.add_file(session, key, parent)
+
+    def add_file(self, session, key, parent=None):
+        title, body = self.texts[key]
+        file = {"requestId": new_id(), "parentFolderId": parent, "title": title, "body": body}
+        self.api.call("POST", "/device/storage/files", file, session)
 
     def set_wait(self, seconds):
         path = "/game-settings/wait-times"

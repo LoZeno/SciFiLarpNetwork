@@ -278,8 +278,12 @@ def hacking_access(stage):
     win_hacking_challenge(stage)
     stage.see(stage.heading("breach.nodes"))
     stage.pause(1)
-    stage.scan("datapadReader.scan", stage.cards["open_drive"][1])
-    stage.point_at(stage.page.get_by_text(stage.texts["open_drive"], exact=True))
+    stage.click(stage.page.locator(".node-row").filter(has_text="nia-sol").filter(has_text=stage.text("breach.inbox")))
+    win_hacking_challenge(stage)
+    stage.point_at(stage.page.get_by_role("link", name=stage.text("mailbox.sent"), exact=True))
+    stage.pause(1)
+    stage.click(stage.button("breach.backToNodes"))
+    stage.point_at(stage.page.get_by_text(stage.text("breach.open"), exact=True))
     stage.pause(1.5)
 
 
