@@ -1,5 +1,7 @@
 # SPEC-69: Protecting an inbox and a Storage
 
+> **Changed by [SPEC-73](SPEC-73-encryption-effort.md) (2026-12-30):** the time for a whole inbox or Storage grows with its contents. Where the two differ, SPEC-73 holds.
+
 ## Purpose and scope
 
 In a breached network every inbox and every Storage is a node with its own level ([SPEC-68](SPEC-68-network-breach.md)). The level is 0 until someone raises it, so a hacker walks in. This specification lets a player have their own inbox or Storage encrypted, warns them while it is not, and lets game masters set these levels, which non-playing characters need.

@@ -1,5 +1,7 @@
 # Web feature: Personal files
 
+> **Changed by [SPEC-73](../../SPEC-73-encryption-effort.md) (2026-12-30):** a file enters an encrypted folder only after a new encryption game, and closing the pop-over no longer cancels a request that a helper has opened. Where the two differ, SPEC-73 holds.
+
 > **Changed on 2026-12-26 (Phase G grooming).** Where this page differs, these apply:
 >
 > - A Storage has its **own protection level**, separate from the inbox's. The **Encrypt** pop-over, the move warning and the **Save to Storage** warning compare with it, instead of counting the top of the Storage as 0 ([SPEC-69](../../SPEC-69-inbox-and-storage-protection.md)).
