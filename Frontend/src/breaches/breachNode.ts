@@ -1,5 +1,5 @@
 import type { ApiClient } from '../api/client';
-import type { SirenAction, SirenEntity } from '../api/siren';
+import { breachFilesRelation, type SirenAction, type SirenEntity } from '../api/siren';
 import { linkHref } from '../device/deviceApi';
 import type { ListPage } from '../hud/ListPaging';
 import { unreadable } from '../identification/cardIdentification';
@@ -24,6 +24,8 @@ export interface BreachNode {
   readonly cooldownSeconds: number | null;
   /** Opens it at once; `null` when that takes a challenge, or when it is open. */
   readonly open: SirenAction | null;
+  /** Where its folders and files are listed; only of an open Storage read by itself. */
+  readonly filesHref: string | null;
 }
 
 export interface BreachNodePage extends ListPage {
@@ -40,6 +42,8 @@ export interface NodePlace {
   /** The open node; `null` for the list. */
   readonly nodeId: string | null;
   readonly view: InboxView;
+  /** The file that is read in the open Storage; `null` for its tree. */
+  readonly fileId: string | null;
 }
 
 export type GoToNodePlace = (place: NodePlace, options?: { readonly replace: boolean }) => void;
@@ -55,16 +59,20 @@ export function readNodePlace(search: URLSearchParams): NodePlace {
     pageNumber: Number.isInteger(page) && page > 0 ? page : 1,
     nodeId: search.get('node'),
     view: search.get('view') === 'sent' ? 'sent' : 'received',
+    fileId: search.get('file'),
   };
 }
 
 /** The address, after the page's own path, of a place among the nodes. */
-export function nodeSearch({ search, pageNumber, nodeId, view }: NodePlace): string {
+export function nodeSearch({ search, pageNumber, nodeId, view, fileId }: NodePlace): string {
   const parameters = new URLSearchParams(listParameters(search, pageNumber));
   if (nodeId !== null) {
     parameters.set('node', nodeId);
     if (view === 'sent') {
       parameters.set('view', view);
+    }
+    if (fileId !== null) {
+      parameters.set('file', fileId);
     }
   }
   return `?${parameters.toString()}`;
@@ -123,5 +131,6 @@ function readNode(entity: SirenEntity): BreachNode {
     protectionLevel: typeof protectionLevel === 'number' ? protectionLevel : null,
     cooldownSeconds: typeof cooldownSeconds === 'number' ? cooldownSeconds : null,
     open: findAction(entity, 'open-node'),
+    filesHref: linkHref(entity, breachFilesRelation),
   };
 }

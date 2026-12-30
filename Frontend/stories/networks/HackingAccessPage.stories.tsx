@@ -42,6 +42,21 @@ const openStorage: FakeBreachNode = {
   label: 'rook@enemy',
   level: 3,
   isOpen: true,
+  folders: [
+    { folderId: 'orders', name: 'Orders', level: 2 },
+    { folderId: 'vault', name: 'Vault', level: 5 },
+    { folderId: 'spare', name: 'Spare parts' },
+  ],
+  files: [
+    {
+      fileId: 'manifest',
+      title: 'Dock manifest',
+      body: '## Pier 9\n\nThe crates leave at **dawn**.\n\n- Medical supplies\n- Spare coils',
+      parentFolderId: 'orders',
+    },
+    { fileId: 'payroll', title: 'Payroll', body: 'Twelve names.', level: 4 },
+    { fileId: 'route', title: 'Route home', body: 'Through the *ring*.' },
+  ],
 };
 const lockedStorage: FakeBreachNode = {
   nodeId: 'storage-vex',
@@ -348,10 +363,89 @@ export const OpenInbox: Story = {
 export const OpenStorage: Story = {
   parameters: at({ session: breached, nodes }, {}, `?node=${openStorage.nodeId}`),
   play: async (context) => {
-    await expectText(context, 'breach.nothingToShow');
+    await expectText(context, 'breach.emptyFolder');
     await press(context, 'breach.backToNodes');
     await expectNodes(context);
   },
+};
+
+export const OpenStorageWithLevels: Story = {
+  parameters: at(
+    { session: breached, nodes, showsLevels: true },
+    {},
+    `?node=${openStorage.nodeId}`,
+  ),
+  play: async (context) => {
+    const mark = storyText(context, 'encryption.lockLevel').replace('{0}', '5');
+    await expect(await page(context).findByText(mark)).toBeVisible();
+  },
+};
+
+export const LockedFolderChallenge: Story = {
+  parameters: at({ session: breached, nodes }, {}, `?node=${openStorage.nodeId}`),
+  play: async (context) => {
+    const name = storyText(context, 'computer.hackItem').replace('{0}', 'Vault');
+    await userEvent.click(await page(context).findByRole('button', { name }));
+    await expectText(context, 'hacking.startNow');
+  },
+};
+
+export const OpenFile: Story = {
+  parameters: at(
+    { session: breached, nodes, datapadName },
+    {},
+    `?node=${openStorage.nodeId}&file=manifest`,
+  ),
+  play: async (context) => {
+    const heading = await page(context).findByRole('heading', { name: 'Pier 9' });
+    // The real text is hidden until the hacked file has decoded.
+    await waitFor(() => expect(heading).toBeVisible(), { timeout: 5_000 });
+  },
+};
+
+export const FileWithoutADatapad: Story = {
+  parameters: at({ session: breached, nodes }, {}, `?node=${openStorage.nodeId}&file=route`),
+  play: (context) => expectText(context, 'breach.chooseDatapadFirst'),
+};
+
+export const FileCopied: Story = {
+  parameters: at(
+    { session: breached, nodes, datapadName },
+    {},
+    `?node=${openStorage.nodeId}&file=route`,
+  ),
+  play: async (context) => {
+    await press(context, 'breach.copyToDatapad');
+    const text = storyText(context, 'breach.copied').replace('{0}', () => datapadName);
+    await expect(await page(context).findByText(text)).toBeVisible();
+  },
+};
+
+export const CopyRefused: Story = {
+  parameters: at(
+    {
+      session: breached,
+      nodes,
+      datapadName,
+      interruptions: { 'POST /breach/copies': { status: 409, code: 'errors.datapadFull' } },
+    },
+    {},
+    `?node=${openStorage.nodeId}&file=route`,
+  ),
+  play: async (context) => {
+    await press(context, 'breach.copyToDatapad');
+    await expectText(context, 'errors.datapadFull');
+  },
+};
+
+export const FileGone: Story = {
+  parameters: at({ session: breached, nodes }, {}, `?node=${openStorage.nodeId}&file=burnt`),
+  play: (context) => expectText(context, 'errors.breachFileGone'),
+};
+
+export const FileLocked: Story = {
+  parameters: at({ session: breached, nodes }, {}, `?node=${openStorage.nodeId}&file=payroll`),
+  play: (context) => expectText(context, 'errors.breachFileLocked'),
 };
 
 export const NodeNotOpen: Story = {

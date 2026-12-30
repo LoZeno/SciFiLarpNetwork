@@ -174,21 +174,30 @@ export function BreachNodes({
       : null;
   }
 
+  function goTo(nodeId: string) {
+    const { place: current, onPlace: go } = latest.current;
+    go({ ...current, nodeId, view: 'received', fileId: null });
+  }
+
+  function hack(target: HackedTarget, running: string | null) {
+    hacking.play(target, running, () => goTo(target.id));
+  }
+
   async function open(node: BreachNode) {
     setRefusal(null);
     if (node.isOpen) {
-      onPlace({ ...place, nodeId: node.nodeId, view: 'received' });
+      goTo(node.nodeId);
       return;
     }
     if (node.open === null) {
-      hacking.play(targetOf(node), null);
+      hack(targetOf(node), null);
       return;
     }
     setIsOpening(true);
     try {
       await openNode(client, node.open);
       if (latest.current.isShown) {
-        latest.current.onPlace({ ...latest.current.place, nodeId: node.nodeId, view: 'received' });
+        goTo(node.nodeId);
       }
     } catch (error: unknown) {
       const code = errorCodeOf(error);
@@ -212,7 +221,7 @@ export function BreachNodes({
           onContinue={({ target, href: running }) => {
             const known = knownTarget(target);
             if (known !== null) {
-              hacking.play(known, running);
+              hack(known, running);
             }
           }}
         />
