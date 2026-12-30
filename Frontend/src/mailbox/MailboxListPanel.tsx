@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { EncryptionMark } from '../encryption/EncryptionMark';
 import { LoadingLine } from '../hud/Crt';
 import { HudButton } from '../hud/HudButton';
+import { ListPaging } from '../hud/ListPaging';
 import { TitledPanel } from '../hud/TitledPanel';
 import { formatDateTime, formatNumber, useLocale } from '../i18n/LocaleProvider';
 import type { Locale, MessageKey } from '../i18n/messages';
@@ -93,7 +94,10 @@ export function MailboxListPanel({
               ))}
             </ul>
           )}
-          <Paging place={place} page={shown} />
+          <ListPaging
+            page={shown}
+            linkTo={(pageNumber) => placeSearch({ ...place, pageNumber, messageId: null })}
+          />
         </>
       )}
       <div className="list-panel-actions">
@@ -160,41 +164,5 @@ function MessageRow({
         </time>
       </span>
     </Link>
-  );
-}
-
-function Paging({ place, page }: { readonly place: MailboxPlace; readonly page: MessagePage }) {
-  const { t, locale } = useLocale();
-  if (page.pageCount <= 1 && !page.hasPrevious) {
-    return null;
-  }
-  return (
-    <nav className="mailbox-paging" aria-label={t('mailbox.paging')}>
-      {page.hasPrevious && (
-        <span className="hud-glow">
-          <Link
-            className="button button-secondary"
-            to={placeSearch({ ...place, pageNumber: page.pageNumber - 1, messageId: null })}
-          >
-            {t('mailbox.previousPage')}
-          </Link>
-        </span>
-      )}
-      <span>
-        {t('mailbox.pageOf')
-          .replace('{0}', formatNumber(page.pageNumber, locale))
-          .replace('{1}', formatNumber(page.pageCount, locale))}
-      </span>
-      {page.hasNext && (
-        <span className="hud-glow">
-          <Link
-            className="button button-secondary"
-            to={placeSearch({ ...place, pageNumber: page.pageNumber + 1, messageId: null })}
-          >
-            {t('mailbox.nextPage')}
-          </Link>
-        </span>
-      )}
-    </nav>
   );
 }

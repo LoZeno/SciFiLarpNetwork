@@ -1,6 +1,7 @@
 using JasperFx.Events;
 using Marten;
 using Marten.Events.Projections;
+using SciFiLarpNetwork.Backend.Domain.Breaches;
 using SciFiLarpNetwork.Backend.Domain.Datapads;
 using SciFiLarpNetwork.Backend.Domain.Events.BreachEvents;
 using SciFiLarpNetwork.Backend.Domain.Events.DatapadEvents;
@@ -94,6 +95,17 @@ public partial class HackingLogProjection : EventProjection
                 NetworkId = ended.NetworkId,
                 DeviceId = ended.DeviceId,
                 BreachId = ended.BreachId
+            },
+            BreachNodeOpened opened => new HackingLogEntryDocument(e.Id, e.Sequence, opened.OccurredAtUtc,
+                HackingLogEntryKind.TargetOpened, opened.Kind.Target, opened.NodeId, opened.TargetName,
+                CatalogNames.Normalize(opened.TargetName))
+            {
+                CharacterId = opened.CharacterId,
+                NetworkId = opened.NetworkId,
+                DeviceId = opened.DeviceId,
+                BreachId = opened.BreachId,
+                ChallengeId = opened.ChallengeId,
+                Difficulty = opened.Level
             },
             InboxProtectionLevelChanged changed => LevelEntry(e, changed.OccurredAtUtc, HackingTarget.Inbox, changed.InboxId,
                 changed.TargetName, changed.NetworkId, changed.HelperCharacterId) with

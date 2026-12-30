@@ -292,7 +292,7 @@ export function stubDeviceServer(options: TestServerOptions = {}): RecordedReque
       });
 
       if (breaches.handles(url.pathname)) {
-        return breaches.answer(method, url.pathname, body);
+        return breaches.answer(method, url, body);
       }
       if (`${method} ${url.pathname}` === `DELETE ${sessionPath}`) {
         breaches.end();

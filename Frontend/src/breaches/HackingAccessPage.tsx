@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { useDeviceApiClient } from '../device/useDeviceApiClient';
 import { StatusMessage } from '../hud/StatusMessage';
 import { TitledPanel } from '../hud/TitledPanel';
@@ -36,6 +36,7 @@ type Visit =
 export function HackingAccessPage({ places }: { readonly places?: BreachedPlaces }) {
   const client = useDeviceApiClient();
   const [visit, setVisit] = useState<Visit>({ state: 'unknown' });
+  const [, setSearch] = useSearchParams();
 
   if (visit.state === 'hacking') {
     const { network, session } = visit;
@@ -66,9 +67,11 @@ export function HackingAccessPage({ places }: { readonly places?: BreachedPlaces
       {(opened) => (
         <IdentificationPanel
           {...opened}
-          onIdentified={(session) =>
-            setVisit({ state: 'hacking', network: opened.network, session })
-          }
+          onIdentified={(session) => {
+            // A page left open from an earlier breach may name a node, which is closed in this one.
+            setSearch({}, { replace: true });
+            setVisit({ state: 'hacking', network: opened.network, session });
+          }}
         />
       )}
     </OpenNetworkPage>

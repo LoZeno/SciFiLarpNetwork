@@ -55,6 +55,9 @@ A hacker enters a network from its sign-in screen ([SPEC-68](../specifications/S
 | `GET /api/v1/device/hacking-session` | The session, which also tells the server that the page is still there: `sessionId`, `networkId`, `networkCode`, `isBreached`, `expiresAtUtc`, and `protectionLevel` only while **Show levels to hackers** is on. It links the hacking challenges and, once breached, the breach. 401 `errors.breachEnded` when there is none, or no longer. |
 | `DELETE /api/v1/device/hacking-session` | `leave`: ends every session of the device; 204 even when there is none. |
 | `GET /api/v1/device/breach` | The breached network: `networkId`, `networkCode` and, once chosen, `datapadName`. It and every address under it carry `[RequireBreach]`: 403 `errors.networkNotBreached` before the network is open, 401 `errors.breachEnded` without a session. |
+| `GET /api/v1/device/breach/nodes?page=&search=` | The nodes, 20 per page, by address: `nodeId`, `kind` (`inbox` or `storage`), `label`, `isProtected`, `isOpen`, `cooldownSeconds` during a wait, and `protectionLevel` only while **Show levels to hackers** is on. The search finds any part of the address. A page past the end answers with the last one. |
+| `GET /api/v1/device/breach/nodes/{nodeId}` | A node that is open in this breach. 403 `errors.nodeNotOpen` for one that is not, and 404 for one that is not listed. |
+| `POST /api/v1/device/breach/nodes/{nodeId}/open` | `open-node`, for a node at level 0; again for an open one does no harm. 403 `errors.nodeProtected` for one that needs a challenge, and 404 for one that is not listed. |
 | `POST /api/v1/device/breach/datapad` | `choose-datapad` (`accessCode`): the datapad of the copies, by the code rules and errors of the Datapad reader. |
 | `POST /api/v1/device/breach/copies` | `copy-to-datapad` (`requestId`, `source`, `sourceId`): copies something open in the breach. 410 `errors.datapadNoLongerWorks`, also when no datapad was chosen, or 409 `errors.datapadReadOnly`, `errors.datapadEncrypted` or `errors.datapadFull`. |
 | `GET /api/v1/device/breach/media/{mediaId}/content` | A picture or video placed in something open in the breach; 404 for any other. Sent `no-store`. |
@@ -63,7 +66,8 @@ A hacker enters a network from its sign-in screen ([SPEC-68](../specifications/S
 - The backend logs `Ended hacking session {session} of character {character} on device {device}: {reason}.` without the token, except when the hacker left or somebody took over the device.
 - The network's challenge has the target `network` with the network's id ([CROSSCUT-03](../specifications/CROSSCUT-03-server-authoritative-hacking-challenges.md)). The challenge routes take a live hacking session first, and else a character session.
 - The time of the last contact is in a document of its own, so that keeping in contact adds no event. `HackingSessionSweep` ends silent and expired sessions once a minute, also after a restart; a request finds them ended at once.
-- A feature that shows something inside a breach adds an `IBreachMediaSource` for its pictures and an `IBreachCopySource` for its copies. `IBreachNodeService` lists the nodes.
+- A feature that shows something inside a breach adds an `IBreachMediaSource` for its pictures and an `IBreachCopySource` for its copies. Both ask `IBreachNodeService.FindOpenAsync` whether the node is open.
+- A protected node is opened by a challenge with the target `inbox` or `storage` and the node's id. `BreachNodeOpened` records each opening in the stream of the breach, with the stream version of the last raise of the inbox's or Storage's level (`LevelRaisedVersion`, 0 for none). When a later raise has changed that version, the node is closed again. A new breach starts with every node closed.
 
 ## Character features
 

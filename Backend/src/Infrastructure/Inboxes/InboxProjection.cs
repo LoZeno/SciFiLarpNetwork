@@ -36,7 +36,8 @@ public partial class InboxProjection : SingleStreamProjection<InboxDocument, Gui
             InboxProtectionLevelChanged changed when snapshot is not null => snapshot with
             {
                 ProtectionLevel = changed.Level,
-                LevelVersion = e.Version
+                LevelVersion = e.Version,
+                LevelRaisedVersion = changed.Level > snapshot.ProtectionLevel ? e.Version : snapshot.LevelRaisedVersion
             },
             _ => snapshot
         };

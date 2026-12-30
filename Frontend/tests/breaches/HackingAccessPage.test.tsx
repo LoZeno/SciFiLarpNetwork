@@ -238,10 +238,10 @@ describe('Breached network', () => {
   it.each([
     ['en', 'Nothing can be reached yet.'],
     ['it', 'Per ora non si può raggiungere nulla.'],
-  ] as const)('says in %s that nothing can be reached yet', async (locale, text) => {
+  ] as const)('says in %s that there is no news yet', async (locale, text) => {
     await openBreached({ locale });
 
-    expect(screen.getAllByText(text)).toHaveLength(2);
+    expect(screen.getAllByText(text)).toHaveLength(1);
   });
 
   it('is loaded again when that failed', async () => {

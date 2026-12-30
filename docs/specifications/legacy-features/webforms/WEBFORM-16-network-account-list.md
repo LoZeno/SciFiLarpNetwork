@@ -44,6 +44,15 @@ Approved with the user on 2026-12-26.
 
 - Opening a node, by a challenge or at level 0, is recorded with the hacker, the node and the time, for the Hacking log and for tracking ([SPEC-70](../../SPEC-70-breach-alerts-and-tracking.md)).
 
+## Decided when it was built
+
+- The hacker sees that they won in the challenge's panel, and the open node when they close it.
+- A Storage whose character has no open inbox shows its own identifier in the address, and is found by it too.
+- A node closes again when its level is raised, also one that was opened at level 0. A lowered level closes nothing.
+- The answer about an open node, like the list, never says whose it is. The Hacking log does.
+- Opening a node a second time in a breach is not recorded again.
+- The page of the list, the search and the open node are in the page's address, so a browser reload keeps them. A new breach starts at the list.
+
 ## Acceptance criteria
 
 - The list holds exactly the nodes SPEC-68 allows, page by page and by search, for this network only, with an API test for each node rule of SPEC-68.

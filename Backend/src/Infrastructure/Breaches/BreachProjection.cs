@@ -13,6 +13,7 @@ public partial class BreachProjection : SingleStreamProjection<BreachDocument, G
         IncludeType<BreachStarted>();
         IncludeType<BreachEnded>();
         IncludeType<BreachDatapadChosen>();
+        IncludeType<BreachNodeOpened>();
     }
 
     public override BreachDocument? Evolve(BreachDocument? snapshot, Guid id, IEvent e) =>
@@ -24,6 +25,14 @@ public partial class BreachProjection : SingleStreamProjection<BreachDocument, G
             BreachDatapadChosen chosen when snapshot is not null => snapshot with
             {
                 CopyDatapad = new DatapadKey(chosen.DatapadId, chosen.AccessCode, chosen.CopyId)
+            },
+            BreachNodeOpened opened when snapshot is not null => snapshot with
+            {
+                OpenedNodes =
+                [
+                    .. snapshot.OpenedNodes.Where(node => node.NodeId != opened.NodeId),
+                    new OpenedBreachNode(opened.NodeId, opened.LevelRaisedVersion)
+                ]
             },
             _ => snapshot
         };
