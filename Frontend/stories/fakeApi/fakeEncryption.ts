@@ -28,6 +28,8 @@ export interface FakeEncryptionRequest {
   readonly level: number | null;
   /** A helper has opened it. */
   readonly isStarted?: boolean;
+  /** The rest of its time; that of a new or a newly approved request when absent. */
+  readonly secondsLeft?: number;
   /** The move into an encrypted folder it is for, and that folder's level; left out when it is for no move. */
   readonly move?: FakeEncryptedMove;
 }
@@ -139,8 +141,12 @@ export class FakeEncryption {
   }
 
   /** A helper approves the last request on their own device. */
-  approveLast(level: number): void {
-    this.changeLast({ state: 'approved', level });
+  approveLast(level: number, secondsLeft?: number): void {
+    this.changeLast({
+      state: 'approved',
+      level,
+      ...(secondsLeft === undefined ? {} : { secondsLeft }),
+    });
   }
 
   /** A helper opens the last request on their own device, so their game is under way. */
@@ -320,7 +326,7 @@ export class FakeEncryption {
         code: request.code,
         itemKind: request.itemKind,
         state: request.state,
-        secondsLeft: isOpen || request.state === 'approved' ? 300 : 0,
+        secondsLeft: secondsLeftOf(request),
         ...(request.level === null ? {} : { level: request.level }),
         isStarted: request.isStarted === true || request.level !== null,
         ...(comparison === null ? {} : { comparison }),
@@ -337,6 +343,17 @@ export class FakeEncryption {
         ...(canApprove ? [openAction('Approve it myself', 'hidden')] : []),
       ],
     };
+  }
+}
+
+function secondsLeftOf({ state, secondsLeft }: FakeEncryptionRequest): number {
+  switch (state) {
+    case 'open':
+      return secondsLeft ?? 300;
+    case 'approved':
+      return secondsLeft ?? 1_800;
+    default:
+      return 0;
   }
 }
 

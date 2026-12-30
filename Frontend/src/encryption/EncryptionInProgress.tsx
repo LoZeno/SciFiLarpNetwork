@@ -3,10 +3,13 @@ import { ApiError } from '../api/client';
 import { useDeviceApiClient } from '../device/useDeviceApiClient';
 import { HudButton } from '../hud/HudButton';
 import { StatusMessage } from '../hud/StatusMessage';
+import { durationText } from '../i18n/durationText';
 import { useLocale } from '../i18n/LocaleProvider';
 import { FrontLayer } from '../signedIn/FrontLayer';
 import { readEncryptionRequest, type EncryptionRequest } from './encryptionRequest';
 import { encryptionCheckIntervalMs } from './useEncryptionRequest';
+
+const secondsPerMinute = 60;
 
 /**
  * Shows in place of **Encrypt** that a helper is at work while the owner's pop-over is closed (SPEC-73). It keeps checking,
@@ -32,7 +35,7 @@ export function EncryptionInProgress({
 }) {
   const { t } = useLocale();
   const client = useDeviceApiClient();
-  const [state, setState] = useState<EncryptionRequest['state']>('open');
+  const [request, setRequest] = useState<EncryptionRequest | null>(null);
   const [asksToStop, setAsksToStop] = useState(false);
   const latestOnOver = useRef(onOver);
   latestOnOver.current = onOver;
@@ -44,7 +47,7 @@ export function EncryptionInProgress({
     let active = true;
     let timer: ReturnType<typeof setTimeout>;
     const check = async () => {
-      const found = await readState();
+      const found = await readRequest();
       if (!active) {
         return;
       }
@@ -53,14 +56,15 @@ export function EncryptionInProgress({
         return;
       }
       if (found !== null) {
-        setState(found);
+        setRequest(found);
       }
       timer = setTimeout(() => void check(), encryptionCheckIntervalMs);
     };
     /** @returns `null` when there is no answer, so the next check decides. */
-    const readState = async () => {
+    const readRequest = async () => {
       try {
-        return (await readEncryptionRequest(client, href)).state;
+        const answer = await readEncryptionRequest(client, href);
+        return answer.state === 'over' ? 'over' : answer;
       } catch (error: unknown) {
         return error instanceof ApiError && error.status === 404 ? 'over' : null;
       }
@@ -75,7 +79,9 @@ export function EncryptionInProgress({
   return (
     <div className="encryption-in-progress">
       <p role="status">
-        {t(state === 'approved' ? 'encryption.readyToConfirm' : 'encryption.inProgress')}
+        {request?.state === 'approved'
+          ? timeToConfirm(t, request.secondsLeft)
+          : t('encryption.inProgress')}
       </p>
       <div className="form-buttons">
         <HudButton
@@ -110,4 +116,14 @@ export function EncryptionInProgress({
       </FrontLayer>
     </div>
   );
+}
+
+/** In whole minutes, so that a screen reader is not told a new time at every check. */
+function timeToConfirm(t: (key: string) => string, secondsLeft: number): string {
+  return secondsLeft < secondsPerMinute
+    ? t('encryption.confirmNow')
+    : t('encryption.readyToConfirm').replace(
+        '{0}',
+        durationText(t, secondsLeft - (secondsLeft % secondsPerMinute)),
+      );
 }

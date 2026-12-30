@@ -50,6 +50,19 @@ public sealed class HackingSettingsApiTests(AdministratorAuthenticationFactory f
             (await ReadAsync(response)).Property("limits"));
     }
 
+    /// <summary>The Management app shows the settings in the order of the answer.</summary>
+    [Fact]
+    public async Task SectionKeepsTheSettingsOfEncryptionsTogether()
+    {
+        using var client = CreateClient(factory);
+
+        using var response = await SendAsync(client, HttpMethod.Get, HackingPath, await ReaderTokenAsync(factory, client));
+
+        Assert.Equal(
+            Settings("{}").Select(setting => setting.Key),
+            (await ReadAsync(response)).Property("values").EnumerateObject().Select(setting => setting.Name));
+    }
+
     [Theory]
     [MemberData(nameof(RefusedSettings))]
     public async Task RefusedSaveHasItsStableCode(string change, string code)

@@ -28,7 +28,7 @@ public sealed class HackingSettingsTests
 
     [Fact]
     public void DefaultsAreThoseOfTheSpecification() =>
-        Assert.Equal(new HackingSettings(0, 3, 4, 1, 44, 12, 120, 30, false, 50, true, 15, 10), HackingSettings.Default);
+        Assert.Equal(new HackingSettings(0, 3, 4, 1, 44, 12, 120, 30, 50, true, 15, 10, false), HackingSettings.Default);
 
     [Fact]
     public void SettingsSavedBeforeTheEffortOfEncryptionsTakeItsDefaults()

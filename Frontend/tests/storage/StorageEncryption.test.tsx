@@ -329,19 +329,25 @@ describe('Encrypting personal files (WEBFORM-08, WEBFORM-22)', () => {
       await waitFor(() => expect(itemNamed(storage, 'Memo')?.encryptionLevel).toBe(2));
     });
 
-    it('says that the helper has finished', async () => {
-      const { encryption } = await encryptMemo();
-      encryption.startLast();
-      await pass(encryptionCheckIntervalMs);
-      await closePopOver();
-      await screen.findByText('Encryption in progress');
-      encryption.approveLast(2);
-      await pass(encryptionCheckIntervalMs);
+    it.each([
+      ['en', 'Close', 1_800, 'Your helper has finished. Confirm within 30 min.'],
+      ['en', 'Close', 239, 'Your helper has finished. Confirm within 3 min.'],
+      ['en', 'Close', 59, 'Your helper has finished. Confirm now: less than a minute is left.'],
+      ['it', 'Chiudi', 239, 'Il tuo aiutante ha finito. Conferma entro 3 min.'],
+      ['it', 'Chiudi', 59, 'Il tuo aiutante ha finito. Conferma subito: manca meno di un minuto.'],
+    ] as const)(
+      'says in %s after %s how long the owner can confirm with %i seconds left',
+      async (locale, close, secondsLeft, text) => {
+        const { encryption } = await encryptMemo(locale);
+        encryption.startLast();
+        await pass(encryptionCheckIntervalMs);
+        await closePopOver(close);
+        encryption.approveLast(2, secondsLeft);
+        await pass(encryptionCheckIntervalMs);
 
-      expect(
-        await screen.findByText('Your helper has finished. Confirm within 30 minutes.'),
-      ).toBeTruthy();
-    });
+        expect(await screen.findByText(text)).toBeTruthy();
+      },
+    );
 
     it.each([
       ['en', 'Close', 'Cancel', "This encryption stops and your helper's work is lost."],

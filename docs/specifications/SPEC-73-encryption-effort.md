@@ -115,7 +115,7 @@ In the **Hacking** section, in the SPEC-26 stream:
 
 - A datapad game lasts for the character's session, not for one opening of the datapad. So it goes on after the datapad is closed and opened again, or the page is reloaded.
 - Starting a datapad game again answers with the same game while its contents and levels are the same. After a change it is a new game, with a new time.
-- Once the helper has finished, the item says “Your helper has finished. Confirm within 30 minutes.” (Italian “Il tuo aiutante ha finito. Conferma entro 30 minuti.”).
+- Once the helper has finished, the item says how long the owner still has, in whole minutes by the server's clock: “Your helper has finished. Confirm within 29 min.” (Italian “Il tuo aiutante ha finito. Conferma entro 29 min.”). In the last minute it says “Your helper has finished. Confirm now: less than a minute is left.” (Italian “Il tuo aiutante ha finito. Conferma subito: manca meno di un minuto.”).
 - The browser keeps the progress of the last 20 games.
 - A new file for an encrypted folder is saved at the top of the Storage first, and then asks to be moved in.
 - The refusal of a helper with too low a level names the level in its message and in the field `neededLevels`.

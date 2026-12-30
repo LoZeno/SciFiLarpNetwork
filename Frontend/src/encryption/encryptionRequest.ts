@@ -34,6 +34,8 @@ export interface EncryptionRequest {
   /** What a helper types or scans on the Computer screen. */
   readonly code: string;
   readonly state: 'open' | 'approved' | 'over';
+  /** The rest of its time by the server's clock when it was read; 0 once it is over. */
+  readonly secondsLeft: number;
   /** The level the helper gave; `null` until it is approved. */
   readonly level: number | null;
   /** A helper has opened it, so their game may be under way. */
@@ -89,6 +91,7 @@ export async function resumeEncryptionRequest(
         href,
         code: '',
         state: 'over',
+        secondsLeft: 0,
         level: null,
         isStarted: true,
         comparison: null,
@@ -171,13 +174,14 @@ function readRequest(entity: SirenEntity | null): EncryptionRequest {
   if (entity === null) {
     throw unreadable();
   }
-  const { encryptionRequestId, code, state, level, isStarted, comparison } =
+  const { encryptionRequestId, code, state, secondsLeft, level, isStarted, comparison } =
     entity.properties ?? {};
   const href = linkHref(entity, 'self');
   const cancel = findAction(entity, 'cancel-encryption-request');
   if (
     typeof encryptionRequestId !== 'string' ||
     typeof code !== 'string' ||
+    typeof secondsLeft !== 'number' ||
     href === null ||
     cancel === null
   ) {
@@ -188,6 +192,7 @@ function readRequest(entity: SirenEntity | null): EncryptionRequest {
     href,
     code,
     state: state === 'open' || state === 'approved' ? state : 'over',
+    secondsLeft,
     level: typeof level === 'number' ? level : null,
     isStarted: isStarted === true,
     comparison: readComparison(comparison),

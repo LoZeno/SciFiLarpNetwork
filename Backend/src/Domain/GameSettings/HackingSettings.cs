@@ -5,7 +5,8 @@ namespace SciFiLarpNetwork.Backend.Domain.GameSettings;
 
 /// <summary>
 /// The numbers that <see cref="HackingRules"/> and <see cref="EncryptionEffort"/> work with, and what hackers see of a level
-/// (SPEC-26, SPEC-73). Those with a default are missing from settings saved before SPEC-73.
+/// (SPEC-26, SPEC-73). Those with a default are missing from settings saved before SPEC-73, except
+/// <paramref name="ShowLevelsToHackers"/>, which has one only to stay last: clients show the values in this order.
 /// </summary>
 /// <param name="EncryptionGroupPercent">The part of the time of its files or messages that a group takes.</param>
 /// <param name="LongestEncryptionMinutes">Used only while <paramref name="LimitsEncryptionTime"/> is on.</param>
@@ -19,11 +20,11 @@ public sealed record HackingSettings(
     int DurationSecondsPerLevel,
     int CooldownSecondsPerDifficulty,
     int EncryptionSecondsPerLevel,
-    bool ShowLevelsToHackers,
     int EncryptionGroupPercent = 50,
     bool LimitsEncryptionTime = true,
     int LongestEncryptionMinutes = 15,
-    int EncryptionMinimumItems = 10)
+    int EncryptionMinimumItems = 10,
+    bool ShowLevelsToHackers = false)
 {
     public const int MinimumLevelOneDurationSeconds = 10;
 
@@ -36,8 +37,7 @@ public sealed record HackingSettings(
         DurationBaseSeconds: 44,
         DurationSecondsPerLevel: 12,
         CooldownSecondsPerDifficulty: 120,
-        EncryptionSecondsPerLevel: 30,
-        ShowLevelsToHackers: false);
+        EncryptionSecondsPerLevel: 30);
 
     public static HackingSettingsLimits Limits { get; } = new(
         PenaltyCharacterCount: new(0, HackingRules.Alphabet.Length - 1),
