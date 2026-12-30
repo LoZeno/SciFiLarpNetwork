@@ -19,6 +19,12 @@ internal static class StorageTrees
                 .. storage.Files.Select(ToNode)
             ];
 
+    public static HashSet<string> TopNames(StorageDocument? storage) =>
+        CurrentNodes(storage)
+            .Where(node => node.ParentId is null)
+            .Select(node => node.NormalizedName)
+            .ToHashSet(StringComparer.Ordinal);
+
     public static StoredStorageFolder? CurrentFolder(StorageDocument? storage, Guid folderId) =>
         storage?.Folders.FirstOrDefault(folder => folder.Id == folderId);
 
@@ -59,6 +65,42 @@ internal static class StorageTrees
             ? new EncryptionComparison(itemVersion, storage.ProtectionLevel, level)
             : new EncryptionComparison(itemVersion, EffectiveLevels(storage)[itemId],
                 EffectiveLevelWith(storage, itemId, node => node with { Level = level }));
+
+    /// <summary>What an encryption of the current folder or file, or of the Storage itself, covers.</summary>
+    public static EncryptionScope ScopeOf(StorageDocument storage, Guid itemId)
+    {
+        var levels = EffectiveLevels(storage);
+        if (itemId == storage.StorageId)
+        {
+            return EncryptionScope.Whole(storage.ProtectionLevel, LevelsWithin(null));
+        }
+
+        return CurrentFolder(storage, itemId) is null
+            ? EncryptionScope.OneItem(levels[itemId])
+            : EncryptionScope.Folder(levels[itemId], LevelsWithin(itemId));
+
+        IEnumerable<int> LevelsWithin(Guid? folderId) =>
+            ContentTree.FilesWithin(CurrentNodes(storage), folderId).Select(fileId => levels[fileId]);
+    }
+
+    /// <summary>Whether a file gains a level by the move, which needs a game at the folder's level (SPEC-73).</summary>
+    public static bool NeedsEncryptionToMove(StorageDocument storage, Guid itemId, Guid folderId)
+    {
+        var levels = EffectiveLevels(storage);
+        IReadOnlyList<Guid> files = CurrentFolder(storage, itemId) is null
+            ? [itemId]
+            : ContentTree.FilesWithin(CurrentNodes(storage), itemId);
+        return files.Any(fileId => levels[fileId] < levels[folderId]);
+    }
+
+    /// <summary>
+    /// Whether the folder adds protection to the Storage's own. A file enters it only by a game, so a new one is saved at the
+    /// top first and its text is never lost (SPEC-73).
+    /// </summary>
+    public static bool IsEncryptedFolder(StorageDocument? storage, Guid? folderId) =>
+        folderId is { } id
+        && CurrentFolder(storage, id) is not null
+        && EffectiveLevels(storage)[id] > storage!.ProtectionLevel;
 
     public static StorageDetails ToDetails(StorageDocument storage) =>
         new(

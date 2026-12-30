@@ -5,9 +5,11 @@ using SciFiLarpNetwork.Backend.Application.GameSettings;
 using SciFiLarpNetwork.Backend.Application.Messages;
 using SciFiLarpNetwork.Backend.Application.Players;
 using SciFiLarpNetwork.Backend.Application.Storages;
+using SciFiLarpNetwork.Backend.Domain.ContentTrees;
 using SciFiLarpNetwork.Backend.Domain.Encryption;
 using SciFiLarpNetwork.Backend.Domain.Events.EncryptionEvents;
 using SciFiLarpNetwork.Backend.Domain.GameSettings;
+using SciFiLarpNetwork.Backend.Domain.Identifiers;
 using SciFiLarpNetwork.Backend.Domain.Skills;
 using SciFiLarpNetwork.Backend.Domain.Storages;
 using SciFiLarpNetwork.Backend.Infrastructure.ClientRequests;
@@ -56,12 +58,33 @@ internal sealed class EncryptionRequestService(
             }
         }
 
-        return await RequestAsync(owner, itemKind, itemId, inboxId: null, cancellationToken);
+        return await RequestAsync(new EncryptionTarget(owner, itemKind, ItemId: itemId), cancellationToken);
+    }
+
+    public async Task<EncryptionResult<EncryptionRequest>> RequestForMoveAsync(EncryptionOwner owner,
+        EncryptedItemKind itemKind, Guid itemId, Guid destinationFolderId, CancellationToken cancellationToken = default)
+    {
+        await using (var query = sessions.QuerySession())
+        {
+            if (!await query.HasStorageNetworkAsync(new StorageOwner(owner.CharacterId, owner.NetworkId), cancellationToken))
+            {
+                return Failure<EncryptionRequest>(EncryptionOutcome.StorageClosed);
+            }
+
+            var storage = await LoadStorageAsync(query, owner.CharacterId, owner.NetworkId, cancellationToken);
+            if (MoveRefusal(storage, itemKind, itemId, destinationFolderId) is { } refusal)
+            {
+                return Failure<EncryptionRequest>(refusal);
+            }
+        }
+
+        return await RequestAsync(
+            new EncryptionTarget(owner, itemKind, ItemId: itemId, DestinationFolderId: destinationFolderId), cancellationToken);
     }
 
     public Task<EncryptionResult<EncryptionRequest>> RequestForMessageAsync(EncryptionOwner owner, Guid inboxId,
         CancellationToken cancellationToken = default) =>
-        RequestAsync(owner, EncryptedItemKind.Message, itemId: null, inboxId, cancellationToken);
+        RequestAsync(new EncryptionTarget(owner, EncryptedItemKind.Message, InboxId: inboxId), cancellationToken);
 
     public async Task<EncryptionResult<EncryptionRequest>> RequestForInboxAsync(EncryptionOwner owner,
         CancellationToken cancellationToken = default)
@@ -69,7 +92,7 @@ internal sealed class EncryptionRequestService(
         await using var query = sessions.QuerySession();
         return await query.FindOpenInboxIdAsync(new MessageOwner(owner.CharacterId, owner.NetworkId), cancellationToken)
             is { } inboxId
-            ? await RequestAsync(owner, EncryptedItemKind.Inbox, itemId: null, inboxId, cancellationToken)
+            ? await RequestAsync(new EncryptionTarget(owner, EncryptedItemKind.Inbox, InboxId: inboxId), cancellationToken)
             : Failure<EncryptionRequest>(EncryptionOutcome.NoInbox);
     }
 
@@ -141,16 +164,18 @@ internal sealed class EncryptionRequestService(
     }
 
     /// <summary>A code already taken, live or not, is replaced by a new one.</summary>
-    private async Task<EncryptionResult<EncryptionRequest>> RequestAsync(EncryptionOwner owner, EncryptedItemKind itemKind,
-        Guid? itemId, Guid? inboxId, CancellationToken cancellationToken)
+    private async Task<EncryptionResult<EncryptionRequest>> RequestAsync(EncryptionTarget target,
+        CancellationToken cancellationToken)
     {
+        var owner = target.Owner;
         for (var attempt = 0; attempt < Attempts; attempt++)
         {
             var id = Guid.NewGuid();
             var now = timeProvider.GetUtcNow();
             await using var session = sessions.OpenSession(owner.CharacterId.ToString("D"));
             session.Events.StartStream<EncryptionRequestDocument>(id, new EncryptionRequested(id, Codes.Create(),
-                owner.CharacterId, owner.NetworkId, owner.SessionId, itemKind, itemId, inboxId,
+                owner.CharacterId, owner.NetworkId, owner.SessionId, target.ItemKind, target.ItemId,
+                target.InboxId, target.DestinationFolderId,
                 now + EncryptionRules.RequestLifetime, now));
             try
             {
@@ -187,19 +212,32 @@ internal sealed class EncryptionRequestService(
             return Failure<OpenedEncryptionRequest>(EncryptionOutcome.NoLongerValid);
         }
 
-        var lifetime = EncryptionRules.OpenedRequestLifetime(settings, highestLevel);
-        if (lifetime > request.HelperLifetimes.GetValueOrDefault(helper.CharacterId))
+        var opening = request.Openings.GetValueOrDefault(helper.CharacterId);
+        if ((opening?.Game ?? await session.LoadGameAsync(request, settings, cancellationToken)) is not { } game)
+        {
+            return Failure<OpenedEncryptionRequest>(EncryptionOutcome.NoLongerValid);
+        }
+
+        var choices = game.Choices(EncryptionRules.MinimumLevel, highestLevel);
+        if (choices.Count == 0)
+        {
+            return new EncryptionResult<OpenedEncryptionRequest>(EncryptionOutcome.LevelTooLow, null, game.OnlyLevel);
+        }
+
+        var lifetime = EncryptionRules.OpenedRequestLifetime(game.Settings, choices.Max(choice => choice.Seconds));
+        if (opening is null || lifetime > opening.Lifetime)
         {
             var now = timeProvider.GetUtcNow();
             var enoughUntil = now + lifetime;
             var expiresAt = enoughUntil > request.ExpiresAtUtc ? enoughUntil : request.ExpiresAtUtc;
-            stream.AppendOne(new EncryptionRequestOpened(request.Id, helper.CharacterId, lifetime, expiresAt, now));
+            stream.AppendOne(new EncryptionRequestOpened(request.Id, helper.CharacterId, game, lifetime, expiresAt, now));
             await session.SaveChangesAsync(cancellationToken);
         }
 
-        return Success(new OpenedEncryptionRequest(request.Id, request.ItemKind,
-            await OwnerInboxNameAsync(request, cancellationToken), highestLevel,
-            settings.MaxKeystrokesPerSecond, settings.EncryptionSecondsPerLevel));
+        return Success(new OpenedEncryptionRequest(request.Id,
+            NameBasedIds.Create(request.Id, helper.CharacterId.ToString("D")), request.ItemKind,
+            await OwnerInboxNameAsync(request, cancellationToken), game.OnlyLevel is not null, choices,
+            game.Settings.MaxKeystrokesPerSecond));
     }
 
     /// <returns><see langword="null"/> when another change was saved first and nothing was written.</returns>
@@ -226,14 +264,14 @@ internal sealed class EncryptionRequestService(
                 ?? Failure<EncryptionApproval>(EncryptionOutcome.NoLongerValid);
         }
 
-        if (level < EncryptionRules.MinimumLevel || level > highestLevel)
+        var now = timeProvider.GetUtcNow();
+        if (LevelRefusal(current.Openings.GetValueOrDefault(helper.CharacterId), level, highestLevel, now) is { } refusal)
         {
-            return Failure<EncryptionApproval>(EncryptionOutcome.LevelNotAllowed);
+            return Failure<EncryptionApproval>(refusal);
         }
 
-        var now = timeProvider.GetUtcNow();
         stream.AppendOne(new EncryptionRequestApproved(encryptionRequestId, helper.CharacterId, current.OwnerCharacterId,
-            level, now + EncryptionRules.RequestLifetime, now));
+            level, now + EncryptionRules.ApprovedLifetime, now));
         requests.SaveResult(session, request, new SavedClientRequest(encryptionRequestId, RecordVersion: 1));
         try
         {
@@ -245,6 +283,41 @@ internal sealed class EncryptionRequestService(
         {
             return null;
         }
+    }
+
+    /// <returns>Why the level cannot be given now, or <see langword="null"/> when it can.</returns>
+    private static EncryptionOutcome? LevelRefusal(StoredEncryptionOpening? opening, int level, int highestLevel,
+        DateTimeOffset now)
+    {
+        if (level < EncryptionRules.MinimumLevel || level > highestLevel || (opening?.Game.OnlyLevel ?? level) != level)
+        {
+            return EncryptionOutcome.LevelNotAllowed;
+        }
+
+        return opening is null || (now - opening.OpenedAtUtc).TotalSeconds < opening.Game.Seconds(level)
+            ? EncryptionOutcome.TooEarly
+            : null;
+    }
+
+    /// <returns>Why the move cannot be asked for, or <see langword="null"/> when it can.</returns>
+    private static EncryptionOutcome? MoveRefusal(StorageDocument? storage, EncryptedItemKind itemKind, Guid itemId,
+        Guid destinationFolderId)
+    {
+        if (StorageTrees.VersionOf(storage, itemKind, itemId) is null)
+        {
+            return EncryptionOutcome.NotFound;
+        }
+
+        var nodes = StorageTrees.CurrentNodes(storage);
+        var moved = nodes.Single(node => node.Id == itemId) with { ParentId = destinationFolderId };
+        return ContentTree.CheckPlacement(nodes, moved) switch
+        {
+            ContentTreeProblem.None => StorageTrees.NeedsEncryptionToMove(storage!, itemId, destinationFolderId)
+                ? null
+                : EncryptionOutcome.NotNeeded,
+            ContentTreeProblem.NameAlreadyUsed => EncryptionOutcome.NameUsedInFolder,
+            _ => EncryptionOutcome.NotFound
+        };
     }
 
     /// <returns>The answer to a client request id already saved, or <see langword="null"/> for a new one.</returns>
@@ -294,6 +367,7 @@ internal sealed class EncryptionRequestService(
             state,
             isLive ? (int)Math.Ceiling((request.ExpiresAtUtc - now).TotalSeconds) : 0,
             request.Level,
+            request.Openings.Count > 0,
             state == EncryptionRequestState.Open
                 && await OwnLevelAsync(request.OwnerCharacterId, cancellationToken) is not null,
             state == EncryptionRequestState.Approved
@@ -321,8 +395,23 @@ internal sealed class EncryptionRequestService(
 
         var storage = await LoadStorageAsync(query, request.OwnerCharacterId, request.NetworkId, cancellationToken);
         return StorageTrees.VersionOf(storage, request.ItemKind, itemId) is { } version
-            ? StorageTrees.CompareEncryption(storage!, itemId, version, level)
+            ? CompareLevels(storage!, request, itemId, version, level)
             : null;
+    }
+
+    /// <returns>For a move, the levels of the item before and after it; <see langword="null"/> when its folder is gone.</returns>
+    private static EncryptionComparison? CompareLevels(StorageDocument storage, EncryptionRequestDocument request,
+        Guid itemId, long version, int level)
+    {
+        if (request.DestinationFolderId is not { } folderId)
+        {
+            return StorageTrees.CompareEncryption(storage, itemId, version, level);
+        }
+
+        return StorageTrees.CurrentFolder(storage, folderId) is null
+            ? null
+            : new EncryptionComparison(version, StorageTrees.EffectiveLevels(storage)[itemId],
+                StorageTrees.EffectiveLevelWith(storage, itemId, node => node with { ParentId = folderId }));
     }
 
     private Task<int?> OwnLevelAsync(Guid characterId, CancellationToken cancellationToken) =>

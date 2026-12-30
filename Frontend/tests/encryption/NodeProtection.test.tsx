@@ -1,5 +1,6 @@
 import { act, cleanup, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { encryptionCheckIntervalMs } from '../../src/encryption/useEncryptionRequest';
 import { receivedMessage } from '../../stories/fakeApi/fakeMailbox';
 import { sampleFile, sampleFolder } from '../../stories/fakeApi/fakeStorage';
 import {
@@ -127,6 +128,59 @@ describe('Protection of the inbox and the Storage (SPEC-69)', () => {
       expect(await screen.findByRole('button', { name: 'Approve it myself' })).toBeTruthy();
     });
 
+    it('is in progress once a helper is at work and the pop-over is closed', async () => {
+      const { encryption } = await open(path);
+      await press(encrypt);
+      await screen.findByText('K7M2Q1');
+      encryption.startLast();
+      await press('Close');
+
+      expect(await screen.findByRole('button', { name: `Continue: ${name}` })).toBeTruthy();
+    });
+
+    describe('when a helped encryption is over while the pop-over is closed', () => {
+      const ranOut = 'This encryption ran out before it was confirmed. Nothing was saved.';
+
+      async function endWhileClosed(state: 'expired' | 'cancelled') {
+        const { encryption } = await open(path);
+        await press(encrypt);
+        await screen.findByText('K7M2Q1');
+        encryption.startLast();
+        await press('Close');
+        await screen.findByRole('button', { name: `Continue: ${name}` });
+        encryption.endLast(state);
+        await settle(encryptionCheckIntervalMs);
+        await screen.findByRole('button', { name: encrypt });
+      }
+
+      it('says that it ran out', async () => {
+        await endWhileClosed('expired');
+
+        expect(screen.getByText(ranOut)).toBeTruthy();
+      });
+
+      it('says nothing when it was ended on purpose in another tab', async () => {
+        await endWhileClosed('cancelled');
+
+        expect(screen.queryByText(ranOut)).toBeNull();
+      });
+
+      it('says it until the player closes the notice', async () => {
+        await endWhileClosed('expired');
+        await press(`Close: ${name}`);
+
+        expect(screen.queryByText(ranOut)).toBeNull();
+      });
+
+      it('says it no more once the player encrypts again', async () => {
+        await endWhileClosed('expired');
+        await press(encrypt);
+        await screen.findByText('K7M2Q2');
+
+        expect(screen.queryByText(ranOut)).toBeNull();
+      });
+    });
+
     it('says when the level goes down', async () => {
       await open(path, { ...at(3), encryption: { helperLevel: 1 } });
       await press(encrypt);
@@ -216,7 +270,10 @@ describe('Protection of the inbox and the Storage (SPEC-69)', () => {
     it('keeps the files in view when reading them again fails', async () => {
       const world = await open(storagePagePath, { files: [sampleFile()] });
       await screen.findByText('Memo');
-      world.storage.interrupt('GET', { status: 503, code: 'errors.requestFailed' });
+      // The first signal of the connection may still come and have the page read once more.
+      world.storage
+        .interrupt('GET', { status: 503, code: 'errors.requestFailed' })
+        .interrupt('GET', { status: 503, code: 'errors.requestFailed' });
       act(() => world.live.signalStorageChanged());
       await screen.findByRole('button', { name: 'Retry' });
 

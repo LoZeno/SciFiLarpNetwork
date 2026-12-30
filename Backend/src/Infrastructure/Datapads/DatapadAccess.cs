@@ -1,4 +1,6 @@
 using SciFiLarpNetwork.Backend.Domain.ContentTrees;
+using SciFiLarpNetwork.Backend.Domain.Encryption;
+using SciFiLarpNetwork.Backend.Domain.Hacking;
 using SciFiLarpNetwork.Backend.Domain.Identifiers;
 using SciFiLarpNetwork.Backend.Infrastructure.Datapads.DatapadDocuments;
 
@@ -44,6 +46,51 @@ internal sealed class DatapadAccess(Guid characterId, DatapadDocument datapad, D
             is not { IsOpen: true };
 
     public bool IsDecoded(Guid fileId) => recorded?.DecodedFileIds.Contains(fileId) == true;
+
+    /// <summary>
+    /// What an encryption of the open item covers. Something locked counts as one item at level 0, so the time tells neither its
+    /// level nor what is inside it (SPEC-73).
+    /// </summary>
+    public EncryptionScope ScopeOf(EncryptableDatapadItem item)
+    {
+        if (item.Kind == HackingTarget.DatapadFile)
+        {
+            return EncryptionScope.OneItem(item.EffectiveLevel);
+        }
+
+        var isWhole = item.Id == datapad.Id;
+        var levels = LevelsWithin(isWhole ? null : item.Id);
+        return isWhole
+            ? EncryptionScope.Whole(item.EffectiveLevel, levels)
+            : EncryptionScope.Folder(item.EffectiveLevel, levels);
+    }
+
+    private List<int> LevelsWithin(Guid? folderId)
+    {
+        var children = DatapadTrees.CurrentNodes(datapad).ToLookup(node => node.ParentId);
+        var levels = new List<int>();
+        var pending = new Queue<Guid?>([folderId]);
+        while (pending.TryDequeue(out var parentId))
+        {
+            foreach (var child in children[parentId])
+            {
+                if (Find(child.Id) is not { IsOpen: true } open)
+                {
+                    levels.Add(0);
+                }
+                else if (child.Kind == ContentNodeKind.Folder)
+                {
+                    pending.Enqueue(child.Id);
+                }
+                else
+                {
+                    levels.Add(open.EffectiveLevel);
+                }
+            }
+        }
+
+        return levels;
+    }
 
     /// <returns>The item and everything in it that is open to the character.</returns>
     public Guid[] OpenItemsWithin(Guid itemId)

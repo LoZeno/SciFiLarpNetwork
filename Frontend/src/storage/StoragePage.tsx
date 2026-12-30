@@ -44,7 +44,12 @@ export function StoragePage() {
 
 /** What is open in front of the tree. */
 type Front =
-  | { readonly show: 'file'; readonly href: string }
+  | {
+      readonly show: 'file';
+      readonly href: string;
+      /** Where a new file was to go; one that an encrypted folder did not take is at the top. */
+      readonly intendedFolderId?: string | null;
+    }
   | { readonly show: 'folder'; readonly folderId: string }
   | {
       readonly show: 'new';
@@ -171,6 +176,7 @@ function OpenStorage({
             {...levels}
             key={openings.current}
             href={opened.href}
+            intendedFolderId={opened.intendedFolderId ?? null}
             destinations={destinations(storage.folders, topName, locale)}
             requestPreview={(fileId) => (body) =>
               previewBody(client, storage.preview, fileId, body)
@@ -218,7 +224,7 @@ function OpenStorage({
               }
               reveal(storage, parentFolderId);
               if (opened.item === 'file') {
-                openInFront({ show: 'file', href: saved.href });
+                openInFront({ show: 'file', href: saved.href, intendedFolderId: parentFolderId });
                 refresh();
               } else {
                 closeFront();

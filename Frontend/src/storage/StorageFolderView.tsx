@@ -9,7 +9,14 @@ import { usePanelResize } from '../hud/usePanelResize';
 import { useLocale } from '../i18n/LocaleProvider';
 import type { Storage, StorageFolder } from './storage';
 import { alreadyRemoved, existingItem } from './storageCommands';
-import { StorageEncryption } from './StorageEncryption';
+import {
+  encryptInPlace,
+  StorageEncryption,
+  useEncryptedNotice,
+  useStorageEncryption,
+  type EncryptedStorageItem,
+  type StorageEncryptionPurpose,
+} from './StorageEncryption';
 import { StorageItemForm } from './StorageItemForm';
 import { StorageMoveForm } from './StorageMoveForm';
 import { StorageRemoval } from './StorageRemoval';
@@ -51,8 +58,9 @@ export function StorageFolderView({
   const { t } = useLocale();
   const [mode, setMode] = useState<Mode>('details');
   const [confirming, setConfirming] = useState(false);
-  const [encrypting, setEncrypting] = useState(false);
-  const [savedLevel, setSavedLevel] = useState<number | null>(null);
+  const [encrypting, setEncrypting] = useState<StorageEncryptionPurpose | null>(null);
+  const [encrypted, setEncrypted] = useState<EncryptedStorageItem | null>(null);
+  const encryptedNotice = useEncryptedNotice();
   const [savedVersion, setSavedVersion] = useState(0);
   const { box, rememberHeight } = usePanelResize(mode !== 'details');
   const target = existingItem(
@@ -61,12 +69,13 @@ export function StorageFolderView({
     Math.max(folder.version, savedVersion),
     folder.actions,
   );
+  const { kept } = useStorageEncryption(target);
 
   function show(next: Mode) {
     rememberHeight();
     setConfirming(false);
-    setEncrypting(false);
-    setSavedLevel(null);
+    setEncrypting(null);
+    setEncrypted(null);
     setMode(next);
   }
 
@@ -108,6 +117,10 @@ export function StorageFolderView({
           readStorage={readStorage}
           isLostAccess={isLostAccess}
           onMoved={changed}
+          onEncrypt={(destination) => {
+            show('details');
+            setEncrypting({ destination });
+          }}
           onRemoved={onRemoved}
           onReload={reload}
           onCancel={() => show('details')}
@@ -116,9 +129,9 @@ export function StorageFolderView({
       {mode === 'details' && (
         <TitledPanel title={folder.name} className="storage-panel">
           <EncryptionMark level={folder.encryptionLevel} />
-          {savedLevel !== null && (
-            <SuccessNotice key={savedVersion} onClose={() => setSavedLevel(null)}>
-              <p>{t('encryption.saved').replace('{0}', String(savedLevel))}</p>
+          {encrypted !== null && (
+            <SuccessNotice key={savedVersion} onClose={() => setEncrypted(null)}>
+              <p>{encryptedNotice(encrypted)}</p>
             </SuccessNotice>
           )}
           <div className="form-buttons">
@@ -126,7 +139,11 @@ export function StorageFolderView({
               {t('storage.renameFolder')}
             </HudButton>
             <HudButton onClick={() => show('move')}>{t('storage.moveFolder')}</HudButton>
-            <HudButton onClick={() => setEncrypting(true)}>{t('encryption.encrypt')}</HudButton>
+            {kept === null && (
+              <HudButton onClick={() => setEncrypting(encryptInPlace)}>
+                {t('encryption.encrypt')}
+              </HudButton>
+            )}
             <HudButton onClick={() => setConfirming(true)}>{t('storage.removeFolder')}</HudButton>
             <HudButton onClick={onClose}>{t('common.close')}</HudButton>
           </div>
@@ -141,16 +158,17 @@ export function StorageFolderView({
             onCancel={() => setConfirming(false)}
           />
           <StorageEncryption
-            open={encrypting}
+            purpose={encrypting}
             target={target}
             name={folder.name}
             requests={requests}
             isLostAccess={isLostAccess}
-            onEncrypted={(version, level) => {
-              changed(version);
-              setSavedLevel(level);
+            onContinue={setEncrypting}
+            onEncrypted={(saved) => {
+              changed(saved.version);
+              setEncrypted(saved);
             }}
-            onClose={(isOutdated) => (isOutdated ? reload() : setEncrypting(false))}
+            onClose={(isOutdated) => (isOutdated ? reload() : setEncrypting(null))}
           />
         </TitledPanel>
       )}

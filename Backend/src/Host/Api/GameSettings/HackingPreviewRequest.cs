@@ -14,10 +14,15 @@ public sealed record HackingPreviewRequest(
     [property: JsonRequired] int DurationSecondsPerLevel,
     [property: JsonRequired] int CooldownSecondsPerDifficulty,
     [property: JsonRequired] int EncryptionSecondsPerLevel,
+    [property: JsonRequired] int EncryptionGroupPercent,
+    [property: JsonRequired] bool LimitsEncryptionTime,
+    [property: JsonRequired] int LongestEncryptionMinutes,
+    [property: JsonRequired] int EncryptionMinimumItems,
     [property: JsonRequired] bool ShowLevelsToHackers)
 {
     public HackingSettings ToValues() =>
         new(PenaltyCharacterCount, MaxKeystrokesPerSecond, RequiredHitsBase, RequiredHitsPerDifficulty,
             DurationBaseSeconds, DurationSecondsPerLevel, CooldownSecondsPerDifficulty, EncryptionSecondsPerLevel,
+            EncryptionGroupPercent, LimitsEncryptionTime, LongestEncryptionMinutes, EncryptionMinimumItems,
             ShowLevelsToHackers);
 }

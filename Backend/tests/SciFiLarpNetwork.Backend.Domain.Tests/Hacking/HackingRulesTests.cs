@@ -70,25 +70,6 @@ public sealed class HackingRulesTests
         Assert.Equal(0, HackingRules.CooldownSeconds(
             HackingSettings.Default with { CooldownSecondsPerDifficulty = 0 }, 4));
 
-    [Theory]
-    [InlineData(1, 90)]
-    [InlineData(2, 180)]
-    [InlineData(3, 270)]
-    [InlineData(4, 360)]
-    [InlineData(int.MaxValue, 193273528230)]
-    public void EncryptionKeysFollowTheLevel(int level, long keys) =>
-        Assert.Equal(keys, HackingRules.EncryptionKeys(HackingSettings.Default, level));
-
-    [Fact]
-    public void EncryptionAsksForAtLeastOneKey() =>
-        Assert.Equal(1, HackingRules.EncryptionKeys(HackingSettings.Default with { EncryptionSecondsPerLevel = 0 }, 4));
-
-    [Theory]
-    [InlineData(1, 30)]
-    [InlineData(4, 120)]
-    public void ShortestEncryptionFollowsTheLevel(int level, long seconds) =>
-        Assert.Equal(seconds, HackingRules.ShortestEncryptionSeconds(HackingSettings.Default, level));
-
     [Fact]
     public void PlugAddsItsLevelsToTheHackingLevel() => Assert.Equal(2.5m, HackingRules.EffectiveLevel(2, 0.5m));
 

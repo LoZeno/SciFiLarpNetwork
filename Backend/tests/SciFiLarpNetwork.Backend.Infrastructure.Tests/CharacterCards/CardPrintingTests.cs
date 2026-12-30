@@ -62,13 +62,14 @@ public sealed class CardPrintingTests
 
     private static string WorkFolderRecord(string folder) => Path.Combine(folder, "work-folder.txt");
 
-    // The fake Typst records the folder it runs in, which is the renderer's work folder, then hangs.
+    // The fake Typst records the folder it runs in, which is the renderer's work folder, then hangs. On Windows its ping
+    // runs elsewhere: the renderer waits for Typst only, and a ping still ending would keep the work folder in use.
     private static string SlowTypst(string folder)
     {
         if (OperatingSystem.IsWindows())
         {
             var batch = Path.Combine(folder, "typst.cmd");
-            File.WriteAllText(batch, $"@echo %CD%>\"{WorkFolderRecord(folder)}\"\r\n@ping -n 60 127.0.0.1 >nul\r\n");
+            File.WriteAllText(batch, $"@echo %CD%>\"{WorkFolderRecord(folder)}\"\r\n@start /b /wait /d \"%SystemRoot%\" ping -n 60 127.0.0.1 >nul\r\n");
             return batch;
         }
 

@@ -201,6 +201,10 @@ public sealed class ApiErrorMessagesTests
         "errors.encryptionLevelNotAllowed",
         "errors.encryptionProofInvalid",
         "errors.encryptionLevelsChanged",
+        "errors.encryptionLevelTooLow",
+        "errors.encryptionTooEarly",
+        "errors.encryptionContentGrew",
+        "errors.encryptionNeeded",
         "errors.attachmentLevelsChanged",
         "errors.copyLessProtected"
     ];

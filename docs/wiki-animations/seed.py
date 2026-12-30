@@ -382,6 +382,7 @@ class Seed:
         change = {
             **saved["values"],
             "encryptionSecondsPerLevel": WORK_SECONDS,
+            "encryptionMinimumItems": 1,
             "requiredHitsBase": 1,
             "requiredHitsPerDifficulty": 0,
         }

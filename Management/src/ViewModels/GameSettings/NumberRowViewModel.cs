@@ -35,6 +35,8 @@ public sealed class NumberRowViewModel : ObservableViewModel, IGameSettingRow
 
     public string Label => _translate($"gameSettings.{Name}");
 
+    public string? Hint => GameSettingHints.Find(Name, _translate);
+
     public string DefaultText =>
         string.Format(CultureInfo.CurrentCulture, _translate("gameSettings.default"), Format(_default));
 
@@ -54,6 +56,7 @@ public sealed class NumberRowViewModel : ObservableViewModel, IGameSettingRow
             OnPropertyChanged();
             OnPropertyChanged(nameof(Error));
             OnPropertyChanged(nameof(HasError));
+            OnPropertyChanged(nameof(HelpText));
         }
     }
 
@@ -67,6 +70,9 @@ public sealed class NumberRowViewModel : ObservableViewModel, IGameSettingRow
 
     public bool HasError => Number is null;
 
+    /// <summary>What a screen reader says about the text box.</summary>
+    public string? HelpText => Error ?? Hint;
+
     private int? Number =>
         int.TryParse(Text.Trim(), NumberStyles.None, CultureInfo.InvariantCulture, out var number) && _limits.Allow(number)
             ? number
@@ -75,8 +81,10 @@ public sealed class NumberRowViewModel : ObservableViewModel, IGameSettingRow
     public void Relabel()
     {
         OnPropertyChanged(nameof(Label));
+        OnPropertyChanged(nameof(Hint));
         OnPropertyChanged(nameof(DefaultText));
         OnPropertyChanged(nameof(Error));
+        OnPropertyChanged(nameof(HelpText));
     }
 
     private static string Format(int number) => number.ToString(CultureInfo.InvariantCulture);

@@ -1,20 +1,30 @@
 import { useEffect, useRef, useState } from 'react';
 import { useLoad } from '../api/useLoad';
 import { useDeviceApiClient } from '../device/useDeviceApiClient';
+import { choiceOf, type EncryptionChoice, type EncryptionGame } from '../encryption/encryptionGame';
 import { EncryptionLevelField } from '../encryption/EncryptionLevelField';
 import { EncryptionMinigame } from '../encryption/EncryptionMinigame';
+import { levelBegun, playedSeconds } from '../encryption/savedProgress';
 import { LoadingSign } from '../hud/Crt';
 import { HudButton } from '../hud/HudButton';
+import { StatusMessage } from '../hud/StatusMessage';
 import { TitledPanel } from '../hud/TitledPanel';
 import { useLocale } from '../i18n/LocaleProvider';
 import { errorMessageKey, type MessageKey } from '../i18n/messages';
 import { LoadFailure } from '../networks/PlayerShell';
+import { errorCodeOf } from '../networks/useDeviceNetworks';
+import { unreadable } from '../identification/cardIdentification';
 import { changedOnAnotherDeviceCode } from '../storage/storage';
-import { encryptDatapadItem, loadEncryptionLevels, type OfferedLevels } from './datapadEncryption';
+import {
+  encryptDatapadItem,
+  loadEncryptionLevels,
+  startDatapadEncryption,
+  type OfferedLevels,
+} from './datapadEncryption';
 
 /**
- * Chooses the new level of a datapad, or of something in it, then plays the minigame that saves it (SPEC-67). The levels
- * and the pace are read once, so the game goes on with them when the settings change meanwhile.
+ * Chooses the new level of a datapad, or of something in it, then plays the minigame that saves it (SPEC-67). The server
+ * fixes the time when the game starts (SPEC-73). When the level or its time is not the one shown before, the player chooses again first.
  */
 export function DatapadEncryptionPanel({
   name,
@@ -34,7 +44,11 @@ export function DatapadEncryptionPanel({
   const client = useDeviceApiClient();
   const [attempt, setAttempt] = useState(0);
   const [chosenLevel, setChosenLevel] = useState<number | null>(null);
-  const [isStarted, setIsStarted] = useState(false);
+  const [game, setGame] = useState<EncryptionGame | null>(null);
+  const [starting, setStarting] = useState(false);
+  const [startFailure, setStartFailure] = useState<string | null>(null);
+  /** What the server answered to a start, when it is not what was shown before. */
+  const [revised, setRevised] = useState<OfferedLevels | null>(null);
   const load = useLoad(() => loadEncryptionLevels(client, levelsHref), attempt);
   const failedCode = load.state === 'failed' ? load.code : null;
   const onFailed = useRef((_code: string) => {});
@@ -50,9 +64,41 @@ export function DatapadEncryptionPanel({
     }
   }, [failedCode]);
 
-  const offered: OfferedLevels | null = load.state === 'loaded' ? load.value : null;
+  const offered: OfferedLevels | null = revised ?? (load.state === 'loaded' ? load.value : null);
   const encrypt = offered?.encrypt ?? null;
-  const level = chosenLevel ?? offered?.highestLevel ?? 0;
+  const choice =
+    offered === null ? null : choiceOf(offered.choices, chosenLevel ?? levelBegun(offered.gameId));
+
+  const played =
+    offered === null ? 0 : playedSeconds(offered.gameId, offered.maxKeystrokesPerSecond);
+
+  async function start(shown: EncryptionChoice, offer: NonNullable<OfferedLevels['encrypt']>) {
+    setStarting(true);
+    setStartFailure(null);
+    try {
+      const started = await startDatapadEncryption(client, offer, played);
+      const { gameId, choices, maxKeystrokesPerSecond } = started;
+      const startedChoice = choices.find((other) => other.level === shown.level);
+      if (gameId === null && choices.length > 0) {
+        throw unreadable();
+      }
+      if (gameId !== null && startedChoice?.seconds === shown.seconds) {
+        setGame({ gameId, choice: startedChoice, maxKeystrokesPerSecond });
+      } else {
+        setChosenLevel(startedChoice?.level ?? null);
+        setRevised(started);
+      }
+    } catch (error: unknown) {
+      const code = errorCodeOf(error);
+      if (isLostAccess(code)) {
+        return;
+      }
+      setStartFailure(code);
+      onChanged();
+    }
+    setStarting(false);
+  }
+
   return (
     <div className="front-panel">
       <TitledPanel
@@ -64,14 +110,26 @@ export function DatapadEncryptionPanel({
           <LoadFailure code={load.code} onRetry={() => setAttempt((count) => count + 1)} />
         )}
         {offered !== null && encrypt === null && <p>{t('computer.noHigherLevel')}</p>}
+        {startFailure !== null && (
+          <StatusMessage kind="error">
+            <p>{t(refusalText(startFailure))}</p>
+          </StatusMessage>
+        )}
+        {revised !== null && encrypt !== null && game === null && startFailure === null && (
+          <StatusMessage kind="warning">
+            <p>{t('computer.timesChanged')}</p>
+          </StatusMessage>
+        )}
         {offered !== null &&
           encrypt !== null &&
-          (isStarted ? (
+          choice !== null &&
+          (game !== null ? (
             <EncryptionMinigame
-              pace={offered.pace}
-              level={level}
+              game={game}
               sendingText="computer.savingLevel"
-              send={(requestId) => encryptDatapadItem(client, encrypt, requestId, level)}
+              send={(requestId) =>
+                encryptDatapadItem(client, encrypt, requestId, game.choice.level)
+              }
               refusalText={refusalText}
               isLostAccess={isLostAccess}
               onAnswered={onChanged}
@@ -79,19 +137,22 @@ export function DatapadEncryptionPanel({
           ) : (
             <EncryptionLevelField
               label="computer.newLevel"
-              lowestLevel={offered.lowestLevel}
-              highestLevel={offered.highestLevel}
-              pace={offered.pace}
-              level={level}
+              choices={offered.choices}
+              level={choice.level}
               onChange={setChosenLevel}
             />
           ))}
         <div className="form-buttons">
-          {encrypt !== null && !isStarted && (
-            <HudButton variant="main" onClick={() => setIsStarted(true)}>
+          {encrypt !== null && choice !== null && game === null && (
+            <HudButton
+              variant="main"
+              disabled={starting}
+              onClick={() => void start(choice, encrypt)}
+            >
               {t('computer.start')}
             </HudButton>
           )}
+          {starting && <LoadingSign />}
           <HudButton onClick={onClose}>{t('common.close')}</HudButton>
         </div>
       </TitledPanel>
@@ -99,7 +160,17 @@ export function DatapadEncryptionPanel({
   );
 }
 
-/** The usual text for a changed item speaks of typed text and of **Reload**, and this panel has neither. */
+/**
+ * The usual text for a changed item speaks of typed text and of **Reload**, and the one for more contents of asking a helper
+ * again. This panel has none of them.
+ */
 function refusalText(code: string): MessageKey {
-  return code === changedOnAnotherDeviceCode ? 'computer.changedMeanwhile' : errorMessageKey(code);
+  switch (code) {
+    case changedOnAnotherDeviceCode:
+      return 'computer.changedMeanwhile';
+    case 'errors.encryptionContentGrew':
+      return 'computer.contentGrew';
+    default:
+      return errorMessageKey(code);
+  }
 }

@@ -1,6 +1,6 @@
 import { sortedFoldersIn } from '../content/contentTree';
 import type { LevelChange } from '../encryption/encryptionRequest';
-import type { Storage, StorageFolder } from './storage';
+import type { Storage, StorageFileSummary, StorageFolder } from './storage';
 
 /** A folder a folder or file can go into; `null` is the top of the Storage. */
 export interface StorageDestination {
@@ -71,6 +71,39 @@ export function levelsOfMove(
     levelBefore: effectiveLevel(folders, item, protectionLevel),
     levelAfter: effectiveLevel(folders, { ...item, parentFolderId }, protectionLevel),
   };
+}
+
+/**
+ * The level of the encrypted folder a move leads into, when a file gains a level by it: then the encryption game has to be
+ * played first (SPEC-73). `null` when the move needs none.
+ */
+export function levelToEnter(
+  {
+    folders,
+    files,
+    protectionLevel,
+  }: Pick<Storage, 'folders' | 'protectionLevel'> & {
+    readonly files: readonly Pick<
+      StorageFileSummary,
+      'fileId' | 'parentFolderId' | 'encryptionLevel'
+    >[];
+  },
+  { item, itemId }: { readonly item: 'file' | 'folder'; readonly itemId: string },
+  destinationFolderId: string | null,
+): number | null {
+  const level = effectiveLevel(
+    folders,
+    { parentFolderId: destinationFolderId, encryptionLevel: 0 },
+    protectionLevel,
+  );
+  const gains = files.some(
+    (file) =>
+      (item === 'file'
+        ? file.fileId === itemId
+        : foldersAbove(folders, file.parentFolderId).includes(itemId)) &&
+      effectiveLevel(folders, file, protectionLevel) < level,
+  );
+  return gains ? level : null;
 }
 
 /** The folders that hold `folderId`, from the top down, so they can be opened to show it. */

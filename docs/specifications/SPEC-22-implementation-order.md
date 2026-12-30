@@ -168,24 +168,25 @@ After the identification wait, the rows deliver the configurable hacking rules w
 |  99 |  [x]   | [SPEC-68 Network breach](SPEC-68-network-breach.md) | Give networks a protection level, and breach a network from its own sign-in screen, with the breach's length, ends and secrecy rules. |
 | 100 |  [x]   | [SPEC-69 Inbox and Storage protection](SPEC-69-inbox-and-storage-protection.md) | Give each inbox and each Storage its own protection level, set by cybersecurity characters or game masters. |
 | 101 |  [x]   | [WEBFORM-16 Inboxes and Storages of a breached network](legacy-features/webforms/WEBFORM-16-network-account-list.md) | List the inboxes and Storages of a breached network and open them, with a challenge for protected ones. Merges WEBFORM-13 and WEBFORM-09. |
-| 102 |  [ ]   | [WEBFORM-11 Files on a breached network](legacy-features/webforms/WEBFORM-11-hacked-files.md) | Browse an opened Storage, hack its higher-level folders and files, and copy files to a datapad. |
-| 103 |  [ ]   | [WEBFORM-12 Messages on a breached network](legacy-features/webforms/WEBFORM-12-hacked-inbox.md) | Read an opened inbox, received and sent, hack its higher-level and hidden messages, and copy messages to a datapad. Merges WEBFORM-15. |
-| 104 |  [ ]   | [WEBFORM-14 News on a breached network](legacy-features/webforms/WEBFORM-14-hacked-news.md) | Read the news of a breached network and change a story after a challenge; game masters see the change and can restore it. |
-| 105 |  [ ]   | [SPEC-70 Breach alerts and tracking](SPEC-70-breach-alerts-and-tracking.md) | Alert a network's cybersecurity characters by chance while a breach lasts, and let them track what was breached. |
-| 106 |  [ ]   | [SPEC-56 Planting fake news](SPEC-56-planting-fake-news.md) | Let high-level hackers plant fake stories under a made-up byline in a breached network. |
-| 107 |  [ ]   | [SPEC-71 Flagging fake news](SPEC-71-flagging-fake-news.md) | Let cybersecurity characters flag planted stories as fake for every reader. |
-| 108 |  [ ]   | [SPEC-50 Remote hacking through bridges](SPEC-50-remote-hacking-bridges.md) | Let hackers with Gives Remote Hacking breach a second network from the Computer screen through a device registered for both, with a playtested remote difficulty bonus. |
+| 102 |  [x]   | [SPEC-73 Encryption effort](SPEC-73-encryption-effort.md) | Make the time of an encryption grow with what it protects, ask for a new game when files enter an encrypted folder, let long games be continued, and count fast typing at the full cap. |
+| 103 |  [ ]   | [WEBFORM-11 Files on a breached network](legacy-features/webforms/WEBFORM-11-hacked-files.md) | Browse an opened Storage, hack its higher-level folders and files, and copy files to a datapad. |
+| 104 |  [ ]   | [WEBFORM-12 Messages on a breached network](legacy-features/webforms/WEBFORM-12-hacked-inbox.md) | Read an opened inbox, received and sent, hack its higher-level and hidden messages, and copy messages to a datapad. Merges WEBFORM-15. |
+| 105 |  [ ]   | [WEBFORM-14 News on a breached network](legacy-features/webforms/WEBFORM-14-hacked-news.md) | Read the news of a breached network and change a story after a challenge; game masters see the change and can restore it. |
+| 106 |  [ ]   | [SPEC-70 Breach alerts and tracking](SPEC-70-breach-alerts-and-tracking.md) | Alert a network's cybersecurity characters by chance while a breach lasts, and let them track what was breached. |
+| 107 |  [ ]   | [SPEC-56 Planting fake news](SPEC-56-planting-fake-news.md) | Let high-level hackers plant fake stories under a made-up byline in a breached network. |
+| 108 |  [ ]   | [SPEC-71 Flagging fake news](SPEC-71-flagging-fake-news.md) | Let cybersecurity characters flag planted stories as fake for every reader. |
+| 109 |  [ ]   | [SPEC-50 Remote hacking through bridges](SPEC-50-remote-hacking-bridges.md) | Let hackers with Gives Remote Hacking breach a second network from the Computer screen through a device registered for both, with a playtested remote difficulty bonus. |
 
 ### Phase H — deployment, release packaging, and operator documentation
 
 |   # | Status | Specification                                                                       | Implementation gate                                                                                                                |
 | --: | :----: | ----------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
-| 109 |  [ ]   | [SPEC-18 Self-hosted deployment](SPEC-18-self-hosted-deployment.md)                 | Deliver a complete locally hosted stack for a normal computer and isolated venue LAN.                                              |
-| 110 |  [ ]   | [SPEC-23 HTTPS certificates for self-hosted and venue deployments](SPEC-23-venue-https-certificates.md) | Provide automated Let's Encrypt and `step-ca` certificate provisioning and renewal options for secure venue hosting. |
-| 111 |  [ ]   | [SPEC-19 Container-based hosting](SPEC-19-container-deployment.md)                  | Add optional redistributable containers/deployment artifacts without replacing self-hosting.                                       |
-| 112 |  [ ]   | [SPEC-59 Licences of shipped packages](SPEC-59-licences-of-shipped-packages.md) | Ship the licence texts of every package in a release, made from the restored packages, with a build that fails when one is missing. |
-| 113 |  [ ]   | [SPEC-16 Cross-platform CI builds and packaging](SPEC-16-ci-build-and-packaging.md) | Build, test, smoke-test, and package the final components/database setup across the verified matrix, including offline validation and end-to-end verification of API discovery, navigation, and a representative action. |
-| 114 |  [ ]   | [SPEC-17 Configuration documentation in README](SPEC-17-configuration-readme.md)    | Finish and verify operator instructions for every component, platform, language, and hosting mode.                                 |
+| 110 |  [ ]   | [SPEC-18 Self-hosted deployment](SPEC-18-self-hosted-deployment.md)                 | Deliver a complete locally hosted stack for a normal computer and isolated venue LAN.                                              |
+| 111 |  [ ]   | [SPEC-23 HTTPS certificates for self-hosted and venue deployments](SPEC-23-venue-https-certificates.md) | Provide automated Let's Encrypt and `step-ca` certificate provisioning and renewal options for secure venue hosting. |
+| 112 |  [ ]   | [SPEC-19 Container-based hosting](SPEC-19-container-deployment.md)                  | Add optional redistributable containers/deployment artifacts without replacing self-hosting.                                       |
+| 113 |  [ ]   | [SPEC-59 Licences of shipped packages](SPEC-59-licences-of-shipped-packages.md) | Ship the licence texts of every package in a release, made from the restored packages, with a build that fails when one is missing. |
+| 114 |  [ ]   | [SPEC-16 Cross-platform CI builds and packaging](SPEC-16-ci-build-and-packaging.md) | Build, test, smoke-test, and package the final components/database setup across the verified matrix, including offline validation and end-to-end verification of API discovery, navigation, and a representative action. |
+| 115 |  [ ]   | [SPEC-17 Configuration documentation in README](SPEC-17-configuration-readme.md)    | Finish and verify operator instructions for every component, platform, language, and hosting mode.                                 |
 
 ## Continuous requirements (not separate queue entries)
 
@@ -193,7 +194,7 @@ After the identification wait, the rows deliver the configurable hacking rules w
 - Maintain English-default and English/Italian localization (SPEC-20), closed-intranet operation (SPEC-21), supported platform claims (SPEC-07), and event-sourcing rules (SPEC-08/SPEC-09) throughout every phase.
 - Before the installer row (SPEC-18), a change to stored events may require recreating development databases instead of upcasting, under the SPEC-08 pre-release rule.
 - Keep `docs/architecture/domain-language-and-scope.md` in mind for every implementation: preserve its canonical vocabulary, generic/configurable product identity, initial scope, and explicit omissions. If a selected feature spec conflicts with it or appears to require an omitted capability, stop and resolve the conflict before implementing.
-- Update CI incrementally as projects/features are introduced; row 113 is the final cross-component packaging, release-matrix, and offline-validation completion gate, not permission to defer basic builds or tests.
+- Update CI incrementally as projects/features are introduced; row 114 is the final cross-component packaging, release-matrix, and offline-validation completion gate, not permission to defer basic builds or tests.
 - Keep the manager and Web Forms features as generic product workflows. Legacy file names and route names in this roadmap identify source behavior only; they are not required product branding or architecture.
 
 ## Future work

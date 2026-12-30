@@ -36,6 +36,8 @@ const preview: Preview = {
   parameters: { layout: 'fullscreen' },
   decorators: [withPlayerStory],
   async beforeEach({ parameters }) {
+    // Stories share the browser, and what one game left there would go on in the next story.
+    window.localStorage.clear();
     (await fakeBackend()).resetHandlers(
       ...fakeApiHandlers(scenarioOf(parameters), currentStoryTheme),
     );

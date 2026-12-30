@@ -26,6 +26,8 @@ internal sealed class DatapadEncryptionTestData(AdministratorAuthenticationFacto
     public Task<HackableDatapad> DatapadAsync(int difficulty = 0, int folderLevel = 0, int fileLevel = 0) =>
         Hacking.DatapadAsync(difficulty, folderLevel, fileLevel, isReadWrite: true);
 
+    public Task AddFilesAsync(HackableDatapad datapad, int count) => Hacking.AddFilesAsync(datapad, count);
+
     public Task<HttpResponseMessage> OpenAsync(SignedInCharacter character) =>
         Hacking.Characters.SendAsync(character, HttpMethod.Post, EncryptionPath,
             new { accessCode = DatapadReaderTestData.Code });
@@ -43,8 +45,21 @@ internal sealed class DatapadEncryptionTestData(AdministratorAuthenticationFacto
     public async Task<HttpResponseMessage> GetLevelsAsync(SignedInCharacter character, Guid itemId) =>
         await Hacking.Characters.SendAsync(character, HttpMethod.Get, $"{await ItemPathAsync(character, itemId)}/levels");
 
-    /// <summary>The levels offered now, with the version an encryption must be based on.</summary>
+    /// <summary>The levels offered now, with the version an encryption must be based on. Their game starts.</summary>
     public async Task<OfferedLevels> LevelsAsync(SignedInCharacter character, Guid itemId)
+    {
+        var offered = await ShownLevelsAsync(character, itemId);
+        if (offered.Version is { } version)
+        {
+            using var started = await StartAsync(character, offered.Path, version);
+            Assert.Equal(HttpStatusCode.OK, started.StatusCode);
+        }
+
+        return offered;
+    }
+
+    /// <summary>The same without starting the game.</summary>
+    public async Task<OfferedLevels> ShownLevelsAsync(SignedInCharacter character, Guid itemId)
     {
         var path = await ItemPathAsync(character, itemId);
         using var response = await Hacking.Characters.SendAsync(character, HttpMethod.Get, $"{path}/levels");
@@ -54,11 +69,28 @@ internal sealed class DatapadEncryptionTestData(AdministratorAuthenticationFacto
             ? actions[0].GetProperty("fields").EnumerateArray()
                 .Single(field => field.GetProperty("name").GetString() == "version").GetProperty("value").GetInt64()
             : (long?)null;
-        return new OfferedLevels(path, document.Property("lowestLevel").GetInt32(),
-            document.Property("highestLevel").GetInt32(), version);
+        return new OfferedLevels(path, version, Choices(document));
     }
 
+    /// <param name="playedSeconds">How much of the game started before the player has played.</param>
+    public Task<HttpResponseMessage> StartAsync(SignedInCharacter character, string itemPath, long version,
+        int playedSeconds = 0) =>
+        Hacking.Characters.SendAsync(character, HttpMethod.Post, $"{itemPath}/encryption-start",
+            new { version, playedSeconds });
+
+    public static IReadOnlyDictionary<int, long> Choices(SirenDocument levels) =>
+        levels.Property("choices").EnumerateArray()
+            .ToDictionary(choice => choice.GetProperty("level").GetInt32(), choice => choice.GetProperty("seconds").GetInt64());
+
+    /// <summary>Plays the game for as long as it takes at least, and saves.</summary>
     public Task<HttpResponseMessage> SaveAsync(SignedInCharacter character, OfferedLevels offered, int level,
+        Guid? requestId = null)
+    {
+        factory.Clock.Advance(TimeSpan.FromSeconds(offered.Times.GetValueOrDefault(level)));
+        return SaveNowAsync(character, offered, level, requestId);
+    }
+
+    public Task<HttpResponseMessage> SaveNowAsync(SignedInCharacter character, OfferedLevels offered, int level,
         Guid? requestId = null) =>
         Hacking.Characters.SendAsync(character, HttpMethod.Post, $"{offered.Path}/encryption",
             new { requestId = requestId ?? Guid.NewGuid(), level, version = offered.Version ?? 1 });
@@ -71,4 +103,5 @@ internal sealed class DatapadEncryptionTestData(AdministratorAuthenticationFacto
 }
 
 /// <param name="Version"><see langword="null"/> when no level is left.</param>
-internal sealed record OfferedLevels(string Path, int Lowest, int Highest, long? Version);
+/// <param name="Times">The shortest time of each level.</param>
+internal sealed record OfferedLevels(string Path, long? Version, IReadOnlyDictionary<int, long> Times);

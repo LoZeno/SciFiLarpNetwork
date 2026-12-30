@@ -5,6 +5,7 @@ using SciFiLarpNetwork.Backend.Domain.Encryption;
 using SciFiLarpNetwork.Backend.Domain.Events.EncryptionEvents;
 using SciFiLarpNetwork.Backend.Domain.Events.StorageEvents;
 using SciFiLarpNetwork.Backend.Domain.Media;
+using SciFiLarpNetwork.Backend.Domain.Storages;
 using SciFiLarpNetwork.Backend.Infrastructure.Encryption;
 using SciFiLarpNetwork.Backend.Infrastructure.Media;
 using SciFiLarpNetwork.Backend.Infrastructure.ProtectionLevels;
@@ -44,8 +45,9 @@ internal sealed class StorageCommandService(
 
     public Task<StorageResult<SavedStorageItem>> MoveAsync(StorageOwner owner, StorageAction action, Guid requestId,
         Guid itemId, StorageItemMove move, CancellationToken cancellationToken = default) =>
-        changes.ChangeAsync(owner, MoveAction(action), requestId, new { itemId, move }, addsItem: false,
-            context => Task.FromResult(Move(context, action, itemId, move)), cancellationToken);
+        changes.ChangeAsync(owner, MoveAction(action), requestId,
+            new { itemId, move = move with { Proof = null }, move.Proof?.EncryptionRequestId }, addsItem: false,
+            context => MoveAsync(context, owner, action, itemId, move, cancellationToken), cancellationToken);
 
     public async Task<StorageResult<SavedStorageItem>> EncryptAsync(StorageOwner owner, StorageAction action, Guid requestId,
         Guid itemId, StorageItemEncryption encryption, CancellationToken cancellationToken = default)
@@ -128,10 +130,14 @@ internal sealed class StorageCommandService(
         }
 
         var fileId = Guid.NewGuid();
-        var title = file.Name!.Trim();
+        var isSavedAtTheTop = StorageTrees.IsEncryptedFolder(context.Storage, file.ParentFolderId);
+        var parentFolderId = isSavedAtTheTop ? null : file.ParentFolderId;
+        var title = isSavedAtTheTop
+            ? StorageRules.CopyTitle(file.Name!.Trim(), StorageTrees.TopNames(context.Storage))
+            : file.Name!.Trim();
         var normalizedTitle = ContentTree.Normalize(title);
-        return Placement(context, new ContentNode(fileId, ContentNodeKind.File, file.ParentFolderId, normalizedTitle, 0))
-            ?? StorageDecision.Changed(fileId, new StorageFileAdded(context.StreamId, fileId, file.ParentFolderId, title,
+        return Placement(context, new ContentNode(fileId, ContentNodeKind.File, parentFolderId, normalizedTitle, 0))
+            ?? StorageDecision.Changed(fileId, new StorageFileAdded(context.StreamId, fileId, parentFolderId, title,
                 normalizedTitle, file.Body!, [], CopiedFrom: null, timeProvider.GetUtcNow()));
     }
 
@@ -178,7 +184,8 @@ internal sealed class StorageCommandService(
             edit.Body!, StorageBodies.MediaIds(embeds), timeProvider.GetUtcNow()));
     }
 
-    private StorageDecision Move(StorageContext context, StorageAction action, Guid itemId, StorageItemMove move)
+    private async Task<StorageDecision> MoveAsync(StorageContext context, StorageOwner owner, StorageAction action, Guid itemId,
+        StorageItemMove move, CancellationToken cancellationToken)
     {
         var parentFolderId = move.ParentFolderId;
         if (Current(context.Storage, action, itemId, move.ExpectedVersion) is { } stale)
@@ -200,10 +207,49 @@ internal sealed class StorageCommandService(
         var levelBefore = StorageTrees.EffectiveLevels(context.Storage)[itemId];
         var levelAfter = StorageTrees.EffectiveLevelWith(context.Storage!, itemId,
             moved => moved with { ParentId = parentFolderId });
-        return (levelBefore, levelAfter) != (move.LevelBefore, move.LevelAfter)
-            ? StorageDecision.Refused(StorageOutcome.EncryptionLevelsChanged)
+        if ((levelBefore, levelAfter) != (move.LevelBefore, move.LevelAfter))
+        {
+            return StorageDecision.Refused(StorageOutcome.EncryptionLevelsChanged);
+        }
+
+        return await UseEncryptionForMoveAsync(context, owner, itemId, move, cancellationToken) is { } refusal
+            ? StorageDecision.Refused(refusal)
             : StorageDecision.Changed(itemId,
                 new StorageItemMoved(context.StreamId, itemId, parentFolderId, timeProvider.GetUtcNow()));
+    }
+
+    /// <summary>Uses up the approved request of a move that needs one.</summary>
+    /// <returns>Why the item cannot enter the folder, or <see langword="null"/> when it can.</returns>
+    private async Task<StorageOutcome?> UseEncryptionForMoveAsync(StorageContext context, StorageOwner owner, Guid itemId,
+        StorageItemMove move, CancellationToken cancellationToken)
+    {
+        var storage = context.Storage!;
+        if (move.ParentFolderId is not { } folderId || !StorageTrees.NeedsEncryptionToMove(storage, itemId, folderId))
+        {
+            return null;
+        }
+
+        if (move.Proof is not { } proof)
+        {
+            return StorageOutcome.EncryptionNeeded;
+        }
+
+        var now = timeProvider.GetUtcNow();
+        var approved = await context.Session.FetchApprovedAsync(proof, owner.CharacterId, owner.NetworkId,
+            request => request.ItemId == itemId && request.DestinationFolderId == folderId, now, cancellationToken);
+        if (approved?.Aggregate is not { Level: { } level } request)
+        {
+            return StorageOutcome.EncryptionProofInvalid;
+        }
+
+        if (StorageTrees.EffectiveLevels(storage)[folderId] > level
+            || request.IsOutgrownBy(StorageTrees.ScopeOf(storage, itemId), level))
+        {
+            return StorageOutcome.EncryptionContentGrew;
+        }
+
+        approved.AppendOne(new EncryptionRequestUsed(request.Id, now));
+        return null;
     }
 
     /// <summary>The encryption request is used up in the commit that saves the level, so it encrypts only once.</summary>
@@ -212,7 +258,8 @@ internal sealed class StorageCommandService(
     {
         var now = timeProvider.GetUtcNow();
         var approved = await context.Session.FetchApprovedAsync(encryption.Proof, owner.CharacterId, owner.NetworkId,
-            request => request.ItemKind == itemKind && request.ItemId == itemId, now, cancellationToken);
+            request => request.ItemKind == itemKind && request.ItemId == itemId && request.DestinationFolderId is null, now,
+            cancellationToken);
         if (approved?.Aggregate is not { HelperCharacterId: { } helperId, Level: { } level } request)
         {
             return StorageDecision.Refused(StorageOutcome.EncryptionProofInvalid);
@@ -226,6 +273,11 @@ internal sealed class StorageCommandService(
         if (StorageTrees.CompareEncryption(context.Storage!, itemId, version, level) != encryption.Levels)
         {
             return StorageDecision.Refused(StorageOutcome.EncryptionLevelsChanged);
+        }
+
+        if (request.IsOutgrownBy(StorageTrees.ScopeOf(context.Storage!, itemId), level))
+        {
+            return StorageDecision.Refused(StorageOutcome.EncryptionContentGrew);
         }
 
         approved.AppendOne(new EncryptionRequestUsed(request.Id, now));

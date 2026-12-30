@@ -23,6 +23,8 @@ public sealed class SwitchRowViewModel : ObservableViewModel, IGameSettingRow
 
     public string Label => _translate($"gameSettings.{Name}");
 
+    public string? Hint => GameSettingHints.Find(Name, _translate);
+
     public string DefaultText =>
         string.Format(CultureInfo.CurrentCulture, _translate("gameSettings.default"),
             _translate(_default ? "gameSettings.on" : "gameSettings.off"));
@@ -49,6 +51,7 @@ public sealed class SwitchRowViewModel : ObservableViewModel, IGameSettingRow
     public void Relabel()
     {
         OnPropertyChanged(nameof(Label));
+        OnPropertyChanged(nameof(Hint));
         OnPropertyChanged(nameof(DefaultText));
     }
 }

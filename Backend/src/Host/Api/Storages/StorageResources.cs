@@ -151,6 +151,7 @@ internal sealed class StorageResources(IApplicationText text, string pathBase)
             Fields = [RequestIdField(), VersionField(), NameField()]
         },
         MoveAction("move-folder", FolderPath(folderId), "storage.moveFolder"),
+        RequestMoveEncryptionAction(FolderPath(folderId)),
         RemoveAction("remove-folder", FolderPath(folderId), "storage.removeFolder"),
         .. _encryption.For("folder", FolderPath(folderId))
     ];
@@ -167,6 +168,7 @@ internal sealed class StorageResources(IApplicationText text, string pathBase)
             Fields = [RequestIdField(), VersionField(), .. FileFields()]
         },
         MoveAction("move-file", FilePath(fileId), "storage.moveFile"),
+        RequestMoveEncryptionAction(FilePath(fileId)),
         RemoveAction("remove-file", FilePath(fileId), "storage.removeFile"),
         .. _encryption.For("file", FilePath(fileId))
     ];
@@ -205,7 +207,23 @@ internal sealed class StorageResources(IApplicationText text, string pathBase)
             Method = "POST",
             Type = JsonType,
             Title = text.GetLocalizedText(titleKey),
-            Fields = [RequestIdField(), VersionField(), ParentField(), .. LevelFields()]
+            Fields =
+            [
+                RequestIdField(), VersionField(), ParentField(), .. LevelFields(),
+                new SirenField { Name = "encryptionRequestId", Type = "hidden" }
+            ]
+        };
+
+    /// <summary>Asks for the encryption that a move into an encrypted folder needs.</summary>
+    private SirenAction RequestMoveEncryptionAction(string href) =>
+        new()
+        {
+            Name = "request-move-encryption",
+            Href = $"{href}/move/encryption-requests",
+            Method = "POST",
+            Type = JsonType,
+            Title = text.GetLocalizedText("encryption.encrypt"),
+            Fields = [ParentField()]
         };
 
     private SirenAction RemoveAction(string name, string href, string titleKey) =>

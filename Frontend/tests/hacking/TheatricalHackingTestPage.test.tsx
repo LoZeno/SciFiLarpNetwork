@@ -277,13 +277,13 @@ describe('theatrical hacking test page', () => {
     expect(screen.queryByText(/The challenge character is/)).toBeNull();
   });
 
-  it('drops keys faster than the cap', async () => {
+  it('moves the code on with keys faster than the cap', async () => {
     start({ cap: '2' });
     for (let count = 0; count < 5; count++) {
       fireEvent.keyDown(terminal(), { key: ordinaryKey });
     }
 
-    expect(document.querySelector('.hacking-code')?.textContent.length).toBe(2);
+    expect(document.querySelector('.hacking-code')?.textContent.length).toBe(5);
   });
 
   it.each(['repeated', 'keyup', 'outside'] as const)('ignores a key that is %s', async (how) => {

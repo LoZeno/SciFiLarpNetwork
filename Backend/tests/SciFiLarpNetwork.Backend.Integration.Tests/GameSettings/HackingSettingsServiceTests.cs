@@ -12,9 +12,9 @@ public sealed class HackingSettingsServiceTests(AdministratorAuthenticationFacto
 {
     protected override HackingSettings Defaults => HackingSettings.Default;
 
-    protected override HackingSettings Changed { get; } = new(31, 20, 50, 20, 600, 120, 900, 300, true);
+    protected override HackingSettings Changed { get; } = new(31, 20, 50, 20, 600, 120, 900, 300, 99, false, 240, 200, true);
 
-    protected override HackingSettings OtherwiseChanged { get; } = new(1, 2, 3, 4, 5, 6, 7, 8, false);
+    protected override HackingSettings OtherwiseChanged { get; } = new(1, 2, 3, 4, 5, 6, 7, 8, 9, true, 10, 11, false);
 
     protected override Guid StreamId => HackingSettingsDocument.StreamId;
 

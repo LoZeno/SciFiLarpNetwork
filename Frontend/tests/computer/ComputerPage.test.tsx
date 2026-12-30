@@ -62,15 +62,16 @@ function openPage(
     level: 2,
     ...options,
   });
-  return {
-    encryption,
-    requests: openPlayerPage({
-      locale,
-      page: 'computer',
-      features: hasFeature ? [computerFeature] : [],
-      server: { encryption },
-    }),
-  };
+  return { encryption, requests: showPage(encryption, locale, hasFeature) };
+}
+
+function showPage(encryption: FakeEncryption, locale: TestLocale = 'en', hasFeature = true) {
+  return openPlayerPage({
+    locale,
+    page: 'computer',
+    features: hasFeature ? [computerFeature] : [],
+    server: { encryption },
+  });
 }
 
 async function openRequest(code: string = sampleRequestCode, locale: TestLocale = 'en') {
@@ -363,6 +364,12 @@ describe('Computer page (WEBFORM-22)', () => {
     async function startGame(options: FakeEncryptionOptions = {}) {
       const world = openPage({ level: 1, ...options });
       await settle();
+      await resumeGame();
+      return world;
+    }
+
+    /** Enters the same code again, which goes on with the game. */
+    async function resumeGame() {
       click('Type request code');
       await settle();
       fireEvent.change(screen.getByLabelText('Request code'), {
@@ -372,7 +379,6 @@ describe('Computer page (WEBFORM-22)', () => {
       await settle();
       click('Start encryption');
       await settle();
-      return world;
     }
 
     function bar() {
@@ -407,11 +413,57 @@ describe('Computer page (WEBFORM-22)', () => {
       expect(bar().value).toBe(3);
     });
 
-    it('says that the keys come too fast', async () => {
+    it('goes on from the same key after it is closed', async () => {
       await startGame();
-      type(4);
+      await mash(10);
+      const reached = bar().value;
+      click('Close');
+      await settle();
+      await resumeGame();
 
-      expect(screen.queryByText('Input too fast')).not.toBeNull();
+      expect(bar().value).toBe(reached);
+    });
+
+    it('goes on from the same key after a reload', async () => {
+      const { encryption } = await startGame();
+      await mash(10);
+      const reached = bar().value;
+      cleanup();
+      showPage(encryption);
+      await settle();
+      await resumeGame();
+
+      expect(bar().value).toBe(reached);
+    });
+
+    it('does not count the time away as playing', async () => {
+      const { encryption, requests } = await startGame();
+      await mash(10);
+      cleanup();
+      await pass(60_000);
+      showPage(encryption);
+      await settle();
+      await resumeGame();
+      await mash(19);
+
+      expect([bar().value < bar().max, approvals(requests)]).toEqual([true, []]);
+    });
+
+    it('does not show the progress of another character on the device', async () => {
+      await startGame();
+      await mash(5);
+      cleanup();
+      showPage(
+        new FakeEncryption({
+          characterId: 'character-2',
+          waiting: [{ itemKind: 'folder', ownerInboxName: 'vex' }],
+          level: 1,
+        }),
+      );
+      await settle();
+      await resumeGame();
+
+      expect(bar().value).toBe(0);
     });
 
     it('cannot end level 1 before 30 seconds, however fast the helper types', async () => {
@@ -429,6 +481,91 @@ describe('Computer page (WEBFORM-22)', () => {
       expect(approvals(requests)).toHaveLength(1);
     });
   });
+
+  it('shows the time of each level as the server worked it out', async () => {
+    openPage({ level: 2, filesToEncrypt: 3 });
+    await openRequest();
+    const choices = await screen.findAllByRole('option');
+
+    expect(choices.map(({ textContent }) => textContent)).toEqual([
+      'Level 1, at least 1 min 30 s',
+      'Level 2, at least 3 min',
+    ]);
+  });
+
+  it('offers only the level of the folder for a move', async () => {
+    openPage({
+      level: 4,
+      waiting: [{ itemKind: 'file', move: { parentFolderId: 'folder-notes', level: 3 } }],
+    });
+    await openRequest();
+    const choices = await screen.findAllByRole<HTMLOptionElement>('option');
+
+    expect(choices.map(({ value }) => value)).toEqual(['3']);
+  });
+
+  it.each([
+    ['en', 'This goes into an encrypted folder, so its level is fixed.'],
+    ['it', 'Va in una cartella cifrata, quindi il livello è fisso.'],
+  ] as const)('says in %s why a move has only one level', async (locale, text) => {
+    openPage(
+      {
+        level: 4,
+        waiting: [{ itemKind: 'file', move: { parentFolderId: 'folder-notes', level: 3 } }],
+      },
+      locale,
+    );
+    await openRequest(sampleRequestCode, locale);
+
+    expect(await screen.findByText(text)).toBeTruthy();
+  });
+
+  it('says nothing of a fixed level when it is for no move', async () => {
+    openPage();
+    await openRequest();
+    await screen.findByRole('combobox');
+
+    expect(screen.queryByText(/its level is fixed/)).toBeNull();
+  });
+
+  it.each([
+    ['en', 'This needs an encryption level of 3.'],
+    ['it', 'Serve un livello di cifratura 3.'],
+  ] as const)('says in %s which level a helper lacks', async (locale, text) => {
+    openPage(
+      {
+        level: 2,
+        waiting: [{ itemKind: 'file', move: { parentFolderId: 'folder-notes', level: 3 } }],
+      },
+      locale,
+    );
+    await openRequest(sampleRequestCode, locale);
+
+    expect(await screen.findByText(text)).toBeTruthy();
+  });
+
+  it.each([
+    ['en', 'The encryption is not finished yet.'],
+    ['it', 'La cifratura non è ancora finita.'],
+  ] as const)('says in %s that the approval came too early', async (locale, text) => {
+    const { encryption } = openPage({}, locale);
+    encryption.interrupt(approvalRequest, { status: 409, code: 'errors.encryptionTooEarly' });
+    await openAndPlay(locale);
+
+    expect(await screen.findByText(text)).toBeTruthy();
+  });
+
+  it.each(['errors.encryptionTooEarly', 'errors.concurrentChange'])(
+    'can send an approval again after %s',
+    async (code) => {
+      const { encryption } = openPage();
+      encryption.interrupt(approvalRequest, { status: 409, code });
+      await openAndPlay();
+      await press('Try again');
+
+      expect(await screen.findByText('ENCRYPTED')).toBeTruthy();
+    },
+  );
 
   it('goes back to the code entry when the request is closed', async () => {
     openPage();

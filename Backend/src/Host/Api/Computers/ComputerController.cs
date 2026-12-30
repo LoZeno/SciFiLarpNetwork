@@ -48,8 +48,8 @@ public sealed class ComputerController(
         Ok(Resources.Screen(await characterGameFlags.GetGameFlagsAsync(Helper.CharacterId, cancellationToken)));
 
     /// <summary>
-    /// Opens a request by its code. Opening it again answers with the helper's current level and the current game settings, and
-    /// gives more time only when the helper's game has become longer.
+    /// Opens a request by its code. Opening it again goes on with the same game, and gives more time only when a higher level of
+    /// the helper has made it longer.
     /// </summary>
     [HttpPost("encryption-requests")]
     [RequireGameFlag(GameFlag.AccessCybersecurity)]
@@ -58,7 +58,7 @@ public sealed class ComputerController(
         CancellationToken cancellationToken)
     {
         var result = await encryptionRequests.OpenAsync(Helper, request.Code, cancellationToken);
-        return result.Value is { } opened ? Ok(Resources.Opened(opened)) : Refused(result.Outcome);
+        return result.Value is { } opened ? Ok(Resources.Opened(opened)) : Refused(result);
     }
 
     [HttpPost("encryption-requests/{encryptionRequestId:guid}/approval")]
@@ -70,9 +70,10 @@ public sealed class ComputerController(
     {
         var result = await encryptionRequests.ApproveAsync(
             Helper, request.RequestId, encryptionRequestId, request.Level, cancellationToken);
-        return result.Value is { } approval ? Ok(Resources.Approved(approval)) : Refused(result.Outcome);
+        return result.Value is { } approval ? Ok(Resources.Approved(approval)) : Refused(result);
     }
 
-    private ObjectResult Refused(EncryptionOutcome outcome) =>
-        DeviceErrorResults.Create(HttpContext, EncryptionErrors.ToApiException(outcome));
+    private ObjectResult Refused<T>(EncryptionResult<T> result)
+        where T : class =>
+        DeviceErrorResults.Create(HttpContext, EncryptionErrors.ToApiException(result));
 }

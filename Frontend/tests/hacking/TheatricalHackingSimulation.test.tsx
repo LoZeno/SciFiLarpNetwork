@@ -10,7 +10,6 @@ import {
 type OnAttempt = (id: string, key: string) => Promise<HackingAttemptResult>;
 
 const attemptError = 'The challenge could not process that input. Try again.';
-const tooFast = { en: 'Input too fast', it: 'Digitazione troppo veloce' } as const;
 
 function createChallenge(overrides: Partial<HackingChallengeView> = {}): HackingChallengeView {
   return {
@@ -229,11 +228,21 @@ describe('theatrical hacking simulation control', () => {
       expect(keysOf(onAttempt)).toBe('ABC');
     });
 
-    it('does not advance the code for a dropped key', () => {
+    it('advances the code for every key, also one that does not count', () => {
       renderSimulation();
       type('ABCDE');
 
-      expect(shownCode()).toBe(3);
+      expect(shownCode()).toBe(5);
+    });
+
+    it('says nothing about keys that do not count', async () => {
+      renderSimulation();
+      const texts = () => screen.getAllByRole('status').map(({ textContent }) => textContent);
+      const before = texts();
+      type('ABCDE');
+      await pass(0);
+
+      expect(texts()).toEqual(before);
     });
 
     it('takes keys again after a second', async () => {
@@ -267,26 +276,7 @@ describe('theatrical hacking simulation control', () => {
       expect(fireEvent.keyDown(key, { key: 'Enter', repeat: true })).toBe(false);
     });
 
-    it.each(['en', 'it'] as const)('announces in %s that keys are dropped', (locale) => {
-      window.localStorage.setItem('scifi-larp-network.locale', locale);
-      renderSimulation();
-      const name = locale === 'en' ? undefined : 'Schermata del terminale fittizio';
-      for (const key of 'ABCD') {
-        fireEvent.keyDown(terminal(name), { key });
-      }
-
-      expect(screen.getByText(tooFast[locale]).getAttribute('role')).toBe('status');
-    });
-
-    it('takes the cue away once no key is dropped any more', async () => {
-      renderSimulation();
-      type('ABCD');
-      await pass(1_000);
-
-      expect(screen.queryByText(tooFast.en)).toBeNull();
-    });
-
-    it('shows neither the cue nor an error for progress that comes late', async () => {
+    it('shows no error for progress that comes late', async () => {
       renderSimulation({
         onAttempt: () => new Promise<HackingAttemptResult>(() => undefined),
       });
@@ -294,10 +284,7 @@ describe('theatrical hacking simulation control', () => {
       await pass(5_000);
       type('B');
 
-      expect([screen.queryByText(tooFast.en), screen.queryByText(attemptError)]).toEqual([
-        null,
-        null,
-      ]);
+      expect(screen.queryByText(attemptError)).toBeNull();
     });
   });
 

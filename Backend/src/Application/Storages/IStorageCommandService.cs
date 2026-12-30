@@ -13,6 +13,7 @@ public interface IStorageCommandService
     Task<StorageResult<SavedStorageItem>> RenameFolderAsync(StorageOwner owner, Guid requestId, Guid folderId,
         StorageItemEdit edit, CancellationToken cancellationToken = default);
 
+    /// <summary>Adds a file. One written inside an encrypted folder is saved at the top of the Storage instead (SPEC-73).</summary>
     Task<StorageResult<SavedStorageItem>> AddFileAsync(StorageOwner owner, Guid requestId, NewStorageItem file,
         CancellationToken cancellationToken = default);
 
@@ -21,7 +22,8 @@ public interface IStorageCommandService
 
     /// <summary>
     /// Moves a folder or file. The levels the player saw are compared with the levels now, and different ones answer
-    /// <see cref="StorageOutcome.EncryptionLevelsChanged"/>.
+    /// <see cref="StorageOutcome.EncryptionLevelsChanged"/>. A move by which a file gains a level uses up an approved request
+    /// for that move; without one it answers <see cref="StorageOutcome.EncryptionNeeded"/>.
     /// </summary>
     Task<StorageResult<SavedStorageItem>> MoveAsync(StorageOwner owner, StorageAction action, Guid requestId, Guid itemId,
         StorageItemMove move, CancellationToken cancellationToken = default);

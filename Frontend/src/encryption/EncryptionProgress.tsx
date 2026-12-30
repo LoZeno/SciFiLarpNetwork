@@ -87,7 +87,11 @@ export function EncryptionProgress({
           code={request.code}
           open={request.openOwn}
           isLostAccess={isLostAccess}
-          onOpened={setOwn}
+          onOpened={(opened) => {
+            setOwn(opened);
+            // The answer says that the game is under way, so that closing keeps it.
+            refresh();
+          }}
         />
       )}
     </>

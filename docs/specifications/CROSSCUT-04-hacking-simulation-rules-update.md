@@ -1,5 +1,7 @@
 # Cross-cutting specification: Hacking and encryption interaction rules update
 
+> **Changed by [SPEC-73](SPEC-73-encryption-effort.md) (2026-12-30):** the number of keys, the length of a request and the keystroke cap change, the “Input too fast” cue goes, and a game can be continued. Where the two differ, SPEC-73 holds.
+
 > **Changed on 2026-12-26 (Phase G grooming, approved by the user):** this row also changes the show-only encryption minigame. It no longer hides keys to find: it counts keys, at the keystroke cap, for a time set in the Game settings. The helper chooses the level to give.
 
 ## Purpose and prerequisites

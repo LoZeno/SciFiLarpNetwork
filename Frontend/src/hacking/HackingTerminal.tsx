@@ -4,21 +4,18 @@ import { fictionalCode } from './fictionalCode';
 
 /**
  * The terminal of the theatrical minigame (CROSSCUT-02). It takes the focus when it becomes active, and shows one more
- * character of prewritten, inert code for each accepted key, never the key itself.
+ * character of prewritten, inert code for each key pressed, never the key itself.
  */
 export function HackingTerminal({
   isActive,
-  isTooFast,
   prompt,
   typedCount,
   onCharacter,
   ref,
 }: {
   readonly isActive: boolean;
-  /** Keys are being dropped, because they come faster than the keystroke cap. */
-  readonly isTooFast: boolean;
   readonly prompt: string;
-  /** How many keys were accepted so far. */
+  /** How many keys were pressed so far, also the ones that came too fast to count. */
   readonly typedCount: number;
   readonly onCharacter: (character: string) => void;
   /** For a caller that gives the terminal the focus back. */
@@ -72,9 +69,6 @@ export function HackingTerminal({
         </pre>
       </div>
       <p className="hacking-terminal-prompt">{prompt}</p>
-      <p className="hacking-terminal-cue" role="status">
-        {isTooFast ? t('hacking.tooFast') : null}
-      </p>
     </div>
   );
 }

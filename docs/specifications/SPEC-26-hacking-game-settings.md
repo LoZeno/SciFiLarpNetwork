@@ -1,5 +1,7 @@
 # SPEC-26: Hacking rules and game settings
 
+> **Changed by [SPEC-73](SPEC-73-encryption-effort.md) (2026-12-30):** the time of an encryption also depends on what is protected, with four more settings, and typing over the keystroke cap counts as typing at the cap. Where the two differ, SPEC-73 holds.
+
 > **Changed on 2026-12-26 (Phase G grooming, approved by the user):** the hacking level is 1 plus the improvements, level 0 targets open without a challenge, keys may travel in small groups, and the settings gain the encryption time and the switch that shows levels. The former open decisions are settled.
 
 ## Purpose and prerequisites

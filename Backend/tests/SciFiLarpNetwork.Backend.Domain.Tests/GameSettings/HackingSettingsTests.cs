@@ -1,3 +1,4 @@
+using System.Text.Json;
 using SciFiLarpNetwork.Backend.Domain.GameSettings;
 
 namespace SciFiLarpNetwork.Backend.Tests.Domain.GameSettings;
@@ -13,7 +14,10 @@ public sealed class HackingSettingsTests
         (value => HackingSettings.Default with { DurationBaseSeconds = value }, 0, 600),
         (value => HackingSettings.Default with { DurationSecondsPerLevel = value }, 0, 120),
         (value => HackingSettings.Default with { CooldownSecondsPerDifficulty = value }, 0, 900),
-        (value => HackingSettings.Default with { EncryptionSecondsPerLevel = value }, 0, 300)
+        (value => HackingSettings.Default with { EncryptionSecondsPerLevel = value }, 0, 300),
+        (value => HackingSettings.Default with { EncryptionGroupPercent = value }, 1, 99),
+        (value => HackingSettings.Default with { LongestEncryptionMinutes = value }, 1, 240),
+        (value => HackingSettings.Default with { EncryptionMinimumItems = value }, 1, 200)
     ];
 
     public static TheoryData<HackingSettings> AtTheLimits =>
@@ -24,7 +28,21 @@ public sealed class HackingSettingsTests
 
     [Fact]
     public void DefaultsAreThoseOfTheSpecification() =>
-        Assert.Equal(new HackingSettings(0, 3, 4, 1, 44, 12, 120, 30, false), HackingSettings.Default);
+        Assert.Equal(new HackingSettings(0, 3, 4, 1, 44, 12, 120, 30, 50, true, 15, 10, false), HackingSettings.Default);
+
+    [Fact]
+    public void SettingsSavedBeforeTheEffortOfEncryptionsTakeItsDefaults()
+    {
+        const string saved = """
+            {
+              "PenaltyCharacterCount": 0, "MaxKeystrokesPerSecond": 3, "RequiredHitsBase": 4, "RequiredHitsPerDifficulty": 1,
+              "DurationBaseSeconds": 44, "DurationSecondsPerLevel": 12, "CooldownSecondsPerDifficulty": 120,
+              "EncryptionSecondsPerLevel": 30, "ShowLevelsToHackers": false
+            }
+            """;
+
+        Assert.Equal(HackingSettings.Default, JsonSerializer.Deserialize<HackingSettings>(saved));
+    }
 
     [Theory]
     [MemberData(nameof(AtTheLimits))]

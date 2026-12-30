@@ -207,8 +207,8 @@ public sealed class MessageEncryptionApiTests(AdministratorAuthenticationFactory
     {
         var (kira, vex) = await SenderAndHelperAsync(level: 2);
         var folder = await data.FolderAsync(kira);
-        await data.EncryptedAsync(kira, vex, folder);
         var file = await data.FileAsync(kira, parentFolderId: folder.Id);
+        await data.EncryptedAsync(kira, vex, folder);
 
         using var refused = await SendAsync(kira, attachmentFileIds: [file.Id], shownLevel: 1);
 
@@ -269,7 +269,7 @@ public sealed class MessageEncryptionApiTests(AdministratorAuthenticationFactory
         switch (how)
         {
             case "expired":
-                factory.Clock.Advance(TimeSpan.FromMinutes(5));
+                factory.Clock.Advance(TimeSpan.FromMinutes(31));
                 break;
             case "used":
                 await SentAsync(sender, approved);

@@ -1,5 +1,7 @@
 # SPEC-67: Encrypting datapads
 
+> **Changed by [SPEC-73](SPEC-73-encryption-effort.md) (2026-12-30):** the time grows with what is encrypted, and the server checks that it has passed. Where the two differ, SPEC-73 holds.
+
 ## Purpose and scope
 
 A character with cybersecurity skills can encrypt a datapad, or a folder or file on it, from the **Computer** screen ([WEBFORM-22](legacy-features/webforms/WEBFORM-22-computer-console.md)). Until now only game masters set these levels ([MANAGER-08](legacy-features/manager-tabs/MANAGER-08-datapads-files.md)).

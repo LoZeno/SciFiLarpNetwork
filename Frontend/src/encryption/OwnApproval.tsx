@@ -8,12 +8,15 @@ import { useLocale } from '../i18n/LocaleProvider';
 import { errorMessageKey } from '../i18n/messages';
 import { errorCodeOf } from '../networks/useDeviceNetworks';
 import { EncryptionLevelField } from './EncryptionLevelField';
+import { choiceOf } from './encryptionGame';
 import { EncryptionMinigame } from './EncryptionMinigame';
 import {
   approveEncryption,
+  neededLevel,
   openEncryptionRequest,
   type OpenedEncryptionRequest,
 } from './encryptionRequest';
+import { levelBegun } from './savedProgress';
 
 /** **Approve it myself**: opens the owner's request as a helper does, which also gives it the time for the minigame. */
 export function OwnApprovalButton({
@@ -30,7 +33,10 @@ export function OwnApprovalButton({
   const { t } = useLocale();
   const client = useDeviceApiClient();
   const [isOpening, setIsOpening] = useState(false);
-  const [failure, setFailure] = useState<string | null>(null);
+  const [failure, setFailure] = useState<{
+    readonly code: string;
+    readonly neededLevel: string;
+  } | null>(null);
 
   async function openOwn() {
     setIsOpening(true);
@@ -40,7 +46,7 @@ export function OwnApprovalButton({
     } catch (error: unknown) {
       const failedCode = errorCodeOf(error);
       if (!isLostAccess(failedCode)) {
-        setFailure(failedCode);
+        setFailure({ code: failedCode, neededLevel: neededLevel(error) });
         setIsOpening(false);
       }
     }
@@ -50,7 +56,7 @@ export function OwnApprovalButton({
     <>
       {failure !== null && (
         <StatusMessage kind="error">
-          <p>{t(errorMessageKey(failure))}</p>
+          <p>{t(errorMessageKey(failure.code)).replace('{0}', failure.neededLevel)}</p>
         </StatusMessage>
       )}
       <div className="form-buttons">
@@ -77,14 +83,18 @@ export function OwnApproval({
 }) {
   const { t } = useLocale();
   const client = useDeviceApiClient();
-  const { approve, highestLevel, pace } = request;
-  const [level, setLevel] = useState(highestLevel);
+  const { approve, choices, gameId, maxKeystrokesPerSecond } = request;
+  const [level, setLevel] = useState(() => levelBegun(gameId));
   const [isStarted, setIsStarted] = useState(false);
+  const choice = choiceOf(choices, level);
+  if (choice === null) {
+    return null;
+  }
   return isStarted ? (
     <EncryptionMinigame
-      pace={pace}
-      level={level}
-      send={(requestId) => approveEncryption(client, approve, requestId, level)}
+      game={{ gameId, choice, maxKeystrokesPerSecond }}
+      canComeBack={request.itemKind !== 'message'}
+      send={(requestId) => approveEncryption(client, approve, requestId, choice.level)}
       isLostAccess={isLostAccess}
       onFinished={onFinished}
       onAnswered={onAnswered}
@@ -92,9 +102,9 @@ export function OwnApproval({
   ) : (
     <>
       <EncryptionLevelField
-        highestLevel={highestLevel}
-        pace={pace}
-        level={level}
+        choices={choices}
+        level={choice.level}
+        isFixed={request.isMove}
         takesFocus
         onChange={setLevel}
       />

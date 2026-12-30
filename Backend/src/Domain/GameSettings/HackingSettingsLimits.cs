@@ -9,4 +9,7 @@ public sealed record HackingSettingsLimits(
     NumberLimits DurationBaseSeconds,
     NumberLimits DurationSecondsPerLevel,
     NumberLimits CooldownSecondsPerDifficulty,
-    NumberLimits EncryptionSecondsPerLevel);
+    NumberLimits EncryptionSecondsPerLevel,
+    NumberLimits EncryptionGroupPercent,
+    NumberLimits LongestEncryptionMinutes,
+    NumberLimits EncryptionMinimumItems);

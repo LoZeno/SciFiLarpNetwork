@@ -36,11 +36,7 @@ internal sealed class StorageCopyService(
             return StorageDecision.Refused(invalid.Value);
         }
 
-        var topNames = StorageTrees.CurrentNodes(context.Storage)
-            .Where(node => node.ParentId is null)
-            .Select(node => node.NormalizedName)
-            .ToHashSet(StringComparer.Ordinal);
-        var title = StorageRules.CopyTitle(copy.Title, topNames);
+        var title = StorageRules.CopyTitle(copy.Title, StorageTrees.TopNames(context.Storage));
         if (!ContentTree.IsValidName(title))
         {
             return StorageDecision.Refused(StorageOutcome.InvalidName);

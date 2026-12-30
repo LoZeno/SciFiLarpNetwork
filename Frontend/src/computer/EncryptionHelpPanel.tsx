@@ -1,8 +1,10 @@
 import { useState } from 'react';
 import { useDeviceApiClient } from '../device/useDeviceApiClient';
+import { choiceOf } from '../encryption/encryptionGame';
 import { EncryptionLevelField } from '../encryption/EncryptionLevelField';
 import { EncryptionMinigame } from '../encryption/EncryptionMinigame';
 import { approveEncryption, type OpenedEncryptionRequest } from '../encryption/encryptionRequest';
+import { levelBegun } from '../encryption/savedProgress';
 import { HudButton } from '../hud/HudButton';
 import { TitledPanel } from '../hud/TitledPanel';
 import { useLocale } from '../i18n/LocaleProvider';
@@ -20,18 +22,18 @@ export function EncryptionHelpPanel({
 }) {
   const { t } = useLocale();
   const client = useDeviceApiClient();
-  const { approve, highestLevel, pace } = request;
-  const [level, setLevel] = useState(highestLevel);
+  const { approve, choices, gameId, maxKeystrokesPerSecond } = request;
+  const [level, setLevel] = useState(() => levelBegun(gameId));
   const [isStarted, setIsStarted] = useState(false);
+  const choice = choiceOf(choices, level);
   return (
     <div className="front-panel">
       <TitledPanel title={t('computer.encryptionRequests')} className="minigame-panel">
-        {isStarted ? (
+        {isStarted && choice !== null ? (
           // In place of the facts, so that the progress and the result fit on the screen without scrolling.
           <EncryptionMinigame
-            pace={pace}
-            level={level}
-            send={(requestId) => approveEncryption(client, approve, requestId, level)}
+            game={{ gameId, choice, maxKeystrokesPerSecond }}
+            send={(requestId) => approveEncryption(client, approve, requestId, choice.level)}
             isLostAccess={isLostAccess}
           />
         ) : (
@@ -42,12 +44,14 @@ export function EncryptionHelpPanel({
               )}
               <Fact term={t('computer.item')}>{t(`encryption.${request.itemKind}`)}</Fact>
             </dl>
-            <EncryptionLevelField
-              highestLevel={highestLevel}
-              pace={pace}
-              level={level}
-              onChange={setLevel}
-            />
+            {choice !== null && (
+              <EncryptionLevelField
+                choices={choices}
+                level={choice.level}
+                isFixed={request.isMove}
+                onChange={setLevel}
+              />
+            )}
           </>
         )}
         <div className="form-buttons">

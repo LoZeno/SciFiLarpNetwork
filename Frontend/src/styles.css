@@ -535,15 +535,6 @@ a {
   font-size: 0.82rem;
 }
 
-.hacking-terminal-cue {
-  min-height: 1.5em;
-  margin: 4px 0 0;
-  color: #ffd27d;
-  font-size: 0.82rem;
-  font-weight: 700;
-  line-height: 1.5;
-}
-
 .hacking-progress {
   display: grid;
   gap: 8px;
@@ -1290,6 +1281,16 @@ button.tree-item:hover {
 }
 
 .node-protection > * {
+  margin: 0;
+}
+
+.encryption-in-progress {
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+}
+
+.encryption-in-progress > * {
   margin: 0;
 }
 

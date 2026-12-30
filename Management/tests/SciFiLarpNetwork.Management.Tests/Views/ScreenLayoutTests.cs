@@ -293,7 +293,7 @@ public sealed class ScreenLayoutTests
             .ToArray();
 
         window.Close();
-        Assert.Equal(Enumerable.Repeat(canWrite, 24), inputs);
+        Assert.Equal(Enumerable.Repeat(canWrite, 28), inputs);
     });
 
     private static IEnumerable<string> MisalignedHeadings(Control view, string headingsName, string listName)

@@ -20,14 +20,16 @@ public sealed class HackingSettingsSectionTests
         "Penalty characters: 0", "Keystroke cap (keys per second): 3", "Hits base: 4", "Hits per difficulty level: 1",
         "Duration base (seconds): 44", "Duration per hacking level (seconds): 12",
         "Cooldown per difficulty level (seconds, 0 turns it off): 120", "Encryption per level (seconds): 30",
-        "Show levels to hackers: Off"
+        "Cost of a group (%): 50", "Limit the encryption time: On", "Longest encryption time (minutes): 15",
+        "Smallest count of a whole: 10", "Show levels to hackers: Off"
     })]
     [InlineData("it", new[]
     {
         "Caratteri penalità: 0", "Limite di digitazione (tasti al secondo): 3", "Colpi di base: 4",
         "Colpi per livello di difficoltà: 1", "Durata di base (secondi): 44", "Durata per livello di hacking (secondi): 12",
         "Attesa dopo un fallimento per livello di difficoltà (secondi, 0 la disattiva): 120",
-        "Cifratura per livello (secondi): 30", "Mostra i livelli agli hacker: Disattivo"
+        "Cifratura per livello (secondi): 30", "Costo di un gruppo (%): 50", "Limita il tempo di cifratura: Attivo",
+        "Tempo massimo di cifratura (minuti): 15", "Conteggio minimo di un insieme: 10", "Mostra i livelli agli hacker: Disattivo"
     })]
     public async Task SectionShowsEverySettingWithItsDefault(string locale, string[] settings)
     {
@@ -37,6 +39,26 @@ public sealed class HackingSettingsSectionTests
     }
 
     [Theory]
+    [InlineData("en", "encryptionGroupPercent",
+        "A folder, inbox, Storage or datapad takes this part of the time its files or messages would take one by one.")]
+    [InlineData("en", "limitsEncryptionTime",
+        "A folder, inbox, Storage or datapad never takes longer than the longest time below.")]
+    [InlineData("it", "longestEncryptionMinutes",
+        "Usato solo se il tempo di cifratura è limitato. Un singolo file o messaggio può richiedere di più.")]
+    [InlineData("it", "encryptionMinimumItems",
+        "Una casella, un Archivio o un datapad intero conta almeno come questo numero di file, anche se è vuoto.")]
+    [InlineData("en", KeystrokeCap, null)]
+    public async Task SettingThatNeedsItIsExplained(string locale, string setting, string? hint)
+    {
+        var section = await LoadedAsync(new FakeGameSettingsApi(), locale: locale);
+
+        Assert.Equal(hint, section.Rows.Single(row => row.Name == setting).Hint);
+    }
+
+    [Theory]
+    [InlineData("en", "encryptionGroupPercent", "100", "Use a whole number from 1 to 99.")]
+    [InlineData("en", "longestEncryptionMinutes", "241", "Use a whole number from 1 to 240.")]
+    [InlineData("en", "encryptionMinimumItems", "0", "Use a whole number from 1 to 200.")]
     [InlineData("en", KeystrokeCap, "0", "Use a whole number from 1 to 20.")]
     [InlineData("en", KeystrokeCap, "21", "Use a whole number from 1 to 20.")]
     [InlineData("en", "penaltyCharacterCount", "32", "Use a whole number from 0 to 31.")]
@@ -124,8 +146,8 @@ public sealed class HackingSettingsSectionTests
 
         Assert.Equal(
             [
-                new HackingPreviewRow("1", "5", "2 min", "56 s", "90", "30 s"),
-                new HackingPreviewRow("2", "6", "4 min", "1 min 8 s", "180", "1 min")
+                new HackingPreviewRow("1", "5", "2 min", "56 s", "90", "30 s", "2 min 30 s", "12 min 30 s"),
+                new HackingPreviewRow("2", "6", "4 min", "1 min 8 s", "180", "1 min", "5 min", "25 min")
             ],
             section.Preview!.Rows);
     }
@@ -334,16 +356,17 @@ public sealed class HackingSettingsSectionTests
         screen.Locale = "it";
 
         var preview = screen.Sections[^1].Preview!;
-        Assert.Equal(["Che cosa danno questi valori", "Livello", "Colpi", "Attesa", "Tempo", "Tasti", "Tempo minimo"],
+        Assert.Equal(["Che cosa danno questi valori", "Livello", "Colpi", "Attesa", "Tempo", "Tasti", "Tempo minimo",
+                "Cartella, 10 file", "Cartella, 50 file"],
             [preview.Heading, preview.LevelHeading, preview.HitsHeading, preview.CooldownHeading, preview.DurationHeading,
-                preview.KeysHeading, preview.ShortestTimeHeading]);
+                preview.KeysHeading, preview.ShortestTimeHeading, preview.SmallFolderHeading, preview.LargeFolderHeading]);
     }
 
     private static NumberRowViewModel Number(GameSettingsSectionViewModel section, string setting) =>
         (NumberRowViewModel)section.Rows.Single(row => row.Name == setting);
 
     private static SwitchRowViewModel ShowLevels(GameSettingsSectionViewModel section) =>
-        section.Rows.OfType<SwitchRowViewModel>().Single();
+        (SwitchRowViewModel)section.Rows.Single(row => row.Name == "showLevelsToHackers");
 
     private static async Task<GameSettingsSectionViewModel> LoadedAsync(FakeGameSettingsApi api, string locale = "en") =>
         (await LoadedScreenAsync(api, locale)).Sections[^1];

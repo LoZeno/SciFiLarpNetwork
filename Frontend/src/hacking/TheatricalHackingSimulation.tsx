@@ -27,7 +27,7 @@ export interface HackingAttemptResult {
 
 interface HackingSimulationProps {
   readonly challenge: HackingChallengeView;
-  /** Receives each accepted key in turn, never one that is faster than the cap. */
+  /** Receives each key that counts in turn, never more than the cap allows. */
   readonly onAttempt: (challengeId: string, character: string) => Promise<HackingAttemptResult>;
   readonly onExpired: (challengeId: string) => void;
   /** Names what is hacked, in place of the general heading. */
@@ -94,7 +94,7 @@ function HackingGame({
 }: HackingSimulationProps & { readonly heading: string }) {
   const { t } = useLocale();
   const terminal = useRef<HTMLDivElement>(null);
-  const { isTooFast, take } = useKeystrokeCap(challenge.maxKeystrokesPerSecond);
+  const takeKey = useKeystrokeCap(challenge.maxKeystrokesPerSecond);
   const remainingSeconds = useCountdown(challenge.secondsLeft, challenge.outcome === 'active', () =>
     onExpired(challenge.id),
   );
@@ -107,12 +107,16 @@ function HackingGame({
   const isPlaying = challenge.outcome === 'active' && remainingSeconds > 0;
 
   async function submitCharacter(character: string) {
-    if (!isPlaying || !take()) {
+    if (!isPlaying) {
+      return;
+    }
+
+    setTypedCount((count) => count + 1);
+    if (!takeKey()) {
       return;
     }
 
     queuedCharactersRef.current.push(character);
-    setTypedCount((count) => count + 1);
     if (drainingQueueRef.current) {
       return;
     }
@@ -177,7 +181,6 @@ function HackingGame({
       <HackingTerminal
         ref={terminal}
         isActive={challenge.outcome === 'active'}
-        isTooFast={isTooFast}
         prompt={t('hacking.focusPrompt')}
         typedCount={typedCount}
         onCharacter={(character) => void submitCharacter(character)}

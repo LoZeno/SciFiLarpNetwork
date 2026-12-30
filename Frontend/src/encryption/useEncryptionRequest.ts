@@ -58,7 +58,7 @@ export function useEncryptionRequest({
   const isLeaving = useIsLeaving();
   const [failure, setFailure] = useState<CreationFailure | null>(null);
   const [refreshes, setRefreshes] = useState(0);
-  /** Counts the requests asked for, so that the late answer of one given up is cancelled. */
+  /** Counts the requests asked for, so that the late answer of one given up is not shown. */
   const round = useRef(0);
   const isDone = useRef(false);
   const checksNow = useRef(true);
@@ -74,7 +74,10 @@ export function useEncryptionRequest({
     latest.current.create().then(
       (created) => {
         if (mine !== round.current) {
-          cancelEncryptionRequest(client, created);
+          // A helper is at work on one that was gone on with, so it stays kept.
+          if (!created.isStarted) {
+            cancelEncryptionRequest(client, created);
+          }
           return;
         }
         checksNow.current = false;

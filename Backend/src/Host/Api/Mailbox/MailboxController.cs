@@ -218,7 +218,7 @@ public sealed class MailboxController(
         var resources = new EncryptionRequestResources(text, Request.PathBase);
         return result.Value is { } created
             ? Created(resources.RequestPath(created.EncryptionRequestId), resources.Request(created))
-            : DeviceErrorResults.Create(HttpContext, EncryptionErrors.ToApiException(result.Outcome));
+            : DeviceErrorResults.Create(HttpContext, EncryptionErrors.ToApiException(result));
     }
 
     private ObjectResult Refused<T>(MessageResult<T> result)

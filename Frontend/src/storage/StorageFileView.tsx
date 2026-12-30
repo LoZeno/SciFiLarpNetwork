@@ -14,17 +14,29 @@ import { useLocale } from '../i18n/LocaleProvider';
 import { LoadFailure } from '../networks/PlayerShell';
 import { loadStorageFile, storageMediaAddress, type Storage, type StorageFile } from './storage';
 import { alreadyRemoved, existingItem } from './storageCommands';
-import type { StorageDestination } from './storageTree';
-import { StorageEncryption } from './StorageEncryption';
+import { levelToEnter, type StorageDestination } from './storageTree';
+import {
+  encryptInPlace,
+  StorageEncryption,
+  useEncryptedNotice,
+  type EncryptedStorageItem,
+  type StorageEncryptionPurpose,
+} from './StorageEncryption';
+import { StorageFileEncryptButton } from './StorageFileEncryptButton';
+import { StorageFileEntry } from './StorageFileEntry';
 import { StorageItemForm } from './StorageItemForm';
 import { StorageMoveForm } from './StorageMoveForm';
 import { StorageRemoval } from './StorageRemoval';
 
 type Mode = 'details' | 'edit' | 'move';
 
+/** Whether a new file waits at the top for the encrypted folder it was written for, and has asked for its encryption. */
+type Entry = 'waiting' | 'asked' | 'over';
+
 /** One file in a panel in front of the tree: its text, and its edit or move form while it is changed. */
 export function StorageFileView({
   href,
+  intendedFolderId = null,
   storage,
   destinations,
   requests,
@@ -36,6 +48,8 @@ export function StorageFileView({
   onClose,
 }: {
   readonly href: string;
+  /** The folder a new file was written for; an encrypted one takes it only once it is encrypted (SPEC-73). */
+  readonly intendedFolderId?: string | null;
   readonly storage: Storage;
   readonly destinations: readonly StorageDestination[];
   readonly requests: ClientRequests;
@@ -51,8 +65,10 @@ export function StorageFileView({
   const [attempt, setAttempt] = useState(0);
   const [mode, setMode] = useState<Mode>('details');
   const [confirming, setConfirming] = useState(false);
-  const [encrypting, setEncrypting] = useState(false);
-  const [savedLevel, setSavedLevel] = useState<number | null>(null);
+  const [encrypting, setEncrypting] = useState<StorageEncryptionPurpose | null>(null);
+  const [encrypted, setEncrypted] = useState<EncryptedStorageItem | null>(null);
+  const [entry, setEntry] = useState<Entry>(intendedFolderId === null ? 'over' : 'waiting');
+  const encryptedNotice = useEncryptedNotice();
   const load = useLoad(() => loadStorageFile(client, href), attempt);
   const failedCode = load.state === 'failed' ? load.code : null;
   const isLostAccessRef = useRef(isLostAccess);
@@ -68,8 +84,8 @@ export function StorageFileView({
   function show(next: Mode) {
     rememberHeight();
     setConfirming(false);
-    setEncrypting(false);
-    setSavedLevel(null);
+    setEncrypting(null);
+    setEncrypted(null);
     setMode(next);
   }
 
@@ -84,6 +100,18 @@ export function StorageFileView({
   }
 
   const file = load.state === 'loaded' ? load.value : null;
+  const isInFolder = file !== null && file.parentFolderId !== null;
+  useEffect(() => {
+    if (isInFolder) {
+      setEntry('over');
+    }
+  }, [isInFolder]);
+
+  const intended = storage.folders.find(({ folderId }) => folderId === intendedFolderId) ?? null;
+  const needsGameToEnter =
+    file !== null &&
+    intended !== null &&
+    levelToEnter({ ...storage, files: [file] }, targetOf(file), intended.folderId) !== null;
   return (
     <div ref={box} className="front-panel">
       {load.state === 'failed' && (
@@ -117,6 +145,10 @@ export function StorageFileView({
           readStorage={readStorage}
           isLostAccess={isLostAccess}
           onMoved={changed}
+          onEncrypt={(destination) => {
+            show('details');
+            setEncrypting({ destination });
+          }}
           onRemoved={onRemoved}
           onReload={reload}
           onCancel={() => show('details')}
@@ -131,17 +163,31 @@ export function StorageFileView({
               mediaAddress={storageMediaAddress(file.mediaContent)}
             />
           </section>
-          {savedLevel !== null && (
-            <SuccessNotice key={file.version} onClose={() => setSavedLevel(null)}>
-              <p>{t('encryption.saved').replace('{0}', String(savedLevel))}</p>
+          {encrypted !== null && (
+            <SuccessNotice key={file.version} onClose={() => setEncrypted(null)}>
+              <p>{encryptedNotice(encrypted)}</p>
             </SuccessNotice>
+          )}
+          {intended !== null && needsGameToEnter && entry !== 'over' && !isInFolder && (
+            <StorageFileEntry
+              target={targetOf(file)}
+              folder={intended}
+              asksByItself={entry === 'waiting'}
+              onEncrypt={(purpose) => {
+                setEntry('asked');
+                setEncrypting(purpose);
+              }}
+            />
           )}
           <div className="form-buttons">
             <HudButton variant="main" onClick={() => show('edit')}>
               {t('storage.editFile')}
             </HudButton>
             <HudButton onClick={() => show('move')}>{t('storage.moveFile')}</HudButton>
-            <HudButton onClick={() => setEncrypting(true)}>{t('encryption.encrypt')}</HudButton>
+            <StorageFileEncryptButton
+              target={targetOf(file)}
+              onEncrypt={() => setEncrypting(encryptInPlace)}
+            />
             <HudButton onClick={() => setConfirming(true)}>{t('storage.removeFile')}</HudButton>
             <HudButton onClick={onClose}>{t('common.close')}</HudButton>
           </div>
@@ -155,16 +201,17 @@ export function StorageFileView({
             onCancel={() => setConfirming(false)}
           />
           <StorageEncryption
-            open={encrypting}
+            purpose={encrypting}
             target={targetOf(file)}
             name={file.title}
             requests={requests}
             isLostAccess={isLostAccess}
-            onEncrypted={(_version, level) => {
+            onContinue={setEncrypting}
+            onEncrypted={(saved) => {
               changed();
-              setSavedLevel(level);
+              setEncrypted(saved);
             }}
-            onClose={(isOutdated) => (isOutdated ? changed() : setEncrypting(false))}
+            onClose={(isOutdated) => (isOutdated ? changed() : setEncrypting(null))}
           />
         </TitledPanel>
       )}

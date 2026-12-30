@@ -14,6 +14,8 @@ export interface StorageItemActions {
   readonly remove: SirenAction;
   /** Asks for a helper, and gives the code they open the request with (WEBFORM-22). */
   readonly requestEncryption: SirenAction;
+  /** The same for a move into an encrypted folder, which the approved request then allows (SPEC-73). */
+  readonly requestMoveEncryption: SirenAction;
   /** Confirms an approved request, which saves the helper's level. */
   readonly encrypt: SirenAction;
 }
@@ -170,6 +172,7 @@ export function itemActions(entity: SirenEntity, item: 'file' | 'folder'): Stora
     move: requiredAction(entity, `move-${item}`),
     remove: requiredAction(entity, `remove-${item}`),
     requestEncryption: requiredAction(entity, `request-${item}-encryption`),
+    requestMoveEncryption: requiredAction(entity, 'request-move-encryption'),
     encrypt: requiredAction(entity, `encrypt-${item}`),
   };
 }

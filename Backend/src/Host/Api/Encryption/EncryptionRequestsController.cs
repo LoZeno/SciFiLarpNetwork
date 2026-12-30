@@ -28,7 +28,7 @@ public sealed class EncryptionRequestsController(IEncryptionRequestService encry
         var result = await encryptionRequests.GetAsync(HttpContext.EncryptionOwner, encryptionRequestId, cancellationToken);
         return result.Value is { } request
             ? Ok(new EncryptionRequestResources(text, Request.PathBase).Request(request))
-            : DeviceErrorResults.Create(HttpContext, EncryptionErrors.ToApiException(result.Outcome));
+            : DeviceErrorResults.Create(HttpContext, EncryptionErrors.ToApiException(result));
     }
 
     /// <summary>The owner closed the pop-over. It succeeds when the request is already over, so sending it again is safe.</summary>

@@ -630,6 +630,10 @@ public static class DependencyInjection
             options.Schema.For<EncryptionRequestDocument>()
                 .UniqueIndex(UniqueIndexType.Computed, request => request.Code);
 
+            // An encryption is checked right after its game started.
+            options.Events.AddEventType<DatapadEncryptionStarted>();
+            options.Projections.Add<DatapadEncryptionGameProjection>(ProjectionLifecycle.Inline);
+
             // The daily clean-up deletes by age.
             options.Schema.For<ClientRequestDocument>().Index(request => request.SavedAtUtc);
 

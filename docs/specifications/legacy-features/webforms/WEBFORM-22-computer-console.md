@@ -1,5 +1,7 @@
 # Web feature: Computer
 
+> **Changed by [SPEC-73](../../SPEC-73-encryption-effort.md) (2026-12-30):** the time grows with what is encrypted, and requests last longer once opened and approved. Where the two differ, SPEC-73 holds.
+
 > **Brought back on 2026-12-18.** Retired earlier the same day, it returns as the **Computer** screen, the one place where characters skilled with computers work, as the legacy console was. Phase F builds it with **Encryption requests**, so a helper approves an encryption on their own device and never types a password or scans an access card on another player's device. Publishing news stays a game master tool ([MANAGER-05](../manager-tabs/MANAGER-05-news.md)).
 
 > **Changed on 2026-12-26 (Phase G grooming, approved by the user).** What Phase G adds here:
