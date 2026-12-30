@@ -11,6 +11,7 @@ import json
 import os
 import pathlib
 import re
+import time
 import urllib.error
 import urllib.request
 import uuid
@@ -83,15 +84,15 @@ class Seed:
         self.add_conditions()
         self.add_messages()
         self.add_news()
-        self.teach_hacking("Odo Rell")
+        self.teach_hacking("Odo Rell", "Sable Rin")
         cards = self.add_items() | self.add_substances() | self.add_datapads()
         cards["blood"] = [self.character("Tomas Ferro")["qrIdentifier"]]
         self.add_personal_files(access_codes["Kira Nox"])
-        self.add_file(self.signed_in(access_codes["Nia Sol"], self.networks[2]), "supplies")
+        self.shorten_minigames()
+        self.add_protected_files(access_codes["Nia Sol"])
         self.set_wait(0)
         self.make_products(access_codes["Odo Rell"], cards)
         self.set_wait(WORK_SECONDS)
-        self.shorten_minigames()
         return {"networks": self.networks, "accessCodes": access_codes, "cards": cards}
 
     def add_networks(self):
@@ -139,12 +140,14 @@ class Seed:
 
     def add_characters(self):
         core_planets, free_traders, frontier = self.networks
-        for name in ("Kira Nox", "Vex Tarn", "Jade Moro", "Tomas Ferro", "Odo Rell"):
+        for name in ("Kira Nox", "Vex Tarn", "Jade Moro", "Tomas Ferro", "Odo Rell", "Sable Rin"):
             self.add_character(name, core_planets, networkIds=[free_traders])
             self.buy_every_skill(self.characters[name])
         # Only for a hacker to find: nobody meets them on the default network.
         stranger = {"kind": "npc", "hasDefaultNetwork": False, "networkIds": [frontier]}
         self.add_character("Nia Sol", frontier, protection_level=1, **stranger)
+        # So that they can encrypt their own files.
+        self.buy_every_skill(self.characters["Nia Sol"])
         self.add_character("Bram Oke", frontier, **stranger)
 
     def add_character(self, name, inbox_network, protection_level=0, **details):
@@ -181,10 +184,11 @@ class Seed:
         change = {"version": self.api.version(path), "talentIds": [self.talent], "skills": bought}
         self.api.call("PUT", path, change)
 
-    def teach_hacking(self, name):
-        """Only one character hacks, so that the Computer of the others shows only encryption."""
+    def teach_hacking(self, *names):
+        """Only these characters hack, so that the Computer of the others shows only encryption."""
         self.skills.append(self.add_skill("Hacking", "accessHacking"))
-        self.buy_every_skill(self.characters[name])
+        for name in names:
+            self.buy_every_skill(self.characters[name])
 
     def character(self, name):
         return self.api.call("GET", f"/characters/{self.characters[name]}")["properties"]
@@ -309,11 +313,22 @@ class Seed:
             "datapad": self.add_datapad("datapad", "security", ("station_map", "roster")),
             "protected_datapad": self.add_datapad("protected_datapad", "deals", ("ambush", "prices"), difficulty=1),
             "open_drive": self.add_datapad("open_drive", "shipments", ("cargo", "crew"), is_read_write=True),
+            "empty_drive": self.print_cards("datapad", self.add_empty_datapad("empty_drive", is_read_write=True)),
         }
 
     def add_datapad(self, name, folder_name, files, difficulty=0, is_read_write=False):
         """A datapad with the first file in its folder and the second beside it."""
-        datapad, folder = new_id(), new_id()
+        datapad, folder = self.add_empty_datapad(name, difficulty, is_read_write), new_id()
+        details = {"parentFolderId": None, "name": self.texts[folder_name], "encryptionLevel": 0}
+        self.api.call("POST", f"/datapads/{datapad}/folders", {"folderId": folder, **details})
+        for key, parent in zip(files, (folder, None), strict=True):
+            title, body = self.texts[key]
+            details = {"parentFolderId": parent, "title": title, "body": body, "encryptionLevel": 0}
+            self.api.call("POST", f"/datapads/{datapad}/files", {"fileId": new_id(), **details})
+        return self.print_cards("datapad", datapad)
+
+    def add_empty_datapad(self, name, difficulty=0, is_read_write=False):
+        datapad = new_id()
         details = {
             "name": self.texts[name],
             "description": None,
@@ -322,13 +337,7 @@ class Seed:
             "isReadWrite": is_read_write,
         }
         self.api.call("POST", "/datapads", {"datapadId": datapad, **details})
-        details = {"parentFolderId": None, "name": self.texts[folder_name], "encryptionLevel": 0}
-        self.api.call("POST", f"/datapads/{datapad}/folders", {"folderId": folder, **details})
-        for key, parent in zip(files, (folder, None), strict=True):
-            title, body = self.texts[key]
-            details = {"parentFolderId": parent, "title": title, "body": body, "encryptionLevel": 0}
-            self.api.call("POST", f"/datapads/{datapad}/files", {"fileId": new_id(), **details})
-        return self.print_cards("datapad", datapad)
+        return datapad
 
     def add_picture(self, path, content):
         picture = {"version": self.api.version(path), "content": base64.b64encode(content).decode()}
@@ -353,10 +362,41 @@ class Seed:
 
     def add_personal_files(self, access_code):
         session = self.signed_in(access_code)
-        folder = {"requestId": new_id(), "name": self.texts["logs"]}
-        logs = self.api.call("POST", "/device/storage/folders", folder, session)["properties"]["itemId"]
+        logs = self.add_folder(session, "logs")
         for key, parent in (("day_one", logs), ("harbour", None), ("supplies", None)):
             self.add_file(session, key, parent)
+
+    def add_protected_files(self, access_code):
+        """The Storage of a stranger, open to a hacker but for one encrypted folder."""
+        session = self.signed_in(access_code, self.networks[2])
+        accounts = self.add_folder(session, "accounts")
+        self.add_file(session, "payoffs", accounts)
+        self.add_file(session, "supplies")
+        self.encrypt_folder(session, accounts)
+
+    def add_folder(self, session, key):
+        folder = {"requestId": new_id(), "name": self.texts[key]}
+        return self.api.call("POST", "/device/storage/folders", folder, session)["properties"]["itemId"]
+
+    def encrypt_folder(self, session, folder, level=1):
+        """The owner asks for the encryption, plays it as their own helper, and confirms it."""
+        path = f"/device/storage/folders/{folder}"
+        asked = self.api.call("POST", f"{path}/encryption-requests", {}, session)["properties"]
+        request = asked["encryptionRequestId"]
+        computer = "/device/computer/encryption-requests"
+        opened = self.api.call("POST", computer, {"code": asked["code"]}, session)["properties"]
+        time.sleep(next(choice["seconds"] for choice in opened["choices"] if choice["level"] == level) + 1)
+        self.api.call("POST", f"{computer}/{request}/approval", {"requestId": new_id(), "level": level}, session)
+        approved = self.api.call("GET", f"/device/encryption-requests/{request}", cookie=session)["properties"]
+        compared = approved["comparison"]
+        confirmation = {
+            "requestId": new_id(),
+            "encryptionRequestId": request,
+            "version": compared["itemVersion"],
+            "levelBefore": compared["levelBefore"],
+            "levelAfter": compared["levelAfter"],
+        }
+        self.api.call("POST", f"{path}/encryption", confirmation, session)
 
     def add_file(self, session, key, parent=None):
         title, body = self.texts[key]
