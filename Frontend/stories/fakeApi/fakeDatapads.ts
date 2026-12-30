@@ -630,7 +630,10 @@ function encryptionLevelsResource(
         : [
             {
               ...action('start-datapad-encryption', `${href}/encryption-start`, 'version'),
-              fields: [{ name: 'version', type: 'hidden', value: version }],
+              fields: [
+                { name: 'version', type: 'hidden', value: version },
+                { name: 'playedSeconds', type: 'hidden' },
+              ],
             },
             {
               ...action('encrypt-datapad-item', `${href}/encryption`, 'requestId'),

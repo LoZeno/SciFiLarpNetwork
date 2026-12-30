@@ -183,6 +183,23 @@ public sealed class DatapadEncryptionEffortTests(AdministratorAuthenticationFact
         Assert.Equal(120, DatapadEncryptionTestData.Choices(await ReadAsync(again))[4]);
     }
 
+    [Theory]
+    [InlineData(200, 0)]
+    [InlineData(0, 200)]
+    public async Task OnlyTimePlayedKeepsALongerGameAfterTheFolderShrank(int secondsSinceTheStart, int playedSeconds)
+    {
+        var datapad = await _data.DatapadAsync();
+        await _data.AddFilesAsync(datapad, 3);
+        var vex = await _data.HelperAsync();
+        var offered = await _data.LevelsAsync(vex, datapad.FolderId);
+        factory.Clock.Advance(TimeSpan.FromSeconds(secondsSinceTheStart));
+        await _data.Hacking.RemoveFilesAsync(datapad, level: 0);
+
+        using var again = await _data.StartAsync(vex, offered.Path, offered.Version!.Value, playedSeconds);
+
+        Assert.Equal(120, DatapadEncryptionTestData.Choices(await ReadAsync(again))[4]);
+    }
+
     [Fact]
     public async Task GameGoesOnAfterTheFolderShrankWhenANewOneWouldTakeLonger()
     {
@@ -194,7 +211,20 @@ public sealed class DatapadEncryptionEffortTests(AdministratorAuthenticationFact
         factory.Clock.Advance(TimeSpan.FromSeconds(200));
         await _data.Hacking.RemoveFilesAsync(datapad, level: 0);
 
-        using var again = await _data.StartAsync(vex, offered.Path, offered.Version!.Value);
+        using var again = await _data.StartAsync(vex, offered.Path, offered.Version!.Value, playedSeconds: 200);
+
+        Assert.Equal(await GameIdAsync(first), await GameIdAsync(again));
+    }
+
+    [Fact]
+    public async Task NegativeTimePlayedDoesNotStartAGameAnew()
+    {
+        var datapad = await _data.DatapadAsync();
+        var vex = await _data.HelperAsync();
+        var offered = await _data.ShownLevelsAsync(vex, datapad.FolderId);
+        using var first = await _data.StartAsync(vex, offered.Path, offered.Version!.Value);
+
+        using var again = await _data.StartAsync(vex, offered.Path, offered.Version!.Value, playedSeconds: -1);
 
         Assert.Equal(await GameIdAsync(first), await GameIdAsync(again));
     }

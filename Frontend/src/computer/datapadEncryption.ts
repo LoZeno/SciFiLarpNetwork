@@ -52,12 +52,16 @@ export async function loadEncryptionLevels(
   return readLevels(await client.getResource(href));
 }
 
-/** Starts the game on the server, which counts its time, or goes on with the one started before (SPEC-73). */
+/**
+ * Starts the game on the server, which counts its time, or goes on with the one started before (SPEC-73).
+ * @param playedSeconds How much of that one was played, so that the server can tell whether a new one is over sooner.
+ */
 export async function startDatapadEncryption(
   client: ApiClient,
   { start, version }: NonNullable<OfferedLevels['encrypt']>,
+  playedSeconds: number,
 ): Promise<OfferedLevels> {
-  const entity = await client.submitAction(start, { version }, { mayGiveUp: true });
+  const entity = await client.submitAction(start, { version, playedSeconds }, { mayGiveUp: true });
   if (entity === null) {
     throw unreadable();
   }

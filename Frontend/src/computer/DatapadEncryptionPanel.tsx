@@ -4,7 +4,7 @@ import { useDeviceApiClient } from '../device/useDeviceApiClient';
 import { choiceOf, type EncryptionGame } from '../encryption/encryptionGame';
 import { EncryptionLevelField } from '../encryption/EncryptionLevelField';
 import { EncryptionMinigame } from '../encryption/EncryptionMinigame';
-import { levelBegun } from '../encryption/savedProgress';
+import { levelBegun, playedSeconds } from '../encryption/savedProgress';
 import { LoadingSign } from '../hud/Crt';
 import { HudButton } from '../hud/HudButton';
 import { StatusMessage } from '../hud/StatusMessage';
@@ -67,6 +67,9 @@ export function DatapadEncryptionPanel({
   const choice =
     offered === null ? null : choiceOf(offered.choices, chosenLevel ?? levelBegun(offered.gameId));
 
+  const played =
+    offered === null ? 0 : playedSeconds(offered.gameId, offered.maxKeystrokesPerSecond);
+
   async function start(level: number, offer: NonNullable<OfferedLevels['encrypt']>) {
     setStarting(true);
     setStartFailure(null);
@@ -74,6 +77,7 @@ export function DatapadEncryptionPanel({
       const { gameId, choices, maxKeystrokesPerSecond } = await startDatapadEncryption(
         client,
         offer,
+        played,
       );
       const startedChoice = choices.find((other) => other.level === level);
       if (gameId === null || startedChoice === undefined) {

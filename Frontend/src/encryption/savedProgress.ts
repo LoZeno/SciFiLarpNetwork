@@ -38,6 +38,17 @@ export function levelBegun(gameId: string | null): number | null {
   return readGames().find((saved) => saved.gameId === gameId)?.level ?? null;
 }
 
+/**
+ * How much of a game was played on this device, by the keys that counted at the fastest pace. A game played at more than one
+ * level counts by the one that got furthest.
+ */
+export function playedSeconds(gameId: string | null, maxKeystrokesPerSecond: number): number {
+  const pressed = readGames()
+    .filter((saved) => saved.gameId === gameId)
+    .map((saved) => saved.pressed);
+  return Math.floor(Math.max(0, ...pressed) / maxKeystrokesPerSecond);
+}
+
 export function saveProgress(game: EncryptionGame, progress: EncryptionProgressState): void {
   const saved: SavedGame = {
     ...progress,

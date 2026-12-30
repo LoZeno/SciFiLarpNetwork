@@ -390,6 +390,25 @@ describe('Encrypt a datapad (SPEC-67)', () => {
       expect((await screen.findByRole<HTMLProgressElement>('progressbar')).value).toBe(1);
     });
 
+    it('tells the server how much was played when it goes on', async () => {
+      const { requests } = await openedPage();
+      await choose('Day one');
+      await press(words.en.start);
+      const terminal = await screen.findByRole('group', { name: words.en.terminal });
+      ['a', 'b', 'c'].forEach((key) => fireEvent.keyDown(terminal, { key }));
+      await press('Close');
+      await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+      await choose('Day one');
+      await press(words.en.start);
+      await screen.findByRole('progressbar');
+
+      expect(
+        requests
+          .filter(({ path }) => path.endsWith('/encryption-start'))
+          .map(({ body }) => (body as { readonly playedSeconds: number }).playedSeconds),
+      ).toEqual([0, 1]);
+    });
+
     it.each([
       ['en', 'There is more to protect than when the encryption started.'],
       ['it', "C'è più da proteggere di quando è iniziata la cifratura."],

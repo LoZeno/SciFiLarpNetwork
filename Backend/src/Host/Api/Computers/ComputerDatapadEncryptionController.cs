@@ -84,7 +84,8 @@ public sealed class ComputerDatapadEncryptionController(
         [FromBody] DatapadEncryptionStartRequest request,
         CancellationToken cancellationToken)
     {
-        var result = await encryption.StartAsync(Reader, openingId, itemId, request.Version, cancellationToken);
+        var result = await encryption.StartAsync(Reader, openingId, itemId, request.Version,
+            TimeSpan.FromSeconds(request.PlayedSeconds), cancellationToken);
         return result.Value is { } levels ? Ok(Resources.EncryptionLevels(levels)) : Refused(result.Outcome);
     }
 

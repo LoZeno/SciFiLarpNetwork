@@ -199,7 +199,11 @@ internal sealed class ComputerResources(IApplicationText text, string pathBase)
             Method = "POST",
             Type = JsonType,
             Title = text.GetLocalizedText("encryption.encrypt"),
-            Fields = [new SirenField { Name = "version", Type = "hidden", Value = SirenJson.ToElement(levels.Version) }]
+            Fields =
+            [
+                new SirenField { Name = "version", Type = "hidden", Value = SirenJson.ToElement(levels.Version) },
+                new SirenField { Name = "playedSeconds", Type = "hidden" }
+            ]
         };
 
     private SirenAction EncryptAction(DatapadEncryptionLevels levels) =>

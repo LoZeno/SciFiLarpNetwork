@@ -40,14 +40,15 @@ internal sealed class DatapadEncryptionService(
         }
 
         var streamId = DatapadEncryptionGames.StreamId(reader, itemId, offered.Item.Version);
-        return Success(await FindStartedAsync(session, reader, streamId, offered, cancellationToken) is { } started
+        return Success(await FindStartedAsync(session, reader, streamId, offered, TimeSpan.MaxValue, cancellationToken)
+            is { } started
             ? await ToLevelsAsync(reader, openingId, offered.Item, started.Game,
                 DatapadEncryptionGames.GameId(streamId, started.Version), cancellationToken)
             : await ToLevelsAsync(reader, openingId, offered.Item, offered.Game, gameId: null, cancellationToken));
     }
 
     public async Task<DatapadReaderResult<DatapadEncryptionLevels>> StartAsync(DatapadReader reader, Guid openingId,
-        Guid itemId, long version, CancellationToken cancellationToken = default)
+        Guid itemId, long version, TimeSpan played, CancellationToken cancellationToken = default)
     {
         for (var attempt = 0; attempt < Attempts; attempt++)
         {
@@ -64,7 +65,7 @@ internal sealed class DatapadEncryptionService(
             }
 
             var streamId = DatapadEncryptionGames.StreamId(reader, itemId, version);
-            if (await FindStartedAsync(session, reader, streamId, offered, cancellationToken) is { } started)
+            if (await FindStartedAsync(session, reader, streamId, offered, played, cancellationToken) is { } started)
             {
                 return Success(await ToLevelsAsync(reader, openingId, offered.Item, started.Game,
                     DatapadEncryptionGames.GameId(streamId, started.Version), cancellationToken));
@@ -84,12 +85,13 @@ internal sealed class DatapadEncryptionService(
         return Failure<DatapadEncryptionLevels>(DatapadReaderOutcome.ConcurrentChange);
     }
 
+    /// <param name="played">How much the player has played at most; the time since the start limits it too.</param>
     /// <returns>
     /// The game the character can go on with, or <see langword="null"/> when there is none, it was outgrown, or a new one is
     /// over sooner.
     /// </returns>
     private async Task<DatapadEncryptionGameDocument?> FindStartedAsync(IQuerySession session, DatapadReader reader,
-        Guid streamId, OfferedDatapadEncryption offered, CancellationToken cancellationToken)
+        Guid streamId, OfferedDatapadEncryption offered, TimeSpan played, CancellationToken cancellationToken)
     {
         if (await session.LoadAsync<DatapadEncryptionGameDocument>(streamId, cancellationToken) is not { } started)
         {
@@ -99,9 +101,10 @@ internal sealed class DatapadEncryptionService(
         var scope = offered.Game.Scope;
         var lowestLevel = offered.Item.EffectiveLevel + 1;
         var ownLevel = await OwnLevelAsync(reader, cancellationToken);
-        var played = timeProvider.GetUtcNow() - started.StartedAtUtc;
+        var sinceTheStart = timeProvider.GetUtcNow() - started.StartedAtUtc;
+        var countedPlay = TimeSpan.FromTicks(Math.Clamp(played.Ticks, 0, Math.Max(0, sinceTheStart.Ticks)));
         return started.Game.IsOutgrownBy(scope, lowestLevel, ownLevel)
-            || started.Game.IsLongerThanAnewFor(scope, played, lowestLevel, ownLevel)
+            || started.Game.IsLongerThanAnewFor(scope, countedPlay, lowestLevel, ownLevel)
                 ? null
                 : started;
     }

@@ -72,8 +72,11 @@ internal sealed class DatapadEncryptionTestData(AdministratorAuthenticationFacto
         return new OfferedLevels(path, version, Choices(document));
     }
 
-    public Task<HttpResponseMessage> StartAsync(SignedInCharacter character, string itemPath, long version) =>
-        Hacking.Characters.SendAsync(character, HttpMethod.Post, $"{itemPath}/encryption-start", new { version });
+    /// <param name="playedSeconds">How much of the game started before the player has played.</param>
+    public Task<HttpResponseMessage> StartAsync(SignedInCharacter character, string itemPath, long version,
+        int playedSeconds = 0) =>
+        Hacking.Characters.SendAsync(character, HttpMethod.Post, $"{itemPath}/encryption-start",
+            new { version, playedSeconds });
 
     public static IReadOnlyDictionary<int, long> Choices(SirenDocument levels) =>
         levels.Property("choices").EnumerateArray()
