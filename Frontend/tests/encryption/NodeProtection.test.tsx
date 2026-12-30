@@ -348,6 +348,20 @@ describe('Protection of the inbox and the Storage (SPEC-69)', () => {
         return world;
       }
 
+      /** Both the page and the count of new messages read the mailbox after the signal. */
+      async function openAndLoseTheInbox() {
+        const world = await openSupplyRun(0, 0, 0);
+        await settle();
+        const reads = () => requestsTo(world, 'GET', /\/mailbox$/).length;
+        const before = reads();
+        world.mailbox.setLevel(5);
+        world.mailbox.interrupt('GET', unreachable).interrupt('GET', unreachable);
+        act(() => world.live.signalInboxChanged());
+        await waitFor(() => expect(reads()).toBe(before + 2));
+        await settle();
+        return world;
+      }
+
       it('warns once the server answers again', async () => {
         await openAndLoseTheChange();
         await press('Save to Storage');
@@ -365,6 +379,23 @@ describe('Protection of the inbox and the Storage (SPEC-69)', () => {
 
       it('saves nothing while the server still cannot be reached', async () => {
         const world = await openAndLoseTheChange();
+        world.mailbox.interrupt('GET /inbox/:id', unreachable);
+        await press('Save to Storage');
+        await screen.findByText('The request could not be completed.');
+
+        expect(world.storage.items).toEqual([]);
+      });
+
+      it('warns when only the change of the inbox was lost', async () => {
+        const world = await openAndLoseTheInbox();
+        await press('Save to Storage');
+        await screen.findByText(/level 0 instead of level 5/);
+
+        expect(world.storage.items).toEqual([]);
+      });
+
+      it('saves nothing when neither the inbox nor the message can be read', async () => {
+        const world = await openAndLoseTheInbox();
         world.mailbox.interrupt('GET /inbox/:id', unreachable);
         await press('Save to Storage');
         await screen.findByText('The request could not be completed.');

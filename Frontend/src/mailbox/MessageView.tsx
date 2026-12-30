@@ -12,7 +12,7 @@ import { formatDateTime, useLocale } from '../i18n/LocaleProvider';
 import { LoadFailure } from '../networks/PlayerShell';
 import { errorCodeOf } from '../networks/useDeviceNetworks';
 import { FrontLayer } from '../signedIn/FrontLayer';
-import { useLessProtectedCopy } from '../storage/lessProtectedCopy';
+import { useLessProtectedCopy, type ReadInbox } from '../storage/lessProtectedCopy';
 import { LessProtectedCopyQuestion } from '../storage/LessProtectedCopyQuestion';
 import { StorageCopyNotice, useStorageCopies } from '../storage/storageCopies';
 import { loadMessage, markRead, type OpenMessage, type ReceivedMessage } from './mailbox';
@@ -31,7 +31,7 @@ export interface MessageRequests {
  */
 export function MessageView({
   href,
-  inboxLevel,
+  inbox,
   requests,
   notices,
   mediaAddress,
@@ -43,7 +43,7 @@ export function MessageView({
   onClose,
 }: {
   readonly href: string;
-  readonly inboxLevel: number;
+  readonly inbox: ReadInbox;
   readonly requests: MessageRequests;
   readonly notices: ReactNode;
   readonly mediaAddress: (mediaId: string) => string | null;
@@ -92,7 +92,7 @@ export function MessageView({
       {load.state === 'loaded' && (
         <MessageDetails
           message={load.value}
-          inboxLevel={inboxLevel}
+          inbox={inbox}
           requests={requests}
           notices={notices}
           mediaAddress={mediaAddress}
@@ -109,7 +109,7 @@ export function MessageView({
 
 function MessageDetails({
   message,
-  inboxLevel,
+  inbox,
   requests,
   notices,
   mediaAddress,
@@ -120,7 +120,7 @@ function MessageDetails({
   onClose,
 }: {
   readonly message: OpenMessage;
-  readonly inboxLevel: number;
+  readonly inbox: ReadInbox;
   readonly requests: MessageRequests;
   readonly notices: ReactNode;
   readonly mediaAddress: (mediaId: string) => string | null;
@@ -139,7 +139,7 @@ function MessageDetails({
     client,
     message.href,
     message.lessProtectedCopy,
-    inboxLevel,
+    inbox,
   );
   const copies = useStorageCopies(requests.copy, isLostAccess);
 
