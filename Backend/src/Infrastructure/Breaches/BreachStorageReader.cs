@@ -9,25 +9,17 @@ namespace SciFiLarpNetwork.Backend.Infrastructure.Breaches;
 /// <summary>Reads the Storages a hacker has open, in the session of the caller's own work.</summary>
 internal sealed class BreachStorageReader(BreachNodeReader nodes)
 {
-    /// <returns>Every Storage that is open in the breach right now; none when the breach has ended.</returns>
-    public async Task<IReadOnlyList<BreachStorageAccess>> ListOpenAsync(IQuerySession session, OpenBreach breach,
-        CancellationToken cancellationToken)
-    {
-        if (await session.FindOpenBreachAsync(breach, cancellationToken) is not { } open)
-        {
-            return [];
-        }
-
-        var openNodes = (await nodes.ListAsync(session, breach, cancellationToken))
-            .Where(node => node.Kind == BreachNodeKind.Storage && node.IsOpenIn(open))
-            .ToDictionary(node => node.NodeId);
-        return await LoadAsync(session, open, openNodes, cancellationToken);
-    }
+    /// <returns>The open Storages with a current file that uses the library media, also when that file is locked.</returns>
+    public Task<IReadOnlyList<BreachStorageAccess>> ListOpenWithMediaAsync(IQuerySession session, OpenBreach breach,
+        Guid mediaId, CancellationToken cancellationToken) =>
+        ListOpenAsync(session, breach,
+            session.Query<StorageDocument>().Where(storage => storage.MediaIds.Contains(mediaId)), cancellationToken);
 
     /// <returns>The open Storage that shows the folder or file; <see langword="null"/> when none does.</returns>
     public async Task<BreachStorageAccess?> FindHolderAsync(IQuerySession session, OpenBreach breach, Guid itemId,
         CancellationToken cancellationToken) =>
-        (await ListOpenAsync(session, breach, cancellationToken)).FirstOrDefault(access => access.Find(itemId) is not null);
+        (await ListOpenAsync(session, breach, session.Query<StorageDocument>(), cancellationToken))
+        .FirstOrDefault(access => access.Find(itemId) is not null);
 
     /// <returns>The Storage when it is open, or else why it is not.</returns>
     public async Task<(BreachNodeRefusal? Refusal, BreachStorageAccess? Access)> FindAsync(IQuerySession session,
@@ -49,13 +41,28 @@ internal sealed class BreachStorageReader(BreachNodeReader nodes)
         }
 
         var openNodes = new Dictionary<Guid, ReachableNode> { [nodeId] = node };
-        return await LoadAsync(session, open, openNodes, cancellationToken) is [var access]
+        return await LoadAsync(session.Query<StorageDocument>(), open, openNodes, cancellationToken) is [var access]
             ? (null, access)
             : (BreachNodeRefusal.NotFound, null);
     }
 
-    private static async Task<IReadOnlyList<BreachStorageAccess>> LoadAsync(IQuerySession session, BreachDocument open,
-        Dictionary<Guid, ReachableNode> openNodes, CancellationToken cancellationToken)
+    /// <returns>Those of the candidates that are open in the breach right now; none when the breach has ended.</returns>
+    private async Task<IReadOnlyList<BreachStorageAccess>> ListOpenAsync(IQuerySession session, OpenBreach breach,
+        IQueryable<StorageDocument> candidates, CancellationToken cancellationToken)
+    {
+        if (await session.FindOpenBreachAsync(breach, cancellationToken) is not { } open)
+        {
+            return [];
+        }
+
+        var openNodes = (await nodes.ListAsync(session, breach, cancellationToken))
+            .Where(node => node.Kind == BreachNodeKind.Storage && node.IsOpenIn(open))
+            .ToDictionary(node => node.NodeId);
+        return await LoadAsync(candidates, open, openNodes, cancellationToken);
+    }
+
+    private static async Task<IReadOnlyList<BreachStorageAccess>> LoadAsync(IQueryable<StorageDocument> candidates,
+        BreachDocument open, Dictionary<Guid, ReachableNode> openNodes, CancellationToken cancellationToken)
     {
         if (openNodes.Count == 0)
         {
@@ -63,7 +70,7 @@ internal sealed class BreachStorageReader(BreachNodeReader nodes)
         }
 
         Guid[] storageIds = [.. openNodes.Keys];
-        var storages = await session.Query<StorageDocument>()
+        var storages = await candidates
             .Where(storage => storage.StorageId.IsOneOf(storageIds))
             .ToListAsync(cancellationToken);
         return [.. storages.Select(storage => new BreachStorageAccess(openNodes[storage.StorageId], storage, open))];

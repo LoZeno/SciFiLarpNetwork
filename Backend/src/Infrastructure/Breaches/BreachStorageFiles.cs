@@ -19,6 +19,6 @@ internal sealed class BreachStorageFiles(BreachStorageReader storages) : IBreach
 
     public async Task<bool> ShowsAsync(IQuerySession session, OpenBreach breach, Guid mediaId,
         CancellationToken cancellationToken) =>
-        (await storages.ListOpenAsync(session, breach, cancellationToken)).Any(access =>
+        (await storages.ListOpenWithMediaAsync(session, breach, mediaId, cancellationToken)).Any(access =>
             access.Storage.Files.Any(file => file.MediaIds.Contains(mediaId) && access.FindReadableFile(file.Id) is not null));
 }

@@ -55,6 +55,12 @@ function openMemo({ breaches, ...setting }: Setting = {}) {
   );
 }
 
+function copyRequestIds(requests: Awaited<ReturnType<typeof openBreached>>['requests']) {
+  return requests
+    .filter(({ path }) => path === copiesPath)
+    .map(({ body }) => (body as { readonly requestId: string }).requestId);
+}
+
 async function press(name: string | RegExp) {
   click(name);
   await pass(1_000);
@@ -288,10 +294,23 @@ describe('Copy to datapad', () => {
 
     await press('Copy to datapad');
 
-    const ids = requests
-      .filter(({ path }) => path === copiesPath)
-      .map(({ body }) => (body as { readonly requestId: string }).requestId);
+    const ids = copyRequestIds(requests);
     expect([ids.length, new Set(ids).size]).toEqual([2, 1]);
+  });
+
+  it('keeps its request id after a lost answer and a copy to another datapad', async () => {
+    const { requests } = await openMemo({
+      prepare: (breaches) => breaches.interrupt('POST /breach/copies', 'answerLost'),
+    });
+    await press('Copy to datapad');
+    await chooseDatapad('PAD-8');
+    await press('Copy to datapad');
+    await chooseDatapad('PAD-7');
+
+    await press('Copy to datapad');
+
+    const [first, other, last] = copyRequestIds(requests);
+    expect([last === first, other === first]).toEqual([true, false]);
   });
 
   it('is a new copy for another datapad, also after a lost answer', async () => {

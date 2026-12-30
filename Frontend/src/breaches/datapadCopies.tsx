@@ -31,7 +31,7 @@ export interface CopySource {
 /**
  * **Copy to datapad** of something open in a breach (SPEC-68). A copy whose answer was lost keeps its request id for the
  * session, so the same copy to the same datapad is never made twice.
- * @param datapadName The chosen datapad. After another choice the copy is a new one.
+ * @param datapadName The chosen datapad. Each datapad has its own copy, with its own request id.
  * @param onGone What is copied is no longer open to the hacker.
  */
 export function useDatapadCopies(
@@ -43,11 +43,11 @@ export function useDatapadCopies(
 ): DatapadCopies {
   const client = useDeviceApiClient();
   const [requests] = useSessionState(
-    `breach.copies ${source.kind} ${source.id}`,
+    `breach.copies ${source.kind} ${source.id} ${datapadName ?? ''}`,
     () =>
       new ClientRequests(
         (sent, values) => client.submitAction(sent, values, { mayGiveUp: true }),
-        // The server settles no copies: one that is given up for another datapad may still have been made.
+        // The server settles no copies: one whose answer was lost may still have been made.
         () => Promise.resolve(null),
       ),
   );
