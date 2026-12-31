@@ -144,6 +144,16 @@ public sealed class BreachMessageRecordTests(AdministratorAuthenticationFactory 
     }
 
     [Fact]
+    public async Task HackingLogGivesAMessageThatOpenedWithItsInboxItsOwnDifficulty()
+    {
+        var message = await _data.MessageInAsync(MailboxView.Inbox);
+        await _data.OpenInboxAsync(level: 3);
+        await _data.OpenedAsync(_data.PlaceOf(message));
+
+        Assert.Equal(0, Assert.Single(await OpeningsAsync()).Difficulty);
+    }
+
+    [Fact]
     public async Task MessageReadTwiceIsRecordedOnce()
     {
         var (place, _) = await OpenWithAttachmentAsync();

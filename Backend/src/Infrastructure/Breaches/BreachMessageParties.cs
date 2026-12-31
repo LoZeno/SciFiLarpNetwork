@@ -43,7 +43,7 @@ internal sealed class BreachMessageParties(TimeProvider timeProvider)
             .ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture);
         var name = $"{arrow} {others}{more} · {sentAt}";
         return new BreachedItem(HackingTarget.Message, message.PlaceId, message.Node.NodeId, message.Node.Label, name,
-            $"{message.Node.TargetName} {name}", message.Level);
+            $"{message.Node.TargetName} {name}", message.Message.EncryptionLevel);
     }
 
     private static bool IsReceived(BreachMessageAccess message) => message.Entry.View == MailboxView.Inbox;

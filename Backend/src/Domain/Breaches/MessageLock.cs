@@ -35,23 +35,14 @@ public sealed record MessageLock(
 
     /// <summary>
     /// Whether the inbox was at least as hard as the message at some moment when both were in front of the hacker. A level
-    /// lowered later closes nothing, and a raised one ends what this opening of the inbox gave.
+    /// lowered later closes nothing, and a raised one ends all that this opening of the inbox gave.
     /// </summary>
     private bool IsOpenedWithInbox(long openedVersion)
     {
-        var index = Math.Max(InboxLevels.Count(step => step.Version <= openedVersion), 1) - 1;
-        do
-        {
-            var isLast = index == InboxLevels.Count - 1;
-            if (OwnLevel <= InboxLevels[index].Level && (isLast || InboxLevels[index + 1].SinceUtc >= SentAtUtc))
-            {
-                return true;
-            }
-
-            index++;
-        }
-        while (index < InboxLevels.Count && InboxLevels[index].Level <= InboxLevels[index - 1].Level);
-
-        return false;
+        var first = Math.Max(InboxLevels.Count(step => step.Version <= openedVersion), 1) - 1;
+        var since = InboxLevels.Skip(first).ToArray();
+        var isRaised = since.Zip(since.Skip(1)).Any(change => change.Second.Level > change.First.Level);
+        return !isRaised && since.Index().Any(step => OwnLevel <= step.Item.Level
+            && (step.Index == since.Length - 1 || since[step.Index + 1].SinceUtc >= SentAtUtc));
     }
 }

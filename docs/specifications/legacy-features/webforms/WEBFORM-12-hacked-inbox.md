@@ -57,7 +57,7 @@ Two pages list the target's incoming and outgoing messages, including entries de
 - A hacker never gets a message's own identifier. Each view of each inbox has an identifier of its own for it, so nothing tells that two copies are the same message. Only the shared wait after a failure can show it.
 - A message of a protected inbox decodes the first time too, as a file of a protected Storage does. A message with no level anywhere on its way shows at once. Each copy decodes once in a breach, with its attachments.
 - Lowering the inbox during the breach closes nothing that was open. A message hidden during the breach locks at once, also one that was hacked before it was hidden.
-- When an inbox is raised, its messages close with it. After it is hacked again, a hidden message whose level went up needs its own challenge again. One that is not hidden and was hacked before does not.
+- When an inbox is raised, its messages close with it. After it is hacked again, a hidden message whose level went up needs its own challenge again. One that is not hidden and was hacked before does not. One that was only open because the inbox was once at its level or higher locks again, unless the new level reaches it.
 - The recipients of a sent message are shown as the sender gave them. Nothing says which of them it did not reach.
 - A hacked message is recorded as opened when its challenge is won. One that opened with its inbox is recorded when it is first read. Reading it again in the same breach is not recorded again; each copy is.
 - The open message, the view and its page are in the page's address, so a browser reload and the Back button keep the place.

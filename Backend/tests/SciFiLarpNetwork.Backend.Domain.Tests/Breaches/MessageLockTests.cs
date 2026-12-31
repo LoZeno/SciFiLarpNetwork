@@ -68,6 +68,10 @@ public sealed class MessageLockTests
         Assert.False(Lock(2, isHidden: false, Step(1, 1), Step(2, 3), Step(3, 1)).IsOpenTo([1], []));
 
     [Fact]
+    public void HarderMessageThatOpenedWithTheInboxLocksWhenTheInboxIsRaised() =>
+        Assert.False(Lock(3, isHidden: false, Step(1, 3), Step(2, 1), Step(3, 2)).IsOpenTo([1, 3], []));
+
+    [Fact]
     public void MessageOpenedBeforeTheInboxWasRaisedNeedsNoSecondHack() =>
         Assert.True(Lock(5, isHidden: false, Step(1, 1), Step(2, 3)).IsOpenTo([1, 2], [new MessageHack(5, 1)]));
 

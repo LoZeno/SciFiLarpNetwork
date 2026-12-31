@@ -84,12 +84,14 @@ internal sealed class BreachMessageReader(BreachNodeReader nodes)
         }
 
         Guid[] inboxIds = [.. openInboxes.Select(open => open.Node.NodeId)];
-        var entries = await session.Query<MailboxEntryDocument>()
+        var places = await session.Query<MailboxEntryDocument>()
             .Where(entry => entry.InboxId.IsOneOf(inboxIds))
+            .Select(entry => new { entry.Id, entry.InboxId, entry.View, entry.MessageId })
             .ToListAsync(cancellationToken);
-        return entries.FirstOrDefault(entry => MailboxRules.PlaceId(entry.InboxId, entry.View, entry.MessageId) == placeId)
+        return places.FirstOrDefault(place => MailboxRules.PlaceId(place.InboxId, place.View, place.MessageId) == placeId)
             is { } found
-            ? (await MeetAsync(session, openInboxes, [found], cancellationToken)).Single()
+            && await session.LoadAsync<MailboxEntryDocument>(found.Id, cancellationToken) is { } entry
+            ? (await MeetAsync(session, openInboxes, [entry], cancellationToken)).Single()
             : null;
     }
 
