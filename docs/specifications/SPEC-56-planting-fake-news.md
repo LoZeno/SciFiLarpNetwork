@@ -61,6 +61,7 @@ In the **Hacking** section of the Game settings:
 
 - The minimum level is checked when the challenge starts and when it is won, not when the story is saved. A challenge that was won stays good for its one story until the breach ends, also when a game master raises the minimum meanwhile.
 - The network's level, the bonus and the life are read when the story is saved. So the story can get another difficulty than the challenge had, when a game master changes them in between. The mark in Management keeps the difficulty of the challenge.
+- A story starts on the whole minute it is planted in, as every story of a game master does. Seconds in its start would tell players that it was planted.
 - A second story in the same breach needs another challenge, also after a game master ended the first one.
 - **Plant a story** stays in the news while the last story is still online. The refusal comes when the challenge starts.
 - Every other hacker needs the usual challenge to change a planted story, and so does the one who planted it.

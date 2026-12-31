@@ -123,8 +123,10 @@ internal sealed class BreachPlantingService(
     {
         var open = stream.Aggregate!;
         var title = draft.Title!.Trim();
+        var startsAt = PlantingRules.StartOf(now);
         session.Events.StartStream<NewsStoryDocument>(storyId, new NewsStoryPlanted(storyId, open.NetworkId,
-            open.CharacterId, draft.Byline!.Trim(), title, draft.Body!, now, PlantingRules.EndOf(now, planting.Settings),
+            open.CharacterId, draft.Byline!.Trim(), title, draft.Body!, startsAt,
+            PlantingRules.EndOf(startsAt, planting.Settings),
             planting.Difficulty, won.Difficulty, won.HackerLevel, won.ChallengeId, now));
         stream.AppendOne(new BreachStoryPlanted(open.BreachId, open.CharacterId, open.NetworkId, open.DeviceId, storyId,
             title, won.Difficulty, won.ChallengeId, now));

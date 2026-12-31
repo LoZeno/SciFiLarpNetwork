@@ -26,7 +26,7 @@ public sealed class NewsEditorViewModel : CatalogEditorViewModel
     private NetworkChoice? _network;
     private string _storyTitle = string.Empty;
     private string? _byline;
-    private (string Title, string Body) _storedText;
+    private StoredStoryValues? _stored;
     private DateTime? _startDate;
     private TimeSpan? _startTime;
     private DateTime? _endDate;
@@ -290,36 +290,70 @@ public sealed class NewsEditorViewModel : CatalogEditorViewModel
     }
 
     /// <summary>Whether the title or text differs from the stored one the edit is based on.</summary>
-    internal bool HasTypedText => (StoryTitle, BodyEditor.Body) != _storedText;
+    internal bool HasTypedText => (StoryTitle, BodyEditor.Body) != (_stored?.Title, _stored?.Body);
 
-    /// <summary>Shows the stored title and text of the story that is edited.</summary>
-    internal void ShowStoredText(string title, string body)
+    /// <summary>Shows the stored values of the story that is edited.</summary>
+    internal void ShowStored(StoredStoryValues stored)
     {
-        _storedText = (title, body);
-        StoryTitle = title;
-        BodyEditor.Body = body;
+        _stored = stored;
+        StoryTitle = stored.Title;
+        BodyEditor.Body = stored.Body;
+        Byline = stored.Byline;
+        SetStart(stored.StartsAt);
+        SetEnd(stored.EndsAt);
+        HackingDifficulty = stored.HackingDifficulty;
     }
 
     /// <summary>
     /// After someone else saved the story, the typed values are kept and the next save is based on the version now
-    /// stored, so saving again is a deliberate choice to replace that change. A title and text that were not typed are
-    /// replaced by the stored ones, or the next save would undo a change of them that the user never saw.
+    /// stored, so saving again is a deliberate choice to replace that change. Values that were not typed are replaced by
+    /// the stored ones, or the next save would undo a change of them that the user never saw, such as a story that was
+    /// taken offline.
     /// </summary>
     /// <returns>Whether the stored title or text had changed.</returns>
-    internal bool BaseOn(long version, string title, string body)
+    internal bool BaseOn(long version, StoredStoryValues latest)
     {
+        var before = _stored;
         Version = version;
-        var hasChanged = (title, body) != _storedText;
-        if (HasTypedText)
+        _stored = latest;
+        if (before is null)
         {
-            _storedText = (title, body);
-        }
-        else
-        {
-            ShowStoredText(title, body);
+            return false;
         }
 
-        return hasChanged;
+        if ((StoryTitle, BodyEditor.Body) == (before.Title, before.Body))
+        {
+            StoryTitle = latest.Title;
+            BodyEditor.Body = latest.Body;
+        }
+
+        if (Byline == before.Byline)
+        {
+            Byline = latest.Byline;
+        }
+
+        if (IsShown(before.StartsAt, StartDate, StartTime))
+        {
+            SetStart(latest.StartsAt);
+        }
+
+        if (IsShown(before.EndsAt, EndDate, EndTime))
+        {
+            SetEnd(latest.EndsAt);
+        }
+
+        if (HackingDifficulty == before.HackingDifficulty)
+        {
+            HackingDifficulty = latest.HackingDifficulty;
+        }
+
+        return (latest.Title, latest.Body) != (before.Title, before.Body);
+    }
+
+    private bool IsShown(DateTimeOffset instant, DateTime? date, TimeSpan? time)
+    {
+        var local = NewsLocalTimes.ToLocal(instant, TimeZone);
+        return (local.Date, local.TimeOfDay) == (date, time);
     }
 
     internal JsonElement CreateBody() =>

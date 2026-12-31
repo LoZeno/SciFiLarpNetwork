@@ -51,7 +51,7 @@ public sealed class PlantedNewsMarkTests(AdministratorAuthenticationFactory fact
     {
         var story = await _data.PlantedAsync();
 
-        Assert.Equal(("Kira", story.StartsAtUtc, 2, 3), (story.Planting!.Hacker.Name, story.Planting.PlantedAtUtc,
+        Assert.Equal(("Kira", story.SavedAtUtc, 2, 3), (story.Planting!.Hacker.Name, story.Planting.PlantedAtUtc,
             story.Planting.Difficulty, story.Planting.HackerLevel));
     }
 
@@ -64,6 +64,18 @@ public sealed class PlantedNewsMarkTests(AdministratorAuthenticationFactory fact
         var story = await _data.SavedAsync();
 
         Assert.Equal((4, 2), (story.HackingDifficulty, story.Planting!.Difficulty));
+    }
+
+    [Fact]
+    public async Task DetailsTellTheChallengeThatWasPlayedWhenTheBonusChangedMeanwhile()
+    {
+        var challenge = await _data.StartedAsync();
+        await _data.Breaches.Challenges.SaveSettingsAsync(HackingSettings.Default with { PlantingBonus = 9 });
+        using var won = await _data.Breaches.Challenges.WinAsync(_data.Hacker, challenge);
+
+        var story = await _data.SavedAsync();
+
+        Assert.Equal(2, story.Planting!.Difficulty);
     }
 
     [Fact]
@@ -246,6 +258,22 @@ public sealed class PlantedNewsMarkTests(AdministratorAuthenticationFactory fact
 
         Assert.Equal(await PropertyNamesAsync(character, $"{path}/{ordinary.StoryId:D}"),
             await PropertyNamesAsync(character, $"{path}/{planted.StoryId:D}"));
+    }
+
+    /// <remarks>Management can only start a story on a whole minute.</remarks>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task StartToldToPlayersIsAWholeMinute(bool isHacker)
+    {
+        var character = isHacker ? _data.Hacker : await _data.ReaderAsync();
+        var path = isHacker ? BreachNewsTestData.NewsPath : FeedPath;
+        var story = await _data.PlantedAsync();
+
+        var startsAt = (await _data.DocumentAsync($"{path}/{story.StoryId:D}", character)).Property("startsAtUtc")
+            .GetDateTimeOffset();
+
+        Assert.Equal(0, startsAt.Ticks % TimeSpan.TicksPerMinute);
     }
 
     [Theory]

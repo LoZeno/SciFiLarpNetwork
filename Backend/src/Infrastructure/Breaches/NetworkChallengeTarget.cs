@@ -28,13 +28,13 @@ internal sealed class NetworkChallengeTarget(BreachStarts breaches) : IChallenge
     }
 
     public async Task OpenAsync(IDocumentSession session, ChallengeActor actor, Guid targetId, ChallengeTargetState state,
-        Guid? challengeId, CancellationToken cancellationToken)
+        WonChallenge? won, CancellationToken cancellationToken)
     {
         var stream = await session.Events.FetchForWriting<HackingSessionDocument>(actor.CharacterSessionId, cancellationToken);
         if (stream.Aggregate is { } hacking
             && hacking.NetworkId == targetId
             && await session.LoadAsync<NetworkDocument>(targetId, cancellationToken) is { } network
-            && await breaches.AppendAsync(session, hacking, network, challengeId, cancellationToken) is { } started)
+            && await breaches.AppendAsync(session, hacking, network, won?.ChallengeId, cancellationToken) is { } started)
         {
             stream.AppendOne(new HackingSessionBreached(hacking.Id, started.BreachId, started.OccurredAtUtc));
         }

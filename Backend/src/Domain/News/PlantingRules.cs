@@ -20,6 +20,12 @@ public static class PlantingRules
     public static int Difficulty(int networkLevel, HackingSettings settings) =>
         networkLevel + Bonus(networkLevel, settings);
 
-    public static DateTimeOffset EndOf(DateTimeOffset plantedAt, HackingSettings settings) =>
-        plantedAt.AddHours(settings.PlantedStoryHours);
+    /// <summary>
+    /// Game masters start a story on a whole minute, and players get its start. Seconds would tell them that it was planted.
+    /// </summary>
+    public static DateTimeOffset StartOf(DateTimeOffset plantedAt) =>
+        plantedAt.AddTicks(-(plantedAt.Ticks % TimeSpan.TicksPerMinute));
+
+    public static DateTimeOffset EndOf(DateTimeOffset startsAt, HackingSettings settings) =>
+        startsAt.AddHours(settings.PlantedStoryHours);
 }

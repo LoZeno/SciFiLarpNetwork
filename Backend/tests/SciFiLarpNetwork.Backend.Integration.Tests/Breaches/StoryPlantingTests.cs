@@ -18,6 +18,7 @@ public sealed class StoryPlantingTests(AdministratorAuthenticationFactory factor
 
     private static readonly ErrorSnapshot NotAllowed = new(HttpStatusCode.Forbidden, "errors.plantingNotAllowed");
     private static readonly ErrorSnapshot Locked = new(HttpStatusCode.Forbidden, "errors.plantingLocked");
+    private static readonly ErrorSnapshot TargetChanged = new(HttpStatusCode.Conflict, "errors.challengeTargetChanged");
     private static readonly ErrorSnapshot StillLive = new(HttpStatusCode.Conflict, "errors.plantedStoryLive");
 
     private readonly PlantingTestData _data = new(factory);
@@ -74,6 +75,41 @@ public sealed class StoryPlantingTests(AdministratorAuthenticationFactory factor
         using var response = await _data.StartChallengeAsync();
 
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task ChallengeWonBeforeTheMinimumWasRaisedStaysGood()
+    {
+        await _data.StartAsync();
+        await _data.UnlockAsync();
+        await RaiseTheMinimumAsync();
+
+        using var response = await _data.SendAsync();
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task WinAfterTheMinimumWasRaisedIsRefused()
+    {
+        await _data.StartAsync();
+        var challenge = await _data.StartedAsync();
+        await RaiseTheMinimumAsync();
+
+        using var response = await _data.Breaches.Challenges.WinAsync(_data.Hacker, challenge);
+
+        Assert.Equal(TargetChanged, await ErrorAsync(response));
+    }
+
+    [Fact]
+    public async Task WinAfterTheMinimumWasRaisedUnlocksNothing()
+    {
+        await _data.StartAsync();
+        var challenge = await _data.StartedAsync();
+        await RaiseTheMinimumAsync();
+        using var won = await _data.Breaches.Challenges.WinAsync(_data.Hacker, challenge);
+
+        Assert.Equal(Locked, await _data.RefusalAsync());
     }
 
     [Fact]
@@ -195,14 +231,14 @@ public sealed class StoryPlantingTests(AdministratorAuthenticationFactory factor
     }
 
     [Fact]
-    public async Task StoryLivesFromNowForTheTimeOfTheSettings()
+    public async Task StoryLivesForTheTimeOfTheSettings()
     {
         await _data.StartAsync();
         await _data.Breaches.Challenges.SaveSettingsAsync(HackingSettings.Default with { PlantedStoryHours = 7 });
 
         var story = await _data.PlantedAsync();
 
-        Assert.Equal((story.SavedAtUtc, TimeSpan.FromHours(7)), (story.StartsAtUtc, story.EndsAtUtc - story.StartsAtUtc));
+        Assert.Equal(TimeSpan.FromHours(7), story.EndsAtUtc - story.StartsAtUtc);
     }
 
     [Fact]
@@ -401,4 +437,7 @@ public sealed class StoryPlantingTests(AdministratorAuthenticationFactory factor
     private Task<HttpResponseMessage> PreviewAsync() =>
         _data.Breaches.SendAsync(_data.Hacker, HttpMethod.Post, $"{PlantingTestData.PlantingPath}/body-preview",
             new { body = PlantingTestData.Body });
+
+    private Task RaiseTheMinimumAsync() =>
+        _data.Breaches.Challenges.SaveSettingsAsync(HackingSettings.Default with { MinimumPlantingLevel = 4 });
 }

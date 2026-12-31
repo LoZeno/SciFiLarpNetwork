@@ -492,11 +492,7 @@ public sealed class NewsScreenViewModel : ScreenViewModel
         var editor = CreateEditor("news.editStory", details.Version, action, details.Network);
         editor.Network = editor.Networks.FirstOrDefault(network => network.NetworkId == details.Network.NetworkId);
         editor.Author = new CharacterChoice(details.Author.CharacterId, DescribeAuthor(details.Author));
-        editor.ShowStoredText(details.Title, details.Body);
-        editor.Byline = details.Byline;
-        editor.SetStart(details.StartsAtUtc);
-        editor.SetEnd(details.EndsAtUtc);
-        editor.HackingDifficulty = details.HackingDifficulty;
+        editor.ShowStored(StoredStoryValues.Of(details));
         await _dialogs.ShowStoryEditorAsync(editor);
         await ShowSavedAsync(editor);
     }
@@ -551,7 +547,7 @@ public sealed class NewsScreenViewModel : ScreenViewModel
         _media.Remember(resource);
         var latest = SirenProperties.Read<NewsStoryDetailsProperties>(resource.Properties);
         var keepsTypedText = editor.HasTypedText;
-        if (editor.BaseOn(latest.Version, latest.Title, latest.Body) && latest.Hack is not null)
+        if (editor.BaseOn(latest.Version, StoredStoryValues.Of(latest)) && latest.Hack is not null)
         {
             editor.ErrorMessage = Translate(keepsTypedText ? "news.hackedWhileTyping" : "news.hackedMeanwhile");
         }

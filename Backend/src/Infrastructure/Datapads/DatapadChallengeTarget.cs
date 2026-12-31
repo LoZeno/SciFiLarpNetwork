@@ -34,9 +34,9 @@ internal sealed class DatapadChallengeTarget(HackingTarget kind, IGameDayClock g
     }
 
     public async Task OpenAsync(IDocumentSession session, ChallengeActor actor, Guid targetId, ChallengeTargetState state,
-        Guid? challengeId, CancellationToken cancellationToken)
+        WonChallenge? won, CancellationToken cancellationToken)
     {
-        if (state is not { Level: > 0, DatapadId: { } datapadId } || challengeId is not { } wonChallengeId)
+        if (state is not { Level: > 0, DatapadId: { } datapadId } || won is null)
         {
             return;
         }
@@ -44,7 +44,7 @@ internal sealed class DatapadChallengeTarget(HackingTarget kind, IGameDayClock g
         var stream = await session.Events.FetchForWriting<DatapadAccessDocument>(
             DatapadAccess.StreamId(actor.CharacterId, datapadId), cancellationToken);
         stream.AppendOne(new DatapadItemHacked(actor.CharacterId, datapadId, kind, targetId, state.Name, state.Level,
-            state.Version, wonChallengeId, actor.NetworkId, actor.DeviceId, gameDays.Current().EndsAtUtc,
+            state.Version, won.ChallengeId, actor.NetworkId, actor.DeviceId, gameDays.Current().EndsAtUtc,
             timeProvider.GetUtcNow()));
     }
 

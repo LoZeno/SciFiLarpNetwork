@@ -150,7 +150,8 @@ internal sealed class HackingChallengeService(
             return refusal == ChallengeRefusal.NothingToTrack ? ChallengeOutcome.NothingLeft : ChallengeOutcome.TargetChanged;
         }
 
-        await target.OpenAsync(session, actor, challenge.TargetId, targetNow, challenge.ChallengeId, cancellationToken);
+        await target.OpenAsync(session, actor, challenge.TargetId, targetNow,
+            new WonChallenge(challenge.ChallengeId, challenge.Difficulty), cancellationToken);
         return ChallengeOutcome.Succeeded;
     }
 

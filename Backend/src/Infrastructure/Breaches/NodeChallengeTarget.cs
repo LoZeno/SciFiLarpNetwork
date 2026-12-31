@@ -26,14 +26,14 @@ internal sealed class NodeChallengeTarget(BreachNodeKind kind, BreachNodeReader 
             : null;
 
     public async Task OpenAsync(IDocumentSession session, ChallengeActor actor, Guid targetId, ChallengeTargetState state,
-        Guid? challengeId, CancellationToken cancellationToken)
+        WonChallenge? won, CancellationToken cancellationToken)
     {
         // A level raised since the state was read has not been beaten, so the node stays closed.
         if (actor.Breach is { } breach
             && await FindNodeAsync(session, breach, targetId, cancellationToken) is { } node
             && node.LevelRaisedVersion == state.Version)
         {
-            await openings.TryAppendAsync(session, breach, node, challengeId, cancellationToken);
+            await openings.TryAppendAsync(session, breach, node, won?.ChallengeId, cancellationToken);
         }
     }
 

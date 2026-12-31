@@ -23,11 +23,16 @@ public sealed class PlantingRulesTests
             PlantingRules.Difficulty(networkLevel, HackingSettings.Default with { PlantingBonus = bonus }));
 
     [Fact]
+    public void StoryStartsOnTheMinuteItIsPlantedIn() =>
+        Assert.Equal(new DateTimeOffset(2026, 12, 31, 22, 7, 0, TimeSpan.Zero),
+            PlantingRules.StartOf(new DateTimeOffset(2026, 12, 31, 22, 7, 59, 999, TimeSpan.Zero)));
+
+    [Fact]
     public void StoryEndsWhenItsLifeIsOver()
     {
-        var plantedAt = new DateTimeOffset(2026, 12, 31, 22, 0, 0, TimeSpan.Zero);
+        var startsAt = new DateTimeOffset(2026, 12, 31, 22, 0, 0, TimeSpan.Zero);
 
         Assert.Equal(new DateTimeOffset(2027, 1, 1, 2, 0, 0, TimeSpan.Zero),
-            PlantingRules.EndOf(plantedAt, HackingSettings.Default));
+            PlantingRules.EndOf(startsAt, HackingSettings.Default));
     }
 }

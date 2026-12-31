@@ -33,7 +33,7 @@ public interface IChallengeTarget
     /// limit of starts applies to a target without a challenge.
     /// </summary>
     /// <param name="state">What <see cref="FindAsync"/> answered to this command, in the same session.</param>
-    /// <param name="challengeId"><see langword="null"/> when the target was not protected and no challenge was needed.</param>
+    /// <param name="won"><see langword="null"/> when the target was not protected and no challenge was needed.</param>
     Task OpenAsync(IDocumentSession session, ChallengeActor actor, Guid targetId, ChallengeTargetState state,
-        Guid? challengeId, CancellationToken cancellationToken);
+        WonChallenge? won, CancellationToken cancellationToken);
 }

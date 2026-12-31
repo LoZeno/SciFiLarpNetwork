@@ -36,9 +36,9 @@ internal sealed class PlantedStoryChallengeTarget(PlantingStateReader plantings,
     }
 
     public async Task OpenAsync(IDocumentSession session, ChallengeActor actor, Guid targetId, ChallengeTargetState state,
-        Guid? challengeId, CancellationToken cancellationToken)
+        WonChallenge? won, CancellationToken cancellationToken)
     {
-        if (challengeId is not { } wonChallengeId || actor.Breach is not { } breach)
+        if (won is null || actor.Breach is not { } breach)
         {
             return;
         }
@@ -47,10 +47,10 @@ internal sealed class PlantedStoryChallengeTarget(PlantingStateReader plantings,
             BreachRules.StreamId(breach.CharacterId, breach.NetworkId), cancellationToken);
         if (stream.Aggregate.IsStillOpen(breach)
             && stream.Aggregate.Planting is null
-            && await plantings.ReadAsync(session, stream.Aggregate, cancellationToken) is { HackerLevel: { } hackerLevel } planting)
+            && await plantings.ReadAsync(session, stream.Aggregate, cancellationToken) is { HackerLevel: { } hackerLevel })
         {
             stream.AppendOne(new BreachPlantingWon(breach.BreachId, breach.CharacterId, breach.NetworkId,
-                stream.Aggregate.DeviceId, planting.Difficulty, hackerLevel, wonChallengeId, timeProvider.GetUtcNow()));
+                stream.Aggregate.DeviceId, won.Difficulty, hackerLevel, won.ChallengeId, timeProvider.GetUtcNow()));
         }
     }
 

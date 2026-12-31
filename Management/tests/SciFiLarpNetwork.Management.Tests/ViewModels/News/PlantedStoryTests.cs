@@ -167,6 +167,39 @@ public sealed class PlantedStoryTests
     }
 
     [Fact]
+    public async Task EditThatMeetsAnEndedStoryLeavesItEnded()
+    {
+        var api = ApiWithPlantedStory();
+
+        await EditWhileChangedAsync(api, editor => editor.StoryTitle = "Dock open", story => story with { EndsAt = Now });
+
+        Assert.Equal(("Dock open", Now), (api.Stories[0].Title, api.Stories[0].EndsAt));
+    }
+
+    [Fact]
+    public async Task EditThatMeetsOtherChangesKeepsWhatWasNotTyped()
+    {
+        var api = ApiWithPlantedStory();
+
+        await EditWhileChangedAsync(api, editor => editor.StoryTitle = "Dock open",
+            story => story with { Byline = "Harbour Watch", StartsAt = Now.AddHours(-2), HackingDifficulty = 9 });
+
+        Assert.Equal(("Harbour Watch", Now.AddHours(-2), 9),
+            (api.Stories[0].Byline, api.Stories[0].StartsAt, api.Stories[0].HackingDifficulty));
+    }
+
+    [Fact]
+    public async Task TypedBylineReplacesTheOneSavedMeanwhile()
+    {
+        var api = ApiWithPlantedStory();
+
+        await EditWhileChangedAsync(api, editor => editor.Byline = "Night Crew",
+            story => story with { Byline = "Harbour Watch" });
+
+        Assert.Equal("Night Crew", api.Stories[0].Byline);
+    }
+
+    [Fact]
     public async Task EditorPreviewsTheByline()
     {
         var editor = await EditAsync(ApiWithPlantedStory(), _ => { });
@@ -177,20 +210,32 @@ public sealed class PlantedStoryTests
     private static JsonElement SentByline(FakeNewsApi api) =>
         JsonElement.Parse(api.Submissions.Single().Body!).GetProperty("byline");
 
-    private static async Task<NewsEditorViewModel> EditAsync(FakeNewsApi api, Action<NewsEditorViewModel> edit)
-    {
-        var dialogs = new FakeNewsDialogs
+    private static Task<NewsEditorViewModel> EditAsync(FakeNewsApi api, Action<NewsEditorViewModel> edit) =>
+        EditAsync(api, editor =>
         {
-            OnStoryEditor = editor =>
-            {
-                edit(editor);
-                return editor.SaveCommand.ExecuteAsync();
-            }
-        };
+            edit(editor);
+            return editor.SaveCommand.ExecuteAsync();
+        });
+
+    private static async Task<NewsEditorViewModel> EditAsync(FakeNewsApi api, Func<NewsEditorViewModel, Task> useEditor)
+    {
+        var dialogs = new FakeNewsDialogs { OnStoryEditor = useEditor };
         var screen = await OpenPlantedStoryAsync(api, dialogs);
         await screen.EditStoryCommand.ExecuteAsync();
         return dialogs.LastEditor!;
     }
+
+    /// <summary>Edits the story in its dialog and saves twice; another administrator's change is saved first.</summary>
+    private static Task<NewsEditorViewModel> EditWhileChangedAsync(FakeNewsApi api, Action<NewsEditorViewModel> edit,
+        Func<FakeStory, FakeStory> change) =>
+        EditAsync(api, async editor =>
+        {
+            edit(editor);
+            api.Stories[0] = change(api.Stories[0]) with { Version = 2 };
+            api.Failures["edit-news-story"] = new ManagementApiException("errors.concurrentChange", HttpStatusCode.Conflict);
+            await editor.SaveCommand.ExecuteAsync();
+            await editor.SaveCommand.ExecuteAsync();
+        });
 
     private static FakeNewsApi ApiWithOwnStory()
     {
