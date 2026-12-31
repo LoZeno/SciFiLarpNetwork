@@ -1,6 +1,6 @@
 # SPEC-61: New message and news notice in the top bar
 
-> **Changed on 2026-12-26 (Phase G grooming):** [SPEC-70](SPEC-70-breach-alerts-and-tracking.md) adds breach alerts, first in the notice, before news and messages. Unlike the counts, the server remembers which alerts were closed.
+> **Changed on 2026-12-26 (Phase G grooming):** [SPEC-70](SPEC-70-breach-alerts-and-tracking.md) adds breach alerts, first in the notice, before news and messages. Unlike the counts, the server remembers which alerts were closed. Built with SPEC-70 on 2026-12-31.
 
 ## Purpose and scope
 
