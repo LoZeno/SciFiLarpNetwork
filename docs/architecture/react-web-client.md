@@ -167,6 +167,7 @@ The current backend exposes only API discovery roots, so the shell displays the 
 - `useDatapadCopies` copies something open to the chosen datapad. It keeps the request id of each item, attachment and datapad for as long as the breach is on screen, so repeating a copy whose answer was lost makes no second file. Show its result with `DatapadCopyNotice`.
 - `BreachedNetworkPage` holds the places inside the breach. Give each request `isLostAccess`, which closes the page when the connection is over.
 - Tests and stories use `FakeBreaches`, and `BreachTestPlace` for a challenge and a form inside the breach.
+- `RemoteHackingPage` shows a network breached through a bridge ([SPEC-50](../specifications/SPEC-50-remote-hacking-bridges.md)), from `RemoteHackingSection` on the Computer screen. It is a page of the signed-in character, but `SignedInFrame` does not draw its own bar and Navigation pane around it, because it has the look of the breached network and **Leave**. The session's memory stays (`useMemoryOf`), so an unsent draft is still there afterwards. Every way out goes to the Computer screen, never to a sign-in screen, which would sign the character out.
 
 ## Client request ids
 

@@ -82,3 +82,13 @@ There was no remote hacking.
 - Management-client tests cover the new flag in the skill dialog and the new setting.
 - Web client tests cover the section, the empty list, the breach and **Leave**, in English and Italian. Storybook gets stories for the section ([SPEC-52](SPEC-52-storybook.md)).
 - A recorded playtest sets the default bonus.
+
+## Implementation decisions
+
+Made while building it, on 2026-12-31:
+
+- A network that is unknown, disabled, or the signed-in one itself is refused as one without a bridge, with `errors.bridgeGone`, so the answer tells nothing about other networks.
+- A character has one remote breach at a time. Opening another network leaves the first, and signing out ends it as **Leave** does.
+- While a breach is open, the section offers **Go back to {network}** (Italian **Torna a {network}**) in place of hacking it, also after a reload and when the bridge is gone.
+- **Leave** needs no skill, so that a hacker who loses the flag during a breach can still end it.
+- **The default bonus of 2 has not been playtested yet.** The result and the chosen default go here and in [hacking-system-comparison.md](../references/hacking-system-comparison.md).
