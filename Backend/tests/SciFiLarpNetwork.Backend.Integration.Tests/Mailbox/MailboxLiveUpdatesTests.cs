@@ -331,6 +331,33 @@ public sealed class MailboxLiveUpdatesTests(AdministratorAuthenticationFactory f
     }
 
     [Fact]
+    public async Task FlaggingAStoryTellsThePlayersOfItsNetwork()
+    {
+        var kira = await data.Characters.SignedInAsync();
+        var networkId = await NetworkIdAsync(kira);
+        var storyId = await PlantStoryAsync(networkId);
+        await using var live = await ListenAsync(kira);
+
+        await FlagStoryAsync(storyId, networkId);
+
+        await live.FeedChanged.WaitAsync(Patience, Token);
+    }
+
+    [Fact]
+    public async Task RemovingAFlagTellsThePlayersOfItsNetwork()
+    {
+        var kira = await data.Characters.SignedInAsync();
+        var networkId = await NetworkIdAsync(kira);
+        var storyId = await PlantStoryAsync(networkId);
+        await FlagStoryAsync(storyId, networkId);
+        await using var live = await ListenAsync(kira);
+
+        Assert.NotNull((await Stories.RemoveFakeFlagAsync(storyId, 2, Token)).Value);
+
+        await live.FeedChanged.WaitAsync(Patience, Token);
+    }
+
+    [Fact]
     public async Task ReadingAStoryTellsTheCharactersOtherDevices()
     {
         var kira = await data.Characters.SignedInAsync();
@@ -537,6 +564,14 @@ public sealed class MailboxLiveUpdatesTests(AdministratorAuthenticationFactory f
             "Reactor leaks", "Leave the station.", now, now.AddHours(4), 2, 2, 3, Guid.NewGuid(), now));
         await session.SaveChangesAsync(Token);
         return storyId;
+    }
+
+    /// <summary>Stores a flag as a check saves it.</summary>
+    private async Task FlagStoryAsync(Guid storyId, Guid networkId)
+    {
+        await using var session = factory.Services.GetRequiredService<IDocumentStore>().LightweightSession();
+        session.Events.Append(storyId, new NewsStoryFlagged(storyId, networkId, Guid.NewGuid(), factory.Clock.GetUtcNow()));
+        await session.SaveChangesAsync(Token);
     }
 
     private async Task EditAndReadTogetherAsync(SignedInCharacter reader, NewsStoryDetails story)

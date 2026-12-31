@@ -307,6 +307,7 @@ public static class DependencyInjection
         services.AddSingleton(new MediaFileStore(MediaRootPath(configuration)));
         services.AddSingleton<INewsStoryService, NewsStoryService>();
         services.AddSingleton<INewsFeedService, NewsFeedService>();
+        services.AddSingleton<INewsStoryCheckService, NewsStoryCheckService>();
         services.AddSingleton(StreamLocks.FromConfiguration(configuration));
         services.AddSingleton<MediaReferences>();
         services.AddSingleton<IMediaUseCheck, NewsMediaUseCheck>();
@@ -827,6 +828,9 @@ public static class DependencyInjection
             options.Events.AddEventType<NewsStoryRestored>();
             options.Events.AddEventType<NewsStoryPlanted>();
             options.Events.AddEventType<PlantedStoryEnded>();
+            options.Events.AddEventType<NewsStoryFlagged>();
+            options.Events.AddEventType<NewsStoryFlagRemoved>();
+            options.Events.AddEventType<NewsStoryChecked>();
             options.Events.AddEventType<NewsStoryRead>();
             options.Events.AddEventType<MediaUploaded>();
             options.Events.AddEventType<MediaReferenced>();

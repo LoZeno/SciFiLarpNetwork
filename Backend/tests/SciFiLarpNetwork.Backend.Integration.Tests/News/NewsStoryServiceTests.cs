@@ -45,7 +45,8 @@ public sealed class NewsStoryServiceTests(AdministratorAuthenticationFactory fac
                 1,
                 Hack: null,
                 Byline: null,
-                Planting: null),
+                Planting: null,
+                FakeFlag: null),
             created,
             strict: true);
     }

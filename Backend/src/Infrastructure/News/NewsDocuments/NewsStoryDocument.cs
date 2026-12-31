@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using SciFiLarpNetwork.Backend.Domain.News;
 
 namespace SciFiLarpNetwork.Backend.Infrastructure.News.NewsDocuments;
@@ -26,6 +27,21 @@ public sealed record NewsStoryDocument(
 
     /// <summary>The mark that a hacker planted the story; <see langword="null"/> for an administrator's story.</summary>
     public PlantedNews? Planting { get; init; }
+
+    /// <summary>The mark that the story was proved fake; <see langword="null"/> without one.</summary>
+    public FakeNewsFlag? FakeFlag { get; init; }
+
+    /// <summary>
+    /// The version before the flag was first set or removed since the last other change; <see langword="null"/> when that
+    /// change is the latest.
+    /// </summary>
+    public long? VersionBeforeFlagging { get; init; }
+
+    /// <summary>
+    /// The version that players know. A flag does not change it, so it makes no story unread and no hacker's text stale.
+    /// </summary>
+    [JsonIgnore]
+    public long PlayerVersion => VersionBeforeFlagging ?? Version;
 
     /// <summary>The story stream version, set by Marten for aggregate projection documents.</summary>
     public long Version { get; set; }

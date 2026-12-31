@@ -184,6 +184,28 @@ internal sealed class NewsStoryService(
             : Failure(NewsOutcome.ConcurrentChange);
     }
 
+    public async Task<NewsResult<NewsStoryDetails>> RemoveFakeFlagAsync(Guid storyId, long expectedVersion,
+        CancellationToken cancellationToken = default)
+    {
+        await using var session = sessions.OpenSession();
+        var (missing, stream) = await FetchAsync(session, storyId, expectedVersion, cancellationToken);
+        if (stream is null)
+        {
+            return Failure(missing);
+        }
+
+        var story = stream.Aggregate!;
+        if (story.FakeFlag is null)
+        {
+            return Failure(NewsOutcome.ConcurrentChange);
+        }
+
+        stream.AppendOne(new NewsStoryFlagRemoved(storyId, story.NetworkId, story.Title, timeProvider.GetUtcNow()));
+        return await session.TrySaveChangesAsync(cancellationToken)
+            ? await SavedAsync(session, storyId, cancellationToken)
+            : Failure(NewsOutcome.ConcurrentChange);
+    }
+
     /// <remarks>The media of the earlier text counted as in use all along, so they are still in the library.</remarks>
     public async Task<NewsResult<NewsStoryDetails>> RestoreStoryAsync(Guid storyId, long expectedVersion,
         CancellationToken cancellationToken = default)
@@ -331,7 +353,9 @@ internal sealed class NewsStoryService(
             .. hackers.Select(hacker => hacker.CharacterId),
             .. story.Planting is { } planted ? [planted.HackerId] : Array.Empty<Guid>()
         ];
-        var characters = await session.DescribeCharactersAsync([story.AuthorId, .. hackerIds], cancellationToken);
+        var characters = await session.DescribeCharactersAsync(
+            [story.AuthorId, .. hackerIds, .. story.FakeFlag is { } flag ? [flag.CharacterId] : Array.Empty<Guid>()],
+            cancellationToken);
         var savedByHackerId = Array.Find(hackerIds, id => id.ToString("D") == story.SavedBy);
         var administrators = await AdministratorNames.LoadAsync(
             session, [story.SavedBy, .. media.Values.Select(item => item.UploadedBy)], cancellationToken);
@@ -361,7 +385,10 @@ internal sealed class NewsStoryService(
             story.Planting is not { } planting
                 ? null
                 : new NewsStoryPlanting(characters[planting.HackerId], planting.PlantedAtUtc, planting.Difficulty,
-                    planting.HackerLevel));
+                    planting.HackerLevel),
+            story.FakeFlag is not { } fakeFlag
+                ? null
+                : new NewsStoryFlag(characters[fakeFlag.CharacterId], fakeFlag.FlaggedAtUtc));
     }
 
     private static NewsResult<NewsStoryDetails> Success(NewsStoryDetails details) =>

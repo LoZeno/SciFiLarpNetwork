@@ -116,7 +116,10 @@ internal sealed class NewsResources(IApplicationText text, string pathBase, bool
                         : [VersionAction(story, "restore-news-story", "restoration", "news.putTextBack")],
                     .. story is { Planting: not null, Status: NewsStoryStatus.Active }
                         ? [VersionAction(story, "end-news-story", "end", "news.endNow")]
-                        : Array.Empty<SirenAction>()
+                        : Array.Empty<SirenAction>(),
+                    .. story.FakeFlag is null
+                        ? Array.Empty<SirenAction>()
+                        : [VersionAction(story, "remove-fake-flag", "flag-removal", "news.removeFlag")]
                 ]
                 : null
         };

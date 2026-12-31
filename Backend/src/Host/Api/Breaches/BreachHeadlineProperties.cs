@@ -7,4 +7,5 @@ public sealed record BreachHeadlineProperties(
     string Title,
     string? DisplayAuthor,
     DateTimeOffset StartsAtUtc,
-    long Version);
+    long Version,
+    bool IsFlaggedAsFake);

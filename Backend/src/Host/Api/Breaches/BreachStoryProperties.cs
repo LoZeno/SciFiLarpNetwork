@@ -15,6 +15,7 @@ public sealed record BreachStoryProperties(
     bool IsLocked,
     int? Level,
     long Version,
+    bool IsFlaggedAsFake,
     IReadOnlyList<ContentBlockProperties> BodyBlocks,
     string? Body,
     int MaximumTitleLength,

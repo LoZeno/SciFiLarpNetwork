@@ -51,6 +51,8 @@ internal sealed partial class PlayerLiveSubscription : SubscriptionBase
         IncludeType<NewsStoryRestored>();
         IncludeType<NewsStoryPlanted>();
         IncludeType<PlantedStoryEnded>();
+        IncludeType<NewsStoryFlagged>();
+        IncludeType<NewsStoryFlagRemoved>();
         IncludeType<NewsStoryRead>();
         IncludeType<BreachAlertRaised>();
         IncludeType<BreachAlertSeen>();
@@ -121,6 +123,12 @@ internal sealed partial class PlayerLiveSubscription : SubscriptionBase
                     break;
                 case PlantedStoryEnded ended:
                     networkIds.Add(ended.NetworkId);
+                    break;
+                case NewsStoryFlagged flagged:
+                    networkIds.Add(flagged.NetworkId);
+                    break;
+                case NewsStoryFlagRemoved removed:
+                    networkIds.Add(removed.NetworkId);
                     break;
                 case NewsStoryRead storyRead:
                     newsReaderIds.Add(storyRead.CharacterId);

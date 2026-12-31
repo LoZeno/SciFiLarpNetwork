@@ -31,12 +31,14 @@ internal sealed class NewsFeedResources(IApplicationText text, string pathBase)
             ]
         };
 
-    public SirenEntity<NewsFeedStoryProperties> Story(NewsFeedStory item) =>
+    /// <param name="mayCheck">Whether the character has Access Cybersecurity.</param>
+    public SirenEntity<NewsFeedStoryProperties> Story(NewsFeedStory item, bool mayCheck) =>
         new()
         {
             Class = ["news-story"],
             Properties = new NewsFeedStoryProperties(item.Story.StoryId, item.Story.Title, item.Story.DisplayAuthor,
-                item.Story.StartsAtUtc, item.IsRead, item.Version, ContentBlockProperties.From(item.BodyBlocks)),
+                item.Story.StartsAtUtc, item.IsRead, item.Version, item.Story.IsFlaggedAsFake,
+                ContentBlockProperties.From(item.BodyBlocks)),
             Links =
             [
                 new SirenLink { Rel = ["self"], Href = StoryPath(item.Story.StoryId) },
@@ -53,8 +55,28 @@ internal sealed class NewsFeedResources(IApplicationText text, string pathBase)
                     Type = "application/json",
                     Title = text.GetLocalizedText("mailbox.markRead"),
                     Fields = [new SirenField { Name = "version", Type = "hidden" }]
-                }
+                },
+                .. mayCheck && !item.Story.IsFlaggedAsFake
+                    ?
+                    [
+                        new SirenAction
+                        {
+                            Name = "flag-as-fake",
+                            Href = $"{StoryPath(item.Story.StoryId)}/fake-check",
+                            Method = "POST",
+                            Title = text.GetLocalizedText("newsFeed.flagAsFake")
+                        }
+                    ]
+                    : Array.Empty<SirenAction>()
             ]
+        };
+
+    public SirenEntity<NewsStoryCheckProperties> Checked(Guid storyId, bool isProvenFake) =>
+        new()
+        {
+            Class = ["news-story-check"],
+            Properties = new NewsStoryCheckProperties(isProvenFake),
+            Links = [new SirenLink { Rel = ["up"], Href = StoryPath(storyId) }]
         };
 
     private SirenSubEntity Headline(NewsFeedItem item) =>
@@ -64,7 +86,8 @@ internal sealed class NewsFeedResources(IApplicationText text, string pathBase)
             Class = ["news-story"],
             Href = StoryPath(item.Story.StoryId),
             Properties = SirenJson.ToElement(new NewsHeadlineProperties(item.Story.StoryId, item.Story.Title,
-                item.Story.DisplayAuthor, item.Story.StartsAtUtc, item.IsRead, item.Version))
+                item.Story.DisplayAuthor, item.Story.StartsAtUtc, item.IsRead, item.Version,
+                item.Story.IsFlaggedAsFake))
         };
 
     private string StoryPath(Guid storyId) => $"{FeedPath}/{storyId:D}";

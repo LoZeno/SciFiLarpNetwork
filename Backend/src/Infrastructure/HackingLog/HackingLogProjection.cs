@@ -157,6 +157,19 @@ public partial class HackingLogProjection : EventProjection
             {
                 AdministratorId = e.UserName
             },
+            NewsStoryChecked check => StoryEntry(e, check.OccurredAtUtc,
+                check.IsProvenFake ? HackingLogEntryKind.StoryFlagged : HackingLogEntryKind.StoryNotProvenFake,
+                check.StoryId, check.Title, check.NetworkId) with
+            {
+                CharacterId = check.CharacterId,
+                DeviceId = check.DeviceId,
+                CharacterLevel = check.CharacterLevel
+            },
+            NewsStoryFlagRemoved removed => StoryEntry(e, removed.OccurredAtUtc, HackingLogEntryKind.StoryFlagRemoved,
+                removed.StoryId, removed.Title, removed.NetworkId) with
+            {
+                AdministratorId = e.UserName
+            },
             InboxProtectionLevelChanged changed => LevelEntry(e, changed.OccurredAtUtc, HackingTarget.Inbox, changed.InboxId,
                 changed.TargetName, changed.NetworkId, changed.HelperCharacterId) with
             {

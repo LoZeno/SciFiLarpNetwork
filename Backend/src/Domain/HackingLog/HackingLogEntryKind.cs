@@ -53,5 +53,14 @@ public enum HackingLogEntryKind
     HackOriginFound,
 
     /// <summary>A hacker put the target, a fake news story, in a breached network.</summary>
-    StoryPlanted
+    StoryPlanted,
+
+    /// <summary>The character's check proved the target, a news story, fake, so it is flagged.</summary>
+    StoryFlagged,
+
+    /// <summary>The character checked the target, a news story, and found no proof.</summary>
+    StoryNotProvenFake,
+
+    /// <summary>A game master took the <b>Flagged as fake</b> mark off the target, a news story.</summary>
+    StoryFlagRemoved
 }

@@ -26,7 +26,7 @@ internal sealed class NewsFeedService(
         var summaries = await session.SummarizeAsync(active.Stories, now, cancellationToken);
         return new NewsFeed(
             [.. active.Stories.Zip(summaries, (story, summary) =>
-                new NewsFeedItem(summary, IsRead(readVersions, story), story.Version))],
+                new NewsFeedItem(summary, IsRead(readVersions, story), story.PlayerVersion))],
             active.NextChangeInSeconds);
     }
 
@@ -42,7 +42,7 @@ internal sealed class NewsFeedService(
 
         var readVersions = await ReadVersionsAsync(session, reader.CharacterId, [story], cancellationToken);
         var summaries = await session.SummarizeAsync([story], now, cancellationToken);
-        return new NewsFeedStory(summaries[0], IsRead(readVersions, story), story.Version,
+        return new NewsFeedStory(summaries[0], IsRead(readVersions, story), story.PlayerVersion,
             await contentBlocks.BuildAsync(story.Body, cancellationToken));
     }
 
@@ -64,7 +64,7 @@ internal sealed class NewsFeedService(
         }
 
         // A version that does not exist yet must not mark a later edit read.
-        var readVersion = Math.Min(version, story.Version);
+        var readVersion = Math.Min(version, story.PlayerVersion);
         var markId = NewsFeedRules.ReadMarkId(reader.CharacterId, storyId);
         var known = await session.LoadAsync<NewsReadMarkDocument>(markId, cancellationToken);
         if (known is null || known.StoryVersion < readVersion)
@@ -87,5 +87,5 @@ internal sealed class NewsFeedService(
     }
 
     private static bool IsRead(IReadOnlyDictionary<Guid, long> readVersions, NewsStoryDocument story) =>
-        readVersions.TryGetValue(story.Id, out var readVersion) && readVersion >= story.Version;
+        readVersions.TryGetValue(story.Id, out var readVersion) && readVersion >= story.PlayerVersion;
 }

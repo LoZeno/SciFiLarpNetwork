@@ -8,6 +8,7 @@ namespace SciFiLarpNetwork.Backend.Application.News;
 /// <param name="Status">Compared with the current time.</param>
 /// <param name="IsChangedByHacker">For game masters only: no answer to a player may tell it (WEBFORM-14).</param>
 /// <param name="IsPlanted">For game masters only: no answer to a player may tell it (SPEC-56).</param>
+/// <param name="IsFlaggedAsFake">Every reader sees it (SPEC-71).</param>
 public sealed record NewsStorySummary(
     Guid StoryId,
     Guid NetworkId,
@@ -18,4 +19,5 @@ public sealed record NewsStorySummary(
     DateTimeOffset EndsAtUtc,
     NewsStoryStatus Status,
     bool IsChangedByHacker,
-    bool IsPlanted);
+    bool IsPlanted,
+    bool IsFlaggedAsFake);

@@ -36,4 +36,12 @@ public interface INewsStoryService
     /// </summary>
     Task<NewsResult<NewsStoryDetails>> EndPlantedStoryAsync(Guid storyId, long expectedVersion,
         CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Takes the <b>Flagged as fake</b> mark away (SPEC-71); the story can be flagged again. Reports
+    /// <see cref="NewsOutcome.ConcurrentChange"/> when the story is no longer at <paramref name="expectedVersion"/> or is not
+    /// flagged.
+    /// </summary>
+    Task<NewsResult<NewsStoryDetails>> RemoveFakeFlagAsync(Guid storyId, long expectedVersion,
+        CancellationToken cancellationToken = default);
 }
