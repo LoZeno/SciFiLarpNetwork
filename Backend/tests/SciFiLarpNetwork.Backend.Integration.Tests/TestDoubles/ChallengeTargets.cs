@@ -29,12 +29,9 @@ public sealed class ChallengeTargets
             {
                 var real = (IChallengeTarget)(registered.ImplementationFactory?.Invoke(provider)
                     ?? ActivatorUtilities.CreateInstance(provider, registered.ImplementationType!));
-                return new Target(real.Kind, this, real);
+                return new Target(this, real);
             });
         }
-
-        // No feature lets characters track hackers yet.
-        services.AddSingleton<IChallengeTarget>(new Target(HackingTarget.TrackedHacker, this, real: null));
     }
 
     public Guid Add(int level, int bonus = 0, string name = "Vault")
@@ -82,20 +79,20 @@ public sealed class ChallengeTargets
         return states.GetValueOrDefault(targetId);
     }
 
-    private sealed class Target(HackingTarget kind, ChallengeTargets targets, IChallengeTarget? real) : IChallengeTarget
+    private sealed class Target(ChallengeTargets targets, IChallengeTarget real) : IChallengeTarget
     {
-        public HackingTarget Kind => kind;
+        public HackingTarget Kind => real.Kind;
 
         public Task<ChallengeTargetState?> FindAsync(IDocumentSession session, ChallengeActor actor, Guid targetId,
             CancellationToken cancellationToken) =>
-            real is null || targets.made.ContainsKey(targetId)
+            targets.made.ContainsKey(targetId)
                 ? targets.FindAsync(targetId)
                 : real.FindAsync(session, actor, targetId, cancellationToken);
 
         public async Task OpenAsync(IDocumentSession session, ChallengeActor actor, Guid targetId, ChallengeTargetState state,
             Guid? challengeId, CancellationToken cancellationToken)
         {
-            if (real is not null && !targets.made.ContainsKey(targetId))
+            if (!targets.made.ContainsKey(targetId))
             {
                 await real.OpenAsync(session, actor, targetId, state, challengeId, cancellationToken);
                 return;

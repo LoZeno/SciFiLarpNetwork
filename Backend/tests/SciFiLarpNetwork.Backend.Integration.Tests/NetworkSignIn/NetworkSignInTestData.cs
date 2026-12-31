@@ -72,7 +72,7 @@ internal sealed class NetworkSignInTestData(AdministratorAuthenticationFactory f
 
     /// <summary>Registers the character for another event, without printing its card; the clock stands at that event's
     /// day.</summary>
-    public async Task OpenLaterEventAsync(CharacterSummary character)
+    public async Task<LarpEventSummary> OpenLaterEventAsync(CharacterSummary character)
     {
         const int laterDay = 20;
         var larpEvent = await Cards.EventAsync("Later weekend", dayCount: 0);
@@ -80,6 +80,7 @@ internal sealed class NetworkSignInTestData(AdministratorAuthenticationFactory f
             .AddDayAsync(larpEvent.EventId, AccessCardTestData.Day(laterDay), null, Token)).Value!;
         await Cards.RegisterAsync(larpEvent, character);
         SetLocalNow(On(laterDay, 12));
+        return larpEvent;
     }
 
     public Task<SignInCredentialsResult> CreateCredentialsAsync(

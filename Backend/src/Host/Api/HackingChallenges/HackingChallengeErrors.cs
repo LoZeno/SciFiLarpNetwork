@@ -14,6 +14,7 @@ public static class HackingChallengeErrors
     public const string ChallengeRunning = "errors.challengeRunning";
     public const string ChallengeCooldown = "errors.challengeCooldown";
     public const string ChallengeTargetChanged = "errors.challengeTargetChanged";
+    public const string NothingToTrack = "errors.nothingToTrack";
     public const string ChallengeKeysMissing = "errors.challengeKeysMissing";
     public const string TooManyChallenges = "errors.tooManyChallenges";
     public const string TooManyChallengeRequests = "errors.tooManyChallengeRequests";
@@ -37,6 +38,7 @@ public static class HackingChallengeErrors
                 Create(StatusCodes.Status409Conflict, ChallengeCooldown, Seconds(answer.RetryAfter!.Value)),
             ChallengeRefusal.TooManyStarts => Create(StatusCodes.Status429TooManyRequests, TooManyChallenges),
             ChallengeRefusal.TargetChanged => Create(StatusCodes.Status409Conflict, ChallengeTargetChanged),
+            ChallengeRefusal.NothingToTrack => Create(StatusCodes.Status409Conflict, NothingToTrack),
             ChallengeRefusal.KeysMissing => Create(StatusCodes.Status409Conflict, ChallengeKeysMissing),
             ChallengeRefusal.ConcurrentChange => Create(StatusCodes.Status409Conflict, CatalogErrors.ConcurrentChange),
             _ => throw new ArgumentOutOfRangeException(nameof(answer), answer.Refusal, "The answer is not a refusal.")

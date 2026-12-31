@@ -23,4 +23,8 @@ public interface IPlayerNotifications
     /// </summary>
     Task FeedChangedAsync(IReadOnlyCollection<Guid> networkIds, IReadOnlyCollection<Guid> readerIds,
         CancellationToken cancellationToken);
+
+    /// <summary>The breach alerts of each character on each network changed: one was raised or seen, or tracking found
+    /// something (SPEC-70).</summary>
+    Task AlertsChangedAsync(IReadOnlyCollection<MessageOwner> owners, CancellationToken cancellationToken);
 }

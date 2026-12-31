@@ -4,6 +4,7 @@ using Marten;
 using Marten.Subscriptions;
 using Microsoft.Extensions.Logging;
 using SciFiLarpNetwork.Backend.Application.HackingLog;
+using SciFiLarpNetwork.Backend.Domain.Events.BreachAlertEvents;
 using SciFiLarpNetwork.Backend.Domain.Events.BreachEvents;
 using SciFiLarpNetwork.Backend.Domain.Events.DatapadEvents;
 using SciFiLarpNetwork.Backend.Domain.Events.HackingChallengeEvents;
@@ -46,6 +47,9 @@ internal sealed partial class HackingLogSubscription : SubscriptionBase
         IncludeType<NewsStoryRestored>();
         IncludeType<InboxProtectionLevelChanged>();
         IncludeType<StorageProtectionLevelChanged>();
+        IncludeType<BreachAlertRaised>();
+        IncludeType<HackedThingFound>();
+        IncludeType<HackOriginFound>();
         Options.SubscribeFromPresent();
     }
 

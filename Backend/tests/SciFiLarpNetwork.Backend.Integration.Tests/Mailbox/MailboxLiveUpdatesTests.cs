@@ -18,7 +18,10 @@ using SciFiLarpNetwork.Backend.Domain.Events.CharacterSessionEvents;
 using SciFiLarpNetwork.Backend.Application.News;
 using SciFiLarpNetwork.Backend.Application.Storages.CharacterStorages;
 using SciFiLarpNetwork.Backend.Application.Players;
+using SciFiLarpNetwork.Backend.Domain.BreachAlerts;
+using SciFiLarpNetwork.Backend.Domain.Events.BreachAlertEvents;
 using SciFiLarpNetwork.Backend.Domain.Events.NewsEvents;
+using SciFiLarpNetwork.Backend.Domain.Hacking;
 using SciFiLarpNetwork.Backend.Domain.Networks;
 using SciFiLarpNetwork.Backend.Domain.News;
 using SciFiLarpNetwork.Backend.Tests.Integration.Api;
@@ -96,6 +99,23 @@ public sealed class MailboxLiveUpdatesTests(AdministratorAuthenticationFactory f
             kira.Summary.CharacterId, data.Characters.NetworkId, new StorageLevelChange(1, 3), Token);
 
         await live.StorageChanged.WaitAsync(Patience, Token);
+    }
+
+    [Theory]
+    [InlineData(nameof(BreachAlertRaised))]
+    [InlineData(nameof(BreachAlertSeen))]
+    [InlineData(nameof(HackedThingFound))]
+    [InlineData(nameof(HackOriginFound))]
+    public async Task DefenderHearsThatTheirBreachAlertsChanged(string change)
+    {
+        var kira = await data.Characters.SignedInAsync();
+        await using var live = await ListenAsync(kira);
+
+        await using var session = factory.Services.GetRequiredService<IDocumentStore>().LightweightSession();
+        session.Events.Append(Guid.NewGuid(), AlertChange(change, kira.Summary.CharacterId, data.Characters.NetworkId));
+        await session.SaveChangesAsync(Token);
+
+        await live.AlertsChanged.WaitAsync(Patience, Token);
     }
 
     [Fact]
@@ -410,6 +430,21 @@ public sealed class MailboxLiveUpdatesTests(AdministratorAuthenticationFactory f
         return connections;
     }
 
+    private static object AlertChange(string change, Guid defenderId, Guid networkId)
+    {
+        var id = Guid.NewGuid();
+        var now = DateTimeOffset.UtcNow;
+        return change switch
+        {
+            nameof(BreachAlertRaised) => new BreachAlertRaised(id, defenderId, id, id, "Vex", networkId, id, new DateOnly(2026, 7, 4),
+                id, "Bridge console", IsRemote: false, now),
+            nameof(BreachAlertSeen) => new BreachAlertSeen(id, defenderId, networkId, now),
+            nameof(HackedThingFound) => new HackedThingFound(id, defenderId, networkId, id, id,
+                new HackedThingFinding(new HackedThing(HackingTarget.Inbox, id, null, "#raven@enemy", "Mira Sol"), []), now),
+            _ => new HackOriginFound(id, defenderId, networkId, id, id, "Vex", id, "Bridge console", now)
+        };
+    }
+
     private PlayerSessionCheck FailingCheck() =>
         new(factory.Services.GetRequiredService<IDeviceAccessService>(),
             new FailingSessions(factory.Services.GetRequiredService<ICharacterSessionService>()));
@@ -537,6 +572,7 @@ public sealed class MailboxLiveUpdatesTests(AdministratorAuthenticationFactory f
         private readonly TaskCompletionSource inboxChanged = new(TaskCreationOptions.RunContinuationsAsynchronously);
         private readonly TaskCompletionSource storageChanged = new(TaskCreationOptions.RunContinuationsAsynchronously);
         private readonly TaskCompletionSource feedChanged = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        private readonly TaskCompletionSource alertsChanged = new(TaskCreationOptions.RunContinuationsAsynchronously);
         private int inboxSignals;
         private int feedSignals;
 
@@ -561,6 +597,13 @@ public sealed class MailboxLiveUpdatesTests(AdministratorAuthenticationFactory f
                     storageChanged.TrySetResult();
                 }
             });
+            connection.On(PlayerHub.AlertsChangedMethod, () =>
+            {
+                if (registered.Task.IsCompleted)
+                {
+                    alertsChanged.TrySetResult();
+                }
+            });
             connection.On(PlayerHub.InboxChangedMethod, () =>
             {
                 if (registered.TrySetResult())
@@ -580,6 +623,8 @@ public sealed class MailboxLiveUpdatesTests(AdministratorAuthenticationFactory f
         public Task StorageChanged => storageChanged.Task;
 
         public Task FeedChanged => feedChanged.Task;
+
+        public Task AlertsChanged => alertsChanged.Task;
 
         public Task Closed { get; }
 

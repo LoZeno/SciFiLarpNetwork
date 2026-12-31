@@ -3,6 +3,7 @@ using Marten;
 using Marten.Events.Projections;
 using SciFiLarpNetwork.Backend.Domain.Breaches;
 using SciFiLarpNetwork.Backend.Domain.Datapads;
+using SciFiLarpNetwork.Backend.Domain.Events.BreachAlertEvents;
 using SciFiLarpNetwork.Backend.Domain.Events.BreachEvents;
 using SciFiLarpNetwork.Backend.Domain.Events.DatapadEvents;
 using SciFiLarpNetwork.Backend.Domain.Events.HackingChallengeEvents;
@@ -159,6 +160,34 @@ public partial class HackingLogProjection : EventProjection
                 OldLevel = changed.PreviousLevel,
                 NewLevel = changed.Level
             },
+            BreachAlertRaised raised => new HackingLogEntryDocument(e.Id, e.Sequence, raised.OccurredAtUtc,
+                HackingLogEntryKind.AlertRaised, HackingTarget.TrackedHacker, raised.AlertId, raised.HackerName,
+                CatalogNames.Normalize(raised.HackerName))
+            {
+                CharacterId = raised.DefenderId,
+                NetworkId = raised.NetworkId,
+                DeviceId = raised.DeviceId,
+                BreachId = raised.BreachId
+            },
+            HackedThingFound { Finding.Thing: var thing } found => new HackingLogEntryDocument(e.Id, e.Sequence,
+                found.OccurredAtUtc, HackingLogEntryKind.HackFound, thing.Target, thing.ItemId, thing.TargetName,
+                CatalogNames.Normalize(thing.TargetName))
+            {
+                CharacterId = found.DefenderId,
+                NetworkId = found.NetworkId,
+                BreachId = found.BreachId,
+                ChallengeId = found.ChallengeId
+            },
+            HackOriginFound found => new HackingLogEntryDocument(e.Id, e.Sequence, found.OccurredAtUtc,
+                HackingLogEntryKind.HackOriginFound, HackingTarget.TrackedHacker, found.AlertId, found.HackerName,
+                CatalogNames.Normalize(found.HackerName))
+            {
+                CharacterId = found.DefenderId,
+                NetworkId = found.NetworkId,
+                DeviceId = found.DeviceId,
+                BreachId = found.BreachId,
+                ChallengeId = found.ChallengeId
+            },
             _ => null
         };
 
@@ -224,6 +253,7 @@ public partial class HackingLogProjection : EventProjection
             ChallengeOutcome.Succeeded => HackingLogEntryKind.ChallengeSucceeded,
             ChallengeOutcome.Failed => HackingLogEntryKind.ChallengeFailed,
             ChallengeOutcome.TargetChanged => HackingLogEntryKind.ChallengeTargetChanged,
+            ChallengeOutcome.NothingLeft => HackingLogEntryKind.ChallengeNothingLeft,
             _ => throw new ArgumentOutOfRangeException(nameof(outcome), outcome, "A challenge never ends as this.")
         };
 }

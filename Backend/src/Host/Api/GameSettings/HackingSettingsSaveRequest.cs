@@ -20,11 +20,13 @@ public sealed record HackingSettingsSaveRequest(
     [property: JsonRequired] bool LimitsEncryptionTime,
     [property: JsonRequired] int LongestEncryptionMinutes,
     [property: JsonRequired] int EncryptionMinimumItems,
+    [property: JsonRequired] int AlertIntervalMinutes,
+    [property: JsonRequired] int AlertChancePerLevel,
     [property: JsonRequired] bool ShowLevelsToHackers)
 {
     public HackingSettings ToValues() =>
         new(PenaltyCharacterCount, MaxKeystrokesPerSecond, RequiredHitsBase, RequiredHitsPerDifficulty,
             DurationBaseSeconds, DurationSecondsPerLevel, CooldownSecondsPerDifficulty, EncryptionSecondsPerLevel,
             EncryptionGroupPercent, LimitsEncryptionTime, LongestEncryptionMinutes, EncryptionMinimumItems,
-            ShowLevelsToHackers);
+            AlertIntervalMinutes, AlertChancePerLevel, ShowLevelsToHackers);
 }

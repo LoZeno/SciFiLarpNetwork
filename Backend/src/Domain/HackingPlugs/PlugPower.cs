@@ -18,4 +18,8 @@ public sealed record PlugPower(PlugKind Kind, int? Level, decimal? BoostLevels, 
     /// <summary>The hacking level a challenge is played with when this plug applies.</summary>
     public decimal EffectiveLevel(int hackingLevel) =>
         HackingRules.EffectiveLevel(hackingLevel, BoostLevels ?? 0)!.Value;
+
+    /// <summary>How hard it is to track a hacker who used this plug at <paramref name="hackingLevel"/> (SPEC-70).</summary>
+    public int TrackingDifficulty(int hackingLevel) =>
+        Level ?? (int)Math.Min(int.MaxValue, Math.Ceiling(EffectiveLevel(hackingLevel)));
 }

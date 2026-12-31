@@ -19,6 +19,7 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using SciFiLarpNetwork.Backend.Api;
 using SciFiLarpNetwork.Backend.Application.Administration;
+using SciFiLarpNetwork.Backend.Application.BreachAlerts;
 using SciFiLarpNetwork.Backend.Domain.Events.AdministratorEvents;
 using SciFiLarpNetwork.Backend.Infrastructure.Administration.AdministratorDocuments;
 using SciFiLarpNetwork.Backend.Infrastructure.CharacterCards;
@@ -755,6 +756,7 @@ public sealed class AdministratorAuthenticationFactory : WebApplicationFactory<P
             PlugCardRenderer.Decorate(services);
             HackingTargets.Register(services);
             StolenSources.Register(services);
+            services.AddSingleton<IAlertDice>(AlertDice);
         });
     }
 
@@ -775,6 +777,8 @@ public sealed class AdministratorAuthenticationFactory : WebApplicationFactory<P
     public ChallengeTargets HackingTargets { get; } = new();
 
     public StolenSources StolenSources { get; } = new();
+
+    public FixedAlertDice AlertDice { get; } = new();
 
     private const int UnlimitedAttempts = 1_000_000;
 
@@ -843,6 +847,7 @@ public sealed class AdministratorAuthenticationFactory : WebApplicationFactory<P
         LogMessages.Messages.Clear();
         HackingTargets.Clear();
         StolenSources.Clear();
+        AlertDice.Reset();
         RestoreSettings();
         UseNextClientAddresses();
         // Async projections are running, so the daemon must restart along with the data reset.

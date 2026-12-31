@@ -66,6 +66,12 @@ internal sealed class HackingChallengeStarts(
                 cancellationToken);
         }
 
+        if (targetState.HasNothingLeft)
+        {
+            return await RefusedUnlessRepeatedAsync(session, request, StartAttempt.Refused(ChallengeRefusal.NothingToTrack),
+                cancellationToken);
+        }
+
         return HackingChallengeRules.Difficulty(targetState.Level, targetState.Bonus) == 0
             ? await TryOpenUnprotectedAsync(session, actor, start, request, target, targetState, cancellationToken)
             : await TryStartChallengeAsync(session, actor, start, request, target, targetState, characterLevel, cancellationToken);
@@ -109,7 +115,8 @@ internal sealed class HackingChallengeStarts(
         session.CorrelationId = challengeId.ToString("D");
         var difficulty = HackingChallengeRules.Difficulty(targetState.Level, targetState.Bonus);
         var plug = await ApplyPlugAsync(session, start.PlugCode,
-            new PlugChallenge(challengeId, actor.CharacterId, characterLevel, start.Target, difficulty), cancellationToken);
+            new PlugChallenge(challengeId, actor.CharacterId, characterLevel, start.Target, difficulty, actor.BreachId),
+            cancellationToken);
         if (plug?.Refusal is { } plugRefusal)
         {
             return await RefusedUnlessRepeatedAsync(session, request,

@@ -1,4 +1,5 @@
 using System.Text.Json.Serialization;
+using SciFiLarpNetwork.Backend.Domain.BreachAlerts;
 using SciFiLarpNetwork.Backend.Infrastructure.Datapads;
 
 namespace SciFiLarpNetwork.Backend.Infrastructure.Breaches.BreachDocuments;
@@ -19,6 +20,9 @@ public sealed record BreachDocument(
     DateTimeOffset? EndedAtUtc = null,
     DatapadKey? CopyDatapad = null)
 {
+    /// <summary>What alerts need; <see langword="null"/> for a breach stored before SPEC-70, which raises none.</summary>
+    public BreachWatch? Watch { get; init; }
+
     /// <summary>The nodes opened in this breach. A node closed by a raised level and opened again is there twice.</summary>
     public OpenedBreachNode[] OpenedNodes { get; init; } = [];
 

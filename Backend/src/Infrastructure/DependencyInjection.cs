@@ -31,6 +31,10 @@ using SciFiLarpNetwork.Backend.Application.EventPrints;
 using SciFiLarpNetwork.Backend.Application.EventSourcing;
 using SciFiLarpNetwork.Backend.Application.Copies;
 using SciFiLarpNetwork.Backend.Application.GameSettings;
+using SciFiLarpNetwork.Backend.Application.BreachAlerts;
+using SciFiLarpNetwork.Backend.Domain.Events.BreachAlertEvents;
+using SciFiLarpNetwork.Backend.Infrastructure.BreachAlerts;
+using SciFiLarpNetwork.Backend.Infrastructure.BreachAlerts.BreachAlertDocuments;
 using SciFiLarpNetwork.Backend.Application.Breaches;
 using SciFiLarpNetwork.Backend.Application.HackingChallenges;
 using SciFiLarpNetwork.Backend.Domain.Breaches;
@@ -241,6 +245,11 @@ public static class DependencyInjection
         services.AddSingleton<ICharacterSessionService, CharacterSessionService>();
         services.AddSingleton<HackingSessionEnds>();
         services.AddSingleton<BreachStarts>();
+        services.AddSingleton<IAlertDice, AlertDice>();
+        services.AddSingleton<BreachAlertRolls>();
+        services.AddSingleton<HackingContacts>();
+        services.AddSingleton<IBreachAlertService, BreachAlertService>();
+        services.AddSingleton<IChallengeTarget, TrackedHackerChallengeTarget>();
         services.AddSingleton<IHackingSessionService, HackingSessionService>();
         services.AddSingleton<IChallengeTarget, NetworkChallengeTarget>();
         services.AddSingleton<BreachNodeReader>();
@@ -536,6 +545,7 @@ public static class DependencyInjection
             options.Events.AddEventType<BreachDatapadChosen>();
             options.Events.AddEventType<BreachNodeOpened>();
             options.Events.AddEventType<BreachItemOpened>();
+            options.Events.AddEventType<BreachItemOpenedAgain>();
             options.Events.AddEventType<BreachFileDecoded>();
             options.Events.AddEventType<BreachItemCopied>();
             options.Events.AddEventType<BreachStoryOpened>();
@@ -547,6 +557,18 @@ public static class DependencyInjection
             options.Schema.For<HackingSessionDocument>()
                 .UniqueIndex(UniqueIndexType.Computed, session => session.TokenHash)
                 .Index(session => session.DeviceId);
+
+            options.Events.AddEventType<BreachAlertRaised>();
+            options.Events.AddEventType<BreachAlertSeen>();
+            options.Events.AddEventType<HackedThingFound>();
+            options.Events.AddEventType<HackOriginFound>();
+
+            // A roll finds who has an alert for the breach already, and a won challenge finds what nobody has found yet.
+            options.Projections.Add<BreachAlertProjection>(ProjectionLifecycle.Inline);
+            options.Projections.Add<HackerDayFindingsProjection>(ProjectionLifecycle.Inline);
+            options.Schema.For<BreachAlertDocument>()
+                .Index(alert => alert.BreachId)
+                .Index(alert => alert.DefenderId);
 
             options.Events.AddEventType<RunningNumberIssued>();
             options.Events.AddEventType<PlayerRegistered>();
@@ -697,7 +719,7 @@ public static class DependencyInjection
             options.Schema.For<HackingPlugDocument>()
                 .UniqueIndex(UniqueIndexType.Computed, plug => plug.NormalizedName);
 
-            options.Schema.For<HackingPlugUseDocument>().Index(use => use.PlugId);
+            options.Schema.For<HackingPlugUseDocument>().Index(use => use.PlugId).Index(use => use.CharacterId);
 
             // Starting a challenge finds the plug by the hash of its code.
             options.Schema.For<HackingPlugSecretDocument>()

@@ -61,7 +61,7 @@ internal sealed class ContactsTestData(AdministratorAuthenticationFactory factor
     public async Task<SignedInCharacter> SignedInOnAsync(SignedInCharacter character, Guid otherNetworkId)
     {
         await data.ChangeAsync(character.Summary, definition => definition with { NetworkIds = [otherNetworkId] });
-        return character with { Cookies = await SignInAsync(character.CardCode!, $"Terminal {otherNetworkId:N}", otherNetworkId) };
+        return character with { Cookies = await SignInAsync(character.CardCode!, $"Terminal {Guid.NewGuid():N}", otherNetworkId) };
     }
 
     public Task<CharacterSummary> ChangeInboxAsync(SignedInCharacter character, string name, bool isOpen) =>

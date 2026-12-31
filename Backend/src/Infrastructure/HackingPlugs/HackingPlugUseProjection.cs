@@ -16,7 +16,7 @@ public partial class HackingPlugUseProjection : EventProjection
         if (e.Data is HackingPlugUsed used)
         {
             operations.Store(new HackingPlugUseDocument(e.Id, used.PlugId, used.ChallengeId, used.CharacterId, used.Target,
-                used.Power.Kind, used.OccurredAtUtc));
+                used.Power.Kind, used.OccurredAtUtc, used.Power.TrackingDifficulty(used.HackingLevel), used.BreachId));
         }
 
         return ValueTask.CompletedTask;

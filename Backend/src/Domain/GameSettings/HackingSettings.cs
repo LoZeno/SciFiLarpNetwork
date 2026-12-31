@@ -5,12 +5,15 @@ namespace SciFiLarpNetwork.Backend.Domain.GameSettings;
 
 /// <summary>
 /// The numbers that <see cref="HackingRules"/> and <see cref="EncryptionEffort"/> work with, and what hackers see of a level
-/// (SPEC-26, SPEC-73). Those with a default are missing from settings saved before SPEC-73, except
-/// <paramref name="ShowLevelsToHackers"/>, which has one only to stay last: clients show the values in this order.
+/// (SPEC-26, SPEC-73), and how likely a breach is noticed (SPEC-70). Those with a default are missing from settings saved
+/// before the specification that added them, except <paramref name="ShowLevelsToHackers"/>, which has one only to stay last:
+/// clients show the values in this order.
 /// </summary>
 /// <param name="EncryptionGroupPercent">The part of the time of its files or messages that a group takes.</param>
 /// <param name="LongestEncryptionMinutes">Used only while <paramref name="LimitsEncryptionTime"/> is on.</param>
 /// <param name="EncryptionMinimumItems">How many items a whole inbox, Storage or datapad counts as at least.</param>
+/// <param name="AlertIntervalMinutes">How much time inside a network brings each defender another roll.</param>
+/// <param name="AlertChancePerLevel">The percent chance of a roll for each cybersecurity level; 0 turns alerts off.</param>
 public sealed record HackingSettings(
     int PenaltyCharacterCount,
     int MaxKeystrokesPerSecond,
@@ -24,6 +27,8 @@ public sealed record HackingSettings(
     bool LimitsEncryptionTime = true,
     int LongestEncryptionMinutes = 15,
     int EncryptionMinimumItems = 10,
+    int AlertIntervalMinutes = 3,
+    int AlertChancePerLevel = 10,
     bool ShowLevelsToHackers = false)
 {
     public const int MinimumLevelOneDurationSeconds = 10;
@@ -50,7 +55,9 @@ public sealed record HackingSettings(
         EncryptionSecondsPerLevel: new(0, 300),
         EncryptionGroupPercent: new(1, 99),
         LongestEncryptionMinutes: new(1, 240),
-        EncryptionMinimumItems: new(1, 200));
+        EncryptionMinimumItems: new(1, 200),
+        AlertIntervalMinutes: new(1, 60),
+        AlertChancePerLevel: new(0, 100));
 
     public bool IsWithinLimits() =>
         Limits.PenaltyCharacterCount.Allow(PenaltyCharacterCount)
@@ -63,7 +70,9 @@ public sealed record HackingSettings(
         && Limits.EncryptionSecondsPerLevel.Allow(EncryptionSecondsPerLevel)
         && Limits.EncryptionGroupPercent.Allow(EncryptionGroupPercent)
         && Limits.LongestEncryptionMinutes.Allow(LongestEncryptionMinutes)
-        && Limits.EncryptionMinimumItems.Allow(EncryptionMinimumItems);
+        && Limits.EncryptionMinimumItems.Allow(EncryptionMinimumItems)
+        && Limits.AlertIntervalMinutes.Allow(AlertIntervalMinutes)
+        && Limits.AlertChancePerLevel.Allow(AlertChancePerLevel);
 
     /// <summary>
     /// Whether difficulty 1 asks for a hit by the settings themselves, not only by the minimum of

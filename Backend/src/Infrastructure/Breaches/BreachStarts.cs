@@ -1,7 +1,13 @@
 using Marten;
+using SciFiLarpNetwork.Backend.Application.GameSettings;
+using SciFiLarpNetwork.Backend.Application.Players;
+using SciFiLarpNetwork.Backend.Domain.BreachAlerts;
 using SciFiLarpNetwork.Backend.Domain.Breaches;
 using SciFiLarpNetwork.Backend.Domain.Events.BreachEvents;
+using SciFiLarpNetwork.Backend.Domain.GameSettings;
+using SciFiLarpNetwork.Backend.Domain.Skills;
 using SciFiLarpNetwork.Backend.Infrastructure.Breaches.BreachDocuments;
+using SciFiLarpNetwork.Backend.Infrastructure.Devices.DeviceDocuments;
 using SciFiLarpNetwork.Backend.Infrastructure.Networks.NetworkDocuments;
 
 namespace SciFiLarpNetwork.Backend.Infrastructure.Breaches;
@@ -10,7 +16,11 @@ namespace SciFiLarpNetwork.Backend.Infrastructure.Breaches;
 /// Starts breaches. All of a character's breaches of one network are in one stream, so two started at the same moment
 /// cannot both be saved, and the later one ends the first.
 /// </summary>
-internal sealed class BreachStarts(HackingSessionEnds ends, TimeProvider timeProvider)
+internal sealed class BreachStarts(
+    HackingSessionEnds ends,
+    ICharacterGameFlagService gameFlags,
+    IGameSettingsService<HackingSettings> hackingSettings,
+    TimeProvider timeProvider)
 {
     /// <summary>
     /// Appends the start to <paramref name="session"/>, which the caller saves, with the end of an earlier breach of the
@@ -37,8 +47,20 @@ internal sealed class BreachStarts(HackingSessionEnds ends, TimeProvider timePro
         }
 
         var started = new BreachStarted(Guid.NewGuid(), hacking.CharacterId, network.Id, network.Name,
-            network.ProtectionLevel, hacking.DeviceId, hacking.Id, challengeId, timeProvider.GetUtcNow());
+            network.ProtectionLevel, hacking.DeviceId, hacking.Id, challengeId, timeProvider.GetUtcNow(),
+            await WatchAsync(session, hacking, cancellationToken));
         stream.AppendOne(started);
         return started;
+    }
+
+    private async Task<BreachWatch> WatchAsync(IQuerySession session, HackingSessionDocument hacking,
+        CancellationToken cancellationToken)
+    {
+        var device = await session.LoadAsync<DeviceDocument>(hacking.DeviceId, cancellationToken)
+                     ?? throw new InvalidOperationException("A hacking session ends when its device is unregistered.");
+        var level = await gameFlags.GetLevelWithAccessAsync(hacking.CharacterId, GameFlag.ImprovesHacking, cancellationToken);
+        var settings = (await hackingSettings.GetAsync(cancellationToken)).Values;
+        return new BreachWatch(hacking.EventId, hacking.GameDay, level ?? 1, device.Name, settings.AlertIntervalMinutes,
+            settings.AlertChancePerLevel, IsRemote: false);
     }
 }
