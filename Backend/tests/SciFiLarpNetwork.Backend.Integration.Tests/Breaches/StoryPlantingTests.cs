@@ -2,6 +2,7 @@ using System.Net;
 using SciFiLarpNetwork.Backend.Domain.Events.BreachEvents;
 using SciFiLarpNetwork.Backend.Domain.Events.NewsEvents;
 using SciFiLarpNetwork.Backend.Domain.GameSettings;
+using SciFiLarpNetwork.Backend.Domain.News;
 using SciFiLarpNetwork.Backend.Tests.Integration.Api;
 using SciFiLarpNetwork.Backend.Tests.Integration.Devices;
 using SciFiLarpNetwork.Backend.Tests.Integration.HackingPlugs;
@@ -322,6 +323,20 @@ public sealed class StoryPlantingTests(AdministratorAuthenticationFactory factor
         await _data.BreachAgainAsync();
 
         Assert.Equal(StillLive, await _data.ChallengeRefusalAsync());
+    }
+
+    [Fact]
+    public async Task SecondStoryIsRefusedWhenAGameMasterPutsTheFirstBackOnlineAfterTheWin()
+    {
+        await _data.StartAsync();
+        var first = await _data.PlantedAsync();
+        var ended = await _data.EndedAsync(first);
+        await _data.UnlockAsync();
+        var putBack = await _data.News.Stories.EditStoryAsync(ended.StoryId, ended.Version, PlantingTestData.ContentOf(first),
+            TestContext.Current.CancellationToken);
+        Assert.Equal(NewsStoryStatus.Active, putBack.Value?.Status);
+
+        Assert.Equal(StillLive, await _data.RefusalAsync("Another"));
     }
 
     [Fact]
