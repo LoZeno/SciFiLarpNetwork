@@ -1,4 +1,5 @@
 using System.Net;
+using System.Text.RegularExpressions;
 using SciFiLarpNetwork.Backend.Application.HackingLog;
 using SciFiLarpNetwork.Backend.Application.Media;
 using SciFiLarpNetwork.Backend.Application.News;
@@ -320,7 +321,7 @@ public sealed class HackedNewsMarkTests(AdministratorAuthenticationFactory facto
 
     /// <summary>The version and the seconds until the next change differ between any two moments.</summary>
     private static string WithoutNumbers(string json) =>
-        System.Text.RegularExpressions.Regex.Replace(json, "\"(version|nextChangeInSeconds)\":\\d+", "\"$1\":0");
+        Regex.Replace(json, "\"(version|nextChangeInSeconds)\":\\d+", "\"$1\":0", RegexOptions.None, TimeSpan.FromSeconds(1));
 
     /// <summary>A player of the breached network who read the story before the hacker changed it.</summary>
     private async Task<(SignedInCharacter Reader, NewsStoryDetails Story)> ReaderOfAChangedStoryAsync()

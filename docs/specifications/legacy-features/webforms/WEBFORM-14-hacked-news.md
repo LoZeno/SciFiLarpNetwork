@@ -44,10 +44,11 @@ Displays active stories for the breached account's network, allows previous/next
 - The stories open one at a time on a page of their own, with **Previous**, **Next** and **Back to news**. The open story is in the page's address, so a browser reload and the Back button keep it.
 - A won challenge unlocks the story at the difficulty that was beaten. It locks again only when a game master raises the difficulty above that; the typed text then stays in the form, but cannot be saved.
 - The title is saved trimmed, as MANAGER-05 says. A save that changes neither title nor body succeeds and records nothing.
-- After `errors.changedOnAnotherDevice`, only **Reload** replaces the typed text.
+- After `errors.changedOnAnotherDevice`, only **Reload** replaces the typed text. **Change story** reads the story again first, so the hacker starts from the latest text.
 - Hackers get no live updates. The list is read again when a story starts or ends. A story that ends while it is open can still be read, but no longer changed.
 - While the mark is there, **Last saved by** names the hacker. Each hacker is listed once, with the time of their last change, the latest first.
-- **Put the text back** is refused with `errors.concurrentChange` when the story has changed since it was shown, or has no mark. The Management app then shows the story as it is now.
+- **Put the text back** is refused with `errors.concurrentChange` when the story has changed since it was shown, or has no mark. The Management app then says that the story changed meanwhile, and shows the list and the story as they are now.
+- An administrator's edit that meets a hacker's change is refused once, and the dialog says that a hacker changed the text. When the administrator typed no other title or text, the hacker's text is taken into the dialog, so saving a new end time keeps it and its mark. Otherwise the typed text is kept, and saving again replaces the hacker's.
 - The Hacking log names a story by its headline, and by both headlines when the title changed.
 
 ## Acceptance criteria

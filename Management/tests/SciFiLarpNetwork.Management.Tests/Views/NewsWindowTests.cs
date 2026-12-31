@@ -1,3 +1,5 @@
+using SciFiLarpNetwork.Management.Api;
+using System.Net;
 using Avalonia.Controls;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
@@ -80,6 +82,31 @@ public sealed class NewsWindowTests
 
         Assert.Equal(
             ("Fleet arrives", "The text of “Fleet arrives” is back."),
+            (viewModel.News.DetailTitle, viewModel.News.StatusMessage));
+        window.Close();
+    });
+
+    [Fact]
+    public Task StoryChangedMeanwhileStaysOpenInTheWindow() => AvaloniaUi.Run(async () =>
+    {
+        var api = new FakeNewsApi();
+        api.AddStory("Fleet lost", FakeNewsApi.CoreId, Now.AddHours(-1), Now.AddHours(1), "Nobody is left.");
+        api.Stories[0] = api.Stories[0] with { Hack = new FakeHack("Fleet arrives", "It docks tonight.", FakeNewsApi.OdoId, Now) };
+        var viewModel = CreateViewModel(api);
+        var window = new MainWindow(viewModel);
+        window.Show();
+        await viewModel.ConnectCommand.ExecuteAsync();
+        viewModel.SelectedNavigationItem = viewModel.NavigationItems[0];
+        viewModel.News!.SelectedStory = viewModel.News.Stories[0];
+        Dispatcher.UIThread.RunJobs();
+        api.Stories[0] = api.Stories[0] with { Title = "Fleet found", Hack = null };
+        api.Failures["restore-news-story"] = new ManagementApiException("errors.concurrentChange", HttpStatusCode.Conflict);
+
+        await viewModel.News.PutTextBackCommand.ExecuteAsync();
+        Dispatcher.UIThread.RunJobs();
+
+        Assert.Equal(
+            ("Fleet found", "The story changed meanwhile. It is now shown as it is."),
             (viewModel.News.DetailTitle, viewModel.News.StatusMessage));
         window.Close();
     });

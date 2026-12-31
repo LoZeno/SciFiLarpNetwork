@@ -87,6 +87,7 @@ internal sealed class FakeNewsApi : IManagementApiClient
         var (path, query) = Split(href);
         return Task.FromResult(path switch
         {
+            NewsHref when Failures.Remove("list-news", out var failure) => throw failure,
             NewsHref => ListLoaded(href, StoryCollection(Parameters(query))),
             NetworksHref => NetworkCollection(query.Contains("includeDisabled", StringComparison.Ordinal)),
             CharactersHref => CharacterCollection(Parameters(query)),

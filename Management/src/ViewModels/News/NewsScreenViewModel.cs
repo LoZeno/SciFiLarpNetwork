@@ -462,8 +462,7 @@ public sealed class NewsScreenViewModel : ScreenViewModel
         var editor = CreateEditor("news.editStory", details.Version, action, details.Network);
         editor.Network = editor.Networks.FirstOrDefault(network => network.NetworkId == details.Network.NetworkId);
         editor.Author = new CharacterChoice(details.Author.CharacterId, DescribeAuthor(details.Author));
-        editor.StoryTitle = details.Title;
-        editor.BodyEditor.Body = details.Body;
+        editor.ShowStoredText(details.Title, details.Body);
         editor.SetStart(details.StartsAtUtc);
         editor.SetEnd(details.EndsAtUtc);
         editor.HackingDifficulty = details.HackingDifficulty;
@@ -494,7 +493,7 @@ public sealed class NewsScreenViewModel : ScreenViewModel
     /// <summary>
     /// Saves the story. When someone else saved an edited story first, the dialog keeps the typed values, says so, and
     /// bases the next save on the version now stored. A new story has no version: it is saved again as new, with the
-    /// same identifier.
+    /// same identifier. A hacker's change of the text is named, because saving other text would remove its mark too.
     /// </summary>
     private async Task<bool> SaveAsync(NewsEditorViewModel editor, SirenAction action)
     {
@@ -508,11 +507,22 @@ public sealed class NewsScreenViewModel : ScreenViewModel
             editor.ErrorMessage = Report(failure);
             if (failure is ManagementApiException { ErrorCode: ConcurrentChangeCode } && editor.IsEdit)
             {
-                var latest = SirenProperties.Read<NewsStoryDetailsProperties>((await GetAsync(action.Href)).Properties);
-                editor.BaseOn(latest.Version);
+                await BaseOnLatestAsync(editor, action.Href);
             }
 
             return false;
+        }
+    }
+
+    private async Task BaseOnLatestAsync(NewsEditorViewModel editor, string href)
+    {
+        var resource = await GetAsync(href);
+        _media.Remember(resource);
+        var latest = SirenProperties.Read<NewsStoryDetailsProperties>(resource.Properties);
+        var keepsTypedText = editor.HasTypedText;
+        if (editor.BaseOn(latest.Version, latest.Title, latest.Body) && latest.Hack is not null)
+        {
+            editor.ErrorMessage = Translate(keepsTypedText ? "news.hackedWhileTyping" : "news.hackedMeanwhile");
         }
     }
 
@@ -537,8 +547,8 @@ public sealed class NewsScreenViewModel : ScreenViewModel
     }
 
     /// <summary>
-    /// Puts back the title and text from before hackers changed them. When the story changed meanwhile, it is shown again
-    /// so the user decides on what is there now.
+    /// Puts back the title and text from before hackers changed them. When the story changed meanwhile, the list and the
+    /// story are shown again so the user decides on what is there now.
     /// </summary>
     private async Task PutTextBackAsync()
     {
@@ -554,6 +564,7 @@ public sealed class NewsScreenViewModel : ScreenViewModel
             return;
         }
 
+        var href = SelectedStory?.Href;
         SirenEntity restored;
         try
         {
@@ -561,16 +572,27 @@ public sealed class NewsScreenViewModel : ScreenViewModel
         }
         catch (ManagementApiException failure) when (failure.ErrorCode == ConcurrentChangeCode)
         {
-            await OpenAsync(SelectedStory?.Href);
-            throw;
+            await ReportAndReloadStoriesAsync(Translate("news.changedMeanwhile"), () => OpenAsync(href));
+            return;
         }
 
-        // The list closes the story while it loads, so the story is shown after it.
-        await LoadStoriesAsync(_news?.FindLinkHref("self"));
+        var title = SirenProperties.Read<NewsStoryDetailsProperties>(restored.Properties).Title;
+        await ReportAndReloadStoriesAsync(
+            string.Format(CultureInfo.CurrentCulture, Translate("news.textPutBack"), title), () => Task.CompletedTask);
         ++_detailLoadGeneration;
         await ShowDetailsAsync(restored);
-        StatusMessage = string.Format(CultureInfo.CurrentCulture, Translate("news.textPutBack"), DetailTitle);
     }
+
+    /// <summary>
+    /// The list closes the story while it loads, which also clears the message, so the story and the message come after it.
+    /// </summary>
+    private Task ReportAndReloadStoriesAsync(string result, Func<Task> showStory) =>
+        ReportAndReloadAsync(result, async () =>
+        {
+            await LoadStoriesAsync(_news?.FindLinkHref("self"));
+            await showStory();
+            StatusMessage = result;
+        }, "news.notReloaded");
 
     private async Task OpenMediaLibraryAsync()
     {

@@ -192,6 +192,17 @@ describe('Story of a breached network', () => {
     expect(screen.queryByText(text)).not.toBeNull();
   });
 
+  it('is read again when the news lists a newer version', async () => {
+    const { breaches } = await openNews([fleet, { ...water, endsInSeconds: 20 }], {
+      path: fleetAddress,
+    });
+    breaches.news.edit('fleet', { title: 'Fleet delayed' });
+
+    await pass(22_000);
+
+    expect(headings()[1]).toBe('Fleet delayed');
+  });
+
   it('can no longer be changed once it has ended', async () => {
     await openNews([{ ...fleet, endsInSeconds: 20 }], { path: fleetAddress });
 
@@ -252,6 +263,15 @@ describe('Challenge of a story', () => {
     await press('Close');
 
     expect(titleField().value).toBe('Fleet arrives');
+  });
+
+  it('opens the editor on what was saved since the story was read', async () => {
+    const { breaches } = await openNews([openFleet, water], { path: fleetAddress });
+    breaches.news.edit('fleet', { title: 'Fleet delayed' });
+
+    await press('Change story');
+
+    expect(titleField().value).toBe('Fleet delayed');
   });
 
   it('is not needed again for a story that is open', async () => {

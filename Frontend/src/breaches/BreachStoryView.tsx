@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useDeviceApiClient } from '../device/useDeviceApiClient';
 import { EncryptionMark } from '../encryption/EncryptionMark';
 import type { HackedTarget } from '../hacking/HackingChallengeLayer';
@@ -26,7 +26,8 @@ const targetKind = 'newsStory';
 
 /**
  * One story of a breached network, with the way to the ones beside it (WEBFORM-14). Reading it marks nothing as read.
- * **Change story** starts its challenge, and opens the editor once the story is open to the hacker.
+ * **Change story** starts its challenge, and opens the editor once the story is open to the hacker, on the text saved
+ * last. The story is read again when the news lists a newer version.
  */
 export function BreachStoryView({
   newsHref,
@@ -56,6 +57,20 @@ export function BreachStoryView({
     isLostAccess,
   );
   const readAgain = () => setReadings((count) => count + 1);
+  const headlines = news?.headlines ?? [];
+  const listed = headlines.find((headline) => headline.storyId === storyId);
+  const isOutdated =
+    !isEditing &&
+    load.state === 'loaded' &&
+    listed !== undefined &&
+    listed.version > load.value.version;
+
+  useEffect(() => {
+    if (isOutdated) {
+      setReadings((count) => count + 1);
+    }
+  }, [isOutdated]);
+
   const back = (
     <HudButton onClick={() => onPlace({ ...place, storyId: null })}>
       {t('breach.backToNews')}
@@ -102,9 +117,8 @@ export function BreachStoryView({
     }
   }
 
-  const headlines = news?.headlines ?? [];
   const { newer, older } = neighboursOf(headlines, story);
-  const hasEnded = news !== null && !headlines.some((listed) => listed.storyId === storyId);
+  const hasEnded = news !== null && listed === undefined;
 
   function hack(running: string | null) {
     hacking.play(targetOf(story), running, () => setIsEditing(true));
@@ -116,6 +130,7 @@ export function BreachStoryView({
       hack(null);
     } else {
       setIsEditing(true);
+      readAgain();
     }
   }
 
