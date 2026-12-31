@@ -27,6 +27,7 @@ export const hackingChallengesRelation = 'urn:scifilarnetwork:rels:hacking-chall
 export const hackingSessionRelation = 'urn:scifilarnetwork:rels:hacking-session';
 export const breachRelation = 'urn:scifilarnetwork:rels:breach';
 export const breachNodesRelation = 'urn:scifilarnetwork:rels:breach-nodes';
+export const breachFilesRelation = 'urn:scifilarnetwork:rels:breach-files';
 export const encryptionLevelsRelation = 'urn:scifilarnetwork:rels:encryption-levels';
 export const characterProductsRelation = 'urn:scifilarnetwork:rels:character-products';
 export const liveUpdatesRelation = 'urn:scifilarnetwork:rels:live-updates';

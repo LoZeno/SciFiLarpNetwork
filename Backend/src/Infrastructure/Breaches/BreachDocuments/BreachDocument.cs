@@ -18,6 +18,12 @@ public sealed record BreachDocument(
     DateTimeOffset? EndedAtUtc = null,
     DatapadKey? CopyDatapad = null)
 {
-    /// <summary>The nodes opened in this breach, each once.</summary>
+    /// <summary>The nodes opened in this breach. A node closed by a raised level and opened again is there twice.</summary>
     public OpenedBreachNode[] OpenedNodes { get; init; } = [];
+
+    /// <summary>The folders and files opened in this breach. An item locked again and hacked again is there twice.</summary>
+    public OpenedBreachItem[] OpenedItems { get; init; } = [];
+
+    /// <summary>The files whose text has already been shown decoding.</summary>
+    public Guid[] DecodedFileIds { get; init; } = [];
 }

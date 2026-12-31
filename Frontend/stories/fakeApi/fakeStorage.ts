@@ -737,7 +737,8 @@ function placesMedia(body: string, kept: readonly string[]): boolean {
 }
 
 /** A body that names `media:` shows it as a picture, or as a video when its text starts with `Video`. */
-function fakeBody(body: string) {
+/** The blocks of a text that may also place pictures and videos. */
+export function fakeBody(body: string) {
   const media = /^!\[([^\]]*)\]\(media:([^)?]+)(?:\?[^)]*)?\)$/;
   return body.split('\n\n').flatMap((paragraph): readonly unknown[] => {
     const [, mediaText = '', mediaId = ''] = media.exec(paragraph.trim()) ?? [];

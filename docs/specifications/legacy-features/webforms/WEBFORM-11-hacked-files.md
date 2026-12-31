@@ -24,6 +24,16 @@ Loads the target account's saved files, shows encrypted content as generated fil
 - The hacker can change nothing in the Storage, and its owner sees no sign.
 - Opening a file or folder and copying a file are each recorded with the hacker, the item and the time, for the Hacking log and for tracking ([SPEC-70](../../SPEC-70-breach-alerts-and-tracking.md)).
 
+## Decided when it was built
+
+- The tree says of a locked item only that it is locked. Its level is shown only while **Show levels to hackers** is on.
+- A file at the top of a protected Storage decodes the first time too, because the Storage's challenge was the one on the way to it. A file with no level anywhere on its way shows at once. Each file decodes once in a breach.
+- A folder or file that was hacked is recorded as opened when its challenge is won. A file that opened with its parent is recorded when it is first read, and a folder that opened with its parent is not recorded. Reading a file again in the same breach is not recorded again; each copy is.
+- The hacking log names an item together with its Storage and the owner, and a copy also has the datapad it went to, so **Show in Hacking log** on that datapad finds it.
+- What was hacked inside a Storage is closed again when the Storage's level is raised. It opens with the Storage once that is hacked again, without a challenge of its own.
+- The open file and the open Storage are in the page's address, so a browser reload and the Back button keep the place.
+- **Copy to datapad** can be pressed only after a datapad was chosen; a line on the file says so.
+
 ## Acceptance criteria
 
 - Only files of an open Storage of the breached network are listed and read. The same character's Storages on other networks are never reached.

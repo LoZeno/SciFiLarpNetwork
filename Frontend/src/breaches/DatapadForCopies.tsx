@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import { useDeviceApiClient } from '../device/useDeviceApiClient';
 import { TitledPanel } from '../hud/TitledPanel';
 import { Fact } from '../identification/Fact';
@@ -14,15 +13,17 @@ const words = {
 
 /** Where the copies of a breach go: a datapad chosen by the code of its card, scanned or typed, which can change. */
 export function DatapadForCopies({
-  firstBreach,
+  breach,
   isLostAccess,
+  onChosen,
 }: {
-  readonly firstBreach: Breach;
+  readonly breach: Breach;
   readonly isLostAccess: (code: string) => boolean;
+  /** @param breach The breach with the datapad just chosen. */
+  readonly onChosen: (breach: Breach) => void;
 }) {
   const { t } = useLocale();
   const client = useDeviceApiClient();
-  const [breach, setBreach] = useState(firstBreach);
   const { datapadName } = breach;
   return (
     <TitledPanel title={t('breach.datapadForCopies')} className="network-panel">
@@ -40,7 +41,7 @@ export function DatapadForCopies({
         }}
         request={(code) => chooseDatapad(client, breach, code)}
         isLostAccess={isLostAccess}
-        onAnswered={setBreach}
+        onAnswered={onChosen}
       />
     </TitledPanel>
   );

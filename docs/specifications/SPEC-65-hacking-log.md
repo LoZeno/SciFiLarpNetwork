@@ -50,6 +50,7 @@ This row builds the screen with the entries of the challenge itself ([CROSSCUT-0
 - **Show in Hacking log** shows the datapad's entries of every event, with what is in the datapad. **Show this breach** drops the other filters. Both filters have no field: a line says they are on, and **Clear filters** removes them.
 - A live update keeps the open entry open, even when newer entries push it off the first page. Later pages are not reloaded.
 - Breaches have entries since [SPEC-68](SPEC-68-network-breach.md). The first entries of an administrator are the levels given to inboxes and Storages ([SPEC-69](SPEC-69-inbox-and-storage-protection.md)).
+- A copy taken in a breach has a kind of its own, **Copied** (Italian: **Copia**), since [WEBFORM-11](legacy-features/webforms/WEBFORM-11-hacked-files.md). It is listed for the datapad it went to as well.
 
 ## Acceptance criteria
 

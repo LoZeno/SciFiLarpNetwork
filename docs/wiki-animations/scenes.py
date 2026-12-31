@@ -270,13 +270,17 @@ def win_hacking_challenge(stage):
     stage.click(stage.button("common.close"))
 
 
-def hacking_access(stage):
-    stage.pause(0.8)
+def break_in(stage, hacker):
     stage.click(stage.page.get_by_role("link", name=stage.text("networkSignIn.hackingAccess"), exact=True))
-    stage.scan("networkSignIn.scan", stage.access_codes["Odo Rell"])
+    stage.scan("networkSignIn.scan", stage.access_codes[hacker])
     stage.click(stage.button("hacking.startChallenge"))
     win_hacking_challenge(stage)
     stage.see(stage.heading("breach.nodes"))
+
+
+def hacking_access(stage):
+    stage.pause(0.8)
+    break_in(stage, "Odo Rell")
     stage.pause(1)
     stage.click(stage.page.locator(".node-row").filter(has_text="nia-sol").filter(has_text=stage.text("breach.inbox")))
     win_hacking_challenge(stage)
@@ -284,6 +288,29 @@ def hacking_access(stage):
     stage.pause(1)
     stage.click(stage.button("breach.backToNodes"))
     stage.point_at(stage.page.get_by_text(stage.text("breach.open"), exact=True))
+    stage.pause(1.5)
+
+
+def break_in_with_a_datapad(stage):
+    stage.open("/networks/frontier/sign-in")
+    break_in(stage, "Sable Rin")
+    stage.scan("datapadReader.scan", stage.cards["empty_drive"][0])
+    stage.see(stage.page.get_by_text(stage.texts["empty_drive"], exact=True))
+
+
+def breached_storage(stage):
+    stage.pause(0.8)
+    nodes = stage.page.locator(".node-row").filter(has_text="nia-sol")
+    stage.click(nodes.filter(has_text=stage.text("breach.storage")))
+    stage.pause(1)
+    stage.click(stage.tree_item(stage.texts["accounts"]))
+    win_hacking_challenge(stage)
+    stage.click(stage.tree_item(stage.texts["payoffs"][0]))
+    copy = stage.button("breach.copyToDatapad")
+    stage.see(copy)
+    stage.pause(4)
+    stage.click(copy)
+    stage.see(stage.page.get_by_text(stage.text("breach.copied").replace("{0}", stage.texts["empty_drive"])))
     stage.pause(1.5)
 
 
@@ -310,6 +337,8 @@ SCENES = {
     "network-sign-in": Scene(network_sign_in, page_of("sign-in")),
     # A network that the hacker does not have.
     "hacking-access": Scene(hacking_access, "/networks/frontier/sign-in"),
+    # Another hacker than above, because a character has one breach of a network at a time.
+    "breached-storage": Scene(breached_storage, "/networks/frontier/hacking-access", prepare=break_in_with_a_datapad),
     "sign-in-credentials": Scene(sign_in_credentials, page_of("create-credentials")),
     "character-home": Scene(character_home, HOME, "Kira Nox"),
     "messages": Scene(messages, page_of("mailbox"), "Kira Nox"),

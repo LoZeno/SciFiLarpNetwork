@@ -32,7 +32,7 @@ internal sealed class BreachNodeOpenings(TimeProvider timeProvider)
         {
             stream.AppendOne(new BreachNodeOpened(breach.BreachId, breach.CharacterId, breach.NetworkId,
                 stream.Aggregate.DeviceId, node.Kind, node.NodeId, node.Label, node.TargetName, node.Level,
-                node.LevelRaisedVersion, challengeId, timeProvider.GetUtcNow()));
+                node.LevelRaisedVersion, challengeId, timeProvider.GetUtcNow(), node.Version));
         }
 
         return true;

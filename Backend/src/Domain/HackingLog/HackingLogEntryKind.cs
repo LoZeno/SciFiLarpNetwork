@@ -10,7 +10,7 @@ public enum HackingLogEntryKind
     /// <summary>The challenge was won, but the target was gone or harder by then, so nothing opened.</summary>
     ChallengeTargetChanged,
 
-    /// <summary>A won challenge opened the target to the character.</summary>
+    /// <summary>The target opened to the character, by a won challenge or without one.</summary>
     TargetOpened,
 
     /// <summary>A player or a game master deleted the target.</summary>
@@ -29,5 +29,8 @@ public enum HackingLogEntryKind
     BreachEnded,
 
     /// <summary>The target, an inbox or a Storage, got a new protection level from a character or a game master.</summary>
-    LevelGiven
+    LevelGiven,
+
+    /// <summary>A hacker copied the target from a breached network to a datapad.</summary>
+    ItemCopied
 }

@@ -19,6 +19,12 @@ TEXTS = {
         "day_one": ("Day one", "We reached the **orbital dock** at dawn."),
         "supplies": ("Supply list", "Rope, fuel, water."),
         "harbour": ("Harbour master", "Ask for Ilo at dock 7."),
+        "accounts": "Private accounts",
+        "payoffs": (
+            "Payoffs",
+            "The harbour master takes **200 credits** for each crate.\n\n"
+            "- Paid: Monday, Thursday\n- Next: **tomorrow at dawn**\n\nHe asks no questions.",
+        ),
         "new_file": ("Secret passage", "Behind the third locker."),
         "contact": ("Vex the smuggler", "Knows every dock."),
         "device": "Cantina terminal",
@@ -41,6 +47,7 @@ TEXTS = {
         "shipments": "Shipments",
         "cargo": ("Hidden cargo", "Two crates under the floor of **hold 4**."),
         "crew": ("Crew list", "Jade, Tomas, Odo."),
+        "empty_drive": "Sable's Datapad",
         "pistol": ("Plasma Pistol", "A compact sidearm.", "Deals 2 damage per shot."),
         "coil": "Focusing Coil",
         "cell": "Power Cell",
@@ -83,6 +90,12 @@ TEXTS = {
         "day_one": ("Primo giorno", "Abbiamo raggiunto il **molo orbitale** all'alba."),
         "supplies": ("Lista delle provviste", "Corda, carburante, acqua."),
         "harbour": ("Capitano del porto", "Chiedi di Ilo al molo 7."),
+        "accounts": "Conti privati",
+        "payoffs": (
+            "Tangenti",
+            "Il capitano del porto prende **200 crediti** per ogni cassa.\n\n"
+            "- Pagato: lunedì, giovedì\n- Prossimo: **domani all'alba**\n\nNon fa domande.",
+        ),
         "new_file": ("Passaggio segreto", "Dietro il terzo armadietto."),
         "contact": ("Vex il contrabbandiere", "Conosce ogni molo."),
         "device": "Terminale della cantina",
@@ -106,6 +119,7 @@ TEXTS = {
         "shipments": "Spedizioni",
         "cargo": ("Carico nascosto", "Due casse sotto il pavimento della **stiva 4**."),
         "crew": ("Lista dell'equipaggio", "Jade, Tomas, Odo."),
+        "empty_drive": "Datapad di Sable",
         "pistol": ("Pistola al plasma", "Un'arma compatta da fianco.", "Infligge 2 danni per colpo."),
         "coil": "Bobina di focalizzazione",
         "cell": "Cella di energia",

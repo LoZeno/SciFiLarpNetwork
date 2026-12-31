@@ -1,10 +1,12 @@
 import {
+  breachFilesRelation,
   breachNodesRelation,
   breachRelation,
   deviceRelation,
   hackingChallengesRelation,
   hackingSessionRelation,
 } from '../../src/api/siren';
+import { FakeBreachFiles, type FakeBreachTree } from './fakeBreachFiles';
 import type { Interruption } from './fakeContacts';
 import { hackingChallengesPath } from './fakeHackingChallenges';
 import type { BreachNodeKind } from '../../src/breaches/breachNode';
@@ -22,7 +24,7 @@ const nodePageSize = 20;
 
 const accessPattern = new RegExp(`^${networksPath}/([^/]+)/hacking-access$`);
 
-export interface FakeBreachNode {
+export interface FakeBreachNode extends FakeBreachTree {
   readonly nodeId: string;
   readonly kind: BreachNodeKind;
   readonly label: string;
@@ -49,6 +51,11 @@ export interface FakeBreachesOptions {
   readonly nodes?: readonly FakeBreachNode[];
 }
 
+interface CopyBody {
+  readonly requestId: string;
+  readonly sourceId: string;
+}
+
 interface Session {
   readonly sessionId: string;
   readonly networkId: string;
@@ -64,12 +71,27 @@ export class FakeBreaches {
   private readonly interruptions = new Map<string, Interruption[]>();
   private readonly openNodes = new Set<string>();
   private readonly cooldowns = new Map<string, number>();
+  private readonly storages = new Map<string, FakeBreachFiles>();
+  /** The name of the datapad each request id copied to. */
+  private readonly copies = new Map<string, string>();
 
   constructor(
     private readonly options: FakeBreachesOptions = {},
     private readonly now: () => number = () => performance.now(),
   ) {
-    for (const { nodeId, isOpen, cooldownSeconds } of options.nodes ?? []) {
+    for (const node of options.nodes ?? []) {
+      const { nodeId, isOpen, cooldownSeconds } = node;
+      if (node.kind === 'storage') {
+        this.storages.set(
+          nodeId,
+          new FakeBreachFiles(
+            `${nodeHref(node)}/files`,
+            node.level ?? 0,
+            node,
+            options.showsLevels === true,
+          ),
+        );
+      }
       if (isOpen === true) {
         this.openNodes.add(nodeId);
       }
@@ -102,7 +124,7 @@ export class FakeBreaches {
     return this.contacts;
   }
 
-  /** A challenge on the network, or on a node inside it, was won. */
+  /** A challenge on the network, or on something inside it, was won. */
   breach(targetId: string): void {
     if (this.session?.networkId === targetId) {
       this.session.isBreached = true;
@@ -110,6 +132,7 @@ export class FakeBreaches {
     if (this.findNode(targetId) !== undefined) {
       this.openNodes.add(targetId);
     }
+    this.storages.forEach((storage) => storage.hack(targetId));
   }
 
   /** A challenge on a node was lost, so the hacker has to wait. */
@@ -181,6 +204,8 @@ export class FakeBreaches {
         return sirenResponse(breachEntity(session));
       case 'POST /breach/datapad':
         return this.chooseDatapad(session, (body as { readonly accessCode: string }).accessCode);
+      case 'POST /breach/copies':
+        return this.copy(session, body as CopyBody);
       case 'GET /breach/nodes':
         return sirenResponse(this.nodePage(query.get('search') ?? '', Number(query.get('page'))));
       default:
@@ -188,7 +213,44 @@ export class FakeBreaches {
     }
   }
 
+  /** The same request id copies once, as on the server. */
+  private copy({ datapadName }: Session, { requestId, sourceId }: CopyBody): Response {
+    const known = this.copies.get(requestId);
+    if (known === undefined) {
+      if (![...this.storages.values()].some((storage) => storage.isReadable(sourceId))) {
+        return errorResponse(404, 'errors.notFound');
+      }
+      if (datapadName === null) {
+        return errorResponse(410, 'errors.datapadNoLongerWorks');
+      }
+      this.copies.set(requestId, datapadName);
+    }
+    return sirenResponse({
+      class: ['breach-copy'],
+      properties: { datapadName: known ?? datapadName },
+      links: [{ rel: [breachRelation], href: breachPath }],
+    });
+  }
+
+  private answerFiles(nodeId: string, fileId: string | undefined, command = ''): Response {
+    const storage = this.storages.get(nodeId);
+    if (storage === undefined) {
+      return errorResponse(404, 'errors.notFound');
+    }
+    if (!this.openNodes.has(nodeId)) {
+      return errorResponse(403, 'errors.nodeNotOpen');
+    }
+    return fileId === undefined ? storage.list() : storage.answerFile(fileId, command);
+  }
+
   private answerNode(request: string): Response {
+    const [files, filesNodeId = '', fileId, command] =
+      /^(?:GET|POST) \/breach\/nodes\/([^/]+)\/files(?:\/([^/]+)\/(open|decoding))?$/.exec(
+        request,
+      ) ?? [];
+    if (files !== undefined) {
+      return this.answerFiles(decodeURIComponent(filesNodeId), fileId, command);
+    }
     const [, method, nodeId = '', open] =
       /^(GET|POST) \/breach\/nodes\/([^/]+)(\/open)?$/.exec(request) ?? [];
     const node = this.findNode(decodeURIComponent(nodeId));
@@ -207,6 +269,9 @@ export class FakeBreaches {
         { rel: ['self'], href: nodeHref(node) },
         { rel: [breachNodesRelation], href: nodesPath },
         { rel: [breachRelation], href: breachPath },
+        ...(node.kind === 'storage'
+          ? [{ rel: [breachFilesRelation], href: `${nodeHref(node)}/files` }]
+          : []),
       ],
     });
   }

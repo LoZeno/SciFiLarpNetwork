@@ -34,7 +34,7 @@ internal sealed class BreachNodeReader(IGameDayClock gameDayClock)
             .Where(storage => storage.NetworkId == network.Id && storage.CurrentItemCount > 0
                               && storage.CharacterId != breach.CharacterId)
             .Select(storage => new ReachableStorage(storage.StorageId, storage.CharacterId, storage.ProtectionLevel,
-                storage.LevelRaisedVersion))
+                storage.LevelRaisedVersion, storage.Version))
             .ToListAsync(cancellationToken);
         var present = await LoadPresentAsync(session,
             [.. inboxes.Select(inbox => inbox.CharacterId).Union(storages.Select(storage => storage.CharacterId))],
@@ -46,7 +46,7 @@ internal sealed class BreachNodeReader(IGameDayClock gameDayClock)
             .Select(inbox => new ReachableNode(inbox.Id, BreachNodeKind.Inbox,
                 InboxAddresses.Format(inbox.Name, network.Code),
                 NodeTargetNames.Format(inbox.Name, network.Code, present[inbox.CharacterId].Name),
-                inbox.ProtectionLevel, inbox.LevelRaisedVersion));
+                inbox.ProtectionLevel, inbox.LevelRaisedVersion, inbox.Version));
         var storageNodes = storages
             .Where(storage => present.TryGetValue(storage.CharacterId, out var character)
                               && new CharacterNetworkSet(character.NetworkIds, character.HasDefaultNetwork)
@@ -57,7 +57,7 @@ internal sealed class BreachNodeReader(IGameDayClock gameDayClock)
                 return new ReachableNode(storage.StorageId, BreachNodeKind.Storage,
                     InboxAddresses.Format(inboxNames.GetValueOrDefault(storage.CharacterId) ?? storageName, network.Code),
                     NodeTargetNames.Format(storageName, network.Code, present[storage.CharacterId].Name),
-                    storage.ProtectionLevel ?? 0, storage.LevelRaisedVersion ?? 0);
+                    storage.ProtectionLevel ?? 0, storage.LevelRaisedVersion ?? 0, storage.Version);
             });
         return
         [

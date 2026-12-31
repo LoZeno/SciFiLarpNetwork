@@ -1,10 +1,13 @@
 using Marten;
 using SciFiLarpNetwork.Backend.Application.Breaches;
 using SciFiLarpNetwork.Backend.Application.Datapads;
+using SciFiLarpNetwork.Backend.Domain.Breaches;
 using SciFiLarpNetwork.Backend.Domain.ContentTrees;
+using SciFiLarpNetwork.Backend.Domain.Events.BreachEvents;
 using SciFiLarpNetwork.Backend.Domain.Events.DatapadEvents;
 using SciFiLarpNetwork.Backend.Domain.Media;
 using SciFiLarpNetwork.Backend.Domain.Storages;
+using SciFiLarpNetwork.Backend.Infrastructure.Breaches.BreachDocuments;
 using SciFiLarpNetwork.Backend.Infrastructure.ClientRequests;
 using SciFiLarpNetwork.Backend.Infrastructure.Datapads;
 using SciFiLarpNetwork.Backend.Infrastructure.Datapads.DatapadDocuments;
@@ -67,7 +70,11 @@ internal sealed class BreachCopyService(
             return known;
         }
 
-        if (await session.FindOpenBreachAsync(breach, cancellationToken) is not { } open)
+        // Written to as well, so that no copy is saved at the same moment as the end of its breach.
+        var breachStream = await session.Events.FetchForWriting<BreachDocument>(
+            BreachRules.StreamId(breach.CharacterId, breach.NetworkId), cancellationToken);
+        var open = breachStream.Aggregate;
+        if (!open.IsStillOpen(breach))
         {
             return Failure(DatapadReaderOutcome.BreachEnded);
         }
@@ -91,6 +98,8 @@ internal sealed class BreachCopyService(
             return await KnownAsync(session, clientRequest, cancellationToken) ?? Failure(refusal);
         }
 
+        breachStream.AppendOne(new BreachItemCopied(breach.BreachId, breach.CharacterId, breach.NetworkId, open.DeviceId,
+            copy.Source, datapad.Id, timeProvider.GetUtcNow()));
         stream.AppendOne(await FileOfAsync(session, datapad, copy, cancellationToken));
         requests.SaveResult(session, clientRequest, new SavedClientRequest(datapad.Id, datapad.Version + 1));
         return await session.TrySaveFirstAsync(cancellationToken) ? Success(datapad) : null;

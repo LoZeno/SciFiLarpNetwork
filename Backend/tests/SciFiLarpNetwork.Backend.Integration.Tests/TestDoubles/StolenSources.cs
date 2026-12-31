@@ -2,6 +2,7 @@ using System.Collections.Concurrent;
 using Marten;
 using Microsoft.Extensions.DependencyInjection;
 using SciFiLarpNetwork.Backend.Application.Breaches;
+using SciFiLarpNetwork.Backend.Domain.Breaches;
 using SciFiLarpNetwork.Backend.Domain.Hacking;
 using SciFiLarpNetwork.Backend.Infrastructure.Breaches;
 
@@ -26,7 +27,8 @@ public sealed class StolenSources : IBreachMediaSource, IBreachCopySource
     public Guid Add(string title = "Orders", string body = "Hold the dock.", bool isOpen = true, params Guid[] mediaIds)
     {
         var sourceId = Guid.NewGuid();
-        sources[sourceId] = new Source(new BreachCopy(title, body), isOpen, mediaIds);
+        sources[sourceId] = new Source(new BreachCopy(title, body,
+            new BreachedItem(Kind, sourceId, Guid.NewGuid(), "#raven@enemy", title, $"{title} · #raven@enemy", 0)), isOpen, mediaIds);
         return sourceId;
     }
 

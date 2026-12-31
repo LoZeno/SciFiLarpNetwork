@@ -1,60 +1,60 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { HackingChallengeLayer, type HackedTarget } from '../hacking/HackingChallengeLayer';
 
-/** What the list of nodes needs to play for one of them. */
+/** What the list of nodes, and the tree of a Storage, need to play for something in them. */
 export interface NodeHacking {
   /** No challenge panel is open or still finishing. */
   readonly isIdle: boolean;
-  /** Counts the panels that have gone; each may have opened a node, or made it wait. */
+  /** Counts the panels that have gone; each may have opened something, or made it wait. */
   readonly changes: number;
-  /** @param running The address of a challenge that already runs; `null` to start one. */
-  readonly play: (target: HackedTarget, running: string | null) => void;
+  /**
+   * @param running The address of a challenge that already runs; `null` to start one.
+   * @param onOpened The challenge was won, and the hacker is still there.
+   */
+  readonly play: (target: HackedTarget, running: string | null, onOpened: () => void) => void;
 }
 
 interface Challenge {
   readonly target: HackedTarget;
   readonly running: string | null;
+  readonly onOpened: () => void;
 }
 
 /**
- * The challenge that opens a protected inbox or Storage (WEBFORM-16). The panel stays in front of the page of `children`
- * until the hacker closes it, so they see that they won before the open node behind it.
- * @param onOpened A challenge was won, and the hacker is still there.
+ * The challenge that opens a protected inbox or Storage (WEBFORM-16), or a locked folder or file (WEBFORM-11). The panel
+ * stays in front of the page of `children` until the hacker closes it, so they see that they won before what is open
+ * behind it.
  */
 export function NodeChallenge({
   challengesHref,
   isLostAccess,
-  onOpened,
   children,
 }: {
   readonly challengesHref: string;
   readonly isLostAccess: (code: string) => boolean;
-  readonly onOpened: (nodeId: string) => void;
   readonly children: (hacking: NodeHacking) => ReactNode;
 }) {
   const [challenge, setChallenge] = useState<Challenge | null>(null);
   const [isPlaying, setIsPlaying] = useState(false);
   const [isGone, setIsGone] = useState(true);
   const [changes, setChanges] = useState(0);
-  const [openedId, setOpenedId] = useState<string | null>(null);
-  const onOpenedRef = useRef(onOpened);
-  onOpenedRef.current = onOpened;
+  const [won, setWon] = useState<Challenge | null>(null);
 
   // Only once the panel has let go of its game, or going to the node would ask whether to give the game up.
   useEffect(() => {
-    if (openedId !== null) {
-      setOpenedId(null);
-      onOpenedRef.current(openedId);
+    if (won !== null) {
+      setWon(null);
+      won.onOpened();
     }
-  }, [openedId]);
+  }, [won]);
 
   return (
     <>
       {children({
         isIdle: isGone && !isPlaying,
         changes,
-        play: (target, running) => {
-          setChallenge({ target, running });
+        play: (target, running, onOpened) => {
+          setChallenge({ target, running, onOpened });
           setIsGone(false);
           setIsPlaying(true);
         },
@@ -66,7 +66,7 @@ export function NodeChallenge({
           challengesHref={challengesHref}
           continued={challenge.running}
           isLostAccess={isLostAccess}
-          onOpened={() => setOpenedId(challenge.target.id)}
+          onOpened={() => setWon(challenge)}
           onClose={() => setIsPlaying(false)}
           onGone={() => {
             setIsGone(true);

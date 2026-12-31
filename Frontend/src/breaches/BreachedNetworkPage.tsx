@@ -1,16 +1,16 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { useLoad } from '../api/useLoad';
+import { useState, type ReactNode } from 'react';
 import { useDeviceApiClient } from '../device/useDeviceApiClient';
 import { LoadingLine } from '../hud/Crt';
 import { TitledPanel } from '../hud/TitledPanel';
 import { useLocale } from '../i18n/LocaleProvider';
 import { LoadFailure } from '../networks/PlayerShell';
-import { loadBreach } from './breach';
+import { loadBreach, type Breach } from './breach';
 import type { GoToNodePlace, NodePlace } from './breachNode';
 import { BreachNodes } from './BreachNodes';
 import { DatapadForCopies } from './DatapadForCopies';
 import type { NodeHacking } from './NodeChallenge';
 import { OpenBreachNode } from './OpenBreachNode';
+import { useBreachLoad } from './useBreachLoad';
 
 /** What a place of the breached network works with. */
 export interface BreachedPlaceProps {
@@ -40,16 +40,9 @@ export function BreachedNetworkPage({
 }) {
   const client = useDeviceApiClient();
   const [attempt, setAttempt] = useState(0);
-  const load = useLoad(() => loadBreach(client, breachHref), attempt);
-  const failedCode = load.state === 'failed' ? load.code : null;
-  const isLostAccessRef = useRef(place.isLostAccess);
-  isLostAccessRef.current = place.isLostAccess;
-
-  useEffect(() => {
-    if (failedCode !== null) {
-      isLostAccessRef.current(failedCode);
-    }
-  }, [failedCode]);
+  const load = useBreachLoad(() => loadBreach(client, breachHref), attempt, place.isLostAccess);
+  /** The breach since the hacker chose a datapad on this page. */
+  const [changed, setChanged] = useState<Breach | null>(null);
 
   if (load.state === 'loading') {
     return <LoadingLine />;
@@ -57,13 +50,14 @@ export function BreachedNetworkPage({
   if (load.state === 'failed') {
     return <LoadFailure code={load.code} onRetry={() => setAttempt((count) => count + 1)} />;
   }
+  const breach = changed ?? load.value;
   return (
     <div className="hud-stack">
       {nodePlace.nodeId === null ? (
         <>
           <News />
           <BreachNodes
-            href={load.value.nodesHref}
+            href={breach.nodesHref}
             place={nodePlace}
             onPlace={onNodePlace}
             hacking={hacking}
@@ -73,14 +67,16 @@ export function BreachedNetworkPage({
         </>
       ) : (
         <OpenBreachNode
-          nodesHref={load.value.nodesHref}
+          nodesHref={breach.nodesHref}
           nodeId={nodePlace.nodeId}
           place={nodePlace}
           onPlace={onNodePlace}
-          isLostAccess={place.isLostAccess}
+          hacking={hacking}
+          datapadName={breach.datapadName}
+          {...place}
         />
       )}
-      <DatapadForCopies firstBreach={load.value} isLostAccess={place.isLostAccess} />
+      <DatapadForCopies breach={breach} isLostAccess={place.isLostAccess} onChosen={setChanged} />
     </div>
   );
 }

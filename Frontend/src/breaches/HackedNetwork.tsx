@@ -120,14 +120,14 @@ function LiveConnection({
           onChanged={() => void check()}
         >
           {(challenge) => (
-            <NodeChallenge
-              challengesHref={challengesHref}
-              isLostAccess={isLostAccess}
-              onOpened={(nodeId) => goToNodePlace({ ...nodePlace, nodeId })}
-            >
+            <NodeChallenge challengesHref={challengesHref} isLostAccess={isLostAccess}>
               {(hacking) => (
                 <PageStage
-                  address={breachHref === null ? 'protected' : `breached ${nodePlace.nodeId ?? ''}`}
+                  address={
+                    breachHref === null
+                      ? 'protected'
+                      : `breached ${nodePlace.nodeId ?? ''} ${nodePlace.fileId ?? ''}`
+                  }
                 >
                   {breachHref === null ? (
                     challenge
