@@ -7,6 +7,8 @@ import { findAction } from '../networks/characterSession';
 /** How long the feed, or an open story, waits before it tries again what failed. */
 export const retryAfterFailureSeconds = 30;
 
+export const notFoundCode = 'errors.notFound';
+
 export interface Headline {
   readonly storyId: string;
   readonly title: string;
@@ -14,7 +16,10 @@ export interface Headline {
   readonly displayAuthor: string | null;
   readonly startsAtUtc: string;
   readonly isRead: boolean;
+  /** It does not change when the story is flagged as fake. */
   readonly version: number;
+  /** A character proved the story fake (SPEC-71). */
+  readonly isFlaggedAsFake: boolean;
 }
 
 /** What gives a story its place in the server's order. */
@@ -33,6 +38,8 @@ export interface NewsStory extends Headline {
   /** Where a picture or video is loaded, with `{mediaId}` to fill in. */
   readonly mediaContent: string | null;
   readonly markRead: SirenAction;
+  /** Checks whether the story is fake; `null` when the character cannot, or when it is flagged already. */
+  readonly flagAsFake: SirenAction | null;
 }
 
 export async function loadNewsFeed(client: ApiClient, href: string): Promise<NewsFeed> {
@@ -65,7 +72,18 @@ export async function loadNewsStory(client: ApiClient, href: string): Promise<Ne
     bodyBlocks: readContentBlocks(entity.properties?.['bodyBlocks']),
     mediaContent: linkHref(entity, mediaContentRelation),
     markRead,
+    flagAsFake: findAction(entity, 'flag-as-fake'),
   };
+}
+
+/** @returns Whether the story is proved fake, and so flagged for every reader. A check can be repeated. */
+export async function checkStory(client: ApiClient, action: SirenAction): Promise<boolean> {
+  const entity = await client.submitAction(action, {}, { mayGiveUp: true });
+  const isProvenFake = entity?.properties?.isProvenFake;
+  if (typeof isProvenFake !== 'boolean') {
+    throw unreadable();
+  }
+  return isProvenFake;
 }
 
 /** Marks the version the player was shown read, so an edit they have not seen stays unread. */
@@ -94,7 +112,8 @@ function comesAfter(headline: StoryPlace, story: StoryPlace): boolean {
 }
 
 function readHeadline(entity: SirenEntity): Headline | null {
-  const { storyId, title, displayAuthor, startsAtUtc, isRead, version } = entity.properties ?? {};
+  const { storyId, title, displayAuthor, startsAtUtc, isRead, version, isFlaggedAsFake } =
+    entity.properties ?? {};
   return typeof storyId === 'string' &&
     typeof title === 'string' &&
     typeof startsAtUtc === 'string' &&
@@ -106,6 +125,7 @@ function readHeadline(entity: SirenEntity): Headline | null {
         startsAtUtc,
         isRead: isRead === true,
         version,
+        isFlaggedAsFake: isFlaggedAsFake === true,
       }
     : null;
 }

@@ -130,7 +130,7 @@ internal sealed class BreachNewsService(
             return new(refusal);
         }
 
-        if (story!.Version != change.ExpectedVersion)
+        if (story!.PlayerVersion != change.ExpectedVersion)
         {
             // Another copy of this request may have made that change after its id was looked up.
             return await BreachStoryRequests.FindAnswerAsync(session, request, cancellationToken)
@@ -159,7 +159,7 @@ internal sealed class BreachNewsService(
         }
 
         return await requests.TrySaveAsync(session, request,
-            new SavedClientRequest(storyId, isChanged ? story.Version + 1 : story.Version), cancellationToken);
+            new SavedClientRequest(storyId, isChanged ? story.Version + 1 : story.PlayerVersion), cancellationToken);
     }
 
     private void AppendChange(IEventStream<BreachDocument> breachStream, IEventStream<NewsStoryDocument> storyStream,
@@ -202,6 +202,6 @@ internal sealed class BreachNewsService(
     [
         .. stories.Zip(await session.SummarizeAsync(stories, now, cancellationToken), (story, summary) =>
             new BreachStory(story.Id, story.Title, summary.DisplayAuthor, story.StartsAtUtc, !open.CanChange(story),
-                story.HackingDifficulty, story.Version))
+                story.HackingDifficulty, story.PlayerVersion, summary.IsFlaggedAsFake))
     ];
 }

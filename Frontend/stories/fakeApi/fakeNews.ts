@@ -28,6 +28,9 @@ export interface FakeNewsStory {
   readonly version: number;
   /** The version the character has read; 0 when none. */
   readonly readVersion: number;
+  /** The level of the hacker who planted it; absent for a real story (SPEC-71). */
+  readonly plantedAtLevel?: number;
+  readonly isFlaggedAsFake?: boolean;
 }
 
 /** What the fake server's clock shows when a test or story opens, unless it says otherwise. */
@@ -60,6 +63,8 @@ export class FakeNews {
   constructor(
     private stored: readonly FakeNewsStory[] = [],
     now: string = newsNow,
+    /** Absent for a character without Access Cybersecurity. */
+    private readonly cybersecurityLevel?: number,
   ) {
     this.clockDifference = Date.parse(now) - Date.now();
   }
@@ -82,11 +87,16 @@ export class FakeNews {
     this.replace(storyId, (story) => ({ ...story, ...values, version: story.version + 1 }));
   }
 
+  /** Another character proves the story fake, or a game master removes the flag. The version stays. */
+  flag(storyId: string, isFlaggedAsFake = true): void {
+    this.replace(storyId, (story) => ({ ...story, isFlaggedAsFake }));
+  }
+
   end(storyId: string): void {
     this.replace(storyId, (story) => ({ ...story, endsAtUtc: this.timeIn(0) }));
   }
 
-  /** Interrupts the next request with this method and route, such as `GET`, `GET /:id` or `POST /:id/read`. */
+  /** Interrupts the next request with this method and route, such as `GET`, `GET /:id` or `POST /:id/fake-check`. */
   interrupt(request: string, interruption: Interruption): this {
     this.interruptions.set(request, [...(this.interruptions.get(request) ?? []), interruption]);
     return this;
@@ -95,7 +105,7 @@ export class FakeNews {
   /** @throws a `TypeError`, as `fetch` does, when the request or its answer is lost. */
   answer(method: string, path: string, body: unknown): Response {
     const [, storyId = '', rest = ''] =
-      /^\/([^/]+)(\/read)?$/.exec(path.slice(newsPath.length)) ?? [];
+      /^\/([^/]+)(\/read|\/fake-check)?$/.exec(path.slice(newsPath.length)) ?? [];
     const request = `${method} ${storyId === '' ? '' : `/:id${rest}`}`.trim();
     const interruption = this.interruptions.get(request)?.shift();
     if (interruption === 'requestLost') {
@@ -120,7 +130,10 @@ export class FakeNews {
       return errorResponse(404, 'errors.notFound');
     }
     if (request === 'GET /:id') {
-      return sirenResponse(storyResource(story));
+      return sirenResponse(storyResource(story, this.cybersecurityLevel !== undefined));
+    }
+    if (request === 'POST /:id/fake-check') {
+      return this.check(story);
     }
     const { version } = (body ?? {}) as { readonly version?: unknown };
     if (request !== 'POST /:id/read' || typeof version !== 'number') {
@@ -131,6 +144,21 @@ export class FakeNews {
       readVersion: Math.max(read.readVersion, Math.min(version, read.version)),
     }));
     return sirenResponse(this.feedResource());
+  }
+
+  private check({ storyId, plantedAtLevel = Infinity }: FakeNewsStory): Response {
+    if (this.cybersecurityLevel === undefined) {
+      return errorResponse(403, 'errors.characterSkillRequired');
+    }
+    const isProvenFake = this.cybersecurityLevel >= plantedAtLevel;
+    if (isProvenFake) {
+      this.flag(storyId);
+    }
+    return sirenResponse({
+      class: ['news-story-check'],
+      properties: { isProvenFake },
+      links: [{ rel: ['up'], href: `${newsPath}/${storyId}` }],
+    });
   }
 
   private replace(storyId: string, change: (story: FakeNewsStory) => FakeNewsStory): void {
@@ -201,10 +229,11 @@ function headlineProperties(story: FakeNewsStory) {
     startsAtUtc: story.startsAtUtc,
     isRead: isRead(story),
     version: story.version,
+    isFlaggedAsFake: story.isFlaggedAsFake === true,
   };
 }
 
-function storyResource(story: FakeNewsStory) {
+function storyResource(story: FakeNewsStory, mayCheck: boolean) {
   const href = `${newsPath}/${story.storyId}`;
   return {
     class: ['news-story'],
@@ -239,6 +268,17 @@ function storyResource(story: FakeNewsStory) {
         type: 'application/json',
         fields: [{ name: 'version', type: 'hidden' }],
       },
+      ...(mayCheck && story.isFlaggedAsFake !== true
+        ? [
+            {
+              name: 'flag-as-fake',
+              title: 'flag-as-fake',
+              href: `${href}/fake-check`,
+              method: 'POST',
+              type: 'application/json',
+            },
+          ]
+        : []),
     ],
   };
 }

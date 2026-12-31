@@ -76,6 +76,16 @@ public sealed class NewsController(INewsStoryService stories, IApplicationText t
         Ok(Resources.Story(NewsErrors.Unwrap(
             await stories.EndPlantedStoryAsync(storyId, request.Version, cancellationToken))));
 
+    /// <summary><b>Remove the flag</b>: takes the <b>Flagged as fake</b> mark away (SPEC-71).</summary>
+    [Authorize(Policy = AdministratorAuthorizationPolicies.Write)]
+    [HttpPost("{storyId:guid}/flag-removal")]
+    public async Task<ActionResult<SirenEntity<NewsStoryDetails>>> RemoveFakeFlag(
+        Guid storyId,
+        [FromBody] NewsStoryFlagRemovalRequest request,
+        CancellationToken cancellationToken) =>
+        Ok(Resources.Story(NewsErrors.Unwrap(
+            await stories.RemoveFakeFlagAsync(storyId, request.Version, cancellationToken))));
+
     private NewsResources Resources =>
         new(text, Request.PathBase, User.IsInRole(AdministratorRoles.Administrator));
 }

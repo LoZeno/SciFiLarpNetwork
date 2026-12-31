@@ -7,11 +7,10 @@ import { StatusMessage } from '../hud/StatusMessage';
 import { TitledPanel } from '../hud/TitledPanel';
 import { useLocale } from '../i18n/LocaleProvider';
 import { LoadFailure } from '../networks/PlayerShell';
-import { neighboursOf, storyHref, type NewsFeed } from './newsFeed';
+import { neighboursOf, notFoundCode, storyHref, type NewsFeed } from './newsFeed';
+import { StoryFlagging } from './StoryFlagging';
 import { StoryText } from './StoryText';
 import { useNewsStory } from './useNewsStory';
-
-const notFoundCode = 'errors.notFound';
 
 /**
  * One story in a panel in front of the headlines, with the way to the ones beside it. A story that ends while it is
@@ -49,6 +48,8 @@ export function NewsStoryView({
     known === null ? { newer: null, older: null } : neighboursOf(feed.headlines, known);
   const box = useRef<HTMLDivElement>(null);
   const focused = useRef(storyId);
+  const flaggedHere = useRef(false);
+  const isFlagged = story?.isFlaggedAsFake === true;
 
   useEffect(() => {
     // The panel in front takes the focus itself when it opens; going to another story replaces what had it.
@@ -57,6 +58,19 @@ export function NewsStoryView({
       focusHeading(box.current);
     }
   }, [storyId]);
+
+  useEffect(() => {
+    // The button that had the focus goes away with the flag.
+    if (!isFlagged) {
+      return undefined;
+    }
+    if (flaggedHere.current && box.current !== null) {
+      focusHeading(box.current);
+    }
+    return () => {
+      flaggedHere.current = false;
+    };
+  }, [isFlagged]);
 
   return (
     <div className="front-panel" ref={box}>
@@ -71,6 +85,18 @@ export function NewsStoryView({
           </StatusMessage>
         )}
         {story !== null && <StoryText story={story} />}
+        {story !== null && (
+          <StoryFlagging
+            action={headline === undefined ? null : story.flagAsFake}
+            title={story.title}
+            isLostAccess={isLostAccess}
+            onFlagged={() => {
+              flaggedHere.current = true;
+              retry();
+              onRead();
+            }}
+          />
+        )}
         {story === null && failure === null && <LoadingLine />}
         {failure === notFoundCode && <p role="status">{t('newsFeed.notInTheNews')}</p>}
         {failure !== null && failure !== notFoundCode && (

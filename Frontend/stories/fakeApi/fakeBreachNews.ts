@@ -23,6 +23,7 @@ export interface FakeBreachStory {
   readonly level: number;
   /** The hacker has opened it before the page was loaded. */
   readonly isOpen?: boolean;
+  readonly isFlaggedAsFake?: boolean;
   /** When it leaves the news, counted from the start of the fake server. */
   readonly endsInSeconds?: number;
 }
@@ -97,6 +98,13 @@ export class FakeBreachNews {
   edit(storyId: string, values: Partial<FakeBreachStory>): void {
     this.stories = this.stories.map((story) =>
       story.storyId === storyId ? { ...story, ...values, version: story.version + 1 } : story,
+    );
+  }
+
+  /** A character proves the story fake, or a game master removes the flag. The version stays. */
+  flag(storyId: string, isFlaggedAsFake = true): void {
+    this.stories = this.stories.map((story) =>
+      story.storyId === storyId ? { ...story, isFlaggedAsFake } : story,
     );
   }
 
@@ -293,13 +301,21 @@ export class FakeBreachNews {
   }
 }
 
-function headlineOf({ storyId, title, displayAuthor, startsAtUtc, version }: StoredStory) {
+function headlineOf({
+  storyId,
+  title,
+  displayAuthor,
+  startsAtUtc,
+  version,
+  isFlaggedAsFake = false,
+}: StoredStory) {
   return {
     storyId,
     title,
     ...(displayAuthor === undefined ? {} : { displayAuthor }),
     startsAtUtc: startsAtUtc ?? '2027-05-01T10:00:00Z',
     version,
+    isFlaggedAsFake,
   };
 }
 

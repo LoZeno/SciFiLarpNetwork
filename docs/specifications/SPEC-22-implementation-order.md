@@ -174,7 +174,7 @@ After the identification wait, the rows deliver the configurable hacking rules w
 | 105 |  [x]   | [WEBFORM-14 News on a breached network](legacy-features/webforms/WEBFORM-14-hacked-news.md) | Read the news of a breached network and change a story after a challenge; game masters see the change and can restore it. |
 | 106 |  [x]   | [SPEC-70 Breach alerts and tracking](SPEC-70-breach-alerts-and-tracking.md) | Alert a network's cybersecurity characters by chance while a breach lasts, and let them track what was breached. |
 | 107 |  [x]   | [SPEC-56 Planting fake news](SPEC-56-planting-fake-news.md) | Let high-level hackers plant fake stories under a made-up byline in a breached network. |
-| 108 |  [ ]   | [SPEC-71 Flagging fake news](SPEC-71-flagging-fake-news.md) | Let cybersecurity characters flag planted stories as fake for every reader. |
+| 108 |  [x]   | [SPEC-71 Flagging fake news](SPEC-71-flagging-fake-news.md) | Let cybersecurity characters flag planted stories as fake for every reader. |
 | 109 |  [ ]   | [SPEC-50 Remote hacking through bridges](SPEC-50-remote-hacking-bridges.md) | Let hackers with Gives Remote Hacking breach a second network from the Computer screen through a device registered for both, with a playtested remote difficulty bonus. |
 
 ### Phase H — deployment, release packaging, and operator documentation

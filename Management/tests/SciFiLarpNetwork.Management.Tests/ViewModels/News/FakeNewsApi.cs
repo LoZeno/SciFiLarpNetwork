@@ -120,6 +120,13 @@ internal sealed class FakeNewsApi : IManagementApiClient
             return Task.FromResult(Details(Stories[ending]));
         }
 
+        if (action.Name == "remove-fake-flag")
+        {
+            var flagged = Stories.FindIndex(story => $"{StoryHref(story.Id)}/flag-removal" == action.Href);
+            Stories[flagged] = Stories[flagged] with { Flag = null, Version = Stories[flagged].Version + 1 };
+            return Task.FromResult(Details(Stories[flagged]));
+        }
+
         var networkId = request.GetProperty("networkId").GetGuid();
         var authorId = request.GetProperty("authorId").GetGuid();
         var title = request.GetProperty("title").GetString()!;
@@ -331,7 +338,8 @@ internal sealed class FakeNewsApi : IManagementApiClient
                     status = Status(story),
                     isChangedByHacker = story.Hack is not null,
                     displayAuthor = story.Byline ?? Characters.GetValueOrDefault(story.AuthorId).Name,
-                    isPlanted = story.Planting is not null
+                    isPlanted = story.Planting is not null,
+                    isFlaggedAsFake = story.Flag is not null
                 })
             }).ToArray(),
             Links = links,
@@ -391,6 +399,9 @@ internal sealed class FakeNewsApi : IManagementApiClient
                         difficulty = planting.Difficulty,
                         hackerLevel = planting.HackerLevel
                     }
+                    : null,
+                fakeFlag = story.Flag is { } flag
+                    ? new { flaggedBy = Character(flag.CharacterId), flaggedAtUtc = flag.FlaggedAt }
                     : null
             }),
             Entities = media.Select(MediaEntity).ToArray(),
@@ -411,6 +422,18 @@ internal sealed class FakeNewsApi : IManagementApiClient
                             {
                                 Name = "restore-news-story",
                                 Href = $"{StoryHref(story.Id)}/restoration",
+                                Method = "POST",
+                                Type = "application/json"
+                            }
+                        ],
+                    .. story.Flag is null
+                        ? Array.Empty<SirenAction>()
+                        :
+                        [
+                            new SirenAction
+                            {
+                                Name = "remove-fake-flag",
+                                Href = $"{StoryHref(story.Id)}/flag-removal",
                                 Method = "POST",
                                 Type = "application/json"
                             }

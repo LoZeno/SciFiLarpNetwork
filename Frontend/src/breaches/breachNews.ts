@@ -18,6 +18,8 @@ export interface BreachHeadline {
   readonly displayAuthor: string | null;
   readonly startsAtUtc: string;
   readonly version: number;
+  /** A character proved the story fake (SPEC-71). */
+  readonly isFlaggedAsFake: boolean;
 }
 
 export interface BreachNews {
@@ -129,7 +131,7 @@ export async function changeStory(
 }
 
 function readHeadline(entity: SirenEntity): BreachHeadline {
-  const { title, displayAuthor, startsAtUtc } = entity.properties ?? {};
+  const { title, displayAuthor, startsAtUtc, isFlaggedAsFake } = entity.properties ?? {};
   if (typeof title !== 'string' || typeof startsAtUtc !== 'string') {
     throw unreadable();
   }
@@ -138,6 +140,7 @@ function readHeadline(entity: SirenEntity): BreachHeadline {
     title,
     displayAuthor: typeof displayAuthor === 'string' ? displayAuthor : null,
     startsAtUtc,
+    isFlaggedAsFake: isFlaggedAsFake === true,
   };
 }
 

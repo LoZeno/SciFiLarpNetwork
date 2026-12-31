@@ -199,6 +199,8 @@ export interface FakeMailboxScenario {
 
 export interface FakeNewsScenario {
   readonly stories?: readonly FakeNewsStory[];
+  /** Lets the character flag stories as fake (SPEC-71). */
+  readonly cybersecurityLevel?: number;
   /** Ends a story as soon as it was opened and marked read. */
   readonly endsOnceRead?: boolean;
   /** Keeps the feed loading. */

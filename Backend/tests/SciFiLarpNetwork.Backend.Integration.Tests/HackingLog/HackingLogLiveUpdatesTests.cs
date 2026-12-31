@@ -105,6 +105,23 @@ public sealed class HackingLogLiveUpdatesTests(AdministratorAuthenticationFactor
     }
 
     [Fact]
+    public async Task ReaderHearsOfACheckThatFoundNoProof()
+    {
+        var planting = new PlantingTestData(factory);
+        await planting.StartAsync(hackingLevel: 4);
+        var story = await planting.PlantedAsync();
+        var defender = await planting.DefenderAsync(level: 3);
+        await factory.Services.GetRequiredService<IDocumentStore>().WaitForNonStaleProjectionDataAsync(Patience);
+        using var heard = new SemaphoreSlim(0);
+        await using var connection = Connect(await AdministratorTokenAsync());
+        Assert.True(await OpenAsync(connection, heard));
+
+        (await planting.CheckAsync(defender, story.StoryId)).Dispose();
+
+        Assert.True(await heard.WaitAsync(Patience, Token));
+    }
+
+    [Fact]
     public async Task AnonymousConnectionIsRefused()
     {
         await using var connection = Connect(token: null);

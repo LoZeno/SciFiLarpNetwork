@@ -12,4 +12,5 @@ internal sealed record FakeStory(
     long Version,
     FakeHack? Hack = null,
     string? Byline = null,
-    FakePlanting? Planting = null);
+    FakePlanting? Planting = null,
+    FakeFlag? Flag = null);

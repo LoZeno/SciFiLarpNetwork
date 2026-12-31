@@ -131,6 +131,16 @@ internal sealed class PlantingTestData(AdministratorAuthenticationFactory factor
         return await ReadAsync(response);
     }
 
+    /// <summary>A character with this cybersecurity level, signed in on the breached network (SPEC-71).</summary>
+    public async Task<SignedInCharacter> DefenderAsync(string name = "Dana", int level = 3) =>
+        await Breaches.Characters.SignedInOnAsync(
+            await Breaches.Challenges.SkilledAsync(name,
+                [GameFlag.AccessCybersecurity, .. Enumerable.Repeat(GameFlag.ImprovesCybersecurity, level - 1)]),
+            Network.NetworkId);
+
+    public Task<HttpResponseMessage> CheckAsync(SignedInCharacter character, Guid storyId) =>
+        Breaches.SendAsync(character, HttpMethod.Post, $"{DevicePath}/news/{storyId:D}/fake-check");
+
     /// <summary>A player signed in on the breached network.</summary>
     public async Task<SignedInCharacter> ReaderAsync() =>
         await Breaches.Characters.SignedInOnAsync(await Breaches.Characters.SignedInAsync("Ada", inbox: null),

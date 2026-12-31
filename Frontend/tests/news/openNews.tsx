@@ -18,6 +18,8 @@ export interface NewsOptions {
   readonly locale?: string;
   /** The feature's name, as the server translates it. */
   readonly title?: string;
+  /** Absent for a character without Access Cybersecurity. */
+  readonly cybersecurityLevel?: number;
 }
 
 /**
@@ -26,9 +28,18 @@ export interface NewsOptions {
  */
 export function openNews(
   stories: readonly FakeNewsStory[] | ((news: FakeNews) => readonly FakeNewsStory[]) = [],
-  { path = newsPagePath, locale = 'en', title = newsFeature.title }: NewsOptions = {},
+  {
+    path = newsPagePath,
+    locale = 'en',
+    title = newsFeature.title,
+    cybersecurityLevel,
+  }: NewsOptions = {},
 ): MailboxWorld {
-  const news = new FakeNews(typeof stories === 'function' ? [] : stories, newsNow);
+  const news = new FakeNews(
+    typeof stories === 'function' ? [] : stories,
+    newsNow,
+    cybersecurityLevel,
+  );
   if (typeof stories === 'function') {
     stories(news).forEach((story) => news.publish(story));
   }

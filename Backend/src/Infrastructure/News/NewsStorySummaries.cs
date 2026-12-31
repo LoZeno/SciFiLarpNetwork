@@ -54,7 +54,8 @@ internal static class NewsStorySummaries
             story.EndsAtUtc,
             NewsStoryTimes.StatusAt(story.StartsAtUtc, story.EndsAtUtc, now),
             IsChangedByHacker: story.Hack is not null,
-            IsPlanted: story.Planting is not null);
+            IsPlanted: story.Planting is not null,
+            IsFlaggedAsFake: story.FakeFlag is not null);
 
     private static NewsCharacter Describe(Dictionary<Guid, CharacterDocument> characters, Guid characterId) =>
         characters.TryGetValue(characterId, out var character)

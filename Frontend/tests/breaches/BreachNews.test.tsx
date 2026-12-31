@@ -109,6 +109,12 @@ describe('News of a breached network', () => {
     expect(screen.queryByText(text)).not.toBeNull();
   });
 
+  it('marks a story flagged as fake', async () => {
+    await openNews([{ ...fleet, isFlaggedAsFake: true }, water]);
+
+    expect(screen.getByRole('link', { name: /Fleet/ }).textContent).toContain('Flagged as fake');
+  });
+
   it('drops a story once it ends', async () => {
     await openNews([{ ...fleet, endsInSeconds: 20 }]);
 
@@ -148,6 +154,37 @@ describe('Story of a breached network', () => {
     await openNews([fleet], { locale, path: fleetAddress });
 
     expect(screen.queryByText(text)).not.toBeNull();
+  });
+
+  it('shows that it is flagged as fake', async () => {
+    await openNews([{ ...fleet, isFlaggedAsFake: true }], { path: fleetAddress });
+
+    expect(headings()).toContain('Flagged as fake');
+  });
+
+  it.each([true, false])(
+    'shows after a given up challenge whether it is flagged now: %s',
+    async (isFlaggedAsFake) => {
+      const { breaches } = await openNews([{ ...fleet, isFlaggedAsFake: !isFlaggedAsFake }], {
+        path: fleetAddress,
+      });
+      await press('Change story');
+      breaches.news.flag('fleet', isFlaggedAsFake);
+
+      await press('Cancel');
+
+      expect(headings().includes('Flagged as fake')).toBe(isFlaggedAsFake);
+    },
+  );
+
+  it('shows after a cancelled change that it was flagged meanwhile', async () => {
+    const { breaches } = await openNews([openFleet, water], { path: fleetAddress });
+    breaches.news.flag('fleet');
+    await press('Change story');
+
+    await press('Cancel');
+
+    expect(headings()).toContain('Flagged as fake');
   });
 
   it('sends nothing but reads', async () => {

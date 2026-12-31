@@ -11,4 +11,5 @@ public sealed record NewsFeedStoryProperties(
     DateTimeOffset StartsAtUtc,
     bool IsRead,
     long Version,
+    bool IsFlaggedAsFake,
     IReadOnlyList<ContentBlockProperties> BodyBlocks);

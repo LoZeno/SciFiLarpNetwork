@@ -7,7 +7,8 @@ namespace SciFiLarpNetwork.Backend.Infrastructure.News;
 
 /// <summary>
 /// Creation and every administrator's edit carry all the story's values, so each replaces the document. A hacker's change
-/// carries only the text, and marks the story until an administrator writes its text again (WEBFORM-14).
+/// carries only the text, and marks the story until an administrator writes its text again (WEBFORM-14). A flag stays through
+/// all of them until an administrator removes it (SPEC-71).
 /// </summary>
 public partial class NewsStoryProjection : SingleStreamProjection<NewsStoryDocument, Guid>
 {
@@ -19,6 +20,8 @@ public partial class NewsStoryProjection : SingleStreamProjection<NewsStoryDocum
         IncludeType<NewsStoryRestored>();
         IncludeType<NewsStoryPlanted>();
         IncludeType<PlantedStoryEnded>();
+        IncludeType<NewsStoryFlagged>();
+        IncludeType<NewsStoryFlagRemoved>();
     }
 
     public override NewsStoryDocument? Evolve(NewsStoryDocument? snapshot, Guid id, IEvent e) =>
@@ -56,6 +59,7 @@ public partial class NewsStoryProjection : SingleStreamProjection<NewsStoryDocum
             PlantedStoryEnded ended when snapshot is not null => snapshot with
             {
                 EndsAtUtc = ended.EndsAtUtc,
+                VersionBeforeFlagging = null,
                 SavedAtUtc = ended.OccurredAtUtc,
                 SavedBy = e.UserName
             },
@@ -72,6 +76,7 @@ public partial class NewsStoryProjection : SingleStreamProjection<NewsStoryDocum
                 MediaIds = [.. edited.MediaIds],
                 SavedAtUtc = edited.OccurredAtUtc,
                 SavedBy = e.UserName,
+                VersionBeforeFlagging = null,
                 Hack = edited.Title == snapshot.Title && edited.Body == snapshot.Body ? snapshot.Hack : null
             },
             NewsStoryHacked hacked when snapshot is not null => snapshot with
@@ -81,6 +86,7 @@ public partial class NewsStoryProjection : SingleStreamProjection<NewsStoryDocum
                 MediaIds = [.. hacked.MediaIds],
                 SavedAtUtc = hacked.OccurredAtUtc,
                 SavedBy = e.UserName,
+                VersionBeforeFlagging = null,
                 Hack = Marked(snapshot, hacked)
             },
             NewsStoryRestored restored when snapshot is not null => snapshot with
@@ -90,7 +96,18 @@ public partial class NewsStoryProjection : SingleStreamProjection<NewsStoryDocum
                 MediaIds = [.. restored.MediaIds],
                 SavedAtUtc = restored.OccurredAtUtc,
                 SavedBy = e.UserName,
+                VersionBeforeFlagging = null,
                 Hack = null
+            },
+            NewsStoryFlagged flagged when snapshot is not null => snapshot with
+            {
+                FakeFlag = new FakeNewsFlag(flagged.CharacterId, flagged.OccurredAtUtc),
+                VersionBeforeFlagging = snapshot.VersionBeforeFlagging ?? e.Version - 1
+            },
+            NewsStoryFlagRemoved when snapshot is not null => snapshot with
+            {
+                FakeFlag = null,
+                VersionBeforeFlagging = snapshot.VersionBeforeFlagging ?? e.Version - 1
             },
             _ => snapshot
         };

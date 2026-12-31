@@ -12,6 +12,7 @@ namespace SciFiLarpNetwork.Backend.Application.News;
 /// <param name="Hack">The mark that hackers changed the story; <see langword="null"/> without one.</param>
 /// <param name="Byline">Who players see as the author; <see langword="null"/> when that is <paramref name="Author"/>.</param>
 /// <param name="Planting">How a hacker planted the story; <see langword="null"/> for an administrator's story.</param>
+/// <param name="FakeFlag">Who flagged the story as fake; <see langword="null"/> when it is not flagged.</param>
 public sealed record NewsStoryDetails(
     Guid StoryId,
     NewsNetwork Network,
@@ -28,4 +29,5 @@ public sealed record NewsStoryDetails(
     long Version,
     NewsStoryHack? Hack,
     string? Byline,
-    NewsStoryPlanting? Planting);
+    NewsStoryPlanting? Planting,
+    NewsStoryFlag? FakeFlag);

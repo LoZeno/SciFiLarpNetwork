@@ -83,17 +83,19 @@
           <TextBlock Text="{Binding DetailAuthor}" TextWrapping="Wrap" />
           <TextBlock Text="{Binding DetailNetwork}" TextWrapping="Wrap" />
           <TextBlock Text="{Binding DetailTimes}" TextWrapping="Wrap" />
-          <TextBlock Text="{Binding DetailStatus}" TextWrapping="Wrap" />
-          <TextBlock Text="{Binding DetailHackingDifficulty}" TextWrapping="Wrap" />
-          <TextBlock Text="{Binding DetailSaved}" TextWrapping="Wrap" />
+          <WrapPanel ItemSpacing="12" LineSpacing="6">
+            <TextBlock Text="{Binding DetailStatus}" TextWrapping="Wrap" />
+            <TextBlock Text="{Binding DetailHackingDifficulty}" TextWrapping="Wrap" />
+          </WrapPanel>
           <TextBlock
               Classes="warning"
               IsVisible="{Binding HasHackMarks}"
               Text="{Binding HackMarks}"
               TextWrapping="Wrap" />
-          <!-- Any number of hackers can change a story, so what they did scrolls by itself. -->
-          <ScrollViewer MaxHeight="48" HorizontalScrollBarVisibility="Disabled" IsVisible="{Binding HasHackMarks}">
+          <!-- Any number of hackers can change a story, so what was done to it scrolls by itself. -->
+          <ScrollViewer MaxHeight="70" HorizontalScrollBarVisibility="Disabled">
             <StackPanel>
+              <TextBlock IsVisible="{Binding IsFlaggedAsFake}" Text="{Binding DetailFlaggedBy}" TextWrapping="Wrap" />
               <TextBlock IsVisible="{Binding IsPlanted}" Text="{Binding DetailPlantedBy}" TextWrapping="Wrap" />
               <TextBlock IsVisible="{Binding IsPlanted}" Text="{Binding DetailPlantingChallenge}" TextWrapping="Wrap" />
               <ItemsControl
@@ -106,12 +108,14 @@
                   </DataTemplate>
                 </ItemsControl.ItemTemplate>
               </ItemsControl>
+              <TextBlock Text="{Binding DetailSaved}" TextWrapping="Wrap" />
             </StackPanel>
           </ScrollViewer>
         </StackPanel>
         <WrapPanel DockPanel.Dock="Bottom" Margin="0,8,0,0" ItemSpacing="8" LineSpacing="8">
           <Button Command="{Binding PutTextBackCommand}" Content="{Binding PutTextBackLabel}" IsVisible="{Binding OffersPutTextBack}" />
           <Button Command="{Binding EndNowCommand}" Content="{Binding EndNowLabel}" IsVisible="{Binding OffersEndNow}" />
+          <Button Command="{Binding RemoveFlagCommand}" Content="{Binding RemoveFlagLabel}" IsVisible="{Binding OffersRemoveFlag}" />
         </WrapPanel>
         <!--
           A story holds up to 10,000 characters and 10 pictures and videos, so its preview scrolls by itself. The text from

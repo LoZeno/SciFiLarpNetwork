@@ -84,8 +84,9 @@ class Seed:
         self.add_conditions()
         self.add_messages()
         self.add_news()
-        self.teach_hacking("Odo Rell", "Sable Rin", "Mako Dray", "Lio Venn", "Rook Ansel", "Zara Quill")
-        self.teach_planting("Zara Quill")
+        self.teach_flagging("Nia Sol")
+        self.teach_hacking("Odo Rell", "Sable Rin", "Mako Dray", "Lio Venn", "Rook Ansel", "Zara Quill", "Ivo Strand")
+        self.teach_planting("Zara Quill", "Ivo Strand")
         cards = self.add_items() | self.add_substances() | self.add_datapads()
         cards["blood"] = [self.character("Tomas Ferro")["qrIdentifier"]]
         self.add_personal_files(access_codes["Kira Nox"])
@@ -145,6 +146,7 @@ class Seed:
         core_planets, free_traders, frontier = self.networks
         self.add_character("Rook Ansel", core_planets)
         self.add_character("Zara Quill", core_planets)
+        self.add_character("Ivo Strand", core_planets)
         guests = ("Kira Nox", "Vex Tarn", "Jade Moro", "Tomas Ferro", "Odo Rell", "Sable Rin", "Mako Dray", "Lio Venn")
         for name in guests:
             self.add_character(name, core_planets, networkIds=[free_traders])
@@ -192,16 +194,22 @@ class Seed:
         change = {"version": self.api.version(path), "talentIds": [self.talent], "skills": bought}
         self.api.call("PUT", path, change)
 
+    def teach_flagging(self, name):
+        """This character's cybersecurity level is then as high as the hacking level of those who plant stories."""
+        self.skills.append(self.add_skill("Master Cybersecurity", "improvesCybersecurity"))
+        self.buy_every_skill(self.characters[name])
+
     def teach_hacking(self, *names):
         """Only these characters hack, so that the Computer of the others shows only encryption."""
         self.skills.append(self.add_skill("Hacking", "accessHacking"))
         for name in names:
             self.buy_every_skill(self.characters[name])
 
-    def teach_planting(self, name):
-        """Only this character reaches the minimum level, so that the news offers the others no planting."""
+    def teach_planting(self, *names):
+        """Only these characters reach the minimum level, so that the news offers the others no planting."""
         self.skills += [self.add_skill(skill, "improvesHacking") for skill in ("Advanced Hacking", "Master Hacking")]
-        self.buy_every_skill(self.characters[name])
+        for name in names:
+            self.buy_every_skill(self.characters[name])
 
     def character(self, name):
         return self.api.call("GET", f"/characters/{self.characters[name]}")["properties"]

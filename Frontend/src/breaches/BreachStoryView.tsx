@@ -26,7 +26,8 @@ const targetKind = 'newsStory';
 /**
  * One story of a breached network, with the way to the ones beside it (WEBFORM-14). Reading it marks nothing as read.
  * **Change story** starts its challenge, and opens the editor once the story is open to the hacker, on the text saved
- * last. The story is read again when the news lists a newer version.
+ * last. The story is read again when the news lists a newer version, and the news whenever the story is, so that neither
+ * hides what the other knows.
  */
 export function BreachStoryView({
   newsHref,
@@ -45,14 +46,15 @@ export function BreachStoryView({
 }) {
   const { t } = useLocale();
   const client = useDeviceApiClient();
-  const { news, readAgain: readNewsAgain } = useBreachNews(newsHref, isLostAccess);
   const [readings, setReadings] = useState(0);
+  const rereads = readings + hacking.changes;
+  const { news } = useBreachNews(newsHref, isLostAccess, rereads);
   const [isEditing, setIsEditing] = useState(false);
   const [showsSaved, setShowsSaved] = useState(false);
   const { requests, close } = usePageRequests(client, closeStoryRequest);
   const load = useBreachLoad(
     () => loadBreachStory(client, storyHref(newsHref, storyId)),
-    readings + hacking.changes,
+    rereads,
     isLostAccess,
   );
   const readAgain = () => setReadings((count) => count + 1);
@@ -102,7 +104,6 @@ export function BreachStoryView({
             setIsEditing(false);
             setShowsSaved(true);
             readAgain();
-            readNewsAgain();
           }}
           onCancel={(hasTriedToSave) => {
             setIsEditing(false);
@@ -159,7 +160,9 @@ export function BreachStoryView({
           <p>{t('newsFeed.endedDetails')}</p>
         </StatusMessage>
       )}
-      <StoryText story={story} />
+      <StoryText
+        story={{ ...story, isFlaggedAsFake: listed?.isFlaggedAsFake ?? story.isFlaggedAsFake }}
+      />
       {!hasEnded && (
         <div className="form-buttons">
           <HudButton variant="main" onClick={change}>

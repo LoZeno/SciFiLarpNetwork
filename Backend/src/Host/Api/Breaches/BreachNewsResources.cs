@@ -34,7 +34,7 @@ internal sealed class BreachNewsResources(IApplicationText text, string pathBase
                     Class = ["breach-story"],
                     Href = StoryPath(story.StoryId),
                     Properties = SirenJson.ToElement(new BreachHeadlineProperties(story.StoryId, story.Title,
-                        story.DisplayAuthor, story.StartsAtUtc, story.Version))
+                        story.DisplayAuthor, story.StartsAtUtc, story.Version, story.IsFlaggedAsFake))
                 })
             ],
             Links =
@@ -83,7 +83,7 @@ internal sealed class BreachNewsResources(IApplicationText text, string pathBase
         {
             Class = ["breach-story"],
             Properties = new BreachStoryProperties(story.StoryId, story.Title, story.DisplayAuthor, story.StartsAtUtc,
-                story.IsLocked, showsLevels && story.IsLocked ? story.Level : null, story.Version,
+                story.IsLocked, showsLevels && story.IsLocked ? story.Level : null, story.Version, story.IsFlaggedAsFake,
                 ContentBlockProperties.From(details.BodyBlocks), story.IsLocked ? null : details.Body,
                 NewsTexts.MaximumTitleLength, NewsTexts.MaximumBodyLength),
             Links =

@@ -70,6 +70,9 @@ function HeadlineRow({
         {isUnread && <span className="mailbox-unread-mark">{t('mailbox.unread')}</span>}
         <span className="mailbox-row-title">{headline.title}</span>
       </span>
+      {headline.isFlaggedAsFake && (
+        <span className="news-fake-mark">{t('newsFeed.flaggedAsFake')}</span>
+      )}
       <span className="mailbox-row-details">
         <span className="mailbox-row-address">{headline.displayAuthor}</span>
         <time dateTime={headline.startsAtUtc}>

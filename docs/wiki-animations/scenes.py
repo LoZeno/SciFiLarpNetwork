@@ -391,7 +391,13 @@ def breached_news(stage):
 
 
 def planted_story(stage):
-    title, byline, body = stage.texts["planted"]
+    plant(stage, "planted")
+    stage.point_at(stage.row(stage.texts["planted"][0]))
+    stage.pause(3)
+
+
+def plant(stage, story):
+    title, byline, body = stage.texts[story]
     stage.pause(0.8)
     stage.click(stage.button("breach.plantStory"))
     stage.see(stage.button("hacking.startChallenge"))
@@ -404,8 +410,31 @@ def planted_story(stage):
     stage.pause(1)
     stage.click(stage.button("breach.plantStory"))
     stage.see(stage.page.get_by_text(stage.text("breach.storyPlanted")).first)
-    stage.point_at(stage.row(title))
-    stage.pause(3)
+
+
+def be_lied_to(stage):
+    """A hacker plants a story in the news of the character's network, and goes away."""
+    hacker = stage.other_device(None, "/networks/frontier/sign-in")
+    break_in(hacker, "Ivo Strand")
+    plant(hacker, "false_leak")
+    hacker.page.close()
+
+
+def flagged_story(stage):
+    stage.pause(1)
+    stage.click(stage.row(stage.texts["false_leak"][0]))
+    stage.see(stage.button("newsFeed.flagAsFake"))
+    stage.pause(2)
+    stage.click(stage.button("newsFeed.flagAsFake"))
+    question = stage.page.get_by_role("alert")
+    stage.see(question)
+    stage.pause(1.5)
+    stage.click(question.get_by_role("button", name=stage.text("newsFeed.flagAsFake"), exact=True))
+    stage.see(stage.heading("newsFeed.flaggedAsFake"))
+    stage.pause(2)
+    stage.click(stage.button("common.close"))
+    stage.point_at(stage.page.locator(".news-fake-mark"))
+    stage.pause(2)
 
 
 def my_products(stage):
@@ -444,6 +473,9 @@ SCENES = {
     ),
     "breached-news": Scene(breached_news, "/networks/frontier/hacking-access", prepare=already_inside("Lio Venn")),
     "planted-story": Scene(planted_story, "/networks/frontier/hacking-access", prepare=already_inside("Zara Quill")),
+    "web-flagged-story": Scene(
+        flagged_story, "/networks/frontier/news", "Nia Sol", prepare=be_lied_to, network=2
+    ),
     "sign-in-credentials": Scene(sign_in_credentials, page_of("create-credentials")),
     "character-home": Scene(character_home, HOME, "Kira Nox"),
     "messages": Scene(messages, page_of("mailbox"), "Kira Nox"),
