@@ -18,7 +18,10 @@ internal sealed class BreachNewsResources(IApplicationText text, string pathBase
 
     private string NewsPath => $"{BreachPath}/news";
 
-    public SirenEntity<BreachNewsProperties> News(BreachNews news) =>
+    private string PlantingPath => $"{NewsPath}/planting";
+
+    /// <param name="offersPlanting">Whether this hacker may plant a story.</param>
+    public SirenEntity<BreachNewsProperties> News(BreachNews news, bool offersPlanting) =>
         new()
         {
             Class = ["breach-news", "collection"],
@@ -34,7 +37,43 @@ internal sealed class BreachNewsResources(IApplicationText text, string pathBase
                         story.DisplayAuthor, story.StartsAtUtc, story.Version))
                 })
             ],
-            Links = [new SirenLink { Rel = ["self"], Href = NewsPath }, BreachLink()]
+            Links =
+            [
+                new SirenLink { Rel = ["self"], Href = NewsPath },
+                BreachLink(),
+                .. offersPlanting
+                    ?
+                    [
+                        new SirenLink
+                        {
+                            Rel = [SirenRelations.BreachPlanting],
+                            Href = PlantingPath,
+                            Title = text.GetLocalizedText("breach.plantStory")
+                        }
+                    ]
+                    : Array.Empty<SirenLink>()
+            ]
+        };
+
+    public SirenEntity<BreachPlantingProperties> Planting(BreachPlanting planting) =>
+        new()
+        {
+            Class = ["breach-planting"],
+            Properties = new BreachPlantingProperties(planting.TargetId, planting.IsLocked,
+                showsLevels && planting.IsLocked ? planting.Level : null, NewsTexts.MaximumTitleLength,
+                NewsTexts.MaximumBodyLength, NewsTexts.MaximumBylineLength),
+            Links = [new SirenLink { Rel = ["self"], Href = PlantingPath }, NewsLink(), BreachLink()],
+            Actions = planting.IsLocked
+                ? null
+                :
+                [
+                    actions.Post("plant-story", $"{PlantingPath}/stories", "breach.plantStory",
+                        new SirenField { Name = "requestId", Type = "hidden" },
+                        TextField("title", "news.title"),
+                        TextField("byline", "news.byline"),
+                        TextField("body", "news.body")),
+                    .. EditorActions(PlantingPath, PlantingPath)
+                ]
         };
 
     public SirenEntity<BreachStoryProperties> Story(BreachStoryDetails details)
@@ -88,25 +127,28 @@ internal sealed class BreachNewsResources(IApplicationText text, string pathBase
         actions.Post("change-story", $"{StoryPath(story.StoryId)}/changes", "breach.changeStory",
             new SirenField { Name = "requestId", Type = "hidden" },
             new SirenField { Name = "version", Type = "hidden", Value = SirenJson.ToElement(story.Version) },
-            new SirenField
-            {
-                Name = "title",
-                Type = "text",
-                Title = text.GetLocalizedText("news.title"),
-                Value = SirenJson.ToElement(story.Title)
-            },
-            new SirenField
-            {
-                Name = "body",
-                Type = "text",
-                Title = text.GetLocalizedText("news.body"),
-                Value = SirenJson.ToElement(body)
-            }),
-        actions.Post("preview-body", $"{StoryPath(story.StoryId)}/body-preview", "contentEditor.preview",
-            new SirenField { Name = "body", Type = "text", Title = text.GetLocalizedText("news.body") }),
-        actions.Post("close-request", $"{NewsPath}/closed-requests", "common.close",
+            TextField("title", "news.title", story.Title),
+            TextField("body", "news.body", body)),
+        .. EditorActions(StoryPath(story.StoryId), NewsPath)
+    ];
+
+    /// <param name="previewPath">What the preview of the body belongs to.</param>
+    /// <param name="requestsPath">What the client request ids belong to.</param>
+    private SirenAction[] EditorActions(string previewPath, string requestsPath) =>
+    [
+        actions.Post("preview-body", $"{previewPath}/body-preview", "contentEditor.preview", TextField("body", "news.body")),
+        actions.Post("close-request", $"{requestsPath}/closed-requests", "common.close",
             new SirenField { Name = "requestId", Type = "hidden" })
     ];
+
+    private SirenField TextField(string name, string titleKey, string? value = null) =>
+        new()
+        {
+            Name = name,
+            Type = "text",
+            Title = text.GetLocalizedText(titleKey),
+            Value = value is null ? null : SirenJson.ToElement(value)
+        };
 
     private string StoryPath(Guid storyId) => $"{NewsPath}/{storyId:D}";
 

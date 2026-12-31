@@ -48,12 +48,13 @@ internal static class NewsStorySummaries
         new(story.Id,
             story.NetworkId,
             author,
-            DisplayAuthor: author.Name,
+            DisplayAuthor: story.Byline ?? author.Name,
             story.Title,
             story.StartsAtUtc,
             story.EndsAtUtc,
             NewsStoryTimes.StatusAt(story.StartsAtUtc, story.EndsAtUtc, now),
-            IsChangedByHacker: story.Hack is not null);
+            IsChangedByHacker: story.Hack is not null,
+            IsPlanted: story.Planting is not null);
 
     private static NewsCharacter Describe(Dictionary<Guid, CharacterDocument> characters, Guid characterId) =>
         characters.TryGetValue(characterId, out var character)

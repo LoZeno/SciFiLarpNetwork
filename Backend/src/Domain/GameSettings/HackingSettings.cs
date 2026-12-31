@@ -5,7 +5,7 @@ namespace SciFiLarpNetwork.Backend.Domain.GameSettings;
 
 /// <summary>
 /// The numbers that <see cref="HackingRules"/> and <see cref="EncryptionEffort"/> work with, and what hackers see of a level
-/// (SPEC-26, SPEC-73), and how likely a breach is noticed (SPEC-70). Those with a default are missing from settings saved
+/// (SPEC-26, SPEC-73), how likely a breach is noticed (SPEC-70), and the planting of fake news (SPEC-56). Those with a default are missing from settings saved
 /// before the specification that added them, except <paramref name="ShowLevelsToHackers"/>, which has one only to stay last:
 /// clients show the values in this order.
 /// </summary>
@@ -14,6 +14,9 @@ namespace SciFiLarpNetwork.Backend.Domain.GameSettings;
 /// <param name="EncryptionMinimumItems">How many items a whole inbox, Storage or datapad counts as at least.</param>
 /// <param name="AlertIntervalMinutes">How much time inside a network brings each defender another roll.</param>
 /// <param name="AlertChancePerLevel">The percent chance of a roll for each cybersecurity level; 0 turns alerts off.</param>
+/// <param name="MinimumPlantingLevel">The hacking level from which a hacker may plant a story.</param>
+/// <param name="PlantingBonus">What planting adds to the network's protection level.</param>
+/// <param name="PlantedStoryHours">How long a planted story stays online.</param>
 public sealed record HackingSettings(
     int PenaltyCharacterCount,
     int MaxKeystrokesPerSecond,
@@ -29,6 +32,9 @@ public sealed record HackingSettings(
     int EncryptionMinimumItems = 10,
     int AlertIntervalMinutes = 3,
     int AlertChancePerLevel = 10,
+    int MinimumPlantingLevel = 3,
+    int PlantingBonus = 2,
+    int PlantedStoryHours = 4,
     bool ShowLevelsToHackers = false)
 {
     public const int MinimumLevelOneDurationSeconds = 10;
@@ -57,7 +63,10 @@ public sealed record HackingSettings(
         LongestEncryptionMinutes: new(1, 240),
         EncryptionMinimumItems: new(1, 200),
         AlertIntervalMinutes: new(1, 60),
-        AlertChancePerLevel: new(0, 100));
+        AlertChancePerLevel: new(0, 100),
+        MinimumPlantingLevel: new(1, 20),
+        PlantingBonus: new(0, 10),
+        PlantedStoryHours: new(1, 72));
 
     public bool IsWithinLimits() =>
         Limits.PenaltyCharacterCount.Allow(PenaltyCharacterCount)
@@ -72,7 +81,10 @@ public sealed record HackingSettings(
         && Limits.LongestEncryptionMinutes.Allow(LongestEncryptionMinutes)
         && Limits.EncryptionMinimumItems.Allow(EncryptionMinimumItems)
         && Limits.AlertIntervalMinutes.Allow(AlertIntervalMinutes)
-        && Limits.AlertChancePerLevel.Allow(AlertChancePerLevel);
+        && Limits.AlertChancePerLevel.Allow(AlertChancePerLevel)
+        && Limits.MinimumPlantingLevel.Allow(MinimumPlantingLevel)
+        && Limits.PlantingBonus.Allow(PlantingBonus)
+        && Limits.PlantedStoryHours.Allow(PlantedStoryHours);
 
     /// <summary>
     /// Whether difficulty 1 asks for a hit by the settings themselves, not only by the minimum of

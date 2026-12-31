@@ -10,6 +10,8 @@ namespace SciFiLarpNetwork.Backend.Application.News;
 /// recorded actor.</param>
 /// <param name="Version">The story version an edit must be based on.</param>
 /// <param name="Hack">The mark that hackers changed the story; <see langword="null"/> without one.</param>
+/// <param name="Byline">Who players see as the author; <see langword="null"/> when that is <paramref name="Author"/>.</param>
+/// <param name="Planting">How a hacker planted the story; <see langword="null"/> for an administrator's story.</param>
 public sealed record NewsStoryDetails(
     Guid StoryId,
     NewsNetwork Network,
@@ -24,4 +26,6 @@ public sealed record NewsStoryDetails(
     DateTimeOffset SavedAtUtc,
     string? SavedBy,
     long Version,
-    NewsStoryHack? Hack);
+    NewsStoryHack? Hack,
+    string? Byline,
+    NewsStoryPlanting? Planting);

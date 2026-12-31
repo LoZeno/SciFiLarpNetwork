@@ -66,10 +66,9 @@ internal sealed class HackingChallengeStarts(
                 cancellationToken);
         }
 
-        if (targetState.HasNothingLeft)
+        if (targetState.Refusal is { } targetRefusal)
         {
-            return await RefusedUnlessRepeatedAsync(session, request, StartAttempt.Refused(ChallengeRefusal.NothingToTrack),
-                cancellationToken);
+            return await RefusedUnlessRepeatedAsync(session, request, StartAttempt.Refused(targetRefusal), cancellationToken);
         }
 
         return HackingChallengeRules.Difficulty(targetState.Level, targetState.Bonus) == 0

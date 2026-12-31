@@ -20,11 +20,15 @@ public sealed record HackingPreviewRequest(
     [property: JsonRequired] int EncryptionMinimumItems,
     [property: JsonRequired] int AlertIntervalMinutes,
     [property: JsonRequired] int AlertChancePerLevel,
+    [property: JsonRequired] int MinimumPlantingLevel,
+    [property: JsonRequired] int PlantingBonus,
+    [property: JsonRequired] int PlantedStoryHours,
     [property: JsonRequired] bool ShowLevelsToHackers)
 {
     public HackingSettings ToValues() =>
         new(PenaltyCharacterCount, MaxKeystrokesPerSecond, RequiredHitsBase, RequiredHitsPerDifficulty,
             DurationBaseSeconds, DurationSecondsPerLevel, CooldownSecondsPerDifficulty, EncryptionSecondsPerLevel,
             EncryptionGroupPercent, LimitsEncryptionTime, LongestEncryptionMinutes, EncryptionMinimumItems,
-            AlertIntervalMinutes, AlertChancePerLevel, ShowLevelsToHackers);
+            AlertIntervalMinutes, AlertChancePerLevel, MinimumPlantingLevel, PlantingBonus, PlantedStoryHours,
+            ShowLevelsToHackers);
 }

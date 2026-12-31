@@ -56,6 +56,9 @@ public sealed record TrackedSpan(
             BreachStoryChanged changed => (changed.BreachId, new HackedAct(
                 new HackedThing(HackingTarget.NewsStory, changed.StoryId, null, changed.Title, changed.Title),
                 HackedAction.Changed, changed.OccurredAtUtc)),
+            BreachStoryPlanted planted => (planted.BreachId, new HackedAct(
+                new HackedThing(HackingTarget.NewsStory, planted.StoryId, null, planted.Title, planted.Title),
+                HackedAction.Planted, planted.OccurredAtUtc)),
             _ => null
         };
 

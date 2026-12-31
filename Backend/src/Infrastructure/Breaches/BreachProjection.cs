@@ -17,6 +17,8 @@ public partial class BreachProjection : SingleStreamProjection<BreachDocument, G
         IncludeType<BreachItemOpened>();
         IncludeType<BreachFileDecoded>();
         IncludeType<BreachStoryOpened>();
+        IncludeType<BreachPlantingWon>();
+        IncludeType<BreachStoryPlanted>();
     }
 
     public override BreachDocument? Evolve(BreachDocument? snapshot, Guid id, IEvent e) =>
@@ -57,6 +59,11 @@ public partial class BreachProjection : SingleStreamProjection<BreachDocument, G
             {
                 OpenedStories = [.. snapshot.OpenedStories, new OpenedBreachStory(opened.StoryId, opened.Level)]
             },
+            BreachPlantingWon won when snapshot is not null => snapshot with
+            {
+                Planting = new WonPlanting(won.ChallengeId, won.HackerLevel)
+            },
+            BreachStoryPlanted when snapshot is not null => snapshot with { Planting = null },
             _ => snapshot
         };
 }

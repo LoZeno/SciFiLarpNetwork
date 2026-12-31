@@ -29,4 +29,11 @@ public interface INewsStoryService
     /// </summary>
     Task<NewsResult<NewsStoryDetails>> RestoreStoryAsync(Guid storyId, long expectedVersion,
         CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Takes a planted story offline now (SPEC-56). Reports <see cref="NewsOutcome.ConcurrentChange"/> when the story is no
+    /// longer at <paramref name="expectedVersion"/>, is not online, or was not planted.
+    /// </summary>
+    Task<NewsResult<NewsStoryDetails>> EndPlantedStoryAsync(Guid storyId, long expectedVersion,
+        CancellationToken cancellationToken = default);
 }

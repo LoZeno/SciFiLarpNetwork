@@ -25,6 +25,9 @@ public sealed class MissingRequiredFieldTests(AdministratorAuthenticationFactory
         "\"encryptionMinimumItems\":10",
         "\"alertIntervalMinutes\":3",
         "\"alertChancePerLevel\":10",
+        "\"minimumPlantingLevel\":3",
+        "\"plantingBonus\":2",
+        "\"plantedStoryHours\":4",
         "\"showLevelsToHackers\":false"
     ];
 

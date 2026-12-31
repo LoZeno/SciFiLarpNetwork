@@ -50,5 +50,8 @@ public enum HackingLogEntryKind
     HackFound,
 
     /// <summary>The character tracked down which device the target, a hacker, had used.</summary>
-    HackOriginFound
+    HackOriginFound,
+
+    /// <summary>A hacker put the target, a fake news story, in a breached network.</summary>
+    StoryPlanted
 }

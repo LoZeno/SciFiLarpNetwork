@@ -143,6 +143,15 @@ public partial class HackingLogProjection : EventProjection
                 DeviceId = changed.DeviceId,
                 BreachId = changed.BreachId
             },
+            BreachStoryPlanted planted => StoryEntry(e, planted.OccurredAtUtc, HackingLogEntryKind.StoryPlanted,
+                planted.StoryId, planted.Title, planted.NetworkId) with
+            {
+                CharacterId = planted.CharacterId,
+                DeviceId = planted.DeviceId,
+                BreachId = planted.BreachId,
+                ChallengeId = planted.ChallengeId,
+                Difficulty = planted.Level
+            },
             NewsStoryRestored restored => StoryEntry(e, restored.OccurredAtUtc, HackingLogEntryKind.StoryPutBack,
                 restored.StoryId, Renamed(restored.ReplacedTitle, restored.Title), restored.NetworkId) with
             {

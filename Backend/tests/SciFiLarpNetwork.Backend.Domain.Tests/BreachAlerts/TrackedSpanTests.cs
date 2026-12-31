@@ -69,6 +69,16 @@ public sealed class TrackedSpanTests
         Assert.Equal(["Fleet destroyed"], NamesOf(TrackedSpan.Of([First, changed], Today, First.BreachId)));
     }
 
+    [Fact]
+    public void APlantedStoryGoesByItsHeadline()
+    {
+        var planted = new BreachStoryPlanted(First.BreachId, First.CharacterId, First.NetworkId, First.DeviceId, Guid.NewGuid(),
+            "Reactor leaks", 2, Guid.NewGuid(), Now);
+
+        Assert.Equal(("Reactor leaks", HackedAction.Planted),
+            TrackedSpan.Of([First, planted], Today, First.BreachId).Acts.Select(act => (act.Thing.Name, act.Action)).Single());
+    }
+
     private static string[] NamesOf(TrackedSpan span) => [.. span.Acts.Select(act => act.Thing.Name)];
 
     private static BreachStarted Breach(DateOnly gameDay, int hackerLevel = 1) =>

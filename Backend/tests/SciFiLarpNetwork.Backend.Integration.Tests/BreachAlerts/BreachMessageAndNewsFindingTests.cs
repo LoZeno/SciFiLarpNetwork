@@ -72,6 +72,21 @@ public sealed class BreachMessageAndNewsFindingTests(AdministratorAuthentication
                 finding.GetRawText().Contains(BreachNewsTestData.HackedBody, StringComparison.Ordinal)));
     }
 
+    [Fact]
+    public async Task PlantedStoryGoesByItsHeadlineAlone()
+    {
+        var planting = new PlantingTestData(factory);
+        await planting.StartAsync();
+        await planting.PlantedAsync();
+        var data = new BreachAlertTestData(factory, planting.Breaches);
+        data.Follow(planting.Network, planting.Hacker);
+        var finding = await FirstFindingAsync(data);
+
+        Assert.Equal(("newsStory", PlantingTestData.Title, "planted", false),
+            (finding.GetProperty("target").GetString(), finding.GetProperty("name").GetString(), ActionsOf(finding),
+                finding.GetRawText().Contains("Kira", StringComparison.Ordinal)));
+    }
+
     private static string ActionsOf(JsonElement finding) =>
         string.Join(',', finding.GetProperty("actions").EnumerateArray().Select(done => done.GetProperty("action").GetString()));
 

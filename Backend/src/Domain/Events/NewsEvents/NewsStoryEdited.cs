@@ -13,4 +13,8 @@ public sealed record NewsStoryEdited(
     DateTimeOffset EndsAtUtc,
     int HackingDifficulty,
     IReadOnlyList<Guid> MediaIds,
-    DateTimeOffset OccurredAtUtc);
+    DateTimeOffset OccurredAtUtc)
+{
+    /// <summary>The byline of a planted story; missing on the others (SPEC-56).</summary>
+    public string? Byline { get; init; }
+}

@@ -152,7 +152,33 @@ internal sealed class NewsStoryService(
         var values = StoredValues.From(content, embeds);
         stream.AppendOne(new NewsStoryEdited(
             storyId, values.NetworkId, values.AuthorId, values.Title, values.Body, values.StartsAtUtc, values.EndsAtUtc,
-            values.HackingDifficulty, values.MediaIds, timeProvider.GetUtcNow()));
+            values.HackingDifficulty, values.MediaIds, timeProvider.GetUtcNow())
+        {
+            Byline = content.Byline?.Trim()
+        });
+        return await session.TrySaveChangesAsync(cancellationToken)
+            ? await SavedAsync(session, storyId, cancellationToken)
+            : Failure(NewsOutcome.ConcurrentChange);
+    }
+
+    public async Task<NewsResult<NewsStoryDetails>> EndPlantedStoryAsync(Guid storyId, long expectedVersion,
+        CancellationToken cancellationToken = default)
+    {
+        await using var session = sessions.OpenSession();
+        var (missing, stream) = await FetchAsync(session, storyId, expectedVersion, cancellationToken);
+        if (stream is null)
+        {
+            return Failure(missing);
+        }
+
+        var story = stream.Aggregate!;
+        var now = NewsStoryTimes.ToStoredPrecision(timeProvider.GetUtcNow());
+        if (story.Planting is null || !story.IsActiveOn(story.NetworkId, now))
+        {
+            return Failure(NewsOutcome.ConcurrentChange);
+        }
+
+        stream.AppendOne(new PlantedStoryEnded(storyId, story.NetworkId, EndsAtUtc: now, OccurredAtUtc: now));
         return await session.TrySaveChangesAsync(cancellationToken)
             ? await SavedAsync(session, storyId, cancellationToken)
             : Failure(NewsOutcome.ConcurrentChange);
@@ -227,6 +253,11 @@ internal sealed class NewsStoryService(
         NewsStoryDocument? current,
         CancellationToken cancellationToken)
     {
+        if (current?.Byline is null ? content.Byline is not null : !NewsTexts.IsValidByline(content.Byline))
+        {
+            return NewsOutcome.InvalidByline;
+        }
+
         if (current?.NetworkId != content.NetworkId &&
             await CheckNetworkAsync(session, content.NetworkId, cancellationToken) is { } network)
         {
@@ -295,9 +326,13 @@ internal sealed class NewsStoryService(
             ? []
             : (await session.LoadManyAsync<MediaDocument>(cancellationToken, mediaIds)).ToDictionary(item => item.Id);
         NewsStoryHacker[] hackers = story.Hack?.Hackers ?? [];
-        var characters = await session.DescribeCharactersAsync(
-            [story.AuthorId, .. hackers.Select(hacker => hacker.CharacterId)], cancellationToken);
-        var savedByHacker = hackers.FirstOrDefault(hacker => hacker.CharacterId.ToString("D") == story.SavedBy);
+        Guid[] hackerIds =
+        [
+            .. hackers.Select(hacker => hacker.CharacterId),
+            .. story.Planting is { } planted ? [planted.HackerId] : Array.Empty<Guid>()
+        ];
+        var characters = await session.DescribeCharactersAsync([story.AuthorId, .. hackerIds], cancellationToken);
+        var savedByHackerId = Array.Find(hackerIds, id => id.ToString("D") == story.SavedBy);
         var administrators = await AdministratorNames.LoadAsync(
             session, [story.SavedBy, .. media.Values.Select(item => item.UploadedBy)], cancellationToken);
         return new NewsStoryDetails(
@@ -314,14 +349,19 @@ internal sealed class NewsStoryService(
             NewsStoryTimes.StatusAt(story.StartsAtUtc, story.EndsAtUtc, timeProvider.GetUtcNow()),
             [.. mediaIds.Where(media.ContainsKey).Select(id => media[id].ToSummary(administrators))],
             story.SavedAtUtc,
-            savedByHacker is null
+            savedByHackerId == Guid.Empty
                 ? administrators.Describe(story.SavedBy)
-                : characters[savedByHacker.CharacterId].Name ?? story.SavedBy,
+                : characters[savedByHackerId].Name ?? story.SavedBy,
             story.Version,
             story.Hack is not { } hack
                 ? null
                 : new NewsStoryHack(hack.Title, hack.Body,
-                    [.. hackers.Select(hacker => new NewsStoryHackerChange(characters[hacker.CharacterId], hacker.ChangedAtUtc))]));
+                    [.. hackers.Select(hacker => new NewsStoryHackerChange(characters[hacker.CharacterId], hacker.ChangedAtUtc))]),
+            story.Byline,
+            story.Planting is not { } planting
+                ? null
+                : new NewsStoryPlanting(characters[planting.HackerId], planting.PlantedAtUtc, planting.Difficulty,
+                    planting.HackerLevel));
     }
 
     private static NewsResult<NewsStoryDetails> Success(NewsStoryDetails details) =>

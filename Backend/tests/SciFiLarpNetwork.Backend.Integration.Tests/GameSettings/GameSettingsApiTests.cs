@@ -36,7 +36,8 @@ public sealed class GameSettingsApiTests(AdministratorAuthenticationFactory fact
             "requiredHitsPerDifficulty":4,"durationBaseSeconds":50,"durationSecondsPerLevel":6,
             "cooldownSecondsPerDifficulty":7,"encryptionSecondsPerLevel":8,"encryptionGroupPercent":9,
             "limitsEncryptionTime":false,"longestEncryptionMinutes":10,"encryptionMinimumItems":11,
-            "alertIntervalMinutes":12,"alertChancePerLevel":13,"showLevelsToHackers":true}
+            "alertIntervalMinutes":12,"alertChancePerLevel":13,"minimumPlantingLevel":14,"plantingBonus":10,
+            "plantedStoryHours":15,"showLevelsToHackers":true}
             """
         }
     };

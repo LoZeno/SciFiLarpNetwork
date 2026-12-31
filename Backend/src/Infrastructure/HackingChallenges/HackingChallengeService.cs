@@ -145,9 +145,9 @@ internal sealed class HackingChallengeService(
             return ChallengeOutcome.TargetChanged;
         }
 
-        if (targetNow.HasNothingLeft)
+        if (targetNow.Refusal is { } refusal)
         {
-            return ChallengeOutcome.NothingLeft;
+            return refusal == ChallengeRefusal.NothingToTrack ? ChallengeOutcome.NothingLeft : ChallengeOutcome.TargetChanged;
         }
 
         await target.OpenAsync(session, actor, challenge.TargetId, targetNow, challenge.ChallengeId, cancellationToken);

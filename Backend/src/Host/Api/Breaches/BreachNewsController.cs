@@ -22,6 +22,7 @@ namespace SciFiLarpNetwork.Backend.Api.Breaches;
 [RequireBreach]
 public sealed class BreachNewsController(
     IBreachNewsService news,
+    IBreachPlantingService planting,
     IGameSettingsService<HackingSettings> hackingSettings,
     IApplicationText text) : ControllerBase
 {
@@ -31,7 +32,8 @@ public sealed class BreachNewsController(
     [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
     public async Task<ActionResult<SirenEntity<BreachNewsProperties>>> GetNews(CancellationToken cancellationToken) =>
         await news.GetNewsAsync(Breach, cancellationToken) is { } found
-            ? Ok((await ResourcesAsync(cancellationToken)).News(found))
+            ? Ok((await ResourcesAsync(cancellationToken)).News(found,
+                offersPlanting: await planting.IsOfferedAsync(Breach, cancellationToken)))
             : Refused(BreachStoryOutcome.BreachEnded);
 
     [HttpGet("{storyId:guid}")]

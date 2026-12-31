@@ -28,14 +28,15 @@ internal sealed class TrackedHackerChallengeTarget(TimeProvider timeProvider) : 
 
         var span = await LoadSpanAsync(session, alert, cancellationToken);
         var findings = await session.LoadAsync<HackerDayFindingsDocument>(alert.HackerDayId, cancellationToken);
+        var hasNothingLeft = targetId == alert.Id
+            ? FindNewest(span, findings) is null
+            : findings?.Origins.Any(origin => origin.AlertId == alert.Id) == true;
         return new ChallengeTargetState(
             alert.HackerName,
             await DifficultyAsync(session, alert, span, cancellationToken),
             Version: findings?.Version ?? 0,
             CooldownId: alert.HackerDayId,
-            HasNothingLeft: targetId == alert.Id
-                ? FindNewest(span, findings) is null
-                : findings?.Origins.Any(origin => origin.AlertId == alert.Id) == true);
+            Refusal: hasNothingLeft ? ChallengeRefusal.NothingToTrack : null);
     }
 
     /// <summary>

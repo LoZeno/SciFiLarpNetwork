@@ -18,6 +18,9 @@ public static class BreachErrors
     public const string MessageLocked = "errors.breachMessageLocked";
     public const string StoryGone = "errors.breachStoryGone";
     public const string StoryLocked = "errors.breachStoryLocked";
+    public const string PlantingNotAllowed = "errors.plantingNotAllowed";
+    public const string PlantingLocked = "errors.plantingLocked";
+    public const string PlantedStoryLive = "errors.plantedStoryLive";
 
     /// <summary>There is no hacking session on the device, or no longer; the hacker must identify again.</summary>
     public static ApiException Ended() => Create(StatusCodes.Status401Unauthorized, BreachEnded);
@@ -44,6 +47,10 @@ public static class BreachErrors
             BreachStoryOutcome.BreachEnded => Ended(),
             BreachStoryOutcome.NotFound => Create(StatusCodes.Status404NotFound, StoryGone),
             BreachStoryOutcome.Locked => Create(StatusCodes.Status403Forbidden, StoryLocked),
+            BreachStoryOutcome.PlantingNotAllowed => Create(StatusCodes.Status403Forbidden, PlantingNotAllowed),
+            BreachStoryOutcome.PlantingLocked => Create(StatusCodes.Status403Forbidden, PlantingLocked),
+            BreachStoryOutcome.PlantedStoryLive => Create(StatusCodes.Status409Conflict, PlantedStoryLive),
+            BreachStoryOutcome.InvalidByline => Create(StatusCodes.Status400BadRequest, NewsErrors.InvalidByline),
             BreachStoryOutcome.InvalidRequestId => Create(StatusCodes.Status400BadRequest, ApiErrorCodes.Validation),
             BreachStoryOutcome.InvalidTitle => Create(StatusCodes.Status400BadRequest, NewsErrors.InvalidNewsTitle),
             BreachStoryOutcome.InvalidBody => Create(StatusCodes.Status400BadRequest, NewsErrors.InvalidNewsBody),

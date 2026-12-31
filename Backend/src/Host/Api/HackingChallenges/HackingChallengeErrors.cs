@@ -1,8 +1,10 @@
 using System.Globalization;
+using SciFiLarpNetwork.Backend.Api.Breaches;
 using SciFiLarpNetwork.Backend.Api.CharacterFeatures;
 using SciFiLarpNetwork.Backend.Api.Contacts;
 using SciFiLarpNetwork.Backend.Api.HackingPlugs;
 using SciFiLarpNetwork.Backend.Api.Skills;
+using SciFiLarpNetwork.Backend.Application.Breaches;
 using SciFiLarpNetwork.Backend.Application.HackingChallenges;
 using SciFiLarpNetwork.Backend.Domain.HackingPlugs;
 
@@ -39,6 +41,8 @@ public static class HackingChallengeErrors
             ChallengeRefusal.TooManyStarts => Create(StatusCodes.Status429TooManyRequests, TooManyChallenges),
             ChallengeRefusal.TargetChanged => Create(StatusCodes.Status409Conflict, ChallengeTargetChanged),
             ChallengeRefusal.NothingToTrack => Create(StatusCodes.Status409Conflict, NothingToTrack),
+            ChallengeRefusal.PlantingNotAllowed => BreachErrors.ToApiException(BreachStoryOutcome.PlantingNotAllowed),
+            ChallengeRefusal.PlantedStoryLive => BreachErrors.ToApiException(BreachStoryOutcome.PlantedStoryLive),
             ChallengeRefusal.KeysMissing => Create(StatusCodes.Status409Conflict, ChallengeKeysMissing),
             ChallengeRefusal.ConcurrentChange => Create(StatusCodes.Status409Conflict, CatalogErrors.ConcurrentChange),
             _ => throw new ArgumentOutOfRangeException(nameof(answer), answer.Refusal, "The answer is not a refusal.")

@@ -20,6 +20,20 @@ public sealed class NewsTextsTests
         Assert.Equal(expected, NewsTexts.IsValidTitle(new string('t', length)));
 
     [Theory]
+    [InlineData(" Admiral Holt ", true)]
+    [InlineData(null, false)]
+    [InlineData("  ", false)]
+    [InlineData("Admiral\tHolt", false)]
+    public void BylineRules(string? byline, bool expected) =>
+        Assert.Equal(expected, NewsTexts.IsValidByline(byline));
+
+    [Theory]
+    [InlineData(64, true)]
+    [InlineData(65, false)]
+    public void BylineLengthLimit(int length, bool expected) =>
+        Assert.Equal(expected, NewsTexts.IsValidByline(new string('b', length)));
+
+    [Theory]
     [InlineData("**Fleet** arrives.\r\n\tTonight.", true)]
     [InlineData(null, false)]
     [InlineData(" \n ", false)]
