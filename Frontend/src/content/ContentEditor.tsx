@@ -47,9 +47,11 @@ export function ContentEditor({
   }, [text]);
 
   function use(button: Button) {
-    const { selectionStart = text.length, selectionEnd = text.length } = textArea.current ?? {};
-    const edited = press(button, { text, start: selectionStart, end: selectionEnd });
-    if (edited.text === text) {
+    // A text area counts every line break as one character, also where the stored text has the two of Windows.
+    const shown = textArea.current?.value ?? text;
+    const { selectionStart = shown.length, selectionEnd = shown.length } = textArea.current ?? {};
+    const edited = press(button, { text: shown, start: selectionStart, end: selectionEnd });
+    if (edited.text === shown) {
       textArea.current?.focus();
       textArea.current?.setSelectionRange(edited.start, edited.end);
       return;

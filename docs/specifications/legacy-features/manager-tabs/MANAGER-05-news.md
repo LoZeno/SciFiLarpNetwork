@@ -56,7 +56,7 @@ Approved 2026-11-24. Networks are defined by [MANAGER-11](MANAGER-11-networks.md
 ### Creating and editing
 
 - The editor gives every new story an identifier before saving. Saving the same identifier again with the same content returns the story already saved and creates nothing new; with different content it is refused.
-- Every field can be edited. Each edit records all the new values in one event, with the administrator and the time. An edit made from an older version than the stored one is refused with `errors.concurrentChange`, and nothing is overwritten. The dialog keeps the typed values and says so; saving again is a deliberate choice to replace the other change.
+- Every field can be edited. Each edit records all the new values in one event, with the administrator and the time. An edit made from an older version than the stored one is refused with `errors.concurrentChange`, and nothing is overwritten. The dialog keeps the typed values and says so; saving again is a deliberate choice to replace the other change. A title and text that were not typed are the exception: the dialog takes in the stored ones, so saving again keeps them ([WEBFORM-14](../webforms/WEBFORM-14-hacked-news.md)).
 - Stories are never deleted. To withdraw a story early, move its end time.
 - The editor shows a preview of the story as players will see it.
 
