@@ -1,6 +1,8 @@
 using System.Net;
+using System.Text;
 using SciFiLarpNetwork.Backend.Application.Storages;
 using SciFiLarpNetwork.Backend.Domain.GameSettings;
+using SciFiLarpNetwork.Backend.Infrastructure.Breaches.BreachDocuments;
 using SciFiLarpNetwork.Backend.Tests.Integration.Api;
 using SciFiLarpNetwork.Backend.Tests.Integration.Devices;
 using static SciFiLarpNetwork.Backend.Tests.Integration.Devices.DeviceApi;
@@ -303,6 +305,16 @@ public sealed class BreachFilesApiTests(AdministratorAuthenticationFactory facto
             $"{await _data.FilePathAsync(file)}/decoding");
 
         Assert.Equal((true, false), (before, IsDecoding(await _data.OpenedAsync(file))));
+    }
+
+    [Fact]
+    public void BreachStoredBeforeMessagesDecodedKeepsItsDecodedFiles()
+    {
+        var file = Guid.NewGuid();
+        using var stored = new MemoryStream(Encoding.UTF8.GetBytes($$"""{"DecodedFileIds":["{{file:D}}"]}"""));
+
+        Assert.Equal([file],
+            _data.Nodes.Storages.Store.Options.Serializer().FromJson<BreachDocument>(stored).DecodedItemIds);
     }
 
     [Fact]
