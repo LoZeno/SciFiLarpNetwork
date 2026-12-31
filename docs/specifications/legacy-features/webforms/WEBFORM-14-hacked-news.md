@@ -39,6 +39,17 @@ Displays active stories for the breached account's network, allows previous/next
 - While the mark is there, the pictures and videos of the earlier text count as in use, so they cannot be removed from the media library and the text can always be put back.
 - The change is in the Hacking log, and counts for tracking ([SPEC-70](../../SPEC-70-breach-alerts-and-tracking.md)).
 
+## Decided when it was built
+
+- The stories open one at a time on a page of their own, with **Previous**, **Next** and **Back to news**. The open story is in the page's address, so a browser reload and the Back button keep it.
+- A won challenge unlocks the story at the difficulty that was beaten. It locks again only when a game master raises the difficulty above that; the typed text then stays in the form, but cannot be saved.
+- The title is saved trimmed, as MANAGER-05 says. A save that changes neither title nor body succeeds and records nothing.
+- After `errors.changedOnAnotherDevice`, only **Reload** replaces the typed text.
+- Hackers get no live updates. The list is read again when a story starts or ends. A story that ends while it is open can still be read, but no longer changed.
+- While the mark is there, **Last saved by** names the hacker. Each hacker is listed once, with the time of their last change, the latest first.
+- **Put the text back** is refused with `errors.concurrentChange` when the story has changed since it was shown, or has no mark. The Management app then shows the story as it is now.
+- The Hacking log names a story by its headline, and by both headlines when the title changed.
+
 ## Acceptance criteria
 
 - Only active stories of the breached network are listed. No stories, one story, first and last are clear. The breach's media route (SPEC-68) serves a picture of an active story of that network and refuses one of an ended story or of another network's, each with an API test.

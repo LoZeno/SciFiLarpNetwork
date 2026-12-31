@@ -49,7 +49,7 @@ Approved 2026-11-24. Networks are defined by [MANAGER-11](MANAGER-11-networks.md
 - The server finds the type, and for pictures the pixel size, from the file's first bytes, never from its name or a declared type.
 - Media uploaded from the News screen is kept on the backend server, in the `News/` subfolder of the media folder set by `Media:RootPath` (default: `media` next to the backend's own files), named by their identifier. Events record only the identifier, name, type, and size. Backups must copy this folder as well as the database.
 - The backend serves media itself, with the stored type, `X-Content-Type-Options: nosniff`, and support for requesting parts of a file, so a video can jump ahead. The web application never serves the folder directly.
-- A media item can be removed only when no story's current body uses it, nor the current content of any other feature (SPEC-35). Removing deletes the file; the history keeps the record.
+- A media item can be removed only when no story's current body uses it, nor the text from before a hacker's change ([WEBFORM-14](../webforms/WEBFORM-14-hacked-news.md)), nor the current content of any other feature (SPEC-35). Removing deletes the file; the history keeps the record.
 - The Management app shows pictures. A video is shown as a video icon with its name, type, and size, because playing it would need a native video library on every platform.
 - The Management app states the picture and video size limits wherever media is uploaded.
 
@@ -64,7 +64,7 @@ Approved 2026-11-24. Networks are defined by [MANAGER-11](MANAGER-11-networks.md
 
 - The list shows one network's stories, either those active at a chosen date and time (default: now), or all of them. Stories are listed in pages of 50, latest start first.
 - Each row shows the title, author, start, and end, and is marked **Scheduled**, **Active**, or **Expired** compared with the current time.
-- The details show the title, author, network, start, end, hacking difficulty, body as players will see it, and who last saved the story and when. Characters are shown with their running number and current name; archived characters are marked, and one that cannot be found is shown as unknown.
+- The details show the title, author, network, start, end, hacking difficulty, body as players will see it, and who last saved the story and when, a hacker included. Characters are shown with their running number and current name; archived characters are marked, and one that cannot be found is shown as unknown.
 - Readers and administrators can list and view stories and the media library. Only administrators can create and edit stories and upload or remove media. Views are not recorded.
 - The backend's query for stories active on a network at a time is the one the player feed will use; the player screen is delivered with WEBFORM-36, and player access to media earlier, with [WEBFORM-08](../webforms/WEBFORM-08-personal-files.md) (row 68).
 
