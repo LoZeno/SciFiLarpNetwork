@@ -29,7 +29,7 @@ Approved 2026-11-24. Networks are defined by [MANAGER-11](MANAGER-11-networks.md
 
 - Start and end are exact instants, stored in UTC. The end must be after the start.
 - A story is active from its start time up to, but not including, its end time.
-- The Management app enters and shows times in the computer's time zone, to the minute, and names that time zone next to the fields. Other clients convert the stored instants to their own time zone the same way.
+- The Management app enters and shows times in the computer's time zone, to the minute, and names that time zone next to the fields. An edit keeps the exact stored time, with its seconds, when that field was not changed. Other clients convert the stored instants to their own time zone the same way.
 
 ### Body
 

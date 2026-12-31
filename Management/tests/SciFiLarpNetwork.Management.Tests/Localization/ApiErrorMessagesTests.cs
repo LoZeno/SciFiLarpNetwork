@@ -202,7 +202,6 @@ public sealed class ApiErrorMessagesTests
         "errors.plantingNotAllowed",
         "errors.plantingLocked",
         "errors.plantedStoryLive",
-        "errors.invalidByline",
         "errors.tooManyAnalysisAttempts",
         "errors.analysisStopped",
         "errors.identificationStopped",

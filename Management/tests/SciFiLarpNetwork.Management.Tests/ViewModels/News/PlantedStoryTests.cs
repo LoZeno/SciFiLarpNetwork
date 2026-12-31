@@ -254,6 +254,50 @@ public sealed class PlantedStoryTests
     }
 
     [Fact]
+    public async Task EditKeepsTheTimesOfAStoryEndedWithinItsFirstMinute()
+    {
+        var api = ApiWithPlantedStory();
+        api.Stories[0] = api.Stories[0] with { StartsAt = Now, EndsAt = Now.AddSeconds(40) };
+
+        await EditAsync(api, editor => editor.StoryTitle = "Dock open");
+
+        Assert.Equal((Now, Now.AddSeconds(40)), (api.Stories[0].StartsAt, api.Stories[0].EndsAt));
+    }
+
+    [Fact]
+    public async Task EditKeepsTheSecondsOfAStoredStart()
+    {
+        var api = ApiWithPlantedStory();
+        api.Stories[0] = api.Stories[0] with { StartsAt = Now.AddHours(-1).AddSeconds(20) };
+
+        await EditAsync(api, editor => editor.StoryTitle = "Dock open");
+
+        Assert.Equal(Now.AddHours(-1).AddSeconds(20), api.Stories[0].StartsAt);
+    }
+
+    [Fact]
+    public async Task EditThatMeetsAnEndedStoryKeepsTheSecondItEnded()
+    {
+        var api = ApiWithPlantedStory();
+
+        await EditWhileChangedAsync(api, editor => editor.StoryTitle = "Dock open",
+            story => story with { EndsAt = Now.AddSeconds(40) });
+
+        Assert.Equal(Now.AddSeconds(40), api.Stories[0].EndsAt);
+    }
+
+    [Fact]
+    public async Task DialogSaysWhyTheBylineWasRefused()
+    {
+        var api = ApiWithPlantedStory();
+        api.Failures["edit-news-story"] = new ManagementApiException("errors.invalidByline", HttpStatusCode.BadRequest);
+
+        var editor = await EditAsync(api, editor => editor.Byline = string.Empty);
+
+        Assert.Equal("The byline is required and can be at most 64 characters, without control characters.", editor.ErrorMessage);
+    }
+
+    [Fact]
     public async Task EditorPreviewsTheByline()
     {
         var editor = await EditAsync(ApiWithPlantedStory(), _ => { });

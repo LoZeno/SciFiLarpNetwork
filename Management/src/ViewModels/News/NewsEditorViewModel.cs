@@ -406,9 +406,16 @@ public sealed class NewsEditorViewModel : CatalogEditorViewModel
                 hackingDifficulty = (int)(HackingDifficulty ?? 0)
             }, JsonOptions);
 
-    private DateTimeOffset? StartsAt => NewsLocalTimes.ToInstant(StartDate, StartTime, TimeZone);
+    private DateTimeOffset? StartsAt => InstantOf(_stored?.StartsAt, StartDate, StartTime);
 
-    private DateTimeOffset? EndsAt => NewsLocalTimes.ToInstant(EndDate, EndTime, TimeZone);
+    private DateTimeOffset? EndsAt => InstantOf(_stored?.EndsAt, EndDate, EndTime);
+
+    /// <summary>
+    /// A stored time that was not changed keeps its seconds, which the dialog does not show: without them, a story that
+    /// was ended in its first minute would end when it starts, and the server would refuse every edit of it.
+    /// </summary>
+    private DateTimeOffset? InstantOf(DateTimeOffset? stored, DateTime? date, TimeSpan? time) =>
+        stored is { } instant && IsShown(instant, date, time) ? instant : NewsLocalTimes.ToInstant(date, time, TimeZone);
 
     private protected override async Task<bool> SubmitAsync()
     {

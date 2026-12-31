@@ -163,6 +163,7 @@ public static class ApiErrorMessages
         "errors.invalidNewsTitle",
         "errors.invalidNewsBody",
         "errors.invalidNewsTimes",
+        "errors.invalidByline",
         "errors.invalidHackingDifficulty",
         "errors.unknownAuthor",
         "errors.authorArchived",
