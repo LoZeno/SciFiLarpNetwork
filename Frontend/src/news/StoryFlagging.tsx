@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { SirenAction } from '../api/siren';
 import { useDeviceApiClient } from '../device/useDeviceApiClient';
 import { HudButton } from '../hud/HudButton';
@@ -11,7 +11,7 @@ import { checkStory, notFoundCode } from './newsFeed';
 
 /**
  * **Flag as fake** (SPEC-71): asks first, and then says when the check found no proof. The server never tells why, so
- * neither does this.
+ * neither does this. The question closes when the story can no longer be checked: its mark, or its end, says why.
  */
 export function StoryFlagging({
   action,
@@ -32,6 +32,13 @@ export function StoryFlagging({
   const [foundNothing, setFoundNothing] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
   const question = t('newsFeed.flagConfirmation').replace('{0}', () => title);
+
+  useEffect(() => {
+    if (action === null) {
+      setAsking(false);
+      setFoundNothing(false);
+    }
+  }, [action]);
 
   function ask() {
     setFoundNothing(false);
@@ -74,7 +81,12 @@ export function StoryFlagging({
           <HudButton onClick={ask}>{t('newsFeed.flagAsFake')}</HudButton>
         </div>
       )}
-      <FrontLayer open={asking} size="question" label={question} onDismiss={cancel}>
+      <FrontLayer
+        open={asking && action !== null}
+        size="question"
+        label={question}
+        onDismiss={cancel}
+      >
         {failure !== null && (
           <StatusMessage kind="error">
             <p>
@@ -87,7 +99,7 @@ export function StoryFlagging({
           <div className="form-buttons">
             <HudButton
               variant="main"
-              disabled={checking || action === null}
+              disabled={checking}
               onClick={() => action !== null && void check(action)}
             >
               {t('newsFeed.flagAsFake')}

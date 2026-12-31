@@ -66,13 +66,16 @@ export function useLayerStack(isPaneOpen: boolean, page: () => HTMLElement | nul
     if (closed === undefined) {
       return;
     }
-    const pageElement = pageRef.current();
+    const remaining =
+      stack.length === 0
+        ? pageRef.current()
+        : container?.querySelector<HTMLElement>('.front-layer:not([inert])');
     if (canTakeFocus(closed.opener)) {
       closed.opener.focus({ preventScroll: true });
-    } else if (stack.length === 0 && pageElement !== null) {
-      focusHeading(pageElement);
+    } else if (remaining != null) {
+      focusHeading(remaining);
     }
-  }, [stack]);
+  }, [stack, container]);
 
   const layers = useMemo<Layers>(
     () => ({ ids: stack.map(({ id }) => id), isPaneOpen, container, open, dismissByClick }),

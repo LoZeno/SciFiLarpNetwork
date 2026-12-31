@@ -30,9 +30,15 @@ function question() {
   return screen.findByRole('dialog', { name: /Reactor leaks”/ });
 }
 
+/** Presses the button as a browser does, which gives it the focus. */
+async function ask(label = 'Flag as fake') {
+  (await screen.findByRole('button', { name: label })).focus();
+  await press(label);
+}
+
 /** Asks, and confirms the question. */
 async function check(label = 'Flag as fake') {
-  await press(label);
+  await ask(label);
   fireEvent.click(within(await question()).getByRole('button', { name: label }));
 }
 
@@ -201,6 +207,74 @@ describe('Flagging fake news (SPEC-71)', () => {
     await screen.findByRole('heading', { name: 'Ended' });
 
     expect(screen.queryByRole('button', { name: 'Flag as fake' })).toBeNull();
+  });
+
+  describe.each([
+    {
+      change: 'flagged by another character',
+      apply: (world: MailboxWorld) => world.news.flag(planted.storyId),
+      heading: 'Flagged as fake',
+    },
+    {
+      change: 'ended',
+      apply: (world: MailboxWorld) => world.news.end(planted.storyId),
+      heading: 'Ended',
+    },
+  ])('when the story is $change while the question is open', ({ apply, heading }) => {
+    async function changeWhileAsking() {
+      const world = await openStory();
+      await ask();
+      await question();
+      await settle();
+      apply(world);
+      world.live.signalFeedChanged();
+      await storyMark(heading);
+      return world;
+    }
+
+    it('closes the question', async () => {
+      await changeWhileAsking();
+
+      await waitFor(() =>
+        expect(screen.queryByRole('dialog', { name: /Reactor leaks”/ })).toBeNull(),
+      );
+    });
+
+    it('moves the focus to the heading of the story', async () => {
+      await changeWhileAsking();
+
+      await waitFor(() => expect(document.activeElement?.textContent).toBe('Reactor leaks'));
+    });
+  });
+
+  it('does not ask again by itself once a flag set meanwhile is removed', async () => {
+    const world = await openStory();
+    await press('Flag as fake');
+    await question();
+    world.news.flag(planted.storyId);
+    world.live.signalFeedChanged();
+    await storyMark();
+    await settle();
+
+    world.news.flag(planted.storyId, false);
+    world.live.signalFeedChanged();
+    await screen.findByRole('button', { name: 'Flag as fake' });
+
+    expect(screen.queryByRole('dialog', { name: /Reactor leaks”/ })).toBeNull();
+  });
+
+  it('closes the question when the check whose answer was lost had set the flag', async () => {
+    const world = await openStory();
+    world.news.interrupt('POST /:id/fake-check', 'answerLost');
+    await check();
+    await screen.findByText(/could not be reached|could not be completed/);
+
+    world.live.signalFeedChanged();
+    await storyMark();
+
+    await waitFor(() =>
+      expect(screen.queryByRole('dialog', { name: /Reactor leaks”/ })).toBeNull(),
+    );
   });
 
   it('does not make a flagged story unread', async () => {

@@ -61,10 +61,15 @@ export function NewsStoryView({
 
   useEffect(() => {
     // The button that had the focus goes away with the flag.
-    if (isFlagged && flaggedHere.current && box.current !== null) {
-      flaggedHere.current = false;
+    if (!isFlagged) {
+      return undefined;
+    }
+    if (flaggedHere.current && box.current !== null) {
       focusHeading(box.current);
     }
+    return () => {
+      flaggedHere.current = false;
+    };
   }, [isFlagged]);
 
   return (
