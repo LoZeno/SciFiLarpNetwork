@@ -355,6 +355,23 @@ public sealed class BreachMessagesApiTests(AdministratorAuthenticationFactory fa
     }
 
     [Fact]
+    public async Task HackedHiddenMessageCanBeRead()
+    {
+        var place = await HackedHiddenMessageAsync();
+
+        Assert.True(await _data.IsReadableAsync(place));
+    }
+
+    [Fact]
+    public async Task HackedHiddenMessageLocksAgainWhenItsInboxIsRaised()
+    {
+        var place = await HackedHiddenMessageAsync();
+        await _data.OpenInboxAsync(level: 1);
+
+        Assert.Equal(Locked, await _data.OpenRefusalAsync(place));
+    }
+
+    [Fact]
     public async Task LoweredInboxKeepsItsMessagesOpen()
     {
         await _data.MessageInAsync(MailboxView.Inbox, 2);
@@ -456,6 +473,16 @@ public sealed class BreachMessagesApiTests(AdministratorAuthenticationFactory fa
 
     private Task ShowLevelsAsync() => _data.Nodes.Breaches.Challenges.SaveSettingsAsync(
         HackingSettings.Default with { ShowLevelsToHackers = true });
+
+    private async Task<Guid> HackedHiddenMessageAsync()
+    {
+        var message = await _data.MessageInAsync(MailboxView.Inbox);
+        await _data.HideAsync(message);
+        await _data.OpenInboxAsync();
+        var place = _data.PlaceOf(message);
+        await _data.HackAsync(place);
+        return place;
+    }
 
     private Task<HttpStatusCode> PictureStatusAsync(Guid mediaId) =>
         _data.Nodes.Breaches.StatusAsync(_data.Hacker, $"{BreachTestData.BreachPath}/media/{mediaId:D}/content");
