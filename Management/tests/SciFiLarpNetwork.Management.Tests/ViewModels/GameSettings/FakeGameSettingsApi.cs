@@ -63,6 +63,8 @@ internal sealed class FakeGameSettingsApi : IManagementApiClient
             ["limitsEncryptionTime"] = true,
             ["longestEncryptionMinutes"] = 15,
             ["encryptionMinimumItems"] = 10,
+            ["alertIntervalMinutes"] = 3,
+            ["alertChancePerLevel"] = 10,
             ["showLevelsToHackers"] = false
         },
         new JsonObject
@@ -77,7 +79,9 @@ internal sealed class FakeGameSettingsApi : IManagementApiClient
             ["encryptionSecondsPerLevel"] = Limits(0, 300),
             ["encryptionGroupPercent"] = Limits(1, 99),
             ["longestEncryptionMinutes"] = Limits(1, 240),
-            ["encryptionMinimumItems"] = Limits(1, 200)
+            ["encryptionMinimumItems"] = Limits(1, 200),
+            ["alertIntervalMinutes"] = Limits(1, 60),
+            ["alertChancePerLevel"] = Limits(0, 100)
         });
 
     /// <summary>Holds back the answer to every preview asked for while it is set.</summary>

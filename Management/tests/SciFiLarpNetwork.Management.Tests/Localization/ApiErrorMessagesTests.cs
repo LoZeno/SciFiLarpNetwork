@@ -138,6 +138,7 @@ public sealed class ApiErrorMessagesTests
         "errors.challengeRunning",
         "errors.challengeCooldown",
         "errors.challengeTargetChanged",
+        "errors.nothingToTrack",
         "errors.challengeKeysMissing",
         "errors.tooManyChallenges",
         "errors.tooManyChallengeRequests",

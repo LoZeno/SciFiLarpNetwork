@@ -6,7 +6,8 @@ namespace SciFiLarpNetwork.Management.ViewModels.GameSettings;
 internal static class GameSettingHints
 {
     private static readonly FrozenSet<string> Explained =
-        FrozenSet.Create("encryptionGroupPercent", "limitsEncryptionTime", "longestEncryptionMinutes", "encryptionMinimumItems");
+        FrozenSet.Create("encryptionGroupPercent", "limitsEncryptionTime", "longestEncryptionMinutes", "encryptionMinimumItems",
+            "alertIntervalMinutes", "alertChancePerLevel");
 
     /// <returns>The explanation, or <see langword="null"/> for a setting that needs none.</returns>
     public static string? Find(string setting, Func<string, string> translate) =>
