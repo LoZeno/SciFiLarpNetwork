@@ -9,6 +9,7 @@ import {
 import { linkHref } from '../device/deviceApi';
 import { unreadable } from '../identification/cardIdentification';
 import { characterSessionEndedCode, findAction } from '../networks/characterSession';
+import { readNetworkLook, type NetworkLook } from '../networks/deviceNetworks';
 import { errorCodeOf } from '../networks/useDeviceNetworks';
 
 export const hackingAccessActionName = 'hacking-access';
@@ -28,6 +29,10 @@ export interface HackingSession {
   readonly breachHref: string | null;
   /** The network's level, only while the game shows levels to hackers (SPEC-26). */
   readonly protectionLevel: number | null;
+  /**
+   * The breached network, when a signed-in character came in through a bridge (SPEC-50); `null` at the hacking access.
+   */
+  readonly remoteNetwork: NetworkLook | null;
   readonly leave: SirenAction;
 }
 
@@ -37,12 +42,15 @@ export function isClosedConnection(code: string): boolean {
 }
 
 export function readHackingSession(entity: SirenEntity | null): HackingSession {
-  const { sessionId, networkId, networkCode, protectionLevel } = entity?.properties ?? {};
+  const { sessionId, networkId, networkCode, isRemote, protectionLevel } = entity?.properties ?? {};
   const href = entity === null ? null : linkHref(entity, 'self');
   const challengesHref = entity === null ? null : linkHref(entity, hackingChallengesRelation);
   const leave = entity === null ? null : findAction(entity, 'leave');
+  const remoteNetwork = isRemote === true ? (entity?.entities ?? []).map(readNetworkLook)[0] : null;
   if (
     entity === null ||
+    remoteNetwork === undefined ||
+    (isRemote === true && remoteNetwork === null) ||
     typeof sessionId !== 'string' ||
     typeof networkId !== 'string' ||
     typeof networkCode !== 'string' ||
@@ -60,6 +68,7 @@ export function readHackingSession(entity: SirenEntity | null): HackingSession {
     challengesHref,
     breachHref: linkHref(entity, breachRelation),
     protectionLevel: typeof protectionLevel === 'number' ? protectionLevel : null,
+    remoteNetwork,
     leave,
   };
 }
@@ -72,7 +81,7 @@ export async function loadHackingSession(client: ApiClient, href: string): Promi
   return readHackingSession(await client.getResource(href));
 }
 
-/** The session a reloaded page goes on with; one of another network does not count. */
+/** The session a reloaded page goes on with; one of another network, or through a bridge, does not count. */
 export async function findHackingSession(
   client: ApiClient,
   network: SirenEntity,
@@ -84,7 +93,7 @@ export async function findHackingSession(
   }
   try {
     const session = await loadHackingSession(client, href);
-    return session.networkId === networkId ? session : null;
+    return session.networkId === networkId && session.remoteNetwork === null ? session : null;
   } catch (error: unknown) {
     if (isClosedConnection(errorCodeOf(error))) {
       return null;

@@ -4,7 +4,7 @@ import { RunningChallengeOffer } from '../hacking/RunningChallengeOffer';
 import { HudButton } from '../hud/HudButton';
 import { TitledPanel } from '../hud/TitledPanel';
 import { useLocale } from '../i18n/LocaleProvider';
-import type { DeviceNetwork } from '../networks/deviceNetworks';
+import type { NetworkLook } from '../networks/deviceNetworks';
 import type { HackingSession } from './hackingSession';
 
 /** What the server calls a network that is played for (CROSSCUT-03). */
@@ -23,7 +23,7 @@ export function NetworkChallenge({
   onChanged,
   children,
 }: {
-  readonly network: DeviceNetwork;
+  readonly network: NetworkLook;
   readonly session: HackingSession;
   readonly isLostAccess: (code: string) => boolean;
   readonly onChanged: () => void;

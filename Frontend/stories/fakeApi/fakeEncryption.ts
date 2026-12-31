@@ -1,8 +1,12 @@
-import { computerRelation } from '../../src/api/siren';
+import {
+  computerRelation,
+  hackingSessionRelation,
+  remoteNetworksRelation,
+} from '../../src/api/siren';
 import type { EncryptedItemKind } from '../../src/encryption/encryptionRequest';
 import type { Interruption } from './fakeContacts';
 import { HeldAnswers } from './heldAnswers';
-import { errorResponse, sirenResponse } from './sirenResources';
+import { errorResponse, hackingSessionPath, sirenResponse } from './sirenResources';
 
 export const computerPath = '/api/v1/device/computer';
 export const encryptionRequestsPath = '/api/v1/device/encryption-requests';
@@ -14,7 +18,7 @@ export const computerFeature = {
   href: computerPath,
 };
 
-export type ComputerSkill = 'cybersecurity' | 'hacking';
+export type ComputerSkill = 'cybersecurity' | 'hacking' | 'remoteHacking';
 
 export interface FakeEncryptionRequest {
   readonly id: string;
@@ -399,7 +403,15 @@ function screenResource(skills: readonly ComputerSkill[]) {
   return {
     class: ['computer-screen'],
     properties: { requestCodeLength: 6, maximumDatapadCodeLength: 32 },
-    links: [{ rel: ['self'], href: computerPath }],
+    links: [
+      { rel: ['self'], href: computerPath },
+      ...(skills.includes('remoteHacking')
+        ? [
+            { rel: [remoteNetworksRelation], href: `${computerPath}/remote-networks` },
+            { rel: [hackingSessionRelation], href: hackingSessionPath },
+          ]
+        : []),
+    ],
     actions: [
       ...(skills.includes('cybersecurity')
         ? [openAction('Open request', 'text'), openDatapadToEncryptAction]

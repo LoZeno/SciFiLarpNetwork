@@ -1,14 +1,10 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import { deviceNotRegisteredCode, deviceRegistrationPath } from '../device/deviceApi';
 import { useDeviceApiClient } from '../device/useDeviceApiClient';
 import { Crt, LoadingLine } from '../hud/Crt';
 import { useLocale } from '../i18n/LocaleProvider';
-import {
-  hackingAccessPath,
-  networkSignInPath,
-  type DeviceNetwork,
-} from '../networks/deviceNetworks';
+import { hackingAccessPath, type NetworkLook } from '../networks/deviceNetworks';
 import { PageStage } from '../signedIn/PageStage';
 import { SessionMemory } from '../signedIn/sessionMemory';
 import { SignedInScreen } from '../signedIn/SignedInScreen';
@@ -23,16 +19,19 @@ import { useHackingSession } from './useHackingSession';
 /**
  * The screen of a hacker who has said who they are: the network's challenge, and then the breached network. **Leave** is
  * always in the bar (SPEC-68).
+ * @param exitPath Where **Leave** goes.
  * @param onClosed The connection is over, so nothing of the network may stay on screen.
  */
 export function HackedNetwork({
   network,
   firstSession,
+  exitPath,
   places,
   onClosed,
 }: {
-  readonly network: DeviceNetwork;
+  readonly network: NetworkLook;
   readonly firstSession: HackingSession;
+  readonly exitPath: string;
   readonly places?: BreachedPlaces;
   readonly onClosed: () => void;
 }) {
@@ -40,11 +39,14 @@ export function HackedNetwork({
   const navigate = useNavigate();
   const [isLeaving, setIsLeaving] = useState(false);
 
-  /** The sign-in screen ends the session too, so it opens even when the server did not answer. */
+  /**
+   * The page changes even when the server did not answer: a sign-in screen ends the session too, and a remote breach that
+   * is left alone soon ends by itself.
+   */
   async function leave({ leave: action }: HackingSession) {
     setIsLeaving(true);
     await client.submitAction(action, {}, { mayGiveUp: true }).catch(() => null);
-    navigate(networkSignInPath(network.code), { replace: true, state: withoutAsking() });
+    navigate(exitPath, { replace: true, state: withoutAsking() });
   }
 
   if (isLeaving) {
@@ -69,13 +71,13 @@ export function HackedNetwork({
 }
 
 function LiveConnection({
-  network,
+  network: firstNetwork,
   firstSession,
   places,
   onLeave,
   onClosed,
 }: {
-  readonly network: DeviceNetwork;
+  readonly network: NetworkLook;
   readonly firstSession: HackingSession;
   readonly places?: BreachedPlaces;
   readonly onLeave: (session: HackingSession) => void;
@@ -100,6 +102,20 @@ function LiveConnection({
     return false;
   }
 
+  // Another tab replaced the connection by one of the other kind, which has a page of its own.
+  const isReplaced = (session.remoteNetwork === null) !== (firstSession.remoteNetwork === null);
+  const onClosedRef = useRef(onClosed);
+  onClosedRef.current = onClosed;
+  useEffect(() => {
+    if (isReplaced) {
+      onClosedRef.current();
+    }
+  }, [isReplaced]);
+  if (isReplaced) {
+    return null;
+  }
+
+  const network = session.remoteNetwork ?? firstNetwork;
   if (session.networkId !== network.networkId) {
     // A hacker went on to another network in another tab; opening a sign-in screen here would end that session.
     return <Navigate to={hackingAccessPath(session.networkCode)} replace state={withoutAsking()} />;
