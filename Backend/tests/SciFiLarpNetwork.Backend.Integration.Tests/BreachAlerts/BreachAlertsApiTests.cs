@@ -172,6 +172,16 @@ public sealed class BreachAlertsApiTests(AdministratorAuthenticationFactory fact
     }
 
     [Fact]
+    public async Task UnknownFieldInTheSeenRequestIsABadRequest()
+    {
+        var defender = await _data.SignedInDefenderAsync();
+
+        Assert.Equal(new ErrorSnapshot(HttpStatusCode.BadRequest, "errors.validation"),
+            await _data.Breaches.RefusalAsync(defender, HttpMethod.Post, $"{BreachAlertTestData.AlertsPath}/seen",
+                new { alertIds = Array.Empty<Guid>(), all = true }));
+    }
+
+    [Fact]
     public async Task AlertOfAnotherDefenderStaysNew()
     {
         var other = await _data.SignedInDefenderAsync("Orin");
