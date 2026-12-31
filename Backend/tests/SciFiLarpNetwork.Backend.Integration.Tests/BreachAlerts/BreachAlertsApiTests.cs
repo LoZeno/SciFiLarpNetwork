@@ -227,6 +227,20 @@ public sealed class BreachAlertsApiTests(AdministratorAuthenticationFactory fact
     }
 
     [Fact]
+    public async Task FoundFolderShowsItsNameAndItsStorage()
+    {
+        var finding = await FoundFolderAsync();
+
+        Assert.Equal(("personalFolder", "Notes", "#raven@enemy"),
+            (finding.GetProperty("target").GetString(), finding.GetProperty("name").GetString(),
+                finding.GetProperty("nodeLabel").GetString()));
+    }
+
+    [Fact]
+    public async Task FoundFolderHoldsNoCharacterName() =>
+        Assert.DoesNotContain("Mira", (await FoundFolderAsync()).GetRawText(), StringComparison.OrdinalIgnoreCase);
+
+    [Fact]
     public async Task FoundStorageHoldsNoCharacterName()
     {
         await OpenStorageAsync();
@@ -269,6 +283,20 @@ public sealed class BreachAlertsApiTests(AdministratorAuthenticationFactory fact
 
         Assert.Equal((HackingTarget.TrackedHacker, "Kira", "Dana"),
             Facts(await EntryAsync(HackingLogEntryKind.ChallengeSucceeded)));
+    }
+
+    [Fact]
+    public async Task HackingLogShowsAWinWithNothingLeftToFind()
+    {
+        await OpenStorageAsync();
+        var colleague = await _data.SignedInDefenderAsync("Orin");
+        var (defender, alert) = await AlertedAsync();
+        var tooLate = await _data.TrackingAsync(defender, alert.Id);
+        await _data.TrackAsync(colleague, (await _data.AlertOfAsync(colleague)).Id);
+        (await _data.Challenges.WinAsync(defender, tooLate)).Dispose();
+
+        Assert.Equal((HackingTarget.TrackedHacker, "Kira", "Dana"),
+            Facts(await EntryAsync(HackingLogEntryKind.ChallengeNothingLeft)));
     }
 
     [Fact]
@@ -321,6 +349,15 @@ public sealed class BreachAlertsApiTests(AdministratorAuthenticationFactory fact
         var (defender, alert) = await AlertedAsync();
         await _data.TrackAsync(defender, alert.Id);
         return Assert.Single(await _data.FindingsAsync(defender));
+    }
+
+    /// <summary>The hacker unlocks a protected folder, and a defender finds it.</summary>
+    private async Task<System.Text.Json.JsonElement> FoundFolderAsync()
+    {
+        var folder = await _data.Files.FolderAsync(level: 1);
+        await _data.Files.OpenStorageAsync();
+        await _data.Files.HackFolderAsync(folder);
+        return await FirstFindingAsync();
     }
 
     private async Task<SignedInCharacter> AtLaterEventAsync(SignedInCharacter defender)
