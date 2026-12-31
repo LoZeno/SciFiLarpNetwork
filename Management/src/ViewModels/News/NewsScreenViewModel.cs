@@ -552,7 +552,8 @@ public sealed class NewsScreenViewModel : ScreenViewModel
     /// </summary>
     private async Task PutTextBackAsync()
     {
-        var action = _story?.FindAction("restore-news-story") ?? throw MissingAction();
+        var shown = _story ?? throw MissingAction();
+        var action = shown.FindAction("restore-news-story") ?? throw MissingAction();
         var details = _details ?? throw MissingAction();
         var confirmed = await _dialogs.ConfirmAsync(new ConfirmationRequest(
             Translate("skills.confirmTitle"),
@@ -564,33 +565,33 @@ public sealed class NewsScreenViewModel : ScreenViewModel
             return;
         }
 
-        var href = SelectedStory?.Href;
-        SirenEntity restored;
+        SirenEntity story;
+        string messageKey;
         try
         {
-            restored = await SubmitAsync(action, JsonSerializer.SerializeToElement(new { version = details.Version }));
+            story = await SubmitAsync(action, JsonSerializer.SerializeToElement(new { version = details.Version }));
+            messageKey = "news.textPutBack";
         }
         catch (ManagementApiException failure) when (failure.ErrorCode == ConcurrentChangeCode)
         {
-            await ReportAndReloadStoriesAsync(Translate("news.changedMeanwhile"), () => OpenAsync(href));
-            return;
+            story = await GetAsync(shown.FindLinkHref("self") ?? throw MissingAction());
+            messageKey = "news.changedMeanwhile";
         }
 
-        var title = SirenProperties.Read<NewsStoryDetailsProperties>(restored.Properties).Title;
-        await ReportAndReloadStoriesAsync(
-            string.Format(CultureInfo.CurrentCulture, Translate("news.textPutBack"), title), () => Task.CompletedTask);
+        var title = SirenProperties.Read<NewsStoryDetailsProperties>(story.Properties).Title;
+        await ReportAndReloadStoriesAsync(string.Format(CultureInfo.CurrentCulture, Translate(messageKey), title));
         ++_detailLoadGeneration;
-        await ShowDetailsAsync(restored);
+        await ShowDetailsAsync(story);
     }
 
     /// <summary>
-    /// The list closes the story while it loads, which also clears the message, so the story and the message come after it.
+    /// The list closes the story while it loads, which also clears the message, so the message is set again after it, and
+    /// the caller shows the story after it.
     /// </summary>
-    private Task ReportAndReloadStoriesAsync(string result, Func<Task> showStory) =>
+    private Task ReportAndReloadStoriesAsync(string result) =>
         ReportAndReloadAsync(result, async () =>
         {
             await LoadStoriesAsync(_news?.FindLinkHref("self"));
-            await showStory();
             StatusMessage = result;
         }, "news.notReloaded");
 

@@ -194,6 +194,39 @@ public sealed class HackedStoryTests
     }
 
     [Fact]
+    public async Task StoryChangedMeanwhileIsShownWhenTheListCannotBeLoaded()
+    {
+        var api = ApiWithHackedStory();
+        var screen = await OpenHackedStoryAsync(api);
+        RestoreElsewhere(api);
+        api.Failures["list-news"] = Timeout();
+
+        await screen.PutTextBackCommand.ExecuteAsync();
+
+        Assert.Equal(("Fleet found", false), (screen.DetailTitle, screen.IsChangedByHacker));
+    }
+
+    [Fact]
+    public async Task StoryChangedMeanwhileIsShownWhenTheListDoesNotHaveIt()
+    {
+        var api = ApiWithHackedStory();
+        var screen = await OpenHackedStoryAsync(api, new FakeNewsDialogs
+        {
+            OnStoryEditor = editor =>
+            {
+                editor.SetEnd(Now.AddMinutes(-1));
+                return editor.SaveCommand.ExecuteAsync();
+            }
+        });
+        await screen.EditStoryCommand.ExecuteAsync();
+        RestoreElsewhere(api);
+
+        await screen.PutTextBackCommand.ExecuteAsync();
+
+        Assert.Equal(("Fleet found", 0), (screen.DetailTitle, screen.Stories.Count));
+    }
+
+    [Fact]
     public async Task EndTimeEditThatMeetsAHackersChangeKeepsTheirText()
     {
         var api = ApiWithUnchangedStory();
