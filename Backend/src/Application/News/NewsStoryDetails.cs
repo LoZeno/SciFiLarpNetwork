@@ -4,9 +4,12 @@ using SciFiLarpNetwork.Backend.Domain.News;
 namespace SciFiLarpNetwork.Backend.Application.News;
 
 /// <param name="Status">Compared with the current time.</param>
-/// <param name="Media">The library media the body uses, in the order they first appear.</param>
-/// <param name="SavedBy">The user name of the administrator who last saved the story, or the recorded actor.</param>
+/// <param name="Media">The library media the body uses, in the order they first appear, then those only the earlier text
+/// of <paramref name="Hack"/> uses.</param>
+/// <param name="SavedBy">The user name of the administrator who last saved the story, the name of the hacker who did, or the
+/// recorded actor.</param>
 /// <param name="Version">The story version an edit must be based on.</param>
+/// <param name="Hack">The mark that hackers changed the story; <see langword="null"/> without one.</param>
 public sealed record NewsStoryDetails(
     Guid StoryId,
     NewsNetwork Network,
@@ -20,4 +23,5 @@ public sealed record NewsStoryDetails(
     IReadOnlyList<MediaSummary> Media,
     DateTimeOffset SavedAtUtc,
     string? SavedBy,
-    long Version);
+    long Version,
+    NewsStoryHack? Hack);

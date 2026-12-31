@@ -56,6 +56,16 @@ public sealed class NewsController(INewsStoryService stories, IApplicationText t
         Ok(Resources.Story(NewsErrors.Unwrap(
             await stories.EditStoryAsync(storyId, request.Version, request.ToContent(), cancellationToken))));
 
+    /// <summary><b>Put the text back</b>: the title and body from before hackers changed them (WEBFORM-14).</summary>
+    [Authorize(Policy = AdministratorAuthorizationPolicies.Write)]
+    [HttpPost("{storyId:guid}/restoration")]
+    public async Task<ActionResult<SirenEntity<NewsStoryDetails>>> RestoreStory(
+        Guid storyId,
+        [FromBody] NewsStoryRestoreRequest request,
+        CancellationToken cancellationToken) =>
+        Ok(Resources.Story(NewsErrors.Unwrap(
+            await stories.RestoreStoryAsync(storyId, request.Version, cancellationToken))));
+
     private NewsResources Resources =>
         new(text, Request.PathBase, User.IsInRole(AdministratorRoles.Administrator));
 }

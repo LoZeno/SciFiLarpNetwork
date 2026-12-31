@@ -27,23 +27,21 @@ internal static class NewsStorySummaries
         public async Task<IReadOnlyList<NewsStorySummary>> SummarizeAsync(IReadOnlyCollection<NewsStoryDocument> stories,
             DateTimeOffset now, CancellationToken cancellationToken)
         {
-            var authors = await LoadAuthorsAsync(session, stories.Select(story => story.AuthorId), cancellationToken);
-            return [.. stories.Select(story => Summarize(story, Describe(authors, story.AuthorId), now))];
+            var authors = await session.DescribeCharactersAsync(stories.Select(story => story.AuthorId), cancellationToken);
+            return [.. stories.Select(story => Summarize(story, authors[story.AuthorId], now))];
         }
 
-        public async Task<NewsCharacter> DescribeAuthorAsync(Guid authorId, CancellationToken cancellationToken) =>
-            Describe(await LoadAuthorsAsync(session, [authorId], cancellationToken), authorId);
-    }
-
-    private static async Task<IReadOnlyDictionary<Guid, CharacterDocument>> LoadAuthorsAsync(
-        IQuerySession session,
-        IEnumerable<Guid> authorIds,
-        CancellationToken cancellationToken)
-    {
-        Guid[] ids = [.. authorIds.Distinct()];
-        return ids.Length == 0
-            ? new Dictionary<Guid, CharacterDocument>()
-            : (await session.LoadManyAsync<CharacterDocument>(cancellationToken, ids)).ToDictionary(character => character.Id);
+        /// <summary>Each character as shown now, also those that cannot be found.</summary>
+        public async Task<IReadOnlyDictionary<Guid, NewsCharacter>> DescribeCharactersAsync(IEnumerable<Guid> characterIds,
+            CancellationToken cancellationToken)
+        {
+            Guid[] ids = [.. characterIds.Distinct()];
+            var known = ids.Length == 0
+                ? []
+                : (await session.LoadManyAsync<CharacterDocument>(cancellationToken, ids))
+                    .ToDictionary(character => character.Id);
+            return ids.ToDictionary(id => id, id => Describe(known, id));
+        }
     }
 
     private static NewsStorySummary Summarize(NewsStoryDocument story, NewsCharacter author, DateTimeOffset now) =>
@@ -54,10 +52,11 @@ internal static class NewsStorySummaries
             story.Title,
             story.StartsAtUtc,
             story.EndsAtUtc,
-            NewsStoryTimes.StatusAt(story.StartsAtUtc, story.EndsAtUtc, now));
+            NewsStoryTimes.StatusAt(story.StartsAtUtc, story.EndsAtUtc, now),
+            IsChangedByHacker: story.Hack is not null);
 
-    private static NewsCharacter Describe(IReadOnlyDictionary<Guid, CharacterDocument> authors, Guid authorId) =>
-        authors.TryGetValue(authorId, out var author)
-            ? new NewsCharacter(authorId, true, author.Number, author.Name, author.IsArchived)
-            : new NewsCharacter(authorId, false, null, null, false);
+    private static NewsCharacter Describe(Dictionary<Guid, CharacterDocument> characters, Guid characterId) =>
+        characters.TryGetValue(characterId, out var character)
+            ? new NewsCharacter(characterId, true, character.Number, character.Name, character.IsArchived)
+            : new NewsCharacter(characterId, false, null, null, false);
 }

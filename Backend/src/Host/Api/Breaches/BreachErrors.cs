@@ -1,3 +1,6 @@
+using SciFiLarpNetwork.Backend.Api.Contacts;
+using SciFiLarpNetwork.Backend.Api.News;
+using SciFiLarpNetwork.Backend.Api.Skills;
 using SciFiLarpNetwork.Backend.Application.Breaches;
 
 namespace SciFiLarpNetwork.Backend.Api.Breaches;
@@ -13,6 +16,8 @@ public static class BreachErrors
     public const string FileLocked = "errors.breachFileLocked";
     public const string MessageGone = "errors.breachMessageGone";
     public const string MessageLocked = "errors.breachMessageLocked";
+    public const string StoryGone = "errors.breachStoryGone";
+    public const string StoryLocked = "errors.breachStoryLocked";
 
     /// <summary>There is no hacking session on the device, or no longer; the hacker must identify again.</summary>
     public static ApiException Ended() => Create(StatusCodes.Status401Unauthorized, BreachEnded);
@@ -31,6 +36,30 @@ public static class BreachErrors
             BreachNodeRefusal.MessageNotFound => Create(StatusCodes.Status404NotFound, MessageGone),
             BreachNodeRefusal.MessageLocked => Create(StatusCodes.Status403Forbidden, MessageLocked),
             _ => throw new ArgumentOutOfRangeException(nameof(refusal), refusal, "There is no error for this refusal.")
+        };
+
+    public static ApiException ToApiException(BreachStoryOutcome outcome) =>
+        outcome switch
+        {
+            BreachStoryOutcome.BreachEnded => Ended(),
+            BreachStoryOutcome.NotFound => Create(StatusCodes.Status404NotFound, StoryGone),
+            BreachStoryOutcome.Locked => Create(StatusCodes.Status403Forbidden, StoryLocked),
+            BreachStoryOutcome.InvalidRequestId => Create(StatusCodes.Status400BadRequest, ApiErrorCodes.Validation),
+            BreachStoryOutcome.InvalidTitle => Create(StatusCodes.Status400BadRequest, NewsErrors.InvalidNewsTitle),
+            BreachStoryOutcome.InvalidBody => Create(StatusCodes.Status400BadRequest, NewsErrors.InvalidNewsBody),
+            BreachStoryOutcome.MediaNotAllowed => Create(StatusCodes.Status400BadRequest, ContactErrors.PlayerMediaNotAllowed),
+            BreachStoryOutcome.MissingMediaText => Create(StatusCodes.Status400BadRequest, NewsErrors.MissingMediaText),
+            BreachStoryOutcome.InvalidMediaReference =>
+                Create(StatusCodes.Status400BadRequest, NewsErrors.InvalidMediaReference),
+            BreachStoryOutcome.TooManyMedia => Create(StatusCodes.Status400BadRequest, NewsErrors.TooManyMedia),
+            BreachStoryOutcome.UnknownMedia => Create(StatusCodes.Status400BadRequest, NewsErrors.UnknownMedia),
+            BreachStoryOutcome.OptionsOnPicture => Create(StatusCodes.Status400BadRequest, NewsErrors.OptionsOnPicture),
+            BreachStoryOutcome.ChangedSinceRead =>
+                Create(StatusCodes.Status409Conflict, ContactErrors.ChangedOnAnotherDevice),
+            BreachStoryOutcome.RequestIdInUse => Create(StatusCodes.Status409Conflict, ContactErrors.RequestIdInUse),
+            BreachStoryOutcome.RequestCancelled => Create(StatusCodes.Status409Conflict, ContactErrors.RequestCancelled),
+            BreachStoryOutcome.ConcurrentChange => Create(StatusCodes.Status409Conflict, CatalogErrors.ConcurrentChange),
+            _ => throw new ArgumentOutOfRangeException(nameof(outcome), outcome, "A successful outcome is not an error.")
         };
 
     private static ApiException Create(int statusCode, string code) => new(statusCode, code, code);

@@ -17,6 +17,9 @@ public sealed class ApiDatabaseCollection : ICollectionFixture<AdministratorAuth
 [CollectionDefinition("BreachMessages database")]
 public sealed class BreachMessagesDatabaseCollection : ICollectionFixture<AdministratorAuthenticationFactory>;
 
+[CollectionDefinition("BreachNews database")]
+public sealed class BreachNewsDatabaseCollection : ICollectionFixture<AdministratorAuthenticationFactory>;
+
 [CollectionDefinition("Breaches database")]
 public sealed class BreachesDatabaseCollection : ICollectionFixture<AdministratorAuthenticationFactory>;
 

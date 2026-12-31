@@ -138,24 +138,13 @@ internal sealed class NewsStoryService(
         }
 
         await using var session = sessions.OpenSession();
-        IEventStream<NewsStoryDocument> stream;
-        try
+        var (missing, stream) = await FetchAsync(session, storyId, expectedVersion, cancellationToken);
+        if (stream is null)
         {
-            stream = await session.Events.FetchForWriting<NewsStoryDocument>(storyId, expectedVersion, cancellationToken);
-        }
-        catch (ConcurrencyException)
-        {
-            return Failure(await session.LoadAsync<NewsStoryDocument>(storyId, cancellationToken) is null
-                ? NewsOutcome.NotFound
-                : NewsOutcome.ConcurrentChange);
+            return Failure(missing);
         }
 
-        if (stream.Aggregate is not { } current)
-        {
-            return Failure(NewsOutcome.NotFound);
-        }
-
-        if (await CheckReferencesAsync(session, storyId, content, embeds, current, cancellationToken) is { } rejected)
+        if (await CheckReferencesAsync(session, storyId, content, embeds, stream.Aggregate, cancellationToken) is { } rejected)
         {
             return Failure(rejected);
         }
@@ -167,6 +156,47 @@ internal sealed class NewsStoryService(
         return await session.TrySaveChangesAsync(cancellationToken)
             ? await SavedAsync(session, storyId, cancellationToken)
             : Failure(NewsOutcome.ConcurrentChange);
+    }
+
+    /// <remarks>The media of the earlier text counted as in use all along, so they are still in the library.</remarks>
+    public async Task<NewsResult<NewsStoryDetails>> RestoreStoryAsync(Guid storyId, long expectedVersion,
+        CancellationToken cancellationToken = default)
+    {
+        await using var session = sessions.OpenSession();
+        var (missing, stream) = await FetchAsync(session, storyId, expectedVersion, cancellationToken);
+        if (stream is null)
+        {
+            return Failure(missing);
+        }
+
+        var story = stream.Aggregate!;
+        if (story.Hack is not { } earlier)
+        {
+            return Failure(NewsOutcome.ConcurrentChange);
+        }
+
+        stream.AppendOne(new NewsStoryRestored(storyId, story.NetworkId, earlier.Title, earlier.Body, earlier.MediaIds,
+            story.Title, timeProvider.GetUtcNow()));
+        return await session.TrySaveChangesAsync(cancellationToken)
+            ? await SavedAsync(session, storyId, cancellationToken)
+            : Failure(NewsOutcome.ConcurrentChange);
+    }
+
+    /// <returns>The story to write to at that version, or why there is none.</returns>
+    private static async Task<(NewsOutcome Missing, IEventStream<NewsStoryDocument>? Stream)> FetchAsync(
+        IDocumentSession session, Guid storyId, long expectedVersion, CancellationToken cancellationToken)
+    {
+        try
+        {
+            var stream = await session.Events.FetchForWriting<NewsStoryDocument>(storyId, expectedVersion, cancellationToken);
+            return (NewsOutcome.NotFound, stream.Aggregate is null ? null : stream);
+        }
+        catch (ConcurrencyException)
+        {
+            return (await session.LoadAsync<NewsStoryDocument>(storyId, cancellationToken) is null
+                ? NewsOutcome.NotFound
+                : NewsOutcome.ConcurrentChange, null);
+        }
     }
 
     /// <summary>
@@ -260,9 +290,14 @@ internal sealed class NewsStoryService(
         CancellationToken cancellationToken)
     {
         var network = await session.LoadAsync<NetworkDocument>(story.NetworkId, cancellationToken);
-        var media = story.MediaIds.Length == 0
+        Guid[] mediaIds = [.. story.MediaIds.Union(story.Hack?.MediaIds ?? [])];
+        var media = mediaIds.Length == 0
             ? []
-            : (await session.LoadManyAsync<MediaDocument>(cancellationToken, story.MediaIds)).ToDictionary(item => item.Id);
+            : (await session.LoadManyAsync<MediaDocument>(cancellationToken, mediaIds)).ToDictionary(item => item.Id);
+        NewsStoryHacker[] hackers = story.Hack?.Hackers ?? [];
+        var characters = await session.DescribeCharactersAsync(
+            [story.AuthorId, .. hackers.Select(hacker => hacker.CharacterId)], cancellationToken);
+        var savedByHacker = hackers.FirstOrDefault(hacker => hacker.CharacterId.ToString("D") == story.SavedBy);
         var administrators = await AdministratorNames.LoadAsync(
             session, [story.SavedBy, .. media.Values.Select(item => item.UploadedBy)], cancellationToken);
         return new NewsStoryDetails(
@@ -270,17 +305,23 @@ internal sealed class NewsStoryService(
             network is null
                 ? new NewsNetwork(story.NetworkId, false, null, false)
                 : new NewsNetwork(network.Id, true, network.Name, network.IsEnabled),
-            await session.DescribeAuthorAsync(story.AuthorId, cancellationToken),
+            characters[story.AuthorId],
             story.Title,
             story.Body,
             story.StartsAtUtc,
             story.EndsAtUtc,
             story.HackingDifficulty,
             NewsStoryTimes.StatusAt(story.StartsAtUtc, story.EndsAtUtc, timeProvider.GetUtcNow()),
-            [.. story.MediaIds.Where(media.ContainsKey).Select(id => media[id].ToSummary(administrators))],
+            [.. mediaIds.Where(media.ContainsKey).Select(id => media[id].ToSummary(administrators))],
             story.SavedAtUtc,
-            administrators.Describe(story.SavedBy),
-            story.Version);
+            savedByHacker is null
+                ? administrators.Describe(story.SavedBy)
+                : characters[savedByHacker.CharacterId].Name ?? story.SavedBy,
+            story.Version,
+            story.Hack is not { } hack
+                ? null
+                : new NewsStoryHack(hack.Title, hack.Body,
+                    [.. hackers.Select(hacker => new NewsStoryHackerChange(characters[hacker.CharacterId], hacker.ChangedAtUtc))]));
     }
 
     private static NewsResult<NewsStoryDetails> Success(NewsStoryDetails details) =>

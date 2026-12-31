@@ -5,13 +5,18 @@ using SciFiLarpNetwork.Backend.Infrastructure.News.NewsDocuments;
 
 namespace SciFiLarpNetwork.Backend.Infrastructure.News;
 
-/// <summary>Creation and every edit carry all the story's values, so each replaces the document.</summary>
+/// <summary>
+/// Creation and every administrator's edit carry all the story's values, so each replaces the document. A hacker's change
+/// carries only the text, and marks the story until an administrator writes its text again (WEBFORM-14).
+/// </summary>
 public partial class NewsStoryProjection : SingleStreamProjection<NewsStoryDocument, Guid>
 {
     public NewsStoryProjection()
     {
         IncludeType<NewsStoryCreated>();
         IncludeType<NewsStoryEdited>();
+        IncludeType<NewsStoryHacked>();
+        IncludeType<NewsStoryRestored>();
     }
 
     public override NewsStoryDocument? Evolve(NewsStoryDocument? snapshot, Guid id, IEvent e) =>
@@ -40,8 +45,40 @@ public partial class NewsStoryProjection : SingleStreamProjection<NewsStoryDocum
                 HackingDifficulty = edited.HackingDifficulty,
                 MediaIds = [.. edited.MediaIds],
                 SavedAtUtc = edited.OccurredAtUtc,
-                SavedBy = e.UserName
+                SavedBy = e.UserName,
+                Hack = edited.Title == snapshot.Title && edited.Body == snapshot.Body ? snapshot.Hack : null
+            },
+            NewsStoryHacked hacked when snapshot is not null => snapshot with
+            {
+                Title = hacked.Title,
+                Body = hacked.Body,
+                MediaIds = [.. hacked.MediaIds],
+                SavedAtUtc = hacked.OccurredAtUtc,
+                SavedBy = e.UserName,
+                Hack = Marked(snapshot, hacked)
+            },
+            NewsStoryRestored restored when snapshot is not null => snapshot with
+            {
+                Title = restored.Title,
+                Body = restored.Body,
+                MediaIds = [.. restored.MediaIds],
+                SavedAtUtc = restored.OccurredAtUtc,
+                SavedBy = e.UserName,
+                Hack = null
             },
             _ => snapshot
         };
+
+    private static HackedNewsText Marked(NewsStoryDocument story, NewsStoryHacked hacked)
+    {
+        var mark = story.Hack ?? new HackedNewsText(story.Title, story.Body, story.MediaIds, []);
+        return mark with
+        {
+            Hackers =
+            [
+                new NewsStoryHacker(hacked.CharacterId, hacked.OccurredAtUtc),
+                .. mark.Hackers.Where(hacker => hacker.CharacterId != hacked.CharacterId)
+            ]
+        };
+    }
 }

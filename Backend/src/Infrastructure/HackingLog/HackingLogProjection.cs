@@ -7,6 +7,7 @@ using SciFiLarpNetwork.Backend.Domain.Events.BreachEvents;
 using SciFiLarpNetwork.Backend.Domain.Events.DatapadEvents;
 using SciFiLarpNetwork.Backend.Domain.Events.HackingChallengeEvents;
 using SciFiLarpNetwork.Backend.Domain.Events.InboxEvents;
+using SciFiLarpNetwork.Backend.Domain.Events.NewsEvents;
 using SciFiLarpNetwork.Backend.Domain.Events.StorageEvents;
 using SciFiLarpNetwork.Backend.Domain.Hacking;
 using SciFiLarpNetwork.Backend.Domain.HackingChallenges;
@@ -125,6 +126,27 @@ public partial class HackingLogProjection : EventProjection
                 BreachId = copied.BreachId,
                 DatapadId = copied.DatapadId
             },
+            BreachStoryOpened opened => StoryEntry(e, opened.OccurredAtUtc, HackingLogEntryKind.TargetOpened, opened.StoryId,
+                opened.Title, opened.NetworkId) with
+            {
+                CharacterId = opened.CharacterId,
+                DeviceId = opened.DeviceId,
+                BreachId = opened.BreachId,
+                ChallengeId = opened.ChallengeId,
+                Difficulty = opened.Level
+            },
+            BreachStoryChanged changed => StoryEntry(e, changed.OccurredAtUtc, HackingLogEntryKind.StoryChanged,
+                changed.StoryId, Renamed(changed.PreviousTitle, changed.Title), changed.NetworkId) with
+            {
+                CharacterId = changed.CharacterId,
+                DeviceId = changed.DeviceId,
+                BreachId = changed.BreachId
+            },
+            NewsStoryRestored restored => StoryEntry(e, restored.OccurredAtUtc, HackingLogEntryKind.StoryPutBack,
+                restored.StoryId, Renamed(restored.ReplacedTitle, restored.Title), restored.NetworkId) with
+            {
+                AdministratorId = e.UserName
+            },
             InboxProtectionLevelChanged changed => LevelEntry(e, changed.OccurredAtUtc, HackingTarget.Inbox, changed.InboxId,
                 changed.TargetName, changed.NetworkId, changed.HelperCharacterId) with
             {
@@ -138,6 +160,17 @@ public partial class HackingLogProjection : EventProjection
                 NewLevel = changed.Level
             },
             _ => null
+        };
+
+    /// <summary>Both headlines, so that a search for either finds the entry.</summary>
+    private static string Renamed(string previousTitle, string title) =>
+        previousTitle == title ? title : $"{previousTitle} → {title}";
+
+    private static HackingLogEntryDocument StoryEntry(IEvent e, DateTimeOffset occurredAtUtc, HackingLogEntryKind kind,
+        Guid storyId, string name, Guid networkId) =>
+        new(e.Id, e.Sequence, occurredAtUtc, kind, HackingTarget.NewsStory, storyId, name, CatalogNames.Normalize(name))
+        {
+            NetworkId = networkId
         };
 
     private static HackingLogEntryDocument BreachItemEntry(IEvent e, DateTimeOffset occurredAtUtc, HackingLogEntryKind kind,

@@ -46,6 +46,8 @@ internal sealed partial class PlayerLiveSubscription : SubscriptionBase
         IncludeType<StorageProtectionLevelChanged>();
         IncludeType<NewsStoryCreated>();
         IncludeType<NewsStoryEdited>();
+        IncludeType<NewsStoryHacked>();
+        IncludeType<NewsStoryRestored>();
         IncludeType<NewsStoryRead>();
         Options.SubscribeFromPresent();
     }
@@ -99,6 +101,12 @@ internal sealed partial class PlayerLiveSubscription : SubscriptionBase
                 case NewsStoryEdited edited:
                     networkIds.Add(edited.NetworkId);
                     edits.Add((edited.StoryId, stored.Version));
+                    break;
+                case NewsStoryHacked hacked:
+                    networkIds.Add(hacked.NetworkId);
+                    break;
+                case NewsStoryRestored restored:
+                    networkIds.Add(restored.NetworkId);
                     break;
                 case NewsStoryRead storyRead:
                     newsReaderIds.Add(storyRead.CharacterId);

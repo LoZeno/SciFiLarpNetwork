@@ -21,4 +21,12 @@ public interface INewsStoryService
     /// </summary>
     Task<NewsResult<NewsStoryDetails>> EditStoryAsync(Guid storyId, long expectedVersion, NewsStoryContent content,
         CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Puts back the title and body from before the first of the hackers' changes, as a new edit. Reports
+    /// <see cref="NewsOutcome.ConcurrentChange"/> when the story is no longer at <paramref name="expectedVersion"/> or has no
+    /// such mark.
+    /// </summary>
+    Task<NewsResult<NewsStoryDetails>> RestoreStoryAsync(Guid storyId, long expectedVersion,
+        CancellationToken cancellationToken = default);
 }

@@ -20,22 +20,14 @@ internal sealed class NewsFeedService(
     public async Task<NewsFeed> GetFeedAsync(NewsReader reader, CancellationToken cancellationToken = default)
     {
         await using var session = sessions.QuerySession();
-        var now = NewsStoryTimes.ToStoredPrecision(timeProvider.GetUtcNow());
-        var active = await session.Query<NewsStoryDocument>()
-            .Where(story => story.NetworkId == reader.NetworkId)
-            .ActiveAt(now)
-            .LatestStartFirst()
-            .ToListAsync(cancellationToken);
-        var nextToStart = await session.Query<NewsStoryDocument>()
-            .Where(story => story.NetworkId == reader.NetworkId && story.StartsAtUtc > now)
-            .OrderBy(story => story.StartsAtUtc)
-            .FirstOrDefaultAsync(cancellationToken);
-        var readVersions = await ReadVersionsAsync(session, reader.CharacterId, active, cancellationToken);
-        var summaries = await session.SummarizeAsync(active, now, cancellationToken);
+        var now = timeProvider.GetUtcNow();
+        var active = await ActiveNews.ListAsync(session, reader.NetworkId, now, cancellationToken);
+        var readVersions = await ReadVersionsAsync(session, reader.CharacterId, active.Stories, cancellationToken);
+        var summaries = await session.SummarizeAsync(active.Stories, now, cancellationToken);
         return new NewsFeed(
-            [.. active.Zip(summaries, (story, summary) =>
+            [.. active.Stories.Zip(summaries, (story, summary) =>
                 new NewsFeedItem(summary, IsRead(readVersions, story), story.Version))],
-            NextChangeInSeconds(active, nextToStart, now));
+            active.NextChangeInSeconds);
     }
 
     public async Task<NewsFeedStory?> GetStoryAsync(NewsReader reader, Guid storyId,
@@ -43,7 +35,7 @@ internal sealed class NewsFeedService(
     {
         await using var session = sessions.QuerySession();
         var now = timeProvider.GetUtcNow();
-        if (await FindActiveAsync(session, reader, storyId, now, cancellationToken) is not { } story)
+        if (await ActiveNews.FindAsync(session, reader.NetworkId, storyId, now, cancellationToken) is not { } story)
         {
             return null;
         }
@@ -66,7 +58,7 @@ internal sealed class NewsFeedService(
     {
         await using var session = sessions.OpenSession(reader.CharacterId.ToString("D"));
         var now = timeProvider.GetUtcNow();
-        if (await FindActiveAsync(session, reader, storyId, now, cancellationToken) is not { } story)
+        if (await ActiveNews.FindAsync(session, reader.NetworkId, storyId, now, cancellationToken) is not { } story)
         {
             return false;
         }
@@ -84,14 +76,6 @@ internal sealed class NewsFeedService(
         return true;
     }
 
-    private static async Task<NewsStoryDocument?> FindActiveAsync(IQuerySession session, NewsReader reader, Guid storyId,
-        DateTimeOffset now, CancellationToken cancellationToken) =>
-        await session.LoadAsync<NewsStoryDocument>(storyId, cancellationToken) is { } story &&
-        story.NetworkId == reader.NetworkId &&
-        NewsStoryTimes.IsActiveAt(story.StartsAtUtc, story.EndsAtUtc, NewsStoryTimes.ToStoredPrecision(now))
-            ? story
-            : null;
-
     private static async Task<IReadOnlyDictionary<Guid, long>> ReadVersionsAsync(IQuerySession session, Guid characterId,
         IReadOnlyCollection<NewsStoryDocument> stories, CancellationToken cancellationToken)
     {
@@ -104,16 +88,4 @@ internal sealed class NewsFeedService(
 
     private static bool IsRead(IReadOnlyDictionary<Guid, long> readVersions, NewsStoryDocument story) =>
         readVersions.TryGetValue(story.Id, out var readVersion) && readVersion >= story.Version;
-
-    private static int? NextChangeInSeconds(IReadOnlyCollection<NewsStoryDocument> active, NewsStoryDocument? nextToStart,
-        DateTimeOffset now)
-    {
-        List<DateTimeOffset> changes = [.. active.Select(story => story.EndsAtUtc)];
-        if (nextToStart is not null)
-        {
-            changes.Add(nextToStart.StartsAtUtc);
-        }
-
-        return changes.Count == 0 ? null : NewsFeedRules.SecondsUntil(changes.Min(), now);
-    }
 }

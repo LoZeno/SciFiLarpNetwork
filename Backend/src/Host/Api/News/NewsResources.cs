@@ -102,18 +102,22 @@ internal sealed class NewsResources(IApplicationText text, string pathBase, bool
                         Method = "PUT",
                         Type = JsonType,
                         Title = text.GetLocalizedText("api.editNewsStory"),
-                        Fields =
+                        Fields = [Field("version", "hidden", "skills.version", story.Version), .. ContentFields(story)]
+                    },
+                    .. story.Hack is null
+                        ? Array.Empty<SirenAction>()
+                        :
                         [
-                            new SirenField
+                            new SirenAction
                             {
-                                Name = "version",
-                                Type = "hidden",
-                                Value = SirenJson.ToElement(story.Version),
-                                Title = text.GetLocalizedText("skills.version")
-                            },
-                            .. ContentFields(story)
+                                Name = "restore-news-story",
+                                Href = $"{StoryPath(story.StoryId)}/restoration",
+                                Method = "POST",
+                                Type = JsonType,
+                                Title = text.GetLocalizedText("news.putTextBack"),
+                                Fields = [Field("version", "hidden", "skills.version", story.Version)]
+                            }
                         ]
-                    }
                 ]
                 : null
         };

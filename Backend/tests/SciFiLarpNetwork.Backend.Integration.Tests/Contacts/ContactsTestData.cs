@@ -54,11 +54,14 @@ internal sealed class ContactsTestData(AdministratorAuthenticationFactory factor
         character with { Cookies = await SignInAsync(character.CardCode!, "Spare terminal") };
 
     /// <summary>The same character signed in on a device of another network, which is made and given to it.</summary>
-    public async Task<SignedInCharacter> SignedInElsewhereAsync(SignedInCharacter character, string networkCode)
+    public async Task<SignedInCharacter> SignedInElsewhereAsync(SignedInCharacter character, string networkCode) =>
+        await SignedInOnAsync(character, await data.NetworkAsync(networkCode));
+
+    /// <summary>The same character signed in on a new device of the network, which is given to it.</summary>
+    public async Task<SignedInCharacter> SignedInOnAsync(SignedInCharacter character, Guid otherNetworkId)
     {
-        var otherNetworkId = await data.NetworkAsync(networkCode);
         await data.ChangeAsync(character.Summary, definition => definition with { NetworkIds = [otherNetworkId] });
-        return character with { Cookies = await SignInAsync(character.CardCode!, $"Terminal of {networkCode}", otherNetworkId) };
+        return character with { Cookies = await SignInAsync(character.CardCode!, $"Terminal {otherNetworkId:N}", otherNetworkId) };
     }
 
     public Task<CharacterSummary> ChangeInboxAsync(SignedInCharacter character, string name, bool isOpen) =>
