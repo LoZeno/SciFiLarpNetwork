@@ -47,6 +47,8 @@ export interface NodePlace {
   readonly pageNumber: number;
   /** The story that is read; `null` for the lists, and while a node is open. */
   readonly storyId: string | null;
+  /** The hacker is planting a story (SPEC-56); never while a story is read or a node is open. */
+  readonly isPlanting: boolean;
   /** The open node; `null` for the list. */
   readonly nodeId: string | null;
   /** Which messages of an open inbox are shown. */
@@ -69,6 +71,7 @@ export function readNodePlace(search: URLSearchParams): NodePlace {
     search: search.get('search') ?? '',
     pageNumber: pageIn(search, 'page'),
     storyId: search.has('node') ? null : search.get('story'),
+    isPlanting: search.has('plant') && !search.has('node') && !search.has('story'),
     nodeId: search.get('node'),
     view: search.get('view') === 'sent' ? 'sent' : 'inbox',
     messagePage: pageIn(search, 'messages'),
@@ -83,6 +86,7 @@ export function placeAtNode({ search, pageNumber }: NodePlace, nodeId: string | 
     search,
     pageNumber,
     storyId: null,
+    isPlanting: false,
     nodeId,
     view: 'inbox',
     messagePage: 1,
@@ -93,7 +97,8 @@ export function placeAtNode({ search, pageNumber }: NodePlace, nodeId: string | 
 
 /** The address, after the page's own path, of a place among the news and the nodes. */
 export function nodeSearch(place: NodePlace): string {
-  const { search, pageNumber, storyId, nodeId, view, messagePage, messageId, fileId } = place;
+  const { search, pageNumber, storyId, isPlanting, nodeId, view, messagePage, messageId, fileId } =
+    place;
   const parameters = new URLSearchParams(listParameters(search, pageNumber));
   if (nodeId !== null) {
     parameters.set('node', nodeId);
@@ -112,6 +117,9 @@ export function nodeSearch(place: NodePlace): string {
   }
   if (storyId !== null) {
     parameters.set('story', storyId);
+  }
+  if (isPlanting) {
+    parameters.set('plant', '1');
   }
   return `?${parameters.toString()}`;
 }

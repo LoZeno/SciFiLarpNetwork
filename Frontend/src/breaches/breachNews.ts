@@ -1,6 +1,11 @@
 import { ApiError, type ApiClient } from '../api/client';
 import type { ClientRequests, RecordCommand } from '../api/clientRequests';
-import { mediaContentRelation, type SirenAction, type SirenEntity } from '../api/siren';
+import {
+  breachPlantingRelation,
+  mediaContentRelation,
+  type SirenAction,
+  type SirenEntity,
+} from '../api/siren';
 import { readContentBlocks, type ContentBlock } from '../content/contentBlocks';
 import { linkHref } from '../device/deviceApi';
 import { findAction } from '../networks/characterSession';
@@ -20,6 +25,8 @@ export interface BreachNews {
   readonly headlines: readonly BreachHeadline[];
   /** Seconds, counted by the server, until a story starts or ends; `null` when none is coming. */
   readonly nextChangeInSeconds: number | null;
+  /** Where a story can be planted; `null` when this hacker may not plant one (SPEC-56). */
+  readonly plantingHref: string | null;
 }
 
 /** What the hacker can do with a story they have opened with a challenge. */
@@ -58,6 +65,7 @@ export async function loadBreachNews(client: ApiClient, href: string): Promise<B
   return {
     headlines: (entity.entities ?? []).map(readHeadline),
     nextChangeInSeconds: typeof nextChangeInSeconds === 'number' ? nextChangeInSeconds : null,
+    plantingHref: linkHref(entity, breachPlantingRelation),
   };
 }
 
@@ -133,7 +141,7 @@ function readHeadline(entity: SirenEntity): BreachHeadline {
   };
 }
 
-function readVersion(entity: SirenEntity): StoryVersion {
+export function readVersion(entity: SirenEntity): StoryVersion {
   const { storyId, version } = entity.properties ?? {};
   if (typeof storyId !== 'string' || typeof version !== 'number') {
     throw unreadable();

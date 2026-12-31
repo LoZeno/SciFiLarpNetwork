@@ -1,9 +1,15 @@
-import { breachNewsRelation, breachRelation, mediaContentRelation } from '../../src/api/siren';
+import {
+  breachNewsRelation,
+  breachPlantingRelation,
+  breachRelation,
+  mediaContentRelation,
+} from '../../src/api/siren';
 import { fakeBody } from './fakeStorage';
 import { breachPath, errorResponse, sirenResponse } from './sirenResources';
 
 export const breachNewsPath = `${breachPath}/news`;
 
+const plantingPath = `${breachNewsPath}/planting`;
 const mediaContentPath = '/api/v1/device/media/{mediaId}/content';
 
 export interface FakeBreachStory {
@@ -21,6 +27,15 @@ export interface FakeBreachStory {
   readonly endsInSeconds?: number;
 }
 
+/** Planting a story there (SPEC-56). */
+export interface FakePlanting {
+  /** The network, which is what the challenge is on. */
+  readonly networkId: string;
+  readonly level: number;
+  /** The hacker has won the challenge before the page was loaded. */
+  readonly isOpen?: boolean;
+}
+
 interface StoredStory extends FakeBreachStory {
   readonly version: number;
 }
@@ -29,6 +44,13 @@ interface ChangeBody {
   readonly requestId: string;
   readonly version: number;
   readonly title: string;
+  readonly body: string;
+}
+
+interface PlantBody {
+  readonly requestId: string;
+  readonly title: string;
+  readonly byline: string;
   readonly body: string;
 }
 
@@ -43,11 +65,16 @@ export class FakeBreachNews {
     { readonly storyId: string; readonly version: number }
   >();
 
+  private mayPlant: boolean;
+
   constructor(
     stories: readonly FakeBreachStory[],
     private readonly showsLevels: boolean,
     private readonly now: () => number,
+    /** Absent when the hacker's level is too low. */
+    private readonly planting?: FakePlanting,
   ) {
+    this.mayPlant = planting?.isOpen === true;
     this.startedAt = now();
     this.stories = stories.map((story) => ({ ...story, version: 1 }));
     this.openIds = new Set(
@@ -55,9 +82,10 @@ export class FakeBreachNews {
     );
   }
 
-  /** A challenge on a story was won. */
-  hack(storyId: string): void {
-    this.openIds.add(storyId);
+  /** A challenge on a story, or on the news service of the network, was won. */
+  hack(targetId: string): void {
+    this.openIds.add(targetId);
+    this.mayPlant ||= targetId === this.planting?.networkId;
   }
 
   /** A game master raises its difficulty above what the hacker has beaten. */
@@ -78,11 +106,10 @@ export class FakeBreachNews {
       return sirenResponse(this.list());
     }
     if (route === '/closed-requests') {
-      const known = this.saved.get((body as ChangeBody).requestId);
-      return sirenResponse({
-        class: ['closed-request'],
-        properties: { succeeded: known !== undefined, ...known },
-      });
+      return this.close(body as ChangeBody);
+    }
+    if (route.startsWith('/planting')) {
+      return this.answerPlanting(route.slice('/planting'.length), body);
     }
     const [, storyId = '', command = ''] = /^\/([^/]+)(?:\/(.+))?$/.exec(route) ?? [];
     const story = this.active().find((active) => active.storyId === decodeURIComponent(storyId));
@@ -101,6 +128,87 @@ export class FakeBreachNews {
           class: ['content-preview'],
           properties: { blocks: fakeBody((body as ChangeBody).body) },
         });
+  }
+
+  private close({ requestId }: { readonly requestId: string }): Response {
+    const known = this.saved.get(requestId);
+    return sirenResponse({
+      class: ['closed-request'],
+      properties: { succeeded: known !== undefined, ...known },
+    });
+  }
+
+  private answerPlanting(command: string, body: unknown): Response {
+    if (this.planting === undefined) {
+      return errorResponse(403, 'errors.plantingNotAllowed');
+    }
+    switch (command) {
+      case '':
+        return sirenResponse(this.plantingEntity(this.planting));
+      case '/closed-requests':
+        return this.close(body as PlantBody);
+      case '/body-preview':
+        return sirenResponse({
+          class: ['content-preview'],
+          properties: { blocks: fakeBody((body as PlantBody).body) },
+        });
+      default:
+        return this.plant(body as PlantBody);
+    }
+  }
+
+  /** One won challenge plants one story, and the same request id plants once. */
+  private plant({ requestId, title, byline, body }: PlantBody): Response {
+    if (!this.saved.has(requestId)) {
+      if (!this.mayPlant) {
+        return errorResponse(403, 'errors.plantingLocked');
+      }
+      if (title.trim() === '') {
+        return errorResponse(400, 'errors.invalidNewsTitle');
+      }
+      if (byline.trim() === '') {
+        return errorResponse(400, 'errors.invalidByline');
+      }
+      const storyId = `planted-${this.saved.size + 1}`;
+      this.stories = [
+        { storyId, title, body, displayAuthor: byline, level: 1, version: 1 },
+        ...this.stories,
+      ];
+      this.mayPlant = false;
+      this.saved.set(requestId, { storyId, version: 1 });
+    }
+    return sirenResponse({
+      class: ['saved-breach-story'],
+      properties: { ...this.saved.get(requestId) },
+      links: [{ rel: ['self'], href: hrefOf(this.saved.get(requestId)!.storyId) }],
+    });
+  }
+
+  private plantingEntity({ networkId, level }: FakePlanting) {
+    return {
+      class: ['breach-planting'],
+      properties: {
+        targetId: networkId,
+        isLocked: !this.mayPlant,
+        ...(!this.mayPlant && this.showsLevels ? { level } : {}),
+        maximumTitleLength: 200,
+        maximumBodyLength: 20_000,
+        maximumBylineLength: 64,
+      },
+      links: [
+        { rel: ['self'], href: plantingPath },
+        { rel: [breachNewsRelation], href: breachNewsPath },
+      ],
+      ...(this.mayPlant
+        ? {
+            actions: [
+              post('plant-story', `${plantingPath}/stories`),
+              post('preview-body', `${plantingPath}/body-preview`),
+              post('close-request', `${plantingPath}/closed-requests`),
+            ],
+          }
+        : {}),
+    };
   }
 
   private change(
@@ -147,6 +255,9 @@ export class FakeBreachNews {
       links: [
         { rel: ['self'], href: breachNewsPath },
         { rel: [breachRelation], href: breachPath },
+        ...(this.planting === undefined
+          ? []
+          : [{ rel: [breachPlantingRelation], href: plantingPath }]),
       ],
     };
   }

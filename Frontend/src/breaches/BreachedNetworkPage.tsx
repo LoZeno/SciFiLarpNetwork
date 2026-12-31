@@ -1,17 +1,22 @@
 import { useState, type ReactNode } from 'react';
 import { useDeviceApiClient } from '../device/useDeviceApiClient';
 import { LoadingLine } from '../hud/Crt';
+import { HudButton } from '../hud/HudButton';
+import { SuccessNotice } from '../hud/SuccessNotice';
+import { useLocale } from '../i18n/LocaleProvider';
 import { LoadFailure } from '../networks/PlayerShell';
 import { HeadlineListPanel } from '../news/HeadlineListPanel';
 import { loadBreach, type Breach } from './breach';
 import { nodeSearch, type GoToNodePlace, type NodePlace } from './breachNode';
 import { BreachNodes } from './BreachNodes';
+import { BreachPlantingView } from './BreachPlantingView';
 import { BreachStoryView } from './BreachStoryView';
 import { DatapadForCopies } from './DatapadForCopies';
 import type { NodeHacking } from './NodeChallenge';
 import { OpenBreachNode } from './OpenBreachNode';
 import { useBreachLoad } from './useBreachLoad';
 import { useBreachNews } from './useBreachNews';
+import { useShowsPlanted } from './useShowsPlanted';
 
 /** What a place of the breached network works with. */
 export interface BreachedPlaceProps {
@@ -24,7 +29,7 @@ export type BreachedPlaces = (props: BreachedPlaceProps) => ReactNode;
 
 /**
  * What a hacker finds inside a breached network (SPEC-68), or one story of its news (WEBFORM-14), or
- * one inbox or Storage they have opened there (WEBFORM-16).
+ * the place where they plant one (SPEC-56), or one inbox or Storage they have opened there (WEBFORM-16).
  */
 export function BreachedNetworkPage({
   breachHref,
@@ -65,11 +70,27 @@ export function BreachedNetworkPage({
       />
     );
   }
+  if (nodePlace.isPlanting) {
+    return (
+      <BreachPlantingView
+        newsHref={breach.newsHref}
+        place={nodePlace}
+        onPlace={onNodePlace}
+        hacking={hacking}
+        {...place}
+      />
+    );
+  }
   return (
     <div className="hud-stack">
       {nodePlace.nodeId === null ? (
         <>
-          <News href={breach.newsHref} place={nodePlace} isLostAccess={place.isLostAccess} />
+          <News
+            href={breach.newsHref}
+            place={nodePlace}
+            onPlace={onNodePlace}
+            isLostAccess={place.isLostAccess}
+          />
           <BreachNodes
             href={breach.nodesHref}
             place={nodePlace}
@@ -99,13 +120,17 @@ export function BreachedNetworkPage({
 function News({
   href,
   place,
+  onPlace,
   isLostAccess,
 }: {
   readonly href: string;
   readonly place: NodePlace;
+  readonly onPlace: GoToNodePlace;
   readonly isLostAccess: (code: string) => boolean;
 }) {
+  const { t } = useLocale();
   const { news, failure, readAgain } = useBreachNews(href, isLostAccess);
+  const [showsPlanted, setShowsPlanted] = useShowsPlanted();
   return (
     <HeadlineListPanel
       feed={news}
@@ -113,6 +138,19 @@ function News({
       onRetry={readAgain}
       className="network-panel"
       searchOf={(storyId) => nodeSearch({ ...place, storyId })}
-    />
+    >
+      {showsPlanted && (
+        <SuccessNotice onClose={() => setShowsPlanted(false)}>
+          <p>{t('breach.storyPlanted')}</p>
+        </SuccessNotice>
+      )}
+      {news !== null && news.plantingHref !== null && (
+        <div className="form-buttons">
+          <HudButton onClick={() => onPlace({ ...place, isPlanting: true })}>
+            {t('breach.plantStory')}
+          </HudButton>
+        </div>
+      )}
+    </HeadlineListPanel>
   );
 }

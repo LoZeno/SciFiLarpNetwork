@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { LoadingLine } from '../hud/Crt';
 import { TitledPanel } from '../hud/TitledPanel';
@@ -20,6 +21,7 @@ export function HeadlineListPanel({
   onRetry,
   className = 'mailbox-panel list-panel',
   searchOf = storySearch,
+  children,
 }: {
   readonly feed: { readonly headlines: readonly ListedHeadline[] } | null;
   readonly failure: string | null;
@@ -27,6 +29,8 @@ export function HeadlineListPanel({
   readonly className?: string;
   /** The address, after the page's own path, that opens a story. */
   readonly searchOf?: (storyId: string) => string;
+  /** What the page offers below the headlines. */
+  readonly children?: ReactNode;
 }) {
   const { t } = useLocale();
   return (
@@ -43,6 +47,7 @@ export function HeadlineListPanel({
           ))}
         </ul>
       )}
+      {children}
     </TitledPanel>
   );
 }
