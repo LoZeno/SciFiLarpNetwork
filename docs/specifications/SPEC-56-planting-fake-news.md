@@ -57,6 +57,19 @@ In the **Hacking** section of the Game settings:
 
 - A planted story is one of the things tracking can find (SPEC-70), as its headline and “planted”. A defender can learn that way that a story is fake, as a reward. It names no hacker.
 
+## Decided when it was built
+
+- The minimum level is checked when the challenge starts and when it is won, not when the story is saved. A challenge that was won stays good for its one story until the breach ends, also when a game master raises the minimum meanwhile.
+- The network's level, the bonus and the life are read when the story is saved. So the story can get another difficulty than the challenge had, when a game master changes them in between. The mark in Management keeps the difficulty of the challenge.
+- A story starts on the whole minute it is planted in, as every story of a game master does. Seconds in its start would tell players that it was planted.
+- A second story in the same breach needs another challenge, also after a game master ended the first one.
+- **Plant a story** stays in the news while the last story is still online. The refusal comes when the challenge starts.
+- Every other hacker needs the usual challenge to change a planted story, and so does the one who planted it.
+- The Management list and details name the byline first and the real author after it, in brackets. **End now** (Italian: **Termina ora**) asks first.
+- A game master's edit of a planted story must send its byline, and one of any other story must send none.
+- Ending a story early is not in the Hacking log, which holds what hackers do.
+- When the answer to a planting was lost and the hacker changes the text before trying again, the first text stays online if it had been saved. No second story is planted.
+
 ## Acceptance criteria
 
 - A level 2 hacker is refused and a level 3 one is not, with the default settings. A boost plug from the same breach does not help to reach the minimum.

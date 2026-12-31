@@ -66,6 +66,16 @@ public sealed class NewsController(INewsStoryService stories, IApplicationText t
         Ok(Resources.Story(NewsErrors.Unwrap(
             await stories.RestoreStoryAsync(storyId, request.Version, cancellationToken))));
 
+    /// <summary><b>End now</b>: takes a planted story offline before its life is over (SPEC-56).</summary>
+    [Authorize(Policy = AdministratorAuthorizationPolicies.Write)]
+    [HttpPost("{storyId:guid}/end")]
+    public async Task<ActionResult<SirenEntity<NewsStoryDetails>>> EndPlantedStory(
+        Guid storyId,
+        [FromBody] PlantedStoryEndRequest request,
+        CancellationToken cancellationToken) =>
+        Ok(Resources.Story(NewsErrors.Unwrap(
+            await stories.EndPlantedStoryAsync(storyId, request.Version, cancellationToken))));
+
     private NewsResources Resources =>
         new(text, Request.PathBase, User.IsInRole(AdministratorRoles.Administrator));
 }

@@ -11,6 +11,9 @@ public enum NewsOutcome
     InvalidTitle,
     InvalidBody,
 
+    /// <summary>The byline is missing or invalid on a planted story, or given to any other story.</summary>
+    InvalidByline,
+
     /// <summary>The end is not after the start.</summary>
     InvalidTimes,
 

@@ -90,11 +90,11 @@ public sealed class ChallengeTargets
                 : real.FindAsync(session, actor, targetId, cancellationToken);
 
         public async Task OpenAsync(IDocumentSession session, ChallengeActor actor, Guid targetId, ChallengeTargetState state,
-            Guid? challengeId, CancellationToken cancellationToken)
+            WonChallenge? won, CancellationToken cancellationToken)
         {
             if (!targets.made.ContainsKey(targetId))
             {
-                await real.OpenAsync(session, actor, targetId, state, challengeId, cancellationToken);
+                await real.OpenAsync(session, actor, targetId, state, won, cancellationToken);
                 return;
             }
 

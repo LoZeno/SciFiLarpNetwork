@@ -34,6 +34,12 @@ public enum ChallengeRefusal
     /// <summary>Tracking has nothing left to find, at the start of a challenge or when it was won.</summary>
     NothingToTrack,
 
+    /// <summary>The hacker's level is below the minimum planting level (SPEC-56).</summary>
+    PlantingNotAllowed,
+
+    /// <summary>The hacker's last planted story is still online on the network.</summary>
+    PlantedStoryLive,
+
     /// <summary>The challenge is not the latest one of this character in this session.</summary>
     ChallengeNotFound,
 

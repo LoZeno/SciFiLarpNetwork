@@ -22,7 +22,7 @@ public sealed class HackingSettingsSectionTests
         "Cooldown per difficulty level (seconds, 0 turns it off): 120", "Encryption per level (seconds): 30",
         "Cost of a group (%): 50", "Limit the encryption time: On", "Longest encryption time (minutes): 15",
         "Smallest count of a whole: 10", "Alert interval (minutes): 3", "Alert chance per level (%, 0 turns alerts off): 10",
-        "Show levels to hackers: Off"
+        "Minimum planting level: 3", "Planting bonus: 2", "Life of a planted story (hours): 4", "Show levels to hackers: Off"
     })]
     [InlineData("it", new[]
     {
@@ -32,7 +32,8 @@ public sealed class HackingSettingsSectionTests
         "Cifratura per livello (secondi): 30", "Costo di un gruppo (%): 50", "Limita il tempo di cifratura: Attivo",
         "Tempo massimo di cifratura (minuti): 15", "Conteggio minimo di un insieme: 10",
         "Intervallo degli avvisi (minuti): 3", "Probabilità di avviso per livello (%, 0 disattiva gli avvisi): 10",
-        "Mostra i livelli agli hacker: Disattivo"
+        "Livello minimo per notizie false: 3", "Bonus di difficoltà per notizie false: 2",
+        "Durata di una notizia falsa (ore): 4", "Mostra i livelli agli hacker: Disattivo"
     })]
     public async Task SectionShowsEverySettingWithItsDefault(string locale, string[] settings)
     {
@@ -66,6 +67,9 @@ public sealed class HackingSettingsSectionTests
     [InlineData("en", "encryptionGroupPercent", "100", "Use a whole number from 1 to 99.")]
     [InlineData("en", "alertIntervalMinutes", "0", "Use a whole number from 1 to 60.")]
     [InlineData("it", "alertChancePerLevel", "101", "Usa un numero intero da 0 a 100.")]
+    [InlineData("en", "minimumPlantingLevel", "0", "Use a whole number from 1 to 20.")]
+    [InlineData("it", "plantingBonus", "11", "Usa un numero intero da 0 a 10.")]
+    [InlineData("en", "plantedStoryHours", "73", "Use a whole number from 1 to 72.")]
     [InlineData("en", "longestEncryptionMinutes", "241", "Use a whole number from 1 to 240.")]
     [InlineData("en", "encryptionMinimumItems", "0", "Use a whole number from 1 to 200.")]
     [InlineData("en", KeystrokeCap, "0", "Use a whole number from 1 to 20.")]

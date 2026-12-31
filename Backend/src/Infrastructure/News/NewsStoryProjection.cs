@@ -17,6 +17,8 @@ public partial class NewsStoryProjection : SingleStreamProjection<NewsStoryDocum
         IncludeType<NewsStoryEdited>();
         IncludeType<NewsStoryHacked>();
         IncludeType<NewsStoryRestored>();
+        IncludeType<NewsStoryPlanted>();
+        IncludeType<PlantedStoryEnded>();
     }
 
     public override NewsStoryDocument? Evolve(NewsStoryDocument? snapshot, Guid id, IEvent e) =>
@@ -34,10 +36,34 @@ public partial class NewsStoryProjection : SingleStreamProjection<NewsStoryDocum
                 [.. created.MediaIds],
                 created.OccurredAtUtc,
                 e.UserName),
+            NewsStoryPlanted planted => new NewsStoryDocument(
+                planted.StoryId,
+                planted.NetworkId,
+                planted.CharacterId,
+                planted.Title,
+                planted.Body,
+                planted.StartsAtUtc,
+                planted.EndsAtUtc,
+                planted.HackingDifficulty,
+                MediaIds: [],
+                planted.OccurredAtUtc,
+                e.UserName)
+            {
+                Byline = planted.Byline,
+                Planting = new PlantedNews(planted.CharacterId, planted.OccurredAtUtc, planted.ChallengeDifficulty,
+                    planted.HackerLevel)
+            },
+            PlantedStoryEnded ended when snapshot is not null => snapshot with
+            {
+                EndsAtUtc = ended.EndsAtUtc,
+                SavedAtUtc = ended.OccurredAtUtc,
+                SavedBy = e.UserName
+            },
             NewsStoryEdited edited when snapshot is not null => snapshot with
             {
                 NetworkId = edited.NetworkId,
                 AuthorId = edited.AuthorId,
+                Byline = edited.Byline,
                 Title = edited.Title,
                 Body = edited.Body,
                 StartsAtUtc = edited.StartsAtUtc,

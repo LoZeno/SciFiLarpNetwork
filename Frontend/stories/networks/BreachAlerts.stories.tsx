@@ -76,7 +76,7 @@ const findings: Readonly<Record<string, Partial<BreachFinding>>> = {
     actions: [{ action: 'changed', lastAtUtc: '2026-06-01T10:25:00Z' }],
   },
   plantedStory: {
-    target: 'plantedStory',
+    target: 'newsStory',
     nodeLabel: null,
     name: 'The harbour is closed',
     actions: [{ action: 'planted', lastAtUtc: '2026-06-01T10:25:00Z' }],

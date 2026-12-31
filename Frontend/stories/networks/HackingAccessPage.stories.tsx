@@ -14,7 +14,7 @@ import type {
 } from '../fakeApi/FakeApiScenario';
 import { fakeHitKey } from '../fakeApi/fakeHackingChallenges';
 import type { FakeBreachNode } from '../fakeApi/fakeBreaches';
-import type { FakeBreachStory } from '../fakeApi/fakeBreachNews';
+import type { FakeBreachStory, FakePlanting } from '../fakeApi/fakeBreachNews';
 import { isAccessWaiting } from '../fakeApi/fakePendingAccess';
 import { BreachTestPlace } from '../support/BreachTestPlace';
 import { expectText, press } from '../support/identifyCardStory';
@@ -442,6 +442,78 @@ export const LeavingUnsavedNewsStory: Story = {
     await userEvent.type(await openEditor(context), '!');
     await press(context, 'breach.leave');
     await expectText(context, 'unsaved.question');
+  },
+};
+
+const planting: FakePlanting = { networkId: enemyNet.code, level: 5 };
+const wonPlanting: FakePlanting = { ...planting, isOpen: true };
+
+function atPlanting(breaches: FakeBreachesScenario = {}) {
+  return atNews('?plant=1', { planting, ...breaches });
+}
+
+async function plantStory(context: StoryContext) {
+  await typeInto(context, 'news.title', 'Dock 9 is closed');
+  await typeInto(context, 'news.byline', 'Port Authority');
+  await press(context, 'breach.plantStory');
+}
+
+export const NewsWithPlanting: Story = {
+  parameters: atNews('', { planting }),
+  play: (context) => expectText(context, 'breach.plantStory'),
+};
+
+export const PlantingProtected: Story = {
+  parameters: atPlanting(),
+  play: (context) => expectText(context, 'breach.plantingProtected'),
+};
+
+export const PlantingWithLevel: Story = {
+  parameters: atPlanting({ showsLevels: true }),
+  play: async (context) => {
+    const mark = storyText(context, 'encryption.lockLevel').replace('{0}', '5');
+    await expect(await page(context).findByText(mark)).toBeVisible();
+  },
+};
+
+export const PlantingChallenge: Story = {
+  parameters: atPlanting(),
+  play: async (context) => {
+    await press(context, 'hacking.startChallenge');
+    await expectText(context, 'hacking.startNow');
+  },
+};
+
+export const PlantingNotAllowed: Story = {
+  parameters: atNews('?plant=1'),
+  play: (context) => expectText(context, 'errors.plantingNotAllowed'),
+};
+
+export const PlantingStory: Story = {
+  parameters: atPlanting({ planting: wonPlanting }),
+  play: (context) => expectText(context, 'news.bylineHint'),
+};
+
+export const StoryPlanted: Story = {
+  parameters: atPlanting({ planting: wonPlanting }),
+  play: async (context) => {
+    await plantStory(context);
+    await waitFor(() =>
+      expect(page(context).getByText(storyText(context, 'breach.storyPlanted'))).toBeVisible(),
+    );
+  },
+};
+
+export const PlantingRefused: Story = {
+  parameters: atPlanting({
+    planting: wonPlanting,
+    interruptions: {
+      'POST /breach/news/planting/stories': { status: 409, code: 'errors.plantedStoryLive' },
+    },
+  }),
+  play: async (context) => {
+    await plantStory(context);
+    await expectText(context, 'errors.plantedStoryLive');
   },
 };
 

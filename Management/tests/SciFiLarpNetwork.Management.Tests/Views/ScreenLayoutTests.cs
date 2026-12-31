@@ -293,7 +293,7 @@ public sealed class ScreenLayoutTests
             .ToArray();
 
         window.Close();
-        Assert.Equal(Enumerable.Repeat(canWrite, 30), inputs);
+        Assert.Equal(Enumerable.Repeat(canWrite, 33), inputs);
     });
 
     private static IEnumerable<string> MisalignedHeadings(Control view, string headingsName, string listName)
@@ -511,6 +511,11 @@ public sealed class ScreenLayoutTests
         ]);
         var start = DateTimeOffset.UtcNow.AddDays(-30);
         api.AddStory($"Fleet {new string('t', 120)}", FakeNewsApi.CoreId, start, start.AddYears(5), body);
+        api.Stories[0] = api.Stories[0] with
+        {
+            Byline = "Port Authority of the outer ring",
+            Planting = new FakePlanting(FakeNewsApi.OdoId, start, 7, 5)
+        };
         foreach (var number in Enumerable.Range(1, 30))
         {
             api.AddStory($"Story {number}", FakeNewsApi.CoreId, start.AddMinutes(number), start.AddYears(5));

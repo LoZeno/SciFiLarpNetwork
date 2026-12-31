@@ -14,4 +14,7 @@ public sealed record HackingSettingsLimits(
     NumberLimits LongestEncryptionMinutes,
     NumberLimits EncryptionMinimumItems,
     NumberLimits AlertIntervalMinutes,
-    NumberLimits AlertChancePerLevel);
+    NumberLimits AlertChancePerLevel,
+    NumberLimits MinimumPlantingLevel,
+    NumberLimits PlantingBonus,
+    NumberLimits PlantedStoryHours);

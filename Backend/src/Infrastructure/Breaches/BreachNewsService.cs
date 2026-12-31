@@ -26,13 +26,11 @@ namespace SciFiLarpNetwork.Backend.Infrastructure.Breaches;
 internal sealed class BreachNewsService(
     AttributedSessionFactory sessions,
     IContentBlockService contentBlocks,
-    ClientRequestStore requests,
+    BreachStoryRequests requests,
     MediaReferences mediaReferences,
     TimeProvider timeProvider) : IBreachNewsService
 {
     private const string Action = "breach/change-story";
-
-    private const int Attempts = 5;
 
     private static readonly ContentBodyOutcomes<BreachStoryOutcome> BodyOutcomes = new(
         ExternalImage: BreachStoryOutcome.MediaNotAllowed,
@@ -85,35 +83,13 @@ internal sealed class BreachNewsService(
         }
 
         var request = ClientRequest.Create(breach.CharacterId, Action, requestId, new { breach.BreachId, storyId, change });
-        try
-        {
-            for (var attempt = 0; attempt < Attempts; attempt++)
-            {
-                if (await TryChangeAsync(breach, storyId, request, change, cancellationToken) is { } answer)
-                {
-                    return answer;
-                }
-            }
-        }
-        catch (Exception exception) when (exception.IsLockTimeout())
-        {
-            // Nothing was written, and another wait could outlast the web client's, so the hacker saves again instead.
-        }
-
-        return new(BreachStoryOutcome.ConcurrentChange);
+        return await BreachStoryRequests.RepeatedAsync(
+            () => TryChangeAsync(breach, storyId, request, change, cancellationToken));
     }
 
-    public async Task<BreachStoryResult<ClosedBreachStoryRequest>> CloseRequestAsync(OpenBreach breach, Guid requestId,
-        CancellationToken cancellationToken = default)
-    {
-        if (requestId == Guid.Empty)
-        {
-            return new(BreachStoryOutcome.InvalidRequestId);
-        }
-
-        var first = await requests.CloseAsync(breach.CharacterId, Action, requestId, cancellationToken);
-        return new(BreachStoryOutcome.Succeeded, new ClosedBreachStoryRequest(first is null ? null : ToSaved(first)));
-    }
+    public Task<BreachStoryResult<ClosedBreachStoryRequest>> CloseRequestAsync(OpenBreach breach, Guid requestId,
+        CancellationToken cancellationToken = default) =>
+        requests.CloseAsync(breach, Action, requestId, cancellationToken);
 
     public async Task<BreachStoryResult<IReadOnlyList<ContentBlock>>> PreviewBodyAsync(OpenBreach breach, Guid storyId,
         string? body, CancellationToken cancellationToken = default)
@@ -135,7 +111,7 @@ internal sealed class BreachNewsService(
         ClientRequest request, BreachStoryChange change, CancellationToken cancellationToken)
     {
         await using var session = sessions.OpenSession(breach.CharacterId.ToString("D"));
-        if (await KnownAsync(session, request, cancellationToken) is { } known)
+        if (await BreachStoryRequests.FindAnswerAsync(session, request, cancellationToken) is { } known)
         {
             return known;
         }
@@ -157,7 +133,8 @@ internal sealed class BreachNewsService(
         if (story!.Version != change.ExpectedVersion)
         {
             // Another copy of this request may have made that change after its id was looked up.
-            return await KnownAsync(session, request, cancellationToken) ?? new(BreachStoryOutcome.ChangedSinceRead);
+            return await BreachStoryRequests.FindAnswerAsync(session, request, cancellationToken)
+                   ?? new(BreachStoryOutcome.ChangedSinceRead);
         }
 
         var (invalid, embeds) = NewsTexts.IsValidTitle(change.Title)
@@ -181,9 +158,8 @@ internal sealed class BreachNewsService(
             AppendChange(breachStream, storyStream, title, change.Body!, embeds);
         }
 
-        var saved = new SavedClientRequest(storyId, isChanged ? story.Version + 1 : story.Version);
-        requests.SaveResult(session, request, saved);
-        return await session.TrySaveFirstAsync(cancellationToken) ? new(BreachStoryOutcome.Succeeded, ToSaved(saved)) : null;
+        return await requests.TrySaveAsync(session, request,
+            new SavedClientRequest(storyId, isChanged ? story.Version + 1 : story.Version), cancellationToken);
     }
 
     private void AppendChange(IEventStream<BreachDocument> breachStream, IEventStream<NewsStoryDocument> storyStream,
@@ -221,20 +197,6 @@ internal sealed class BreachNewsService(
         return (BodyOutcomes.Map(check.Problem), check.Embeds);
     }
 
-    /// <returns><see langword="null"/> for a request the server has not seen.</returns>
-    private static async Task<BreachStoryResult<SavedBreachStory>?> KnownAsync(IQuerySession session, ClientRequest request,
-        CancellationToken cancellationToken)
-    {
-        var (match, first) = await ClientRequestStore.FindAsync(session, request, cancellationToken);
-        return match switch
-        {
-            ClientRequestMatch.New => null,
-            ClientRequestMatch.Repeated when first is not null => new(BreachStoryOutcome.Succeeded, ToSaved(first)),
-            ClientRequestMatch.Cancelled => new(BreachStoryOutcome.RequestCancelled),
-            _ => new(BreachStoryOutcome.RequestIdInUse)
-        };
-    }
-
     private static async Task<IReadOnlyList<BreachStory>> DescribeAsync(IQuerySession session, BreachDocument open,
         IReadOnlyCollection<NewsStoryDocument> stories, DateTimeOffset now, CancellationToken cancellationToken) =>
     [
@@ -242,6 +204,4 @@ internal sealed class BreachNewsService(
             new BreachStory(story.Id, story.Title, summary.DisplayAuthor, story.StartsAtUtc, !open.CanChange(story),
                 story.HackingDifficulty, story.Version))
     ];
-
-    private static SavedBreachStory ToSaved(SavedClientRequest result) => new(result.RecordId, result.RecordVersion);
 }

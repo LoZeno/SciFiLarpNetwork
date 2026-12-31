@@ -1,0 +1,7 @@
+namespace SciFiLarpNetwork.Backend.Application.News;
+
+/// <summary>How a hacker planted a story (SPEC-56). For game masters only.</summary>
+/// <param name="Hacker">The real author.</param>
+/// <param name="Difficulty">What the won challenge was worth.</param>
+/// <param name="HackerLevel">The hacker's hacking level when the challenge was won.</param>
+public sealed record NewsStoryPlanting(NewsCharacter Hacker, DateTimeOffset PlantedAtUtc, int Difficulty, int HackerLevel);

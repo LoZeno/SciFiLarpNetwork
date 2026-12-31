@@ -65,6 +65,9 @@ internal sealed class FakeGameSettingsApi : IManagementApiClient
             ["encryptionMinimumItems"] = 10,
             ["alertIntervalMinutes"] = 3,
             ["alertChancePerLevel"] = 10,
+            ["minimumPlantingLevel"] = 3,
+            ["plantingBonus"] = 2,
+            ["plantedStoryHours"] = 4,
             ["showLevelsToHackers"] = false
         },
         new JsonObject
@@ -81,7 +84,10 @@ internal sealed class FakeGameSettingsApi : IManagementApiClient
             ["longestEncryptionMinutes"] = Limits(1, 240),
             ["encryptionMinimumItems"] = Limits(1, 200),
             ["alertIntervalMinutes"] = Limits(1, 60),
-            ["alertChancePerLevel"] = Limits(0, 100)
+            ["alertChancePerLevel"] = Limits(0, 100),
+            ["minimumPlantingLevel"] = Limits(1, 20),
+            ["plantingBonus"] = Limits(0, 10),
+            ["plantedStoryHours"] = Limits(1, 72)
         });
 
     /// <summary>Holds back the answer to every preview asked for while it is set.</summary>

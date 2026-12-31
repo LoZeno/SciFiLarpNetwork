@@ -1,11 +1,9 @@
 import { useEffect, useState } from 'react';
 import { useDeviceApiClient } from '../device/useDeviceApiClient';
-import { EncryptionMark } from '../encryption/EncryptionMark';
 import type { HackedTarget } from '../hacking/HackingChallengeLayer';
 import { RunningChallengeOffer } from '../hacking/RunningChallengeOffer';
 import { LoadingLine } from '../hud/Crt';
 import { HudButton } from '../hud/HudButton';
-import { LockMark } from '../hud/LockMark';
 import { StatusMessage } from '../hud/StatusMessage';
 import { SuccessNotice } from '../hud/SuccessNotice';
 import { TitledPanel } from '../hud/TitledPanel';
@@ -15,6 +13,7 @@ import { LoadFailure } from '../networks/PlayerShell';
 import { neighboursOf, storyHref } from '../news/newsFeed';
 import { StoryText } from '../news/StoryText';
 import type { BreachedPlaceProps } from './BreachedNetworkPage';
+import { BreachLock } from './BreachLock';
 import { closeStoryRequest, loadBreachStory, type BreachStory } from './breachNews';
 import type { GoToNodePlace, NodePlace } from './breachNode';
 import { BreachStoryForm } from './BreachStoryForm';
@@ -166,7 +165,7 @@ export function BreachStoryView({
           <HudButton variant="main" onClick={change}>
             {t('breach.changeStory')}
           </HudButton>
-          {editing === null && <StoryLock level={story.level} />}
+          {editing === null && <BreachLock level={story.level} />}
         </div>
       )}
       <div className="form-buttons">
@@ -184,13 +183,4 @@ export function BreachStoryView({
 
 function targetOf({ storyId, title, level }: BreachStory): HackedTarget {
   return { kind: targetKind, id: storyId, name: title, level, takesPlug: false };
-}
-
-function StoryLock({ level }: { readonly level: number | null }) {
-  const { t } = useLocale();
-  return level === null ? (
-    <LockMark>{t('datapadReader.locked')}</LockMark>
-  ) : (
-    <EncryptionMark level={level} />
-  );
 }

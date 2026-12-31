@@ -113,6 +113,13 @@ internal sealed class FakeNewsApi : IManagementApiClient
             return Task.FromResult(Details(Restore(Stories.FindIndex(story => $"{StoryHref(story.Id)}/restoration" == action.Href))));
         }
 
+        if (action.Name == "end-news-story")
+        {
+            var ending = Stories.FindIndex(story => $"{StoryHref(story.Id)}/end" == action.Href);
+            Stories[ending] = Stories[ending] with { EndsAt = Now, Version = Stories[ending].Version + 1 };
+            return Task.FromResult(Details(Stories[ending]));
+        }
+
         var networkId = request.GetProperty("networkId").GetGuid();
         var authorId = request.GetProperty("authorId").GetGuid();
         var title = request.GetProperty("title").GetString()!;
@@ -137,6 +144,7 @@ internal sealed class FakeNewsApi : IManagementApiClient
             StartsAt = startsAt,
             EndsAt = endsAt,
             HackingDifficulty = difficulty,
+            Byline = request.GetProperty("byline").GetString(),
             Version = Stories[index].Version + 1
         };
         Stories[index] = edited;
@@ -321,7 +329,9 @@ internal sealed class FakeNewsApi : IManagementApiClient
                     startsAtUtc = story.StartsAt,
                     endsAtUtc = story.EndsAt,
                     status = Status(story),
-                    isChangedByHacker = story.Hack is not null
+                    isChangedByHacker = story.Hack is not null,
+                    displayAuthor = story.Byline ?? Characters.GetValueOrDefault(story.AuthorId).Name,
+                    isPlanted = story.Planting is not null
                 })
             }).ToArray(),
             Links = links,
@@ -371,6 +381,16 @@ internal sealed class FakeNewsApi : IManagementApiClient
                         earlierBody = hack.EarlierBody,
                         changes = Enumerable.Repeat(new { hacker = Character(hack.HackerId), changedAtUtc = hack.ChangedAt }, hack.HackerCount).ToArray()
                     }
+                    : null,
+                byline = story.Byline,
+                planting = story.Planting is { } planting
+                    ? new
+                    {
+                        hacker = Character(planting.HackerId),
+                        plantedAtUtc = planting.PlantedAt,
+                        difficulty = planting.Difficulty,
+                        hackerLevel = planting.HackerLevel
+                    }
                     : null
             }),
             Entities = media.Select(MediaEntity).ToArray(),
@@ -391,6 +411,18 @@ internal sealed class FakeNewsApi : IManagementApiClient
                             {
                                 Name = "restore-news-story",
                                 Href = $"{StoryHref(story.Id)}/restoration",
+                                Method = "POST",
+                                Type = "application/json"
+                            }
+                        ],
+                    .. story.Planting is null || story.EndsAt <= Now
+                        ? Array.Empty<SirenAction>()
+                        :
+                        [
+                            new SirenAction
+                            {
+                                Name = "end-news-story",
+                                Href = $"{StoryHref(story.Id)}/end",
                                 Method = "POST",
                                 Type = "application/json"
                             }

@@ -10,4 +10,6 @@ internal sealed record FakeStory(
     DateTimeOffset EndsAt,
     int HackingDifficulty,
     long Version,
-    FakeHack? Hack = null);
+    FakeHack? Hack = null,
+    string? Byline = null,
+    FakePlanting? Planting = null);

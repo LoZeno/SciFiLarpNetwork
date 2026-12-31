@@ -1,6 +1,6 @@
 # Manager tab: News
 
-> **Changed on 2026-12-18:** the story read model carries a **display author**, the author character's name or the story's byline, used by the player feed ([WEBFORM-36](../webforms/WEBFORM-36-news-feed.md), row 73). [SPEC-56](../../SPEC-56-planting-fake-news.md) adds the optional byline and the real author of planted stories in Phase G; until then the display author is always the author's name. Editing a story makes it unread again for the players who had read it (decided by the user on 2026-12-24).
+> **Changed on 2026-12-18:** the story read model carries a **display author**, the author character's name or the story's byline, used by the player feed ([WEBFORM-36](../webforms/WEBFORM-36-news-feed.md), row 73). [SPEC-56](../../SPEC-56-planting-fake-news.md) adds the optional byline and the real author of planted stories in Phase G (row 107); the display author of every other story is the author's name. Editing a story makes it unread again for the players who had read it (decided by the user on 2026-12-24).
 
 > **Changed on 2026-12-26 (Phase G grooming):** the Management News screen marks stories changed by a hacker, which administrators can restore ([WEBFORM-14](../webforms/WEBFORM-14-hacked-news.md)), planted stories with their real author ([SPEC-56](../../SPEC-56-planting-fake-news.md)), and stories flagged as fake ([SPEC-71](../../SPEC-71-flagging-fake-news.md)). Each arrives with its own Phase G row.
 
@@ -29,7 +29,7 @@ Approved 2026-11-24. Networks are defined by [MANAGER-11](MANAGER-11-networks.md
 
 - Start and end are exact instants, stored in UTC. The end must be after the start.
 - A story is active from its start time up to, but not including, its end time.
-- The Management app enters and shows times in the computer's time zone, to the minute, and names that time zone next to the fields. Other clients convert the stored instants to their own time zone the same way.
+- The Management app enters and shows times in the computer's time zone, to the minute, and names that time zone next to the fields. An edit keeps the exact stored time, with its seconds, when that field was not changed. Other clients convert the stored instants to their own time zone the same way.
 
 ### Body
 
@@ -56,7 +56,7 @@ Approved 2026-11-24. Networks are defined by [MANAGER-11](MANAGER-11-networks.md
 ### Creating and editing
 
 - The editor gives every new story an identifier before saving. Saving the same identifier again with the same content returns the story already saved and creates nothing new; with different content it is refused.
-- Every field can be edited. Each edit records all the new values in one event, with the administrator and the time. An edit made from an older version than the stored one is refused with `errors.concurrentChange`, and nothing is overwritten. The dialog keeps the typed values and says so; saving again is a deliberate choice to replace the other change. A title and text that were not typed are the exception: the dialog takes in the stored ones, so saving again keeps them ([WEBFORM-14](../webforms/WEBFORM-14-hacked-news.md)).
+- Every field can be edited. Each edit records all the new values in one event, with the administrator and the time. An edit made from an older version than the stored one is refused with `errors.concurrentChange`, and nothing is overwritten. The dialog keeps the typed values and says so; saving again is a deliberate choice to replace the other change. What was not typed is the exception: the dialog takes in the stored network, author, title and text, byline, times and difficulty, so saving again keeps them ([WEBFORM-14](../webforms/WEBFORM-14-hacked-news.md)).
 - Stories are never deleted. To withdraw a story early, move its end time.
 - The editor shows a preview of the story as players will see it.
 

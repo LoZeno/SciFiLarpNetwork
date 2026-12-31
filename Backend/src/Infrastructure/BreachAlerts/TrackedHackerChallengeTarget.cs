@@ -28,14 +28,15 @@ internal sealed class TrackedHackerChallengeTarget(TimeProvider timeProvider) : 
 
         var span = await LoadSpanAsync(session, alert, cancellationToken);
         var findings = await session.LoadAsync<HackerDayFindingsDocument>(alert.HackerDayId, cancellationToken);
+        var hasNothingLeft = targetId == alert.Id
+            ? FindNewest(span, findings) is null
+            : findings?.Origins.Any(origin => origin.AlertId == alert.Id) == true;
         return new ChallengeTargetState(
             alert.HackerName,
             await DifficultyAsync(session, alert, span, cancellationToken),
             Version: findings?.Version ?? 0,
             CooldownId: alert.HackerDayId,
-            HasNothingLeft: targetId == alert.Id
-                ? FindNewest(span, findings) is null
-                : findings?.Origins.Any(origin => origin.AlertId == alert.Id) == true);
+            Refusal: hasNothingLeft ? ChallengeRefusal.NothingToTrack : null);
     }
 
     /// <summary>
@@ -43,7 +44,7 @@ internal sealed class TrackedHackerChallengeTarget(TimeProvider timeProvider) : 
     /// something meanwhile, the save loses its race and the command runs again, so nothing is found twice.
     /// </summary>
     public async Task OpenAsync(IDocumentSession session, ChallengeActor actor, Guid targetId, ChallengeTargetState state,
-        Guid? challengeId, CancellationToken cancellationToken)
+        WonChallenge? won, CancellationToken cancellationToken)
     {
         if (await FindAlertAsync(session, actor, targetId, cancellationToken) is not { } alert)
         {
@@ -60,12 +61,12 @@ internal sealed class TrackedHackerChallengeTarget(TimeProvider timeProvider) : 
                     token: cancellationToken);
             var newest = FindNewest(await LoadSpanAsync(session, alert, cancellationToken), findings)
                          ?? throw new InvalidOperationException("What was left to find cannot go away at the same version.");
-            found = new HackedThingFound(alert.Id, alert.DefenderId, alert.NetworkId, alert.BreachId, challengeId!.Value,
+            found = new HackedThingFound(alert.Id, alert.DefenderId, alert.NetworkId, alert.BreachId, won!.ChallengeId,
                 newest, now);
         }
         else
         {
-            found = new HackOriginFound(alert.Id, alert.DefenderId, alert.NetworkId, alert.BreachId, challengeId!.Value,
+            found = new HackOriginFound(alert.Id, alert.DefenderId, alert.NetworkId, alert.BreachId, won!.ChallengeId,
                 alert.HackerName, alert.DeviceId, alert.DeviceName, now);
         }
 

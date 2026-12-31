@@ -25,7 +25,8 @@ public sealed class NewsEditorViewModel : CatalogEditorViewModel
     private CharacterChoice? _author;
     private NetworkChoice? _network;
     private string _storyTitle = string.Empty;
-    private (string Title, string Body) _storedText;
+    private string? _byline;
+    private StoredStoryValues? _stored;
     private DateTime? _startDate;
     private TimeSpan? _startTime;
     private DateTime? _endDate;
@@ -108,6 +109,10 @@ public sealed class NewsEditorViewModel : CatalogEditorViewModel
 
     public string StoryTitleLabel => Translate("news.title");
 
+    public string BylineLabel => Translate("news.byline");
+
+    public string BylineHint => Translate("news.bylineHint");
+
     public string StartLabel => Translate("news.startsAt");
 
     public string EndLabel => Translate("news.endsAt");
@@ -117,6 +122,9 @@ public sealed class NewsEditorViewModel : CatalogEditorViewModel
     public string TimeZoneText => string.Format(CultureInfo.CurrentCulture, Translate("news.timeZone"), TimeZone.DisplayName);
 
     public string AuthorText => Author?.DisplayName ?? Translate("news.noAuthor");
+
+    /// <summary>Who players see as the author.</summary>
+    public string ShownAuthor => Byline ?? AuthorText;
 
     public string SearchText
     {
@@ -181,6 +189,7 @@ public sealed class NewsEditorViewModel : CatalogEditorViewModel
             _author = value;
             OnPropertyChanged();
             OnPropertyChanged(nameof(AuthorText));
+            OnPropertyChanged(nameof(ShownAuthor));
         }
     }
 
@@ -213,6 +222,26 @@ public sealed class NewsEditorViewModel : CatalogEditorViewModel
             OnPropertyChanged();
         }
     }
+
+    /// <summary>The name a planted story is signed with (SPEC-56); <see langword="null"/> for any other story.</summary>
+    public string? Byline
+    {
+        get => _byline;
+        set
+        {
+            if (_byline == value)
+            {
+                return;
+            }
+
+            _byline = value;
+            OnPropertyChanged();
+            OnPropertyChanged(nameof(HasByline));
+            OnPropertyChanged(nameof(ShownAuthor));
+        }
+    }
+
+    public bool HasByline => Byline is not null;
 
     public DateTime? StartDate
     {
@@ -261,36 +290,94 @@ public sealed class NewsEditorViewModel : CatalogEditorViewModel
     }
 
     /// <summary>Whether the title or text differs from the stored one the edit is based on.</summary>
-    internal bool HasTypedText => (StoryTitle, BodyEditor.Body) != _storedText;
+    internal bool HasTypedText => (StoryTitle, BodyEditor.Body) != (_stored?.Title, _stored?.Body);
 
-    /// <summary>Shows the stored title and text of the story that is edited.</summary>
-    internal void ShowStoredText(string title, string body)
+    /// <summary>Shows the stored values of the story that is edited.</summary>
+    internal void ShowStored(StoredStoryValues stored)
     {
-        _storedText = (title, body);
-        StoryTitle = title;
-        BodyEditor.Body = body;
+        _stored = stored;
+        Network = Networks.FirstOrDefault(network => network.NetworkId == stored.Network.NetworkId);
+        Author = stored.Author;
+        StoryTitle = stored.Title;
+        BodyEditor.Body = stored.Body;
+        Byline = stored.Byline;
+        SetStart(stored.StartsAt);
+        SetEnd(stored.EndsAt);
+        HackingDifficulty = stored.HackingDifficulty;
     }
 
     /// <summary>
     /// After someone else saved the story, the typed values are kept and the next save is based on the version now
-    /// stored, so saving again is a deliberate choice to replace that change. A title and text that were not typed are
-    /// replaced by the stored ones, or the next save would undo a change of them that the user never saw.
+    /// stored, so saving again is a deliberate choice to replace that change. Values that were not typed are replaced by
+    /// the stored ones, or the next save would undo a change of them that the user never saw, such as a story that was
+    /// taken offline.
     /// </summary>
     /// <returns>Whether the stored title or text had changed.</returns>
-    internal bool BaseOn(long version, string title, string body)
+    internal bool BaseOn(long version, StoredStoryValues latest)
     {
+        var before = _stored;
         Version = version;
-        var hasChanged = (title, body) != _storedText;
-        if (HasTypedText)
+        _stored = latest;
+        if (before is null)
         {
-            _storedText = (title, body);
-        }
-        else
-        {
-            ShowStoredText(title, body);
+            return false;
         }
 
-        return hasChanged;
+        if (Network?.NetworkId == before.Network.NetworkId)
+        {
+            Network = OfferNetwork(latest.Network);
+        }
+
+        if (Author?.CharacterId == before.Author.CharacterId)
+        {
+            Author = latest.Author;
+        }
+
+        if ((StoryTitle, BodyEditor.Body) == (before.Title, before.Body))
+        {
+            StoryTitle = latest.Title;
+            BodyEditor.Body = latest.Body;
+        }
+
+        if (Byline == before.Byline)
+        {
+            Byline = latest.Byline;
+        }
+
+        if (IsShown(before.StartsAt, StartDate, StartTime))
+        {
+            SetStart(latest.StartsAt);
+        }
+
+        if (IsShown(before.EndsAt, EndDate, EndTime))
+        {
+            SetEnd(latest.EndsAt);
+        }
+
+        if (HackingDifficulty == before.HackingDifficulty)
+        {
+            HackingDifficulty = latest.HackingDifficulty;
+        }
+
+        return (latest.Title, latest.Body) != (before.Title, before.Body);
+    }
+
+    /// <summary>A story can be moved to a network that was disabled since, which the choices leave out.</summary>
+    private NetworkChoice OfferNetwork(NetworkChoice network)
+    {
+        if (Networks.FirstOrDefault(offered => offered.NetworkId == network.NetworkId) is { } known)
+        {
+            return known;
+        }
+
+        Networks.Add(network);
+        return network;
+    }
+
+    private bool IsShown(DateTimeOffset instant, DateTime? date, TimeSpan? time)
+    {
+        var local = NewsLocalTimes.ToLocal(instant, TimeZone);
+        return (local.Date, local.TimeOfDay) == (date, time);
     }
 
     internal JsonElement CreateBody() =>
@@ -304,7 +391,8 @@ public sealed class NewsEditorViewModel : CatalogEditorViewModel
                 body = BodyEditor.Body,
                 startsAt = StartsAt,
                 endsAt = EndsAt,
-                hackingDifficulty = (int)(HackingDifficulty ?? 0)
+                hackingDifficulty = (int)(HackingDifficulty ?? 0),
+                byline = Byline
             }, JsonOptions)
             : JsonSerializer.SerializeToElement(new
             {
@@ -318,9 +406,16 @@ public sealed class NewsEditorViewModel : CatalogEditorViewModel
                 hackingDifficulty = (int)(HackingDifficulty ?? 0)
             }, JsonOptions);
 
-    private DateTimeOffset? StartsAt => NewsLocalTimes.ToInstant(StartDate, StartTime, TimeZone);
+    private DateTimeOffset? StartsAt => InstantOf(_stored?.StartsAt, StartDate, StartTime);
 
-    private DateTimeOffset? EndsAt => NewsLocalTimes.ToInstant(EndDate, EndTime, TimeZone);
+    private DateTimeOffset? EndsAt => InstantOf(_stored?.EndsAt, EndDate, EndTime);
+
+    /// <summary>
+    /// A stored time that was not changed keeps its seconds, which the dialog does not show: without them, a story that
+    /// was ended in its first minute would end when it starts, and the server would refuse every edit of it.
+    /// </summary>
+    private DateTimeOffset? InstantOf(DateTimeOffset? stored, DateTime? date, TimeSpan? time) =>
+        stored is { } instant && IsShown(instant, date, time) ? instant : NewsLocalTimes.ToInstant(date, time, TimeZone);
 
     private protected override async Task<bool> SubmitAsync()
     {

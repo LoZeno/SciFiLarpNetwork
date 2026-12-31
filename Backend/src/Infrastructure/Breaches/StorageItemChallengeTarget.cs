@@ -24,9 +24,9 @@ internal sealed class StorageItemChallengeTarget(HackingTarget kind, BreachStora
             : null;
 
     public async Task OpenAsync(IDocumentSession session, ChallengeActor actor, Guid targetId, ChallengeTargetState state,
-        Guid? challengeId, CancellationToken cancellationToken)
+        WonChallenge? won, CancellationToken cancellationToken)
     {
-        if (challengeId is { } wonChallengeId
+        if (won is { ChallengeId: var wonChallengeId }
             && state.Level > 0
             && actor.Breach is { } breach
             && await storages.FindHolderAsync(session, breach, targetId, cancellationToken) is { } access

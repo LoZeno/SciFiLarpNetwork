@@ -18,12 +18,15 @@ namespace SciFiLarpNetwork.Management.ViewModels.News;
 /// <summary>
 /// The news screen: one network's stories, those active at a chosen date and time or all of them, in pages, and the
 /// selected story as players will see it. Times are shown and entered in the computer's time zone. Creating and
-/// editing stories, putting back a text that a hacker changed, and changing the media library follow the actions the
-/// API advertises to administrators.
+/// editing stories, putting back a text that a hacker changed, ending a story that a hacker planted, and changing the
+/// media library follow the actions the API advertises to administrators.
 /// </summary>
 public sealed class NewsScreenViewModel : ScreenViewModel
 {
     private const string ConcurrentChangeCode = "errors.concurrentChange";
+    private const string RestoreAction = "restore-news-story";
+    private const string EndAction = "end-news-story";
+    private const string MarkSeparator = " · ";
     private readonly INewsDialogService _dialogs;
     private readonly string _newsHref;
     private readonly ScreenMedia _media;
@@ -80,7 +83,8 @@ public sealed class NewsScreenViewModel : ScreenViewModel
         EditStoryCommand = new AsyncCommand(() => RunAsync(EditStoryAsync), HandleUnexpectedFailure,
             () => !IsBusy && _story?.FindAction("edit-news-story") is not null);
         PutTextBackCommand = new AsyncCommand(() => RunAsync(PutTextBackAsync), HandleUnexpectedFailure,
-            () => !IsBusy && _story?.FindAction("restore-news-story") is not null);
+            () => !IsBusy && OffersPutTextBack);
+        EndNowCommand = new AsyncCommand(() => RunAsync(EndNowAsync), HandleUnexpectedFailure, () => !IsBusy && OffersEndNow);
         OpenMediaLibraryCommand = new AsyncCommand(() => RunAsync(OpenMediaLibraryAsync), HandleUnexpectedFailure,
             () => !IsBusy && _news?.FindLinkHref(SirenRelations.Media) is not null);
     }
@@ -100,6 +104,8 @@ public sealed class NewsScreenViewModel : ScreenViewModel
     public AsyncCommand EditStoryCommand { get; }
 
     public AsyncCommand PutTextBackCommand { get; }
+
+    public AsyncCommand EndNowCommand { get; }
 
     public AsyncCommand OpenMediaLibraryCommand { get; }
 
@@ -208,7 +214,7 @@ public sealed class NewsScreenViewModel : ScreenViewModel
     public string DetailTitle => _details?.Title ?? string.Empty;
 
     public string DetailAuthor => _details is { } details
-        ? string.Format(CultureInfo.CurrentCulture, Translate("news.byAuthor"), DescribeAuthor(details.Author))
+        ? string.Format(CultureInfo.CurrentCulture, Translate("news.byAuthor"), DescribeAuthor(details.Author, details.Byline))
         : string.Empty;
 
     public string DetailNetwork => _details is { } details
@@ -231,6 +237,26 @@ public sealed class NewsScreenViewModel : ScreenViewModel
 
     /// <summary>The story text as players will see it.</summary>
     public IReadOnlyList<ContentBlock> DetailPreview { get; private set; } = [];
+
+    public bool IsPlanted => _details?.Planting is not null;
+
+    public bool HasHackMarks => IsPlanted || IsChangedByHacker;
+
+    /// <summary>What hackers did to the story, in the words of the list.</summary>
+    public string HackMarks => string.Join(MarkSeparator, HackMarksOf(IsPlanted, IsChangedByHacker));
+
+    /// <summary>Who planted the story, and when.</summary>
+    public string DetailPlantedBy => _details?.Planting is { } planting
+        ? string.Format(CultureInfo.CurrentCulture, Translate("news.plantedBy"), DescribeAuthor(planting.Hacker), FormatTime(planting.PlantedAtUtc))
+        : string.Empty;
+
+    public string DetailPlantingChallenge => _details?.Planting is { } planting
+        ? string.Format(CultureInfo.CurrentCulture, Translate("news.plantingChallenge"), planting.Difficulty, planting.HackerLevel)
+        : string.Empty;
+
+    public bool OffersPutTextBack => _story?.FindAction(RestoreAction) is not null;
+
+    public bool OffersEndNow => _story?.FindAction(EndAction) is not null;
 
     public bool IsChangedByHacker => _details?.Hack is not null;
 
@@ -272,6 +298,8 @@ public sealed class NewsScreenViewModel : ScreenViewModel
 
     public string PutTextBackLabel => Translate("news.putTextBack");
 
+    public string EndNowLabel => Translate("news.endNow");
+
     public string MediaLibraryLabel => Translate("media.library");
 
     public string TimeZoneText => string.Format(CultureInfo.CurrentCulture, Translate("news.timeZone"), TimeZone.DisplayName);
@@ -303,7 +331,7 @@ public sealed class NewsScreenViewModel : ScreenViewModel
                      nameof(NewsHeading), nameof(DetailsHeading), nameof(NetworkLabel), nameof(ActiveAtLabel), nameof(AllLabel),
                      nameof(ApplyFilterLabel), nameof(PreviousLabel), nameof(NextLabel), nameof(NewLabel), nameof(EditLabel),
                      nameof(MediaLibraryLabel), nameof(TimeZoneText), nameof(ChangedByHackerLabel), nameof(EarlierTextLabel),
-                     nameof(PutTextBackLabel)
+                     nameof(PutTextBackLabel), nameof(EndNowLabel)
                  })
         {
             OnPropertyChanged(name);
@@ -318,7 +346,7 @@ public sealed class NewsScreenViewModel : ScreenViewModel
         foreach (var command in new[]
                  {
                      ApplyFilterCommand, PreviousStoriesCommand, NextStoriesCommand, NewStoryCommand, EditStoryCommand,
-                     PutTextBackCommand, OpenMediaLibraryCommand
+                     PutTextBackCommand, EndNowCommand, OpenMediaLibraryCommand
                  })
         {
             command.NotifyCanExecuteChanged();
@@ -436,7 +464,9 @@ public sealed class NewsScreenViewModel : ScreenViewModel
                      nameof(HasDetails), nameof(DetailTitle), nameof(DetailAuthor), nameof(DetailNetwork), nameof(DetailTimes),
                      nameof(DetailStatus), nameof(DetailHackingDifficulty), nameof(DetailSaved), nameof(DetailPreview),
                      nameof(DetailsPlaceholder), nameof(HasDetailsPlaceholder), nameof(IsChangedByHacker), nameof(HackerChanges),
-                     nameof(EarlierTitle), nameof(EarlierPreview)
+                     nameof(EarlierTitle), nameof(EarlierPreview), nameof(IsPlanted), nameof(HasHackMarks),
+                     nameof(HackMarks), nameof(DetailPlantedBy),
+                     nameof(DetailPlantingChallenge), nameof(OffersPutTextBack), nameof(OffersEndNow)
                  })
         {
             OnPropertyChanged(name);
@@ -460,12 +490,7 @@ public sealed class NewsScreenViewModel : ScreenViewModel
         var action = _story?.FindAction("edit-news-story") ?? throw MissingAction();
         var details = _details ?? throw MissingAction();
         var editor = CreateEditor("news.editStory", details.Version, action, details.Network);
-        editor.Network = editor.Networks.FirstOrDefault(network => network.NetworkId == details.Network.NetworkId);
-        editor.Author = new CharacterChoice(details.Author.CharacterId, DescribeAuthor(details.Author));
-        editor.ShowStoredText(details.Title, details.Body);
-        editor.SetStart(details.StartsAtUtc);
-        editor.SetEnd(details.EndsAtUtc);
-        editor.HackingDifficulty = details.HackingDifficulty;
+        editor.ShowStored(StoredValuesOf(details));
         await _dialogs.ShowStoryEditorAsync(editor);
         await ShowSavedAsync(editor);
     }
@@ -520,11 +545,17 @@ public sealed class NewsScreenViewModel : ScreenViewModel
         _media.Remember(resource);
         var latest = SirenProperties.Read<NewsStoryDetailsProperties>(resource.Properties);
         var keepsTypedText = editor.HasTypedText;
-        if (editor.BaseOn(latest.Version, latest.Title, latest.Body) && latest.Hack is not null)
+        if (editor.BaseOn(latest.Version, StoredValuesOf(latest)) && latest.Hack is not null)
         {
             editor.ErrorMessage = Translate(keepsTypedText ? "news.hackedWhileTyping" : "news.hackedMeanwhile");
         }
     }
+
+    private StoredStoryValues StoredValuesOf(NewsStoryDetailsProperties story) =>
+        StoredStoryValues.Of(
+            story,
+            new NetworkChoice(story.Network.NetworkId, DescribeNetwork(story.Network), story.Network.IsEnabled),
+            new CharacterChoice(story.Author.CharacterId, DescribeAuthor(story.Author)));
 
     /// <summary>After a save, lists the story's network and shows the saved story from the save's answer.</summary>
     private async Task ShowSavedAsync(NewsEditorViewModel editor)
@@ -546,19 +577,26 @@ public sealed class NewsScreenViewModel : ScreenViewModel
         StatusMessage = Translate("actions.completed");
     }
 
+    /// <summary>Puts back the title and text from before hackers changed them.</summary>
+    private Task PutTextBackAsync() =>
+        ChangeShownStoryAsync(RestoreAction, "news.putTextBackConfirmation", PutTextBackLabel, "news.textPutBack");
+
+    /// <summary>Takes a planted story offline before its time is over.</summary>
+    private Task EndNowAsync() => ChangeShownStoryAsync(EndAction, "news.endNowConfirmation", EndNowLabel, "news.endedNow");
+
     /// <summary>
-    /// Puts back the title and text from before hackers changed them. When the story changed meanwhile, the list and the
-    /// story are shown again so the user decides on what is there now.
+    /// Asks first, and then runs an action that needs no more than the story's version. When the story changed meanwhile,
+    /// the list and the story are shown again so the user decides on what is there now.
     /// </summary>
-    private async Task PutTextBackAsync()
+    private async Task ChangeShownStoryAsync(string actionName, string questionKey, string confirmLabel, string doneKey)
     {
         var shown = _story ?? throw MissingAction();
-        var action = shown.FindAction("restore-news-story") ?? throw MissingAction();
+        var action = shown.FindAction(actionName) ?? throw MissingAction();
         var details = _details ?? throw MissingAction();
         var confirmed = await _dialogs.ConfirmAsync(new ConfirmationRequest(
             Translate("skills.confirmTitle"),
-            string.Format(CultureInfo.CurrentCulture, Translate("news.putTextBackConfirmation"), details.Title),
-            PutTextBackLabel,
+            string.Format(CultureInfo.CurrentCulture, Translate(questionKey), details.Title),
+            confirmLabel,
             Translate("common.cancel")));
         if (!confirmed)
         {
@@ -570,7 +608,7 @@ public sealed class NewsScreenViewModel : ScreenViewModel
         try
         {
             story = await SubmitAsync(action, JsonSerializer.SerializeToElement(new { version = details.Version }));
-            messageKey = "news.textPutBack";
+            messageKey = doneKey;
         }
         catch (ManagementApiException failure) when (failure.ErrorCode == ConcurrentChangeCode)
         {
@@ -621,6 +659,10 @@ public sealed class NewsScreenViewModel : ScreenViewModel
         : author.IsArchived ? $"#{author.Number} {author.Name} {Translate("characters.archivedTag")}"
         : $"#{author.Number} {author.Name}";
 
+    /// <summary>A planted story's byline comes first, as players see it, and then its real author.</summary>
+    private string DescribeAuthor(NewsCharacterProperties author, string? byline) =>
+        byline is null ? DescribeAuthor(author) : $"{byline} ({DescribeAuthor(author)})";
+
     private string DescribeNetwork(NewsNetworkProperties network) =>
         !network.IsKnown ? Translate("news.unknownNetwork")
         : network.IsEnabled ? network.Name ?? string.Empty
@@ -647,11 +689,24 @@ public sealed class NewsScreenViewModel : ScreenViewModel
             FormatTime(story.StartsAtUtc),
             FormatTime(story.EndsAtUtc),
             story.Title,
-            DescribeAuthor(story.Author),
+            DescribeAuthor(story.Author, story.IsPlanted ? story.DisplayAuthor : null),
             StatusText(story.Status));
         return new NewsStoryListItem(
             story.StoryId,
             entity.Href ?? throw MissingAction(),
-            story.IsChangedByHacker ? $"{entry} · {ChangedByHackerLabel}" : entry);
+            string.Join(MarkSeparator, [entry, .. HackMarksOf(story.IsPlanted, story.IsChangedByHacker)]));
+    }
+
+    private IEnumerable<string> HackMarksOf(bool isPlanted, bool isChangedByHacker)
+    {
+        if (isPlanted)
+        {
+            yield return Translate("news.planted");
+        }
+
+        if (isChangedByHacker)
+        {
+            yield return ChangedByHackerLabel;
+        }
     }
 }

@@ -307,6 +307,30 @@ public sealed class MailboxLiveUpdatesTests(AdministratorAuthenticationFactory f
     }
 
     [Fact]
+    public async Task PlantingAStoryTellsThePlayersOfItsNetwork()
+    {
+        var kira = await data.Characters.SignedInAsync();
+        var networkId = await NetworkIdAsync(kira);
+        await using var live = await ListenAsync(kira);
+
+        await PlantStoryAsync(networkId);
+
+        await live.FeedChanged.WaitAsync(Patience, Token);
+    }
+
+    [Fact]
+    public async Task EndingAPlantedStoryTellsThePlayersOfItsNetwork()
+    {
+        var kira = await data.Characters.SignedInAsync();
+        var storyId = await PlantStoryAsync(await NetworkIdAsync(kira));
+        await using var live = await ListenAsync(kira);
+
+        Assert.NotNull((await Stories.EndPlantedStoryAsync(storyId, 1, Token)).Value);
+
+        await live.FeedChanged.WaitAsync(Patience, Token);
+    }
+
+    [Fact]
     public async Task ReadingAStoryTellsTheCharactersOtherDevices()
     {
         var kira = await data.Characters.SignedInAsync();
@@ -501,6 +525,18 @@ public sealed class MailboxLiveUpdatesTests(AdministratorAuthenticationFactory f
         session.Events.Append(story.StoryId, new NewsStoryHacked(story.StoryId, story.Network.NetworkId, Guid.NewGuid(),
             "Fleet destroyed", "Nobody is coming.", [], factory.Clock.GetUtcNow()));
         await session.SaveChangesAsync(Token);
+    }
+
+    /// <summary>Stores a story as a breach plants it.</summary>
+    private async Task<Guid> PlantStoryAsync(Guid networkId)
+    {
+        var storyId = Guid.NewGuid();
+        var now = factory.Clock.GetUtcNow();
+        await using var session = factory.Services.GetRequiredService<IDocumentStore>().LightweightSession();
+        session.Events.StartStream(storyId, new NewsStoryPlanted(storyId, networkId, Guid.NewGuid(), "Admiral Holt",
+            "Reactor leaks", "Leave the station.", now, now.AddHours(4), 2, 2, 3, Guid.NewGuid(), now));
+        await session.SaveChangesAsync(Token);
+        return storyId;
     }
 
     private async Task EditAndReadTogetherAsync(SignedInCharacter reader, NewsStoryDetails story)

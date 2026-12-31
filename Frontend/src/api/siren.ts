@@ -28,6 +28,7 @@ export const hackingSessionRelation = 'urn:scifilarnetwork:rels:hacking-session'
 export const breachRelation = 'urn:scifilarnetwork:rels:breach';
 export const breachNodesRelation = 'urn:scifilarnetwork:rels:breach-nodes';
 export const breachNewsRelation = 'urn:scifilarnetwork:rels:breach-news';
+export const breachPlantingRelation = 'urn:scifilarnetwork:rels:breach-planting';
 export const breachFilesRelation = 'urn:scifilarnetwork:rels:breach-files';
 export const breachInboxRelation = 'urn:scifilarnetwork:rels:breach-inbox';
 export const breachSentRelation = 'urn:scifilarnetwork:rels:breach-sent';

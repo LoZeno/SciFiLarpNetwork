@@ -43,7 +43,9 @@ public sealed class NewsStoryServiceTests(AdministratorAuthenticationFactory fac
                 created.SavedAtUtc,
                 null,
                 1,
-                Hack: null),
+                Hack: null,
+                Byline: null,
+                Planting: null),
             created,
             strict: true);
     }

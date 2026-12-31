@@ -21,6 +21,12 @@ public sealed record NewsStoryDocument(
     /// <summary>The mark that hackers changed the title or body; <see langword="null"/> when the text is an administrator's.</summary>
     public HackedNewsText? Hack { get; init; }
 
+    /// <summary>Who players see as the author; <see langword="null"/> when that is the author character.</summary>
+    public string? Byline { get; init; }
+
+    /// <summary>The mark that a hacker planted the story; <see langword="null"/> for an administrator's story.</summary>
+    public PlantedNews? Planting { get; init; }
+
     /// <summary>The story stream version, set by Marten for aggregate projection documents.</summary>
     public long Version { get; set; }
 

@@ -25,9 +25,9 @@ internal sealed class MessageChallengeTarget(
             : null;
 
     public async Task OpenAsync(IDocumentSession session, ChallengeActor actor, Guid targetId, ChallengeTargetState state,
-        Guid? challengeId, CancellationToken cancellationToken)
+        WonChallenge? won, CancellationToken cancellationToken)
     {
-        if (challengeId is { } wonChallengeId
+        if (won is { ChallengeId: var wonChallengeId }
             && state.Level > 0
             && actor.Breach is { } breach
             && await messages.FindAsync(session, breach, targetId, cancellationToken) is { } message)

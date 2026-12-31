@@ -102,24 +102,34 @@ internal sealed class NewsResources(IApplicationText text, string pathBase, bool
                         Method = "PUT",
                         Type = JsonType,
                         Title = text.GetLocalizedText("api.editNewsStory"),
-                        Fields = [Field("version", "hidden", "skills.version", story.Version), .. ContentFields(story)]
+                        Fields =
+                        [
+                            Field("version", "hidden", "skills.version", story.Version),
+                            .. ContentFields(story),
+                            .. story.Byline is null
+                                ? Array.Empty<SirenField>()
+                                : [Field("byline", "text", "news.byline", story.Byline)]
+                        ]
                     },
                     .. story.Hack is null
                         ? Array.Empty<SirenAction>()
-                        :
-                        [
-                            new SirenAction
-                            {
-                                Name = "restore-news-story",
-                                Href = $"{StoryPath(story.StoryId)}/restoration",
-                                Method = "POST",
-                                Type = JsonType,
-                                Title = text.GetLocalizedText("news.putTextBack"),
-                                Fields = [Field("version", "hidden", "skills.version", story.Version)]
-                            }
-                        ]
+                        : [VersionAction(story, "restore-news-story", "restoration", "news.putTextBack")],
+                    .. story is { Planting: not null, Status: NewsStoryStatus.Active }
+                        ? [VersionAction(story, "end-news-story", "end", "news.endNow")]
+                        : Array.Empty<SirenAction>()
                 ]
                 : null
+        };
+
+    private SirenAction VersionAction(NewsStoryDetails story, string name, string path, string titleKey) =>
+        new()
+        {
+            Name = name,
+            Href = $"{StoryPath(story.StoryId)}/{path}",
+            Method = "POST",
+            Type = JsonType,
+            Title = text.GetLocalizedText(titleKey),
+            Fields = [Field("version", "hidden", "skills.version", story.Version)]
         };
 
     private SirenField[] ContentFields(NewsStoryDetails? story) =>

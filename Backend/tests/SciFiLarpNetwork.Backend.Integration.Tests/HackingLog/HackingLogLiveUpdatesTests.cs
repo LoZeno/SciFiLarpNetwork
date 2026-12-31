@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.Http.Connections;
 using Microsoft.AspNetCore.SignalR.Client;
 using Microsoft.Extensions.DependencyInjection;
 using SciFiLarpNetwork.Backend.Tests.Integration.Api;
+using SciFiLarpNetwork.Backend.Tests.Integration.Breaches;
 using SciFiLarpNetwork.Backend.Tests.Integration.Devices;
 using SciFiLarpNetwork.Backend.Tests.Integration.HackingChallenges;
 using SciFiLarpNetwork.Common.Siren;
@@ -83,6 +84,22 @@ public sealed class HackingLogLiveUpdatesTests(AdministratorAuthenticationFactor
         Assert.True(await OpenAsync(connection, heard));
 
         (await _challenges.GiveUpAsync(hacker, challenge)).Dispose();
+
+        Assert.True(await heard.WaitAsync(Patience, Token));
+    }
+
+    [Fact]
+    public async Task ReaderHearsOfAPlantedStory()
+    {
+        var planting = new PlantingTestData(factory);
+        await planting.StartAsync();
+        await planting.UnlockAsync();
+        await factory.Services.GetRequiredService<IDocumentStore>().WaitForNonStaleProjectionDataAsync(Patience);
+        using var heard = new SemaphoreSlim(0);
+        await using var connection = Connect(await AdministratorTokenAsync());
+        Assert.True(await OpenAsync(connection, heard));
+
+        await planting.SavedAsync();
 
         Assert.True(await heard.WaitAsync(Patience, Token));
     }

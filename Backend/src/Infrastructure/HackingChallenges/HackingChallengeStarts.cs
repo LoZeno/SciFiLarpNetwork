@@ -66,10 +66,9 @@ internal sealed class HackingChallengeStarts(
                 cancellationToken);
         }
 
-        if (targetState.HasNothingLeft)
+        if (targetState.Refusal is { } targetRefusal)
         {
-            return await RefusedUnlessRepeatedAsync(session, request, StartAttempt.Refused(ChallengeRefusal.NothingToTrack),
-                cancellationToken);
+            return await RefusedUnlessRepeatedAsync(session, request, StartAttempt.Refused(targetRefusal), cancellationToken);
         }
 
         return HackingChallengeRules.Difficulty(targetState.Level, targetState.Bonus) == 0
@@ -93,7 +92,7 @@ internal sealed class HackingChallengeStarts(
         ChallengeStart start, ClientRequest request, IChallengeTarget target, ChallengeTargetState targetState,
         CancellationToken cancellationToken)
     {
-        await target.OpenAsync(session, actor, start.TargetId, targetState, challengeId: null, cancellationToken);
+        await target.OpenAsync(session, actor, start.TargetId, targetState, won: null, cancellationToken);
         requests.SaveResult(session, request, new SavedClientRequest(Guid.Empty, NoChallenge));
         return await session.TrySaveFirstAsync(cancellationToken) ? StartAttempt.OpenedWithoutChallenge : null;
     }
@@ -129,7 +128,8 @@ internal sealed class HackingChallengeStarts(
         stream.AppendOne(started);
         if (plug?.Plug?.Power.Kind == PlugKind.Guarantee)
         {
-            await target.OpenAsync(session, actor, start.TargetId, targetState, challengeId, cancellationToken);
+            await target.OpenAsync(session, actor, start.TargetId, targetState, new WonChallenge(challengeId, difficulty),
+                cancellationToken);
             stream.AppendOne(new HackingChallengeEnded(challengeId, actor.CharacterId, start.Target, start.TargetId,
                 ChallengeFacts.Of(started), ChallengeOutcome.Succeeded, Failure: null, CooldownUntilUtc: null, now));
         }

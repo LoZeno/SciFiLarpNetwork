@@ -27,9 +27,9 @@ internal sealed class NewsStoryChallengeTarget(TimeProvider timeProvider) : ICha
             : null;
 
     public async Task OpenAsync(IDocumentSession session, ChallengeActor actor, Guid targetId, ChallengeTargetState state,
-        Guid? challengeId, CancellationToken cancellationToken)
+        WonChallenge? won, CancellationToken cancellationToken)
     {
-        if (challengeId is not { } wonChallengeId || state.Level == 0 || actor.Breach is not { } breach)
+        if (won is null || state.Level == 0 || actor.Breach is not { } breach)
         {
             return;
         }
@@ -39,7 +39,7 @@ internal sealed class NewsStoryChallengeTarget(TimeProvider timeProvider) : ICha
         if (stream.Aggregate.IsStillOpen(breach))
         {
             stream.AppendOne(new BreachStoryOpened(breach.BreachId, breach.CharacterId, breach.NetworkId,
-                stream.Aggregate.DeviceId, targetId, state.Name, state.Level, wonChallengeId, timeProvider.GetUtcNow()));
+                stream.Aggregate.DeviceId, targetId, state.Name, state.Level, won.ChallengeId, timeProvider.GetUtcNow()));
         }
     }
 }

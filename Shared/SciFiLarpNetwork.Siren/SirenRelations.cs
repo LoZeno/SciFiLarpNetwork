@@ -78,6 +78,7 @@ public static class SirenRelations
     public const string BreachAlert = "urn:scifilarnetwork:rels:breach-alert";
     public const string BreachNodes = "urn:scifilarnetwork:rels:breach-nodes";
     public const string BreachNews = "urn:scifilarnetwork:rels:breach-news";
+    public const string BreachPlanting = "urn:scifilarnetwork:rels:breach-planting";
     public const string BreachFiles = "urn:scifilarnetwork:rels:breach-files";
     public const string BreachFolder = "urn:scifilarnetwork:rels:breach-folder";
     public const string BreachFile = "urn:scifilarnetwork:rels:breach-file";

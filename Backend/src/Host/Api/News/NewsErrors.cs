@@ -10,6 +10,7 @@ public static class NewsErrors
     public const string InvalidStoryId = "errors.invalidStoryId";
     public const string InvalidNewsTitle = "errors.invalidNewsTitle";
     public const string InvalidNewsBody = "errors.invalidNewsBody";
+    public const string InvalidByline = "errors.invalidByline";
     public const string InvalidNewsTimes = "errors.invalidNewsTimes";
     public const string InvalidHackingDifficulty = "errors.invalidHackingDifficulty";
     public const string UnknownAuthor = "errors.unknownAuthor";
@@ -29,6 +30,7 @@ public static class NewsErrors
             NewsOutcome.InvalidStoryId => Create(StatusCodes.Status400BadRequest, InvalidStoryId),
             NewsOutcome.InvalidTitle => Create(StatusCodes.Status400BadRequest, InvalidNewsTitle),
             NewsOutcome.InvalidBody => Create(StatusCodes.Status400BadRequest, InvalidNewsBody),
+            NewsOutcome.InvalidByline => Create(StatusCodes.Status400BadRequest, InvalidByline),
             NewsOutcome.InvalidTimes => Create(StatusCodes.Status400BadRequest, InvalidNewsTimes),
             NewsOutcome.InvalidHackingDifficulty => Create(StatusCodes.Status400BadRequest, InvalidHackingDifficulty),
             NewsOutcome.UnknownNetwork => Create(StatusCodes.Status400BadRequest, RosterErrors.UnknownNetwork),

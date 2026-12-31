@@ -74,6 +74,14 @@
               AutomationProperties.Name="{Binding StoryTitleLabel}"
               MaxLength="{Binding MaximumTitleLength}"
               Text="{Binding StoryTitle, Mode=TwoWay}" />
+          <StackPanel IsVisible="{Binding HasByline}" Spacing="10">
+            <TextBlock Text="{Binding BylineLabel}" />
+            <TextBox
+                AutomationProperties.HelpText="{Binding BylineHint}"
+                AutomationProperties.Name="{Binding BylineLabel}"
+                Text="{Binding Byline, Mode=TwoWay}" />
+            <TextBlock Text="{Binding BylineHint}" TextWrapping="Wrap" />
+          </StackPanel>
           <TextBlock Text="{Binding StartLabel}" />
           <WrapPanel ItemSpacing="8" LineSpacing="8">
             <CalendarDatePicker AutomationProperties.Name="{Binding StartLabel}" SelectedDate="{Binding StartDate, Mode=TwoWay}" />
@@ -103,7 +111,7 @@
         <ScrollViewer Margin="0,8,0,0" HorizontalScrollBarVisibility="Disabled">
           <StackPanel Spacing="6">
             <TextBlock Classes="section" Text="{Binding StoryTitle}" TextWrapping="Wrap" />
-            <TextBlock Text="{Binding AuthorText}" TextWrapping="Wrap" />
+            <TextBlock Text="{Binding ShownAuthor}" TextWrapping="Wrap" />
             <bodies:ContentPreviewView AutomationProperties.Name="{Binding BodyEditor.PreviewLabel}" ItemsSource="{Binding BodyEditor.Preview}" />
           </StackPanel>
         </ScrollViewer>

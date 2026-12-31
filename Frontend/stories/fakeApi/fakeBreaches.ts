@@ -9,7 +9,12 @@ import {
 } from '../../src/api/siren';
 import { FakeBreachFiles, type FakeBreachTree } from './fakeBreachFiles';
 import { FakeBreachMessages, type FakeBreachMessage } from './fakeBreachMessages';
-import { breachNewsPath, FakeBreachNews, type FakeBreachStory } from './fakeBreachNews';
+import {
+  breachNewsPath,
+  FakeBreachNews,
+  type FakeBreachStory,
+  type FakePlanting,
+} from './fakeBreachNews';
 import type { Interruption } from './fakeContacts';
 import { hackingChallengesPath } from './fakeHackingChallenges';
 import type { BreachNodeKind } from '../../src/breaches/breachNode';
@@ -56,6 +61,8 @@ export interface FakeBreachesOptions {
   readonly nodes?: readonly FakeBreachNode[];
   /** The active stories of every network, newest start first. */
   readonly news?: readonly FakeBreachStory[];
+  /** Planting a story in the news; absent when the hacker's level is too low. */
+  readonly planting?: FakePlanting;
 }
 
 interface CopyBody {
@@ -89,7 +96,12 @@ export class FakeBreaches {
     private readonly options: FakeBreachesOptions = {},
     private readonly now: () => number = () => performance.now(),
   ) {
-    this.news = new FakeBreachNews(options.news ?? [], options.showsLevels === true, now);
+    this.news = new FakeBreachNews(
+      options.news ?? [],
+      options.showsLevels === true,
+      now,
+      options.planting,
+    );
     for (const node of options.nodes ?? []) {
       const { nodeId, isOpen, cooldownSeconds } = node;
       if (node.kind === 'storage') {
