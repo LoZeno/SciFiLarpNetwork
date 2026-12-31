@@ -391,11 +391,7 @@ public sealed class FakeNewsFlagTests(AdministratorAuthenticationFactory factory
     private static string ManagementPath(NewsStoryDetails story) => $"/local/api/v1/news/{story.StoryId:D}";
 
     /// <summary>A character with Access Cybersecurity, signed in on the breached network.</summary>
-    private async Task<SignedInCharacter> DefenderAsync(string name = "Dana", int level = 3) =>
-        await _data.Breaches.Characters.SignedInOnAsync(
-            await _data.Breaches.Challenges.SkilledAsync(name,
-                [GameFlag.AccessCybersecurity, .. Enumerable.Repeat(GameFlag.ImprovesCybersecurity, level - 1)]),
-            _data.Network.NetworkId);
+    private Task<SignedInCharacter> DefenderAsync(string name = "Dana", int level = 3) => _data.DefenderAsync(name, level);
 
     private async Task<NewsStoryDetails> OrdinaryStoryAsync() =>
         await _data.News.CreateAsync(_data.News.Content(_data.Network, await _data.News.CreateCharacterAsync("Mira Sol")));
@@ -411,7 +407,7 @@ public sealed class FakeNewsFlagTests(AdministratorAuthenticationFactory factory
     }
 
     private Task<HttpResponseMessage> CheckAsync(SignedInCharacter character, NewsStoryDetails story) =>
-        _data.Breaches.SendAsync(character, HttpMethod.Post, $"{PathOf(story)}/fake-check");
+        _data.CheckAsync(character, story.StoryId);
 
     private async Task CheckedAsync(SignedInCharacter character, NewsStoryDetails story)
     {
