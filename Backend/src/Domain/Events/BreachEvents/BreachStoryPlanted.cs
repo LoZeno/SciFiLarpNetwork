@@ -5,7 +5,7 @@ namespace SciFiLarpNetwork.Backend.Domain.Events.BreachEvents;
 /// the story, saved together with this one.
 /// </summary>
 /// <param name="Title">The headline.</param>
-/// <param name="Level">The story's hacking difficulty.</param>
+/// <param name="Level">What the challenge was worth when it was won.</param>
 /// <param name="ChallengeId">The won challenge.</param>
 public sealed record BreachStoryPlanted(
     Guid BreachId,

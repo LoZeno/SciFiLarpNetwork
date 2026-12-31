@@ -534,7 +534,7 @@ public sealed class MailboxLiveUpdatesTests(AdministratorAuthenticationFactory f
         var now = factory.Clock.GetUtcNow();
         await using var session = factory.Services.GetRequiredService<IDocumentStore>().LightweightSession();
         session.Events.StartStream(storyId, new NewsStoryPlanted(storyId, networkId, Guid.NewGuid(), "Admiral Holt",
-            "Reactor leaks", "Leave the station.", now, now.AddHours(4), 2, 3, Guid.NewGuid(), now));
+            "Reactor leaks", "Leave the station.", now, now.AddHours(4), 2, 2, 3, Guid.NewGuid(), now));
         await session.SaveChangesAsync(Token);
         return storyId;
     }

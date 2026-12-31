@@ -61,7 +61,7 @@ public partial class BreachProjection : SingleStreamProjection<BreachDocument, G
             },
             BreachPlantingWon won when snapshot is not null => snapshot with
             {
-                Planting = new WonPlanting(won.ChallengeId, won.HackerLevel)
+                Planting = new WonPlanting(won.ChallengeId, won.Difficulty, won.HackerLevel)
             },
             BreachStoryPlanted when snapshot is not null => snapshot with { Planting = null },
             _ => snapshot

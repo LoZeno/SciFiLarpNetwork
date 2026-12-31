@@ -2,6 +2,7 @@ using System.Net;
 using System.Text.Json;
 using SciFiLarpNetwork.Backend.Application.HackingLog;
 using SciFiLarpNetwork.Backend.Application.News;
+using SciFiLarpNetwork.Backend.Domain.GameSettings;
 using SciFiLarpNetwork.Backend.Domain.Hacking;
 using SciFiLarpNetwork.Backend.Domain.HackingLog;
 using SciFiLarpNetwork.Backend.Domain.News;
@@ -52,6 +53,17 @@ public sealed class PlantedNewsMarkTests(AdministratorAuthenticationFactory fact
 
         Assert.Equal(("Kira", story.StartsAtUtc, 2, 3), (story.Planting!.Hacker.Name, story.Planting.PlantedAtUtc,
             story.Planting.Difficulty, story.Planting.HackerLevel));
+    }
+
+    [Fact]
+    public async Task DetailsTellTheChallengeAsItWasWhenItWasWon()
+    {
+        await _data.UnlockAsync();
+        await _data.Breaches.Challenges.SaveSettingsAsync(HackingSettings.Default with { PlantingBonus = 4 });
+
+        var story = await _data.SavedAsync();
+
+        Assert.Equal((4, 2), (story.HackingDifficulty, story.Planting!.Difficulty));
     }
 
     [Fact]

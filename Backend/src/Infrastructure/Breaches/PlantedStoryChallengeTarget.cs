@@ -47,10 +47,10 @@ internal sealed class PlantedStoryChallengeTarget(PlantingStateReader plantings,
             BreachRules.StreamId(breach.CharacterId, breach.NetworkId), cancellationToken);
         if (stream.Aggregate.IsStillOpen(breach)
             && stream.Aggregate.Planting is null
-            && await plantings.ReadAsync(session, stream.Aggregate, cancellationToken) is { HackerLevel: { } hackerLevel })
+            && await plantings.ReadAsync(session, stream.Aggregate, cancellationToken) is { HackerLevel: { } hackerLevel } planting)
         {
             stream.AppendOne(new BreachPlantingWon(breach.BreachId, breach.CharacterId, breach.NetworkId,
-                stream.Aggregate.DeviceId, hackerLevel, wonChallengeId, timeProvider.GetUtcNow()));
+                stream.Aggregate.DeviceId, planting.Difficulty, hackerLevel, wonChallengeId, timeProvider.GetUtcNow()));
         }
     }
 

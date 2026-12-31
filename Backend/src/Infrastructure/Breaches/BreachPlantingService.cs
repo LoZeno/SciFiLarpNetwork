@@ -125,9 +125,9 @@ internal sealed class BreachPlantingService(
         var title = draft.Title!.Trim();
         session.Events.StartStream<NewsStoryDocument>(storyId, new NewsStoryPlanted(storyId, open.NetworkId,
             open.CharacterId, draft.Byline!.Trim(), title, draft.Body!, now, PlantingRules.EndOf(now, planting.Settings),
-            planting.Difficulty, won.HackerLevel, won.ChallengeId, now));
+            planting.Difficulty, won.Difficulty, won.HackerLevel, won.ChallengeId, now));
         stream.AppendOne(new BreachStoryPlanted(open.BreachId, open.CharacterId, open.NetworkId, open.DeviceId, storyId,
-            title, planting.Difficulty, won.ChallengeId, now));
+            title, won.Difficulty, won.ChallengeId, now));
     }
 
     private static BreachStoryOutcome? Problem(PlantedStoryDraft draft) =>

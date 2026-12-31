@@ -5,6 +5,7 @@ namespace SciFiLarpNetwork.Backend.Domain.Events.NewsEvents;
 /// <param name="Byline">Who players see as the author.</param>
 /// <param name="Body">The Markdown body exactly as typed. It has no pictures or videos.</param>
 /// <param name="HackingDifficulty">The network's protection level and the planting bonus at that moment.</param>
+/// <param name="ChallengeDifficulty">What the challenge was worth when it was won.</param>
 /// <param name="HackerLevel">The hacker's hacking level when the challenge was won.</param>
 /// <param name="ChallengeId">The won challenge.</param>
 public sealed record NewsStoryPlanted(
@@ -17,6 +18,7 @@ public sealed record NewsStoryPlanted(
     DateTimeOffset StartsAtUtc,
     DateTimeOffset EndsAtUtc,
     int HackingDifficulty,
+    int ChallengeDifficulty,
     int HackerLevel,
     Guid ChallengeId,
     DateTimeOffset OccurredAtUtc);

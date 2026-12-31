@@ -50,7 +50,7 @@ public partial class NewsStoryProjection : SingleStreamProjection<NewsStoryDocum
                 e.UserName)
             {
                 Byline = planted.Byline,
-                Planting = new PlantedNews(planted.CharacterId, planted.OccurredAtUtc, planted.HackingDifficulty,
+                Planting = new PlantedNews(planted.CharacterId, planted.OccurredAtUtc, planted.ChallengeDifficulty,
                     planted.HackerLevel)
             },
             PlantedStoryEnded ended when snapshot is not null => snapshot with
