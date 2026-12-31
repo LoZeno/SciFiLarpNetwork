@@ -86,6 +86,31 @@
           <TextBlock Text="{Binding DetailStatus}" TextWrapping="Wrap" />
           <TextBlock Text="{Binding DetailHackingDifficulty}" TextWrapping="Wrap" />
           <TextBlock Text="{Binding DetailSaved}" TextWrapping="Wrap" />
+          <TextBlock
+              Classes="warning"
+              IsVisible="{Binding IsChangedByHacker}"
+              Text="{Binding ChangedByHackerLabel}"
+              TextWrapping="Wrap" />
+          <ItemsControl
+              AutomationProperties.Name="{Binding ChangedByHackerLabel}"
+              IsVisible="{Binding IsChangedByHacker}"
+              ItemsSource="{Binding HackerChanges}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="x:String">
+                <TextBlock Text="{Binding}" TextWrapping="Wrap" />
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </StackPanel>
+        <StackPanel DockPanel.Dock="Bottom" Margin="0,8,0,0" Spacing="6" IsVisible="{Binding IsChangedByHacker}">
+          <TextBlock Text="{Binding EarlierTextLabel}" TextWrapping="Wrap" />
+          <SelectableTextBlock Classes="section" Text="{Binding EarlierTitle}" TextWrapping="Wrap" />
+          <Border MaxHeight="200" BorderBrush="{DynamicResource HudLineDimBrush}" BorderThickness="1">
+            <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+              <bodies:ContentPreviewView AutomationProperties.Name="{Binding EarlierTextLabel}" ItemsSource="{Binding EarlierPreview}" />
+            </ScrollViewer>
+          </Border>
+          <Button Command="{Binding PutTextBackCommand}" Content="{Binding PutTextBackLabel}" IsVisible="{Binding CanWrite}" />
         </StackPanel>
         <!-- A story holds up to 10,000 characters and 10 pictures and videos, so its preview scrolls by itself. -->
         <Border Margin="0,8,0,0" BorderBrush="{DynamicResource HudLineDimBrush}" BorderThickness="1" IsVisible="{Binding HasDetails}">

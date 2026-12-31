@@ -9,4 +9,5 @@ internal sealed record FakeStory(
     DateTimeOffset StartsAt,
     DateTimeOffset EndsAt,
     int HackingDifficulty,
-    long Version);
+    long Version,
+    FakeHack? Hack = null);
