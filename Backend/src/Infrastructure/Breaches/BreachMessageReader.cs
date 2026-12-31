@@ -58,17 +58,13 @@ internal sealed class BreachMessageReader(BreachNodeReader nodes)
             return [];
         }
 
+        var places = await ListPlacesAsync(session, openInboxes, cancellationToken);
+        Guid[] shownIds = [.. places.Select(place => place.MessageId).Distinct()];
         var messageIds = await session.Query<MessageDocument>()
-            .Where(message => message.MediaIds.Contains(mediaId))
+            .Where(message => message.Id.IsOneOf(shownIds) && message.MediaIds.Contains(mediaId))
             .Select(message => message.Id)
             .ToListAsync(cancellationToken);
-        string[] entryIds =
-        [
-            .. from open in openInboxes
-               from view in Enum.GetValues<MailboxView>()
-               from messageId in messageIds
-               select MailboxRules.EntryId(open.Node.NodeId, view, messageId)
-        ];
+        string[] entryIds = [.. places.Where(place => messageIds.Contains(place.MessageId)).Select(place => place.Id)];
         return entryIds.Length == 0
             ? []
             : await MeetAsync(session, openInboxes,
@@ -83,16 +79,23 @@ internal sealed class BreachMessageReader(BreachNodeReader nodes)
             return null;
         }
 
-        Guid[] inboxIds = [.. openInboxes.Select(open => open.Node.NodeId)];
-        var places = await session.Query<MailboxEntryDocument>()
-            .Where(entry => entry.InboxId.IsOneOf(inboxIds))
-            .Select(entry => new { entry.Id, entry.InboxId, entry.View, entry.MessageId })
-            .ToListAsync(cancellationToken);
+        var places = await ListPlacesAsync(session, openInboxes, cancellationToken);
         return places.FirstOrDefault(place => MailboxRules.PlaceId(place.InboxId, place.View, place.MessageId) == placeId)
             is { } found
             && await session.LoadAsync<MailboxEntryDocument>(found.Id, cancellationToken) is { } entry
             ? (await MeetAsync(session, openInboxes, [entry], cancellationToken)).Single()
             : null;
+    }
+
+    /// <returns>Where every message of the open inboxes is, without the rest of its entry.</returns>
+    private static async Task<IReadOnlyList<MessagePlace>> ListPlacesAsync(IQuerySession session,
+        IReadOnlyList<OpenNode> openInboxes, CancellationToken cancellationToken)
+    {
+        Guid[] inboxIds = [.. openInboxes.Select(open => open.Node.NodeId)];
+        return await session.Query<MailboxEntryDocument>()
+            .Where(entry => entry.InboxId.IsOneOf(inboxIds))
+            .Select(entry => new MessagePlace(entry.Id, entry.InboxId, entry.View, entry.MessageId))
+            .ToListAsync(cancellationToken);
     }
 
     /// <returns>The entries, which are all in the open inboxes, in the order given.</returns>

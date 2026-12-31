@@ -2,7 +2,7 @@ namespace SciFiLarpNetwork.Backend.Api.Breaches;
 
 /// <summary>A message in the list of a breached inbox.</summary>
 /// <param name="PlaceId">
-/// The message in this view of this inbox. The answers never tell that it is the same message somewhere else.
+/// The message in this view of this inbox. The same message elsewhere has another one, though its time is the same.
 /// </param>
 /// <param name="Title">Left out while the message is locked.</param>
 /// <param name="Addresses">The sender of a received message, or the recipients of a sent one as they were given.</param>

@@ -54,7 +54,7 @@ Two pages list the target's incoming and outgoing messages, including entries de
 ## Decided when it was built
 
 - A locked row shows the lock where the title would be. Its level is shown only while **Show levels to hackers** is on, and it then includes the extra level of a hidden message.
-- A hacker never gets a message's own identifier. Each view of each inbox has an identifier of its own for it, so nothing tells that two copies are the same message. Only the shared wait after a failure can show it.
+- A hacker never gets a message's own identifier. Each view of each inbox has an identifier of its own for it, so each copy has a lock and a record of its own. That two copies are the same message is not hidden: the time, the addresses and the shared wait after a failure can show it.
 - A message of a protected inbox decodes the first time too, as a file of a protected Storage does. A message with no level anywhere on its way shows at once. Each copy decodes once in a breach, with its attachments.
 - Lowering the inbox during the breach closes nothing that was open. A message hidden during the breach locks at once, also one that was hacked before it was hidden.
 - When an inbox is raised, its messages close with it. After it is hacked again, a hidden message whose level went up needs its own challenge again. One that is not hidden and was hacked before does not. One that was only open because the inbox was once at its level or higher locks again, unless the new level reaches it.

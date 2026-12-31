@@ -20,7 +20,7 @@ public static class MailboxRules
 
     /// <summary>
     /// Identifies one message in one view of one inbox to a hacker, to whom each place is a thing of its own (WEBFORM-12).
-    /// It does not tell that two places show the same message.
+    /// It alone does not link two places of the same message, but the time and the addresses of both can.
     /// </summary>
     public static Guid PlaceId(Guid inboxId, MailboxView view, Guid messageId) =>
         NameBasedIds.Create(PlaceNamespace, EntryId(inboxId, view, messageId));

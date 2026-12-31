@@ -268,6 +268,18 @@ public sealed class BreachMessagesApiTests(AdministratorAuthenticationFactory fa
     }
 
     [Fact]
+    public async Task PictureOfAMessageInAnInboxThatIsNotOpenIsNotServed()
+    {
+        var picture = (await _data.Nodes.Storages.UploadPictureAsync()).MediaId;
+        await _data.SendAsync(_data.Kael, [_data.Raven], body: $"![Map](media:{picture:D})", mediaIds: [picture]);
+        var other = await _data.Nodes.TargetAsync(_data.Network.NetworkId, "vex", name: "Vex Three");
+        await _data.SendAsync(_data.Kael, [other]);
+        await _data.Nodes.OpenAsync(_data.Hacker, BreachMessageTestData.InboxOf(other));
+
+        Assert.Equal(HttpStatusCode.NotFound, await PictureStatusAsync(picture));
+    }
+
+    [Fact]
     public async Task ReceivedMessageNamesOnlyItsSender()
     {
         var other = await _data.Nodes.TargetAsync(_data.Network.NetworkId, "vex", name: "Vex Three");
