@@ -962,25 +962,19 @@ public sealed class AdministratorAuthenticationFactory : WebApplicationFactory<P
     public async Task<Guid> CreateReaderAccountAsync(HttpClient client)
     {
         await BootstrapAdministratorAsync();
-        var token = await SignInAsync(client, "local-admin-password-1");
-
-        using var response = await SendAuthorizedJsonAsync(client, HttpMethod.Post, "/local/api/v1/admin/accounts", token,
-            new { userName = "auditor", password = "reader-account-password-1", role = AdministratorRoles.Reader });
-        response.EnsureSuccessStatusCode();
-
-        using var body = JsonDocument.Parse(await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
-        return body.RootElement.GetProperty("properties").GetProperty("accountId").GetGuid();
+        return await CreateReaderAccountAsync(client, await SignInAsync(client, "local-admin-password-1"));
     }
 
     public async Task<(string Token, Guid ReaderId)> PrepareReaderWithTokenAsync(HttpClient client)
     {
         await BootstrapAdministratorAsync();
         var token = await SignInAsync(client, "local-admin-password-1");
-        var readerId = await CreateReaderAccountInternalAsync(client, token);
+        var readerId = await CreateReaderAccountAsync(client, token);
         return (token, readerId);
     }
 
-    private static async Task<Guid> CreateReaderAccountInternalAsync(HttpClient client, string token)
+    /// <param name="token">The session of an administrator who already exists.</param>
+    public static async Task<Guid> CreateReaderAccountAsync(HttpClient client, string token)
     {
         using var response = await SendAuthorizedJsonAsync(client, HttpMethod.Post, "/local/api/v1/admin/accounts", token,
             new { userName = "auditor", password = "reader-account-password-1", role = AdministratorRoles.Reader });

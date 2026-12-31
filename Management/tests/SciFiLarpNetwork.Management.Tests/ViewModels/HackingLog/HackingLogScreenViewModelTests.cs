@@ -93,8 +93,11 @@ public sealed class HackingLogScreenViewModelTests
     [Theory]
     [InlineData("en", "breachStarted", "Network breached")]
     [InlineData("en", "breachEnded", "Breach ended")]
+    [InlineData("en", "storyChanged", "Story changed")]
+    [InlineData("en", "storyPutBack", "Story put back")]
     [InlineData("it", "breachStarted", "Rete violata")]
     [InlineData("it", "breachEnded", "Violazione terminata")]
+    [InlineData("it", "storyChanged", "Notizia modificata")]
     public async Task BreachEntryIsNamedInTheListAsInTheFilter(string locale, string kind, string label)
     {
         var api = new FakeHackingLogApi();

@@ -8,6 +8,7 @@ using SciFiLarpNetwork.Backend.Domain.Events.BreachEvents;
 using SciFiLarpNetwork.Backend.Domain.Events.DatapadEvents;
 using SciFiLarpNetwork.Backend.Domain.Events.HackingChallengeEvents;
 using SciFiLarpNetwork.Backend.Domain.Events.InboxEvents;
+using SciFiLarpNetwork.Backend.Domain.Events.NewsEvents;
 using SciFiLarpNetwork.Backend.Domain.Events.StorageEvents;
 
 namespace SciFiLarpNetwork.Backend.Infrastructure.HackingLog;
@@ -40,6 +41,9 @@ internal sealed partial class HackingLogSubscription : SubscriptionBase
         IncludeType<BreachNodeOpened>();
         IncludeType<BreachItemOpened>();
         IncludeType<BreachItemCopied>();
+        IncludeType<BreachStoryOpened>();
+        IncludeType<BreachStoryChanged>();
+        IncludeType<NewsStoryRestored>();
         IncludeType<InboxProtectionLevelChanged>();
         IncludeType<StorageProtectionLevelChanged>();
         Options.SubscribeFromPresent();

@@ -135,6 +135,14 @@ class Stage:
         field.press_sequentially(text, delay=45)
         self.pause(0.3)
 
+    def write_over(self, field, text):
+        """Replaces what the field says."""
+        self.click(field)
+        field.press("Control+A")
+        self.pause(0.3)
+        field.press_sequentially(text, delay=45)
+        self.pause(0.3)
+
     def scan(self, button, qr_text, section=None):
         """Opens the scanner, then holds a card with the QR code in front of the camera."""
         self.click(self.button(button, section))

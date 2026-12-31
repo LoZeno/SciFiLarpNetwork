@@ -262,6 +262,31 @@ public sealed class MailboxLiveUpdatesTests(AdministratorAuthenticationFactory f
     }
 
     [Fact]
+    public async Task HackersChangeOfAStoryTellsThePlayersOfItsNetwork()
+    {
+        var kira = await data.Characters.SignedInAsync();
+        var story = await StoryAsync(kira, await NetworkIdAsync(kira));
+        await using var live = await ListenAsync(kira);
+
+        await HackStoryAsync(story);
+
+        await live.FeedChanged.WaitAsync(Patience, Token);
+    }
+
+    [Fact]
+    public async Task PuttingAStoryBackTellsThePlayersOfItsNetwork()
+    {
+        var kira = await data.Characters.SignedInAsync();
+        var story = await StoryAsync(kira, await NetworkIdAsync(kira));
+        await HackStoryAsync(story);
+        await using var live = await ListenAsync(kira);
+
+        Assert.NotNull((await Stories.RestoreStoryAsync(story.StoryId, story.Version + 1, Token)).Value);
+
+        await live.FeedChanged.WaitAsync(Patience, Token);
+    }
+
+    [Fact]
     public async Task ReadingAStoryTellsTheCharactersOtherDevices()
     {
         var kira = await data.Characters.SignedInAsync();
@@ -433,6 +458,15 @@ public sealed class MailboxLiveUpdatesTests(AdministratorAuthenticationFactory f
     private async Task ReadStoryAsync(SignedInCharacter reader, NewsStoryDetails story) =>
         Assert.NotNull(await factory.Services.GetRequiredService<INewsFeedService>().MarkReadAsync(
             new NewsReader(reader.Summary.CharacterId, story.Network.NetworkId), story.StoryId, story.Version, Token));
+
+    /// <summary>Stores a change as a breach saves it.</summary>
+    private async Task HackStoryAsync(NewsStoryDetails story)
+    {
+        await using var session = factory.Services.GetRequiredService<IDocumentStore>().LightweightSession();
+        session.Events.Append(story.StoryId, new NewsStoryHacked(story.StoryId, story.Network.NetworkId, Guid.NewGuid(),
+            "Fleet destroyed", "Nobody is coming.", [], factory.Clock.GetUtcNow()));
+        await session.SaveChangesAsync(Token);
+    }
 
     private async Task EditAndReadTogetherAsync(SignedInCharacter reader, NewsStoryDetails story)
     {

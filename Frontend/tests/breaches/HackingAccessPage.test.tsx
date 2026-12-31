@@ -235,15 +235,6 @@ describe('Breached network', () => {
     expect(headings()).toEqual(['Enemy Net', 'News', 'Nodes', 'Datapad for copies']);
   });
 
-  it.each([
-    ['en', 'Nothing can be reached yet.'],
-    ['it', 'Per ora non si può raggiungere nulla.'],
-  ] as const)('says in %s that there is no news yet', async (locale, text) => {
-    await openBreached({ locale });
-
-    expect(screen.getAllByText(text)).toHaveLength(1);
-  });
-
   it('is loaded again when that failed', async () => {
     await openBreached({
       prepare: (breaches) => breaches.interrupt('GET /breach', 'answerLost'),

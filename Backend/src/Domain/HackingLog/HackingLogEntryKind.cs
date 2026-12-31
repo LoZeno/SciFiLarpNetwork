@@ -32,5 +32,11 @@ public enum HackingLogEntryKind
     LevelGiven,
 
     /// <summary>A hacker copied the target from a breached network to a datapad.</summary>
-    ItemCopied
+    ItemCopied,
+
+    /// <summary>A hacker changed the title or body of the target, a news story, from inside a breach.</summary>
+    StoryChanged,
+
+    /// <summary>A game master put back the text of the target, a news story, from before hackers changed it.</summary>
+    StoryPutBack
 }

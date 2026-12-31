@@ -1,3 +1,7 @@
+using SciFiLarpNetwork.Management.Api;
+using System.Net;
+using Avalonia;
+using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
@@ -58,6 +62,82 @@ public sealed class NewsWindowTests
         Assert.Equal(
             new { Text = (string?)"Tonight at the dock.", FirstIsBold = true },
             new { Text = text.Inlines?.Text, FirstIsBold = text.Inlines![0].FontWeight == Avalonia.Media.FontWeight.Bold });
+        window.Close();
+    });
+
+    [Fact]
+    public Task StoryStaysOpenInTheWindowAfterItsTextIsPutBack() => AvaloniaUi.Run(async () =>
+    {
+        var api = new FakeNewsApi();
+        api.AddStory("Fleet lost", FakeNewsApi.CoreId, Now.AddHours(-1), Now.AddHours(1), "Nobody is left.");
+        api.Stories[0] = api.Stories[0] with { Hack = new FakeHack("Fleet arrives", "It docks tonight.", FakeNewsApi.OdoId, Now) };
+        var viewModel = CreateViewModel(api);
+        var window = new MainWindow(viewModel);
+        window.Show();
+        await viewModel.ConnectCommand.ExecuteAsync();
+        viewModel.SelectedNavigationItem = viewModel.NavigationItems[0];
+        viewModel.News!.SelectedStory = viewModel.News.Stories[0];
+        Dispatcher.UIThread.RunJobs();
+
+        await viewModel.News.PutTextBackCommand.ExecuteAsync();
+        Dispatcher.UIThread.RunJobs();
+
+        Assert.Equal(
+            ("Fleet arrives", "The text of “Fleet arrives” is back."),
+            (viewModel.News.DetailTitle, viewModel.News.StatusMessage));
+        window.Close();
+    });
+
+    [Fact]
+    public Task StoryChangedMeanwhileStaysOpenInTheWindow() => AvaloniaUi.Run(async () =>
+    {
+        var api = new FakeNewsApi();
+        api.AddStory("Fleet lost", FakeNewsApi.CoreId, Now.AddHours(-1), Now.AddHours(1), "Nobody is left.");
+        api.Stories[0] = api.Stories[0] with { Hack = new FakeHack("Fleet arrives", "It docks tonight.", FakeNewsApi.OdoId, Now) };
+        var viewModel = CreateViewModel(api);
+        var window = new MainWindow(viewModel);
+        window.Show();
+        await viewModel.ConnectCommand.ExecuteAsync();
+        viewModel.SelectedNavigationItem = viewModel.NavigationItems[0];
+        viewModel.News!.SelectedStory = viewModel.News.Stories[0];
+        Dispatcher.UIThread.RunJobs();
+        api.Stories[0] = api.Stories[0] with { Title = "Fleet found", Hack = null };
+        api.Failures["restore-news-story"] = new ManagementApiException("errors.concurrentChange", HttpStatusCode.Conflict);
+
+        await viewModel.News.PutTextBackCommand.ExecuteAsync();
+        Dispatcher.UIThread.RunJobs();
+
+        Assert.Equal(
+            ("Fleet found", "The story changed meanwhile. It is now shown as it is."),
+            (viewModel.News.DetailTitle, viewModel.News.StatusMessage));
+        window.Close();
+    });
+
+    [Theory]
+    [InlineData(1080, 720)]
+    [InlineData(720, 480)]
+    public Task TextOfAHackedStoryHasRoomBesideALongEarlierText(double width, double height) => AvaloniaUi.Run(async () =>
+    {
+        var (window, screen) = await ShowLongHackedStoryAsync(width, height);
+
+        var text = screen.GetVisualDescendants().OfType<ContentPreviewView>()
+            .Single(preview => AutomationProperties.GetName(preview) == "Fleet lost");
+
+        Assert.InRange(text.FindAncestorOfType<ScrollViewer>()!.Viewport.Height, 150, double.PositiveInfinity);
+        window.Close();
+    });
+
+    [Theory]
+    [InlineData(1080, 720)]
+    [InlineData(720, 480)]
+    public Task PutTheTextBackIsNotCutOffByALongHackedStory(double width, double height) => AvaloniaUi.Run(async () =>
+    {
+        var (window, screen) = await ShowLongHackedStoryAsync(width, height);
+
+        var button = screen.GetVisualDescendants().OfType<Button>().Single(candidate => candidate.Content as string == "Put the text back");
+        var bottom = button.TranslatePoint(new Point(0, button.Bounds.Height), screen)!.Value.Y;
+
+        Assert.InRange(bottom, button.Bounds.Height, screen.Bounds.Height);
         window.Close();
     });
 
@@ -123,6 +203,26 @@ public sealed class NewsWindowTests
             });
         window.Close();
     });
+
+    /// <summary>Shows a story with a long text, a long earlier text and several hackers in a window of the given size.</summary>
+    private static async Task<(MainWindow Window, NewsScreenView Screen)> ShowLongHackedStoryAsync(double width, double height)
+    {
+        var longText = string.Join("\n\n", Enumerable.Repeat("The fleet docks tonight, and nobody may leave the ring.", 40));
+        var api = new FakeNewsApi();
+        api.AddStory("Fleet lost", FakeNewsApi.CoreId, Now.AddHours(-1), Now.AddHours(1), longText);
+        api.Stories[0] = api.Stories[0] with
+        {
+            Hack = new FakeHack("Fleet arrives", longText, FakeNewsApi.OdoId, Now) { HackerCount = 6 }
+        };
+        var viewModel = CreateViewModel(api);
+        var window = new MainWindow(viewModel) { Width = width, Height = height };
+        window.Show();
+        await viewModel.ConnectCommand.ExecuteAsync();
+        viewModel.SelectedNavigationItem = viewModel.NavigationItems[0];
+        viewModel.News!.SelectedStory = viewModel.News.Stories[0];
+        Dispatcher.UIThread.RunJobs();
+        return (window, window.GetVisualDescendants().OfType<NewsScreenView>().Single());
+    }
 
     private static MainWindowViewModel CreateViewModel(FakeNewsApi api) =>
         new(api, new NullSettingsStore(), new JsonLocalizer(),

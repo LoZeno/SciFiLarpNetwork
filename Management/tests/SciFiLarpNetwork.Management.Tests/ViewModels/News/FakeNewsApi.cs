@@ -87,6 +87,7 @@ internal sealed class FakeNewsApi : IManagementApiClient
         var (path, query) = Split(href);
         return Task.FromResult(path switch
         {
+            NewsHref when Failures.Remove("list-news", out var failure) => throw failure,
             NewsHref => ListLoaded(href, StoryCollection(Parameters(query))),
             NetworksHref => NetworkCollection(query.Contains("includeDisabled", StringComparison.Ordinal)),
             CharactersHref => CharacterCollection(Parameters(query)),
@@ -107,6 +108,11 @@ internal sealed class FakeNewsApi : IManagementApiClient
         }
 
         var request = body!.Value;
+        if (action.Name == "restore-news-story")
+        {
+            return Task.FromResult(Details(Restore(Stories.FindIndex(story => $"{StoryHref(story.Id)}/restoration" == action.Href))));
+        }
+
         var networkId = request.GetProperty("networkId").GetGuid();
         var authorId = request.GetProperty("authorId").GetGuid();
         var title = request.GetProperty("title").GetString()!;
@@ -135,6 +141,19 @@ internal sealed class FakeNewsApi : IManagementApiClient
         };
         Stories[index] = edited;
         return Task.FromResult(Details(edited));
+    }
+
+    private FakeStory Restore(int index)
+    {
+        var hacked = Stories[index];
+        var hack = hacked.Hack!;
+        return Stories[index] = hacked with
+        {
+            Title = hack.EarlierTitle,
+            Body = hack.EarlierBody,
+            Hack = null,
+            Version = hacked.Version + 1
+        };
     }
 
     public Task<SirenEntity> UploadFileActionAsync(string apiBaseUrl, SirenAction action, IReadOnlyDictionary<string, string> fields,
@@ -301,7 +320,8 @@ internal sealed class FakeNewsApi : IManagementApiClient
                     title = story.Title,
                     startsAtUtc = story.StartsAt,
                     endsAtUtc = story.EndsAt,
-                    status = Status(story)
+                    status = Status(story),
+                    isChangedByHacker = story.Hack is not null
                 })
             }).ToArray(),
             Links = links,
@@ -324,7 +344,8 @@ internal sealed class FakeNewsApi : IManagementApiClient
     private SirenEntity Details(FakeStory story)
     {
         var network = Networks.FirstOrDefault(candidate => candidate.Id == story.NetworkId);
-        var media = Media.Where(item => story.Body.Contains(item.Id.ToString("D"), StringComparison.Ordinal)).ToArray();
+        var texts = story.Body + story.Hack?.EarlierBody;
+        var media = Media.Where(item => texts.Contains(item.Id.ToString("D"), StringComparison.Ordinal)).ToArray();
         return new SirenEntity
         {
             Class = ["news-story"],
@@ -342,7 +363,15 @@ internal sealed class FakeNewsApi : IManagementApiClient
                 media = media.Select(MediaProperties).ToArray(),
                 savedAtUtc = Now,
                 savedBy = "local-admin",
-                version = story.Version
+                version = story.Version,
+                hack = story.Hack is { } hack
+                    ? new
+                    {
+                        earlierTitle = hack.EarlierTitle,
+                        earlierBody = hack.EarlierBody,
+                        changes = Enumerable.Repeat(new { hacker = Character(hack.HackerId), changedAtUtc = hack.ChangedAt }, hack.HackerCount).ToArray()
+                    }
+                    : null
             }),
             Entities = media.Select(MediaEntity).ToArray(),
             Links =
@@ -351,7 +380,22 @@ internal sealed class FakeNewsApi : IManagementApiClient
                 new SirenLink { Rel = [SirenRelations.Media], Href = MediaHref }
             ],
             Actions = CanWrite
-                ? [new SirenAction { Name = "edit-news-story", Href = StoryHref(story.Id), Method = "PUT", Type = "application/json" }]
+                ?
+                [
+                    new SirenAction { Name = "edit-news-story", Href = StoryHref(story.Id), Method = "PUT", Type = "application/json" },
+                    .. story.Hack is null
+                        ? Array.Empty<SirenAction>()
+                        :
+                        [
+                            new SirenAction
+                            {
+                                Name = "restore-news-story",
+                                Href = $"{StoryHref(story.Id)}/restoration",
+                                Method = "POST",
+                                Type = "application/json"
+                            }
+                        ]
+                ]
                 : null
         };
     }

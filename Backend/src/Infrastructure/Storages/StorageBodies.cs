@@ -6,8 +6,8 @@ using SciFiLarpNetwork.Common.ContentMarkdown;
 namespace SciFiLarpNetwork.Backend.Infrastructure.Storages;
 
 /// <summary>
-/// Checks Storage file bodies. Players upload no media: a body they write may keep the pictures and videos its file
-/// already has, placed by game masters in the source of a copy, and nothing else.
+/// Checks Storage file bodies. A body a player writes follows <see cref="PlayerMediaRule"/>: its file has the pictures and
+/// videos of the copy it came from.
 /// </summary>
 internal static class StorageBodies
 {
@@ -34,13 +34,7 @@ internal static class StorageBodies
             return (StorageOutcome.InvalidBody, []);
         }
 
-        var images = ContentBodyMedia.Images(ContentMarkdown.Parse(body!)).Select(ContentBodyMedia.MediaId);
-        if (images.Any(mediaId => mediaId is not { } id || !keptMedia.Contains(id)))
-        {
-            return (StorageOutcome.MediaNotAllowed, []);
-        }
-
-        return CheckCopied(body);
+        return PlayerMediaRule.Allows(body!, keptMedia) ? CheckCopied(body) : (StorageOutcome.MediaNotAllowed, []);
     }
 
     /// <summary>A copy keeps the media of its source, which follows the same body rules.</summary>

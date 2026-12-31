@@ -8,4 +8,5 @@ internal sealed record NewsStorySummaryProperties(
     string Title,
     DateTimeOffset StartsAtUtc,
     DateTimeOffset EndsAtUtc,
-    string Status);
+    string Status,
+    bool IsChangedByHacker = false);

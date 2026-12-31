@@ -14,6 +14,8 @@ import type {
 } from '../fakeApi/FakeApiScenario';
 import { fakeHitKey } from '../fakeApi/fakeHackingChallenges';
 import type { FakeBreachNode } from '../fakeApi/fakeBreaches';
+import type { FakeBreachStory } from '../fakeApi/fakeBreachNews';
+import { isAccessWaiting } from '../fakeApi/fakePendingAccess';
 import { BreachTestPlace } from '../support/BreachTestPlace';
 import { expectText, press } from '../support/identifyCardStory';
 import { playerStory, storyText } from '../support/playerStory';
@@ -118,6 +120,33 @@ const nodes: readonly FakeBreachNode[] = [
   lockedStorage,
 ];
 
+const news: readonly FakeBreachStory[] = [
+  {
+    storyId: 'fleet',
+    title: 'Fleet arrives at dawn',
+    body: '## Pier 9\n\nThe **third fleet** docks tomorrow.\n\n- All leave is cancelled\n- Pier 9 is closed',
+    displayAuthor: 'Station Command',
+    startsAtUtc: '2027-05-01T19:00:00Z',
+    level: 4,
+  },
+  {
+    storyId: 'water',
+    title: 'Water rationing ends',
+    body: 'The tanks are full again.',
+    displayAuthor: 'Vex',
+    startsAtUtc: '2027-04-30T08:30:00Z',
+    level: 2,
+    isOpen: true,
+  },
+  {
+    storyId: 'race',
+    title: 'Ring race results',
+    body: 'Mira wins by a *nose*.',
+    startsAtUtc: '2027-04-29T21:15:00Z',
+    level: 1,
+  },
+];
+
 function at(
   breaches: FakeBreachesScenario = {},
   hackingChallenges: FakeHackingChallengesScenario = {},
@@ -203,6 +232,7 @@ export const Connecting: Story = {
   parameters: at({ accessPending: true }),
   play: async (context) => {
     await identify(context);
+    await waitFor(() => expect(isAccessWaiting()).toBe(true));
     await expect(
       page(context).getByRole('button', { name: storyText(context, 'breach.connect') }),
     ).toBeDisabled();
@@ -297,7 +327,7 @@ export const WithoutProtection: Story = {
 export const Breached: Story = {
   parameters: at({ session: breached }),
   play: async (context) => {
-    await expectText(context, 'breach.news');
+    await expectText(context, 'newsFeed.empty');
     await expectText(context, 'breach.nodes');
     await expectText(context, 'breach.datapadForCopies');
   },
@@ -309,6 +339,110 @@ export const BreachLoadFailed: Story = {
     interruptions: { 'GET /breach': { status: 500, code: 'errors.requestFailed' } },
   }),
   play: (context) => expectText(context, 'errors.requestFailed'),
+};
+
+/** @param search The story that is open, such as `?story=fleet`. */
+function atNews(search = '', breaches: FakeBreachesScenario = {}) {
+  return at({ session: breached, nodes, news, ...breaches }, {}, search);
+}
+
+async function openEditor(context: StoryContext) {
+  await press(context, 'breach.changeStory');
+  return page(context).findByLabelText(storyText(context, 'news.title'));
+}
+
+async function typeTitleAndSave(context: StoryContext) {
+  await userEvent.type(await openEditor(context), '!');
+  await press(context, 'common.save');
+}
+
+export const News: Story = {
+  parameters: atNews(),
+  play: async (context) => {
+    await expect(await page(context).findByRole('link', { name: /Fleet arrives/ })).toBeVisible();
+  },
+};
+
+export const NewsLoadFailed: Story = {
+  parameters: atNews('', {
+    interruptions: { 'GET /breach/news': { status: 500, code: 'errors.requestFailed' } },
+  }),
+  play: (context) => expectText(context, 'errors.requestFailed'),
+};
+
+export const NewsStory: Story = {
+  parameters: atNews('?story=fleet'),
+  play: async (context) => {
+    await expect(
+      await page(context).findByRole('button', { name: storyText(context, 'newsFeed.previous') }),
+    ).toBeDisabled();
+  },
+};
+
+export const NewsStoryWithLevel: Story = {
+  parameters: atNews('?story=fleet', { showsLevels: true }),
+  play: async (context) => {
+    const mark = storyText(context, 'encryption.lockLevel').replace('{0}', '4');
+    await expect(await page(context).findByText(mark)).toBeVisible();
+  },
+};
+
+export const LastNewsStory: Story = {
+  parameters: atNews('?story=race'),
+  play: async (context) => {
+    await expect(
+      await page(context).findByRole('button', { name: storyText(context, 'newsFeed.next') }),
+    ).toBeDisabled();
+  },
+};
+
+export const NewsStoryGone: Story = {
+  parameters: atNews('?story=burnt'),
+  play: (context) => expectText(context, 'errors.breachStoryGone'),
+};
+
+export const NewsStoryChallenge: Story = {
+  parameters: atNews('?story=fleet'),
+  play: async (context) => {
+    await press(context, 'breach.changeStory');
+    await expectText(context, 'hacking.startNow');
+  },
+};
+
+export const ChangingNewsStory: Story = {
+  parameters: atNews('?story=water'),
+  play: async (context) => {
+    await expect(await openEditor(context)).toHaveValue('Water rationing ends');
+  },
+};
+
+export const NewsStoryChanged: Story = {
+  parameters: atNews('?story=water'),
+  play: async (context) => {
+    await typeTitleAndSave(context);
+    await expectText(context, 'breach.storyChanged');
+  },
+};
+
+export const NewsStoryChangedMeanwhile: Story = {
+  parameters: atNews('?story=water', {
+    interruptions: {
+      'POST /breach/news/water/changes': { status: 409, code: 'errors.changedOnAnotherDevice' },
+    },
+  }),
+  play: async (context) => {
+    await typeTitleAndSave(context);
+    await expectText(context, 'common.reload');
+  },
+};
+
+export const LeavingUnsavedNewsStory: Story = {
+  parameters: atNews('?story=water'),
+  play: async (context) => {
+    await userEvent.type(await openEditor(context), '!');
+    await press(context, 'breach.leave');
+    await expectText(context, 'unsaved.question');
+  },
 };
 
 async function pressNode(context: StoryContext, label: string, kind: MessageKey) {

@@ -15,6 +15,12 @@ TEXTS = {
             "The first shuttles leave tonight. Expect long queues at the gates.",
         ),
         "storm": ("Ion storm warning", "Pilots should stay docked until morning."),
+        "convoy": (
+            "Convoy leaves at dawn",
+            "The medicine convoy leaves **dock 3** at dawn.\n\nThe patrol escorts it as far as the old beacon.",
+        ),
+        "beacon": ("Old beacon repaired", "The beacon at the edge of the ring works again."),
+        "false_convoy": ("Convoy cancelled", "The convoy stays at the dock. **Patrols can go home.**"),
         "logs": "Mission logs",
         "day_one": ("Day one", "We reached the **orbital dock** at dawn."),
         "supplies": ("Supply list", "Rope, fuel, water."),
@@ -95,6 +101,13 @@ TEXTS = {
             "Le prime navette partono stasera. Ci saranno lunghe code ai cancelli.",
         ),
         "storm": ("Allerta tempesta ionica", "I piloti restino attraccati fino al mattino."),
+        "convoy": (
+            "Il convoglio parte all'alba",
+            "Il convoglio dei medicinali lascia il **molo 3** all'alba.\n\n"
+            "La pattuglia lo scorta fino al vecchio faro.",
+        ),
+        "beacon": ("Riparato il vecchio faro", "Il faro ai margini dell'anello funziona di nuovo."),
+        "false_convoy": ("Convoglio annullato", "Il convoglio resta al molo. **Le pattuglie possono rientrare.**"),
         "logs": "Diari di missione",
         "day_one": ("Primo giorno", "Abbiamo raggiunto il **molo orbitale** all'alba."),
         "supplies": ("Lista delle provviste", "Corda, carburante, acqua."),

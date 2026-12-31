@@ -25,6 +25,10 @@ public sealed record BreachDocument(
     /// <summary>The folders, files and messages opened in this breach. An item locked again and hacked again is there twice.</summary>
     public OpenedBreachItem[] OpenedItems { get; init; } = [];
 
+    /// <summary>The news stories whose challenge was won in this breach. A story hacked again after it was made harder is there
+    /// twice.</summary>
+    public OpenedBreachStory[] OpenedStories { get; init; } = [];
+
     /// <summary>The files and messages whose text has already been shown decoding.</summary>
     /// <remarks>Stored under its name from before messages decoded, so that a breach open during that update keeps it.</remarks>
     [JsonPropertyName("DecodedFileIds")]

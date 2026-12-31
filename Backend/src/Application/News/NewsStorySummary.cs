@@ -5,6 +5,7 @@ namespace SciFiLarpNetwork.Backend.Application.News;
 /// <param name="DisplayAuthor">Who players see as the author: the author character's name now, or
 /// <see langword="null"/> when that character cannot be found.</param>
 /// <param name="Status">Compared with the current time.</param>
+/// <param name="IsChangedByHacker">For game masters only: no answer to a player may tell it (WEBFORM-14).</param>
 public sealed record NewsStorySummary(
     Guid StoryId,
     Guid NetworkId,
@@ -13,4 +14,5 @@ public sealed record NewsStorySummary(
     string Title,
     DateTimeOffset StartsAtUtc,
     DateTimeOffset EndsAtUtc,
-    NewsStoryStatus Status);
+    NewsStoryStatus Status,
+    bool IsChangedByHacker);

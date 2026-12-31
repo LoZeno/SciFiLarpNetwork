@@ -17,6 +17,9 @@ export interface Headline {
   readonly version: number;
 }
 
+/** What gives a story its place in the server's order. */
+type StoryPlace = Pick<Headline, 'storyId' | 'startsAtUtc'>;
+
 /** The stories active now on the signed-in network, in the server's order: newest start first (WEBFORM-36). */
 export interface NewsFeed {
   readonly headlines: readonly Headline[];
@@ -71,10 +74,10 @@ export async function markStoryRead(client: ApiClient, story: NewsStory): Promis
 }
 
 /** The stories next to one in the feed, also when that one has left it: its place follows from its start. */
-export function neighboursOf(
-  headlines: readonly Headline[],
-  story: Pick<Headline, 'storyId' | 'startsAtUtc'>,
-): { readonly newer: Headline | null; readonly older: Headline | null } {
+export function neighboursOf<Listed extends StoryPlace>(
+  headlines: readonly Listed[],
+  story: StoryPlace,
+): { readonly newer: Listed | null; readonly older: Listed | null } {
   const index = headlines.findIndex(({ storyId }) => storyId === story.storyId);
   if (index >= 0) {
     return { newer: headlines[index - 1] ?? null, older: headlines[index + 1] ?? null };
@@ -85,7 +88,7 @@ export function neighboursOf(
 }
 
 /** The server's order: newest start first, and the highest id first among stories that start together. */
-function comesAfter(headline: Headline, story: Pick<Headline, 'storyId' | 'startsAtUtc'>): boolean {
+function comesAfter(headline: StoryPlace, story: StoryPlace): boolean {
   const difference = Date.parse(headline.startsAtUtc) - Date.parse(story.startsAtUtc);
   return difference < 0 || (difference === 0 && headline.storyId < story.storyId);
 }

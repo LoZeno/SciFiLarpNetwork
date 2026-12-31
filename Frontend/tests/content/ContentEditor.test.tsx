@@ -228,6 +228,33 @@ describe('ContentEditor toolbar', () => {
     expect(notes().value).toBe(expected);
   });
 
+  it('changes the selected text of a story written with Windows line breaks', () => {
+    open('Dock news\r\n\r\nPier nine is closed.');
+    notes().setSelectionRange(16, 20);
+    fireEvent.click(screen.getByRole('button', { name: 'Bold' }));
+
+    expect(notes().value).toBe('Dock news\n\nPier **nine** is closed.');
+  });
+
+  it('keeps Windows line breaks when a button changes nothing', () => {
+    const onChange = vi.fn();
+    render(
+      <LocaleProvider initialLocale="en">
+        <ContentEditor
+          label="Notes"
+          text={'![Dock](media:1)\r\nClosed'}
+          disabled={false}
+          onChange={onChange}
+          requestPreview={slowServer().request}
+        />
+      </LocaleProvider>,
+    );
+    notes().setSelectionRange(0, 16);
+    fireEvent.click(screen.getByRole('button', { name: 'Bold' }));
+
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
   it('selects what the toolbar library selects', () => {
     open('one\ntwo');
     notes().setSelectionRange(1, 5);

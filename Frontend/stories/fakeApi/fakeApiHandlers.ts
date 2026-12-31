@@ -35,6 +35,7 @@ import { fakeSubstances, substanceIdentificationPath, substanceImagesPath } from
 import { FakeMailbox, mailboxPath } from './fakeMailbox';
 import { FakeMedicalAnalyses, medicalAnalysisPath } from './fakeMedicalAnalyses';
 import { FakeNews, newsPath } from './fakeNews';
+import { notePendingAccess, preparePendingAccess } from './fakePendingAccess';
 import { FakeStorage, storagePath } from './fakeStorage';
 import {
   aboutApiPath,
@@ -317,6 +318,7 @@ export function fakeApiHandlers(scenario: FakeApiScenario, theme: () => string):
   const answerBreaches = async (request: Request): Promise<Response> => {
     const url = new URL(request.url);
     if (scenario.breaches?.accessPending === true && url.pathname.endsWith('/hacking-access')) {
+      notePendingAccess();
       await delay('infinite');
     }
     const body = request.method === 'POST' ? await request.json() : null;
@@ -326,6 +328,7 @@ export function fakeApiHandlers(scenario: FakeApiScenario, theme: () => string):
       return HttpResponse.error();
     }
   };
+  preparePendingAccess();
   prepareArrivals(() => {
     scenario.arrivals?.messages?.forEach((message) => mailbox.deliver(message));
     scenario.arrivals?.stories?.forEach((story) => news.publish(story));

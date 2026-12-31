@@ -25,6 +25,7 @@ public sealed class NewsEditorViewModel : CatalogEditorViewModel
     private CharacterChoice? _author;
     private NetworkChoice? _network;
     private string _storyTitle = string.Empty;
+    private (string Title, string Body) _storedText;
     private DateTime? _startDate;
     private TimeSpan? _startTime;
     private DateTime? _endDate;
@@ -259,11 +260,38 @@ public sealed class NewsEditorViewModel : CatalogEditorViewModel
         EndTime = local.TimeOfDay;
     }
 
+    /// <summary>Whether the title or text differs from the stored one the edit is based on.</summary>
+    internal bool HasTypedText => (StoryTitle, BodyEditor.Body) != _storedText;
+
+    /// <summary>Shows the stored title and text of the story that is edited.</summary>
+    internal void ShowStoredText(string title, string body)
+    {
+        _storedText = (title, body);
+        StoryTitle = title;
+        BodyEditor.Body = body;
+    }
+
     /// <summary>
     /// After someone else saved the story, the typed values are kept and the next save is based on the version now
-    /// stored, so saving again is a deliberate choice to replace that change.
+    /// stored, so saving again is a deliberate choice to replace that change. A title and text that were not typed are
+    /// replaced by the stored ones, or the next save would undo a change of them that the user never saw.
     /// </summary>
-    internal void BaseOn(long version) => Version = version;
+    /// <returns>Whether the stored title or text had changed.</returns>
+    internal bool BaseOn(long version, string title, string body)
+    {
+        Version = version;
+        var hasChanged = (title, body) != _storedText;
+        if (HasTypedText)
+        {
+            _storedText = (title, body);
+        }
+        else
+        {
+            ShowStoredText(title, body);
+        }
+
+        return hasChanged;
+    }
 
     internal JsonElement CreateBody() =>
         IsEdit

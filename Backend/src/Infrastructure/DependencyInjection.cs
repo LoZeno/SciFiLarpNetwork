@@ -271,6 +271,9 @@ public static class DependencyInjection
         services.AddSingleton<BreachInboxMessages>();
         services.AddSingleton<IBreachCopySource>(provider => provider.GetRequiredService<BreachInboxMessages>());
         services.AddSingleton<IBreachMediaSource>(provider => provider.GetRequiredService<BreachInboxMessages>());
+        services.AddSingleton<IBreachNewsService, BreachNewsService>();
+        services.AddSingleton<IChallengeTarget, NewsStoryChallengeTarget>();
+        services.AddSingleton<IBreachMediaSource, BreachNewsMedia>();
         services.AddSingleton<IBreachMediaService, BreachMediaService>();
         services.AddSingleton<IBreachDatapadService, BreachDatapadService>();
         services.AddSingleton<IBreachCopyService, BreachCopyService>();
@@ -535,6 +538,8 @@ public static class DependencyInjection
             options.Events.AddEventType<BreachItemOpened>();
             options.Events.AddEventType<BreachFileDecoded>();
             options.Events.AddEventType<BreachItemCopied>();
+            options.Events.AddEventType<BreachStoryOpened>();
+            options.Events.AddEventType<BreachStoryChanged>();
 
             // Every request of a hacker finds its session by token hash, and then reads whether its breach is open.
             options.Projections.Add<HackingSessionProjection>(ProjectionLifecycle.Inline);
@@ -790,6 +795,8 @@ public static class DependencyInjection
 
             options.Events.AddEventType<NewsStoryCreated>();
             options.Events.AddEventType<NewsStoryEdited>();
+            options.Events.AddEventType<NewsStoryHacked>();
+            options.Events.AddEventType<NewsStoryRestored>();
             options.Events.AddEventType<NewsStoryRead>();
             options.Events.AddEventType<MediaUploaded>();
             options.Events.AddEventType<MediaReferenced>();

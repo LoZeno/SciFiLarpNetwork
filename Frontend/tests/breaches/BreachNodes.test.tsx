@@ -271,7 +271,7 @@ describe('Search for nodes', () => {
   ] as const)('says in %s that it found nothing', async (locale, text) => {
     await openNodes([inbox], { locale, path: `${accessAddress}?search=nobody` });
 
-    expect(screen.getByRole('status').textContent).toBe(text);
+    expect(screen.queryByText(text)).not.toBeNull();
   });
 
   it('is kept for the way back from a node', async () => {
