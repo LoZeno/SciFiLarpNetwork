@@ -84,7 +84,8 @@ class Seed:
         self.add_conditions()
         self.add_messages()
         self.add_news()
-        self.teach_hacking("Odo Rell", "Sable Rin", "Mako Dray", "Lio Venn", "Rook Ansel")
+        self.teach_hacking("Odo Rell", "Sable Rin", "Mako Dray", "Lio Venn", "Rook Ansel", "Zara Quill")
+        self.teach_planting("Zara Quill")
         cards = self.add_items() | self.add_substances() | self.add_datapads()
         cards["blood"] = [self.character("Tomas Ferro")["qrIdentifier"]]
         self.add_personal_files(access_codes["Kira Nox"])
@@ -143,6 +144,7 @@ class Seed:
     def add_characters(self):
         core_planets, free_traders, frontier = self.networks
         self.add_character("Rook Ansel", core_planets)
+        self.add_character("Zara Quill", core_planets)
         guests = ("Kira Nox", "Vex Tarn", "Jade Moro", "Tomas Ferro", "Odo Rell", "Sable Rin", "Mako Dray", "Lio Venn")
         for name in guests:
             self.add_character(name, core_planets, networkIds=[free_traders])
@@ -195,6 +197,11 @@ class Seed:
         self.skills.append(self.add_skill("Hacking", "accessHacking"))
         for name in names:
             self.buy_every_skill(self.characters[name])
+
+    def teach_planting(self, name):
+        """Only this character reaches the minimum level, so that the news offers the others no planting."""
+        self.skills += [self.add_skill(skill, "improvesHacking") for skill in ("Advanced Hacking", "Master Hacking")]
+        self.buy_every_skill(self.characters[name])
 
     def character(self, name):
         return self.api.call("GET", f"/characters/{self.characters[name]}")["properties"]

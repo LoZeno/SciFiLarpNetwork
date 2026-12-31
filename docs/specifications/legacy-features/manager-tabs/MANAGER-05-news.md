@@ -1,6 +1,6 @@
 # Manager tab: News
 
-> **Changed on 2026-12-18:** the story read model carries a **display author**, the author character's name or the story's byline, used by the player feed ([WEBFORM-36](../webforms/WEBFORM-36-news-feed.md), row 73). [SPEC-56](../../SPEC-56-planting-fake-news.md) adds the optional byline and the real author of planted stories in Phase G; until then the display author is always the author's name. Editing a story makes it unread again for the players who had read it (decided by the user on 2026-12-24).
+> **Changed on 2026-12-18:** the story read model carries a **display author**, the author character's name or the story's byline, used by the player feed ([WEBFORM-36](../webforms/WEBFORM-36-news-feed.md), row 73). [SPEC-56](../../SPEC-56-planting-fake-news.md) adds the optional byline and the real author of planted stories in Phase G (row 107); the display author of every other story is the author's name. Editing a story makes it unread again for the players who had read it (decided by the user on 2026-12-24).
 
 > **Changed on 2026-12-26 (Phase G grooming):** the Management News screen marks stories changed by a hacker, which administrators can restore ([WEBFORM-14](../webforms/WEBFORM-14-hacked-news.md)), planted stories with their real author ([SPEC-56](../../SPEC-56-planting-fake-news.md)), and stories flagged as fake ([SPEC-71](../../SPEC-71-flagging-fake-news.md)). Each arrives with its own Phase G row.
 
