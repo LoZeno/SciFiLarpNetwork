@@ -369,7 +369,7 @@ internal sealed class FakeNewsApi : IManagementApiClient
                     {
                         earlierTitle = hack.EarlierTitle,
                         earlierBody = hack.EarlierBody,
-                        changes = new[] { new { hacker = Character(hack.HackerId), changedAtUtc = hack.ChangedAt } }
+                        changes = Enumerable.Repeat(new { hacker = Character(hack.HackerId), changedAtUtc = hack.ChangedAt }, hack.HackerCount).ToArray()
                     }
                     : null
             }),
