@@ -29,6 +29,15 @@ Approved with the user on 2026-12-26.
 - The Management News screen shows **Flagged as fake** with who flagged it and when. Administrators can remove the flag.
 - Every check, with its result, is in the Hacking log ([SPEC-65](SPEC-65-hacking-log.md)).
 
+## Decided when it was built
+
+- A check of a story that is already flagged, such as two at the same moment, answers by the same rule and is in the Hacking log, but adds no second flag. **Flag as fake** is not offered on a flagged story.
+- A story whose time is over is not checked: the player reads that it is no longer in the news.
+- The flag stays when a game master or another hacker changes the story. Only an administrator removes it.
+- A hacker in a breached network sees the mark too, but cannot check the story there.
+- The flag and its removal make no text old: a player has not to read the story again, and a hacker who is changing it can still save. A game master who is editing the story is told that it has changed, and keeps the typed values.
+- The Hacking log names the kinds **Story flagged as fake**, **Story checked, no proof found** and **Fake flag removed**. A check has the character's cybersecurity level at that moment.
+
 ## Acceptance criteria
 
 - Only a character with Access Cybersecurity is offered **Flag as fake**, and the server refuses the others. Cancelling the confirmation sends nothing.
