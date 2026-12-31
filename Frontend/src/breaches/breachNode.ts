@@ -41,10 +41,12 @@ export interface BreachNodePage extends ListPage {
   readonly nodes: readonly BreachNode[];
 }
 
-/** Where the hacker is among the nodes. The page's address keeps it, so a reload opens the same place. */
+/** Where the hacker is among the news and the nodes. The page's address keeps it, so a reload opens the same place. */
 export interface NodePlace {
   readonly search: string;
   readonly pageNumber: number;
+  /** The story that is read; `null` for the lists, and while a node is open. */
+  readonly storyId: string | null;
   /** The open node; `null` for the list. */
   readonly nodeId: string | null;
   /** Which messages of an open inbox are shown. */
@@ -66,6 +68,7 @@ export function readNodePlace(search: URLSearchParams): NodePlace {
   return {
     search: search.get('search') ?? '',
     pageNumber: pageIn(search, 'page'),
+    storyId: search.has('node') ? null : search.get('story'),
     nodeId: search.get('node'),
     view: search.get('view') === 'sent' ? 'sent' : 'inbox',
     messagePage: pageIn(search, 'messages'),
@@ -79,6 +82,7 @@ export function placeAtNode({ search, pageNumber }: NodePlace, nodeId: string | 
   return {
     search,
     pageNumber,
+    storyId: null,
     nodeId,
     view: 'inbox',
     messagePage: 1,
@@ -87,9 +91,9 @@ export function placeAtNode({ search, pageNumber }: NodePlace, nodeId: string | 
   };
 }
 
-/** The address, after the page's own path, of a place among the nodes. */
+/** The address, after the page's own path, of a place among the news and the nodes. */
 export function nodeSearch(place: NodePlace): string {
-  const { search, pageNumber, nodeId, view, messagePage, messageId, fileId } = place;
+  const { search, pageNumber, storyId, nodeId, view, messagePage, messageId, fileId } = place;
   const parameters = new URLSearchParams(listParameters(search, pageNumber));
   if (nodeId !== null) {
     parameters.set('node', nodeId);
@@ -105,6 +109,9 @@ export function nodeSearch(place: NodePlace): string {
     if (fileId !== null) {
       parameters.set('file', fileId);
     }
+  }
+  if (storyId !== null) {
+    parameters.set('story', storyId);
   }
   return `?${parameters.toString()}`;
 }

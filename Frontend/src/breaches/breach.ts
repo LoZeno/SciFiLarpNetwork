@@ -1,5 +1,10 @@
 import type { ApiClient } from '../api/client';
-import { breachNodesRelation, type SirenAction, type SirenEntity } from '../api/siren';
+import {
+  breachNewsRelation,
+  breachNodesRelation,
+  type SirenAction,
+  type SirenEntity,
+} from '../api/siren';
 import { linkHref } from '../device/deviceApi';
 import { unreadable } from '../identification/cardIdentification';
 import { findAction } from '../networks/characterSession';
@@ -11,12 +16,15 @@ export interface Breach {
   readonly chooseDatapad: SirenAction;
   /** Where its inboxes and Storages are listed. */
   readonly nodesHref: string;
+  /** Where its active stories are listed. */
+  readonly newsHref: string;
 }
 
 function readBreach(entity: SirenEntity | null): Breach {
   const chooseDatapad = entity === null ? null : findAction(entity, 'choose-datapad');
   const nodesHref = entity === null ? null : linkHref(entity, breachNodesRelation);
-  if (entity === null || chooseDatapad === null || nodesHref === null) {
+  const newsHref = entity === null ? null : linkHref(entity, breachNewsRelation);
+  if (entity === null || chooseDatapad === null || nodesHref === null || newsHref === null) {
     throw unreadable();
   }
   const { datapadName } = entity.properties ?? {};
@@ -24,6 +32,7 @@ function readBreach(entity: SirenEntity | null): Breach {
     datapadName: typeof datapadName === 'string' ? datapadName : null,
     chooseDatapad,
     nodesHref,
+    newsHref,
   };
 }
 

@@ -1,4 +1,5 @@
 import {
+  breachNewsRelation,
   breachFilesRelation,
   breachNodesRelation,
   breachRelation,
@@ -8,6 +9,7 @@ import {
 } from '../../src/api/siren';
 import { FakeBreachFiles, type FakeBreachTree } from './fakeBreachFiles';
 import { FakeBreachMessages, type FakeBreachMessage } from './fakeBreachMessages';
+import { breachNewsPath, FakeBreachNews, type FakeBreachStory } from './fakeBreachNews';
 import type { Interruption } from './fakeContacts';
 import { hackingChallengesPath } from './fakeHackingChallenges';
 import type { BreachNodeKind } from '../../src/breaches/breachNode';
@@ -52,6 +54,8 @@ export interface FakeBreachesOptions {
   readonly datapadName?: string;
   /** The inboxes and Storages of every network, in the order of the list. */
   readonly nodes?: readonly FakeBreachNode[];
+  /** The active stories of every network, newest start first. */
+  readonly news?: readonly FakeBreachStory[];
 }
 
 interface CopyBody {
@@ -69,6 +73,7 @@ interface Session {
 
 /** The hacking access of the device's networks, and the breach it opens (SPEC-68). A network's code is its id here. */
 export class FakeBreaches {
+  readonly news: FakeBreachNews;
   private session: Session | null = null;
   private sessionCount = 0;
   private contacts = 0;
@@ -84,6 +89,7 @@ export class FakeBreaches {
     private readonly options: FakeBreachesOptions = {},
     private readonly now: () => number = () => performance.now(),
   ) {
+    this.news = new FakeBreachNews(options.news ?? [], options.showsLevels === true, now);
     for (const node of options.nodes ?? []) {
       const { nodeId, isOpen, cooldownSeconds } = node;
       if (node.kind === 'storage') {
@@ -149,6 +155,7 @@ export class FakeBreaches {
     }
     this.storages.forEach((storage) => storage.hack(targetId));
     this.inboxes.forEach((inbox) => inbox.hack(targetId));
+    this.news.hack(targetId);
   }
 
   /** A challenge on a node was lost, so the hacker has to wait. */
@@ -225,7 +232,7 @@ export class FakeBreaches {
       case 'GET /breach/nodes':
         return sirenResponse(this.nodePage(query.get('search') ?? '', Number(query.get('page'))));
       default:
-        return this.answerNode(request, query);
+        return this.answerNews(request, body) ?? this.answerNode(request, query);
     }
   }
 
@@ -252,6 +259,12 @@ export class FakeBreaches {
       properties: { datapadName: known ?? datapadName },
       links: [{ rel: [breachRelation], href: breachPath }],
     });
+  }
+
+  /** @returns `null` for a request about something else. */
+  private answerNews(request: string, body: unknown): Response | null {
+    const [, method = '', route = ''] = /^(GET|POST) \/breach\/news(\/.+)?$/.exec(request) ?? [];
+    return method === '' ? null : this.news.answer(method, route, body);
   }
 
   private answerFiles(nodeId: string, fileId: string | undefined, command = ''): Response {
@@ -441,6 +454,7 @@ function breachEntity({ networkId, datapadName }: Session) {
       { rel: ['self'], href: breachPath },
       { rel: [hackingSessionRelation], href: hackingSessionPath },
       { rel: [breachNodesRelation], href: nodesPath },
+      { rel: [breachNewsRelation], href: breachNewsPath },
     ],
     actions: [
       {

@@ -126,7 +126,7 @@ function LiveConnection({
                   address={
                     breachHref === null
                       ? 'protected'
-                      : `breached ${nodePlace.nodeId ?? ''} ${nodePlace.fileId ?? ''} ${nodePlace.messageId ?? ''}`
+                      : `breached ${nodePlace.storyId ?? ''} ${nodePlace.nodeId ?? ''} ${nodePlace.fileId ?? ''} ${nodePlace.messageId ?? ''}`
                   }
                 >
                   {breachHref === null ? (

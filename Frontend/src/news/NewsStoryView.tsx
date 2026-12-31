@@ -1,15 +1,14 @@
 import { useEffect, useRef } from 'react';
-import { ContentDisplay } from '../content/ContentDisplay';
 import { useDeviceApiClient } from '../device/useDeviceApiClient';
 import { LoadingLine } from '../hud/Crt';
 import { focusHeading } from '../hud/focusPanel';
 import { HudButton } from '../hud/HudButton';
 import { StatusMessage } from '../hud/StatusMessage';
 import { TitledPanel } from '../hud/TitledPanel';
-import { formatDateTime, useLocale } from '../i18n/LocaleProvider';
+import { useLocale } from '../i18n/LocaleProvider';
 import { LoadFailure } from '../networks/PlayerShell';
-import { storageMediaAddress } from '../storage/storage';
-import { neighboursOf, storyHref, type NewsFeed, type NewsStory } from './newsFeed';
+import { neighboursOf, storyHref, type NewsFeed } from './newsFeed';
+import { StoryText } from './StoryText';
 import { useNewsStory } from './useNewsStory';
 
 const notFoundCode = 'errors.notFound';
@@ -66,7 +65,12 @@ export function NewsStoryView({
         title={story?.title ?? headline?.title ?? t('newsFeed.title')}
         className="mailbox-panel"
       >
-        {story !== null && <StoryDetails story={story} hasEnded={headline === undefined} />}
+        {story !== null && headline === undefined && (
+          <StatusMessage kind="warning" word={t('newsFeed.ended')}>
+            <p>{t('newsFeed.endedDetails')}</p>
+          </StatusMessage>
+        )}
+        {story !== null && <StoryText story={story} />}
         {story === null && failure === null && <LoadingLine />}
         {failure === notFoundCode && <p role="status">{t('newsFeed.notInTheNews')}</p>}
         {failure !== null && failure !== notFoundCode && (
@@ -89,45 +93,5 @@ export function NewsStoryView({
         </div>
       </TitledPanel>
     </div>
-  );
-}
-
-function StoryDetails({
-  story,
-  hasEnded,
-}: {
-  readonly story: NewsStory;
-  readonly hasEnded: boolean;
-}) {
-  const { t, locale } = useLocale();
-  const [sentBefore, sentAfter = ''] = t('newsFeed.sentOn').split('{0}');
-  return (
-    <>
-      {hasEnded && (
-        <StatusMessage kind="warning" word={t('newsFeed.ended')}>
-          <p>{t('newsFeed.endedDetails')}</p>
-        </StatusMessage>
-      )}
-      <p className="news-story-origin">
-        {story.displayAuthor !== null && (
-          <strong>
-            {t('newsFeed.reportedBy').replace('{0}', () => story.displayAuthor ?? '')}
-          </strong>
-        )}
-        <span>
-          {sentBefore}
-          <time dateTime={story.startsAtUtc}>
-            {formatDateTime(new Date(story.startsAtUtc), locale)}
-          </time>
-          {sentAfter}
-        </span>
-      </p>
-      <section className="mailbox-body" aria-label={t('messages.body')}>
-        <ContentDisplay
-          blocks={story.bodyBlocks}
-          mediaAddress={storageMediaAddress(story.mediaContent)}
-        />
-      </section>
-    </>
   );
 }
