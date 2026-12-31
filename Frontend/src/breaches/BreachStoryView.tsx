@@ -159,7 +159,9 @@ export function BreachStoryView({
           <p>{t('newsFeed.endedDetails')}</p>
         </StatusMessage>
       )}
-      <StoryText story={story} />
+      <StoryText
+        story={{ ...story, isFlaggedAsFake: listed?.isFlaggedAsFake ?? story.isFlaggedAsFake }}
+      />
       {!hasEnded && (
         <div className="form-buttons">
           <HudButton variant="main" onClick={change}>

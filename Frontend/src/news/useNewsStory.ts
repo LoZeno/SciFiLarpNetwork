@@ -19,9 +19,10 @@ export interface NewsStoryState {
 }
 
 /**
- * The open story, marked read once it is shown. It is read again when the feed lists it unread or in a newer version,
- * so the player sees an edit before that counts as read, also when another device of the character read it first. What
- * failed, the read or the mark, is tried again with the feed and after a wait, while the feed lists the story.
+ * The open story, marked read once it is shown. It is read again when the feed lists it unread, in a newer version, or
+ * flagged as fake or no longer so. The player then sees an edit before that counts as read, also when another device of
+ * the character read it first. What failed, the read or the mark, is tried again with the feed and after a wait, while
+ * the feed lists the story.
  * @param headline The story's headline in the feed as last read; `undefined` when the feed does not list it.
  * @param onRead The story was marked read, so the unread count changed.
  */
@@ -47,7 +48,10 @@ export function useNewsStory(
   const failedCode = load.state === 'failed' ? load.code : null;
   const unread = load.state === 'loaded' && !load.value.isRead ? load.value : null;
   const [unmarked, setUnmarked] = useState<NewsStory | null>(null);
-  const isOutdated = story !== null && headline !== undefined && headline.version > story.version;
+  const isOutdated =
+    story !== null &&
+    headline !== undefined &&
+    (headline.version > story.version || headline.isFlaggedAsFake !== story.isFlaggedAsFake);
   const needsRetry =
     headline !== undefined && (failedCode !== null || (unread !== null && unread === unmarked));
   const latest = useRef({ isLostAccess, onRead, hasStory: false, hasFailed: false });

@@ -64,6 +64,7 @@ internal sealed class NewsFeedResources(IApplicationText text, string pathBase)
                             Name = "flag-as-fake",
                             Href = $"{StoryPath(item.Story.StoryId)}/fake-check",
                             Method = "POST",
+                            Type = "application/json",
                             Title = text.GetLocalizedText("newsFeed.flagAsFake")
                         }
                     ]

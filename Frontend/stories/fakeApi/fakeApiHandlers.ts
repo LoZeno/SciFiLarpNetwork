@@ -240,7 +240,7 @@ export function fakeApiHandlers(scenario: FakeApiScenario, theme: () => string):
       return HttpResponse.error();
     }
   };
-  const news = new FakeNews(scenario.news?.stories);
+  const news = new FakeNews(scenario.news?.stories, undefined, scenario.news?.cybersecurityLevel);
   for (const [request, interruption] of Object.entries(scenario.news?.interruptions ?? {})) {
     news.interrupt(request, interruption);
   }

@@ -146,6 +146,69 @@ export const EndedWhileOpen: Story = {
   play: (context) => expectText(context, 'newsFeed.endedDetails'),
 };
 
+const planted = newsStory({
+  storyId: 'story-planted',
+  title: 'Reactor leaks',
+  displayAuthor: 'Admiral Holt',
+  body: 'Leave the station **now**.',
+  startsAtUtc: '2026-06-01T11:00:00Z',
+  plantedAtLevel: 3,
+});
+
+async function checkOpenStory(context: StoryContext) {
+  await userEvent.click(await button(context, 'newsFeed.flagAsFake'));
+  const question = await page(context).findByRole('dialog', {
+    name: storyText(context, 'newsFeed.flagConfirmation').replace('{0}', planted.title),
+  });
+  await userEvent.click(
+    within(question).getByRole('button', { name: storyText(context, 'newsFeed.flagAsFake') }),
+  );
+}
+
+export const FlaggedHeadline: Story = {
+  parameters: at({ stories: [{ ...planted, isFlaggedAsFake: true }, ...stories] }),
+  play: (context) => expectText(context, 'newsFeed.flaggedAsFake'),
+};
+
+export const FlaggedStory: Story = {
+  parameters: at({ stories: [{ ...planted, isFlaggedAsFake: true }] }, planted.storyId),
+  play: async (context) => {
+    await expect(
+      await page(context).findByRole('heading', {
+        name: storyText(context, 'newsFeed.flaggedAsFake'),
+      }),
+    ).toBeVisible();
+  },
+};
+
+export const FlagConfirmation: Story = {
+  parameters: at({ stories: [planted], cybersecurityLevel: 3 }, planted.storyId),
+  play: async (context) => {
+    await userEvent.click(await button(context, 'newsFeed.flagAsFake'));
+    await expect(await button(context, 'common.cancel')).toBeVisible();
+  },
+};
+
+export const StoryProvenFake: Story = {
+  parameters: at({ stories: [planted], cybersecurityLevel: 3 }, planted.storyId),
+  play: async (context) => {
+    await checkOpenStory(context);
+    await expect(
+      await page(context).findByRole('heading', {
+        name: storyText(context, 'newsFeed.flaggedAsFake'),
+      }),
+    ).toBeVisible();
+  },
+};
+
+export const NoProofFound: Story = {
+  parameters: at({ stories: [planted], cybersecurityLevel: 2 }, planted.storyId),
+  play: async (context) => {
+    await checkOpenStory(context);
+    await expectText(context, 'newsFeed.noProof');
+  },
+};
+
 export const NotInTheNews: Story = {
   parameters: at({ stories }, 'story-gone'),
   play: (context) => expectText(context, 'newsFeed.notInTheNews'),

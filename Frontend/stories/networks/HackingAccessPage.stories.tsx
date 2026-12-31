@@ -387,6 +387,19 @@ export const NewsStoryWithLevel: Story = {
   },
 };
 
+export const FlaggedNewsStory: Story = {
+  parameters: atNews('?story=water', {
+    news: news.map((story) => ({ ...story, isFlaggedAsFake: story.storyId === 'water' })),
+  }),
+  play: async (context) => {
+    await expect(
+      await page(context).findByRole('heading', {
+        name: storyText(context, 'newsFeed.flaggedAsFake'),
+      }),
+    ).toBeVisible();
+  },
+};
+
 export const LastNewsStory: Story = {
   parameters: atNews('?story=race'),
   play: async (context) => {

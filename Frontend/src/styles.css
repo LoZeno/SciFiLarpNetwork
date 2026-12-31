@@ -1586,6 +1586,11 @@ button.mailbox-row {
   text-transform: uppercase;
 }
 
+.news-fake-mark {
+  color: var(--status-warning);
+  font-weight: 700;
+}
+
 .news-story-origin {
   display: flex;
   flex-wrap: wrap;

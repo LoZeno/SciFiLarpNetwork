@@ -109,6 +109,12 @@ describe('News of a breached network', () => {
     expect(screen.queryByText(text)).not.toBeNull();
   });
 
+  it('marks a story flagged as fake', async () => {
+    await openNews([{ ...fleet, isFlaggedAsFake: true }, water]);
+
+    expect(screen.getByRole('link', { name: /Fleet/ }).textContent).toContain('Flagged as fake');
+  });
+
   it('drops a story once it ends', async () => {
     await openNews([{ ...fleet, endsInSeconds: 20 }]);
 
@@ -148,6 +154,12 @@ describe('Story of a breached network', () => {
     await openNews([fleet], { locale, path: fleetAddress });
 
     expect(screen.queryByText(text)).not.toBeNull();
+  });
+
+  it('shows that it is flagged as fake', async () => {
+    await openNews([{ ...fleet, isFlaggedAsFake: true }], { path: fleetAddress });
+
+    expect(headings()).toContain('Flagged as fake');
   });
 
   it('sends nothing but reads', async () => {
