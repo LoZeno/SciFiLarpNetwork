@@ -296,6 +296,8 @@ public sealed class NewsEditorViewModel : CatalogEditorViewModel
     internal void ShowStored(StoredStoryValues stored)
     {
         _stored = stored;
+        Network = Networks.FirstOrDefault(network => network.NetworkId == stored.Network.NetworkId);
+        Author = stored.Author;
         StoryTitle = stored.Title;
         BodyEditor.Body = stored.Body;
         Byline = stored.Byline;
@@ -319,6 +321,16 @@ public sealed class NewsEditorViewModel : CatalogEditorViewModel
         if (before is null)
         {
             return false;
+        }
+
+        if (Network?.NetworkId == before.Network.NetworkId)
+        {
+            Network = OfferNetwork(latest.Network);
+        }
+
+        if (Author?.CharacterId == before.Author.CharacterId)
+        {
+            Author = latest.Author;
         }
 
         if ((StoryTitle, BodyEditor.Body) == (before.Title, before.Body))
@@ -348,6 +360,18 @@ public sealed class NewsEditorViewModel : CatalogEditorViewModel
         }
 
         return (latest.Title, latest.Body) != (before.Title, before.Body);
+    }
+
+    /// <summary>A story can be moved to a network that was disabled since, which the choices leave out.</summary>
+    private NetworkChoice OfferNetwork(NetworkChoice network)
+    {
+        if (Networks.FirstOrDefault(offered => offered.NetworkId == network.NetworkId) is { } known)
+        {
+            return known;
+        }
+
+        Networks.Add(network);
+        return network;
     }
 
     private bool IsShown(DateTimeOffset instant, DateTime? date, TimeSpan? time)

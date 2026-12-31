@@ -490,9 +490,7 @@ public sealed class NewsScreenViewModel : ScreenViewModel
         var action = _story?.FindAction("edit-news-story") ?? throw MissingAction();
         var details = _details ?? throw MissingAction();
         var editor = CreateEditor("news.editStory", details.Version, action, details.Network);
-        editor.Network = editor.Networks.FirstOrDefault(network => network.NetworkId == details.Network.NetworkId);
-        editor.Author = new CharacterChoice(details.Author.CharacterId, DescribeAuthor(details.Author));
-        editor.ShowStored(StoredStoryValues.Of(details));
+        editor.ShowStored(StoredValuesOf(details));
         await _dialogs.ShowStoryEditorAsync(editor);
         await ShowSavedAsync(editor);
     }
@@ -547,11 +545,17 @@ public sealed class NewsScreenViewModel : ScreenViewModel
         _media.Remember(resource);
         var latest = SirenProperties.Read<NewsStoryDetailsProperties>(resource.Properties);
         var keepsTypedText = editor.HasTypedText;
-        if (editor.BaseOn(latest.Version, StoredStoryValues.Of(latest)) && latest.Hack is not null)
+        if (editor.BaseOn(latest.Version, StoredValuesOf(latest)) && latest.Hack is not null)
         {
             editor.ErrorMessage = Translate(keepsTypedText ? "news.hackedWhileTyping" : "news.hackedMeanwhile");
         }
     }
+
+    private StoredStoryValues StoredValuesOf(NewsStoryDetailsProperties story) =>
+        StoredStoryValues.Of(
+            story,
+            new NetworkChoice(story.Network.NetworkId, DescribeNetwork(story.Network), story.Network.IsEnabled),
+            new CharacterChoice(story.Author.CharacterId, DescribeAuthor(story.Author)));
 
     /// <summary>After a save, lists the story's network and shows the saved story from the save's answer.</summary>
     private async Task ShowSavedAsync(NewsEditorViewModel editor)

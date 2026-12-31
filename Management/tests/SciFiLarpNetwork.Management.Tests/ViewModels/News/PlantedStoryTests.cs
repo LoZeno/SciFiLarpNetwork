@@ -1,6 +1,7 @@
 using System.Net;
 using System.Text.Json;
 using SciFiLarpNetwork.Management.Api;
+using SciFiLarpNetwork.Management.ViewModels.LarpEvents;
 using SciFiLarpNetwork.Management.ViewModels.News;
 
 namespace SciFiLarpNetwork.Management.Tests.ViewModels.News;
@@ -10,6 +11,9 @@ public sealed class PlantedStoryTests
 {
     private const string Title = "Dock closed";
     private static readonly DateTimeOffset Now = FakeNewsApi.Now;
+
+    /// <summary>An enabled one, and a disabled one that the editor does not offer.</summary>
+    public static TheoryData<Guid> OtherNetworks => [FakeNewsApi.OuterId, FakeNewsApi.OldId];
 
     [Theory]
     [InlineData("en", "Planted")]
@@ -186,6 +190,56 @@ public sealed class PlantedStoryTests
 
         Assert.Equal(("Harbour Watch", Now.AddHours(-2), 9),
             (api.Stories[0].Byline, api.Stories[0].StartsAt, api.Stories[0].HackingDifficulty));
+    }
+
+    [Theory]
+    [MemberData(nameof(OtherNetworks))]
+    public async Task EditThatMeetsAMovedStoryLeavesItWhereItIs(Guid networkId)
+    {
+        var api = ApiWithPlantedStory();
+
+        await EditWhileChangedAsync(api, editor => editor.StoryTitle = "Dock open",
+            story => story with { NetworkId = networkId });
+
+        Assert.Equal(networkId, api.Stories[0].NetworkId);
+    }
+
+    [Fact]
+    public async Task EditorOffersTheDisabledNetworkTheStoryWasMovedTo()
+    {
+        NewsEditorViewModel? dialog = null;
+
+        await EditWhileChangedAsync(ApiWithPlantedStory(), editor => dialog = editor,
+            story => story with { NetworkId = FakeNewsApi.OldId });
+
+        Assert.Contains(dialog!.Networks, network => network.NetworkId == FakeNewsApi.OldId);
+    }
+
+    [Fact]
+    public async Task EditThatMeetsACorrectedAuthorKeepsThem()
+    {
+        var api = ApiWithPlantedStory();
+
+        await EditWhileChangedAsync(api, editor => editor.StoryTitle = "Dock open",
+            story => story with { AuthorId = FakeNewsApi.KiraId });
+
+        Assert.Equal(FakeNewsApi.KiraId, api.Stories[0].AuthorId);
+    }
+
+    [Fact]
+    public async Task ChosenNetworkAndAuthorReplaceTheOnesSavedMeanwhile()
+    {
+        var api = ApiWithPlantedStory();
+
+        await EditWhileChangedAsync(api,
+            editor =>
+            {
+                editor.Network = editor.Networks.Single(network => network.NetworkId == FakeNewsApi.OuterId);
+                editor.Author = new CharacterChoice(FakeNewsApi.KiraId, "#1 Kira");
+            },
+            story => story with { NetworkId = FakeNewsApi.OldId });
+
+        Assert.Equal((FakeNewsApi.OuterId, FakeNewsApi.KiraId), (api.Stories[0].NetworkId, api.Stories[0].AuthorId));
     }
 
     [Fact]
